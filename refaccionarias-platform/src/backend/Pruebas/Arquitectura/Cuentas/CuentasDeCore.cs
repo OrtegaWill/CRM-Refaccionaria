@@ -22,6 +22,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0012_roles_semilla_de_origen:fb6085f9571f",
         "0013_indice_de_excepciones_para_reportes:506ba99f03a3",
         "0014_parametro_referencia:56d657ee1fe0",
+        "0015_autorizacion_excluidos:2b0736958590",
     ],
     EscriturasSinIdempotencia:
     [

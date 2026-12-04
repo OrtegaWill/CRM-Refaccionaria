@@ -41,3 +41,8 @@ Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra movimientos, reservas y tránsito, saldos que faltan, huérfanas entre tablas `inv_` y folios de ajuste, conteo y traspaso. Una tabla o relación nueva se agrega a su lista.
+
+## Autorizaciones y apertura (IT-202)
+
+- Ajustes pide excluyendo a quien solicitó (admite el parámetro de autoautorización); conteos excluye a quienes contaron **cualquier** línea (sin parámetro). La comprobación posterior al consumo se queda como respaldo.
+- Apertura: «sin movimientos» se comprueba al validar y **otra vez con los saldos bloqueados** (`inv.apertura.concepto_con_movimientos`). En el CSV, una celda con contenido después de la tercera es error de fila.

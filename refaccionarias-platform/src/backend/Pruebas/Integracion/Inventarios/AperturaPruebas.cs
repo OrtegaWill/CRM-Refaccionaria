@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text;
+using MySqlConnector;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -167,5 +168,57 @@ public sealed class AperturaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal("aplicada", aplicada.Propiedad("estado"));
         Assert.Equal(6m, await e.ExistenciaAsync(p, almacen));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.PublicarAsync("/api/v1/inv/aperturas", admin, new { almacenId = almacen, lineas = cuerpo.lineas })).Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AP_1_dos_aperturas_simultaneas_del_mismo_producto_y_almacen_no_duplican_la_existencia()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        var p = await e.ProductoAsync(admin, unidad, "DOS-1");
+        var lineas = new[] { new { conceptoId = p, cantidad = 6, costoUnitario = 2.5 } };
+        var huella = (await e.PublicarAsync("/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = true, lineas })).Propiedad("huella");
+        var aplicar = new { almacenId = almacen, simular = false, huella, lineas };
+        Task<RespuestaHttp[]> ambas;
+        await using (var conexion = new MySqlConnection(e.Cadena))
+        {
+            await conexion.OpenAsync();
+            await using var tx = await conexion.BeginTransactionAsync();
+            await using (var cmd = new MySqlCommand($"SELECT id FROM inv_almacen WHERE id = UUID_TO_BIN('{almacen}') FOR UPDATE", conexion, tx))
+            {
+                _ = await cmd.ExecuteScalarAsync();
+            }
+
+            // Las dos validan sin movimientos y quedan esperando el almacén.
+            ambas = Task.WhenAll(e.PublicarAsync("/api/v1/inv/aperturas", admin, aplicar), e.PublicarAsync("/api/v1/inv/aperturas", admin, aplicar));
+            await Task.Delay(2000);
+            Assert.False(ambas.IsCompleted, "Las dos cargas deben esperar el bloqueo del almacén.");
+            await tx.CommitAsync();
+        }
+
+        var respuestas = await ambas.WaitAsync(TimeSpan.FromSeconds(60));
+
+        Assert.Single(respuestas, r => r.Estado == HttpStatusCode.Created);
+        Assert.Equal("inv.apertura.concepto_con_movimientos", respuestas.Single(r => r.Estado != HttpStatusCode.Created).Codigo);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento"));
+        Assert.Equal(6m, await e.ExistenciaAsync(p, almacen));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AP_2_una_fila_con_celdas_de_mas_es_un_error_y_las_celdas_vacias_no()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        _ = await e.ProductoAsync(admin, unidad, "SOB-1");
+        _ = await e.ProductoAsync(admin, unidad, "SOB-2");
+        var archivo = Csv("SOB-1,3,1,250", "SOB-2,2,5,,");
+
+        var simulada = await CargarAsync(e, admin, archivo, almacen, true);
+
+        Assert.Equal(1, simulada.Cuerpo.GetProperty("filasConError").GetInt32());
+        var error = Assert.Single(simulada.Cuerpo.GetProperty("errores").EnumerateArray());
+        Assert.Equal(2, error.GetProperty("fila").GetInt32());
+        Assert.Equal("inv.apertura.con_errores", (await CargarAsync(e, admin, archivo, almacen, false, simulada.Propiedad("huella"))).Codigo);
+        Assert.Equal(0, await e.ContarAsync("inv_movimiento"));
     }
 }

@@ -11,11 +11,14 @@ namespace Plataforma.Ventas.Aplicacion;
 
 public sealed record LineaDeCotizacionPeticion(Guid LineaId, Guid ConceptoId, decimal Cantidad, decimal? PrecioManual, decimal? DescuentoManual, IReadOnlyList<Guid>? AutorizacionIds);
 
-/// <summary>Cuerpo de <c>POST /ven/cotizaciones</c>. No acepta empresa ni sucursal: salen de la sesión.</summary>
-public sealed record CrearCotizacionPeticion(Guid CotizacionId, Guid? ClienteId, Guid? UnidadId, IReadOnlyList<LineaDeCotizacionPeticion>? Lineas, decimal? TotalEsperado, string? Observaciones);
+/// <summary>El contexto de búsqueda que entrega la interfaz (SPEC-VEN-002 §14). El identificador llega como texto para rechazarlo como dato inválido y no como petición mal formada.</summary>
+public sealed record ContextoDeBusquedaPeticion(string? Tipo, string? Id, string? Texto);
 
-/// <summary>Cuerpo de <c>PUT /ven/cotizaciones/{id}</c>: <c>lineas</c> reemplaza el conjunto; un campo ausente no cambia y <c>null</c> en <c>unidadId</c> u <c>observaciones</c> los borra.</summary>
-public sealed record EditarCotizacionPeticion(Guid? ClienteId, Guid? UnidadId, IReadOnlyList<LineaDeCotizacionPeticion>? Lineas, decimal? TotalEsperado, string? Observaciones, int? Version)
+/// <summary>Cuerpo de <c>POST /ven/cotizaciones</c>. No acepta empresa ni sucursal: salen de la sesión.</summary>
+public sealed record CrearCotizacionPeticion(Guid CotizacionId, Guid? ClienteId, Guid? UnidadId, IReadOnlyList<LineaDeCotizacionPeticion>? Lineas, decimal? TotalEsperado, string? Observaciones, ContextoDeBusquedaPeticion? ContextoDeBusqueda = null);
+
+/// <summary>Cuerpo de <c>PUT /ven/cotizaciones/{id}</c>: <c>lineas</c> reemplaza el conjunto; un campo ausente no cambia y <c>null</c> en <c>unidadId</c>, <c>observaciones</c> o <c>contextoDeBusqueda</c> los borra; un contexto nuevo reemplaza al anterior completo.</summary>
+public sealed record EditarCotizacionPeticion(Guid? ClienteId, Guid? UnidadId, IReadOnlyList<LineaDeCotizacionPeticion>? Lineas, decimal? TotalEsperado, string? Observaciones, int? Version, ContextoDeBusquedaPeticion? ContextoDeBusqueda = null)
 {
     public IReadOnlySet<string>? Presentes { get; init; }
 }
@@ -48,8 +51,10 @@ public sealed class AdministrarCotizaciones(
     public const string ParametroDePublicoGeneral = "ven.cotizacion_publico_general";
     public const int ObservacionesMaximo = 2000;
     public const int ComentarioMaximo = 300;
+    public const int TipoDeContextoMaximo = 60;
+    public const int TextoDeContextoMaximo = 200;
 
-    private sealed record Cotizada(VentaPreparada Venta, IReadOnlyList<ConfirmarVenta.ExcepcionAutorizada> Autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> Resoluciones, DateOnly VigenteHasta);
+    private sealed record Cotizada(VentaPreparada Venta, IReadOnlyList<ConfirmarVenta.ExcepcionAutorizada> Autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> Resoluciones, DateOnly VigenteHasta, ContextoDeBusqueda? Contexto);
 
     // ---------- Crear ----------
 
@@ -76,7 +81,7 @@ public sealed class AdministrarCotizaciones(
                 : Resultado.Fallo<CotizacionDetalle>(ErroresVentas.CotizacionRepetida(peticion.CotizacionId, ya.Folio));
         }
 
-        var cotizada = await CotizarAsync(peticion.CotizacionId, peticion.ClienteId, peticion.UnidadId, peticion.Lineas, peticion.TotalEsperado, peticion.Observaciones, cancelacion);
+        var cotizada = await CotizarAsync(peticion.CotizacionId, peticion.ClienteId, peticion.UnidadId, peticion.Lineas, peticion.TotalEsperado, peticion.Observaciones, peticion.ContextoDeBusqueda, cancelacion);
         if (!cotizada.EsCorrecto)
         {
             return Resultado.Fallo<CotizacionDetalle>(cotizada.Error!);
@@ -94,14 +99,14 @@ public sealed class AdministrarCotizaciones(
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, estado, vigente_hasta, moneda, precios_con_impuesto, "
-                + $"subtotal, descuento_total, impuestos, total, observaciones, huella, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, 'abierta', @vig, "
-                + $"@moneda, @con, @sub, @desc, @imp, @total, @obs, @huella, {Utiles.ValoresDeCreacion})",
+                + $"subtotal, descuento_total, impuestos, total, observaciones, contexto_tipo, contexto_id, contexto_texto, huella, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @unidad, 'abierta', @vig, "
+                + $"@moneda, @con, @sub, @desc, @imp, @total, @obs, @ctipo, @cid, @ctexto, @huella, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 Utiles.Origen(actor, ahora).Con(
                     ("@id", peticion.CotizacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
                     ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", peticion.UnidadId), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
                     ("@con", venta.PreciosConImpuesto), ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", venta.Totales.Total),
-                    ("@obs", Limpio(peticion.Observaciones)), ("@huella", huella)));
+                    ("@obs", Limpio(peticion.Observaciones)), ("@ctipo", cotizada.Valor.Contexto?.Tipo), ("@cid", cotizada.Valor.Contexto?.Id), ("@ctexto", cotizada.Valor.Contexto?.Texto), ("@huella", huella)));
         }
         catch (Exception ex) when (Plataforma.Compartido.Rutas.RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -163,13 +168,15 @@ public sealed class AdministrarCotizaciones(
         bool Presente(string campo) => peticion.Presentes?.Contains(campo) == true;
         var unidad = Presente("unidadId") ? peticion.UnidadId : actual.UnidadId;
         var observaciones = Presente("observaciones") ? peticion.Observaciones : actual.Observaciones;
-        var cotizada = await CotizarAsync(id, peticion.ClienteId ?? actual.ClienteId, unidad, peticion.Lineas, peticion.TotalEsperado, observaciones, cancelacion);
+        var cambiaContexto = Presente("contextoDeBusqueda");
+        var cotizada = await CotizarAsync(id, peticion.ClienteId ?? actual.ClienteId, unidad, peticion.Lineas, peticion.TotalEsperado, observaciones, cambiaContexto ? peticion.ContextoDeBusqueda : null, cancelacion);
         if (!cotizada.EsCorrecto)
         {
             return Resultado.Fallo<CotizacionDetalle>(cotizada.Error!);
         }
 
         var venta = cotizada.Valor.Venta;
+        var contextoNuevo = cambiaContexto ? cotizada.Valor.Contexto : actual.ContextoDeBusqueda;
         var ahora = Utiles.Truncar(reloj.Ahora);
         (string, object?)[] k = [("@k", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)];
         const string Hijas = "(SELECT id FROM ven_cotizacion_linea WHERE cotizacion_id = @k AND empresa_id = @e AND sucursal_id = @s)";
@@ -178,12 +185,12 @@ public sealed class AdministrarCotizaciones(
         _ = await sql.EjecutarAsync("DELETE FROM ven_cotizacion_linea WHERE cotizacion_id = @k AND empresa_id = @e AND sucursal_id = @s", cancelacion, k);
         _ = await sql.EjecutarAsync(
             "UPDATE ven_cotizacion SET cliente_id = @cli, cliente_nombre = @nombre, unidad_id = @unidad, vigente_hasta = @vig, moneda = @moneda, precios_con_impuesto = @con, subtotal = @sub, "
-            + $"descuento_total = @desc, impuestos = @imp, total = @total, observaciones = @obs, {Utiles.AsignacionDeCambio} WHERE id = @k AND empresa_id = @e AND sucursal_id = @s",
+            + $"descuento_total = @desc, impuestos = @imp, total = @total, observaciones = @obs, contexto_tipo = @ctipo, contexto_id = @cid, contexto_texto = @ctexto, {Utiles.AsignacionDeCambio} WHERE id = @k AND empresa_id = @e AND sucursal_id = @s",
             cancelacion,
             Utiles.Origen(actor, ahora).Con(
                 ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@unidad", unidad), ("@vig", cotizada.Valor.VigenteHasta.ToDateTime(TimeOnly.MinValue)), ("@moneda", venta.Moneda),
                 ("@con", venta.PreciosConImpuesto), ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", venta.Totales.Total),
-                ("@obs", Limpio(observaciones)), ("@k", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+                ("@obs", Limpio(observaciones)), ("@ctipo", contextoNuevo?.Tipo), ("@cid", contextoNuevo?.Id), ("@ctexto", contextoNuevo?.Texto), ("@k", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         if (await GuardarLineasAsync(actor, id, cotizada.Valor, ahora, cancelacion) is { } error)
         {
             return Resultado.Fallo<CotizacionDetalle>(error);
@@ -285,7 +292,8 @@ public sealed class AdministrarCotizaciones(
     // ---------- Lo común de crear y editar ----------
 
     private async Task<Resultado<Cotizada>> CotizarAsync(
-        Guid cotizacionId, Guid? clienteId, Guid? unidadId, IReadOnlyList<LineaDeCotizacionPeticion>? lineas, decimal? totalEsperado, string? observaciones, CancellationToken cancelacion)
+        Guid cotizacionId, Guid? clienteId, Guid? unidadId, IReadOnlyList<LineaDeCotizacionPeticion>? lineas, decimal? totalEsperado, string? observaciones, ContextoDeBusquedaPeticion? contextoPedido,
+        CancellationToken cancelacion)
     {
         var errores = new List<DetalleError>();
         if (totalEsperado is not { } esperado || esperado < 0 || Utiles.PasaDe(esperado, 2))
@@ -307,6 +315,8 @@ public sealed class AdministrarCotizaciones(
         {
             errores.Add(new DetalleError("lineas", "Es obligatorio."));
         }
+
+        var deBusqueda = contextoPedido is null ? null : ValidarContexto(contextoPedido, errores);
 
         if (errores.Count > 0)
         {
@@ -370,7 +380,33 @@ public sealed class AdministrarCotizaciones(
         }
 
         var vigenteHasta = (await origen.HoyAsync(cancelacion)).AddDays(vigencia);
-        return Resultado.Correcto(new Cotizada(venta, autorizadas, resoluciones, vigenteHasta));
+        return Resultado.Correcto(new Cotizada(venta, autorizadas, resoluciones, vigenteHasta, deBusqueda));
+    }
+
+    /// <summary>
+    /// SPEC-VEN-002 §14.3: los tres datos son obligatorios si el objeto viene. VEN no interpreta el tipo ni el identificador y no los verifica contra ningún módulo (§14.2, regla 1); solo
+    /// comprueba su forma. El texto es la copia que se guarda, recortada.
+    /// </summary>
+    private static ContextoDeBusqueda? ValidarContexto(ContextoDeBusquedaPeticion pedido, List<DetalleError> errores)
+    {
+        var antes = errores.Count;
+        if (pedido.Tipo is not { Length: > 0 and <= TipoDeContextoMaximo } tipo || !char.IsAsciiLetterLower(tipo[0]) || !tipo.All(c => char.IsAsciiLetterLower(c) || char.IsAsciiDigit(c) || c is '.' or '_'))
+        {
+            errores.Add(new DetalleError("contextoDeBusqueda.tipo", $"Es obligatorio: hasta {TipoDeContextoMaximo} minúsculas, dígitos, puntos o guiones bajos, empezando con letra."));
+        }
+
+        if (!Guid.TryParseExact(pedido.Id, "D", out var id) || id == Guid.Empty)
+        {
+            errores.Add(new DetalleError("contextoDeBusqueda.id", "Es obligatorio: un identificador distinto de cero."));
+        }
+
+        var texto = pedido.Texto?.Trim();
+        if (texto is not { Length: > 0 and <= TextoDeContextoMaximo } || texto.Any(c => char.IsControl(c) || c is '\u2028' or '\u2029'))
+        {
+            errores.Add(new DetalleError("contextoDeBusqueda.texto", $"Es obligatorio: de 1 a {TextoDeContextoMaximo} caracteres, sin saltos de línea ni caracteres de control."));
+        }
+
+        return errores.Count > antes ? null : new ContextoDeBusqueda(pedido.Tipo!, id, texto!);
     }
 
     private async Task<ErrorRegla?> GuardarLineasAsync(Actor actor, Guid cotizacionId, Cotizada cotizada, DateTimeOffset ahora, CancellationToken cancelacion)
@@ -439,6 +475,7 @@ public sealed class AdministrarCotizaciones(
         ["clienteId"] = c.ClienteId,
         ["vigenteHasta"] = c.VigenteHasta.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
         ["total"] = c.Total,
+        ["contextoDeBusqueda"] = c.ContextoDeBusqueda,
         ["version"] = c.Version,
         ["lineas"] = c.Lineas.Select(l => new { lineaId = l.Id, conceptoId = l.ConceptoId, cantidad = l.Cantidad, precioLista = l.PrecioLista, descuento = l.DescuentoPorcentaje, precioAplicado = l.PrecioAplicado, importe = l.Importe }).ToList(),
     };
@@ -462,6 +499,7 @@ public sealed class AdministrarCotizaciones(
         impuestos = c.Impuestos,
         total = c.Total,
         observaciones = c.Observaciones,
+        contextoDeBusqueda = c.ContextoDeBusqueda,
         creadaPor = c.CreadoPor,
         version = c.Version,
         creadoEn = c.CreadoEn,
@@ -493,6 +531,13 @@ public sealed class AdministrarCotizaciones(
         foreach (var l in c.Lineas ?? [])
         {
             _ = texto.Append(CultureInfo.InvariantCulture, $"\n{l.LineaId}|{l.ConceptoId}|{Utiles.Texto(l.Cantidad)}|{Utiles.Texto(l.PrecioManual)}|{Utiles.Texto(l.DescuentoManual)}");
+        }
+
+        // El contexto entra en la huella solo cuando viene: las huellas guardadas antes de existir siguen valiendo (SPEC-VEN-002 §14.3).
+        if (c.ContextoDeBusqueda is { } deBusqueda)
+        {
+            var id = Guid.TryParseExact(deBusqueda.Id, "D", out var valido) ? valido.ToString() : deBusqueda.Id;
+            _ = texto.Append(CultureInfo.InvariantCulture, $"\ncontextoDeBusqueda|{deBusqueda.Tipo}|{id}|{deBusqueda.Texto?.Trim()}");
         }
 
         return Utiles.Sha256(texto.ToString());

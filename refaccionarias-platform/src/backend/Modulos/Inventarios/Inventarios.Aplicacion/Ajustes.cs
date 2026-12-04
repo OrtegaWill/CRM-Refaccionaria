@@ -339,7 +339,9 @@ public sealed class AdministrarAjustes(
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(
                             PermisosDeInventarios.AjusteAutorizar, "inv.ajuste", documento, total, UnidadDeValor.Cantidad, limite, true, datos.AutorizacionId, motivo,
-                            ajuste.Clase == "merma" ? "Merma de inventario" : "Ajuste de inventario", detalles), ct);
+                            ajuste.Clase == "merma" ? "Merma de inventario" : "Ajuste de inventario", detalles,
+                            // BR-CORE-011: quien pidió el ajuste no lo aprueba, salvo que la empresa permita la autoautorización.
+                            Excluidos: [new ExclusionDeAutorizador(ajuste.SolicitadoPor, true)]), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<AjusteDto>(autorizada.Error!);
