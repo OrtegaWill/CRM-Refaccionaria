@@ -68,6 +68,34 @@ public sealed class SeleccionDeGlobalPruebas
         Assert.Equal(("002", "Tasa", 16m, 100m, 16m), (g.Impuesto, g.TipoFactor, g.Tasa, g.Base, g.Importe));
     }
 
+    [Fact]
+    public void Punto_12_sin_impuestos_la_venta_lleva_el_objeto_de_sus_conceptos_y_solo_se_excluye_si_falta_o_difieren()
+    {
+        var igual = DosLineas("V-1");
+        var difiere = DosLineas("V-2");
+        var falta = DosLineas("V-3");
+        var objetos = new Dictionary<Guid, string>
+        {
+            [igual.Documento.Lineas[0].ConceptoId] = "01",
+            [igual.Documento.Lineas[1].ConceptoId] = "01",
+            [difiere.Documento.Lineas[0].ConceptoId] = "01",
+            [difiere.Documento.Lineas[1].ConceptoId] = "03",
+            [falta.Documento.Lineas[0].ConceptoId] = "01",
+        };
+
+        var s = SeleccionDeGlobal.Seleccionar([igual, difiere, falta], new HashSet<Guid>(), [Iva], objetos);
+
+        Assert.Equal("01", Assert.Single(s.Incluidas).Venta.ObjetoImpSinImpuestos);
+        Assert.Equal([("V-2", "BR-FIS-005"), ("V-3", "BR-FIS-005")], s.Excluidas.Select(x => (x.Folio, x.Motivo)));
+    }
+
+    private static DocumentoParaIntegracion DosLineas(string folio)
+    {
+        var d = Doc(folio, 50m, 0m);
+        var l = d.Documento.Lineas[0];
+        return d with { Documento = d.Documento with { Lineas = [l, l with { Id = Guid.NewGuid(), ConceptoId = Guid.NewGuid() }] } };
+    }
+
     [Theory]
     [InlineData(null, "2026-11-01", "2026-11-30", ErroresDeGlobal.CodigoSinPeriodicidad)]
     [InlineData("", "2026-11-01", "2026-11-30", ErroresDeGlobal.CodigoSinPeriodicidad)]

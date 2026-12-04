@@ -55,10 +55,11 @@ public static class SeleccionDeGlobal
 
     /// <summary>
     /// Reparte las ventas del periodo (punto 12, «qué entra» y «qué no entra»). Entra lo <c>confirmado</c>, en pesos, de contado, sin saldo por pagar, con total mayor que cero, no
-    /// devuelto por completo, sin comprobante vivo que lo ampare y con todos sus impuestos correspondidos. <c>Incluidas</c> + <c>Excluidas</c> = las ventas recibidas.
+    /// devuelto por completo, sin comprobante vivo que lo ampare y con todos sus impuestos correspondidos (o, sin impuestos, con un mismo ObjetoImp en sus líneas). <c>Incluidas</c> + <c>Excluidas</c> = las ventas recibidas.
     /// </summary>
     public static SeleccionDeVentas Seleccionar(
-        IReadOnlyList<DocumentoParaIntegracion> documentos, IReadOnlySet<Guid> amparados, IReadOnlyList<ImpuestoCorrespondido> impuestos)
+        IReadOnlyList<DocumentoParaIntegracion> documentos, IReadOnlySet<Guid> amparados, IReadOnlyList<ImpuestoCorrespondido> impuestos,
+        IReadOnlyDictionary<Guid, string>? objetoPorConcepto = null)
     {
         ArgumentNullException.ThrowIfNull(documentos);
         ArgumentNullException.ThrowIfNull(amparados);
@@ -72,7 +73,7 @@ public static class SeleccionDeGlobal
             VentaParaGlobal? venta = null;
             if (motivo is null)
             {
-                venta = Venta(d, impuestos);
+                venta = Venta(d, impuestos, objetoPorConcepto ?? new Dictionary<Guid, string>());
                 motivo = venta is null ? ErroresFiscales.CodigoClavesFaltantes : null;
             }
 
@@ -149,7 +150,7 @@ public static class SeleccionDeGlobal
     }
 
     /// <summary>Los grupos de impuesto de la venta por (impuesto del SAT, factor, tasa), con la base y el monto sumados de sus líneas a seis decimales. Nulo si falta una correspondencia.</summary>
-    private static VentaParaGlobal? Venta(DocumentoVentaDetalle d, IReadOnlyList<ImpuestoCorrespondido> impuestos)
+    private static VentaParaGlobal? Venta(DocumentoVentaDetalle d, IReadOnlyList<ImpuestoCorrespondido> impuestos, IReadOnlyDictionary<Guid, string> objetos)
     {
         var grupos = new Dictionary<(string Impuesto, string Factor, decimal Tasa), (decimal Base, decimal Importe)>();
         foreach (var linea in d.Lineas)
@@ -169,7 +170,14 @@ public static class SeleccionDeGlobal
         }
 
         var lista = grupos.Select(g => new GrupoDeVenta(g.Key.Impuesto, g.Key.Factor, g.Key.Tasa, g.Value.Base, g.Value.Importe)).ToList();
-        return new VentaParaGlobal(d.Folio, d.Total - d.Impuestos, d.Impuestos, d.Total, lista);
+        if (lista.Count > 0)
+        {
+            return new VentaParaGlobal(d.Folio, d.Total - d.Impuestos, d.Impuestos, d.Total, lista);
+        }
+
+        // Sin impuestos: el ObjetoImp sale de los datos (puntos 10 y 12). La global lleva un concepto por venta: si falta en una línea o las líneas difieren, la venta no entra (BR-FIS-005) [CONT].
+        var distintos = d.Lineas.Select(l => objetos.GetValueOrDefault(l.ConceptoId)).Distinct(StringComparer.Ordinal).ToList();
+        return distintos is [{ } objeto] ? new VentaParaGlobal(d.Folio, d.Total - d.Impuestos, d.Impuestos, d.Total, lista, objeto) : null;
     }
 }
 

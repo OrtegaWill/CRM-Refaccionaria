@@ -148,7 +148,7 @@ internal sealed class MundoDeTimbrado : IDisposable
 
     public Relectura Relectura => E.Servicios.GetRequiredService<Relectura>();
 
-    public static async Task<MundoDeTimbrado> CrearAsync(MySqlDesechable mysql, string migraciones)
+    public static async Task<MundoDeTimbrado> CrearAsync(MySqlDesechable mysql, string migraciones, Action<IServiceCollection>? mas = null)
     {
         var relectura = new Relectura();
         var f = await EscenarioFiscal.CrearAsync(
@@ -160,6 +160,7 @@ internal sealed class MundoDeTimbrado : IDisposable
                 s.AddSingleton(p => new ProveedorEspia(p.GetRequiredService<ProveedorSimulado>()));
                 s.AddSingleton<IProveedorTimbrado>(p => p.GetRequiredService<ProveedorEspia>());
                 s.AddSingleton(relectura);
+                mas?.Invoke(s);
                 var original = s.Last(d => d.ServiceType == typeof(IDocumentosParaIntegracion));
                 s.Add(ServiceDescriptor.Describe(
                     typeof(IDocumentosParaIntegracion),
@@ -225,16 +226,18 @@ internal sealed class MundoDeTimbrado : IDisposable
         c["c_CodigoPostal"] = ([], [new(CodigoPostal, "Código de la prueba")]);
         c["c_ClaveProdServ"] = ([], [new("01010101", "Producto de la prueba", "2022-01-01")]);
         c["c_ClaveUnidad"] = ([], [new("H87", "Unidad de la prueba")]);
-        c["c_ObjetoImp"] = ([], [new("02", "Objeto de la prueba")]);
+        c["c_ObjetoImp"] = ([], [new("01", "Otro objeto de la prueba"), new("02", "Objeto de la prueba")]);
         c["c_Impuesto"] = ([], [new("002", "Impuesto de la prueba")]);
         c["c_FormaPago"] = ([], [new("01", "Forma de la prueba")]);
+        c["c_Periodicidad"] = ([], [new("01", "Diario"), new("04", "Mensual")]);
+        c["c_Meses"] = ([], [new("11", "Mes de la prueba"), new("12", "Otro mes de la prueba")]);
     }
 
     /// <summary>Vende una pieza al cliente y la cobra completa (lo que POS haría); devuelve el identificador del documento.</summary>
-    public async Task<string> VentaCobradaAsync()
+    public async Task<string> VentaCobradaAsync(string? producto = null)
     {
         var id = EscenarioVentas.NuevoId();
-        var r = await E.CalcularYVenderAsync(T.Admin, id, [new(Producto, 1m)], Cliente);
+        var r = await E.CalcularYVenderAsync(T.Admin, id, [new(producto ?? Producto, 1m)], Cliente);
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         var total = await E.ConsultarEscalarAsync<decimal>($"SELECT total FROM ven_documento WHERE id = UUID_TO_BIN('{id}')");
         var pago = await E.EnProcesoAsync(T.Admin, s => s.GetRequiredService<IPagosDeDocumento>().AplicarAsync(Guid.Parse(id), Guid.CreateVersion7(), total, CancellationToken.None));

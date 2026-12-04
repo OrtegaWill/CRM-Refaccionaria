@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -49,6 +50,7 @@ public sealed class FacturaGlobal(
     AdministrarCertificados certificados,
     IEnumerable<IProveedorTimbrado> proveedores,
     SolicitarComprobante solicitud,
+    IConceptos conceptos,
     LecturaDeComprobantes lectura)
 {
     public const string TipoDeFolio = "fis.global";
@@ -70,7 +72,9 @@ public sealed class FacturaGlobal(
         ArgumentNullException.ThrowIfNull(sesion);
         var docs = await DocumentosAsync(sesion, desde, hasta, cancelacion);
         var amparados = await AmparadosAsync(sesion, docs, cancelacion);
-        var seleccion = SeleccionDeGlobal.Seleccionar(docs, amparados, await ImpuestosAsync(sesion.EmpresaId, cancelacion));
+        var version = await catalogos.VigenteAsync(cancelacion);
+        var seleccion = SeleccionDeGlobal.Seleccionar(
+            docs, amparados, await ImpuestosAsync(sesion.EmpresaId, cancelacion), await ObjetosAsync(sesion.EmpresaId, docs, version?.Id, hasta, cancelacion));
         var motivos = seleccion.Excluidas.ToDictionary(e => e.DocumentoId, e => e.Motivo);
         return [.. docs
             .Where(d => !amparados.Contains(d.Documento.Id) && string.Equals(d.Documento.Estado, "confirmado", StringComparison.Ordinal) && !d.Documento.Devuelto.Total)
@@ -336,7 +340,9 @@ public sealed class FacturaGlobal(
         var fecha = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
 
         var docs = await DocumentosAsync(sesion, desde, hasta, ct);
-        var seleccion = SeleccionDeGlobal.Seleccionar(docs, await AmparadosAsync(sesion, docs, ct), await ImpuestosAsync(sesion.EmpresaId, ct));
+        var seleccion = SeleccionDeGlobal.Seleccionar(
+            docs, await AmparadosAsync(sesion, docs, ct), await ImpuestosAsync(sesion.EmpresaId, ct),
+            await ObjetosAsync(sesion.EmpresaId, docs, version.Id, DateOnly.FromDateTime(local), ct));
         var excluidas = seleccion.Excluidas.Select(e => new ExcluidoDto(e.DocumentoId, e.Folio, e.Motivo)).ToList();
         var calculo = new Calculo(null!, [], emisor, sucursal.Item1, sucursal.Item2, version.Id, clavePeriodicidad, mes, desde.Year.ToString(CultureInfo.InvariantCulture), fecha);
 
@@ -420,6 +426,50 @@ public sealed class FacturaGlobal(
         }
 
         return amparados;
+    }
+
+    /// <summary>
+    /// El <c>objeto_impuesto</c> de cada concepto vendido sin impuestos: el de su renglón de <c>fis_clave_concepto</c> o, si no tiene renglón, el de su categoría (punto 9, como en la
+    /// individual). Solo entra una clave vigente en <paramref name="dia"/>; sin ella el concepto no aparece.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, string>> ObjetosAsync(Guid empresaId, IReadOnlyList<DocumentoParaIntegracion> docs, Guid? versionId, DateOnly dia, CancellationToken ct)
+    {
+        var objetos = new Dictionary<Guid, string>();
+        var ids = docs.SelectMany(d => d.Documento.Lineas).Where(l => l.Impuestos.Count == 0).Select(l => l.ConceptoId).Distinct().ToList();
+        if (ids.Count == 0 || versionId is not { } version)
+        {
+            return objetos;
+        }
+
+        var claves = await sql.ListarAsync(
+            "SELECT concepto_id, categoria_id, objeto_impuesto FROM fis_clave_concepto WHERE empresa_id = @e",
+            l => Tuple.Create(Utiles.GuidONulo(l, 0), Utiles.GuidONulo(l, 1), Utiles.TextoONulo(l, 2)), ct, ("@e", empresaId));
+        var vigentes = new Dictionary<string, bool>(StringComparer.Ordinal);
+        foreach (var lote in ids.Chunk(Lote))
+        {
+            var resumen = await conceptos.ObtenerVariosAsync(empresaId, lote, ct);
+            foreach (var id in lote)
+            {
+                var categoria = resumen.TryGetValue(id, out var r) ? r.CategoriaId : null;
+                var rige = claves.FirstOrDefault(c => c.Item1 == id) ?? (categoria is null ? null : claves.FirstOrDefault(c => c.Item2 == categoria));
+                if (rige?.Item3 is not { } objeto)
+                {
+                    continue;
+                }
+
+                if (!vigentes.TryGetValue(objeto, out var vigente))
+                {
+                    vigente = vigentes[objeto] = (await catalogos.EvaluarUnaAsync(version, CatalogosDelSat.ObjetoImp, objeto, dia, ct)).Estado == EstadoDeClave.Vigente;
+                }
+
+                if (vigente)
+                {
+                    objetos[id] = objeto;
+                }
+            }
+        }
+
+        return objetos;
     }
 
     private async Task<IReadOnlyList<ImpuestoCorrespondido>> ImpuestosAsync(Guid empresaId, CancellationToken ct) =>

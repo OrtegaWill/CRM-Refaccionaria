@@ -1,0 +1,261 @@
+using System.Net;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Fiscal.Aplicacion.Impresion;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
+using Plataforma.Ventas.Contratos;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Fiscal;
+
+/// <summary>Lo que POS diría de cómo se cobró cada venta: todo en la forma <c>EFECTIVO</c>, que la prueba corresponde con la clave 01.</summary>
+internal sealed class PagosEnEfectivo : IPagosRecibidosDeDocumento
+{
+    public Task<IReadOnlyList<PagoRecibidoDeDocumento>> PorDocumentosAsync(Guid empresaId, Guid sucursalId, IReadOnlyCollection<Guid> documentoIds, CancellationToken cancelacion) =>
+        Task.FromResult<IReadOnlyList<PagoRecibidoDeDocumento>>([.. documentoIds.Select(d => new PagoRecibidoDeDocumento(d, "EFECTIVO", 1m))]);
+}
+
+/// <summary>
+/// SPEC-FIS-001 §6.1 punto 12 contra la base: CP-FIS-69, CP-FIS-70 y las mutaciones de §18 punto 12 (venta en cola, de otra sucursal, día UTC). Rutas, códigos e importes escritos aquí (L4).
+/// El reloj de la prueba arranca el 2026-11-30 12:00 UTC; las ventas son de 116.00.
+/// </summary>
+public sealed class FacturaGlobalPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const string Globales = "/api/v1/fis/globales";
+    private const string Dia = "2026-11-30";
+    private const string Propuesta = $"{Globales}/propuesta?desde={Dia}&hasta={Dia}";
+
+    private async Task<(MundoDeTimbrado M, string Quien)> MundoAsync(bool conPeriodicidad = true)
+    {
+        var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto, s => s.AddSingleton<IPagosRecibidosDeDocumento, PagosEnEfectivo>());
+        var serie = await m.E.PublicarAsync("/api/v1/core/series", m.T.Admin, new { tipoDocumento = "fis.global", prefijo = "S1G-", siguiente = 1, longitud = 6 });
+        Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
+        if (conPeriodicidad)
+        {
+            await m.E.ParametroAsync(m.T.Admin, "fis.global_periodicidad", "empresa", "diaria");
+        }
+
+        return (m, await EscenarioFiscal.UsuarioAsync(m.E, "global", "fis.global.emitir", "fis.comprobante.consultar"));
+    }
+
+    private static Task<RespuestaHttp> EmitirAsync(MundoDeTimbrado m, string quien, Guid id, decimal total, int documentos, string? clave = null) =>
+        m.E.ConClaveAsync(HttpMethod.Post, Globales, quien, new { globalId = id, desde = Dia, hasta = Dia, totalEsperado = total, documentosEsperados = documentos }, clave ?? Guid.NewGuid().ToString());
+
+    private static Dictionary<string, string> Excluidos(JsonElement propuesta) =>
+        propuesta.GetProperty("excluidos").EnumerateArray().ToDictionary(e => e.GetProperty("documentoId").GetString()!, e => e.GetProperty("motivo").GetString()!, StringComparer.OrdinalIgnoreCase);
+
+    private static Task<long> FolioGlobalAsync(MundoDeTimbrado m) =>
+        m.E.ConsultarEscalarAsync<long>("SELECT siguiente FROM core_serie_folio WHERE tipo_documento = 'fis.global'");
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_70_incluidas_mas_excluidas_son_las_ventas_de_la_sucursal_y_ni_la_venta_en_cola_ni_la_de_otra_sucursal_entran()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        var a = await m.VentaCobradaAsync();
+        var b = await m.VentaCobradaAsync();
+        var enCola = await m.VentaCobradaAsync();
+        var individual = await m.FacturarAsync(enCola);
+        Assert.True(individual.Estado == HttpStatusCode.Created, individual.Texto);
+        var cancelada = await m.VentaCobradaAsync();
+        await m.E.EjecutarAsync($"UPDATE ven_documento SET estado = 'cancelado' WHERE id = UUID_TO_BIN('{cancelada}')");
+        var ajena = await m.VentaCobradaAsync();
+        await m.E.EjecutarAsync($"UPDATE ven_documento SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{ajena}')");
+
+        var p = await m.E.ObtenerAsync(Propuesta, quien);
+
+        Assert.True(p.Estado == HttpStatusCode.OK, p.Texto);
+        Assert.Equal(2, p.Cuerpo.GetProperty("documentos").GetInt32());
+        Assert.Equal(232.00m, p.Cuerpo.GetProperty("total").GetDecimal());
+        Assert.False(p.Cuerpo.GetProperty("cerrado").GetBoolean());
+        var excluidos = Excluidos(p.Cuerpo);
+        Assert.Equal(2, excluidos.Count);
+        Assert.Equal("fis.global.con_comprobante", excluidos[enCola]);
+        Assert.Contains(cancelada, excluidos.Keys, StringComparer.OrdinalIgnoreCase);
+        Assert.DoesNotContain(ajena, p.Texto, StringComparison.OrdinalIgnoreCase);
+
+        var sin = await m.E.ObtenerAsync($"/api/v1/fis/documentos-sin-comprobante?desde={Dia}&hasta={Dia}", quien);
+        Assert.True(sin.Estado == HttpStatusCode.OK, sin.Texto);
+        Assert.Equal(
+            new[] { a, b }.Order(StringComparer.OrdinalIgnoreCase),
+            sin.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("documentoId").GetString()!).Order(StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
+
+        var sinPermiso = await EscenarioFiscal.UsuarioAsync(m.E, "solo-consulta", "fis.comprobante.consultar");
+        Assert.Equal(HttpStatusCode.Forbidden, (await m.E.ObtenerAsync(Propuesta, sinPermiso)).Estado);
+        Assert.Equal(HttpStatusCode.Forbidden, (await EmitirAsync(m, sinPermiso, Guid.CreateVersion7(), 232.00m, 2)).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task Punto_12_el_dia_es_el_de_la_zona_de_la_sucursal_y_el_periodo_abierto_es_422_sin_gastar_folio()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        await m.VentaCobradaAsync();
+
+        // 2026-12-01 03:00 UTC: en UTC ya es diciembre, en la sucursal (Ciudad de México) todavía es 30 de noviembre.
+        m.E.Reloj.Avanzar(TimeSpan.FromHours(15));
+        Assert.False((await m.E.ObtenerAsync(Propuesta, quien)).Cuerpo.GetProperty("cerrado").GetBoolean());
+        var abierta = await EmitirAsync(m, quien, Guid.CreateVersion7(), 116.00m, 1);
+        Assert.True(abierta.Estado == HttpStatusCode.UnprocessableEntity, abierta.Texto);
+        Assert.Equal("fis.global.periodo_abierto", abierta.Codigo);
+        Assert.Equal(0, await m.E.ContarAsync("fis_comprobante"));
+        Assert.Equal(1, await FolioGlobalAsync(m));
+
+        m.E.Reloj.Avanzar(TimeSpan.FromHours(4));
+        Assert.True((await m.E.ObtenerAsync(Propuesta, quien)).Cuerpo.GetProperty("cerrado").GetBoolean());
+        var distinta = await EmitirAsync(m, quien, Guid.CreateVersion7(), 115.99m, 1);
+        Assert.True(distinta.Estado == HttpStatusCode.Conflict, distinta.Texto);
+        Assert.Equal("fis.global.propuesta_desactualizada", distinta.Codigo);
+        Assert.Equal(0, await m.E.ContarAsync("fis_comprobante"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task Punto_12_sin_periodicidad_no_hay_global()
+    {
+        var (m, quien) = await MundoAsync(conPeriodicidad: false);
+        using var _ = m;
+        await m.VentaCobradaAsync();
+        m.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+
+        var p = await m.E.ObtenerAsync(Propuesta, quien);
+        var r = await EmitirAsync(m, quien, Guid.CreateVersion7(), 116.00m, 1);
+
+        Assert.True(p.Estado == HttpStatusCode.UnprocessableEntity, p.Texto);
+        Assert.Equal("fis.global.sin_periodicidad", p.Codigo);
+        Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+        Assert.Equal("fis.global.sin_periodicidad", r.Codigo);
+        Assert.Equal(0, await m.E.ContarAsync("fis_comprobante"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task T8_se_emite_por_partes_con_el_folio_de_cada_venta_se_timbra_y_repetir_no_crea_otra()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        await m.E.ParametroAsync(m.T.Admin, "fis.global_maximo_documentos", "empresa", 2);
+        for (var i = 0; i < 3; i++)
+        {
+            await m.VentaCobradaAsync();
+        }
+
+        m.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+        var id = Guid.CreateVersion7();
+        var clave = Guid.NewGuid().ToString();
+
+        var r = await EmitirAsync(m, quien, id, 348.00m, 3, clave);
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(2, r.Cuerpo.GetProperty("partes").GetArrayLength());
+        Assert.Equal(2, await m.E.ContarAsync("fis_comprobante", "tipo = 'global'"));
+        Assert.Equal(2, await m.E.ContarAsync("fis_cola"));
+        Assert.Equal(348.00m, await m.E.ConsultarEscalarAsync<decimal>("SELECT SUM(total) FROM fis_comprobante"));
+        Assert.Equal(3, await m.E.ConsultarEscalarAsync<long>(
+            "SELECT COUNT(*) FROM fis_comprobante_documento c JOIN ven_documento v ON v.id = c.documento_venta_id AND v.folio = c.documento_folio WHERE c.activo = 1"));
+
+        var mismaClave = await EmitirAsync(m, quien, id, 348.00m, 3, clave);
+        Assert.True(mismaClave.Estado == HttpStatusCode.Created, mismaClave.Texto);
+        var mismoId = await EmitirAsync(m, quien, id, 348.00m, 3);
+        Assert.True(mismoId.Estado == HttpStatusCode.OK, mismoId.Texto);
+        Assert.True(mismoId.Cuerpo.GetProperty("yaExistia").GetBoolean());
+        Assert.Equal(2, mismoId.Cuerpo.GetProperty("partes").GetArrayLength());
+        var otra = await EmitirAsync(m, quien, Guid.CreateVersion7(), 348.00m, 3);
+        Assert.True(otra.Estado == HttpStatusCode.UnprocessableEntity, otra.Texto);
+        Assert.Equal("fis.global.sin_documentos", otra.Codigo);
+        Assert.Equal(2, await m.E.ContarAsync("fis_comprobante"));
+        Assert.Equal(3, await FolioGlobalAsync(m));
+
+        await m.ProcesarAsync();
+        Assert.Equal(2, await m.E.ContarAsync("fis_comprobante", "estado = 'timbrado'"));
+        Assert.Equal(2, (await m.E.ObtenerAsync(Globales, quien)).Cuerpo.GetProperty("total").GetInt32());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_69_global_e_individual_a_la_vez_sobre_la_misma_venta_solo_una_la_ampara()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        var ventas = new List<string>();
+        for (var i = 0; i < 6; i++)
+        {
+            ventas.Add(await m.VentaCobradaAsync());
+        }
+
+        m.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+        var disputada = ventas[0];
+        var version = await m.VersionAsync(disputada);
+
+        var global = EmitirAsync(m, quien, Guid.CreateVersion7(), 696.00m, 6);
+        var individual = m.FacturarAsync(disputada, version: version);
+        await Task.WhenAll(global, individual);
+        var (g, i2) = (await global, await individual);
+
+        Assert.True((g.Estado == HttpStatusCode.Created) ^ (i2.Estado == HttpStatusCode.Created), g.Texto + " | " + i2.Texto);
+        var perdedora = g.Estado == HttpStatusCode.Created ? i2 : g;
+        Assert.True(perdedora.Estado == HttpStatusCode.Conflict, perdedora.Texto);
+        Assert.Equal(g.Estado == HttpStatusCode.Created ? "BR-FIS-002" : "fis.global.propuesta_desactualizada", perdedora.Codigo);
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento", $"documento_venta_id = UUID_TO_BIN('{disputada}') AND activo = 1"));
+
+        // La que pierde no deja nada a medias: un comprobante, una entrada de cola y sin folio global gastado.
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante"));
+        Assert.Equal(1, await m.E.ContarAsync("fis_cola"));
+        Assert.Equal(g.Estado == HttpStatusCode.Created ? 2 : 1, await FolioGlobalAsync(m));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task Punto_12_una_venta_sin_impuestos_entra_con_el_objeto_de_su_concepto_y_sin_objeto_se_excluye()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        var conObjeto = await m.E.ProductoAsync(m.T, "SIN-1", 50m, existencia: 5m, conIva: false);
+        var sinObjeto = await m.E.ProductoAsync(m.T, "SIN-2", 70m, existencia: 5m, conIva: false);
+        await m.E.EjecutarAsync(
+            "INSERT INTO fis_clave_concepto (id, empresa_id, alcance, concepto_id, clave_producto, clave_unidad, objeto_impuesto, creado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'concepto', UUID_TO_BIN('{conObjeto}'), '01010101', 'H87', '01', UTC_TIMESTAMP(3))");
+        await m.VentaCobradaAsync(conObjeto);
+        var fuera = await m.VentaCobradaAsync(sinObjeto);
+        m.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+
+        var p = await m.E.ObtenerAsync(Propuesta, quien);
+
+        Assert.True(p.Estado == HttpStatusCode.OK, p.Texto);
+        Assert.Equal(1, p.Cuerpo.GetProperty("documentos").GetInt32());
+        Assert.Equal(50.00m, p.Cuerpo.GetProperty("total").GetDecimal());
+        Assert.Equal("BR-FIS-005", Assert.Single(Excluidos(p.Cuerpo), x => string.Equals(x.Key, fuera, StringComparison.OrdinalIgnoreCase)).Value);
+        var r = await EmitirAsync(m, quien, Guid.CreateVersion7(), 50.00m, 1);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal("01", await m.E.ConsultarEscalarAsync<string>("SELECT objeto_impuesto FROM fis_comprobante_concepto"));
+        await m.ProcesarAsync();
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante", "estado = 'timbrado'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT_090_el_pdf_conserva_caracteres_especiales_y_el_de_otra_empresa_no_existe()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        const string Nombre = "PEÑA & HIJOS <ÁÉÍÓÚ> \"Ü\"";
+        await m.E.EjecutarAsync($"UPDATE fis_receptor SET nombre = '{Nombre}'");
+        var id = await m.ComprobanteAsync();
+        await m.ProcesarAsync();
+        Assert.Equal("timbrado", await m.EstadoAsync(id));
+
+        var r = await m.E.ObtenerAsync($"/api/v1/fis/comprobantes/{id}/pdf", quien);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var datos = await m.E.EnOperacionAsync(s => s.GetRequiredService<ImprimirComprobante>()
+            .DatosAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, id, CancellationToken.None));
+        Assert.Contains(GeneradorDePdfDeComprobante.Textos(datos.Valor), t => t.Contains(Nombre, StringComparison.Ordinal));
+
+        foreach (var tabla in new[] { "fis_comprobante", "fis_comprobante_documento", "fis_comprobante_xml", "fis_cola" })
+        {
+            await m.E.EjecutarAsync($"UPDATE {tabla} SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')");
+        }
+
+        var ajeno = await m.E.ObtenerAsync($"/api/v1/fis/comprobantes/{id}/pdf", quien);
+        Assert.Equal(HttpStatusCode.NotFound, ajeno.Estado);
+        Assert.Equal("core.no_existe", ajeno.Codigo);
+    }
+}
