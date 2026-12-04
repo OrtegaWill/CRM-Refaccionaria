@@ -33,6 +33,9 @@ public static class ReglasDeAvisos
     public static int DiasDeCertificado(string? valor) =>
         int.TryParse(valor, NumberStyles.None, CultureInfo.InvariantCulture, out var d) ? Math.Max(d, PrimerAvisoFijoDeCertificado) : PrimerAvisoFijoDeCertificado;
 
+    /// <summary>El umbral para la pantalla: nulo si <c>fis.certificado_alerta_dias</c> no existe o no es entero (la pantalla usa entonces su valor por omisión).</summary>
+    public static int? UmbralConfigurado(string? valor) => int.TryParse(valor, NumberStyles.None, CultureInfo.InvariantCulture, out _) ? DiasDeCertificado(valor) : null;
+
     /// <summary>Solo el que sigue vigente: vencido ya no es aviso, es el faltante <c>certificado</c>.</summary>
     public static bool PorVencer(DateTimeOffset vigenteHasta, DateTimeOffset ahora, int dias) => vigenteHasta >= ahora && vigenteHasta - ahora <= TimeSpan.FromDays(dias);
 }
@@ -53,6 +56,9 @@ public sealed class AvisosDeCola(ComandosSql sql, IReloj reloj, IParametros para
             l => ((int)l.GetInt64(0), (int)l.GetInt64(1), Utiles.FechaONula(l, 2)), cancelacion, ("@e", empresaId), ("@s", sucursalId));
         return filas[0];
     }
+
+    public async Task<int?> UmbralDeCertificadoAsync(Guid sucursalId, CancellationToken cancelacion) =>
+        ReglasDeAvisos.UmbralConfigurado(await ParametroAsync(ParametrosDeFiscal.CertificadoAlertaDias, sucursalId, cancelacion));
 
     public async Task<IReadOnlyList<object>> DeSucursalAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
     {

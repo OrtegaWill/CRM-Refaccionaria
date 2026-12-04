@@ -155,8 +155,8 @@ internal static class RutasDeFiscal
             var estado = ParametrosDeConsulta.Texto(http, "estado");
             if (!RespuestasApi.TryLeerPagina(http, out var pagina)
                 || !ParametrosDeConsulta.TryBooleano(http, "requiereAtencion", out var atencion)
-                || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde)
-                || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta)
+                || !TryLimite(http, "desde", out var desde, out var desdeDia)
+                || !TryLimite(http, "hasta", out var hasta, out var hastaDia)
                 || !ParametrosDeConsulta.TryGuid(http, "documentoId", out var documento)
                 || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero)
                 || (tipo is not null && !FiltroDeComprobantes.Tipos.Contains(tipo, StringComparer.Ordinal))
@@ -165,7 +165,7 @@ internal static class RutasDeFiscal
                 return RespuestasApi.PeticionMalFormada(http);
             }
 
-            var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero);
+            var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero) { DesdeDia = desdeDia, HastaDia = hastaDia };
             return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
         }).ConPermiso(Consultar);
 
@@ -321,6 +321,7 @@ internal static class RutasDeFiscal
             var preparacion = await caso.PrepararAsync(sesion, ct);
             return RespuestasApi.Json(preparacion with
             {
+                CertificadoAlertaDias = await deCola.UmbralDeCertificadoAsync(sesion.SucursalId, ct),
                 Avisos = [.. await avisos.DeSucursalAsync(sesion.EmpresaId, sesion.SucursalId, ct), .. await deCola.DeSucursalAsync(sesion.EmpresaId, sesion.SucursalId, ct)],
             });
         }).ConSesion();
@@ -419,6 +420,20 @@ internal static class RutasDeFiscal
         using var memoria = new MemoryStream();
         await archivo.CopyToAsync(memoria, cancelacion);
         return memoria.ToArray();
+    }
+
+    /// <summary>Un límite de <c>GET /comprobantes</c>: día <c>AAAA-MM-DD</c> de la zona de la sucursal, o un instante.</summary>
+    private static bool TryLimite(HttpContext http, string nombre, out DateTimeOffset? instante, out DateOnly? dia)
+    {
+        instante = null;
+        dia = null;
+        if (DateOnly.TryParseExact(ParametrosDeConsulta.Texto(http, nombre), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d))
+        {
+            dia = d;
+            return d < DateOnly.MaxValue;
+        }
+
+        return ParametrosDeConsulta.TryFecha(http, nombre, out instante);
     }
 
     /// <summary><c>desde</c> y <c>hasta</c> obligatorios, como días <c>AAAA-MM-DD</c> de la zona de la sucursal, y en orden.</summary>

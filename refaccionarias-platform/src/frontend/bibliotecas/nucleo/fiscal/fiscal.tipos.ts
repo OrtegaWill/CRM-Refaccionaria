@@ -77,6 +77,8 @@ export interface Preparacion {
   readonly ambiente?: AmbienteFiscal | null;
   readonly proveedor?: string | null;
   readonly certificadoVence?: string | null;
+  /** `fis.certificado_alerta_dias`; ausente si no hay parámetro. */
+  readonly certificadoAlertaDias?: number | null;
   readonly cola: {
     readonly detenida: boolean;
     readonly motivo?: string | null;
