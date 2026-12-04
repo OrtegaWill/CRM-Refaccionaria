@@ -23,6 +23,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-118 FIS: pantallas de global y cola | programador-2 | `iter/IT-118-fis-pantalla-global-y-cola` | `/root/wt/IT-118` | pantallas y biblioteca fiscal del frontend | 2026-12-04 |
 | IT-119 FIS: cancelar y sustituir | programador-1 (Opus) | `iter/IT-119-fis-cancelar-y-sustituir` | `/root/wt/IT-119` | `Modulos/Fiscal`, migraciones, pruebas, cuentas, LEEME; restricción en `Modulos/Ventas` (encadenada sobre IT-117) | 2026-12-04 |
 | IT-120 FIS: acceso e historial de globales | programador-2 | `iter/IT-120-fis-acceso-e-historial` | `/root/wt/IT-120` | `cascaron/secciones.ts`, `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
+| IT-121 FIS: pantalla de cancelar y sustituir | programador-2 | `iter/IT-121-fis-pantalla-cancelar-sustituir` | `/root/wt/IT-121` | `app/fiscal`, `nucleo/fiscal` (encadenada sobre IT-119) | 2026-12-04 |
 | IT-113 POS: pruebas de casos de prueba | programador-1 | `iter/IT-113-pos-pruebas-de-casos` | `/root/wt/IT-113` | `Pruebas/Integracion/Caja`, anticipos de Ventas, `venta-mostrador.spec.ts` y la matriz | 2026-12-04 |
 
 ## Iteraciones cerradas
