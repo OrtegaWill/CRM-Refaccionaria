@@ -92,6 +92,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`PUT /core/parametros/{codigo}`,** con el cuerpo `{ nivel, valor, version? }`:
   - el nivel se aplica sobre la organización, la empresa o la sucursal **de la sesión**, nunca sobre un identificador que envíe el cliente;
   - `valor: null` quita la excepción de ese nivel;
+  - cambiar o quitar el valor de nivel `organizacion` exige alcance de organización (DEC-204; ver la enmienda del final, pendiente de construir);
   - responde 200 con la definición actualizada.
 - **Errores de parámetros:**
   - 422 `core.parametro.fuera_de_rango`;
@@ -128,7 +129,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.modulo.requerido_por`, con `detalle`;
   - 422 `core.modulo.procesos_abiertos`;
   - 422 `core.modulo.obligatorio`.
-- El canal responde 403 `core.modulo.deshabilitado` a las rutas de un módulo deshabilitado, como desde IT-011.
+- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). **Pendiente de construir:** desde IT-011 el canal niega también las lecturas.
 
 **Archivos**
 - **`POST /core/archivos`,** en multiparte: `archivo`, `entidad`, `entidadId`. Responde 201 `{ id, nombre, tipo, tamano, creadoEn }`.
@@ -252,3 +253,22 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |
+
+## Enmienda redactada: parámetros de nivel organización y lectura de un módulo deshabilitado (DEC-204, SC-022)
+
+**Estado:** la regla está aceptada por el dueño del producto (DEC-204: D-20 y D-12). El texto de esta enmienda se aprueba antes de programar (DEC-032, DEC-204). **Pendiente de construir:** hoy el servidor no cumple ninguno de los dos puntos.
+
+### Parámetros de nivel organización (D-20)
+
+- `PUT /core/parametros/{codigo}` con `nivel: "organizacion"`, también con `valor: null`, exige que quien lo hace tenga `core.parametro.editar` con **alcance de organización**. El alcance de empresa no basta: ese valor afecta a otras empresas sin valor propio.
+- Sin ese alcance se rechaza y no cambia nada. Código propuesto para el plan: 403 `core.permiso.denegado`.
+- Los niveles `empresa` y `sucursal` y la consulta no cambian.
+- Caso: CP-CORE-60.
+
+**Por resolver antes de aprobar el plan:** desde DEC-080 y DEC-099 un rol de empresa solo se asigna dentro de su empresa y no hay rol de origen con alcance de organización. Con la regla tal cual, nadie podría cambiar un valor de nivel organización por la API. El plan debe decir quién lo cambia y cómo; si hace falta un rol o un comando nuevo, lo decide el dueño del producto.
+
+### Lectura histórica de un módulo deshabilitado (D-12)
+
+- Un módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus datos y sus rutas de lectura histórica permanecen (BR-CORE-008; `04-architecture/arquitectura-modular.md` §6).
+- En la ficha del tercero su sección se muestra en solo lectura (UC-TER-04, US-TER-004, CP-TER-52). La composición está corregida en SPEC-TER-001 (IT-176) y el caso de CRM, en SPEC-CRM-001 §11.
+- El plan debe listar qué rutas de lectura se permiten con el módulo deshabilitado; siguen exigiendo permiso y aislamiento.

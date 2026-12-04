@@ -52,6 +52,7 @@ Convención: **FA** = flujo alternativo; **EX** = excepción; **RE** = recuperac
 - **Flujo principal**: 1) El vendedor arma la cotización para un cliente identificado o un prospecto. 2) El sistema asigna folio y vigencia según parámetro. 3) Se imprime o envía. 4) Dentro de la vigencia, el vendedor la convierte en venta con los mismos precios.
 - **FA1 Conversión parcial**: se venden algunas líneas; el resto sigue abierto.
 - **FA2 Seguimiento**: la cotización aparece en la lista de abiertas del vendedor; registra interacciones.
+- **FA3 Desde una búsqueda por vehículo** (con la extensión automotriz; BR-AUT-008): la cotización registra el vehículo de la búsqueda (DEC-204, SC-022; pendiente de construir).
 - **EX1 Vencida**: pasa a vencida automáticamente; para vender se recotiza con precios actuales.
 - **EX2 Sin existencia al convertir**: aplica el manejo de faltantes de UC-VEN-01.
 - **EX3 Perdida**: el vendedor la cierra con motivo.
@@ -199,7 +200,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 | UC-CORE-03 | Iniciar sesión | Todos | Usuario y contraseña en terminal autorizada; elige sucursal si tiene varias | Reingreso rápido tras bloqueo de pantalla | Intentos fallidos: bloqueo temporal. Terminal no autorizada: rechazo |
 | UC-CORE-04 | Autorizar una excepción | ACT-03, ACT-04 | El sistema solicita autorización; el autorizador aprueba con credenciales | Aprobación desde otra terminal | Rechazo; autoautorización impedida; límite insuficiente |
 | UC-CORE-05 | Consultar la bitácora | ACT-02 | Filtra por usuario, entidad, acción y fecha | Exportar | Sin permiso: acceso denegado |
-| UC-CORE-06 | Configurar parámetros, catálogos y folios | ACT-02 | Edita valores por nivel | Excepción por sucursal | Valor fuera de rango: se rechaza |
+| UC-CORE-06 | Configurar parámetros, catálogos y folios | ACT-02 | Edita valores por nivel | Excepción por sucursal | Valor fuera de rango: se rechaza. Cambio de nivel organización sin alcance de organización: se rechaza (DEC-204, SC-022; pendiente de construir) |
 | UC-CORE-07 | Habilitar o deshabilitar un módulo | ACT-01 | Elige módulo y alcance; el sistema valida dependencias | Deshabilitar: valida que no haya procesos abiertos del módulo | Dependencia faltante: lista cuáles. Procesos abiertos: lista cuáles |
 | UC-CORE-08 | Adjuntar archivos y recibir avisos | Todos | Adjunta archivo a una entidad; consulta su bandeja | Tomar fotografía desde el dispositivo | Archivo demasiado grande o de tipo no permitido: se rechaza. Sin espacio: alerta al administrador |
 | UC-CORE-09 | Respaldar y restaurar | ACT-17 | El respaldo corre programado; el administrador ve su estado | Respaldo manual antes de actualizar | Respaldo fallido: alerta. Restauración: procedimiento documentado, con verificación de saldos al terminar |
@@ -214,7 +215,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 | UC-TER-01 | Registrar un tercero | ACT-05, ACT-09, ACT-10 | Captura datos mínimos; el sistema busca duplicados; guarda con rol | Alta rápida en mostrador con nombre y teléfono; agregar rol a un tercero existente | Posible duplicado: muestra coincidencias y pide confirmar |
 | UC-TER-02 | Definir condiciones comerciales | ACT-09 | Asigna lista de precios, descuento con vigencia y tope, condiciones de proveedor | Bloquear o inactivar | Vigencia inválida: se rechaza |
 | UC-TER-03 | Fusionar duplicados (V1) | ACT-09 | Elige ficha que permanece; el sistema reasigna las referencias | Vista previa | Ambas con crédito activo: exige resolver antes |
-| UC-TER-04 | Consultar la vista única | ACT-05, ACT-10 | Abre la ficha y ve operaciones e interacciones | Filtrar por tipo y fecha | Módulo deshabilitado: su sección se muestra en solo lectura |
+| UC-TER-04 | Consultar la vista única | ACT-05, ACT-10 | Abre la ficha y ve operaciones e interacciones | Filtrar por tipo y fecha | Módulo deshabilitado: su sección se muestra en solo lectura (confirmado, DEC-204, SC-022; pendiente de construir) |
 | UC-TER-05 | Registrar una unidad y cambiar su propietario | ACT-05, ACT-10 | Captura tipo, identificadores y, con AUT, la configuración vehicular | Cambio de propietario conservando historial | Identificador repetido: muestra la unidad existente |
 | UC-CAT-01 | Mantener productos y servicios | ACT-02, ACT-08 | Captura datos, códigos, clasificación | Descontinuar; marcar sustituto | Código repetido: se rechaza |
 | UC-CAT-02 | Mantener precios, descuentos y márgenes | ACT-02 | Captura precio por lista con vigencia | Cambio masivo por porcentaje | Precio bajo costo: advertencia y confirmación |

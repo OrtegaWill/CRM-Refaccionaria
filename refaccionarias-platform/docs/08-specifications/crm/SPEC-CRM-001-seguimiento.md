@@ -276,7 +276,7 @@ Sin `DELETE`; `PUT` sobre una interacción responde 405 `core.ruta.metodo_no_per
 | HTTP | `codigo` | Cuándo |
 |---|---|---|
 | 400 | `core.peticion_mal_formada` | JSON, identificador o fecha ilegible; falta `terceroId` en la ruta 2 |
-| 403 | `core.permiso.denegado`, `core.modulo.deshabilitado`, `syn.dispositivo.modulo_no_admitido` | Sin permiso; CRM deshabilitado; el tipo de PC no lo admite |
+| 403 | `core.permiso.denegado`, `core.modulo.deshabilitado`, `syn.dispositivo.modulo_no_admitido` | Sin permiso; CRM deshabilitado (en escritura; D-12, DEC-204); el tipo de PC no lo admite |
 | 404 | `core.no_existe` | Tarea o interacción inexistente, de otra empresa o no visible; tercero ajeno en la ruta 2 |
 | 409 | `crm.tarea.transicion_invalida` | La tarea ya está cerrada |
 | 409 | `core.version_obsoleta` | Otra persona la cambió |
@@ -379,7 +379,8 @@ Bandera nueva `crm`, apagada hasta que su servidor esté en `main`. Código en `
 | Vacío | Mis tareas: «No tiene tareas pendientes.» Cotizaciones: «No hay cotizaciones por vencer.» Ficha: «Todavía no hay seguimiento con este cliente.» con el botón «Registrar». Con filtros: «Nada coincide. Quite filtros.» |
 | Error | Aviso con «Reintentar»; se conservan filtros y lo capturado. Nunca un cero ni una lista vacía por un error |
 | Sin permiso | No hay menú, panel ni pestaña. Por dirección directa, la guardia lleva a la primera subsección permitida o al inicio. Con solo consulta no aparece ninguna acción de escribir |
-| Módulo deshabilitado o PC que no lo admite | La sección no aparece; si se deshabilita con la pantalla abierta, el 403 muestra «El seguimiento no está habilitado.» y lo capturado se puede copiar |
+| PC que no admite el módulo | La sección no aparece |
+| Módulo deshabilitado | Sin menú ni acciones de escribir; su sección en la ficha queda en solo lectura (D-12, DEC-204; pendiente de construir: hoy no aparece). Si se deshabilita con la pantalla abierta, el 403 al guardar muestra «El seguimiento no está habilitado.» y lo capturado se puede copiar |
 | Conflicto (409) | Vuelve a leer la tarea, muestra lo que cambió y conserva lo escrito. No reenvía solo |
 | Respuesta perdida | El envío queda congelado y se repite con la misma clave (skill, L27) |
 
@@ -389,7 +390,7 @@ Bandera nueva `crm`, apagada hasta que su servidor esté en `main`. Código en `
 
 | Deshabilitado | Qué pasa |
 |---|---|
-| CRM | Todas sus rutas, también las de lectura, responden 403 `core.modulo.deshabilitado`: así funciona hoy el canal (T4). Desaparecen la sección, la pestaña y los avisos. La tarea programada salta a esa empresa. Ningún dato se borra; al habilitarlo reaparece todo, y lo vencido en ese tiempo se avisa una vez. VEN, TER y los demás no lo notan |
+| CRM | Sus rutas de escritura responden 403 `core.modulo.deshabilitado`; las de lectura histórica permanecen y su sección en la vista única queda en solo lectura (`arquitectura-modular.md` §6; D-12, DEC-204; T4). **Pendiente de construir:** hoy el canal niega también las lecturas y la sección no aparece. Desaparecen las opciones de menú, las acciones de escribir y los avisos; el plan técnico fija qué lecturas se ven en pantalla. La tarea programada salta a esa empresa. Ningún dato se borra; al habilitarlo reaparece todo, y lo vencido en ese tiempo se avisa una vez. VEN, TER y los demás no lo notan |
 | VEN | Sin la lista de cotizaciones ni su indicador, y sin tareas automáticas nuevas. Interacciones y tareas siguen; las ligadas a una cotización muestran el folio, sin enlace |
 | INV, FIN, POS, TAL | Nada cambia (AC-CRM-03) |
 | TER | No se puede deshabilitar mientras CRM esté habilitado (BR-CORE-008) |
@@ -475,7 +476,7 @@ Hasta la parte 2, `relacionado` responde 422 `crm.relacionado.no_valido`, porque
 - **T1.** §6.3 y §11 piden a CRM consultar contratos de VEN y de TAL, y SPEC-VEN-002 §5.1 dice que CRM no consulta a VEN. Recomendación: el puerto `IDocumentosPorSeguir` en `Terceros.Contratos`, que implementan VEN y después TAL, con el criterio de DEC-164. Al aprobar, precisar la fila CRM → VEN de `arquitectura-modular.md` §4.
 - **T2.** §6.4 y la ficha del módulo dicen que CRM escucha `ven.cotizacion.*`, y no existe la entrega local de eventos. Recomendación: ningún evento consumido en E1; la entrega local se diseña con la primera historia de E2 que la necesite.
 - **T3.** §11 propone `Crm.Contratos.ITareas` para que otro módulo cree tareas. Recomendación: no construirlo; nadie lo usaría y haría que otro módulo dependiera de CRM.
-- **T4.** `arquitectura-modular.md` §6 dice que un módulo deshabilitado conserva sus lecturas, y el canal rechaza todo (SPEC-CORE-002). Recomendación: seguir el comportamiento real, igual en todos los módulos, y corregir ese texto aparte.
+- **T4.** (cerrada por D-12, DEC-204) Prevalece `arquitectura-modular.md` §6: un módulo deshabilitado conserva sus lecturas históricas. El canal, que hoy rechaza todo, debe cambiar (SPEC-CORE-002); pendiente de construir.
 - **T5.** DEC-095, DEC-124 y DEC-144 no nombran a CRM. Recomendación: abrirlo en Mostrador y en Caja, como se hizo con REP; el permiso decide quién entra.
 - **T6.** `crm_tarea` es de nivel empresa en `catalogo-tablas.md`, y el gerente ve «las de su sucursal». Recomendación: guardar `sucursal_id` y filtrar siempre por ella. Quien trabaje en dos sucursales ve en cada una las suyas; se revisa en V1.
 - **T7.** El modelo dice `autor_id` y `origen_evento`. Recomendación: `creado_por`, para no guardar dos veces lo mismo, y `origen` con `origen_clave`.

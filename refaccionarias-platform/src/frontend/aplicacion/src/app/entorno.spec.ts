@@ -17,7 +17,7 @@ describe('Banderas de los entornos (IT-019)', () => {
 
 describe('Bandera de anticipos (IT-101)', () => {
   // En `ng test`, `entorno.ts` se sustituye por el de desarrollo (L4): producción se verifica como
-  // texto en `herramientas/banderas.prueba.mjs`.
+  // texto en `herramientas/banderas.prueba.mjs` (encendida desde IT-171, DEC-204).
   it('encendida en desarrollo', () => {
     expect(desarrollo.banderas?.anticipos).toBe(true);
   });

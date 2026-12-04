@@ -2,12 +2,12 @@
 
 | | |
 |---|---|
-| Estado | **Borrador**, sin aprobar. No autoriza a programar (DEC-032) |
+| Estado | Trasladado a SPEC-TER-001 §14, **propuesta pendiente de aprobación**. No autoriza a programar (DEC-032). Preguntas respondidas en DEC-204 (D-11). Donde este borrador difiera de §14, vale §14 |
 | Módulo | TER |
 | Base | SPEC-TER-001 §11, paso 7 del orden (importación de terceros); `04-architecture/integraciones.md` (importación de hojas de cálculo, E1); `01-discovery/analisis-brechas.md` G-CORE-13; SPEC-CAT-001 §5.1 y DEC-115, DEC-116, DEC-125, DEC-128 |
 | Fecha | 2026-12-04 |
 
-Todo lo que sigue es propuesta. Donde dice (P*n*) hay una pregunta abierta en §13 y el texto describe la opción recomendada.
+Donde dice (P*n*) hay una pregunta de §13; sus recomendaciones fueron aceptadas (DEC-204) y P12 está resuelta.
 
 ## 1. Alcance
 
@@ -133,7 +133,7 @@ Un mismo negocio que es cliente y proveedor va en **una** fila con los dos roles
 
 **Contacto y dirección en una actualización** (P11): el contacto de la fila actualiza al principal activo; si no hay, se crea como principal. La dirección actualiza la única activa de ese tipo; si no hay, se crea; si hay varias, error `coincidencia_ambigua`.
 
-**Identificadores genéricos:** los aporta FIS por `IIdentificadoresGenericos` (DEC-115, punto 8). Al redactar este borrador no se encontró ninguna implementación registrada de ese contrato en `src/backend`; mientras no exista, un genérico repetido en dos filas daría error. Debe resolverse antes de cargar datos del cliente (P12).
+**Identificadores genéricos:** los aporta FIS por `IIdentificadoresGenericos` (DEC-115, punto 8). La implementación se construyó en IT-143; la lista la confirma el contador antes de la carga real (P12). TER no la fija.
 
 ## 8. Idempotencia
 
@@ -189,7 +189,9 @@ Datos sintéticos en todas las pruebas. La importación toca varias tablas con p
 
 Mutaciones que deben morir (DEC-110): quitar la comprobación de permiso por columnas; quitar el filtro de empresa al resolver la clave; aplicar filas correctas cuando otra tiene error; omitir la comprobación de huella; tratar una celda vacía como borrado.
 
-## 13. Preguntas para el dueño
+## 13. Preguntas para el dueño (respondidas)
+
+D-11 se aceptó con las respuestas de su tabla (DEC-204): P1 a P11, P13 y P14, según la recomendación. P12: resuelta por DEC-115 (8) e IT-143; la confirmación de la lista queda con el contador (CO-34). P14: la cifra real la entrega el negocio fuera del repositorio (CL-13). P15: D-10 aceptada, enmienda aparte a SPEC-FIN-001 con la misma clave externa. P16: sí, D-11.
 
 | # | Pregunta | Recomendación |
 |---|---|---|
@@ -211,5 +213,7 @@ Mutaciones que deben morir (DEC-110): quitar la comprobación de permiso por col
 | P16 | ¿Entra en E1 antes de la apertura? | Sí: `integraciones.md` la marca E1 y el paso 7 de SPEC-TER-001 la incluye. Aprobarla como adición a SPEC-TER-001 antes de planear la iteración |
 
 ## 14. Lo que habría que actualizar si se aprueba
+
+La adición ya está redactada en SPEC-TER-001 §14, y su §14.13 lista lo que falta en otros documentos.
 
 SPEC-TER-001 (§4, §5, §7 y §10), diccionario de datos y modelo físico (`clave_externa`, `ter_importacion`), `catalogo-api.md` (rutas y códigos de error), `permisos.md`, requisitos y criterios de aceptación (hoy no hay un requisito FR-TER ni un criterio propio para esta importación) y el registro de decisiones.
