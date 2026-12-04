@@ -29,6 +29,15 @@ public interface IPeriodosDeReporte
     Task<PeriodoDeReporte> ResolverAsync(Guid empresaId, Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
 }
 
+/// <summary>
+/// Quién resolvió las autorizaciones que muestra un reporte (<see cref="IAutorizaciones.ResolucionesAsync"/> sin sesión: lo usa también la tarea en segundo plano). La empresa y la sucursal salen de la
+/// sesión o de la exportación guardada, nunca de lo que envía el cliente. Las de otra empresa o sucursal, o sin resolver, no aparecen.
+/// </summary>
+public interface IResolucionesParaReportes
+{
+    Task<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>> ResolucionesAsync(Guid empresaId, Guid sucursalId, IReadOnlyCollection<Guid> autorizacionIds, CancellationToken cancelacion);
+}
+
 /// <summary>Las sucursales de la empresa donde un usuario tiene un permiso (alcance de empresa de los reportes).</summary>
 public interface IAlcanceDeConsulta
 {

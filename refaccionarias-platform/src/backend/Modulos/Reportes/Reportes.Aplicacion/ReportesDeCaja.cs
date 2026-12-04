@@ -13,6 +13,9 @@ internal static class ReglasDeCaja
 {
     public const string PermisoAutorizarDiferencia = "pos.corte.autorizar_diferencia";
 
+    /// <summary>Los permisos, además del propio del reporte, que estos reportes consultan: en segundo plano solo cuentan si se tenían al pedir y se tienen al generar.</summary>
+    public static readonly IReadOnlyList<string> PermisosQueSeRevalidan = [PermisoAutorizarDiferencia, PermisosDeReportes.CajaConsultar];
+
     /// <summary>Con alcance propio el cajero es siempre la sesión; pedir el de otra persona es 403.</summary>
     public static Resultado<T>? CajeroAjeno<T>(ContextoDeEjecucion contexto) =>
         contexto.Alcance.SoloUsuarioId is { } yo && contexto.Parametros.TryGetValue("cajeroId", out var pedido) && !(Guid.TryParse(pedido, out var g) && g == yo)
@@ -24,7 +27,7 @@ internal static class ReglasDeCaja
 }
 
 /// <summary><c>cortes</c> (§2.4). Un turno abierto o reabierto sale sin esperado, declarado ni diferencia para todos: el reporte no calcula el esperado en vivo.</summary>
-public sealed class ReporteDeCortes(IConsultasCaja caja, IUsuarios usuarios, IAutorizaciones autorizaciones) : IEjecutorDeReporte
+public sealed class ReporteDeCortes(IConsultasCaja caja, IUsuarios usuarios, IResolucionesParaReportes autorizaciones) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeCajaDefinidos.Cortes;
 
@@ -38,7 +41,7 @@ public sealed class ReporteDeCortes(IConsultasCaja caja, IUsuarios usuarios, IAu
 
         var filtro = new FiltroDeCortes(contexto.Identificador("cajaId"), contexto.Identificador("cajeroId"), contexto.Texto("soloConDiferencia") is "true" or "True" or "1");
         var r = await caja.CortesAsync(contexto.Alcance, contexto.Periodo!, filtro, contexto.Pagina, cancelacion);
-        var resoluciones = await autorizaciones.ResolucionesAsync([.. r.Filas.Where(f => f.AutorizacionId is not null).Select(f => f.AutorizacionId!.Value).Distinct()], cancelacion);
+        var resoluciones = await autorizaciones.ResolucionesAsync(contexto.Sesion.EmpresaId, contexto.Sesion.SucursalId, [.. r.Filas.Where(f => f.AutorizacionId is not null).Select(f => f.AutorizacionId!.Value).Distinct()], cancelacion);
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.SelectMany(f => new Guid?[] { f.CajeroId, f.CortadoPorId }).Concat(resoluciones.Values.Select(x => (Guid?)x.AutorizadorId)), cancelacion);
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
@@ -67,7 +70,7 @@ public sealed class ReporteDeCortes(IConsultasCaja caja, IUsuarios usuarios, IAu
 }
 
 /// <summary><c>cobros</c> (§2.4). Corte a ciegas: sin <c>pos.corte.autorizar_diferencia</c> los pagos de turnos abiertos se excluyen y se avisa cuántos turnos.</summary>
-public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFormasDePago formas, IPermisos permisos) : IEjecutorDeReporte
+public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFormasDePago formas) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeCajaDefinidos.Cobros;
 
@@ -83,7 +86,7 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
 
         var agrupar = contexto.Agrupar!;
         var agrupacion = agrupar switch { "dia" => AgrupacionDeCobros.Dia, "caja" => AgrupacionDeCobros.Caja, "cajero" => AgrupacionDeCobros.Cajero, "turno" => AgrupacionDeCobros.Turno, _ => AgrupacionDeCobros.FormaPago };
-        var incluir = await permisos.TieneAsync(ReglasDeCaja.PermisoAutorizarDiferencia, cancelacion);
+        var incluir = contexto.TienePermiso(ReglasDeCaja.PermisoAutorizarDiferencia);
         var filtro = new FiltroDeCobros(agrupacion, contexto.Texto("formaPagoId"), contexto.Identificador("cajaId"), contexto.Identificador("cajeroId"), incluir);
         var (filas, t) = await caja.CobrosAsync(contexto.Alcance, contexto.Periodo!, filtro, cancelacion);
         var personas = agrupacion == AgrupacionDeCobros.Cajero ? await ArmadoDeFilas.PersonasAsync(usuarios, filas.Select(f => f.GrupoId), cancelacion) : new Dictionary<Guid, UsuarioResumen>();
@@ -189,7 +192,7 @@ public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursa
 internal static class VentasConCaja
 {
     public static async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(
-        ContextoDeEjecucion contexto, DefinicionDeReporte definicion, IConsultasVentas ventas, IConsultasCaja caja, IPermisos permisos, IFormasDePago formas, CancellationToken cancelacion)
+        ContextoDeEjecucion contexto, DefinicionDeReporte definicion, IConsultasVentas ventas, IConsultasCaja caja, IFormasDePago formas, CancellationToken cancelacion)
     {
         var agrupar = contexto.Agrupar!;
         var cajaId = contexto.Identificador("cajaId");
@@ -205,7 +208,7 @@ internal static class VentasConCaja
 
         if (agrupar == "formaPago")
         {
-            return await PorFormaAsync(contexto, definicion, ventas, caja, permisos, formas, cancelacion);
+            return await PorFormaAsync(contexto, definicion, ventas, caja, formas, cancelacion);
         }
 
         var vendedor = contexto.VendedorId;
@@ -244,10 +247,10 @@ internal static class VentasConCaja
     public static Dictionary<string, object?> Cero() => new() { ["documentos"] = 0L, ["ventaBruta"] = 0m, ["cancelado"] = 0m, ["devuelto"] = 0m, ["ventaNeta"] = 0m, ["impuestos"] = 0m, ["ventaNetaSinImpuesto"] = 0m, ["redondeo"] = 0m };
 
     private static async Task<Resultado<ResultadoDeEjecucion>> PorFormaAsync(
-        ContextoDeEjecucion contexto, DefinicionDeReporte definicion, IConsultasVentas ventas, IConsultasCaja caja, IPermisos permisos, IFormasDePago formas, CancellationToken cancelacion)
+        ContextoDeEjecucion contexto, DefinicionDeReporte definicion, IConsultasVentas ventas, IConsultasCaja caja, IFormasDePago formas, CancellationToken cancelacion)
     {
         // Exige el permiso general de caja, no se combina con otro filtro ni con el alcance propio.
-        if (contexto.Alcance.SoloUsuarioId is not null || !await permisos.TieneAsync(PermisosDeReportes.CajaConsultar, cancelacion))
+        if (contexto.Alcance.SoloUsuarioId is not null || !contexto.TienePermiso(PermisosDeReportes.CajaConsultar))
         {
             return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.PermisoDenegado());
         }
@@ -260,7 +263,7 @@ internal static class VentasConCaja
             }
         }
 
-        var autoriza = await permisos.TieneAsync(ReglasDeCaja.PermisoAutorizarDiferencia, cancelacion);
+        var autoriza = contexto.TienePermiso(ReglasDeCaja.PermisoAutorizarDiferencia);
         if (!autoriza && await caja.TurnosAbiertosAsync(contexto.Alcance, contexto.Periodo!, cancelacion) > 0)
         {
             return Resultado.Fallo<ResultadoDeEjecucion>(ReglasDeCaja.TurnosAbiertos());

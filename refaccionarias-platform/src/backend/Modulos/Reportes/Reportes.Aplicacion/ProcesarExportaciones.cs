@@ -10,7 +10,7 @@ namespace Plataforma.Reportes.Aplicacion;
 /// <summary>
 /// Genera en segundo plano las exportaciones pendientes (SPEC-REP-001 §6.1 punto 4): una a la vez por procesador, en orden de llegada. <b>Tomar una</b> es un cambio de estado con comparación de
 /// <c>version</c>: si dos procesadores ven la misma, solo uno la toma. <b>Reinicio:</b> una que quedó «procesando» desde antes de <see cref="TiempoDeReclamo"/> se retoma y cuenta un intento; tras
-/// <see cref="Exportacion.IntentosMaximos"/> queda «fallida» con su motivo, sin trazas. Sin sesión: los permisos del solicitante se fijaron al pedirla; aquí solo se comprueba que siga activo.
+/// <see cref="Exportacion.IntentosMaximos"/> queda «fallida» con su motivo, sin trazas. Sin sesión: los permisos del solicitante se fijaron al pedirla; aquí se comprueba que siga activo y se quitan los que perdió (<see cref="PermisosAlGenerarAsync"/>).
 /// El archivo se escribe en un temporal y de ahí a <see cref="IArchivosGenerados"/>; al caducar se borra el contenido y la fila queda.
 /// </summary>
 public sealed class ProcesarExportaciones(
@@ -209,10 +209,28 @@ public sealed class ProcesarExportaciones(
         var sesion = new SesionActual(Guid.Empty, e.SolicitoId, Guid.Empty, e.EmpresaId, e.SucursalId, Guid.Empty, false);
         var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, p, new PaginaDeReporte(0, int.MaxValue, ordenTexto))
         {
-            Permisos = JsonSerializer.Deserialize<HashSet<string>>(e.Permisos)!,
+            Permisos = await PermisosAlGenerarAsync(e, cancelacion),
         };
         (string, bool)? orden = p.GetValueOrDefault("orden") is { Length: > 0 } ? (ordenTexto.TrimStart('-'), ordenTexto.StartsWith('-')) : null;
         return new ConsultaPreparada(ejecutor, contexto, empresa, sucursales, orden, 0, e.ConCosto, e.SoloUsuarioId);
+    }
+
+    /// <summary>
+    /// Los permisos fijados al pedir, menos los que los ejecutores consultan y la persona ya no tiene en la sucursal desde la que pidió (la misma que evalúa la pantalla). Nunca agrega: uno ganado
+    /// después de pedir no cuenta.
+    /// </summary>
+    private async Task<HashSet<string>> PermisosAlGenerarAsync(Exportacion e, CancellationToken cancelacion)
+    {
+        var permisos = JsonSerializer.Deserialize<HashSet<string>>(e.Permisos)!;
+        foreach (var permiso in ReglasDeCaja.PermisosQueSeRevalidan.Where(permisos.Contains).ToList())
+        {
+            if (!(await alcances.SucursalesConPermisoAsync(e.SolicitoId, e.EmpresaId, permiso, cancelacion)).Contains(e.SucursalId))
+            {
+                _ = permisos.Remove(permiso);
+            }
+        }
+
+        return permisos;
     }
 
     private async Task<bool> TerminarAsync(Exportacion e, Guid archivoId, ArchivoGenerado g, IReadOnlyList<Guid> sucursales, CancellationToken cancelacion)
