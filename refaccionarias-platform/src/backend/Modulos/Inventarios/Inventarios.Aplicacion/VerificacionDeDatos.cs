@@ -37,10 +37,10 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
     /// </summary>
     private static readonly (string Nombre, string Contar, string Huerfanas)[] DeMovimientos =
     [
-        ("inv_movimiento.almacen_id",
+        ("movimientos.almacen_id",
             "SELECT COUNT(almacen_id) FROM inv_movimiento",
             "SELECT h.almacen_id FROM inv_movimiento h LEFT JOIN inv_almacen p ON p.id = h.almacen_id WHERE p.id IS NULL LIMIT 100"),
-        ("inv_movimiento.compensa_a_id",
+        ("movimientos.compensa_a_id",
             "SELECT COUNT(compensa_a_id) FROM inv_movimiento",
             "SELECT h.compensa_a_id FROM inv_movimiento h LEFT JOIN inv_movimiento p ON p.id = h.compensa_a_id WHERE h.compensa_a_id IS NOT NULL AND p.id IS NULL LIMIT 100"),
         ("inv_negativo_pendiente.movimiento_id",
