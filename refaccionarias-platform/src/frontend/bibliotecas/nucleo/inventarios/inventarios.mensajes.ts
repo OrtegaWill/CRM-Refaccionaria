@@ -37,9 +37,13 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.conteo.autorizacion_del_contador':
     'Quien contó no puede autorizar las diferencias de su propio conteo.',
   'inv.conteo.motivo_requerido': 'Escribe el motivo.',
+  'inv.ajuste.ya_registrado':
+    'Ese ajuste ya estaba registrado y no se duplicó. Revísalo en la lista: si lo que capturaste es distinto, haz una solicitud nueva.',
   'inv.ajuste.sin_lineas': 'Agrega al menos una línea.',
   'inv.ajuste.transicion_invalida': 'Esta acción no es válida en el estado actual del ajuste.',
   'inv.ajuste.autoautorizacion_no_permitida': 'Quien solicitó el ajuste no puede autorizarlo.',
+  'inv.traspaso.ya_registrado':
+    'Ese traspaso ya estaba registrado y no se duplicó. Revísalo en la lista: si lo que capturaste es distinto, haz una solicitud nueva.',
   'inv.traspaso.origen_igual_destino': 'El origen y el destino deben ser almacenes distintos.',
   'inv.traspaso.sin_lineas': 'Agrega al menos una línea.',
   'inv.traspaso.concepto_repetido': 'Un producto aparece dos veces en el traspaso.',

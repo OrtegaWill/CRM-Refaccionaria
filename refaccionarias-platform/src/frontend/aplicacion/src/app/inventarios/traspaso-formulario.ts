@@ -1,15 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
-import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { InventariosServicio } from '@nucleo/inventarios';
-import type { ErrorDeApi, ResultadoApi, Traspaso } from '@nucleo/inventarios';
-import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
+import type { Traspaso } from '@nucleo/inventarios';
+import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { esMayor } from '@nucleo/comun/decimal';
 import { aCantidad, cantidad, errorDeCantidad } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
-import { guardarCierreDeSolicitud } from './ajuste-formulario-envio';
+import { AvisosDeSolicitud, SolicitudSinRespuesta } from './ajuste-formulario-envio';
 import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
@@ -28,7 +27,7 @@ interface LineaEnCaptura {
  */
 @Component({
   selector: 'app-traspaso-formulario',
-  imports: [Aviso, Boton, Campo, SelectorAlmacen, SelectorConcepto],
+  imports: [AvisosDeSolicitud, Aviso, Boton, Campo, SelectorAlmacen, SelectorConcepto],
   template: `
     <form class="formulario" novalidate (submit)="solicitar($event)">
       @if (pocosAlmacenes()) {
@@ -41,24 +40,7 @@ interface LineaEnCaptura {
           Para elegir productos necesitas el permiso de consultar el catálogo.
         </ui-aviso>
       }
-      @if (porConfirmar()) {
-        <ui-aviso tono="advertencia" data-por-confirmar>
-          No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo
-          mismo. No la captures otra vez.
-          <button
-            uiBoton
-            type="button"
-            data-reintentar
-            [disabled]="ocupado()"
-            (click)="reintentar()"
-          >
-            Reintentar
-          </button>
-        </ui-aviso>
-      }
-      @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
-      }
+      <app-avisos-de-solicitud [solicitud]="solicitud" />
       <app-selector-almacen
         etiqueta="Almacén de origen"
         [error]="errorOrigen()"
@@ -82,7 +64,7 @@ interface LineaEnCaptura {
           uiBoton
           type="button"
           data-agregar-linea
-          [disabled]="ocupado() || porConfirmar()"
+          [disabled]="solicitud.op.fase() !== 'libre'"
           (click)="agregarLinea()"
         >
           Agregar producto
@@ -107,7 +89,7 @@ interface LineaEnCaptura {
                       type="button"
                       variante="fantasma"
                       [attr.aria-label]="'Quitar ' + l.texto"
-                      [disabled]="ocupado() || porConfirmar()"
+                      [disabled]="solicitud.op.fase() !== 'libre'"
                       (click)="quitar(l.conceptoId)"
                     >
                       Quitar
@@ -127,7 +109,7 @@ interface LineaEnCaptura {
         <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
           Cancelar
         </button>
-        <button uiBoton type="submit" variante="primario" [disabled]="ocupado() || porConfirmar()">
+        <button uiBoton type="submit" variante="primario" [disabled]="solicitud.bloqueada()">
           Solicitar traspaso
         </button>
       </div>
@@ -141,12 +123,7 @@ export class TraspasoFormulario {
   private readonly sesion = inject(SesionServicio);
   private readonly conceptos = inject(ConceptosDeInv);
   private readonly almacenes = inject(AlmacenesDeInv);
-  private readonly notificaciones = inject(NotificacionServicio);
   protected readonly ref = inject<RefSuperposicion<Traspaso | false>>(RefSuperposicion);
-  /** Sin respuesta, la solicitud queda congelada: otra clave la registraría dos veces (IT-162, H2; L27). */
-  private readonly congelado = new EnvioCongelado<null, ResultadoApi<Traspaso>>();
-  protected readonly porConfirmar = this.congelado.porConfirmar;
-
   protected readonly puedeBuscarConceptos = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_INV.consultarConceptos),
   );
@@ -163,24 +140,24 @@ export class TraspasoFormulario {
   protected readonly errorDestino = signal<string | null>(null);
   protected readonly errorLinea = signal<string | null>(null);
   protected readonly errorLineas = signal<string | null>(null);
-  protected readonly error = signal<ErrorDeApi | null>(null);
-  protected readonly ocupado = signal(false);
+  /** Sin respuesta, la solicitud queda congelada y se consulta por su identificador (IT-174, H2; L27). */
+  protected readonly solicitud = new SolicitudSinRespuesta<Traspaso>(
+    'traspaso',
+    (id) => this.api.obtenerTraspaso(id),
+    this.ref,
+  );
   protected cant = cantidad;
 
   constructor() {
     void this.almacenes.asegurar();
     capturaDeLaSesion(
-      () => this.lineas().length > 0 || this.porConfirmar(),
+      () => this.lineas().length > 0 || this.solicitud.op.hayEnvio,
       () => {
         this.lineas.set([]);
-        this.congelado.descartar();
+        this.solicitud.limpiar();
       },
     );
-    guardarCierreDeSolicitud(this.ref, {
-      enviando: () => this.ocupado(),
-      porConfirmar: () => this.porConfirmar(),
-      hayCaptura: () => this.lineas().length > 0,
-    });
+    this.solicitud.guardarCierre(() => this.lineas().length > 0);
   }
 
   protected async agregarLinea(): Promise<void> {
@@ -212,8 +189,8 @@ export class TraspasoFormulario {
 
   protected async solicitar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.ocupado() || this.porConfirmar()) return;
-    this.error.set(null);
+    if (this.solicitud.bloqueada()) return;
+    this.solicitud.error.set(null);
     const origen = this.origen();
     const destino = this.destino();
     this.errorOrigen.set(origen ? null : 'Elige el almacén de origen.');
@@ -228,32 +205,12 @@ export class TraspasoFormulario {
     if (!origen || !destino || this.errorDestino() || this.lineas().length === 0) return;
     const motivo = this.motivo().trim();
     const cuerpo = {
+      traspasoId: this.solicitud.id,
       almacenOrigenId: origen,
       almacenDestinoId: destino,
       ...(motivo ? { motivo } : {}),
       lineas: this.lineas().map((l) => ({ conceptoId: l.conceptoId, cantidad: l.cantidad })),
     };
-    this.ocupado.set(true);
-    this.resolver(await this.congelado.enviar(null, (k) => this.api.solicitarTraspaso(cuerpo, k)));
-  }
-
-  /** Repite exactamente la solicitud de la que no se sabe si quedó registrada (misma clave y mismo cuerpo). */
-  protected async reintentar(): Promise<void> {
-    if (this.ocupado() || !this.porConfirmar()) return;
-    this.error.set(null);
-    this.ocupado.set(true);
-    this.resolver(await this.congelado.reintentar());
-  }
-
-  private resolver(e: EnvioResuelto<null, ResultadoApi<Traspaso>> | null): void {
-    this.ocupado.set(false);
-    if (!e || e.destino === 'por-confirmar') return;
-    const r = e.resultado;
-    if (!r.ok) {
-      this.error.set(r.error);
-      return;
-    }
-    this.notificaciones.mostrar(`Traspaso ${r.valor.folio} solicitado`);
-    this.ref.cerrar(r.valor);
+    await this.solicitud.enviar((k) => this.api.solicitarTraspaso(cuerpo, k));
   }
 }
