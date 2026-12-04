@@ -118,6 +118,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:29 a.m.:** auditoría de dinero: un hallazgo (orden de bloqueos entre cobro y reembolso, sin reintento). **Fila IT-145 (dinero, va primero):** corregirlo en `Caja` (y `Ventas` si hace falta). Entra al liberarse un lugar de compilación; luego IT-143 e IT-144.
 
+**4 dic, 8:31 a.m.:** acta CAT, TER y VEN: «aprobado con condiciones» (`docs/aceptacion/OLA-CAT-TER-VEN-2026-12-04.md`). Programable: C1 (búsqueda con 50,000), C2/C3 (matriz e identificadores), C5 (especificaciones), C6 (CP-VEN-50, va en IT-144). C4 y D1 a D7 son del dueño.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
