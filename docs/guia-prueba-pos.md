@@ -1,8 +1,22 @@
 # Guía de prueba: caja (POS) en una PC con Windows
 
-Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimientos, arqueo, corte, reapertura, reembolso, comprobante e impresión. Cada paso sale de SPEC-POS-001 (aprobada el 2026-12-02) y de las pantallas de `src/frontend`. Lo que no se encontró en el expediente ni en el código va marcado **sin verificar**: no se da por bueno hasta confirmarlo en pantalla.
+Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimientos, arqueo, corte, reapertura, reembolso, comprobante, impresión y anticipos. Cada paso sale de SPEC-POS-001 (aprobada el 2026-12-02) y de las pantallas de `src/frontend`. Lo que no se encontró en el expediente ni en el código va marcado **sin verificar**: no se da por bueno hasta confirmarlo en pantalla.
 
 Datos: use solo datos de prueba (clientes, productos y claves ficticios). No capture datos reales de clientes, tarjetas ni montos del negocio.
+
+## Qué versión se necesita (revisado el 2026-12-04)
+
+El paquete de Windows actual es el de la corrida 47258034999 del instalador (commit `b917c62c`; vence el domingo 6 por la noche).
+
+| Qué probar | ¿En el paquete actual? | Qué falta |
+|---|---|---|
+| Pasos 1 a 5, 7 a 11 y 13 a 15 | Son la prueba base; cada paso no se volvió a comprobar contra ese commit | — |
+| Paso 12: comprobante de venta, 80 mm por omisión y 58 mm como opción | Sí | — |
+| Paso 6: reimprimir abonos desde la lista | **No** | Paquete posterior (ya está en `main`) |
+| Anticipos A1 a A3 y A5: recibir, consultar, comprobante, devolver | **No** (pantallas ausentes) | Paquete posterior (ya está en `main`) **y** bandera `anticipos` encendida |
+| Anticipo A4 (aplicar al vender) e historial de anticipos en la ficha del cliente | **No** | Integrar el pull request 93 (abierto a esta fecha), paquete posterior **y** bandera `anticipos` encendida |
+
+**Banderas apagadas en producción** (`entorno.ts`): `anticipos` y `fis` (facturación). `venPos`, `fin`, `devoluciones`, `cotizaciones` y `core002` vienen encendidas. La bandera se fija al compilar la aplicación (en `entorno.desarrollo.ts` `anticipos` está encendida). Por eso **un paquete nuevo tampoco muestra anticipos** mientras el coordinador no entregue uno con la bandera encendida: no hay menú, ruta ni botón. No se encontró un ajuste en pantalla para encenderla.
 
 ## Antes de empezar
 
@@ -35,13 +49,16 @@ Datos: use solo datos de prueba (clientes, productos y claves ficticios). No cap
 - Si el total pasa del crédito disponible, el sistema lo rechaza. El texto exacto **sin verificar**.
 
 **5. Pendientes de cobro** (Caja → Pendientes de cobro)
-- Deje una venta sin cobrar (acción «Dejar pendiente» en Venta; texto del botón **sin verificar**) y búsquela por folio o cliente («Folio o cliente»).
+- Deje una venta sin cobrar (botón **Dejar pendiente de cobro** en Venta) y búsquela por folio o cliente («Folio o cliente»).
 - Resultado esperado: aparece en la lista, de la más antigua a la más reciente, con su saldo. Botón **Cobrar «folio»**.
 - Si otra caja ya la cobró: «Ese documento ya lo cobró otra caja». Sin documentos: «No hay documentos pendientes de cobro».
 
-**6. Abono a crédito**
-- Pantalla existente: **Crédito → Abonos**. Cobrar un abono desde caja (`fin.abono` en POS) **sin verificar** (SPEC-POS-001, T9 y SPEC-FIN-001 §5.1 pendientes).
-- Resultado esperado si se prueba: el saldo del cliente baja en el importe abonado. **Sin verificar** en pantalla.
+**6. Abono a crédito y reimpresión** (Crédito → Abonos)
+- Permisos: `fin.abono.registrar`; registrar, revertir y reimprimir piden además `pos.cobro.registrar`.
+- Registre un abono. Resultado esperado: el saldo del cliente baja en el importe abonado. **Sin verificar** en pantalla.
+- Reimpresión (**requiere paquete posterior al actual**): en la lista, botón **Reimprimir** del abono. Resultado esperado: se abre «Reimprimir comprobante del abono», con 80 mm por omisión. Toda impresión desde la lista es copia y queda en bitácora.
+- Si la impresión falla, el abono sigue registrado.
+- Cobrar un abono desde las pantallas de Caja: **sin verificar**.
 
 **7. Movimiento de caja** (Mi turno → Registrar movimiento)
 - Elija tipo (entrada, salida o retiro), motivo de la lista e importe mayor que cero. Observaciones opcionales.
@@ -70,7 +87,7 @@ Datos: use solo datos de prueba (clientes, productos y claves ficticios). No cap
 - Detalle del flujo y textos **sin verificar**: el contrato está pendiente en SPEC-VEN-003 §5.1.
 
 **12. Comprobante, 58 y 80 mm** (tras cobrar: Imprimir comprobante; o Reimprimir comprobante)
-- Elija «Ancho del papel»: 58 mm o 80 mm.
+- «Ancho del papel» viene en **80 mm**; 58 mm queda como opción. Botones **Imprimir** y **Cerrar**.
 - Resultado esperado: vista previa con el ancho elegido, folio, líneas, pagos, cambio, cajero y caja. No aparece costo ni margen.
 - Reimpresión: lleva marca de copia (texto de la marca **sin verificar**) y queda en bitácora.
 - Si la impresión falla, la venta ya está registrada y no se revierte.
@@ -88,7 +105,41 @@ Datos: use solo datos de prueba (clientes, productos y claves ficticios). No cap
 **15. Cajón de dinero**
 - **Sin verificar.** No hay integración en el código; el cajón queda fuera hasta conocer el equipo (N13). No se prueba en E1 salvo que el coordinador lo indique.
 
+## Anticipos
+
+**Requiere paquete posterior y bandera `anticipos` encendida** (ver «Qué versión se necesita»). Si no aparece **Ventas → Anticipos**, no se prueba.
+
+Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devolución (roles de origen: Administrador de empresa, Gerente, Supervisor y Cajero). Recibir, devolver en dinero, imprimir y reimprimir piden además `pos.cobro.registrar`. Autorizar una devolución es `ven.anticipo.autorizar` (de origen, solo Administrador de empresa). Se necesita un turno abierto para mover dinero y un cliente de prueba identificado.
+
+**A1. Recibir** (Ventas → Anticipos → **Recibir anticipo**)
+- **Elegir cliente**, escriba «Importe del anticipo» (mayor que cero, con punto decimal), observaciones opcionales, y **Continuar al cobro**. Cobre en «Cobrar el anticipo».
+- Resultado esperado: el anticipo aparece en la lista con folio, cliente, importe, saldo, estado «Vigente» y fecha.
+- Sin turno: «No tienes un turno abierto. Ábrelo en Caja.»
+- Si queda un anticipo sin confirmar, no deja recibir otro y bloquea el corte. Consulte o repita el mismo envío; no lo capture de nuevo.
+
+**A2. Consultar e historial**
+- En la lista, filtre por «Folio» o marque «Solo con saldo». Pulse **Ver**.
+- Resultado esperado: cliente, Importe, Aplicado, Devuelto, Saldo y los movimientos (Aplicación, Aplicación revertida, Devolución) con fecha e importe.
+- Historial en la ficha del cliente: ventas y anticipos en secciones separadas (requiere además el pull request 93). Nombres en pantalla **sin verificar**.
+
+**A3. Comprobante del anticipo**
+- Imprima al terminar el cobro; después, **Ver** → **Reimprimir comprobante**.
+- Resultado esperado: «COMPROBANTE DE ANTICIPO» con folio, fecha, cliente, cajero y caja del cobro, importe y pagos; 80 mm por omisión. Solo la primera impresión tras registrar no es copia; las demás quedan en bitácora.
+
+**A4. Aplicar al vender** (requiere además el pull request 93)
+- En **Venta**, elija el cliente (F3), agregue productos y pulse **Cobrar con anticipo**. El documento queda pendiente y se abre «Anticipos para (folio)».
+- Elija «Anticipo», ajuste «Importe a aplicar» y pulse **Aplicar anticipo**. Después **Cobrar (resto)**, o **Dejar pendiente de cobro**. Si no queda nada por cobrar, **Listo**.
+- Desde **Caja → Pendientes de cobro**, al pulsar Cobrar se ofrecen primero los anticipos con saldo del cliente.
+- Resultado esperado: bajan el saldo del anticipo y lo que falta por cobrar; solo se cobra el resto. No se puede aplicar más que el saldo del anticipo ni que lo que falta.
+- Si no se sabe si se aplicó: **Reintentar con los mismos datos** o **Consultar si ya se registró**.
+
+**A5. Devolver** (Ventas → Anticipos → **Ver**, con saldo mayor que cero)
+- «Cómo se devuelve»: **En dinero** (solo con `pos.cobro.registrar`) o **A saldo a favor**. Escriba «Importe a devolver», elija «Motivo de la devolución» y, si lo pide, la referencia del reembolso. Pulse **Devolver**.
+- El servidor pide la autorización; textos de esa ventana **sin verificar**. Si no hay motivos dados de alta, la pantalla lo avisa y no deja devolver.
+- Resultado esperado: «Devolución registrada» y baja el saldo. Con dinero, **Imprimir comprobante de reembolso**; después, **Reimprimir comprobante de reembolso** (lista todos los reembolsos del anticipo).
+- En dinero no se puede devolver más de lo pagado en caja por ese anticipo, ni con un turno de un día anterior.
+
 ## Al terminar
 
 - Anote, por paso, «pasa», «falla» o «sin verificar», con el texto exacto de cualquier mensaje.
-- Un corte con diferencia, un reembolso o una reapertura quedan en bitácora: revise que aparezcan con el usuario correcto.
+- Un corte con diferencia, un reembolso, una reapertura o una reimpresión quedan en bitácora: revise que aparezcan con el usuario correcto.
