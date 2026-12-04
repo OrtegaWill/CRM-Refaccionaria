@@ -1,7 +1,8 @@
 # Anticipos (IT-101)
 
-- Rutas: `/ventas/anticipos` (`ven.anticipo.recibir`, bandera `anticipos`, apagada). Piezas: `anticipos.ts` (lista y recibir), `anticipo-recibir.ts` (datos), `anticipo-detalle.ts` (saldo, movimientos, devolver, reimprimir).
+- Rutas: `/ventas/anticipos` (`ven.anticipo.recibir`, bandera `anticipos`, encendida en producción desde IT-171, DEC-204). Piezas: `anticipos.ts` (lista y recibir), `anticipo-recibir.ts` (datos), `anticipo-detalle.ts` (saldo, movimientos, devolver, reimprimir).
 - Usa: `GET /ven/anticipos[/{id}]`, `POST /ven/anticipos/{id}/devolver`, `POST /pos/cobros` (`documentoTipo: ven.anticipo`), `POST /pos/reembolsos` (`tipo: anticipo`), `GET /pos/reembolsos/pagos-reembolsables`, `GET /pos/pagos/{id}`, `GET /pos/comprobantes/{anticipoId}?copia&formato`.
+- Devolver exige que autorice otra persona con `ven.anticipo.autorizar`: de origen, administrador de empresa, gerente de sucursal y supervisor (DEC-204). Las copias de roles que ya tenga una empresa no lo reciben solas.
 - Recibir y devolver en caja piden además `pos.cobro.registrar`; imprimir y reimprimir también (permiso de la ruta de comprobantes).
 - Corte: un anticipo sin confirmar lo bloquea (`turno-actual.ts`) y el aviso lleva a Anticipos.
 - Respuesta perdida: recibir usa el diario de cobros (`ControladorDeCobro`, modo `anticipo`; completo solo si existen anticipo y pago); devolver usa `OperacionDeDinero` con `ven.diario-de-dinero`. Mientras haya uno sin resolver no sale otro.
