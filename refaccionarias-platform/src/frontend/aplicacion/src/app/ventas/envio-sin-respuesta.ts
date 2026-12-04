@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { Aviso, Boton } from '@ui';
-import type { ControladorDeCobro } from './cobro';
+import type { CobroSinConfirmar, ControladorDeCobro } from './cobro';
 
 /**
  * El cobro del que no se sabe si quedó registrado (IT-033, criterio 3). Lo único que ofrece es repetir **ese mismo** envío
@@ -14,7 +14,7 @@ import type { ControladorDeCobro } from './cobro';
       @case ('por-confirmar') {
         <ui-aviso
           tono="advertencia"
-          titulo="No sabemos si el cobro quedó registrado"
+          [titulo]="'No sabemos si el ' + cosa() + ' quedó registrado'"
           data-por-confirmar
         >
           @if (controlador().hayEnvio) {
@@ -46,17 +46,21 @@ import type { ControladorDeCobro } from './cobro';
         <ui-aviso tono="informacion" data-consultando>Consultando al servidor…</ui-aviso>
       }
       @case ('no-registrado') {
-        <ui-aviso tono="advertencia" titulo="El cobro no quedó registrado" data-no-registrado>
+        <ui-aviso
+          tono="advertencia"
+          [titulo]="'El ' + cosa() + ' no quedó registrado'"
+          data-no-registrado
+        >
           @if (controlador().hayEnvio) {
-            El servidor confirmó que no recibió ese cobro. Puedes repetirlo con los mismos datos o
-            cancelarlo para volver a capturar.
+            El servidor confirmó que no recibió ese {{ cosa() }}. Puedes repetirlo con los mismos
+            datos o cancelarlo para volver a capturar.
           } @else {
-            El servidor confirmó que no recibió ese cobro. Ciérralo para volver a capturar.
+            El servidor confirmó que no recibió ese {{ cosa() }}. Ciérralo para volver a capturar.
           }
           <span class="acciones">
             @if (controlador().hayEnvio) {
               <button uiBoton type="button" variante="primario" data-repetir (click)="reintentar()">
-                Repetir el cobro
+                Repetir el {{ cosa() }}
               </button>
             }
             <button
@@ -65,7 +69,7 @@ import type { ControladorDeCobro } from './cobro';
               data-cancelar-envio
               (click)="controlador().cancelarEnvio()"
             >
-              {{ controlador().hayEnvio ? 'Cancelar el cobro' : 'Cerrar el aviso' }}
+              {{ controlador().hayEnvio ? 'Cancelar el ' + cosa() : 'Cerrar el aviso' }}
             </button>
           </span>
         </ui-aviso>
@@ -74,12 +78,11 @@ import type { ControladorDeCobro } from './cobro';
     @for (x of controlador().sinConfirmar(); track x.documentoId) {
       <ui-aviso
         tono="advertencia"
-        [titulo]="x.abono ? 'Un abono anterior sin confirmar' : 'Un cobro anterior sin confirmar'"
+        [titulo]="'Un ' + anterior(x) + ' anterior sin confirmar'"
         data-sin-confirmar
       >
         No se pudo saber si quedó registrado y esta pantalla ya no tiene sus datos: solo se puede
-        consultar. No vuelvas a {{ x.abono ? 'cobrar ese abono' : 'cobrar esa misma venta' }} hasta
-        saberlo.
+        consultar. No vuelvas a {{ repetir(x) }} hasta saberlo.
         @if (sigueSinSaber()) {
           <span data-sigue-sin-saber>
             Sigue sin respuesta del servidor (¿sin red?). Puedes seguir con otra operación distinta
@@ -114,6 +117,18 @@ import type { ControladorDeCobro } from './cobro';
 })
 export class EnvioSinRespuesta {
   readonly controlador = input.required<ControladorDeCobro>();
+
+  /** Cómo se llama lo que se envió: en la pantalla de anticipos no es un «cobro» ni una «venta» (IT-101). */
+  protected cosa(): string {
+    return this.controlador().modo() === 'anticipo' ? 'anticipo' : 'cobro';
+  }
+  protected anterior(x: CobroSinConfirmar): string {
+    return x.modo === 'anticipo' ? 'anticipo' : x.abono ? 'abono' : 'cobro';
+  }
+  protected repetir(x: CobroSinConfirmar): string {
+    if (x.modo === 'anticipo') return 'recibir ese anticipo';
+    return x.abono ? 'cobrar ese abono' : 'cobrar esa misma venta';
+  }
 
   protected reintentar(): void {
     void this.controlador().reintentar();

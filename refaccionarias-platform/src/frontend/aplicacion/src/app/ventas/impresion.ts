@@ -32,10 +32,14 @@ function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
  * venta (BR-VEN-007), nunca del catálogo vivo, y no lleva costo ni margen. La plantilla de 58 y de 80 mm es de la interfaz;
  * la marca de copia es de la reimpresión.
  */
-export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante): string {
+export function textoDeComprobante(
+  c: Comprobante,
+  formato: FormatoDeComprobante,
+  deReembolso = false,
+): string {
   const n = ANCHO_EN_CARACTERES[formato];
   // El abono no trae moneda: el cobro de abonos de la pantalla es siempre en la moneda de la empresa (MXN, como el diálogo de cobro).
-  const m = c.documento?.moneda ?? 'MXN';
+  const m = c.documento?.moneda ?? c.anticipo?.moneda ?? 'MXN';
   const importe = (x: number) => formatearImporte(x, m);
   const { arriba, abajo } = leyendasDe(c);
   const filas: string[] = [];
@@ -46,6 +50,7 @@ export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante
   if (typeof sucursal === 'string' && sucursal) filas.push(centrar(cortar(sucursal, n), n));
   if (c.esCopia) filas.push(centrar('*** COPIA ***', n));
   filas.push('-'.repeat(n));
+  if (c.anticipo) return textoDeAnticipo(c, n, filas, importe, abajo, deReembolso);
   if (!c.documento) return textoDeAbono(c, n, filas, importe, abajo);
   filas.push(`Folio: ${c.documento.folio}`);
   filas.push(`Fecha: ${c.documento.creadoEn.replace('T', ' ').slice(0, 16)}`);
@@ -63,14 +68,8 @@ export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante
   filas.push(derecha('Subtotal', importe(c.documento.subtotal), n));
   filas.push(derecha('Impuestos', importe(c.documento.impuestos), n));
   filas.push(derecha('TOTAL', importe(c.documento.total), n));
-  if (c.pagos.length > 0) {
-    filas.push('-'.repeat(n));
-    for (const p of c.pagos) {
-      filas.push(derecha(p.descripcion, importe(p.importe), n));
-      if (p.referencia) filas.push(cortar(`  Ref: ${p.referencia}`, n));
-      if (p.cambio) filas.push(derecha('  Cambio', importe(p.cambio), n));
-    }
-  }
+  pagosDe(c, n, filas, importe);
+  reembolsosDe(c, n, filas, importe);
   if (c.saldoPorPagar) filas.push(derecha('Saldo por pagar', importe(c.saldoPorPagar), n));
   for (const t of abajo) filas.push(centrar(cortar(t, n), n));
   return filas.join('\n');
@@ -100,15 +99,62 @@ function textoDeAbono(
     filas.push(derecha('  Saldo del documento', importe(x.saldoDespues), n));
   }
   if (a) filas.push(derecha('ABONO', importe(a.importe), n));
-  if (c.pagos.length > 0) {
-    filas.push('-'.repeat(n));
-    for (const p of c.pagos) {
-      filas.push(derecha(p.descripcion, importe(p.importe), n));
-      if (p.referencia) filas.push(cortar(`  Ref: ${p.referencia}`, n));
-      if (p.cambio) filas.push(derecha('  Cambio', importe(p.cambio), n));
-    }
-  }
+  pagosDe(c, n, filas, importe);
   if (a) filas.push(derecha('Saldo del cliente', importe(a.saldoRestanteDelCliente), n));
+  for (const t of abajo) filas.push(centrar(cortar(t, n), n));
+  return filas.join('\n');
+}
+
+function pagosDe(c: Comprobante, n: number, filas: string[], importe: (x: number) => string): void {
+  if (c.pagos.length === 0) return;
+  filas.push('-'.repeat(n));
+  for (const p of c.pagos) {
+    filas.push(derecha(p.descripcion, importe(p.importe), n));
+    if (p.referencia) filas.push(cortar(`  Ref: ${p.referencia}`, n));
+    if (p.cambio) filas.push(derecha('  Cambio', importe(p.cambio), n));
+  }
+}
+
+/** El dinero devuelto, un renglón por reembolso y con el signo que mandó el servidor: la pantalla no suma. */
+function reembolsosDe(
+  c: Comprobante,
+  n: number,
+  filas: string[],
+  importe: (x: number) => string,
+): void {
+  if (!c.reembolsos?.length) return;
+  filas.push('-'.repeat(n));
+  filas.push('Reembolsos en caja');
+  for (const r of c.reembolsos) {
+    filas.push(derecha(r.descripcion, importe(r.importe), n));
+    if (r.referencia) filas.push(cortar(`  Ref: ${r.referencia}`, n));
+  }
+}
+
+/**
+ * Comprobante de un anticipo y, con `deReembolso`, el de lo que se devolvió de él. El origen no se imprime: su id es opaco.
+ * El cajero y la caja que manda el servidor son los del cobro, y así se rotulan.
+ */
+function textoDeAnticipo(
+  c: Comprobante,
+  n: number,
+  filas: string[],
+  importe: (x: number) => string,
+  abajo: string[],
+  deReembolso: boolean,
+): string {
+  const a = c.anticipo!;
+  filas.push(centrar(deReembolso ? 'COMPROBANTE DE REEMBOLSO' : 'COMPROBANTE DE ANTICIPO', n));
+  filas.push(`Folio: ${a.folio}`);
+  filas.push(`Recibido: ${a.creadoEn.replace('T', ' ').slice(0, 16)}`);
+  filas.push(cortar(`Cliente: ${a.clienteNombre}`, n));
+  if (c.cajero?.nombre) filas.push(cortar(`Cobró: ${c.cajero.nombre}`, n));
+  if (c.caja?.nombre ?? c.caja?.clave)
+    filas.push(cortar(`Caja del cobro: ${c.caja?.nombre ?? c.caja?.clave}`, n));
+  filas.push('-'.repeat(n));
+  filas.push(derecha('ANTICIPO', importe(a.importe), n));
+  pagosDe(c, n, filas, importe);
+  reembolsosDe(c, n, filas, importe);
   for (const t of abajo) filas.push(centrar(cortar(t, n), n));
   return filas.join('\n');
 }
