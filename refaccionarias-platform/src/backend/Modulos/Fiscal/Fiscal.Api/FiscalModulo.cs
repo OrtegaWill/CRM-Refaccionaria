@@ -35,6 +35,10 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Impresion.ImprimirComprobante>();
         servicios.AddScoped<SolicitarComprobante>();
         servicios.AddScoped<ResolverComprobante>();
+        servicios.AddScoped<CancelarComprobante>();
+        servicios.AddScoped<SustituirComprobante>();
+        servicios.AddScoped<Plataforma.Ventas.Contratos.IRestriccionesDeDocumento, RestriccionFiscalDeDocumento>();
+        servicios.AddScoped<Plataforma.Core.Contratos.IProcesosAbiertos, ProcesosFiscalesAbiertos>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Globales.FacturaGlobal>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Globales.AvisosDeGlobal>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Cola.AvisosDeCola>();

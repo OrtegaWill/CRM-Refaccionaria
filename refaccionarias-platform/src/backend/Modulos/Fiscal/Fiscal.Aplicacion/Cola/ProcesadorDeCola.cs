@@ -56,6 +56,12 @@ public sealed partial class ProcesadorDeCola(
             return VueltaDeCola.Siguiente;
         }
 
+        // Cancelaciones (punto 13): no dependen del orden del timbrado ni lo detienen.
+        if (await CancelarSiguienteAsync(ahora, cancelacion))
+        {
+            return VueltaDeCola.Siguiente;
+        }
+
         // La cabeza de cada sucursal (la pendiente más antigua por secuencia) de las empresas con la cola en marcha; se envía la primera cuyo turno ya llegó.
         var cabeza = Utiles.Primero(await sql.ListarAsync(
             "SELECT c.id, c.empresa_id, c.sucursal_id, c.comprobante_id FROM fis_cola c JOIN fis_emisor m ON m.empresa_id = c.empresa_id " +
@@ -250,6 +256,9 @@ public sealed partial class ProcesadorDeCola(
         await ColaAsync(e, "terminada", null, null, ahora, ct);
         await BitacoraAsync(e, "enviar", resultado, null, null, duracion, referencia, sha, ahora, ct);
         await EventoAsync(e, EventosFiscales.Timbrado, "timbrado", timbre.Uuid, ahora, ct);
+
+        // Un sustituto timbrado pide, en esta misma transacción, la cancelación del original (punto 13).
+        await SustitutoTimbradoAsync(e, timbre.Uuid, ahora, ct);
 
         // Una petición lograda adelanta a las que esperaban la red.
         _ = await sql.EjecutarAsync(

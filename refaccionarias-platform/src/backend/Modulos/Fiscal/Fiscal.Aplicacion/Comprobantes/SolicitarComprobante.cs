@@ -98,12 +98,24 @@ public sealed class SolicitarComprobante(
             ?? Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.YaAmparado(null));
     }
 
-    private const string Carrera = "fis.interno.carrera";
+    internal const string Carrera = "fis.interno.carrera";
+
+    /// <summary>Relación del sustituto con el original (S3, pregunta 42; S9): citada en el punto 13 y comprobada contra el catálogo cargado.</summary>
+    internal const string RelacionDeSustitucion = "04";
+
+    /// <summary>
+    /// El sustituto de <c>POST /comprobantes/{id}/sustituir</c> (punto 13): otro <c>ingreso</c> de la misma venta, con documento <c>sustituye</c>, <c>sustituye_a_id</c> y relación 04 al folio fiscal
+    /// del original. Lo llama <see cref="SustituirComprobante"/> dentro de su transacción, con el original ya bloqueado y validado; el original no se toca aquí.
+    /// </summary>
+    internal Task<Resultado<ResultadoDeSolicitud>> SustitutoEnTransaccionAsync(SesionActual sesion, PeticionDeComprobante p, Sustitucion sustitucion, CancellationToken ct) =>
+        SolicitarEnTransaccionAsync(sesion, p, p.ComprobanteId!.Value, p.DocumentoId!.Value, ct, sustitucion);
     private const string PuntoDeGuardado = "fis_solicitar";
 
-    private async Task<Resultado<ResultadoDeSolicitud>> SolicitarEnTransaccionAsync(SesionActual sesion, PeticionDeComprobante p, Guid comprobanteId, Guid documentoId, CancellationToken ct)
+    private async Task<Resultado<ResultadoDeSolicitud>> SolicitarEnTransaccionAsync(
+        SesionActual sesion, PeticionDeComprobante p, Guid comprobanteId, Guid documentoId, CancellationToken ct, Sustitucion? sustitucion = null)
     {
-        var existente = await ExistenteAsync(sesion, comprobanteId, documentoId, p.ReceptorTerceroId, ct);
+        // El sustituto no pasa por «ya existía»: el original sigue amparando el documento hasta el acuse (punto 13).
+        var existente = sustitucion is null ? await ExistenteAsync(sesion, comprobanteId, documentoId, p.ReceptorTerceroId, ct) : null;
         if (existente is not null)
         {
             return existente;
@@ -140,7 +152,7 @@ public sealed class SolicitarComprobante(
         }
 
         var doc = integrado.Documento;
-        if (doc.Version != p.VersionDocumento)
+        if (p.VersionDocumento is { } versionDocumento && doc.Version != versionDocumento)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.VersionObsoleta("Documento"));
         }
@@ -171,7 +183,7 @@ public sealed class SolicitarComprobante(
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ReceptorSinDatos());
         }
 
-        if (receptor.Version != p.VersionReceptor)
+        if (p.VersionReceptor is { } versionReceptor && receptor.Version != versionReceptor)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.VersionObsoleta("Receptor"));
         }
@@ -218,6 +230,13 @@ public sealed class SolicitarComprobante(
         }
 
         var tope = await TopeDeCentavosAsync(ct);
+        if (sustitucion is not null && (await catalogos.EvaluarUnaAsync(version.Id, CatalogosDelSat.TipoRelacion, RelacionDeSustitucion, dia, ct)).Estado != EstadoDeClave.Vigente)
+        {
+            return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DatoInvalido("tipoRelacion", "La relación 04 (sustitución) no existe o no está vigente en el catálogo cargado."));
+        }
+
+        var relacionados = sustitucion is null ? null : new Relacionados(RelacionDeSustitucion, [sustitucion.OriginalUuid]);
+        var papel = sustitucion is null ? "ampara" : "sustituye";
 
         // ---------- folio interno, armado y sello ----------
         // La petición suele llegar ya dentro de la transacción de la idempotencia, y entonces perder la carrera no revierte nada: sin este punto de guardado, el folio
@@ -234,7 +253,7 @@ public sealed class SolicitarComprobante(
         var numeroDeFolio = folio.Valor.Texto.StartsWith(serie, StringComparison.Ordinal) ? folio.Valor.Texto[serie.Length..].TrimStart('-') : folio.Valor.Texto;
         var encabezado = new EncabezadoDeComprobante(
             ValoresDeLaGlobal.TipoDeComprobante, serie, numeroDeFolio, fecha, forma.Valor.Forma, forma.Valor.Metodo, sucursal.Item1, ValoresDeLaGlobal.Exportacion,
-            new Emisor(emisor.Rfc, emisor.Nombre, emisor.Regimen), new Receptor(receptor.Rfc, receptor.Nombre, receptor.CodigoPostal, receptor.Regimen, p.UsoCfdi!), null, null);
+            new Emisor(emisor.Rfc, emisor.Nombre, emisor.Regimen), new Receptor(receptor.Rfc, receptor.Nombre, receptor.CodigoPostal, receptor.Regimen, p.UsoCfdi!), relacionados, null);
         var armado = ArmadorDeIngreso.Armar(encabezado, preparadas.Valor, doc.Total, doc.PreciosConImpuesto, tope);
         if (armado.Error is { } errorDeArmado)
         {
@@ -261,8 +280,8 @@ public sealed class SolicitarComprobante(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante (id, empresa_id, sucursal_id, tipo, estado, requiere_atencion, ambiente, proveedor, serie, folio, fecha, zona_horaria, emisor_rfc, emisor_nombre, emisor_regimen, " +
                 "lugar_expedicion, receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
-                "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @tipo, 'pendiente', 0, @amb, @prov, " +
-                "@serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, @rter, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, @sub, @desc, @imp, @total, @ajuste, @cert, @certnum, @cat, 1, " +
+                "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, sustituye_a_id, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @tipo, 'pendiente', 0, " +
+                "@amb, @prov, @serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, @rter, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, @sub, @desc, @imp, @total, @ajuste, @cert, @certnum, @cat, 1, @sust, " +
                 "@ahora, @u, @dsp, 1)",
                 ct,
                 [.. origen, .. es, ("@id", comprobanteId), ("@tipo", Tipo), ("@amb", emisor.Ambiente), ("@prov", emisor.Proveedor), ("@serie", serie), ("@folio", numeroDeFolio), ("@fecha", fecha),
@@ -270,11 +289,11 @@ public sealed class SolicitarComprobante(
                     ("@rrfc", receptor.Rfc), ("@rnom", comprobante.Encabezado.Receptor.Nombre), ("@rreg", receptor.Regimen), ("@rcp", receptor.CodigoPostal), ("@uso", p.UsoCfdi), ("@forma", forma.Valor.Forma),
                     ("@metodo", forma.Valor.Metodo), ("@moneda", FormatoFiscal.Moneda), ("@sub", comprobante.SubTotal), ("@desc", comprobante.Descuento ?? 0m),
                     ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2),
-                    ("@cat", version.Id)]);
+                    ("@cat", version.Id), ("@sust", sustitucion?.OriginalId)]);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, total, activo, creado_en, creado_por, dispositivo_id, version) " +
-                "VALUES (@id, @e, @s, @c, @d, @dfolio, 'ampara', @total, 1, @ahora, @u, @dsp, 1)",
-                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@d", documentoId), ("@dfolio", doc.Folio), ("@total", doc.Total)]);
+                "VALUES (@id, @e, @s, @c, @d, @dfolio, @papel, @total, 1, @ahora, @u, @dsp, 1)",
+                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@d", documentoId), ("@dfolio", doc.Folio), ("@papel", papel), ("@total", doc.Total)]);
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -283,6 +302,14 @@ public sealed class SolicitarComprobante(
         }
 
         await InsertarConceptosAsync(origen, es, comprobanteId, doc, comprobante, ct);
+        if (sustitucion is not null)
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO fis_comprobante_relacion (id, empresa_id, sucursal_id, comprobante_id, relacionado_id, uuid_relacionado, tipo_relacion, creado_en, creado_por, dispositivo_id) " +
+                "VALUES (@id, @e, @s, @c, @r, @uuid, @tipo, @ahora, @u, @dsp)",
+                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@r", sustitucion.OriginalId), ("@uuid", sustitucion.OriginalUuid), ("@tipo", RelacionDeSustitucion)]);
+        }
+
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en, creado_por, dispositivo_id) " +
             "VALUES (@id, @e, @s, @c, 'sellado', 1, @x, @sha, @ahora, @u, @dsp)",
@@ -303,10 +330,11 @@ public sealed class SolicitarComprobante(
             ["receptorRfc"] = receptor.Rfc,
             ["total"] = comprobante.Total,
             ["estado"] = "pendiente",
+            ["sustituyeA"] = sustitucion?.OriginalId,
         }, ct);
         _ = await eventos.PublicarAsync(
             new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
-                forma.Valor, comprobante, documentoId, doc.Total), ahora),
+                forma.Valor, comprobante, documentoId, doc.Total, papel, sustitucion), ahora),
             ct);
 
         // Carrera con la cancelación de la venta (punto 7, mutación 8): después de insertar y antes de confirmar, se relee el documento.
@@ -576,7 +604,8 @@ public sealed class SolicitarComprobante(
     }
 
     private static string CuerpoRegistrado(
-        Guid id, string serie, string folio, DateTime fecha, EmisorLeido emisor, ReceptorLeido receptor, string uso, FormaElegida forma, Dominio.Armado.Comprobante c, Guid documentoId, decimal totalDocumento) =>
+        Guid id, string serie, string folio, DateTime fecha, EmisorLeido emisor, ReceptorLeido receptor, string uso, FormaElegida forma, Dominio.Armado.Comprobante c, Guid documentoId, decimal totalDocumento,
+        string papel, Sustitucion? sustitucion) =>
         JsonSerializer.Serialize(
             new
             {
@@ -610,8 +639,8 @@ public sealed class SolicitarComprobante(
                     objetoImp = k.ObjetoImp,
                     impuestos = k.Traslados.Select(t => new { impuesto = t.Impuesto, tipoFactor = t.TipoFactor, tasaOCuota = t.Tasa, @base = t.Base, importe = t.Importe }),
                 }),
-                documentos = new[] { new { documentoId, papel = "ampara", total = totalDocumento } },
-                relaciones = Array.Empty<object>(),
+                documentos = new[] { new { documentoId, papel, total = totalDocumento } },
+                relaciones = sustitucion is null ? [] : new object[] { new { comprobanteId = sustitucion.OriginalId, uuid = sustitucion.OriginalUuid, tipoRelacion = RelacionDeSustitucion } },
                 version = 1,
             },
             OpcionesEvento);
@@ -623,4 +652,6 @@ public sealed class SolicitarComprobante(
     private sealed record ClaveLeida(Guid? ConceptoId, Guid? CategoriaId, string ClaveProducto, string? ClaveUnidad, string? ObjetoImpuesto);
 
     internal sealed record FormaElegida(string Forma, string Metodo);
+
+    internal sealed record Sustitucion(Guid OriginalId, string OriginalUuid);
 }

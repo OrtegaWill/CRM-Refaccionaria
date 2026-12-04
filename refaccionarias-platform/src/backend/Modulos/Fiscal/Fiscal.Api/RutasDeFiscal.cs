@@ -73,6 +73,39 @@ internal static class RutasDeFiscal
             return RespuestasApi.Json(r.Valor);
         }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
 
+        // Cancelar (punto 13): motivo 02 o 03; pasa a cancelacionEnProceso y la cola cancela después. 428 sobre el límite del rol.
+        grupo.MapPost("/comprobantes/{id:guid}/cancelar", async (Guid id, HttpContext http, IContextoOperacion c, CancelarComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeCancelacion>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CancelarAsync(c.SesionRequerida, id, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : ErrorDeCancelacion(http, r.Error!);
+        }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
+
+        // Corregir y sustituir (punto 13, motivo 01): 201 con el sustituto en pendiente; el original no se toca hasta que el sustituto se timbra.
+        grupo.MapPost("/comprobantes/{id:guid}/sustituir", async (Guid id, HttpContext http, IContextoOperacion c, SustituirComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeSustitucion>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.SustituirAsync(c.SesionRequerida, id, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return ErrorDeCancelacion(http, r.Error!);
+            }
+
+            return r.Valor.YaExistia
+                ? RespuestasApi.Json(new { yaExistia = true, comprobante = r.Valor.Comprobante })
+                : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
+        }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
+
         const string Consultar = PermisosDeFiscal.ComprobanteConsultar;
 
         // Consultas y descarga (punto 6): solo lo de la empresa y la sucursal de la sesión.
@@ -356,6 +389,12 @@ internal static class RutasDeFiscal
             && DateOnly.TryParseExact(ParametrosDeConsulta.Texto(http, "hasta"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out hasta)
             && desde <= hasta;
     }
+
+    /// <summary>409 para el estado que no admite la acción y el identificador repetido (punto 6); lo demás, como cualquier error de regla.</summary>
+    private static IResult ErrorDeCancelacion(HttpContext http, Plataforma.Compartido.ErrorRegla error) =>
+        error.Codigo is ErroresFiscales.CodigoTransicionNoValida or ErroresFiscales.CodigoComprobanteYaRegistrado
+            ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error)
+            : RespuestasApi.ErrorDeRegla(http, error);
 }
 
 public sealed record PeticionDeVersion(int? Version);

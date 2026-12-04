@@ -133,5 +133,20 @@ public static class ErroresFiscales
     public static ErrorRegla NoDescargado(string mensaje) =>
         new(CodigoNoDescargado, "No se pudo descargar el XML de ese folio fiscal: " + mensaje + " Verifique el folio o intente más tarde (SPEC-FIS-001 §6.1 punto 8).");
 
+    public const string CodigoMotivoNoValido = "fis.cancelacion.motivo_no_valido";
+    public const string CodigoConRelacionados = "fis.comprobante.con_relacionados";
+    public const string CodigoSustitucionEnCurso = "fis.comprobante.sustitucion_en_curso";
+
+    public static ErrorRegla MotivoNoValido(string mensaje) => new(CodigoMotivoNoValido, mensaje + " (SPEC-FIS-001 §6.1 punto 13).");
+
+    public static ErrorRegla ConRelacionados(IReadOnlyList<object> relacionados) =>
+        new ErrorRegla(CodigoConRelacionados, "El comprobante tiene notas de crédito vivas relacionadas: cancélelas antes, en orden (SPEC-FIS-001 §6.1 punto 2, regla 5; F14).")
+        {
+            Datos = new Dictionary<string, object?> { ["relacionados"] = relacionados },
+        };
+
+    public static ErrorRegla SustitucionEnCurso() =>
+        new(CodigoSustitucionEnCurso, "El comprobante tiene una sustitución en curso: una a la vez, y el original no se cancela por separado mientras tanto (SPEC-FIS-001 §6.1 punto 13).");
+
     private static ErrorRegla Con(ErrorRegla error, Faltante faltante) => error with { Datos = new Dictionary<string, object?> { ["faltantes"] = new[] { faltante } } };
 }

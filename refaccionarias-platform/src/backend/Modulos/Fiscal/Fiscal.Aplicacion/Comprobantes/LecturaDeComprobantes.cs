@@ -17,7 +17,8 @@ public sealed record RelacionadoDeComprobanteDto(Guid Id, string Uuid, string Ti
 
 public sealed record RechazoDeComprobanteDto(string Codigo, string? Mensaje, string QueHacer);
 
-public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn);
+/// <summary>La última cancelación pedida (punto 6). <see cref="Rechazo"/>: por qué no procedió, si volvió a <c>timbrado</c>; <see cref="SustitutoUuid"/>, con motivo 01.</summary>
+public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn, string? Rechazo = null, string? SustitutoUuid = null);
 
 /// <summary>
 /// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> va vacía mientras no existan las rutas de descartar,
@@ -96,7 +97,8 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
     private const string Columnas =
         "id, tipo, estado, requiere_atencion, atencion_motivo, ambiente, serie, folio, fecha, uuid, timbrado_en, emisor_rfc, emisor_nombre, emisor_regimen, lugar_expedicion, " +
         "receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
-        "rechazo_codigo, rechazo_mensaje, cancelacion_motivo, cancelacion_solicitada_en, cancelado_en, version, creado_en";
+        "rechazo_codigo, rechazo_mensaje, cancelacion_motivo, cancelacion_solicitada_en, cancelado_en, version, creado_en, " +
+        "cancelacion_rechazo, CONVERT(cancelacion_sustituto_uuid USING utf8mb4)";
 
     public async Task<ComprobanteDto?> ObtenerAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion)
     {
@@ -266,7 +268,7 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
         var estado = l.GetString(2);
         var rechazo = Utiles.TextoONulo(l, 28) is { } codigo ? new RechazoDeComprobanteDto(codigo, Utiles.TextoONulo(l, 29), QueHacerConUnRechazo) : null;
         var cancelacion = Utiles.FechaONula(l, 31) is { } solicitada
-            ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32))
+            ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32), Utiles.TextoONulo(l, 35), Utiles.TextoONulo(l, 36))
             : null;
         return new ComprobanteDto(
             l.GetGuid(0), l.GetString(1), estado, l.GetBoolean(3), Utiles.TextoONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetDateTime(8), Utiles.TextoONulo(l, 9),
