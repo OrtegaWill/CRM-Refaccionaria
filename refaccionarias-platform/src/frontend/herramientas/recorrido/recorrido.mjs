@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] | tienda (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] | tienda (sola) | facturacion (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -14,6 +14,9 @@
 //   Vueltas baratas del recorrido «tienda» (IT-062): `--entorno <carpeta>` deja encendido el entorno (MySQL, servidor y aplicación) y lo
 //   reutiliza en la siguiente corrida; `--fases B,C` corre solo esas fases del guion (las anteriores ya quedaron hechas en ese entorno);
 //   `--apagar` lo apaga al terminar. Sin `--entorno` todo nace y muere en la corrida, como siempre.
+//
+// `facturacion` (IT-098) también se pide sola: usa el simulador del proveedor de timbrado, que solo existe en la compilación
+// Debug del servidor, y enciende `fis` en su copia de la aplicación. Necesita además `openssl` para el certificado inventado.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -61,22 +64,24 @@ const pedidos = args.filter(
 );
 // `tienda` (IT-062) parte de una instalación vacía: se pide solo, sin la siembra por API de los demás.
 const SOLO = 'tienda';
-const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && n !== SOLO);
+const FIS = 'facturacion';
+const APARTE = [SOLO, FIS];
+const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
     'Recorrido desconocido:',
     desconocidos.join(', '),
     '| los hay:',
-    [...TODOS, SOLO].join(', '),
+    [...TODOS, ...APARTE].join(', '),
   );
   process.exit(2);
 }
-if (pedidos.includes(SOLO) && pedidos.length > 1) {
-  console.error('El recorrido «tienda» parte de una instalación vacía: se pide solo.');
+if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
+  console.error('Los recorridos «tienda» y «facturacion» se piden solos.');
   process.exit(2);
 }
-const RECORRER = pedidos.includes(SOLO)
-  ? [SOLO]
+const RECORRER = pedidos.some((n) => APARTE.includes(n))
+  ? pedidos
   : pedidos.length
     ? TODOS.filter((n) => pedidos.includes(n))
     : TODOS;
@@ -114,16 +119,19 @@ function ejecutar(cmd, argumentos, opciones = {}) {
   return r;
 }
 
+// El simulador fiscal (candado 1) solo va en Debug: ese recorrido compila siempre, para no probar un binario viejo.
+const CONFIGURACION = RECORRER[0] === FIS ? 'Debug' : 'Release';
+
 function compilarServidorSiHaceFalta() {
   const dll = join(
     BACKEND,
-    'Anfitrion.Sucursal/bin/Release/net10.0/Plataforma.Anfitrion.Sucursal.dll',
+    `Anfitrion.Sucursal/bin/${CONFIGURACION}/net10.0/Plataforma.Anfitrion.Sucursal.dll`,
   );
-  if (existsSync(dll)) return;
-  console.log('Compilando el servidor en Release…');
+  if (existsSync(dll) && CONFIGURACION === 'Release') return;
+  console.log(`Compilando el servidor en ${CONFIGURACION}…`);
   const r = ejecutar(
     'nice',
-    ['-n', '10', 'dotnet', 'build', 'Anfitrion.Sucursal', '--configuration', 'Release'],
+    ['-n', '10', 'dotnet', 'build', 'Anfitrion.Sucursal', '--configuration', CONFIGURACION],
     { cwd: BACKEND },
   );
   if (r.status !== 0)
@@ -199,7 +207,7 @@ async function main() {
             : nuevoTokenDeTerminal();
         const destino = REUSAR ?? join(estado.carpeta, 'web');
         console.log('Compilando la aplicación (copia con banderas encendidas)…');
-        web = prepararWeb({ destino, tokenTerminal });
+        web = prepararWeb({ destino, tokenTerminal, fis: RECORRER[0] === FIS });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
       }
       if (REUSAR_ENTORNO) {
@@ -210,7 +218,16 @@ async function main() {
         console.log('Reutilizando MySQL y el servidor de la corrida anterior:', estado.api);
       } else {
         console.log('Levantando MySQL y el servidor…');
-        await levantar({ web, tokenTerminal, estado, persistente: MANTENER || Boolean(ENTORNO) });
+        const propio =
+          RECORRER[0] === FIS ? (await import('./facturacion.mjs')).entorno(estado) : {};
+        await levantar({
+          web,
+          tokenTerminal,
+          estado,
+          persistente: MANTENER || Boolean(ENTORNO),
+          configuracion: CONFIGURACION,
+          ...propio,
+        });
         if (ENTORNO) guardarEntorno(estado, web);
       }
     } else console.log('Reutilizando el entorno de', ENTORNO);
