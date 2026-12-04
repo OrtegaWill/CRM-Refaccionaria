@@ -210,6 +210,63 @@ public sealed class DescartarYVerificarPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.True(r.Estado == esperado, r.Texto);
     }
 
+    [Theory(Timeout = 300_000)]
+    [InlineData("espera")]
+    [InlineData("detener")]
+    [InlineData("corte")]
+    public async Task Punto8_la_cola_toma_el_comprobante_antes_que_su_entrada_al_anotar(string rama)
+    {
+        using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var id = await m.ComprobanteAsync();
+        await using var conexion = new MySqlConnection(m.E.Cadena);
+        await conexion.OpenAsync();
+        MySqlTransaction? otro = null;
+        var detenido = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        async Task EjecutarAsync(string sql)
+        {
+            await using var comando = new MySqlCommand(sql, conexion, otro);
+            _ = await comando.ExecuteNonQueryAsync();
+        }
+
+        // Lo que hacen descartar y verificar: primero el comprobante. Aquí se detienen antes de pedir la entrada.
+        async Task<string> RetenerComprobanteAsync()
+        {
+            otro = await conexion.BeginTransactionAsync();
+            await EjecutarAsync($"SELECT id FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}') FOR UPDATE");
+            detenido.SetResult();
+            return "retenido";
+        }
+
+        if (rama == "corte")
+        {
+            await m.E.EjecutarAsync($"UPDATE fis_cola SET estado = 'enviando', enviado_en = '2000-01-01' WHERE {Donde(id)}");
+            _ = await RetenerComprobanteAsync();
+        }
+        else
+        {
+            m.Simulador.Programar(MundoDeTimbrado.Referencia(id), rama == "espera" ? GuionDeTimbrado.NoDisponible : GuionDeTimbrado.CuentaSinTimbres);
+            m.Espia.Observador = RetenerComprobanteAsync; // Entre la toma, ya confirmada, y el anotar.
+        }
+
+        var vuelta = Task.Run(m.ProcesarAsync);
+        await detenido.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.False(vuelta.IsCompleted, "La cola debe esperar al comprobante.");
+
+        // Mientras espera no retiene la entrada: si la retuviera, esto sería un bloqueo mutuo y podría perderse lo que contestó el proveedor.
+        await EjecutarAsync($"SELECT id FROM fis_cola WHERE {Donde(id)} FOR UPDATE NOWAIT");
+        await otro!.CommitAsync();
+        await otro.DisposeAsync();
+        _ = await vuelta;
+
+        Assert.Equal(rama == "corte" ? 1 : 0, await m.E.ContarAsync("fis_bitacora", $"{Donde(id)} AND operacion = 'recuperar' AND resultado = 'corte'"));
+        if (rama != "corte")
+        {
+            Assert.Equal("pendiente", await m.ColaAsync(id));
+            Assert.Equal(1, await m.E.ContarAsync("fis_bitacora", $"{Donde(id)} AND operacion = 'enviar' AND resultado = '{(rama == "espera" ? "noDisponible" : "cuentaDetenida")}'"));
+        }
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task Punto6_verificar_consulta_y_toma_el_timbre_del_proveedor_sin_reenviar()
     {

@@ -158,6 +158,7 @@ public sealed partial class ProcesadorDeCola(
 
     private async Task<VueltaDeCola> AnotarAsync(Entrada e, ReferenciaDeEnvio referencia, Envio envio, ResultadoDeTimbrado resultado, int duracion, DateTimeOffset ahora, CancellationToken ct)
     {
+        await BloquearComprobanteAsync(e, ct);
         switch (resultado)
         {
             case ResultadoDeTimbrado.Timbrado t:
@@ -316,6 +317,13 @@ public sealed partial class ProcesadorDeCola(
             ct, ("@f", falla), ("@gasta", gastaIntento), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         return Resultado.Correcto();
     }
+
+    /// <summary>
+    /// Todo lo que anota la cola bloquea primero el comprobante y después su entrada: el mismo orden que descartar y verificar. Sin esto, la bitácora (llave foránea) pediría el comprobante con la
+    /// entrada ya bloqueada.
+    /// </summary>
+    private Task<object?> BloquearComprobanteAsync(Entrada e, CancellationToken ct) =>
+        sql.EscalarAsync("SELECT id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
 
     private Task<int> ColaAsync(Entrada e, string estado, string? falla, DateTimeOffset? proximo, DateTimeOffset ahora, CancellationToken ct) =>
         sql.EjecutarAsync(

@@ -173,6 +173,7 @@ public sealed partial class ProcesadorDeCola
     private async Task AnotarCancelacionAsync(Entrada e, ACancelar c, string? falla, ResultadoDeCancelacion resultado, byte[]? acuse, int duracion, DateTimeOffset ahora, CancellationToken ct)
     {
         var referencia = ReferenciaDeEnvio.De(e.ComprobanteId);
+        await BloquearComprobanteAsync(e, ct);
         switch (resultado)
         {
             case ResultadoDeCancelacion.Cancelado:
