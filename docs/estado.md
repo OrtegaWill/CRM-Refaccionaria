@@ -17,17 +17,14 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas`, `Cuentas/CuentasDeFiscal.cs` y el archivo del anfitrión que registre el simulador solo en Debug, `Core.Dominio/SeriesDeFolio.cs` y sus pruebas | 2026-12-03 |
-| IT-073 Facturación: conexión de pantallas (encadenada sobre IT-078) | programador-2 | `iter/IT-073-fis-conexion` | `/root/wt/IT-073` | `app.routes.ts`, `cascaron/`, `entorno*.ts`, `herramientas/` (listas), `app/fiscal`, `nucleo/fiscal`, migración de `syn` y sus pruebas; ampliada: `app/administracion/administracion.ts` y `.spec.ts`, `nucleo/configuracion/entorno.ts`, `Cuentas/CuentasDeSincronizacion.cs` | 2026-12-03 |
-| IT-094 Menores de las pantallas de facturar | programador-2 | `iter/IT-094-fis-menores` | `/root/wt/IT-094` | `app/fiscal` (toma la de IT-091) | 2026-12-03 |
-| IT-098 Recorrido de facturación | programador-2 | `iter/IT-098-recorrido-fis` | `/root/wt/IT-098` | `herramientas/recorrido` | 2026-12-03 |
-| IT-085 Taller: cálculo por origen (K8) | programador-1 (Opus) | `iter/IT-085-tal-calculo-origen` | `/root/wt/IT-085` | `Modulos/Ventas`, sus pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-086 Taller: documentos por origen y saldos | programador-1 (Opus) | `iter/IT-086-tal-documentos-origen` | `/root/wt/IT-086` | `Modulos/Ventas` (encadenada sobre IT-085), migración, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-100 POS: comprobante del anticipo | programador-1 | `iter/IT-100-pos-comprobante-anticipo` | `/root/wt/IT-100` | `Modulos/Caja`, migración `pos`, pruebas, cuentas y LEEME | 2026-12-03 |
-| IT-101 POS: pantallas de anticipos | programador-2 | `iter/IT-101-pos-anticipos-ui` | `/root/wt/IT-101` | lo listado en `iteraciones/IT-101.md` | 2026-12-03 |
-| IT-099 Pantallas de facturación y recorrido | programador-2 | `iter/IT-099-fis-pantallas-recorrido` | `/root/wt/IT-099` | `app/fiscal`, `nucleo/fiscal`, `herramientas/recorrido` | 2026-12-03 |
-| IT-090 Facturación E: representación impresa | programador-1 | `iter/IT-090-fis-impresa` | `/root/wt/IT-090` | `Modulos/Fiscal` (toma la de IT-072), sus pruebas, cuentas y archivos de dependencias; `Core.Aplicacion/Transversales/Parametros.cs` y la pantalla de parámetros (ampliada por la CI) | 2026-12-03 |
-| IT-091 Facturación P2: pantallas | programador-2 | `iter/IT-091-fis-pantallas` | `/root/wt/IT-091` | `app/fiscal`, `nucleo/fiscal`, `app/ventas` (sin `cancelar-devolver.spec.ts`), rutas, menú y listas (toma la de IT-073) | 2026-12-03 |
+| IT-102 POS: aplicar anticipos (pantallas) | programador-2 | `iter/IT-102-pos-aplicar-anticipos` | `/root/wt/IT-102` | las pantallas listadas en `iteraciones/IT-102.md` y `ventas/turno-actual.*` | 2026-12-04 |
+| IT-103 POS: historial de anticipos (servidor) | programador-1 | `iter/IT-103-pos-historial-anticipos` | `/root/wt/IT-103` | lo listado en `iteraciones/IT-103.md` | 2026-12-03 |
+| IT-104 POS: recorrido de anticipos | programador-2 | `iter/IT-104-pos-recorrido-anticipos` | `/root/wt/IT-104` | `herramientas/recorrido` | 2026-12-03 |
+| IT-105 POS: comprobante a 80 mm | programador-2 | `iter/IT-105-pos-comprobante-80mm` | `/root/wt/IT-105` | `ventas/{impresion,comprobante}.ts`, specs y `estilos.css` | 2026-12-03 |
+| IT-106 POS: reimprimir abonos | programador-2 | `iter/IT-106-pos-reimprimir-abonos` | `/root/wt/IT-106` | `credito/abonos.ts` y specs | 2026-12-03 |
+| IT-074 Índice de documentos por fecha | programador-1 | `iter/IT-074-indice-documentos` | `/root/wt/IT-074` | migración `ven/0011`, `CuentasDeVentas.cs`, pruebas nuevas | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
 
 ## Iteraciones cerradas

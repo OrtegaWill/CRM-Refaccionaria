@@ -67,12 +67,20 @@ const ORIGENES: Readonly<Record<string, string>> = {
   anticipo: 'anticipo',
 };
 
+const PREFIJO_IMPUESTO = 'impuesto:';
+
+/** El servidor manda `impuesto:<clave>` cuando falta la clave de un impuesto de la línea (BR-FIS-005). */
+function describirCampo(c: string): string {
+  if (c.startsWith(PREFIJO_IMPUESTO)) return `impuesto «${c.slice(PREFIJO_IMPUESTO.length)}»`;
+  return CAMPOS_FALTANTES[c] ?? c;
+}
+
 function describirFaltante(f: FaltanteDeClave): string {
   if (f.origen !== undefined) {
     const forma = f.forma ? ` «${f.forma}»` : '';
     return `Sin clave del SAT: ${ORIGENES[f.origen] ?? f.origen}${forma}.`;
   }
-  const campos = (f.faltan ?? []).map((c) => CAMPOS_FALTANTES[c] ?? c).join(', ');
+  const campos = (f.faltan ?? []).map(describirCampo).join(', ');
   return `Línea ${f.linea} (${f.codigo}): falta ${campos}.`;
 }
 
