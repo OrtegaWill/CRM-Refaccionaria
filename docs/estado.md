@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 3:45 p.m. (DEC-207):** IT-200 (`Modulos/Terceros`, sus pruebas y migraciones; contratos nuevos de lista y moneda; `permisos.md`); IT-201 (`ven/0013`, cotizaciones); IT-202 (`Modulos/Core` salvo `CoreModulo.cs`, `Modulos/Inventarios`, sus pruebas y migraciones, SPEC-CORE-002); IT-203 (`app/terceros`, `nucleo/terceros`); IT-204 (`Modulos/Reportes`). En cola: marca de copia y vehículo en pantalla (tras IT-192), D-23 (tras IT-196), saldos iniciales (tras IT-200), CM-1, SY-3, FI-1 a FI-3 (tras IT-183 e IT-195), IN-3.
+
 **2026-12-04, 3:32 p.m. (DEC-206):** IT-193 e IT-194 integradas. IT-196 (`probar-windows.ps1`, `liberacion.yml`, `instalador.yml`); IT-197, IT-198 e IT-199 (un documento nuevo cada una, solo lectura).
 
 **2026-12-04, 3:30 p.m. (DEC-206):** IT-193 (seguimiento de auditorías, archivo nuevo); IT-194 (SPEC-FIS-001 y `catalogo-tablas.md`); IT-195 (`Pruebas/Integracion/Finanzas/`). IT-192 reúne IT-182, 184, 185 y 192 (reserva ampliada a sus `.spec.ts`); el PR 119 no se fusiona.
