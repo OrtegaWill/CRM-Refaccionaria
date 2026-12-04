@@ -343,7 +343,7 @@ public sealed partial class ReportesExportacionPruebas(MySqlDesechable mysql) : 
         var datos = ArchivosDeReporte.Hojas(xlsx)[1];
         Assert.Contains(datos.Filas.Values, f => f.Count == 2 && f[0].Valor == "Empresa" && f[1].Valor == "Empresa Ficticia Uno");
 
-        // El producto vendido sale por código y nombre (IT-081); el cliente todavía no tiene fuente de opciones en ventas.
+        // El producto vendido sale por código y nombre (IT-081); un identificador que no es de un cliente del periodo se dice «aplicado».
         var otras = new[] { $"vendedorId={sinVentas}", $"conceptoId={producto}", $"clienteId={sinVentas}" };
         foreach (var (filtro, esperado) in new[] { (otras[0], "Vendedor: aplicado"), (otras[1], "Producto: M-PA · Artículo M-PA"), (otras[2], "Cliente: aplicado") })
         {
@@ -354,6 +354,15 @@ public sealed partial class ReportesExportacionPruebas(MySqlDesechable mysql) : 
             Assert.DoesNotContain(sinVentas, texto, StringComparison.Ordinal);
             Assert.DoesNotContain(producto, texto, StringComparison.Ordinal);
         }
+
+        // El cliente del periodo sale al exportar por el nombre copiado en su documento (IT-081).
+        var cliente = Guid.NewGuid().ToString();
+        await c.E.EjecutarAsync($"UPDATE ven_documento SET cliente_id = UUID_TO_BIN('{cliente}'), cliente_nombre = 'Cliente Ficticio Exportado' WHERE id = UUID_TO_BIN('{c.S1}')");
+        var (conCliente, delCliente) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&clienteId={cliente}&formato=xlsx");
+        Assert.True(conCliente.Estado == HttpStatusCode.OK, conCliente.Texto);
+        var textoDelCliente = ArchivosDeReporte.TodoElTexto(delCliente);
+        Assert.Contains("Cliente: Cliente Ficticio Exportado", textoDelCliente, StringComparison.Ordinal);
+        Assert.DoesNotContain(cliente, textoDelCliente, StringComparison.Ordinal);
 
         var (_, pdf) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&vendedorId={vendedor}&formato=pdf");
         var textoPdf = ArchivosDeReporte.TextoDelPdf(pdf);
