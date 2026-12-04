@@ -34,7 +34,7 @@ Consulta de tercero y de sus condiciones; consulta de unidad; composición de la
 
 ## 6. Dependencias
 
-CORE. Detalle y consecuencias de deshabilitar en `04-architecture/arquitectura-modular.md` §4.
+CORE y CAT; CAT solo por contrato, para validar la lista de precios del tercero (DEC-115). Detalle en `04-architecture/arquitectura-modular.md` §4; consecuencias de deshabilitar, en §6.
 
 ## 7. Eventos
 

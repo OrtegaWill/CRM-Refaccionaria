@@ -129,7 +129,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.modulo.requerido_por`, con `detalle`;
   - 422 `core.modulo.procesos_abiertos`;
   - 422 `core.modulo.obligatorio`.
-- El canal responde 403 `core.modulo.deshabilitado` a las rutas de un módulo deshabilitado, como desde IT-011. Hoy niega también las lecturas; DEC-204 (D-12) pide que la lectura histórica permanezca (ver la enmienda del final, pendiente de construir).
+- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). **Pendiente de construir:** desde IT-011 el canal niega también las lecturas.
 
 **Archivos**
 - **`POST /core/archivos`,** en multiparte: `archivo`, `entidad`, `entidadId`. Responde 201 `{ id, nombre, tipo, tamano, creadoEn }`.
@@ -269,6 +269,6 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 ### Lectura histórica de un módulo deshabilitado (D-12)
 
-- Un módulo deshabilitado no admite operaciones nuevas ni ofrece menú de captura; sus datos y sus lecturas históricas permanecen (BR-CORE-008; `04-architecture/arquitectura-modular.md`).
-- En la ficha del tercero su sección se muestra en solo lectura (UC-TER-04, US-TER-004, CP-TER-52). La enmienda de SPEC-TER-001 va aparte.
+- Un módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus datos y sus rutas de lectura histórica permanecen (BR-CORE-008; `04-architecture/arquitectura-modular.md` §6).
+- En la ficha del tercero su sección se muestra en solo lectura (UC-TER-04, US-TER-004, CP-TER-52). La composición está corregida en SPEC-TER-001 (IT-176) y el caso de CRM, en SPEC-CRM-001 §11.
 - El plan debe listar qué rutas de lectura se permiten con el módulo deshabilitado; siguen exigiendo permiso y aislamiento.
