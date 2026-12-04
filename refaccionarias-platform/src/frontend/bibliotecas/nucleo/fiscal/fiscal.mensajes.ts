@@ -28,6 +28,8 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.comprobante.ya_registrado':
     'Ese intento ya se usó con otros datos. Vuelve a abrir la facturación de la venta.',
   'fis.comprobante.sin_timbrar': 'El comprobante aún no está timbrado: todavía no hay XML.',
+  'fis.receptor.publico_en_general':
+    'El público en general no lleva datos fiscales: elige o da de alta a quien pide la factura.',
   'fis.receptor.no_es_el_cliente':
     'El receptor no es el cliente de la venta: solo una venta a público en general se factura a otro.',
   'fis.documento.cancelado': 'La venta está cancelada: no se puede facturar.',
