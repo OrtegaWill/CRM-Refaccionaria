@@ -60,6 +60,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 3:40 a.m. aprox.:** IT-117 (nota de crédito, Opus) en curso sobre IT-112. La trazabilidad de FIS y CRM quedó al día: en E1 faltan FR-FIS-006 (IT-117) y FR-FIS-007 (cancelación y sustitución, después).
 
+**4 dic, 3:41 a.m.: PR 98 integrado** (IT-116, productos por proveedor; DEC-190, Linux y Windows en verde).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

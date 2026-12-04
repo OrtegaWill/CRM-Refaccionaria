@@ -23,7 +23,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-113 POS: pruebas de casos de prueba | programador-1 | `iter/IT-113-pos-pruebas-de-casos` | `/root/wt/IT-113` | `Pruebas/Integracion/Caja`, anticipos de Ventas, `venta-mostrador.spec.ts` y la matriz | 2026-12-04 |
 | IT-114 CI: SDK fijado | programador-1 | `iter/IT-114-ci-sdk-fijado` | `/root/wt/IT-114` | `.github/workflows/{backend,instalador,pruebas}.yml`, `global.json` de la raíz | 2026-12-04 |
 | IT-115 VEN: historial en la ficha del cliente | programador-1 | `iter/IT-115-ven-historial-del-cliente` | `/root/wt/IT-115` | lo listado en `iteraciones/IT-115.md` | 2026-12-04 |
-| IT-116 COM: productos por proveedor | programador-2 | `iter/IT-116-com-productos-por-proveedor` | `/root/wt/IT-116` | lo listado en `iteraciones/IT-116.md` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
