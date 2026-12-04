@@ -17,12 +17,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-136 FIS: historial del cliente | programador-1 | `iter/IT-136-fis-historial-del-cliente` | `/root/wt/IT-136` | `Modulos/Fiscal`, pruebas, cuentas (encadenada sobre la tanda) | 2026-12-04 |
-| IT-137 verificar-datos VEN, COM, FIS | programador-1 | `iter/IT-137-verificar-datos-ven-com-fis` | `/root/wt/IT-137` | verificación en `Ventas`, `Compras`, `Fiscal`, `VerificarDatos.cs`, pruebas (encadenada sobre IT-136) | 2026-12-04 |
-| IT-138 CP-FIS-68 y 52 | programador-2 | `iter/IT-138-fis-casos-sin-prueba` | `/root/wt/IT-138` | pruebas nuevas en `Integracion/Fiscal` | 2026-12-04 |
-| IT-139 FIS: pantalla verificar y descartar | programador-2 | `iter/IT-139-fis-verificar-y-descartar` | `/root/wt/IT-139` | `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
-| IT-140 Pruebas reforzadas | programador-1 | `iter/IT-140-pruebas-reforzadas` | `/root/wt/IT-140` | pruebas de `Fiscal`, `Ventas`, `Core`, `Verificacion`, `Compras`; `Fiscal.Aplicacion/VerificacionDeDatos.cs` | 2026-12-04 |
-| IT-141 verificar-datos en Windows | programador-2 | `iter/IT-141-verificar-datos-windows` | `/root/wt/IT-141` | `instalador/pruebas/*windows.ps1`, `instalador/LEEME.md` | 2026-12-04 |
 | IT-142 INV y COM: hallazgos | programador-2 | `iter/IT-142-inv-com-hallazgos` | `/root/wt/IT-142` | `Modulos/Inventarios`, `Compras`, `Core/Transversales/Autorizaciones.cs`; pruebas nuevas | 2026-12-04 |
 | IT-143 FIS: identificadores genéricos | programador-2 | `iter/IT-143-identificadores-genericos` | `/root/wt/IT-143` | `Modulos/Fiscal` (archivo nuevo y registro), pruebas nuevas | 2026-12-04 |
 | IT-145 POS: cobro contra reembolso | programador-1 | `iter/IT-145-pos-cobro-y-reembolso` | `/root/wt/IT-145` | `Modulos/Caja` (y `Ventas` si hace falta); pruebas nuevas | 2026-12-04 |
