@@ -666,7 +666,9 @@ public sealed class AdministrarConteos(
                         var autorizada = await autorizaciones.ExigirAsync(
                             new PeticionDeAutorizacion(
                                 PermisosDeInventarios.AjusteAutorizar, "inv.conteo", documento, total, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, motivo,
-                                "Ajuste por las diferencias de un conteo", detalles), ct);
+                                "Ajuste por las diferencias de un conteo", detalles,
+                                // §7: quien contó cualquier línea del conteo no aprueba, y ningún parámetro lo permite.
+                                Excluidos: [.. lineas.SelectMany(l => Contadores(l.ContadoPor)).Distinct().Select(u => new ExclusionDeAutorizador(u, false))]), ct);
                         if (!autorizada.EsCorrecto)
                         {
                             return Resultado.Fallo<ConteoDto>(autorizada.Error!);
