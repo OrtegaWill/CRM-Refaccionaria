@@ -306,7 +306,7 @@ public sealed class AdministrarAjustes(
                 var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeInventarios.AjusteAutorizar);
                 if (concedido?.Limite is { } limite && limite < total)
                 {
-                    var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))));
+                    var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))) + "|" + (motivo ?? "-"));
                     var detalles = await DetallesDeAutorizacion.ArmarAsync(
                         conceptos, sesion.EmpresaId,
                         [
@@ -324,6 +324,18 @@ public sealed class AdministrarAjustes(
                     }
 
                     autorizacionId = autorizada.Valor;
+
+                    // Tampoco por el 428: si quien aprobó la excepción es quien solicitó el ajuste, vale la misma regla (BR-CORE-011). Al fallar, el consumo se revierte.
+                    if ((await autorizaciones.ResolucionAsync(autorizada.Valor, ct))?.AutorizadorId == ajuste.SolicitadoPor)
+                    {
+                        var parametro = await parametros.ObtenerAsync("core.autorizacion.autoautorizacion_permitida", ct);
+                        if (!parametro.EsCorrecto || !parametro.Valor.EsVerdadero)
+                        {
+                            return Resultado.Fallo<AjusteDto>(ErroresInventarios.AjusteAutoautorizacion());
+                        }
+
+                        autoautorizada = true;
+                    }
                 }
 
                 if (ajuste.TraspasoId is null)

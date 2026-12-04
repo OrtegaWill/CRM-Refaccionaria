@@ -246,12 +246,8 @@ public sealed class CobrarDocumentos(
                     return Resultado.Fallo<CobroRegistradoDto>(await ConQuienCobroAsync(sesion, ExcedeSaldo(documento.SaldoPorPagar), documentoId, ct));
                 }
 
-                var error = await pagos.GuardarAsync(sesion, turno.Valor, RegistroDePagos.DocumentoDeVenta, documentoId, documento.Folio, reparto, ct);
-                if (error is not null)
-                {
-                    return Resultado.Fallo<CobroRegistradoDto>(error);
-                }
-
+                // Orden de bloqueo (IT-145, auditoría H1): turno → documento (VEN lo bloquea al aplicar) → pagos. Es el del reembolso; guardar los pagos antes de bloquear el
+                // documento abría un bloqueo mutuo con la cancelación o devolución del mismo documento. Todo va en la misma transacción: un fallo posterior revierte lo aplicado.
                 var saldo = documento.SaldoPorPagar;
                 var pagado = false;
                 foreach (var r in reparto.Where(r => r.Aplicado > 0m))
@@ -273,6 +269,12 @@ public sealed class CobrarDocumentos(
 
                     saldo = aplicado.Valor.SaldoPorPagar;
                     pagado = aplicado.Valor.Pagado;
+                }
+
+                var error = await pagos.GuardarAsync(sesion, turno.Valor, RegistroDePagos.DocumentoDeVenta, documentoId, documento.Folio, reparto, ct);
+                if (error is not null)
+                {
+                    return Resultado.Fallo<CobroRegistradoDto>(error);
                 }
 
                 return Resultado.Correcto(

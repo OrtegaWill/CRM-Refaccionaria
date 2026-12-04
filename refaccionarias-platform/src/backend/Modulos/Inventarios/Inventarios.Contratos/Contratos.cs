@@ -41,8 +41,9 @@ public sealed record EntradaDeInventario(OrigenDocumento Origen, string Tipo, Gu
 /// <summary>
 /// Salida a registrar, al costo promedio vigente. Tipos: <c>salida_venta</c>, <c>salida_merma</c>, <c>salida_devolucion_proveedor</c>, <c>salida_traspaso</c>,
 /// <c>salida_consumo_orden</c>. <see cref="AutorizacionId"/> es la autorización de existencia negativa con que se reenvía la operación.
+/// Con <c>PermiteNegativo</c> en falso, sin disponible se responde <c>BR-INV-006</c> aunque el parámetro esté encendido (devolución a proveedor, SPEC-COM-001 §5.1).
 /// </summary>
-public sealed record SalidaDeInventario(OrigenDocumento Origen, string Tipo, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, Guid? AutorizacionId = null);
+public sealed record SalidaDeInventario(OrigenDocumento Origen, string Tipo, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, Guid? AutorizacionId = null, bool PermiteNegativo = true);
 
 /// <summary>
 /// Movimientos por documento (SPEC-INV-001 §5.1). Se llaman <b>dentro de la transacción del documento que los usa</b>: INV nunca abre ni cierra una

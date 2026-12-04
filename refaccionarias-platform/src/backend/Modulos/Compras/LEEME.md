@@ -52,7 +52,7 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
 
 ## Pruebas
-- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `GerenteAutorizaRecepcionPruebas`, `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
 - `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
 
 ## Pantallas

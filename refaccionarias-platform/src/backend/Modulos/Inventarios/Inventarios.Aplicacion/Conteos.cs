@@ -390,6 +390,9 @@ public sealed class AdministrarConteos(
                         return Resultado.Fallo<ConteoDto>(ErroresInventarios.SinExistencias());
                     }
 
+                    // Como al abrir, el almacén se bloquea antes de mirar los otros conteos: dos capturas a la vez no pueden meter el mismo producto en dos (§7).
+                    _ = await sql.ContarAsync("SELECT COUNT(*) FROM inv_almacen WHERE id = @a AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@a", conteo.AlmacenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+
                     var enOtro = await sql.ListarAsync(
                         "SELECT DISTINCT c.id FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado = 'abierto' AND c.id <> @self AND l.concepto_id IN ("
                         + string.Join(", ", nuevos.Select((_, i) => "@c" + i)) + ") LIMIT 1",
@@ -609,7 +612,7 @@ public sealed class AdministrarConteos(
                     var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeInventarios.AjusteAutorizar);
                     if (concedido is null || (concedido.Limite is { } limite && limite < total))
                     {
-                        var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))));
+                        var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))) + "|" + (motivo ?? "-"));
                         var detalles = await DetallesDeAutorizacion.ArmarAsync(
                             conceptos, sesion.EmpresaId,
                             [
@@ -627,6 +630,12 @@ public sealed class AdministrarConteos(
                         }
 
                         autorizacionId = autorizada.Valor;
+
+                        // Tampoco por el 428: quien contó no aprueba la excepción de su propia diferencia (§7). Al fallar, el consumo se revierte.
+                        if ((await autorizaciones.ResolucionAsync(autorizada.Valor, ct)) is { } resolucion && lineas.Any(l => Contadores(l.ContadoPor).Contains(resolucion.AutorizadorId)))
+                        {
+                            return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoAutorizacionDelContador());
+                        }
                     }
                 }
 

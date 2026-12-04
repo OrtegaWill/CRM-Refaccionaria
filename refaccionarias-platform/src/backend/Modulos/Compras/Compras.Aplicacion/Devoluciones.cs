@@ -194,7 +194,7 @@ public sealed class DevolverAProveedores(
 
         // INV: una sola llamada. Toda salida va al costo promedio vigente; sin existencia no sale y COM no ofrece autorización de negativo.
         var salidas = pedidas
-            .Select(p => new SalidaDeInventario(new OrigenDocumento(OrigenesDeCompras.LineaDeDevolucion, devolucionId, p.DevolucionLineaId), TiposDeMovimientoCompra.SalidaDevolucionProveedor, p.Linea.ConceptoId, p.AlmacenId, p.Cantidad))
+            .Select(p => new SalidaDeInventario(new OrigenDocumento(OrigenesDeCompras.LineaDeDevolucion, devolucionId, p.DevolucionLineaId), TiposDeMovimientoCompra.SalidaDevolucionProveedor, p.Linea.ConceptoId, p.AlmacenId, p.Cantidad, PermiteNegativo: false))
             .ToList();
         var salida = await inv.RegistrarSalidasAsync(salidas, ct);
         if (!salida.EsCorrecto)
