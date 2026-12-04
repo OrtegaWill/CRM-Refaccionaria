@@ -120,7 +120,9 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
             {{ e.mensaje }}
             @if (e.codigo === 'inv.conteo.producto_en_otro_conteo') {
               <span
-                >{{ e.cuerpo?.['estado'] === 'cerrado' ? 'Autorice o cancele primero' : 'Revise' }}
+                >{{
+                  e.cuerpo?.['estado'] === 'cerrado' ? 'Autorice o cancele primero' : 'Revise'
+                }}
                 el conteo {{ e.cuerpo?.['conteoId'] }}.</span
               >
             }
