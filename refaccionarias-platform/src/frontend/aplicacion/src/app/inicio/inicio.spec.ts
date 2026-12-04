@@ -62,9 +62,7 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
     expect(m.el.textContent).toContain(TAREA.asunto);
   });
 
-  // DEFECTO (IT-150, reportado sin corregir): el inicio salta de h1 a h3 en «Mis pendientes» (axe `heading-order`).
-  // `it.fails` deja de pasar cuando se corrija: entonces se cambia a `it`.
-  it.fails('axe: el inicio con «Mis pendientes» no tiene violaciones', async () => {
+  it('axe: el inicio con «Mis pendientes» no tiene violaciones', async () => {
     const m = await montar();
     m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
     await asentar(m.f);
@@ -78,7 +76,7 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
     m.ctl.expectNone(`${CRM}/pendientes`);
   });
 
-  it('abrir una tarea abre su panel; Escape lo cierra sin volver a pedir', async () => {
+  it('abrir una tarea abre su panel; Escape lo cierra y vuelve a pedir', async () => {
     const m = await conPanel();
     expect(capa().querySelector('app-panel-tarea')?.textContent).toContain(TAREA.asunto);
     expect(await violacionesAxe(capa())).toEqual([]);
@@ -87,7 +85,7 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
       .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     await asentar(m.f);
     expect(document.querySelector('app-panel-tarea')).toBeNull();
-    m.ctl.expectNone(`${CRM}/pendientes`);
+    m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
   });
 
   it('al guardar un cambio en el panel se vuelven a pedir los pendientes', async () => {
@@ -110,5 +108,32 @@ describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, pun
     await asentar(m.f);
     expect(m.el.querySelector('[data-vencidas]')?.textContent).toBe('1');
     expect(document.querySelector('app-panel-tarea')).toBeNull();
+  });
+
+  it('tras un 409 en el panel, cerrar con Escape vuelve a pedir los pendientes', async () => {
+    const m = await conPanel();
+    (capa().querySelector('[data-cerrar]') as HTMLElement).click();
+    await asentar(m.f);
+    escribir(capa().querySelector('textarea'), 'Confirmado');
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.method === 'POST' && r.url.startsWith(`${CRM}/tareas/ta-1`))
+      .flush({ codigo: 'crm.tarea.transicion_invalida' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${CRM}/tareas/ta-1`)
+      .flush({ ...TAREA, estado: 'cerrada', vencimiento: null, version: 4 });
+    await asentar(m.f);
+    boton(capa(), 'Volver')?.click();
+    await asentar(m.f);
+    capa()
+      .querySelector('app-panel-tarea')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await asentar(m.f);
+    expect(document.querySelector('app-panel-tarea')).toBeNull();
+    m.ctl.expectOne(`${CRM}/pendientes`).flush({ ...PENDIENTES, vencidas: 1 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-vencidas]')?.textContent).toBe('1');
   });
 });
