@@ -97,4 +97,10 @@ public interface IConsultasVentas
     /// Con alcance propio, solo lo de esa persona. <paramref name="busqueda"/> solo se aplica a marca y categoría; REP busca por nombre en las personas.
     /// </summary>
     Task<IReadOnlyList<OpcionDeVentas>> OpcionesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string reporte, string filtro, string? busqueda, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Opciones con identificador y nombre (<c>Texto</c>): con <c>clienteId</c>, los clientes de las ventas, cancelaciones y devoluciones del periodo, con el nombre copiado en su documento más reciente; con
+    /// <c>motivoId</c>, los motivos de las cancelaciones y devoluciones del periodo. Otro filtro no devuelve nada. Con alcance propio, solo lo de los documentos de esa persona.
+    /// </summary>
+    Task<IReadOnlyList<OpcionDeVentas>> OpcionesConNombreAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string filtro, CancellationToken cancelacion);
 }

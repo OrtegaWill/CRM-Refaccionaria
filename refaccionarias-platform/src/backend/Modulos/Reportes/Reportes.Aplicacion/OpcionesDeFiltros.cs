@@ -29,10 +29,10 @@ public interface IFuenteDeOpciones
     Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion);
 }
 
-/// <summary>Opciones de los reportes de VEN: vendedor, autorizador, marca y categoría.</summary>
+/// <summary>Opciones de los reportes de VEN: vendedor, autorizador, marca, categoría, cliente y motivo.</summary>
 public sealed class OpcionesDeVentas(IConsultasVentas ventas, IUsuarios usuarios) : IFuenteDeOpciones
 {
-    private static readonly string[] Filtros = ["vendedorId", "autorizadorId", "marca", "categoria"];
+    private static readonly string[] Filtros = ["vendedorId", "autorizadorId", "marca", "categoria", "clienteId", "motivoId"];
 
     public bool Atiende(DefinicionDeReporte definicion, string filtro)
     {
@@ -43,6 +43,12 @@ public sealed class OpcionesDeVentas(IConsultasVentas ventas, IUsuarios usuarios
     public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
+        if (contexto.Filtro is "clienteId" or "motivoId")
+        {
+            var conNombre = await ventas.OpcionesConNombreAsync(contexto.Alcance, contexto.Periodo!, contexto.Filtro, cancelacion);
+            return [.. conNombre.Where(o => o.Id is not null && o.Texto is not null).Select(o => new OpcionDeFiltro(o.Id!.Value.ToString(), o.Texto!))];
+        }
+
         var esTexto = contexto.Filtro is "marca" or "categoria";
         var r = await ventas.OpcionesAsync(contexto.Alcance, contexto.Periodo!, contexto.Definicion.Clave, contexto.Filtro, esTexto ? contexto.Busqueda : null, cancelacion);
         if (esTexto)
