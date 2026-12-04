@@ -539,9 +539,9 @@ Ninguna prueba lleva `CP-FIN` en su nombre (búsqueda sin resultados en `Pruebas
 
 | Caso | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
-| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` (límite 10,000 y saldo 9,500; ventas simultáneas de 400: pasa una y las demás piden autorización); `AC_FIN_02_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso` | Cubierto en la regla, por el contrato `ICredito` | Etiqueta; no usa la venta literal de 1,000.00; la opción de pagar de contado no se comprobó |
-| CP-FIN-02 | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra` (10,000, 6,000 y disponible 4,000) | Cubierto | Etiqueta |
-| CP-FIN-03 | `Finanzas/AbonosPruebas.cs`: `AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto` (500 y 300; abono de 600 por antigüedad deja 0.00 y 200.00); `aplicacion/src/app/credito/abonos.spec.ts` (`AC-FIN-03`) | Cubierto | Etiqueta |
+| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `CP_FIN_01_AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` y `CP_FIN_01_AC_FIN_01_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso`; `Finanzas/CreditoExcedidoPorCajaPruebas.cs`: `CP_FIN_01_AC_FIN_01_BR_FIN_002_la_venta_a_credito_de_1000_se_detiene_y_se_puede_pagar_de_contado` y `..._detenida_pasa_con_autorizacion` | Cubierto en el servidor | Sin comprobar la opción de pago de contado en pantalla |
+| CP-FIN-02 | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra` (10,000, 6,000 y disponible 4,000) | Cubierto | — |
+| CP-FIN-03 | `Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto` y `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200`; `aplicacion/src/app/credito/abonos.spec.ts` (`AC-FIN-03`) | Cubierto | — |
 
 En FIN el número `AC_FIN_nn` del nombre de una prueba no siempre es el del criterio `AC-FIN-nn`: `AC_FIN_02_excederla_…` prueba el contenido de AC-FIN-01, y solo existen los criterios AC-FIN-01 a 03 en `criterios-aceptacion.md` aunque hay pruebas hasta `AC_FIN_08`. No se renombra ninguna.
 

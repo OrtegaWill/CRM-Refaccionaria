@@ -15,7 +15,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan()
+    public async Task CP_FIN_01_AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan()
     {
         using var e = await EscenarioAsync();
         var admin = await e.UsuarioFinAsync("admin");
@@ -88,7 +88,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_FIN_02_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso()
+    public async Task CP_FIN_01_AC_FIN_01_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso()
     {
         using var e = await EscenarioAsync();
         var admin = await e.UsuarioFinAsync("admin");
