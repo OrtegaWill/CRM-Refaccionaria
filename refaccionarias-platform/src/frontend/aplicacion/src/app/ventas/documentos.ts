@@ -43,6 +43,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 /** El detalle de un documento: la copia de lo vendido (BR-VEN-007). El costo y el margen salen solo si el servidor los manda. */
 @Component({
   selector: 'app-documento-detalle',
+  providers: [ReembolsosPorVer],
   imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
   template: `
     <div class="formulario">

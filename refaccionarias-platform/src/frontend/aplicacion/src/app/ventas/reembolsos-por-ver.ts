@@ -1,9 +1,11 @@
-import { Injectable } from '@angular/core';
+import { Injectable, effect, inject, signal, untracked } from '@angular/core';
+import { SesionServicio } from '@nucleo';
 
 /**
- * Reembolsos que una consulta confirmó (IT-123, condición C7). Al resolverse, la entrada sale del diario de dinero; sin
- * esto, cerrar sin imprimir dejaba sin camino al comprobante. Vive solo en la memoria de la sesión (IT-012: nada nuevo en
- * el almacenamiento del navegador): se pierde al recargar. Solo identificadores de documento, sin importes ni datos del
+ * Reembolsos que el servidor confirmó, por consulta o por la respuesta del envío (IT-123 y IT-166, condición C7). Al
+ * resolverse, la entrada sale del diario de dinero; sin esto, cerrar sin imprimir dejaba sin camino al comprobante. Vive
+ * solo en memoria y solo durante la sesión (IT-012: nada nuevo en el almacenamiento del navegador): se pierde al cerrarla o
+ * al recargar; bloquear o volver a autenticarse la conserva. Solo identificadores de documento, sin importes ni datos del
  * cliente. Desde aquí solo se consulta el comprobante: nunca se cobra ni se reembolsa.
  */
 export interface ReembolsoPorVer {
@@ -12,21 +14,50 @@ export interface ReembolsoPorVer {
   readonly abierto: boolean;
 }
 
+/** Lo anotado por la sesión en curso: al cerrarla se vacía y cambia el número de sesión. */
 @Injectable({ providedIn: 'root' })
+class MemoriaDeReembolsos {
+  readonly sesion = inject(SesionServicio);
+  /** Señal: una respuesta que llega con el panel ya cerrado debe pintar el botón en el detalle. */
+  readonly abiertos = signal<ReadonlyMap<string, boolean>>(new Map());
+  numeroDeSesion = 0;
+
+  constructor() {
+    effect(() => {
+      if (this.sesion.conAcceso()) return;
+      this.numeroDeSesion++;
+      untracked(() => this.abiertos.set(new Map()));
+    });
+  }
+}
+
+/**
+ * Una por componente (`providers`): queda atada a la sesión en la que nació, así que una respuesta que llega después de
+ * cerrarla no se anota para la siguiente.
+ */
+@Injectable()
 export class ReembolsosPorVer {
-  private readonly abiertos = new Map<string, boolean>();
+  private readonly memoria = inject(MemoriaDeReembolsos);
+  private readonly sesionDeOrigen = this.memoria.numeroDeSesion;
 
   de(documentoId: string): ReembolsoPorVer | undefined {
-    const abierto = this.abiertos.get(documentoId);
+    const abierto = this.memoria.abiertos().get(documentoId);
     return abierto === undefined ? undefined : { documentoId, abierto };
   }
 
   /** Un reembolso recién confirmado: su comprobante todavía no se ha abierto. */
   recordar(documentoId: string): void {
-    this.abiertos.set(documentoId, false);
+    this.poner(documentoId, false);
   }
 
   marcarAbierto(documentoId: string): void {
-    if (this.abiertos.has(documentoId)) this.abiertos.set(documentoId, true);
+    if (untracked(this.memoria.abiertos).has(documentoId)) this.poner(documentoId, true);
+  }
+
+  private poner(documentoId: string, abierto: boolean): void {
+    const { memoria } = this;
+    if (!untracked(memoria.sesion.conAcceso) || this.sesionDeOrigen !== memoria.numeroDeSesion)
+      return;
+    memoria.abiertos.update((m) => new Map(m).set(documentoId, abierto));
   }
 }

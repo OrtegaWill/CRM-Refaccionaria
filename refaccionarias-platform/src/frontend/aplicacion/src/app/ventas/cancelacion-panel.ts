@@ -55,6 +55,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
  */
 @Component({
   selector: 'app-cancelacion-panel',
+  providers: [ReembolsosPorVer],
   imports: [Aviso, AvisoOperacion, Boton, Campo, Selector],
   template: `
     @if (confirmada(); as id) {
@@ -441,6 +442,8 @@ export class CancelacionPanel implements OnInit {
   ): Promise<void> {
     if (!e || e.destino === 'por-confirmar') return;
     const r = e.resultado;
+    // Con dinero de caja ya confirmado, su comprobante queda por ver aunque se cierre sin imprimir (IT-166, C7).
+    if (e.datos.pagoIds.length > 0 && yaRegistrada(r)) this.porVer.recordar(e.datos.documentoId);
     if (r.ok) {
       const v = r.valor;
       this.resultado.set(
@@ -452,7 +455,7 @@ export class CancelacionPanel implements OnInit {
     }
     const codigo = r.error.codigo;
     // «Ya estaba registrada»: un envío anterior sí llegó. Es un éxito, nunca una segunda cancelación.
-    if (codigo === 'ven.cancelacion.ya_registrada' || codigo === 'pos.pago.ya_registrado') {
+    if (yaRegistrada(r)) {
       this.mostrarConfirmada();
       return;
     }
@@ -464,6 +467,13 @@ export class CancelacionPanel implements OnInit {
     }
     this.error.set(r.error);
   }
+}
+
+/** El servidor dice que quedó: lo respondió ahora o contesta que un envío anterior ya la había registrado. */
+function yaRegistrada(r: Resultado | ResultadoCaja): boolean {
+  if (r.ok) return true;
+  const codigo = r.error.codigo;
+  return codigo === 'ven.cancelacion.ya_registrada' || codigo === 'pos.pago.ya_registrado';
 }
 
 /** Lo mismo sin esa clave. */
