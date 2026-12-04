@@ -5,6 +5,7 @@ export const PERMISOS_FIS = {
   emitir: 'fis.factura.emitir',
   consultar: 'fis.comprobante.consultar',
   global: 'fis.global.emitir',
+  cancelar: 'fis.factura.cancelar',
 } as const;
 
 /** La pantalla de configuración fiscal se abre con cualquiera de sus dos permisos. */

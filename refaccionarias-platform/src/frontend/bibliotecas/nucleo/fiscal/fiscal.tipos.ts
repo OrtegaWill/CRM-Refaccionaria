@@ -377,6 +377,9 @@ export interface Comprobante {
     readonly estado: string;
     readonly solicitadaEn: string;
     readonly canceladoEn?: string | null;
+    /** Por qué no procedió la cancelación pedida: el comprobante sigue `timbrado`. */
+    readonly rechazo?: string | null;
+    readonly sustitutoUuid?: string | null;
   } | null;
   readonly acciones: readonly string[];
   readonly version: number;
@@ -416,6 +419,35 @@ export interface PeticionDeComprobante {
 export interface ResultadoDeFacturar {
   readonly yaExistia: boolean;
   readonly comprobante: Comprobante;
+}
+
+/** Los motivos que se eligen al cancelar (punto 13): el 01 es «Corregir y sustituir» y el 04 no está disponible. */
+export type MotivoDeCancelacion = '02' | '03';
+
+/** `POST /comprobantes/{id}/cancelar`. `version` es la del comprobante. La autorización la agrega el interceptor del 428. */
+export interface PeticionDeCancelacion {
+  readonly cancelacionId: string;
+  readonly motivo: MotivoDeCancelacion;
+  readonly observaciones: string;
+  readonly version: number;
+}
+
+/** `POST /comprobantes/{id}/sustituir`. `comprobanteId` es el del sustituto; `version`, la del original. */
+export interface PeticionDeSustitucion {
+  readonly comprobanteId: string;
+  readonly usoCfdi: string;
+  readonly formaPago?: string;
+  readonly observaciones: string;
+  readonly version: number;
+}
+
+/** Un egreso vivo que impide cancelar o sustituir (422 `fis.comprobante.con_relacionados`). */
+export interface RelacionadoVivo {
+  readonly id: string;
+  readonly serie: string;
+  readonly folio: string;
+  readonly uuid?: string | null;
+  readonly estado: EstadoDeComprobante;
 }
 
 /** `GET /documentos/{documentoId}`: si la venta está amparada y por cuál comprobante. */

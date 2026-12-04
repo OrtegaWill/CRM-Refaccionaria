@@ -13,7 +13,9 @@ import type {
   ConsultaDeComprobantes,
   EstadoFiscalDeDocumento,
   PaginaDeComprobantes,
+  PeticionDeCancelacion,
   PeticionDeComprobante,
+  PeticionDeSustitucion,
   EmisionDeGlobal,
   PaginaDeCola,
   PeticionDeGlobal,
@@ -126,6 +128,38 @@ export class FiscalServicio {
     return this.llamar(
       this.http
         .post<Comprobante | ResultadoDeFacturar>(`${this.base}/comprobantes`, d, conClave(clave))
+        .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
+    );
+  }
+
+  /** 200 con el comprobante en `cancelacionEnProceso`: la cola cancela después. */
+  cancelar(
+    id: string,
+    d: PeticionDeCancelacion,
+    clave: string,
+  ): Promise<ResultadoApi<Comprobante>> {
+    return this.llamar(
+      this.http.post<Comprobante>(
+        `${this.base}/comprobantes/${seg(id)}/cancelar`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** 201 responde el sustituto; 200, `{ yaExistia: true, comprobante }`. */
+  sustituir(
+    id: string,
+    d: PeticionDeSustitucion,
+    clave: string,
+  ): Promise<ResultadoApi<ResultadoDeFacturar>> {
+    return this.llamar(
+      this.http
+        .post<Comprobante | ResultadoDeFacturar>(
+          `${this.base}/comprobantes/${seg(id)}/sustituir`,
+          d,
+          conClave(clave),
+        )
         .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
     );
   }
