@@ -239,6 +239,50 @@ describe('Turnos (IT-033; SPEC-POS-001 §5.1, BR-POS-004)', () => {
   });
 });
 
+describe('Reabrir con la respuesta perdida (IT-164, H6)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function reabrirSinRespuesta() {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos('pos.turno.abrir', 'pos.turno.reabrir'));
+    const f = TestBed.createComponent(Turnos);
+    f.detectChanges();
+    ctl.expectOne(`${POS}/turnos?pagina=1&tamano=50`).flush(pagina([TURNO]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    boton(el, 'Reabrir el turno de Cajera de prueba')?.click();
+    await asentar(f);
+    escribir(campoPorEtiqueta(capa(), 'Motivo'), 'error de captura');
+    await asentar(f);
+    boton(capa(), 'Reabrir turno')?.click();
+    await asentar(f);
+    ctl.expectOne(`${POS}/turnos/t-9/reabrir`).error(new ProgressEvent('error'), { status: 0 });
+    await asentar(f);
+    return { f, ctl, el };
+  }
+
+  it('si el turno ya quedó reabierto, lo dice y no muestra error', async () => {
+    const m = await reabrirSinRespuesta();
+    m.ctl
+      .expectOne(`${POS}/turnos/t-9`)
+      .flush({ ...TURNO, estado: 'abierto', reaperturas: TURNO.reaperturas + 1 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-reapertura]')).toBeNull();
+  });
+
+  it('si sigue cerrado, muestra el error', async () => {
+    const m = await reabrirSinRespuesta();
+    m.ctl.expectOne(`${POS}/turnos/t-9`).flush(TURNO);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-reapertura]')).not.toBeNull();
+  });
+});
+
 describe('Diálogos de la venta (IT-033)', () => {
   afterEach(limpiar);
 

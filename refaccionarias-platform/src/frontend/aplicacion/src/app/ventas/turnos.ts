@@ -190,6 +190,16 @@ export class Turnos {
     if (v !== null) this.estado.set(v);
   }
 
+  /**
+   * La respuesta de una reapertura se puede perder (y el reintento chocar por versión) aunque el servidor sí la aplicó: se
+   * vuelve a leer el turno antes de decir que falló.
+   */
+  private async yaQuedoReabierto(t: Turno, e: ErrorDeApi): Promise<boolean> {
+    if (e.clase !== 'sin-red' && e.clase !== 'servidor' && e.clase !== 'version') return false;
+    const r = await this.api.obtenerTurno(t.id);
+    return r.ok && r.valor.estado === 'abierto' && r.valor.reaperturas > t.reaperturas;
+  }
+
   protected async reabrir(t: Turno): Promise<void> {
     if (!this.puedeReabrir() || this.ocupado()) return;
     const motivo = await pedirMotivo(this.superposicion, {
@@ -206,6 +216,12 @@ export class Turnos {
     const r = await new IntentoLogico().ejecutar(cuerpo, (k) =>
       this.api.reabrirTurno(t.id, cuerpo, k),
     );
+    if (!r.ok && (await this.yaQuedoReabierto(t, r.error))) {
+      this.ocupado.set(false);
+      this.notificaciones.mostrar('El turno ya quedó reabierto');
+      this.lista()?.recargar();
+      return;
+    }
     this.ocupado.set(false);
     if (!r.ok) {
       this.error.set(r.error);

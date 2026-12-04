@@ -13,3 +13,9 @@
 - Antes de convertir: `cotizacion-flujo.ts` (`prepararConversion`) lee la cotización, pide la preparación y compara con los precios de hoy; `aviso-conversion.ts` dice vencida, precios cambiados y faltantes y la persona decide. Vencida = estado `vencida`, fecha pasada o 422 `ven.cotizacion.vencida`; solo se ofrece traerla como venta nueva a precios de hoy.
 - Saldo a favor: `saldo-favor-dialogo.ts`, desde «Pendientes de cobro». Lo disponible sale de `/fin/saldos-favor` (`fin.abono.registrar`; sin ese permiso se dice y lo valida el servidor). No pasa por caja ni genera cambio. Respuesta perdida: `EnvioCongelado` repite el mismo envío (misma clave y `aplicacionId`); al reabrir el diálogo se vuelve a leer el documento (versión y saldo vigentes), así que una aplicación hecha se ve y no puede repetirse con la versión vieja. No usa el diario local (no hay consulta de «¿se aplicó?» ni cuerpo recuperable).
 - Trampas: `ui-segmentado` admite 2 a 4 opciones (el estado usa `ui-selector`); en pruebas la dirección se fija sobre `ActivatedRoute.snapshot` de `TestBed.inject`, no con un proveedor.
+
+## IT-164: teclas del mostrador y menores de caja
+
+- `F4` consulta precio (`venta-mostrador-precio.ts`): muestra lo que calcula `ven/precios/calcular` para una pieza; no toca el ticket. Cotizar y facturar no tienen tecla (DEC-194).
+- Sin persona en sesión, lo que mueve dinero no sale (`AVISO_SIN_SESION`). En `OperacionConDiario` lo pide cada adaptador con `exigeDiario`; quien agregue una operación de dinero debe declararlo.
+- Reabrir turno: ante red, servidor o versión se relee el turno; si ya está abierto con una reapertura más, se da por hecho.

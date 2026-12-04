@@ -136,3 +136,35 @@ describe('OperacionConDiario sin marca de pestaña (IT-109)', () => {
     }
   });
 });
+
+describe('Sin usuario en sesión (DEC-196)', () => {
+  const entrada: D = { id: 'op-9', grupo: 'c-9', clase: 'devolucion' };
+  const sinSesion = (exige: boolean) =>
+    new OperacionConDiario<D, { ok: true }>({
+      usuarioId: () => null,
+      consulta: async () => ({ ok: true as const, valor: null }),
+      idDe: (d) => d.id,
+      grupoDe: (d) => d.grupo,
+      anotar: () => true,
+      exigeDiario: () => exige,
+      renovarLatido: () => undefined,
+      sinResolver: () => [],
+      deOtraPestana: () => [],
+      tomar: () => true,
+      resolver: () => undefined,
+      intervaloDelLatidoMs: 1000,
+    });
+
+  it('lo que exige diario no sale', async () => {
+    const llamada = vi.fn(async () => ({ ok: true as const }));
+    const r = await sinSesion(true).enviar(entrada, llamada);
+    expect(llamada).not.toHaveBeenCalled();
+    expect(r?.destino).toBe('no-aplicado');
+  });
+
+  it('lo que no lo exige sale como siempre', async () => {
+    const llamada = vi.fn(async () => ({ ok: true as const }));
+    await sinSesion(false).enviar(entrada, llamada);
+    expect(llamada).toHaveBeenCalledTimes(1);
+  });
+});

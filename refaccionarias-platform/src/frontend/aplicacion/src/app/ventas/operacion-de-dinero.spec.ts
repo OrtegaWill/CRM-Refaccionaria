@@ -1,4 +1,4 @@
-import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
+import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import { OperacionDeDinero } from './operacion-de-dinero';
 import type { DatosDeOperacion } from './operacion-de-dinero';
 
@@ -39,6 +39,20 @@ describe('Devolución de dinero sin espacio (SPEC-POS-001, DEC-195 y DEC-196)', 
       AVISO_SIN_DIARIO,
     );
     expect(op.fase()).toBe('libre');
+  });
+
+  it('CP-POS-56: sin usuario en sesión la devolución de dinero no se envía', async () => {
+    const llamada = vi.fn(async () => ({ ok: true as const }));
+    const op = new OperacionDeDinero(
+      () => null,
+      async () => ({ ok: true as const, valor: null }),
+    );
+    const r = await op.enviar(datos, llamada);
+    expect(llamada).not.toHaveBeenCalled();
+    expect(r?.destino).toBe('no-aplicado');
+    expect((r?.resultado as { error?: { mensaje?: string } }).error?.mensaje).toBe(
+      AVISO_SIN_SESION,
+    );
   });
 
   it('CP-POS-56: lo que ya salió se puede repetir aunque después se llene', async () => {
