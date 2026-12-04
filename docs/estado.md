@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 5:40 p.m.:** IT-210 integrada (PR 129). IT-226 (`instalador/linux/confiar-pc.sh`, sus pruebas e `instalador/LEEME.md`).
+
 **2026-12-04, 5:40 p.m.:** IT-224 (INV, FIN y cancelar/devolver de VEN; parte de IT-211); IT-225 (pantallas `app/credito/` de saldos iniciales). POS de CM-1 y menores del POS esperan a IT-209.
 
 **2026-12-04, 5:35 p.m., documentos:** IT-223 (diccionario, catálogo de tablas, SPEC-CORE-002, casos de uso y épicas del taller, SRS, requisitos de giro, matriz, SC-024 y SC-025).
