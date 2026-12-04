@@ -138,6 +138,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:42 a.m.:** cuarta tanda en `/root/wt/TANDA-E1D` (IT-146 a 149; revisadas). En curso: IT-144, 150, 151, 152, 153. PR 105 en CI.
 
+**4 dic, 9:43 a.m.:** IT-144, 147 e IT-149 entregadas; IT-144 en revisión. En curso: IT-150, 151, 152, 153. Semana 93 %. PR 105: falta «modulos».
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
