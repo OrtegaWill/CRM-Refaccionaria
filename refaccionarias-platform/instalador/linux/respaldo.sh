@@ -11,6 +11,7 @@ CARPETA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$CARPETA/lib/comun.sh"
 # shellcheck source=lib/cifrado.sh
 . "$CARPETA/lib/cifrado.sh"
+atrapar_senales   # IT-093: una señal limpia lo mismo que un error (hay copias en claro de la base y de los secretos)
 
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: use sudo." >&2; exit 1; }
 umask 077   # los respaldos y lo que se arma para hacerlos son solo de root
@@ -43,7 +44,7 @@ flock -w 1800 9 || { echo "ERROR: otro respaldo o una actualización lleva más 
 # Con el candado tomado nadie más trabaja: lo que quede en claro de un corte de luz o de un fallo se borra (copias de los secretos y de la base).
 find "$CARPETA/datos" -maxdepth 1 -type d -name 'respaldo.??????' -exec rm -rf {} + 2> /dev/null || true
 
-limpiar() { [ -z "$PARCIAL" ] || rm -f "$PARCIAL"; [ -z "$TMP" ] || rm -rf "$TMP"; }
+limpiar() { ignorar_senales; [ -z "$PARCIAL" ] || rm -f "$PARCIAL"; [ -z "$TMP" ] || rm -rf "$TMP"; }
 trap limpiar EXIT
 
 # Informa al servidor. Si no se puede (servidor sin esa orden, base caída), queda pendiente y se reintenta en el siguiente respaldo.

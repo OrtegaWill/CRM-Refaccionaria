@@ -1,3 +1,5 @@
+using Plataforma.Compartido;
+
 namespace Plataforma.Terceros.Contratos;
 
 /// <summary>Un tercero tal como lo ven los módulos que lo consultan por contrato en proceso (SPEC-TER-001 §11).</summary>
@@ -60,6 +62,14 @@ public interface IUnidades
 
     /// <summary>El propietario de la unidad en una fecha, según el historial; nulo si no tenía. Las órdenes anteriores conservan su cliente original.</summary>
     Task<Guid?> PropietarioEnAsync(Guid empresaId, Guid unidadId, DateTimeOffset fecha, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Registra la lectura de uso de la unidad y devuelve la que queda guardada. Va en la transacción de quien llama (si no hay una, abre la suya) y usa su
+    /// sesión: una empresa distinta a la de la sesión no tiene la unidad. Una lectura menor que la guardada sin <paramref name="permitirMenor"/> devuelve la
+    /// actual y no cambia nada, igual que una igual. Quien llama decide cuándo se permite una menor. Un cambio sube la versión, queda en bitácora y publica
+    /// <c>ter.unidad.actualizada</c>.
+    /// </summary>
+    Task<Resultado<decimal>> RegistrarLecturaAsync(Guid empresaId, Guid unidadId, decimal lectura, bool permitirMenor, CancellationToken cancelacion);
 }
 
 /// <summary>Un renglón de la vista única de un tercero. TER no lo interpreta: cada módulo lo llena (SPEC-TER-001 §5.1).</summary>

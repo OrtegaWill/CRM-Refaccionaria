@@ -206,15 +206,9 @@ chown root:"$SERVICIO" "$SEC"; chmod 710 "$SEC"
 # ---------------------------------------------------------------- MySQL
 TMP_MYSQL="$(mktemp -d)"; chmod 700 "$TMP_MYSQL"
 BASE_CARGADA=0
-# Al salir: temporales fuera; y si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se vacía
-# para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
-al_salir() {
-  local rc=$?
-  [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_MIG" ] && vaciar_si_cargada "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$rc"
-  rm -rf "$TMP_MYSQL"
-  return $rc
-}
-trap al_salir EXIT
+# Al salir, también por una señal del sistema: ver salida_del_instalador (lib/comun.sh).
+atrapar_senales
+trap salida_del_instalador EXIT
 MY_ADMIN="$TMP_MYSQL/admin.cnf"; MY_APP="$TMP_MYSQL/aplicacion.cnf"; MY_MIG="$TMP_MYSQL/migracion.cnf"
 ( umask 077
   printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$APP_USUARIO" "$APP_CLAVE" > "$MY_APP" )
@@ -314,14 +308,20 @@ preparar_base() {
   mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
   local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
   [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
-  info "Creando la base '$BASE' y las cuentas '$APP_USUARIO' (operar) y '$MIG_USUARIO' (migrar)"
-  local sql="CREATE DATABASE IF NOT EXISTS \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
-  if [ -n "$MYSQL_HOST_USU" ]; then anfitrion_usuario="$MYSQL_HOST_USU"; else anfitrion_usuario=""; fi
-  for h in ${anfitrion_usuario:-localhost 127.0.0.1}; do
-    sql="$sql CREATE USER IF NOT EXISTS '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE'; ALTER USER '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE';
-         CREATE USER IF NOT EXISTS '$MIG_USUARIO'@'$h' IDENTIFIED BY '$MIG_CLAVE'; ALTER USER '$MIG_USUARIO'@'$h' IDENTIFIED BY '$MIG_CLAVE';
-         GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$MIG_USUARIO'@'$h' WITH GRANT OPTION;"
+  anfitrion_usuario="${MYSQL_HOST_USU:-localhost 127.0.0.1}"
+  # IT-093: a una cuenta que ya existe no se le cambia la contraseña (puede ser de otra sucursal en el mismo MySQL). Se comprueba antes de crear nada.
+  local par cuenta rc
+  for par in "$APP_USUARIO:$MY_APP" "$MIG_USUARIO:$MY_MIG"; do
+    cuenta="${par%%:*}"; rc=0
+    cuenta_utilizable "$MY_ADMIN" "$CLIENTE_MYSQL" "$cuenta" "${par#*:}" "$anfitrion_usuario" || rc=$?
+    case "$rc" in
+      0) ;;
+      1) die "IT-093: la cuenta '$cuenta' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base. Ponga su contraseña en $SEC/ (ver LEEME, Recuperación) o, si ya nadie la usa, pida a quien administra MySQL que la borre, y repita." ;;
+      *) die "IT-093: no se pudo comprobar si la cuenta '$cuenta' ya existe; no se cambió nada en MySQL." ;;
+    esac
   done
+  info "Creando la base '$BASE' y las cuentas '$APP_USUARIO' (operar) y '$MIG_USUARIO' (migrar)"
+  local sql; sql="$(sql_cuentas "$BASE" "$anfitrion_usuario" "$APP_USUARIO" "$APP_CLAVE" "$MIG_USUARIO" "$MIG_CLAVE")"
   mysql_admin <<< "$sql" || die "No se pudo crear la base ni las cuentas de la aplicación."
   mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "La cuenta de migrar no puede conectarse a '$BASE'."
   # La cuenta de operar no recibe nada aquí: el comando "migrar" le concede sus privilegios tabla por tabla al terminar de migrar (IT-055).

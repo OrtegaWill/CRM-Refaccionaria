@@ -101,14 +101,8 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(HttpStatusCode.OK, (await EditarFormaAsync(e, m.Admin, vales, "vales", "otro", false)).Estado);
 
         // Un turno abierto de otra empresa no estorba; sin turnos propios, se desactiva.
-        var cajaAjena = Guid.CreateVersion7();
-        await e.EjecutarAsync(
-            "INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, activa, creado_en) VALUES "
-            + $"(UUID_TO_BIN('{cajaAjena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), 'AJENA', 'Caja ajena', 1, UTC_TIMESTAMP(3))");
         Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Supervisor, turno, 1, 10m)).Estado);
-        await e.EjecutarAsync(
-            "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
-            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), UUID_TO_BIN('{cajaAjena}'), usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')");
+        _ = await TurnoDeOtraEmpresaAsync(e, turno);
         var desactivada = await EditarFormaAsync(e, m.Admin, await FormaAsync(e, m.Admin, "caja-chica"), "caja-chica", "efectivo", false);
         Assert.True(desactivada.Estado == HttpStatusCode.OK, desactivada.Texto);
     }
@@ -126,9 +120,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
         await using var enVuelo = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
-        var apertura = "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
-            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, caja_id, usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')";
-        await using (var orden = new MySqlConnector.MySqlCommand(apertura, conexion, enVuelo))
+        await using (var orden = new MySqlConnector.MySqlCommand(AperturaCopiadaDe(turno), conexion, enVuelo))
         {
             Assert.Equal(1, await orden.ExecuteNonQueryAsync());
         }
@@ -143,6 +135,102 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(ConTurnos, r.Codigo);
         Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
     }
+
+    private static Task<RespuestaHttp> CrearFormaAsync(EscenarioDeSesion e, string admin, string clave, string tipo, bool activo = true) =>
+        e.PublicarAsync("/api/v1/core/catalogos/formas-pago", admin, new { clave, descripcion = "Forma " + clave, tipo, requiereReferencia = false, activo });
+
+    private static async Task<string> TurnoDeOtraEmpresaAsync(EscenarioDeSesion e, string turnoModelo)
+    {
+        var cajaAjena = Guid.CreateVersion7();
+        var turno = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, activa, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{cajaAjena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), 'AJENA', 'Caja ajena', 1, UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+            + $"SELECT UUID_TO_BIN('{turno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), UUID_TO_BIN('{cajaAjena}'), usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turnoModelo}')");
+        return turno.ToString();
+    }
+
+    private static void Rechazada(RespuestaHttp r)
+    {
+        Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+        Assert.Equal(ConTurnos, r.Codigo);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_175_con_turnos_abiertos_no_cambia_la_forma_de_efectivo_vigente_y_sin_ellos_si()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var vigente = await EfectivoPropioAsync(e, m.Admin);
+        Assert.Equal(HttpStatusCode.Created, (await CrearFormaAsync(e, m.Admin, "aaa-baja", "efectivo", false)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await CrearFormaAsync(e, m.Admin, "bbb-vales", "otro")).Estado);
+        var baja = await FormaAsync(e, m.Admin, "aaa-baja");
+        var vales = await FormaAsync(e, m.Admin, "bbb-vales");
+        var turno = await e.TurnoAsync(m.Supervisor, m.Caja, 10m);
+        var bitacora = await e.ContarAsync("core_bitacora", "entidad = 'forma_pago'");
+
+        // Cada vía que cambia la vigente se rechaza y no deja nada: tipo, clave, alta, reactivación y conversión.
+        Rechazada(await EditarFormaAsync(e, m.Admin, vigente, "caja-chica", "otro", true));
+        Rechazada(await EditarFormaAsync(e, m.Admin, vigente, "zzz-chica", "efectivo", true));
+        Rechazada(await CrearFormaAsync(e, m.Admin, "aaa-nueva", "efectivo"));
+        Rechazada(await EditarFormaAsync(e, m.Admin, baja, "aaa-baja", "efectivo", true));
+        Rechazada(await EditarFormaAsync(e, m.Admin, vales, "bbb-vales", "efectivo", true));
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND tipo = 'efectivo' AND activo = 1 AND version = 1"));
+        Assert.Equal(0, await e.ContarAsync("core_forma_pago", "clave IN ('aaa-nueva', 'zzz-chica')"));
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'aaa-baja' AND activo = 0 AND version = 1"));
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'bbb-vales' AND tipo = 'otro' AND version = 1"));
+        Assert.Equal(bitacora, await e.ContarAsync("core_bitacora", "entidad = 'forma_pago'"));
+
+        // Lo que no cambia la vigente sigue permitido con el turno abierto: efectivo de clave mayor, efectivo inactivo y otro tipo de clave menor.
+        var mayor = await CrearFormaAsync(e, m.Admin, "zzz-mayor", "efectivo");
+        Assert.True(mayor.Estado == HttpStatusCode.Created, mayor.Texto);
+        Assert.Equal(HttpStatusCode.Created, (await CrearFormaAsync(e, m.Admin, "aaa-apagada", "efectivo", false)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await CrearFormaAsync(e, m.Admin, "aaa-otra", "otro")).Estado);
+
+        // Sin turnos propios, aunque otra empresa tenga uno abierto, cada vía se permite.
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Supervisor, turno, 1, 10m)).Estado);
+        _ = await TurnoDeOtraEmpresaAsync(e, turno);
+        async Task Permitida(Task<RespuestaHttp> pedido)
+        {
+            var r = await pedido;
+            Assert.True(r.Estado is HttpStatusCode.OK or HttpStatusCode.Created, r.Texto);
+        }
+
+        await Permitida(EditarFormaAsync(e, m.Admin, vales, "bbb-vales", "efectivo", true));
+        await Permitida(EditarFormaAsync(e, m.Admin, baja, "aaa-baja", "efectivo", true));
+        await Permitida(CrearFormaAsync(e, m.Admin, "aaa-a", "efectivo"));
+        await Permitida(EditarFormaAsync(e, m.Admin, await FormaAsync(e, m.Admin, "aaa-a"), "aaa-a", "otro", true));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_175_el_alta_de_un_efectivo_de_clave_menor_espera_a_un_turno_que_se_esta_abriendo_y_se_rechaza()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja);
+
+        await e.EjecutarAsync($"UPDATE pos_turno SET estado = 'cerrado', cerrado_en = abierto_en WHERE id = UUID_TO_BIN('{turno}')");
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var enVuelo = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        await using (var orden = new MySqlConnector.MySqlCommand(AperturaCopiadaDe(turno), conexion, enVuelo))
+        {
+            Assert.Equal(1, await orden.ExecuteNonQueryAsync());
+        }
+
+        var alta = CrearFormaAsync(e, m.Admin, "aaa-nueva", "efectivo");
+        await Assert.ThrowsAsync<TimeoutException>(() => alta.WaitAsync(TimeSpan.FromSeconds(3)));
+        await enVuelo.CommitAsync();
+
+        Rechazada(await alta.WaitAsync(TimeSpan.FromSeconds(60)));
+        Assert.Equal(0, await e.ContarAsync("core_forma_pago", "clave = 'aaa-nueva'"));
+    }
+
+    private static string AperturaCopiadaDe(string turno) =>
+        "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+        + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, caja_id, usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')";
 
     /// <summary>
     /// Lo que de lo esperado aparece en un texto. Antes se quitan los valores aleatorios (identificadores, correlación y marcas de

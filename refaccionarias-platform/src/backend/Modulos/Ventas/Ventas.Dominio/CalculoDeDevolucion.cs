@@ -68,7 +68,72 @@ public static class CalculoDeDevolucion
         }
 
         montos[0] = importe - baseDevuelta - montos.Skip(1).Sum();
-        return new ParteDevuelta(importe, baseDevuelta, montos);
+        if (montos[0] >= 0m)
+        {
+            return new ParteDevuelta(importe, baseDevuelta, montos);
+        }
+
+        // Con el tope de lo que falta, la base y los demás impuestos pueden pasar del importe (p. ej. la última pieza de una línea de 0.0464 × 5): el primer impuesto
+        // quedaría negativo. Se rebaja como el centavo del documento (DEC-179): primero los impuestos y después la base, sin bajar de cero.
+        var exceso = -montos[0];
+        montos[0] = 0m;
+        return Rebajar(new ParteDevuelta(importe + exceso, baseDevuelta, montos), exceso);
+    }
+
+    /// <summary>
+    /// El centavo del documento (SPEC-VEN-003 §5.1, DEC-179; BR-VEN-013). Ninguna devolución pasa de <paramref name="porDevolver"/> (total − devuelto) y la que agota el documento
+    /// vale exactamente eso. La diferencia positiva va a la última línea (a su primer impuesto, o a la base si no tiene); la negativa se resta de la última hacia atrás, cada
+    /// una hasta 0.00, y dentro de la línea primero de los impuestos (desde el primero) y después de la base. Nada queda negativo; una línea puede quedar en 0.00.
+    /// </summary>
+    /// <param name="partes">Las líneas devueltas, en el orden de la petición, cada una ya calculada con <see cref="DeLinea"/>.</param>
+    /// <param name="porDevolver">Total del documento menos lo ya devuelto.</param>
+    /// <param name="agota">Si con esta devolución todas las líneas quedan devueltas por completo.</param>
+    public static IReadOnlyList<ParteDevuelta> AjustarAlDocumento(IReadOnlyList<ParteDevuelta> partes, decimal porDevolver, bool agota)
+    {
+        ArgumentNullException.ThrowIfNull(partes);
+        var resultado = partes.ToArray();
+        if (resultado.Length == 0)
+        {
+            return resultado;
+        }
+
+        var suma = resultado.Sum(p => p.Importe);
+        var diferencia = (agota ? porDevolver : Math.Min(suma, porDevolver)) - suma;
+        if (diferencia > 0m)
+        {
+            var ultima = resultado[^1];
+            var montos = ultima.Impuestos.ToArray();
+            if (montos.Length > 0)
+            {
+                montos[0] += diferencia;
+            }
+
+            resultado[^1] = new ParteDevuelta(ultima.Importe + diferencia, montos.Length > 0 ? ultima.Base : ultima.Base + diferencia, montos);
+        }
+
+        for (var i = resultado.Length - 1; i >= 0 && diferencia < 0m; i--)
+        {
+            var quita = Math.Min(-diferencia, resultado[i].Importe);
+            resultado[i] = Rebajar(resultado[i], quita);
+            diferencia += quita;
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Resta <paramref name="cuanto"/> (no más que el importe) de una parte: primero de los impuestos, desde el primero, y después de la base, sin bajar de cero.</summary>
+    private static ParteDevuelta Rebajar(ParteDevuelta parte, decimal cuanto)
+    {
+        var montos = parte.Impuestos.ToArray();
+        var resto = cuanto;
+        for (var i = 0; i < montos.Length && resto > 0m; i++)
+        {
+            var q = Math.Min(resto, Math.Max(0m, montos[i]));
+            montos[i] -= q;
+            resto -= q;
+        }
+
+        return new ParteDevuelta(parte.Importe - cuanto, parte.Base - Math.Min(resto, parte.Base), montos);
     }
 
     public static decimal Centavos(decimal valor) => Math.Round(valor, 2, MidpointRounding.AwayFromZero);

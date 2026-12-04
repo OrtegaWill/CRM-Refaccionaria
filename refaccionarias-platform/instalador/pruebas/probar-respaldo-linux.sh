@@ -49,6 +49,11 @@ limpiar() {
 }
 trap limpiar EXIT
 
+# IT-093: cuentas que ya existen y limpieza ante señales, contra el MySQL de la prueba (usa nombres propios y los borra).
+if [ "$MODO" = existente ]; then
+  PRUEBA_MYSQL_ANFITRION="$MYSQL_ANF" PRUEBA_MYSQL_PUERTO="$MYSQL_PUERTO" "$(dirname "$(readlink -f "$0")")/probar-existente-linux.sh" || falla "IT-093: ver arriba"
+fi
+
 mkdir -p "$T/v1" "$D1" "$D_PEQUENO" "$D_RETENCION" "$D_SALTO"; tar -xzf "$PAQUETE_TGZ" -C "$T/v1"
 V1="$(ls -d "$T"/v1/*/)"; V1="${V1%/}"
 # Los "discos" de respaldo son sistemas de archivos propios (otro volumen que los datos).

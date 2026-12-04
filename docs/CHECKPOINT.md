@@ -1,6 +1,26 @@
 # Punto de control del proyecto
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+- PR 84 integrado (`268d324d`): contratos del taller (IT-082/083/087/096) y exportaciones (IT-079). IT-085/086 esperan solo IT-084.
+- IT-093 e IT-097 integradas (PR 83, `0353b68b`). PR 82 subido con la corrección de CI (`6a93a581`). Pendiente menor: `ReportesDeCaja.cs:88` y `ReportesDeInventario.cs:258` buscan la zona sin `ZonasHorarias.Buscar` (falla en Windows sin ICU).
+
+**DEC-189:** PAC = CFDI Express (sella el proveedor). Falta confirmar sitio y custodia del CSD; luego especificar la iteración H.
+
+**DEC-188** aprobada (anticipo con cambio): SPEC-VEN-003 §5.1 al día; se implementa en IT-084.
+
+**DEC-187:** esta semana (hasta el 12-04, 8 p.m.) se usa hasta el 100 %. Riesgo: al agotarse se corta todo; los agentes hacen commit tras cada paso y el checkpoint se mantiene al día.
+
+**20:05:** Ortega reclama que los agentes solo se ponen cuando él lo pide. Queda un control de capacidad cada 20 minutos (cron de sesión: reprogramarlo al retomar). Lanzadas IT-084 (tercer encargo), IT-095 a IT-098. PR 83 = IT-093. Siguiente número: IT-099.
+
+**19:56:** PR 82 = paquete de facturación (IT-072+090+073+091), en CI. Paquete de contratos y reportes (IT-082+083+087+079) unido en `/root/wt/IT-082`, espera turno. IT-093 lanzada. Siguiente número: IT-094.
+
+**19:55: paquete PR 73 integrado** (IT-066, 069, 070, 071). Siguen dos paquetes: facturación (IT-072+090+073+091) y contratos y reportes (IT-082+083+087+079).
+
+**19:27: IT-080 integrada** (PR 80). PR 73 (paquete) actualizado con ella.
+
+**19:23:** PR 73 es ahora el paquete IT-066 + IT-069 + IT-070 + IT-071 (al integrarlo, cerrar los PR 70, 75 y 76 como incluidos, sin borrar ramas). En marcha: IT-084, IT-089, IT-091, IT-092.
+
+**19:20: IT-088 e IT-075 integradas** (PR 81; 14 de 14 por check-runs, con Windows). Se integra IT-080 (PR 80) y después se actualizan PR 73 (IT-069+070) y PR 70 (IT-066) a la vez. IT-092 (factura global) espera carga.
 
 **19:05:** Ortega pide poner más programadores sin esperar a que lo pida. Lanzadas IT-084, IT-089, IT-090 e IT-091, encadenadas. Siguiente número: IT-092.
 
