@@ -443,6 +443,20 @@ export interface PeticionDeSustitucion {
   readonly version: number;
 }
 
+/** `POST /comprobantes/{id}/descartar`. */
+export interface PeticionDeDescarte {
+  readonly motivo: string;
+  readonly version: number;
+}
+
+/** `POST /comprobantes/{id}/resolver` (punto 8, caso 4). `uuid` va solo con `timbrado`. */
+export interface PeticionDeResolucion {
+  readonly resultado: 'timbrado' | 'noTimbrado';
+  readonly uuid?: string;
+  readonly observaciones: string;
+  readonly version: number;
+}
+
 /** Un egreso vivo que impide cancelar o sustituir (422 `fis.comprobante.con_relacionados`). */
 export interface RelacionadoVivo {
   readonly id: string;
