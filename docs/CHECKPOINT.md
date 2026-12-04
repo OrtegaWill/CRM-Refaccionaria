@@ -106,6 +106,22 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:01 a.m.:** C2 y C3 de facturación corregidas en documentos; catálogos al día. **En fila (IT-139):** pantalla para «verificar» y «descartar» comprobantes (no existe en `app/fiscal`) y su LEEME; lanzar cuando quede libre un lugar de compilación.
 
+**4 dic, 8:09 a.m.:** PR 103 pasó todo en `a747a63d` pero chocó con `main` en SPEC-FIS-001 (documentos). Resuelto y subido; CI corriendo de nuevo (sin cambios de código). **Hasta integrarlo, no editar en `main` la matriz, los catálogos ni SPEC-FIS-001.** En curso: IT-137, IT-139. IT-136 e IT-138 revisadas, sin subir.
+
+**4 dic, 8:20 a.m.:** IT-137 pasa la revisión. **Tanda 2** (tras integrar el PR 103): IT-136, 137, 138 y 139 en un solo PR; verificar Release, arquitectura, formato y `npm run verificar` antes de subir. IT-139 en curso.
+
+**4 dic, 8:13 a.m.:** segunda tanda lista en `/root/wt/TANDA-E1B` (`iter/tanda-e1b-2026-12-04`, `7a0f0731`): Release sin avisos, arquitectura 349/349, formato en verde. Subirla al integrar el PR 103 (unir `origin/main` antes). Sin agentes en curso.
+
+**4 dic, 8:25 a.m. (meta 98 %, DEC-192):** en curso IT-140 e IT-142 (compilan), auditoría de dinero (Opus), exploración de reglas sin prueba. IT-141 sumada a la segunda tanda. **Fila:** IT-143 (identificadores fiscales genéricos de DEC-115 p.8, implementar en FIS, archivo nuevo), correcciones de la auditoría de dinero, demo de facturación (C4), actas de INV, COM, VEN y CAT.
+
+**4 dic, 8:27 a.m.:** exploración: sin reglas de E1 sin ninguna prueba en lo grave. **Fila IT-144 (solo pruebas):** BR-FIN-001/CP-FIN-02 límite de crédito entre dos sucursales; BR-TER-003; BR-CORE-007 origen completo; CP-VEN-50.
+
+**4 dic, 8:29 a.m.:** auditoría de dinero: un hallazgo (orden de bloqueos entre cobro y reembolso, sin reintento). **Fila IT-145 (dinero, va primero):** corregirlo en `Caja` (y `Ventas` si hace falta). Entra al liberarse un lugar de compilación; luego IT-143 e IT-144.
+
+**4 dic, 8:31 a.m.:** acta CAT, TER y VEN: «aprobado con condiciones» (`docs/aceptacion/OLA-CAT-TER-VEN-2026-12-04.md`). Programable: C1 (búsqueda con 50,000), C2/C3 (matriz e identificadores), C5 (especificaciones), C6 (CP-VEN-50, va en IT-144). C4 y D1 a D7 son del dueño.
+
+**4 dic, 8:34 a.m.: PR 103 INTEGRADO** (IT-119 y 121 a 135). Ya se pueden editar matriz, catálogos y SPEC-FIS-001. Sigue el PR de la segunda tanda (IT-136 a 141).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
