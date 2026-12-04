@@ -273,6 +273,12 @@ public sealed class CrearDocumentoPorOrigen(
                 errores.Add(new DetalleError($"lineas[{i}].costoUnitario", "Solo en una línea surtida por origen, y no negativo."));
             }
 
+            // Antes de la huella, que recorre los impuestos; lo demás de la copia firme lo valida el cálculo.
+            if (l.Firme is { } firme && (firme.Impuestos is null || firme.Impuestos.Any(x => x is null)))
+            {
+                errores.Add(new DetalleError($"lineas[{i}].firme", "La copia firme no es válida."));
+            }
+
             if (l.Firme is null && l.Descuento is > 0)
             {
                 return ErroresVentas.PrecioYDescuentoALaVez($"lineas[{i}].descuento");

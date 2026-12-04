@@ -1,3 +1,4 @@
+using System.Globalization;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -27,16 +28,22 @@ public sealed class SaldoDeDocumentos(
     public async Task<IReadOnlyList<SaldoDeDocumentoDeVenta>> ConsultarVariosAsync(IReadOnlyList<Guid> documentoIds, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(documentoIds);
-        var saldos = new List<SaldoDeDocumentoDeVenta>();
-        foreach (var id in documentoIds.Distinct())
+        var ids = documentoIds.Distinct().ToList();
+        if (ids.Count == 0)
         {
-            if (Saldo(await lector.CargarAsync(id, bloquear: false, cancelacion)) is { } saldo)
-            {
-                saldos.Add(saldo);
-            }
+            return [];
         }
 
-        return saldos;
+        // Una sola consulta para todos. Se responde en el orden pedido y sin los que no son de la empresa y la sucursal de la sesión (BR-CORE-002).
+        var sesion = contexto.SesionRequerida;
+        var marcas = string.Join(", ", ids.Select((_, i) => "@d" + i.ToString(CultureInfo.InvariantCulture)));
+        (string, object?)[] parametros =
+            [.. ids.Select((id, i) => ("@d" + i.ToString(CultureInfo.InvariantCulture), (object?)id)), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)];
+        var porId = (await sql.ListarAsync(
+            $"SELECT id, folio, estado, total, a_credito, saldo_por_pagar, version FROM ven_documento WHERE id IN ({marcas}) AND empresa_id = @e AND sucursal_id = @s",
+            l => new SaldoDeDocumentoDeVenta(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetBoolean(4), l.GetDecimal(5), l.GetInt32(6)),
+            cancelacion, parametros)).ToDictionary(s => s.DocumentoId);
+        return [.. ids.Where(porId.ContainsKey).Select(id => porId[id])];
     }
 
     public async Task<Resultado<SaldoPasadoACredito>> PasarSaldoACreditoAsync(Guid documentoId, Guid? autorizacionCreditoId, CancellationToken cancelacion)

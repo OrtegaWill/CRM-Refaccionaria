@@ -202,6 +202,37 @@ public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_el_anticipo_cobrado_con_cambio_se_reembolsa_en_efectivo_solo_por_lo_que_quedo_en_caja()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("tarjeta", 40m, "APR-6"), MarcoDeCobro.Pago("efectivo", 100m)], 90.25m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var pEf = PagoDe(cobrado, "efectivo");
+        var version = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+
+        // Se entregaron 100 y se devolvieron 49.75 de cambio: un centavo más de 50.25 no sale.
+        var operacion = EscenarioVentas.NuevoId();
+        object[] deMas = [R("efectivo", 50.26m, pEf)];
+        var autorizacionDeMas = await AutorizarAsync(w, Reembolso(w, anticipo, operacion, version, deMas));
+        var mas = await PostAsync(w, Reembolso(w, anticipo, operacion, version, deMas, [autorizacionDeMas]));
+        Assert.True(mas.Estado == HttpStatusCode.UnprocessableEntity, mas.Texto);
+        Assert.Equal(("pos.reembolso.excede_pagado", 50.25m), (mas.Codigo, mas.Cuerpo.GetProperty("reembolsable").GetDecimal()));
+        Assert.Equal(0, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
+        Assert.Equal(150.25m, await EfectivoEsperadoAsync(w));
+
+        var otra = EscenarioVentas.NuevoId();
+        object[] justo = [R("efectivo", 50.25m, pEf)];
+        var autorizacion = await AutorizarAsync(w, Reembolso(w, anticipo, otra, version, justo));
+        var hecho = await PostAsync(w, Reembolso(w, anticipo, otra, version, justo, [autorizacion]));
+        Assert.True(hecho.Estado == HttpStatusCode.Created, hecho.Texto);
+        Assert.Equal(40m, (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("saldo").GetDecimal());
+        Assert.Equal(1, await w.M.E.ContarAsync("pos_pago", "forma_pago_id = 'efectivo' AND importe = -50.25"));
+        Assert.Equal(100m, await EfectivoEsperadoAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_VEN_012_sin_importe_valido_o_sin_efectivo_para_el_cambio_no_se_recibe_nada()
     {
         var w = await PrepararAsync();

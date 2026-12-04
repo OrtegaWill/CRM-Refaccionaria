@@ -459,8 +459,8 @@ public sealed class CalcularPrecios(
                     errores.Add(new DetalleError($"lineas[{i}].firme", "Una línea va en una sola forma: de lista, con precio convenido o firme."));
                 }
 
-                if (f.PrecioLista < 0 || f.PrecioLista > CantidadMaxima || (f.PrecioConvenido is { } fc && !PrecioValido(fc)) || string.IsNullOrWhiteSpace(f.DescuentoTipo)
-                    || f.DescuentoPorcentaje is < 0 or > 100 || f.Impuestos is null || f.Impuestos.Any(x => x is null || x.Tasa < 0))
+                if (f.PrecioLista < 0 || f.PrecioLista > CantidadMaxima || (f.PrecioConvenido is { } fc && !PrecioValido(fc)) || !TipoDeDescuentoConocido(f.DescuentoTipo)
+                    || f.DescuentoPorcentaje is < 0 or > 100 || f.Impuestos is null || f.Impuestos.Any(x => x is null || x.Clave is null || x.Nombre is null || x.Tasa < 0))
                 {
                     errores.Add(new DetalleError($"lineas[{i}].firme", "La copia firme no es válida."));
                 }
@@ -482,6 +482,9 @@ public sealed class CalcularPrecios(
 
         return null;
     }
+
+    /// <summary>El tipo de una copia firme: «ninguno» o uno de los que pueden ganar (<see cref="TiposDeDescuento.Desempate"/>).</summary>
+    private static bool TipoDeDescuentoConocido(string? tipo) => tipo is not null && (tipo == TiposDeDescuento.Ninguno || TiposDeDescuento.Desempate.Contains(tipo));
 
     private static bool PrecioValido(decimal precio) => precio > 0 && precio <= CantidadMaxima && !Utiles.PasaDe(precio, 4);
 
