@@ -306,6 +306,10 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     await m.ver();
     expect(texto('[data-formas]')).toContain('Forma ficticia dos');
     (capa().querySelector('input[value="P-2"]') as HTMLInputElement).click();
+    await esperar(10);
+    const otra = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes/revisar` });
+    expect(otra.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-1', formaPago: 'P-2' });
+    otra.flush(REVISION);
     await m.ver();
     const segundo = await enviar(m);
     expect(segundo.request.body.formaPago).toBe('P-2');
@@ -440,6 +444,119 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     expect(texto('[data-vista-previa]')).toContain('Pieza inventada');
     expect(texto('[data-impedimentos]')).toContain('clave de unidad');
     m.ctl.expectNone({ method: 'POST', url: `${F}/comprobantes` });
+  });
+
+  const REVISAR = { method: 'POST', url: `${F}/comprobantes/revisar` };
+  const corta = [
+    { provide: INTERVALOS_FISCALES, useValue: { dialogo: 60_000, lista: 60_000, vistaPrevia: 20 } },
+  ] as never[];
+
+  it('IT-148: al cambiar el uso se retira la vista previa y se pide otra tras la pausa; vale la última', async () => {
+    const m = await montar(TODOS, encendida, corta);
+    await abrir(m);
+    expect(capa().querySelector('[data-vista-previa]')).not.toBeNull();
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-');
+    await m.ver();
+    expect(capa().querySelector('[data-vista-previa]')).toBeNull();
+    m.ctl.expectNone(REVISAR);
+    await esperar(40);
+    const vieja = m.ctl.expectOne(REVISAR);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await esperar(40);
+    const nueva = m.ctl.expectOne(REVISAR);
+    expect(nueva.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-9' });
+    nueva.flush({ ...REVISION, impedimentos: [{ codigo: 'x', mensaje: 'Respuesta nueva.' }] });
+    await m.ver();
+    vieja.flush({ ...REVISION, impedimentos: [{ codigo: 'x', mensaje: 'Respuesta vieja.' }] });
+    await m.ver();
+    expect(texto('[data-impedimentos]')).toContain('Respuesta nueva.');
+    expect(texto('[data-impedimentos]')).not.toContain('Respuesta vieja.');
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
+  it('IT-148: facturar dentro de la pausa y ser rechazado después repide la vista previa', async () => {
+    const m = await montar();
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await m.ver();
+    const envio = await enviar(m);
+    await esperar(450);
+    m.ctl.expectNone(REVISAR);
+    envio.flush({ codigo: 'x' }, { status: 422, statusText: 'x' });
+    await m.ver();
+    const p = m.ctl.expectOne(REVISAR);
+    expect(p.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-9' });
+    p.flush(REVISION);
+    await m.ver();
+    expect(capa().querySelector('[data-vista-previa]')).not.toBeNull();
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
+  it('IT-148: una vista previa vieja que esperaba el catálogo no pisa la nueva', async () => {
+    const m = await montar(TODOS, encendida, corta);
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-');
+    await esperar(40);
+    m.ctl.expectOne(REVISAR).flush({
+      ...REVISION,
+      impedimentos: [
+        { codigo: 'fis.forma_pago.requerida', mensaje: 'x', opciones: ['P-1', 'P-2'] },
+        { codigo: 'y', mensaje: 'Respuesta vieja.' },
+      ],
+    });
+    await m.ver();
+    const catalogo = m.ctl.expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await esperar(40);
+    m.ctl
+      .expectOne(REVISAR)
+      .flush({ ...REVISION, impedimentos: [{ codigo: 'z', mensaje: 'Respuesta nueva.' }] });
+    await m.ver();
+    catalogo.flush({ datos: [], total: 0 });
+    await m.ver();
+    expect(texto('[data-impedimentos]')).toContain('Respuesta nueva.');
+    expect(texto('[data-impedimentos]')).not.toContain('Respuesta vieja.');
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
+  async function corregirDatos(m: Montaje, usoNuevo: string) {
+    boton(capa(), 'Editar datos fiscales')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    boton(capa(), 'Guardar datos fiscales')!.click();
+    await m.ver();
+    const guardado = { ...RECEPTOR, usoHabitual: usoNuevo, version: 8 };
+    m.ctl.expectOne({ method: 'PUT', url: `${F}/receptores/t-1` }).flush(guardado);
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(guardado);
+    await m.ver();
+    return m.ctl.expectOne(REVISAR);
+  }
+
+  it('IT-148: al guardar los datos fiscales la vista previa usa el nuevo uso habitual', async () => {
+    const m = await montar();
+    await abrir(m);
+    const p = await corregirDatos(m, 'U-2');
+    expect(p.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-2' });
+    p.flush(REVISION);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
+  it('IT-148: el uso elegido a mano se conserva al guardar los datos fiscales', async () => {
+    const m = await montar(TODOS, encendida, corta);
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await esperar(40);
+    previa(m);
+    await m.ver();
+    const p = await corregirDatos(m, 'U-2');
+    expect(p.request.body.usoCfdi).toBe('U-9');
+    p.flush(REVISION);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
   });
 
   it('el uso del CFDI vacío no deja facturar', async () => {

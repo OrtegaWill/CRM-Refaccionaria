@@ -494,6 +494,7 @@ export interface Lista<T> {
 export interface PeticionDeRevision {
   readonly documentoId: string;
   readonly usoCfdi?: string;
+  readonly formaPago?: string;
 }
 
 export interface Impedimento {

@@ -7,10 +7,15 @@ import type {
 import type { TonoInsignia } from '@ui';
 
 /** Cada cuánto se vuelve a leer: 5 s con el diálogo o el panel abierto y 60 s en las listas (SPEC-FIS-001 §6.1 punto 17). */
-export const INTERVALOS_FISCALES = new InjectionToken<{ dialogo: number; lista: number }>(
-  'INTERVALOS_FISCALES',
-  { providedIn: 'root', factory: () => ({ dialogo: 5_000, lista: 60_000 }) },
-);
+export const INTERVALOS_FISCALES = new InjectionToken<{
+  dialogo: number;
+  lista: number;
+  /** Pausa antes de volver a pedir la vista previa mientras se escribe el uso. */
+  vistaPrevia?: number;
+}>('INTERVALOS_FISCALES', {
+  providedIn: 'root',
+  factory: () => ({ dialogo: 5_000, lista: 60_000 }),
+});
 
 /** Insignia de cada estado del punto 4: siempre con texto. */
 export const ESTADOS_DE_COMPROBANTE: Readonly<

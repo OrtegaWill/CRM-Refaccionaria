@@ -1,13 +1,16 @@
+import { SesionServicio } from '@nucleo';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
   asentar,
   boton,
+  capa,
   campoPorEtiqueta,
   conSesion,
   escribir,
   limpiar,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { TerceroFicha } from './tercero-ficha';
 import { ANA, configurarConRuta } from '../../pruebas/ter-cat';
@@ -39,12 +42,21 @@ const CONTACTO = {
 };
 const OTRO = { ...CONTACTO, id: 'c-2', nombre: 'Beto', esPrincipal: false, version: 5 };
 
-async function montar(permisos = TODOS, tercero = ANA) {
-  const ctl = configurarConRuta('t-1');
-  await conSesion(
-    ctl,
-    permisos.map((permiso) => ({ permiso, limite: null })),
-  );
+async function montar(
+  permisos = TODOS,
+  tercero = ANA,
+  entorno: object = {},
+  modulosDeLaPc?: readonly string[],
+) {
+  const ctl = configurarConRuta('t-1', entorno);
+  const concedidos = permisos.map((permiso) => ({ permiso, limite: null }));
+  if (modulosDeLaPc) {
+    const sesion = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await sesion;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: concedidos, modulosDeLaPc });
+    await Promise.resolve();
+  } else await conSesion(ctl, concedidos);
   const f = TestBed.createComponent(TerceroFicha);
   f.detectChanges();
   await asentar(f);
@@ -379,5 +391,41 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     m.ctl.expectOne(`${T}/contactos?pagina=1&tamano=200&activo=true`).flush(pag([CONTACTO]));
     await asentar(m.f);
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+});
+
+describe('Datos fiscales desde la ficha (IT-148; SPEC-FIS-001, FR-FIS-001)', () => {
+  afterEach(limpiar);
+
+  const EMITIR = [...TODOS, 'fis.factura.emitir'];
+  const CLIENTE: typeof ANA = { ...ANA, roles: ['cliente'], esPublicoGeneral: false };
+  const FIS = { banderas: { fis: true } };
+  const accion = (el: HTMLElement) => el.querySelector<HTMLButtonElement>('[data-datos-fiscales]');
+
+  it('abre el formulario del receptor de ese tercero', async () => {
+    const m = await montar(EMITIR, CLIENTE, FIS);
+    accion(m.el)!.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/fis/receptores/t-1`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    expect(campoPorEtiqueta(capa(), 'RFC')).not.toBeNull();
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('no se ofrece si la PC no admite el módulo fis', async () => {
+    const m = await montar(EMITIR, CLIENTE, FIS, ['ter']);
+    expect(accion(m.el)).toBeNull();
+  });
+
+  it.each([
+    ['con la bandera `fis` apagada', EMITIR, CLIENTE, {}],
+    ['sin fis.factura.emitir', TODOS, CLIENTE, FIS],
+    ['si no es cliente', EMITIR, { ...CLIENTE, roles: ['proveedor' as const] }, FIS],
+    ['en el público en general', EMITIR, { ...CLIENTE, esPublicoGeneral: true }, FIS],
+  ])('no se ofrece %s', async (_caso, p, tercero, entorno) => {
+    const m = await montar(p, tercero, entorno);
+    expect(accion(m.el)).toBeNull();
   });
 });

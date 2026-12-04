@@ -21,6 +21,8 @@ import { pedirMotivo } from '../ter-cat/motivo';
 import { puedeLeerCrm } from '../crm/permisos';
 import { SeguimientoDelTercero } from '../crm/seguimiento-del-tercero';
 import { ArchivosDeEntidad } from '../archivos/archivos-de-entidad';
+import { PERMISOS_FIS } from '../fiscal/permisos';
+import { DatosDeFormularioDeReceptor, FormularioDeReceptor } from '../fiscal/receptor-formulario';
 import { FichaCondiciones } from './ficha-condiciones';
 import { FichaContactos } from './ficha-contactos';
 import { FichaDirecciones } from './ficha-direcciones';
@@ -112,6 +114,17 @@ import { ROLES } from './tercero-formulario';
                 </button>
               }
             }
+          }
+          @if (puedeDatosFiscales() && t.roles.includes('cliente') && !t.esPublicoGeneral) {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              data-datos-fiscales
+              (click)="datosFiscales(t)"
+            >
+              Datos fiscales
+            </button>
           }
           @if (!t.esPublicoGeneral) {
             @if (puedeInactivar()) {
@@ -236,6 +249,14 @@ export class TerceroFicha {
   protected readonly puedeBloquear = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.bloquear),
   );
+  private readonly fisEncendido = inject(ENTORNO).banderas?.fis === true;
+  /** Datos fiscales del receptor: sin la bandera `fis`, sin permiso o con el módulo no admitido en esta PC, no se ofrecen. */
+  protected readonly puedeDatosFiscales = computed(
+    () =>
+      this.fisEncendido &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_FIS.emitir) &&
+      moduloAdmitido(this.sesion.modulosDeLaPc(), 'fis'),
+  );
   private readonly crmEncendido = inject(ENTORNO).banderas?.crm === true;
   /** IT-061: sin la bandera `crm`, sin permiso de CRM o con el módulo no admitido en esta PC, la pestaña no existe. */
   protected readonly puedeSeguimiento = computed(
@@ -298,6 +319,13 @@ export class TerceroFicha {
     });
     const r = await firstValueFrom(ref.cerrado);
     if (r) this.tercero.set(r);
+  }
+
+  protected datosFiscales(t: Tercero): void {
+    this.superposicion.abrirPanel<boolean, DatosDeFormularioDeReceptor>(FormularioDeReceptor, {
+      titulo: 'Datos fiscales del cliente',
+      datos: { terceroId: t.id, cliente: t.nombre },
+    });
   }
 
   /** Corre una acción del servidor sobre el tercero y aplica su respuesta. */
