@@ -42,6 +42,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 1:51 a.m.:** PR 95 abierto con la última tanda de POS (IT-107, 074, 104, 109, 110). PR 94 (factura global) corriendo. Sigue por subir IT-081. Pendiente de POS tras el PR 95: aprobador y demostración.
 
+**4 dic, 2:40 a.m.: PR 95 integrado** (IT-107, 074, 104, 109, 110; DEC-190, Linux y Windows en verde). POS en `main` salvo IT-111 (`a67c6dd9`). PR 94 en Windows. Sigue: subir IT-111 e IT-081; aprobador y demostración de POS.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

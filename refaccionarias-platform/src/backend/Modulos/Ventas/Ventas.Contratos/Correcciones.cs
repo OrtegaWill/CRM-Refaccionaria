@@ -168,7 +168,8 @@ public sealed record Anticipo(
 /// <summary>Recibir un anticipo la llama POS. <see cref="Importe"/> es lo pagado menos el cambio; el cliente es obligatorio y no puede ser el «público en general».</summary>
 public sealed record RecibirAnticipoComando(Guid AnticipoId, Guid ClienteId, OrigenDeDocumento? Origen, Guid? MotivoId, string? Observaciones, decimal Importe, Guid? TurnoId);
 
-public sealed record AnticipoRecibido(Guid Id, string Folio, decimal Importe, decimal Saldo);
+/// <summary>Lo que dejó recibir un anticipo, con el cliente (nombre) y la moneda tal como VEN los guardó, para que quien cobra no tenga que releerlo.</summary>
+public sealed record AnticipoRecibido(Guid Id, string Folio, PersonaNombrada Cliente, string Moneda, decimal Importe, decimal Saldo);
 
 /// <summary>Lo que dejó aplicar un anticipo a un documento.</summary>
 public sealed record AplicacionDeAnticipo(Guid AnticipoId, Guid DocumentoId, decimal Aplicado, decimal SaldoAnticipo, decimal SaldoPorPagar, bool Pagado, int Version);

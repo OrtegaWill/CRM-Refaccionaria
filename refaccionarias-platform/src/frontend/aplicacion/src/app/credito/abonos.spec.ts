@@ -1,3 +1,4 @@
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -99,6 +100,13 @@ async function cobrar(m: M) {
   await m.esperar();
   (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
   await m.esperar();
+}
+
+/** IT-109: una pestaña cuya primera marca no se pudo escribir. */
+function pestanaRota() {
+  const lista = Promise.reject(new Error('QuotaExceededError'));
+  lista.catch(() => undefined);
+  return usarPestana({ dueno: () => 'rota', lista, vivaDe: async () => null });
 }
 
 describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
@@ -753,5 +761,31 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
     const m = await montar();
     await abrirReversa(m);
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
+
+describe('Abono sin marca de pestaña (IT-109)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  it('lo dice, no deja cobrar y se puede salir', async () => {
+    const anterior = pestanaRota();
+    try {
+      const m = await montar();
+      (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
+      await m.esperar();
+      expect(panel().querySelector('[data-aviso]')?.textContent).toContain('Libera espacio');
+      expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+      (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      await esperarMs(300);
+      await m.esperar();
+      expect(document.querySelector('app-abono-formulario')).toBeNull();
+    } finally {
+      usarPestana(anterior);
+    }
   });
 });

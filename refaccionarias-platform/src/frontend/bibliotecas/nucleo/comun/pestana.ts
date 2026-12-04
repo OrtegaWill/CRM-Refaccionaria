@@ -73,6 +73,15 @@ export function crearPestana(d: DependenciasDePestana): Pestana {
 
   const marcar = () => d.compartido?.setItem(PREFIJO_MARCA + id, String(d.ahora()));
 
+  /** Un refresco que falla (almacenamiento lleno) no deja un error sin atrapar cada vez: se vuelve a intentar al siguiente. */
+  const refrescar = () => {
+    try {
+      marcar();
+    } catch {
+      // La marca anterior sigue ahí y envejece.
+    }
+  };
+
   const lista = (async () => {
     if (d.candados) {
       if (!(await sostener(PREFIJO_CANDADO + id))) {
@@ -89,14 +98,18 @@ export function crearPestana(d: DependenciasDePestana): Pestana {
       id = d.nuevoId();
       guardarId(d, id);
     }
+    // Si la PRIMERA marca no se puede escribir, `lista` se rechaza a propósito: sin marca, una duplicada no sabría que
+    // esta pestaña vive, y quien espera `lista` antes de enviar no debe seguir.
     marcar();
     // Mientras viva se refresca; al descargarse (recargar, cerrar) se borra para que la siguiente reutilice el dueño.
-    const intervalo = setInterval(marcar, d.intervaloMs ?? 5000);
+    const intervalo = setInterval(refrescar, d.intervaloMs ?? 5000);
     d.alDescargar(() => {
       clearInterval(intervalo);
       d.compartido?.removeItem(PREFIJO_MARCA + id);
     });
   })();
+  // Quien solo pide `dueno()` no espera `lista`: su rechazo no queda sin atrapar. Quien sí la espera lo sigue recibiendo.
+  lista.catch(() => undefined);
 
   return {
     dueno: () => id,
