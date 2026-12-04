@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**19:27: IT-080 integrada** (PR 80). PR 73 (paquete) actualizado con ella.
+
 **19:23:** PR 73 es ahora el paquete IT-066 + IT-069 + IT-070 + IT-071 (al integrarlo, cerrar los PR 70, 75 y 76 como incluidos, sin borrar ramas). En marcha: IT-084, IT-089, IT-091, IT-092.
 
 **19:20: IT-088 e IT-075 integradas** (PR 81; 14 de 14 por check-runs, con Windows). Se integra IT-080 (PR 80) y después se actualizan PR 73 (IT-069+070) y PR 70 (IT-066) a la vez. IT-092 (factura global) espera carga.

@@ -23,7 +23,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-087 Taller: archivos vinculados | programador-1 | `iter/IT-087-archivos-vinculados` | `/root/wt/IT-087` | `Modulos/Core` (solo archivos, sin `SeriesDeFolio.cs`) y pruebas nuevas | 2026-12-03 |
 | IT-079 Exportaciones más rápidas | programador-1 | `iter/IT-079-exportaciones` | `/root/wt/IT-079` | `Modulos/Reportes` y sus pruebas | 2026-12-03 |
 | IT-073 Facturación: conexión de pantallas (encadenada sobre IT-078) | programador-2 | `iter/IT-073-fis-conexion` | `/root/wt/IT-073` | `app.routes.ts`, `cascaron/`, `entorno*.ts`, `herramientas/` (listas), `app/fiscal`, `nucleo/fiscal`, migración de `syn` y sus pruebas; ampliada: `app/administracion/administracion.ts` y `.spec.ts`, `nucleo/configuracion/entorno.ts`, `Cuentas/CuentasDeSincronizacion.cs` | 2026-12-03 |
-| IT-080 Existencia inicial en pantalla | programador-2 | `iter/IT-080-existencia-inicial` | `/root/wt/IT-080` | `aplicacion/src/app/inventarios` (solo captura; la plantilla automotriz queda fuera) | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
@@ -71,6 +70,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 | IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 | IT-057 Pantallas de reportes | programador | Integrada (pull request 61); `rep` encendida | 2026-12-03 |
+| IT-080 Existencia inicial capturada en pantalla | programador-2 | Integrada (pull request 80) | 2026-12-03 |
 | IT-088 Importaciones mayores de 1 MB | programador-1 | Integrada (pull request 81) | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | Integrada con IT-088 (pull request 81) | 2026-12-03 |
 | IT-067 Facturación: contratos neutros | programador-2 | Integrada (pull request 72) | 2026-12-03 |
