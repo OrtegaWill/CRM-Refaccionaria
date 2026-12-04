@@ -150,6 +150,8 @@ export class ProductoProveedorFormulario {
   protected readonly porReleer = signal(false);
   private envio: ((clave: string) => Promise<ResultadoApi<ProductoProveedor>>) | null = null;
   private cuerpo: unknown = null;
+  /** La clave del último envío: la que se repite mientras siga congelado. */
+  private clave = '';
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
@@ -160,7 +162,9 @@ export class ProductoProveedorFormulario {
     this.error.set(null);
     this.aviso.set(null);
     this.ocupado.set(true);
-    const r = await this.intento.ejecutar(this.cuerpo, envio);
+    const r = this.congelado()
+      ? await envio(this.clave)
+      : await this.intento.ejecutar(this.cuerpo, (k) => envio((this.clave = k)));
     this.ocupado.set(false);
     if (r.ok) {
       this.notificaciones.mostrar(this.base() ? 'Cambios guardados' : 'Producto agregado');
