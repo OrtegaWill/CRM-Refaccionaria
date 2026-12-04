@@ -26,3 +26,4 @@ Nada se compiló ni ejecutó.
 6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas.
 7. Modelos y conexión de impresora, lector y cajón.
 8. Aviso de la factura global por plazo: usa el mismo parámetro que las horas sin timbrar de la cola (`fis.alerta_cola_horas`). Recomendación: dejarlo así en la primera entrega y separarlo cuando el contador fije el plazo.
+9. Navegador sin espacio para el diario de cobros: hoy avisa y permite cobrar (si se pierde la respuesta, al recargar no se sabrá si quedó registrado). ¿Se deja así o se bloquea el cobro? Recomendación: bloquear efectivo y dinero hasta liberar espacio, porque es un caso raro y el riesgo es cobrar dos veces.
