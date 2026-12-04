@@ -1,6 +1,6 @@
 # Guía de usuario por rol
 
-Qué hace cada puesto y en qué pantalla. Verificada el 2026-12-04 contra `main` con los pull requests 103 y 104 integrados: rutas del frontend (`app.routes.ts` y las de cada módulo), pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md).
+Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` en `a7e81d00` (hasta el pull request 115): rutas, pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md). El alcance de la versión está en las [notas de la versión](notas-de-version-E1.md).
 
 ## Para todos
 
@@ -8,15 +8,17 @@ Qué hace cada puesto y en qué pantalla. Verificada el 2026-12-04 contra `main`
 - Los permisos descritos aquí son los de los roles de origen **propuestos** (`02-requirements/permisos.md`). Lo que vale en la tienda se consulta en **Administración → Roles**.
 - Lo que sale de política pide la autorización de otra persona, en la misma terminal («Autorizar aquí») o en **Administración → Autorizaciones**.
 - **Ctrl+K** abre la paleta de comandos; **Esc** cierra paneles y ventanas. Los importes llevan punto decimal.
+- Si el navegador no tiene espacio de almacenamiento, no se envían los cobros ni las operaciones que mueven dinero: la pantalla dice «No se envió nada…». Libere espacio como indique el aviso.
+- Si una operación se queda sin respuesta del servidor, no la capture de nuevo: use «Reintentar con los mismos datos» o «Consultar si ya se registró».
 
 ## Mostrador (rol Vendedor)
 
 | Qué hace | Pantalla |
 |---|---|
-| Armar el ticket, elegir cliente (F3), buscar producto (F2) | **Venta** |
+| Armar el ticket, elegir cliente (F3), buscar producto (F2), consultar precio (F4) | **Venta** |
 | Dejar una venta en espera (F8) y recuperarla | **Venta**; **Ventas → En espera** |
 | Dejar el documento para que lo cobre la caja | **Venta → Dejar pendiente de cobro** |
-| Guardar una cotización y convertirla en venta | **Venta → Guardar como cotización**; **Ventas → Cotizaciones** |
+| Guardar una cotización y convertirla en venta | **Venta → Guardar como cotización** (Alt+G, con permiso de cotizar); **Ventas → Cotizaciones** |
 | Anotar en la cotización la unidad del cliente (opcional; pide también consultar terceros) | **Venta**, con cliente elegido, **Unidad del cliente (opcional)**; se ve en el detalle de la cotización |
 | Pedir un descuento (si excede su límite, autoriza otra persona) | **Venta**, botón «Descuento o precio» del renglón |
 | Buscar partes por número, texto o vehículo (Alt+V) | **Catálogo → Buscar partes**; **Catálogo → Partes por vehículo** |
@@ -39,6 +41,9 @@ El Vendedor de origen no cobra: la venta la cobra la caja.
 | Consultar cuentas por cobrar y estado de cuenta | **Crédito → Por cobrar**; **Crédito → Estado de cuenta** |
 | Saldos a favor | **Crédito → Saldos a favor** |
 | Cancelar (el mismo día) o devolver, con autorización | **Ventas → Documentos** |
+| Imprimir el comprobante de un reembolso, también tras cerrar el panel o tras consultar | Detalle de la venta, **Ver comprobante de reembolso** o **Ver el reembolso anterior** |
+| Recibir, consultar y devolver anticipos de clientes (con turno abierto para mover dinero) | **Ventas → Anticipos**, **Recibir anticipo**; **Ver** |
+| Aplicar un anticipo al vender o al cobrar un pendiente | **Venta → Cobrar con anticipo**; **Caja → Pendientes de cobro** |
 | Arqueo a ciegas y corte | **Caja → Mi turno** |
 | Consultar turnos | **Caja → Turnos** |
 
@@ -51,12 +56,12 @@ Reabrir un turno (**Caja → Turnos**) y dar de alta cajas (**Caja → Cajas**) 
 | Consultar saldos, reservas y negativos pendientes | **Existencias → Existencias**, **Reservas**, **Negativos pendientes** |
 | Recibir mercancía de una compra (sin ver costos) | **Compras → Compras**, abrir la compra, **Recibir** |
 | Contar inventario; las diferencias las autoriza otra persona | **Existencias → Conteos** |
-| Solicitar ajustes y mermas | **Existencias → Ajustes y mermas** |
-| Solicitar y recibir traspasos | **Existencias → Traspasos** |
+| Solicitar ajustes y mermas. Sin respuesta: **Reintentar con los mismos datos** o **Consultar si ya se registró**; no se duplica | **Existencias → Ajustes y mermas** |
+| Solicitar y recibir traspasos (una solicitud sin respuesta se resuelve igual que en ajustes) | **Existencias → Traspasos** |
 | Consultar almacenes; mínimos y máximos | **Existencias → Almacenes**, **Mínimos y máximos** |
 | Qué resurtir y qué no se mueve | **Existencias → Resurtido**, **Sin movimiento** |
 
-Los movimientos de inventario no se editan ni se borran: se compensan. **Existencia inicial** exige además ver costos, que el Almacenista de origen no tiene; **Valuación** también.
+Los movimientos de inventario no se editan ni se borran: se compensan. No se abre otro conteo de un producto que tenga uno pendiente de autorizar, y una corrección a la baja de una recepción no puede dejar la existencia por debajo de lo reservado: primero se liberan las reservas (DEC-195). **Existencia inicial** exige además ver costos, que el Almacenista de origen no tiene; **Valuación** también.
 
 ## Compras (rol Comprador)
 
@@ -64,6 +69,7 @@ Los movimientos de inventario no se editan ni se borran: se compensan. **Existen
 |---|---|
 | Registrar compras directas, recibir y devolver al proveedor | **Compras → Compras** (la devolución, dentro de la compra) |
 | Relacionar productos con proveedores y revisar costos | **Compras → Productos por proveedor**, **Historial de costos** |
+| Ver qué conviene comprar: lo sugerido de resurtido menos lo pendiente de recibir (solo lista; no crea compras; permiso de registrar compras) | **Compras → Sugerencia de compra** |
 | Proveedores | **Clientes → Terceros** |
 | Productos, sus clasificaciones e importación | **Catálogo → Conceptos**, **Clasificaciones**, **Importación** |
 | Revisar compatibilidades | **Catálogo → Aplicaciones**, **Referencias cruzadas**, **Vínculos y números alternos** |
@@ -83,12 +89,21 @@ Cada acción depende del permiso; no todos estos puestos tienen todas.
 | Reglas de descuento | **Ventas → Reglas de descuento** |
 | Línea de crédito de clientes | **Crédito → Crédito de clientes** |
 | Clasificaciones de clientes y tipos de unidad | **Clientes → Clasificaciones** |
-| Autorizar ajustes, conteos y traspasos | **Existencias** |
+| Autorizar ajustes, conteos y traspasos; quien contó o solicitó no puede aprobar | **Existencias** |
+| Autorizar la devolución de un anticipo (Administrador de empresa, Gerente y Supervisor de origen; no la propia solicitud) | **Ventas → Anticipos** o **Administración → Autorizaciones** |
 | Reabrir turnos, cajas | **Caja → Turnos**, **Cajas** |
 | Seguimiento del equipo e indicadores | **Seguimiento → Equipo**, **Indicadores** |
 | Reportes y exportación | **Reportes** |
 
 El Administrativo de origen no tiene el permiso de cobrar en caja, así que no registra abonos.
+
+Sin el permiso de consultar costos, la bitácora oculta los costos. Junto al indicador del respaldo puede salir «1 tarea con falla» o «N tareas con falla».
+
+### Paso obligatorio al actualizar: permiso de anticipos en copias de roles
+
+Los roles de origen no se asignan: se asignan copias. **Las copias que ya existan no reciben `ven.anticipo.autorizar` solas.** Antes de usar anticipos, en **Administración → Roles**, agregue ese permiso a las copias de Administrador, Gerente y Supervisor (o copie de nuevo el rol y reasígnelo). Revise también que las copias de quien recibe anticipos tengan `ven.anticipo.recibir`. Sin nadie que pueda autorizar, la devolución se queda sin completar. La autorización de origen no tiene tope de importe.
+
+Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devolución (de origen: Administrador de empresa, Gerente, Supervisor y Cajero); recibir, devolver en dinero e imprimir piden además `pos.cobro.registrar`.
 
 ## Comprobación de datos (quien administra el servidor)
 
@@ -103,6 +118,9 @@ Solo se ve con la bandera `fis` encendida; hoy se prueba contra el simulador con
 | Facturar una venta, con vista previa | Cobro o **Ventas → Documentos**, **Facturar**; luego **Ver factura** | `fis.factura.emitir` |
 | Consultar, descargar XML y PDF | **Ventas → Facturas** | `fis.comprobante.consultar` |
 | Cancelar o corregir un comprobante timbrado | Detalle del comprobante, **Cancelar comprobante** o **Corregir y sustituir** | `fis.factura.cancelar` |
+| Volver a emitir una nota de crédito rechazada, descartada o cancelada (pide motivo; nunca se repite sola) | **Ventas → Facturas** (casilla **Notas por rehacer**); en el detalle, **Volver a emitir la nota de crédito** | `fis.factura.emitir` |
+| Facturar desde el cobro o el detalle de la venta con teclado | **Alt+U**, solo mientras el botón **Facturar** está a la vista | `fis.factura.emitir` |
+| Datos fiscales del cliente | **Clientes → Terceros**, ficha, **Datos fiscales** | Permiso de facturación; se oculta con `fis` apagada |
 | Sacar de la cola un comprobante sin enviar | Detalle, **Descartar de la cola** | `fis.factura.emitir` |
 | Preguntar al proveedor por un envío sin confirmar | Detalle, **Verificar con el proveedor**; si además pide atención, **Resolver a mano** | `fis.factura.cancelar` |
 | Cola, avisos y ventas sin comprobante (con **Facturar**) | **Administración → Cola y pendientes** | `fis.comprobante.consultar`; las ventas, `fis.global.emitir` |
@@ -115,23 +133,19 @@ Solo se ve con la bandera `fis` encendida; hoy se prueba contra el simulador con
 | Función | Estado en producción |
 |---|---|
 | Facturación (tabla anterior) | Bandera `fis` **apagada**: sus pantallas y botones no aparecen. La sección «Facturas» del historial del cliente la arma el servidor, no la bandera |
-| Anticipos: **Ventas → Anticipos**, cobro con anticipo y **Ver comprobante de reembolso** en el detalle de la venta | Bandera `anticipos` **apagada** |
+| Factura a quien la pide en una venta a «público en general» (D-06) | En construcción (IT-183); hoy no está en `main` |
 | Taller | Sin pantallas; si la sección aparece, dice que llega en una entrega posterior |
 
-Las demás banderas (`core002`, `terCat`, `inv`, `aut`, `venPos`, `cotizaciones`, `devoluciones`, `com`, `fin`, `crm`, `rep`) vienen encendidas.
+Las demás banderas (`core002`, `terCat`, `inv`, `aut`, `venPos`, `cotizaciones`, `devoluciones`, `com`, `fin`, `crm`, `rep`, `anticipos`) vienen encendidas.
 
-## Pendiente de integrar (no está en `main`)
+## Pendiente de integrar (no está en `main` en `a7e81d00`)
 
-Está en las ramas `iter/tanda-e1c-2026-12-04` (pull request 105, en borrador) y `iter/tanda-e1d-2026-12-04`, que incluye la anterior. No lo use para capacitar hasta que se integre.
-
-| Rama | Quién lo notará | Qué cambia |
+| Iteración | Quién lo notará | Qué cambia |
 |---|---|---|
-| E1C (IT-142) | Almacén y Gerente | En ajustes y conteos que piden autorización en la misma terminal, el motivo queda ligado a ella, y quien contó o solicitó no puede ser quien apruebe. La devolución a proveedor deja de ofrecer existencia negativa. Una línea repetida al recibir un traspaso se mide sumada |
-| E1C (IT-143) | Quien captura clientes | Con FIS, los dos RFC genéricos se pueden repetir sin aviso de duplicado |
-| E1C (IT-145) | Caja | Sin cambio de pantalla: un cobro y una cancelación o devolución simultáneos del mismo documento ya no chocan |
-| E1D (IT-146) | Comprador | Pantalla nueva **Compras → Sugerencia de compra** (permiso de registrar compras): lo sugerido menos lo pendiente de recibir. Es solo una lista; no crea compras |
-| E1D (IT-147) | Quien consulta el respaldo | Junto al indicador del respaldo, aviso «1 tarea con falla» o «N tareas con falla», con el detalle al pasar el cursor |
-| E1D (IT-148) | Facturación (apagada) | La vista previa se recalcula al cambiar el uso o la forma de pago; botón **Datos fiscales** en la ficha del cliente |
-| E1D (IT-149) | Quien administra el servidor | `verificar-datos` revisa además los folios de los comprobantes |
+| IT-172 e IT-173 | Mostrador | Medida y mejora de «Ventas y devoluciones» en la ficha del cliente |
+| IT-182, IT-184, IT-185 e IT-192 | Caja | Respuestas tardías de envíos al cerrar o cambiar la sesión |
+| IT-183 | Facturación (apagada) | Factura a quien la pide en una venta a «público en general» |
+
+No capacite con esto hasta que se integre.
 
 Si el servidor no responde, ver el [procedimiento de caída del servidor](procedimiento-caida-del-servidor.md) (borrador).
