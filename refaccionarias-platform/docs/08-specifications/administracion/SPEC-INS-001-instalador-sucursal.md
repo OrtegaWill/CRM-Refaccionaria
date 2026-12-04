@@ -37,6 +37,8 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
   - el instalador llama a `codigo-primera-pc` y muestra el código;
   - `desbloquear-usuario` queda documentado (DEC-101).
 - **Actualización:** con la misma versión no cambia nada (idempotente). Una versión nueva hace respaldo previo, migra y reinicia el servicio. Si la migración falla, restaura.
+  - **Puerto y respaldo (DEC-209, R5):** al actualizar (también al reinstalar sobre una instalación o recuperar una actualización cortada) el puerto HTTPS y las opciones de respaldo que se omitan son los instalados (`configuracion/parametros-instalacion.env`); lo que se dé expresamente los cambia. Si no se pueden leer, el instalador se detiene sin cambiar nada y los pide. Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.
+  - **Respaldos previos (DEC-209, R6):** al terminar bien una actualización se conservan los 3 últimos respaldos previos; el más reciente nunca se borra. Una actualización fallida no borra ninguno. El volcado `antes-de-recuperar` no es un respaldo previo y no se borra.
 - **Desinstalación:** conserva los datos y el respaldo, salvo que se pida lo contrario de forma explícita.
 
 **No incluye:**
@@ -101,7 +103,7 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 | Está vacía | Sigue como hoy |
 | Tiene datos de otra aplicación | Se niega, sin cambiar nada |
 | Tiene datos de otra sucursal | Se niega, sin cambiar nada |
-| Tiene datos de la misma sucursal (mismo código) | Avisa y solo sigue con una confirmación expresa |
+| Tiene datos de la misma sucursal (mismo código e identificador fiscal) | Avisa y solo sigue con una confirmación expresa |
 
 - Confirmación: `--confirmo-base-con-datos` en Linux y `-ConfirmoBaseConDatos` en Windows. No permite saltarse las dos negativas ni la de no poder comprobar.
 - **Vacía:** no existe o no tiene tablas, vistas, rutinas, eventos ni disparadores.
@@ -124,6 +126,7 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - **Instalación limpia y reinstalación idempotente en Linux:** en un contenedor de la CI.
 - **Instalación en Windows:** en un ejecutor `windows-latest` de la CI, con el servicio y HTTPS.
 - **Actualización con datos:** respaldo, migración y verificación.
+- **Puerto, opciones de respaldo y retención (DEC-209):** actualizar omitiéndolos los conserva; sin poder leerlos se detiene sin cambios; quedan 3 respaldos previos y el recién hecho nunca se borra.
 - **Base con datos:** en Linux y en Windows, los cuatro casos de §5.1, el de no poder comprobar y los de repetición; en las negativas, las bases y las cuentas quedan sin cambios.
 - **Confianza:** una petición HTTPS con el certificado de la autoridad local responde sin advertencia.
 
