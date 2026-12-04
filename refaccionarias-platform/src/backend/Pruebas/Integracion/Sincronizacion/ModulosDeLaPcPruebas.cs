@@ -9,14 +9,14 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// DEC-125 punto 3 (IT-028): <c>GET /core/sesiones/permisos</c> trae <c>modulosDeLaPc</c> con los módulos que admite el tipo de la PC de la sesión,
-/// para que la interfaz no muestre en el menú lo que el canal va a rechazar. Los literales son los de DEC-095 y DEC-124 (syn/0001 y syn/0003),
+/// para que la interfaz no muestre en el menú lo que el canal va a rechazar. Los literales son los de DEC-095 y DEC-124 (syn/0001 y siguientes),
 /// escritos aquí a mano; CORE y SYN no aparecen.
 /// </summary>
 public sealed class ModulosDeLaPcPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Theory(Timeout = 180_000)]
-    [InlineData("caja", new[] { "aut", "cat", "crm", "fin", "pos", "rep", "ter", "ven" })]
-    [InlineData("mostrador", new[] { "aut", "cat", "crm", "inv", "rep", "ter", "ven" })]
+    [InlineData("caja", new[] { "aut", "cat", "crm", "fin", "fis", "pos", "rep", "ter", "ven" })]
+    [InlineData("mostrador", new[] { "aut", "cat", "crm", "fis", "inv", "rep", "ter", "ven" })]
     [InlineData("almacen", new[] { "aut", "cat", "com", "inv", "ter" })]
     [InlineData("administracion", new[] { "*" })]
     [InlineData("taller", new[] { "tal" })]
