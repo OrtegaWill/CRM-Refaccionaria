@@ -64,5 +64,8 @@
     <ProjectReference Include="../../Modulos/Crm/Crm.Dominio/Plataforma.Crm.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Crm/Crm.Aplicacion/Plataforma.Crm.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Crm/Crm.Api/Plataforma.Crm.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Api/Plataforma.Fiscal.Api.csproj" />
   </ItemGroup>
 </Project>

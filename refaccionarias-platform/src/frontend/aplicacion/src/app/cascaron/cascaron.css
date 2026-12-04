@@ -54,6 +54,7 @@
 }
 
 .seccion {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -71,6 +72,20 @@
   /* «Administración» no cabe en la anchura del riel: se parte con guion en vez de cortarse (IT-029). */
   overflow-wrap: break-word;
   hyphens: auto;
+}
+
+.pendientes {
+  position: absolute;
+  top: 0;
+  right: var(--space-1);
+  min-width: 1.4em;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xl);
+  background: var(--primary);
+  color: var(--on-primary);
+  font: var(--text-small);
+  font-weight: 600;
+  text-align: center;
 }
 
 .seccion:hover {

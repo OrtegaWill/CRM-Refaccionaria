@@ -3,13 +3,17 @@ import {
   Component,
   TemplateRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
-import { Router } from '@angular/router';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
+import { firstValueFrom, map } from 'rxjs';
+import { ENTORNO, SesionServicio, moduloAdmitido, tienePermiso } from '@nucleo';
 import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
@@ -30,6 +34,8 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { Selector } from '@ui/pesados';
+import { PERMISOS_CRM } from '../crm/permisos';
+import type { DatosDelPanelDeRegistro } from '../crm/panel-registro';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -168,6 +174,11 @@ const TONO_DE_ESTADO = {
             @if (puedePdf()) {
               <button uiBoton type="button" data-pdf (click)="pdf(c)">Descargar PDF</button>
             }
+            @if (puedeSeguimiento()) {
+              <button uiBoton type="button" data-seguimiento (click)="seguimiento(c)">
+                Registrar seguimiento
+              </button>
+            }
             @if (puedeEditar(c)) {
               <button uiBoton type="button" data-editar (click)="irA('editarCotizacion', c)">
                 Editar
@@ -231,6 +242,30 @@ export class CotizacionDetalle {
 
   private tiene(permiso: string): boolean {
     return tienePermiso(this.sesion.permisos(), permiso);
+  }
+  private readonly crmEncendido = inject(ENTORNO).banderas?.crm === true;
+  private readonly superposicion = inject(SuperposicionServicio);
+  /** IT-061: «Registrar seguimiento» solo con la bandera `crm`, el permiso de registrar y el módulo admitido en esta PC. */
+  protected puedeSeguimiento(): boolean {
+    return (
+      this.crmEncendido &&
+      this.tiene(PERMISOS_CRM.registrar) &&
+      moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm')
+    );
+  }
+  /** Abre el panel de registro con el cliente y la cotización ya puestos (SPEC-CRM-001 §6.1, punto 10). */
+  protected async seguimiento(c: Cotizacion): Promise<void> {
+    const { PanelDeRegistro } = await import('../crm/panel-registro');
+    // Un solo panel a la vez: el de la cotización se cierra y el de registro toma su lugar.
+    this.ref?.cerrar();
+    const ref = this.superposicion.abrirPanel<unknown, DatosDelPanelDeRegistro>(PanelDeRegistro, {
+      titulo: 'Registrar seguimiento',
+      datos: {
+        tercero: { id: c.cliente.id, nombre: c.cliente.nombre },
+        relacionado: { tipo: 'ven.cotizacion', id: c.id, folio: c.folio },
+      },
+    });
+    await firstValueFrom(ref.cerrado);
   }
   protected puedePdf(): boolean {
     return this.tiene(PERMISOS_VEN.cotizar);
@@ -381,6 +416,24 @@ export class Cotizaciones {
   private readonly api = inject(CotizacionesServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
+  private readonly ruta = inject(ActivatedRoute);
+  /** IT-061: `?id=` abre ese panel (el enlace «Abrir cotización» de seguimiento). */
+  private readonly idDeLaDireccion = toSignal(
+    this.ruta.queryParamMap.pipe(map((p) => p.get('id'))),
+    { initialValue: this.ruta.snapshot.queryParamMap.get('id') },
+  );
+  private abierta: string | null = null;
+  /** Con la bandera `crm` apagada la dirección no abre nada: todo queda como antes de IT-061. */
+  private readonly abrePorDireccion = inject(ENTORNO).banderas?.crm === true;
+
+  constructor() {
+    effect(() => {
+      const id = this.idDeLaDireccion();
+      if (!this.abrePorDireccion || !id || id === this.abierta || !this.puedeVer()) return;
+      this.abierta = id;
+      untracked(() => this.abrirPorId(id));
+    });
+  }
 
   protected readonly puedeVer = computed(
     () =>
@@ -460,6 +513,14 @@ export class Cotizaciones {
 
   protected cambiarEstado(v: EstadoDeCotizacion | null): void {
     this.estado.set(v ?? '');
+  }
+
+  private abrirPorId(id: string): void {
+    this.superposicion.abrirPanel(CotizacionDetalle, {
+      titulo: 'Cotización',
+      datos: { id },
+      ancho: 'amplio',
+    });
   }
 
   protected ver(c: ElementoDeCotizacion): void {

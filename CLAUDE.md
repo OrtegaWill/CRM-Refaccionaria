@@ -213,6 +213,8 @@ Resumen obligatorio. El detalle y los comandos están en las skills
 - **Control de uso de sesión (DEC-171):** el coordinador aplica
   `docs/control-uso-sesion.md` en cada ventana de 5 horas, sin que se le
   pida, y programa los controles al iniciar o retomar la sesión.
+- **Organización del equipo (DEC-180):** carriles, controles de riesgo
+  y qué hacer con saturación, en `docs/control-uso-sesion.md`.
 
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.

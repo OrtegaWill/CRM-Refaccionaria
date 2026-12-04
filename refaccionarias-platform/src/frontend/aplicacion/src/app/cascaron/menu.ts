@@ -1,6 +1,7 @@
 import {
   LucideIconInput,
   LucideBookOpen,
+  LucideClipboardList,
   LucideBoxes,
   LucideChartColumn,
   LucideCreditCard,
@@ -25,6 +26,8 @@ const GUIONES_BLANDOS: Readonly<Record<string, string>> = {
   administracion: 'Admi\u00ADnis\u00ADtra\u00ADción',
   // En negrita (sección activa) «Existencias» mide más que el riel y se cortaba en «Existencia» y «s» (IT-052, menús por rol).
   existencias: 'Existen\u00ADcias',
+  // «Seguimiento» tampoco cabe en un renglón del riel (IT-078).
+  seguimiento: 'Segui\u00ADmien\u00ADto',
 };
 
 const ICONOS: Readonly<Record<string, LucideIconInput>> = {
@@ -37,6 +40,7 @@ const ICONOS: Readonly<Record<string, LucideIconInput>> = {
   caja: LucideWallet,
   catalogo: LucideBookOpen,
   clientes: LucideUsers,
+  seguimiento: LucideClipboardList,
   reportes: LucideChartColumn,
   administracion: LucideShieldCheck,
 };

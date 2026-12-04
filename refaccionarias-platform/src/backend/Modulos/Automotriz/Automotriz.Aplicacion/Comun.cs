@@ -12,11 +12,15 @@ internal static class Cerrojos
     public const string Version = "version";
     public const string Sustitucion = "sustitucion";
 
-    public static async Task TomarAsync(ComandosSql sql, IReloj reloj, Guid empresaId, string nombre, CancellationToken ct)
-    {
-        _ = await sql.EjecutarAsync("INSERT IGNORE INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, @n, @ahora)", ct, ("@e", empresaId), ("@n", nombre), ("@ahora", Utiles.Truncar(reloj.Ahora)));
-        _ = await sql.ContarAsync("SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = @e AND nombre = @n FOR UPDATE", ct, ("@e", empresaId), ("@n", nombre));
-    }
+    /// <summary>
+    /// Crea la fila si falta y la deja bloqueada en exclusiva, en <b>una sola sentencia</b>. No partirla en «INSERT IGNORE» y «SELECT … FOR UPDATE» (IT-065): ante la
+    /// fila ya existente, el primero deja un bloqueo compartido, y dos transacciones que lo tengan a la vez se interbloquean al pedir el exclusivo. Con
+    /// «ON DUPLICATE KEY UPDATE», InnoDB pide el exclusivo de entrada y quien llega después espera en fila. La actualización no cambia nada.
+    /// </summary>
+    public static async Task TomarAsync(ComandosSql sql, IReloj reloj, Guid empresaId, string nombre, CancellationToken ct) =>
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, @n, @ahora) ON DUPLICATE KEY UPDATE nombre = nombre",
+            ct, ("@e", empresaId), ("@n", nombre), ("@ahora", Utiles.Truncar(reloj.Ahora)));
 }
 
 /// <summary>Busca un ciclo en las sustituciones (BR-AUT-004): «A sustituida por B» es la arista A a B.</summary>

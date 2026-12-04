@@ -155,6 +155,18 @@ $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
 $migClave = Obtener-Secreto $sec 'mysql-migracion.clave' 32
 $pfxClave = Obtener-Secreto $sec 'certificado.clave' 32
 
+# Llave maestra de los secretos que viven cifrados en la base (SPEC-FIS-001 §6.1 punto 14, C3): 32 bytes al azar, en Base64 y protegidos con DPAPI. Además de SYSTEM y Administradores, solo la
+# lee la cuenta del servicio. Nunca se reemplaza: sin la anterior, lo cifrado ya no abre. Entra en el respaldo cifrado como los demás secretos.
+$llaveMaestra = Join-Path $sec 'datos-protegidos.clave.dpapi'
+if (-not (Test-Path -LiteralPath $llaveMaestra)) {
+    $azar = New-Object byte[] 32
+    $generador = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $generador.GetBytes($azar); $generador.Dispose()
+    Guardar-Protegido $llaveMaestra ([Convert]::ToBase64String($azar))
+    [Array]::Clear($azar, 0, $azar.Length)
+}
+Proteger-Ruta $llaveMaestra @($SID_LOCALSERVICE) 'R'
+
 # ---------------------------------------------------------------- MySQL
 $tmpMysql = Join-Path ([IO.Path]::GetTempPath()) ("plataforma-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmpMysql | Out-Null
@@ -370,6 +382,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Https__Contrasena' = $pfxClave
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
+        'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     $lineas = [string[]]@($vars.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
     $actual = $null
@@ -524,6 +537,21 @@ function Migrar-Base {  # comando "migrar": aplica las migraciones pendientes y 
     Escribir-Registro 'migrar: migraciones al día'
     return $true
 }
+# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15): se cargan al instalar y al actualizar, con la cuenta de operar. Repetir el
+# mismo archivo no cambia nada. Un fallo no deshace la instalación: el servidor deja vigente la versión anterior y facturación dice qué falta.
+function Cargar-Catalogos {
+    $origen = Join-Path $Paquete 'catalogos\catalogos-sat.zip'
+    if (-not (Test-Path -LiteralPath $origen)) { Info 'Este paquete no trae catálogos del SAT: no se cargan.'; return }
+    $carpetaCatalogos = Join-Path $Carpeta 'catalogos'
+    if (-not (Test-Path -LiteralPath $carpetaCatalogos)) { New-Item -ItemType Directory $carpetaCatalogos | Out-Null }
+    $destino = Join-Path $carpetaCatalogos 'catalogos-sat.zip'
+    Copy-Item -LiteralPath $origen -Destination $destino -Force
+    $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('cargar-catalogos-fiscales', $destino)
+    if ($r.Codigo -eq 0) { Escribir-Registro 'catálogos del SAT: al día'; Info 'Catálogos del SAT al día.'; return }
+    Write-Host $r.Salida
+    Escribir-Registro 'catálogos del SAT: no se cargaron'
+    Write-Warning "No se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: $Carpeta\comando.ps1 cargar-catalogos-fiscales $destino"
+}
 function Configurar-PrimeraVez {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
     $a = @('primera-configuracion', '--organizacion', $Organizacion, '--empresa', $RazonSocial, '--rfc', $IdentificadorFiscal, '--sucursal-codigo', $SucursalCodigo,
            '--sucursal-nombre', $SucursalNombre, '--zona', $ZonaHoraria, '--admin-nombre-acceso', $AdminNombreAcceso, '--admin-nombre', $AdminNombre,
@@ -647,6 +675,9 @@ switch ($modo) {
         }
     }
 }
+
+# ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
+Cargar-Catalogos
 
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 Guardar-Parametros

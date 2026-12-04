@@ -158,7 +158,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
 
     it('con un permiso de cada módulo, todas las secciones, como enlaces a sus rutas', async () => {
       const { el } = await montar();
-      // IT-057: las secciones con bandera apagada (reportes) no están en el riel.
+      // IT-057 e IT-061: las secciones con bandera apagada en esta prueba (reportes, seguimiento) no están
+      // en el riel: ver `seguimiento.spec.ts`.
       const visibles = SECCIONES.filter((s) => !s.bandera);
       expect(enlaces(el)).toEqual(visibles.map((s) => s.titulo));
       expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(
