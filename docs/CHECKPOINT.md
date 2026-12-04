@@ -104,6 +104,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:00 a.m.:** acta de facturación: «aprobada con condiciones» (`docs/aceptacion/OLA-FIS-2026-12-04.md`). C1 CI del PR 103; C2 matriz y C3 especificación y catálogo, en documentación; C4 demo, tras integrar; C5 en IT-138. En curso: IT-137, IT-138, catálogo.
 
+**4 dic, 8:01 a.m.:** C2 y C3 de facturación corregidas en documentos; catálogos al día. **En fila (IT-139):** pantalla para «verificar» y «descartar» comprobantes (no existe en `app/fiscal`) y su LEEME; lanzar cuando quede libre un lugar de compilación.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
