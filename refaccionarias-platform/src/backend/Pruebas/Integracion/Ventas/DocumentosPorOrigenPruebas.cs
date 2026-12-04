@@ -55,6 +55,13 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
         using var marco = w.M.E;
         var origen = Guid.CreateVersion7();
 
+        // IT-130: impuestos nulos en la copia firme son datos no válidos, no una excepción.
+        foreach (var impuestos in new IReadOnlyList<ImpuestoFirme>[] { null!, [null!] })
+        {
+            var nulos = await CrearDocumentoAsync(w, Comando(w with { Firme = w.Firme with { Impuestos = impuestos } }, origen, 616.00m));
+            Assert.Equal("core.datos_invalidos", nulos.Error?.Codigo);
+        }
+
         // El total se recalcula y se compara: nunca se ajusta solo.
         var desactualizado = await CrearDocumentoAsync(w, Comando(w, origen, 615.99m));
         Assert.Equal("ven.calculo.desactualizado", desactualizado.Error?.Codigo);
