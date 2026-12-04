@@ -168,9 +168,18 @@ const ESCAPES: Readonly<Record<string, string>> = {
 };
 export const escaparHtml = (t: string): string => t.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 
-/** La página que se imprime: ancho del papel, sin márgenes y el texto escapado. */
+/**
+ * Tamaño de la letra impresa. La térmica imprime 72 mm en papel de 80 y 48 mm en el de 58: 1.5 mm por columna en ambos.
+ * Con un avance de 0.6 del tamaño, 2.4 mm dan 1.45 mm por columna.
+ */
+const LETRA_IMPRESA_MM = 2.4;
+
+/**
+ * La página que se imprime: ancho del papel, sin márgenes y el texto escapado. La caja mide en `ch` las columnas del texto y
+ * va centrada, sin relleno a los lados: un renglón completo nunca se parte.
+ */
 export function htmlDeImpresion(texto: string, formato: FormatoDeComprobante): string {
-  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:${formato}mm auto;margin:0}html,body{margin:0}body{width:${formato}mm}pre{margin:0;padding:2mm;font:12px/1.3 monospace;white-space:pre-wrap}</style></head><body><pre>${escaparHtml(texto)}</pre></body></html>`;
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:${formato}mm auto;margin:0}html,body{margin:0}body{width:${formato}mm}pre{width:${ANCHO_EN_CARACTERES[formato]}ch;margin:0 auto;padding:2mm 0;font:${LETRA_IMPRESA_MM}mm/1.3 monospace;white-space:pre-wrap;overflow-wrap:anywhere}</style></head><body><pre>${escaparHtml(texto)}</pre></body></html>`;
 }
 
 /**

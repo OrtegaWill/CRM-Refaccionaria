@@ -16,11 +16,11 @@ export interface DatosDeComprobante {
   readonly documentoId: string;
   /** `false` solo en la primera impresión; toda reimpresión es `true` y queda en bitácora (`pos.comprobante.reimpreso`). */
   readonly copia: boolean;
-  /** Sin ella es el comprobante de una venta o de un abono. */
+  /** Sin ella es el comprobante de una venta. */
   readonly clase?: ClaseDeComprobante;
 }
 
-export type ClaseDeComprobante = 'anticipo' | 'reembolso';
+export type ClaseDeComprobante = 'abono' | 'anticipo' | 'reembolso';
 
 const SIN_COMPROBANTE_DE_ANTICIPO =
   'No hay comprobante disponible para este anticipo. El anticipo sigue registrado.';
@@ -48,6 +48,8 @@ const FORMATOS = [
         <ui-aviso tono="peligro" data-error-comprobante>
           @if (!datos.clase) {
             {{ e.mensaje }} La venta ya está registrada.
+          } @else if (datos.clase === 'abono') {
+            {{ e.mensaje }} El abono sigue registrado.
           } @else if (e.clase === 'no-existe') {
             {{ sinComprobante }}
           } @else {
@@ -70,7 +72,9 @@ const FORMATOS = [
       }
       @if (fallaImpresion()) {
         <ui-aviso tono="advertencia" data-falla-impresion>
-          @if (datos.clase) {
+          @if (datos.clase === 'abono') {
+            No se pudo imprimir. El abono sigue registrado: reintenta o reimprime desde Abonos.
+          } @else if (datos.clase) {
             No se pudo imprimir. El anticipo ya está registrado: reintenta o reimprime desde
             Anticipos.
           } @else {
@@ -147,11 +151,12 @@ export class ComprobanteDialogo {
 }
 
 const DE_QUE: Readonly<Record<ClaseDeComprobante, string>> = {
+  abono: ' del abono',
   anticipo: ' del anticipo',
   reembolso: ' de reembolso',
 };
 
-/** Abre el comprobante de un documento o, con `clase`, el de un anticipo o su reembolso. */
+/** Abre el comprobante de una venta o, con `clase`, el de un abono, un anticipo o su reembolso. */
 export function abrirComprobante(
   superposicion: SuperposicionServicio,
   documentoId: string,
