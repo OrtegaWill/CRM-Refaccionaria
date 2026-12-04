@@ -57,6 +57,7 @@ CREADO=0; EXITO=0; CARPETA_EXISTIA=0
 limpiar() {
   local rc=$?
   ignorar_senales
+  terminar_hijo   # el instalador, si sigue corriendo, termina y limpia (vacía la base que cargó) antes de quitar nada
   rm -rf "$TMP"
   if [ "$EXITO" = 0 ] && [ "$CREADO" = 1 ]; then
     echo "La restauración no terminó: se quita lo que creó (la carpeta estaba vacía y no había servicio) para poder repetirla." >&2
@@ -131,7 +132,7 @@ fi
 
 echo "== Instalando y cargando la base de datos"
 cp "$TMP/base.sql.gz" "$TMP/restaurar.sql.gz"
-"$PAQUETE/instalar.sh" "${ARGS[@]}" --restaurar-base "$TMP/restaurar.sql.gz"
+correr_hijo "$PAQUETE/instalar.sh" "${ARGS[@]}" --restaurar-base "$TMP/restaurar.sql.gz"
 EXITO=1
 
 # Comprobación final: la sucursal y los usuarios del respaldo están en la base y el servicio responde.

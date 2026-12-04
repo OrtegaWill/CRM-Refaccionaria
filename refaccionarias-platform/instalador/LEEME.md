@@ -29,7 +29,7 @@ Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicaci
 
 - **Linux:** x86_64 con systemd, `openssl`, `curl`, `tar`, `gzip`, `iproute2` (`ss`) y, para instalar MySQL, las bibliotecas `libaio` y `libnuma` de la distribución. Administrador (`sudo`).
 - **Windows:** Windows 10 o Windows Server 2016 en adelante, 64 bits; PowerShell 5.1 o 7 abierto «como administrador»; para instalar MySQL, el Visual C++ Redistributable 2015-2022 x64. La carpeta de instalación no puede llevar espacios.
-- Con MySQL **existente**: MySQL **8.4** y su cliente (`mysql` y `mysqldump`); una cuenta administradora, solo la primera vez.
+- Con MySQL **existente**: MySQL **8.4** y su cliente (`mysql` y `mysqldump`); una cuenta administradora, solo la primera vez, que además de crear la base, las cuentas y dar privilegios pueda **leer `mysql.user`** (`SELECT` sobre esa tabla): sin eso el instalador no puede saber si las cuentas ya existen y se detiene sin cambiar nada.
 - Internet solo para bajar MySQL (si se elige instalarlo). Sin internet, baje el archivo de `descargas.txt` en otra máquina y pásalo con `--paquete-mysql` (Linux) o `-PaqueteMysql` (Windows). Su suma SHA-256 se verifica siempre.
 
 ## Instalar
@@ -154,7 +154,7 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquea
 
 ## Desinstalar
 
-`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. En Linux la regla de `ufw`/`firewalld` del puerto se quita a mano.
+`sudo ./desinstalar.sh` · `.\desinstalar.ps1`: quita el servicio, MySQL como servicio (si lo instaló el guion) y la regla del cortafuegos de Windows, y borra el servidor, la aplicación web y las migraciones. **Conserva** la base, los respaldos, las contraseñas y la autoridad local, para poder reinstalar sobre lo mismo. Para borrar todo, incluida la base, hay que pedirlo y confirmarlo: `--borrar-todo --confirmo-borrar-todo` · `-BorrarTodo -ConfirmoBorrarTodo`. En Linux la regla de `ufw`/`firewalld` del puerto se quita a mano. Con un **MySQL existente** (externo), `--borrar-todo` borra solo lo del equipo: **la base y las cuentas `plataforma_app` y `plataforma_mig` siguen en ese MySQL**; si ya no se usan, las borra quien lo administra. Reinstalar sin hacerlo se detiene porque las contraseñas nuevas no coinciden (ver Recuperación).
 
 ## Dónde queda cada cosa y cómo se protege
 
@@ -189,7 +189,7 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 
 - `pruebas/probar-linux.sh` y `pruebas/probar-windows.ps1` instalan **de verdad** un paquete y comprueban la instalación limpia, la negativa con el puerto ocupado, HTTPS con la autoridad local (por nombre y por IP), el guion de confianza, los permisos de los secretos, la reinstalación idempotente (archivos, proceso, certificado y datos idénticos), la recuperación tras caerse el proceso, la actualización con respaldo y la restauración cuando una migración falla, y la desinstalación que conserva los datos. Úselos solo en una máquina de prueba.
 - `pruebas/probar-respaldo-linux.sh` y `pruebas/probar-respaldo-windows.ps1` prueban el respaldo programado y la restauración: instalan, agregan el respaldo a una instalación existente, respaldan, comprueban el cifrado, la verificación (respaldo truncado o alterado), el destino en el mismo volumen o no disponible, el disco lleno, la conservación de 14 días y la lista de procesos; borran la instalación y restauran en un equipo limpio comparando los datos fila por fila, los archivos y la autoridad local. Las claves y contraseñas de prueba se generan al correr, nunca son literales.
-- `pruebas/probar-existente-linux.sh` (IT-093) comprueba contra un MySQL de prueba que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
+- `pruebas/probar-existente-linux.sh` (IT-093) comprueba contra un MySQL de prueba que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian, que `preparar_base` de `instalar.sh` se niega ante una cuenta ajena sin crear nada y que una señal que llega solo a `restaurar.sh` alcanza al instalador; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 

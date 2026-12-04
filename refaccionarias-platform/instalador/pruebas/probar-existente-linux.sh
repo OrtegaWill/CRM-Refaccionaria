@@ -37,6 +37,26 @@ cnf "$T/sin-permiso.cnf" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$(aleatorio 24)"
 rc=0; cuenta_utilizable "$T/sin-permiso.cnf" "$MY" "$UA" "$T/app.cnf" "$HOSTS" || rc=$?
 [ "$rc" = 2 ] || falla "IT-093: si no se puede comprobar, no se sigue"
 pasa "IT-093: se distingue la cuenta nueva, la propia, la ajena y la que no se pudo comprobar"
+
+# La negativa de instalar.sh: se corre su función preparar_base, tomada tal cual del guion, sin instalar nada. La cuenta de operar ya existe con otra
+# contraseña; la de migrar y la base no existen todavía.
+FUNCION="$(sed -n '/^preparar_base() {$/,/^}$/p' "$INSTALADOR/linux/instalar.sh")"
+[ -n "$FUNCION" ] || falla "IT-093: no se encontró preparar_base en instalar.sh"
+mkdir -p "$T/negativa"
+rc=0
+LIB="$LIB" FUNCION="$FUNCION" CLIENTE_MYSQL="$MY" BASE="$B" SEC="$T/negativa" TMP_MYSQL="$T/negativa" MY_ADMIN="$T/negativa/admin.cnf" \
+  MY_APP="$T/app.cnf" MY_MIG="$T/mig.cnf" APP_USUARIO="$UA" MIG_USUARIO="$UM" APP_CLAVE="$CLAVE_PROPIA" MIG_CLAVE="$CLAVE_PROPIA" \
+  MYSQL_MODO=existente MYSQL_ANF="$ANF" MYSQL_PUERTO="$PTO" MYSQL_ADMIN_USU="$PRUEBA_MYSQL_ADMIN_USUARIO" MYSQL_HOST_USU="$HOSTS" \
+  bash -c 'set -euo pipefail; . "$LIB"; eval "$FUNCION"
+    mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" "$@"; }; mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" "$@"; }
+    preparar_base' > "$T/negativa/salida.txt" 2>&1 || rc=$?
+[ "$rc" -ne 0 ] || falla "IT-093: instalar.sh siguió adelante con una cuenta existente de otra contraseña"
+grep -q "IT-093: la cuenta '$UA' ya existe" "$T/negativa/salida.txt" || { cat "$T/negativa/salida.txt" >&2; falla "IT-093: la negativa no dice qué cuenta ni por qué"; }
+[ "$(admin -e "SELECT COUNT(*) FROM information_schema.schemata WHERE schema_name='$B'")" = 0 ] || falla "IT-093: tras la negativa se creó la base"
+[ "$(admin -e "SELECT COUNT(*) FROM mysql.user WHERE User='$UM'")" = 0 ] || falla "IT-093: tras la negativa se creó la cuenta de migrar"
+"$MY" --defaults-extra-file="$T/otra-app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: la negativa cambió la contraseña de la cuenta existente"
+pasa "IT-093: instalar.sh se niega ante una cuenta ajena y no crea la base ni cuentas"
+
 sql_cuentas "$B" "$HOSTS" "$UA" "$CLAVE_PROPIA" "$UM" "$CLAVE_PROPIA" | admin
 "$MY" --defaults-extra-file="$T/otra-app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: cambió la contraseña de una cuenta que ya existía"
 ! "$MY" --defaults-extra-file="$T/app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: la cuenta existente aceptó la contraseña nueva"
@@ -63,6 +83,31 @@ for senal in TERM HUP INT; do
   base_vacia "$T/admin.cnf" "$MY" "$B" || falla "IT-093: tras $senal la base cargada a medias no quedó vacía"
   pasa "IT-093: ante $senal se borran los temporales y se vacía la base cargada a medias (código $rc)"
 done
+# La señal llega solo al padre (como un "kill" a restaurar.sh) mientras el instalador, su hijo, tiene la base cargada. El padre usa la función
+# "limpiar" de restaurar.sh tal cual, con CREADO=0 para que no desinstale nada. Con INT se prueba además la señal a todo el grupo (Ctrl+C).
+LIMPIAR="$(sed -n '/^limpiar() {$/,/^}$/p' "$INSTALADOR/linux/restaurar.sh")"
+[ -n "$LIMPIAR" ] || falla "IT-093: no se encontró limpiar en restaurar.sh"
+HIJO_GUION='set -euo pipefail; . "$LIB"; BASE_CARGADA=1; atrapar_senales; trap salida_del_instalador EXIT; : > "$LISTO"; sleep 4'
+for caso in TERM:padre HUP:padre INT:padre INT:grupo; do
+  senal="${caso%:*}"; destino="${caso#*:}"; n="$senal-$destino"
+  admin -e "CREATE TABLE \`$B\`.a_medias (id INT)"
+  mkdir -p "$T/tmp-$n" "$T/padre-$n"; cp "$T/mig-senal.cnf" "$T/tmp-$n/migracion.cnf"; chmod 600 "$T/tmp-$n/migracion.cnf"
+  rm -f "$T/listo"
+  set -m
+  LIB="$LIB" TMP_MYSQL="$T/tmp-$n" MY_MIG="$T/tmp-$n/migracion.cnf" CLIENTE_MYSQL="$MY" BASE="$B" LISTO="$T/listo" TMP="$T/padre-$n" \
+    LIMPIAR="$LIMPIAR" HIJO_GUION="$HIJO_GUION" \
+    bash -c 'set -euo pipefail; . "$LIB"; eval "$LIMPIAR"; CREADO=0; EXITO=0; atrapar_senales; trap limpiar EXIT; correr_hijo bash -c "$HIJO_GUION"' &
+  pid=$!
+  set +m
+  for i in $(seq 1 100); do [ -e "$T/listo" ] && break; sleep 0.1; done
+  if [ "$destino" = grupo ]; then kill -s "$senal" -- "-$pid"; else kill -s "$senal" "$pid"; fi
+  rc=0; wait "$pid" || rc=$?
+  [ "$rc" -ne 0 ] || falla "IT-093: tras $senal al $destino la restauración terminó como si todo hubiera salido bien"
+  base_vacia "$T/admin.cnf" "$MY" "$B" || falla "IT-093: tras $senal al $destino la base quedó cargada"
+  [ ! -d "$T/tmp-$n" ] && [ ! -d "$T/padre-$n" ] || falla "IT-093: tras $senal al $destino quedaron temporales"
+  pasa "IT-093: ante $senal al $destino el instalador termina, vacía la base y no quedan temporales (código $rc)"
+done
+grep -q '^correr_hijo "\$PAQUETE/instalar.sh" ' "$INSTALADOR/linux/restaurar.sh" || falla "IT-093: restaurar.sh no corre el instalador con correr_hijo"
 for g in instalar restaurar respaldo; do
   grep -q '^atrapar_senales' "$INSTALADOR/linux/$g.sh" || falla "IT-093: $g.sh no atrapa las señales"
 done

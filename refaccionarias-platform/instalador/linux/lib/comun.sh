@@ -157,6 +157,25 @@ sql_cuentas() {
 atrapar_senales() { trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; }
 # Mientras se limpia, una segunda señal no la corta a la mitad.
 ignorar_senales() { trap '' HUP INT TERM; }
+# correr_hijo ORDEN...: corre la orden y espera con "wait", para que una señal que llega solo a este guion se atienda de inmediato (con la orden en primer
+# plano bash espera a que termine, y una carga completa seguiría adelante). La trampa EXIT de quien llama debe empezar por terminar_hijo.
+# "trap - INT QUIT" devuelve al hijo esas señales, que bash le quita a lo que corre en segundo plano.
+HIJO=""
+correr_hijo() {
+  local rc=0
+  ( trap - INT QUIT; exec "$@" ) <&0 &
+  HIJO=$!
+  wait "$HIJO" || rc=$?
+  HIJO=""
+  return $rc
+}
+# terminar_hijo: si la orden de correr_hijo sigue viva, le pide terminar y espera a que haga su propia limpieza.
+terminar_hijo() {
+  [ -n "${HIJO:-}" ] || return 0
+  kill -TERM "$HIJO" 2> /dev/null || true
+  wait "$HIJO" 2> /dev/null || true
+  HIJO=""
+}
 # Salida del instalador: temporales fuera; y si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se
 # vacía para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
 salida_del_instalador() {
