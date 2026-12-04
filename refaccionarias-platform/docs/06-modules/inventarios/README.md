@@ -26,7 +26,7 @@ Saber cuánto hay, dónde y a qué costo, con movimientos que nunca se pierden, 
 
 ## 4. Entidades
 
-`inv_*` (14 tablas en E1 y E2). Lista y responsabilidad de cada una en `05-data-model/catalogo-tablas.md`.
+`inv_*` (15 tablas en las migraciones `inv/0001` a `0004`). Lista y responsabilidad de cada una en `05-data-model/catalogo-tablas.md`.
 
 ## 5. Servicios que ofrece a otros módulos
 
@@ -51,3 +51,12 @@ Movimiento inmutable; saldo igual a suma de movimientos; última pieza en concur
 ## 10. Referencias
 
 `08-specifications/inventarios/`; ADR-006.
+
+## 11. Estado de construcción (2026-12-04, `f8b90896`)
+
+Verificado leyendo código, migraciones y fichas; sin compilar ni correr pruebas. No es aceptación del cliente. Detalle de pruebas en `09-testing/matriz-trazabilidad.md`.
+
+- Construido: almacenes y ubicaciones, movimientos con compensación, saldos, reservas, existencia negativa controlada, conteos, ajustes, traspasos, kardex, costo promedio y valuación.
+- Desde el PR 109: las correcciones respetan lo reservado y no se abre un conteo sobre otro sin autorizar (IT-160); ajustes y traspasos sin respuesta no se duplican (IT-167 e IT-174: identificador propio y consulta).
+- Parámetros hallados en código: `inv.negativo_permitido`, `inv.almacen_no_vendible`.
+- Pendiente: lo de V1 y V2 y la reserva desde la orden de servicio (E2, sin TAL).

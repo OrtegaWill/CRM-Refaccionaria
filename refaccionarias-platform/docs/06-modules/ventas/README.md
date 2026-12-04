@@ -26,7 +26,7 @@ Convertir una solicitud en un documento comercial correcto, con precio, descuent
 
 ## 4. Entidades
 
-`ven_*` (10 tablas en E1 y E2). Lista y responsabilidad de cada una en `05-data-model/catalogo-tablas.md`.
+`ven_*` (16 tablas en las migraciones `ven/0001` a `0011`): documentos, líneas, impuestos, autorizaciones y pagos aplicados; reglas de descuento; cotizaciones; cancelaciones y devoluciones; anticipos y sus aplicaciones. Responsabilidades en `05-data-model/catalogo-tablas.md`.
 
 ## 5. Servicios que ofrece a otros módulos
 
@@ -34,7 +34,7 @@ Calcular precio y descuento para un cliente y unas líneas; crear un documento d
 
 ## 6. Dependencias
 
-CORE, TER, CAT. Opcionales: INV, FIN. Detalle y consecuencias de deshabilitar en `04-architecture/arquitectura-modular.md` §4.
+CORE, TER, CAT. Opcionales: INV (sin él no valida ni mueve existencias) y FIN (sin él solo contado y devoluciones con reembolso). Detalle y consecuencias de deshabilitar en `04-architecture/arquitectura-modular.md` §4.
 
 ## 7. Eventos
 
@@ -51,3 +51,12 @@ Mayor descuento único; autorización de excepciones; venta atómica ante falla;
 ## 10. Referencias
 
 `08-specifications/ventas/`.
+
+## 11. Estado de construcción (2026-12-04, `f8b90896`)
+
+Verificado leyendo código, migraciones y fichas; sin compilar ni correr pruebas. No es aceptación del cliente. Detalle de pruebas en `09-testing/matriz-trazabilidad.md`.
+
+- Construido (E1): cotizaciones, cálculo de precio y descuento, confirmación atómica, faltantes, excepciones con autorización, cancelación, devolución, saldo a favor, documentos por origen (contrato `IDocumentosPorOrigen`, sin módulo que lo llame) y anticipos (recibir, aplicar, devolver, historial).
+- Anticipos encendidos en producción y Gerente de sucursal y Supervisor autorizan su devolución (DEC-204, IT-171). Las copias de rol ya hechas no reciben el permiso solas.
+- Parámetros hallados en código: `ven.almacen_venta`, `ven.almacen_no_vendible`, `ven.cancelacion_dias`, `ven.cotizacion_vigencia_dias`, `ven.devolucion_dias`.
+- Pendiente: pedidos y apartados (V1); vehículo en la cotización (CP-VEN-54, DEC-204); origen real desde el taller (E2).
