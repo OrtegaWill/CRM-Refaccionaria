@@ -181,9 +181,14 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         await e.AssertSaldosIgualesALosMovimientosAsync();
 
         // SPEC-CORE-002 (IT-137): con devoluciones reales COM pasa; devolver más de lo recibido, como lo dejaría una restauración mala, falla.
-        await VerificarDatosPruebas.ExigirSanosAsync(m.E.Cadena, ["com"], "pasa  com.devoluciones:", "pasa  com.folios.com_devolucion:", "pasa  com.folios.com_recepcion:");
+        await VerificarDatosPruebas.ExigirSanosAsync(m.E.Cadena, ["com"], "pasa  com.devoluciones:", "pasa  com.folios.com_devolucion:", "pasa  com.folios.com_recepcion:", "pasa  com.folios.com_compra:",
+            "pasa  com.huerfanas.com_devolucion_linea.devolucion_id:");
         await m.E.EjecutarAsync("UPDATE com_devolucion_linea SET cantidad = cantidad + 1000");
-        await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.devoluciones");
+        // Folios que las series volverían a entregar y una línea sin su devolución.
+        await m.E.EjecutarAsync("UPDATE core_serie_folio SET siguiente = 1, folios_emitidos = 0 WHERE tipo_documento IN ('com.compra', 'com.recepcion', 'com.devolucion')");
+        await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.devoluciones", "com.folios.com_compra", "com.folios.com_recepcion", "com.folios.com_devolucion");
+        await m.E.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; UPDATE com_devolucion_linea SET devolucion_id = UUID_TO_BIN(UUID()); SET FOREIGN_KEY_CHECKS = 1");
+        await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.huerfanas.com_devolucion_linea.devolucion_id");
     }
 
     [Fact(Timeout = 240_000)]

@@ -137,6 +137,16 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.True(detalle.Estado == HttpStatusCode.OK, detalle.Texto);
         Assert.Equal("egreso", detalle.Cuerpo.GetProperty("tipo").GetString());
         Assert.Equal(uuid, detalle.Cuerpo.GetProperty("relacionados")[0].GetProperty("uuid").GetString(), StringComparer.OrdinalIgnoreCase);
+
+        // El historial del cliente la muestra como nota de crédito junto a la factura (SPEC-TER-001).
+        var quien = await EscenarioFiscal.UsuarioAsync(w.E, "ficha", "ter.tercero.consultar", "fis.comprobante.consultar");
+        var historial = await w.E.ObtenerAsync($"/api/v1/ter/terceros/{w.M.Cliente}/historial?modulo=fis", quien);
+        Assert.True(historial.Estado == HttpStatusCode.OK, historial.Texto);
+        var elementos = historial.Cuerpo.GetProperty("secciones")[0].GetProperty("elementos").EnumerateArray()
+            .Select(x => (x.GetProperty("id").GetGuid(), x.GetProperty("tipo").GetString())).ToList();
+        Assert.Equal(2, elementos.Count);
+        Assert.Contains((egreso, "nota_credito"), elementos);
+        Assert.Contains((factura, "factura"), elementos);
     }
 
     [Fact(Timeout = 300_000)]
