@@ -122,3 +122,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 **L60. Editar en `main` documentos que la rama en CI también cambió obligó a repetir la corrida (2026-12-04).** Regla: con un pull request abierto, sus documentos no se tocan en `main` hasta integrarlo.
 
 **L61. Un nodo de MSBuild reutilizable heredó el candado de compilación (2026-12-04).** Cinco programadores esperaron unos 8 minutos con el servidor ocioso. Regla: con varios programadores, `flock -o` siempre y `-nodeReuse:false` (o `MSBUILDDISABLENODEREUSE=1`); si la carga es baja y hay cola, revisar `/proc/locks`.
+
+**L62. Un PR en verde y `LISTO` habría puesto `main` en rojo (2026-12-04).** IT-182 cambió `nucleo/comun` y su corrida no incluía IT-174, ya integrada: al unirlas fallan 5 pruebas. Regla: si `ver-pr.sh` dice que faltan archivos de código de `main` y alguno consume lo que la rama cambia, se actualiza la rama y se verifica la unión antes de fusionar.

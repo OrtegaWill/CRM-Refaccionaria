@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 3:20 p.m.:** el PR 114 no se fusiona (L62); IT-182 se corrige en `/root/wt/IT-185` con reserva ampliada a `app/inventarios/ajuste-formulario*`, `traspaso-formulario*` y `bibliotecas/nucleo/inventarios/`.
+
 **2026-12-04, 3:10 p.m. (DEC-206):** IT-187 (`liberacion.yml` y lista 11.5); IT-188 (`catalogo-api.md`, SPEC-COM-001, SPEC-CORE-002); IT-189 (guías por rol y de POS, notas de versión); IT-190 (matriz de trazabilidad y fichas de módulo pos, ventas, inventarios, finanzas, terceros); IT-191 (`Pruebas/Integracion/Caja/` y un archivo nuevo en `Ventas/`); IT-192 (sobre IT-185: `app/ventas/cobro.ts`, `pendientes*`, `anticipos*`, `app/credito/abono-formulario*`, `reversa-abono*`; IT-185 ya entregada).
 
 **2026-12-04 (DEC-206):** IT-167 (PR 113), IT-168 (PR 111), IT-171 (PR 112) e IT-174 (PR 115) integradas. IT-175 a IT-179 integradas (documentos). En curso: IT-180 (D-13; `/root/wt/IT-180`: SPEC-VEN-002 y SPEC-AUT-001), IT-181 (fichas de la cola; `/root/wt/IT-181`: borrador nuevo) IT-182 (programador-2, `/root/wt/IT-182`: `bibliotecas/nucleo/comun/envio-congelado*` y `operacion-con-diario*`) e IT-183 (programador-1, `/root/wt/IT-183`: la reserva de su ficha, `Modulos/Fiscal` y pantallas de `fiscal` salvo `estado-fiscal*`). IT-180 e IT-181 integradas. IT-184 (programador-2, `/root/wt/IT-184`, sobre IT-182: `app/ventas/cobro*` y su LEEME). IT-185 (programador-2, `/root/wt/IT-185`, sobre IT-184: `app/credito/abono-formulario*`, `reversa-abono*`, `app/ventas/pendientes*`, `anticipos*`). IT-186 (programador-1, `/root/wt/IT-186`: `instalador/pruebas/probar-respaldo-*`).
