@@ -72,6 +72,13 @@ export const pestanaDisponible = (): Promise<boolean> =>
     () => false,
   );
 
+/**
+ * Los envíos de esta pestaña que siguen en el aire, aunque su operación ya se haya descartado (IT-182): mientras no responden,
+ * un 404 de la consulta no dice que no vayan a quedar registrados, así que su entrada del diario no se borra.
+ */
+const enElAire = new Set<{ readonly id: string }>();
+const sigueEnElAire = (id: string): boolean => [...enElAire].some((x) => x.id === id);
+
 export class OperacionConDiario<D, R extends ResultadoEnviable> {
   readonly fase = signal<FaseDeOperacion>('libre');
   /** Lo que el diario recuperó (al abrir la pantalla o al comprobar de nuevo): la pantalla lo muestra. */
@@ -84,6 +91,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   private ultimo: D | null = null;
   private latido: ReturnType<typeof setInterval> | null = null;
   private grupoAjeno: string | null = null;
+  /** Cambia al descartar: lo que responda de antes ya no toca la pantalla ni el diario. */
+  private vuelta = 0;
 
   constructor(private readonly diario: AdaptadorDeDiario<D>) {}
 
@@ -119,10 +128,12 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
    * del diario se resuelve: quedan libres). Devuelve cuántas siguen sin saberse.
    */
   async consultarRecuperadas(): Promise<number> {
+    const vuelta = this.vuelta;
     // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve: la entrada puede ser de otra pestaña viva que aún
     // envía, y un 404 la borraría. Todo sigue «desconocido».
     if (!(await this.puedeComprobar()))
       return this.recuperadas().filter((r) => r.existe === 'desconocido').length;
+    if (vuelta !== this.vuelta) return 0;
     const nuevas: OperacionRecuperada<D>[] = [];
     for (const r of this.recuperadas()) {
       if (r.existe !== 'desconocido') {
@@ -131,7 +142,11 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       }
       // Los datos son los de la entrada, sin el `existe` que se le agregó al recuperarla.
       const d = { ...r, existe: undefined } as unknown as D;
-      const x = await this.consultarEntrada({ id: this.diario.idDe(d), dueno: '', datos: d });
+      const x = await this.consultarEntrada(
+        { id: this.diario.idDe(d), dueno: '', datos: d },
+        vuelta,
+      );
+      if (!x) return 0;
       nuevas.push(x);
     }
     this.recuperadas.set(nuevas);
@@ -143,10 +158,14 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     llamada: (clave: string) => Promise<R>,
   ): Promise<EnvioResuelto<D, R> | null> {
     if (this.ocupada || this.bloqueaA(datos)) return null;
+    const vuelta = this.vuelta;
     // Se ocupa de inmediato: un segundo clic mientras se espera la identidad de la pestaña no manda otra cosa.
     this.fase.set('enviando');
     // Hasta saber cuál es el dueño de esta pestaña (si era un duplicado) no se toca el diario.
-    if (!(await pestanaDisponible())) {
+    const hayPestana = await pestanaDisponible();
+    // Descartada mientras esperaba: no sale nada.
+    if (vuelta !== this.vuelta) return null;
+    if (!hayPestana) {
       this.fase.set('libre');
       const error = { clase: 'regla', mensaje: AVISO_SIN_PESTANA, recargar: false };
       return { destino: 'no-aplicado', resultado: { ok: false, error } as unknown as R, datos };
@@ -156,6 +175,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     this.ultimo = datos;
     // Una vez que salió, las repeticiones no dependen de poder reescribir: la anotación ya está.
     let salio = false;
+    const vuelo = { id: this.diario.idDe(datos) };
     const resuelto = await this.envio.enviar(datos, (clave) => {
       if (this.anotar(datos, clave) === false && !salio) {
         const mensaje = this.diario.usuarioId() === null ? AVISO_SIN_SESION : AVISO_SIN_DIARIO;
@@ -163,10 +183,20 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
         return Promise.resolve({ ok: false, error } as unknown as R);
       }
       salio = true;
-      this.iniciarLatido(this.diario.idDe(datos));
-      return llamada(clave);
+      this.iniciarLatido(vuelo.id);
+      enElAire.add(vuelo);
+      // El latido de lo que salió es del vuelo, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra
+      // pestaña tomaría la entrada y la borraría con un 404 mientras el envío sigue sin responder (IT-182).
+      const latidoDelVuelo = setInterval(
+        () => this.diario.renovarLatido(vuelo.id),
+        this.diario.intervaloDelLatidoMs,
+      );
+      return llamada(clave).finally(() => {
+        clearInterval(latidoDelVuelo);
+        enElAire.delete(vuelo);
+      });
     });
-    return this.cerrar(resuelto);
+    return vuelta === this.vuelta ? this.cerrar(resuelto) : null;
   }
 
   /** Repite exactamente el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. */
@@ -174,7 +204,9 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     if (!this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
       return null;
     this.fase.set('enviando');
-    return this.cerrar(await this.envio.reintentar());
+    const vuelta = this.vuelta;
+    const resuelto = await this.envio.reintentar();
+    return vuelta === this.vuelta ? this.cerrar(resuelto) : null;
   }
 
   /**
@@ -182,14 +214,16 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
    * envío o cancelarlo; `desconocido`: todo queda como estaba.
    */
   async consultar(): Promise<'si' | 'no' | 'desconocido'> {
+    const vuelta = this.vuelta;
     // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve nada.
-    if (!(await this.puedeComprobar())) return 'desconocido';
+    if (!(await this.puedeComprobar()) || vuelta !== this.vuelta) return 'desconocido';
     if (this.fase() === 'otra-pestana') {
       // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre. Con Web Locks, una pestaña
       // cerrada se sabe al instante (no hay que esperar a que venza su latido) y se recupera lo que dejó.
       if (this.grupoAjeno !== null) {
-        await this.recuperarAbandonadas(this.grupoAjeno);
-        this.otraPestanaTieneAlgo(this.grupoAjeno);
+        const grupo = this.grupoAjeno;
+        await this.recuperarAbandonadas(grupo, vuelta);
+        if (vuelta === this.vuelta) this.otraPestanaTieneAlgo(grupo);
       }
       return 'desconocido';
     }
@@ -198,6 +232,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     const antes = this.fase() === 'no-registrada' ? 'no-registrada' : 'por-confirmar';
     this.fase.set('consultando');
     const r = await this.diario.consulta(datos);
+    // Descartada mientras se preguntaba: la entrada se queda en el diario y se consulta otra vez después.
+    if (vuelta !== this.vuelta) return 'desconocido';
     if (r.ok) {
       this.terminar(datos);
       return 'si';
@@ -222,9 +258,12 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   async recuperar(grupo: string): Promise<readonly OperacionRecuperada<D>[]> {
     const usuario = this.diario.usuarioId();
     if (usuario === null) return [];
+    const vuelta = this.vuelta;
     // Sin esto, una pestaña duplicada tomaría como propia la operación viva de la original, la consultaría y, con un 404
     // mientras la original aún envía, la borraría.
-    if (!(await pestanaDisponible())) {
+    const hayPestana = await pestanaDisponible();
+    if (vuelta !== this.vuelta) return [];
+    if (!hayPestana) {
       // Sin exclusión no se toma ni se resuelve nada: lo pendiente queda «desconocido», a la vista y bloqueando.
       const pendientes = [
         ...this.diario.sinResolver(usuario, grupo),
@@ -238,17 +277,26 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     const recuperadas: OperacionRecuperada<D>[] = [];
     for (const e of this.diario.sinResolver(usuario, grupo)) {
       if (!this.diario.tomar(e.id)) continue;
-      recuperadas.push(await this.consultarEntrada(e));
+      const x = await this.consultarEntrada(e, vuelta);
+      if (!x) return [];
+      recuperadas.push(x);
     }
     this.recuperadas.set(recuperadas);
     return recuperadas;
   }
 
-  /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
+  /**
+   * La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. Lo que esté en el aire ya no cambia nada al
+   * responder; su entrada se queda en el diario, a nombre de quien la envió, para consultarla (IT-182). Nunca se reenvía.
+   */
   descartar(): void {
+    this.vuelta++;
     this.detenerLatido();
     this.envio.descartar();
     this.ultimo = null;
+    this.grupoAjeno = null;
+    this.recuperadas.set([]);
+    this.sinPestana.set(false);
     this.fase.set('libre');
   }
 
@@ -258,23 +306,33 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     return si;
   }
 
-  private async consultarEntrada(e: EntradaConDatos<D>): Promise<OperacionRecuperada<D>> {
+  /** `null`: la operación se descartó mientras se preguntaba; no se resuelve nada. */
+  private async consultarEntrada(
+    e: EntradaConDatos<D>,
+    vuelta: number,
+  ): Promise<OperacionRecuperada<D> | null> {
+    const volaba = sigueEnElAire(e.id);
     const r = await this.diario.consulta(e.datos);
-    const existe = r.ok ? 'si' : r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+    if (vuelta !== this.vuelta) return null;
+    const noEsta = !r.ok && r.error.clase === 'no-existe';
+    const existe = r.ok ? 'si' : noEsta && !volaba ? 'no' : 'desconocido';
     // Con «desconocido» (error de red, 5xx) no se sabe nada: la entrada queda sin resolver.
     if (existe !== 'desconocido') this.diario.resolver(e.id);
     return { ...e.datos, existe };
   }
 
   /** Con Web Locks: lo de una pestaña que ya se cerró se recupera ya, aunque su latido sea reciente. */
-  private async recuperarAbandonadas(grupo: string): Promise<void> {
+  private async recuperarAbandonadas(grupo: string, vuelta: number): Promise<void> {
     const usuario = this.diario.usuarioId();
     if (usuario === null) return;
     const nuevas: OperacionRecuperada<D>[] = [];
     for (const e of this.diario.deOtraPestana(usuario, grupo)) {
       if ((await pestanaViva(e.dueno)) !== false) continue;
+      if (vuelta !== this.vuelta) return;
       if (!this.diario.tomar(e.id, undefined, true)) continue;
-      nuevas.push(await this.consultarEntrada(e));
+      const x = await this.consultarEntrada(e, vuelta);
+      if (!x) return;
+      nuevas.push(x);
     }
     if (nuevas.length > 0) this.recuperadas.update((a) => [...a, ...nuevas]);
   }

@@ -201,7 +201,6 @@ Toda la épica está bloqueada por la elección del PAC (DP-15) y requiere valid
 
 | ID | Épica | Historia | FR | Reglas | Criterios | UC | Dep. | Pr. | T. |
 |---|---|---|---|---|---|---|---|---|---|
-| US-CORE-013 | EP-CORE-03 | Como usuario quiero una bandeja de avisos para enterarme de lo que requiere mi atención | FR-CORE-017 | — | Dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal. CP-CORE-58 | UC-CORE-08 | US-CORE-004 | S | 3 |
 | US-TER-006 | EP-TER-02 | Como asesor quiero registrar el cambio de propietario de una unidad sin perder su historial para atender bien al nuevo dueño | FR-TER-012 | BR-TER-004 | AC-TER-02 | UC-TER-05 | US-TER-005 | S | 2 |
 | US-CAT-006 | EP-CAT-01 | Como administrador quiero registrar conceptos comerciales como el cargo por diagnóstico para poder cobrarlos | FR-CAT-017 | BR-CAT-005 | Dado un concepto comercial, entonces puede venderse y no genera movimiento de inventario. CP-CAT-53 | UC-CAT-01 | US-CAT-001 | S | 2 |
 | US-AUT-006 | EP-AUT-01 | Como asesor quiero registrar unidades pesadas y maquinaria, sin placa o sin número de serie, medidas por horas o kilómetros, para atender lo que realmente llega al taller | FR-AUT-012 | — | Dada una unidad sin placa ni serie, entonces se registra con identificador interno. CP-AUT-53. **Pendiente de validar con el cliente (DP-08)** | UC-TER-05 | US-TER-005 | M | 5 |
@@ -218,6 +217,7 @@ Estas historias se enuncian para dimensionar y ordenar. Se detallarán con crite
 
 | ID | Épica | Historia | FR | Entrega | T. |
 |---|---|---|---|---|---|
+| US-CORE-013 | EP-CORE-03 | Como usuario quiero una bandeja de avisos para enterarme de lo que requiere mi atención. Criterio: dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal (CP-CORE-58). Movida de E2 (DEC-209, D17; SC-025) | FR-CORE-017 | V1 | 3 |
 | US-SYN-010 | EP-SYN-02 | Como sistema quiero enviar los eventos pendientes al central sin duplicar | FR-SYN-007, 008 | V1 | 8 |
 | US-SYN-011 | EP-SYN-02 | Como administrador quiero resolver los eventos en revisión con auditoría | FR-SYN-009 | V1 | 5 |
 | US-SYN-012 | EP-SYN-02 | Como sistema quiero recibir catálogo y configuración por versión completa | FR-SYN-010, 011, FR-CORE-020 | V1 | 8 |
