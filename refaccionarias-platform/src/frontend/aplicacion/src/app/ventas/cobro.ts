@@ -378,7 +378,7 @@ export class ControladorDeCobro {
 
   /**
    * `null`: se descartó mientras se preguntaba; no se toca la pantalla ni el diario. Un 404 con el envío de ese documento
-   * todavía en el aire no dice que no vaya a quedar registrado: es `desconocido`.
+   * en el aire —antes de preguntar o al llegar la respuesta— no dice que no vaya a quedar registrado: es `desconocido`.
    */
   private async preguntar(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
     const vuelta = this.vuelta;
@@ -388,7 +388,7 @@ export class ControladorDeCobro {
     const noEsta = !r.ok && r.error.clase === 'no-existe';
     const existe: 'si' | 'no' | 'desconocido' = r.ok
       ? 'si'
-      : noEsta && !volaba
+      : noEsta && !volaba && !sigueEnElAire(d.documentoId)
         ? 'no'
         : 'desconocido';
     return { existe, r };

@@ -266,6 +266,29 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     c.descartar();
   });
 
+  it('CP-POS-56: un envío que sale durante la consulta también impide darlo por no registrado (IT-192)', async () => {
+    const { ctl, c, nuevo } = await montar();
+    const primero = c.cobrarDocumento(CUERPO);
+    await esperar();
+    cortar(ctl.expectOne(`${POS}/cobros`));
+    await primero;
+    const consulta = c.consultar();
+    await esperar();
+    const p = ctl.expectOne(PAGO);
+    const otra = nuevo();
+    const envio = otra.cobrarDocumento(CUERPO);
+    await esperar();
+    const enVuelo = ctl.expectOne(`${POS}/cobros`);
+    responder['no (404)'](p);
+    await consulta;
+    expect(c.fase()).toBe('por-confirmar');
+    expect(documentos()).toEqual(['doc-1']);
+    cortar(enVuelo);
+    await envio;
+    c.descartar();
+    otra.descartar();
+  });
+
   for (const caso of ['envío', 'reintento'] as const) {
     it(`CP-POS-56: ${caso} descartado sigue latiendo pasada la vigencia y para cuando responde`, async () => {
       const { ctl, c } = await montar();
