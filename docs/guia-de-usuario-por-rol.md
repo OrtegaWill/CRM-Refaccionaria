@@ -1,6 +1,6 @@
 # Guía de usuario por rol
 
-Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` en `a7e81d00` (hasta el pull request 115): rutas, pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md). El alcance de la versión está en las [notas de la versión](notas-de-version-E1.md).
+Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` en `43e71d32` (hasta el pull request 125): rutas, pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md). El alcance de la versión está en las [notas de la versión](notas-de-version-E1.md).
 
 ## Para todos
 
@@ -10,6 +10,7 @@ Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` e
 - **Ctrl+K** abre la paleta de comandos; **Esc** cierra paneles y ventanas. Los importes llevan punto decimal.
 - Si el navegador no tiene espacio de almacenamiento, no se envían los cobros ni las operaciones que mueven dinero: la pantalla dice «No se envió nada…». Libere espacio como indique el aviso.
 - Si una operación se queda sin respuesta del servidor, no la capture de nuevo: use «Reintentar con los mismos datos» o «Consultar si ya se registró».
+- En caja, crédito y anticipos, al salir la sesión o entrar otra persona se limpia lo que estaba capturado. Una respuesta que llega tarde no se le muestra a quien viene después y nada se reenvía solo: lo que quedó sin confirmar se consulta antes de volver a capturarlo.
 
 ## Mostrador (rol Vendedor)
 
@@ -38,6 +39,7 @@ El Vendedor de origen no cobra: la venta la cobra la caja.
 | Vender a crédito (Alt+C) a un cliente con crédito asignado | **Venta** |
 | Cobrar lo que dejó el mostrador | **Caja → Pendientes de cobro** |
 | Registrar abonos y reimprimir su comprobante | **Crédito → Abonos** (hace falta turno abierto para mover dinero) |
+| Abonos que quedaron sin confirmar: «Cobrar abono» sigue bloqueado hasta saber si quedaron registrados; se consultan todos | **Crédito → Abonos**, panel del abono |
 | Consultar cuentas por cobrar y estado de cuenta | **Crédito → Por cobrar**; **Crédito → Estado de cuenta** |
 | Saldos a favor | **Crédito → Saldos a favor** |
 | Cancelar (el mismo día) o devolver, con autorización | **Ventas → Documentos** |
@@ -94,6 +96,8 @@ Cada acción depende del permiso; no todos estos puestos tienen todas.
 | Reabrir turnos, cajas | **Caja → Turnos**, **Cajas** |
 | Seguimiento del equipo e indicadores | **Seguimiento → Equipo**, **Indicadores** |
 | Reportes y exportación | **Reportes** |
+| Costos en un reporte de **toda la empresa**: piden `cat.costo.consultar` en todas las sucursales que cubre; si falta en una, no salen costos | **Reportes** |
+| Exportación con costos: el permiso se vuelve a mirar al generarla y al descargarla. Si se perdió antes de generar, el archivo sale sin costos o, si estaba ordenado por costo, la exportación queda como «Falló»; un archivo ya generado con costos no se descarga sin el permiso | **Reportes**, panel de exportaciones |
 
 El Administrativo de origen no tiene el permiso de cobrar en caja, así que no registra abonos.
 
@@ -116,6 +120,8 @@ Solo se ve con la bandera `fis` encendida; hoy se prueba contra el simulador con
 | Qué hace | Pantalla y botón | Permiso |
 |---|---|---|
 | Facturar una venta, con vista previa | Cobro o **Ventas → Documentos**, **Facturar**; luego **Ver factura** | `fis.factura.emitir` |
+| Venta a «público en general»: facturar a quien la pide (**Buscar a quien pide la factura**, **Elegir**, **Cambiar receptor**). Si nadie la pide, **Irá a la global** | Diálogo **Facturar** | `fis.factura.emitir` y `ter.tercero.consultar` |
+| Al corregir y sustituir esa factura: cambiar el receptor o **Conservar el receptor del original** | **Corregir y sustituir** | `fis.factura.cancelar` y `ter.tercero.consultar` para cambiarlo |
 | Consultar, descargar XML y PDF | **Ventas → Facturas** | `fis.comprobante.consultar` |
 | Cancelar o corregir un comprobante timbrado | Detalle del comprobante, **Cancelar comprobante** o **Corregir y sustituir** | `fis.factura.cancelar` |
 | Volver a emitir una nota de crédito rechazada, descartada o cancelada (pide motivo; nunca se repite sola) | **Ventas → Facturas** (casilla **Notas por rehacer**); en el detalle, **Volver a emitir la nota de crédito** | `fis.factura.emitir` |
@@ -128,23 +134,30 @@ Solo se ve con la bandera `fis` encendida; hoy se prueba contra el simulador con
 | Factura global | **Administración → Factura global** | `fis.global.emitir` |
 | Emisor, certificados, claves y correspondencias | **Administración → Configuración fiscal** | `fis.emisor.administrar` o `fis.clave.administrar` |
 
+**No capture datos fiscales en la ficha del «público en general».** Hoy el sistema lo permite (hallazgo de IT-183; la corrección es IT-214, no integrada). Sin permiso de consultar terceros, la pantalla no reconoce que la venta es al público.
+
 ## Lo que no está disponible
 
 | Función | Estado en producción |
 |---|---|
 | Facturación (tabla anterior) | Bandera `fis` **apagada**: sus pantallas y botones no aparecen. La sección «Facturas» del historial del cliente la arma el servidor, no la bandera |
-| Factura a quien la pide en una venta a «público en general» (D-06) | En construcción (IT-183); hoy no está en `main` |
 | Taller | Sin pantallas; si la sección aparece, dice que llega en una entrega posterior |
 
 Las demás banderas (`core002`, `terCat`, `inv`, `aut`, `venPos`, `cotizaciones`, `devoluciones`, `com`, `fin`, `crm`, `rep`, `anticipos`) vienen encendidas.
 
-## Pendiente de integrar (no está en `main` en `a7e81d00`)
+## Pendiente de integrar (no está en `main` en `43e71d32`)
 
-| Iteración | Quién lo notará | Qué cambia |
+| Iteración | Quién lo notará | Qué cambiará |
 |---|---|---|
-| IT-172 e IT-173 | Mostrador | Medida y mejora de «Ventas y devoluciones» en la ficha del cliente |
-| IT-182, IT-184, IT-185 e IT-192 | Caja | Respuestas tardías de envíos al cerrar o cambiar la sesión |
-| IT-183 | Facturación (apagada) | Factura a quien la pide en una venta a «público en general» |
+| IT-200 e IT-203 | Administración, compras | Importar clientes y proveedores; ficha del tercero en solo lectura con módulo apagado |
+| IT-201 e IT-208 | Mostrador | El vehículo de la búsqueda llega a la cotización |
+| IT-202 e IT-213 | Administración, almacén | Parámetros de nivel organización, exclusiones de la bandeja de autorizaciones y correcciones a la apertura de inventario |
+| IT-209 | Caja | Marca de copia en los reembolsos anteriores |
+| IT-210 | Quien administra el servidor | Instalar sobre una base con datos |
+| IT-211 e IT-212 | Administración | Bitácora de finanzas y aviso de vencidos; última actividad de la PC |
+| IT-214 | Facturación (apagada) | Sin datos fiscales en el «público en general» |
+| IT-215 | Administración | Cambiar el margen mínimo pedirá además `cat.precio.administrar` con alcance de empresa |
+| IT-216 | Quien consulta al cliente | La sección de seguimiento del historial se limitará a la sucursal de la sesión |
 
 No capacite con esto hasta que se integre.
 

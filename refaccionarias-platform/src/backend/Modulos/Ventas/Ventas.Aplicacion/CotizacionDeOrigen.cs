@@ -19,7 +19,7 @@ public sealed record LineaDeCotizacionGuardada(
 public sealed record CotizacionGuardada(
     Guid Id, string Folio, string FolioSerie, long FolioNumero, Guid ClienteId, string ClienteNombre, Guid? UnidadId, string Estado, DateOnly VigenteHasta, string Moneda, bool PreciosConImpuesto,
     decimal Subtotal, decimal DescuentoTotal, decimal Impuestos, decimal Total, Guid? PerdidaMotivoId, string? PerdidaComentario, string? Observaciones, string Huella, Guid? CreadoPor,
-    DateTimeOffset CreadoEn, int Version, IReadOnlyList<LineaDeCotizacionGuardada> Lineas);
+    DateTimeOffset CreadoEn, int Version, IReadOnlyList<LineaDeCotizacionGuardada> Lineas, ContextoDeBusqueda? ContextoDeBusqueda);
 
 /// <summary>Lo que la venta o el cálculo necesitan de una cotización de origen: el cliente de ella y las líneas con su precio firme.</summary>
 public sealed record ResolucionDeOrigen(CotizacionGuardada Cotizacion, Guid ClienteId, IReadOnlyList<LineaSolicitada> Lineas);
@@ -35,7 +35,7 @@ public sealed class CotizacionDeOrigen(IContextoOperacion contexto, ComandosSql 
 
     private const string Columnas =
         "id, folio, folio_serie, folio_numero, cliente_id, cliente_nombre, unidad_id, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, perdida_motivo_id, "
-        + "perdida_comentario, observaciones, huella, creado_por, creado_en, version";
+        + "perdida_comentario, observaciones, huella, creado_por, creado_en, version, contexto_tipo, contexto_id, contexto_texto";
 
     /// <summary>La cotización de la sesión, o nula si no existe, es de otra empresa o sucursal o es de otro vendedor y no se puede ver. Con <paramref name="bloquear"/> toma la fila con <c>FOR UPDATE</c> antes de leer lo demás.</summary>
     public async Task<CotizacionGuardada?> CargarAsync(Guid id, bool bloquear, CancellationToken cancelacion)
@@ -46,7 +46,8 @@ public sealed class CotizacionDeOrigen(IContextoOperacion contexto, ComandosSql 
             l => (Id: l.GetGuid(0), Folio: l.GetString(1), Serie: l.GetString(2), Numero: l.GetInt64(3), Cliente: l.GetGuid(4), Nombre: l.GetString(5), Unidad: Utiles.GuidONulo(l, 6), Estado: l.GetString(7),
                 Vigente: DateOnly.FromDateTime(l.GetDateTime(8)), Moneda: l.GetString(9), ConImpuesto: l.GetBoolean(10), Subtotal: l.GetDecimal(11), Descuento: l.GetDecimal(12), Impuestos: l.GetDecimal(13),
                 Total: l.GetDecimal(14), Motivo: Utiles.GuidONulo(l, 15), Comentario: Utiles.TextoONulo(l, 16), Observaciones: Utiles.TextoONulo(l, 17), Huella: l.GetString(18), Creador: Utiles.GuidONulo(l, 19),
-                CreadoEn: ComandosSql.Fecha(l, 20), Version: l.GetInt32(21)),
+                CreadoEn: ComandosSql.Fecha(l, 20), Version: l.GetInt32(21),
+                DeBusqueda: l.IsDBNull(22) ? null : new ContextoDeBusqueda(l.GetString(22), l.GetGuid(23), l.GetString(24))),
             cancelacion, ("@i", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         if (filas.Count == 0 || (filas[0].Creador != sesion.UsuarioId && !await permisos.TieneAsync(PermisosDeVentas.CotizacionConsultarTodas, cancelacion)))
         {
@@ -72,7 +73,7 @@ public sealed class CotizacionDeOrigen(IContextoOperacion contexto, ComandosSql 
             cancelacion, p);
         return new CotizacionGuardada(
             c.Id, c.Folio, c.Serie, c.Numero, c.Cliente, c.Nombre, c.Unidad, c.Estado, c.Vigente, c.Moneda, c.ConImpuesto, c.Subtotal, c.Descuento, c.Impuestos, c.Total, c.Motivo, c.Comentario,
-            c.Observaciones, c.Huella, c.Creador, c.CreadoEn, c.Version, lineas);
+            c.Observaciones, c.Huella, c.Creador, c.CreadoEn, c.Version, lineas, c.DeBusqueda);
     }
 
     /// <summary>El día de hoy en la zona de la sucursal de la sesión.</summary>

@@ -91,7 +91,7 @@ public sealed class CotizacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var (id, r) = await CotizadaAsync(m, 3m);
 
         Assert.Equal($"{Ruta}/{id}", r.Original.Headers.Location?.OriginalString, ignoreCase: true);
-        string[] esperadas = ["id", "folio", "estado", "cliente", "unidadId", "vigenteHasta", "moneda", "preciosConImpuesto", "subtotal", "descuentoTotal", "impuestos", "total", "lineas", "conversiones", "perdida", "observaciones", "creadaPor", "creadaEn", "version"];
+        string[] esperadas = ["id", "folio", "estado", "cliente", "unidadId", "contextoDeBusqueda", "vigenteHasta", "moneda", "preciosConImpuesto", "subtotal", "descuentoTotal", "impuestos", "total", "lineas", "conversiones", "perdida", "observaciones", "creadaPor", "creadaEn", "version"];
         Assert.Equal(esperadas.Order(StringComparer.Ordinal), r.Cuerpo.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
         Assert.Equal(("S1C-000001", "abierta", 300m, 1), (r.Propiedad("folio"), r.Propiedad("estado"), r.Importe("total"), r.Cuerpo.GetProperty("version").GetInt32()));
         var linea = r.Cuerpo.GetProperty("lineas")[0];

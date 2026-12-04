@@ -53,12 +53,12 @@ Flujo a validar: los dieciocho pasos de D-15 §8, del registro del cliente a la 
 | Prioridad | Historias | Puntos |
 |---|---|---|
 | M | 31 | 153 |
-| S | 10 | 36 |
-| **Total** | **41** | **189** |
+| S | 9 | 33 |
+| **Total** | **40** | **186** |
 
 **Debe (M):** registrar unidad, expediente, recepción, orden; catálogos del taller; diagnóstico; presupuesto, presentación, autorización total, parcial y rechazo; trabajo adicional; asignación y programación; solicitud, entrega, consumo y devolución de refacciones; espera de refacción; actividades; pruebas y control de calidad; cierre con documento comercial; entrega; garantía; cancelación; historial; tablero; anticipos; documento de venta de otro origen; cobro de la orden; unidades pesadas.
 
-**Debería (S):** citas; uso en tableta; anticipo de la orden; sustitución; avisos; cambio de propietario; conceptos comerciales; factura de la orden; seguimiento de presupuestos; indicadores básicos.
+**Debería (S):** citas; uso en tableta; anticipo de la orden; sustitución; cambio de propietario; conceptos comerciales; factura de la orden; seguimiento de presupuestos; indicadores básicos.
 
 Observaciones:
 
@@ -69,7 +69,7 @@ Observaciones:
 
 | Entrega | Historias | Puntos | Contenido |
 |---|---|---|---|
-| V1 | 35 | 210 | Sincronización y consola central; traspasos y existencia entre sucursales; compras completas; cuentas por pagar y tesorería; pedidos y apartados; descuentos completos; CRM comercial; agenda con capacidad; aprobación remota; reclamaciones de garantía; comisiones; servicio preventivo; indicadores completos; consolidado |
+| V1 | 36 | 213 | Sincronización y consola central; traspasos y existencia entre sucursales; compras completas; cuentas por pagar y tesorería; pedidos y apartados; descuentos completos; CRM comercial; agenda con capacidad; aprobación remota; reclamaciones de garantía; comisiones; servicio preventivo; bandeja de avisos; indicadores completos; consolidado |
 | V2 | 6 | 42 | Precios por sucursal; flotillas; lotes y series; operación sin servidor de sucursal; evaluación de proveedores; catálogo de fallas |
 | FUT | — | — | Contabilidad, nómina, canales en línea, mensajería y asistentes, aplicación nativa, catálogo licenciado, partes usadas, analítica avanzada |
 
