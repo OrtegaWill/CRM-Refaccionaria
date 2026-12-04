@@ -145,6 +145,9 @@ public static class ErroresFiscales
             Datos = new Dictionary<string, object?> { ["relacionados"] = relacionados },
         };
 
+    public static ErrorRegla SustitutoConOriginalSinResolver() =>
+        new(CodigoSustitucionEnCurso, "La cancelación 01 del original sigue en proceso o no se ha resuelto: el sustituto se cancela solo si la del original no procedió (SPEC-FIS-001 §6.1 punto 13).");
+
     public static ErrorRegla SustitucionEnCurso() =>
         new(CodigoSustitucionEnCurso, "El comprobante tiene una sustitución en curso: una a la vez, y el original no se cancela por separado mientras tanto (SPEC-FIS-001 §6.1 punto 13).");
 

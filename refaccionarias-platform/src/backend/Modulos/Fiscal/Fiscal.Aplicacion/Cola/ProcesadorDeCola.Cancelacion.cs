@@ -233,8 +233,9 @@ public sealed partial class ProcesadorDeCola
         if (string.Equals(c.Motivo, MotivoSustitucion, StringComparison.Ordinal))
         {
             var sustituto = await sql.EscalarAsync(
-                "SELECT id FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'timbrado' AND uuid = @uuid",
+                "SELECT id FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado IN ('timbrado', 'cancelacionEnProceso') AND uuid = @uuid",
                 ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId), ("@uuid", c.SustitutoUuid));
+            // Vigente aunque su propia cancelación esté en proceso: tras el acuse del original ningún documento queda con papel 'sustituye' activo.
             if (sustituto is Guid sid)
             {
                 _ = await sql.EjecutarAsync(

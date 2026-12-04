@@ -227,7 +227,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 - **Comprobante:** `{ id, tipo, estado, requiereAtencion, atencionMotivo?, ambiente, serie, folio, fecha, uuid?, timbradoEn?, emisor, receptor, usoCfdi, formaPago, metodoPago, moneda, subtotal, descuento, impuestos, total, documentos: [ { documentoId, folio, total } ], relacionados: [ { id, uuid, tipoRelacion } ], rechazo?: { codigo, mensaje, queHacer }, cancelacion?: { motivo, estado, solicitadaEn, canceladoEn? }, acciones: [ … ], version, creadoEn }`. `acciones` dice qué puede hacer este usuario ahora (`descartar`, `sustituir`, `cancelar`, `verificar`): la pantalla no repite las reglas.
 - **`GET /comprobantes`** filtra por `q` (folio, folio de venta, RFC, nombre o folio fiscal), `tipo`, `estado`, `requiereAtencion`, `desde`, `hasta`, `documentoId` y `terceroId`; orden `-creadoEn`.
 - **`POST /{id}/descartar`**: `{ motivo, version }`. Solo en `pendiente` y sin entrada `enviando`; si no, 409 `fis.comprobante.ya_enviado`.
-- **`POST /{id}/sustituir`**: `{ comprobanteId, receptorTerceroId?, usoCfdi, formaPago?, observaciones, version }`. **`POST /{id}/cancelar`**: `{ cancelacionId, motivo, observaciones, autorizacionId?, version }`. Los dos, en el punto 13.
+- **`POST /{id}/sustituir`**: `{ comprobanteId, receptorTerceroId?, usoCfdi, formaPago?, observaciones, autorizacionId?, version }` (`autorizacionId` y el límite del rol también en «sustituir»: aprobado por delegación el 2026-12-04, por confirmar; DEC-190). **`POST /{id}/cancelar`**: `{ cancelacionId, motivo, observaciones, autorizacionId?, version }`. Los dos, en el punto 13.
 - **`POST /{id}/verificar`** fuerza la consulta al PAC y responde con el estado que quede. **`POST /{id}/resolver`**: punto 8.
 - **`GET /globales/propuesta?desde&hasta`** → `{ periodicidad, desde, hasta, cerrado, documentos, total, partes, formaPago, excluidos: [ { documentoId, folio, motivo } ] }`. **`POST /globales`**: `{ globalId, desde, hasta, totalEsperado, documentosEsperados }` → 201 con sus partes. Un total o conteo distinto del propuesto es 409 `fis.global.propuesta_desactualizada` con la propuesta nueva.
 
@@ -248,7 +248,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 | 422 | `fis.global.sin_periodicidad`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.sin_documentos` | Punto 12 |
 | 422 | `fis.global.periodo_ya_emitido` | `POST /globales` de un periodo que ya tiene global viva en la sucursal y todavía tiene ventas que entrarían (llegaron después). No se agregan solas; cómo ampararlas sigue en F5 |
 | 422 | `fis.certificado.no_corresponde`, `fis.certificado.contrasena_incorrecta`, `fis.certificado.vencido`, `fis.certificado.de_otro_rfc`, `fis.certificado.no_es_de_sello` | Punto 14 |
-| 428 | `requiere-autorizacion` | Cancelar sobre el límite del rol: `accion: "fis.factura.cancelar"`, valor el total, unidad importe |
+| 428 | `requiere-autorizacion` | Cancelar o sustituir sobre el límite del rol: `accion: "fis.factura.cancelar"`, valor el total, unidad importe. En «sustituir», aprobado por delegación el 2026-12-04, por confirmar (DEC-190) |
 
 #### 7. Eventos y contratos neutros
 

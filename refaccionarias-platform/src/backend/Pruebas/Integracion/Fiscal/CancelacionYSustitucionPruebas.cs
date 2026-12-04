@@ -331,6 +331,54 @@ public sealed class CancelacionYSustitucionPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_72_el_sustituto_no_se_cancela_mientras_la_01_del_original_esta_en_proceso_y_si_cuando_no_procedio()
+    {
+        using var w = await MundoAsync();
+        var (_, original) = await TimbradaAsync(w);
+        var uuidOriginal = await w.M.UuidAsync(original);
+        w.M.Simulador.ProgramarCancelacion(uuidOriginal, GuionDeCancelacion.ConAceptacion);
+        var sustituto = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await SustituirAsync(w, original, sustituto)).Estado);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(sustituto));
+        Assert.Equal("cancelacionEnProceso", await w.M.EstadoAsync(original));
+
+        // La 01 del original espera al receptor: el sustituto no se cancela ni con 02 ni con 03.
+        var con02 = await CancelarAsync(w, sustituto, motivo: "02");
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, con02.Estado);
+        Assert.Equal("fis.comprobante.sustitucion_en_curso", con02.Codigo);
+        Assert.Equal("fis.comprobante.sustitucion_en_curso", (await CancelarAsync(w, sustituto, motivo: "03")).Codigo);
+        Assert.Equal("timbrado", await w.M.EstadoAsync(sustituto));
+        Assert.Equal(0, await CancelacionesEnColaAsync(w, sustituto));
+
+        // El receptor rechaza la 01: dos vigentes; ahora sí se cancela el sustituto con 02 y se conserva el original (S9, pregunta 3).
+        w.M.Simulador.ResolverAceptacion(uuidOriginal, acepta: false);
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(original));
+        var ahora = await CancelarAsync(w, sustituto, motivo: "02");
+        Assert.True(ahora.Estado == HttpStatusCode.OK, ahora.Texto);
+
+        // Con la 02 del sustituto en proceso, la 01 del original no se vuelve a pedir.
+        Assert.Equal("fis.comprobante.sustitucion_en_curso", (await SustituirAsync(w, original, Guid.CreateVersion7())).Codigo);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("cancelado", await w.M.EstadoAsync(sustituto));
+        Assert.Equal("timbrado", await w.M.EstadoAsync(original));
+        Assert.Equal("ampara|1", await DocumentoAsync(w, original));
+        Assert.Equal("sustituye|0", await DocumentoAsync(w, sustituto));
+        Assert.Equal(0, await w.E.ContarAsync("fis_comprobante_documento", "papel = 'sustituye' AND activo = 1"));
+
+        // Tras el acuse de la 01, el sustituto ya ampara la venta y se cancela como cualquier factura.
+        var (_, otro) = await TimbradaAsync(w);
+        var otroSustituto = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await SustituirAsync(w, otro, otroSustituto)).Estado);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("cancelado", await w.M.EstadoAsync(otro));
+        Assert.Equal("ampara|1", await DocumentoAsync(w, otroSustituto));
+        Assert.Equal(HttpStatusCode.OK, (await CancelarAsync(w, otroSustituto, motivo: "02")).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task CP_FIS_74_la_venta_amparada_no_se_cancela_ni_con_la_cancelacion_en_proceso_y_si_tras_el_acuse()
     {
         using var w = await MundoAsync();

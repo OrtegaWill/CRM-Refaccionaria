@@ -76,6 +76,12 @@ public sealed class CancelarComprobante(
                     return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.ComprobanteYaRegistrado());
                 }
 
+                // Si es un sustituto, su original se bloquea primero (mismo orden que sustituir y que el acuse en la cola: original y después sustituto).
+                var original = await sql.EscalarAsync(
+                    "SELECT sustituye_a_id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))
+                    is Guid originalId
+                    ? await ReglasDeCancelacion.BloquearOriginalAsync(sql, sesion, originalId, ct)
+                    : null;
                 var o = await ReglasDeCancelacion.BloquearAsync(sql, sesion, id, ct);
                 if (o is null)
                 {
@@ -101,6 +107,12 @@ public sealed class CancelarComprobante(
                 if (motivo == NoSeLlevoACabo && o.Tipo != SolicitarComprobante.Tipo)
                 {
                     return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.MotivoNoValido("El motivo 03 solo se usa con la factura de una venta (ingreso)"));
+                }
+
+                // Un sustituto se cancela con 02 o 03 solo si la cancelación 01 de su original no procedió, o si el original ya está cancelado (BR-FIS-002).
+                if (original is { SustitutoCancelable: false })
+                {
+                    return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.SustitutoConOriginalSinResolver());
                 }
 
                 if (await ReglasDeCancelacion.SustitutoVivoAsync(sql, sesion, id, ct) is not null)
@@ -153,6 +165,17 @@ public sealed class CancelarComprobante(
 /// <summary>El comprobante bloqueado para cancelarlo o sustituirlo.</summary>
 internal sealed record ComprobanteBloqueado(Guid Id, string Tipo, string Estado, string? Uuid, decimal Total, int Version, string Serie, string Folio, Guid? CancelacionId);
 
+/// <summary>El original de un sustituto, bloqueado: su estado y cómo quedó su cancelación 01.</summary>
+internal sealed record OriginalBloqueado(string Estado, string? Motivo, bool Rechazada)
+{
+    /// <summary>
+    /// SPEC-FIS-001 §6.1 punto 13: con el original cancelado el sustituto ya ampara la venta; con el original <c>timbrado</c>, solo si su cancelación 01 no procedió.
+    /// Mientras la 01 esté en proceso o sin resolver, cancelar el sustituto dejaría la venta sin factura vigente tras el acuse.
+    /// </summary>
+    public bool SustitutoCancelable =>
+        Estado == "cancelado" || (Estado == "timbrado" && string.Equals(Motivo, ProcesadorDeCola.MotivoSustitucion, StringComparison.Ordinal) && Rechazada);
+}
+
 /// <summary>Validaciones comunes a cancelar y sustituir (punto 13). Todas por empresa y sucursal de la sesión.</summary>
 internal static class ReglasDeCancelacion
 {
@@ -163,11 +186,18 @@ internal static class ReglasDeCancelacion
             l => new ComprobanteBloqueado(id, l.GetString(0), l.GetString(1), Utiles.TextoONulo(l, 2), l.GetDecimal(3), l.GetInt32(4), l.GetString(5), l.GetString(6), l.IsDBNull(7) ? null : l.GetGuid(7)),
             ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
 
-    /// <summary>El sustituto vivo del comprobante (no rechazado, descartado ni cancelado), si lo hay.</summary>
+    /// <summary>Bloquea (<c>FOR UPDATE</c>) el original de un sustituto: la cola no lo cancela ni se vuelve a pedir su 01 mientras se decide.</summary>
+    public static async Task<OriginalBloqueado?> BloquearOriginalAsync(ComandosSql sql, SesionActual sesion, Guid originalId, CancellationToken ct) =>
+        Utiles.Primero(await sql.ListarAsync(
+            "SELECT estado, cancelacion_motivo, cancelacion_rechazo IS NOT NULL FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            l => new OriginalBloqueado(l.GetString(0), Utiles.TextoONulo(l, 1), Convert.ToInt64(l.GetValue(2), CultureInfo.InvariantCulture) != 0),
+            ct, ("@c", originalId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
+
+    /// <summary>El sustituto vivo del comprobante (no rechazado, descartado ni cancelado), si lo hay. Lectura con bloqueo: ve lo último confirmado, no la foto de la transacción.</summary>
     public static async Task<(Guid Id, string Estado, string? Uuid)?> SustitutoVivoAsync(ComandosSql sql, SesionActual sesion, Guid id, CancellationToken ct) =>
         Utiles.Primero(await sql.ListarAsync(
             "SELECT id, estado, CONVERT(uuid USING utf8mb4) FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s " +
-            "AND estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1",
+            "AND estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1 FOR SHARE",
             l => Tuple.Create(l.GetGuid(0), l.GetString(1), Utiles.TextoONulo(l, 2)), ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))) is { } t
             ? (t.Item1, t.Item2, t.Item3)
             : null;
