@@ -83,6 +83,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 **Bitácora**
 - **`GET /core/bitacora?desde&hasta&usuarioId&entidad&entidadId&accion&pagina&tamano`:** el rango de fechas es obligatorio y de 31 días como máximo. Se ordena de lo más reciente a lo más antiguo.
 - **Cada elemento:** `{ id, creadoEn, usuario: { id, nombre }, dispositivoId, entidad, entidadId, accion, valoresAnteriores, valoresNuevos, autorizacionId, correlacion }`. Los valores son objetos JSON solo con los campos que cambiaron, sin secretos.
+- **Costos (DEC-195):** sin `cat.costo.consultar`, los costos se entregan como `"[oculto]"` (§9, precisión IT-158).
 - **Solo lectura:** no hay ninguna ruta de cambio ni de borrado. Un `POST`, `PUT` o `DELETE` responde 405.
 
 **Parámetros (CP-CORE-54)**
@@ -215,11 +216,11 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 
 ## 9. Seguridad
 
-La bitácora no tiene operaciones de cambio ni borrado. Los valores registrados excluyen contraseñas y secretos.
+La bitácora no tiene operaciones de cambio ni borrado. Los valores registrados excluyen contraseñas y secretos. La autoautorización, cuando el parámetro la permite, queda marcada y aparece en un reporte.
 
-**Precisión IT-158 (DEC-195, pregunta 32).** `GET /core/bitacora` no entrega costos a quien no tiene `cat.costo.consultar`. Cada módulo declara por contrato sus campos reservados y el permiso que los abre (CAT: `costoReferencia`); sin ese permiso el servidor entrega `"[oculto]"` en su lugar, en valores anteriores y nuevos y en cualquier nivel, aunque el valor fuera nulo. El registro y los demás campos se conservan, y la pantalla lo muestra como «Oculto (requiere permiso)».
+**Precisión IT-158 (DEC-195, pregunta 32).** `GET /core/bitacora` no entrega costos a quien no tiene `cat.costo.consultar`. Cada módulo declara por contrato sus campos reservados y el permiso que los abre (CAT: `costoReferencia`); sin ese permiso el servidor entrega `"[oculto]"` en su lugar, en valores anteriores y nuevos y en cualquier nivel, aunque el valor fuera nulo. El registro y los demás campos se conservan, y la pantalla lo muestra como «Oculto (requiere permiso)». El nombre del campo se compara sin distinguir mayúsculas. Hoy el único campo declarado es `costoReferencia`; el margen mínimo no se oculta. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora debe declararlo su módulo.
 
-**CP-CORE-59.** Dado un concepto con costo dado de alta y con el costo cambiado: quien consulta la bitácora sin `cat.costo.consultar` recibe `"[oculto]"` y ninguno de los dos importes; con el permiso recibe ambos. La autoautorización, cuando el parámetro la permite, queda marcada y aparece en un reporte.
+**CP-CORE-59.** Dado un concepto con costo dado de alta y con el costo cambiado: quien consulta la bitácora sin `cat.costo.consultar` recibe `"[oculto]"` y ninguno de los dos importes; con el permiso recibe ambos.
 
 ## 10. Pruebas
 
