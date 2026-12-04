@@ -146,6 +146,59 @@ describe('Saldos a favor (IT-038; SPEC-FIN-001 §5.1, FR-FIN-012)', () => {
     expect(f.nativeElement.querySelector('[data-saldo-total]')?.textContent).toContain('$100.00');
   });
 
+  async function conCliente(id: string) {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('fin.abono.registrar'));
+    const f = TestBed.createComponent(SaldosFavor);
+    f.detectChanges();
+    const elegir = async (t: string | null) => {
+      (
+        f.componentInstance as unknown as { clienteId: { set(v: string | null): void } }
+      ).clienteId.set(t);
+      await asentar(f);
+    };
+    await elegir(id);
+    const el = f.nativeElement as HTMLElement;
+    const total = () => el.querySelector('[data-saldo-total]')?.textContent ?? null;
+    const pedido = (t: string) =>
+      ctl.expectOne((r) => r.url === `${FIN}/saldos-favor` && r.params.get('terceroId') === t);
+    return { f, ctl, elegir, total, pedido };
+  }
+  const saldos = (saldoTotal: number) => ({ ...pagina([]), saldoTotal });
+
+  it('H3: la respuesta tardía de otro cliente no pisa el total del cliente elegido', async () => {
+    const m = await conCliente('t-a');
+    const a = m.pedido('t-a');
+    await m.elegir('t-b');
+    m.pedido('t-b').flush(saldos(20));
+    await asentar(m.f);
+    a.flush(saldos(999));
+    await asentar(m.f);
+    expect(m.total()).toContain('$20.00');
+  });
+
+  it('H3: quitar el cliente o fallar la consulta no deja el total del cliente anterior', async () => {
+    const m = await conCliente('t-a');
+    m.pedido('t-a').flush(saldos(999));
+    await asentar(m.f);
+    await m.elegir(null);
+    expect(m.total()).toBeNull();
+    await m.elegir('t-b');
+    expect(m.total()).toBeNull();
+    m.pedido('t-b').flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.total()).toBeNull();
+  });
+
+  it('H3: la respuesta que llega después de quitar el cliente no pone total', async () => {
+    const m = await conCliente('t-a');
+    const a = m.pedido('t-a');
+    await m.elegir(null);
+    a.flush(saldos(999));
+    await asentar(m.f);
+    expect(m.total()).toBeNull();
+  });
+
   it('sin fin.abono.registrar lo dice', async () => {
     const ctl = configurar();
     await conSesion(ctl, permisos('fin.credito.administrar'));
