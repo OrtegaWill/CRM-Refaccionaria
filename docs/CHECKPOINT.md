@@ -96,6 +96,16 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 7:33 a.m.:** PR 103: frontend rojo (`reembolsos-por-ver.ts` usa almacenamiento del navegador, prohibido por IT-012); en corrección en `/root/wt/TANDA-E1`. Lección: la batería completa de pantallas no se corrió antes de subir. IT-134 en revisión.
 
+**4 dic, 7:35 a.m.:** PR 103 vuelto a subir con la corrección (`ad8f94b7`, pantallas 2276/2276) y con IT-134. En CI. Sin agentes programando.
+
+**4 dic, 7:44 a.m.:** IT-136 (factura en el historial) revisada; espera al PR 103 para no reiniciar su corrida. PR 103 en CI sin fallos. Sin agentes.
+
+**4 dic, 7:50 a.m.:** PR 103 en verde en Linux; marcado listo, corre Windows. Al integrarlo: subir IT-136.
+
+**4 dic, 8:00 a.m.:** acta de facturación: «aprobada con condiciones» (`docs/aceptacion/OLA-FIS-2026-12-04.md`). C1 CI del PR 103; C2 matriz y C3 especificación y catálogo, en documentación; C4 demo, tras integrar; C5 en IT-138. En curso: IT-137, IT-138, catálogo.
+
+**4 dic, 8:01 a.m.:** C2 y C3 de facturación corregidas en documentos; catálogos al día. **En fila (IT-139):** pantalla para «verificar» y «descartar» comprobantes (no existe en `app/fiscal`) y su LEEME; lanzar cuando quede libre un lugar de compilación.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

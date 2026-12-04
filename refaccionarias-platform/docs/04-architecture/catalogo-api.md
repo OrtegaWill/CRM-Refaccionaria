@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29; puesto al día el 2026-12-02 (SC-015, SC-016, DEC-131 a DEC-133) — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
 
-**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS integradas en `main` (`4f3186d8`, 2026-12-04) están en §10; cancelar, sustituir, descartar y verificar un comprobante, pendientes. Las de CRM y TAL, `/ven/anticipos`, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
+**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS integradas en `main` (`4f3186d8`, 2026-12-04) están en §10; cancelar, sustituir, descartar y verificar un comprobante, pendientes (parte del pull request 103). Las 13 de CRM están en `main` y en §10 (contrato SPEC-CRM-001). Las de TAL, `/ven/anticipos`, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
 
 ## 1. Convenciones
 
@@ -175,7 +175,7 @@ Las operaciones de reserva, salida por consumo y entrada por devolución que usa
 
 ## 5. Ventas, caja, finanzas y fiscal
 
-VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado). FIS: rutas construidas (§10), salvo cancelar, sustituir, descartar y verificar un comprobante (pendientes).
+VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado). FIS: rutas construidas (§10), salvo cancelar, sustituir, descartar y verificar un comprobante (pendientes, parte del pull request 103).
 
 **Todo dinero entra y sale por POS (SC-016, DEC-132).** VEN y FIN no pueden llamar a la caja (VEN nunca llama a POS; FIN nunca llama a VEN ni a POS). Por eso un anticipo se recibe y un abono se registra con `POST /pos/cobros`, y todo reembolso (cancelación o devolución con dinero, devolución de anticipo, reversa de abono) con `POST /pos/reembolsos`. `POST /ven/anticipos` y `POST /fin/abonos` no se construyen: responden 405 `core.ruta.metodo_no_permitido`. Las rutas de VEN y FIN que no mueven dinero de caja (cancelar, devolver a saldo a favor, aplicar un anticipo o un saldo) siguen siendo de su módulo; si la operación sí tiene dinero que devolver, responden 422 `ven.operacion.requiere_caja` con `importeAReembolsar`.
 
@@ -201,7 +201,7 @@ VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado).
 | `/fin/abonos` | `GET`; `GET /{id}`. Registrarlo es `POST /pos/cobros`; `POST`: 405 | `fin.abono.registrar` |
 | `/fin/saldos-favor` | `GET ?terceroId&conSaldo` (`terceroId` obligatorio). Sin ruta de escritura | `fin.abono.registrar` |
 | `/fis/receptores/{terceroId}` | `GET`, `PUT` | `fis.factura.emitir` |
-| `/fis/comprobantes` | `POST` (documentoId); `GET`; `GET /{id}`, `/{id}/pdf`, `/{id}/xml`; `POST /{id}/resolver`. Pendientes: `POST /{id}/cancelar` y `/{id}/sustituir` (PR 102), `/{id}/descartar` y `/{id}/verificar` (en revisión) | emitir, `fis.factura.emitir`; consultar, `fis.comprobante.consultar`; resolver, `fis.factura.cancelar` |
+| `/fis/comprobantes` | `POST` (documentoId); `GET`; `GET /{id}`, `/{id}/pdf`, `/{id}/xml`; `POST /{id}/resolver`. Pendientes (PR 103): `POST /{id}/cancelar`, `/{id}/sustituir`, `/{id}/descartar` y `/{id}/verificar` | emitir, `fis.factura.emitir`; consultar, `fis.comprobante.consultar`; resolver, `fis.factura.cancelar` |
 | `/fis/globales` | `GET /propuesta`; `POST` (periodo), `GET`. Además `GET /fis/documentos-sin-comprobante` | `fis.global.emitir` |
 | `/fis/cola` | `GET`; `POST /reanudar` | `fis.comprobante.consultar`; reanudar, `fis.emisor.administrar` |
 | `/fis/emisor`, `/fis/sucursal`, certificados, claves y catálogos | Lista completa en §10 | Ver §10 |
@@ -268,13 +268,16 @@ Errores: 409 `ven.documento.ya_confirmado` (con `documentoId` y `folio`); 422 `v
 
 ## 6. CRM y taller
 
-Planeado: CRM y TAL no tienen módulo ni rutas en el código.
+CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: planeado, sin módulo ni rutas en el código.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/crm/interacciones` | `POST`, `GET ?terceroId=` | `crm.actividad.registrar` |
-| `/crm/tareas` | `POST`, `GET ?responsable=&estado=`, `PUT`; `POST /{id}/cerrar`, `/reasignar` | `crm.actividad.*` |
-| `/crm/seguimiento` | `GET` (cotizaciones y presupuestos abiertos del usuario) | `crm.actividad.registrar` |
+| `/crm/interacciones` | `POST`; `GET ?terceroId&tipo&relacionadoId&desde&hasta` (`terceroId` obligatorio); `GET /{id}`. Sin `PUT` ni `DELETE` | escribir, `crm.actividad.registrar`; leer, ese o `crm.actividad.consultar_todas` |
+| `/crm/tareas` | `POST`; `GET ?alcance&responsableId&sinResponsable&estado&vencimiento&terceroId`; `GET`, `PUT /{id}`; `POST /{id}/reasignar`, `/cerrar`. Sin `DELETE` | escribir, `crm.actividad.registrar`; leer, ese o `crm.actividad.consultar_todas` |
+| `/crm/responsables` | `GET ?q` | `crm.actividad.registrar` |
+| `/crm/pendientes` | `GET` («Mis pendientes») | `crm.actividad.registrar` o `crm.actividad.consultar_todas` |
+| `/crm/seguimiento` | `GET ?tipo&vista&responsableId&terceroId` | `crm.actividad.registrar` o `crm.actividad.consultar_todas`; cada fuente exige además su permiso |
+| `/crm/indicadores` | `GET ?desde&hasta` | `crm.actividad.consultar_todas` |
 | `/tal/citas` | `POST`, `GET ?fecha=`, `PUT`; `POST /{id}/cancelar`, `/recibir` | `tal.cita.administrar` |
 | `/tal/ordenes` | `POST` (recepción), `GET`, `GET /{id}` | `tal.orden.abrir`, `tal.orden.consultar` |
 | `/tal/ordenes/{id}/recepcion` | `GET`, `PUT` (ficha, lista de verificación, pertenencias); `POST /aceptacion` | `tal.orden.abrir` |
@@ -744,6 +747,26 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | GET | `(raíz)` | sesión; lista los reportes que el usuario puede ver | No |
 | GET | `/{reporte}` | sesión; cada reporte declara su permiso `rep.*.consultar` | No |
 
+### CRM — `/api/v1/crm` (13 rutas)
+
+De `Crm.Api/RutasDeCrm.cs` en `main` (revisado el 2026-12-04); no entran en el total de arriba. Contrato: SPEC-CRM-001 §6.1 punto 5. Todas responden `Cache-Control: no-store` y no existe `DELETE`.
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| POST | `/interacciones` | `crm.actividad.registrar` | Sí |
+| GET | `/interacciones` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| GET | `/interacciones/{id}` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| POST | `/tareas` | `crm.actividad.registrar` | Sí |
+| GET | `/tareas` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| GET | `/tareas/{id}` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| PUT | `/tareas/{id}` | `crm.actividad.registrar` | Sí |
+| POST | `/tareas/{id}/reasignar` | `crm.actividad.registrar` | Sí |
+| POST | `/tareas/{id}/cerrar` | `crm.actividad.registrar` | Sí |
+| GET | `/responsables` | `crm.actividad.registrar` | No |
+| GET | `/pendientes` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| GET | `/seguimiento` | sesión; el caso de uso pide `crm.actividad.registrar` o `crm.actividad.consultar_todas` | No |
+| GET | `/indicadores` | `crm.actividad.consultar_todas` | No |
+
 ### FIS — `/api/v1/fis` (34 rutas)
 
 De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`4f3186d8`, 2026-12-04); no entran en el total de arriba. Todas responden `Cache-Control: no-store` y no existe `DELETE`.
@@ -785,11 +808,11 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`4f3186d8`, 2026-12-04); no entran e
 | GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
 | PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
 
-**Pendientes (no están en `main`):** `POST /comprobantes/{id}/cancelar` y `POST /comprobantes/{id}/sustituir` (pull request 102); `POST /comprobantes/{id}/descartar` y `POST /comprobantes/{id}/verificar` (en revisión). Su contrato es el de SPEC-FIS-001.
+**Pendientes (no están en `main`; son parte del pull request 103):** `POST /comprobantes/{id}/cancelar`, `/{id}/sustituir`, `/{id}/descartar`, `/{id}/verificar` y `POST /comprobantes/revisar`. Su contrato es el de SPEC-FIS-001.
 
 ### Planeado, sin rutas en el código
 
-`/crm/*`, `/tal/*` (a `2d184c6`, CRM y TAL no tenían módulo en `src/backend/Modulos`; CRM no se revisó en la puesta al día de FIS); `/ven/anticipos` (E2, SPEC-VEN-003); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). De FIS, las cuatro rutas pendientes de su sección. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+`/tal/*` (TAL no tiene módulo en `src/backend/Modulos`); `/ven/anticipos` (E2, SPEC-VEN-003); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). De FIS, las rutas pendientes de su sección. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
@@ -807,6 +830,7 @@ Tomados de `Errores*.cs` de cada módulo (`*.Dominio`). Los `core.*` comunes (`c
 | Compras | `BR-CAT-005`, `BR-COM-003`, `com.almacen.no_definido`, `com.almacen.no_valido`, `com.compra.cancelada`, `com.compra.cerrada`, `com.compra.con_recepciones`, `com.compra.documento_repetido`, `com.compra.linea_no_es_de_la_compra`, `com.compra.recibida`, `com.compra.sin_lineas`, `com.compra.transicion_invalida`, `com.compra.ya_registrada`, `com.concepto.inactivo`, `com.devolucion.recepcion_no_valida`, `com.devolucion.sin_existencia`, `com.devolucion.sin_lineas`, `com.devolucion.ya_registrada`, `com.inventarios.modulo_no_disponible`, `com.producto_proveedor.codigo_repetido`, `com.producto_proveedor.repetido`, `com.proveedor.bloqueado`, `com.proveedor.no_valido`, `com.recepcion.correccion_sin_existencia`, `com.recepcion.no_corregible`, `com.recepcion.sin_lineas`, `com.recepcion.ya_registrada` |
 | Core | `core.asignacion.alcance_excede_el_propio`, `core.asignacion.fuera_de_la_empresa`, `core.asignacion.permiso_exige_alcance_de_empresa`, `core.asignacion.repetida`, `core.empresa.identificador_fiscal_repetido`, `core.empresa.ultimo_administrador`, `core.organizacion.nombre_repetido`, `core.rol.escalada_de_permisos`, `core.rol.nombre_repetido`, `core.rol.permiso_desconocido`, `core.rol.semilla_no_editable`, `core.sesion.credenciales_o_acceso_no_validos`, `core.sesion.no_valida`, `core.sucursal.codigo_repetido`, `core.sucursal.es_la_de_la_sesion`, `core.sucursal.suspension_impedida`, `core.sucursal.transicion_invalida`, `core.usuario.bloqueo_puesto_por_administrador`, `core.usuario.contrasena_no_cumple_politica`, `core.usuario.no_bloqueado`, `core.usuario.nombre_acceso_ambiguo`, `core.usuario.nombre_acceso_repetido`, `core.usuario.transicion_invalida` |
 | Core (transversales) | `core.archivo.demasiado_grande`, `core.archivo.disco_lleno`, `core.archivo.entidad_no_permitida`, `core.archivo.tipo_no_permitido`, `core.autorizacion.autoautorizacion_no_permitida`, `core.autorizacion.limite_insuficiente`, `core.autorizacion.motivo_requerido`, `core.autorizacion.no_valida`, `core.autorizacion.transicion_invalida`, `core.catalogo.clave_repetida`, `core.catalogo.en_uso`, `core.idempotencia.cuerpo_distinto`, `core.modulo.dependencia_faltante`, `core.modulo.obligatorio`, `core.modulo.procesos_abiertos`, `core.modulo.requerido_por`, `core.parametro.fuera_de_rango`, `core.parametro.nivel_no_permitido`, `core.parametro.tipo_invalido`, `core.serie.con_folios`, `core.serie.no_disponible`, `core.serie.prefijo_repetido`, `core.serie.repetida`, `core.serie.retroceso_no_permitido` |
+| CRM | `crm.contacto.no_valido`, `crm.relacionado.no_valido`, `crm.tarea.fecha_pasada`, `crm.tarea.responsable_no_valido`, `crm.tarea.resultado_requerido`, `crm.tarea.transicion_invalida`, `crm.tercero.no_valido`, `crm.tercero.publico_general` |
 | Finanzas | `fin.abono.cambio_excede_efectivo`, `fin.abono.cliente_no_valido`, `fin.abono.documento_no_es_del_cliente`, `fin.abono.excede_adeudo`, `fin.abono.excede_saldo`, `fin.abono.saldo_favor_usado`, `fin.abono.sin_adeudo`, `fin.abono.ya_registrado`, `fin.abono.ya_revertido`, `fin.credito.cancelada`, `fin.credito.cliente_no_valido`, `fin.credito.motivo_requerido`, `fin.credito.sin_linea`, `fin.documento_cobrar.no_existe`, `fin.documento_cobrar.ya_registrado`, `fin.saldo_favor.cliente_no_valido`, `fin.saldo_favor.destino_con_datos_distintos`, `fin.saldo_favor.insuficiente`, `fin.saldo_favor.ya_registrado` |
 | Inventarios | `BR-CAT-005`, `BR-INV-003`, `BR-INV-004`, `BR-INV-006`, `inv.ajuste.autoautorizacion_no_permitida`, `inv.ajuste.motivo_requerido`, `inv.ajuste.sin_lineas`, `inv.ajuste.transicion_invalida`, `inv.almacen.clave_repetida`, `inv.almacen.con_existencia`, `inv.almacen.no_vendible`, `inv.apertura.archivo_no_valido`, `inv.apertura.con_errores`, `inv.apertura.concepto_con_movimientos`, `inv.apertura.simulacion_obsoleta`, `inv.apertura.simulacion_requerida`, `inv.compensacion.excede_original`, `inv.conteo.alcance_vacio`, `inv.conteo.autorizacion_del_contador`, `inv.conteo.motivo_requerido`, `inv.conteo.producto_en_otro_conteo`, `inv.conteo.sin_capturas`, `inv.conteo.transicion_invalida`, `inv.movimiento.costo_requerido`, `inv.movimiento.no_existe`, `inv.movimiento.origen_con_datos_distintos`, `inv.producto_almacen.rango_invalido`, `inv.reserva.excede_pendiente`, `inv.reserva.motivo_requerido`, `inv.reserva.no_existe`, `inv.reserva.transicion_invalida`, `inv.traspaso.cantidad_mayor_disponible`, `inv.traspaso.cantidad_mayor_solicitada`, `inv.traspaso.concepto_repetido`, `inv.traspaso.motivo_requerido`, `inv.traspaso.origen_igual_destino`, `inv.traspaso.recibido_mayor_enviado`, `inv.traspaso.sin_lineas`, `inv.traspaso.transicion_invalida`, `inv.ubicacion.ciclo`, `inv.ubicacion.clave_repetida`, `inv.ubicacion.nivel_no_valido` |
 | Reportes | `core.modulo.deshabilitado`, `rep.alcance.no_permitido`, `rep.consulta.demasiado_amplia`, `rep.moneda.mezclada`, `rep.periodo.excede_maximo`, `rep.periodo.invertido`, `rep.periodo.requerido` |

@@ -228,7 +228,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 - **`GET /comprobantes`** filtra por `q` (folio, folio de venta, RFC, nombre o folio fiscal), `tipo`, `estado`, `requiereAtencion`, `desde`, `hasta`, `documentoId` y `terceroId`; orden `-creadoEn`.
 - **`POST /{id}/descartar`**: `{ motivo, version }`. Solo en `pendiente` y sin entrada `enviando`; si no, 409 `fis.comprobante.ya_enviado`.
 - **`POST /{id}/sustituir`**: `{ comprobanteId, receptorTerceroId?, usoCfdi, formaPago?, observaciones, autorizacionId?, version }` (`autorizacionId` y el límite del rol también en «sustituir»: aprobado por delegación el 2026-12-04, por confirmar; DEC-190). **`POST /{id}/cancelar`**: `{ cancelacionId, motivo, observaciones, autorizacionId?, version }`. Los dos, en el punto 13.
-- **`POST /{id}/verificar`** fuerza la consulta al PAC y responde con el estado que quede. **`POST /{id}/resolver`**: punto 8.
+- **`POST /{id}/verificar`**: `{ version }`, obligatoria; una versión distinta de la vigente se rechaza como obsoleta (aprobado por delegación, por confirmar: pregunta 19 de `docs/huecos-pos-2026-12-03.md`). Solo para un comprobante que se está confirmando con el proveedor; fuerza la consulta al PAC, nunca envía, y responde con el estado que quede. **`POST /{id}/resolver`**: punto 8.
 - **`GET /globales/propuesta?desde&hasta`** → `{ periodicidad, desde, hasta, cerrado, documentos, total, partes, formaPago, excluidos: [ { documentoId, folio, motivo } ] }`. **`POST /globales`**: `{ globalId, desde, hasta, totalEsperado, documentosEsperados }` → 201 con sus partes. Un total o conteo distinto del propuesto es 409 `fis.global.propuesta_desactualizada` con la propuesta nueva.
 
 **Errores propios** (además de los comunes de SPEC-VEN-003 §5.1)
@@ -607,7 +607,7 @@ El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, s
 
 #### 17. Pantallas
 
-Carpeta `app/facturacion` y biblioteca `nucleo/facturacion`, detrás de la bandera `fis`. Componentes y teclado de `diseno-interfaz.md`. El módulo `fis` se abre en los tipos de PC Mostrador, Caja y Administración (migración de `syn_tipo_dispositivo_modulo`, como `syn/0006`; T5).
+Carpeta `app/fiscal` y biblioteca `nucleo/fiscal`, detrás de la bandera `fis`. Componentes y teclado de `diseno-interfaz.md`. El módulo `fis` se abre en los tipos de PC Mostrador, Caja y Administración (migración de `syn_tipo_dispositivo_modulo`, como `syn/0006`; T5).
 
 | Pantalla | Qué hace | Estados que debe mostrar |
 |---|---|---|
