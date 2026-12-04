@@ -139,3 +139,6 @@ Contrato (escrito antes del código). `POST /comprobantes/revisar` (`fis.factura
 ## Verificacion de datos (IT-137)
 
 `Fiscal.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.
+
+## Identificadores genéricos para terceros (IT-143)
+- `IdentificadoresGenericosDeFiscal` implementa `Terceros.Contratos.IIdentificadoresGenericos` con `ReglasDeRfc.Genericos` (`XAXX010101000` y `XEXX010101000`, S8): TER permite repetirlos y no los reporta como duplicado (BR-TER-001). Sin tablas, rutas ni bloqueos.
