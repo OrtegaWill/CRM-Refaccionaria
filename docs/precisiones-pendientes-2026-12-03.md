@@ -120,3 +120,7 @@ Se suman a `docs/cuestionario-contador.md`, que no se editó.
 ## 4. Revisado y no listado
 
 Aparece en las fichas como decisión o duda, pero la especificación ya lo cubre: el código `fis.receptor.no_es_el_cliente` (D2 trata solo su alcance); el SHA-256 de cada envío; resolver a mano solo un `porConfirmar` con atención; buscar al arrancar lo pendiente si el PAC lo admite; 409 al repetir `devolucionId`; no ofrecer la global semanal (F5); estados y marcas de la representación impresa; y la falta de las rutas del proveedor, que dependen del PAC.
+
+## Añadida después: decisión de IT-093
+
+**D7. Instalación nueva sobre una base que ya tiene datos.** SPEC-INS-001 no lo define y no hay ADR del instalador. Recomendación: si los datos son de otra aplicación o de otro código de sucursal, negarse; si son del mismo código, avisar y exigir `--confirmo-base-con-datos` (`-ConfirmoBaseConDatos` en Windows), y anotarlo en SPEC-INS-001 §5. Mientras no se decida, con el cliente se usa el MySQL que pone el instalador.
