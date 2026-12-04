@@ -170,6 +170,39 @@ public sealed class AnticiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task CP_VEN_53_un_anticipo_de_500_sobre_un_documento_de_1200_deja_700_por_cobrar_y_saldo_cero_y_aplicar_mas_se_rechaza()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var p = await w.M.E.ProductoAsync(w.M.T, "CP-53", 1200m, existencia: 5m);
+        var cliente = await w.M.E.ClienteAsync(w.M.T, "Cliente del caso 53");
+        var anticipo = EscenarioVentas.NuevoId();
+        var recibido = await RecibirAsync(w, anticipo, cliente, 500.00m);
+        Assert.True(recibido.EsCorrecto, recibido.Error?.Codigo);
+        var doc = await w.M.VenderAsync([new(p, 1m)], cliente);
+        Assert.Equal(1200.00m, await TotalAsync(w, doc));
+
+        // Más que el saldo del anticipo (y menos que el del documento): se rechaza y no cambia nada.
+        var demasiado = await AplicarAsync(w, anticipo, doc, 500.01m, await VersionAsync(w, anticipo));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.anticipo.saldo_insuficiente"), (demasiado.Estado, demasiado.Codigo));
+        Assert.Equal(500.00m, demasiado.Cuerpo.GetProperty("saldo").GetDecimal());
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_anticipo_aplicacion"));
+
+        var aplicada = await AplicarAsync(w, anticipo, doc, 500.00m, await VersionAsync(w, anticipo));
+        Assert.True(aplicada.Estado == HttpStatusCode.OK, aplicada.Texto);
+        Assert.Equal((500.00m, 0.00m, 700.00m, false), (
+            aplicada.Cuerpo.GetProperty("aplicado").GetDecimal(), aplicada.Cuerpo.GetProperty("saldoAnticipo").GetDecimal(), aplicada.Cuerpo.GetProperty("saldoPorPagar").GetDecimal(),
+            aplicada.Cuerpo.GetProperty("pagado").GetBoolean()));
+
+        // Agotado el anticipo, ni un centavo más.
+        var agotado = await AplicarAsync(w, anticipo, doc, 0.01m, await VersionAsync(w, anticipo));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.anticipo.saldo_insuficiente"), (agotado.Estado, agotado.Codigo));
+        Assert.Equal(0.00m, await SaldoAsync(w, anticipo));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{doc}') AND importe_anticipos = 500.00 AND saldo_por_pagar = 700.00"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_VEN_012_anticipo_ligado_a_un_origen_solo_se_aplica_a_documentos_de_ese_origen_y_de_su_cliente()
     {
         var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);

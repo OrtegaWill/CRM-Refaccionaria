@@ -25,7 +25,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_POS_005_un_turno_por_caja_y_por_cajero_tambien_con_aperturas_a_la_vez()
+    public async Task CP_POS_50_BR_POS_005_un_turno_por_caja_y_por_cajero_tambien_con_aperturas_a_la_vez()
     {
         var m = await PrepararAsync();
         using var e = m.E;
@@ -308,6 +308,28 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task CP_POS_53_un_retiro_de_1000_baja_1000_el_efectivo_esperado_del_turno()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        // El turno es de quien autoriza diferencias: su arqueo devuelve el esperado sin cerrar.
+        var turno = await e.TurnoAsync(m.Supervisor, m.Caja, 1500m);
+        async Task<decimal> EsperadoAsync()
+        {
+            var r = await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/arqueo", m.Supervisor, new { arqueoId = Guid.CreateVersion7(), declarado = new[] { new { formaPagoId = "efectivo", importe = 0m } } });
+            Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+            return r.Cuerpo.GetProperty("esperado").Importe("efectivo");
+        }
+
+        var antes = await EsperadoAsync();
+        var retiro = await e.MovimientoAsync(m.Supervisor, turno, "retiro", 1000m, m.Motivo);
+        Assert.True(retiro.Estado == HttpStatusCode.Created, retiro.Texto);
+        var despues = await EsperadoAsync();
+
+        Assert.Equal((1500m, 500m, 1000m), (antes, despues, antes - despues));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task AC_POS_02_el_esperado_cuadra_con_el_calculo_independiente_y_el_cierre_lo_muestra_al_cajero()
     {
         var m = await PrepararAsync();
@@ -422,7 +444,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_POS_004_reabrir_solo_el_ultimo_turno_de_la_caja_con_permiso_y_motivo_sin_borrar_el_corte_anterior()
+    public async Task CP_POS_54_BR_POS_004_reabrir_solo_el_ultimo_turno_de_la_caja_con_permiso_y_motivo_sin_borrar_el_corte_anterior()
     {
         var m = await PrepararAsync();
         using var e = m.E;
