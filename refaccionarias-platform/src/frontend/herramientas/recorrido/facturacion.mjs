@@ -367,5 +367,8 @@ export async function comprobar({ c, s, v, extra, estado }) {
     sql('SELECT COUNT(*) FROM inv_movimiento')[0][0],
     extra.movimientos,
   );
-  limpieza(v);
+  // Lo aún no capturado responde 404 (lugar de expedición y datos fiscales del cliente) y la pantalla lo muestra vacío: se descuenta
+  // solo eso; cualquier otro 404 sigue siendo falla.
+  const sinCapturar = /\/fis\/(sucursal|receptores\/[0-9a-f-]{36})$/;
+  limpieza({ ...v, respuestas404: v.respuestas404.filter((r) => !sinCapturar.test(r.url)) });
 }
