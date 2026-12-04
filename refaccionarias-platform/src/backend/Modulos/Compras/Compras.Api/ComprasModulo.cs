@@ -29,6 +29,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
+        servicios.AgregarIntegracionOpcional<IResurtido>("inv");
 
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<FoliosDeCompras>();
@@ -38,6 +39,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<CorregirRecepciones>();
         servicios.AddScoped<DevolverAProveedores>();
         servicios.AddScoped<ConsultarCostosHistorial>();
+        servicios.AddScoped<ConsultarSugerenciaDeCompra>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
