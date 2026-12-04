@@ -12,7 +12,8 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
 import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
-import { VentasServicio } from '@nucleo/ventas';
+import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
+import { ofrecerAnticipos } from './aplicar-anticipo-dialogo';
 import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -111,6 +112,12 @@ export class Pendientes {
   protected readonly puedeSaldoFavor = computed(
     () => this.devolucionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
   );
+  private readonly anticipos = inject(AnticiposServicio);
+  private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  private readonly puedeAnticipos = computed(
+    () =>
+      this.anticiposEncendidos && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.anticipo),
+  );
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeCobrar(),
   );
@@ -161,7 +168,28 @@ export class Pendientes {
     ref.cerrado.subscribe(() => this.lista()?.recargar());
   }
 
+  /** Con anticipos del cliente, primero se ofrecen; lo que quede es lo que se cobra (SPEC-VEN-003 §5.1, T7). */
   protected cobrar(d: PendienteDeCobro): void {
+    if (this.puedeAnticipos() && d.cliente.id) void this.cobrarConAnticipos(d, d.cliente.id);
+    else this.abrirCobro(d);
+  }
+
+  private async cobrarConAnticipos(d: PendienteDeCobro, clienteId: string): Promise<void> {
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    const r = await ofrecerAnticipos(
+      this.superposicion,
+      this.anticipos,
+      this.sesion.usuario(),
+      { documentoId: d.documentoId, folio: d.folio, clienteId },
+      d.saldoPorPagar,
+    );
+    this.ocupado.set(false);
+    if (r) this.abrirCobro({ ...d, saldoPorPagar: r.cobrar });
+    else this.lista()?.recargar();
+  }
+
+  private abrirCobro(d: PendienteDeCobro): void {
     this.otraCaja.set(null);
     this.error.set(null);
     this.controlador.nuevaVenta();
