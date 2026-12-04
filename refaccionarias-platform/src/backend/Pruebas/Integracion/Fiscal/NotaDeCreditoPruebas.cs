@@ -122,7 +122,7 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1, await w.E.ContarAsync("ven_devolucion", $"id = UUID_TO_BIN('{devolucion}')"));
         Assert.Equal(1, await w.E.ContarAsync("fis_bitacora", $"comprobante_id = UUID_TO_BIN('{egreso}') AND operacion = 'solicitar'"));
         Assert.Equal(1, await w.E.ContarAsync("core_bitacora", $"entidad = 'fis_comprobante' AND entidad_id = UUID_TO_BIN('{egreso}') AND accion = 'solicitar'"));
-        Assert.Equal(1, await w.E.ContarAsync("syn_bandeja_salida", "tipo = 'fis.comprobante.registrado' AND cuerpo LIKE '%\"tipo\":\"egreso\"%' AND cuerpo LIKE '%corrige%'"));
+        Assert.Equal(1, await w.E.ContarAsync("syn_bandeja_salida", "tipo = 'fis.comprobante.registrado' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.tipo')) = 'egreso' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.documentos[0].papel')) = 'corrige'"));
 
         Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
         Assert.Equal("timbrado", await w.M.EstadoAsync(egreso));
