@@ -6,6 +6,14 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **10:50 p.m.:** Ortega pide POS primero y sin agentes parados: `docs/plan-pos-2026-12-03.md`. PR 82 resubido con `146dbe5d` (el publish de la prueba heredaba el SDK 11; pendiente aparte: la CI no fija el SDK de `global.json` al invocar desde la raíz). En marcha: IT-085, IT-092 corrección 1, IT-099, auditoría de POS y guía de prueba de POS. Siguiente número: IT-103.
 
+**11:15 p.m.:** IT-085 construida (PR 87 en borrador, en revisión con Opus). En marcha: IT-100 (comprobante de anticipo), IT-101 (pantallas de anticipos, sin compilar), IT-099 (verificación). IT-092 corrección 1 hecha (`cece5323`), falta el encargo 2. Auditoría en `docs/huecos-pos-2026-12-03.md`.
+
+**11:45 p.m.:** IT-100 pasa revisión, espera turno de CI (máximo dos corridas). IT-086 escribiéndose (sin compilar); IT-101 e IT-099 en verificación. PR 82 y 87 en CI.
+
+**4 dic, 12:10 a.m.:** IT-099 e IT-101 (encargo 1) verificadas, sin subir. En marcha: IT-086 encargo 2 e IT-101 encargo 2.
+
+**4 dic, 12:20 a.m.: PR 82 integrado** (`2482e9d0`, IT-072, 073, 090 y 091; aprobado por DEC-190 con todo en verde). Al haber turno de CI: subir IT-099 (`/root/wt/IT-099`, ya trae IT-094, IT-098 y main), IT-100 e IT-101. En marcha: IT-086, IT-092 encargo 2, corrección de IT-101.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

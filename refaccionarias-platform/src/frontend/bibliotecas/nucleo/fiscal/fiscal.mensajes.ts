@@ -18,6 +18,27 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
     'No se confirmó que sea un certificado de sello digital y no una e.firma. Marca la confirmación si lo es.',
   'fis.certificado.ya_registrado': 'Ese certificado ya está registrado y activo.',
   'fis.certificado.transicion_invalida': 'El certificado ya está retirado.',
+  // Facturar y consultar (renglón D).
+  'BR-FIS-001':
+    'El cliente no tiene datos fiscales válidos. La venta no se bloquea: irá a la factura global (BR-FIS-001).',
+  'BR-FIS-002':
+    'Esta venta ya está amparada por otro comprobante: se factura una sola vez (BR-FIS-002).',
+  'BR-FIS-005': 'Faltan claves del SAT validadas y vigentes. La venta no se detiene (BR-FIS-005).',
+  'BR-CAT-006': 'El comprobante no cuadra con la venta y no se timbra (BR-CAT-006).',
+  'fis.comprobante.ya_registrado':
+    'Ese intento ya se usó con otros datos. Vuelve a abrir la facturación de la venta.',
+  'fis.comprobante.sin_timbrar': 'El comprobante aún no está timbrado: todavía no hay XML.',
+  'fis.receptor.no_es_el_cliente': 'El receptor no es el cliente de la venta.',
+  'fis.documento.cancelado': 'La venta está cancelada: no se puede facturar.',
+  'fis.documento.devuelto_por_completo': 'La venta está devuelta por completo: no se factura.',
+  'fis.documento.pendiente_de_cobro':
+    'La venta aún no está cobrada por completo: primero se cobra.',
+  'fis.documento.credito_no_habilitado': 'Facturar ventas a crédito no está habilitado.',
+  'fis.documento.linea_en_cero': 'La venta tiene una línea en cero y no se puede facturar.',
+  'fis.documento.moneda_no_admitida': 'La moneda de la venta no se admite para facturar.',
+  'fis.forma_pago.requerida': 'Elige la forma de pago.',
+  'fis.texto.no_valido':
+    'Un texto de la venta o del cliente no se puede poner en la factura. Revísalo.',
 };
 
 interface Detalle {

@@ -36,6 +36,7 @@
     <ProjectReference Include="../../Modulos/Crm/Crm.Aplicacion/Plataforma.Crm.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj" />
     <ProjectReference Include="../../herramientas-ci/catalogos-sat/Plataforma.Herramientas.CatalogosSat.csproj" />
   </ItemGroup>
   <ItemGroup>

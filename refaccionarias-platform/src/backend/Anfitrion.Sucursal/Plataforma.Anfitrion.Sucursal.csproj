@@ -32,4 +32,8 @@
     <ProjectReference Include="../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Fiscal/Fiscal.Api/Plataforma.Fiscal.Api.csproj" />
   </ItemGroup>
+  <!-- Candado 1 del simulador (SPEC-FIS-001 §6.1 punto 8): solo en Debug; el publicado en Release no lo lleva (lo comprueba PaqueteSinSimuladorPruebas). -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <ProjectReference Include="../Modulos/Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj" />
+  </ItemGroup>
 </Project>

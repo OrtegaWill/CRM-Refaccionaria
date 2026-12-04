@@ -73,6 +73,12 @@ public static class AnfitrionSucursal
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
         }
 
+#if DEBUG
+        // Candado 1 del simulador fiscal (SPEC-FIS-001 §6.1 punto 8): solo la compilación Debug lo referencia y lo registra; el candado 2 impide arrancar fuera de Development o Pruebas.
+        constructor.Services.AddSingleton<Plataforma.Fiscal.Simulador.ProveedorSimulado>();
+        constructor.Services.AddSingleton<Plataforma.Fiscal.Aplicacion.Proveedores.IProveedorTimbrado>(s => s.GetRequiredService<Plataforma.Fiscal.Simulador.ProveedorSimulado>());
+#endif
+
         var aplicacion = constructor.Build();
 
         aplicacion.UseMiddleware<CorrelacionMiddleware>();

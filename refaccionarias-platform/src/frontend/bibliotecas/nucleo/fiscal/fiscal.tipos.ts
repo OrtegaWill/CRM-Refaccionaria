@@ -222,6 +222,136 @@ export interface DatosDeReceptorFiscal {
   readonly version?: number;
 }
 
+// ---- comprobantes (renglón D; formas de `LecturaDeComprobantes` y `SolicitarComprobante`) ----
+
+export type TipoDeComprobante = 'ingreso' | 'global' | 'egreso';
+
+/** Los estados del punto 4. */
+export type EstadoDeComprobante =
+  | 'pendiente'
+  | 'porConfirmar'
+  | 'timbrado'
+  | 'rechazado'
+  | 'descartado'
+  | 'cancelacionEnProceso'
+  | 'cancelado';
+
+export interface Comprobante {
+  readonly id: string;
+  readonly tipo: TipoDeComprobante;
+  readonly estado: EstadoDeComprobante;
+  readonly requiereAtencion: boolean;
+  readonly atencionMotivo?: string | null;
+  readonly ambiente: AmbienteFiscal;
+  readonly serie: string;
+  readonly folio: string;
+  /** Fecha local de expedición, sin zona. */
+  readonly fecha: string;
+  readonly uuid?: string | null;
+  readonly timbradoEn?: string | null;
+  readonly emisor: {
+    readonly rfc: string;
+    readonly nombre: string;
+    readonly regimenFiscal: string;
+    readonly lugarExpedicion: string;
+  };
+  readonly receptor: {
+    readonly terceroId?: string | null;
+    readonly rfc: string;
+    readonly nombre: string;
+    readonly regimenFiscal: string;
+    readonly codigoPostal: string;
+  };
+  readonly usoCfdi: string;
+  readonly formaPago?: string | null;
+  readonly metodoPago?: string | null;
+  readonly moneda: string;
+  readonly subtotal: number;
+  readonly descuento: number;
+  readonly impuestos: number;
+  readonly total: number;
+  readonly documentos: readonly {
+    readonly documentoId: string;
+    readonly folio: string;
+    readonly papel: string;
+    readonly total: number;
+    readonly activo: boolean;
+  }[];
+  readonly relacionados: readonly {
+    readonly id: string;
+    readonly uuid: string;
+    readonly tipoRelacion: string;
+  }[];
+  readonly rechazo?: {
+    readonly codigo: string;
+    readonly mensaje?: string | null;
+    readonly queHacer: string;
+  } | null;
+  readonly cancelacion?: {
+    readonly motivo?: string | null;
+    readonly estado: string;
+    readonly solicitadaEn: string;
+    readonly canceladoEn?: string | null;
+  } | null;
+  readonly acciones: readonly string[];
+  readonly version: number;
+  readonly creadoEn: string;
+}
+
+export interface PaginaDeComprobantes {
+  readonly datos: readonly Comprobante[];
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly total: number;
+}
+
+export interface ConsultaDeComprobantes {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly q?: string;
+  readonly tipo?: TipoDeComprobante | '';
+  readonly estado?: EstadoDeComprobante | '';
+  readonly requiereAtencion?: boolean;
+  /** Instantes ISO 8601. */
+  readonly desde?: string;
+  readonly hasta?: string;
+}
+
+/** `POST /comprobantes`. `receptorTerceroId` no se manda: solo vale con el «público en general» (F15). */
+export interface PeticionDeComprobante {
+  readonly comprobanteId: string;
+  readonly documentoId: string;
+  readonly usoCfdi: string;
+  readonly formaPago?: string;
+  readonly versionDocumento: number;
+  readonly versionReceptor: number;
+}
+
+/** 201 (nuevo, en `pendiente`) y 200 `yaExistia` unificados. */
+export interface ResultadoDeFacturar {
+  readonly yaExistia: boolean;
+  readonly comprobante: Comprobante;
+}
+
+/** `GET /documentos/{documentoId}`: si la venta está amparada y por cuál comprobante. */
+export interface EstadoFiscalDeDocumento {
+  readonly documentoId: string;
+  readonly amparado: boolean;
+  readonly comprobanteId?: string | null;
+  readonly tipo?: TipoDeComprobante | null;
+  readonly estado?: EstadoDeComprobante | null;
+  readonly uuid?: string | null;
+}
+
+/** Lo que trae un 422 `BR-FIS-005`: líneas sin clave, o formas de pago sin correspondencia. */
+export interface FaltanteDeClave {
+  readonly linea?: number;
+  readonly codigo?: string;
+  readonly faltan?: readonly string[];
+  readonly origen?: string;
+  readonly forma?: string;
+}
+
 /** Las listas de configuración llegan sin paginar. */
 export interface Lista<T> {
   readonly datos: readonly T[];

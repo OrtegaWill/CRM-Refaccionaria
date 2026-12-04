@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj" />
   </ItemGroup>
   <ItemGroup>
     <!-- La herramienta de catálogos del SAT y el libro inventado de sus pruebas (IT-064). -->

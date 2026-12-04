@@ -50,7 +50,8 @@ internal sealed class EscenarioFiscal : IDisposable
 
     public string Admin { get; }
 
-    public static async Task<EscenarioFiscal> CrearAsync(MySqlDesechable mysql, string migraciones, bool conLlaveMaestra = true, bool conCatalogos = true)
+    public static async Task<EscenarioFiscal> CrearAsync(MySqlDesechable mysql, string migraciones, bool conLlaveMaestra = true, bool conCatalogos = true,
+        Action<Microsoft.Extensions.DependencyInjection.IServiceCollection>? servicios = null, IReadOnlyDictionary<string, string?>? ajustes = null)
     {
         var carpeta = Directory.CreateTempSubdirectory("fis-integracion").FullName;
         var ruta = Path.Combine(carpeta, "datos-protegidos.clave");
@@ -59,12 +60,18 @@ internal sealed class EscenarioFiscal : IDisposable
             ProtectorDeSecretos.CrearArchivoDeLlave(ruta);
         }
 
-        var e = await EscenarioDeSesion.CrearAsync(mysql, migraciones, new Dictionary<string, string?>
+        var configuracion = new Dictionary<string, string?>
         {
             ["Plataforma:Sesion:VidaAccesoMinutos"] = "100000",
             ["Plataforma:Sesion:VidaRenovacionMinutos"] = "200000",
             [ProtectorDeSecretos.ClaveDeConfiguracion] = ruta,
-        });
+        };
+        foreach (var (clave, valor) in ajustes ?? new Dictionary<string, string?>())
+        {
+            configuracion[clave] = valor;
+        }
+
+        var e = await EscenarioDeSesion.CrearAsync(mysql, migraciones, configuracion, servicios: servicios);
         var admin = await UsuarioAsync(e, "fiscal", Emisor, Claves, Facturar, Consultar);
         var f = new EscenarioFiscal(e, carpeta, conLlaveMaestra ? ruta : null, admin);
         if (conCatalogos)

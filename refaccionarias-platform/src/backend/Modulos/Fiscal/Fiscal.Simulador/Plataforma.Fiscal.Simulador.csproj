@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Candado 1 del simulador (SPEC-FIS-001 §6.1 punto 8): proyecto aparte que no entra en el paquete del instalador. Solo lo referencian el anfitrión en Debug y las pruebas. -->
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Fiscal.Simulador</AssemblyName>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Fiscal.Dominio/Plataforma.Fiscal.Dominio.csproj" />
+    <ProjectReference Include="../Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
+  </ItemGroup>
+</Project>

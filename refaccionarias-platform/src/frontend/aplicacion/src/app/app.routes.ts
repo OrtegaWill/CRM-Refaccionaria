@@ -18,6 +18,7 @@ import { rutasVenPos } from './ventas/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
 import { rutasCrm } from './crm/rutas';
 import { rutaInicioCrm } from './inicio/rutas';
+import { rutasFiscalDeAdministracion } from './fiscal/rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
   (s) => s.id === 'administracion',
@@ -113,6 +114,8 @@ export const routes: Routes = [
         canActivate: [guardiaDePermiso(PERMISO_MODULOS, 'core002', aAdministracion)],
         loadComponent: () => import('./administracion/modulos/modulos').then((m) => m.Modulos),
       },
+      // IT-073: configuración fiscal, detrás de la bandera `fis` (apagada: no coincide).
+      ...rutasFiscalDeAdministracion,
     ],
   },
   // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.

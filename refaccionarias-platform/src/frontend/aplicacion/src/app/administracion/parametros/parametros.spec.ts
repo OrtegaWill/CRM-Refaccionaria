@@ -62,6 +62,27 @@ describe('Parámetros (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54)', () 
     expect(ficha().querySelectorAll('[data-nivel]')).toHaveLength(2);
   });
 
+  it('BR-CORE-013: un decimal sin valor (nulo) se muestra con raya y deja el campo vacío', async () => {
+    const sinValor = {
+      ...P,
+      tipo: 'decimal',
+      valorPorOmision: null,
+      valorEfectivo: null,
+      nivelEfectivo: 'omision',
+      valores: [],
+    };
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([sinValor]));
+    await asentar(f);
+    boton(f.nativeElement as HTMLElement, 'Editar ven.descuento.maximo')?.click();
+    await asentar(f);
+    expect(ficha().querySelector('[data-efectivo]')?.textContent?.trim()).toBe('—');
+    expect((campo('empresa') as HTMLInputElement).value).toBe('');
+  });
+
   it('PUT con nivel, valor y la version de ese nivel; nunca un identificador', async () => {
     const { f, ctl } = await conPanel();
     escribir(campo('empresa'), '12');

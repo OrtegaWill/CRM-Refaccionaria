@@ -16,7 +16,7 @@ public static class SeriesDeFolio
 
     public const int LongitudPorOmision = 6;
 
-    /// <summary>Tipo de documento y letra del prefijo. Las letras no se repiten.</summary>
+    /// <summary>Tipo de documento y letra del prefijo. Las letras no se repiten. F, G y H: DEC-184.</summary>
     public static IReadOnlyList<(string Tipo, char Letra)> Catalogo { get; } =
     [
         ("ven.documento", 'V'),
@@ -31,6 +31,9 @@ public static class SeriesDeFolio
         ("inv.conteo", 'N'),
         ("inv.ajuste", 'J'),
         ("inv.traspaso", 'T'),
+        ("fis.ingreso", 'F'),
+        ("fis.global", 'G'),
+        ("fis.egreso", 'H'),
     ];
 
     /// <summary>Las series internas de INV, que <c>IFolios</c> crea sola si falta (un documento interno no espera a que alguien configure la sucursal).</summary>
