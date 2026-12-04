@@ -32,6 +32,10 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 12:30 a.m.:** PR 91 (IT-086) en verde en Linux, marcado listo para Windows. PR 93 abierto (IT-103, IT-102, IT-108). IT-092 verificándose unida a `main`; documentos de POS y FIS en `docs/pos-fis-contratos` (integrar con IT-092). Siguen: IT-107, IT-092, IT-074, IT-104.
 
+**4 dic, 1:02 a.m.: PR 91 integrado** (IT-086, documentos por origen; DEC-190, Linux y Windows en verde). PR 93 en Windows, con una falla de interfaz por revisar.
+
+**4 dic, 1:10 a.m. aprox.:** PR 93 corregido (`333c84d6`) y corriendo. IT-109 en curso. IT-092 espera turno; rama de IT-107/104/074 verificada, va después del 93. IT-081 revisada, por subir. Quedó sin borrar `node_modules` en `/root/wt/IT-103` (permiso denegado; no reintentar).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
