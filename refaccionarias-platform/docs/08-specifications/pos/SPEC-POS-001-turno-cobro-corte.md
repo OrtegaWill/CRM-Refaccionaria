@@ -156,6 +156,18 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - El bloque `anticipo` sale de la copia que POS guarda al cobrar, en la misma transacción (`pos_anticipo_cobrado`, `pos/0006`); POS no lee las tablas de VEN. `copia=true` queda en bitácora (`pos.comprobante.reimpreso`).
 - Responde 404 `core.no_existe` si el anticipo es de otra empresa o sucursal, y también para un anticipo cobrado antes de `pos/0006`, que no tiene copia.
 
+**Reembolsos de una operación** (precisión de «Comprobante» y de «Comprobante de un anticipo», DEC-207; `GET /pos/comprobantes/{documentoId}?copia=&formato=&reembolso={pagoId}[&reembolso={pagoId}...]`; `pos.cobro.registrar`)
+- `reembolso` es opcional, de 1 a 20 valores: los `pagoId` de los reembolsos de **una** operación.
+- Con el parámetro, **cada** elemento de `reembolsos` trae además `deEstaOperacion` (lógico): `true` en los pedidos, `false` en los demás. La lista sigue completa y en el mismo orden. Los otros campos no cambian.
+- Sin el parámetro, la respuesta no cambia: `deEstaOperacion` se omite. `pagos` nunca lo lleva.
+- Un valor que no es UUID: 400 `core.peticion_mal_formada`. Más de 20, repetidos, un id que no sea un pago negativo de ese documento o anticipo en la empresa y sucursal de la sesión, o ids que no compartan turno y momento de registro (dos operaciones mezcladas): 422 `core.datos_invalidos`, `detalle: [ { campo: "reembolso", mensaje } ]`. No se distingue «no existe» de «es de otra sucursal».
+- Un documento inexistente o ajeno sigue siendo 404 `core.no_existe`, antes de mirar `reembolso`.
+- Un 422 no deja bitácora. Con `copia=true` válido, `pos.comprobante.reimpreso` no cambia (no se agregan campos).
+- **Impresión:** con `deEstaOperacion` presente, la plantilla imprime primero, bajo «Reembolsos de esta operación», los `true`; después, si hay, bajo la línea `*** COPIA ***` y el título «Otros reembolsos (COPIA)», los `false`, cada descripción en su renglón. Vale con `copia=false` y con `copia=true`; en este caso además va la marca del encabezado. Sin el campo, la plantilla no cambia. La pantalla no suma importes.
+- La primera impresión de una operación y toda reimpresión que conozca sus `pagoId` mandan `reembolso`. La reimpresión que no los conoce no lo manda y va con `copia=true`.
+- El servidor no sabe cuál es la operación más reciente: confía en la terminal, igual que con `copia=false`. La guarda de mismo turno y momento solo impide mezclar operaciones.
+- Caso de prueba: CP-POS-57.
+
 **Reembolsos** (`POST /pos/reembolsos`). El cuerpo y las reglas de cancelar o devolver los define SPEC-VEN-003 §5.1 (ya existe en el expediente; no se contrastó campo por campo en la verificación de §14). Lo que fija POS aquí: el reembolso es un pago con importe negativo, de la forma de pago que corresponda, registrado en el **turno actual de quien atiende** aunque el turno de la venta esté cerrado (§8 de VEN-003); lleva `compensaAId` cuando devuelve un pago concreto; un reembolso en efectivo no puede exceder el efectivo esperado del turno; un reembolso electrónico lleva `referencia`; publica `pos.pago.devuelto`; exige además la autorización de la cancelación o devolución. POS abre la transacción y VEN nunca llama a POS.
 
 **Venta en espera** (`/pos/ventas-espera`; `ven.venta.crear`; tabla `pos_venta_espera`, de POS)
@@ -295,7 +307,6 @@ Esta sección no cambia alcance, contratos ni reglas. Describe lo que se verific
 
 **Pendiente (no construido o no verificado)**
 - §11 `Pos.Contratos.ITurnos`: no existe en el código. El contrato que hay de consulta es `IConsultasCaja` (`Caja.Contratos`). Su nombre y su namespace no coinciden con lo escrito aquí; el §11 pide construirlo cuando tenga consumidor (DEC-194, SC-018).
-- Una segunda devolución imprime los reembolsos anteriores sin marca de copia (acta C7): requiere precisión de §5.1 antes de construir.
 - Cobro de órdenes de servicio (FR-POS-011): es de E2 (TAL), no construido.
 - Impresora EC-PM-80250 por USB a 80 mm, lector y cajón: sin probar con el equipo real (N13, acta C5). El cajón no se abre al cobrar en efectivo (DEC-136).
 - Preguntas T y N de §5.1 y §12 que el negocio todavía no contesta (formas de pago, tolerancia, textos del comprobante, quién reabre y hasta cuándo, entre otras). Ninguna se siembra.
