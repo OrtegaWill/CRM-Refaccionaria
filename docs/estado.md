@@ -20,9 +20,9 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-081 Reportes: filtros (servidor) | programador-1 | `iter/IT-081-rep-filtros` | `/root/wt/IT-081` | `Modulos/Reportes`, `ConsultasVentasParaReportes.cs`, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-112 FIS: avisos y cuentas de la cola | programador-1 | `iter/IT-112-fis-avisos-y-cola` | `/root/wt/IT-112` | `Modulos/Fiscal`, pruebas, cuentas y LEEME (encadenada sobre IT-092) | 2026-12-04 |
 | IT-117 FIS: nota de crédito | programador-1 (Opus) | `iter/IT-117-fis-nota-de-credito` | `/root/wt/IT-117` | `Modulos/Fiscal`, migraciones, pruebas, cuentas y LEEME (encadenada sobre IT-112) | 2026-12-04 |
+| IT-118 FIS: pantallas de global y cola | programador-2 | `iter/IT-118-fis-pantalla-global-y-cola` | `/root/wt/IT-118` | pantallas y biblioteca fiscal del frontend | 2026-12-04 |
+| IT-119 FIS: cancelar y sustituir | programador-1 (Opus) | `iter/IT-119-fis-cancelar-y-sustituir` | `/root/wt/IT-119` | `Modulos/Fiscal`, migraciones, pruebas, cuentas, LEEME; restricción en `Modulos/Ventas` (encadenada sobre IT-117) | 2026-12-04 |
 | IT-113 POS: pruebas de casos de prueba | programador-1 | `iter/IT-113-pos-pruebas-de-casos` | `/root/wt/IT-113` | `Pruebas/Integracion/Caja`, anticipos de Ventas, `venta-mostrador.spec.ts` y la matriz | 2026-12-04 |
-| IT-114 CI: SDK fijado | programador-1 | `iter/IT-114-ci-sdk-fijado` | `/root/wt/IT-114` | `.github/workflows/{backend,instalador,pruebas}.yml`, `global.json` de la raíz | 2026-12-04 |
-| IT-115 VEN: historial en la ficha del cliente | programador-1 | `iter/IT-115-ven-historial-del-cliente` | `/root/wt/IT-115` | lo listado en `iteraciones/IT-115.md` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
