@@ -22,7 +22,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-162 Pantallas H2 a H5 | programador-2 | `iter/IT-162-pantallas-inventario` | `/root/wt/IT-162` | `app/inventarios` (ajuste, traspaso, valuación, reservas, ubicaciones, lista), `credito/saldos-favor`, `nucleo/inventarios` | 2026-12-04 |
 | IT-163 verificar-datos parcial | programador-1 | `iter/IT-163-verificar-parcial` | `/root/wt/IT-163` | verificación de datos, pruebas de `Caja`, matriz | 2026-12-04 |
 | IT-164 Teclas y menores de caja | programador-2 | `iter/IT-164-teclas-y-menores-de-caja` | `/root/wt/IT-164` | `app/ventas` (mostrador, turnos, cobro, anticipo), `nucleo/comun/operacion-con-diario` | 2026-12-04 |
-| IT-165 Prueba intermitente de facturar | programador-2 | `iter/IT-165-prueba-intermitente-facturar` | `/root/wt/IT-165` | `app/fiscal/facturar.spec.ts` | 2026-12-04 |
+| IT-165 Prueba intermitente de facturar | programador-2 | `iter/IT-165-prueba-intermitente-facturar` | `/root/wt/IT-165` | `app/fiscal/facturar.spec.ts`, `app/ventas/turno-actual.spec.ts` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
