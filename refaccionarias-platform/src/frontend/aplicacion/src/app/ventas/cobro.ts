@@ -73,6 +73,14 @@ export interface CobroSinConfirmar {
 }
 
 /**
+ * Los envíos de esta pestaña que siguen en el aire, aunque su controlador ya se haya descartado (IT-184): mientras no
+ * responden, un 404 de la consulta no dice que no vayan a quedar registrados, así que su entrada del diario no se borra.
+ */
+const enElAire = new Set<{ readonly documentoId: string }>();
+const sigueEnElAire = (documentoId: string): boolean =>
+  [...enElAire].some((x) => x.documentoId === documentoId);
+
+/**
  * El cobro de una venta nueva, de un documento ya confirmado o de un documento que se deja pendiente de cobro. Envuelve el
  * `EnvioCongelado` (misma clave y mismo cuerpo hasta tener respuesta definitiva), anota en el diario local **antes** de salir
  * la clave, el documento y los pagos, y sabe consultar al servidor si el cobro quedó registrado.
@@ -95,6 +103,8 @@ export class ControladorDeCobro {
   private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
   private ultimo: DatosDelEnvio | null = null;
   private latido: ReturnType<typeof setInterval> | null = null;
+  /** Cambia al descartar: lo que responda de antes ya no toca la pantalla ni el diario. */
+  private vuelta = 0;
 
   constructor(
     private readonly pos: PosServicio,
@@ -141,6 +151,7 @@ export class ControladorDeCobro {
   async recibirAnticipo(cuerpo: RecibirAnticipoPeticion): Promise<void> {
     const anticipos = this.anticipos;
     if (!anticipos) return;
+    const vuelta = this.vuelta;
     await this.lanzar(
       {
         modo: 'anticipo',
@@ -149,12 +160,12 @@ export class ControladorDeCobro {
       },
       (clave) => anticipos.recibir(cuerpo, clave),
     );
-    await this.confirmarRepetido();
+    await this.confirmarRepetido(vuelta);
   }
 
   /** Tras un 409 «ya registrado» de un anticipo no queda envío que repetir: se pregunta enseguida si está completo. */
-  private async confirmarRepetido(): Promise<void> {
-    if (this.fase() !== 'por-confirmar' || this.hayEnvio) return;
+  private async confirmarRepetido(vuelta: number): Promise<void> {
+    if (vuelta !== this.vuelta || this.fase() !== 'por-confirmar' || this.hayEnvio) return;
     if (ANTICIPO_REPETIDO.has(this.error()?.codigo ?? '')) await this.consultar();
   }
 
@@ -184,6 +195,7 @@ export class ControladorDeCobro {
     this.fase.set('enviando');
     this.modo.set(datos.modo);
     this.ultimo = datos;
+    const vuelta = this.vuelta;
     // Una vez que salió, las repeticiones no dependen de poder reescribir: la anotación ya está.
     let salio = false;
     const resuelto = await this.envio.enviar(datos, (clave) => {
@@ -196,9 +208,10 @@ export class ControladorDeCobro {
       }
       salio = true;
       this.iniciarLatido(datos.documentoId);
-      return llamada(clave);
+      return enVuelo(datos.documentoId, () => llamada(clave));
     });
-    if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
+    if (resuelto && vuelta === this.vuelta)
+      this.aplicar(resuelto.destino, resuelto.resultado, datos);
   }
 
   /** Repite el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. Nunca calcula nada. */
@@ -206,9 +219,11 @@ export class ControladorDeCobro {
     if (!this.envio.porConfirmar() || this.fase() === 'enviando') return;
     const datos = this.ultimo as DatosDelEnvio;
     this.fase.set('enviando');
+    const vuelta = this.vuelta;
     const resuelto = await this.envio.reintentar();
-    if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
-    await this.confirmarRepetido();
+    if (resuelto && vuelta === this.vuelta)
+      this.aplicar(resuelto.destino, resuelto.resultado, datos);
+    await this.confirmarRepetido(vuelta);
   }
 
   /**
@@ -221,7 +236,18 @@ export class ControladorDeCobro {
     const antes = this.fase() === 'no-registrado' ? 'no-registrado' : 'por-confirmar';
     this.fase.set('consultando');
     this.error.set(null);
-    const existe = await this.existe(datos);
+    const respuesta = await this.preguntar(datos);
+    // Descartado mientras se preguntaba: la entrada se queda en el diario y se consulta otra vez después.
+    if (!respuesta) return;
+    const { existe, r } = respuesta;
+    if (r.ok) {
+      const doc = 'folio' in r.valor ? r.valor : null;
+      this.resuelto.set({
+        documentoId: datos.documentoId,
+        folio: doc?.folio ?? '',
+        ...(doc && 'total' in doc ? { total: doc.total } : {}),
+      });
+    }
     if (existe === 'si') {
       this.detenerLatido();
       this.envio.descartar();
@@ -249,6 +275,8 @@ export class ControladorDeCobro {
    * y la pantalla sigue libre para otra venta distinta.
    */
   async recuperar(e: EntradaDeDiario): Promise<void> {
+    // La pantalla pudo leer la lista antes de que cambiara la sesión: lo de otra persona no se toma ni se enseña.
+    if (e.usuarioId !== this.usuarioId()) return;
     // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
     if (!tomarCobro(e.documentoId)) return;
     const datos: DatosDelEnvio = {
@@ -259,7 +287,9 @@ export class ControladorDeCobro {
     };
     this.ultimo = datos;
     if (datos.modo === 'anticipo') this.modo.set(datos.modo);
+    const vuelta = this.vuelta;
     await this.consultar();
+    if (vuelta !== this.vuelta) return;
     if (this.fase() === 'no-registrado') {
       resolverCobro(e.documentoId);
     } else if (this.fase() === 'por-confirmar') {
@@ -275,6 +305,7 @@ export class ControladorDeCobro {
           pagoIds: e.pagoIds,
         },
       ]);
+      clearInterval(this.latidosApartados.get(e.documentoId));
       this.latidosApartados.set(
         e.documentoId,
         setInterval(() => renovarLatido(e.documentoId), INTERVALO_DEL_LATIDO_MS),
@@ -286,8 +317,9 @@ export class ControladorDeCobro {
   async consultarSinConfirmar(documentoId: string): Promise<'si' | 'no' | 'desconocido'> {
     const x = this.sinConfirmar().find((y) => y.documentoId === documentoId);
     if (!x) return 'desconocido';
-    const r = await this.consultaCruda({ modo: x.modo, documentoId, pagoIds: x.pagoIds });
-    const existe = r.ok ? 'si' : r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+    const respuesta = await this.preguntar({ modo: x.modo, documentoId, pagoIds: x.pagoIds });
+    if (!respuesta) return 'desconocido';
+    const { existe } = respuesta;
     if (existe !== 'desconocido') {
       const t = this.latidosApartados.get(documentoId);
       if (t !== undefined) clearInterval(t);
@@ -298,8 +330,12 @@ export class ControladorDeCobro {
     return existe;
   }
 
-  /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
+  /**
+   * La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. Lo que esté en el aire ya no cambia nada al
+   * responder; su entrada se queda en el diario, a nombre de quien lo envió, para consultarla (IT-184). Nunca se reenvía.
+   */
   descartar(): void {
+    this.vuelta++;
     this.detenerLatido();
     this.latidosApartados.forEach((t) => clearInterval(t));
     this.latidosApartados.clear();
@@ -321,12 +357,14 @@ export class ControladorDeCobro {
 
   /** Un anticipo está completo cuando existen el anticipo **y** su pago (SPEC-VEN-003, «Si se pierde la respuesta»). */
   private async consultaDeAnticipo(id: string, pagoId: string | undefined) {
-    if (!this.anticipos || !pagoId) {
-      const error: ErrorDeApi = { clase: 'servidor', mensaje: '', recargar: false };
-      return { ok: false as const, error };
-    }
+    const error: ErrorDeApi = { clase: 'servidor', mensaje: '', recargar: false };
+    const sinSaber = { ok: false as const, error };
+    if (!this.anticipos || !pagoId) return sinSaber;
+    const vuelta = this.vuelta;
     const a = await this.anticipos.obtener(id);
     if (!a.ok) return a;
+    // Descartado a media consulta: la segunda pregunta ya no sale (iría con la sesión de otra persona).
+    if (vuelta !== this.vuelta) return sinSaber;
     const p = await this.pos.consultarPago(pagoId);
     return p.ok ? { ok: true as const, valor: { folio: a.valor.folio } } : p;
   }
@@ -338,16 +376,22 @@ export class ControladorDeCobro {
       : this.ventas.obtenerDocumento(d.documentoId);
   }
 
-  private async existe(d: DatosDelEnvio): Promise<'si' | 'no' | 'desconocido'> {
+  /**
+   * `null`: se descartó mientras se preguntaba; no se toca la pantalla ni el diario. Un 404 con el envío de ese documento
+   * todavía en el aire no dice que no vaya a quedar registrado: es `desconocido`.
+   */
+  private async preguntar(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
+    const vuelta = this.vuelta;
+    const volaba = sigueEnElAire(d.documentoId);
     const r = await this.consultaCruda(d);
-    if (r.ok) {
-      const doc = 'folio' in r.valor ? r.valor : null;
-      this.resuelto.set({ documentoId: d.documentoId, folio: doc?.folio ?? '' });
-      if (doc && 'total' in doc)
-        this.resuelto.set({ documentoId: d.documentoId, folio: doc.folio, total: doc.total });
-      return 'si';
-    }
-    return r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+    if (vuelta !== this.vuelta) return null;
+    const noEsta = !r.ok && r.error.clase === 'no-existe';
+    const existe: 'si' | 'no' | 'desconocido' = r.ok
+      ? 'si'
+      : noEsta && !volaba
+        ? 'no'
+        : 'desconocido';
+    return { existe, r };
   }
 
   private iniciarLatido(documentoId: string): void {
@@ -410,6 +454,20 @@ export class ControladorDeCobro {
     }
     this.fase.set('captura');
   }
+}
+
+/**
+ * El latido de lo que salió es del envío, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra
+ * pestaña tomaría la entrada y la borraría con un 404 mientras el envío sigue sin responder (IT-184).
+ */
+function enVuelo<R>(documentoId: string, llamada: () => Promise<R>): Promise<R> {
+  const vuelo = { documentoId };
+  enElAire.add(vuelo);
+  const latido = setInterval(() => renovarLatido(documentoId), INTERVALO_DEL_LATIDO_MS);
+  return llamada().finally(() => {
+    clearInterval(latido);
+    enElAire.delete(vuelo);
+  });
 }
 
 function normalizar(

@@ -503,3 +503,86 @@ describe('Anticipos sin marca de pestaña (IT-109)', () => {
     }
   });
 });
+
+/** Termina la sesión de quien estaba (como lo ve la pantalla, aunque siga viva). */
+async function saleLaSesion() {
+  TestBed.inject(SesionServicio).cerrarLocal('usuario');
+  TestBed.tick();
+  await new Promise((r) => setTimeout(r));
+}
+
+describe('Anticipos: recuperar al destruirse o cambiar la sesión (IT-185; SPEC-VEN-003 §5.1)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+    localStorage.clear();
+  });
+
+  async function vueltas(f: Parameters<typeof asentar>[0]) {
+    for (let i = 0; i < 4; i++) {
+      await asentar(f);
+      await tick();
+    }
+  }
+  async function conDosPendientes() {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    for (const n of ['1', '2'])
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'anticipo',
+        clave: `clave-${n}`,
+        documentoId: `an-${n}`,
+        pagoIds: [`pg-${n}`],
+      });
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    return { ctl, f: TestBed.createComponent(Anticipos) };
+  }
+  const latidos = () =>
+    (JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as { latido?: number }[]).map(
+      (e) => e.latido,
+    );
+  async function sinLatidos() {
+    const antes = latidos();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(latidos()).toEqual(antes);
+  }
+
+  it('SPEC-POS-001, IT-185: destruida a media consulta, el ciclo no sigue ni deja latidos', async () => {
+    const m = await conDosPendientes();
+    await vueltas(m.f);
+    const primera = m.ctl.expectOne(ANTICIPO);
+    m.f.destroy();
+    cortar(primera);
+    await new Promise((r) => setTimeout(r, 30));
+    m.ctl.expectNone(`${VEN}/anticipos/an-2`);
+    await sinLatidos();
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-185: destruida antes de saber la pestaña, no consulta nada', async () => {
+    const m = await conDosPendientes();
+    m.f.destroy();
+    await new Promise((r) => setTimeout(r, 30));
+    m.ctl.expectNone(ANTICIPO);
+    await sinLatidos();
+  });
+
+  it('SPEC-POS-001, IT-185: al cambiar la sesión el ciclo se corta y el aviso del anterior se borra', async () => {
+    const m = await conDosPendientes();
+    await vueltas(m.f);
+    m.ctl.expectOne(ANTICIPO).flush(DETALLE);
+    await vueltas(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await vueltas(m.f);
+    const segunda = m.ctl.expectOne(`${VEN}/anticipos/an-2`);
+    expect(m.f.nativeElement.textContent).toContain('AN-000001');
+    await saleLaSesion();
+    cortar(segunda);
+    await vueltas(m.f);
+    expect(m.f.nativeElement.querySelector('[data-aviso-anticipo]')).toBeNull();
+    await sinLatidos();
+    m.ctl.match(() => true);
+  });
+});

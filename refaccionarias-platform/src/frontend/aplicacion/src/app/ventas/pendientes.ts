@@ -2,6 +2,7 @@ import { ENTORNO } from '@nucleo/configuracion/entorno';
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   TemplateRef,
   computed,
   inject,
@@ -15,6 +16,7 @@ import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { ofrecerAnticipos } from './aplicar-anticipo-dialogo';
 import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ControladorDeCobro } from './cobro';
@@ -153,6 +155,28 @@ export class Pendientes {
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
     this.api.listarPendientes({ ...p, ...(this.q().trim() ? { q: this.q().trim() } : {}) });
 
+  /** Cambia al salir la sesión y al destruirse: lo que venga de antes ya no sigue (IT-185). */
+  private vigencia = 0;
+
+  constructor() {
+    capturaDeLaSesion(
+      () => this.controlador.sinRespuesta,
+      () => {
+        this.cortar();
+        this.otraCaja.set(null);
+        this.error.set(null);
+        this.ocupado.set(false);
+      },
+    );
+    inject(DestroyRef).onDestroy(() => this.cortar());
+  }
+
+  /** El envío no pasa a otra persona: no lo ve ni lo reintenta, y su entrada se queda a nombre de quien lo envió. */
+  private cortar(): void {
+    this.vigencia++;
+    this.controlador.descartar();
+  }
+
   /** Aplica el saldo a favor del cliente antes de cobrar el resto (SPEC-VEN-003 §5.1): no pasa por caja ni mueve inventario. */
   protected aplicarSaldoFavor(d: PendienteDeCobro): void {
     const datos: DatosDelSaldoFavor = {
@@ -176,6 +200,7 @@ export class Pendientes {
   private async cobrarConAnticipos(d: PendienteDeCobro, clienteId: string): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);
+    const vigencia = this.vigencia;
     const r = await ofrecerAnticipos(
       this.superposicion,
       this.anticipos,
@@ -184,6 +209,7 @@ export class Pendientes {
       { documentoId: d.documentoId, folio: d.folio, clienteId },
       d.saldoPorPagar,
     );
+    if (vigencia !== this.vigencia) return;
     this.ocupado.set(false);
     if (r) this.abrirCobro({ ...d, saldoPorPagar: r.cobrar });
     else this.lista()?.recargar();
@@ -193,6 +219,7 @@ export class Pendientes {
     this.otraCaja.set(null);
     this.error.set(null);
     this.controlador.nuevaVenta();
+    const vigencia = this.vigencia;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: d.saldoPorPagar,
@@ -201,6 +228,8 @@ export class Pendientes {
       parcial: true,
       esVenta: true,
       enviar: async (pagos) => {
+        // Un diálogo que sobrevivió a su sesión no cobra con la de otra persona.
+        if (vigencia !== this.vigencia) return ref.cerrar();
         await this.controlador.cobrarDocumento({
           documentoTipo: 'ven.documento',
           documentoId: d.documentoId,
