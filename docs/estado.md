@@ -22,8 +22,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-117 FIS: nota de crédito | programador-1 (Opus) | `iter/IT-117-fis-nota-de-credito` | `/root/wt/IT-117` | `Modulos/Fiscal`, migraciones, pruebas, cuentas y LEEME (encadenada sobre IT-112) | 2026-12-04 |
 | IT-118 FIS: pantallas de global y cola | programador-2 | `iter/IT-118-fis-pantalla-global-y-cola` | `/root/wt/IT-118` | pantallas y biblioteca fiscal del frontend | 2026-12-04 |
 | IT-113 POS: pruebas de casos de prueba | programador-1 | `iter/IT-113-pos-pruebas-de-casos` | `/root/wt/IT-113` | `Pruebas/Integracion/Caja`, anticipos de Ventas, `venta-mostrador.spec.ts` y la matriz | 2026-12-04 |
-| IT-114 CI: SDK fijado | programador-1 | `iter/IT-114-ci-sdk-fijado` | `/root/wt/IT-114` | `.github/workflows/{backend,instalador,pruebas}.yml`, `global.json` de la raíz | 2026-12-04 |
-| IT-115 VEN: historial en la ficha del cliente | programador-1 | `iter/IT-115-ven-historial-del-cliente` | `/root/wt/IT-115` | lo listado en `iteraciones/IT-115.md` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
