@@ -138,7 +138,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 | | `RevertirAplicacionAsync(destino)` → `{ revertido }` | Inserta la reversa. Repetirla no falla (0 revertido) |
 | | `ConsultarAsync(terceroId)` → `{ saldoTotal, saldos[] }` | Lectura |
 | `IAbonos` | `RegistrarAsync(RegistrarAbonoComando)` → `Resultado<AbonoRegistrado>`; `RevertirAsync(abonoId, origen)` → `AbonoRevertido` | Los llama POS. El comando es el cuerpo de «Abono» más `importeAbonado` y `importeEnEfectivo` (sumas que POS ya validó forma por forma), `pagoIds[]`, `turnoId` opaco y `fechaOperacion`. Las reglas son las de «Abono» y «Reversa» |
-| `ISeccionHistorialTercero` (de `Terceros.Contratos`) | Implementación de FIN, módulo `fin`, permiso `fin.credito.administrar` o `fin.abono.registrar` | Aporta crédito, saldo, vencido y saldos a favor a la vista única del cliente |
+| `ISeccionHistorialTercero` (de `Terceros.Contratos`) | Implementación de FIN, módulo `fin`, permiso `fin.credito.administrar` o `fin.abono.registrar` | Aporta crédito, saldo, vencido y saldos a favor a la vista única del cliente. **La sección «Crédito» es de empresa** (DEC-209, H5): muestra lo del tercero en todas las sucursales de la empresa de la sesión y no filtra por sucursal |
 
 **Eventos publicados** (sobre y reglas comunes en `catalogo-api.md` §7; completados por DEC-139). FIN los publica en la transacción de quien lo llama (VEN o POS), salvo la línea de crédito y la tarea diaria, que abren la suya. **Cada fila del libro de aplicaciones viaja en un solo evento:** las de un abono, en `fin.abono.*`; las demás, en `fin.aplicacion.registrada`.
 
