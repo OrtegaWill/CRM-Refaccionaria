@@ -52,3 +52,4 @@ Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna im
 31. BR-CORE-007 pide fecha y hora local y versión del esquema; la bandeja de salida guarda el instante en UTC y la versión del contrato del evento. Recomendación: precisar la regla (instante UTC más zona de la sucursal bastan) antes de construir el central.
 32. La bitácora muestra costos a quien no tiene permiso de consultar costo. Recomendación: ocultarlos igual que en el historial del concepto.
 33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1.
+34. CP-TER-52 pide que la sección de un módulo deshabilitado quede de solo lectura; SPEC-TER-001 y el código la omiten. Recomendación: corregir el caso de prueba para que siga a la especificación.
