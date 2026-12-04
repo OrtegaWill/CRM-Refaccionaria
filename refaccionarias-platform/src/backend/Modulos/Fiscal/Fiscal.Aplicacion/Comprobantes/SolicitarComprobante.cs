@@ -27,7 +27,7 @@ public sealed record ResultadoDeSolicitud(bool YaExistia, ComprobanteDto Comprob
 /// <c>sellado</c> número 1, inserta documentos, cola, bitácoras y el evento <c>fis.comprobante.registrado</c>. No llama al proveedor ni necesita internet: responde de inmediato.
 /// La venta no se entera: no escribe en tablas de otro módulo.
 /// </summary>
-public sealed class SolicitarComprobante(
+public sealed partial class SolicitarComprobante(
     IConexionOperacion operacion,
     ComandosSql sql,
     IReloj reloj,

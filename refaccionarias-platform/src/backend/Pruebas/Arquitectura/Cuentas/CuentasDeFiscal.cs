@@ -8,7 +8,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// </summary>
 public sealed record CuentasDeFiscal() : CuentasDelModulo(
     "fis",
-    Rutas: 38,
+    Rutas: 39,
     Permisos: 6,
     Migraciones: [
         "0001_configuracion_fiscal:dcf2f77cc02a",
@@ -16,4 +16,7 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
         "0003_factura_global:70957bd8d442",
         "0004_nota_de_credito:4c4467da809b",
         "0005_cancelacion_y_sustitucion:bf8f030ca90c",
-    ]);
+    ],
+
+    // Revisar antes de facturar (IT-132) es de solo lectura y por contrato no pide idempotencia (SPEC-FIS-001 §6.1 punto 6).
+    EscriturasSinIdempotencia: ["POST /api/v1/fis/comprobantes/revisar"]);

@@ -512,6 +512,14 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
 });
 
 describe('Vigencia del certificado (IT-068; SPEC-FIS-001 §6.1 punto 14)', () => {
+  it('T5: el parámetro sustituye a los 60 días; sin él quedan 60', () => {
+    const ahora = Date.parse('2026-12-01T00:00:00Z');
+    const en45 = '2027-01-15T00:00:00Z';
+    expect(estadoDeVigencia(en45, ahora).aviso).toBe(60);
+    expect(estadoDeVigencia(en45, ahora, 30).estado).toBe('vigente');
+    expect(estadoDeVigencia(en45, ahora, 90).aviso).toBe(90);
+  });
+
   it('la vigencia distingue vencido, por vencer y vigente', () => {
     const ahora = Date.parse('2026-12-03T00:00:00Z');
     expect(estadoDeVigencia('2026-12-02T00:00:00Z', ahora).estado).toBe('vencido');

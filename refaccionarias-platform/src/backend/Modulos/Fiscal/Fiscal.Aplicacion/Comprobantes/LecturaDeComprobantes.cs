@@ -59,6 +59,11 @@ public sealed record ComprobanteDto(
 public sealed record FiltroDeComprobantes(
     string? Q, string? Tipo, string? Estado, bool? RequiereAtencion, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? DocumentoId, Guid? TerceroId)
 {
+    /// <summary>Días de la zona de la sucursal, completos y ambos incluidos.</summary>
+    public DateOnly? DesdeDia { get; init; }
+
+    public DateOnly? HastaDia { get; init; }
+
     public static IReadOnlyList<string> Tipos { get; } = ["ingreso", "global", "egreso"];
 
     public static IReadOnlyList<string> Estados { get; } = ["pendiente", "porConfirmar", "timbrado", "rechazado", "descartado", "cancelacionEnProceso", "cancelado"];
@@ -157,6 +162,20 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
             Y("c.creado_en <= @hasta", "@hasta", hasta);
         }
 
+        if (filtro.DesdeDia is not null || filtro.HastaDia is not null)
+        {
+            var zona = await ZonaDeLaSucursalAsync(empresaId, sucursalId, cancelacion);
+            if (filtro.DesdeDia is { } primero)
+            {
+                Y("c.creado_en >= @desdeDia", "@desdeDia", InicioDelDia(primero, zona));
+            }
+
+            if (filtro.HastaDia is { } ultimo)
+            {
+                Y("c.creado_en < @hastaDia", "@hastaDia", InicioDelDia(ultimo.AddDays(1), zona));
+            }
+        }
+
         if (filtro.DocumentoId is { } documento)
         {
             Y(Documento + "d.documento_venta_id = @doc)", "@doc", documento);
@@ -172,6 +191,26 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
             $"SELECT {Columnas} FROM fis_comprobante c WHERE {condicion} ORDER BY c.creado_en DESC, c.id DESC LIMIT @tomar OFFSET @saltar",
             Leer, cancelacion, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
         return new PaginaDeDatos<ComprobanteDto>(await CompletarAsync(empresaId, sucursalId, filas, cancelacion), pagina.Pagina, pagina.Tamano, total);
+    }
+
+    /// <summary>La zona de <c>fis_sucursal</c>; sin ella (no hay comprobantes posibles) se toma UTC.</summary>
+    private async Task<TimeZoneInfo> ZonaDeLaSucursalAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    {
+        var nombre = Utiles.Primero(await sql.ListarAsync(
+            "SELECT zona_horaria FROM fis_sucursal WHERE empresa_id = @e AND sucursal_id = @s", l => l.GetString(0), cancelacion, ("@e", empresaId), ("@s", sucursalId)));
+        return nombre is not null && ZonasHorarias.Buscar(nombre) is { } zona ? zona : TimeZoneInfo.Utc;
+    }
+
+    private static DateTimeOffset InicioDelDia(DateOnly dia, TimeZoneInfo zona)
+    {
+        var local = dia.ToDateTime(TimeOnly.MinValue);
+        // Donde el cambio de horario salta la medianoche, el día empieza una hora después.
+        if (zona.IsInvalidTime(local))
+        {
+            local = local.AddHours(1);
+        }
+
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zona));
     }
 
     /// <summary>Lo que no ha terminado en la cola de la sucursal, en orden de envío, y si la cola de la empresa está detenida.</summary>

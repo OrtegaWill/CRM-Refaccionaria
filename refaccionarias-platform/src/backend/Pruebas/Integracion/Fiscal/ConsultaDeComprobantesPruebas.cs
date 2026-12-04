@@ -84,6 +84,13 @@ public sealed class ConsultaDeComprobantesPruebas(MySqlDesechable mysql) : Prueb
         Assert.Equal([segundo], Ids(await m.E.ObtenerAsync($"{Base}?desde={corte}", quien)));
         Assert.Equal([primero], Ids(await m.E.ObtenerAsync($"{Base}?hasta={corte}", quien)));
 
+        // T14: un día es el de la zona de la sucursal; las 03:00 UTC del 5 todavía son el 4 en México.
+        await m.E.EjecutarAsync($"UPDATE fis_comprobante SET creado_en = '2026-12-05 03:00:00' WHERE id = UUID_TO_BIN('{segundo}')");
+        await m.E.EjecutarAsync($"UPDATE fis_comprobante SET creado_en = '2026-12-03 12:00:00' WHERE id = UUID_TO_BIN('{primero}')");
+        Assert.Equal([segundo], Ids(await m.E.ObtenerAsync($"{Base}?desde=2026-12-04&hasta=2026-12-04", quien)));
+        Assert.Empty(Ids(await m.E.ObtenerAsync($"{Base}?desde=2026-12-05", quien)));
+        Assert.Equal([primero], Ids(await m.E.ObtenerAsync($"{Base}?hasta=2026-12-03", quien)));
+
         foreach (var mala in new[] { "estado=otro", "tipo=otro", "requiereAtencion=quizas", "desde=ayer", "documentoId=1", "pagina=0" })
         {
             Assert.Equal(HttpStatusCode.BadRequest, (await m.E.ObtenerAsync($"{Base}?{mala}", quien)).Estado);

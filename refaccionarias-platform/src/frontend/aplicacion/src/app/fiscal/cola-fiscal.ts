@@ -29,6 +29,7 @@ import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ESTADOS_DE_COMPROBANTE, INTERVALOS_FISCALES, repetir } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
+import { DatosDeFacturar, FacturarDialogo } from './facturar-dialogo';
 import { motivoEnPalabras, tonoDeAviso } from './global-comun';
 import { PERMISOS_FIS } from './permisos';
 
@@ -106,6 +107,18 @@ import { PERMISOS_FIS } from './permisos';
                 <li data-venta>
                   {{ v.folio }} · {{ v.fechaLocal }} · {{ importe(v.total) }} ·
                   {{ v.motivo ? motivo(v.motivo) : 'Entraría a la global.' }}
+                  @if (puedeFacturar()) {
+                    <button
+                      uiBoton
+                      type="button"
+                      variante="fantasma"
+                      data-facturar-venta
+                      [attr.aria-label]="'Facturar ' + v.folio"
+                      (click)="facturar(v.documentoId)"
+                    >
+                      Facturar
+                    </button>
+                  }
                 </li>
               }
             </ul>
@@ -148,6 +161,8 @@ export class ColaFiscal {
   /** Reanudar sin respuesta definitiva: se repite con la misma versión y la misma clave. */
   private readonly envio = new EnvioCongelado<null, ResultadoApi<Emisor>>();
 
+  private buscado: [string, string] | null = null;
+
   protected readonly estados = ESTADOS_DE_COMPROBANTE;
   protected readonly motivo = motivoEnPalabras;
   protected readonly tono = tonoDeAviso;
@@ -170,6 +185,7 @@ export class ColaFiscal {
   protected readonly puedeVer = computed(() => this.tiene(PERMISOS_FIS.consultar));
   protected readonly puedeGlobal = computed(() => this.tiene(PERMISOS_FIS.global));
   protected readonly puedeReanudar = computed(() => this.tiene(PERMISOS_FIS.emisor));
+  protected readonly puedeFacturar = computed(() => this.tiene(PERMISOS_FIS.emitir));
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
   protected readonly columnas = computed(() => [
@@ -280,6 +296,24 @@ export class ColaFiscal {
       });
       return;
     }
+    await this.cargarVentas(desde, hasta);
+  }
+
+  /** El mismo diálogo del detalle de la venta; al cerrarlo se releen las ventas, la cola y los avisos. */
+  protected facturar(documentoId: string): void {
+    const ref = this.superposicion.abrirDialogo<void, DatosDeFacturar>(FacturarDialogo, {
+      titulo: 'Facturar',
+      datos: { documentoId },
+      ancho: 'amplio',
+    });
+    ref.cerrado.subscribe(() => {
+      this.actualizar();
+      if (this.buscado) void this.cargarVentas(...this.buscado);
+    });
+  }
+
+  private async cargarVentas(desde: string, hasta: string): Promise<void> {
+    this.buscado = [desde, hasta];
     this.errorDeVentas.set(null);
     this.buscando.set(true);
     const r = await this.api.ventasSinComprobante(desde, hasta);

@@ -15,6 +15,8 @@ import type {
   PaginaDeComprobantes,
   PeticionDeCancelacion,
   PeticionDeComprobante,
+  PeticionDeRevision,
+  Revision,
   PeticionDeSustitucion,
   EmisionDeGlobal,
   PaginaDeCola,
@@ -132,6 +134,11 @@ export class FiscalServicio {
   // ---- comprobantes ----
 
   /** 201 responde el comprobante; 200, `{ yaExistia: true, comprobante }`. No espera al proveedor. */
+  /** Solo lee: sin clave de idempotencia. */
+  revisar(d: PeticionDeRevision): Promise<ResultadoApi<Revision>> {
+    return this.llamar(this.http.post<Revision>(`${this.base}/comprobantes/revisar`, d));
+  }
+
   facturar(d: PeticionDeComprobante, clave: string): Promise<ResultadoApi<ResultadoDeFacturar>> {
     return this.llamar(
       this.http
