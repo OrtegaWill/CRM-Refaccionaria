@@ -17,6 +17,8 @@ public sealed class CatalogoModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
 
+        // Los costos que CAT anota en la bitácora solo se entregan con el permiso de costos, como en el historial del concepto (IT-158; DEC-195).
+        servicios.AddSingleton(new CamposReservadosDeBitacora(PermisosDeCatalogo.CostoConsultar, ["costoReferencia"]));
         servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeListaDePrecio>();
         servicios.AddScoped<ActorDeProceso>();
         servicios.AddScoped<PermisosDelActor>();
