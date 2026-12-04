@@ -343,8 +343,9 @@ public sealed partial class ReportesExportacionPruebas(MySqlDesechable mysql) : 
         var datos = ArchivosDeReporte.Hojas(xlsx)[1];
         Assert.Contains(datos.Filas.Values, f => f.Count == 2 && f[0].Valor == "Empresa" && f[1].Valor == "Empresa Ficticia Uno");
 
-        var otras = new[] { $"vendedorId={sinVentas}", $"conceptoId={producto}" };
-        foreach (var (filtro, esperado) in new[] { (otras[0], "Vendedor: aplicado"), (otras[1], ": aplicado") })
+        // El producto vendido sale por código y nombre (IT-081); el cliente todavía no tiene fuente de opciones en ventas.
+        var otras = new[] { $"vendedorId={sinVentas}", $"conceptoId={producto}", $"clienteId={sinVentas}" };
+        foreach (var (filtro, esperado) in new[] { (otras[0], "Vendedor: aplicado"), (otras[1], "Producto: M-PA · Artículo M-PA"), (otras[2], "Cliente: aplicado") })
         {
             var (resuelto, bytes) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&{filtro}&formato=xlsx");
             Assert.True(resuelto.Estado == HttpStatusCode.OK, resuelto.Texto);
