@@ -34,6 +34,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-159 Cobro sin espacio | programador-2 | `iter/IT-159-cobro-sin-espacio` | `/root/wt/IT-159` | `app/ventas` (cobro, mostrador, operación, turno), `app/compras/operacion*`, `nucleo` | 2026-12-04 |
 | IT-160 Reservas y conteos | programador-1 | `iter/IT-160-reservas-y-conteos` | `/root/wt/IT-160` | archivos de INV-RC-1 y 2 de la fila | 2026-12-04 |
 | IT-161 Reintento de nota de crédito | programador-2 | `iter/IT-161-fis-reintento-nota` | `/root/wt/IT-161` | archivos de FIS-NC-1 de la fila, `migrations/fis` | 2026-12-04 |
+| IT-162 Pantallas H2 a H5 | programador-2 | `iter/IT-162-pantallas-inventario` | `/root/wt/IT-162` | `app/inventarios` (ajuste, traspaso, valuación, reservas, ubicaciones, lista), `credito/saldos-favor`, `nucleo/inventarios` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
