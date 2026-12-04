@@ -90,6 +90,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 7:00 a.m.:** grupo «fiscal» de CI en la tanda (`4003efed`). Lanzados IT-126 (rendimiento), IT-132 (vista previa y pendientes de facturación) e IT-133 (unidad en la cotización), encadenados sobre la tanda. La skill `pruebas-y-ci` aún dice «diez grupos» (son doce).
 
+**4 dic, 7:12 a.m.:** la tanda suma IT-133 (unidad en la cotización). IT-126 (rendimiento) corregida, en segunda revisión. IT-132 en curso. PR 102: repitiendo el grupo «modulos».
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
