@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 3:32 p.m. (DEC-206):** IT-193 e IT-194 integradas. IT-196 (`probar-windows.ps1`, `liberacion.yml`, `instalador.yml`); IT-197, IT-198 e IT-199 (un documento nuevo cada una, solo lectura).
+
 **2026-12-04, 3:30 p.m. (DEC-206):** IT-193 (seguimiento de auditorías, archivo nuevo); IT-194 (SPEC-FIS-001 y `catalogo-tablas.md`); IT-195 (`Pruebas/Integracion/Finanzas/`). IT-192 reúne IT-182, 184, 185 y 192 (reserva ampliada a sus `.spec.ts`); el PR 119 no se fusiona.
 
 **2026-12-04, 3:20 p.m.:** el PR 114 no se fusiona (L62); IT-182 se corrige en `/root/wt/IT-185` con reserva ampliada a `app/inventarios/ajuste-formulario*`, `traspaso-formulario*` y `bibliotecas/nucleo/inventarios/`.
