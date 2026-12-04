@@ -72,7 +72,7 @@ public interface IMovimientosPorDocumento
 /// <summary>Una reserva tal como la ve quien la consulta.</summary>
 public sealed record ReservaConsultada(Guid ReservaId, decimal Cantidad, decimal CantidadConsumida, decimal Pendiente, string Estado);
 
-/// <summary>Resultado de reservar: lo reservado y lo que no hubo.</summary>
+/// <summary>Resultado de reservar. <c>CantidadReservada</c> es el total de la línea, consumido incluido (SPEC-INV-001 §5.1): lo retenido hoy es el <c>Pendiente</c> de la consulta.</summary>
 public sealed record ResultadoReserva(Guid ReservaId, decimal CantidadReservada, decimal CantidadNoReservada, string Estado);
 
 /// <summary>Reservas por línea de documento (BR-INV-004, BR-INV-010, BR-INV-012). Una reserva no es una salida: no toca la existencia.</summary>
@@ -80,7 +80,9 @@ public interface IReservas
 {
     /// <summary>
     /// <paramref name="cantidad"/> es el <b>total objetivo</b> de la línea: si no existe, la crea; si existe activa o liberada, la lleva al total (una liberada se
-    /// reactiva), de modo que repetirla es idempotente y completar una reserva parcial es volver a llamarla (DEC-122 punto 1). Sin <paramref name="admiteParcial"/>,
+    /// reactiva), de modo que repetirla es idempotente y completar una reserva parcial es volver a llamarla (DEC-122 punto 1). Una <c>consumida</c> se trata como
+    /// la liberada (K1, SPEC-TAL-003 T1): con el objetivo mayor que lo consumido se reactiva y toma la diferencia; si no hay nada que tomar (con parcial), sigue
+    /// <c>consumida</c> con pendiente cero y sin error; con el objetivo igual a lo consumido no cambia nada. Sin <paramref name="admiteParcial"/>,
     /// si no hay disponible: <c>BR-INV-004</c> y no reserva nada.
     /// </summary>
     Task<Resultado<ResultadoReserva>> ReservarAsync(
@@ -97,6 +99,25 @@ public interface IReservas
     Task<Resultado<int>> LiberarReservaAsync(string origenTipo, Guid origenId, Guid? lineaId, string motivo, CancellationToken cancelacion);
 
     Task<ReservaConsultada?> ConsultarReservaAsync(OrigenDocumento origen, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Las reservas de varios documentos de un mismo tipo de origen, en cualquier estado, indexadas por <b>línea de origen</b> (K2, SPEC-TAL-003 T2): sirve a un
+    /// documento, a una lista que junta muchos y a un tablero con una sola consulta. Lectura sin bloqueo, de la empresa y la sucursal de la sesión; una línea sin
+    /// reserva no aparece. Sin documentos, un diccionario vacío.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ReservaConsultada>> ConsultarDeDocumentosAsync(string origenTipo, IReadOnlyCollection<Guid> documentoIds, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Reservar sin sesión, para una tarea programada del módulo dueño del documento (K3, SPEC-TAL-003 T5). Empresa y sucursal las pone la tarea, que las tomó de
+/// sus propias filas; nunca vienen de una petición. Siempre admite parcial, sin vigencia y sin usuario, como la tarea de reservas vencidas. Por lo demás, las
+/// mismas reglas que <see cref="IReservas.ReservarAsync"/> (total objetivo, reactivación, K1). Se llama dentro de la transacción de quien la usa; con una sesión
+/// en el contexto lanza <see cref="InvalidOperationException"/>.
+/// </summary>
+public interface IReservasDesatendidas
+{
+    Task<Resultado<ResultadoReserva>> ReservarAsync(
+        Guid empresaId, Guid sucursalId, OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, CancellationToken cancelacion);
 }
 
 /// <summary>Un producto cuyo disponible llegó al punto de reorden, con la cantidad que se sugiere reponer (SPEC-INV-002 §5.1).</summary>

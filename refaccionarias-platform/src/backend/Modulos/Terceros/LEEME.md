@@ -8,7 +8,7 @@ SPEC-TER-001. Servidor: `Terceros.Api`, `Terceros.Aplicacion` (SQL directo), `Te
 - `GET|POST|PUT /clasificaciones`; unidades: `GET|POST|PUT /unidades`, `GET /unidades/{id}/propietarios`, `POST /unidades/{id}/cambiar-propietario`; `GET|POST|PUT /tipos-unidad`.
 
 ## Contratos
-Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS. No usa a otro módulo de negocio (CRM solo depende de TER).
+Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS, `IContactos` e `IUnidades` (consulta, propietario en una fecha y `RegistrarLecturaAsync`: va en la transacción de quien llama, con su sesión; una lectura menor sin `permitirMenor` devuelve la actual sin cambiar nada; un cambio sube `version`, deja bitácora y publica `ter.unidad.actualizada`). No usa a otro módulo de negocio (CRM solo depende de TER).
 
 ## Tablas (`database/migrations/ter/0001`)
 `ter_tercero`, `ter_tercero_rol`, `ter_contacto`, `ter_direccion`, `ter_condicion_cliente`, `ter_condicion_proveedor`, `ter_clasificacion`, `ter_tipo_unidad`, `ter_unidad`, `ter_unidad_propietario` (vigencias). Las columnas de búsqueda son generadas: no se escriben.

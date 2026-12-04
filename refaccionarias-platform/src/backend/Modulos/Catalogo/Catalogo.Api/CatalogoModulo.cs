@@ -35,6 +35,8 @@ public sealed class CatalogoModulo : IModulo
 
         // Contratos en proceso para VEN, TAL, INV y TER (SPEC-CAT-001 §11).
         servicios.AddScoped<IConceptos, ConceptosEnProceso>();
+        servicios.AddScoped<IServicios, ServiciosEnProceso>();
+        servicios.AddScoped<IEquivalencias, EquivalenciasEnProceso>();
         servicios.AddScoped<PreciosEnProceso>();
         servicios.AddScoped<IPrecios>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<IListasPrecio>(p => p.GetRequiredService<PreciosEnProceso>());

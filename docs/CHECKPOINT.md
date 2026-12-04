@@ -1,6 +1,9 @@
 # Punto de control del proyecto
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+- 8:50 p.m.: PR 86 (IT-084 + IT-089) abierto en borrador, falta `listo-pr.sh 86`. PR 82: dos fallas reales (parámetros 500, prueba de publicación agotada) con programador; candado ya corregido en local (`6bbd3836`).
+- PR 84 integrado (`268d324d`): contratos del taller (IT-082/083/087/096) y exportaciones (IT-079). IT-085/086 esperan solo IT-084.
+- IT-093 e IT-097 integradas (PR 83, `0353b68b`). PR 82 subido con la corrección de CI (`6a93a581`). Pendiente menor: `ReportesDeCaja.cs:88` y `ReportesDeInventario.cs:258` buscan la zona sin `ZonasHorarias.Buscar` (falla en Windows sin ICU).
 
 **DEC-189:** PAC = CFDI Express (sella el proveedor). Falta confirmar sitio y custodia del CSD; luego especificar la iteración H.
 
