@@ -1,3 +1,4 @@
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { describe, expect, it, vi } from 'vitest';
 import { OperacionConDiario } from './operacion-con-diario';
 import type { AdaptadorDeDiario } from './operacion-con-diario';
@@ -36,6 +37,13 @@ function armar(respuestas: ('red' | 'si' | 'no')[]) {
   return { op: new OperacionConDiario<D, never>(adaptador), resueltas };
 }
 
+/** IT-109: una pestaña cuya primera marca no se pudo escribir. */
+function pestanaRota() {
+  const lista = Promise.reject(new Error('QuotaExceededError'));
+  lista.catch(() => undefined);
+  return usarPestana({ dueno: () => 'rota', lista, vivaDe: async () => null });
+}
+
 describe('OperacionConDiario: recuperadas «desconocido» (IT-049, punto 5)', () => {
   it('sin red no se envía otra de la misma clase y grupo, pero sí una de otra clase', async () => {
     const { op, resueltas } = armar(['red']);
@@ -67,5 +75,34 @@ describe('OperacionConDiario: recuperadas «desconocido» (IT-049, punto 5)', ()
     await op.consultarRecuperadas();
     expect(op.recuperadas()[0].existe).toBe('si');
     expect(resueltas).toEqual(['op-1']);
+  });
+});
+
+describe('OperacionConDiario sin marca de pestaña (IT-109)', () => {
+  it('no envía, lo dice y queda libre', async () => {
+    const anterior = pestanaRota();
+    try {
+      const { op } = armar([]);
+      const llamada = vi.fn();
+      const r = await op.enviar({ id: 'op-2', grupo: 'c-1', clase: 'recepcion' }, llamada);
+      expect(llamada).not.toHaveBeenCalled();
+      expect(r?.destino).toBe('no-aplicado');
+      expect(JSON.stringify(r?.resultado)).toContain('Libera espacio');
+      expect(op.fase()).toBe('libre');
+    } finally {
+      usarPestana(anterior);
+    }
+  });
+
+  it('al recuperar no consulta ni resuelve: lo pendiente queda a la vista como desconocido', async () => {
+    const anterior = pestanaRota();
+    try {
+      const { op, resueltas } = armar([]);
+      expect((await op.recuperar('c-1')).map((x) => x.existe)).toEqual(['desconocido']);
+      expect(resueltas).toEqual([]);
+      await expect(op.consultar()).resolves.toBe('desconocido');
+    } finally {
+      usarPestana(anterior);
+    }
   });
 });
