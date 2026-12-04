@@ -43,6 +43,19 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Listas y precios | `GET`, `POST`, `PUT /cat/listas-precio`; `GET`, `POST /cat/precios`; `POST /cat/precios/cambio-masivo` | `cat.precio.administrar` |
 | Importación | `POST /cat/importaciones` con `simular`; `GET /{id}` | `cat.producto.administrar` |
 
+Rutas que además existen en el código (`Catalogo.Api/Rutas*.cs`) y faltaban en la tabla anterior (DEC-115; DEC-116), con el permiso que hoy exige el código; en las lecturas que ya figuraban arriba, rige el permiso de consulta de esta tabla:
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Reactivar concepto | `POST /cat/conceptos/{id}/reactivar` | `cat.producto.administrar` |
+| Detalle de concepto | `GET /cat/conceptos/{id}` | `cat.producto.consultar` |
+| Equivalencias | `GET`, `POST /cat/conceptos/{id}/equivalencias`; `PUT /{equivalenciaId}` | `cat.producto.consultar` (lectura), `cat.producto.administrar` |
+| Clasificaciones, detalle e impuestos | `GET /cat/categorias/{id}`, `/marcas/{id}`, `/unidades/{id}`; `GET`, `POST /cat/impuestos`; `GET`, `PUT /cat/impuestos/{id}`; las lecturas de clasificaciones | `cat.producto.consultar` (lectura), `cat.producto.administrar` |
+| Listas y precios, lectura y cancelación | `GET /cat/listas-precio`, `/listas-precio/{id}`, `/precios` | `cat.precio.consultar` |
+| | `POST /cat/precios/{id}/cancelar` | `cat.precio.administrar` |
+| Margen mínimo | `GET`, `PUT /cat/margenes-minimos` | `cat.costo.consultar` |
+| Importaciones, plantilla y lista | `GET /cat/importaciones/plantilla`; `GET /cat/importaciones` | `cat.producto.administrar` |
+
 ### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
 
 Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. El diccionario de datos solo detalla `cat_concepto`; el resto de los objetos se propone aquí a partir de FR-CAT-001 a 017 y se confirma al escribir el modelo físico.
@@ -139,26 +152,26 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 **Permisos de CAT** (los declara el módulo, como en IT-018): `cat.producto.consultar`, `cat.producto.administrar`, `cat.precio.administrar`, `cat.costo.consultar`. Todos con alcance de empresa.
 
 **Dudas para el coordinador**
-1. **Estado de aprobación:** el encabezado dice «Aprobada» (DEC-111), pero la tabla de §13 sigue en «Pendiente».
-2. **Permiso de lectura de precios y listas:** §5 solo da `cat.precio.administrar`. Un vendedor o el taller que vea el precio en la interfaz necesita leerlo por HTTP, pero VEN y TAL lo resuelven por `IPrecios`. ¿Se agrega `cat.precio.consultar`?
-3. **Atributos ampliados:** `cat_producto_detalle` está entre las entidades, pero FR-CAT-002 dice «E1 imágenes; V1 resto». ¿Se omite en E1 el detalle del producto, como lo hace este contrato?
-4. **Servicio:** unidad de `duracionEstimada` y si `precioMinimo` impide un precio menor en `cat_precio` (no hay regla; no se aplica).
-5. **`tipo` y `codigo` del concepto:** ¿son inmutables? Cambiar `tipo` de producto a servicio contradice BR-CAT-005 si ya tiene existencias.
-6. **Reactivar un concepto inactivo:** §5 solo tiene `/desactivar`; se usa `PUT` con `estado: "activo"`. ¿Se agrega `/reactivar` con bitácora propia?
-7. **Cambio de unidad de medida con movimientos:** no hay regla; INV es dueño de los movimientos. Se necesita un contrato (por ejemplo, `IConceptos.TieneOperaciones`) o declarar que no se bloquea.
-8. **Autorización (428):** ¿un precio bajo el costo o bajo el margen mínimo debe exigirla? §7 solo habla de advertencia; el margen mínimo se menciona en el alcance pero ningún flujo de §6 lo usa.
-9. **Desactivar clasificaciones en uso:** no se dice si se impide.
-10. **Moneda de la lista de precios:** el modelo no la especifica; el contrato la deja en `monedaId` de CORE. Falta saber si hay una sola moneda por empresa.
-11. **Precio programado equivocado:** al no haber edición ni borrado, un precio con vigencia futura mal capturado no se puede cancelar. `catalogo-api.md` §3 lista `PUT` para `/cat/precios`, que §5 no incluye y contradiría §6.1. ¿Se agrega `POST /cat/precios/{id}/cancelar` solo para precios aún no vigentes?
-12. **Advertencia de precio bajo el costo:** revela el costo a quien no tiene `cat.costo.consultar`. El contrato la oculta; falta confirmar.
-13. **Traslape y precios programados:** no se dice si un precio nuevo con vigencia anterior a otro ya programado reemplaza, recorta o se rechaza; el contrato lo rechaza.
-14. **Cambio masivo:** tipos de ajuste, redondeo, tope de conceptos por operación y si debe tener simulación previa no están en §5; el contrato solo fija porcentaje e importe fijo, sin simulación. Tampoco se dice si es transaccional (se asumió que sí).
-15. **Permiso de importar precios:** ¿basta `cat.producto.administrar`, o se exige también `cat.precio.administrar`?
-16. **Formato de importación (X-08):** columnas, formato (hoja de cálculo o texto) y tamaño máximo; con 50 000 conceptos, ¿es síncrona o en segundo plano?
-17. **Rutas faltantes en §5:** impuestos (FR-CAT-008: listar y asignar; el contrato solo recibe `impuestoIds`), margen mínimo (FR-CAT-011, que exige `cat.costo.consultar`) y equivalencias generales (FR-CAT-015, de carácter PROPUESTO) están en el alcance y en las entidades, pero no tienen ruta. Tampoco hay `GET` de la lista de importaciones.
-18. **Importación y duplicados:** clave de coincidencia y si actualiza.
-19. **Precios con impuesto incluido o desglosado:** pregunta abierta 1 de §12; el valor y el código del parámetro de CORE están pendientes, y también los tratamientos de impuestos (claves, tasas), que son de FIS.
-20. **Concepto «concepto» (FR-CAT-017):** el requisito es de E2 y PROPUESTO, aunque §3 lo incluye y el diccionario ya tiene el tipo. El contrato lo admite desde E1.
+1. **Estado de aprobación:** el encabezado dice «Aprobada» (DEC-111), pero la tabla de §13 sigue en «Pendiente». — **Resuelta:** DEC-115 (9).
+2. **Permiso de lectura de precios y listas:** §5 solo da `cat.precio.administrar`. Un vendedor o el taller que vea el precio en la interfaz necesita leerlo por HTTP, pero VEN y TAL lo resuelven por `IPrecios`. ¿Se agrega `cat.precio.consultar`? — **Resuelta:** DEC-115 (1).
+3. **Atributos ampliados:** `cat_producto_detalle` está entre las entidades, pero FR-CAT-002 dice «E1 imágenes; V1 resto». ¿Se omite en E1 el detalle del producto, como lo hace este contrato? — **Resuelta:** DEC-115 (7).
+4. **Servicio:** unidad de `duracionEstimada` y si `precioMinimo` impide un precio menor en `cat_precio` (no hay regla; no se aplica). — **Resuelta en parte:** DEC-116 (8), solo la unidad de la duración. Sobre `precioMinimo` no se halló DEC.
+5. **`tipo` y `codigo` del concepto:** ¿son inmutables? Cambiar `tipo` de producto a servicio contradice BR-CAT-005 si ya tiene existencias. — **Resuelta:** DEC-115 (4).
+6. **Reactivar un concepto inactivo:** §5 solo tiene `/desactivar`; se usa `PUT` con `estado: "activo"`. ¿Se agrega `/reactivar` con bitácora propia? — **Resuelta:** DEC-115 (4).
+7. **Cambio de unidad de medida con movimientos:** no hay regla; INV es dueño de los movimientos. Se necesita un contrato (por ejemplo, `IConceptos.TieneOperaciones`) o declarar que no se bloquea. — **Resuelta:** DEC-116 (7).
+8. **Autorización (428):** ¿un precio bajo el costo o bajo el margen mínimo debe exigirla? §7 solo habla de advertencia; el margen mínimo se menciona en el alcance pero ningún flujo de §6 lo usa. — **Resuelta:** DEC-116 (3).
+9. **Desactivar clasificaciones en uso:** no se dice si se impide. — **Sin DEC que la resuelva** (no se halló en el registro).
+10. **Moneda de la lista de precios:** el modelo no la especifica; el contrato la deja en `monedaId` de CORE. Falta saber si hay una sola moneda por empresa. — **Resuelta:** DEC-116 (2).
+11. **Precio programado equivocado:** al no haber edición ni borrado, un precio con vigencia futura mal capturado no se puede cancelar. `catalogo-api.md` §3 lista `PUT` para `/cat/precios`, que §5 no incluye y contradiría §6.1. ¿Se agrega `POST /cat/precios/{id}/cancelar` solo para precios aún no vigentes? — **Resuelta:** DEC-116 (4).
+12. **Advertencia de precio bajo el costo:** revela el costo a quien no tiene `cat.costo.consultar`. El contrato la oculta; falta confirmar. — **Resuelta:** DEC-115 (5).
+13. **Traslape y precios programados:** no se dice si un precio nuevo con vigencia anterior a otro ya programado reemplaza, recorta o se rechaza; el contrato lo rechaza. — **Resuelta:** DEC-116 (5).
+14. **Cambio masivo:** tipos de ajuste, redondeo, tope de conceptos por operación y si debe tener simulación previa no están en §5; el contrato solo fija porcentaje e importe fijo, sin simulación. Tampoco se dice si es transaccional (se asumió que sí). — **Resuelta en parte:** DEC-116 (6); sobre el tope de conceptos por operación no se halló DEC.
+15. **Permiso de importar precios:** ¿basta `cat.producto.administrar`, o se exige también `cat.precio.administrar`? — **Resuelta:** DEC-115 (6).
+16. **Formato de importación (X-08):** columnas, formato (hoja de cálculo o texto) y tamaño máximo; con 50 000 conceptos, ¿es síncrona o en segundo plano? — **Resuelta en parte:** DEC-116 (10) y DEC-125 (5); sobre el tamaño máximo no se halló DEC.
+17. **Rutas faltantes en §5:** impuestos (FR-CAT-008: listar y asignar; el contrato solo recibe `impuestoIds`), margen mínimo (FR-CAT-011, que exige `cat.costo.consultar`) y equivalencias generales (FR-CAT-015, de carácter PROPUESTO) están en el alcance y en las entidades, pero no tienen ruta. Tampoco hay `GET` de la lista de importaciones. — **Resuelta:** DEC-115 (2).
+18. **Importación y duplicados:** clave de coincidencia y si actualiza. — **Resuelta:** DEC-115 (6).
+19. **Precios con impuesto incluido o desglosado:** pregunta abierta 1 de §12; el valor y el código del parámetro de CORE están pendientes, y también los tratamientos de impuestos (claves, tasas), que son de FIS. — **Resuelta en parte:** DEC-116 (1) y DEC-125 (6), el precio con impuesto incluido; claves y tasas no las resuelve ninguna de las dos.
+20. **Concepto «concepto» (FR-CAT-017):** el requisito es de E2 y PROPUESTO, aunque §3 lo incluye y el diccionario ya tiene el tipo. El contrato lo admite desde E1. — **Resuelta:** DEC-116 (9).
 
 ## 6. Flujos
 

@@ -43,7 +43,7 @@ Para cada línea, con el cliente y la fecha de la operación:
 3. **Elección**: el de mayor porcentaje. En empate, gana el primero en este orden: promoción, volumen, producto, categoría, cliente, manual. Se guarda su tipo.
 4. **Límite del manual**: si el manual es el elegido y supera el límite del rol, requiere autorización.
 5. **Margen**: si el precio resultante deja un margen menor al mínimo del concepto o de su categoría, requiere autorización. Margen = (precio sin impuesto − costo promedio) ÷ precio sin impuesto.
-6. **Impuestos y redondeo**: según la configuración de la empresa (precio con impuesto incluido o desglosado); dos decimales por línea; el total es la suma de las líneas.
+6. **Impuestos y redondeo**: según la configuración de la empresa (precio con impuesto incluido o desglosado); sin redondear por línea (DEC-142): el documento suma los importes de las líneas tal cual y solo el total que se cobra se lleva a centavos, mitad hacia arriba.
 
 El orden de desempate del paso 3 y la fórmula del margen son PROPUESTOS: las fuentes no los definen. El tope del descuento por cliente se interpreta como porcentaje máximo; si el negocio lo entiende como monto acumulado, cambia el paso 2.
 
@@ -99,6 +99,8 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - **Descuento manual:** porcentaje mayor que 0 y hasta 100. Si resulta el elegido y supera el límite del usuario en `ven.descuento.manual` (`PermisoConcedido.Limite`), la línea necesita `ven.descuento.autorizar`. Un permiso sin límite es sin tope: la semilla de roles lleva límite 0 hasta que el negocio dé los valores (duda N1).
   - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.margen.autorizar` (DEC-148).
   - **Faltante:** con INV habilitado y `manejaExistencias`, `faltante.cantidad = cantidad − disponible` si es positivo. Servicios y conceptos no manejan existencias (BR-CAT-005): nunca hay faltante ni movimiento.
+
+> **DEC-142 sustituye el redondeo a dos decimales por línea** que describen los puntos y la tabla de casos siguientes (y la mención de «dos decimales» en importes de línea): ver §5 paso 6. Así está programado (`Ventas.Dominio/CalculadoraDePrecios.cs`; casos `DEC_142_…` en `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`).
 
 **Impuestos y redondeo** (BR-CAT-006, BR-CAT-007). Redondeo siempre a la mitad hacia arriba, lejos del cero (`AwayFromZero`); la validación del contador de FIS sobre el método queda como duda T3.
 - `importeBruto = redondear2(cantidad × precioLista)`.
