@@ -35,6 +35,7 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<AdministrarTraspasos>();
         servicios.AddScoped<AdministrarReposicion>();
         servicios.AddScoped<TareasDeInventarios>();
+        servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeInventarios>();
         servicios.AddHostedService<TareasPeriodicasDeInventarios>();
         servicios.AddScoped<IResurtido>(p => p.GetRequiredService<AdministrarReposicion>());
 

@@ -220,6 +220,9 @@ grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || fall
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"
 ! grep -q 'Código de activación\|Contraseña temporal' "$T/salida3.txt" || falla "una actualización no debe emitir otro código"
 pasa "respaldo previo, migración y verificación; los datos siguen"
+"$CARPETA/comando.sh" verificar-datos > "$T/verificar-actualizada.txt" 2>&1 || falla "PI-PLA-07, tras actualizar: la verificación de datos no pasó: $(tail -8 "$T/verificar-actualizada.txt")"
+grep -q "Resultado: PASA" "$T/verificar-actualizada.txt" || falla "PI-PLA-07, tras actualizar: la verificación de datos no dio su resultado"
+pasa "PI-PLA-07, tras actualizar: saldos, folios y referencias huérfanas verificados (verificar-datos)"
 
 echo "== Actualización cuya migración falla (AC5)"
 consulta "INSERT INTO core_prueba_instalador VALUES (7)"

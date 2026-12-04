@@ -25,3 +25,7 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 - FIN no reintenta un 1213: sube como excepción. Las pruebas de orden retienen filas con una conexión aparte (`CandadoDelClientePruebas`, `OrdenDeBloqueosPruebas`).
 - El saldo es derivado del libro (BR-FIN-004): solo `AplicarAsync` lo mueve.
 - Una reversa que falla después de consumir la autorización revierte todo: la autorización queda disponible.
+
+## Verificación tras migrar o restaurar (IT-127)
+
+El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra su libro, huérfanas entre tablas `fin_` y folios de abono. Una tabla o relación nueva se agrega a su lista.
