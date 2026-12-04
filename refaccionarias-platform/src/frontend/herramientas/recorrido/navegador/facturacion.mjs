@@ -1,7 +1,26 @@
 // Guion de facturación contra el simulador (IT-098; SPEC-FIS-001 §6.1). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`.
 // El supervisor configura (lugar de expedición y certificado) y el cajero factura, consulta y descarga. Nunca `page.goto`.
 import { mkdirSync } from 'node:fs';
-import { entrar, foto, irA, limpio, observado, paso, texto } from './lib.mjs';
+import { entrar, foto, irA, limpio, observado, paso as pasoBase, texto } from './lib.mjs';
+
+// Lo aún no capturado responde 404 (lugar de expedición y receptor sin datos fiscales) y la pantalla lo muestra vacío.
+// Solo se descuenta en las fases que lo esperan (A y E); un 404 en cualquier otra fase sigue siendo falla (IT-099).
+const SIN_CAPTURAR = /\/fis\/(sucursal|receptores\/[0-9a-f-]{36})$/;
+const FASES_SIN_CAPTURAR = /^(A|E)\./;
+
+async function paso(nombre, f) {
+  const desde = observado.respuestas404.length;
+  try {
+    await pasoBase(nombre, f);
+  } finally {
+    if (FASES_SIN_CAPTURAR.test(nombre)) {
+      observado.esperados404 ??= [];
+      for (const r of observado.respuestas404.splice(desde)) {
+        (SIN_CAPTURAR.test(r.url) ? observado.esperados404 : observado.respuestas404).push(r);
+      }
+    }
+  }
+}
 
 async function abrirDocumento(p, folio) {
   await p.keyboard.press('Escape');
@@ -31,6 +50,7 @@ export async function recorrer({ navegador, siembra: s }) {
   const sup = await entrar(navegador, 'supervisor', s.supervisor);
   const a = sup.p;
 
+  // El ambiente del emisor (Simulado) no lo cubre este recorrido: la pantalla ya no lo ofrece (IT-099).
   await paso('A. Configurar: faltantes, lugar de expedición y certificado inventado', async () => {
     await irA(a, 'Administración', 'Configuración fiscal');
     await a.locator('[data-faltantes]').waitFor();

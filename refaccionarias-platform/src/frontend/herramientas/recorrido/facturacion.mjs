@@ -367,8 +367,8 @@ export async function comprobar({ c, s, v, extra, estado }) {
     sql('SELECT COUNT(*) FROM inv_movimiento')[0][0],
     extra.movimientos,
   );
-  // Lo aún no capturado responde 404 (lugar de expedición y datos fiscales del cliente) y la pantalla lo muestra vacío: se descuenta
-  // solo eso; cualquier otro 404 sigue siendo falla.
-  const sinCapturar = /\/fis\/(sucursal|receptores\/[0-9a-f-]{36})$/;
-  limpieza({ ...v, respuestas404: v.respuestas404.filter((r) => !sinCapturar.test(r.url)) });
+  // El PDF se afirma en la pantalla (navegador/facturacion.mjs, fase D), no solo se registra (IT-099).
+  comprueba('Ver factura ofrece el botón de PDF', D.hayBotonPdf === true, String(D.hayBotonPdf));
+  // Los 404 de lo aún no capturado ya se separaron en las fases A y E (navegador/facturacion.mjs); lo demás es falla.
+  limpieza(v);
 }
