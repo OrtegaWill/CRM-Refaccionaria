@@ -15,3 +15,4 @@
 - Cancelar y devolver muestran lo regresado a anticipos y, con dinero de caja, ofrecen imprimir el reembolso. Si la respuesta se confirmó por consulta al cancelar, se reimprime desde Ventas.
 - El corte se bloquea con una devolución de anticipo sin confirmar.
 - Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
+- Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) y `turno-actual.spec.ts` (corte bloqueado).
