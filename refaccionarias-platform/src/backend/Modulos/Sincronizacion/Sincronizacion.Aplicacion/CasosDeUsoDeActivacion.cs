@@ -50,7 +50,12 @@ public sealed class ActivarDispositivo(
             return Task.FromResult(Resultado.Fallo<ResultadoDeActivacion>(ErroresSincronizacion.PeticionMalFormada()));
         }
 
-        return operacion.EjecutarAsync(ct => ActivarAsync(comando, clave, ct), cancelacion);
+        // El conteo y el alta del intento van serializados por origen (SPEC-SYN-001 §7): sin esto, las peticiones simultáneas no se ven entre sí.
+        return intentos.EnExclusivaPorOrigenAsync(
+            comando.Origen,
+            exclusivo => operacion.EjecutarAsync(ct => ActivarAsync(comando, clave, ct), exclusivo),
+            Resultado.Correcto(ResultadoDeActivacion.Rechazada),
+            cancelacion);
     }
 
     private async Task<Resultado<ResultadoDeActivacion>> ActivarAsync(ComandoDeActivacion comando, ClavePublica clave, CancellationToken ct)

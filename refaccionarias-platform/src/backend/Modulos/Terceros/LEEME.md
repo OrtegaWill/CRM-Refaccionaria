@@ -22,6 +22,7 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - Es el único maestro que viaja en ambos sentidos. Ninguna de estas tablas guarda secretos.
 
 ## Trampas
+- «Público en general» nace perezosamente (listar o `PublicoEnGeneralAsync`) con origen, bitácora y `ter.tercero.creado` (IT-157). Sin sesión no hay sucursal: queda sin evento.
 - El cuerpo se lee de las filas ya guardadas dentro de la transacción, no del DTO de entrada.
 - `DeclaracionTerceros.cs` lo reserva otra iteración.
 - Las unidades las crea el propietario; editar o dar de baja también publica (antes no).

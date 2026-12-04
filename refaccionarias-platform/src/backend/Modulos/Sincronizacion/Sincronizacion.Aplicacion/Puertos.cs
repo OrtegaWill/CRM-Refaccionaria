@@ -99,6 +99,12 @@ public interface IRepositorioDesafios
 
 public interface IRepositorioIntentosDeActivacion
 {
+    /// <summary>
+    /// Ejecuta <paramref name="trabajo"/> sin que otra petición del mismo origen corra a la vez: el candado se toma antes de la transacción y se
+    /// suelta después de confirmarla, así que el conteo de fallos ve todos los anteriores. Si no se consigue a tiempo, devuelve <paramref name="siOcupado"/>.
+    /// </summary>
+    Task<T> EnExclusivaPorOrigenAsync<T>(string origen, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion);
+
     Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion);
 
     /// <summary>El momento del último intento fallido del origen, o nulo si no hay.</summary>
