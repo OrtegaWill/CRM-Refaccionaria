@@ -25,6 +25,7 @@ import {
 } from '../../pruebas/ven';
 import { anotarCobro } from '@nucleo/pos';
 import { anotarOperacionDeDinero } from '@nucleo/ventas/diario-de-dinero';
+import { SuperposicionServicio } from '@ui';
 import { TurnoActual } from './turno-actual';
 
 const ESPERADO = 1234.56;
@@ -347,3 +348,218 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
 
 // El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
 afterEach(() => sessionStorage.clear());
+
+// ---- IT-156, H1: el movimiento de caja sin respuesta queda congelado y en el diario ----
+describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)', () => {
+  const MOV = `${POS}/turnos/t-1/movimientos`;
+  afterEach(() => {
+    limpiar();
+    localStorage.removeItem('pos.diario-de-movimientos');
+  });
+
+  async function enviarRetiro(m: M) {
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    for (const q of m.ctl.match((r) => r.url === MOTIVOS_URL))
+      q.flush(
+        pagina(
+          [
+            {
+              id: 'mo-1',
+              clave: 'M1',
+              descripcion: 'Motivo de prueba',
+              activo: true,
+              tipo: 'movimientoCaja',
+            },
+          ],
+          200,
+        ),
+      );
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '500');
+    await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+    (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
+    const envio = { cuerpo: q.request.body, clave: q.request.headers.get('Idempotency-Key') };
+    q.error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    return envio;
+  }
+
+  it('H1: sin respuesta se congela; el reintento lleva el mismo movimientoId, cuerpo y clave aunque se edite el importe', async () => {
+    const m = await montar();
+    const primero = await enviarRetiro(m);
+    expect(capa().querySelector('[data-por-confirmar]')).not.toBeNull();
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '900');
+    await asentar(m.f);
+    (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url === MOV && r.method === 'POST');
+    (capa().querySelector('[data-reintentar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
+    expect(q.request.body).toEqual(primero.cuerpo);
+    expect(q.request.headers.get('Idempotency-Key')).toBe(primero.clave);
+    expect(localStorage.getItem('pos.diario-de-movimientos')).not.toContain('500');
+  });
+
+  it('H1: cerrar y abrir otro movimiento consulta el anterior; si quedó registrado lo dice', async () => {
+    const m = await montar();
+    const primero = await enviarRetiro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOV && r.method === 'GET');
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOTIVOS_URL);
+    m.ctl
+      .expectOne((r) => r.url === MOV && r.method === 'GET')
+      .flush(pagina([{ id: primero.cuerpo.movimientoId, tipo: 'retiro', importe: 500 }]));
+    await asentar(m.f);
+    expect(capa().querySelector('[data-ya-registrado]')).not.toBeNull();
+    expect(localStorage.getItem('pos.diario-de-movimientos')).toBeNull();
+  });
+
+  it('H1: mientras se envía, «Cancelar» no cierra el diálogo', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    for (const q of m.ctl.match((r) => r.url === MOTIVOS_URL))
+      q.flush(
+        pagina(
+          [
+            {
+              id: 'mo-1',
+              clave: 'M1',
+              descripcion: 'Motivo de prueba',
+              activo: true,
+              tipo: 'movimientoCaja',
+            },
+          ],
+          200,
+        ),
+      );
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '500');
+    await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+    (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '');
+    await asentar(m.f);
+    boton(capa(), 'Cancelar')?.click();
+    await asentar(m.f);
+    expect(capa().querySelector('[data-guardar-movimiento]')).not.toBeNull();
+    // Ni se cierra ni ofrece descartar: mientras sale no hay confirmación que aceptar.
+    expect(document.body.textContent).not.toContain('Captura sin guardar');
+    expect(boton(document.body, 'Salir y descartar')).toBeFalsy();
+  });
+
+  it('H1: si el anterior no quedó registrado lo dice y pide confirmar antes de capturar otro', async () => {
+    const m = await montar();
+    await enviarRetiro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOV && r.method === 'GET');
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOTIVOS_URL);
+    m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET').flush(pagina([]));
+    await asentar(m.f);
+    expect(capa().querySelector('[data-anterior-no-registrado]')).not.toBeNull();
+    const registrar = () => capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement;
+    expect(registrar().disabled).toBe(true);
+    (capa().querySelector('[data-confirmar-nuevo]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(registrar().disabled).toBe(false);
+  });
+
+  it.each([
+    ['sin diario disponible', (k: string) => k.startsWith('pos.diario-de-movimientos')],
+    // La sonda de disponibilidad sí escribe; lo que falla es anotar el envío.
+    [
+      'con diario disponible pero sin poder anotar',
+      (k: string) => k === 'pos.diario-de-movimientos',
+    ],
+  ])('H1: %s no se envía y lo dice', async (_caso, falla) => {
+    const m = await montar();
+    const original = Storage.prototype.setItem;
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      k: string,
+      v: string,
+    ) {
+      if (falla(k)) throw new Error('lleno');
+      original.call(this, k, v);
+    });
+    try {
+      boton(m.el, 'Registrar movimiento')?.click();
+      await asentar(m.f);
+      for (const q of m.ctl.match((r) => r.url === MOTIVOS_URL))
+        q.flush(
+          pagina(
+            [
+              {
+                id: 'mo-1',
+                clave: 'M1',
+                descripcion: 'Motivo de prueba',
+                activo: true,
+                tipo: 'movimientoCaja',
+              },
+            ],
+            200,
+          ),
+        );
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Importe'), '500');
+      await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+      (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.url === MOV && r.method === 'POST');
+      expect(capa().querySelector('[data-error-movimiento]')?.textContent).toContain('diario');
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it('H1: con un movimiento sin confirmar no hay corte', async () => {
+    const m = await montar();
+    localStorage.setItem(
+      'pos.diario-de-movimientos',
+      JSON.stringify([
+        {
+          usuarioId: 'ana',
+          clave: 'k-1',
+          dueno: 'otra',
+          latido: Date.now(),
+          movimientoId: 'mv-9',
+          turnoId: 't-1',
+        },
+      ]),
+    );
+    (m.el.querySelector('[data-corte]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-corte-bloqueado] [data-ir-movimiento]')).not.toBeNull();
+    expect(capa()?.textContent ?? '').not.toContain('Cerrar turno');
+  });
+
+  it('H1: si no se puede saber si el anterior quedó registrado, el nuevo no se envía', async () => {
+    const m = await montar();
+    await enviarRetiro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOV && r.method === 'GET');
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOTIVOS_URL);
+    m.ctl
+      .expectOne((r) => r.url === MOV && r.method === 'GET')
+      .error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-dudosa]')).not.toBeNull();
+    expect((capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
+  });
+});
