@@ -19,6 +19,7 @@ import {
 import { diarioDisponible } from '@nucleo/pos';
 import type { PagoPeticion } from '@nucleo/pos';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import type { ControladorDeCobro } from './cobro';
 import { FormasDePago, MENSAJE_SIN_FORMAS_DE_PAGO } from './catalogos-pos';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
@@ -31,6 +32,8 @@ export interface DatosDelDialogoDeCobro {
   readonly etiquetaTotal: string;
   /** Un cobro menor al saldo es válido y deja el resto pendiente (documentos ya confirmados; SPEC-POS-001, N11). */
   readonly parcial: boolean;
+  /** Lo cobrado es una venta (no un abono): al quedar registrado ofrece su estado fiscal y facturar (IT-091). */
+  readonly esVenta?: boolean;
   /** Arma el cuerpo con estos pagos y lo envía por el controlador. */
   readonly enviar: (pagos: readonly PagoPeticion[]) => Promise<void>;
   readonly imprimir: (documentoId: string) => void;
@@ -48,7 +51,7 @@ export type ResultadoDeCobro = 'nueva';
  */
 @Component({
   selector: 'app-cobro-dialogo',
-  imports: [Aviso, Boton, Campo, EnvioSinRespuesta],
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, EstadoFiscal],
   template: `
     <div class="cobro">
       <p class="total-grande" data-total>
@@ -71,6 +74,12 @@ export type ResultadoDeCobro = 'nueva';
             <dt>Cambio</dt>
             <dd class="cambio" data-cambio-registrado>{{ importe(resuelto()?.cambio ?? 0) }}</dd>
           </dl>
+        }
+        @if (datos.esVenta && resuelto()?.documentoId; as venta) {
+          <app-estado-fiscal
+            [documentoId]="venta"
+            [facturable]="!esMayor(resuelto()?.saldoPorPagar ?? 0, 0)"
+          />
         }
         <div class="acciones">
           <button uiBoton type="button" data-imprimir (click)="imprimir()">

@@ -1271,6 +1271,7 @@ export class VentaMostrador {
       moneda: this.moneda(),
       etiquetaTotal: 'Total',
       parcial: false,
+      esVenta: true,
       enviar: async (pagos) => {
         const base = this.carrito.peticionDeVenta();
         if (!base) return;

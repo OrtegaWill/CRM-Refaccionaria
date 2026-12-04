@@ -16,7 +16,7 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { mostrarFecha } from '../ter-cat/comun';
 import { FormularioDeCertificado } from './certificado-formulario';
-import { estadoDeVigencia } from './vigencia';
+import { estadoDeVigencia, tonoDeVigencia } from './vigencia';
 
 export interface DatosDeRetiro {
   readonly certificado: Certificado;
@@ -111,8 +111,8 @@ export class RetirarCertificado {
           <button uiBoton accion type="button" (click)="abrirCarga()">Cargar el primero</button>
         </ui-estado-vacio>
       } @else {
-        @for (aviso of avisos(); track aviso) {
-          <ui-aviso tono="advertencia" data-vigencia>{{ aviso }}</ui-aviso>
+        @for (aviso of avisos(); track aviso.texto) {
+          <ui-aviso [tono]="aviso.tono" data-vigencia>{{ aviso.texto }}</ui-aviso>
         }
         <div class="desplazable">
           <table class="tabla-simple" aria-label="Certificados de sello">
@@ -170,7 +170,9 @@ export class SeccionCertificados {
   readonly cambio = output<void>();
 
   protected readonly datos = signal<readonly Certificado[]>([]);
-  protected readonly avisos = signal<readonly string[]>([]);
+  protected readonly avisos = signal<
+    readonly { readonly tono: 'peligro' | 'advertencia'; readonly texto: string }[]
+  >([]);
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly fecha = mostrarFecha;
@@ -194,10 +196,12 @@ export class SeccionCertificados {
         .filter((c) => c.estado === 'activo')
         .flatMap((c) => {
           const v = estadoDeVigencia(c.vigenteHasta);
-          if (v.estado === 'vencido') return [`El certificado ${c.numero} está vencido.`];
-          return v.estado === 'por-vencer'
-            ? [`El certificado ${c.numero} vence en ${v.dias} días.`]
-            : [];
+          if (v.estado === 'vigente') return [];
+          const texto =
+            v.estado === 'vencido'
+              ? `El certificado ${c.numero} está vencido.`
+              : `El certificado ${c.numero} vence en ${v.dias} días. Aviso de ${v.aviso} días.`;
+          return [{ tono: tonoDeVigencia(v), texto }];
         }),
     );
   }
