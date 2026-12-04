@@ -6,8 +6,8 @@ using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Aplicacion;
 
-/// <summary>El bloque <c>anticipo</c> de <c>POST /pos/cobros</c> con <c>documentoTipo: "ven.anticipo"</c> (SPEC-VEN-003 §5.1). <c>origenTipo</c> y <c>origenId</c> son opacos y van juntos.</summary>
-public sealed record AnticipoPeticion(Guid? ClienteId, string? OrigenTipo, Guid? OrigenId, Guid? MotivoId, string? Observaciones);
+/// <summary>El bloque <c>anticipo</c> de <c>POST /pos/cobros</c> con <c>documentoTipo: "ven.anticipo"</c> (SPEC-VEN-003 §5.1). <c>origenTipo</c> y <c>origenId</c> son opacos y van juntos; <c>importe</c> es lo que vale el anticipo (DEC-188).</summary>
+public sealed record AnticipoPeticion(Guid? ClienteId, string? OrigenTipo, Guid? OrigenId, Guid? MotivoId, string? Observaciones, decimal? Importe = null);
 
 public sealed record AnticipoCobradoDetalleDto(Guid Id, string Folio, decimal Importe, decimal Saldo);
 
@@ -18,7 +18,7 @@ public sealed record AnticipoCobradoDto(
 /// <summary>
 /// <c>POST /pos/cobros</c> con <c>documentoTipo: "ven.anticipo"</c> (SPEC-VEN-003 §5.1, «Recibir»; BR-VEN-012). El anticipo es dinero adelantado, no una venta: POS abre la transacción, toma el
 /// turno <c>FOR SHARE</c> (el mismo primer paso que cobrar y abonar), valida los pagos, llama a VEN (<see cref="IAnticipos.RecibirAsync"/>: folio, anticipo, bitácora y evento) y guarda los pagos con
-/// <c>pagadoTipo: "ven.anticipo"</c>. Todo o nada. El cuerpo no trae un importe objetivo, así que no hay cambio: el anticipo vale lo entregado (Σ pagos − cambio, con cambio cero).
+/// <c>pagadoTipo: "ven.anticipo"</c>. Todo o nada. El anticipo vale <c>anticipo.importe</c>; el cambio es <c>Σ pagos − anticipo.importe</c> y solo sale del efectivo, como en un cobro (DEC-188).
 /// </summary>
 public sealed class CobrarAnticipos(IConexionOperacion operacion, IAnticipos anticipos, RegistroDePagos pagos)
 {
@@ -44,6 +44,7 @@ public sealed class CobrarAnticipos(IConexionOperacion operacion, IAnticipos ant
                     errores.Add(new DetalleError("anticipo.clienteId", "Es obligatorio."));
                 }
 
+                var importe = Validacion.Importe("anticipo.importe", cuerpo?.Importe, false, errores);
                 if ((cuerpo?.OrigenTipo is null) != (cuerpo?.OrigenId is null))
                 {
                     errores.Add(new DetalleError("anticipo.origenTipo", "El origen lleva tipo e identificador, o ninguno de los dos."));
@@ -74,16 +75,21 @@ public sealed class CobrarAnticipos(IConexionOperacion operacion, IAnticipos ant
                     return Resultado.Fallo<AnticipoCobradoDto>(ErroresCaja.PagoYaRegistrado(otro.Id, otro.DocumentoId, null));
                 }
 
-                var reparto = RepartoDePagos.Repartir(porCobrar, 0m);
+                var entregado = porCobrar.Sum(p => p.Importe);
+                if (importe!.Value > entregado)
+                {
+                    return Resultado.Fallo<AnticipoCobradoDto>(ErroresCaja.DatoInvalido("anticipo.importe", "No puede ser mayor que la suma de los pagos."));
+                }
+
+                var reparto = RepartoDePagos.Repartir(porCobrar, entregado - importe.Value);
                 if (reparto is null)
                 {
                     return Resultado.Fallo<AnticipoCobradoDto>(ErroresCaja.CambioMayorAlEfectivo());
                 }
 
-                var importe = reparto.Sum(r => r.Aplicado);
                 var origen = cuerpo!.OrigenTipo is { } tipo && cuerpo.OrigenId is { } id ? new OrigenDeDocumento(tipo, id) : null;
                 var recibido = await anticipos.RecibirAsync(
-                    new RecibirAnticipoComando(datos.DocumentoId!.Value, cuerpo.ClienteId!.Value, origen, cuerpo.MotivoId, cuerpo.Observaciones, importe, turno.Valor.Id), ct);
+                    new RecibirAnticipoComando(datos.DocumentoId!.Value, cuerpo.ClienteId!.Value, origen, cuerpo.MotivoId, cuerpo.Observaciones, importe.Value, turno.Valor.Id), ct);
                 if (!recibido.EsCorrecto)
                 {
                     return Resultado.Fallo<AnticipoCobradoDto>(recibido.Error!);
@@ -98,7 +104,7 @@ public sealed class CobrarAnticipos(IConexionOperacion operacion, IAnticipos ant
 
                 return Resultado.Correcto(
                     new AnticipoCobradoDto(
-                        DocumentoDeAnticipo, anticipo.Id, anticipo.Folio, importe + 0.00m, 0.00m, RegistroDePagos.Dtos(reparto), turno.Valor.Id,
+                        DocumentoDeAnticipo, anticipo.Id, anticipo.Folio, importe.Value + 0.00m, reparto.Sum(r => r.Cambio) + 0.00m, RegistroDePagos.Dtos(reparto), turno.Valor.Id,
                         new AnticipoCobradoDetalleDto(anticipo.Id, anticipo.Folio, anticipo.Importe + 0.00m, anticipo.Saldo + 0.00m)));
             },
             cancelacion);
