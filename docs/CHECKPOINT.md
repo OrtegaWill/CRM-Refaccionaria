@@ -132,6 +132,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:17 a.m.: PR 104 INTEGRADO** (IT-136 a 141). Sigue el PR de la tercera tanda (IT-142, 143 y 145). En curso: IT-144, 146, 147, 148, 149.
 
+**4 dic, 9:18 a.m.:** PR 105 abierto (IT-142, 143, 145; `/root/wt/TANDA-E1C`). Hasta integrarlo, no editar en `main` los documentos que cambia (L60).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
