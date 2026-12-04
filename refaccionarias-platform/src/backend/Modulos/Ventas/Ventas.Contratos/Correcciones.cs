@@ -208,7 +208,8 @@ public enum ClaseDeDocumento
 
 /// <summary>
 /// Una línea de un documento por cuenta de otro módulo: el precio ya viene decidido; VEN no recalcula descuentos con el algoritmo (SPEC-VEN-003 §5.1; SPEC-TAL-002 T4; SPEC-TAL-004 T2).
-/// Con <see cref="Firme"/> el importe sale de la copia guardada, al centavo de lo autorizado (es la forma de las refacciones). Sin ella, <see cref="PrecioAplicado"/> es un precio convenido:
+/// Con <see cref="Firme"/> el importe sale de la copia guardada, al centavo de lo autorizado (es la forma de las refacciones);
+/// <see cref="PrecioAplicado"/> y <see cref="Descuento"/> no intervienen en el importe: solo cuentan para la huella que reconoce una repetición. Sin ella, <see cref="PrecioAplicado"/> es un precio convenido:
 /// solo conceptos sin existencias y sin <see cref="Descuento"/> (las reglas de <see cref="ICalculoPorOrigen"/>). <see cref="CostoUnitario"/> solo con <see cref="SurtidaPorOrigen"/>: el costo de lo
 /// que el módulo de origen ya sacó de INV (VEN no pide salida por esas líneas, BR-VEN-011). <see cref="Descripcion"/>, si viene, sustituye al nombre del catálogo en la copia.
 /// </summary>
@@ -237,6 +238,7 @@ public sealed record DocumentoPorOrigenCreado(
 /// <summary>
 /// Documento por cuenta de otro módulo (BR-VEN-011, BR-TAL-012). Lo llama el módulo de origen dentro de su propia transacción (dueño: el módulo de origen).
 /// Se puede repetir con el mismo origen y clase: devuelve el existente. Con líneas o importes distintos, <c>ven.documento_por_origen.con_datos_distintos</c>. VEN no emite 428.
+/// <b>Ante un <c>Fallo</c>, quien llama no confirma su transacción:</b> puede haber escrituras hechas (salidas, documento, anticipos ya aplicados) que solo se deshacen al revertirla.
 /// Errores: <c>ven.cliente.no_valido</c>, <c>ven.cliente.bloqueado</c>, <c>ven.concepto.inactivo</c>, <c>ven.documento.sin_lineas</c>, <c>ven.calculo.desactualizado</c>, <c>ven.anticipo.*</c>, <c>core.no_existe</c>.
 /// </summary>
 public interface IDocumentosPorOrigen

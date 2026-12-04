@@ -1,8 +1,10 @@
+using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Ventas.Contratos;
@@ -151,6 +153,80 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
         var otraVez = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
         Assert.Equal("ven.documento.sin_saldo", otraVez.Error?.Codigo);
         Assert.Equal(1, await w.M.E.ContarAsync("fin_documento_cobrar", $"documento_venta_id = UUID_TO_BIN('{doc}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_TAL_012_cancelado_el_documento_el_mismo_origen_deja_crear_otro_nuevo()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var origen = Guid.CreateVersion7();
+        var primero = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m));
+        Assert.True(primero.EsCorrecto, primero.Error?.Mensaje);
+
+        var cancelado = await w.M.CancelarAutorizadaAsync(primero.Valor.DocumentoId.ToString());
+        Assert.True(cancelado.Estado == HttpStatusCode.OK, cancelado.Texto);
+
+        // El cancelado libera el origen (ven/0010): no se responde el viejo.
+        var segundo = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m));
+        Assert.True(segundo.EsCorrecto, segundo.Error?.Mensaje);
+        Assert.False(segundo.Valor.YaExistia);
+        Assert.NotEqual(primero.Valor.DocumentoId, segundo.Valor.DocumentoId);
+        Assert.NotEqual(primero.Valor.Folio, segundo.Valor.Folio);
+        Assert.Equal(616.00m, segundo.Valor.SaldoPorPagar);
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}') AND estado = 'cancelado'"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}') AND estado = 'confirmado'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_003_un_faltante_en_una_linea_no_surtida_por_el_origen_no_crea_documento()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var origen = Guid.CreateVersion7();
+        var folioAntes = await w.M.E.FolioSiguienteAsync();
+        var comando = Comando(w, origen, 1196.00m, cantidadRefaccion: 6m); // hay 5 en existencia
+        comando = comando with { Lineas = [comando.Lineas[0] with { SurtidaPorOrigen = false, CostoUnitario = null }, comando.Lineas[1]] };
+
+        var r = await CrearDocumentoAsync(w, comando);
+
+        Assert.Equal("BR-VEN-003", r.Error?.Codigo);
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}')"));
+        Assert.Equal(folioAntes, await w.M.E.FolioSiguienteAsync());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_004_un_cliente_bloqueado_para_ventas_no_recibe_documento_por_origen()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var bloqueo = await w.M.E.PublicarAsync($"/api/v1/ter/terceros/{w.Cliente}/bloquear", w.M.T.Admin, new { bloqueadoVentas = true, bloqueadoCompras = false, motivo = "Prueba", version = 1 });
+        Assert.True(bloqueo.Estado == HttpStatusCode.OK, bloqueo.Texto);
+        var origen = Guid.CreateVersion7();
+
+        var r = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m));
+
+        Assert.Equal("ven.cliente.bloqueado", r.Error?.Codigo);
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_004_T4_un_documento_con_parte_a_credito_no_se_pasa_otra_vez()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        _ = await w.M.E.LineaOkAsync(w.M.AdminFin, w.Cliente, 5000m, 30);
+        var creado = await CrearDocumentoAsync(w, Comando(w, Guid.CreateVersion7(), 616.00m));
+        Assert.True(creado.EsCorrecto, creado.Error?.Mensaje);
+        var doc = creado.Valor.DocumentoId;
+        // Estado preparado a mano: una parte a crédito (200) y el resto todavía por pagar.
+        await w.M.E.EjecutarAsync($"UPDATE ven_documento SET a_credito = 1, importe_a_credito = 200.00, saldo_por_pagar = 416.00 WHERE id = UUID_TO_BIN('{doc}')");
+
+        var r = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
+
+        Assert.Equal("core.datos_invalidos", r.Error?.Codigo);
+        Assert.Equal(0, await w.M.E.ContarAsync("fin_documento_cobrar", $"documento_venta_id = UUID_TO_BIN('{doc}')"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{doc}') AND importe_a_credito = 200.00 AND saldo_por_pagar = 416.00"));
     }
 
     [Fact(Timeout = 300_000)]
