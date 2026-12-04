@@ -26,6 +26,7 @@ import {
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { Ajustes } from './ajustes';
 
+const UUID_V7 = /^[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const URL = `${INV}/ajustes?pagina=1&tamano=50`;
 const AJUSTE = {
   id: 'aj-1',
@@ -160,6 +161,7 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     const q = m.ctl.expectOne(`${INV}/ajustes`);
     expect(q.request.method).toBe('POST');
     expect(q.request.body).toEqual({
+      ajusteId: expect.stringMatching(UUID_V7),
       clase: 'merma',
       almacenId: 'al-1',
       motivoId: MOTIVO_A.id,
@@ -191,6 +193,7 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
     await m.esperar();
     expect(m.ctl.expectOne(`${INV}/ajustes`).request.body).toEqual({
+      ajusteId: expect.stringMatching(UUID_V7),
       clase: 'ajuste',
       almacenId: 'al-1',
       motivoId: MOTIVO_A.id,

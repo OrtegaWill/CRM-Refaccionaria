@@ -158,6 +158,7 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     await m.esperar();
     const q = m.ctl.expectOne(`${INV}/traspasos`);
     expect(q.request.body).toEqual({
+      traspasoId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7/),
       almacenOrigenId: 'al-1',
       almacenDestinoId: 'al-2',
       lineas: [{ conceptoId: 'c-1', cantidad: 5 }],

@@ -162,7 +162,9 @@ export class Ajustes {
       titulo: 'Solicitar ajuste',
       ancho: 'amplio',
     });
-    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+    await firstValueFrom(ref.cerrado);
+    // Se relee siempre: aunque se cierre sin respuesta o tras «ya registrado», pudo quedar una solicitud nueva (IT-174).
+    this.lista()?.recargar();
   }
 
   protected async ver(a: Ajuste): Promise<void> {
