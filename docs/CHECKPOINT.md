@@ -46,6 +46,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 3:00 a.m.:** PR 96 abierto (IT-111). PR 94 salió en verde, se puso al día con `main` y corre de nuevo. Aprobador de POS en curso (acta en `/root/wt/APR-pos`); IT-112 (FIS) encadenada sobre IT-092. Por subir: IT-081.
 
+**4 dic, 3:02 a.m.: aprobador de POS: aprobada con condiciones** (`docs/aceptacion/OLA-POS-2026-12-04.md`; demostración 47/47). En atención: C1 (trazabilidad, agente), C2 (llega con PR 94), C3 (CI de `main`), C4 (revisión de IT-104), C7 (PR 96). C5 (equipo real) depende de Ortega. C6: atajos esperan la pregunta 6; `ITurnos` no se construye hasta que tenga consumidor y métodos definidos (propuesta para Ortega). Aceptación final: pendiente de Ortega y del cliente.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
