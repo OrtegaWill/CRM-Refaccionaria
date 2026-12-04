@@ -4,3 +4,7 @@ export const PERMISOS_FIS = {
   claves: 'fis.clave.administrar',
   emitir: 'fis.factura.emitir',
 } as const;
+
+/** La pantalla de configuración fiscal se abre con cualquiera de sus dos permisos. */
+export const puedeConfigurarFiscal = (permisos: readonly { readonly permiso: string }[]): boolean =>
+  permisos.some((p) => p.permiso === PERMISOS_FIS.emisor || p.permiso === PERMISOS_FIS.claves);

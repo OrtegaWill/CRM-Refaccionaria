@@ -56,6 +56,9 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     prefijosConBandera: [
       { prefijo: 'syn.dispositivo.', bandera: 'pcConParDeClaves' },
       { prefijo: '*.autorizar', bandera: 'core002' },
+      // Con `fis`, quien solo configura la facturación (emisor o claves) también entra (IT-073).
+      { prefijo: 'fis.emisor.', bandera: 'fis' },
+      { prefijo: 'fis.clave.', bandera: 'fis' },
     ],
   },
 ];

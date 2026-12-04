@@ -37,6 +37,9 @@ const ARRANQUE = [
   'aplicacion/src/app/crm/rutas.ts',
   'aplicacion/src/app/crm/permisos.ts',
   'aplicacion/src/app/inicio/rutas.ts',
+  // IT-073: las rutas y los permisos de FIS van en el paquete inicial; las pantallas se cargan al entrar.
+  'aplicacion/src/app/fiscal/rutas.ts',
+  'aplicacion/src/app/fiscal/permisos.ts',
   'aplicacion/src/app/terceros/secciones-de-unidad.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
   'aplicacion/src/app/activar-pc/activar-pc.ts',
@@ -105,6 +108,7 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     '@nucleo/ventas',
     '@nucleo/pos',
     '@nucleo/crm',
+    '@nucleo/fiscal',
   ]) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos
