@@ -116,6 +116,8 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Existencias;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -201,6 +203,8 @@ public sealed class ReporteDePorAgotarse(IConsultasInventario inventario, IConsu
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.PorAgotarse;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -236,6 +240,8 @@ public sealed class ReporteDePorAgotarse(IConsultasInventario inventario, IConsu
 public sealed class ReporteDeSinMovimiento(IConsultasInventario inventario, IConsultasCatalogo catalogo, IPeriodosDeReporte periodos, IZonaDeLaSucursal zona, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.SinMovimiento;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
@@ -291,6 +297,8 @@ public sealed class ReporteDeKardexResumido(IConsultasInventario inventario, ICo
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.KardexResumido;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -317,6 +325,8 @@ public sealed class ReporteDeKardexResumido(IConsultasInventario inventario, ICo
 public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsultasCatalogo catalogo, IAutorizaciones autorizaciones, IUsuarios usuarios) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Negativos;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
@@ -349,6 +359,8 @@ public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsult
 public sealed class ReporteDeReservas(IConsultasInventario inventario, IConsultasCatalogo catalogo, IUsuarios usuarios, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Reservas;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
