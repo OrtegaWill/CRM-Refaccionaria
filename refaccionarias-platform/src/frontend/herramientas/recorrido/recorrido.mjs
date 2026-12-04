@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] | tienda (sola) | facturacion (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] | tienda (sola) | facturacion (sola) | anticipos (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -17,6 +17,8 @@
 //
 // `facturacion` (IT-098) también se pide sola: usa el simulador del proveedor de timbrado, que solo existe en la compilación
 // Debug del servidor, y enciende `fis` en su copia de la aplicación. Necesita además `openssl` para el certificado inventado.
+//
+// `anticipos` (IT-104) se pide solo: parte de la siembra sin turnos y enciende `anticipos` en su copia de la aplicación.
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -65,7 +67,8 @@ const pedidos = args.filter(
 // `tienda` (IT-062) parte de una instalación vacía: se pide solo, sin la siembra por API de los demás.
 const SOLO = 'tienda';
 const FIS = 'facturacion';
-const APARTE = [SOLO, FIS];
+const ANT = 'anticipos';
+const APARTE = [SOLO, FIS, ANT];
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && !APARTE.includes(n));
 if (desconocidos.length) {
   console.error(
@@ -77,7 +80,7 @@ if (desconocidos.length) {
   process.exit(2);
 }
 if (pedidos.some((n) => APARTE.includes(n)) && pedidos.length > 1) {
-  console.error('Los recorridos «tienda» y «facturacion» se piden solos.');
+  console.error('Los recorridos «tienda», «facturacion» y «anticipos» se piden solos.');
   process.exit(2);
 }
 const RECORRER = pedidos.some((n) => APARTE.includes(n))
@@ -207,7 +210,12 @@ async function main() {
             : nuevoTokenDeTerminal();
         const destino = REUSAR ?? join(estado.carpeta, 'web');
         console.log('Compilando la aplicación (copia con banderas encendidas)…');
-        web = prepararWeb({ destino, tokenTerminal, fis: RECORRER[0] === FIS });
+        web = prepararWeb({
+          destino,
+          tokenTerminal,
+          fis: RECORRER[0] === FIS,
+          anticipos: RECORRER[0] === ANT,
+        });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
       }
       if (REUSAR_ENTORNO) {
