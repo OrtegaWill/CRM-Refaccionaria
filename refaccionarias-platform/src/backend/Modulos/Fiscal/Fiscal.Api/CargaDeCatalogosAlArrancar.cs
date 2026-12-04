@@ -7,8 +7,12 @@ using Plataforma.Fiscal.Aplicacion;
 namespace Plataforma.Fiscal.Api;
 
 /// <summary>
-/// Carga los catálogos del SAT al arrancar si <c>Plataforma:Fiscal:CatalogosZip</c> apunta a un ZIP (SPEC-FIS-001 §6.1 punto 15): así el instalador los carga al instalar y al actualizar, desde
-/// el ZIP que viaja con la versión. Repetir el mismo archivo no hace nada; un fallo se registra y deja la versión anterior vigente. Sin la clave de configuración no hace nada ni ruido.
+/// Carga los catálogos del SAT al arrancar si <c>Plataforma:Fiscal:CatalogosZip</c> apunta a un ZIP (SPEC-FIS-001 §6.1 punto 15). El instalador no define esa clave: al instalar y al actualizar corre
+/// <c>cargar-catalogos-fiscales</c> con el ZIP que viaja con la versión; esta carga es para quien entregue el ZIP por configuración. Repetir el mismo archivo no hace nada; un fallo se registra y deja la versión anterior vigente. Sin la clave de configuración no hace nada ni ruido.
+/// <para>
+/// Nunca reactiva una versión reemplazada ni reemplaza la vigente por una publicación anterior: si alguien cargó después otro ZIP, ni un reinicio ni el instalador lo deshacen. Volver a una
+/// versión anterior es un acto expreso (<c>cargar-catalogos-fiscales &lt;zip&gt; --reactivar</c>).
+/// </para>
 /// </summary>
 internal sealed partial class CargaDeCatalogosAlArrancar(IServiceScopeFactory alcances, IConfiguration configuracion, ILogger<CargaDeCatalogosAlArrancar> registro) : BackgroundService
 {
@@ -25,7 +29,7 @@ internal sealed partial class CargaDeCatalogosAlArrancar(IServiceScopeFactory al
         {
             await using var alcance = alcances.CreateAsyncScope();
             await using var archivo = File.OpenRead(ruta);
-            var resultado = await alcance.ServiceProvider.GetRequiredService<CargadorDeCatalogos>().CargarAsync(archivo, null, detener);
+            var resultado = await alcance.ServiceProvider.GetRequiredService<CargadorDeCatalogos>().CargarSinReactivarAsync(archivo, detener);
             if (resultado.EsCorrecto)
             {
                 LogCargado(registro, resultado.Valor.Filas, resultado.Valor.SinCambios);

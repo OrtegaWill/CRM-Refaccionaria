@@ -203,7 +203,8 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
       ].sort(),
     );
     expect(guardado[0]['pagoIds']).toEqual([cuerpo.reembolsos[0].pagoId]);
-    expect(localStorage.getItem(DIARIO)).not.toMatch(/206|importe|Efectivo/);
+    // Los identificadores son UUIDv7 al azar: el monto va con punto y decimales para no casar con ellos (IT-071, 5j).
+    expect(localStorage.getItem(DIARIO)).not.toMatch(/206\.24|importe|Efectivo/);
     // Nada más sale.
     expect((m.el.querySelector('[data-cancelar-venta]') as HTMLButtonElement).disabled).toBe(true);
     (m.el.querySelector('[data-cancelar-venta]') as HTMLButtonElement).click();
