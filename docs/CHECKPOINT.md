@@ -182,6 +182,10 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 12:50 p.m.:** PR 109 (IT-160 a 165) integrado, verde en Linux y Windows. Documentos commiteados. Faltan `catalogo-api.md` y SPEC-CORE-002; análisis del POS en `docs/plan-pos-2026-12-04.md`.
 
+## Sesión nueva en marcha (2026-12-04, 1:15 p.m.)
+
+Sesión tmux `coordinador2`. Estado comprobado: PR 105 a 109 integrados, sin PR abiertos. Uso: ventana 1 %, semana 98 %. En marcha: IT-166 (Sonnet), IT-169 (Haiku) y documentos del POS (Haiku, `/root/wt/DOC-pos-cierre`). DEC-201: `Alt+G` cotizar, `Alt+U` facturar. Controles programados: capacidad (13, 33, 53), 3:19, 4:34, 5:56, informe 6:47 y aviso 8:07 p.m. IT-167a e IT-168 esperan la confirmación del restablecimiento. Siguiente: revisión (Haiku), tanda IT-166 + IT-169, recorridos del POS si hay fila. Siguiente número: IT-170.
+
 ## Relevo a sesión nueva del coordinador (2026-12-04, 1:00 p.m.)
 
 **Aprobación (1:03 p.m., DEC-200).** «Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint. Apruebo ejecutar en esta ventana el plan de docs/plan-pos-2026-12-04.md, dedicada solo al POS: primero IT-166, IT-169 y los documentos; utiliza todos los recursos que sean necesarios y productivos; IT-167a e IT-168 solo después de que confirme el restablecimiento de la semana.» Aplica: dedicada solo al POS; orden IT-166, IT-169 y documentos; usar los recursos necesarios y productivos (siguen la exclusividad y las dos filas de compilación; nada de relleno); **IT-167a e IT-168 no se lanzan hasta que Ortega confirme el restablecimiento de la semana**. El informe semanal de las 6:47 p.m. y el aviso de las 8:07 p.m. los programa la sesión nueva; la anterior canceló todos sus recordatorios.
