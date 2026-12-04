@@ -365,12 +365,15 @@ public sealed class ReintentoDeNotaDeCreditoPruebas(MySqlDesechable mysql) : Pru
         await FallaAsync(w, c.Egreso, HttpStatusCode.UnprocessableEntity, "fis.proveedor.no_configurado");
         await w.E.EjecutarAsync("UPDATE fis_emisor SET proveedor = 'simulado'");
 
-        await w.E.EjecutarAsync("UPDATE fis_certificado SET estado = 'retirado'");
-        await FallaAsync(w, c.Egreso, HttpStatusCode.UnprocessableEntity, "fis.certificado.no_disponible");
-        await w.E.EjecutarAsync("UPDATE fis_certificado SET estado = 'activo'");
-
         var r = await ReintentarAsync(w, c.Egreso);
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+
+        // Sin certificado activo, con otra nota rechazada.
+        var otro = await RechazadoAsync(w);
+        var certificado = await w.E.ConsultarEscalarAsync<string>("SELECT CONCAT(BIN_TO_UUID(id), '|', version) FROM fis_certificado WHERE estado = 'activo'");
+        var retiro = await w.E.PublicarAsync($"/api/v1/fis/emisor/certificados/{certificado.Split('|')[0]}/retirar", w.Emite, new { version = int.Parse(certificado.Split('|')[1], System.Globalization.CultureInfo.InvariantCulture) });
+        Assert.True(retiro.Estado == HttpStatusCode.OK, retiro.Texto);
+        await FallaAsync(w, otro.Egreso, HttpStatusCode.UnprocessableEntity, "fis.certificado.no_disponible");
     }
 
     [Fact(Timeout = 300_000)]
