@@ -39,8 +39,13 @@ if ($BorrarTodo) {
     }
     Write-Host "Se borró todo: $Carpeta."
 } else {
-    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa', 'lib')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
-    foreach ($x in @('comando.ps1', 'respaldo.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
+    # IT-155: con una actualización cortada, los archivos (también "previa", VERSION y HUELLA) son lo que la recuperación necesita: no se borra ninguno.
+    if (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso')) {
+        Write-Host "AVISO: hay una actualización cortada ($Carpeta\actualizacion-en-curso). Se conservan también los archivos del servidor; al reinstalar se recupera la versión anterior."
+    } else {
+        foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa', 'lib')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
+        foreach ($x in @('comando.ps1', 'respaldo.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
+    }
     Write-Host "Servicios y regla de cortafuegos quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $Carpeta."
     Write-Host 'Para volver a instalar, corra instalar.ps1 con la misma carpeta.'
 }

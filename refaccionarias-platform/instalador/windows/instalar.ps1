@@ -110,6 +110,34 @@ elseif ($versionInstalada -eq $version) {
     if ($huellaInstalada -ne $huella) { Fallar "La versión $version ya está instalada pero con otro contenido. Cambie el número de versión del paquete." }
     $modo = 'igual'
 } else { $modo = 'actualizar' }
+# IT-155 (A1): una actualización cortada (apagón, reinicio, error al copiar o mover) deja la marca 'actualizacion-en-curso', escrita después del
+# respaldo previo y antes de mover nada. Si la versión anotada no es la de destino, no terminó: esta corrida devuelve primero la versión y la
+# base anteriores (modo recuperar). Si ya es la de destino, terminó y solo faltó quitar la marca.
+$marcaActualizacion = Join-Path $Carpeta 'actualizacion-en-curso'; $respaldoMarca = ''
+function Leer-Marca([string]$Clave) {
+    foreach ($l in [IO.File]::ReadAllLines($marcaActualizacion)) { if ($l.StartsWith("$Clave=")) { return $l.Substring($Clave.Length + 1) } }
+    return ''
+}
+if (Test-Path -LiteralPath $marcaActualizacion) {
+    if ($versionInstalada -and $versionInstalada -eq (Leer-Marca 'DESTINO')) { Remove-Item -LiteralPath $marcaActualizacion -Force }
+    else {
+        $versionInstalada = Leer-Marca 'PREVIA'; $huellaInstalada = Leer-Marca 'PREVIA_HUELLA'; $respaldoMarca = Leer-Marca 'RESPALDO'
+        if (-not $versionInstalada -or -not $respaldoMarca) { Fallar "La marca $marcaActualizacion está incompleta: no se sabe a qué versión volver. Ver LEEME, sección Recuperación." }
+        $modo = 'recuperar'
+    }
+}
+# IT-155 (A6): al reinstalar, actualizar o recuperar, la base y su MySQL deben ser los guardados por la instalación. Un parámetro omitido toma su
+# valor de omisión y, si no es el guardado, se prepararía otra base (vacía) con la misma carpeta. Se niega antes de cambiar nada.
+$parametrosGuardados = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+if ($modo -ne 'nueva' -and (Test-Path -LiteralPath $parametrosGuardados)) {
+    $guardados = @{}
+    foreach ($l in [IO.File]::ReadAllLines($parametrosGuardados)) { $i = $l.IndexOf('='); if ($i -gt 0) { $guardados[$l.Substring(0, $i)] = $l.Substring($i + 1) } }
+    foreach ($c in @(@('BASE', '-BaseDatos', $BaseDatos), @('MYSQL_MODO', '-Mysql', $Mysql), @('MYSQL_ANF', '-MysqlAnfitrion', $MysqlAnfitrion),
+                     @('MYSQL_PUERTO', '-MysqlPuerto', "$MysqlPuerto"), @('SERVICIO', '-NombreServicio', $NombreServicio))) {
+        $g = $guardados[$c[0]]
+        if ($g -and $g -ne $c[2]) { Fallar "$($c[1]) vale '$($c[2])' (dado u omitido) pero esta instalación usa '$g' ($parametrosGuardados). Repita con $($c[1]) $g; no se cambió nada." }
+    }
+}
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -120,11 +148,15 @@ if ($modo -eq 'actualizar') {
         if (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos') -PathType Container) { [IO.File]::WriteAllText($unaCuentaMarca, '1') }
         $eraUnaCuenta = $true
     } elseif (Test-Path -LiteralPath $unaCuentaMarca) { $eraUnaCuenta = $true }
+} elseif ($modo -eq 'recuperar') {
+    # La marca una-cuenta se escribió antes de crear migrar.env y solo la borra una actualización que termina bien.
+    if ((Test-Path -LiteralPath $unaCuentaMarca) -or -not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos\migrar.env'))) { $eraUnaCuenta = $true }
 }
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
-if ($modo -eq 'nueva' -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
+# IT-155 (A4): restaurar (-RestaurarBase) reinstala una sucursal que ya existía con el código de su respaldo, aunque sea más largo.
+if ($modo -eq 'nueva' -and -not $RestaurarBase -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
 
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
 if ($RespaldoDestino) {
@@ -436,6 +468,10 @@ function Probar-Salud([string]$Nombre) {
     try { $t = Obtener-Https $Nombre $Puerto '/api/v1/core/salud' $caCrt } catch { return $false }
     return ($t -match '"estado":"ok"')
 }
+# IT-155 (A3): un fallo de la petición es «falso», nunca una excepción que se salte la restauración.
+function Probar-Html([string]$Nombre, [string]$Ruta) {
+    try { return ((Obtener-Https $Nombre $Puerto $Ruta $caCrt) -match '(?i)<html') } catch { Write-Host "$_"; return $false }
+}
 function Esperar-Salud([int]$Segundos) {
     for ($i = 0; $i -lt $Segundos; $i++) {
         if (Servicio-Ejecutando) { if (Probar-Salud 'localhost') { return $true } }
@@ -456,9 +492,9 @@ function Verificar-Instalacion {
     if (-not (Esperar-Salud 60)) { Mostrar-RegistroDelServicio; return $false }
     foreach ($h in $hostsVerificacion) {
         if (-not (Probar-Salud $h)) { Write-Host "Salud no responde ok en $h (¿el certificado lleva ese nombre?)"; return $false }
-        if ((Obtener-Https $h $Puerto '/' $caCrt) -notmatch '(?i)<html') { Write-Host "La aplicación web no responde en $h"; return $false }
+        if (-not (Probar-Html $h '/')) { Write-Host "La aplicación web no responde en $h"; return $false }
     }
-    if ((Obtener-Https 'localhost' $Puerto '/una/ruta/de/la/aplicacion' $caCrt) -notmatch '(?i)<html') { Write-Host 'La aplicación web no cae a index.html'; return $false }
+    if (-not (Probar-Html 'localhost' '/una/ruta/de/la/aplicacion')) { Write-Host 'La aplicación web no cae a index.html'; return $false }
     $s = Get-CimInstance Win32_Service -Filter "Name='$NombreServicio'"
     if ($s.StartMode -eq 'Disabled' -or $s.StartMode -eq 'Manual') { Write-Host 'El servicio no está configurado para arrancar con el sistema'; return $false }
     return $true
@@ -480,16 +516,36 @@ function Copiar-Version {
         $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta $x), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
     }
 }
+# También tras una copia cortada (IT-155): lo que alcanzó a pasar a "previa" vuelve; lo que no, nunca se movió (Copiar-Version mueve primero
+# todo lo anterior y después mete lo nuevo).
 function Restaurar-Archivos {
+    Set-Location $Carpeta
     $previa = Join-Path $Carpeta 'previa'
     foreach ($x in @('servidor', 'wwwroot', 'migraciones')) {
-        $d = Join-Path $Carpeta $x; if (Test-Path $d) { Remove-Item -Recurse -Force $d }
-        Move-Item (Join-Path $previa $x) $d
+        $d = Join-Path $Carpeta $x; $p = Join-Path $previa $x
+        if (Test-Path -LiteralPath $p) {
+            if (Test-Path -LiteralPath $d) { Remove-Item -Recurse -Force -LiteralPath $d }
+            Move-Item -LiteralPath $p -Destination $d
+        }
+        if (-not (Test-Path -LiteralPath $d)) { throw "Falta $d y no está en $previa." }
     }
-    foreach ($x in @('VERSION', 'HUELLA')) { $o = Join-Path $previa $x; if (Test-Path $o) { Move-Item -Force $o (Join-Path $Carpeta $x) } }
+    $n = Join-Path $Carpeta '.nuevo'; if (Test-Path -LiteralPath $n) { Remove-Item -Recurse -Force -LiteralPath $n }
+    foreach ($x in @('VERSION', 'HUELLA')) { Remove-Item -LiteralPath (Join-Path $previa $x) -Force -ErrorAction SilentlyContinue }
+    Anotar $versionInstalada $huellaInstalada
 }
-function Anotar-Version {
-    [IO.File]::WriteAllText((Join-Path $Carpeta 'VERSION'), "$version`n"); [IO.File]::WriteAllText((Join-Path $Carpeta 'HUELLA'), "$huella`n")
+# Primero la huella y al final la versión, cada una por archivo nuevo y reemplazo: la versión anotada es la que manda.
+function Anotar([string]$V, [string]$H) {
+    $fh = Join-Path $Carpeta 'HUELLA'; $fv = Join-Path $Carpeta 'VERSION'
+    if ($H) { [IO.File]::WriteAllText("$fh.nueva", "$H`n"); Move-Item -LiteralPath "$fh.nueva" -Destination $fh -Force }
+    else { Remove-Item -LiteralPath $fh -Force -ErrorAction SilentlyContinue }
+    [IO.File]::WriteAllText("$fv.nueva", "$V`n"); Move-Item -LiteralPath "$fv.nueva" -Destination $fv -Force
+}
+function Anotar-Version { Anotar $version $huella }
+function Escribir-MarcaActualizacion([string]$Respaldo) {  # IT-155 (A1): después del respaldo previo y antes de mover nada; se baja al disco
+    $b = (New-Object Text.UTF8Encoding($false)).GetBytes("PREVIA=$versionInstalada`nPREVIA_HUELLA=$huellaInstalada`nDESTINO=$version`nRESPALDO=$Respaldo`n")
+    $fs = New-Object IO.FileStream("$marcaActualizacion.nueva", [IO.FileMode]::Create, [IO.FileAccess]::Write)
+    try { $fs.Write($b, 0, $b.Length); $fs.Flush($true) } finally { $fs.Dispose() }
+    Move-Item -LiteralPath "$marcaActualizacion.nueva" -Destination $marcaActualizacion -Force
 }
 function Respaldar-Base {
     $destino = Join-Path $resp ("{0}-v{1}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
@@ -512,6 +568,32 @@ function Converger-CuentasRestauradas {
     Escribir-Registro 'privilegios reajustados con la versión restaurada'
 }
 function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
+# IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
+# detenido. Si no se puede, no se restaura nada. Devuelve la ruta del volcado.
+function Conservar-BaseActual {
+    $activo = Servicio-Ejecutando
+    try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; Fallar 'No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación.' }
+    $destino = Join-Path $resp ("{0}-{1}-antes-de-recuperar.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    $bien = $false
+    try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
+    if (-not $bien) {
+        if ($activo) { try { Iniciar-Servicio | Out-Null } catch { Write-Host "$_" } }
+        Fallar "No se pudo volcar la base actual antes de recuperar; no se restauró nada y la marca $marcaActualizacion sigue. Ver LEEME, sección Recuperación."
+    }
+    return $destino
+}
+# Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
+# fallida y la recuperación de una actualización cortada. La marca se quita solo cuando la versión anterior ya responde (IT-155).
+function Volver-ALaPrevia([string]$Respaldo, [string]$Mensaje) {
+    try { Detener-Servicio } catch { Write-Host "$_" }
+    try { Restaurar-Archivos } catch { Write-Host "$_"; Fallar "No se pudieron restaurar los archivos de la versión anterior (están en $Carpeta\previa). Ver LEEME, sección Recuperación." }
+    if (-not (Test-Path -LiteralPath $Respaldo)) { Fallar "No está el respaldo previo $Respaldo; no se tocó la base. Ver LEEME, sección Recuperación." }
+    if (-not (Restaurar-Base $Respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $Respaldo; ver LEEME, sección Recuperación." }
+    Restaurar-Privilegios
+    if (-not (Arrancar-Y-Verificar)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
+    Remove-Item -LiteralPath $marcaActualizacion -Force -ErrorAction SilentlyContinue
+    Fallar $Mensaje
+}
 
 # Comando del servidor (migrar, primera-configuracion, codigo-primera-pc, desbloquear-usuario) con la configuración del servicio.
 function Escribir-Comando {
@@ -634,7 +716,11 @@ if (-not $candadoTomado) { Fallar 'Hay un respaldo en curso desde hace más de 3
 Asegurar-Servicio
 $cfgCambio = Escribir-Servicio
 Escribir-Comando
-function Arrancar-Y-Verificar { Iniciar-Servicio; return (Verificar-Instalacion) }
+# IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
+function Arrancar-Y-Verificar {
+    try { Iniciar-Servicio } catch { Write-Host "El servicio no arrancó: $_"; return $false }
+    try { return (Verificar-Instalacion) } catch { Write-Host "$_"; return $false }
+}
 
 switch ($modo) {
     'nueva' {
@@ -664,25 +750,38 @@ switch ($modo) {
     }
     'actualizar' {
         Info "Actualizando de $versionInstalada a $version"
-        $respaldo = Respaldar-Base
-        if (-not $respaldo) { Fallar 'No se pudo hacer el respaldo previo; no se cambió nada.' }
-        Info "Respaldo previo: $respaldo"
+        # IT-155 (A2): el servicio se detiene ANTES del respaldo previo, para que el respaldo tenga todo lo capturado hasta la parada.
         Detener-Servicio
-        Copiar-Version
-        $bien = (Migrar-Base)
-        if ($bien) { $bien = (Arrancar-Y-Verificar) }
-        if ($bien) { Anotar-Version; Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue; Info "Actualización a $version terminada." }
-        else {
+        $respaldo = Respaldar-Base
+        if (-not $respaldo) { try { Iniciar-Servicio } catch { }; Fallar 'No se pudo hacer el respaldo previo; no se cambió nada.' }
+        Info "Respaldo previo: $respaldo"
+        # IT-155 (A1): lo que quede en "previa" es de una actualización anterior; si se cortara esta, la recuperación no debe confundirlo con lo suyo.
+        $previaVieja = Join-Path $Carpeta 'previa'; if (Test-Path -LiteralPath $previaVieja) { Remove-Item -Recurse -Force -LiteralPath $previaVieja }
+        Escribir-MarcaActualizacion $respaldo
+        # IT-155 (A3): cualquier excepción al copiar, migrar, arrancar o verificar lleva a la restauración.
+        $bien = $false
+        try {
+            Copiar-Version
+            $bien = (Migrar-Base)
+            if ($bien) { $bien = (Arrancar-Y-Verificar) }
+            if ($bien) { Anotar-Version }
+        } catch { Write-Host "$_"; Escribir-Registro "la actualización falló: $_"; $bien = $false }
+        if ($bien) {
+            Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
+            Remove-Item -LiteralPath $marcaActualizacion -Force -ErrorAction SilentlyContinue
+            Info "Actualización a $version terminada."
+        } else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."
-            Detener-Servicio
-            Restaurar-Archivos
-            if (-not (Restaurar-Base $respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $respaldo; ver LEEME, sección Recuperación." }
-            Restaurar-Privilegios
-            Iniciar-Servicio
-            if (-not (Verificar-Instalacion)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
-            Fallar "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
+            Volver-ALaPrevia $respaldo "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
         }
+    }
+    'recuperar' {
+        Info "IT-155: la actualización de $versionInstalada a $(Leer-Marca 'DESTINO') quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $versionInstalada y su base del respaldo previo ($respaldoMarca)."
+        if (-not (Test-Path -LiteralPath $respaldoMarca)) { Fallar "No está el respaldo previo $respaldoMarca; no se tocó nada. Ver LEEME, sección Recuperación." }
+        $conservada = Conservar-BaseActual
+        Info "La base actual se conservó antes de recuperar en: $conservada"
+        Volver-ALaPrevia $respaldoMarca "Se recuperó la versión $versionInstalada con su base tras la actualización cortada. La base que había antes de recuperar quedó en $conservada. Vuelva a correr el instalador para actualizar."
     }
 }
 

@@ -17,17 +17,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-146 COM: sugerencia de compra | programador-1 | `iter/IT-146-com-sugerencia-de-compra` | `/root/wt/IT-146` | `Compras` (sugerencia, rutas), cuentas, `app/compras`, SPEC-COM-001, catálogo de API | 2026-12-04 |
 | IT-144 Pruebas de reglas | programador-2 | `iter/IT-144-pruebas-reglas` | `/root/wt/IT-144` | pruebas nuevas en `Finanzas`, `Terceros`, `Sincronizacion`, `Caja` | 2026-12-04 |
-| IT-147 CORE: tareas fallidas | programador-1 | `iter/IT-147-core-tareas-fallidas` | `/root/wt/IT-147` | `Core/Transversales`, pruebas, cuentas, `app/cascaron`, SPEC-CORE-002 | 2026-12-04 |
-| IT-148 FIS: menores de pantalla | programador-2 | `iter/IT-148-fis-menores-pantalla` | `/root/wt/IT-148` | `app/fiscal`, `app/terceros` (montaje) | 2026-12-04 |
-| IT-149 FIS: deudas del acta | programador-1 | `iter/IT-149-fis-deudas-del-acta` | `/root/wt/IT-149` | `Modulos/Fiscal`, pruebas nuevas, cuentas | 2026-12-04 |
 | IT-150 Pantallas sin spec | programador-2 | `iter/IT-150-pantallas-sin-spec` | `/root/wt/IT-150` | specs nuevos en `app/cambio-contrasena`, `confirmar-cierre`, `inicio` | 2026-12-04 |
 | IT-151 Casos parciales | programador-1 | `iter/IT-151-casos-parciales` | `/root/wt/IT-151` | pruebas nuevas en `Ventas`, `Terceros`, `Catalogo` | 2026-12-04 |
 | IT-152 FIS: orden de bloqueos del sustituto | programador-2 | `iter/IT-152-fis-orden-sustituto` | `/root/wt/IT-152` | `Modulos/Fiscal` (cola), pruebas nuevas (encadenada sobre IT-149) | 2026-12-04 |
 | IT-153 Menores de compras y respaldo | programador-1 | `iter/IT-153-menores-compras-y-respaldo` | `/root/wt/IT-153` | pruebas de sugerencia, `app/compras/sugerencia*`, `app/cascaron/indicador-respaldo*`, catálogo de API | 2026-12-04 |
 | IT-154 verificar-datos con volumen | programador-2 | `iter/IT-154-verificar-datos-con-volumen` | `/root/wt/IT-154` | prueba de volumen; verificación de `Ventas`, `Compras`, `Inventarios` | 2026-12-04 |
-| IT-155 Instalador: hallazgos | programador-1 | `iter/IT-155-instalador-hallazgos` | `/root/wt/IT-155` | `instalador/**`, `.github/workflows/instalador.yml` | 2026-12-04 |
 | IT-156 Pantallas: hallazgos | programador-2 | `iter/IT-156-pantallas-hallazgos` | `/root/wt/IT-156` | `app/ventas/turno*`, `app/inventarios`, `app/credito/saldos-favor*`, `nucleo` (envíos) | 2026-12-04 |
 | IT-157 Activación y público en general | programador-1 | `iter/IT-157-activacion-y-publico-general` | `/root/wt/IT-157` | `Sincronizacion` (activación), `Terceros.Aplicacion/Terceros.cs`, pruebas nuevas | 2026-12-04 |
 | IT-158 Bitácora sin costos | programador-1 | `iter/IT-158-bitacora-sin-costos` | `/root/wt/IT-158` | `Bitacora.cs`, `Core.Contratos`, declaración en `Catalogo`, `app/administracion/bitacora`, SPEC-CORE-002 | 2026-12-04 |

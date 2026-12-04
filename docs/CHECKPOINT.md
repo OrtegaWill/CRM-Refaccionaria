@@ -162,6 +162,14 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 10:55 a.m. (DEC-197: sin freno semanal):** en curso IT-159, IT-160, IT-161 (reintento de nota), revisiones de IT-158 y de 151/153/154. PR 106 y 107 en CI.
 
+**4 dic, 10:58 a.m.:** PR 107 (IT-146 a 149) integrado. Tanda5 (`/root/wt/TANDA-E1E`) en verificación. PR 106 en CI. En curso IT-159 a 162.
+
+**4 dic, 11:12 a.m.:** IT-159 devuelta (reintento de retiro dice «no se registró»; viene de IT-156). **La tanda5 no se fusiona sin integrar esa corrección.** PR 106 verde, en segunda revisión.
+
+**4 dic, 11:14 a.m.:** PR 106 (IT-155, instalador) integrado tras dos revisiones.
+
+**4 dic, 11:16 a.m.:** PR 108 (tanda5, `/root/wt/TANDA-E1E`) en borrador y en CI. **No marcar listo** hasta integrar en la rama la corrección de IT-159.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
