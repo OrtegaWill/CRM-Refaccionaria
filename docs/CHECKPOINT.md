@@ -124,6 +124,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:36 a.m.:** acta INV, COM, FIN y CORE: visto bueno interno con condiciones (`docs/aceptacion/OLA-INV-COM-FIN-CORE-2026-12-04.md`). PR 104 en CI. En curso: IT-142, IT-145. **Fila nueva:** FR-COM-009 sugerencia de compra; saldos iniciales de cartera (lista de liberación 8.4); aviso de tareas programadas fallidas (CP-CORE-56); marcar AC-CORE-05 y AC-INV-02 como cubiertos en la matriz; antes de programar cada una, comprobar su especificación aprobada.
 
+**4 dic, 8:56 a.m.:** resumen de las 9 entregado. DEC-190 vence a las 9:00. IT-145 en relevo (prueba H1 roja); IT-142 en pruebas; PR 104 con 18/19 verdes en borrador.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
