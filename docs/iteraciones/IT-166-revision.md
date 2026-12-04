@@ -37,3 +37,18 @@ No consulté `gh pr checks`: no hay PR abierto en esta revisión. Pendiente para
 1 de 2. Al corregir el punto 1, el programador vuelve a entregar y se revisa de nuevo solo lo cambiado.
 
 Limpieza: sin procesos ni contenedores propios (no levanté servidores ni contenedores; la copia es solo de lectura).
+
+## Ciclo 2 de 2 (commit `a32fb67e`)
+
+- **Veredicto del ciclo 2: PASA.** Revisor: Haiku 5.5, sesión distinta a la del programador. Alcance: solo el commit `a32fb67e`.
+- **Reserva:** PASA. Los archivos del commit están en la ampliación (`cancelacion-panel*`, `devolucion-panel*`, `reembolsos-por-ver*`, `venta-mostrador*`, `documentos*`, `LEEME-correcciones.md`) y la ficha.
+- **1. Lo anotado no pasa a otra sesión:** PASA. La memoria de `reembolsos-por-ver.ts` (raíz) se vacía cuando `SesionServicio.conAcceso()` pasa a falso (solo `sin-sesion`). Cada instancia por componente guarda `sesionDeOrigen`, y `poner` no anota si cambió la sesión o no hay acceso. Pruebas que pasan: `cancelacion-panel.spec.ts` «BR-CORE-002: lo anotado por una sesión no lo ve quien entra después» y «una respuesta que llega tras cerrar, antes/después de que entre otra persona, no se anota».
+- **2. Una por componente sin romper IT-123 e IT-166:** PASA. `documentos.spec.ts` «consultado y cerrado sin imprimir» (reabre dos veces, sin POST), «cerrado antes de que responda la consulta» y `cancelacion-panel.spec.ts` «primer envío con éxito» (destruye el panel y ofrece el comprobante en la misma sesión).
+- **3. Bloqueo y reautenticación:** PASA. `bloqueada` y `reautenticacion` mantienen `conAcceso` verdadero. Prueba «C7: bloquear la pantalla / volver a autenticarse con la misma persona conserva lo anotado».
+- **4. `Alt+G` reactivo:** PASA. El `effect` con `alLimpiar` registra solo con `puedeCotizar()`, da de baja al cambiar el permiso y al destruir, así que no hay registro doble. Pruebas en `venta-mostrador.spec.ts`: «sigue a los permisos que cambian», «sin permiso de cotizar no se registra la tecla ni guarda», «al salir de la pantalla la tecla se da de baja».
+- **Ejecución:** `ng test` filtrado de los cuatro specs tocados (`cancelacion-panel`, `devolucion-panel`, `documentos`, `venta-mostrador`): 78 de 78 pasan, 4 de 4 archivos. Bajo `flock -o -w 900 /tmp/claude-0/compilar.lock`, con `nice`. Registro: `/tmp/claude-0/it166-c2/ng.log`. Con `uptime` en 10.18 no corrí mutaciones ni lint ni formato: los verifica la CI.
+- **Menor, no bloquea:** la limpieza depende de que el `effect` vea la transición a `sin-sesion` antes de una nueva activa. El reingreso exige interacción y detección de cambios, así que el riesgo es bajo. Una comparación por identidad de sesión lo volvería robusto; queda para una iteración posterior.
+- **Fuera de reserva, sin cambios:** `nucleo/comun/envio-congelado.ts` y `operacion-con-diario.ts` (punto 3 del ciclo 1). Lo decide el coordinador.
+- **Ciclo:** 2 de 2. Sin escalar: el veredicto cierra la revisión acotada de IT-166.
+
+Limpieza: sin procesos ni contenedores propios (`ng test` terminó con código 0; no levanté servidores).
