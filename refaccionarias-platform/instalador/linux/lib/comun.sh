@@ -230,3 +230,53 @@ salida_del_instalador() {
   rm -rf "$TMP_MYSQL"
   return $rc
 }
+
+# ---- DEC-209, R5: al actualizar (o reinstalar sobre una instalación) el puerto y las opciones de respaldo omitidos son los instalados, nunca los de omisión.
+# leer_opcion ARCHIVO CLAVE PATRON: imprime el valor guardado; 1 si no se puede leer (sin archivo, sin la clave o con un valor no válido).
+leer_opcion() {
+  local linea v
+  linea="$(grep -m1 "^$2=" "$1" 2> /dev/null)" || return 1
+  v="${linea#*=}"
+  [[ "$v" =~ $3 ]] && [[ "$v" != *'..'* ]] || return 1
+  printf '%s' "$v"
+}
+# conservar_opciones ARCHIVO: usa y deja PUERTO, RESP_DESTINO, RESP_HORA y RESP_DIAS; lo dado (PUERTO_DADO, RESP_DESTINO_DADO, RESP_HORA_DADA,
+# RESP_DIAS_DADO) manda. Lo omitido que no se pueda leer detiene la corrida y se pide. La hora y los días solo hacen falta si hay (o puede haber) destino.
+conservar_opciones() {
+  local v faltan="" destino_ilegible=0 nota=""
+  local puerto='^([1-9][0-9]{0,3}|[1-5][0-9]{4}|6[0-4][0-9]{3}|65[0-4][0-9]{2}|655[0-2][0-9]|6553[0-5])$'
+  local destino='^(/[A-Za-z0-9_./ -]*)?$' hora='^([01][0-9]|2[0-3]):[0-5][0-9]$' dias='^([1-9][0-9]{0,2}|[12][0-9]{3}|3[0-5][0-9]{2}|36[0-4][0-9]|3650)$'
+  if [ "$PUERTO_DADO" = 0 ]; then
+    if v="$(leer_opcion "$1" PUERTO "$puerto")"; then PUERTO="$v"; else faltan="$faltan --puerto"; fi
+  fi
+  if [ "$RESP_DESTINO_DADO" = 0 ]; then
+    if v="$(leer_opcion "$1" RESP_DESTINO "$destino")"; then RESP_DESTINO="$v"
+    else destino_ilegible=1; faltan="$faltan --respaldo-destino"; nota=' (--respaldo-destino "" si esta instalación no tiene respaldo programado)'; fi
+  fi
+  if [ "$RESP_HORA_DADA" = 0 ]; then
+    if v="$(leer_opcion "$1" RESP_HORA "$hora")"; then RESP_HORA="$v"
+    elif [ "$destino_ilegible" = 1 ] || [ -n "$RESP_DESTINO" ]; then faltan="$faltan --respaldo-hora"; fi
+  fi
+  if [ "$RESP_DIAS_DADO" = 0 ]; then
+    if v="$(leer_opcion "$1" RESP_DIAS "$dias")"; then RESP_DIAS="$v"
+    elif [ "$destino_ilegible" = 1 ] || [ -n "$RESP_DESTINO" ]; then faltan="$faltan --respaldo-dias"; fi
+  fi
+  [ -z "$faltan" ] || die "DEC-209 (R5): no se pueden leer las opciones instaladas ($1). Repita dando:$faltan$nota. No se cambió nada."
+}
+
+# ---- DEC-209, R6: respaldos previos a una actualización (AAAAMMDD-HHMMSS-v<versión>.sql.gz). Los «antes-de-recuperar» y lo demás no se tocan.
+RESPALDOS_PREVIOS=3
+# conservar_previos CARPETA RECIEN: deja el recién hecho (nunca se borra, diga lo que diga el reloj) y los más recientes por su nombre, hasta
+# RESPALDOS_PREVIOS en total; imprime cuántos borró. Si el recién hecho no está, no borra nada y falla.
+conservar_previos() {
+  local n i borrados=0 recien; local -a otros
+  [ -f "$2" ] || return 1
+  recien="$(basename "$2")"
+  mapfile -t otros < <(find "$1" -maxdepth 1 -type f -name '*.sql.gz' -printf '%f\n' | grep -E '^[0-9]{8}-[0-9]{6}-v.+\.sql\.gz$' | grep -vxF -- "$recien" | LC_ALL=C sort)
+  n=${#otros[@]}
+  for ((i = 0; i < n - (RESPALDOS_PREVIOS - 1); i++)); do
+    rm -f -- "$1/${otros[$i]}" || return 1
+    borrados=$((borrados + 1))
+  done
+  printf '%s\n' "$borrados"
+}

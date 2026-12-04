@@ -199,3 +199,64 @@ antes() { local a b; a="$(linea "$1")"; b="$(linea "$2")"; [ -n "$a" ] && [ -n "
 antes 'comprobar_base_elegida "$TMP_CLASE/clase.cnf"' '^mkdir -p "$CARPETA"; chmod 755'
 antes 'comprobar_base_elegida "$MY_ADMIN"' '^preparar_base$'
 pasa "D-P1: instalar.sh comprueba la base antes de crear la carpeta, la base o las cuentas"
+
+# ---- DEC-209, R5: al actualizar se conservan el puerto y las opciones de respaldo instalados; si no se pueden leer, se detiene y los pide.
+conserva() {  # ARCHIVO [VARIABLE=valor...]: deja en $T/r5.txt PUERTO|DESTINO|HORA|DIAS (o la negativa) y devuelve el código. Lo no dado trae su valor de omisión.
+  env LIB="$LIB" PUERTO=443 PUERTO_DADO=0 RESP_DESTINO= RESP_DESTINO_DADO=0 RESP_HORA=02:00 RESP_HORA_DADA=0 RESP_DIAS=14 RESP_DIAS_DADO=0 "${@:2}" \
+    bash -c 'set -euo pipefail; . "$LIB"; conservar_opciones "$1"; printf "%s|%s|%s|%s\n" "$PUERTO" "$RESP_DESTINO" "$RESP_HORA" "$RESP_DIAS"' _ "$1" > "$T/r5.txt" 2>&1
+}
+conserva_igual() {  # esperado descripción argumentos-de-conserva...
+  conserva "${@:3}" || { cat "$T/r5.txt" >&2; falla "R5 (DEC-209), $2: se detuvo"; }
+  [ "$(cat "$T/r5.txt")" = "$1" ] || falla "R5 (DEC-209), $2: se esperaba '$1' y salió '$(cat "$T/r5.txt")'"
+}
+pide() {  # opciones-pedidas descripción argumentos-de-conserva...
+  local o
+  ! conserva "${@:3}" || falla "R5 (DEC-209), $2: siguió con '$(cat "$T/r5.txt")' en lugar de detenerse"
+  grep -q 'R5' "$T/r5.txt" || { cat "$T/r5.txt" >&2; falla "R5 (DEC-209), $2: la negativa no dice su regla"; }
+  for o in $1; do grep -qF -- " $o" "$T/r5.txt" || { cat "$T/r5.txt" >&2; falla "R5 (DEC-209), $2: no pide $o"; }; done
+}
+guardados() { printf '%s\n' BASE=plataforma "$@" > "$T/r5.env"; }
+guardados PUERTO=8443 "RESP_DESTINO=/mnt/disco de respaldos" RESP_HORA=03:15 RESP_DIAS=30
+conserva_igual "8443|/mnt/disco de respaldos|03:15|30" "todo omitido" "$T/r5.env"
+conserva_igual "9443|/mnt/disco de respaldos|03:15|7" "lo dado manda sobre lo guardado" "$T/r5.env" PUERTO=9443 PUERTO_DADO=1 RESP_DIAS=7 RESP_DIAS_DADO=1
+guardados PUERTO=8443 RESP_DESTINO= RESP_HORA=02:00 RESP_DIAS=14
+conserva_igual "8443||02:00|14" "instalación sin respaldo programado" "$T/r5.env"
+pide "--puerto --respaldo-destino --respaldo-hora --respaldo-dias" "sin configuración guardada" "$T/r5-no-existe.env"
+conserva_igual "9443||02:00|14" "sin configuración guardada pero con puerto y destino vacío dados" "$T/r5-no-existe.env" PUERTO=9443 PUERTO_DADO=1 RESP_DESTINO_DADO=1
+pide "--respaldo-hora --respaldo-dias" "sin configuración guardada y con destino dado" "$T/r5-no-existe.env" PUERTO_DADO=1 RESP_DESTINO=/mnt/x RESP_DESTINO_DADO=1
+for malo in PUERTO=abc PUERTO=0 PUERTO=70000 PUERTO=; do
+  guardados "$malo" RESP_DESTINO= RESP_HORA=02:00 RESP_DIAS=14
+  pide "--puerto" "valor guardado '$malo'" "$T/r5.env"
+  ! grep -qF -- "--respaldo-destino" "$T/r5.txt" || falla "R5: la negativa pide de más"
+done
+guardados PUERTO=8443 RESP_HORA=02:00 RESP_DIAS=14
+pide "--respaldo-destino" "falta la clave del destino" "$T/r5.env"
+guardados PUERTO=8443 RESP_DESTINO=relativo RESP_HORA=02:00 RESP_DIAS=14
+pide "--respaldo-destino" "destino guardado que no es una ruta absoluta" "$T/r5.env"
+guardados PUERTO=8443 RESP_DESTINO=/mnt/x RESP_HORA=25:00 RESP_DIAS=0
+pide "--respaldo-hora --respaldo-dias" "hora y días guardados no válidos" "$T/r5.env"
+a="$(linea '^  conservar_opciones "$PARAMETROS_GUARDADOS"')"; b="$(linea '^mkdir -p "$CARPETA"; chmod 755')"; c="$(linea 'UNA_CUENTA_MARCA="')"
+[ -n "$a" ] && [ "$a" -lt "$b" ] && [ "$a" -lt "$c" ] || falla "R5: instalar.sh debe conservar las opciones antes de cambiar nada"
+pasa "R5 (DEC-209): lo omitido se conserva de la instalación, lo dado manda y, si no se puede leer, se detiene y lo pide"
+
+# ---- DEC-209, R6: se conservan los 3 últimos respaldos previos y nunca se borra el más reciente.
+R="$T/r6"
+previos() { rm -rf "$R"; mkdir -p "$R"; local n; for n in "$@"; do : > "$R/$n"; done; }
+quedan() { ( cd "$R" && ls -1 | LC_ALL=C sort | tr '\n' ' ' ); }
+OTROS="20200101-000000-7-antes-de-recuperar.sql.gz notas.txt plataforma-s-S1-20200101-000000.respaldo"
+# shellcheck disable=SC2086
+previos 20260101-000000-v1.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz 20260104-000000-v4.sql.gz 20260105-000000-v5.sql.gz $OTROS
+[ "$(conservar_previos "$R" "$R/20260105-000000-v5.sql.gz")" = 2 ] || falla "R6 (DEC-209): con 5 previos debía borrar 2"
+[ "$(quedan)" = "20200101-000000-7-antes-de-recuperar.sql.gz 20260103-000000-v3.sql.gz 20260104-000000-v4.sql.gz 20260105-000000-v5.sql.gz notas.txt plataforma-s-S1-20200101-000000.respaldo " ] \
+  || falla "R6 (DEC-209): deben quedar los 3 previos más recientes y no tocarse lo demás; quedan: $(quedan)"
+# Reloj atrasado: el recién hecho tiene el nombre más viejo y no se borra.
+previos 20260101-000000-v1.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz 20250101-000000-v4.sql.gz
+conservar_previos "$R" "$R/20250101-000000-v4.sql.gz" > /dev/null
+[ "$(quedan)" = "20250101-000000-v4.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz " ] || falla "R6 (DEC-209): con el reloj atrasado nunca se borra el recién hecho; quedan: $(quedan)"
+previos 20260101-000000-v1.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz
+[ "$(conservar_previos "$R" "$R/20260103-000000-v3.sql.gz")" = 0 ] || falla "R6 (DEC-209): con 3 previos no se borra ninguno"
+previos 20260101-000000-v1.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz 20260104-000000-v4.sql.gz
+! conservar_previos "$R" "$R/20260109-000000-v9.sql.gz" > /dev/null 2>&1 && [ "$(ls "$R" | wc -l)" = 4 ] || falla "R6 (DEC-209): si el recién hecho no está, no se borra nada"
+a="$(linea 'conservar_previos "$RESP" "$RESPALDO"')"; b="$(linea 'rm -f "$UNA_CUENTA_MARCA" "$MARCA_ACTUALIZACION"')"
+[ -n "$a" ] && [ "$a" -gt "$b" ] || falla "R6: instalar.sh debe depurar los respaldos previos solo cuando la actualización terminó bien"
+pasa "R6 (DEC-209): quedan los 3 respaldos previos más recientes; el recién hecho nunca se borra"

@@ -41,7 +41,7 @@ Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001
 | `--sucursal-nombre` · `-SucursalNombre` | Nombre de la sucursal |
 | `--sucursal-codigo` · `-SucursalCodigo` | Código corto de la sucursal (ejemplo `S1`) |
 | `--direccion` · `-Direccion` | Nombre y/o IP con que las PCs abren la aplicación; varios, separados por coma (`servidor,192.168.1.10`). El certificado los lleva todos, más `localhost` y `127.0.0.1` |
-| `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
+| `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión en la instalación nueva; al actualizar, si se omite, el instalado |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Solo si la base elegida ya tiene datos de esta sucursal (ver «Instalar sobre una base con datos») |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
@@ -87,7 +87,11 @@ Al terminar muestra la ruta de `autoridad-local.crt` y su **huella SHA-256**.
 
 La confirmación no salta las negativas. En un MySQL existente la comprobación usa la cuenta administradora (o la de migrar, si su contraseña ya está en `secretos/`). No pide nada: actualizar, reinstalar tras desinstalar y repetir una instalación que falló a medias, siempre que `configuracion/parametros-instalacion.env` de la carpeta sea de esa misma base y sucursal; ni la restauración, que ya exige base vacía.
 
-Al confirmar sobre datos de esta sucursal: se conserva la organización registrada; si la base viene de otra carpeta, copie antes sus contraseñas y la llave maestra a `secretos/` (o use `restaurar`), porque a una cuenta existente no se le cambia la contraseña y lo cifrado no abre con otra llave. Si la primera PC ya está activada, el último paso (código de activación) lo rechaza el servidor: repita con otro `--primera-pc-nombre`. El instalador no respalda antes de migrar esa base: respáldela usted.
+Al confirmar sobre datos de esta sucursal: se conserva la organización registrada; si la base viene de otra carpeta, copie antes sus contraseñas y la llave maestra a `secretos/` (o use `restaurar`), porque a una cuenta existente no se le cambia la contraseña y lo cifrado no abre con otra llave. El instalador no respalda antes de migrar esa base: respáldela usted.
+
+**Si la primera PC ya está activada,** la instalación queda hecha pero el último paso (código de activación) lo rechaza el servidor y el instalador termina con error. Repetirlo o cambiar `--primera-pc-nombre` no basta. Pida el código con `--confirmar`: `sudo <carpeta>/comando.sh codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal S1 --confirmar` (Windows: `<carpeta>\comando.ps1 codigo-primera-pc … --confirmar`).
+
+**Aviso sobre la clave de recuperación:** ese error corta antes de mostrarla. Si en esa corrida se programó el respaldo por primera vez en la carpeta (con `--respaldo-destino` · `-RespaldoDestino`), la clave no se mostró y repetir el instalador tampoco la muestra. Borre `<carpeta>/secretos/respaldo.clave` (Windows: `<carpeta>\secretos\respaldo.clave.dpapi`) y repita el instalador con la misma versión y el destino, sin `--emitir-codigo`: genera una clave nueva, la muestra y respalda con ella. El respaldo hecho antes con la clave que no se mostró no se puede restaurar en otro equipo.
 
 ## Confianza en las PCs (HTTPS)
 
@@ -117,6 +121,8 @@ Las contraseñas son al azar y se guardan con la misma protección de siempre (`
 
 ## Reinstalar y actualizar
 
+Al reinstalar o actualizar, **el puerto y las opciones de respaldo que se omitan son los instalados** (DEC-209): salen de `configuracion/parametros-instalacion.env`, y lo que se dé expresamente los cambia. Si no se pueden leer (falta el archivo, falta una clave o su valor no es válido), el instalador se detiene sin cambiar nada y dice qué opciones dar (`--respaldo-destino ""` · `-RespaldoDestino ''` si no hay respaldo programado). Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.
+
 Correr el instalador con **la misma versión** no cambia nada: ni archivos, ni certificado, ni contraseñas, ni datos, ni reinicia el servicio, y no emite otro código (con `--emitir-codigo` sí; ver abajo). Con **otra versión**:
 
 1. respaldo previo de la base (`<carpeta>/respaldos/AAAAMMDD-HHMMSS-v<versión anterior>.sql.gz`); si falla, no se cambia nada;
@@ -124,7 +130,7 @@ Correr el instalador con **la misma versión** no cambia nada: ni archivos, ni c
 3. con el servicio detenido, el comando `migrar` aplica las migraciones y el servicio arranca en «solo verificar»;
 4. **si algo falla** (migración rota, el servidor no arranca, la verificación no pasa) el instalador detiene el servicio, **restaura los archivos y la base del respaldo**, arranca la versión anterior, la verifica y termina con error explicando qué pasó.
 
-Una misma versión con contenido distinto se rechaza: cambie el número de versión. Estos respaldos previos (`respaldos/*.sql.gz`) no se borran solos; no sustituyen al respaldo programado de la sección siguiente.
+Una misma versión con contenido distinto se rechaza: cambie el número de versión. De estos respaldos previos se conservan **los 3 últimos** (DEC-209): al terminar bien una actualización se borran los más viejos, y el recién hecho nunca se borra. Una actualización fallida no borra ninguno. Los volcados `…-antes-de-recuperar.sql.gz` (ver Recuperación) no cuentan ni se borran solos. No sustituyen al respaldo programado de la sección siguiente.
 
 ## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
 
@@ -194,6 +200,7 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - **Falló la instalación limpia:** el instalador dice la causa. Corríjala y repita el mismo comando (es repetible: reutiliza contraseñas, autoridad y MySQL). Para empezar de cero, `desinstalar --borrar-todo`.
 - **Falló una actualización y la restauración automática también:** el servicio quedó detenido. El respaldo está en `<carpeta>/respaldos/` y los archivos anteriores en `<carpeta>/previa/`. A mano: detener el servicio; devolver `previa/servidor`, `previa/wwwroot`, `previa/migraciones`, `previa/VERSION` y `previa/HUELLA` a `<carpeta>`; restaurar la base (`gunzip -c respaldo.sql.gz | mysql … plataforma`, después de `DROP DATABASE plataforma; CREATE DATABASE plataforma CHARACTER SET utf8mb4;`) con las credenciales de `plataforma_mig`, la cuenta de migrar (la clave está en `secretos/mysql-migracion.clave`; `plataforma_app` solo tiene privilegios de datos tabla por tabla y no puede borrar ni crear la base); poner `Plataforma__Migraciones__EjecutarAlArrancar=false`, borrar `<carpeta>/actualizacion-en-curso` y arrancar el servicio.
 - **Actualización cortada a medias** (apagón, reinicio o error al copiar): el instalador deja `<carpeta>/actualizacion-en-curso` después del respaldo previo y antes de mover nada. La siguiente corrida la encuentra, **antes de restaurar** vuelca la base tal como está en `<carpeta>/respaldos/…-antes-de-recuperar.sql.gz` (anuncia la ruta y no lo borra: ahí quedan los datos capturados después del corte; si el volcado falla, no restaura nada y termina con error), devuelve la versión anterior y su base desde el respaldo previo, verifica la salud y termina con un mensaje; después se repite el instalador para actualizar. No borre la marca a mano salvo en la recuperación manual de arriba. **Desinstalar** (sin borrar todo) con la marca presente conserva además los archivos del servidor, `previa/`, `VERSION` y `HUELLA`, y no borra ningún respaldo: al reinstalar con la misma carpeta se hace la misma recuperación.
+- **«DEC-209 (R5): no se pueden leer las opciones instaladas»:** repita el mismo comando agregando las opciones que pide, con los valores de esta instalación (el puerto con que abren las PCs; el destino, la hora y los días del respaldo, o el destino vacío si no hay). El instalador no cambió nada.
 - **«… vale '…' (dado u omitido) pero esta instalación usa '…'»:** al reinstalar o actualizar, la base, el modo de MySQL, su anfitrión y puerto y el nombre del servicio deben ser los de `configuracion/parametros-instalacion.env`. Repita con los valores guardados; el instalador no cambió nada.
 - **Dos actualizaciones fallidas seguidas desde una instalación de una sola cuenta:** el instalador recuerda con `secretos/una-cuenta` que esa versión es de una sola cuenta y, en cada restauración, le devuelve a `plataforma_app` sus privilegios a nivel de base. No borre la marca a mano mientras la versión instalada sea la anterior; la quita sola la primera actualización que termina bien.
 - **El servidor no arranca tras reiniciar el equipo:** revise que MySQL esté en marcha (`systemctl status plataforma-sucursal-mysql` · servicio `…-mysql`), el registro del servicio y que el certificado no haya vencido (el instalador lo renueva solo al reinstalar cuando faltan menos de 30 días; vigencia de 2 años).

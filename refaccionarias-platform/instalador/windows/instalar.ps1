@@ -5,7 +5,8 @@ migra y reinicia, y si la migración falla restaura el respaldo. Corre desde la 
 
 .DESCRIPTION
 Equivale al instalar.sh de Linux; los parámetros se llaman igual con la forma de PowerShell (-SucursalNombre en lugar de --sucursal-nombre).
-La carpeta de instalación no puede llevar espacios. La contraseña del administrador de un MySQL existente va en la variable de entorno
+La carpeta de instalación no puede llevar espacios.
+Al reinstalar o actualizar, el puerto y las opciones de respaldo que se omitan son los instalados (DEC-209); si no se pueden leer, se piden. La contraseña del administrador de un MySQL existente va en la variable de entorno
 PLATAFORMA_MYSQL_ADMIN_CONTRASENA, nunca como argumento.
 Base elegida en una instalación nueva (SPEC-INS-001 §5.1): vacía, sigue; con datos de otra aplicación o de otra sucursal, se niega sin cambiar nada;
 con datos de esta misma sucursal (mismo código e identificador fiscal), avisa y solo sigue con -ConfirmoBaseConDatos, que no salta las negativas.
@@ -142,6 +143,12 @@ if ($modo -ne 'nueva' -and (Test-Path -LiteralPath $parametrosGuardados)) {
         if ($g -and $g -ne $c[2]) { Fallar "$($c[1]) vale '$($c[2])' (dado u omitido) pero esta instalación usa '$g' ($parametrosGuardados). Repita con $($c[1]) $g; no se cambió nada." }
     }
 }
+# DEC-209 (R5): al reinstalar, actualizar o recuperar se conservan el puerto y las opciones de respaldo instalados; antes de cambiar nada.
+if ($modo -ne 'nueva') {
+    $instaladas = Conservar-Opciones $parametrosGuardados $PSBoundParameters @{ Puerto = $Puerto; Destino = $RespaldoDestino; Hora = $RespaldoHora; Dias = $RespaldoDias }
+    if ($instaladas.Faltan) { Fallar "DEC-209 (R5): no se pueden leer las opciones instaladas ($parametrosGuardados). Repita dando: $($instaladas.Faltan)$($instaladas.Nota). No se cambió nada." }
+    $Puerto = $instaladas.Puerto; $RespaldoDestino = $instaladas.Destino.TrimEnd('\'); $RespaldoHora = $instaladas.Hora; $RespaldoDias = $instaladas.Dias
+}
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -163,12 +170,23 @@ if ($modo -eq 'actualizar') {
 if ($modo -eq 'nueva' -and -not $RestaurarBase -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
 
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
+# Un destino conservado (omitido al actualizar) que hoy no cumple no detiene la actualización ni la recuperación: se conserva y se avisa; el respaldo
+# diario lo rechaza mientras siga así.
+function Rechazar-Destino([string]$Mensaje) {
+    if ($modo -eq 'nueva' -or $parametrosDados.ContainsKey('RespaldoDestino')) { Fallar $Mensaje }
+    Write-Warning "$Mensaje Se conserva el destino instalado; corríjalo, porque el respaldo programado fallará."
+}
+$parametrosDados = $PSBoundParameters
 if ($RespaldoDestino) {
-    if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Fallar "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
-    $prueba = Join-Path $RespaldoDestino ('.escritura-' + [Guid]::NewGuid().ToString('N'))
-    try { [IO.File]::WriteAllText($prueba, 'x'); Remove-Item -LiteralPath $prueba -Force } catch { Fallar "-RespaldoDestino: no se puede escribir en $RespaldoDestino." }
-    if (Mismo-Volumen $RespaldoDestino $Carpeta) {
-        Fallar "-RespaldoDestino: $RespaldoDestino está en el mismo volumen que los datos ($Carpeta). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+    if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Rechazar-Destino "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
+    else {
+        $prueba = Join-Path $RespaldoDestino ('.escritura-' + [Guid]::NewGuid().ToString('N'))
+        $escribible = $true
+        try { [IO.File]::WriteAllText($prueba, 'x'); Remove-Item -LiteralPath $prueba -Force } catch { $escribible = $false }
+        if (-not $escribible) { Rechazar-Destino "-RespaldoDestino: no se puede escribir en $RespaldoDestino." }
+        elseif (Mismo-Volumen $RespaldoDestino $Carpeta) {
+            Rechazar-Destino "-RespaldoDestino: $RespaldoDestino está en el mismo volumen que los datos ($Carpeta). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+        }
     }
 }
 
@@ -826,6 +844,8 @@ switch ($modo) {
             Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $marcaActualizacion -Force -ErrorAction SilentlyContinue
             Info "Actualización a $version terminada."
+            # DEC-209 (R6): solo con la actualización terminada. No poder depurar no la deshace.
+            try { [void](Conservar-Previos $resp $respaldo) } catch { Write-Warning "No se pudieron depurar los respaldos previos de ${resp}: $_" }
         } else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."

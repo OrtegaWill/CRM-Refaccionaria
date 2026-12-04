@@ -221,8 +221,26 @@ grep -q "base-datos vale 'plataforma'" "$T/omitido.txt" || { cat "$T/omitido.txt
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la negativa por parámetro omitido el servicio no responde"
 pasa "IT-155 A6: omitir --base-datos al actualizar se niega sin cambiar nada"
 
+echo "== Puerto omitido al actualizar (DEC-209, R5)"
+ARGS_SIN_PUERTO=(); omitir=0
+for x in "${ARGS[@]}"; do
+  if [ "$omitir" = 1 ]; then omitir=0; continue; fi
+  if [ "$x" = --puerto ]; then omitir=1; continue; fi
+  ARGS_SIN_PUERTO+=("$x")
+done
+actualizar_sin_puerto() { ( cd "$T/v2/p" && ./instalar.sh "${ARGS_SIN_PUERTO[@]}" ); }
+mv "$CARPETA/configuracion/parametros-instalacion.env" "$T/parametros.r5"
+if actualizar_sin_puerto > "$T/r5.txt" 2>&1; then falla "R5: sin configuración guardada y sin --puerto la actualización siguió"; fi
+mv "$T/parametros.r5" "$CARPETA/configuracion/parametros-instalacion.env"
+grep -q 'R5.*--puerto --respaldo-destino --respaldo-hora --respaldo-dias' "$T/r5.txt" || { cat "$T/r5.txt"; falla "R5: la negativa no pide las opciones"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1" ] && [ ! -e "$CARPETA/actualizacion-en-curso" ] || falla "R5: la negativa cambió la instalación"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "R5: tras la negativa el servicio no responde"
+pasa "R5: sin poder leer las opciones instaladas, la actualización se detiene y las pide sin cambiar nada"
+
 echo "== Actualización con respaldo previo (AC1)"
-instalar "$T/v2/p" 2>&1 | tee "$T/salida3.txt"
+actualizar_sin_puerto 2>&1 | tee "$T/salida3.txt"
+grep -qx "PUERTO=$PUERTO" "$CARPETA/configuracion/parametros-instalacion.env" && grep -q "^ASPNETCORE_URLS=.*:$PUERTO\$" "$CARPETA/configuracion/servidor.env" || falla "R5: al actualizar sin --puerto no se conservó el puerto $PUERTO"
+pasa "R5: al actualizar sin --puerto se conserva el puerto instalado"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la versión no cambió"
 ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay respaldo previo"
 [ -s "$(ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz | head -1)" ] || falla "el respaldo está vacío"
@@ -274,11 +292,16 @@ curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q
 [ -e "$CARPETA/secretos/una-cuenta" ] || falla "la marca una-cuenta no sobrevivió a la segunda actualización rota"
 pasa "IT-055: dos actualizaciones rotas seguidas desde una sola cuenta; la versión anterior responde y su cuenta puede escribir"
 # Una actualización correcta deja la cuenta limitada y sin marca.
+previos() { find "$CARPETA/respaldos" -maxdepth 1 -type f -name '*-v*.sql.gz' | wc -l; }
+[ "$(previos)" -gt 3 ] || falla "R6: se esperaban más de 3 respaldos previos antes de la actualización correcta (hay $(previos))"
 instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla "la actualización correcta desde una sola cuenta falló"; }
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "la actualización correcta no cambió la versión"
 [ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
 verificar_limitada "tras la actualización correcta"
 pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
+RECIEN="$(sed -n 's/^Respaldo previo: //p' "$T/salida6.txt" | head -1)"
+[ "$(previos)" = 3 ] && [ -s "$RECIEN" ] || falla "R6: tras actualizar deben quedar 3 respaldos previos, con el recién hecho (quedan $(previos))"
+pasa "R6: tras una actualización terminada quedan 3 respaldos previos, incluido el recién hecho"
 
 [ "$(sha256sum "$MAESTRA" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] && [ "$(stat -c '%a %U' "$MAESTRA")" = "600 $SERVICIO" ] || falla "las actualizaciones cambiaron la llave maestra o sus permisos"
 pasa "llave maestra: la misma tras reinstalar y actualizar"

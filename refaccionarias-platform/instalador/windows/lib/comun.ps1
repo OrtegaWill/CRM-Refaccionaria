@@ -407,3 +407,53 @@ function Destino-Guardado($Guardados, [string]$Base, [string]$Modo, [string]$Anf
 function Sucursal-Guardada($Guardados, [string]$Codigo, [string]$Fiscal) {
     return ($Guardados['SUC_CODIGO'] -eq $Codigo -and $Guardados['FISCAL'] -ceq $Fiscal)
 }
+
+# ---- DEC-209, R5: al actualizar (o reinstalar sobre una instalación) el puerto y las opciones de respaldo omitidos son los instalados, nunca los de omisión.
+# Devuelve el valor guardado, o $null si no se puede leer (sin la clave o con un valor no válido).
+function Leer-Opcion($Guardados, [string]$Clave, [string]$Patron) {
+    if (-not $Guardados.ContainsKey($Clave)) { return $null }
+    $v = [string]$Guardados[$Clave]
+    if ($v -cnotmatch $Patron -or $v.Contains('..')) { return $null }
+    return $v
+}
+# $Dados: los parámetros que sí se dieron ($PSBoundParameters). $Omision: los valores que el guion trae para lo demás. Devuelve Puerto, Destino, Hora y
+# Dias a usar: lo dado manda; lo omitido sale de $Archivo. Lo omitido que no se pueda leer queda en Faltan. La hora y los días solo hacen falta si hay
+# (o puede haber) destino.
+function Conservar-Opciones([string]$Archivo, $Dados, $Omision) {
+    $g = @{}
+    try { $g = Leer-Guardados $Archivo } catch { $g = @{} }
+    $r = @{ Puerto = $Omision.Puerto; Destino = $Omision.Destino; Hora = $Omision.Hora; Dias = $Omision.Dias }
+    $faltan = New-Object System.Collections.Generic.List[string]; $destinoIlegible = $false
+    if (-not $Dados.ContainsKey('Puerto')) {
+        $v = Leer-Opcion $g 'PUERTO' '^[1-9][0-9]{0,4}$'
+        if ($null -ne $v -and [int]$v -le 65535) { $r.Puerto = [int]$v } else { $faltan.Add('-Puerto') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoDestino')) {
+        $v = Leer-Opcion $g 'RESP_DESTINO' '^(([A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)[^''"`$;&|<>]*)?$'
+        if ($null -ne $v) { $r.Destino = $v } else { $destinoIlegible = $true; $faltan.Add('-RespaldoDestino') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoHora')) {
+        $v = Leer-Opcion $g 'RESP_HORA' '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        if ($null -ne $v) { $r.Hora = $v } elseif ($destinoIlegible -or $r.Destino) { $faltan.Add('-RespaldoHora') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoDias')) {
+        $v = Leer-Opcion $g 'RESP_DIAS' '^[1-9][0-9]{0,3}$'
+        if ($null -ne $v -and [int]$v -le 3650) { $r.Dias = [int]$v } elseif ($destinoIlegible -or $r.Destino) { $faltan.Add('-RespaldoDias') }
+    }
+    $r.Faltan = ($faltan -join ' ')
+    $r.Nota = ''; if ($destinoIlegible) { $r.Nota = " (-RespaldoDestino '' si esta instalación no tiene respaldo programado)" }
+    return $r
+}
+
+# ---- DEC-209, R6: respaldos previos a una actualización (AAAAMMDD-HHMMSS-v<versión>.sql.gz). Los «antes-de-recuperar» y lo demás no se tocan.
+$script:RespaldosPrevios = 3
+# Deja el recién hecho (nunca se borra, diga lo que diga el reloj) y los más recientes por su nombre, hasta $script:RespaldosPrevios en total;
+# devuelve cuántos borró. Si el recién hecho no está, no borra nada y falla.
+function Conservar-Previos([string]$Directorio, [string]$Recien) {
+    if (-not (Test-Path -LiteralPath $Recien -PathType Leaf)) { throw "No está el respaldo previo recién hecho: $Recien" }
+    $nombre = Split-Path -Leaf $Recien
+    $otros = @(Get-ChildItem -LiteralPath $Directorio -File | Where-Object { $_.Name -match '^\d{8}-\d{6}-v.+\.sql\.gz$' -and $_.Name -ne $nombre } | Sort-Object { $_.Name })
+    $borrados = 0
+    for ($i = 0; $i -lt $otros.Count - ($script:RespaldosPrevios - 1); $i++) { Remove-Item -LiteralPath $otros[$i].FullName -Force; $borrados++ }
+    return $borrados
+}

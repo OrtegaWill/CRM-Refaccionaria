@@ -21,6 +21,7 @@ Parámetros de SPEC-INS-001 §4:
   --puerto P             puerto HTTPS (443 por omisión)
   --mysql existente|instalar   usar un MySQL 8.4 que ya existe o instalarlo (por omisión: instalar)
   --carpeta C            carpeta de la instalación (/opt/plataforma por omisión)
+Al reinstalar o actualizar, el puerto y las opciones de respaldo que se omitan son los instalados (DEC-209); si no se pueden leer, se piden.
 Datos del negocio (no se inventan; se piden siempre, aunque solo se usan en la primera instalación, con el comando
 primera-configuracion del servidor):
   --organizacion --razon-social --identificador-fiscal --zona-horaria --precios-con-impuesto --sucursal-codigo
@@ -53,6 +54,7 @@ CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-su
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
 RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0
+PUERTO_DADO=0; RESP_DESTINO_DADO=0; RESP_HORA_DADA=0; RESP_DIAS_DADO=0   # DEC-209 (R5): lo omitido al actualizar se toma de lo instalado
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
@@ -61,13 +63,13 @@ while [ $# -gt 0 ]; do
   esac
   [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
   case "$1" in
-    --carpeta) CARPETA="$2";; --puerto) PUERTO="$2";; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
+    --carpeta) CARPETA="$2";; --puerto) PUERTO="$2"; PUERTO_DADO=1;; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
     --base-datos) BASE="$2";; --direccion) DIRECCION="$2";; --sucursal-nombre) SUC_NOMBRE="$2";; --sucursal-codigo) SUC_CODIGO="$2";;
     --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
     --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";; --admin-nombre-acceso) ADMIN_USU="$2";; --admin-nombre) ADMIN_NOM="$2";;
     --mysql-anfitrion) MYSQL_ANF="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-admin-usuario) MYSQL_ADMIN_USU="$2";;
     --paquete-mysql) PAQUETE_MYSQL="$2";; --mysql-host-usuario) MYSQL_HOST_USU="$2";;
-    --respaldo-destino) RESP_DESTINO="$2";; --respaldo-hora) RESP_HORA="$2";; --respaldo-dias) RESP_DIAS="$2";; --restaurar-base) RESTAURAR_BASE="$2";;
+    --respaldo-destino) RESP_DESTINO="$2"; RESP_DESTINO_DADO=1;; --respaldo-hora) RESP_HORA="$2"; RESP_HORA_DADA=1;; --respaldo-dias) RESP_DIAS="$2"; RESP_DIAS_DADO=1;; --restaurar-base) RESTAURAR_BASE="$2";;
     *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 2;;
   esac
   shift 2
@@ -169,6 +171,11 @@ if [ "$MODO" != nueva ] && [ -f "$PARAMETROS_GUARDADOS" ]; then
       || die "${par#*:} vale '${!clave}' (dado u omitido) pero esta instalación usa '$guardado' ($PARAMETROS_GUARDADOS). Repita con ${par#*:} $guardado; no se cambió nada."
   done
 fi
+# DEC-209 (R5): al reinstalar, actualizar o recuperar se conservan el puerto y las opciones de respaldo instalados; antes de cambiar nada.
+if [ "$MODO" != nueva ]; then
+  conservar_opciones "$PARAMETROS_GUARDADOS"
+  RESP_DESTINO="${RESP_DESTINO%/}"
+fi
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos/una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -192,12 +199,18 @@ if [ "$MODO" = nueva ] && [ -z "$RESTAURAR_BASE" ]; then
 fi
 
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
+# Un destino conservado (omitido al actualizar) que hoy no cumple no detiene la actualización ni la recuperación: se conserva y se avisa; el respaldo
+# diario lo rechaza mientras siga así.
+destino_no_apto() {  # mensaje
+  [ "$MODO" != nueva ] && [ "$RESP_DESTINO_DADO" = 0 ] || die "$1"
+  echo "AVISO: $1 Se conserva el destino instalado; corríjalo, porque el respaldo programado fallará." >&2
+}
 if [ -n "$RESP_DESTINO" ]; then
-  [ -d "$RESP_DESTINO" ] || die "--respaldo-destino: $RESP_DESTINO no existe. Monte primero el disco o el recurso de red."
-  [ -w "$RESP_DESTINO" ] || die "--respaldo-destino: no se puede escribir en $RESP_DESTINO."
   ancestro="$CARPETA"; while [ ! -e "$ancestro" ]; do ancestro="$(dirname "$ancestro")"; done
-  if mismo_volumen "$RESP_DESTINO" "$ancestro"; then
-    die "--respaldo-destino: $RESP_DESTINO está en el mismo volumen que los datos ($CARPETA). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+  if [ ! -d "$RESP_DESTINO" ]; then destino_no_apto "--respaldo-destino: $RESP_DESTINO no existe. Monte primero el disco o el recurso de red."
+  elif [ ! -w "$RESP_DESTINO" ]; then destino_no_apto "--respaldo-destino: no se puede escribir en $RESP_DESTINO."
+  elif mismo_volumen "$RESP_DESTINO" "$ancestro"; then
+    destino_no_apto "--respaldo-destino: $RESP_DESTINO está en el mismo volumen que los datos ($CARPETA). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
   fi
 fi
 
@@ -787,6 +800,8 @@ case "$MODO" in
     if copiar_version && migrar_base && arrancar_y_verificar && anotar_version; then
       rm -f "$UNA_CUENTA_MARCA" "$MARCA_ACTUALIZACION"
       info "Actualización a $VERSION terminada."
+      # DEC-209 (R6): solo con la actualización terminada. No poder depurar no la deshace.
+      conservar_previos "$RESP" "$RESPALDO" > /dev/null || echo "AVISO: no se pudieron depurar los respaldos previos de $RESP." >&2
     else
       journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true
       info "La actualización falló: se restaura el respaldo previo y la versión $INSTALADO_VERSION."
