@@ -1621,6 +1621,16 @@ Restricciones: `importe > 0` y `cambio >= 0`; `origen_tipo` y `origen_id` van lo
 
 Restricciones: llave primaria empresa_id, tercero_id.
 
+### FIS
+
+**`fis_comprobante`** (solo la columna de `fis/0006`, IT-161, DEC-195)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `reintento_de_id` | id | No | `fis/0006`; egreso fallido (rechazado, descartado o cancelado) que este vuelve a emitir |
+
+Restricciones: única (reintento_de_id); llave foránea a `fis_comprobante.id`; valores: `reintento_de_id IS NULL OR tipo = 'egreso'`.
+
 ## Precisiones de ventas, caja, crédito y compras (DEC-135)
 
 1. `pos_venta_espera.contenido`: JSON con las líneas del carrito. Al recuperarla, el servidor recalcula precios y existencias; no es una copia de lo vendido.

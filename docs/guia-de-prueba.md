@@ -460,7 +460,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 ### Paso 12. Historial del cliente y comprobación de datos
 
 - **Historial. Quién:** `admin`. **Dónde:** **Clientes → Terceros**, abrir `Transportes Ficticios SA`, sección **Historial**. **Debe ver** «Ventas y devoluciones» y «Cotizaciones» con los folios del día (cada sección sale según permisos y módulos habilitados; también pueden salir «Anticipos», «Seguimiento» y «Facturas», vacías).
-- **Comprobar los datos. Quién:** quien tiene la cuenta de administrador de Windows. En una consola como administrador: `<carpeta de instalación>\comando.ps1 verificar-datos`. **Debe ver** una línea «pasa …» por comprobación y al final «Resultado: PASA». Solo lee. Si sale «FALLA», copie la salida completa (sección 7).
+- **Comprobar los datos. Quién:** quien tiene la cuenta de administrador de Windows. En una consola como administrador: `<carpeta de instalación>\comando.ps1 verificar-datos`. **Debe ver** una línea «pasa …» por comprobación y al final «Resultado: PASA», o «Resultado: PASA (parcial: hay módulos sin revisar).» con la lista de los módulos que no se revisaron. Solo lee. Si sale «FALLA», copie la salida completa (sección 7).
 
 ### Las cuentas del día
 
@@ -526,7 +526,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 - [ ] Conteo a ciegas: la diferencia −1 se autoriza y la existencia de `BAL-001` queda en 56.
 - [ ] Corte: Esperado en efectivo $820.40, contado $819.40, diferencia −$1.00.
 - [ ] Historial del cliente: aparecen sus ventas y cotizaciones del día.
-- [ ] `verificar-datos` termina con «Resultado: PASA».
+- [ ] `verificar-datos` termina con «Resultado: PASA» o «Resultado: PASA (parcial: hay módulos sin revisar).».
 - [ ] Al volver a entrar con el mismo usuario y contraseña, todo sigue en su lugar (los datos quedan guardados).
 
 ### 4.2 Lo que el sistema debe impedir

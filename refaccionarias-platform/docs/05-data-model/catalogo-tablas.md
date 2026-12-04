@@ -197,7 +197,7 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 | `fis_emisor` | Datos fiscales del emisor y referencia a sus secretos | E | E1 | planeado |
 | `fis_receptor` | Datos fiscales del tercero para CFDI | E | E1 | planeado |
 | `fis_clave_concepto` | Claves fiscales por concepto o categoría | E | E1 | planeado |
-| `fis_comprobante` | Comprobante emitido y su estado | S | E1 | planeado |
+| `fis_comprobante` | Comprobante emitido y su estado; `reintento_de_id` liga el egreso que vuelve a emitir uno fallido (`fis/0006`, DEC-195) | S | E1 | planeado |
 | `fis_comprobante_documento` | Documentos de venta que ampara un comprobante | S | E1 | planeado |
 | `fis_comprobante_relacion` | Relación entre comprobantes (sustitución, egreso) | S | E1 | planeado |
 | `fis_cola` | Solicitudes de timbrado y cancelación pendientes | S | E1 | planeado |

@@ -305,6 +305,12 @@ Escenario: Pago con tarjeta sin referencia
   Cuando el cajero registra un pago con tarjeta sin capturar la referencia de aprobación
   Entonces el pago no se confirma
 
+# AC-POS-04 — FR-POS-004, US-POS-002 (cambio; antes AC-POS-03 en la historia, DEC-194)
+Escenario: Pago en efectivo con cambio
+  Dado un total de 1,814.24
+  Cuando el cajero registra un pago en efectivo de 2,000.00
+  Entonces el cambio es 185.76
+
 # AC-FIN-01 — FR-FIN-002, BR-FIN-002
 Escenario: Crédito excedido
   Dado un cliente con límite 10,000.00 y saldo 9,500.00

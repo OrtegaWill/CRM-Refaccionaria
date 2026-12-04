@@ -16,13 +16,13 @@ Que entre al inventario lo que realmente llegó, a su costo, con referencia al p
 
 Incluye: Productos por proveedor; compra directa; recepción total o parcial con diferencias; devolución a proveedor; historial de costo por proveedor.
 
-No incluye: Requisiciones, cotizaciones de proveedor, órdenes con autorización, costos adicionales, compra centralizada y dirigida, cuentas por pagar (V1).
+No incluye: Requisiciones, cotizaciones de proveedor, órdenes con autorización, costos adicionales, compra centralizada y dirigida, cuentas por pagar (V1), margen sugerido e importación de listas de proveedor (FR-COM-010; V1, DEC-194, SC-017).
 
 ## 3. Requisitos, reglas e historias
 
 | Tipo | Identificadores |
 |---|---|
-| Requisitos | FR-COM-001 a 004, 010 |
+| Requisitos | FR-COM-001 a 004; 010 en E1 solo el historial de costo (margen sugerido e importación de listas: V1, DEC-194) |
 | Reglas | BR-COM-002, 003, 005; BR-INV-003, 008 |
 | Historias | US-COM-001 a 003 |
 | Casos de uso | UC-COM-01, 02 |
@@ -238,3 +238,10 @@ Contrato del coordinador (DEC-076 A). Desarrolla SPEC-INV-002 §6.4.
 - **`cantidadAComprar` = `máximo(0, cantidadSugerida − pendienteDeRecibir)`.** Sin máximo, `cantidadSugerida` y `cantidadAComprar` son `null` y `sinMaximo: true`. Un renglón con cero a comprar se sigue mostrando.
 - Sin INV habilitado, 422 `com.inventarios.modulo_no_disponible`.
 - Fuera: rotación, plazo de entrega y crear la compra desde la lista.
+
+## Precisión: corrección de recepción que respeta reservas (D-01, DEC-195, IT-160)
+
+Anota en COM la regla R26 de SPEC-INV-001; se suma a «Error de captura de una recepción» (§5.1).
+- La corrección a la baja no puede dejar la existencia del concepto en el almacén por debajo de lo reservado (BR-INV-004). INV responde `inv.compensacion.afecta_reservas` y COM lo traduce a 422 `com.recepcion.correccion_afecta_reservas`, con los mismos datos al nivel del error (`existencia`, `reservado`, `disponible`, `faltante`, `reservas`) y la línea (`recepcionLineaId`). La corrección completa no se guarda (todo o nada).
+- Para seguir, primero se liberan o reducen las reservas afectadas (`POST /inv/reservas/{id}/liberar`, permiso `inv.reserva.liberar`, motivo obligatorio, bitácora y evento) y después se corrige.
+- No cambia: lo que dejaría la existencia debajo de cero sigue siendo 422 `com.recepcion.correccion_sin_existencia`.
