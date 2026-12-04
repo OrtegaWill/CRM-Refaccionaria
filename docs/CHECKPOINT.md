@@ -114,6 +114,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:25 a.m. (meta 98 %, DEC-192):** en curso IT-140 e IT-142 (compilan), auditoría de dinero (Opus), exploración de reglas sin prueba. IT-141 sumada a la segunda tanda. **Fila:** IT-143 (identificadores fiscales genéricos de DEC-115 p.8, implementar en FIS, archivo nuevo), correcciones de la auditoría de dinero, demo de facturación (C4), actas de INV, COM, VEN y CAT.
 
+**4 dic, 8:27 a.m.:** exploración: sin reglas de E1 sin ninguna prueba en lo grave. **Fila IT-144 (solo pruebas):** BR-FIN-001/CP-FIN-02 límite de crédito entre dos sucursales; BR-TER-003; BR-CORE-007 origen completo; CP-VEN-50.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
