@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
@@ -230,6 +231,60 @@ public sealed class FacturaGlobalPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal("01", await m.E.ConsultarEscalarAsync<string>("SELECT objeto_impuesto FROM fis_comprobante_concepto"));
         await m.ProcesarAsync();
         Assert.Equal(1, await m.E.ContarAsync("fis_comprobante", "estado = 'timbrado'"));
+    }
+
+    /// <summary>Copia por SQL una venta ya cobrada, con sus líneas e impuestos, <paramref name="copias"/> veces: venderlas una por una no es lo que se mide.</summary>
+    private static async Task ClonarVentaAsync(MundoDeTimbrado m, string venta, int copias)
+    {
+        static string Nuevo(string columna) => $"UNHEX(MD5(CONCAT(HEX(t.{columna}), '-', serie.n)))";
+        var origen = $"t.documento_id = UUID_TO_BIN('{venta}')";
+        var tablas = new (string Tabla, string Filtro, Dictionary<string, string> Cambios)[]
+        {
+            ("ven_documento", $"t.id = UUID_TO_BIN('{venta}')", new() { ["id"] = Nuevo("id"), ["folio"] = "CONCAT(t.folio, '-', serie.n)", ["folio_numero"] = "t.folio_numero + serie.n" }),
+            ("ven_documento_linea", origen, new() { ["id"] = Nuevo("id"), ["documento_id"] = Nuevo("documento_id") }),
+            ("ven_documento_linea_impuesto", $"t.linea_id IN (SELECT id FROM ven_documento_linea WHERE documento_id = UUID_TO_BIN('{venta}'))", new() { ["id"] = Nuevo("id"), ["linea_id"] = Nuevo("linea_id") }),
+        };
+        foreach (var (tabla, filtro, cambios) in tablas)
+        {
+            var columnas = (await m.E.ConsultarEscalarAsync<string>(
+                "SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns "
+                + $"WHERE table_schema = DATABASE() AND table_name = '{tabla}' AND extra NOT LIKE '%VIRTUAL%' AND extra NOT LIKE '%STORED%'")).Split(',');
+            await m.E.EjecutarAsync(
+                $"INSERT INTO {tabla} ({string.Join(", ", columnas)}) "
+                + $"WITH RECURSIVE serie (n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM serie WHERE n < {copias}) "
+                + $"SELECT {string.Join(", ", columnas.Select(c => cambios.GetValueOrDefault(c, "t." + c)))} FROM {tabla} t CROSS JOIN serie WHERE {filtro}");
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_81_la_global_de_1000_ventas_se_arma_y_sella_en_10_segundos_o_menos()
+    {
+        var (m, quien) = await MundoAsync();
+        using var _ = m;
+        await ClonarVentaAsync(m, await m.VentaCobradaAsync(), 999);
+        m.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+
+        var reloj = Stopwatch.StartNew();
+        var p = await m.E.ObtenerAsync(Propuesta, quien);
+        var propuesta = reloj.Elapsed;
+        Assert.True(p.Estado == HttpStatusCode.OK, p.Texto);
+        Assert.Equal(1000, p.Cuerpo.GetProperty("documentos").GetInt32());
+
+        reloj.Restart();
+        var r = await EmitirAsync(m, quien, Guid.CreateVersion7(), 116_000.00m, 1000);
+        var emision = reloj.Elapsed;
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Console.WriteLine($"CP-FIS-81: propuesta {propuesta.TotalSeconds:F2} s, emision {emision.TotalSeconds:F2} s");
+        Assert.True(emision <= TimeSpan.FromSeconds(10), $"La global de 1,000 ventas tardo {emision.TotalSeconds:F2} s.");
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante", "tipo = 'global'"));
+        Assert.Equal(1000, await m.E.ContarAsync("fis_comprobante_documento"));
+        Assert.Equal(1000, await m.E.ContarAsync("fis_comprobante_concepto"));
+        Assert.Equal(1000, await m.E.ContarAsync("fis_comprobante_impuesto"));
+        Assert.Equal(116_000.00m, await m.E.ConsultarEscalarAsync<decimal>("SELECT SUM(importe) + (SELECT SUM(importe) FROM fis_comprobante_impuesto) FROM fis_comprobante_concepto"));
+        Assert.Equal(1000, await m.E.ConsultarEscalarAsync<long>(
+            "SELECT COUNT(*) FROM fis_comprobante_impuesto i JOIN fis_comprobante_concepto k ON k.id = i.concepto_id "
+            + "JOIN fis_comprobante_documento d ON d.comprobante_id = k.comprobante_id AND d.documento_venta_id = k.documento_id WHERE k.importe = i.base"));
     }
 
     [Fact(Timeout = 300_000)]
