@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Ventas.Contratos;
 using Xunit;
 
