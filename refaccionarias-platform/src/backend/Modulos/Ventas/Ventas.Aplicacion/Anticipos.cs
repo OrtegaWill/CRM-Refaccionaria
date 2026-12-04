@@ -600,8 +600,20 @@ public sealed class Anticipos(
                 actor, EventosDeVentas.DocumentoPagado,
                 new
                 {
-                    documentoId = d.Id, folio = d.Folio, clienteId = d.ClienteId, total = d.Total, cubiertoConCredito = d.ImporteACredito > 0, estado = d.Estado, causa,
-                    importeACredito = d.ImporteACredito, importePagado = d.Pagado, importeAnticipos = anticipos, importeSaldoFavor = d.SaldoFavor, importeDevuelto = d.Devuelto, saldoPorPagar = saldo, version,
+                    documentoId = d.Id,
+                    folio = d.Folio,
+                    clienteId = d.ClienteId,
+                    total = d.Total,
+                    cubiertoConCredito = d.ImporteACredito > 0,
+                    estado = d.Estado,
+                    causa,
+                    importeACredito = d.ImporteACredito,
+                    importePagado = d.Pagado,
+                    importeAnticipos = anticipos,
+                    importeSaldoFavor = d.SaldoFavor,
+                    importeDevuelto = d.Devuelto,
+                    saldoPorPagar = saldo,
+                    version,
                 },
                 cancelacion);
             return;
@@ -611,8 +623,17 @@ public sealed class Anticipos(
             actor, EventosDeVentas.DocumentoSaldoActualizado,
             new
             {
-                documentoId = d.Id, folio = d.Folio, estado = d.Estado, causa, importeACredito = d.ImporteACredito, importePagado = d.Pagado, importeAnticipos = anticipos, importeSaldoFavor = d.SaldoFavor,
-                importeDevuelto = d.Devuelto, saldoPorPagar = saldo, version,
+                documentoId = d.Id,
+                folio = d.Folio,
+                estado = d.Estado,
+                causa,
+                importeACredito = d.ImporteACredito,
+                importePagado = d.Pagado,
+                importeAnticipos = anticipos,
+                importeSaldoFavor = d.SaldoFavor,
+                importeDevuelto = d.Devuelto,
+                saldoPorPagar = saldo,
+                version,
             },
             cancelacion);
     }

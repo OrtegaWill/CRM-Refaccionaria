@@ -4,6 +4,7 @@ using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
 using Xunit;
