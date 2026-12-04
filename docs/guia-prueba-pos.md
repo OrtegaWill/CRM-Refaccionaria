@@ -4,16 +4,9 @@ Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimiento
 
 Datos: use solo datos de prueba (clientes, productos y claves ficticios). No capture datos reales de clientes, tarjetas ni montos del negocio.
 
-## Qué versión se necesita (revisado el 2026-12-04, `main` en `a7e81d00`)
+## Qué versión se necesita (revisado el 2026-12-04)
 
-El último paquete de Windows anotado en esta guía es el de la corrida 47258034999 del instalador (commit `b917c62c`; vence el domingo 6 por la noche). Si hay uno posterior, **sin verificar**: pídalo al coordinador.
-
-| Qué probar | ¿En ese paquete? | Qué falta |
-|---|---|---|
-| Pasos 1 a 5, 7 a 11 y 13 a 15 | Son la prueba base; cada paso no se volvió a comprobar contra ese commit | — |
-| Paso 12: comprobante de venta, 80 mm por omisión y 58 mm como opción | Sí | — |
-| Paso 6: reimprimir abonos desde la lista | **No** | Paquete posterior (ya está en `main`) |
-| Anticipos A1 a A5, F4, Alt+G, «Ver el reembolso anterior» | **No** | Paquete construido desde `a7e81d00` o posterior |
+Paquete a usar: artefacto `paquetes` de la corrida **47436945992** del flujo `instalador` (commit `0d27b0bc`; Windows y Linux en verde; vence el 7 de diciembre de 2026). Incluye los pasos 1 a 15, anticipos A1 a A5, F4, Alt+G, «Ver el reembolso anterior», reimpresión de abonos y factura a quien la pide (esta última no se ve: `fis` apagada). No incluye lo que seguía en CI: los menores de envíos de dinero (pull request 124), el permiso de costo en reportes (125) ni el vehículo en la cotización (126).
 
 **Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
 
