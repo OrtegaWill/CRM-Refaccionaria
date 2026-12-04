@@ -2,7 +2,14 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
-import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  boton,
+  configurar,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { routes } from '../app.routes';
 
@@ -118,5 +125,27 @@ describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
   it('criterio 7: una PC cuyo tipo no admite inv tampoco abre una subsección por la dirección', async () => {
     const r = await ir('/existencias/saldos', SOLO_CONSULTA, true, ['ven']);
     expect(r.url()).toContain('/modulo-no-admitido');
+  });
+
+  it('salir de la existencia inicial con líneas capturadas pregunta; sin líneas, no', async () => {
+    const r = await ir(
+      '/existencias/apertura',
+      [...SOLO_CONSULTA, 'inv.movimiento.registrar', 'cat.costo.consultar'],
+      true,
+    );
+    const router = TestBed.inject(Router);
+    const dialogo = () => document.querySelector('[role="alertdialog"]') as HTMLElement | null;
+    const esperar = () => new Promise((ok) => setTimeout(ok, 30));
+    (r.el.querySelector('[data-agregar-linea]') as HTMLButtonElement).click();
+    await esperar();
+    const quedarse = router.navigateByUrl('/existencias/saldos');
+    await esperar();
+    expect(dialogo()?.textContent).toContain('Hay una captura sin guardar');
+    boton(dialogo() as HTMLElement, 'Cancelar')?.click();
+    expect(await quedarse).toBe(false);
+    expect(r.url()).toBe('/existencias/apertura');
+    (r.el.querySelector('[data-quitar-linea]') as HTMLButtonElement).click();
+    await esperar();
+    expect(await router.navigateByUrl('/existencias/saldos')).toBe(true);
   });
 });

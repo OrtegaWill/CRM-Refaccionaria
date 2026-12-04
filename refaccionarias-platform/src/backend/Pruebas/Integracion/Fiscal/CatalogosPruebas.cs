@@ -106,6 +106,7 @@ public sealed class CatalogosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     {
         using var f = await EscenarioAsync();
         var anterior = await VigenteAsync(f);
+        var filasAntes = await f.E.ContarAsync("fis_catalogo_valor");
         var nuevo = Zip("original-dos", c => c["c_CodigoPostal"].Filas.AddRange(Enumerable.Range(10_000, 1_200).Select(n => new FilaDePrueba(n.ToString(System.Globalization.CultureInfo.InvariantCulture), "Inventado"))));
 
         // Un fallo a mitad de la carga.
@@ -113,11 +114,13 @@ public sealed class CatalogosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal("fis.catalogo.archivo_no_valido", fallida.Error?.Codigo);
         Assert.Equal(anterior, await VigenteAsync(f));
         Assert.Equal(1, await f.E.ContarAsync("fis_catalogo_version", "estado = 'fallida'"));
+        Assert.Equal(filasAntes, await f.E.ContarAsync("fis_catalogo_valor"));
 
-        // Un proceso que muere: la versión queda «cargando» y la anterior sigue vigente.
+        // Un corte a mitad (lo que no pasa por el manejo del fallo): se revierte completo y la anterior sigue vigente.
         _ = await Assert.ThrowsAsync<OperationCanceledException>(() => f.CargarAsync(nuevo, lote => { if (lote == 7) { throw new OperationCanceledException(); } }));
         Assert.Equal(anterior, await VigenteAsync(f));
-        Assert.Equal(1, await f.E.ContarAsync("fis_catalogo_version", "estado = 'cargando'"));
+        Assert.Equal(0, await f.E.ContarAsync("fis_catalogo_version", "estado = 'cargando'"));
+        Assert.Equal(filasAntes, await f.E.ContarAsync("fis_catalogo_valor"));
 
         var completa = await f.CargarAsync(nuevo);
 
