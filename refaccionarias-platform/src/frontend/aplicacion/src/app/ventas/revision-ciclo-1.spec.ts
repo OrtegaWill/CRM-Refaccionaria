@@ -433,7 +433,11 @@ describe('Sin diario se avisa ANTES de cobrar (IT-033, revisión ciclo 1)', () =
   });
 
   it('con el almacenamiento sin escritura, la pantalla y el diálogo de cobro lo dicen', async () => {
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+    // La marca de vida de la pestaña (`pestana.*`) se refresca con un temporizador que dejaron pruebas anteriores: no es el
+    // diario, y si vence con el almacenamiento lleno deja un error sin atrapar según lo lento de la máquina. Se deja pasar.
+    const escribirDeVerdad = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, k, v) {
+      if (k.startsWith('pestana.')) return escribirDeVerdad.call(this, k, v);
       throw new DOMException('lleno', 'QuotaExceededError');
     });
     const m = await montar();
