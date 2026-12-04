@@ -1,6 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { VIGENCIA_DEL_LATIDO_MS } from '@nucleo/comun/diario-de-envios';
+import { uuidV7 } from '@nucleo/comun/identificadores';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio, anotarCobro, cobrosPendientesDe, type EntradaDeDiario } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
@@ -15,6 +16,11 @@ const CUERPO = {
   pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 100 }],
 };
 const esperar = () => new Promise((r) => setTimeout(r, 20));
+/**
+ * Un cobro de un documento que ninguna otra prueba usa. Lo que está «en el aire» es del módulo y los archivos de prueba lo
+ * comparten: con un identificador repetido, un envío que otra prueba dejó sin contestar cambia el resultado (IT-192).
+ */
+const cobroPropio = () => ({ ...CUERPO, documentoId: uuidV7() });
 
 function llenar(): void {
   const escribirDeVerdad = Storage.prototype.setItem;
@@ -222,7 +228,9 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
 
   it('CP-POS-56: con el envío en el aire, un 404 no resuelve su entrada; cuando ya respondió, sí', async () => {
     const { ctl, c, nuevo } = await montar();
-    const envio = c.cobrarDocumento(CUERPO);
+    const cuerpo = cobroPropio();
+    const id = cuerpo.documentoId;
+    const envio = c.cobrarDocumento(cuerpo);
     await esperar();
     const enVuelo = ctl.expectOne(`${POS}/cobros`);
     c.descartar();
@@ -232,17 +240,17 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
     await recuperando;
-    expect(documentos()).toEqual(['doc-1']);
-    expect(otra.sinConfirmar().map((x) => x.documentoId)).toEqual(['doc-1']);
-    const primera = otra.consultarSinConfirmar('doc-1');
+    expect(documentos()).toEqual([id]);
+    expect(otra.sinConfirmar().map((x) => x.documentoId)).toEqual([id]);
+    const primera = otra.consultarSinConfirmar(id);
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
     expect(await primera).toBe('desconocido');
-    expect(documentos()).toEqual(['doc-1']);
+    expect(documentos()).toEqual([id]);
 
     cortar(enVuelo);
     await envio;
-    const segunda = otra.consultarSinConfirmar('doc-1');
+    const segunda = otra.consultarSinConfirmar(id);
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
     expect(await segunda).toBe('no');
@@ -252,7 +260,9 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
 
   it('CP-POS-56: consultar mientras el envío sigue sin responder no lo da por no registrado', async () => {
     const { ctl, c } = await montar();
-    const envio = c.cobrarDocumento(CUERPO);
+    const cuerpo = cobroPropio();
+    const id = cuerpo.documentoId;
+    const envio = c.cobrarDocumento(cuerpo);
     await esperar();
     const enVuelo = ctl.expectOne(`${POS}/cobros`);
     const consulta = c.consultar();
@@ -260,7 +270,7 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     responder['no (404)'](ctl.expectOne(PAGO));
     await consulta;
     expect(c.fase()).toBe('por-confirmar');
-    expect(documentos()).toEqual(['doc-1']);
+    expect(documentos()).toEqual([id]);
     cortar(enVuelo);
     await envio;
     c.descartar();
@@ -268,7 +278,9 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
 
   it('CP-POS-56: un envío que sale durante la consulta también impide darlo por no registrado (IT-192)', async () => {
     const { ctl, c, nuevo } = await montar();
-    const primero = c.cobrarDocumento(CUERPO);
+    const cuerpo = cobroPropio();
+    const id = cuerpo.documentoId;
+    const primero = c.cobrarDocumento(cuerpo);
     await esperar();
     cortar(ctl.expectOne(`${POS}/cobros`));
     await primero;
@@ -276,13 +288,13 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await esperar();
     const p = ctl.expectOne(PAGO);
     const otra = nuevo();
-    const envio = otra.cobrarDocumento(CUERPO);
+    const envio = otra.cobrarDocumento(cuerpo);
     await esperar();
     const enVuelo = ctl.expectOne(`${POS}/cobros`);
     responder['no (404)'](p);
     await consulta;
     expect(c.fase()).toBe('por-confirmar');
-    expect(documentos()).toEqual(['doc-1']);
+    expect(documentos()).toEqual([id]);
     cortar(enVuelo);
     await envio;
     c.descartar();
