@@ -22,7 +22,7 @@ public sealed record VentaConCobroDto(
     decimal ImporteACredito, decimal ImportePagado, decimal Cambio, decimal SaldoPorPagar, IReadOnlyList<LineaConfirmada> Lineas, int Version,
     IReadOnlyList<PagoRegistradoDto> Pagos, Guid TurnoId);
 
-public sealed record CobroPeticion(string? DocumentoTipo, Guid? DocumentoId, IReadOnlyList<PagoPeticion>? Pagos, AbonoPeticion? Abono = null);
+public sealed record CobroPeticion(string? DocumentoTipo, Guid? DocumentoId, IReadOnlyList<PagoPeticion>? Pagos, AbonoPeticion? Abono = null, AnticipoPeticion? Anticipo = null);
 
 public sealed record CobroRegistradoDto(
     string DocumentoTipo, Guid DocumentoId, string Folio, decimal Aplicado, decimal Cambio, decimal SaldoPorPagar, bool Pagado, IReadOnlyList<PagoRegistradoDto> Pagos, Guid TurnoId);

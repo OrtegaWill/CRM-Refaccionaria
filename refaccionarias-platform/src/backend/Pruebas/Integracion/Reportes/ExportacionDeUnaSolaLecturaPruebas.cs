@@ -37,15 +37,7 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
             {
                 var comparadas = await w.E.EnOperacionAsync(async s =>
                 {
-                    var registrado = s.GetServices<IEjecutorDeReporte>().Single(x => x.Definicion.Clave == reporte);
-                    // Sin petición no hay sesión: los reportes que preguntan permisos o autorizadores reciben unos de prueba.
-                    IEjecutorDeReporte real = reporte switch
-                    {
-                        "cobros" => ActivatorUtilities.CreateInstance<ReporteDeCobros>(s, new ConcedeTodo()),
-                        "ventas" => ActivatorUtilities.CreateInstance<ReporteDeVentas>(s, new ConcedeTodo()),
-                        "negativos" => ActivatorUtilities.CreateInstance<ReporteDeNegativos>(s, new SinResoluciones()),
-                        _ => registrado,
-                    };
+                    var real = s.GetServices<IEjecutorDeReporte>().Single(x => x.Definicion.Clave == reporte);
                     var d = real.Definicion;
                     var grupo = agrupar.Length > 0 ? agrupar : null;
                     PeriodoDeReporte? periodo = d.Tiempo == TiempoDeReporte.Periodo
@@ -54,7 +46,11 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
                     var contexto = new ContextoDeEjecucion(
                         d, new SesionActual(Guid.Empty, Guid.Empty, Guid.Empty, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.Empty, false),
                         new AlcanceDeReporte(EscenarioDeSesion.EmpresaId, [EscenarioDeSesion.SucursalId], null, true), periodo, grupo,
-                        reporte == "sin-movimiento" ? new Dictionary<string, string> { ["dias"] = "30" } : new Dictionary<string, string>(), new PaginaDeReporte(0, int.MaxValue, d.OrdenDe(grupo)));
+                        reporte == "sin-movimiento" ? new Dictionary<string, string> { ["dias"] = "30" } : new Dictionary<string, string>(), new PaginaDeReporte(0, int.MaxValue, d.OrdenDe(grupo)))
+                    {
+                        // Sin petición no hay sesión: los permisos van en el contexto, como en la exportación en segundo plano.
+                        Permisos = new HashSet<string> { "pos.corte.autorizar_diferencia", "rep.caja.consultar" },
+                    };
 
                     // Como antes: una ejecución por parte, saltando filas.
                     var porPartes = new List<IReadOnlyDictionary<string, object?>>();
@@ -118,22 +114,5 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
             Veces++;
             return real.EjecutarAsync(contexto, cancelacion);
         }
-    }
-
-    private sealed class SinResoluciones : IAutorizaciones
-    {
-        public Task<Resultado<Guid>> ExigirAsync(PeticionDeAutorizacion peticion, CancellationToken cancelacion) => throw new NotSupportedException();
-
-        public Task<ResolucionDeAutorizacion?> ResolucionAsync(Guid autorizacionId, CancellationToken cancelacion) => throw new NotSupportedException();
-
-        public Task<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>> ResolucionesAsync(IReadOnlyCollection<Guid> autorizacionIds, CancellationToken cancelacion) =>
-            Task.FromResult<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>>(new Dictionary<Guid, ResolucionDeAutorizacion>());
-    }
-
-    private sealed class ConcedeTodo : IPermisos
-    {
-        public Task<ConjuntoDePermisos> DeLaSesionAsync(CancellationToken cancelacion) => throw new NotSupportedException();
-
-        public Task<bool> TieneAsync(string permiso, CancellationToken cancelacion) => Task.FromResult(true);
     }
 }

@@ -43,6 +43,7 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped<CobrarDocumentos>();
         servicios.AddScoped<AbonosCobrados>();
         servicios.AddScoped<CobrarAbonos>();
+        servicios.AddScoped<CobrarAnticipos>();
         servicios.AddScoped<Reembolsar>();
         servicios.AddScoped<ConsultarPagosReembolsables>();
         servicios.AddScoped<IPagosRecibidosDeDocumento, ConsultarPagosRecibidos>();

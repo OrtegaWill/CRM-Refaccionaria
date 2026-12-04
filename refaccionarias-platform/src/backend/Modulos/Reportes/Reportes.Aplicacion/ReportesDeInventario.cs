@@ -322,7 +322,7 @@ public sealed class ReporteDeKardexResumido(IConsultasInventario inventario, ICo
     }
 }
 
-public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsultasCatalogo catalogo, IAutorizaciones autorizaciones, IUsuarios usuarios) : IEjecutorDeReporte
+public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsultasCatalogo catalogo, IResolucionesParaReportes autorizaciones, IUsuarios usuarios) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Negativos;
 
@@ -338,7 +338,7 @@ public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsult
 
         var filas = await inventario.NegativosAsync(contexto.Alcance, ComposicionDeReportes.FiltroDeInventario(contexto), cancelacion);
         var clasificadas = await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, filas, f => f.ConceptoId, cancelacion);
-        var resoluciones = await autorizaciones.ResolucionesAsync([.. clasificadas.Where(x => x.Fila.AutorizacionId is not null).Select(x => x.Fila.AutorizacionId!.Value).Distinct()], cancelacion);
+        var resoluciones = await autorizaciones.ResolucionesAsync(contexto.Sesion.EmpresaId, contexto.Sesion.SucursalId, [.. clasificadas.Where(x => x.Fila.AutorizacionId is not null).Select(x => x.Fila.AutorizacionId!.Value).Distinct()], cancelacion);
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, resoluciones.Values.Select(r => (Guid?)r.AutorizadorId), cancelacion);
         var datos = clasificadas.Select(x =>
         {

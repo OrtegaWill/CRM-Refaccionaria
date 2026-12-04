@@ -20,7 +20,7 @@ internal static class ArmadoDeFilas
 }
 
 /// <summary>Reporte <c>ventas</c> (SPEC-REP-001 §2.2): neto = Σ documentos − Σ cancelaciones − Σ devoluciones, cada uno en su fecha. La agrupación por caja y por forma de pago llega con el contrato de caja (parte 2).</summary>
-public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios, IConsultasCaja? caja = null, IPermisos? permisos = null, IFormasDePago? formas = null) : IEjecutorDeReporte
+public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios, IConsultasCaja? caja = null, IFormasDePago? formas = null) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeVentasDefinidos.Ventas;
 
@@ -35,14 +35,14 @@ public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios,
         if (agrupar is "caja" or "formaPago" || contexto.Identificador("cajaId") is not null)
         {
             // Caja y forma de pago dependen de POS (parte 2): con POS apagado no están disponibles.
-            if (caja is null || permisos is null || formas is null)
+            if (caja is null || formas is null)
             {
                 return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.ModuloDeshabilitado());
             }
 
             if (agrupar is "caja" or "formaPago")
             {
-                return await VentasConCaja.EjecutarAsync(contexto, Definicion, ventas, caja, permisos, formas, cancelacion);
+                return await VentasConCaja.EjecutarAsync(contexto, Definicion, ventas, caja, formas, cancelacion);
             }
 
             turnos = await caja.TurnosDeCajaAsync(contexto.Alcance, contexto.Identificador("cajaId")!.Value, cancelacion);

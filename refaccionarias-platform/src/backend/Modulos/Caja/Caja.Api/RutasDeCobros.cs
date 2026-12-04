@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Caja.Aplicacion;
 using Plataforma.Caja.Contratos;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
@@ -45,12 +46,25 @@ internal static class RutasDeCobros
         return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/ven/documentos/{r.Valor.Id}" : string.Empty);
     }
 
-    private static async Task<IResult> CobrarAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, CobrarDocumentos caso, CobrarAbonos abonos, CancellationToken ct)
+    private static async Task<IResult> CobrarAsync(
+        HttpContext http, IContextoOperacion c, IPermisos permisos, IConexionOperacion operacion, CobrarDocumentos caso, CobrarAbonos abonos, CobrarAnticipos anticipos, CancellationToken ct)
     {
         var peticion = await RespuestasApi.LeerAsync<CobroPeticion>(http, ct);
         if (peticion is null)
         {
             return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        if (peticion.DocumentoTipo == CobrarAnticipos.DocumentoDeAnticipo)
+        {
+            // Recibir un anticipo: además de cobrar, el permiso de VEN (SPEC-VEN-003 §5.1). La carrera por el mismo anticipoId la repite la ruta y responde 409.
+            if (!await permisos.TieneAsync(CobrarAnticipos.PermisoDeRecibir, ct))
+            {
+                return RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, Caja.Dominio.ErroresCaja.PermisoDenegado());
+            }
+
+            var recibido = await ReintentoDeOperacion.EjecutarAsync(operacion, "pos.cobro.anticipo", (_, ct2) => anticipos.CobrarAsync(c.SesionRequerida, peticion, ct2), null, ct);
+            return RespuestasCaja.Creado(http, recibido, recibido.EsCorrecto ? $"/api/v1/ven/anticipos/{recibido.Valor.DocumentoId}" : string.Empty);
         }
 
         if (peticion.DocumentoTipo == CobrarAbonos.DocumentoDeAbono)
