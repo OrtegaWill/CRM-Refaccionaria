@@ -83,7 +83,8 @@ public sealed class TareasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInt
 
         var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().EjecutarAvisoDeVencidosAsync(s.GetRequiredService<ITareasProgramadas>(), CancellationToken.None));
 
-        Assert.Equal(2, resultado!.Avisados);
+        Assert.NotNull(resultado);
+        Assert.Equal(2, resultado.Avisados);
         Assert.Equal(Guid.Parse(primero), Assert.Single(resultado.Fallos).TerceroId);
         Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.credito.bloqueado'"));
         Assert.Equal(2, await e.ContarAsync("fin_linea_credito", "bloqueo_vencido = 1"));
