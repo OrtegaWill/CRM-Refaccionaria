@@ -180,6 +180,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 12:34 p.m.:** DEC-198 aprueba P1 a P9. PR 109 (con IT-165) en Linux y Windows. Al integrarlo: commit de los seis documentos pendientes, `catalogo-api.md`, notas de SPEC-CORE-002, cerrar reservas IT-160 a 165. Relevo cuando Ortega lo indique.
 
+**4 dic, 12:50 p.m.:** PR 109 (IT-160 a 165) integrado, verde en Linux y Windows. Documentos commiteados. Faltan `catalogo-api.md` y SPEC-CORE-002; análisis del POS en `docs/plan-pos-2026-12-04.md`.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
