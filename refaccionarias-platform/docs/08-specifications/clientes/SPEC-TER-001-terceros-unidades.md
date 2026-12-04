@@ -45,6 +45,19 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Vista única | `GET /ter/terceros/{id}/historial` | `ter.tercero.crear` más el permiso de cada sección |
 | Unidades | `GET /ter/unidades?identificador=&clienteId=`, `POST`, `PUT`; `POST /{id}/cambiar-propietario` | `ter.unidad.administrar` |
 
+Rutas que además existen en el código (`Terceros.Api/Rutas*.cs`) y faltaban en la tabla anterior, con el permiso que hoy exige el código; donde difiera de la columna de arriba, es el de DEC-115 (1):
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Lecturas | `GET /ter/terceros`, `/terceros/{id}`, `/terceros/{id}/contactos`, `/terceros/{id}/direcciones`, `/terceros/{id}/historial`, `/unidades`, `/unidades/{id}` | `ter.tercero.consultar` (el historial exige además el permiso de cada sección) |
+| Quitar rol | `DELETE /ter/terceros/{id}/roles/{rol}` | `ter.tercero.editar` |
+| Inactivar y reactivar | `POST /ter/terceros/{id}/inactivar`, `/reactivar` | `ter.tercero.inactivar` |
+| Bloquear | `POST /ter/terceros/{id}/bloquear` | `ter.tercero.bloquear` |
+| Duplicados de una ficha | `GET /ter/terceros/{id}/duplicados` | `ter.tercero.crear` |
+| Clasificaciones | `GET /ter/clasificaciones`; `POST`, `PUT /{id}` | `ter.tercero.consultar` (lectura), `ter.tercero.editar` |
+| Propietarios de una unidad | `GET /ter/unidades/{id}/propietarios` | `ter.tercero.consultar` |
+| Tipos de unidad | `GET /ter/tipos-unidad`; `POST`, `PUT /{id}` | `ter.tercero.consultar` (lectura), `ter.unidad.administrar` |
+
 ### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
 
 Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. Las columnas que el diccionario de datos no detalla (contactos, direcciones, condiciones) se proponen aquí a partir de FR-TER-003, 004, 006 y 007 y se confirman al escribir el modelo físico.

@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -442,7 +442,7 @@ Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió 
 | CP-CRM-02 | `Crm/SeguimientoPruebas.cs`: `P2_AC_CRM_02_CP_CRM_02_…` | Cubierto | — |
 | CP-CRM-03 | `Crm/TareasPruebas.cs`: `P3_AC_CRM_03_…` | Cubierto | Etiqueta `CP-CRM-03` |
 | CP-CRM-50 | `Crm/TareasPruebas.cs`: `P4_CP_CRM_50_…`; para el aviso, `P10_FR_CRM_003_…` | Cubierto | — |
-| CP-TER-52 | `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…` | Parcial: solo que una sección que falla no tira las demás | Orden cronológico con ventas y devoluciones; módulo deshabilitado |
+| CP-TER-52 | `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…` | Parcial: solo que una sección que falla no tira las demás | Al día en «Verificación de CAT, TER y VEN» |
 | CP-INV-03 | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_004_una_reserva_no_es_una_salida_…` | Cubierto | Etiqueta `CP-INV-03` |
 | CP-INV-52 | `Inventarios/TareasPruebas.cs`: `BR_INV_012_la_tarea_libera_las_reservas_vencidas_…` | Cubierto | Etiqueta `CP-INV-52` |
 
@@ -459,14 +459,14 @@ Contra `main` (`4f3186d8`). Se abrieron las pruebas citadas, sin correrlas. Ruta
 | AC-CORE-02 | `Core/CanalDePeticionesPruebas.cs`: `BR_CORE_002_la_sucursal_sale_de_la_sesion_…` (consulta y cabeceras); `Core/AislamientoPruebas.cs`: `AC_IT011_5_BR_CORE_002_crear_…_ignora_lo_que_diga_el_cuerpo` | Cubierto en el canal | Ninguna envía otra sucursal en el cuerpo de una venta |
 | AC-CORE-03 | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_una_operacion_fuera_de_politica_responde_428_y_la_aprueba_un_tercero_…`, `…_el_autorizador_se_identifica_con_sus_credenciales_en_la_misma_terminal_…` | Cubierto con un módulo de prueba | — |
 | AC-CORE-04 | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_nadie_autoriza_lo_que_solicito_salvo_que_el_parametro_…` (la etiqueta `AC-CORE-04` de `autorizacion/interceptor.spec.ts` prueba el reenvío, no esto) | Cubierto | — |
-| AC-CORE-05 | `Catalogo/PreciosPruebas.cs` (el precio autorizado deja registro `precio` en `core_bitacora`); `Catalogo/ConceptosPruebas.cs`: `FR_CAT_014_el_historial_…_valor_anterior_y_nuevo`; `Transversales/BitacoraPruebas.cs`: `…_la_bitacora_no_tiene_rutas_de_cambio_ni_de_borrado_…` | Parcial | Ninguna comprueba en el registro de bitácora de un cambio de precio usuario, terminal, fecha y valores anterior y nuevo |
+| AC-CORE-05 | `Core/BitacoraDelCambioDePrecioPruebas.cs` (IT-135, leída en `d513f84a`): `AC_CORE_05_el_cambio_de_precio_deja_usuario_terminal_fecha_entidad_y_valores_anterior_y_nuevo` (usuario, terminal, empresa, sucursal, fecha y hora, entidad, 100.00 y 120.00); `Transversales/BitacoraPruebas.cs`: `…_la_bitacora_no_tiene_rutas_de_cambio_ni_de_borrado_…` | Cubierto | — |
 | AC-CORE-06 | `Transversales/FoliosEventosEIdempotenciaPruebas.cs`: `AC_IT021_3_cincuenta_documentos_desde_cinco_conexiones_reciben_folios_consecutivos_…` | Cubierto con documento de prueba | No son ventas |
 | AC-CORE-07 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_no_se_deshabilita_un_modulo_que_otro_habilitado_requiere_ni_se_habilita_uno_sin_sus_dependencias` | Cubierto (con `pos` sin `ven`) | El ejemplo con taller es E2 |
 | AC-CORE-08 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_el_canal_niega_las_rutas_de_un_modulo_deshabilitado_y_conserva_los_datos` | Parcial | Que lo anterior siga visible en la ficha del cliente (taller, E2) |
 | AC-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_70_…`, `T8_…`; en el PR 103 (IT-135): `Fiscal/ClienteSinDatosFiscalesPruebas.cs`: `AC_FIS_02_…` | Cubierto con simulador en el PR 103; parcial en `main` | PAC real (ver CP-FIS-02) |
 | AC-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_sin_red_veinte_facturas_salen_en_orden_al_volver_…` | Cubierto con simulador | PAC real |
 | AC-INV-01 | `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_…`, `BR_INV_001_compensar_crea_un_movimiento_contrario_que_referencia_al_original_…` | Cubierto | — |
-| AC-INV-02 | `Inventarios/PropiedadDelLibroPruebas.cs`: `BR_INV_002_despues_de_operaciones_al_azar_concurrentes_el_saldo_es_la_suma_…`; `Inventarios/TareasPruebas.cs`: `BR_INV_002_la_verificacion_detecta_un_saldo_que_no_suma_…` | Parcial | La corrida al azar no incluye traspasos |
+| AC-INV-02 | `Inventarios/PropiedadDelLibroConTraspasosPruebas.cs` (IT-135, leída en `d513f84a`): `AC_INV_02_despues_de_una_corrida_al_azar_con_traspasos_cada_saldo_es_la_suma_de_sus_movimientos` (entradas, salidas, reservas y traspasos, con verificación de saldos); `Inventarios/PropiedadDelLibroPruebas.cs`: `BR_INV_002_despues_de_operaciones_al_azar_concurrentes_…`; `Inventarios/TareasPruebas.cs`: `BR_INV_002_la_verificacion_detecta_un_saldo_que_no_suma_…` | Cubierto | — |
 | AC-INV-03 | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_004_una_reserva_no_es_una_salida_…` | Cubierto | — |
 | AC-INV-04 | `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_4_treinta_ventas_a_la_vez_por_la_ultima_pieza_pasa_una_…` | Cubierto | — |
 | AC-INV-05 | `Ventas/ConfirmacionSimultaneaDeVentaPruebas.cs`: `BR_VEN_008_diez_documentos_enviados_dos_veces_a_la_vez_…_dejan_una_salida_…`; `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_009_repetir_la_linea_de_origen_…` | Cubierto | — |
@@ -480,6 +480,49 @@ Contra `main` (`4f3186d8`). Se abrieron las pruebas citadas, sin correrlas. Ruta
 | AC-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` | Cubierto | — |
 | AC-VEN-07 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («faltantes (BR-VEN-003): … abre la decisión…») | Cubierto | — |
 | AC-VEN-09 | `Ventas/CorreccionesPruebas.cs` (tres devoluciones de una pieza sobre tres; la siguiente es 422 `BR-VEN-013` con vendida, devuelta y devolvible) | Cubierto | — |
+
+## Verificación de CAT, TER y VEN (2026-12-04)
+
+Contra `main` (`5144e910`, con el PR 103), por la condición C2 del acta `docs/aceptacion/OLA-CAT-TER-VEN-2026-12-04.md`. Se leyó el código de las pruebas citadas, sin correrlas. Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación; las de `aplicacion/`, bajo `src/frontend/`. «Parcial» indica que parte del texto del caso no se halló comprobada. Salvo CP-TER-52 y CP-VEN-53, ninguna prueba lleva el número del caso en su nombre.
+
+| Caso | Prueba que lo ejercita | Cobertura | Lo que falta o no se halló |
+|---|---|---|---|
+| CP-TER-01 | `Terceros/TercerosPruebas.cs`: `AC_TER_01_un_tercero_con_dos_roles_es_una_sola_ficha`, `BR_TER_001_el_identificador_fiscal_repetido_siempre_es_409_con_la_ficha_existente` | Cubierto | — |
+| CP-TER-02 | `Terceros/UnidadesPruebas.cs`: `AC_TER_02_el_cambio_de_propietario_cierra_una_vigencia_abre_otra_y_el_anterior_deja_de_ver_la_unidad` | Parcial | Las órdenes de servicio en el expediente de la unidad (E2, sin TAL) |
+| CP-TER-50 | `Terceros/TercerosPruebas.cs`: `DEC_116_16_al_marcar_un_contacto_principal_el_anterior_deja_de_serlo_y_el_borrado_es_logico` | Cubierto | — |
+| CP-TER-51 | `Terceros/TercerosPruebas.cs`: `BR_CORE_001_un_tercero_de_otra_empresa_responde_404_y_no_hay_DELETE` (el `DELETE` responde 405), `SPEC_TER_001_8_bloquear_e_inactivar_piden_motivo_permiso_propio_y_dejan_bitacora_y_evento` | Parcial | Ninguna de las dos usa un tercero con ventas |
+| CP-TER-52 | `Ventas/HistorialDeDocumentosPruebas.cs`: `CP_TER_52_BR_CORE_002_la_ficha_trae_ventas_y_devoluciones_en_orden_cronologico_…`; `Ventas/CotizacionesComplementoPruebas.cs`: `AC_VEN_06_el_historial_del_cliente_trae_las_cotizaciones_…`; `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…`; `Terceros/TercerosPruebas.cs`: `SPEC_TER_001_6_3_la_vista_unica_compone_secciones_…` | Parcial | No se halló prueba de que, con un módulo deshabilitado, su sección quede solo de lectura |
+| CP-TER-53 | `Terceros/UnidadesPruebas.cs`: `SPEC_TER_001_8_una_unidad_repetida_responde_con_la_existente_y_ofrece_el_cambio_de_propietario` | Cubierto | — |
+| CP-CAT-01 | `Ventas/CotizacionesPruebas.cs`: `AC_VEN_06_convertir_no_cambia_nada_…_con_el_precio_firme_aunque_cambie_la_lista`; `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` (la venta hecha no cambia; una nueva toma el precio nuevo); `Catalogo/PreciosPruebas.cs`: `AC_CAT_01_…`, `AC_CAT_02_un_cambio_de_precio_no_toca_la_copia_de_lo_vendido` | Cubierto entre varias pruebas | Ninguna junta cotización, venta anterior y venta nueva en un solo escenario |
+| CP-CAT-02 | `Catalogo/ConceptosPruebas.cs`: `DEC_116_10_la_importacion_simulada_no_aplica_y_la_real_es_todo_o_nada` | Cubierto en la regla | No usa el ejemplo literal (100 productos con 2 códigos repetidos) |
+| CP-CAT-50 | `Catalogo/ConceptosPruebas.cs`: `BR_CAT_001_el_codigo_interno_y_los_codigos_de_barras_son_unicos_por_empresa` | Cubierto | — |
+| CP-CAT-51 | `Catalogo/ConceptosPruebas.cs`: `BR_CAT_005_un_servicio_no_maneja_existencias_y_el_tipo_concepto_llega_en_E2` | Cubierto | — |
+| CP-CAT-52 | `Catalogo/ConceptosPruebas.cs`: `NFR_CAT_rendimiento_la_busqueda_con_10000_conceptos_con_precio_responde_en_menos_de_un_segundo`; `Rendimiento/VolumenDeMostradorPruebas.cs`: `NFR_REN_02_…` carga 50,000 productos y también exige que la búsqueda `GET /cat/conceptos` cumpla 1 s en el percentil 95 | Parcial en la corrida normal | La de 50,000 solo corre con `PLATAFORMA_VOLUMEN_REN=1` (condición C1 del acta) |
+| CP-CAT-53 | Ninguna | Sin prueba | E2 (FR-CAT-017) |
+| CP-VEN-01 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente 8 % y promoción 12 %: gana la promoción, sin sumarse); `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_004_un_solo_descuento_por_linea_el_mayor_y_nunca_se_suman` | Cubierto en la regla | La redacción del criterio para E1 está pendiente de decisión (D1 del acta) |
+| CP-VEN-02 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…`; `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | Cubierto | — |
+| CP-VEN-03 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_…` | Cubierto en la regla | Cifras distintas de las del criterio |
+| CP-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…` | Cubierto | Se prueba con una línea, no con tres |
+| CP-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` | Cubierto | — |
+| CP-VEN-06 | `Ventas/CotizacionesPruebas.cs`: `AC_VEN_06_convertir_no_cambia_nada_…`; `Caja/CobroDeCotizacionPruebas.cs`: `AC_IT051_5_…`; `aplicacion/src/app/ventas/cotizaciones.spec.ts` («AC-VEN-06: convertir una vigente avisa…») | Parcial | La conversión leída es de una línea de cotización sin descuento; no se halló la de cuatro líneas con sus descuentos |
+| CP-VEN-07 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («faltantes (BR-VEN-003): …») | Cubierto | — |
+| CP-VEN-08 | `Ventas/CorreccionesPruebas.cs`: `Criterios_1_y_5_cancelar_regresa_la_pieza_…`, `Criterio_7_cancelar_exige_motivo_…`; `Caja/ReembolsosPruebas.cs`: `AC_VEN003_una_cancelacion_reembolsa_cada_pago_en_su_forma_en_el_turno_de_quien_atiende_…` | Cubierto entre las tres | — |
+| CP-VEN-09 | `Ventas/CorreccionesPruebas.cs`: `Criterio_3_tres_devoluciones_parciales_…` (la que excede es 422 `BR-VEN-013` con vendida, devuelta y devolvible) | Cubierto en la regla | No usa el ejemplo literal (4 vendidas, 3 devueltas, devolver 2) |
+| CP-VEN-10 | `Ventas/DocumentosPorOrigenPruebas.cs`: `BR_TAL_012_T1_T2_crea_sin_salida_por_lo_surtido_con_su_costo_y_repetir_responde_el_mismo` | Parcial | En esa prueba no se halló el cobro ni un conteo de movimientos de inventario; sin módulo de origen real (TAL, E2) |
+| CP-VEN-50 | `Caja/CajaPruebas.cs`: `UC_VEN_01_una_venta_en_espera_se_recupera_una_sola_vez_aunque_dos_terminales_lo_intenten`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio…») | Parcial | Ninguna integración comprueba que no consume folio ni afecta existencias, ni que al recuperar conserva las líneas (condición C6 del acta) |
+| CP-VEN-51 | `Ventas/CotizacionesPruebas.cs`: `AC_VEN_06_vencida_no_conserva_precios_…_y_la_tarea_vence_una_vez_…`, `AC_VEN_06_la_tarea_vence_cada_cotizacion_en_el_dia_local_de_su_sucursal_…` | Cubierto | — |
+| CP-VEN-52 | `Ventas/AplicarSaldoFavorPruebas.cs`: `AC_VEN003_aplicar_el_saldo_a_favor_usa_el_mas_antiguo_primero_…` | Cubierto | — |
+| CP-VEN-53 | `Ventas/AnticiposPruebas.cs`: `CP_VEN_53_…` (ver «Verificación de POS, anticipos y abonos») | Cubierto | — |
+
+### Identificadores en nombres de prueba que no coinciden con el criterio
+
+Condición C3 del acta: se deja documentado; no se renombra ninguna prueba.
+
+| Identificador en el nombre | Lo que prueba | Criterio con ese número | Dónde se prueba el criterio |
+|---|---|---|---|
+| `AC_VEN_01_…` (`Ventas/ConfirmacionDeVentaPruebas.cs`) | La confirmación completa de una venta: folio, inventario, copia, bitácora y evento | AC-VEN-01: solo el mayor descuento | CP-VEN-01 |
+| `AC_VEN_08_…` (`Ventas/AnticiposPruebas.cs`) | Cancelar y devolver regresan lo aplicado al saldo del anticipo | AC-VEN-08: cancelación con reversa, venta pagada en efectivo | CP-VEN-08 |
+| `AC_CAT_02_…` (`Catalogo/PreciosPruebas.cs`) | Un cambio de precio no toca la copia de lo vendido (contenido de AC-CAT-01) | AC-CAT-02: la importación con errores no aplica nada | CP-CAT-02 |
 
 ## Pruebas automatizadas de lo construido (por clase)
 
