@@ -5,3 +5,5 @@
 ## Ciclo 2
 
 `63ccfe5e`: volcado de la base actual antes de recuperar y marca resuelta al desinstalar; subido, a la espera de la CI. Segunda pasada de revisión tras las 8:07 p.m.; el fallo del volcado y Windows sin prueba nueva.
+
+CI sobre `63ccfe5e`: Windows en verde; **Linux falla** en «Desinstalar con una actualización cortada»: al reinstalar se restaura pero la versión anterior no responde. Corrección y segunda revisión tras las 8:07 p.m. (semana en 96 %). Los otros casos, incluido el corte, pasan hasta ese punto.
