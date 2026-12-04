@@ -178,6 +178,8 @@ Navegación:
 | `F4` | Consultar precio |
 | `F8` | Suspender la venta |
 | `F9` | Cobrar |
+| `Alt+G` | Guardar cotización. **En construcción, IT-166** (DEC-201); aún no está en el código |
+| `Alt+U` | Facturar. **En construcción, IT-166** (DEC-201); aún no está en el código |
 | `Enter` | En la búsqueda: agregar el primer resultado. En el cobro: confirmar. Tras confirmar: abrir una venta nueva con el foco en la búsqueda |
 | `Esc` | Cerrar el panel o el diálogo abierto |
 | `Ctrl K` | Paleta de comandos |
@@ -185,6 +187,7 @@ Navegación:
 Reglas:
 
 - **Confirmado (DEC-194, SC-018):** `F4` consulta precio; cotizar y facturar, fuera de las teclas reservadas.
+- **DEC-201 (en construcción, IT-166):** cotizar con `Alt+G` y facturar con `Alt+U`. Hasta que IT-166 esté integrada en `main`, estas teclas describen la decisión, no el comportamiento del código.
 - **Teclas reservadas:** no se usan `F1` (ayuda), `F5` (recargar), `F6` (barra de direcciones), `F7` (navegación con cursor), `F10`, `F11` ni `F12`.
 - **Alcance:** los atajos son globales. Los administra un solo servicio, con tres alcances: global, pantalla y diálogo, y el diálogo abierto tiene prioridad.
 - **Venta en efectivo:** se hace con `F9` y luego Enter, porque el importe escrito cuenta como pago al confirmar. Así se cumple NFR-USA-01.

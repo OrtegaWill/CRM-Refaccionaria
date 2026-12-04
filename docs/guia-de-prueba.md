@@ -556,6 +556,7 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 | **Ctrl+K** | Cualquier pantalla | Abre la paleta de comandos (cambiar tema, bloquear pantalla, cerrar sesión, ir a una pantalla) |
 | **F2** | Venta; Catálogo → Buscar partes | Va al campo de búsqueda |
 | **F3** | Venta | Elegir cliente |
+| **F4** | Venta | Consultar el precio de un producto sin tocar el ticket; al cerrar, el foco vuelve a la búsqueda (IT-164) |
 | **F8** | Venta | Dejar la venta **En espera** |
 | **F9** | Venta | Cobrar |
 | **Alt+C** | Venta | **Vender a crédito** |
@@ -599,9 +600,9 @@ Cuanto más exacto, más rápido se arregla. Anote **en el momento**, no de memo
 
 ---
 
-## 8. Pendiente de integrar (no probar todavía)
+## 8. Integrado en `main` (PR 105 a 109)
 
-Nada de esto está en `main` ni en el paquete. Está en las ramas `iter/tanda-e1c-2026-12-04` (pull request 105, en borrador) y `iter/tanda-e1d-2026-12-04`, que incluye la anterior. Cuando se integren:
+Ya integrado: PR 105 (rama `iter/tanda-e1c-2026-12-04`), PR 107 (`iter/tanda-e1d-2026-12-04`, que incluye la anterior), PR 108 (`iter/tanda-e1e-2026-12-04`) y PR 109 (`iter/tanda-e1f-2026-12-04`). El PR 106 (instalador, IT-155) no tiene pasos aquí. Las filas siguen como guion de prueba; no se volvieron a probar en el navegador al actualizar esta guía. Para el POS, la tecla F4 (consulta de precio) ya está en la §5.
 
 | Rama | Qué probar | Debe ver |
 |---|---|---|
