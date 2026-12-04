@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 4:45 p.m. (DEC-209):** IT-214 (`Modulos/Fiscal`, sus pruebas y pantallas, SPEC-FIS-001); IT-215 (margen mínimo en CAT, SPEC-CAT-001); IT-216 (`HistorialDeSeguimiento.cs`, pruebas de CRM, SPEC-CRM-001 y FIN-001); IT-217 (documentos de taller, alcance, historias). En cola: R5 y R6 (tras IT-210).
+
 **2026-12-04, 4:40 p.m. («lanza las 6 tareas»):** IT-208 (cotización y búsqueda automotriz, pantalla; sobre IT-192); IT-209 (marca de copia; sobre IT-192; Caja y reembolsos en pantalla); IT-210 (`instalador/`, `instalador.yml`, SPEC-INS-001); IT-211 (`Modulos/Finanzas` y sus pruebas); IT-212 (`CanalDePeticionesMiddleware.cs`, pruebas de Sincronización); IT-213 (`app/administracion/parametros/`).
 
 **2026-12-04, 4:05 p.m.:** integradas IT-183 (PR 122) e IT-191 (PR 120); sus reservas quedan libres.
