@@ -28,6 +28,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 12:02 a.m.: PR 92 integrado** (IT-105 e IT-106; simples, DEC-190). PR 91 en corrección (columna generada en pruebas); ojo: IT-092 e IT-074 pueden traer pruebas que clonan `ven_documento`. PR 88 en Windows. IT-107 e IT-081 (encargo 1) construidas.
 
+**4 dic, 12:07 a.m.: PR 88 integrado** (IT-100, comprobante de anticipo; DEC-190, Linux y Windows en verde). PR 91 (IT-086) corriendo de nuevo. Siguen: IT-103 e IT-102, IT-107, IT-092, IT-074, IT-104.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
