@@ -6,16 +6,20 @@ import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_COM } from './compras.mensajes';
 import type {
   AccionDeCompra,
+  CambioDeProductoProveedor,
   Compra,
   ConsultaDeCompras,
   ConsultaDeCostos,
   ConsultaDeDevoluciones,
+  ConsultaDeProductosProveedor,
   CostoHistorial,
   CuerpoDeRecepcion,
   DatosDeCompraNueva,
   DatosDeCorreccion,
   DatosDeDevolucionNueva,
+  DatosDeProductoProveedorNuevo,
   Devolucion,
+  ProductoProveedor,
   Recepcion,
 } from './compras.tipos';
 
@@ -48,6 +52,52 @@ export class ComprasServicio {
 
   private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
     return llamarApi(p, MENSAJES_COM);
+  }
+
+  // ---- productos por proveedor ----
+
+  listarProductosProveedor(
+    c: ConsultaDeProductosProveedor,
+  ): Promise<ResultadoApi<Pagina<ProductoProveedor>>> {
+    const params = parametros(c, {
+      proveedorId: c.proveedorId,
+      conceptoId: c.conceptoId,
+      q: c.q,
+      activo: c.activo,
+    });
+    return this.llamar(
+      this.http.get<Pagina<ProductoProveedor>>(`${this.base}/productos-proveedor`, { params }),
+    );
+  }
+
+  obtenerProductoProveedor(id: string): Promise<ResultadoApi<ProductoProveedor>> {
+    return this.llamar(
+      this.http.get<ProductoProveedor>(`${this.base}/productos-proveedor/${seg(id)}`),
+    );
+  }
+
+  crearProductoProveedor(
+    d: DatosDeProductoProveedorNuevo,
+    clave: string,
+  ): Promise<ResultadoApi<ProductoProveedor>> {
+    return this.llamar(
+      this.http.post<ProductoProveedor>(`${this.base}/productos-proveedor`, d, conClave(clave)),
+    );
+  }
+
+  /** Se desactiva con `activo: false`: no hay `DELETE`. */
+  cambiarProductoProveedor(
+    id: string,
+    d: CambioDeProductoProveedor,
+    clave: string,
+  ): Promise<ResultadoApi<ProductoProveedor>> {
+    return this.llamar(
+      this.http.put<ProductoProveedor>(
+        `${this.base}/productos-proveedor/${seg(id)}`,
+        d,
+        conClave(clave),
+      ),
+    );
   }
 
   // ---- compras ----
