@@ -30,6 +30,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-152 FIS: orden de bloqueos del sustituto | programador-2 | `iter/IT-152-fis-orden-sustituto` | `/root/wt/IT-152` | `Modulos/Fiscal` (cola), pruebas nuevas (encadenada sobre IT-149) | 2026-12-04 |
 | IT-153 Menores de compras y respaldo | programador-1 | `iter/IT-153-menores-compras-y-respaldo` | `/root/wt/IT-153` | pruebas de sugerencia, `app/compras/sugerencia*`, `app/cascaron/indicador-respaldo*`, catálogo de API | 2026-12-04 |
 | IT-154 verificar-datos con volumen | programador-2 | `iter/IT-154-verificar-datos-con-volumen` | `/root/wt/IT-154` | prueba de volumen; verificación de `Ventas`, `Compras`, `Inventarios` | 2026-12-04 |
+| IT-155 Instalador: hallazgos | programador-1 | `iter/IT-155-instalador-hallazgos` | `/root/wt/IT-155` | `instalador/**`, `.github/workflows/instalador.yml` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
