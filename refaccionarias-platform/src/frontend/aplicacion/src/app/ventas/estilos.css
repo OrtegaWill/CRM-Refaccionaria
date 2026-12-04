@@ -206,8 +206,9 @@
   background: var(--surface);
 }
 
-/* Comprobante: la vista previa del ticket en el ancho elegido. */
+/* Comprobante: la vista previa mide en columnas de su propia letra (32 en 58 mm, 48 en 80 mm), sin contar el relleno. */
 .papel {
+  box-sizing: content-box;
   margin: 0 auto;
   padding: var(--space-3);
   border: 1px solid var(--border);
@@ -218,11 +219,11 @@
 }
 
 .papel[data-formato='58'] {
-  width: 58mm;
+  width: calc(32ch + 1px);
 }
 
 .papel[data-formato='80'] {
-  width: 80mm;
+  width: calc(48ch + 1px);
 }
 
 /* Venta a crédito: la línea del cliente y el botón, sobre las acciones del ticket (IT-049). */
