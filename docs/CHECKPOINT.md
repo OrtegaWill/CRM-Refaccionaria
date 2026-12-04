@@ -106,6 +106,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:01 a.m.:** C2 y C3 de facturación corregidas en documentos; catálogos al día. **En fila (IT-139):** pantalla para «verificar» y «descartar» comprobantes (no existe en `app/fiscal`) y su LEEME; lanzar cuando quede libre un lugar de compilación.
 
+**4 dic, 8:09 a.m.:** PR 103 pasó todo en `a747a63d` pero chocó con `main` en SPEC-FIS-001 (documentos). Resuelto y subido; CI corriendo de nuevo (sin cambios de código). **Hasta integrarlo, no editar en `main` la matriz, los catálogos ni SPEC-FIS-001.** En curso: IT-137, IT-139. IT-136 e IT-138 revisadas, sin subir.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
