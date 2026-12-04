@@ -22,11 +22,19 @@ import type {
   ReembolsoDeAnticipo,
   ResultadoApi,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
+import { abrirComprobante } from './comprobante';
 import { DatosDeOperacion, MotivosDeVenta, OperacionDeDinero } from './operacion-de-dinero';
 import { PERMISOS_VEN } from './permisos';
 import { aPeticion, repartirReembolso } from './reembolsos';
@@ -63,7 +71,14 @@ const SE_RELEE = new Set([
         <ui-aviso tono="peligro" data-error-anticipo>{{ e.mensaje }}</ui-aviso>
       }
       @if (devuelto(); as t) {
-        <ui-aviso tono="correcto" titulo="Devolución registrada" data-devuelto>{{ t }}</ui-aviso>
+        <ui-aviso tono="correcto" titulo="Devolución registrada" data-devuelto>
+          {{ t }}
+          @if (reembolsoNuevo()) {
+            <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso()">
+              Imprimir comprobante de reembolso
+            </button>
+          }
+        </ui-aviso>
       }
       @for (r of op.recuperadas(); track r.operacionId) {
         <ui-aviso tono="advertencia" data-recuperada>
@@ -188,6 +203,16 @@ const SE_RELEE = new Set([
           }
         }
         <div class="acciones">
+          @if (puedeCaja()) {
+            <button uiBoton type="button" data-reimprimir (click)="reimprimir()">
+              Reimprimir comprobante
+            </button>
+            @if (huboReembolso() && !reembolsoNuevo()) {
+              <button uiBoton type="button" data-reimprimir-reembolso (click)="imprimirReembolso()">
+                Reimprimir comprobante de reembolso
+              </button>
+            }
+          }
           <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
             Cerrar
           </button>
@@ -219,6 +244,7 @@ export class AnticipoDetalle {
   private readonly dev = inject(DevolucionesServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
 
   protected readonly op = new OperacionDeDinero<Respuesta>(
     () => this.sesion.usuario(),
@@ -231,7 +257,7 @@ export class AnticipoDetalle {
   protected readonly anticipo = signal<AnticipoConMovimientos | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly devuelto = signal<string | null>(null);
-  private readonly puedeCaja = computed(() =>
+  protected readonly puedeCaja = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
   );
   protected readonly modos = computed(() => [
@@ -245,6 +271,23 @@ export class AnticipoDetalle {
   protected readonly referencias = signal<Readonly<Record<string, string>>>({});
   private readonly caja = signal<PagosReembolsables | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);
+
+  /** El reembolso recién registrado aquí: su primera impresión no es copia. */
+  protected readonly reembolsoNuevo = signal(false);
+  private reembolsoImpreso = false;
+  protected readonly huboReembolso = computed(
+    () => this.anticipo()?.aplicaciones.some((m) => esMayor(m.reembolsado, 0)) === true,
+  );
+
+  protected reimprimir(): void {
+    abrirComprobante(this.superposicion, this.datos.anticipoId, true, 'anticipo');
+  }
+
+  protected imprimirReembolso(): void {
+    const copia = !this.reembolsoNuevo() || this.reembolsoImpreso;
+    this.reembolsoImpreso = true;
+    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
+  }
 
   /** Se genera una vez y sobrevive a los rechazos definitivos: nada se registró con él. */
   private devolucionId = uuidV7();
@@ -385,6 +428,7 @@ export class AnticipoDetalle {
     if (!a || importe === null || !motivoId || !this.puedeDevolver()) return;
     this.error.set(null);
     this.devuelto.set(null);
+    this.reembolsoNuevo.set(false);
     const observaciones = this.observaciones().trim();
     const base = { motivoId, ...(observaciones ? { observaciones } : {}), version: a.version };
     const renglones = this.plan()?.renglones ?? [];
@@ -439,6 +483,8 @@ export class AnticipoDetalle {
     const r = e.resultado;
     if (r.ok) {
       const v = 'resultado' in r.valor ? r.valor.resultado : r.valor;
+      this.reembolsoImpreso = false;
+      this.reembolsoNuevo.set(this.puedeCaja() && esMayor(v.reembolsado, 0));
       await this.registrada(
         v.reembolsado > 0
           ? `Se devolvieron ${this.importe(v.reembolsado)} en dinero.`

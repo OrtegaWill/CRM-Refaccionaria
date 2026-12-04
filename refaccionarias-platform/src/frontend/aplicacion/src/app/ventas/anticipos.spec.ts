@@ -342,6 +342,34 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
     m.ctl.expectNone(`${ANTICIPO}/devolver`);
   });
 
+  it('el comprobante del anticipo se reimprime como copia', async () => {
+    const m = await detalle();
+    (m.f.nativeElement.querySelector('[data-reimprimir]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/an-1`);
+    expect(q.request.params.get('copia')).toBe('true');
+    expect(m.f.nativeElement.querySelector('[data-reimprimir-reembolso]')).toBeNull();
+  });
+
+  it('tras devolver en dinero ofrece el comprobante de reembolso: original y después copia', async () => {
+    const m = await detalle();
+    await m.devolver('150.50');
+    m.ctl
+      .expectOne(REEMBOLSOS)
+      .flush(
+        { resultado: { reembolsado: 150.5, saldoFavorGenerado: 0 } },
+        { status: 201, statusText: 'Created' },
+      );
+    await asentar(m.f);
+    await leer(m.ctl, m.f);
+    for (const copia of ['false', 'true']) {
+      (m.f.nativeElement.querySelector('[data-imprimir-reembolso]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/an-1`);
+      expect(q.request.params.get('copia')).toBe(copia);
+    }
+  });
+
   it('no devuelve más que el saldo ni acepta coma', async () => {
     const m = await detalle();
     await m.devolver('400.01');

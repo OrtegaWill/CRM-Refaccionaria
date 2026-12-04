@@ -22,6 +22,7 @@ import { AnticipoDetalle, DatosDelAnticipo } from './anticipo-detalle';
 import { AnticipoCapturado, AnticipoRecibir } from './anticipo-recibir';
 import { ControladorDeCobro } from './cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { abrirComprobante } from './comprobante';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
 
@@ -213,6 +214,8 @@ export class Anticipos {
   private cobrar(a: AnticipoCapturado): void {
     /** Estable mientras no se registre: reintentar tras un rechazo definitivo no estrena anticipo. */
     const anticipoId = uuidV7();
+    /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+    let impreso = false;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: a.importe,
@@ -221,6 +224,10 @@ export class Anticipos {
       etiquetaTotal: `Anticipo de ${a.cliente.nombre}`,
       parcial: false,
       textoDeCierre: 'Listo',
+      imprimir: (id) => {
+        abrirComprobante(this.superposicion, id, impreso, 'anticipo');
+        impreso = true;
+      },
       enviar: (pagos) =>
         this.controlador.recibirAnticipo({
           documentoTipo: 'ven.anticipo',
