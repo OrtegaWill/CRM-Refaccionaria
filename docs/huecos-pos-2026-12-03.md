@@ -43,3 +43,5 @@ Nada se compiló ni ejecutó.
 23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo?
 24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila.
 25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
+26. Corregir a la baja una recepción puede llevarse piezas reservadas para un cliente. Recomendación: rechazarlo si deja la reserva sin respaldo, salvo autorización registrada.
+27. Dos conteos ya cerrados del mismo producto aplican la diferencia dos veces al autorizarse. Recomendación: no permitir cerrar un conteo de un producto que tenga otro cerrado sin autorizar.
