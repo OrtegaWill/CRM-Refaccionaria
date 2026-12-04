@@ -18,7 +18,7 @@
 
 - `Alt+G` (mostrador) guarda la cotización: se registra solo con permiso de cotizar y hace lo que el botón.
 - `Alt+U` factura: lo registra `fiscal/estado-fiscal.ts` mientras su botón está a la vista, con alcance `dialogo` (el botón vive en el diálogo de cobro y en el panel del documento) y solo atiende si ese panel o diálogo es el de arriba. Si el botón llega a una pantalla sin superposición, hay que cambiar el alcance.
-- «Ver el reembolso anterior»: tras consultar y cerrar sin imprimir lo cubre `ReembolsosPorVer` (IT-123) con «Ver comprobante de reembolso»; vive en memoria y se pierde al recargar. Los paneles de cancelar y devolver también anotan, si salió dinero de caja, cuando el envío o el reintento responde bien o contesta «ya registrado»; sin respuesta, o con rechazo, no se anota. Se anota al llegar la respuesta aunque el panel ya esté cerrado.
+- «Ver el reembolso anterior»: tras consultar y cerrar sin imprimir lo cubre `ReembolsosPorVer` (IT-123) con «Ver comprobante de reembolso»; vive en memoria, atado a la sesión: se vacía al cerrarla (bloquear o reautenticarse lo conserva) y se pierde al recargar. Cada componente que lo usa lo declara en `providers`, para que una respuesta tardía de una sesión cerrada no se anote en la siguiente. Los paneles de cancelar y devolver también anotan, si salió dinero de caja, cuando el envío o el reintento responde bien o contesta «ya registrado»; sin respuesta, o con rechazo, no se anota. Se anota al llegar la respuesta aunque el panel ya esté cerrado.
 
 ## IT-164: teclas del mostrador y menores de caja
 

@@ -22,6 +22,8 @@ import { Documentos } from './documentos';
 import { EnEspera } from './en-espera';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 
+const porVer = () => TestBed.runInInjectionContext(() => new ReembolsosPorVer());
+
 const URL = `${VEN}/documentos?pagina=1&tamano=50`;
 const DOC = {
   id: 'doc-1',
@@ -236,7 +238,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         m.ctl.expectNone((r) => r.method !== 'GET');
       }
       // Solo identificadores y solo en memoria de la sesión (IT-012).
-      expect(TestBed.inject(ReembolsosPorVer).de('doc-1')).toEqual({
+      expect(porVer().de('doc-1')).toEqual({
         documentoId: 'doc-1',
         abierto: true,
       });
@@ -281,7 +283,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     it('IT-166: confirmado con el detalle ya abierto (panel cerrado mientras enviaba), el botón aparece solo', async () => {
       const m = await abrirCerrada({ estado: 'cancelado' }, false);
       expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
-      TestBed.inject(ReembolsosPorVer).recordar('doc-1');
+      porVer().recordar('doc-1');
       await m.f.whenStable();
       expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
     });

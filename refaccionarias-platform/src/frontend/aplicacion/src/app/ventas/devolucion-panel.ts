@@ -84,6 +84,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
  */
 @Component({
   selector: 'app-devolucion-panel',
+  providers: [ReembolsosPorVer],
   imports: [Aviso, AvisoOperacion, Boton, Campo, Segmentado, Selector],
   template: `
     @if (sinDetalle(); as id) {

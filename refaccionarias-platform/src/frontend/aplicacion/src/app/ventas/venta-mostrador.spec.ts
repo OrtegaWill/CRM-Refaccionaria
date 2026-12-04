@@ -12,6 +12,8 @@ import {
   conSesion,
   escribir,
   limpiar,
+  responderPermisos,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import {
@@ -242,6 +244,29 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         totalEsperado: expect.any(Number),
       });
       m.ctl.verify();
+    });
+
+    it('BR-CORE-003: sigue a los permisos que cambian con la pantalla abierta', async () => {
+      const m = await montar(PERMISOS_DE_VENTA);
+      const sesion = TestBed.inject(SesionServicio);
+      const conPermisos = async (p: string[]) => {
+        sesion.vencer();
+        const r = sesion.reautenticar('secreta-123');
+        m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+        await r;
+        responderPermisos(m.ctl, permisos(...p));
+        await asentar(m.f);
+      };
+      const registrados = () => visibles().filter((a) => a.tecla === 'Alt G');
+      expect(registrados()).toHaveLength(0);
+      await conPermisos(COTIZAR);
+      expect(registrados()).toHaveLength(1);
+      await conPermisos(PERMISOS_DE_VENTA);
+      expect(registrados()).toHaveLength(0);
+      await conPermisos(COTIZAR);
+      expect(registrados()).toHaveLength(1);
+      m.f.destroy();
+      expect(registrados()).toHaveLength(0);
     });
 
     it('con las mismas condiciones del botón: sin ticket no envía nada', async () => {

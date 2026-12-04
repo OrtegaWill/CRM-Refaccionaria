@@ -17,6 +17,8 @@ import { DevolucionPanel } from './devolucion-panel';
 import { Documentos } from './documentos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 
+const porVer = () => TestBed.runInInjectionContext(() => new ReembolsosPorVer());
+
 const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
 const CALCULAR = `${VEN}/devoluciones/calcular`;
@@ -97,7 +99,7 @@ const clic = async (f: ComponentFixture<unknown>, selector: string, raiz: Elemen
   (raiz.querySelector(selector) as HTMLButtonElement).click();
   await asentar(f);
 };
-const anotado = () => TestBed.inject(ReembolsosPorVer).de('doc-1');
+const anotado = () => porVer().de('doc-1');
 const POR_VER = { documentoId: 'doc-1', abierto: false };
 
 /** El detalle del mismo documento en Ventas: ofrece el comprobante, como original, sin cobrar ni reembolsar. */

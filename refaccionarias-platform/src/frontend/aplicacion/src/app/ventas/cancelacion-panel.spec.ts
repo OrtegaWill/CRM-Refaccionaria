@@ -1,13 +1,17 @@
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { SuperposicionServicio } from '@ui';
 import {
+  API,
   asentar,
   boton,
   capa,
   configurar,
   conSesion,
   limpiar,
+  responderPermisos,
+  respuestaDeInicio,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
@@ -15,6 +19,8 @@ import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
 import { CancelacionPanel } from './cancelacion-panel';
 import { Documentos } from './documentos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
+
+const porVer = () => TestBed.runInInjectionContext(() => new ReembolsosPorVer());
 
 const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
 const REEMBOLSOS = `${POS}/reembolsos`;
@@ -71,11 +77,11 @@ const clic = async (f: ComponentFixture<unknown>, selector: string, raiz: Elemen
   (raiz.querySelector(selector) as HTMLButtonElement).click();
   await asentar(f);
 };
-const anotado = () => TestBed.inject(ReembolsosPorVer).de('doc-1');
+const anotado = () => porVer().de('doc-1');
 const POR_VER = { documentoId: 'doc-1', abierto: false };
 
 /** El detalle del mismo documento en Ventas: ofrece el comprobante, como original, sin cobrar ni reembolsar. */
-async function ofreceElComprobante(ctl: ReturnType<typeof configurar>) {
+async function abrirDetalle(ctl: ReturnType<typeof configurar>) {
   const f = TestBed.createComponent(Documentos);
   f.detectChanges();
   const fila = {
@@ -99,6 +105,11 @@ async function ofreceElComprobante(ctl: ReturnType<typeof configurar>) {
   };
   ctl.expectOne(`${VEN}/documentos/doc-1`).flush(detalle);
   await asentar(f);
+  return f;
+}
+
+async function ofreceElComprobante(ctl: ReturnType<typeof configurar>) {
+  const f = await abrirDetalle(ctl);
   await clic(f, '[data-ver-comprobante-reembolso]', capa());
   const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
   expect(q.request.method).toBe('GET');
@@ -260,4 +271,77 @@ describe('IT-166 BR-VEN-009 (C7): cancelar con reembolso y cerrar sin imprimir',
     expect(anotado()).toEqual(POR_VER);
     await ofreceElComprobante(m.ctl);
   });
+
+  /** Cierra la sesión de la primera persona y abre la de otra. */
+  async function entraOtraPersona(m: Awaited<ReturnType<typeof montar>>) {
+    const p = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-456');
+    m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    responderPermisos(m.ctl, permisos('ven.venta.crear', 'pos.cobro.registrar'));
+    await asentar(m.f);
+  }
+  async function cierraSesion(m: Awaited<ReturnType<typeof montar>>) {
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    m.f.destroy();
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    TestBed.tick();
+  }
+  const sinBoton = async (m: Awaited<ReturnType<typeof montar>>) => {
+    await abrirDetalle(m.ctl);
+    expect(capa().querySelector('app-documento-detalle')).not.toBeNull();
+    expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
+  };
+
+  it('BR-CORE-002: lo anotado por una sesión no lo ve quien entra después', async () => {
+    const m = await montar();
+    await m.enviar();
+    await responder(m, EXITO);
+    expect(anotado()).toEqual(POR_VER);
+    await cierraSesion(m);
+    await entraOtraPersona(m);
+    expect(anotado()).toBeUndefined();
+    await sinBoton(m);
+  });
+
+  for (const cuando of ['antes', 'después'] as const)
+    it(`BR-CORE-002: una respuesta que llega tras cerrar, ${cuando} de que entre otra persona, no se anota`, async () => {
+      const m = await montar();
+      await m.enviar();
+      const envio = m.ctl.expectOne(REEMBOLSOS);
+      await cierraSesion(m);
+      const llega = async () => {
+        envio.flush(EXITO);
+        await new Promise((r) => setTimeout(r));
+      };
+      if (cuando === 'antes') await llega();
+      await entraOtraPersona(m);
+      if (cuando === 'después') await llega();
+      expect(anotado()).toBeUndefined();
+      await sinBoton(m);
+    });
+
+  for (const [nombre, interrumpe, vuelve] of [
+    ['bloquear la pantalla', 'bloquear', 'desbloquear'],
+    ['volver a autenticarse', 'vencer', 'reautenticar'],
+  ] as const)
+    it(`C7: ${nombre} con la misma persona conserva lo anotado`, async () => {
+      const m = await montar();
+      await m.enviar();
+      await responder(m, EXITO);
+      const sesion = TestBed.inject(SesionServicio);
+      sesion[interrumpe]();
+      await asentar(m.f);
+      expect(anotado()).toEqual(POR_VER);
+      const p = sesion[vuelve]('secreta-123');
+      m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      responderPermisos(m.ctl, permisos('ven.venta.crear', 'pos.cobro.registrar'));
+      m.ctl
+        .match((r) => r.method === 'DELETE')
+        .forEach((q) => q.flush(null, { status: 204, statusText: 'x' }));
+      await asentar(m.f);
+      expect(anotado()).toEqual(POR_VER);
+      m.f.destroy();
+      await ofreceElComprobante(m.ctl);
+    });
 });

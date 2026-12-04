@@ -808,15 +808,20 @@ export class VentaMostrador {
           accion: () => void this.venderACredito(),
         }),
       );
-    if (this.puedeCotizar())
-      baja.push(
-        this.atajos.registrar({
-          tecla: 'Alt+G',
-          alcance: 'pantalla',
-          descripcion: 'Guardar cotización',
-          accion: () => void this.guardarCotizacion(),
-        }),
+    // Los permisos llegan o cambian con la pantalla abierta (al volver a autenticarse se piden otra vez).
+    effect((alLimpiar) => {
+      if (!this.puedeCotizar()) return;
+      alLimpiar(
+        untracked(() =>
+          this.atajos.registrar({
+            tecla: 'Alt+G',
+            alcance: 'pantalla',
+            descripcion: 'Guardar cotización',
+            accion: () => void this.guardarCotizacion(),
+          }),
+        ),
       );
+    });
     inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
 
     void this.iniciar();

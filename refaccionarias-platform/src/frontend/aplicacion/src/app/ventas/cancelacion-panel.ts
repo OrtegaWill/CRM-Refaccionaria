@@ -55,6 +55,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
  */
 @Component({
   selector: 'app-cancelacion-panel',
+  providers: [ReembolsosPorVer],
   imports: [Aviso, AvisoOperacion, Boton, Campo, Selector],
   template: `
     @if (confirmada(); as id) {
