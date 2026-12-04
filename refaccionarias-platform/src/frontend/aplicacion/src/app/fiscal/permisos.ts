@@ -3,6 +3,7 @@ export const PERMISOS_FIS = {
   emisor: 'fis.emisor.administrar',
   claves: 'fis.clave.administrar',
   emitir: 'fis.factura.emitir',
+  consultar: 'fis.comprobante.consultar',
 } as const;
 
 /** La pantalla de configuración fiscal se abre con cualquiera de sus dos permisos. */

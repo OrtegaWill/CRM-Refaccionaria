@@ -16,6 +16,7 @@ import type { DocumentoDetalle as Detalle, ElementoDeDocumento } from '@nucleo/v
 import type { ErrorDeApi } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Insignia, SuperposicionServicio } from '@ui';
 import { Segmentado } from '@ui/pesados';
+import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
 import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -34,7 +35,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 /** El detalle de un documento: la copia de lo vendido (BR-VEN-007). El costo y el margen salen solo si el servidor los manda. */
 @Component({
   selector: 'app-documento-detalle',
-  imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, Insignia],
+  imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
   template: `
     <div class="formulario">
       @if (error(); as e) {
@@ -108,6 +109,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
           <dt>Total</dt>
           <dd data-total-documento>{{ importe(d, d.total) }}</dd>
         </dl>
+        <app-estado-fiscal [documentoId]="d.id" [facturable]="facturable(d)" />
         @switch (modo()) {
           @case ('devolver') {
             <app-devolucion-panel [doc]="d" (recargar)="cargar()" (terminar)="volver()" />
@@ -170,6 +172,15 @@ export class DocumentoDetalle {
   protected volver(): void {
     this.modo.set('ver');
     void this.cargar();
+  }
+
+  /** Confirmada, sin devolver por completo y cobrada (o a crédito, que el servidor decide): lo demás no se factura. */
+  protected facturable(d: Detalle): boolean {
+    return (
+      d.estado === 'confirmado' &&
+      d.devuelto?.total !== true &&
+      (d.aCredito || d.saldoPorPagar === 0)
+    );
   }
 
   /** Solo un documento confirmado con algo por devolver; el servidor sigue siendo la autoridad. */
