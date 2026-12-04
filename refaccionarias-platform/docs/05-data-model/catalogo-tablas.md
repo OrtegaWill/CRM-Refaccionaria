@@ -154,6 +154,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado
 | `pos_venta_espera` | Ventas en espera, sin efecto | S | E1 | construida (`pos/0001`) |
 | `pos_abono_cobrado` | Copia del abono cobrado por caja para su comprobante (POS no lee tablas de FIN) | S | E1 | construida (`pos/0003`) |
 | `pos_corte_intento` | Rastro de cada declaración de corte que terminó en 428; solo inserción | S | E1 | construida (`pos/0001`) |
+| `pos_anticipo_cobrado` | Copia del anticipo cobrado por caja; solo inserción | S | E1 | construida (`pos/0006`) |
 
 ## FIN
 
@@ -175,8 +176,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `crm_interaccion` | Lo que se habló con un tercero | E | E1 | planeado |
-| `crm_tarea` | Pendiente con responsable y fecha | E | E1 | planeado |
+| `crm_interaccion` | Lo que se habló con un tercero | E | E1 | construida (`crm/0001`) |
+| `crm_tarea` | Pendiente con responsable y fecha | E | E1 | construida (`crm/0001`) |
 | `crm_etapa`, `crm_oportunidad` | Embudo y oportunidades | E | V1 | planeado |
 | `crm_segmento` | Criterios de agrupación guardados | E | V1 | planeado |
 | `crm_comunicacion` | Mensajes por canales externos | E | V2 | planeado |
@@ -265,11 +266,11 @@ Conteo hecho contra `database/migrations/**/*.sql` (2026-12-03, `main` en `2d184
 | INV | 15 | 1 |
 | COM | 8 | 7 |
 | VEN | 14 | 6 |
-| POS | 9 | 0 |
+| POS | 10 | 0 |
 | FIN | 8 | 6 |
-| CRM | 0 | 6 |
+| CRM | 2 | 4 |
 | REP | 0 | 1 |
 | FIS | 0 | 8 |
 | AUT | 16 | 0 |
 | TAL | 0 | 27 |
-| **Total** | **127** | **73** |
+| **Total** | **130** | **71** |
