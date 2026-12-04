@@ -156,9 +156,7 @@ async function enviar(m: Montaje): Promise<TestRequest> {
 const clave = (p: TestRequest) => p.request.headers.get('Idempotency-Key');
 const texto = (selector: string) => capa().querySelector(selector)?.textContent ?? '';
 
-describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', () => {
-  afterEach(limpiar);
-
+describe('Texto del estado en la venta (IT-091)', () => {
   it('los cuatro estados que muestra la venta', () => {
     const e = { documentoId: 'd-1', amparado: true } as const;
     expect(estadoEnLaVenta({ ...e, amparado: false }).texto).toBe('Sin comprobante');
@@ -170,6 +168,10 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     );
     expect(estadoEnLaVenta({ ...e, tipo: 'ingreso', estado: 'timbrado' }).texto).toBe('Facturada');
   });
+});
+
+describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', () => {
+  afterEach(limpiar);
 
   it('con la bandera `fis` apagada no pinta ni pide nada', async () => {
     const m = await montar(TODOS, { banderas: { fis: false } });
