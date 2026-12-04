@@ -97,7 +97,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     localStorage.clear();
   });
 
-  it('CP-POS-57: con un abono en el aire, la persona siguiente envía con otro abonoId y nada del anterior', async () => {
+  it('SPEC-POS-001, IT-185: con un abono en el aire, la persona siguiente envía con otro abonoId y nada del anterior', async () => {
     const m = await montar();
     await asentar(m.f);
     m.c.observaciones.set('de ana');
@@ -136,7 +136,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
   }
 
   for (const caso of ['apartado', 'consultándose'] as const) {
-    it(`CP-POS-57: un abono recuperado y ${caso} no deja su abonoId a la persona siguiente`, async () => {
+    it(`SPEC-POS-001, IT-185: un abono recuperado y ${caso} no deja su abonoId a la persona siguiente`, async () => {
       const m = await montar();
       anotarEnDuda();
       await asentar(m.f);
@@ -156,7 +156,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     });
   }
 
-  it('CP-POS-57: destruido antes de saber la pestaña, no consulta ni aparta lo pendiente', async () => {
+  it('SPEC-POS-001, IT-185: destruido antes de saber la pestaña, no consulta ni aparta lo pendiente', async () => {
     const m = await montar();
     anotarEnDuda();
     m.f.destroy();
@@ -164,7 +164,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     m.ctl.expectNone(`${POS}/pagos/pg-1`);
   });
 
-  it('CP-POS-57: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
+  it('SPEC-POS-001, IT-185: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
     const m = await montar();
     await asentar(m.f);
     await abrirCobro(m, 't-1', '600');
@@ -176,7 +176,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     m.ctl.match(() => true);
   });
 
-  it('CP-POS-57: el abono que se estaba leyendo al cambiar la sesión no se enseña a la persona siguiente', async () => {
+  it('SPEC-POS-001, IT-185: el abono que se estaba leyendo al cambiar la sesión no se enseña a la persona siguiente', async () => {
     const m = await montar();
     await asentar(m.f);
     await abrirCobro(m, 't-1', '600');

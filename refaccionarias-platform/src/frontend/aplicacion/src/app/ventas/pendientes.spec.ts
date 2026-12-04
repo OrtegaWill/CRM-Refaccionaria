@@ -243,7 +243,7 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     await asentar(m.f);
   }
 
-  it('CP-POS-57: la persona siguiente no ve ni reintenta el cobro sin respuesta', async () => {
+  it('SPEC-POS-001, IT-185: la persona siguiente no ve ni reintenta el cobro sin respuesta', async () => {
     const m = await montar();
     await cobroSinRespuesta(m);
     expect(interno(m).fase()).toBe('por-confirmar');
@@ -258,7 +258,7 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     m.ctl.match(() => true);
   });
 
-  it('CP-POS-57: al destruirse la pantalla no queda latido', async () => {
+  it('SPEC-POS-001, IT-185: al destruirse la pantalla no queda latido', async () => {
     const m = await montar();
     vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
     await cobroSinRespuesta(m);
@@ -269,7 +269,7 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     m.ctl.match(() => true);
   });
 
-  it('CP-POS-57: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
+  it('SPEC-POS-001, IT-185: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
     const m = await montar();
     await abrirCobro(m);
     await saleLaSesion();
@@ -283,7 +283,7 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     m.ctl.match(() => true);
   });
 
-  it('CP-POS-57: si la sesión cambia mientras se buscan anticipos, no se abre el cobro', async () => {
+  it('SPEC-POS-001, IT-185: si la sesión cambia mientras se buscan anticipos, no se abre el cobro', async () => {
     const ctl = configurarVen([], { banderas: { venPos: true, anticipos: true } });
     await conSesion(ctl, permisos('pos.cobro.registrar', 'ven.anticipo.recibir'));
     const f = TestBed.createComponent(Pendientes);

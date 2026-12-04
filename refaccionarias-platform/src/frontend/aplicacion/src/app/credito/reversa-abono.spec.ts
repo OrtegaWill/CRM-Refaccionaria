@@ -113,7 +113,7 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     (JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as { latido?: number }[])[0]
       ?.latido;
 
-  it('CP-POS-57: al destruirse con la respuesta perdida no queda latido', async () => {
+  it('SPEC-POS-001, IT-185: al destruirse con la respuesta perdida no queda latido', async () => {
     const m = await enviada();
     m.q.error(new ProgressEvent('error'));
     await asentar(m.f);
@@ -125,7 +125,7 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
   });
 
   for (const caso of ['destruida', 'con otra sesión'] as const) {
-    it(`CP-POS-57: la respuesta que llega ${caso} no se guarda`, async () => {
+    it(`SPEC-POS-001, IT-185: la respuesta que llega ${caso} no se guarda`, async () => {
       const m = await enviada();
       if (caso === 'destruida') m.f.destroy();
       else await saleLaSesion();
@@ -137,7 +137,7 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     });
   }
 
-  it('CP-POS-57: lo respondido antes de cambiar la sesión se olvida', async () => {
+  it('SPEC-POS-001, IT-185: lo respondido antes de cambiar la sesión se olvida', async () => {
     const m = await enviada();
     m.q.flush({ resultado: { documentosReabiertos: [] } });
     await asentar(m.f);

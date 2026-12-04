@@ -549,7 +549,7 @@ describe('Anticipos: recuperar al destruirse o cambiar la sesión (IT-185; SPEC-
     expect(latidos()).toEqual(antes);
   }
 
-  it('CP-POS-57: destruida a media consulta, el ciclo no sigue ni deja latidos', async () => {
+  it('SPEC-POS-001, IT-185: destruida a media consulta, el ciclo no sigue ni deja latidos', async () => {
     const m = await conDosPendientes();
     await vueltas(m.f);
     const primera = m.ctl.expectOne(ANTICIPO);
@@ -561,7 +561,7 @@ describe('Anticipos: recuperar al destruirse o cambiar la sesión (IT-185; SPEC-
     m.ctl.match(() => true);
   });
 
-  it('CP-POS-57: destruida antes de saber la pestaña, no consulta nada', async () => {
+  it('SPEC-POS-001, IT-185: destruida antes de saber la pestaña, no consulta nada', async () => {
     const m = await conDosPendientes();
     m.f.destroy();
     await new Promise((r) => setTimeout(r, 30));
@@ -569,7 +569,7 @@ describe('Anticipos: recuperar al destruirse o cambiar la sesión (IT-185; SPEC-
     await sinLatidos();
   });
 
-  it('CP-POS-57: al cambiar la sesión el ciclo se corta y el aviso del anterior se borra', async () => {
+  it('SPEC-POS-001, IT-185: al cambiar la sesión el ciclo se corta y el aviso del anterior se borra', async () => {
     const m = await conDosPendientes();
     await vueltas(m.f);
     m.ctl.expectOne(ANTICIPO).flush(DETALLE);
