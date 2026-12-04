@@ -42,3 +42,4 @@ Nada se compiló ni ejecutó.
 22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.)
 23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo?
 24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila.
+25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
