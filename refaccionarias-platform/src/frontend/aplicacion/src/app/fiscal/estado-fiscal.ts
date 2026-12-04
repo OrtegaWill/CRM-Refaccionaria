@@ -1,3 +1,4 @@
+import { Dialog } from '@angular/cdk/dialog';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -12,10 +13,10 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
+import { AtajosServicio, ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { FiscalServicio } from '@nucleo/fiscal';
 import type { ErrorDeApi, EstadoFiscalDeDocumento } from '@nucleo/fiscal';
-import { Boton, Insignia, SuperposicionServicio } from '@ui';
+import { Boton, Insignia, SuperposicionServicio, Tecla } from '@ui';
 import { estadoEnLaVenta } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
 import { DatosDeFacturar, FacturarDialogo } from './facturar-dialogo';
@@ -24,10 +25,13 @@ import { PERMISOS_FIS } from './permisos';
 /**
  * El estado fiscal de una venta y su botón de facturar (IT-091; SPEC-FIS-001 §6.1 punto 17). Con la bandera `fis`
  * apagada o sin permisos de FIS no pinta nada ni pide nada. Una falla aquí no detiene la venta.
+ *
+ * `Alt+U` hace lo mismo que el botón (IT-166, DEC-201): la tecla existe solo mientras el botón está a la vista y solo
+ * atiende cuando su panel o diálogo es el de arriba, así que con otro encima (también el de facturar) no hace nada.
  */
 @Component({
   selector: 'app-estado-fiscal',
-  imports: [Boton, Insignia],
+  imports: [Boton, Insignia, Tecla],
   template: `
     @if (visible()) {
       <div class="fila-acciones" data-estado-fiscal #contenedor tabindex="-1">
@@ -41,7 +45,9 @@ import { PERMISOS_FIS } from './permisos';
           </button>
         }
         @if (puedeFacturar()) {
-          <button uiBoton type="button" data-facturar-venta (click)="facturar()">Facturar</button>
+          <button uiBoton type="button" data-facturar-venta (click)="facturar()">
+            Facturar <kbd uiTecla>Alt+U</kbd>
+          </button>
         }
         @if (comprobanteVisible(); as id) {
           <button uiBoton type="button" data-ver-factura (click)="ver(id)">Ver factura</button>
@@ -57,6 +63,8 @@ export class EstadoFiscal {
   private readonly api = inject(FiscalServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
+  private readonly dialogos = inject(Dialog);
+  private readonly atajos = inject(AtajosServicio);
   private readonly inyector = inject(Injector);
   private readonly contenedor = viewChild<ElementRef<HTMLElement>>('contenedor');
 
@@ -94,6 +102,19 @@ export class EstadoFiscal {
       this.documentoId();
       if (this.puedeConsultar()) untracked(() => void this.consultar());
     });
+    effect((alLimpiar) => {
+      if (!this.puedeFacturar()) return;
+      alLimpiar(
+        untracked(() =>
+          this.atajos.registrar({
+            tecla: 'Alt+U',
+            alcance: 'dialogo',
+            descripcion: 'Facturar',
+            accion: () => this.facturarPorTecla(),
+          }),
+        ),
+      );
+    });
   }
 
   protected async consultar(): Promise<void> {
@@ -114,6 +135,16 @@ export class EstadoFiscal {
       ancho: 'amplio',
     });
     ref.cerrado.subscribe(() => this.releer());
+  }
+
+  /** `false` deja pasar la tecla: sin botón, o con otro panel o diálogo encima de este. */
+  private facturarPorTecla(): boolean {
+    const propio = this.contenedor()?.nativeElement;
+    const arriba = this.dialogos.openDialogs.at(-1);
+    if (!this.puedeFacturar() || !propio || !arriba?.overlayRef.overlayElement.contains(propio))
+      return false;
+    this.facturar();
+    return true;
   }
 
   protected ver(id: string): void {

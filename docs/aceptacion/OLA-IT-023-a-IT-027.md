@@ -53,3 +53,7 @@ systemd real, el disparo a las 02:00, el reinicio del equipo, Windows, el MySQL 
 | H7 | Baja | Importación sin avance, unidades de medida sin pista, «Administración» cortada e historial con nombres internos |
 
 Se corrigen en IT-034 (servidor) y en la siguiente iteración de pantallas. **La aceptación de la ola es de Ortega,** después de probarla en su PC.
+
+## Aceptación del dueño del producto (DEC-203, 2026-12-04)
+
+«Acepto las olas (D-09)». Las condiciones abiertas de esta acta siguen abiertas. La aceptación del representante del cliente sigue pendiente.

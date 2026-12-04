@@ -84,6 +84,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
  */
 @Component({
   selector: 'app-devolucion-panel',
+  providers: [ReembolsosPorVer],
   imports: [Aviso, AvisoOperacion, Boton, Campo, Segmentado, Selector],
   template: `
     @if (sinDetalle(); as id) {
@@ -854,6 +855,8 @@ export class DevolucionPanel implements OnInit {
   ): Promise<void> {
     if (!e || e.destino === 'por-confirmar') return;
     const r = e.resultado;
+    // Con dinero de caja ya confirmado, su comprobante queda por ver aunque se cierre sin imprimir (IT-166, C7).
+    if (e.datos.pagoIds.length > 0 && yaRegistrada(r)) this.porVer.recordar(e.datos.documentoId);
     if (r.ok) {
       const v = r.valor;
       this.resultado.set(
@@ -864,7 +867,7 @@ export class DevolucionPanel implements OnInit {
     }
     const codigo = r.error.codigo;
     // «Ya estaba registrada»: un envío anterior sí llegó. Es un éxito: se muestra el registro, nunca una segunda devolución.
-    if (codigo === 'ven.devolucion.ya_registrada' || codigo === 'pos.pago.ya_registrado') {
+    if (yaRegistrada(r)) {
       await this.mostrarRegistrada();
       return;
     }
@@ -884,6 +887,13 @@ const MENSAJES_LOCALES: Readonly<Record<string, string>> = {
   'pos.turno.de_dia_anterior':
     'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de devolver dinero.',
 };
+
+/** El servidor dice que quedó: lo respondió ahora o contesta que un envío anterior ya la había registrado. */
+function yaRegistrada(r: Resultado | ResultadoCaja): boolean {
+  if (r.ok) return true;
+  const codigo = r.error.codigo;
+  return codigo === 'ven.devolucion.ya_registrada' || codigo === 'pos.pago.ya_registrado';
+}
 
 /** Lo mismo sin esa clave. */
 function quitar<T>(m: Record<string, T>, clave: string): Record<string, T> {
