@@ -80,6 +80,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 5:55 a.m.: Ortega pide lanzar todos los agentes posibles** (26 % de la ventana). En curso: IT-122 (descartar y verificar), IT-123 (anticipos en pantalla y carga inicial), IT-124 (CP-TER-52 y LEEME de Compras), guía de prueba de facturación y matriz, búsqueda de huecos de E1 y auditoría de aislamiento y permisos (Opus). Se mantienen dos filas de compilación y dos corridas de CI (DEC-181). PR 102 en CI.
 
+**4 dic, ~6:00 a.m.: DEC-191** (Ortega: hoy no se vigila el tope semanal). Lanzados además IT-125 (pruebas 403), IT-127 (verificación tras migrar), IT-128 (pruebas de plataforma), guías por rol y caída del servidor, trazabilidad y catálogo de API, y plan del taller. Resultados de la búsqueda de huecos de E1: 12 tareas; las fiscales (vista previa, otro receptor, facturar desde pendientes) esperan la reserva de IT-122.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

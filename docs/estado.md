@@ -21,6 +21,9 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-121 FIS: pantalla de cancelar y sustituir | programador-2 | `iter/IT-121-fis-pantalla-cancelar-sustituir` | `/root/wt/IT-121` | `app/fiscal`, `nucleo/fiscal` (encadenada sobre IT-119) | 2026-12-04 |
 | IT-122 FIS: descartar, verificar, acciones | programador-1 | `iter/IT-122-fis-descartar-y-verificar` | `/root/wt/IT-122` | `Modulos/Fiscal`, pruebas, cuentas, LEEME (encadenada sobre IT-121) | 2026-12-04 |
 | IT-123 POS: comprobantes de anticipo y carga inicial | programador-2 | `iter/IT-123-pos-comprobantes-y-carga-inicial` | `/root/wt/IT-123` | `app/ventas`, `app/caja` y bibliotecas, `app.config`, `app.routes`, `cascaron` | 2026-12-04 |
+| IT-125 Pruebas 403 | programador-1 | `iter/IT-125-pruebas-de-permiso-403` | `/root/wt/IT-125` | archivos nuevos en `Pruebas/Integracion/Caja`, `Inventarios`, `Ventas` | 2026-12-04 |
+| IT-127 Verificación tras migrar | programador-1 | `iter/IT-127-verificacion-tras-migrar` | `/root/wt/IT-127` | `Anfitrion.Sucursal/Comandos`, verificación en `Inventarios`, `Finanzas`, `Core`, `instalador/pruebas` | 2026-12-04 |
+| IT-128 Pruebas de plataforma | programador-2 | `iter/IT-128-pruebas-de-plataforma` | `/root/wt/IT-128` | archivos nuevos en `Pruebas/Integracion/Transversales` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
