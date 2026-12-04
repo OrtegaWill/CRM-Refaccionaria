@@ -16,6 +16,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **3 dic, 10:42 p.m.:** IT-086 completa en local (`f64af03e`, 19/19, 4 mutaciones), en revisión; su ficha tiene reporte en la rama (cuidar al unir). IT-102 escrita, falta compilar. PR 89 falló por formato, en corrección. PR 87 espera turno para Windows. IT-092 encargo 2 terminando.
 
+**3 dic, noche (d):** cola para subir a CI, en este orden: IT-085 (PR 87, falta unir main y Windows), IT-086 (`29e6f4b0`), IT-101 (`/root/wt/IT-101`), IT-092 (`5df7b801`, revisada), IT-102 (en verificación). Abiertos: PR 88 (IT-100) y PR 89 (facturación, marcándose listo).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
