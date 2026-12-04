@@ -7,6 +7,7 @@
 | Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-VEN-001 |
 | Decisiones | DEC-047 |
+| Enmienda | §14, contexto de la búsqueda (BR-AUT-008): **Propuesta, pendiente de aprobación** (D-13, DEC-204). No autoriza a programar (DEC-032) |
 
 ## 1. Objetivo
 
@@ -202,3 +203,104 @@ Integración: conversión total y parcial; precio firme tras cambio de lista; ve
 **Dudas para la aprobación:** al final de SPEC-VEN-001. Las técnicas están resueltas en DEC-131 y SC-015.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+## 14. Propuesta, pendiente de aprobación: contexto de la búsqueda en la cotización (D-13)
+
+**Estado:** Propuesta, pendiente de aprobación. La decisión de programar el flujo está tomada (D-13, DEC-204, SC-022); el texto de esta sección no autoriza a programar hasta aprobarse (DEC-032). La aprobación de §13 no la cubre. La parte de la extensión está en SPEC-AUT-001, sección con el mismo estado.
+
+**Base:** BR-AUT-008; FR-VEN-001; FR-AUT-010; US-VEN-007; UC-VEN-02; CP-VEN-54; SC-014 («VEN guarda el identificador y el texto que le entrega la interfaz»); regla dura 2; §5.1, duda T9.
+
+### 14.1 Comprobado en el código (2026-12-04, solo lectura)
+
+- La cotización solo admite `unidadId` (opcional, unidad de TER, activa y del cliente) y el PDF imprime esa unidad.
+- El vehículo en contexto vive en la pantalla de búsqueda y en la de partes por vehículo. La ficha dice «Cotizar» como texto; no se pasa la parte ni el vehículo a la venta. La búsqueda dentro de la venta no envía `configuracionId`.
+- `unidadId` no basta: el vehículo buscado puede no ser una unidad registrada del cliente, y no se crean unidades para suplirlo.
+
+### 14.2 Reglas
+
+1. La cotización puede guardar un **contexto de búsqueda**: `{ tipo, id, texto }`. VEN no interpreta `tipo` ni `id`, no los verifica contra otro módulo y no llama a ninguno por ellos. No se crea la dependencia VEN → AUT ni una nueva AUT → VEN. Ningún nombre de VEN (código, columnas, pantallas de sus bibliotecas) menciona el giro.
+2. `texto` es la **copia** que entrega la interfaz al guardar (como BR-VEN-007): un cambio posterior en el origen no la toca.
+3. Hay **a lo sumo uno por cotización**, en el encabezado. No hay contexto por línea.
+4. Es independiente de `unidadId`: ninguno exige ni rellena al otro, y VEN no los compara. Cambiar de cliente quita la unidad (como hoy) y conserva el contexto.
+5. La obligación de BR-AUT-008 («cuando la búsqueda se hizo por vehículo») la cumple la interfaz con la extensión. El servidor no puede saber cómo se buscó: no exige el campo.
+6. No cambia precios, descuentos, impuestos, autorizaciones, existencia ni estados. No dice que las líneas sean compatibles: la compatibilidad sigue saliendo solo de las aplicaciones (BR-AUT-001).
+7. Se edita solo donde ya se edita la cotización (`abierta` y sin conversiones). Al convertir no se copia al documento de venta: BR-AUT-008 habla de la cotización.
+8. Con la extensión deshabilitada, lo ya guardado se sigue leyendo e imprimiendo, y una edición que no envíe el campo lo conserva.
+
+### 14.3 Contrato (sin rutas ni permisos nuevos)
+
+| Punto | Cambio |
+|---|---|
+| Objeto `Cotizacion` | Campo nuevo `contextoDeBusqueda: { tipo, id, texto } \| null`; siempre presente en la respuesta |
+| `POST /ven/cotizaciones` | `contextoDeBusqueda?` |
+| `PUT /ven/cotizaciones/{id}` | `contextoDeBusqueda?`: ausente no cambia; `null` lo borra; un objeto lo reemplaza completo (igual que `unidadId`) |
+| Validación | Los tres obligatorios si el objeto viene. `tipo`: 1 a 60, minúsculas, dígitos, punto y guion bajo, empieza con letra. `id`: UUID distinto de cero. `texto`: se recorta; 1 a 200, sin saltos de línea ni caracteres de control. Falla: 422 `core.datos_invalidos` con `detalle.campo` = `contextoDeBusqueda.tipo`, `.id` o `.texto`; no consume folio |
+| Idempotencia | `Idempotency-Key` como hoy. La huella del alta incluye el contexto **solo cuando viene**, para que las huellas ya guardadas sigan valiendo; mismo `cotizacionId` con otro contexto responde 409 `ven.cotizacion.ya_creada` |
+| Eventos | `ven.cotizacion.creada` y `.actualizada` agregan `contextoDeBusqueda` (campo opcional, en la misma transacción). `.convertida`, `.vencida` y `.perdida` no cambian |
+| Bitácora | El resumen de alta y edición lo incluye (valor anterior y nuevo) |
+| PDF | Con contexto, una línea con `texto` tal cual, sin rótulo añadido, bajo la del cliente (y la de la unidad si la hay). Sin contexto, el documento no cambia. Reimprimir da lo guardado |
+| Lista, `convertir`, historial del cliente | Sin cambio |
+
+`texto` no debe llevar datos personales: qué contiene lo fija quien lo compone (SPEC-AUT-001).
+
+### 14.4 Datos y migración
+
+- `ven_cotizacion` agrega `contexto_tipo` (texto 60), `contexto_id` (identificador) y `contexto_texto` (texto 200), las tres opcionales, con una restricción: las tres nulas o las tres con valor. Sin llave foránea, sin índice y sin tabla nueva.
+- Migración nueva de `ven`, solo de agregar columnas; las cotizaciones existentes quedan sin contexto y no se rellenan. Número: el siguiente libre al abrir la iteración (`main` llega a 0011 y la rama de IT-173 ocupa 0012; previsto `ven/0013_contexto_de_busqueda_en_cotizaciones.sql`).
+
+### 14.5 Interfaz de la venta (genérica)
+
+- Entrada de ticket: un servicio en memoria de la biblioteca de ventas recibe de otra pantalla una lista de `{ conceptoId, codigo, nombre }` y un contexto opcional. No usa la dirección ni almacenamiento del navegador; se borra al salir la sesión o entrar otra persona, y el cierre de sesión pregunta si tiene algo.
+- Al abrir `/venta` sin `cotizacion`, `editarCotizacion` ni `recuperar`, y con la entrada llena, se arma un ticket nuevo con esas líneas (cantidad 1; las repetidas se suman) y la entrada se vacía. Si no se puede cargar, la entrada se conserva.
+- El ticket muestra el texto del contexto. Se envía al guardar la cotización; nunca en `calcular` ni al cobrar. Al corregir solo se manda si cambió.
+- El contexto que llegó por la entrada se conserva mientras quede alguna de las líneas con las que llegó; al quitar la última se descarta (pregunta V1). El de una cotización cargada para corregir se conserva. «Traer con precios de hoy» lo conserva; cancelar o empezar otro ticket lo borra.
+- Dejar en espera un ticket con contexto pide confirmación y avisa que el contexto no se guarda (pregunta V2).
+- El detalle de la cotización muestra el texto guardado. Solo con la bandera `cotizaciones`; sin ella nada cambia.
+
+### 14.6 Criterios de aceptación (pasa o falla)
+
+| Nº | Criterio |
+|---|---|
+| 1 | CP-VEN-54: búsqueda por vehículo, parte encontrada, cotización guardada: `GET /ven/cotizaciones/{id}` devuelve el mismo `tipo`, `id` y `texto`, y el PDF contiene el texto |
+| 2 | Sin contexto, crear, editar, convertir e imprimir se comportan como antes y la respuesta trae `contextoDeBusqueda: null` |
+| 3 | `PUT` sin el campo lo conserva; con `null` lo borra; con otro objeto lo reemplaza |
+| 4 | Cada validación de §14.3 responde 422 sin cotización, sin folio consumido y sin evento |
+| 5 | Evento y bitácora lo llevan en la misma transacción; un fallo no deja ninguno |
+| 6 | Convertir y confirmar la venta no cambia el contexto de la cotización ni agrega nada al documento |
+| 7 | Pruebas de arquitectura y de palabras del giro en verde: VEN y sus bibliotecas sin referencia a AUT ni palabras del giro |
+| 8 | Las cotizaciones anteriores a la migración se leen e imprimen, y repetir su alta con la misma clave o el mismo cuerpo sigue respondiendo igual |
+
+### 14.7 Casos de prueba
+
+Servidor (integración .NET; iteración **compleja**, DEC-104; literales propios y datos ficticios, con `tipo` de prueba ajeno a la extensión): alta y consulta; alta sin contexto; `PUT` ausente, `null` y reemplazo; tabla de validaciones, incluidos 60/61 y 200/201 caracteres y texto de solo espacios; alta repetida igual (responde como hoy) y con otro contexto (409); cuerpo de los dos eventos; bitácora; PDF con y sin contexto, con y sin unidad; conversión parcial y total; otra sucursal u otra empresa (404, sin fuga del texto); `PUT` fuera de `abierta` o con conversiones (409, sin cambio); migración sobre una base con cotizaciones.
+
+Interfaz: entrada de ticket con ticket nuevo; borrado al cambiar de persona; envío en alta; `PUT` sin el campo cuando no cambió; no viaja en `calcular` ni en la venta; quitar la última línea de la entrada lo descarta; aviso al dejar en espera; bandera apagada.
+
+### 14.8 Mutaciones que deben morir (DEC-110; contratos)
+
+1. `PUT` sin el campo borra el contexto guardado.
+2. `PUT` con `null` lo conserva.
+3. El alta no guarda alguno de los tres valores.
+4. La huella ignora el contexto, o lo incluye aun cuando no viene.
+5. Se acepta el objeto con `texto` vacío o `id` en ceros.
+6. El evento `.actualizada` sale sin el contexto.
+7. El PDF omite el texto.
+8. La interfaz envía el contexto en la confirmación de la venta, o lo omite al guardar.
+
+### 14.9 Archivos a reservar para programarlo
+
+Dos partes, con §14.3 como contrato.
+
+- **Servidor:** la migración de §14.4; `Modulos/Ventas/Ventas.Aplicacion/AdministrarCotizaciones.cs`, `CotizacionDeOrigen.cs`, `ConsultarCotizaciones.cs`, `ImprimirCotizacion.cs`; `Pruebas/Integracion/Ventas/CotizacionContextoPruebas.cs` (nuevo), `CotizacionesPruebas.cs` (lista de claves del objeto); `Pruebas/Arquitectura/Cuentas/CuentasDeVentas.cs`; `docs/05-data-model/diccionario-datos.md`, `docs/04-architecture/catalogo-api.md`, `docs/09-testing/casos-prueba.md`. Choca con IT-173 en `database/migrations/ven/` y en las cuentas de migraciones: se abre después de integrarla o con la reserva coordinada.
+- **Interfaz** (junto con los archivos de SPEC-AUT-001): `bibliotecas/nucleo/ventas/entrada-de-ticket.ts` y su prueba (nuevos), `cotizaciones.tipos.ts`, `index.ts`; `aplicacion/src/app/ventas/carrito.ts` y `carrito.spec.ts`, `venta-mostrador.ts`, `cotizaciones.ts`, `contexto-de-busqueda.spec.ts` (nuevo), `LEEME-cotizaciones.md`.
+
+Las rutas de código son relativas a `src/backend`, `src/frontend` y `refaccionarias-platform`.
+
+### 14.10 Preguntas para el dueño del producto
+
+| Nº | Pregunta | Recomendación |
+|---|---|---|
+| V1 | ¿El vendedor puede quitar a mano el contexto dejando las líneas? | No; se va al quitar las líneas con las que llegó, o se reemplaza con otra búsqueda. BR-AUT-008 dice que se registra |
+| V2 | La venta en espera no guarda el contexto. ¿Basta el aviso o se amplía `pos_venta_espera`? | Aviso en esta iteración; ampliar la espera sería otra enmienda (SPEC-POS-001) |
+| V3 | El PDF mostrará el vehículo junto a líneas que pueden estar «verificar» o sin aplicación. ¿Se agrega alguna leyenda? | La redacta el negocio; mientras no exista, no se inventa |
+| V4 | ¿El documento de venta nacido de la cotización debe mostrar el vehículo? | No en E1 |
