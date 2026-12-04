@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **Borrador**, sin aprobar. No autoriza a programar (DEC-032). No edita SPEC-FIS-001 |
+| Estado | **Aprobado** el 2026-12-04 (DEC-195) e incorporado como enmienda a SPEC-FIS-001 (SC-020); vale la enmienda |
 | Módulo | FIS |
 | Base | Pregunta 30 de `docs/huecos-pos-2026-12-03.md`; SPEC-FIS-001 §6.1 puntos 4 (estados), 5 (tablas), 6 (rutas y `acciones`), 8 (cola), 13 (nota de crédito) y §8 («rechazo por datos: no se reintenta; se corrige y se vuelve a solicitar»); BR-FIS-003; F13 y DEC-179 |
 | Fecha | 2026-12-04 |

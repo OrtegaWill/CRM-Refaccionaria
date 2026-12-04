@@ -303,3 +303,47 @@ Salen de construir las pantallas (IT-030). **Prevalecen sobre §5.1** de INV-001
    - **No es un atajo del ajuste.** Quien no tenga `inv.ajuste.autorizar` con límite suficiente recibe 428 con `accion: "inv.ajuste.autorizar"`.
    - La autorización se liga a tipo, producto, almacén, cantidad y, en entradas, al costo (BR-CORE-004, BR-INV-005).
 10. **Lector en el conteo:** cada lectura suma una pieza en la pantalla; escribir una cantidad la reemplaza. Al servidor viaja el total, que reemplaza lo anterior. *Aplicada con la autorización de DEC-128; la puede cambiar Ortega.*
+
+## Enmienda aprobada: corrección de recepción que respeta reservas (DEC-195, SC-019, 2026-12-04)
+
+**Aprobada** por el dueño del producto. Prevalece sobre el texto anterior de esta especificación donde difiera.
+
+### El hueco
+
+Corregir una recepción hacia menos (`POST /com/recepciones/{id}/corregir`) compensa la entrada original con una salida (`IMovimientosPorDocumento.Compensar`). INV valida la **existencia** y no el **disponible** (`ValidaExistencia = true` en `Inventarios.Aplicacion/ContratosEnProceso.cs`, `CompensarAsync`). Ejemplo con números de prueba: existencia 10, reservado 8 para clientes, se corrigen 5 piezas que nunca llegaron. Pasa, deja existencia 5 y reservado 8: disponible −3. Las reservas siguen `activa` sin piezas que las respalden, y nadie se entera hasta que se intenta surtir (y ahí BR-INV-006 pide un negativo).
+
+Hoy solo COM usa una **salida compensatoria** (`Compras.Aplicacion/Correcciones.cs`); VEN y TAL compensan salidas con entradas, que no afectan reservas. La devolución a proveedor ya valida el disponible (SPEC-COM-001 l. 100).
+
+### Regla
+
+**R26-1.** Una compensación que es **salida** no puede dejar la existencia del concepto en el almacén por debajo de lo reservado (BR-INV-004: la reserva aparta existencia). Se mide con el saldo ya bloqueado (`inv_saldo FOR UPDATE`, orden de SPEC-INV-001 §7), así que dos operaciones a la vez no la burlan.
+
+**R26-2.** Si la dejaría por debajo, INV responde `inv.compensacion.afecta_reservas` con, al nivel del error, `existencia`, `reservado`, `disponible`, `faltante` (lo que falta para no tocar reservas) y `reservas: [ { reservaId, origen: { tipo, id, lineaId }, pendiente } ]` (hasta 20, de la más reciente a la más antigua). No escribe nada.
+
+**R26-3.** COM lo traduce a 422 `com.recepcion.correccion_afecta_reservas` con los mismos datos, igual que hoy traduce `BR-INV-006` a `com.recepcion.correccion_sin_existencia`. La corrección completa no se guarda (todo o nada).
+
+**R26-4. Cómo se sigue:** la persona libera o reduce primero las reservas afectadas con la ruta que ya existe, `POST /inv/reservas/{id}/liberar` (permiso `inv.reserva.liberar`, motivo obligatorio, bitácora y evento `inv.reserva.liberada` para que VEN o TAL reaccionen), y después corrige. Esa liberación **es** la autorización registrada que pedía la recomendación de la pregunta 26: con permiso, motivo, usuario y evento, sin agregar otro tipo de autorización a una corrección que ya exige `com.recepcion.autorizar`.
+
+**R26-5.** No cambia: lo que deja la existencia bajo cero sigue siendo `BR-INV-006` sin autorización en una corrección (SPEC-COM-001 l. 96). El costo de la salida compensatoria sigue al promedio vigente (DEC-122 punto 5).
+
+### Contrato afectado
+
+- `Inventarios.Contratos.IMovimientosPorDocumento.Compensar`: misma firma; nuevo error posible `inv.compensacion.afecta_reservas` solo cuando compensa una entrada.
+- `catalogo-api.md`: códigos `inv.compensacion.afecta_reservas` y `com.recepcion.correccion_afecta_reservas`.
+- Sin migración y sin evento nuevo.
+
+### Casos de prueba
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 26-1 | Existencia 10, reservado 8; corregir 5 | 422 `com.recepcion.correccion_afecta_reservas`, `faltante` 3 y las reservas; nada escrito (ni recepción correctiva, ni movimiento, ni bitácora, ni evento) |
+| 26-2 | Igual, corregir 2 | Pasa; disponible 0 |
+| 26-3 | Liberar una reserva de 3 y corregir 5 | Pasa; `inv.reserva.liberada` y luego `com.recepcion.corregida` |
+| 26-4 | Parte ya vendida: existencia 3, reservado 0; corregir 5 | Sigue `com.recepcion.correccion_sin_existencia` (sin cambio) |
+| 26-5 | Corrección y una reserva nueva del mismo producto a la vez | Se serializan por el saldo; nunca disponible negativo sin que una de las dos falle |
+| 26-6 | Corrección de piezas dañadas en almacén no vendible con reserva | Misma regla |
+| 26-7 | Devolución y cancelación de una venta (compensación de salidas) | Sin cambio (regresión) |
+
+**Mutaciones que deben morir:** comparar contra existencia en lugar de existencia − reservado; leer el saldo sin bloqueo; aplicar la regla a compensaciones que son entradas.
+
+La traducción en COM (R26-3) falta anotarla en SPEC-COM-001, y los códigos en `catalogo-api.md`.

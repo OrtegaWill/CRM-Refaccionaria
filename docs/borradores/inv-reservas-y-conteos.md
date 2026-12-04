@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **Borrador**, sin aprobar. No autoriza a programar (DEC-032). No edita SPEC-INV-001, SPEC-INV-002 ni SPEC-COM-001 |
+| Estado | **Aprobado** el 2026-12-04 (DEC-195) e incorporado como enmienda a SPEC-INV-001 y SPEC-INV-002 (SC-019); vale la enmienda |
 | Módulos | INV (y COM solo para traducir un error) |
 | Base | Preguntas 26 y 27 de `docs/huecos-pos-2026-12-03.md`; SPEC-INV-001 §5.1 (Compensar, reservas, BR-INV-004 y 006); SPEC-INV-002 §5.1 (conteos) y §7; SPEC-COM-001 §5.1 (corrección de recepción, l. 96); DEC-122 punto 5, DEC-127 punto 1, DEC-129 |
 | Fecha | 2026-12-04 |

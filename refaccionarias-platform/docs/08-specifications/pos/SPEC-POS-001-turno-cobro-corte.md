@@ -269,3 +269,10 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 **Dudas para la aprobación:** al final de SPEC-VEN-001. Las técnicas están resueltas en DEC-131 y SC-015.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+## Enmienda aprobada: navegador sin espacio para el diario de cobros (DEC-195, SC-020, 2026-12-04)
+
+**Aprobada** por el dueño del producto. Prevalece sobre el texto anterior de esta especificación donde difiera.
+
+- Cuando el navegador no tenga espacio, se **bloquea el cobro en efectivo y dinero**. Se relaciona con el diario local que la terminal escribe antes de enviar (§5.1, «Si se pierde la respuesta de un cobro», punto 3): sin él, al perderse la respuesta no se sabe si el cobro quedó registrado.
+- Caso de prueba: CP-POS-56.

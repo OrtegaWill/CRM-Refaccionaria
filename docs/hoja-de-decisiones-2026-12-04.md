@@ -14,15 +14,15 @@ Reúne las preguntas abiertas de `huecos-pos-2026-12-03.md` (h1 a h31), `precisi
 
 **D-01. Corrección a la baja de una recepción con piezas reservadas** (h26; auditoría de inventario, 2). ¿Rechazarla si deja una reserva sin respaldo, salvo autorización registrada?
 Recomendación: sí.
-Respuesta D-01: ☐ Sí ☐ No ______
+Respuesta D-01: ☒ Sí ☐ No — DEC-195: se rechaza; para seguir se liberan primero las reservas
 
 **D-02. Dos conteos cerrados del mismo producto aplican la diferencia dos veces** (h27; auditoría de inventario, 3). ¿Impedir cerrar un conteo de un producto que tenga otro cerrado sin autorizar?
 Recomendación: sí.
-Respuesta D-02: ☐ Sí ☐ No ______
+Respuesta D-02: Respondida en los términos de DEC-195: no permitir abrir otro conteo del producto con uno pendiente de autorizar y rechazar la autorización si otro conteo ya lo ajustó
 
 **D-03. Navegador sin espacio para el diario de cobros** (h9). ¿Bloquear el cobro en efectivo y dinero hasta liberar espacio, en lugar de avisar y permitir?
 Recomendación: sí; el riesgo es cobrar dos veces.
-Respuesta D-03: ☐ Sí ☐ No ______
+Respuesta D-03: ☒ Sí ☐ No — DEC-195: bloquear el cobro en efectivo y dinero cuando el navegador no tenga espacio
 
 **D-04. Autorizar la devolución de un anticipo** (h2). Hoy solo el Administrador de empresa. ¿Dar `ven.anticipo.autorizar` también a gerente y supervisor?
 Recomendación: sí (la devolución sigue exigiendo otra persona).
@@ -101,7 +101,7 @@ Respuesta D-13: ☐ Sí ☐ No ______
 
 **D-14. Nota de crédito rechazada o descartada** (h30; acta FIS, D1). ¿Ruta de reintento con permiso, sin repetición automática?
 Recomendación: sí.
-Respuesta D-14: ☐ Sí ☐ No ______
+Respuesta D-14: ☒ Sí ☐ No — DEC-195, según las recomendaciones de su borrador
 
 **D-15. Adaptador del proveedor de timbrado** (acta FIS, iteración H; DEC-189 deja por confirmar el sitio y la custodia del certificado). ¿Se redacta la especificación de la iteración H, y no se carga ningún certificado hasta confirmar sitio y custodia con el contador (CO-35)?
 Recomendación: sí.
