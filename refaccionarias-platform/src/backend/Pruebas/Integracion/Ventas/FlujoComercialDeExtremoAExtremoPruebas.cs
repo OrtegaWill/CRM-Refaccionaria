@@ -78,7 +78,8 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
             "pi01-cot");
         Assert.True(cotizada.Estado == HttpStatusCode.Created, cotizada.Texto);
         Assert.StartsWith("S1C-", cotizada.Propiedad("folio"), StringComparison.Ordinal);
-        Assert.Contains("vigenteHasta", cotizada.Texto, StringComparison.Ordinal);
+        // Vigencia exacta: el día del reloj del escenario (2026-11-30) más los 15 días del parámetro.
+        Assert.StartsWith("2026-12-15", cotizada.Propiedad("vigenteHasta"), StringComparison.Ordinal);
         var lineaCotizada = cotizada.Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
         await ExistenciaAsync(10m);
 
@@ -116,7 +117,14 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         var otraVez = await w.FacturarAsync(venta, comprobante, "pi01-factura", version);
         Assert.True(otraVez.Estado == factura.Estado, otraVez.Texto);
         Assert.Equal(factura.Propiedad("id"), otraVez.Propiedad("id"));
+        // Reintento con otra clave y otro identificador: la venta ya está amparada, devuelve la misma factura sin crear ni enviar otra (BR-FIS-002).
+        var conOtraClave = await w.FacturarAsync(venta, Guid.CreateVersion7(), "pi01-factura-otra", version);
+        Assert.True(conOtraClave.Estado == HttpStatusCode.OK, conOtraClave.Texto);
+        Assert.True(conOtraClave.Cuerpo.GetProperty("yaExistia").GetBoolean(), conOtraClave.Texto);
+        Assert.Equal(factura.Propiedad("id"), conOtraClave.Cuerpo.GetProperty("comprobante").GetProperty("id").GetString());
+        _ = await w.ProcesarAsync();
         Assert.Equal(1, await e.ContarAsync("fis_comprobante"));
+        Assert.Equal(1, await e.ContarAsync("fis_cola"));
         Assert.Single(w.Espia.Enviadas);
 
         // 8. Ficha del cliente: cotización, venta y factura.
@@ -140,16 +148,18 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
 
         // SPEC-CORE-002 (IT-137): con datos reales de VEN y FIS, «verificar-datos» pasa; una corrupción por comprobación.
         await VerificarDatosPruebas.ExigirSanosAsync(
-            e.Cadena, ["ven", "fis"], "pasa  ven.totales: revisados=1", "pasa  ven.folios.ven_cotizacion: revisados=1", "pasa  fis.documentos.una_vez: revisados=1", "pasa  fis.timbrados.xml: revisados=1");
+            e.Cadena, ["ven", "fis"], "pasa  ven.totales: revisados=1", "pasa  ven.folios.ven_cotizacion: revisados=1", "pasa  fis.documentos.una_vez: revisados=1", "pasa  fis.timbrados.xml: revisados=1",
+            "pasa  fis.huerfanas.fis_cola.comprobante_id: revisados=1");
         await e.EjecutarAsync("UPDATE ven_documento_linea SET base = base + 1, cantidad_devuelta = 1");
         await e.EjecutarAsync("UPDATE ven_documento SET saldo_por_pagar = 1, estado = 'cancelado'");
         await e.EjecutarAsync("UPDATE core_serie_folio SET siguiente = 1, folios_emitidos = 0 WHERE tipo_documento = 'ven.documento'");
         await e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; UPDATE ven_cotizacion_linea SET cotizacion_id = UUID_TO_BIN(UUID()); SET FOREIGN_KEY_CHECKS = 1");
         await e.EjecutarAsync("UPDATE fis_comprobante SET estado = 'cancelado'");
         await e.EjecutarAsync("UPDATE fis_comprobante_xml SET contenido = CONCAT(contenido, ' ') WHERE tipo = 'timbrado'");
+        await e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; UPDATE fis_cola SET comprobante_id = UUID_TO_BIN(UUID()); SET FOREIGN_KEY_CHECKS = 1");
         await VerificarDatosPruebas.ExigirFallasAsync(
             e.Cadena, "ven.totales", "ven.saldos", "ven.devoluciones.cantidades", "ven.cancelaciones", "ven.folios.ven_documento", "ven.huerfanas.ven_cotizacion_linea.cotizacion_id",
-            "fis.documentos.una_vez", "fis.timbrados.xml");
+            "fis.documentos.una_vez", "fis.timbrados.xml", "fis.huerfanas.fis_cola.comprobante_id");
     }
 
     [Fact(Timeout = 280_000)]
@@ -168,6 +178,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         async Task<decimal> DeudaAsync() => (await e.ObtenerAsync($"/api/v1/fin/creditos/{cliente}", fin)).Cuerpo.GetProperty("saldo").GetDecimal();
         async Task<int> PorCobrarAsync() => (await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}", fin)).Cuerpo.GetProperty("datos").GetArrayLength();
         var antes = (await e.ContarAsync("syn_bandeja_salida"), await e.ContarAsync("core_bitacora"), await e.ContarAsync("inv_movimiento"));
+        var clavesAntes = await e.ContarAsync("core_idempotencia");
 
         // Todos estos pasos van después (o antes, «inv») de que FIN real escribe, dentro de la misma transacción.
         foreach (var paso in new[] { "inv", "folio", "bitacora", "evento" })
@@ -182,6 +193,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
             Assert.True(await e.ExistenciaAsync(m.Producto, m.T.Almacen) == 50m, paso);
             Assert.True(await e.FolioSiguienteAsync() == 1L, paso);
             Assert.True((await PorCobrarAsync(), await DeudaAsync()) == (0, 0m), paso);
+            Assert.True(await e.ContarAsync("core_idempotencia") == clavesAntes, paso + ": quedó la clave de idempotencia");
         }
 
         fallas.Paso = null;
@@ -189,6 +201,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
         Assert.Equal("S1V-000001", bien.Propiedad("folio"));
         Assert.Equal((1, 300m), (await PorCobrarAsync(), await DeudaAsync()));
+        Assert.Equal(clavesAntes + 1, await e.ContarAsync("core_idempotencia"));
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(e);
     }
 }
