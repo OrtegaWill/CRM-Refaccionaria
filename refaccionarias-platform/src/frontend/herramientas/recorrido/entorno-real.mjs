@@ -112,6 +112,9 @@ export async function levantar({
   tokenTerminal = nuevoTokenDeTerminal(),
   estado = estadoNuevo(),
   persistente = false,
+  // IT-098: el simulador fiscal solo existe en la compilación Debug; `ajustes` son variables propias de un recorrido.
+  configuracion = 'Release',
+  ajustes = {},
 } = {}) {
   const puertoMysql = await puertoLibre();
   const puertoApi = await puertoLibre();
@@ -170,9 +173,9 @@ export async function levantar({
     `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${u};Password=${c}`;
   const dll = join(
     RAIZ,
-    'Anfitrion.Sucursal/bin/Release/net10.0/Plataforma.Anfitrion.Sucursal.dll',
+    `Anfitrion.Sucursal/bin/${configuracion}/net10.0/Plataforma.Anfitrion.Sucursal.dll`,
   );
-  if (!existsSync(dll)) throw new Error('Falta compilar el servidor en Release: ' + dll);
+  if (!existsSync(dll)) throw new Error(`Falta compilar el servidor en ${configuracion}: ${dll}`);
   const env = {
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
@@ -180,6 +183,7 @@ export async function levantar({
     Plataforma__BaseDatos__CadenaConexion: cadena(CUENTA_OPERAR, claveOperar),
     Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
+    ...ajustes,
   };
   // Solo los comandos llevan la cuenta de migrar; el servicio no (como `comando.sh` del instalador).
   const envComandos = {

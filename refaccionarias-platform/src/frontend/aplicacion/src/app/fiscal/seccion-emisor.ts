@@ -6,8 +6,8 @@ import { Aviso, Boton, Campo, EstadoVacio, Esqueleto, NotificacionServicio } fro
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
 import { CampoDeClave } from './campo-de-clave';
 
+// Sin «simulado»: el servidor lo rechaza (SPEC-FIS-001 §6.1 punto 8, Emisor.cs).
 const AMBIENTES: OpcionSegmentada<AmbienteFiscal>[] = [
-  { valor: 'simulado', etiqueta: 'Simulado' },
   { valor: 'pruebas', etiqueta: 'Pruebas' },
   { valor: 'produccion', etiqueta: 'Producción' },
 ];
