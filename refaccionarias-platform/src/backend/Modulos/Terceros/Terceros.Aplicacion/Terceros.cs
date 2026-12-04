@@ -84,11 +84,11 @@ internal sealed class LectorDeTerceros(ComandosSql sql)
         var filas = (await sql.ListarAsync(
             $"SELECT {Columnas} FROM ter_tercero t WHERE t.empresa_id = @e AND t.id IN ({lista})", Mapa, ct, [("@e", empresaId), .. parametros])).ToDictionary(f => f.Id);
         var roles = (await sql.ListarAsync(
-            $"SELECT tercero_id, rol FROM ter_tercero_rol WHERE tercero_id IN ({lista}) ORDER BY rol", l => (Tercero: l.GetGuid(0), Rol: l.GetString(1)), ct, parametros))
+            $"SELECT tercero_id, rol FROM ter_tercero_rol WHERE empresa_id = @e AND tercero_id IN ({lista}) ORDER BY rol", l => (Tercero: l.GetGuid(0), Rol: l.GetString(1)), ct, [("@e", empresaId), .. parametros]))
             .ToLookup(x => x.Tercero, x => x.Rol);
         var principales = (await sql.ListarAsync(
-            $"SELECT tercero_id, id, nombre, telefono FROM ter_contacto WHERE tercero_id IN ({lista}) AND es_principal = 1 AND activo = 1",
-            l => (Tercero: l.GetGuid(0), Dto: new ContactoPrincipalDto(l.GetGuid(1), l.GetString(2), Lectura.TextoONulo(l, 3))), ct, parametros))
+            $"SELECT tercero_id, id, nombre, telefono FROM ter_contacto WHERE empresa_id = @e AND tercero_id IN ({lista}) AND es_principal = 1 AND activo = 1",
+            l => (Tercero: l.GetGuid(0), Dto: new ContactoPrincipalDto(l.GetGuid(1), l.GetString(2), Lectura.TextoONulo(l, 3))), ct, [("@e", empresaId), .. parametros]))
             .ToDictionary(x => x.Tercero, x => x.Dto);
         var resultado = new List<TerceroDto>(ids.Count);
         foreach (var id in ids)
@@ -463,7 +463,7 @@ public sealed class AdministrarTerceros(
                     return ErroresTerceros.RolNoAsignado();
                 }
 
-                _ = await sql.EjecutarAsync("DELETE FROM ter_tercero_rol WHERE tercero_id = @t AND rol = @r", ct, ("@t", id), ("@r", rol));
+                _ = await sql.EjecutarAsync("DELETE FROM ter_tercero_rol WHERE tercero_id = @t AND rol = @r AND empresa_id = @e", ct, ("@t", id), ("@r", rol), ("@e", sesion.EmpresaId));
                 await TocarAsync(sesion, id, ct);
                 return null;
             },
@@ -625,7 +625,7 @@ public sealed class AdministrarTerceros(
             return null;
         }
 
-        var roles = await sql.ListarAsync("SELECT rol FROM ter_tercero_rol WHERE tercero_id = @t ORDER BY rol", l => l.GetString(0), ct, ("@t", filas[0].Id));
+        var roles = await sql.ListarAsync("SELECT rol FROM ter_tercero_rol WHERE tercero_id = @t AND empresa_id = @e ORDER BY rol", l => l.GetString(0), ct, ("@t", filas[0].Id), ("@e", empresaId));
         return new { id = filas[0].Id, nombre = filas[0].Nombre, roles };
     }
 

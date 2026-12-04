@@ -111,19 +111,19 @@ internal sealed class LectorDeConceptos(ComandosSql sql)
         var lista = Utiles.ListaDeParametros("@i", ids.Count);
         var parametros = Utiles.Parametros("@i", ids);
         var filas = (await sql.ListarAsync(
-            $"SELECT {Columnas} FROM cat_concepto c LEFT JOIN cat_concepto s ON s.id = c.sustituto_id WHERE c.empresa_id = @e AND c.id IN ({lista})",
+            $"SELECT {Columnas} FROM cat_concepto c LEFT JOIN cat_concepto s ON s.id = c.sustituto_id AND s.empresa_id = c.empresa_id WHERE c.empresa_id = @e AND c.id IN ({lista})",
             Mapa, ct, [("@e", empresaId), .. parametros])).ToDictionary(f => f.Id);
         var codigos = (await sql.ListarAsync(
-            $"SELECT concepto_id, id, valor, tipo FROM cat_codigo WHERE concepto_id IN ({lista}) ORDER BY valor",
-            l => (Concepto: l.GetGuid(0), Dto: new CodigoDto(l.GetGuid(1), l.GetString(2), l.GetString(3))), ct, parametros))
+            $"SELECT concepto_id, id, valor, tipo FROM cat_codigo WHERE empresa_id = @e AND concepto_id IN ({lista}) ORDER BY valor",
+            l => (Concepto: l.GetGuid(0), Dto: new CodigoDto(l.GetGuid(1), l.GetString(2), l.GetString(3))), ct, [("@e", empresaId), .. parametros]))
             .ToLookup(x => x.Concepto, x => x.Dto);
         var servicios = (await sql.ListarAsync(
-            $"SELECT concepto_id, precio_minimo, duracion_estimada_minutos FROM cat_servicio_detalle WHERE concepto_id IN ({lista})",
-            l => (Concepto: l.GetGuid(0), Dto: new ServicioDto(Lectura.DecimalONulo(l, 1), Lectura.EnteroONulo(l, 2))), ct, parametros))
+            $"SELECT concepto_id, precio_minimo, duracion_estimada_minutos FROM cat_servicio_detalle WHERE empresa_id = @e AND concepto_id IN ({lista})",
+            l => (Concepto: l.GetGuid(0), Dto: new ServicioDto(Lectura.DecimalONulo(l, 1), Lectura.EnteroONulo(l, 2))), ct, [("@e", empresaId), .. parametros]))
             .ToDictionary(x => x.Concepto, x => x.Dto);
         var impuestos = (await sql.ListarAsync(
-            $"SELECT concepto_id, impuesto_id FROM cat_concepto_impuesto WHERE concepto_id IN ({lista}) ORDER BY impuesto_id",
-            l => (Concepto: l.GetGuid(0), Impuesto: l.GetGuid(1)), ct, parametros))
+            $"SELECT concepto_id, impuesto_id FROM cat_concepto_impuesto WHERE empresa_id = @e AND concepto_id IN ({lista}) ORDER BY impuesto_id",
+            l => (Concepto: l.GetGuid(0), Impuesto: l.GetGuid(1)), ct, [("@e", empresaId), .. parametros]))
             .ToLookup(x => x.Concepto, x => x.Impuesto);
 
         var resultado = new List<ConceptoDto>(ids.Count);
