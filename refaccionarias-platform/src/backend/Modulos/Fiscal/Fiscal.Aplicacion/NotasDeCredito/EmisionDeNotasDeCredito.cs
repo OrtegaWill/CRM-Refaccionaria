@@ -400,6 +400,18 @@ public sealed class EmisionDeNotasDeCredito(
             "INSERT INTO fis_comprobante_relacion (id, empresa_id, sucursal_id, comprobante_id, relacionado_id, uuid_relacionado, tipo_relacion, creado_en, creado_por, dispositivo_id) " +
             "VALUES (@id, @e, @s, @c, @r, @uuid, @tipo, @ahora, @u, @dsp)",
             ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id), ("@r", factura.Id), ("@uuid", factura.Uuid), ("@tipo", configuracion.TipoRelacion)]);
+
+        // Carrera con «Cancelar» y «Sustituir» (punto 13, IT-119): la llave de la relación espera a quien bloqueó la factura. Se relee con bloqueo compartido: si ya no está timbrada o tiene
+        // un sustituto vivo, se revierte el egreso y la devolución espera.
+        if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'timbrado' FOR SHARE", ct, [.. es, ("@c", factura.Id)]) == 0
+            || await sql.ContarAsync(
+                "SELECT COUNT(*) FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado NOT IN ('rechazado', 'descartado', 'cancelado') FOR SHARE",
+                ct, [.. es, ("@c", factura.Id)]) > 0)
+        {
+            await transaccion.RollbackAsync(PuntoDeGuardado, ct);
+            return espera;
+        }
+
         await InsertarConceptosAsync(origen, es, id, devolucion.DocumentoId, lineasDevueltas, comprobante, ct);
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en, creado_por, dispositivo_id) " +
