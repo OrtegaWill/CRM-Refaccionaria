@@ -26,11 +26,19 @@ import type {
   TipoDeMovimiento,
   Turno,
 } from '@nucleo/pos';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { FormasDePago, MENSAJE_SIN_MOTIVOS_DE_CAJA, MotivosDeCaja } from './catalogos-pos';
 import { Declaracion, declaradoDe } from './declaracion';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { confirmar } from '../administracion/compartido/confirmacion';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Movimiento de caja
@@ -65,10 +73,22 @@ const aEntrada = (e: EntradaDeMovimiento) => ({
   dueno: e.dueno,
   datos: { movimientoId: e.movimientoId, turnoId: e.turnoId },
 });
+/** ¿Esta persona tiene algún movimiento de caja sin confirmar, de cualquier pestaña? Con alguno no se cierra el turno. */
+export const movimientosPendientesDe = (usuarioId: string): boolean =>
+  diarioDeMovimientos.pendientesDe(usuarioId).length > 0;
+export const AVISO_SIN_DIARIO_DE_MOVIMIENTOS =
+  'No se registró el movimiento: este navegador no puede guardar el diario de movimientos y, si se pierde la respuesta, no se sabría si quedó. Libera espacio de almacenamiento y recarga la página.';
+const ANTERIOR_NO_REGISTRADO =
+  'Un movimiento anterior sin respuesta no quedó registrado. Si todavía hace falta, captúralo de nuevo.';
 const NO_EXISTE = {
   ok: false,
   error: { clase: 'no-existe', mensaje: '', recargar: false },
 } as const;
+const SIN_DIARIO: ErrorDeApi = {
+  clase: 'regla',
+  mensaje: AVISO_SIN_DIARIO_DE_MOVIMIENTOS,
+  recargar: false,
+};
 const SIN_SABER = {
   ok: false,
   error: { clase: 'servidor', mensaje: '', recargar: false },
@@ -136,6 +156,19 @@ const SIN_SABER = {
           </ui-aviso>
         }
       }
+      @if (anteriorNoRegistrado()) {
+        <ui-aviso tono="advertencia" data-anterior-no-registrado>
+          {{ anteriorNoRegistradoTexto }}
+          <button
+            uiBoton
+            type="button"
+            data-confirmar-nuevo
+            (click)="anteriorNoRegistrado.set(false)"
+          >
+            Entendido, capturar otro
+          </button>
+        </ui-aviso>
+      }
       @if (dudosa()) {
         <ui-aviso tono="advertencia" data-dudosa>
           No se pudo comprobar un movimiento anterior. No se registra otro hasta saberlo.
@@ -195,6 +228,12 @@ export class MovimientoDialogo {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly recuperando = signal(true);
+  /** El diario recuperó uno que el servidor no tiene: se dice y se confirma antes de capturar otro. */
+  protected readonly anteriorNoRegistrado = signal(false);
+  protected readonly anteriorNoRegistradoTexto = ANTERIOR_NO_REGISTRADO;
+  private readonly superposicion = inject(SuperposicionServicio);
+  /** Lo que devolvió el diario al anotar este envío: sin anotar no sale. */
+  private anotado = false;
   private movimientoId = uuidV7();
 
   protected readonly op = new OperacionConDiario<
@@ -206,7 +245,9 @@ export class MovimientoDialogo {
     idDe: (d) => d.movimientoId,
     grupoDe: (d) => d.turnoId,
     claseDe: () => 'movimiento',
-    anotar: (usuarioId, d, clave) => void diarioDeMovimientos.anotar({ usuarioId, clave, ...d }),
+    anotar: (usuarioId, d, clave) => {
+      this.anotado = diarioDeMovimientos.anotar({ usuarioId, clave, ...d });
+    },
     renovarLatido: (id) => diarioDeMovimientos.renovarLatido(id),
     sinResolver: (u, t) =>
       diarioDeMovimientos.sinResolver(u, Date.now(), (e) => e.turnoId === t).map(aEntrada),
@@ -221,7 +262,11 @@ export class MovimientoDialogo {
   );
   /** Mientras algo está en el aire (este envío o uno anterior sin saber) no sale otro movimiento. */
   protected readonly bloqueado = computed(
-    () => this.recuperando() || this.op.fase() !== 'libre' || this.dudosa(),
+    () =>
+      this.recuperando() ||
+      this.op.fase() !== 'libre' ||
+      this.dudosa() ||
+      this.anteriorNoRegistrado(),
   );
 
   constructor() {
@@ -234,6 +279,12 @@ export class MovimientoDialogo {
         this.importe().trim() !== '' ||
         this.observaciones().trim() !== '',
     );
+    // Mientras sale o se consulta no se cierra: la respuesta debe llegar aquí (como en el corte).
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () =>
+      this.op.fase() !== 'enviando' &&
+      this.op.fase() !== 'consultando' &&
+      (guardia ? guardia() : true);
     void this.iniciar();
   }
 
@@ -264,9 +315,17 @@ export class MovimientoDialogo {
       ...(this.observaciones().trim() ? { observaciones: this.observaciones().trim() } : {}),
     };
     const turnoId = this.datos.turnoId;
+    if (!diarioDeMovimientos.disponible()) {
+      this.error.set(SIN_DIARIO);
+      return;
+    }
+    this.anotado = false;
     await this.resolver(
       await this.op.enviar({ movimientoId: cuerpo.movimientoId, turnoId }, (k) =>
-        this.api.registrarMovimiento(turnoId, cuerpo, k),
+        // Sin anotar en el diario (lleno, otra pestaña, sin sesión) no sale: una respuesta perdida no se recuperaría.
+        this.anotado
+          ? this.api.registrarMovimiento(turnoId, cuerpo, k)
+          : Promise.resolve({ ok: false as const, error: SIN_DIARIO }),
       ),
     );
   }
@@ -279,7 +338,16 @@ export class MovimientoDialogo {
     if ((await this.op.consultar()) === 'si') this.ref.cerrar(true);
   }
 
-  protected capturarDeNuevo(): void {
+  protected async capturarDeNuevo(): Promise<void> {
+    if (
+      !(await confirmar(this.superposicion, {
+        titulo: 'Capturar otro movimiento',
+        mensaje:
+          'El movimiento sin respuesta no quedó registrado. Captura otro solo si todavía hace falta.',
+        textoConfirmar: 'Capturar otro',
+      }))
+    )
+      return;
     this.op.cancelarEnvio();
     this.movimientoId = uuidV7();
   }
@@ -296,6 +364,7 @@ export class MovimientoDialogo {
   }
 
   private avisarRecuperadas(): void {
+    if (this.op.recuperadas().some((r) => r.existe === 'no')) this.anteriorNoRegistrado.set(true);
     if (this.op.recuperadas().some((r) => r.existe === 'si'))
       this.aviso.set(
         'Un movimiento anterior sin respuesta sí quedó registrado: revisa los movimientos del turno antes de capturar otro.',

@@ -421,6 +421,119 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     expect(localStorage.getItem('pos.diario-de-movimientos')).toBeNull();
   });
 
+  it('H1: mientras se envía, «Cancelar» no cierra el diálogo', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    for (const q of m.ctl.match((r) => r.url === MOTIVOS_URL))
+      q.flush(
+        pagina(
+          [
+            {
+              id: 'mo-1',
+              clave: 'M1',
+              descripcion: 'Motivo de prueba',
+              activo: true,
+              tipo: 'movimientoCaja',
+            },
+          ],
+          200,
+        ),
+      );
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '500');
+    await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+    (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '');
+    await asentar(m.f);
+    boton(capa(), 'Cancelar')?.click();
+    await asentar(m.f);
+    expect(capa().querySelector('[data-guardar-movimiento]')).not.toBeNull();
+  });
+
+  it('H1: si el anterior no quedó registrado lo dice y pide confirmar antes de capturar otro', async () => {
+    const m = await montar();
+    await enviarRetiro(m);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOV && r.method === 'GET');
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOTIVOS_URL);
+    m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET').flush(pagina([]));
+    await asentar(m.f);
+    expect(capa().querySelector('[data-anterior-no-registrado]')).not.toBeNull();
+    const registrar = () => capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement;
+    expect(registrar().disabled).toBe(true);
+    (capa().querySelector('[data-confirmar-nuevo]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(registrar().disabled).toBe(false);
+  });
+
+  it('H1: sin diario disponible no se envía y lo dice', async () => {
+    const m = await montar();
+    const original = Storage.prototype.setItem;
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      k: string,
+      v: string,
+    ) {
+      if (k.startsWith('pos.diario-de-movimientos')) throw new Error('lleno');
+      original.call(this, k, v);
+    });
+    try {
+      boton(m.el, 'Registrar movimiento')?.click();
+      await asentar(m.f);
+      for (const q of m.ctl.match((r) => r.url === MOTIVOS_URL))
+        q.flush(
+          pagina(
+            [
+              {
+                id: 'mo-1',
+                clave: 'M1',
+                descripcion: 'Motivo de prueba',
+                activo: true,
+                tipo: 'movimientoCaja',
+              },
+            ],
+            200,
+          ),
+        );
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Importe'), '500');
+      await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+      (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.url === MOV && r.method === 'POST');
+      expect(capa().querySelector('[data-error-movimiento]')?.textContent).toContain('diario');
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
+  it('H1: con un movimiento sin confirmar no hay corte', async () => {
+    const m = await montar();
+    localStorage.setItem(
+      'pos.diario-de-movimientos',
+      JSON.stringify([
+        {
+          usuarioId: 'ana',
+          clave: 'k-1',
+          dueno: 'otra',
+          latido: Date.now(),
+          movimientoId: 'mv-9',
+          turnoId: 't-1',
+        },
+      ]),
+    );
+    (m.el.querySelector('[data-corte]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-corte-bloqueado] [data-ir-movimiento]')).not.toBeNull();
+    expect(capa()?.textContent ?? '').not.toContain('Cerrar turno');
+  });
+
   it('H1: si no se puede saber si el anterior quedó registrado, el nuevo no se envía', async () => {
     const m = await montar();
     await enviarRetiro(m);
