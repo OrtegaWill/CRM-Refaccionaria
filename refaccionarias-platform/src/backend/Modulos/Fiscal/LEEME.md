@@ -10,3 +10,14 @@ Código puro en `Fiscal.Dominio` (sin base de datos, rutas ni registro en el anf
 - Pendiente: distinguir certificado de sello de e.firma (T10), a confirmar en la iteración de configuración.
 - Pruebas: `Pruebas/Unitarias/Fiscal`. Los `.xsd` oficiales están en `Fiscal.Dominio/Sat` y las hojas `.xslt` en `Pruebas/Unitarias/Fiscal/Sat` (ver cada `ORIGEN.md`); nunca se descargan en ejecución.
 - Trampas: `.gitattributes` de `Sat` evita convertir saltos de línea; las 32 combinaciones al azar (10,000 ventas, sus devoluciones y su global) llevan la carpeta a minuto y medio; el esquema se muestrea cada 500 ventas porque validar todas no cabe.
+
+## Configuración (IT-064, iteración C): `Fiscal.Api`, `Fiscal.Aplicacion`, `Fiscal.Contratos`
+Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `GET|POST /emisor/certificados` (multipart `cer`, `key`, `contrasena`, `esDeSello`), `POST .../{id}/retirar`, `GET /preparacion`, `GET /catalogos[/{catalogo}]`, `GET|PUT /claves-concepto` (+`/faltantes`), `/unidades`, `/impuestos`, `/formas-pago`, `GET|PUT /receptores/{terceroId}`.
+- Tablas: `database/migrations/fis/0001` (solo configuración; sin llave a `cat_*`; llave a `ter_tercero` como excepción en `FronterasDeModulosPruebas`). Sin eventos (punto 7); bitácora sin secretos.
+- Contratos usados: `ITerceros`, `IConceptos`, `ICategorias`, `IPermisos`, `IBitacora`, `IZonaDeLaSucursal`. Bloqueos: certificado bloquea la fila de `fis_emisor`; las correcciones bloquean su fila y comparan versión.
+- Llave maestra: `Plataforma:Secretos:ArchivoDeLlave`. Linux: 32 bytes, modo 600. Windows: archivo `.dpapi` del instalador (DPAPI del equipo sobre los 32 bytes en Base64). AES-256-GCM, dato autenticado empresa, número y tipo.
+- Catálogos: ZIP (`manifiesto.json` + un CSV por catálogo, formato en `CargadorDeCatalogos`); se carga con el comando `cargar-catalogos-fiscales <zip>` o al arrancar con `Plataforma:Fiscal:CatalogosZip` (los comandos no cargan por su cuenta).
+- Herramienta `herramientas-ci/catalogos-sat <catCFDI.xls> <zip> [--publicado AAAA-MM-DD]` (ExcelDataReader, DEC-176). Trampas del archivo real: claves numéricas con formato de ceros, hoja de códigos postales partida y con renglón «Continúa en …», encabezados de dos renglones. `c_TasaOCuota` no trae clave: se numera `001`… en el orden del archivo (el contenido va en atributos); quien llegue a validar tasas compara por atributos, no por esa clave.
+- El empaquetador lleva el ZIP con `--catalogos` y el instalador lo carga al instalar y actualizar. La huella del original decide «sin cambios»: si solo cambia la herramienta, el mismo `.xls` no se vuelve a cargar.
+- Pendiente: ruta de credenciales [PAC]; `syn` por tipo de PC (iteración de pantallas).
+- Sin confirmar con fuente: lugar del RFC en el certificado (2.5.4.45), número de serie como 20 dígitos ASCII, sello frente a e.firma (se pide declaración).

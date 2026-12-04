@@ -35,6 +35,18 @@ function Variante([string]$Origen, [string]$Version, [string]$Salida, [hashtable
     [IO.File]::WriteAllText((Join-Path $Salida 'HUELLA'), (Huella-Carpeta $Salida) + "`n")
 }
 Variante $V1 "$ver1-b" (Join-Path $T 'v2') @{ '9001_prueba_instalador.sql' = 'CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15). El real lo produce herramientas-ci/catalogos-sat.
+$piezas = Join-Path $T 'catalogos'; New-Item -ItemType Directory $piezas | Out-Null
+$lista = foreach ($n in 'FormaPago MetodoPago TipoDeComprobante Exportacion RegimenFiscal UsoCFDI ClaveProdServ ClaveUnidad ObjetoImp Impuesto TipoFactor TasaOCuota TipoRelacion Periodicidad Meses Moneda CodigoPostal'.Split(' ')) {
+    $archivoCsv = Join-Path $piezas "c_$n.csv"
+    [IO.File]::WriteAllText($archivoCsv, "clave,descripcion,vigente_desde,vigente_hasta`nX-1,Valor inventado,,`n")
+    @{ catalogo = "c_$n"; archivo = "c_$n.csv"; filas = 1; sha256 = (Get-FileHash $archivoCsv -Algorithm SHA256).Hash }
+}
+$manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-11-20'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
+[IO.File]::WriteAllText((Join-Path $piezas 'manifiesto.json'), $manifiesto)
+New-Item -ItemType Directory (Join-Path $T 'v2\catalogos') | Out-Null
+Compress-Archive -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')
+[IO.File]::WriteAllText((Join-Path $T 'v2\HUELLA'), (Huella-Carpeta (Join-Path $T 'v2')) + "`n")
 Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
 
 # v4: la migración es buena (migrar termina y limita la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
@@ -143,6 +155,14 @@ try {
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
     Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
 
+    Write-Host '== Llave maestra de los secretos (SPEC-FIS-001 6.1 punto 14, C3)'
+    $maestra = Join-Path $Carpeta 'secretos\datos-protegidos.clave.dpapi'
+    Afirmar ([Convert]::FromBase64String((Leer-Protegido $maestra)).Length -eq 32) 'la llave maestra son 32 bytes protegidos con DPAPI'
+    $quienes = @((Get-Acl $maestra).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar (($quienes -join ',') -eq 'S-1-5-18,S-1-5-19,S-1-5-32-544') "la llave maestra solo la abren SYSTEM, Administradores y la cuenta del servicio ($($quienes -join ','))"
+    Afirmar ($entornoDelServicio.Contains("Plataforma__Secretos__ArchivoDeLlave=$maestra")) 'el servicio sabe dónde está la llave maestra'
+    $huellaMaestra = (Get-FileHash $maestra -Algorithm SHA256).Hash
+
     Write-Host '== Dos cuentas de base de datos (IT-055)'
     Verificar-Limitada 'tras instalar'
     # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla.
@@ -171,6 +191,7 @@ try {
     $resp = Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter "*-v$ver1.sql.gz"
     Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_prueba_instalador') -eq '0') 'la migración nueva se aplicó'
+    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '17') 'la actualización carga los catálogos del SAT que viajan con la versión'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
     Afirmar (Salud) 'salud tras actualizar'
 
@@ -210,6 +231,8 @@ try {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+
+    Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
