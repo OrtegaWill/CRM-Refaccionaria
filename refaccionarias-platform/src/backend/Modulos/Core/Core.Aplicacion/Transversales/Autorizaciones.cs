@@ -42,12 +42,21 @@ public sealed record ResultadoDeResolucion(AutorizacionDto? Autorizacion, bool C
 
 internal static class FilasDeAutorizacion
 {
-    public const string Seleccion =
+    private const string Columnas =
         "SELECT a.id, a.accion, a.documento_tipo, a.documento_id, a.valor_solicitado, a.unidad, a.motivo, a.solicitante_id, s.nombre, "
         + "CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END, "
         + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion, "
-        + "a.descripcion, a.detalles, a.motivo_requerido, a.reservada "
-        + "FROM core_autorizacion a JOIN core_usuario s ON s.id = a.solicitante_id LEFT JOIN core_usuario u ON u.id = a.autorizador_id ";
+        + "a.descripcion, a.detalles, a.motivo_requerido, a.reservada ";
+
+    private const string Origen =
+        "FROM core_autorizacion a JOIN core_usuario s ON s.id = a.solicitante_id LEFT JOIN core_usuario u ON u.id = a.autorizador_id ";
+
+    public const string Seleccion = Columnas + Origen;
+
+    /// <summary>La selección más <c>excluidos</c>, que no se entrega en la respuesta.</summary>
+    public const string SeleccionConExcluidos = Columnas + ", CAST(a.excluidos AS CHAR) " + Origen;
+
+    public const int ColumnaDeExcluidos = 23;
 
     public static AutorizacionDto Mapa(System.Data.Common.DbDataReader l) => new(
         l.GetGuid(0),
@@ -89,6 +98,29 @@ internal static class FilasDeAutorizacion
     public static IReadOnlyList<DetalleDeAutorizacion> LeerDetalles(string? json) =>
         string.IsNullOrWhiteSpace(json) ? [] : System.Text.Json.JsonSerializer.Deserialize<List<DetalleDeAutorizacion>>(json, OpcionesJson) ?? [];
 
+    public const int ExcluidosMaximos = 100;
+
+    /// <summary>
+    /// Las exclusiones tal como se guardan: una por persona (gana la que no admite el parámetro). Un identificador vacío o más de
+    /// <see cref="ExcluidosMaximos"/> personas son un error de programación del módulo que pide.
+    /// </summary>
+    public static string? PrepararExcluidos(IReadOnlyList<ExclusionDeAutorizador>? excluidos)
+    {
+        var unicos = (excluidos ?? [])
+            .GroupBy(x => x.UsuarioId)
+            .Select(g => new ExclusionDeAutorizador(g.Key, g.All(x => x.SalvoAutoautorizacion)))
+            .ToList();
+        if (unicos.Exists(x => x.UsuarioId == Guid.Empty) || unicos.Count > ExcluidosMaximos)
+        {
+            throw new ArgumentException($"Los excluidos de una autorización son personas identificadas, {ExcluidosMaximos} como máximo (BR-CORE-011).", nameof(excluidos));
+        }
+
+        return unicos.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(unicos, OpcionesJson);
+    }
+
+    public static IReadOnlyList<ExclusionDeAutorizador> LeerExcluidos(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? [] : System.Text.Json.JsonSerializer.Deserialize<List<ExclusionDeAutorizador>>(json, OpcionesJson) ?? [];
+
     /// <summary>La descripción y los detalles se guardan recortados a lo que cabe en pantalla; sin descripción se guarda la frase por omisión.</summary>
     public static (string Descripcion, string? DetallesJson) Preparar(PeticionDeAutorizacion p)
     {
@@ -128,6 +160,7 @@ public sealed class ServicioDeAutorizaciones(
         ArgumentNullException.ThrowIfNull(peticion);
         ArgumentException.ThrowIfNullOrWhiteSpace(peticion.Accion);
         ArgumentException.ThrowIfNullOrWhiteSpace(peticion.DocumentoTipo);
+        _ = FilasDeAutorizacion.PrepararExcluidos(peticion.Excluidos);
         var sesion = contexto.SesionRequerida;
         if (operacion.Transaccion is null)
         {
@@ -252,6 +285,7 @@ public sealed class ServicioDeAutorizaciones(
             ("@v", valor), ("@un", unidad),
         ];
         var (descripcion, detallesJson) = FilasDeAutorizacion.Preparar(p);
+        var excluidosJson = FilasDeAutorizacion.PrepararExcluidos(p.Excluidos);
         var id = identificadores.Nuevo();
         var resultadoId = id;
         await using var propia = fabrica.Nueva();
@@ -277,13 +311,13 @@ public sealed class ServicioDeAutorizaciones(
                     try
                     {
                         _ = await propiaSql.EjecutarAsync(
-                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version, descripcion, detalles, motivo_requerido, reservada) "
-                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1, @desc, @det, @mr, @res)",
+                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version, descripcion, detalles, motivo_requerido, reservada, excluidos) "
+                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1, @desc, @det, @mr, @res, @exc)",
                             ct,
                             ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", valor),
                             ("@un", unidad), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
                             ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId),
-                            ("@desc", descripcion), ("@det", detallesJson), ("@mr", p.MotivoRequerido), ("@res", p.ReservadoParaQuienAutoriza));
+                            ("@desc", descripcion), ("@det", detallesJson), ("@mr", p.MotivoRequerido), ("@res", p.ReservadoParaQuienAutoriza), ("@exc", excluidosJson));
                     }
                     catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                     {
@@ -325,7 +359,7 @@ public sealed class ServicioDeAutorizaciones(
 /// Consultas del autorizador (SPEC-CORE-002 §5.1): solo ve las solicitudes de su sucursal que puede resolver, porque tiene el permiso de la
 /// acción con un límite que alcanza el valor pedido.
 /// </summary>
-public sealed class ConsultarAutorizaciones(ComandosSql sql, IContextoOperacion contexto, IPermisos permisos, IReloj reloj)
+public sealed class ConsultarAutorizaciones(ComandosSql sql, IContextoOperacion contexto, IPermisos permisos, IReloj reloj, IParametros parametros)
 {
     private const int Tope = 1000;
 
@@ -334,13 +368,20 @@ public sealed class ConsultarAutorizaciones(ComandosSql sql, IContextoOperacion 
         var sesion = contexto.SesionRequerida;
         var concedidos = await permisos.DeLaSesionAsync(cancelacion);
         var filas = await sql.ListarAsync(
-            FilasDeAutorizacion.Seleccion
+            FilasDeAutorizacion.SeleccionConExcluidos
             + "WHERE a.empresa_id = @e AND a.sucursal_id = @s AND (@estado IS NULL OR (CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END) = @estado) "
             + $"ORDER BY a.solicitada_en DESC, a.id DESC LIMIT {Tope}",
-            FilasDeAutorizacion.Mapa,
+            l => (Dto: FilasDeAutorizacion.Mapa(l), Excluidos: ComandosSql.TextoONulo(l, FilasDeAutorizacion.ColumnaDeExcluidos)),
             cancelacion,
             ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@estado", string.IsNullOrWhiteSpace(estado) ? null : estado), ("@ahora", reloj.Ahora));
-        var visibles = filas.Where(a => PuedeResolver(concedidos, a)).ToList();
+        // SPEC-CORE-002 §5.1: tampoco se lista al excluido que no podría aprobarla.
+        var autoautorizacion = await parametros.ObtenerAsync("core.autorizacion.autoautorizacion_permitida", cancelacion);
+        var permitida = autoautorizacion.EsCorrecto && autoautorizacion.Valor.EsVerdadero;
+        var visibles = filas
+            .Where(f => PuedeResolver(concedidos, f.Dto)
+                && !FilasDeAutorizacion.LeerExcluidos(f.Excluidos).Any(x => x.UsuarioId == sesion.UsuarioId && !(x.SalvoAutoautorizacion && permitida)))
+            .Select(f => f.Dto)
+            .ToList();
         return new PaginaDeDatos<AutorizacionDto>([.. visibles.Skip(pagina.Saltar).Take(pagina.Tamano).Select(a => FilasDeAutorizacion.Ocultar(a, concedidos))], pagina.Pagina, pagina.Tamano, visibles.Count);
     }
 
@@ -451,7 +492,17 @@ public sealed class ResolverAutorizacion(
         var autoautorizada = false;
         if (aprobar)
         {
-            if (autorizadorId == solicitud.Solicitante.Id)
+            // BR-CORE-011: además de quien pidió, quienes el módulo excluyó al pedir; la exclusión que no admite el parámetro no la salva nada.
+            var excluidos = await sql.ListarAsync(
+                "SELECT CAST(excluidos AS CHAR) FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                l => ComandosSql.TextoONulo(l, 0), ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+            var exclusion = FilasDeAutorizacion.LeerExcluidos(excluidos[0]).FirstOrDefault(x => x.UsuarioId == autorizadorId);
+            if (exclusion is { SalvoAutoautorizacion: false })
+            {
+                return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.AutoautorizacionNoPermitida());
+            }
+
+            if (exclusion is not null || autorizadorId == solicitud.Solicitante.Id)
             {
                 var permitida = await parametros.ObtenerAsync("core.autorizacion.autoautorizacion_permitida", ct);
                 if (!permitida.EsCorrecto || !permitida.Valor.EsVerdadero)

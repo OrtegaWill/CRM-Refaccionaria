@@ -145,6 +145,9 @@ public static class ErroresInventarios
     public static ErrorRegla ReservaMotivoRequerido() =>
         new(CodigoReservaMotivoRequerido, "Liberar una reserva exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
 
+    public static ErrorRegla AperturaConceptoConMovimientos() =>
+        new(CodigoAperturaConceptoConMovimientos, "Un producto de la carga ya tiene movimientos en este almacén: no se aplicó nada (SPEC-INV-001 §5.1). Simule de nuevo.");
+
     public static ErrorRegla AperturaConErrores() => new(CodigoAperturaConErrores, "La carga trae errores: no se aplicó nada.");
 
     public static ErrorRegla AperturaArchivoNoValido(string mensaje) =>
