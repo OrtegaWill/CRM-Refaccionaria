@@ -17,7 +17,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-085 Taller: cálculo por origen (K8) | programador-1 (Opus) | `iter/IT-085-tal-calculo-origen` | `/root/wt/IT-085` | `Modulos/Ventas`, sus pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-086 Taller: documentos por origen y saldos | programador-1 (Opus) | `iter/IT-086-tal-documentos-origen` | `/root/wt/IT-086` | `Modulos/Ventas` (encadenada sobre IT-085), migración, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-100 POS: comprobante del anticipo | programador-1 | `iter/IT-100-pos-comprobante-anticipo` | `/root/wt/IT-100` | `Modulos/Caja`, migración `pos`, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-102 POS: aplicar anticipos (pantallas) | programador-2 | `iter/IT-102-pos-aplicar-anticipos` | `/root/wt/IT-102` | las pantallas listadas en `iteraciones/IT-102.md` y `ventas/turno-actual.*` | 2026-12-04 |
