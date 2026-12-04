@@ -49,6 +49,8 @@ async function aplicar(p, importe, nombre) {
   await foto(p, nombre + '-aplicar');
   await d.locator('[data-aplicar]').click();
   await d.locator('[data-aplicado]').waitFor();
+  // El aviso sale antes de que termine la relectura; hasta entonces las cifras son las viejas y «Cobrar» está apagado.
+  await d.locator('[data-cobrar-resto]:not([disabled])').waitFor();
   const porCobrar = limpio(await d.locator('[data-por-cobrar]').innerText());
   await foto(p, nombre + '-aplicado');
   await d.locator('[data-cobrar-resto]').click();
@@ -161,7 +163,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await ticket(p, 2);
       await p.locator('[data-pendiente]').click();
       await p.locator('[data-ultima-venta]').waitFor();
-      await irA(p, 'Ventas', 'Pendientes de cobro');
+      await irA(p, 'Caja', 'Pendientes de cobro');
       await p
         .getByRole('button', { name: /^Cobrar S/ })
         .first()
