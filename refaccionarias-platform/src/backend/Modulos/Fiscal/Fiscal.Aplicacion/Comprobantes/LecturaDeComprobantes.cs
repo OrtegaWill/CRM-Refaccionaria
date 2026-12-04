@@ -115,6 +115,8 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
 {
     private const string QueHacerConUnRechazo = "La venta quedó libre: corrija el dato que señala el mensaje y vuelva a facturarla.";
 
+    private const string QueHacerConUnaNotaRechazada = "La devolución sigue sin nota de crédito: corrija el dato que señala el mensaje y vuelva a emitirla.";
+
     private const string Columnas =
         "id, tipo, estado, requiere_atencion, atencion_motivo, ambiente, serie, folio, fecha, uuid, timbrado_en, emisor_rfc, emisor_nombre, emisor_regimen, lugar_expedicion, " +
         "receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
@@ -368,7 +370,7 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
     private static ComprobanteDto Leer(DbDataReader l)
     {
         var estado = l.GetString(2);
-        var rechazo = Utiles.TextoONulo(l, 28) is { } codigo ? new RechazoDeComprobanteDto(codigo, Utiles.TextoONulo(l, 29), QueHacerConUnRechazo) : null;
+        var rechazo = Utiles.TextoONulo(l, 28) is { } codigo ? new RechazoDeComprobanteDto(codigo, Utiles.TextoONulo(l, 29), l.GetString(1) == EmisionDeNotasDeCredito.Tipo ? QueHacerConUnaNotaRechazada : QueHacerConUnRechazo) : null;
         var cancelacion = Utiles.FechaONula(l, 31) is { } solicitada
             ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32), Utiles.TextoONulo(l, 35), Utiles.TextoONulo(l, 36))
             : null;
