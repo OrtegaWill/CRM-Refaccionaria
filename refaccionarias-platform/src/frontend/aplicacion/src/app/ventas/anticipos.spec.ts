@@ -1,0 +1,260 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { SesionServicio } from '@nucleo';
+import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { PosServicio, anticiposSinResolver, cobrosSinResolver } from '@nucleo/pos';
+import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
+import { DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import {
+  API,
+  asentar,
+  configurar,
+  conSesion,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
+import { routes } from '../app.routes';
+import { AnticipoDetalle } from './anticipo-detalle';
+import { ControladorDeCobro } from './cobro';
+
+const DIARIO = 'ven.diario-de-dinero';
+const ANTICIPO = `${VEN}/anticipos/an-1`;
+const REEMBOLSOS = `${POS}/reembolsos`;
+const PAGOS = `${POS}/reembolsos/pagos-reembolsables`;
+const DETALLE = {
+  id: 'an-1',
+  folio: 'AN-000001',
+  cliente: { id: 'cl-1', nombre: 'Cliente de prueba' },
+  importe: 500,
+  aplicado: 100,
+  devuelto: 0,
+  saldo: 400,
+  estado: 'vigente',
+  moneda: 'MXN',
+  version: 2,
+  creadoEn: '2026-12-03T10:00:00-06:00',
+  aplicaciones: [],
+};
+const PAGO = {
+  pagoId: 'pg-1',
+  formaPagoId: 'f-1',
+  descripcion: 'Efectivo',
+  importe: 500,
+  cambio: 0,
+  reembolsado: 0,
+  reembolsable: 500,
+};
+const tick = () => new Promise((r) => setTimeout(r));
+const cortar = (q: { error(e: ProgressEvent, o: { status: number }): void }) =>
+  q.error(new ProgressEvent('error'), { status: 0 });
+
+describe('Anticipos: recibir (IT-101; SPEC-VEN-003 §5.1, DEC-188)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(limpiar);
+
+  const CUERPO = {
+    documentoTipo: 'ven.anticipo' as const,
+    documentoId: 'an-1',
+    pagos: [{ pagoId: 'pg-1', formaPagoId: 'f-1', importe: 600 }],
+    anticipo: { importe: 500, clienteId: 'cl-1' },
+  };
+
+  async function controlador() {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const c = new ControladorDeCobro(
+      TestBed.inject(PosServicio),
+      TestBed.inject(VentasServicio),
+      () => 'ana',
+      TestBed.inject(AnticiposServicio),
+    );
+    return { ctl, c };
+  }
+
+  it('BR-VEN-012: con la respuesta perdida repite la misma clave y el mismo cuerpo; no cobra dos veces', async () => {
+    const m = await controlador();
+    const envio = m.c.recibirAnticipo(CUERPO);
+    await tick();
+    const primero = m.ctl.expectOne(`${POS}/cobros`);
+    expect(primero.request.body).toEqual(CUERPO);
+    const clave = primero.request.headers.get('Idempotency-Key');
+    expect(clave).toBeTruthy();
+    cortar(primero);
+    await envio;
+    expect(m.c.fase()).toBe('por-confirmar');
+    // El diario de anticipos no lo recoge la recuperación de las demás pantallas de cobro.
+    expect(anticiposSinResolver('ana').map((e) => e.documentoId)).toEqual(['an-1']);
+    expect(cobrosSinResolver('ana')).toEqual([]);
+
+    await m.c.recibirAnticipo({ ...CUERPO, documentoId: 'an-2' });
+    m.ctl.expectNone(`${POS}/cobros`);
+
+    const otra = m.c.reintentar();
+    await tick();
+    const segundo = m.ctl.expectOne(`${POS}/cobros`);
+    expect(segundo.request.headers.get('Idempotency-Key')).toBe(clave);
+    expect(segundo.request.body).toEqual(CUERPO);
+    segundo.flush(
+      {
+        documentoTipo: 'ven.anticipo',
+        documentoId: 'an-1',
+        folio: 'AN-000001',
+        aplicado: 500,
+        cambio: 100,
+        pagos: [],
+        turnoId: 't-1',
+        anticipo: { id: 'an-1', folio: 'AN-000001', importe: 500, saldo: 500 },
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await otra;
+    expect(m.c.fase()).toBe('registrado');
+    expect(m.c.resuelto()?.cambio).toBe(100);
+    expect(anticiposSinResolver('ana')).toEqual([]);
+  });
+
+  it('BR-VEN-012: la consulta da por recibido solo si existen el anticipo y su pago', async () => {
+    const m = await controlador();
+    const envio = m.c.recibirAnticipo(CUERPO);
+    await tick();
+    cortar(m.ctl.expectOne(`${POS}/cobros`));
+    await envio;
+    const consulta = m.c.consultar();
+    await tick();
+    m.ctl.expectOne(ANTICIPO).flush(DETALLE);
+    await tick();
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await consulta;
+    expect(m.c.fase()).toBe('registrado');
+    expect(m.c.resuelto()?.folio).toBe('AN-000001');
+  });
+});
+
+describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(limpiar);
+
+  async function detalle() {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { anticipoId: 'an-1' } },
+      { provide: RefSuperposicion, useValue: { cerrar() {}, intentarCerrar() {} } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AnticipoDetalle);
+    f.detectChanges();
+    ctl.expectOne((r) => r.url === MOTIVOS_URL).flush(
+      pagina([
+        { id: 'mo-1', clave: 'M1', descripcion: 'Motivo de prueba', tipo: 'devolucionAnticipo' },
+      ]),
+    );
+    await leer(ctl, f);
+    const c = f.componentInstance as unknown as {
+      texto: { set(v: string): void };
+      motivoId: { set(v: string): void };
+      modo: { set(v: string): void };
+    };
+    const devolver = async (importe: string, modo = 'dinero') => {
+      c.modo.set(modo);
+      c.texto.set(importe);
+      c.motivoId.set('mo-1');
+      await asentar(f);
+      (f.nativeElement.querySelector('[data-devolver]') as HTMLButtonElement).click();
+      await asentar(f);
+    };
+    return { ctl, f, devolver };
+  }
+
+  async function leer(ctl: HttpTestingController, f: Parameters<typeof asentar>[0]) {
+    await asentar(f);
+    ctl.expectOne(ANTICIPO).flush(DETALLE);
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === PAGOS && r.params.get('documentoTipo') === 'ven.anticipo')
+      .flush({ pagos: [PAGO], turnoActual: { abierto: true, deDiaAnterior: false } });
+    ctl
+      .expectOne((r) => r.url === FORMAS_URL)
+      .flush(pagina([{ id: 'f-1', clave: 'EFE', requiereReferencia: false }]));
+    await asentar(f);
+  }
+
+  it('BR-VEN-012: devuelve en dinero por /pos/reembolsos con el cuerpo exacto y, perdida la respuesta, no sale otra', async () => {
+    const m = await detalle();
+    await m.devolver('150.50');
+    const q = m.ctl.expectOne(REEMBOLSOS);
+    const cuerpo = q.request.body as { operacionId: string; reembolsos: { pagoId: string }[] };
+    expect(esUuidV7(cuerpo.operacionId)).toBe(true);
+    expect(q.request.body).toEqual({
+      tipo: 'anticipo',
+      operacionId: cuerpo.operacionId,
+      anticipoId: 'an-1',
+      motivoId: 'mo-1',
+      version: 2,
+      reembolsos: [
+        { pagoId: cuerpo.reembolsos[0].pagoId, compensaAPagoId: 'pg-1', formaPagoId: 'f-1', importe: 150.5 },
+      ],
+    });
+    expect(localStorage.getItem(DIARIO)).toContain(cuerpo.operacionId);
+    cortar(q);
+    await asentar(m.f);
+    await m.devolver('10');
+    m.ctl.expectNone(REEMBOLSOS);
+    expect(m.f.nativeElement.querySelector('[data-por-confirmar]')).toBeTruthy();
+  });
+
+  it('BR-VEN-012: a saldo a favor va por /ven con el cuerpo exacto', async () => {
+    const m = await detalle();
+    await m.devolver('400', 'saldoFavor');
+    const q = m.ctl.expectOne(`${ANTICIPO}/devolver`);
+    const cuerpo = q.request.body as { devolucionId: string };
+    expect(q.request.body).toEqual({
+      devolucionId: cuerpo.devolucionId,
+      importe: 400,
+      motivoId: 'mo-1',
+      version: 2,
+    });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    cortar(q);
+    await asentar(m.f);
+  });
+
+  it('no devuelve más que el saldo ni acepta coma', async () => {
+    const m = await detalle();
+    await m.devolver('400.01');
+    await m.devolver('1,5');
+    m.ctl.expectNone(REEMBOLSOS);
+  });
+});
+
+describe('Bandera anticipos (IT-101)', () => {
+  afterEach(limpiar);
+
+  async function ir(anticipos: boolean) {
+    const ctl = configurar(routes, { banderas: { venPos: true, anticipos } });
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    ctl
+      .expectOne(`${API}/core/sesiones/permisos`)
+      .flush({ permisos: permisos('ven.anticipo.recibir') });
+    await tick();
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/ventas/anticipos');
+    for (let i = 0; i < 4; i++) {
+      await asentar(h.fixture);
+      await tick();
+    }
+    ctl.match(() => true);
+    return TestBed.inject(Router).url;
+  }
+
+  it('apagada no hay ruta', async () => {
+    expect(await ir(false)).not.toBe('/ventas/anticipos');
+  });
+  it('encendida, la ruta abre', async () => {
+    expect(await ir(true)).toBe('/ventas/anticipos');
+  });
+});
