@@ -23,6 +23,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-098 Recorrido de facturación | programador-2 | `iter/IT-098-recorrido-fis` | `/root/wt/IT-098` | `herramientas/recorrido` | 2026-12-03 |
 | IT-085 Taller: cálculo por origen (K8) | programador-1 (Opus) | `iter/IT-085-tal-calculo-origen` | `/root/wt/IT-085` | `Modulos/Ventas`, sus pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-100 POS: comprobante del anticipo | programador-1 | `iter/IT-100-pos-comprobante-anticipo` | `/root/wt/IT-100` | `Modulos/Caja`, migración `pos`, pruebas, cuentas y LEEME | 2026-12-03 |
+| IT-101 POS: pantallas de anticipos | programador-2 | `iter/IT-101-pos-anticipos-ui` | `/root/wt/IT-101` | lo listado en `iteraciones/IT-101.md` | 2026-12-03 |
 | IT-099 Pantallas de facturación y recorrido | programador-2 | `iter/IT-099-fis-pantallas-recorrido` | `/root/wt/IT-099` | `app/fiscal`, `nucleo/fiscal`, `herramientas/recorrido` | 2026-12-03 |
 | IT-090 Facturación E: representación impresa | programador-1 | `iter/IT-090-fis-impresa` | `/root/wt/IT-090` | `Modulos/Fiscal` (toma la de IT-072), sus pruebas, cuentas y archivos de dependencias; `Core.Aplicacion/Transversales/Parametros.cs` y la pantalla de parámetros (ampliada por la CI) | 2026-12-03 |
 | IT-091 Facturación P2: pantallas | programador-2 | `iter/IT-091-fis-pantallas` | `/root/wt/IT-091` | `app/fiscal`, `nucleo/fiscal`, `app/ventas` (sin `cancelar-devolver.spec.ts`), rutas, menú y listas (toma la de IT-073) | 2026-12-03 |
