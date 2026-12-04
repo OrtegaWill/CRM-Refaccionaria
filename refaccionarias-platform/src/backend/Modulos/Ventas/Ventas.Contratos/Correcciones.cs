@@ -206,9 +206,15 @@ public enum ClaseDeDocumento
     Complementario,
 }
 
-/// <summary>Una línea de un documento por cuenta de otro módulo: el precio ya viene decidido (<see cref="PrecioAplicado"/>); VEN no recalcula descuentos con el algoritmo.</summary>
+/// <summary>
+/// Una línea de un documento por cuenta de otro módulo: el precio ya viene decidido; VEN no recalcula descuentos con el algoritmo (SPEC-VEN-003 §5.1; SPEC-TAL-002 T4; SPEC-TAL-004 T2).
+/// Con <see cref="Firme"/> el importe sale de la copia guardada, al centavo de lo autorizado (es la forma de las refacciones). Sin ella, <see cref="PrecioAplicado"/> es un precio convenido:
+/// solo conceptos sin existencias y sin <see cref="Descuento"/> (las reglas de <see cref="ICalculoPorOrigen"/>). <see cref="CostoUnitario"/> solo con <see cref="SurtidaPorOrigen"/>: el costo de lo
+/// que el módulo de origen ya sacó de INV (VEN no pide salida por esas líneas, BR-VEN-011). <see cref="Descripcion"/>, si viene, sustituye al nombre del catálogo en la copia.
+/// </summary>
 public sealed record LineaPorOrigen(
-    Guid LineaId, Guid ConceptoId, string? Descripcion, decimal Cantidad, decimal PrecioAplicado, decimal? Descuento, bool SurtidaPorOrigen, Guid OrigenLineaId);
+    Guid LineaId, Guid ConceptoId, string? Descripcion, decimal Cantidad, decimal PrecioAplicado, decimal? Descuento, bool SurtidaPorOrigen, Guid OrigenLineaId,
+    CopiaFirme? Firme = null, decimal? CostoUnitario = null);
 
 /// <summary>Un anticipo a aplicar en la misma transacción de la creación del documento.</summary>
 public sealed record AnticipoAAplicar(Guid AnticipoId, decimal Importe);
