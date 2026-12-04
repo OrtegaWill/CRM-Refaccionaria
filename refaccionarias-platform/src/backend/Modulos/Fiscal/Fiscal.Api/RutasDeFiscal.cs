@@ -51,6 +51,26 @@ internal static class RutasDeFiscal
                 : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
         }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
 
+        // Resolver a mano un comprobante por confirmar que pide atención (punto 8, caso 4): la única puerta manual.
+        grupo.MapPost("/comprobantes/{id:guid}/resolver", async (Guid id, HttpContext http, IContextoOperacion c, ResolverComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeResolver>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.ResolverAsync(c.SesionRequerida, id, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo == ErroresFiscales.CodigoTransicionNoValida
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            return RespuestasApi.Json(r.Valor);
+        }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
+
         grupo.MapGet("/emisor", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida.EmpresaId, ct))).ConPermiso(Emisor);
 

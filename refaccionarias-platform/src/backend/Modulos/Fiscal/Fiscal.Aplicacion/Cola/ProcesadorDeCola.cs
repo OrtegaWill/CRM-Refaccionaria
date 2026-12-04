@@ -155,11 +155,11 @@ public sealed partial class ProcesadorDeCola(
         switch (resultado)
         {
             case ResultadoDeTimbrado.Timbrado t:
-                await RecibidoAsync(e, referencia, envio, t.Xml, "timbrado", duracion, ahora, ct);
+                await RecibidoAsync(e, referencia, envio, t.Xml, "timbrado", duracion, ahora, null, ct);
                 return VueltaDeCola.Siguiente;
 
             case ResultadoDeTimbrado.YaTimbrado { Xml: { } xml }:
-                await RecibidoAsync(e, referencia, envio, xml, "yaTimbrado", duracion, ahora, ct);
+                await RecibidoAsync(e, referencia, envio, xml, "yaTimbrado", duracion, ahora, null, ct);
                 return VueltaDeCola.Siguiente;
 
             case ResultadoDeTimbrado.YaTimbrado:
@@ -216,11 +216,18 @@ public sealed partial class ProcesadorDeCola(
         }
     }
 
-    private async Task RecibidoAsync(Entrada e, ReferenciaDeEnvio referencia, Envio envio, ReadOnlyMemory<byte> recibido, string resultado, int duracion, DateTimeOffset ahora, CancellationToken ct)
+    private async Task RecibidoAsync(Entrada e, ReferenciaDeEnvio referencia, Envio envio, ReadOnlyMemory<byte> recibido, string resultado, int duracion, DateTimeOffset ahora, string? uuidEsperado, CancellationToken ct)
     {
         var bytes = recibido.ToArray();
         var sha = SHA256.HashData(bytes);
         var timbre = VerificacionDeTimbrado.Verificar(bytes, VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
+        if (timbre is not null && uuidEsperado is not null && !string.Equals(timbre.Uuid, uuidEsperado, StringComparison.OrdinalIgnoreCase))
+        {
+            // Resolución manual: el XML descargado es nuestro, pero no trae el folio fiscal capturado.
+            timbre = null;
+            motivo = "El folio fiscal del XML descargado no es el capturado.";
+        }
+
         if (timbre is null)
         {
             // No es nuestro: se guarda aparte, queda por confirmar con atención y no se reintenta solo (mutación 6).

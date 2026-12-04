@@ -118,7 +118,7 @@ public sealed partial class ProcesadorDeCola
         {
             case ResultadoDeBusqueda.Encontrado encontrado:
                 // Se verifica igual que una respuesta de timbrado: si no es nuestro sello, atención (mutación 6).
-                await RecibidoAsync(e, referencia, envio, encontrado.Xml, "encontrado", 0, ahora, ct);
+                await RecibidoAsync(e, referencia, envio, encontrado.Xml, "encontrado", 0, ahora, null, ct);
                 return;
 
             case ResultadoDeBusqueda.NoExiste:

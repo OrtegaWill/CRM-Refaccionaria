@@ -88,6 +88,8 @@ public static class ErroresFiscales
     public const string CodigoCreditoNoHabilitado = "fis.documento.credito_no_habilitado";
     public const string CodigoMonedaNoAdmitida = "fis.documento.moneda_no_admitida";
     public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
+    public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
+    public const string CodigoNoDescargado = "fis.comprobante.no_descargado";
 
     public static ErrorRegla YaAmparado(object? comprobante) =>
         new ErrorRegla(CodigoYaAmparado, "El documento ya está amparado por otro comprobante vigente: un documento se factura una sola vez (BR-FIS-002).") { Datos = new Dictionary<string, object?> { ["comprobante"] = comprobante } };
@@ -122,6 +124,11 @@ public static class ErroresFiscales
 
     public static ErrorRegla FormaPagoRequerida(IReadOnlyList<string> opciones) =>
         new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: hay empate o no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
+
+    public static ErrorRegla TransicionNoValida(string mensaje) => new(CodigoTransicionNoValida, mensaje + " (SPEC-FIS-001 §6.1 punto 8).");
+
+    public static ErrorRegla NoDescargado(string mensaje) =>
+        new(CodigoNoDescargado, "No se pudo descargar el XML de ese folio fiscal: " + mensaje + " Verifique el folio o intente más tarde (SPEC-FIS-001 §6.1 punto 8).");
 
     private static ErrorRegla Con(ErrorRegla error, Faltante faltante) => error with { Datos = new Dictionary<string, object?> { ["faltantes"] = new[] { faltante } } };
 }

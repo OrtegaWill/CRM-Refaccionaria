@@ -33,6 +33,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<AdministrarReceptores>();
         servicios.AddScoped<LecturaDeComprobantes>();
         servicios.AddScoped<SolicitarComprobante>();
+        servicios.AddScoped<ResolverComprobante>();
         servicios.AddScoped<ProcesadorDeCola>();
         servicios.AddSingleton<ArranqueDeLaCola>();
         servicios.AddHostedService<CargaDeCatalogosAlArrancar>();
