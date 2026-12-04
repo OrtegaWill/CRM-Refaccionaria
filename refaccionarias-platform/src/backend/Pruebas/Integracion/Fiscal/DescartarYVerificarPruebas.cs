@@ -238,6 +238,8 @@ public sealed class DescartarYVerificarPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal("pendiente", armado.Cuerpo.GetProperty("estado").GetString());
         Assert.Equal(2, await m.E.ConsultarEscalarAsync<int>($"SELECT armado_numero FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}')"));
         Assert.Single(m.Espia.Enviadas);
+        Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+        Assert.Equal("timbrado", await m.EstadoAsync(id));
 
         // Sin atención y no encontrado: la consulta lo regresa a la cola, que reenvía los mismos bytes; verificar no envía.
         var otro = await PorConfirmarAsync(m);
