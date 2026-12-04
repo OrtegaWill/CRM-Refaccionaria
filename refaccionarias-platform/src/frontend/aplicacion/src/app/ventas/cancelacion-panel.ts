@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -23,11 +24,12 @@ import type {
   ReembolsoRegistrado,
   VentaCancelada,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo } from '@ui';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { Selector } from '@ui/pesados';
 import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { abrirComprobante } from './comprobante';
 import { TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import {
   DatosDeOperacion,
@@ -53,15 +55,45 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
   selector: 'app-cancelacion-panel',
   imports: [Aviso, AvisoOperacion, Boton, Campo, Selector],
   template: `
-    @if (resultado(); as r) {
+    @if (confirmada(); as id) {
+      <div class="cuadro" data-cancelada>
+        <ui-aviso tono="correcto" titulo="Venta cancelada">
+          La cancelación de <code>{{ doc().folio }}</code> sí quedó registrada: no se devolvió
+          dinero otra vez.
+        </ui-aviso>
+        <div class="acciones">
+          <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(id)">
+            Imprimir comprobante de reembolso
+          </button>
+          <button uiBoton type="button" variante="primario" data-listo (click)="cerrarConfirmada()">
+            Listo
+          </button>
+        </div>
+      </div>
+    } @else if (resultado(); as r) {
       <div class="cuadro" data-cancelada>
         <ui-aviso tono="correcto" titulo="Venta cancelada">
           Folio <code>{{ r.folio }}</code>: {{ importe(r.importeCancelado) }}.
           @if (r.reembolsado !== undefined && mayorQueCero(r.reembolsado)) {
             <span data-reembolsado>Se reembolsó {{ importe(r.reembolsado) }} en caja.</span>
           }
+          @if (r.anticiposRegresados !== undefined && mayorQueCero(r.anticiposRegresados)) {
+            <span data-anticipos-regresados
+              >Regresó {{ importe(r.anticiposRegresados) }} al saldo de anticipos.</span
+            >
+          }
         </ui-aviso>
         <div class="acciones">
+          @if (anticiposEncendidos && r.reembolsado !== undefined && mayorQueCero(r.reembolsado)) {
+            <button
+              uiBoton
+              type="button"
+              data-imprimir-reembolso
+              (click)="imprimirReembolso(r.cancelacionId)"
+            >
+              Imprimir comprobante de reembolso
+            </button>
+          }
           <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
             Listo
           </button>
@@ -173,6 +205,16 @@ export class CancelacionPanel implements OnInit {
   private readonly ventas = inject(VentasServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private readonly reembolsosImpresos = new Set<string>();
+
+  protected imprimirReembolso(operacion: string): void {
+    const copia = this.reembolsosImpresos.has(operacion);
+    this.reembolsosImpresos.add(operacion);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
+  }
 
   protected readonly motivos = new MotivosDeVenta(
     (t) => this.api.listarMotivos(t),
@@ -190,6 +232,9 @@ export class CancelacionPanel implements OnInit {
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly resultado = signal<VentaCancelada | null>(null);
+  /** La cancelación con reembolso en caja que se confirmó por «Consultar»: su identificador. */
+  protected readonly confirmada = signal<string | null>(null);
+  private enviadaConCaja = false;
   protected readonly referencias = signal<Record<string, string>>({});
   protected readonly erroresDeReferencia = signal<Record<string, string>>({});
   private readonly pagos = signal<readonly PagoReembolsable[] | null>(null);
@@ -322,6 +367,7 @@ export class CancelacionPanel implements OnInit {
         ...base,
         reembolsos: aPeticion(renglones, this.referencias()),
       };
+      this.enviadaConCaja = true;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
@@ -332,6 +378,7 @@ export class CancelacionPanel implements OnInit {
       pagoIds: [],
     };
     const cuerpo = { cancelacionId: this.cancelacionId, ...base };
+    this.enviadaConCaja = false;
     await this.alResolver(
       await this.op.enviar(datos, (k) => this.api.cancelar(this.doc().id, cuerpo, k)),
     );
@@ -354,6 +401,15 @@ export class CancelacionPanel implements OnInit {
   /** `si`: el servidor sí la registró; se muestra el registro y **no se devuelve de nuevo**. */
   protected async consultar(): Promise<void> {
     if ((await this.op.consultar()) !== 'si') return;
+    if (this.anticiposEncendidos && this.enviadaConCaja) {
+      // Se avisa a la página hasta «Listo»: releer antes quitaría el panel sin ofrecer el comprobante.
+      this.confirmada.set(this.cancelacionId);
+      return;
+    }
+    this.cerrarConfirmada();
+  }
+
+  protected cerrarConfirmada(): void {
     this.recargar.emit();
     this.terminar.emit();
   }
