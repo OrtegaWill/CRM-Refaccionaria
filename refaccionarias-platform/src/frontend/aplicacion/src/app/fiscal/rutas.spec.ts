@@ -52,7 +52,9 @@ describe('Ruta de configuración fiscal (IT-073; SPEC-FIS-001 §6.1 punto 17)', 
     expect(r.url).toBe('/administracion/usuarios');
     expect(aFiscal(r.pedidas)).toEqual([]);
   });
+});
 
+describe('Sección de Administración con `fis` (IT-073)', () => {
   it('Administración se habilita con emisor o claves solo si la bandera está encendida', () => {
     const seccion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
     const apagada = prefijosDe(seccion, { banderas: { fis: false } as never });
