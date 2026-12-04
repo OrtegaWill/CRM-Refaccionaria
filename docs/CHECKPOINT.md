@@ -72,6 +72,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 5:01 a.m.:** PR 97 salió en verde; puesto al día con `main` (Ventas y SDK cambiaron) y corriendo de nuevo antes de fusionar.
 
+**4 dic, 5:19 a.m.: PR 97 integrado** (IT-081 filtros de reportes, IT-113 casos de prueba del POS; DEC-190, Linux y Windows en verde). PR 100 cerrado (reemplazado por el 101). PR 101 en Windows; IT-119 en corrección; IT-121 en curso.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
