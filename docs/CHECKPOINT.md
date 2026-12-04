@@ -142,6 +142,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:46 a.m.:** a pedido de Ortega, 6 agentes más sin compilar (hoja de decisiones, guías, borradores de enmiendas, plan del taller sin programar, auditoría del instalador, especificaciones contra decisiones) y auditorías de núcleo y de pantallas. Compilando: IT-150 a 154. Sus documentos quedan sin commit hasta que entreguen.
 
+**4 dic, 9:51 a.m.:** semana 95 %; no se lanza nada más. En curso: IT-151 a 157 y borradores de enmiendas; se pidió commit temprano. IT-150 entregada. PR 105 en CI de Windows. Pendiente: revisar 151–157, tanda4 (146–149) y tanda5. Si el límite corta a un agente, retomar desde su worktree después de las 8 p.m.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
