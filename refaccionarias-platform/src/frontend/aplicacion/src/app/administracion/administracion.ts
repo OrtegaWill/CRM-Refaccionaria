@@ -11,7 +11,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Banderas, ENTORNO, PermisoConcedido, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
-import { puedeConfigurarFiscal } from '../fiscal/permisos';
+import { PERMISOS_FIS, puedeConfigurarFiscal } from '../fiscal/permisos';
 import { FaltaParaVender } from './falta-para-vender';
 import {
   PERMISO_BITACORA,
@@ -53,6 +53,19 @@ export const SUBSECCIONES: readonly Subseccion[] = [
     ruta: 'fiscal',
     titulo: 'Configuración fiscal',
     permiso: puedeConfigurarFiscal,
+    bandera: 'fis',
+  },
+  // IT-120: factura global y cola, cada una con su permiso exacto, el mismo de su guardia.
+  {
+    ruta: 'factura-global',
+    titulo: 'Factura global',
+    permiso: PERMISOS_FIS.global,
+    bandera: 'fis',
+  },
+  {
+    ruta: 'cola-fiscal',
+    titulo: 'Cola y pendientes',
+    permiso: PERMISOS_FIS.consultar,
     bandera: 'fis',
   },
 ];

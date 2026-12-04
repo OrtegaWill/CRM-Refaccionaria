@@ -85,3 +85,9 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 - **Orden de bloqueos:** lo del origen -> vigente por origen (`FOR UPDATE`) -> INV -> folio -> documento y líneas -> anticipo (por `AplicarAsync`: documento, luego anticipo) -> bitácora y eventos (`confirmado`, `anticipo.aplicado`, `pagado`/`saldo_actualizado`).
 - **`ISaldoDeDocumentos`** (`SaldoDeDocumentos`): `BloquearAsync` (`FOR UPDATE`), `ConsultarVariosAsync` (sin bloqueo), `PasarSaldoACreditoAsync` (documento -> FIN `ValidarYCrearDocumentoAsync` por todo el saldo con la fecha de hoy -> `FijarFolioAsync` -> `a_credito = 1`, saldo 0 -> `ven.documento.pagado` sin causa, como la venta a crédito). Un documento que ya tiene parte a crédito: 422 `core.datos_invalidos`.
 - **Trampas:** `LineaSolicitada.SurtidaPorOrigen` y `OrigenLineaId` solo los llena el documento por origen; `InsertarLineasAsync` y `CuerpoDeConfirmado` de `ConfirmarVenta` son compartidos (internal). La copia firme por origen trae `CotizacionLineaId = Guid.Empty`: `ConfirmarVenta.OrigenDeLaLinea` no la guarda como línea de origen.
+
+## Ventas y devoluciones en la ficha del cliente (IT-115)
+- `HistorialDeDocumentos` (`ISeccionHistorialTercero`, módulo `ven`, título «Ventas y devoluciones», permiso `ven.venta.crear`): una sola sección con `tipo` `venta` o `devolucion`, intercaladas por fecha; empresa y sucursal de la sesión.
+- Sin `rep.ventas.consultar` solo las ventas del propio vendedor. Las devoluciones van solo con `ven.devolucion.registrar` o `rep.ventas.consultar` (como `GET /ven/devoluciones`, sin filtro por usuario).
+- `resumen`: la venta lleva su saldo por pagar; la devolución, el folio de la venta.
+- **Trampa:** VEN aporta tres secciones con el mismo módulo; se distinguen por título (una prueba con `Single(modulo == "ven")` falla).

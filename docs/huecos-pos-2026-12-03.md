@@ -32,3 +32,5 @@ Nada se compiló ni ejecutó.
 12. `AC-POS-03` significa cosas distintas en `historias-usuario.md` (cambio de 185.76) y en `criterios-aceptacion.md` (pago sin referencia). Recomendación: dejar el de criterios de aceptación y renombrar el otro.
 13. Certificado fiscal por vencer: la especificación dice avisar a 30, 15 y 7 días; hoy avisa de forma continua desde el umbral (cubre esas fechas). Recomendación: dejarlo continuo y ajustar el texto de la especificación.
 14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir.
+15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global.
+16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación.

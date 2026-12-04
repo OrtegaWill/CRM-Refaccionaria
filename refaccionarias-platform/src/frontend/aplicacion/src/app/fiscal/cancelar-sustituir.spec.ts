@@ -292,4 +292,59 @@ describe('Cancelar y sustituir un comprobante (IT-121; SPEC-FIS-001 §6.1 punto 
     await m.ver();
     expect(texto('[data-folio]')).toContain('F000002');
   });
+
+  async function capturarSustitucion(m: Montaje) {
+    await pulsar(m, '[data-abrir-sustituir]');
+    escribir(campoPorEtiqueta(capa(), 'Qué se corrige'), 'Corrección ficticia');
+    await m.ver();
+    await pulsar(m, '[data-confirmar]');
+    return m.ctl.expectOne(SUSTITUIR);
+  }
+
+  it('sustituir con la respuesta perdida: congelado, mismo cuerpo y misma clave', async () => {
+    const m = await montar();
+    const primera = await capturarSustitucion(m);
+    primera.error(new ProgressEvent('error'));
+    await m.ver();
+    expect(q('[data-sin-respuesta]')).not.toBeNull();
+    expect(q('[data-confirmar]')).toBeNull();
+    expect(q('[data-volver]')).toBeNull();
+    await pulsar(m, '[data-repetir]');
+    const segunda = m.ctl.expectOne(SUSTITUIR);
+    expect(segunda.request.body).toEqual(primera.request.body);
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe(
+      primera.request.headers.get('Idempotency-Key'),
+    );
+  });
+
+  it('con `fis.forma_pago.requerida` ofrece las opciones y envía la elegida', async () => {
+    const m = await montar();
+    const primera = await capturarSustitucion(m);
+    expect(q('[data-volver]')).toHaveProperty('disabled', true);
+    primera.flush(
+      { codigo: 'fis.forma_pago.requerida', opciones: ['P-1', 'P-2'] },
+      { status: 422, statusText: 'x' },
+    );
+    await m.ver();
+    expect(
+      Array.from(capa().querySelectorAll<HTMLInputElement>('[data-formas] input')).map(
+        (i) => i.value,
+      ),
+    ).toEqual(['P-1', 'P-2']);
+    await pulsar(m, 'input[value="P-2"]');
+    await pulsar(m, '[data-confirmar]');
+    const segunda = m.ctl.expectOne(SUSTITUIR);
+    expect(segunda.request.body).toEqual({ ...primera.request.body, formaPago: 'P-2' });
+  });
+
+  it('con `yaExistia` y el sustituto timbrado avisa que se volvió a pedir la cancelación', async () => {
+    const m = await montar();
+    const p = await capturarSustitucion(m);
+    p.flush({ yaExistia: true, comprobante: { ...TIMBRADO, id: 'f-2', folio: '000002' } });
+    await m.ver();
+    m.ctl.expectOne(UNO).flush(EN_PROCESO);
+    await m.ver();
+    expect(texto('[data-hecho]')).toContain('F000002 ya estaba timbrado');
+    expect(texto('[data-hecho]')).toContain('se volvió a pedir la cancelación');
+  });
 });

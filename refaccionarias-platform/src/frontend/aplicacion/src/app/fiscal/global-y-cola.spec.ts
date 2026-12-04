@@ -54,6 +54,9 @@ async function montar<T>(tipo: Type<T>, p: readonly string[]) {
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(tipo);
   await asentar(f);
+  const historial = ctl.match((r) => r.method === 'GET' && r.url === `${F}/globales`);
+  for (const h of historial) h.flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+  await asentar(f);
   const el = f.nativeElement as HTMLElement;
   return { ctl, el, ver: () => asentar(f) };
 }
@@ -98,6 +101,11 @@ describe('Factura global (IT-118; US-FIS-004, SPEC-FIS-001 §6.1 puntos 6 y 12)'
     p.flush({ globalId: 'g-1', yaExistia: false, partes: [PARTE] });
     await m.ver();
     m.ctl.expectOne(`${F}/preparacion`).flush({ ...PREPARACION, avisos: [] });
+    await m.ver();
+    // IT-120: al emitir se vuelve a leer el historial.
+    m.ctl
+      .expectOne((r) => r.method === 'GET' && r.url === `${F}/globales`)
+      .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await m.ver();
     expect(texto(m.el, '[data-emitida]')).toContain('en cola');
     expect(texto(m.el, '[data-parte]')).toContain('G000001');
@@ -162,6 +170,53 @@ describe('Factura global (IT-118; US-FIS-004, SPEC-FIS-001 §6.1 puntos 6 y 12)'
     const m = await montar(FacturaGlobal, ['fis.comprobante.consultar']);
     expect(m.el.textContent).toContain('No tienes permiso');
     m.ctl.verify();
+  });
+});
+
+describe('Historial de globales (IT-120; SPEC-FIS-001 §6.1 punto 6)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  const GLOBAL = {
+    id: 'g-7',
+    tipo: 'global',
+    estado: 'timbrado',
+    requiereAtencion: false,
+    serie: 'G',
+    folio: '000007',
+    fecha: '2026-12-01T08:30:00',
+    total: 2417.63,
+    documentos: [{ documentoId: 'd-1' }, { documentoId: 'd-2' }],
+  };
+
+  async function historial(p: readonly string[]) {
+    const ctl = configurar([], { banderas: { fis: true } } as never);
+    await conSesion(ctl, permisos(...p));
+    const f = TestBed.createComponent(FacturaGlobal);
+    await asentar(f);
+    ctl.expectOne(`${F}/preparacion`).flush({ ...PREPARACION, avisos: [] });
+    ctl
+      .expectOne(`${F}/globales?pagina=1&tamano=50`)
+      .flush({ datos: [GLOBAL], pagina: 1, tamano: 50, total: 1 });
+    await asentar(f);
+    await asentar(f);
+    return f.nativeElement as HTMLElement;
+  }
+
+  it('lista las globales de la sucursal y sin permiso de consulta no ofrece el detalle', async () => {
+    const el = await historial(['fis.global.emitir']);
+    for (const t of ['G000007', '2026-12-01 08:30', '2,417.63', 'Timbrada'])
+      expect(el.textContent).toContain(t);
+    expect(el.querySelector('[aria-label="Ver global G000007"]')).toBeNull();
+  });
+
+  it('con permiso de consulta ofrece el detalle', async () => {
+    const el = await historial(['fis.global.emitir', 'fis.comprobante.consultar']);
+    expect(el.querySelector('[aria-label="Ver global G000007"]')).not.toBeNull();
   });
 });
 

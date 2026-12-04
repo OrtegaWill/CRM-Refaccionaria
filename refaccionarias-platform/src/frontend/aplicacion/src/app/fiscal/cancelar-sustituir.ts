@@ -144,7 +144,14 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
         </div>
       } @else {
         <div class="acciones">
-          <button uiBoton type="button" variante="fantasma" data-volver (click)="salir()">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-volver
+            [disabled]="ocupado()"
+            (click)="salir()"
+          >
             Volver
           </button>
           <button
