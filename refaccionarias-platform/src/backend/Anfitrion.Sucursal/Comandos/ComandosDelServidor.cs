@@ -4,6 +4,7 @@ using Plataforma.Compartido.Configuracion;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Anfitrion.Sucursal.Comandos;
@@ -21,6 +22,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
 /// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
 /// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
+/// <item><c>cargar-catalogos-fiscales &lt;zip&gt;</c>: carga la versión de los catálogos del SAT que viaja en el ZIP (SPEC-FIS-001 §6.1 punto 15). Repetir el mismo archivo no cambia
+/// nada; si falla, la versión anterior sigue vigente; no abre HTTP.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -31,6 +34,7 @@ public static class ComandosDelServidor
     public const string Migrar = "migrar";
     public const string PrimeraConfiguracion = "primera-configuracion";
     public const string RegistrarRespaldo = "registrar-respaldo";
+    public const string CargarCatalogosFiscales = "cargar-catalogos-fiscales";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -44,7 +48,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -60,12 +64,19 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ".");
             return UsoIncorrecto;
         }
 
         var comando = args[0];
-        var opciones = LeerOpciones(args.AsSpan(1), out var errorDeUso);
+        // El único comando con un argumento sin nombre: la ruta del ZIP.
+        var zip = comando == CargarCatalogosFiscales && args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
+        var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : 1), out var errorDeUso);
+        if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
+        {
+            errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos.";
+        }
+
         if (errorDeUso is null)
         {
             errorDeUso = comando switch
@@ -74,6 +85,7 @@ public static class ComandosDelServidor
                 Migrar => Desconocidas(opciones, []),
                 PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
                 RegistrarRespaldo => ValidarRespaldo(opciones),
+                CargarCatalogosFiscales => null,
                 _ => ValidarDesbloqueo(opciones),
             };
         }
@@ -90,6 +102,8 @@ public static class ComandosDelServidor
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         constructor.Configuration[$"Logging:LogLevel:{CategoriaDeRegistro}"] = "Information";
         configurar?.Invoke(constructor);
+        // Un comando no carga catálogos por su cuenta al arrancar: chocaría con la carga que se le pide, o la cortaría al terminar.
+        constructor.Configuration["Plataforma:Fiscal:CatalogosZip"] = string.Empty;
         if (comando == Migrar)
         {
             // El comando existe para migrar: aplica lo pendiente aunque el servidor esté configurado para solo verificar (ADR-014 D5).
@@ -133,6 +147,8 @@ public static class ComandosDelServidor
                 return Correcto;
             case RegistrarRespaldo:
                 return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
+            case CargarCatalogosFiscales:
+                return await EjecutarCargaDeCatalogosAsync(alcance.ServiceProvider, zip!, salida, errores, registro, cancelacion);
             case PrimeraConfiguracion:
                 return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
@@ -140,6 +156,29 @@ public static class ComandosDelServidor
             default:
                 return await EjecutarDesbloqueoAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
         }
+    }
+
+    private static async Task<int> EjecutarCargaDeCatalogosAsync(
+        IServiceProvider servicios, string ruta, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        if (!File.Exists(ruta))
+        {
+            await errores.WriteLineAsync("No existe el archivo de catálogos: " + ruta);
+            return Rechazado;
+        }
+
+        await using var archivo = File.OpenRead(ruta);
+        var resultado = await servicios.GetRequiredService<CargadorDeCatalogos>().CargarAsync(archivo, null, cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            await errores.WriteLineAsync($"No se cargaron los catálogos ({resultado.Error!.Codigo}): {resultado.Error.Mensaje}");
+            return Rechazado;
+        }
+
+        var carga = resultado.Valor;
+        registro.LogInformation("Comando {Comando}: {Filas} filas; sin cambios: {SinCambios}", CargarCatalogosFiscales, carga.Filas, carga.SinCambios);
+        await salida.WriteLineAsync(carga.SinCambios ? "Esos catálogos ya estaban cargados. No se cambió nada." : $"Catálogos cargados: {carga.Filas.ToString(CultureInfo.InvariantCulture)} filas.");
+        return Correcto;
     }
 
     private static async Task<int> EjecutarRespaldoAsync(
@@ -314,6 +353,7 @@ public static class ComandosDelServidor
     {
         PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
         Migrar => "Uso: migrar",
+        CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip>",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>
             "Uso: primera-configuracion --organizacion <n> --empresa <razón social> --rfc <r> --sucursal-codigo <c> --sucursal-nombre <n> --zona <IANA> "

@@ -121,6 +121,7 @@ consulta "CREATE TABLE core_prueba_respaldo (id INT PRIMARY KEY, texto VARCHAR(4
 mkdir -p "$CARPETA/archivos/adjuntos"; head -c 200000 /dev/urandom > "$CARPETA/archivos/adjuntos/factura.bin"
 SUMA_ADJUNTO="$(sha256sum "$CARPETA/archivos/adjuntos/factura.bin" | cut -d' ' -f1)"
 HUELLA_CA_ANTES="$(openssl x509 -in "$CA" -noout -fingerprint -sha256)"; cp "$CA" "$T/ca-original.crt"
+HUELLA_MAESTRA="$(sha256sum "$CARPETA/secretos/datos-protegidos.clave" | cut -d' ' -f1)"
 
 instalar "$V1" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14 > "$T/salida2.txt" 2>&1 || { cat "$T/salida2.txt"; falla "agregar el respaldo a la instalación existente falló"; }
 cat "$T/salida2.txt" | tail -12
@@ -405,6 +406,9 @@ esperar_salud || falla "tras restaurar el servicio no responde"
 curl -fsS --cacert "$T/ca-original.crt" --connect-to "$NOMBRE_PRUEBA:$PUERTO:127.0.0.1:$PUERTO" "https://$NOMBRE_PRUEBA:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "la autoridad local original no valida el servidor restaurado"
 [ "$(openssl x509 -in "$CA" -noout -fingerprint -sha256)" = "$HUELLA_CA_ANTES" ] || falla "la autoridad local cambió"
 pasa "la salud responde y la autoridad local es la misma (las PCs siguen confiando)"
+[ "$(sha256sum "$CARPETA/secretos/datos-protegidos.clave" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] || falla "la llave maestra no volvió igual: lo cifrado en la base ya no abriría"
+[ "$(stat -c '%a %U' "$CARPETA/secretos/datos-protegidos.clave")" = "600 $SERVICIO" ] || falla "la llave maestra restaurada no quedó 600 y del servicio"
+pasa "la llave maestra vuelve del respaldo cifrado, igual y legible solo por el servicio"
 [ "$(volcado_tablas core_usuario core_asignacion_rol core_sucursal core_empresa core_organizacion core_prueba_respaldo)" = "$DESPUES_CONSULTA" ] || falla "los datos restaurados no son iguales a los respaldados"
 [ "$(consulta "SELECT texto FROM core_prueba_respaldo WHERE id=1")" = "dato del mostrador" ] || falla "falta el dato de prueba"
 pasa "criterio 1: los mismos datos (usuarios, sucursal, empresa y la tabla de prueba son idénticos, fila por fila)"
