@@ -184,6 +184,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 ## Relevo a sesión nueva del coordinador (2026-12-04, 1:00 p.m.)
 
+**Aprobación (1:03 p.m., DEC-200).** «Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint. Apruebo ejecutar en esta ventana el plan de docs/plan-pos-2026-12-04.md, dedicada solo al POS: primero IT-166, IT-169 y los documentos; utiliza todos los recursos que sean necesarios y productivos; IT-167a e IT-168 solo después de que confirme el restablecimiento de la semana.» Aplica: dedicada solo al POS; orden IT-166, IT-169 y documentos; usar los recursos necesarios y productivos (siguen la exclusividad y las dos filas de compilación; nada de relleno); **IT-167a e IT-168 no se lanzan hasta que Ortega confirme el restablecimiento de la semana**. El informe semanal de las 6:47 p.m. y el aviso de las 8:07 p.m. los programa la sesión nueva; la anterior canceló todos sus recordatorios.
+
 **Estado.** PR 105 a 109 integrados (IT-142 a IT-165), `main` verde en el último PR. Sin agentes ni PR abiertos, sin documentos sin commit. Reservas de IT-142 a IT-165 cerradas.
 
 **Siguiente trabajo:** `docs/plan-pos-2026-12-04.md`, solo con la aprobación de Ortega en el mensaje de apertura. Propone IT-166 (atajos de cotizar y facturar y «Ver el reembolso anterior»), IT-167a (H2 en servidor, segunda revisión Opus), IT-168 (deuda del instalador), IT-169 (CI diaria) y documentos. Corrección: el plan dice que `main` local estaba atrasado y había seis documentos sin commit; ya no. D-16 aprobó teclas para cotizar y facturar fuera de las reservadas; la ficha IT-164 lo omitió y queda en IT-166.
