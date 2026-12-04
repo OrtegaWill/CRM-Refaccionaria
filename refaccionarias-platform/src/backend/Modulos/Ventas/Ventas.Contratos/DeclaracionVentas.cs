@@ -34,7 +34,7 @@ public static class PermisosDeVentas
 
     public const string AnticipoRecibir = "ven.anticipo.recibir";
 
-    /// <summary>Propuesto por SPEC-VEN-003 duda T4 (SC-016): autorizar la devolución de un anticipo.</summary>
+    /// <summary>Propuesto por SPEC-VEN-003 duda T4 (SC-016): autorizar la devolución de un anticipo. De origen, administrador, gerente de sucursal y supervisor (DEC-204, D-04).</summary>
     public const string AnticipoAutorizar = "ven.anticipo.autorizar";
 }
 
@@ -96,7 +96,7 @@ public static class DeclaracionVentas
             new(PermisosDeVentas.DevolucionAutorizar, "Autorizar una devolución de venta", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
             new(PermisosDeVentas.DevolucionAutorizarFueraDePlazo, "Autorizar una devolución fuera del plazo", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeVentas.AnticipoRecibir, "Recibir, aplicar y solicitar la devolución de anticipos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
-            new(PermisosDeVentas.AnticipoAutorizar, "Autorizar la devolución de un anticipo", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeVentas.AnticipoAutorizar, "Autorizar la devolución de un anticipo", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
         ]);
 }
 
