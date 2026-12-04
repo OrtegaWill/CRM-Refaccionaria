@@ -25,8 +25,8 @@ public sealed class BitacoraCostosPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var id = await e.ConceptoOkAsync(admin, unidad, "C-1", costo: 55.5m);
         var cambio = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{id}", admin, new { costoReferencia = 77.25m, version = 1 });
         Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
-        var ruta = $"/api/v1/core/bitacora?desde={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(-1).ToString("O"))}"
-            + $"&hasta={Uri.EscapeDataString(DateTimeOffset.UtcNow.AddDays(1).ToString("O"))}&entidad=cat_concepto&entidadId={id}&tamano=50";
+        var ruta = $"/api/v1/core/bitacora?desde={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(-1).ToString("O"))}"
+            + $"&hasta={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(1).ToString("O"))}&entidad=cat_concepto&entidadId={id}&tamano=50";
 
         var visible = await e.ObtenerAsync(ruta, conCosto);
         var oculto = await e.ObtenerAsync(ruta, sinCosto);
