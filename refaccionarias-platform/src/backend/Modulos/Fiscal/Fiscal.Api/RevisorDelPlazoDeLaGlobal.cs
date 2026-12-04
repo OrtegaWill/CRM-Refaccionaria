@@ -18,8 +18,11 @@ internal sealed partial class RevisorDelPlazoDeLaGlobal(IServiceScopeFactory alc
             return;
         }
 
+        var minutos = Math.Max(configuracion.GetValue("Plataforma:Fiscal:MinutosAntesDeLaPrimeraRevision", 1), 0);
         try
         {
+            // La primera revisión no corre en el arranque: la base puede estar migrando y un anfitrión de vida corta no deja filas en la bitácora.
+            await Task.Delay(TimeSpan.FromMinutes(minutos), detener);
             using var temporizador = new PeriodicTimer(TimeSpan.FromHours(1));
             do
             {
