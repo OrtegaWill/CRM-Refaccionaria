@@ -65,12 +65,14 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
 
+        // Recién cargada, la base sigue escribiendo y lo primero que se mide sale hasta diez veces más lento: se espera.
+        await Task.Delay(TimeSpan.FromSeconds(30));
+
         // 1) DESPUÉS: el producto, con su consulta y el índice de la migración.
         var medidos = new List<Caso>();
         foreach (var (quien, token, propio) in usuarios)
         {
-            // El de más ventas va al final: lo primero que se mide tras la carga sale inflado por lo que la base todavía está escribiendo.
-            foreach (var (nombre, id) in clientes.Reverse())
+            foreach (var (nombre, id) in clientes)
             {
                 var primera = await SeccionAsync(e, token, id, null, null, 1);
                 var ultima = (primera.Total + Tamano - 1) / Tamano;
@@ -259,15 +261,20 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         return ($"SELECT COUNT(*) FROM ({union}) h", $"{Columnas} FROM ({union}) h ORDER BY h.creado_en DESC, h.id DESC LIMIT {Tamano} OFFSET {Desplazamiento(c)}");
     }
 
-    /// <summary>El de IT-173: dos conteos sumados y cada lado ordenado y recortado (desplazamiento + tamaño) antes de unir.</summary>
+    /// <summary>El de IT-173: dos conteos sumados; cada lado, solo con la llave del orden, ordenado y recortado (desplazamiento + tamaño) antes de unir, y lo demás se lee de la página.</summary>
     private static (string Cuenta, string Lista) SqlNuevo(string empresa, string sucursal, Caso c)
     {
         var ventas = FiltroVentas(empresa, sucursal, c);
         var devoluciones = $"{FiltroDevoluciones(empresa, sucursal, c)} AND o.empresa_id = {empresa} AND o.sucursal_id = {sucursal}";
         var tope = Desplazamiento(c) + Tamano;
         var cuenta = $"SELECT (SELECT COUNT(*) FROM ven_documento v WHERE {ventas}) + (SELECT COUNT(*) FROM ven_devolucion d JOIN ven_documento o ON o.id = d.documento_id WHERE {devoluciones})";
-        var lista = $"{Columnas} FROM (({ColumnasVenta} WHERE {ventas} ORDER BY v.creado_en DESC, v.id DESC LIMIT {tope}) "
-            + $"UNION ALL ({ColumnasDevolucion} WHERE {devoluciones} ORDER BY d.creado_en DESC, d.id DESC LIMIT {tope})) h ORDER BY h.creado_en DESC, h.id DESC LIMIT {Tamano} OFFSET {Desplazamiento(c)}";
+        var llaves = $"(SELECT 'venta' AS tipo, v.id, v.creado_en FROM ven_documento v WHERE {ventas} ORDER BY v.creado_en DESC, v.id DESC LIMIT {tope}) "
+            + $"UNION ALL (SELECT 'devolucion', d.id, d.creado_en FROM ven_devolucion d JOIN ven_documento o ON o.id = d.documento_id WHERE {devoluciones} ORDER BY d.creado_en DESC, d.id DESC LIMIT {tope})";
+        var lista = "SELECT k.tipo, k.id, COALESCE(v.folio, d.folio), k.creado_en, COALESCE(v.total, d.importe), COALESCE(v.estado, 'registrada'), COALESCE(v.saldo_por_pagar, 0), COALESCE(o.folio, '') "
+            + $"FROM (SELECT h.tipo, h.id, h.creado_en FROM ({llaves}) h ORDER BY h.creado_en DESC, h.id DESC LIMIT {Tamano} OFFSET {Desplazamiento(c)}) k "
+            + $"LEFT JOIN ven_documento v ON k.tipo = 'venta' AND v.id = k.id AND v.empresa_id = {empresa} AND v.sucursal_id = {sucursal} "
+            + $"LEFT JOIN ven_devolucion d ON k.tipo = 'devolucion' AND d.id = k.id AND d.empresa_id = {empresa} AND d.sucursal_id = {sucursal} "
+            + $"LEFT JOIN ven_documento o ON o.id = d.documento_id AND o.empresa_id = {empresa} AND o.sucursal_id = {sucursal} ORDER BY k.creado_en DESC, k.id DESC";
         return (cuenta, lista);
     }
 
