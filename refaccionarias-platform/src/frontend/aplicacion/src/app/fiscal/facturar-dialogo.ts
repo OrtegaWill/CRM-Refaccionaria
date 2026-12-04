@@ -357,6 +357,8 @@ export class FacturarDialogo {
   private pendiente: ReturnType<typeof setTimeout> | undefined;
   /** Solo vale la respuesta de la última vista previa pedida. */
   private numeroDeVista = 0;
+  /** Se retiró la vista previa y la nueva todavía no se pide. */
+  private vistaPorPedir = false;
 
   protected readonly cargando = signal(true);
   protected readonly errorDeCarga = signal<ErrorDeApi | null>(null);
@@ -459,6 +461,7 @@ export class FacturarDialogo {
 
   private programarVista(ms = this.espera): void {
     this.descartarVista();
+    this.vistaPorPedir = true;
     this.revision.set(null);
     this.sinVistaPrevia.set(false);
     this.impedimentos.set([]);
@@ -479,6 +482,7 @@ export class FacturarDialogo {
    * Si la venta ya está facturada, se abre su comprobante.
    */
   private async previsualizar(): Promise<void> {
+    this.vistaPorPedir = false;
     this.revision.set(null);
     this.sinVistaPrevia.set(false);
     this.impedimentos.set([]);
@@ -509,6 +513,7 @@ export class FacturarDialogo {
       if (i.opciones) {
         this.opciones.set(i.opciones);
         await this.describirFormas();
+        if (numero !== this.numeroDeVista) return;
       } else if (i.campo === 'usoCfdi') {
         if (uso) this.errorDeUso.set(i.mensaje);
       } else {
@@ -605,6 +610,11 @@ export class FacturarDialogo {
     this.sinRespuesta.set(false);
     this.enviado = null;
     await this.explicar(e);
+    // La pausa venció, o aún corre, mientras se facturaba: tras el rechazo se pide la vista previa que faltaba.
+    if (this.vistaPorPedir && !this.comprobante() && this.receptor()) {
+      this.descartarVista();
+      await this.previsualizar();
+    }
   }
 
   private async explicar(e: ErrorDeApi): Promise<void> {

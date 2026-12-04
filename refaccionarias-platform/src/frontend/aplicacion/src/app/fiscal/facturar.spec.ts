@@ -474,6 +474,51 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     TestBed.inject(SuperposicionServicio).cerrarTodo();
   });
 
+  it('IT-148: facturar dentro de la pausa y ser rechazado después repide la vista previa', async () => {
+    const m = await montar();
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await m.ver();
+    const envio = await enviar(m);
+    await esperar(450);
+    m.ctl.expectNone(REVISAR);
+    envio.flush({ codigo: 'x' }, { status: 422, statusText: 'x' });
+    await m.ver();
+    const p = m.ctl.expectOne(REVISAR);
+    expect(p.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-9' });
+    p.flush(REVISION);
+    await m.ver();
+    expect(capa().querySelector('[data-vista-previa]')).not.toBeNull();
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
+  it('IT-148: una vista previa vieja que esperaba el catálogo no pisa la nueva', async () => {
+    const m = await montar(TODOS, encendida, corta);
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-');
+    await esperar(40);
+    m.ctl.expectOne(REVISAR).flush({
+      ...REVISION,
+      impedimentos: [
+        { codigo: 'fis.forma_pago.requerida', mensaje: 'x', opciones: ['P-1', 'P-2'] },
+        { codigo: 'y', mensaje: 'Respuesta vieja.' },
+      ],
+    });
+    await m.ver();
+    const catalogo = m.ctl.expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    await esperar(40);
+    m.ctl
+      .expectOne(REVISAR)
+      .flush({ ...REVISION, impedimentos: [{ codigo: 'z', mensaje: 'Respuesta nueva.' }] });
+    await m.ver();
+    catalogo.flush({ datos: [], total: 0 });
+    await m.ver();
+    expect(texto('[data-impedimentos]')).toContain('Respuesta nueva.');
+    expect(texto('[data-impedimentos]')).not.toContain('Respuesta vieja.');
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+
   async function corregirDatos(m: Montaje, usoNuevo: string) {
     boton(capa(), 'Editar datos fiscales')!.click();
     await m.ver();
