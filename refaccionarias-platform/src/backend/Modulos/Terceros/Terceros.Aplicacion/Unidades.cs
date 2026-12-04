@@ -605,6 +605,9 @@ public sealed class UnidadesEnProceso(ComandosSql sql, IConexionOperacion operac
                     return Resultado.Fallo<decimal>(ErroresTerceros.DatoInvalido("lectura", "Va de 0 a 9999999999.9999."));
                 }
 
+                // Se compara lo que de verdad se guarda: la columna tiene cuatro decimales y MySQL redondea alejándose de cero.
+                lectura = Math.Round(lectura, 4, MidpointRounding.AwayFromZero);
+
                 // Con bloqueo desde la lectura: dos registros a la vez comparan uno después del otro.
                 var filas = empresaId == sesion.EmpresaId
                     ? await sql.ListarAsync(SeleccionDeLectura, l => Lectura.DecimalONulo(l, 0), ct, ("@e", empresaId), ("@i", unidadId))

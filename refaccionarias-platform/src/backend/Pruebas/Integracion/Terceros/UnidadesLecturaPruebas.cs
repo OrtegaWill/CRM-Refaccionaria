@@ -95,6 +95,34 @@ public sealed class UnidadesLecturaPruebas(MySqlDesechable mysql) : PruebaDeInte
         await AfirmarAsync(e, admin, unidad, 500m, version: 3, cambios: 2);
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task SPEC_TAL_001_K7_una_lectura_que_redondea_a_la_guardada_no_cambia_nada()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, unidad) = await UnidadNuevaAsync(e);
+        Assert.True((await RegistrarAsync(e, admin, unidad, 100.0001m)).EsCorrecto);
+
+        var casiIgual = await RegistrarAsync(e, admin, unidad, 100.00012m);
+        var casiIgualPorAbajo = await RegistrarAsync(e, admin, unidad, 100.00006m);
+
+        Assert.Equal([100.0001m, 100.0001m], [casiIgual.Valor, casiIgualPorAbajo.Valor]);
+        await AfirmarAsync(e, admin, unidad, 100.0001m, version: 2, cambios: 1);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_001_K7_una_unidad_que_existe_en_otra_empresa_no_existe_para_la_sesion_propia()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, unidad) = await UnidadNuevaAsync(e);
+        await e.EjecutarAsync($"UPDATE ter_unidad SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}') WHERE id = UUID_TO_BIN('{unidad}')");
+
+        var r = await RegistrarAsync(e, admin, unidad, 10m);
+
+        Assert.Equal("core.no_existe", r.Error!.Codigo);
+        Assert.Equal(1, await e.ContarAsync("ter_unidad", "lectura_uso IS NULL AND version = 1"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ter.unidad.actualizada'"));
+    }
+
     private static async Task<(string Token, Guid Unidad)> UnidadNuevaAsync(EscenarioDeSesion e)
     {
         var admin = await e.UsuarioAsync("admin");

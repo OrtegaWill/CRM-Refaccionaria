@@ -72,7 +72,7 @@ public interface IMovimientosPorDocumento
 /// <summary>Una reserva tal como la ve quien la consulta.</summary>
 public sealed record ReservaConsultada(Guid ReservaId, decimal Cantidad, decimal CantidadConsumida, decimal Pendiente, string Estado);
 
-/// <summary>Resultado de reservar: lo reservado y lo que no hubo.</summary>
+/// <summary>Resultado de reservar. <c>CantidadReservada</c> es el total de la línea, consumido incluido (SPEC-INV-001 §5.1): lo retenido hoy es el <c>Pendiente</c> de la consulta.</summary>
 public sealed record ResultadoReserva(Guid ReservaId, decimal CantidadReservada, decimal CantidadNoReservada, string Estado);
 
 /// <summary>Reservas por línea de documento (BR-INV-004, BR-INV-010, BR-INV-012). Una reserva no es una salida: no toca la existencia.</summary>
@@ -111,7 +111,8 @@ public interface IReservas
 /// <summary>
 /// Reservar sin sesión, para una tarea programada del módulo dueño del documento (K3, SPEC-TAL-003 T5). Empresa y sucursal las pone la tarea, que las tomó de
 /// sus propias filas; nunca vienen de una petición. Siempre admite parcial, sin vigencia y sin usuario, como la tarea de reservas vencidas. Por lo demás, las
-/// mismas reglas que <see cref="IReservas.ReservarAsync"/> (total objetivo, reactivación, K1). Se llama dentro de la transacción de quien la usa.
+/// mismas reglas que <see cref="IReservas.ReservarAsync"/> (total objetivo, reactivación, K1). Se llama dentro de la transacción de quien la usa; con una sesión
+/// en el contexto lanza <see cref="InvalidOperationException"/>.
 /// </summary>
 public interface IReservasDesatendidas
 {

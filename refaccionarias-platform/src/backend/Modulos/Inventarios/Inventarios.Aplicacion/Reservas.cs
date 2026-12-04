@@ -153,10 +153,11 @@ public sealed class Reservas(
         }
 
         saldo.Sucio = true;
+        // Una reactivada lleva solo la vigencia de esta llamada: si heredara la anterior, la tarea de vencidas la podría liberar enseguida.
         _ = await sql.EjecutarAsync(
-            "UPDATE inv_reserva SET cantidad = @q, estado = @est, liberada_motivo = CASE WHEN @est = 'activa' THEN NULL ELSE liberada_motivo END, vigente_hasta = COALESCE(@vig, vigente_hasta), "
+            "UPDATE inv_reserva SET cantidad = @q, estado = @est, liberada_motivo = CASE WHEN @est = 'activa' THEN NULL ELSE liberada_motivo END, vigente_hasta = CASE WHEN @reac THEN @vig ELSE COALESCE(@vig, vigente_hasta) END, "
             + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            cancelacion, Utiles.Origen(actor, ahora).Con(("@q", nuevaCantidad), ("@est", estado), ("@vig", vigencia), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            cancelacion, Utiles.Origen(actor, ahora).Con(("@q", nuevaCantidad), ("@est", estado), ("@vig", vigencia), ("@reac", reactivada), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         await unidad.GuardarAsync(cancelacion);
         if (reactivada)
         {
@@ -383,11 +384,17 @@ public sealed class Reservas(
 /// Reservar sin sesión (K3, SPEC-TAL-003 T5): la tarea del módulo dueño del documento pone empresa y sucursal, que tomó de sus propias filas. Siempre parcial,
 /// sin vigencia y sin usuario, como la tarea de reservas vencidas (<see cref="TareasDeInventarios"/>). El almacén debe ser de esa empresa y sucursal.
 /// </summary>
-public sealed class ReservasDesatendidas(Reservas reservas) : IReservasDesatendidas
+public sealed class ReservasDesatendidas(Reservas reservas, IContextoOperacion contexto) : IReservasDesatendidas
 {
     public Task<Resultado<ResultadoReserva>> ReservarAsync(
         Guid empresaId, Guid sucursalId, OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, CancellationToken cancelacion)
     {
+        // Empresa y sucursal vienen de las filas de la tarea, nunca de una petición (regla dura 4): llamarla con sesión es un error de programación.
+        if (contexto.Sesion is not null)
+        {
+            throw new InvalidOperationException("IReservasDesatendidas es solo para tareas sin sesión; con sesión se usa IReservas.");
+        }
+
         if (empresaId == Guid.Empty || sucursalId == Guid.Empty)
         {
             return Task.FromResult(Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido(empresaId == Guid.Empty ? "empresaId" : "sucursalId", "Es obligatorio.")));

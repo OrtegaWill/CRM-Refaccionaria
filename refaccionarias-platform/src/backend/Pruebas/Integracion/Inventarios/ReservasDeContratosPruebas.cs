@@ -237,6 +237,36 @@ public sealed class ReservasDeContratosPruebas(MySqlDesechable mysql) : PruebaDe
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task BR_INV_012_al_reactivar_una_consumida_sin_vigencia_no_hereda_la_anterior()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e, 2m);
+        var linea = new OrigenDocumento(TipoLinea, Guid.NewGuid(), Guid.NewGuid());
+        Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ReservarAsync(
+            linea, Guid.Parse(producto), Guid.Parse(almacen), 1m, DateTimeOffset.UtcNow.AddHours(1), false, CancellationToken.None))).EsCorrecto);
+        Assert.True((await ConsumirAsync(e, admin, linea, 1m)).EsCorrecto);
+        Assert.Equal(1, await e.ContarAsync("inv_reserva", "vigente_hasta IS NOT NULL"));
+
+        var r = await DesatendidaAsync(e, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, linea, producto, almacen, 2m);
+
+        Assert.Equal("activa", r.Valor.Estado);
+        Assert.Equal(1, await e.ContarAsync("inv_reserva", "vigente_hasta IS NULL"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_001_K3_con_una_sesion_en_el_contexto_no_se_puede_llamar()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e, 1m);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => e.ComoAsync(admin, s => s.GetRequiredService<IReservasDesatendidas>().ReservarAsync(
+            EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, new OrigenDocumento(TipoLinea, Guid.NewGuid(), Guid.NewGuid()),
+            Guid.Parse(producto), Guid.Parse(almacen), 1m, CancellationToken.None)));
+
+        Assert.Equal(0, await e.ContarAsync("inv_reserva"));
+    }
+
     /// <summary>Una reserva consumida de 1 escrita directo, para probar la lectura (no altera el reservado del saldo).</summary>
     private static string Fila(Guid empresa, Guid sucursal, string producto, string almacen, Guid documento, Guid linea) =>
         string.Create(
