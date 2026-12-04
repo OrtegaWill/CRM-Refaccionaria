@@ -1,0 +1,19 @@
+# Pantallas de inventarios (`app/inventarios`)
+
+Contratos: SPEC-INV-001 y SPEC-INV-002 (precisiones DEC-129). Servicio, tipos y mensajes en `bibliotecas/nucleo/inventarios`.
+
+## Rutas y permisos
+
+En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negativos, resurtido, sin movimiento, almacenes, existencia inicial (`apertura`: `inv.movimiento.registrar` y `cat.costo.consultar`), conteos, ajustes y traspasos.
+
+## Contratos que usa
+
+- API `/inv` (`InventariosServicio`); CAT para el nombre de un producto (`conceptos.servicio.ts`); motivos de CORE (`motivos.servicio.ts`).
+- Existencia inicial: `GET /inv/aperturas/plantilla` y `POST /inv/aperturas` en multiparte (`archivo`, `almacenId`, `simular`, `huella`). La captura a mano (`captura-apertura.ts`, IT-080) arma el CSV `codigo,cantidad,costo_unitario`; la línea N es la fila N + 1.
+
+## Trampas
+
+- Cantidades y costos: `comun-inv.ts` y `@nucleo/comun/decimal`; la coma no se acepta.
+- Lo que mueve inventario sin respuesta se congela (`EnvioCongelado`) y se repite con la misma clave.
+- Captura a medias: `captura-sesion.ts`. En la existencia inicial avisa al cerrar sesión y al recargar, pero **no** al cambiar de pantalla (falta `canDeactivate` en `rutas.ts`).
+- Orden de bloqueos: es del servidor (ver el LEEME del módulo Inventarios); las pantallas no bloquean nada.
