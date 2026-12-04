@@ -116,6 +116,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:27 a.m.:** exploración: sin reglas de E1 sin ninguna prueba en lo grave. **Fila IT-144 (solo pruebas):** BR-FIN-001/CP-FIN-02 límite de crédito entre dos sucursales; BR-TER-003; BR-CORE-007 origen completo; CP-VEN-50.
 
+**4 dic, 8:29 a.m.:** auditoría de dinero: un hallazgo (orden de bloqueos entre cobro y reembolso, sin reintento). **Fila IT-145 (dinero, va primero):** corregirlo en `Caja` (y `Ventas` si hace falta). Entra al liberarse un lugar de compilación; luego IT-143 e IT-144.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
