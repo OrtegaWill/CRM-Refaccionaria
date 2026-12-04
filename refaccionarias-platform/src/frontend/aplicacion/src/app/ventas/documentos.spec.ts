@@ -5,6 +5,7 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   capa,
@@ -16,7 +17,7 @@ import {
   campoPorEtiqueta,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { POS, VEN } from '../../pruebas/ven';
+import { POS, VEN, pulsar as teclear } from '../../pruebas/ven';
 import { Documentos } from './documentos';
 import { EnEspera } from './en-espera';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
@@ -113,6 +114,28 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
     expect(q.request.params.get('copia')).toBe('true');
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-166 (DEC-201): en el detalle, `Alt+U` factura la venta cobrada como el botón', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, fis: true } });
+    await conSesion(
+      ctl,
+      permisos('ven.venta.crear', 'fis.factura.emitir', 'fis.comprobante.consultar'),
+    );
+    const f = TestBed.createComponent(Documentos);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([DOC]));
+    await asentar(f);
+    boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
+    await asentar(f);
+    ctl.expectOne(`${VEN}/documentos/doc-1`).flush({ ...DETALLE, saldoPorPagar: 0 });
+    await asentar(f);
+    ctl.expectOne(`${API}/fis/documentos/doc-1`).flush({ documentoId: 'doc-1', amparado: false });
+    await asentar(f);
+    teclear('u', document.activeElement ?? document, { altKey: true });
+    await asentar(f);
+    expect(capa().querySelectorAll('app-facturar-dialogo')).toHaveLength(1);
+    ctl.expectOne(`${API}/fis/preparacion`);
   });
 
   describe('IT-111: reembolso de una venta ya cerrada, tras recargar', () => {

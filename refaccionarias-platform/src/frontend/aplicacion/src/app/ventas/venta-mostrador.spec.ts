@@ -4,6 +4,7 @@ import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nu
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -14,6 +15,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import {
+  CON_VEN_POS,
   PERMISOS_DE_VENTA,
   POS,
   PRODUCTOS,
@@ -31,8 +33,9 @@ import { VentaMostrador } from './venta-mostrador';
 async function montar(
   p: string[] = PERMISOS_DE_VENTA,
   proveedores: Parameters<typeof configurarVen>[0] = [],
+  banderas?: Parameters<typeof configurarVen>[1],
 ) {
-  const ctl = configurarVen(proveedores);
+  const ctl = configurarVen(proveedores, banderas);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(VentaMostrador);
   f.detectChanges();
@@ -139,6 +142,24 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     // Venta nueva: ticket vacío, foco en la búsqueda.
     expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
     expect(document.activeElement).toBe(campoDeBusqueda(m));
+  });
+
+  it('IT-166 (DEC-201): en el diálogo posterior al cobro, `Alt+U` factura una sola vez', async () => {
+    const m = await montar([...PERMISOS_DE_VENTA, 'fis.factura.emitir'], [], {
+      banderas: { ...CON_VEN_POS.banderas, fis: true },
+    });
+    await conCincoProductos(m);
+    await abrirCobro(m);
+    await enviarCobro(m);
+    m.ctl.expectOne(`${POS}/ventas`).flush(RESPUESTA_COBRO);
+    await asentar(m.f);
+    const altU = () => pulsar('u', document.activeElement ?? document, { altKey: true });
+    altU();
+    await asentar(m.f);
+    altU();
+    await asentar(m.f);
+    expect(capa().querySelectorAll('app-facturar-dialogo')).toHaveLength(1);
+    expect(m.ctl.match(`${API}/fis/preparacion`)).toHaveLength(1);
   });
 
   it('CP_POS_55: una venta de contado de tres líneas se completa sin ratón', async () => {
