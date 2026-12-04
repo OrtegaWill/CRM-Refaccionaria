@@ -25,3 +25,10 @@
 - `F4` consulta precio (`venta-mostrador-precio.ts`): muestra lo que calcula `ven/precios/calcular` para una pieza; no toca el ticket. Las teclas de cotizar y facturar llegaron en IT-166.
 - Sin persona en sesión, lo que mueve dinero no sale (`AVISO_SIN_SESION`). En `OperacionConDiario` lo pide cada adaptador con `exigeDiario`; quien agregue una operación de dinero debe declararlo.
 - Reabrir turno: ante red, servidor o versión se relee el turno; si ya está abierto con una reapertura más, se da por hecho.
+
+## IT-184: respuesta tardía en el cobro (`cobro.ts`)
+
+- `ControladorDeCobro.descartar()` cambia de vuelta: lo que respondan después el envío, `consultar`, `recuperar`, `consultarSinConfirmar` o la repetición de un anticipo no toca fase, folio, apartados ni diario. La entrada queda a nombre de quien la envió. Mismo patrón que `OperacionConDiario`; `recuperar` además ignora entradas de otra persona.
+- Mientras un envío de esta pestaña no responde, un 404 de su documento es «desconocido», aunque lo pregunte otro controlador.
+- Cada envío que sale lleva su propio latido, que `descartar()` no detiene y que termina con la respuesta.
+- Trampa: quien recorra el diario llamando a `recuperar` en un ciclo debe cortar el ciclo al destruirse la pantalla; el controlador no distingue «pantalla destruida» de «sesión nueva».

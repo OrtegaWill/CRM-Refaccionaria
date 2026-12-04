@@ -4,9 +4,9 @@
 |---|---|
 | Módulo | TAL (implementa puertos que consumen CRM y REP) |
 | Entrega | E2 |
-| Estado | **Borrador, pendiente de aprobación** (IT-206, 2026-12-04). No autoriza programar: DEC-182 sigue vigente |
+| Estado | **Aprobada** (dueño del producto, 2026-12-04, DEC-209, D18), con P1 a P7 como se recomiendan y OC-29 a OC-32. No autoriza programar: DEC-182 sigue vigente |
 | Depende de | SPEC-TAL-001 a 004, SPEC-CRM-001 (§2 y §6.1, puerto `IDocumentosPorSeguir`), SPEC-REP-001 (fila «Indicadores de taller») |
-| Decisiones | DEC-036, DEC-182, DEC-208 |
+| Decisiones | DEC-036, DEC-182, DEC-208, DEC-209 |
 
 ## 1. Objetivo
 
@@ -16,7 +16,7 @@ Cerrar dos huecos de E2 que ninguna de las cuatro especificaciones del taller ni
 
 Incluye: la implementación por TAL del puerto ya construido `Terceros.Contratos.IDocumentosPorSeguir` para dos fuentes (presupuestos y recomendaciones); el contrato `Taller.Contratos.IConsultasTaller` que SPEC-REP-001 §11 nombra, para los indicadores 1, 2, 10 y 12 de `06-modules/taller/README.md` §8.
 
-No incluye: pantallas de CRM o REP (son de su módulo y de su especificación); tareas automáticas de CRM a partir de eventos del taller (ver duda P3); bandeja de avisos (ver la hoja de IT-206, D17); los demás indicadores (V1).
+No incluye: pantallas de CRM o REP (son de su módulo y de su especificación); tareas automáticas de CRM a partir de eventos del taller (P3; DEC-209, D19); bandeja de avisos (V1; DEC-209, D17); los demás indicadores (V1).
 
 ## 3. Requisitos, reglas e historias
 
@@ -51,10 +51,10 @@ El puerto existe (`Terceros/Terceros.Contratos/DocumentosPorSeguir.cs`): sin ses
 | `VigenteHasta` | Vigencia de la versión | `null` |
 | `Estado` | `presupuestada`, `vencida`, `rechazada` | `pendiente` |
 | `PermisoRequerido` | `tal.presupuesto.elaborar` | `tal.presupuesto.elaborar` |
-| `PermisoVerTodos` | El permiso de alcance de taller que fije la solicitud de cambio de `permisos.md` (IT-205); no se crea aquí | El mismo |
+| `PermisoVerTodos` | `tal.orden.consultar_todas` (SC-024, anexo A); no se crea aquí | El mismo |
 
 - **Vistas.** `Abiertos`: presupuestos sin respuesta y recomendaciones pendientes. `PorVencer` y vencidas: solo presupuestos, por `VigenteHasta` contra `Hoy` de la sucursal. Las recomendaciones no vencen.
-- **`CierresAsync`** (solo presupuestos; recomendaciones devuelve ceros). Propuesta, P5: `Convertidos` = versiones que pasaron a autorizadas (total o parcial) en el periodo; `Perdidos` = rechazos totales; `Vencidos` = versiones que vencieron sin respuesta.
+- **`CierresAsync`** (solo presupuestos; recomendaciones devuelve ceros). Según P5: `Convertidos` = versiones que pasaron a autorizadas (total o parcial) en el periodo; `Perdidos` = rechazos totales; `Vencidos` = versiones que vencieron sin respuesta.
 - **Volumen.** Una consulta por página sobre el índice de tablero; meta igual a la de VEN en SPEC-CRM-001, probada con 20,000 órdenes como OC-20.
 
 ### 5.2 `Taller.Contratos.IConsultasTaller`
@@ -70,7 +70,7 @@ Mismo estilo que `IConsultasVentas` (SPEC-REP-001 §11): sin sesión, empresa y 
 
 Las fórmulas son las del README, que las marca PROPUESTAS: las valida el negocio antes de la aceptación (CP-REP-54).
 
-## 6. Iteraciones propuestas (se agregan al orden de SPEC-TAL-001 §H)
+## 6. Iteraciones (en el orden de SPEC-TAL-001 §H)
 
 | # | Contenido | Módulo | Depende de |
 |---|---|---|---|
@@ -91,7 +91,9 @@ Todas complejas (DEC-104). OC-29 y OC-30 reservan `Modulos/Taller/**` y van en l
 
 Mutaciones que deben morir: quitar el filtro de sucursal; contar dos veces una orden que vuelve a `terminada`; listar versiones reemplazadas; dividir entre cero en el indicador 12.
 
-## 8. Preguntas abiertas (con recomendación)
+## 8. Preguntas resueltas
+
+DEC-209 (D18): en P1 a P7 rige la recomendación escrita. P1 se revisa si la pregunta 7 del cuestionario agrega «quién paga».
 
 - **P1.** ¿A quién se sigue: al dueño de la unidad o a quien paga? Recomendación: al cliente de la orden; si la pregunta 7 del cuestionario agrega «quién paga», a quien paga.
 - **P2.** ¿Quién es el responsable del seguimiento? Recomendación: quien envió la versión; las recomendaciones, el asesor de la orden.
@@ -105,4 +107,4 @@ Mutaciones que deben morir: quitar el filtro de sucursal; contar dos veces una o
 
 | Quién | Fecha | Resultado |
 |---|---|---|
-| Dueño del producto | — | Pendiente |
+| Dueño del producto | 2026-12-04 | Aprobada, con P1 a P7 y OC-29 a OC-32 (DEC-209, D18). DEC-182 sigue vigente |

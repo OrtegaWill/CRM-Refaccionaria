@@ -73,17 +73,17 @@ EP-FIS-01, EP-CRM-01, EP-REP-01. Lo fiscal puede correr en paralelo desde la Eta
 
 Resultado verificable: criterio de salida de las fuentes — dos semanas vendiendo, facturando y cuadrando inventario solo con el sistema [D-02 §10]. **Aceptación de E1.**
 
-### Etapa 6 — Taller (E2) — 189 puntos
+### Etapa 6 — Taller (E2) — 186 puntos
 
-Orden interno: (a) lo general que el taller necesita: anticipos, documentos de otro origen, avisos, conceptos comerciales, unidades; (b) EP-TAL-01; (c) EP-TAL-02; (d) EP-TAL-03; (e) EP-TAL-04; (f) EP-TAL-05 y lo complementario.
+Orden interno: (a) lo general que el taller necesita: anticipos, documentos de otro origen, conceptos comerciales, unidades (la bandeja de avisos pasó a V1, DEC-209); (b) EP-TAL-01; (c) EP-TAL-02; (d) EP-TAL-03; (e) EP-TAL-04; (f) EP-TAL-05 y lo complementario.
 
 Resultado verificable: los dieciocho pasos de D-15 §8 en una orden real, con inventario y cobro sin duplicados. **Aceptación de E2.**
 
 Las especificaciones del taller se aprueban durante las Etapas 3 a 5, con las respuestas del negocio.
 
-### Etapa 7 — Primera versión comercial (V1) — 210 puntos
+### Etapa 7 — Primera versión comercial (V1) — 213 puntos
 
-Sincronización y consola; compras y finanzas completas; taller avanzado; CRM comercial; consolidado. Requisito previo: definir el modelo de licenciamiento (DP-27) y el hospedaje central.
+Sincronización y consola; compras y finanzas completas; taller avanzado; CRM comercial; consolidado; bandeja de avisos, tareas automáticas de CRM por eventos del taller y recordatorio de próximo servicio (DEC-209). Requisito previo: definir el modelo de licenciamiento (DP-27) y el hospedaje central.
 
 ### Etapa 8 — Segunda versión (V2) — 42 puntos
 
@@ -113,8 +113,8 @@ La Etapa 6 puede iniciar su parte (a) al terminar la Etapa 4, mientras E1 está 
 | Tramo | Historias | Puntos | Proporción del total hasta V2 |
 |---|---|---|---|
 | E1 | 75 | 350 | 44 % |
-| E2 | 41 | 189 | 24 % |
-| V1 | 35 | 210 | 27 % |
+| E2 | 40 | 186 | 24 % |
+| V1 | 36 | 213 | 27 % |
 | V2 | 6 | 42 | 5 % |
 | **Total** | **157** | **791** | |
 

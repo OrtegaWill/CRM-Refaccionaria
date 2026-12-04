@@ -16,10 +16,13 @@ public sealed record ConversionDeCotizacion(Guid DocumentoId, string Folio, Date
 
 public sealed record MotivoNombrado(Guid Id, string Descripcion);
 
+/// <summary>El contexto de la búsqueda con que se cotizó (SPEC-VEN-002 §14): tipo e identificador opacos para VEN y la copia del texto que entregó la interfaz.</summary>
+public sealed record ContextoDeBusqueda(string Tipo, Guid Id, string Texto);
+
 public sealed record PerdidaDeCotizacion(MotivoNombrado Motivo, string? Comentario);
 
 public sealed record CotizacionDetalle(
-    Guid Id, string Folio, string Estado, PersonaNombrada Cliente, Guid? UnidadId, DateOnly VigenteHasta, string Moneda, bool PreciosConImpuesto, decimal Subtotal, decimal DescuentoTotal,
+    Guid Id, string Folio, string Estado, PersonaNombrada Cliente, Guid? UnidadId, ContextoDeBusqueda? ContextoDeBusqueda, DateOnly VigenteHasta, string Moneda, bool PreciosConImpuesto, decimal Subtotal, decimal DescuentoTotal,
     decimal Impuestos, decimal Total, IReadOnlyList<LineaDeCotizacionDetalle> Lineas, IReadOnlyList<ConversionDeCotizacion> Conversiones, PerdidaDeCotizacion? Perdida, string? Observaciones,
     PersonaNombrada CreadaPor, DateTimeOffset CreadaEn, int Version);
 
@@ -58,7 +61,7 @@ public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosS
             ? new PerdidaDeCotizacion(new MotivoNombrado(motivo, await motivos.DescripcionAsync(sesion.EmpresaId, motivo, cancelacion) ?? string.Empty), c.PerdidaComentario)
             : null;
         return new CotizacionDetalle(
-            c.Id, c.Folio, c.Estado, new PersonaNombrada(c.ClienteId, c.ClienteNombre), c.UnidadId, c.VigenteHasta, c.Moneda, c.PreciosConImpuesto, c.Subtotal, c.DescuentoTotal, c.Impuestos, c.Total,
+            c.Id, c.Folio, c.Estado, new PersonaNombrada(c.ClienteId, c.ClienteNombre), c.UnidadId, c.ContextoDeBusqueda, c.VigenteHasta, c.Moneda, c.PreciosConImpuesto, c.Subtotal, c.DescuentoTotal, c.Impuestos, c.Total,
             [.. c.Lineas.Select(l => new LineaDeCotizacionDetalle(
                 l.Id, l.ConceptoId, l.Tipo, l.Codigo, l.Descripcion, new UnidadCopiada(l.UnidadClave, l.UnidadNombre), l.Cantidad, l.CantidadConvertida, l.Pendiente, l.ListaPrecioId, l.PrecioLista,
                 new DescuentoElegido(l.DescuentoTipo, l.DescuentoPorcentaje, l.DescuentoMonto), l.PrecioAplicado, l.Base, l.Impuestos, l.Importe,

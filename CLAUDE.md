@@ -210,9 +210,10 @@ Resumen obligatorio. El detalle y los comandos están en las skills
 - **Modelos (DEC-177):** Sonnet para lo diario; Opus para planear y
   cerrar olas, trabajos grandes y encargos complicados, tanto del
   coordinador como de los programadores. Precisa la tabla de «Agentes».
-- **Control de uso de sesión (DEC-171):** el coordinador aplica
-  `docs/control-uso-sesion.md` en cada ventana de 5 horas, sin que se le
-  pida, y programa los controles al iniciar o retomar la sesión.
+- **Sin control de uso por el coordinador (DEC-210, sustituye a DEC-171):** no
+  se consultan los límites de ventana ni semanales; Ortega avisa cuando haya
+  que bajar. Mientras no lo diga, el máximo de agentes en paralelo que no
+  choquen, con calidad. Siguen los límites físicos del servidor.
 - **Organización del equipo (DEC-180):** carriles, controles de riesgo
   y qué hacer con saturación, en `docs/control-uso-sesion.md`.
 

@@ -10,7 +10,7 @@ Las fuentes citan un backlog previo con épicas E0 a E7 (X-02) que no está en e
 |---|---|---|---|---|---|---|---|
 | EP-CORE-01 Organización, usuarios y acceso | CORE | Que cada persona entre solo a lo suyo, en su sucursal | FR-CORE-001 a 008, 018 | 4 (21) | | | |
 | EP-CORE-02 Autorizaciones, bitácora y configuración | CORE | Excepciones controladas, todo auditable, sistema configurable | FR-CORE-009 a 015 | 5 (23) | | | |
-| EP-CORE-03 Servicios transversales | CORE | Archivos, avisos, tareas, idempotencia y respaldo para todos los módulos | FR-CORE-016, 017, 021 a 023 | 3 (16) | 1 (3) | | |
+| EP-CORE-03 Servicios transversales | CORE | Archivos, avisos, tareas, idempotencia y respaldo para todos los módulos | FR-CORE-016, 017, 021 a 023 | 3 (16) | | 1 (3) | |
 | EP-SYN-01 Terminales autorizadas | SYN | Operar solo desde equipos autorizados y dejar listos los eventos | FR-SYN-001 a 006 | 4 (15) | | | |
 | EP-SYN-02 Sincronización y consola central | SYN | Consolidar varias sucursales sin perder ni duplicar | FR-SYN-007 a 013, 015; FR-CORE-019, 020 | | | 5 (34) | 1 (13) |
 | EP-TER-01 Clientes y proveedores | TER | Una sola ficha por tercero, con sus condiciones y su historia | FR-TER-001 a 011, 013 | 5 (18) | | 1 (5) | |
@@ -39,13 +39,13 @@ Las fuentes citan un backlog previo con épicas E0 a E7 (X-02) que no está en e
 | EP-TAL-03 Ejecución y refacciones | TAL | Trabajo con dueño y consumo trazable, una sola vez | FR-TAL-027, 030 a 038 | | 9 (40) | 1 (5) | |
 | EP-TAL-04 Calidad, cierre y entrega | TAL | Entregar bien, cobrar lo correcto y sin duplicar | FR-TAL-014, 039 a 044 | | 6 (29) | 1 (8) | |
 | EP-TAL-05 Control del taller | TAL | Dirigir el taller con información | FR-TAL-002, 028, 045 a 050 | | 2 (8) | 5 (31) | |
-| **Total** | | | | **75 (350)** | **41 (189)** | **35 (210)** | **6 (42)** |
+| **Total** | | | | **75 (350)** | **40 (186)** | **36 (213)** | **6 (42)** |
 
 Módulos futuros sin épica en este backlog: contabilidad, nómina, canales en línea, mensajería y asistentes, aplicación móvil nativa (`FR-FUT-001` a `FR-FUT-010`).
 
 ## Lectura
 
-- 157 historias. Las 116 de E1 y E2 tienen criterios de aceptación; las 41 posteriores están enunciadas y se detallarán antes de planearse.
+- 157 historias. Las 115 de E1 y E2 tienen criterios de aceptación; las 42 posteriores están enunciadas y se detallarán antes de planearse.
 - El núcleo y los dispositivos suman 75 de los 350 puntos de E1: aproximadamente una quinta parte. Es la inversión en plataforma de la primera entrega; el resto es refaccionaria.
-- El taller concentra 153 de los 189 puntos de E2. Los otros 36 son lo que el taller necesita de los módulos generales.
+- El taller concentra 153 de los 186 puntos de E2. Los otros 33 son lo que el taller necesita de los módulos generales.
 - EP-FIS-01 no puede iniciar su construcción sin PAC (DP-15).
