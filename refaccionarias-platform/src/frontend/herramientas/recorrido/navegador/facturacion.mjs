@@ -145,6 +145,8 @@ export async function recorrer({ navegador, siembra: s }) {
       await foto(p, 'D1-lista');
       await ver.first().click();
       await p.locator('[data-uuid]').waitFor();
+      // El botón «Descargar PDF» (data-pdf) se pinta con los datos del comprobante: se espera un poco antes de contarlo.
+      await p.locator('[data-pdf]').waitFor({ timeout: 5000 }).catch(() => {});
       R.hayBotonPdf = (await p.getByRole('button', { name: /PDF/i }).count()) > 0;
       R.detalle = limpio(await texto(p, 4000)).slice(-700);
       await foto(p, 'D2-detalle');
