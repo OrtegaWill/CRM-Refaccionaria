@@ -1,6 +1,8 @@
 # Punto de control del proyecto
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+
+**DEC-190:** Ortega ausente hasta las 9 a.m. del viernes; aprobaciones delegadas con los límites de DEC-174. Anotar aquí cada una.
 - 9:33 p.m.: PR 82 resubido (`25ced7be`) con la prueba de publicación acotada. Al reinicio (9:55): IT-085/086 (taller), IT-074, IT-081, corrección de IT-092, IT-099 (pantallas de IT-098); IT-094 e IT-098 se suben tras integrar PR 82.
 - PR 86 integrado: IT-084 (anticipos, DEC-188) e IT-089. Desbloqueadas: IT-074 (índice), IT-085/086 (taller) e IT-081 (filtros de reportes).
 - 8:50 p.m.: PR 86 (IT-084 + IT-089) abierto en borrador, falta `listo-pr.sh 86`. PR 82: dos fallas reales (parámetros 500, prueba de publicación agotada) con programador; candado ya corregido en local (`6bbd3836`).
