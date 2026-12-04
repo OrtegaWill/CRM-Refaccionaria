@@ -8,6 +8,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **11:15 p.m.:** IT-085 construida (PR 87 en borrador, en revisión con Opus). En marcha: IT-100 (comprobante de anticipo), IT-101 (pantallas de anticipos, sin compilar), IT-099 (verificación). IT-092 corrección 1 hecha (`cece5323`), falta el encargo 2. Auditoría en `docs/huecos-pos-2026-12-03.md`.
 
+**11:45 p.m.:** IT-100 pasa revisión, espera turno de CI (máximo dos corridas). IT-086 escribiéndose (sin compilar); IT-101 e IT-099 en verificación. PR 82 y 87 en CI.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
