@@ -8,6 +8,7 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 - Cotizaciones: `POST|GET /cotizaciones`, `GET|PUT /cotizaciones/{id}` (`ven.cotizacion.crear`; ver todas con `ven.cotizacion.consultar_todas`, una ajena sin él es 404), `POST /cotizaciones/{id}/convertir` (`ven.venta.crear`, preparación sin efecto, sin idempotencia), `POST /cotizaciones/{id}/perder`. Sin `DELETE` (405). La venta de una cotización es `POST /ven/documentos` (o POS) con `cotizacionId` y `cotizacionLineaId` por línea.
 
 ## Contratos
+- Lectura sin sesión para otros módulos (`Ventas.Contratos/Integracion.cs`, IT-067): `IDocumentosParaIntegracion` (`ConsultarParaIntegracion`: documento sin costo ni margen, fecha local, saldo a favor y anticipos; por fecha local en orden (fecha, id); devoluciones por documento o desde un momento en orden (creado_en, id); un cursor ajeno devuelve vacío) e `IPagosRecibidosDeDocumento`, que VEN publica y no implementa ni llama (lo implementa POS). `ConsultarParaIntegracion` repite el armado de `ConsultarDocumentos.ObtenerAsync`: al agregar un campo se cambian los dos (hay prueba de paridad). Pendiente: índice (empresa_id, sucursal_id, fecha_local, id) para la consulta por fecha.
 - Ofrece: `IConfirmacionVentas` (lo usa POS), `IConsultaDeDocumentos`, `IPagosDeDocumento`, eventos `ven.documento.confirmado` y `.pagado`.
 - Usa: `IMovimientosPorDocumento` (INV, salidas), `ICredito` (FIN, opcional), `IFolios`, `IAutorizaciones`, `IParametros`, `IEventos`, `IBitacora`, `IZonaDeLaSucursal`, `ISucursales` y `IUnidades` (PDF).
 
