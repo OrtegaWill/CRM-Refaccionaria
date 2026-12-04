@@ -208,6 +208,19 @@ kill -9 "$(systemctl show -p MainPID --value "$SERVICIO.service")"
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "el servicio no volvió solo"; pasa "el servicio vuelve solo tras caerse"
 
+echo "== Parámetro omitido al actualizar (IT-155, A6)"
+ARGS_SIN_BASE=(); omitir=0
+for x in "${ARGS[@]}"; do
+  if [ "$omitir" = 1 ]; then omitir=0; continue; fi
+  if [ "$x" = --base-datos ]; then omitir=1; continue; fi
+  ARGS_SIN_BASE+=("$x")
+done
+if ( cd "$T/v2/p" && ./instalar.sh "${ARGS_SIN_BASE[@]}" ) > "$T/omitido.txt" 2>&1; then falla "la actualización sin --base-datos (otra base) terminó bien"; fi
+grep -q "base-datos vale 'plataforma'" "$T/omitido.txt" || { cat "$T/omitido.txt"; falla "sin --base-datos no se negó con el mensaje de A6"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1" ] && [ ! -e "$CARPETA/actualizacion-en-curso" ] || falla "la negativa por parámetro omitido cambió la instalación"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la negativa por parámetro omitido el servicio no responde"
+pasa "IT-155 A6: omitir --base-datos al actualizar se niega sin cambiar nada"
+
 echo "== Actualización con respaldo previo (AC1)"
 instalar "$T/v2/p" 2>&1 | tee "$T/salida3.txt"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la versión no cambió"
@@ -269,6 +282,35 @@ pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y si
 
 [ "$(sha256sum "$MAESTRA" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] && [ "$(stat -c '%a %U' "$MAESTRA")" = "600 $SERVICIO" ] || falla "las actualizaciones cambiaron la llave maestra o sus permisos"
 pasa "llave maestra: la misma tras reinstalar y actualizar"
+
+echo "== Actualización cortada a medias (IT-155, A1)"
+# v6 crea una tabla y se queda esperando en la migración siguiente: se mata todo el instalador (kill -9, como un apagón) a media migración.
+variante "$T/v5/p" "$VER1-f" "$T/v6/p" "9006_prueba_cortada.sql=CREATE TABLE core_prueba_cortada (id INT PRIMARY KEY) ENGINE=InnoDB;" "9007_prueba_espera.sql=DO SLEEP(30);"
+setsid bash -c 'cd "$1" && shift && exec ./instalar.sh "$@"' _ "$T/v6/p" "${ARGS[@]}" > "$T/cortada.txt" 2>&1 &
+PID_CORTADA=$!
+for _ in $(seq 1 240); do
+  [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'" 2> /dev/null || echo 0)" = 1 ] && break
+  kill -0 "$PID_CORTADA" 2> /dev/null || { cat "$T/cortada.txt"; falla "el instalador terminó antes de poder cortarlo"; }
+  sleep 0.5
+done
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 1 ] || falla "la migración de v6 no empezó"
+GRUPO_CORTADA="$(ps -o pgid= -p "$PID_CORTADA" 2> /dev/null | tr -d ' ' || true)"
+[ -n "$GRUPO_CORTADA" ] && [ "$GRUPO_CORTADA" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && kill -9 -- "-$GRUPO_CORTADA" 2> /dev/null
+# Por si setsid se bifurcó: el instalador, su comando y el servidor que migra, por su línea de órdenes.
+pkill -9 -f "instalar.sh --sucursal-nombre Sucursal de prueba" 2> /dev/null || true
+pkill -9 -f "$CARPETA/comando.sh migrar" 2> /dev/null || true
+pkill -9 -f "Plataforma.Anfitrion.Sucursal migrar" 2> /dev/null || true
+wait "$PID_CORTADA" 2> /dev/null || true
+[ -e "$CARPETA/actualizacion-en-curso" ] || falla "la actualización cortada no dejó la marca actualizacion-en-curso"
+[ ! -e "$CARPETA/VERSION" ] || [ "$(cat "$CARPETA/VERSION")" != "$VER1-f" ] || falla "la actualización cortada anotó la versión nueva"
+if instalar "$T/v6/p" > "$T/recuperada.txt" 2>&1; then falla "la corrida tras el corte no avisó que recuperó"; fi
+grep -q "cortada" "$T/recuperada.txt" || { tail -30 "$T/recuperada.txt"; falla "la corrida tras el corte no la reconoció como actualización cortada"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "tras el corte no volvió la versión $VER1-e"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 0 ] || falla "tras el corte la base conserva la migración a medias (no se restauró el respaldo previo)"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_buena'")" = 1 ] || falla "tras el corte se perdió la migración de la versión anterior"
+[ ! -e "$CARPETA/actualizacion-en-curso" ] || falla "la recuperación no quitó la marca"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras recuperar el corte el servicio no responde"
+pasa "IT-155 A1: una actualización cortada a medias se recupera con la versión y la base anteriores"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
