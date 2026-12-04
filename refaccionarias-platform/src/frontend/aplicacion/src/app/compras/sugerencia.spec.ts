@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -10,6 +11,7 @@ import {
 import { responderAlmacenes } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { COM } from './datos-de-prueba';
+import { SelectorAlmacen } from '../inventarios/selector-almacen';
 import { SugerenciaDeCompraPantalla } from './sugerencia';
 
 const URL = `${COM}/sugerencia-compra?pagina=1&tamano=50`;
@@ -93,6 +95,19 @@ describe('Sugerencia de compra (IT-146; FR-COM-009)', () => {
     await asentar(f);
     expect(f.nativeElement.querySelector('[data-error]')).not.toBeNull();
     expect(f.nativeElement.textContent).not.toContain('Ningún producto necesita resurtido');
+  });
+
+  it('FR-COM-009: el filtro por almacén envía almacenId y vuelve a la primera página', async () => {
+    const m = await montar();
+    const selector = m.f.debugElement.query(By.directive(SelectorAlmacen));
+    selector.componentInstance.valor.set('al-1');
+    await asentar(m.f);
+    m.ctl.expectOne(`${URL}&almacenId=al-1`).flush(pagina([FILA]));
+    await asentar(m.f);
+    selector.componentInstance.valor.set('');
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush(pagina([FILA]));
+    m.ctl.verify();
   });
 
   it('pasa axe', async () => {
