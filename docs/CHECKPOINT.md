@@ -98,6 +98,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 7:35 a.m.:** PR 103 vuelto a subir con la corrección (`ad8f94b7`, pantallas 2276/2276) y con IT-134. En CI. Sin agentes programando.
 
+**4 dic, 7:44 a.m.:** IT-136 (factura en el historial) revisada; espera al PR 103 para no reiniciar su corrida. PR 103 en CI sin fallos. Sin agentes.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
