@@ -3,8 +3,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
-using Xunit;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
 
