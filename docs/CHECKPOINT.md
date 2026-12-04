@@ -2,6 +2,14 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-080** se reduce a la captura de existencia inicial. La plantilla del paquete automotriz no existe en el servidor ni en SPEC-AUT-001: necesita contrato aprobado antes de programarse.
+
+**IT-078 integrada** (PR 79, CRM encendido). En CI: IT-067 (PR 72) e IT-066 (PR 70), actualizadas. Siguen: IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-082, IT-083, IT-087.
+
+**IT-065 integrada** (PR 71). Se actualiza primero IT-078 (pantallas, rápida) e integrarla antes de volver a correr IT-067 e IT-066, para no repetir su CI.
+
+**18:03: DEC-186:** no se cierra la sesión hasta que Ortega lo indique; estos apuntes son solo por si se cae. En construcción: IT-072 (séptimo encargo), IT-073, IT-079. En CI con Windows: IT-065 e IT-067; IT-078 en verde, se integra después de ellas.
+
 **17:56: DEC-185** (construir por encima del ritmo, semana en curso). Lanzadas IT-072 (séptimo encargo), IT-079 e IT-073 (encadenada sobre IT-078).
 
 **17:40: IT-064 integrada** (PR 67). En CI con Windows: IT-065 (PR 71) e IT-067 (PR 72), actualizadas con `main`. Orden siguiente: IT-066, IT-075, IT-088, IT-070, IT-069, IT-071, IT-078, IT-082, IT-083. En construcción: IT-072 (quinto encargo, CP-FIS-60), IT-087, corrección de IT-078. No fusionar nada de frontend mientras corran dos de servidor, para no invalidarlas.
