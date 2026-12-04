@@ -88,6 +88,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 6:57 a.m.:** PR 102 con Windows en verde; el grupo de integración «modulos» se canceló a los 30 min (en borrador pasó en 29 m 20 s). Relanzado (corrida 47334057279). En la tanda se agrega el grupo «fiscal» a `backend.yml`.
 
+**4 dic, 7:00 a.m.:** grupo «fiscal» de CI en la tanda (`4003efed`). Lanzados IT-126 (rendimiento), IT-132 (vista previa y pendientes de facturación) e IT-133 (unidad en la cotización), encadenados sobre la tanda. La skill `pruebas-y-ci` aún dice «diez grupos» (son doce).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
