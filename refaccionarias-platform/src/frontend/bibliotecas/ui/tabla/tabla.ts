@@ -7,6 +7,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   TemplateRef,
   computed,
   effect,
@@ -125,6 +126,8 @@ export class Tabla<T> {
   /** Orden mostrado; la pantalla lo aplica a `filas`. */
   readonly orden = model<OrdenTabla | null>(null);
   readonly cargando = input(false);
+  /** Al releer la misma consulta: con `cargando`, las filas que ya hay se quedan (y con ellas el foco). */
+  readonly conservarFilas = input(false);
   /** Alto de fila en px (50 a 62). */
   readonly altoFila = input(ALTO_FILA_BASE);
   readonly tituloVacio = input('No hay nada que mostrar');
@@ -146,10 +149,13 @@ export class Tabla<T> {
     sinOrden: LucideArrowUpDown,
   };
 
+  private readonly rejilla = viewChild.required<ElementRef<HTMLElement>>('rejilla');
   private readonly viewport = viewChild(CdkVirtualScrollViewport);
   protected readonly alto = computed(() => altoDeFilaValido(this.altoFila()));
   protected readonly hayFilas = computed(() => this.filas().length > 0);
-  protected readonly mostrarFilas = computed(() => !this.cargando() && this.hayFilas());
+  protected readonly mostrarFilas = computed(
+    () => this.hayFilas() && (!this.cargando() || this.conservarFilas()),
+  );
   protected readonly mostrarVacio = computed(() => !this.cargando() && !this.hayFilas());
   protected readonly multiple = computed(() => this.seleccionable() === 'multiple');
   protected readonly conSeleccion = computed(() => this.seleccionable() !== 'ninguna');
@@ -202,6 +208,11 @@ export class Tabla<T> {
       const suscripcion = v.renderedRangeStream.subscribe((r) => this.rango.set(r));
       limpiar(() => suscripcion.unsubscribe());
     });
+  }
+
+  /** Pone el foco en la tabla (no hace nada si no tiene filas). */
+  enfocar(): void {
+    this.rejilla().nativeElement.focus();
   }
 
   protected idFila(indice: number): string {
