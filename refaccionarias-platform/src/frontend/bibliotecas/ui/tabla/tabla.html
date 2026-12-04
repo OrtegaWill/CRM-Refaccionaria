@@ -1,5 +1,6 @@
 <div class="contenedor">
   <div
+    #rejilla
     class="interior"
     [class.sin-filas]="!mostrarFilas()"
     role="grid"
@@ -90,7 +91,7 @@
     }
   </div>
 
-  @if (cargando()) {
+  @if (cargando() && !mostrarFilas()) {
     <ui-esqueleto tipo="filas" [cantidad]="filasCarga()" [altoFila]="alto()" />
   } @else if (mostrarVacio()) {
     <ui-estado-vacio

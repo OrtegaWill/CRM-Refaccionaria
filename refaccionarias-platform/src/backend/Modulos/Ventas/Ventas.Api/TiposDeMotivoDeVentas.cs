@@ -10,5 +10,6 @@ public sealed class TiposDeMotivoDeVentas : IDeclaraTiposDeMotivo
         new("perdidaCotizacion", "Pérdida de cotización"),
         new("cancelacionVenta", "Cancelación de venta"),
         new("devolucionVenta", "Devolución de venta"),
+        new("devolucionAnticipo", "Devolución de anticipo"),
     ];
 }

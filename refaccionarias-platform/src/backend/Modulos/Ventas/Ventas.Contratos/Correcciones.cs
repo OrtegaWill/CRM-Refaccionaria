@@ -177,7 +177,9 @@ public sealed record AplicacionDeAnticipo(Guid AnticipoId, Guid DocumentoId, dec
 public sealed record DevolverAnticipoComando(
     Guid AnticipoId, Guid DevolucionId, decimal Importe, Guid MotivoId, string? Observaciones, Guid? AutorizacionId, int Version, decimal ImporteReembolsado, Guid? TurnoId);
 
-public sealed record AnticipoDevuelto(Guid AnticipoId, Guid DevolucionId, decimal Importe, decimal Saldo, EstadoDeAnticipo Estado, int Version);
+/// <summary>Lo que dejó devolver un anticipo: <see cref="Reembolsado"/> es lo que salió de caja y <see cref="SaldoFavorGenerado"/>, lo que quedó como saldo a favor (uno de los dos es cero).</summary>
+public sealed record AnticipoDevuelto(
+    Guid AnticipoId, Guid DevolucionId, string Folio, decimal Importe, decimal Reembolsado, decimal SaldoFavorGenerado, decimal Saldo, EstadoDeAnticipo Estado, int Version);
 
 /// <summary>
 /// Anticipos (BR-VEN-012; FR-VEN-013). Idempotentes por <c>anticipoId</c>, <c>aplicacionId</c> y <c>devolucionId</c>. <see cref="RecibirAsync"/> y <see cref="DevolverAsync"/> los llama

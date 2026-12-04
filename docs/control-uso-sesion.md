@@ -22,6 +22,9 @@ Cerrar la semana entre 95 % y 98 % de uso. Cuota por ventana:
 (96 − % semanal usado) ÷ ventanas de 5 horas que faltan. Por debajo del
 ritmo se lanza trabajo listo; por encima, se cierra lo abierto.
 
+**Excepción DEC-187:** esta semana se lleva al 100 %: sin meta ni cuota
+por ventana hasta el 2026-12-04 (8 p.m.). Los cortes por ventana siguen.
+
 **Excepción DEC-185:** hasta el restablecimiento semanal del 2026-12-04
 (8 p.m.) se sigue construyendo aunque vayamos por encima del ritmo.
 
@@ -111,3 +114,5 @@ Usa `docs/herramientas/medir-agentes.py`.
 | 2026-12-03 | 9:49 p.m. | 4:51 p.m. (primer control del ciclo) | 0 % / 100 % | 68 % / 32 %; cuota ≈ 5 % de la semana por ventana | 10.4; filas ocupadas | Saturado: no se lanza lo que compila; integraciones y lectura | Seguimiento de la CI |
 | 2026-12-03 | 9:50 p.m. | 4:55 p.m. (control programado de inicio) | 2 % / 98 % | 68 % / 32 % | 4.5 (5 min 7.3); 1.9 GB | No pasa por memoria: no se lanza; 4 agentes en curso | Fichas listas: IT-079, 080, 081, 087 |
 | 2026-12-03 | 9:50 p.m. | 7:23 p.m. (2 h 30) | 56 % / 44 % | 76 % / 24 %; esta ventana lleva 8 puntos, por encima de la cuota (DEC-185) | 4.3 (5 min 6.4); 2.8 GB | Margen: siguen 3 programadores y 1 revisor; no se añade otro que compile; carril E: guía de prueba | Guía de prueba al día |
+| 2026-12-03 | 9:50 p.m. | 8:36 p.m. (3 h 45) | 72 % / 28 % | 78 % / 22 % (sin tope semanal, DEC-187) | 9.4 (5 min 8.6); 3.1 GB | Solo cerrar: correcciones del candado fiscal y de IT-089 en curso, e integraciones | PAC registrado (DEC-189) |
+| 2026-12-03 | 2:50 a.m. del 4 (próximo) | 9:53 p.m. (inicio, sesión nueva) | 0 % / 100 % | 79 % / 21 % (sin tope semanal, DEC-187) | 0.3 (5 min 0.1); 4.8 GB | Margen: dos que compilan y un revisor por lectura | Ficha IT-099 |

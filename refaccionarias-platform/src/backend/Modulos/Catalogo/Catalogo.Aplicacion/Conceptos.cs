@@ -975,4 +975,24 @@ public sealed class ConceptosEnProceso(ComandosSql sql) : IConceptos
 
         return await sql.ListarAsync($"SELECT id FROM cat_concepto WHERE {condicion} ORDER BY codigo, id LIMIT @n", l => l.GetGuid(0), cancelacion, [.. parametros]);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ImpuestoDeConcepto>>> ImpuestosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptoIds);
+        var filas = new List<(Guid Concepto, ImpuestoDeConcepto? Impuesto)>();
+        foreach (var lote in conceptoIds.Distinct().Chunk(500))
+        {
+            var nombres = string.Join(", ", lote.Select((_, i) => "@p" + i));
+            filas.AddRange(await sql.ListarAsync(
+                "SELECT c.id, i.id, i.clave, i.nombre, i.tasa FROM cat_concepto c "
+                + "LEFT JOIN cat_concepto_impuesto ci ON ci.concepto_id = c.id AND ci.empresa_id = c.empresa_id "
+                + "LEFT JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = c.empresa_id AND i.activo = 1 "
+                + $"WHERE c.empresa_id = @e AND c.id IN ({nombres}) ORDER BY c.id, i.clave",
+                l => (l.GetGuid(0), l.IsDBNull(1) ? null : new ImpuestoDeConcepto(l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetDecimal(4))),
+                cancelacion, [("@e", empresaId), .. lote.Select((id, i) => ("@p" + i, (object?)id))]));
+        }
+
+        return filas.GroupBy(f => f.Concepto)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<ImpuestoDeConcepto>)[.. g.Select(f => f.Impuesto).OfType<ImpuestoDeConcepto>()]);
+    }
 }

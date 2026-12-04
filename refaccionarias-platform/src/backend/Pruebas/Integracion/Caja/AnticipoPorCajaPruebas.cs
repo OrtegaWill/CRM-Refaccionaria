@@ -1,0 +1,224 @@
+using System.Net;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Ventas;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Caja;
+
+/// <summary>
+/// Anticipos por caja (SPEC-VEN-003 §5.1, «Recibir» y «Devolver»; BR-VEN-012; IT-084): <c>POST /pos/cobros</c> con <c>ven.anticipo</c> y <c>POST /pos/reembolsos</c> con tipo <c>anticipo</c>.
+/// Datos ficticios; rutas y códigos con literales propios (L4).
+/// </summary>
+public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private sealed record Mundo(MarcoDeCobro M, string Atiende, string Gerente, string Motivo, string Turno, string Cliente);
+
+    private async Task<Mundo> PrepararAsync()
+    {
+        var m = await MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var atiende = await m.E.ConPermisosAsync("atiende", [.. EscenarioVentas.Todos.Concat(MarcoDeCobro.PermisosDeCobrador).Concat(["ven.anticipo.recibir"]).Distinct()]);
+        var gerente = await m.E.ConPermisosAsync("gerente", "ven.anticipo.autorizar");
+        await m.E.SerieAsync(m.T.Admin, "ven.anticipo");
+        var motivo = EscenarioVentas.NuevoId();
+        await m.E.EjecutarAsync(
+            $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivo}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'DESISTE', 'Desiste', 'devolucionAnticipo', 1, UTC_TIMESTAMP(3))");
+        var turno = await m.TurnoAbiertoAsync(atiende, m.Caja2, 100m);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente con anticipo en caja");
+        return new Mundo(m, atiende, gerente, motivo, turno, cliente);
+    }
+
+    private static Task<RespuestaHttp> RecibirAsync(Mundo w, string anticipo, object[] pagos, decimal? importe, string? token = null, string? clave = null) =>
+        w.M.E.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/pos/cobros", token ?? w.Atiende,
+            new { documentoTipo = "ven.anticipo", documentoId = anticipo, pagos, anticipo = new { importe, clienteId = w.Cliente, observaciones = "Prueba" } }, clave);
+
+    private static object R(string forma, decimal importe, string compensa, string? referencia = null) =>
+        new { pagoId = Guid.CreateVersion7(), compensaAPagoId = compensa, formaPagoId = forma, importe, referencia };
+
+    private static object Reembolso(Mundo w, string anticipo, string operacion, int version, object[] reembolsos, string[]? autorizaciones = null) =>
+        new { tipo = "anticipo", operacionId = operacion, anticipoId = anticipo, motivoId = w.Motivo, observaciones = "Desiste", version, reembolsos, autorizacionIds = autorizaciones };
+
+    private static Task<RespuestaHttp> PostAsync(Mundo w, object cuerpo) => w.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", w.Atiende, cuerpo, null);
+
+    private static async Task<string> AutorizarAsync(Mundo w, object cuerpoSinAutorizacion)
+    {
+        var pedida = await PostAsync(w, cuerpoSinAutorizacion);
+        Assert.True(pedida.Estado == HttpStatusCode.PreconditionRequired, pedida.Texto);
+        var solicitud = pedida.Propiedad("solicitudId")!;
+        var aprobada = await w.M.E.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", w.Gerente, new { motivo = "Autorizado en la prueba" });
+        Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
+        return solicitud;
+    }
+
+    private static async Task<RespuestaHttp> AnticipoAsync(Mundo w, string anticipo) => await w.M.E.ObtenerAsync($"/api/v1/ven/anticipos/{anticipo}", w.Atiende);
+
+    private static async Task<decimal> EfectivoEsperadoAsync(Mundo w) =>
+        (await w.M.E.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno}", w.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+
+    private static string PagoDe(RespuestaHttp cobro, string forma) =>
+        cobro.Cuerpo.GetProperty("pagos").EnumerateArray().Single(p => p.GetProperty("formaPagoId").GetString() == forma).GetProperty("pagoId").GetString()!;
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_el_anticipo_se_cobra_en_caja_sin_cambio_y_sin_su_permiso_no_se_recibe()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var sinPermiso = await w.M.TurnoAbiertoAsync(w.M.Cajero, w.M.Caja1);
+        Assert.NotNull(sinPermiso);
+        var negado = await RecibirAsync(w, EscenarioVentas.NuevoId(), [MarcoDeCobro.Pago("efectivo", 10m)], 10m, w.M.Cajero);
+        Assert.Equal(HttpStatusCode.Forbidden, negado.Estado);
+        Assert.Equal(0, await w.M.E.ContarAsync("pos_pago"));
+
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 60.37m), MarcoDeCobro.Pago("tarjeta", 39.63m, "APR-1")], 100m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        Assert.Equal((100m, 0m, 100m), (
+            cobrado.Cuerpo.GetProperty("aplicado").GetDecimal(), cobrado.Cuerpo.GetProperty("cambio").GetDecimal(), cobrado.Cuerpo.GetProperty("anticipo").GetProperty("saldo").GetDecimal()));
+        Assert.Equal(2, await w.M.E.ContarAsync("pos_pago", $"pagado_tipo = 'ven.anticipo' AND pagado_id = UUID_TO_BIN('{anticipo}') AND importe > 0"));
+        Assert.Equal(160.37m, await EfectivoEsperadoAsync(w));
+
+        // El mismo anticipoId otra vez, con otros pagos: 409 y no queda dinero de más.
+        var repetido = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 60.37m)], 60.37m);
+        Assert.Equal(HttpStatusCode.Conflict, repetido.Estado);
+        Assert.Equal(2, await w.M.E.ContarAsync("pos_pago"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_el_anticipo_se_reembolsa_en_caja_con_tope_por_pago_en_su_forma_y_con_autorizacion()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 60.37m), MarcoDeCobro.Pago("tarjeta", 39.63m, "APR-2")], 100m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var pEf = PagoDe(cobrado, "efectivo");
+        var pTar = PagoDe(cobrado, "tarjeta");
+        var version = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+
+        // Tope por pago: 70 contra los 60.37 en efectivo, aunque el total (80) cabe en el saldo del anticipo.
+        var operacion = EscenarioVentas.NuevoId();
+        object[] deMas = [R("efectivo", 70m, pEf), R("tarjeta", 10m, pTar, "R-1")];
+        var autorizacionDeMas = await AutorizarAsync(w, Reembolso(w, anticipo, operacion, version, deMas));
+        var mas = await PostAsync(w, Reembolso(w, anticipo, operacion, version, deMas, [autorizacionDeMas]));
+        Assert.True(mas.Estado == HttpStatusCode.UnprocessableEntity, mas.Texto);
+        Assert.Equal(("pos.reembolso.excede_pagado", 60.37m, pEf), (mas.Codigo, mas.Cuerpo.GetProperty("reembolsable").GetDecimal(), mas.Propiedad("pagoId")));
+        Assert.Equal(0, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
+        Assert.Equal(100m, (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("saldo").GetDecimal());
+
+        // Dentro del tope: sale de caja, baja el saldo del anticipo y no genera saldo a favor.
+        var buena = EscenarioVentas.NuevoId();
+        object[] bien = [R("efectivo", 60.37m, pEf), R("tarjeta", 19.63m, pTar, "R-1")];
+        // El intento rechazado no gastó la autorización (mismo anticipo e importe): sirve para el reparto correcto (DEC-125).
+        var hecho = await PostAsync(w, Reembolso(w, anticipo, buena, version, bien, [autorizacionDeMas]));
+        Assert.True(hecho.Estado == HttpStatusCode.Created, hecho.Texto);
+        Assert.Equal(20m, (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("saldo").GetDecimal());
+        Assert.Equal(2, await w.M.E.ContarAsync("pos_pago", $"pagado_tipo = 'ven.anticipo' AND importe < 0 AND turno_id = UUID_TO_BIN('{w.Turno}')"));
+        Assert.Equal(100m, await EfectivoEsperadoAsync(w));
+        Assert.Equal(1, await w.M.E.ContarAsync("syn_bandeja_salida", "tipo = 'ven.anticipo.devuelto'"));
+
+        // Lo ya reembolsado se descuenta del tope: al efectivo no le queda nada, aunque al anticipo le queden 20.
+        var otra = EscenarioVentas.NuevoId();
+        var nueva = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+        object[] agotado = [R("efectivo", 0.01m, pEf)];
+        var autorizacionAgotado = await AutorizarAsync(w, Reembolso(w, anticipo, otra, nueva, agotado));
+        var sinResto = await PostAsync(w, Reembolso(w, anticipo, otra, nueva, agotado, [autorizacionAgotado]));
+        Assert.True(sinResto.Estado == HttpStatusCode.UnprocessableEntity, sinResto.Texto);
+        Assert.Equal("pos.reembolso.excede_pagado", sinResto.Codigo);
+        Assert.Equal(2, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_los_pagos_reembolsables_de_un_anticipo_solo_se_ven_en_su_sucursal_y_con_su_tipo()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 60.37m), MarcoDeCobro.Pago("tarjeta", 39.63m, "APR-3")], 100m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var pEf = PagoDe(cobrado, "efectivo");
+        string Url(string tipo, string id) => $"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo={tipo}&documentoId={id}";
+
+        var version = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+        var operacion = EscenarioVentas.NuevoId();
+        object[] parte = [R("efectivo", 10.37m, pEf)];
+        var autorizacion = await AutorizarAsync(w, Reembolso(w, anticipo, operacion, version, parte));
+        var hecho = await PostAsync(w, Reembolso(w, anticipo, operacion, version, parte, [autorizacion]));
+        Assert.True(hecho.Estado == HttpStatusCode.Created, hecho.Texto);
+
+        var visto = await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Atiende);
+        Assert.True(visto.Estado == HttpStatusCode.OK, visto.Texto);
+        var pagos = visto.Cuerpo.GetProperty("pagos").EnumerateArray().ToDictionary(p => p.GetProperty("pagoId").GetString()!);
+        Assert.Equal(2, pagos.Count);
+        Assert.Equal((60.37m, 10.37m, 50m), (pagos[pEf].GetProperty("importe").GetDecimal(), pagos[pEf].GetProperty("reembolsado").GetDecimal(), pagos[pEf].GetProperty("reembolsable").GetDecimal()));
+        Assert.True(visto.Cuerpo.GetProperty("turnoActual").GetProperty("abierto").GetBoolean());
+        Assert.DoesNotContain("esperado", visto.Texto, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Gerente)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.documento", anticipo), w.Atiende)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.anticipo", EscenarioVentas.NuevoId()), w.Atiende)).Estado);
+
+        // El mismo anticipo, de otra sucursal: no se consulta ni se devuelve desde esta.
+        var devueltos = await w.M.E.ContarAsync("pos_pago", "importe < 0");
+        foreach (var tabla in new[] { "ven_anticipo", "pos_pago" })
+        {
+            await w.M.E.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')");
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Atiende)).Estado);
+        var ajeno = await PostAsync(w, Reembolso(w, anticipo, EscenarioVentas.NuevoId(), version + 1, [R("efectivo", 1m, pEf)]));
+        Assert.True(ajeno.Estado == HttpStatusCode.NotFound, ajeno.Texto);
+        Assert.Equal(devueltos, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_el_anticipo_con_cambio_vale_su_importe_y_el_turno_espera_solo_lo_que_quedo_en_caja()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var anticipo = EscenarioVentas.NuevoId();
+        object[] pagos = [MarcoDeCobro.Pago("tarjeta", 40m, "APR-4"), MarcoDeCobro.Pago("efectivo", 100m)];
+        var clave = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, pagos, 90.25m, clave: clave);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        Assert.Equal((90.25m, 49.75m, 90.25m, 90.25m), (
+            cobrado.Cuerpo.GetProperty("aplicado").GetDecimal(), cobrado.Cuerpo.GetProperty("cambio").GetDecimal(),
+            cobrado.Cuerpo.GetProperty("anticipo").GetProperty("importe").GetDecimal(), cobrado.Cuerpo.GetProperty("anticipo").GetProperty("saldo").GetDecimal()));
+        Assert.Equal(1, await w.M.E.ContarAsync("pos_pago", "forma_pago_id = 'efectivo' AND importe = 100 AND cambio = 49.75"));
+        Assert.Equal(1, await w.M.E.ContarAsync("pos_pago", "forma_pago_id = 'tarjeta' AND importe = 40 AND cambio = 0"));
+        Assert.Equal(150.25m, await EfectivoEsperadoAsync(w));
+
+        var pEf = PagoDe(cobrado, "efectivo");
+        var visto = await w.M.E.ObtenerAsync($"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo=ven.anticipo&documentoId={anticipo}", w.Atiende);
+        Assert.Equal(50.25m, visto.Cuerpo.GetProperty("pagos").EnumerateArray().Single(p => p.GetProperty("pagoId").GetString() == pEf).GetProperty("reembolsable").GetDecimal());
+
+        // El importe es parte de la huella: la misma clave con otro importe no se acepta ni mueve dinero.
+        var otroImporte = await RecibirAsync(w, anticipo, pagos, 80m, clave: clave);
+        Assert.Equal("core.idempotencia.cuerpo_distinto", otroImporte.Codigo);
+        Assert.Equal(2, await w.M.E.ContarAsync("pos_pago"));
+        Assert.Equal(150.25m, await EfectivoEsperadoAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_sin_importe_valido_o_sin_efectivo_para_el_cambio_no_se_recibe_nada()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        object[] pagos = [MarcoDeCobro.Pago("tarjeta", 100m, "APR-5"), MarcoDeCobro.Pago("efectivo", 10m)];
+        foreach (var importe in new decimal?[] { null, 0m, -1m, 1.001m, 110.01m })
+        {
+            var r = await RecibirAsync(w, EscenarioVentas.NuevoId(), pagos, importe);
+            Assert.True((r.Estado, r.Codigo) == (HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), $"{importe}: {r.Texto}");
+            Assert.Contains("anticipo.importe", r.Texto, StringComparison.Ordinal);
+        }
+
+        // Cambio de 20 con 10 en efectivo: la tarjeta no da cambio.
+        var sinEfectivo = await RecibirAsync(w, EscenarioVentas.NuevoId(), pagos, 90m);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.documento.cambio_mayor_al_efectivo"), (sinEfectivo.Estado, sinEfectivo.Codigo));
+        Assert.Equal(0, await w.M.E.ContarAsync("pos_pago"));
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_anticipo"));
+        Assert.Equal(100m, await EfectivoEsperadoAsync(w));
+    }
+}

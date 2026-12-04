@@ -282,9 +282,19 @@ function Preparar-Base {
     Info "Creando la base '$BaseDatos' y las cuentas '$appUsuario' (operar) y '$migUsuario' (migrar)"
     $sql = "CREATE DATABASE IF NOT EXISTS ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`n"
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
+    # IT-093: a una cuenta que ya existe no se le cambia la contraseña (puede ser de otra sucursal en el mismo MySQL). Se comprueba antes de crear nada.
+    $lista = ($origenes | ForEach-Object { "'" + $_.Replace("'", "''") + "'" }) -join ','
+    foreach ($par in @(@($appUsuario, $cnfApp), @($migUsuario, $cnfMig))) {
+        $r = Invoke-Sql $cnfAdmin "SELECT COUNT(*) FROM mysql.user WHERE User='$($par[0])' AND Host IN ($lista)" ''
+        if ($r.Codigo -ne 0) { Fallar "IT-093: no se pudo comprobar si la cuenta '$($par[0])' ya existe; no se cambió nada en MySQL." }
+        if ("$($r.Salida)".Trim() -ne '0') {
+            $e = Invoke-Sql $par[1] 'SELECT 1' ''
+            if ($e.Codigo -ne 0) { Fallar "IT-093: la cuenta '$($par[0])' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base. Ver LEEME, Recuperación." }
+        }
+    }
     foreach ($h in $origenes) {
-        $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave'; ALTER USER '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
-        $sql += "CREATE USER IF NOT EXISTS '$migUsuario'@'$h' IDENTIFIED BY '$migClave'; ALTER USER '$migUsuario'@'$h' IDENTIFIED BY '$migClave';`n"
+        $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
+        $sql += "CREATE USER IF NOT EXISTS '$migUsuario'@'$h' IDENTIFIED BY '$migClave';`n"
         $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
     }
     $r = Invoke-Sql $cnfAdmin $sql ''

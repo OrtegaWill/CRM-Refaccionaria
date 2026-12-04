@@ -20,15 +20,18 @@ public static class ReglasDeRecuperacion
     public static DateTimeOffset Instante(DateTime fechaLocal, string zona)
     {
         var sinZona = DateTime.SpecifyKind(fechaLocal, DateTimeKind.Unspecified);
-        return new DateTimeOffset(sinZona, TimeZoneInfo.FindSystemTimeZoneById(zona).GetUtcOffset(sinZona));
+        return new DateTimeOffset(sinZona, Zona(zona).GetUtcOffset(sinZona));
     }
 
     /// <summary>La fecha local de expedición, al segundo, como la arma la solicitud.</summary>
     public static DateTime FechaLocal(DateTimeOffset ahora, string zona)
     {
-        var local = TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(zona)).DateTime;
+        var local = TimeZoneInfo.ConvertTime(ahora, Zona(zona)).DateTime;
         return new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
     }
+
+    /// <summary>Igual en Linux y en Windows (NFR-COM-02): Windows sin ICU no resuelve los identificadores IANA por sí solo.</summary>
+    private static TimeZoneInfo Zona(string zona) => Plataforma.Compartido.ZonasHorarias.Buscar(zona) ?? throw new TimeZoneNotFoundException(zona);
 
     public static bool VencidoParaLosMismosBytes(DateTime fechaLocal, string zona, DateTimeOffset ahora) => ahora - Instante(fechaLocal, zona) >= VidaDeLosMismosBytes;
 

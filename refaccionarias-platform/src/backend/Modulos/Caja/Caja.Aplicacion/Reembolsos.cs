@@ -16,7 +16,7 @@ public sealed record RenglonDeReembolsoPeticion(Guid? PagoId, Guid? CompensaAPag
 /// <summary>Cuerpo de <c>POST /pos/reembolsos</c> (SPEC-VEN-003 §5.1). Ni empresa, ni sucursal, ni turno, ni cajero: salen de la sesión.</summary>
 public sealed record ReembolsoPeticion(
     string? Tipo, Guid? OperacionId, Guid? DocumentoId, Guid? MotivoId, string? Observaciones, IReadOnlyList<LineaDeReembolsoPeticion>? Lineas, int? Version,
-    IReadOnlyList<RenglonDeReembolsoPeticion>? Reembolsos, IReadOnlyList<Guid>? AutorizacionIds);
+    IReadOnlyList<RenglonDeReembolsoPeticion>? Reembolsos, IReadOnlyList<Guid>? AutorizacionIds, Guid? AnticipoId = null);
 
 public sealed record ReembolsoDto(Guid PagoId, Guid CompensaAPagoId, string FormaPagoId, decimal Importe, string? Referencia);
 
@@ -33,10 +33,13 @@ public sealed record ReembolsoRegistradoDto(
 /// </summary>
 public sealed class Reembolsar(
     IConexionOperacion operacion, ComandosSql sql, RegistroDePagos pagos, AccesoATurnos acceso, IFormasDePago formas, ICancelacionDeVentas cancelaciones, IDevolucionDeVentas devoluciones,
-    IPagosDeDocumento documentosPagados, RegistroDeCambios registro, IReloj reloj)
+    IPagosDeDocumento documentosPagados, RegistroDeCambios registro, IReloj reloj, IAnticipos anticipos)
 {
     public const string TipoCancelacion = "cancelacion";
     public const string TipoDevolucion = "devolucion";
+
+    /// <summary>Devolver en dinero un anticipo del que el cliente desiste (SPEC-VEN-003 §5.1, «Devolver»): <c>anticipoId</c> en lugar de <c>documentoId</c>; los pagos son los del anticipo.</summary>
+    public const string TipoAnticipo = "anticipo";
     private const int MaximoDeReembolsos = 20;
 
     private sealed record Original(Guid Id, Guid TurnoId, string FormaPagoId, decimal Importe, decimal Cambio, DateTime Cobro);
@@ -57,7 +60,9 @@ public sealed class Reembolsar(
                 }
 
                 var renglones = validado.Valor;
-                var documentoId = datos.DocumentoId!.Value;
+                var esAnticipo = datos.Tipo == TipoAnticipo;
+                var documentoId = esAnticipo ? datos.AnticipoId!.Value : datos.DocumentoId!.Value;
+                var pagadoTipo = esAnticipo ? CobrarAnticipos.DocumentoDeAnticipo : RegistroDePagos.DocumentoDeVenta;
                 var operacionId = datos.OperacionId!.Value;
                 var total = renglones.Sum(r => r.Importe);
 
@@ -79,12 +84,12 @@ public sealed class Reembolsar(
                 var esCancelacion = datos.Tipo == TipoCancelacion;
                 if (esCancelacion && await sql.ContarAsync(
                     "SELECT COUNT(*) FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s", ct,
-                    ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0)
+                    ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0)
                 {
                     // Cancelar otra vez con otros pagoId es el mismo error de siempre: ya se reembolsó (VEN responde 200 al repetir, pero el dinero no se devuelve dos veces).
                     var previo = (await sql.ListarAsync(
                         "SELECT id FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id LIMIT 1", l => l.GetGuid(0), ct,
-                        ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))[0];
+                        ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))[0];
                     return Resultado.Fallo<ReembolsoRegistradoDto>(ErroresCaja.PagoYaRegistrado(previo, documentoId, null));
                 }
 
@@ -109,6 +114,21 @@ public sealed class Reembolsar(
                     folio = cancelada.Valor.Folio;
                     resultado = cancelada.Valor;
                 }
+                else if (esAnticipo)
+                {
+                    // VEN bloquea el anticipo, exige la autorización y que no se devuelva más de su saldo; lo reembolsado es todo lo devuelto.
+                    var devuelto = await anticipos.DevolverAsync(
+                        new DevolverAnticipoComando(
+                            documentoId, operacionId, total, datos.MotivoId ?? Guid.Empty, datos.Observaciones, datos.AutorizacionIds?.Count > 0 ? datos.AutorizacionIds[0] : null, datos.Version!.Value, total,
+                            turno.Valor.Id), ct);
+                    if (!devuelto.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ReembolsoRegistradoDto>(devuelto.Error!);
+                    }
+
+                    folio = devuelto.Valor.Folio;
+                    resultado = devuelto.Valor;
+                }
                 else
                 {
                     var lineas = Lineas(datos.Lineas);
@@ -128,10 +148,10 @@ public sealed class Reembolsar(
                 var originales = await sql.ListarAsync(
                     "SELECT id, turno_id, forma_pago_id, importe, cambio, creado_en FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe > 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id FOR UPDATE",
                     l => new Original(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDateTime(5)), ct,
-                    ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 var yaDevuelto = (await sql.ListarAsync(
                     "SELECT c.compensa_a_id, SUM(-c.importe) FROM pos_pago c JOIN pos_pago o ON o.id = c.compensa_a_id WHERE o.pagado_tipo = @t AND o.pagado_id = @d AND c.importe < 0 AND c.empresa_id = @e AND c.sucursal_id = @s GROUP BY c.compensa_a_id",
-                    l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
+                    l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
                     .ToDictionary(x => x.Pago, x => x.Suma);
                 var reembolsables = originales.Select(o => new PagoReembolsable(o.Id, o.Importe - o.Cambio - yaDevuelto.GetValueOrDefault(o.Id), o.Cobro)).ToList();
                 for (var i = 0; i < renglones.Count; i++)
@@ -188,7 +208,7 @@ public sealed class Reembolsar(
                             ct,
                             Utiles.Origen(actor, ahora).Con(
                                 ("@id", r.PagoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turno.Valor.Id), ("@f", r.FormaPagoId), ("@imp", -r.Importe), ("@ref", r.Referencia),
-                                ("@pt", RegistroDePagos.DocumentoDeVenta), ("@pi", documentoId), ("@c", r.Compensa)));
+                                ("@pt", pagadoTipo), ("@pi", documentoId), ("@c", r.Compensa)));
                     }
                     catch (Exception ex) when (Utiles.EsLlave(ex, "PRIMARY"))
                     {
@@ -200,7 +220,7 @@ public sealed class Reembolsar(
                         new Dictionary<string, object?>
                         {
                             ["turnoId"] = turno.Valor.Id,
-                            ["documentoTipo"] = RegistroDePagos.DocumentoDeVenta,
+                            ["documentoTipo"] = pagadoTipo,
                             ["documentoId"] = documentoId,
                             ["formaPagoId"] = r.FormaPagoId,
                             ["importe"] = -r.Importe,
@@ -216,7 +236,7 @@ public sealed class Reembolsar(
                             pagoId = r.PagoId,
                             turnoId = turno.Valor.Id,
                             cajaId = turno.Valor.CajaId,
-                            documentoTipo = RegistroDePagos.DocumentoDeVenta,
+                            documentoTipo = pagadoTipo,
                             documentoId,
                             formaPagoId = r.FormaPagoId,
                             importe = -r.Importe,
@@ -226,6 +246,11 @@ public sealed class Reembolsar(
                             compensaAId = (Guid?)r.Compensa,
                             creadoEn = ahora,
                         }, ct);
+                    if (esAnticipo)
+                    {
+                        continue; // Un anticipo no es un documento de venta: VEN ya guardó lo reembolsado en su devolución.
+                    }
+
                     var anotado = await documentosPagados.RevertirAsync(documentoId, r.PagoId, r.Importe, ct);
                     if (!anotado.EsCorrecto)
                     {
@@ -250,9 +275,9 @@ public sealed class Reembolsar(
     private async Task<Resultado<IReadOnlyList<Renglon>>> ValidarAsync(SesionActual sesion, ReembolsoPeticion datos, CancellationToken ct)
     {
         var errores = new List<DetalleError>();
-        if (datos.Tipo is not (TipoCancelacion or TipoDevolucion))
+        if (datos.Tipo is not (TipoCancelacion or TipoDevolucion or TipoAnticipo))
         {
-            errores.Add(new DetalleError("tipo", "Debe ser cancelacion o devolucion."));
+            errores.Add(new DetalleError("tipo", "Debe ser cancelacion, devolucion o anticipo."));
         }
 
         if (datos.OperacionId is not { } op || op == Guid.Empty)
@@ -260,7 +285,19 @@ public sealed class Reembolsar(
             errores.Add(new DetalleError("operacionId", "Es obligatorio: lo genera la terminal."));
         }
 
-        if (datos.DocumentoId is not { } doc || doc == Guid.Empty)
+        if (datos.Tipo == TipoAnticipo)
+        {
+            if (datos.AnticipoId is not { } ant || ant == Guid.Empty)
+            {
+                errores.Add(new DetalleError("anticipoId", "Es obligatorio."));
+            }
+
+            if (datos.DocumentoId is not null || datos.Lineas is { Count: > 0 })
+            {
+                errores.Add(new DetalleError("documentoId", "La devolución de un anticipo no lleva documento ni líneas."));
+            }
+        }
+        else if (datos.DocumentoId is not { } doc || doc == Guid.Empty)
         {
             errores.Add(new DetalleError("documentoId", "Es obligatorio."));
         }
