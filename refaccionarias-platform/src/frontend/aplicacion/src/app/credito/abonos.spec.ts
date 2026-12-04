@@ -397,6 +397,50 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(capa().querySelector('[data-error-cobro]')?.textContent).toContain('turno abierto');
   });
 
+  describe('IT-106: reimprimir desde la lista (FR-POS-005; SPEC-POS-001 §5.1)', () => {
+    const boton106 = (m: M) => m.el.querySelector('[data-reimprimir]') as HTMLButtonElement | null;
+
+    it('pide el comprobante como copia', async () => {
+      const m = await montar();
+      boton106(m)?.click();
+      await esperarMs(50);
+      await m.esperar();
+      const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/${ABONO.id}`);
+      expect(q.request.params.get('copia')).toBe('true');
+      expect(q.request.params.get('formato')).toBe('80');
+    });
+
+    it('un 404 se dice tal cual, sin inventar la causa, y no hay nada que imprimir', async () => {
+      const m = await montar();
+      boton106(m)?.click();
+      await esperarMs(50);
+      await m.esperar();
+      m.ctl
+        .expectOne((r) => r.url === `${POS}/comprobantes/${ABONO.id}`)
+        .flush({ detail: 'Texto del servidor' }, { status: 404, statusText: 'Not Found' });
+      await m.esperar();
+      expect(capa().querySelector('[data-error-comprobante]')).not.toBeNull();
+      expect(capa().querySelector('[data-papel]')).toBeNull();
+      expect((capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).disabled).toBe(
+        true,
+      );
+      expect(capa().textContent).not.toMatch(/revertid|anulad|no existe el abono/i);
+    });
+
+    it('sin pos.cobro.registrar o con la caja apagada no hay botón', async () => {
+      expect(boton106(await montar(['fin.abono.registrar']))).toBeNull();
+      limpiar();
+      TestBed.resetTestingModule();
+      const ctl = configurarVen([], { banderas: { venPos: false } });
+      await conSesion(ctl, permisos(...TODOS));
+      const f = TestBed.createComponent(Abonos);
+      f.detectChanges();
+      ctl.expectOne(LISTA).flush(pagina([ABONO]));
+      await asentar(f);
+      expect((f.nativeElement as HTMLElement).querySelector('[data-reimprimir]')).toBeNull();
+    });
+  });
+
   describe('IT-049 punto 5: un abono sin confirmar tras recargar', () => {
     /** Respuesta perdida, y «recargar»: se cierra todo (el diario queda) y se abre el abono otra vez. */
     async function recargarConAbonoEnDuda() {
