@@ -90,6 +90,16 @@ const SE_RELEE = new Set([
           @switch (r.existe) {
             @case ('si') {
               Una devolución anterior sin confirmar sí quedó registrada. No la repitas.
+              @if (puedeCaja() && r.pagoIds.length > 0) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-imprimir-recuperado
+                  (click)="imprimirRecuperado(r.operacionId)"
+                >
+                  Imprimir comprobante de reembolso
+                </button>
+              }
             }
             @case ('no') {
               Una devolución anterior sin confirmar no quedó registrada.
@@ -292,6 +302,15 @@ export class AnticipoDetalle {
   protected imprimirReembolso(): void {
     const copia = !this.reembolsoNuevo() || this.reembolsoImpreso;
     this.reembolsoImpreso = true;
+    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
+  }
+
+  private readonly recuperadosImpresos = new Set<string>();
+
+  /** Lo recuperado tras recargar nunca se pudo imprimir: la primera impresión no es copia. */
+  protected imprimirRecuperado(operacion: string): void {
+    const copia = this.recuperadosImpresos.has(operacion);
+    this.recuperadosImpresos.add(operacion);
     abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
   }
 

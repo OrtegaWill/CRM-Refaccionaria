@@ -367,6 +367,12 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
       'sí quedó registrada',
     );
     expect(localStorage.getItem(DIARIO) ?? '').not.toContain(pagoId);
+    // IT-110: lo recuperado ofrece imprimir su reembolso, como original.
+    (f.nativeElement.querySelector('[data-imprimir-recuperado]') as HTMLButtonElement).click();
+    await asentar(f);
+    const impresion = m.ctl.expectOne((r) => r.url.startsWith(`${POS}/comprobantes/`));
+    expect(impresion.request.params.get('copia')).toBe('false');
+    impresion.flush({}, { status: 404, statusText: 'x' });
   });
 
   it('BR-VEN-012: con una devolución en curso en otra pestaña viva avisa, no consulta su pago y no deja devolver', async () => {

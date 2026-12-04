@@ -167,6 +167,16 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 Consultar si ya se registró
               </button>
             }
+            @if (anticiposEncendidos && r.existe === 'si' && r.pagoIds.length > 0) {
+              <button
+                uiBoton
+                type="button"
+                data-imprimir-recuperado
+                (click)="imprimirReembolso(r.operacionId)"
+              >
+                Imprimir comprobante de reembolso
+              </button>
+            }
           </ui-aviso>
         }
         @if (leyendoDetalle()) {

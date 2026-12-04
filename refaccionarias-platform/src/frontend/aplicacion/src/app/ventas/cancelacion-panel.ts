@@ -133,6 +133,16 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
                 Consultar si ya se registró
               </button>
             }
+            @if (anticiposEncendidos && r.existe === 'si' && r.pagoIds.length > 0) {
+              <button
+                uiBoton
+                type="button"
+                data-imprimir-recuperado
+                (click)="imprimirReembolso(r.operacionId)"
+              >
+                Imprimir comprobante de reembolso
+              </button>
+            }
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -405,7 +415,11 @@ export class CancelacionPanel implements OnInit {
 
   /** `si`: el servidor sí la registró; se muestra el registro y **no se devuelve de nuevo**. */
   protected async consultar(): Promise<void> {
-    if ((await this.op.consultar()) !== 'si') return;
+    if ((await this.op.consultar()) === 'si') this.mostrarConfirmada();
+  }
+
+  /** Registrada sin la respuesta de su envío: con dinero de caja se ofrece el comprobante antes de cerrar. */
+  private mostrarConfirmada(): void {
     if (this.anticiposEncendidos && this.enviadaConCaja) {
       // Se avisa a la página hasta «Listo»: releer antes quitaría el panel sin ofrecer el comprobante.
       this.confirmada.set(this.cancelacionId);
@@ -436,8 +450,7 @@ export class CancelacionPanel implements OnInit {
     const codigo = r.error.codigo;
     // «Ya estaba registrada»: un envío anterior sí llegó. Es un éxito, nunca una segunda cancelación.
     if (codigo === 'ven.cancelacion.ya_registrada' || codigo === 'pos.pago.ya_registrado') {
-      this.recargar.emit();
-      this.terminar.emit();
+      this.mostrarConfirmada();
       return;
     }
     if (codigo === 'core.version_obsoleta') this.recargar.emit();
