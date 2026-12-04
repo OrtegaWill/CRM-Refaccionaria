@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calcularDiferencia } from './diferencia';
+import { calcularDiferencia, textoDeValorDeBitacora } from './diferencia';
 
 describe('Diferencia de la bitácora (IT-020, alcance 4)', () => {
   it('marca campos modificados, agregados y quitados, en orden', () => {
@@ -22,5 +22,11 @@ describe('Diferencia de la bitácora (IT-020, alcance 4)', () => {
       antes: 'null',
       despues: '{"x":1}',
     });
+  });
+});
+
+describe('SPEC-CORE-002 CP-CORE-59: un costo oculto por el servidor', () => {
+  it('se muestra como oculto y no como un valor capturado', () => {
+    expect(textoDeValorDeBitacora('[oculto]')).toBe('Oculto (requiere permiso)');
   });
 });

@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -49,8 +50,11 @@ public sealed record ConsultaDeBitacora(
     DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? UsuarioId, string? Entidad, Guid? EntidadId, string? Accion, ParametrosDePagina Pagina);
 
 /// <summary>Consulta de la bitácora de la empresa de la sesión, de lo más reciente a lo más antiguo. No hay operación de cambio ni de borrado.</summary>
-public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contexto)
+public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contexto, IPermisos permisos, IEnumerable<CamposReservadosDeBitacora> reservados)
 {
+    /// <summary>Lo que se entrega en lugar de un valor que el usuario no puede consultar.</summary>
+    public const string Oculto = "[oculto]";
+
     public const int DiasMaximos = 31;
 
     private static readonly PersonaDto Sistema = new(Guid.Empty, "Sistema");
@@ -102,6 +106,15 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
             ("@accion", string.IsNullOrWhiteSpace(consulta.Accion) ? null : consulta.Accion),
         };
 
+        var ocultos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var reservado in reservados)
+        {
+            if (!await permisos.TieneAsync(reservado.Permiso, cancelacion))
+            {
+                ocultos.UnionWith(reservado.Campos);
+            }
+        }
+
         var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + Filtro, cancelacion, parametros);
         var filas = await sql.ListarAsync(
             "SELECT b.id, b.creado_en, b.usuario_id, u.nombre, b.dispositivo_id, b.entidad, b.entidad_id, b.accion, b.valores_anteriores, b.valores_nuevos, b.autorizacion_id, b.correlacion"
@@ -114,8 +127,8 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
                 l.GetString(5),
                 l.GetGuid(6),
                 l.GetString(7),
-                Json(l, 8),
-                Json(l, 9),
+                Json(l, 8, ocultos),
+                Json(l, 9, ocultos),
                 ComandosSql.GuidONulo(l, 10),
                 l.GetString(11)),
             cancelacion,
@@ -123,6 +136,47 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
         return Resultado.Correcto(new PaginaDeDatos<RegistroDeBitacoraDto>(filas, consulta.Pagina.Pagina, consulta.Pagina.Tamano, total));
     }
 
-    private static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i) =>
-        l.IsDBNull(i) ? null : System.Text.Json.JsonElement.Parse(l.GetString(i));
+    private static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i, HashSet<string> ocultos)
+    {
+        if (l.IsDBNull(i))
+        {
+            return null;
+        }
+
+        var texto = l.GetString(i);
+        if (ocultos.Count == 0)
+        {
+            return System.Text.Json.JsonElement.Parse(texto);
+        }
+
+        var nodo = JsonNode.Parse(texto);
+        Ocultar(nodo, ocultos);
+        return System.Text.Json.JsonSerializer.SerializeToElement(nodo);
+    }
+
+    /// <summary>Reemplaza el valor de cada campo reservado, en cualquier nivel. El campo se conserva: se ve que cambió, no cuánto.</summary>
+    private static void Ocultar(JsonNode? nodo, HashSet<string> ocultos)
+    {
+        if (nodo is JsonObject objeto)
+        {
+            foreach (var nombre in objeto.Select(p => p.Key).ToList())
+            {
+                if (ocultos.Contains(nombre))
+                {
+                    objeto[nombre] = Oculto;
+                }
+                else
+                {
+                    Ocultar(objeto[nombre], ocultos);
+                }
+            }
+        }
+        else if (nodo is JsonArray lista)
+        {
+            foreach (var elemento in lista)
+            {
+                Ocultar(elemento, ocultos);
+            }
+        }
+    }
 }

@@ -23,6 +23,12 @@ public static class PermisosDeCore
             or BitacoraConsultar or ParametroEditar or FolioAdministrar or ModuloHabilitar or RespaldoConsultar;
 }
 
+/// <summary>
+/// Campos de la bitácora que solo se entregan con un permiso (SPEC-CORE-002 §9; DEC-195, pregunta 32). Los declara cada módulo y los
+/// registra como servicio; CORE los oculta por nombre sin saber qué significan.
+/// </summary>
+public sealed record CamposReservadosDeBitacora(string Permiso, IReadOnlyList<string> Campos);
+
 /// <summary>Declaración del módulo CORE: sin dependencias, con los permisos de administración de SPEC-CORE-001 y los de SPEC-CORE-002 §5.1.</summary>
 public static class DeclaracionCore
 {
