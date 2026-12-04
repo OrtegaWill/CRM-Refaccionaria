@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TAL-003, SPEC-VEN-001, SPEC-VEN-003 (anticipos y documentos de otro origen), SPEC-POS-001 |
-| Decisiones | DEC-050, DEC-051 |
+| Decisiones | DEC-050, DEC-051, DEC-209 |
 
 ## 1. Objetivo
 
@@ -325,9 +325,9 @@ MC §H: OC-03, OC-05, OC-16 a OC-19, OC-26 y OC-28.
 - **N7. ¿Se regresan al cliente las piezas usadas que se quitaron?** **Recomendación:** preguntarlo; hoy no se registra nada. Si quiere constancia, es un dato más del comprobante.
 
 **De negocio. Las puede decidir el dueño del producto:**
-- **N4. ¿Clasificar una pieza como `garantia` también pide autorización?** §7 solo la exige para cortesía y cargo interno. (a) Sí, las tres (**recomendada**): sin reclamaciones en E2 nada comprueba que haya garantía, y sería la puerta para no cobrar. (b) Solo las dos: más rápido, con ese hueco.
-- **N8. ¿Quién puede cerrar?** `permisos.md` deja al asesor, al jefe y al gerente. **Recomendación:** así. Solo el jefe: más control técnico, y la unidad espera a que esté.
-- **N9. Un cliente que quedó bloqueado para ventas mientras su unidad estaba en el taller.** VEN rechazaría el documento. (a) Se desbloquea, se cierra y se vuelve a bloquear (**recomendada** para E2: sin código nuevo, queda en bitácora). (b) VEN admite documentos por origen de clientes bloqueados: el trabajo ya hecho se cobra sin trámite, pero el bloqueo deja de ser parejo.
+- **N4 (resuelta, DEC-209, D14). ¿Clasificar una pieza como `garantia` también pide autorización?** §7 solo la exige para cortesía y cargo interno. (a) Sí, las tres (**recomendada**): sin reclamaciones en E2 nada comprueba que haya garantía, y sería la puerta para no cobrar. (b) Solo las dos: más rápido, con ese hueco. **Resuelto:** las tres clasificaciones (`garantia`, `cortesia`, `cargo_interno`) piden autorización.
+- **N8 (resuelta, DEC-209, D15). ¿Quién puede cerrar?** `permisos.md` deja al asesor, al jefe y al gerente. **Recomendación:** así. Solo el jefe: más control técnico, y la unidad espera a que esté. **Resuelto:** cierran quien atiende (asesor), el jefe de taller y el gerente.
+- **N9 (resuelta, DEC-209, D16). Un cliente que quedó bloqueado para ventas mientras su unidad estaba en el taller.** VEN rechazaría el documento. (a) Se desbloquea, se cierra y se vuelve a bloquear (**recomendada** para E2: sin código nuevo, queda en bitácora). (b) VEN admite documentos por origen de clientes bloqueados: el trabajo ya hecho se cobra sin trámite, pero el bloqueo deja de ser parejo. **Resuelto:** se desbloquea al cliente, se cierra y se vuelve a bloquear; sin código nuevo en VEN.
 
 **Técnicas:**
 - **T1. VEN no tiene la llave única que dice `modelo-fisico.md` §4.** `ven/0001` solo creó el índice `ix_ven_documento_origen`. **Recomendación:** columna generada `origen_vigente`, con valor solo si `origen_tipo` no es nulo ni `ven_cotizacion` y `estado = 'confirmado'`, y `uq (empresa_id, sucursal_id, origen_tipo, origen_vigente, clase)`. Debe excluir los cancelados para poder cerrar de nuevo.
@@ -392,7 +392,7 @@ TAL no escucha el pago: al entregar pregunta a VEN el saldo del documento, con e
 | Orden En control de calidad para registrar la revisión | BR-TAL-002 | 409 |
 | Quien revisa no ejecutó, si el parámetro lo exige | BR-TAL-018 | 422 `BR-TAL-018` |
 | Condiciones de cierre | BR-TAL-011 | 422 `BR-TAL-011` con detalle |
-| Clasificación obligatoria de todo consumo no cobrado; cortesía y cargo interno con autorización | BR-TAL-021 | 422 o 428 |
+| Clasificación obligatoria de todo consumo no cobrado; garantía, cortesía y cargo interno, las tres con autorización (DEC-209, D14) | BR-TAL-021 | 422 o 428 |
 | Documento principal único por orden | BR-TAL-012 | Se devuelve el existente |
 | Condición de pago para entregar | BR-TAL-013 | 422 `BR-TAL-013` o 428 |
 | Lectura de salida no menor que la de ingreso | — | 422 |
@@ -411,7 +411,7 @@ TAL no escucha el pago: al entregar pregunta a VEN el saldo del documento, con e
 
 ## 9. Seguridad
 
-Los permisos de la sección 5.1. La autorización de entrega con saldo y la clasificación como cortesía exigen un autorizador distinto del solicitante (BR-CORE-011). Todo queda en la bitácora de la orden y en la general.
+Los permisos de la sección 5.1. La autorización de entrega con saldo y la clasificación de consumo no cobrado (garantía, cortesía o cargo interno; DEC-209, D14) exigen un autorizador distinto del solicitante (BR-CORE-011). Todo queda en la bitácora de la orden y en la general.
 
 ## 10. Pruebas
 
@@ -453,6 +453,7 @@ Cada una está desarrollada, con recomendación y consecuencias, en las dudas N 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
+| Dueño del producto | 2026-12-04 | Aceptadas las recomendaciones de las dudas D4 a D22 que tocan esta especificación (DEC-209; SC-025). DEC-182 sigue vigente |
 
 ## 14. Recorridos de ejemplo
 
