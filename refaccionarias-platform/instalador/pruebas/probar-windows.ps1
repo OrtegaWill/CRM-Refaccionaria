@@ -185,6 +185,15 @@ try {
     $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { Start-Sleep -Seconds 1; $volvio = Salud }
     Afirmar $volvio 'el servicio vuelve solo tras caerse'
 
+    Write-Host '== Parámetro omitido al actualizar (IT-155, A6)'
+    $p = $args1.Clone(); $p.Remove('BaseDatos')
+    $fallo = $false; $mensaje = ''
+    try { & (Join-Path (Join-Path $T 'v2') 'instalar.ps1') @p *>&1 | ForEach-Object { Write-Host "$_" } } catch { $fallo = $true; $mensaje = "$_" }
+    Afirmar $fallo 'IT-155 A6: la actualización sin -BaseDatos (otra base) se niega'
+    Afirmar ($mensaje -match "BaseDatos vale 'plataforma'") 'IT-155 A6: el mensaje dice el valor guardado'
+    Afirmar (((Get-Content -LiteralPath (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) -and -not (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso'))) 'IT-155 A6: la negativa no cambió la instalación'
+    Afirmar (Salud) 'IT-155 A6: tras la negativa el servicio responde'
+
     Write-Host '== Actualización con respaldo previo (AC1)'
     Instalar (Join-Path $T 'v2')
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la versión cambió'
