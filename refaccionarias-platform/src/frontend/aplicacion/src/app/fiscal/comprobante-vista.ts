@@ -118,7 +118,13 @@ import { ESTADOS_DE_COMPROBANTE, TIPOS_DE_COMPROBANTE } from './comprobante-comu
           <button uiBoton type="button" data-xml [disabled]="descargando()" (click)="descargar()">
             Descargar XML
           </button>
-          <button uiBoton type="button" data-pdf [disabled]="descargando()" (click)="descargarPdf()">
+          <button
+            uiBoton
+            type="button"
+            data-pdf
+            [disabled]="descargando()"
+            (click)="descargarPdf()"
+          >
             Descargar PDF
           </button>
         </div>
