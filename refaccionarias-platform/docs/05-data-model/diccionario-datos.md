@@ -42,12 +42,26 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`) |
 | `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` (planeado: la tabla no existe en el código) |
 | `tal_orden.tipo` | `cliente`, `garantia`, `interna` (planeado: la tabla no existe en el código) |
-| `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `servicio_tercero`, `concepto` (planeado: la tabla no existe en el código) |
+| `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `concepto`; `servicio_tercero` es V1 (planeado: la tabla no existe en el código) |
 | `tal_orden_linea.estado` | `propuesta`, `autorizada`, `rechazada`, `realizada`, `cancelada` (planeado: la tabla no existe en el código) |
 | `tal_autorizacion.resultado` | `total`, `parcial`, `rechazo` (planeado: la tabla no existe en el código) |
-| `tal_autorizacion.medio` | `presencial`, `telefono`, `mensaje`, `liga` (catálogo ampliable) (planeado: la tabla no existe en el código) |
+| `tal_autorizacion.medio` | `presencial`, `telefono`, `mensaje`, `liga` (catálogo ampliable; `liga` es V1) (planeado: la tabla no existe en el código) |
 | `tal_entrega_refaccion.sentido` | `entrega`, `devolucion` (planeado: la tabla no existe en el código) |
 | `tal_consumo_no_cobrado.clasificacion` | `garantia`, `cortesia`, `cargo_interno` (planeado: la tabla no existe en el código) |
+| `tal_presupuesto.estado` | `borrador`, `enviado`, `autorizado`, `rechazado`, `reemplazado`, `descartado` (planeado) |
+| `tal_autorizacion_linea.decision` | `autorizada`, `rechazada` (planeado) |
+| `tal_hallazgo.clase` | `necesario`, `recomendacion` (planeado) |
+| `tal_hallazgo.estado` | `abierto`, `atendido`, `descartado` (planeado) |
+| `tal_cita.estado` | `agendada`, `cumplida`, `cancelada`, `no_asistio` (planeado) |
+| `tal_asignacion.papel` | `diagnostico`, `responsable`, `apoyo` (planeado) |
+| `tal_actividad.clase` | `diagnostico`, `trabajo`, `retrabajo`, `incidencia` (planeado) |
+| `tal_actividad.estado` | `pendiente`, `en_curso`, `pausada`, `terminada`, `cancelada` (planeado) |
+| `tal_entrega_refaccion.motivo` | `sobrante`, `equivocada`, `danada`, `no_corresponde` (planeado) |
+| `tal_entrega_refaccion.condicion` | `vendible`, `no_vendible` (planeado) |
+| `tal_control_calidad.resultado` | `pasa`, `no_pasa` (planeado) |
+| `tal_cierre.clase` | `principal`, `complementario` (planeado) |
+| `tal_cierre.estado` | `vigente`, `reemplazado` (planeado) |
+| `tal_entrega.condicion_pago` | `sin_cobro`, `pagado`, `credito`, `con_saldo` (planeado) |
 | `aut_aplicacion.estado` | `vigente`, `retirada` |
 | `aut_referencia_cruzada.direccion` | `bidireccional`, `origenADestino` |
 | `aut_referencia_cruzada.estado` | `vigente`, `retirada` |
@@ -489,57 +503,56 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
-| `folio_serie`, `folio_numero` | | Sí | | |
-| `tipo` | Clave | Sí | Ver valores | |
-| `estado` | Clave | Sí | Ver valores | |
-| `cliente_id` | Identificador | Sí | | |
-| `unidad_id` | Identificador | Sí | | |
-| `cita_id` | Identificador | No | | |
-| `orden_original_id` | Identificador | No | Para garantía | |
+| `folio_serie`, `folio_numero`, `folio` | Texto 10, Entero, Texto 40 | Sí | Folio de tipo `tal.orden` | |
+| `tipo` | Clave | Sí | Ver valores; en E2 solo `cliente` | |
+| `estado`, `estado_desde` | Clave, Fecha y hora | Sí | Solo los cambia la máquina de estados | |
+| `cliente_id`, `cliente_nombre` | Identificador, Texto 200 | Sí | Copia al abrir | Sí |
+| `unidad_id`, `unidad_tipo_id`, `unidad_identificador`, `unidad_descripcion` | Identificador, Identificador, Texto 50, Texto 200 | Sí | Copia de la unidad | |
+| `unidad_vehiculo`, `unidad_placa`, `unidad_numero_serie` | Texto 300, Texto 50, Texto 50 | No | Copia del vehículo; nulos sin AUT | |
+| `cita_id`, `orden_original_id` | Identificador | No | | |
 | `motivo_ingreso` | Texto largo | Sí | | |
 | `sintomas` | Texto largo | No | | |
 | `asesor_id` | Identificador | Sí | Quien recibe | |
 | `fecha_prometida` | Fecha y hora | No | | |
-| `complementario_pendiente` | Lógico | Sí | | |
-| `sin_aceptacion` | Lógico | Sí | El cliente no firmó la recepción | |
-| `documento_venta_id` | Identificador | No | Documento principal generado; referencia sin llave foránea obligatoria | |
-| `terminada_en`, `entregada_en`, `cancelada_en` | Fecha y hora | No | | |
-| `motivo_cancelacion` | Texto 300 | No | | |
+| `complementario_pendiente`, `sin_aceptacion` | Lógico | Sí | `sin_aceptacion` baja con la firma | |
+| `documento_venta_id`, `documento_venta_folio` | Identificador, Texto 40 | No | Documento principal vigente; sin llave foránea | |
+| `terminada_en`, `lista_entrega_en`, `pagada_en`, `entregada_en`, `cancelada_en` | Fecha y hora | No | | |
+| `motivo_cancelacion`, `cancelacion_autorizacion_id` | Texto 300, Identificador | No | | |
 
 ## 15. `tal_orden_linea` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
-| `orden_id` | Identificador | Sí | |
+| `orden_id`, `numero` | Identificador, Entero | Sí | Número único por orden |
+| `presupuesto_id` | Identificador | Sí | Versión donde está viva |
+| `presupuesto_linea_id` | Identificador | No | Copia que el cliente autorizó |
 | `tipo` | Clave | Sí | Ver valores |
-| `concepto_id` | Identificador | No | Nulo en mano de obra libre |
-| `descripcion` | Texto 300 | Sí | |
-| `tecnico_id` | Identificador | No | |
-| `precio_lista`, `precio_aplicado` | Precio | Sí | |
-| `descuento_tipo`, `descuento_porcentaje` | | Sí | Misma regla que ventas (BR-VEN-004) |
-| `autorizacion_interna_id` | Identificador | No | Precio bajo el mínimo (BR-TAL-014) |
-| `cantidad_presupuestada` | Cantidad | Sí | |
-| `cantidad_autorizada` | Cantidad | Sí | Cero hasta autorizar |
-| `cantidad_consumida` | Cantidad | Sí | Refacciones: entregado − devuelto. Mano de obra: realizado |
-| `cantidad_cobrada` | Cantidad | Sí | Lo que pasó al documento de venta |
-| `estado` | Clave | Sí | Ver valores |
-| `tiempo_estimado_min` | Entero | No | |
-| `hallazgo_id` | Identificador | No | |
-| `aporta_cliente` | Lógico | Sí | Pieza del cliente: sin inventario ni cobro (FR-TAL-036, pendiente) |
-| `almacen_id` | Identificador | No | Almacén del que se surte |
+| `concepto_id`, `libre` | Identificador, Lógico | Sí | La mano de obra libre usa el concepto genérico del parámetro |
+| `codigo`, `descripcion` | Texto 50, Texto 200 | Sí | Copia |
+| `unidad_clave`, `unidad_nombre`, `maneja_existencias` | Texto 20, Texto 200, Lógico | Sí | Copia de CAT |
+| `almacen_id` | Identificador | No | Almacén del que se reserva y surte |
+| `tecnico_id`, `tiempo_estimado_min`, `hallazgo_id`, `sustituye_a_id` | Identificador, Entero, Identificador, Identificador | No | |
+| `aporta_cliente` | Lógico | Sí | Siempre falso en E2: las piezas del cliente quedan fuera (FR-TAL-036; DEC-209, D21) |
+| `compatibilidad` | Clave | No | `aplica`, `verificar`, `sin_aplicacion`; solo informa |
+| `lista_precio_id`, `precio_lista`, `precio_convenido`, `descuento_manual`, `descuento_tipo`, `descuento_porcentaje`, `descuento_monto`, `precio_aplicado`, `base`, `impuestos`, `importe` | Como `ven_cotizacion_linea` | Como en cotización | Lo calcula VEN |
+| `cantidad_presupuestada`, `cantidad_autorizada`, `cantidad_consumida`, `cantidad_cobrada` | Cantidad | Sí | Las cuatro cantidades (BR-TAL-019) |
+| `cantidad_no_requerida`, `no_requerida_motivo` | Cantidad, Texto 300 | Cantidad sí; motivo no | Parte de lo autorizado que ya no hace falta |
+| `estado`, `motivo_cancelacion` | Clave, Texto 300 | Estado sí; motivo si está cancelada | Ver valores |
 
 ## 16. `tal_autorizacion` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
-| `presupuesto_id` | Identificador | Sí | Versión autorizada | |
+| `orden_id`, `presupuesto_id`, `presupuesto_huella` | Identificador, Identificador, Texto 64 | Sí | Versión autorizada | |
 | `resultado` | Clave | Sí | | |
 | `autorizo_nombre` | Texto 200 | Sí | Quien autoriza por el cliente | Sí |
 | `medio` | Clave | Sí | | |
 | `autorizada_en` | Fecha y hora | Sí | | |
-| `evidencia_archivo_id` | Identificador | Según medio | Firma, captura del mensaje | Sí |
+| `evidencia_archivo_id` | Identificador | Según medio | Firma o captura del mensaje | Sí |
 | `registro_id` | Identificador | Sí | Usuario que la registra | |
-| `observaciones` | Texto largo | No | | |
+| `total_autorizado` | Importe | Sí | Calculado por VEN | |
+| `observaciones` | Texto 1000 | Según medio | Obligatorio por teléfono | |
+| `corrige_id`, `motivo_correccion` | Identificador, Texto 300 | Al corregir | Una autorización se corrige una vez | |
 
 Solo inserción. Una corrección es una autorización nueva.
 
@@ -547,14 +560,19 @@ Solo inserción. Una corrección es una autorización nueva.
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
-| `orden_linea_id` | Identificador | Sí | |
+| `orden_id`, `orden_linea_id` | Identificador | Sí | |
 | `sentido` | Clave | Sí | Entrega o devolución |
 | `cantidad` | Cantidad | Sí | |
-| `almacen_id` | Identificador | Sí | |
+| `almacen_id` | Identificador | No | A dónde fue o de dónde salió |
 | `tecnico_id` | Identificador | Sí | Quien recibe o devuelve |
 | `almacenista_id` | Identificador | Sí | |
-| `movimiento_id` | Identificador | Sí | Movimiento de inventario generado; único |
-| `entrega_original_id` | Identificador | En devolución | Entrega que se devuelve |
+| `movimiento_id` | Identificador | No | Movimiento de inventario; único; nulo solo sin INV |
+| `costo_unitario` | Costo | No | Copia del movimiento |
+| `entrega_original_id`, `motivo`, `condicion` | Identificador, Clave, Clave | En devolución | |
+| `reponer` | Lógico | Sí | Si hace falta otra pieza igual |
+| `nota` | Texto 300 | Con motivo `danada` | |
+
+Solo inserción. Las demás tablas de TAL están en `catalogo-tablas.md`; sus columnas, en SPEC-TAL-001 a 004 §6.1 y sus llaves en `modelo-fisico.md` §11.
 
 ## 17b. `core_organizacion`, `core_empresa` y `core_sucursal` (IT-004, migración `core/0001`)
 

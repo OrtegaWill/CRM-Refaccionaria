@@ -125,7 +125,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia | S | E1 | construida (`ven/0002`) |
+| `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia. La cotización guarda el contexto de la búsqueda, opaco para VEN: `contexto_tipo`, `contexto_id` y `contexto_texto`, las tres nulas o las tres con valor (`ven/0013`, SPEC-VEN-002 §14, IT-201) | S | E1 | construida (`ven/0002`) |
 | `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` | Impuestos y excepciones autorizadas de cada línea de cotización (SC-015) | S | E1 | construida (`ven/0002`) |
 | `ven_documento` | Documento de venta confirmado. Índice del historial del cliente `(empresa_id, sucursal_id, cliente_id, creado_en, id, vendedor_id)` (`ven/0012`, IT-173) | S | E1 | construida (`ven/0001`) |
 | `ven_documento_linea` | Líneas con copia de datos y descuento aplicado | S | E1 | construida (`ven/0001`) |
