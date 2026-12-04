@@ -52,12 +52,27 @@ import { ESTADOS_DE_COMPROBANTE, TIPOS_DE_COMPROBANTE } from './comprobante-comu
         </ui-aviso>
       }
       @if (c.cancelacion; as x) {
-        <ui-aviso tono="advertencia" data-cancelacion>
+        <ui-aviso
+          [tono]="x.rechazo ? 'peligro' : 'advertencia'"
+          [titulo]="tituloDeCancelacion(c)"
+          data-cancelacion
+        >
           Cancelación pedida el {{ fecha(x.solicitadaEn) }}
+          @if (x.motivo) {
+            con motivo {{ x.motivo }}
+          }
           @if (x.canceladoEn) {
             , cancelada el {{ fecha(x.canceladoEn) }}
           }
           .
+          @if (x.rechazo) {
+            <p data-rechazo-cancelacion>{{ x.rechazo }} El comprobante sigue vigente.</p>
+          } @else if (c.estado === 'cancelacionEnProceso') {
+            <p>Sigue vigente ante el SAT hasta que se confirme.</p>
+          }
+          @if (x.sustitutoUuid) {
+            <p>Sustituto: {{ x.sustitutoUuid }}</p>
+          }
         </ui-aviso>
       }
       <dl class="resumen">
@@ -149,6 +164,12 @@ export class ComprobanteVista {
   protected readonly fecha = mostrarFecha;
   protected readonly descargando = signal(false);
   protected readonly errorDeDescarga = signal<ErrorDeApi | null>(null);
+
+  protected tituloDeCancelacion(c: Comprobante): string {
+    if (c.cancelacion?.rechazo) return 'La cancelación no procedió';
+    if (c.estado === 'cancelado') return 'Cancelada';
+    return c.estado === 'cancelacionEnProceso' ? 'Cancelación en proceso' : 'Cancelación';
+  }
 
   protected importe(n: number): string {
     return formatearImporte(n, this.comprobante().moneda);

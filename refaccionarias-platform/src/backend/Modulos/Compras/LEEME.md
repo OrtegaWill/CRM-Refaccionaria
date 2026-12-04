@@ -1,4 +1,4 @@
-# COM (compras) — resumen (IT-046, partes 1 y 2)
+# COM (compras) — resumen (IT-046, partes 1 y 2; completado en IT-124)
 
 SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas), `Compras.Aplicacion` (casos de uso, SQL directo), `Compras.Dominio` (errores, validación, reglas), `Compras.Contratos` (permisos, eventos, parámetros, tipos de origen).
 
@@ -11,11 +11,29 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 - `GET /costos-historial` (`cat.costo.consultar`, comprobado en el caso de uso: 403 sin él): lo más reciente primero; una corrección marca `corregido`, nunca borra.
 - Escribir un costo exige `cat.costo.consultar`; sin él ningún costo sale (el campo se omite, no va en `null`).
 
+## Permisos (`DeclaracionCompras.cs`; depende de `ter` e `inv`)
+| Permiso | Rutas | Roles semilla |
+|---|---|---|
+| `com.compra.registrar` | productos por proveedor; crear, cambiar, cancelar y cerrar compras | Administrador de empresa, Gerente de sucursal, Comprador |
+| `com.recepcion.registrar` | recibir, consultar recepciones y corregir | los anteriores y Almacenista |
+| `com.recepcion.autorizar` | autorización para recibir de más y corregir | Administrador de empresa, Gerente de sucursal |
+| `com.devolucion.registrar` | devoluciones a proveedor | Administrador de empresa, Gerente de sucursal, Comprador |
+
+`GET /compras`, `GET /compras/{id}` y `GET /costos-historial` solo declaran sesión; el permiso lo comprueba el caso de uso.
+
+## Eventos (`EventosDeCompras`; en la misma transacción del cambio)
+`com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`. Los productos por proveedor no publican evento.
+
+## Movimientos de INV (`OrigenesDeCompras`, `TiposDeMovimientoCompra`)
+`origen.tipo`: `com.recepcion_linea`, `com.recepcion_linea_danada`, `com.recepcion_correccion`, `com.recepcion_correccion_danada`, `com.devolucion_linea`. Tipos: `entrada_compra`, `salida_devolucion_proveedor`, `salida_ajuste`.
+Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`.
+
 ## Contratos
 Usa: `IMovimientosPorDocumento`, `IExistencias` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. No ofrece ninguno.
 `IAlmacenes` (nuevo, `Inventarios.Contratos/Almacenes.cs`): `ObtenerAsync(id)` → existe / activo / vendible (de la sucursal de la sesión) y `UnicoVendibleAsync()`. Sin almacén en la recepción ni en la compra, se usa el único vendible activo; si no es uno solo, 422 `com.almacen.no_definido`. Con `com.danados_destino = noVendible`, el destino de lo dañado debe ser un almacén activo no vendible (`com.almacen.no_valido`).
 
-## Tablas (`database/migrations/com/0001`, completa para la parte 2)
+## Migraciones y tablas (`database/migrations/com`)
+`0001_productos_compras_recepciones_devoluciones` (todas las tablas) y `0002_parametros_de_referencia` (`com.almacen_danados` se elige por nombre entre almacenes no vendibles).
 `com_producto_proveedor`, `com_compra`, `com_compra_linea`, `com_recepcion`, `com_recepcion_linea`, `com_devolucion`, `com_devolucion_linea`, `com_costo_historial`. `huella` (SHA-256 del contenido) en compra, recepción y devolución. Una corrección guarda la diferencia en negativo y `corrige_a_id`. Sin llaves foráneas a `inv_` (las prohíbe modelo-logico §8).
 Parámetros sin valor del negocio: `com.tolerancia_recepcion` (0), `com.danados_destino` (`soloDiferencia`), `com.almacen_danados`.
 
@@ -31,4 +49,16 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - El tipo de movimiento de la compensación de una corrección (`salida_ajuste`) lo eligió COM: SPEC-INV-001 deja el tipo al llamador y no fija cuál.
 - La ruta del historial no declara `cat.costo.consultar` (el arranque exige que el módulo declare los permisos de sus rutas): lo comprueba el caso de uso.
 - Un `RecepcionDto.version` es la de la compra (cambia con cada recepción o corrección).
-- Pruebas: `Pruebas/Integracion/Compras`. Las carreras retienen el bloqueo de la compra con otra conexión.
+- Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
+
+## Pruebas
+- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `GerenteAutorizaRecepcionPruebas`, `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
+
+## Pantallas
+`src/frontend/aplicacion/src/app/compras` y `src/frontend/bibliotecas/nucleo/compras`.
+
+## Pendientes (fuera de E1 o no declarado)
+- FR-COM-005 a 008, 011 y 013 son V1 y FR-COM-012 es V2, sin especificación en la matriz de trazabilidad.
+- `com.compra.autorizar` (órdenes por monto, BR-COM-004, V1) no se declara.
+- Sin FIN para cuentas por pagar: en E1 la compra no genera adeudo (`IntegracionesOpcionalesDeCompras`).

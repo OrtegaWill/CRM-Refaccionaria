@@ -77,6 +77,8 @@ export interface Preparacion {
   readonly ambiente?: AmbienteFiscal | null;
   readonly proveedor?: string | null;
   readonly certificadoVence?: string | null;
+  /** `fis.certificado_alerta_dias`; ausente si no hay parámetro. */
+  readonly certificadoAlertaDias?: number | null;
   readonly cola: {
     readonly detenida: boolean;
     readonly motivo?: string | null;
@@ -377,6 +379,9 @@ export interface Comprobante {
     readonly estado: string;
     readonly solicitadaEn: string;
     readonly canceladoEn?: string | null;
+    /** Por qué no procedió la cancelación pedida: el comprobante sigue `timbrado`. */
+    readonly rechazo?: string | null;
+    readonly sustitutoUuid?: string | null;
   } | null;
   readonly acciones: readonly string[];
   readonly version: number;
@@ -418,6 +423,35 @@ export interface ResultadoDeFacturar {
   readonly comprobante: Comprobante;
 }
 
+/** Los motivos que se eligen al cancelar (punto 13): el 01 es «Corregir y sustituir» y el 04 no está disponible. */
+export type MotivoDeCancelacion = '02' | '03';
+
+/** `POST /comprobantes/{id}/cancelar`. `version` es la del comprobante. La autorización la agrega el interceptor del 428. */
+export interface PeticionDeCancelacion {
+  readonly cancelacionId: string;
+  readonly motivo: MotivoDeCancelacion;
+  readonly observaciones: string;
+  readonly version: number;
+}
+
+/** `POST /comprobantes/{id}/sustituir`. `comprobanteId` es el del sustituto; `version`, la del original. */
+export interface PeticionDeSustitucion {
+  readonly comprobanteId: string;
+  readonly usoCfdi: string;
+  readonly formaPago?: string;
+  readonly observaciones: string;
+  readonly version: number;
+}
+
+/** Un egreso vivo que impide cancelar o sustituir (422 `fis.comprobante.con_relacionados`). */
+export interface RelacionadoVivo {
+  readonly id: string;
+  readonly serie: string;
+  readonly folio: string;
+  readonly uuid?: string | null;
+  readonly estado: EstadoDeComprobante;
+}
+
 /** `GET /documentos/{documentoId}`: si la venta está amparada y por cuál comprobante. */
 export interface EstadoFiscalDeDocumento {
   readonly documentoId: string;
@@ -440,4 +474,44 @@ export interface FaltanteDeClave {
 /** Las listas de configuración llegan sin paginar. */
 export interface Lista<T> {
   readonly datos: readonly T[];
+}
+
+/** `POST /comprobantes/revisar` (SPEC-FIS-001 §6.1 punto 6): vista previa, no guarda nada. */
+export interface PeticionDeRevision {
+  readonly documentoId: string;
+  readonly usoCfdi?: string;
+}
+
+export interface Impedimento {
+  readonly codigo: string;
+  readonly mensaje: string;
+  readonly campo?: string | null;
+  readonly lineas?: readonly FaltanteDeClave[] | null;
+  readonly opciones?: readonly string[] | null;
+  readonly comprobanteId?: string | null;
+}
+
+export interface ConceptoRevisado {
+  readonly numero: number;
+  readonly claveProdServ: string;
+  readonly claveUnidad: string;
+  readonly cantidad: number;
+  readonly descripcion: string;
+  readonly valorUnitario: number;
+  readonly importe: number;
+  readonly descuento: number;
+}
+
+export interface Revision {
+  readonly puedeFacturar: boolean;
+  readonly impedimentos: readonly Impedimento[];
+  readonly formaPago?: string | null;
+  readonly metodoPago?: string | null;
+  readonly conceptos: readonly ConceptoRevisado[];
+  readonly subtotal?: number | null;
+  readonly descuento?: number | null;
+  readonly impuestos?: number | null;
+  readonly total?: number | null;
+  readonly totalDocumento: number;
+  readonly ajuste?: number | null;
 }

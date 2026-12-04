@@ -126,7 +126,10 @@ const DE_CLAVES: Pestana[] = [
               <app-seccion-emisor (cambio)="cargar(true)" />
             }
             @case ('certificados') {
-              <app-seccion-certificados (cambio)="cargar(true)" />
+              <app-seccion-certificados
+                [diasDeAlerta]="preparacion()?.certificadoAlertaDias"
+                (cambio)="cargar(true)"
+              />
             }
             @case ('claves') {
               <app-seccion-claves />
@@ -189,7 +192,7 @@ export class ConfiguracionFiscal {
   protected readonly avisoDeCertificado = computed(() => {
     const hasta = this.preparacion()?.certificadoVence;
     if (!hasta) return null;
-    const v = estadoDeVigencia(hasta);
+    const v = estadoDeVigencia(hasta, Date.now(), this.preparacion()?.certificadoAlertaDias);
     if (v.estado === 'vigente') return null;
     return {
       tono: tonoDeVigencia(v),

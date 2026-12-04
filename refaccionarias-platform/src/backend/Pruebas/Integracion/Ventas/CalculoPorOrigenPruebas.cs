@@ -113,5 +113,46 @@ public sealed class CalculoPorOrigenPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal("core.datos_invalidos", enCero.Error?.Codigo);
         var descuentoFueraDeRango = await CalcularAsync(e, t.Admin, cliente, false, Linea(producto, 1m, firme: deLista with { DescuentoPorcentaje = 120m }));
         Assert.Equal("core.datos_invalidos", descuentoFueraDeRango.Error?.Codigo);
+
+        // IT-130: un tipo de descuento desconocido o un impuesto con nulos no es una copia válida.
+        CopiaFirme[] malas =
+        [
+            deLista with { DescuentoTipo = "inventado" },
+            deLista with { DescuentoTipo = "Cliente" },
+            deLista with { DescuentoTipo = null! },
+            deLista with { Impuestos = null! },
+            deLista with { Impuestos = [null!] },
+            deLista with { Impuestos = [new ImpuestoFirme(null!, "IVA 16 %", 16m)] },
+            deLista with { Impuestos = [new ImpuestoFirme("IVA16", null!, 16m)] },
+        ];
+        foreach (var mala in malas)
+        {
+            var rechazada = await CalcularAsync(e, t.Admin, cliente, false, Linea(producto, 1m, firme: mala));
+            Assert.Equal("core.datos_invalidos", rechazada.Error?.Codigo);
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task SPEC_TAL_002_convenido_pide_cliente_rechaza_producto_sin_existencia_y_conserva_el_precio_de_lista()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var agotado = await e.ProductoAsync(t, "ORI-A", 50m);
+        var servicio = await e.ProductoAsync(t, "ORI-L", 80m, tipo: "servicio");
+        var cliente = await e.ClienteAsync(t, "Cliente Ficticio en Lista");
+
+        var sinCliente = await CalcularAsync(e, t.Admin, Guid.Empty.ToString(), false, Linea(servicio, 1m, precioConvenido: 350m));
+        Assert.Equal("core.datos_invalidos", sinCliente.Error?.Codigo);
+
+        // Lo que decide es que el concepto maneje existencias, no cuánto haya.
+        var sinExistencia = await CalcularAsync(e, t.Admin, cliente, false, Linea(agotado, 1m, precioConvenido: 40m));
+        Assert.Equal("ven.calculo.precio_convenido_no_valido", sinExistencia.Error?.Codigo);
+
+        var r = await CalcularAsync(e, t.Admin, cliente, false, Linea(servicio, 2m, precioConvenido: 350m));
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        var l = Assert.Single(r.Valor.Lineas);
+        Assert.Equal((80m, 350m, 700m, 700m), (l.PrecioLista, l.PrecioAplicado, l.Importe, r.Valor.Totales.Total));
+        Assert.Equal("ninguno", l.Descuento.Tipo);
+        Assert.Empty(l.RequiereAutorizacion);
     }
 }

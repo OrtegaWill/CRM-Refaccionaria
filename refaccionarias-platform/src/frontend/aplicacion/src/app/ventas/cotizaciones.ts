@@ -34,6 +34,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { Selector } from '@ui/pesados';
+import { TercerosServicio } from '@nucleo/terceros';
 import { PERMISOS_CRM } from '../crm/permisos';
 import type { DatosDelPanelDeRegistro } from '../crm/panel-registro';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
@@ -44,6 +45,7 @@ import { SelectorTercero } from '../compras/selector-tercero';
 import { descargarPdfDeCotizacion } from './cotizacion-flujo';
 import { MotivosDeVenta } from './operacion-de-dinero';
 import { PERMISOS_VEN } from './permisos';
+import { PERMISOS_TER } from '../ter-cat/permisos';
 
 /** El tipo del catálogo `motivos` con el que se cierra una cotización como perdida (SPEC-VEN-002 §5.1). */
 export const TIPO_DE_MOTIVO_PERDIDA = 'perdidaCotizacion';
@@ -87,6 +89,10 @@ const TONO_DE_ESTADO = {
           <dd data-folio>{{ c.folio }}</dd>
           <dt>Cliente</dt>
           <dd>{{ c.cliente.nombre }}</dd>
+          @if (unidad(); as u) {
+            <dt>Unidad del cliente</dt>
+            <dd data-unidad-detalle>{{ u }}</dd>
+          }
           <dt>Creada por</dt>
           <dd>{{ c.creadaPor.nombre }} · {{ fecha(c.creadaEn) }}</dd>
         </dl>
@@ -217,6 +223,9 @@ export class CotizacionDetalle {
   private readonly documento = inject(DOCUMENT);
   private readonly intento = new IntentoLogico();
   protected readonly cot = signal<Cotizacion | null>(null);
+  private readonly terceros = inject(TercerosServicio);
+  /** Cómo se identifica la unidad guardada; sin permiso de consultar terceros no se pide. */
+  protected readonly unidad = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly perdiendo = signal(false);
   protected readonly enviando = signal(false);
@@ -287,7 +296,14 @@ export class CotizacionDetalle {
     if (r.ok) {
       this.cot.set(r.valor);
       this.error.set(null);
+      await this.cargarUnidad(r.valor);
     } else this.error.set(r.error);
+  }
+
+  private async cargarUnidad(c: Cotizacion): Promise<void> {
+    if (!c.unidadId || !this.tiene(PERMISOS_TER.consultar)) return;
+    const r = await this.terceros.obtenerUnidad(c.unidadId);
+    this.unidad.set(r.ok ? r.valor.identificador : 'No se pudo consultar la unidad');
   }
 
   protected importe(c: Cotizacion, n: number): string {

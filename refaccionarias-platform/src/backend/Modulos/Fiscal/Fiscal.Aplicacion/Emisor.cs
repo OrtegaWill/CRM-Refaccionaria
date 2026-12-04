@@ -41,6 +41,9 @@ public sealed record Preparacion(bool Lista, IReadOnlyList<Faltante> Faltantes, 
 {
     /// <summary>Avisos que no impiden facturar: el plazo de la global (punto 12), la cola y el certificado (puntos 8 y 14). Cada uno con sus propios campos.</summary>
     public IReadOnlyList<object> Avisos { get; init; } = [];
+
+    /// <summary><c>fis.certificado_alerta_dias</c> (nunca menor que 30); nulo si no hay un entero.</summary>
+    public int? CertificadoAlertaDias { get; init; }
 }
 
 /// <summary>

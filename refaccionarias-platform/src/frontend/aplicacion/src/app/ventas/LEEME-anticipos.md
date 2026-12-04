@@ -18,3 +18,4 @@
 - El corte se bloquea con una devolución de anticipo sin confirmar.
 - Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
 - Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) `turno-actual.spec.ts` (corte bloqueado), `anticipos-en-paneles.spec.ts` (cancelar y devolver) y `terceros/tercero-ficha.spec.ts` (historial con dos secciones).
+- `reembolsos-por-ver.ts` (IT-123): un reembolso confirmado por consulta deja anotado el documento en memoria de la sesión (servicio `ReembolsosPorVer`, solo identificadores; no usa el almacenamiento del navegador, IT-012) y su detalle ofrece «Ver comprobante de reembolso» aunque se cierre sin imprimir, mientras no se recargue; tras recargar se reimprime desde Ventas, como copia. Solo hace `GET`. La primera apertura no es copia.

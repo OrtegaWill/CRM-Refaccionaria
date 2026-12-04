@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
 
@@ -17,11 +18,12 @@ public sealed record RelacionadoDeComprobanteDto(Guid Id, string Uuid, string Ti
 
 public sealed record RechazoDeComprobanteDto(string Codigo, string? Mensaje, string QueHacer);
 
-public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn);
+/// <summary>La última cancelación pedida (punto 6). <see cref="Rechazo"/>: por qué no procedió, si volvió a <c>timbrado</c>; <see cref="SustitutoUuid"/>, con motivo 01.</summary>
+public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn, string? Rechazo = null, string? SustitutoUuid = null);
 
 /// <summary>
-/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> va vacía mientras no existan las rutas de descartar,
-/// sustituir, cancelar y verificar: no se ofrece lo que no se puede hacer.
+/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> depende de los permisos de la sesión y del estado
+/// (<see cref="AccionesDelComprobante"/>).
 /// </summary>
 public sealed record ComprobanteDto(
     Guid Id,
@@ -57,6 +59,11 @@ public sealed record ComprobanteDto(
 public sealed record FiltroDeComprobantes(
     string? Q, string? Tipo, string? Estado, bool? RequiereAtencion, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? DocumentoId, Guid? TerceroId)
 {
+    /// <summary>Días de la zona de la sucursal, completos y ambos incluidos.</summary>
+    public DateOnly? DesdeDia { get; init; }
+
+    public DateOnly? HastaDia { get; init; }
+
     public static IReadOnlyList<string> Tipos { get; } = ["ingreso", "global", "egreso"];
 
     public static IReadOnlyList<string> Estados { get; } = ["pendiente", "porConfirmar", "timbrado", "rechazado", "descartado", "cancelacionEnProceso", "cancelado"];
@@ -89,14 +96,15 @@ public sealed record XmlTimbrado(string Uuid, byte[] Contenido);
 public sealed record EstadoFiscalDeDocumentoDto(Guid DocumentoId, bool Amparado, Guid? ComprobanteId, string? Tipo, string? Estado, string? Uuid);
 
 /// <summary>Lee comprobantes de la sucursal. Siempre filtra por empresa y sucursal (BR-CORE-001): lo ajeno no existe.</summary>
-public sealed class LecturaDeComprobantes(ComandosSql sql)
+public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
 {
     private const string QueHacerConUnRechazo = "La venta quedó libre: corrija el dato que señala el mensaje y vuelva a facturarla.";
 
     private const string Columnas =
         "id, tipo, estado, requiere_atencion, atencion_motivo, ambiente, serie, folio, fecha, uuid, timbrado_en, emisor_rfc, emisor_nombre, emisor_regimen, lugar_expedicion, " +
         "receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
-        "rechazo_codigo, rechazo_mensaje, cancelacion_motivo, cancelacion_solicitada_en, cancelado_en, version, creado_en";
+        "rechazo_codigo, rechazo_mensaje, cancelacion_motivo, cancelacion_solicitada_en, cancelado_en, version, creado_en, " +
+        "cancelacion_rechazo, CONVERT(cancelacion_sustituto_uuid USING utf8mb4)";
 
     public async Task<ComprobanteDto?> ObtenerAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion)
     {
@@ -154,6 +162,20 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
             Y("c.creado_en <= @hasta", "@hasta", hasta);
         }
 
+        if (filtro.DesdeDia is not null || filtro.HastaDia is not null)
+        {
+            var zona = await ZonaDeLaSucursalAsync(empresaId, sucursalId, cancelacion);
+            if (filtro.DesdeDia is { } primero)
+            {
+                Y("c.creado_en >= @desdeDia", "@desdeDia", InicioDelDia(primero, zona));
+            }
+
+            if (filtro.HastaDia is { } ultimo)
+            {
+                Y("c.creado_en < @hastaDia", "@hastaDia", InicioDelDia(ultimo.AddDays(1), zona));
+            }
+        }
+
         if (filtro.DocumentoId is { } documento)
         {
             Y(Documento + "d.documento_venta_id = @doc)", "@doc", documento);
@@ -169,6 +191,26 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
             $"SELECT {Columnas} FROM fis_comprobante c WHERE {condicion} ORDER BY c.creado_en DESC, c.id DESC LIMIT @tomar OFFSET @saltar",
             Leer, cancelacion, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
         return new PaginaDeDatos<ComprobanteDto>(await CompletarAsync(empresaId, sucursalId, filas, cancelacion), pagina.Pagina, pagina.Tamano, total);
+    }
+
+    /// <summary>La zona de <c>fis_sucursal</c>; sin ella (no hay comprobantes posibles) se toma UTC.</summary>
+    private async Task<TimeZoneInfo> ZonaDeLaSucursalAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    {
+        var nombre = Utiles.Primero(await sql.ListarAsync(
+            "SELECT zona_horaria FROM fis_sucursal WHERE empresa_id = @e AND sucursal_id = @s", l => l.GetString(0), cancelacion, ("@e", empresaId), ("@s", sucursalId)));
+        return nombre is not null && ZonasHorarias.Buscar(nombre) is { } zona ? zona : TimeZoneInfo.Utc;
+    }
+
+    private static DateTimeOffset InicioDelDia(DateOnly dia, TimeZoneInfo zona)
+    {
+        var local = dia.ToDateTime(TimeOnly.MinValue);
+        // Donde el cambio de horario salta la medianoche, el día empieza una hora después.
+        if (zona.IsInvalidTime(local))
+        {
+            local = local.AddHours(1);
+        }
+
+        return new DateTimeOffset(TimeZoneInfo.ConvertTimeToUtc(local, zona));
     }
 
     /// <summary>Lo que no ha terminado en la cola de la sucursal, en orden de envío, y si la cola de la empresa está detenida.</summary>
@@ -258,7 +300,30 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
                 $"SELECT comprobante_id, relacionado_id, uuid_relacionado, tipo_relacion FROM fis_comprobante_relacion {donde} ORDER BY relacionado_id",
                 l => Tuple.Create(l.GetGuid(0), new RelacionadoDeComprobanteDto(l.GetGuid(1), l.GetString(2), l.GetString(3))), cancelacion, p))
             .ToLookup(t => t.Item1, t => t.Item2);
-        return [.. filas.Select(f => f with { Documentos = [.. documentos[f.Id]], Relacionados = [.. relacionados[f.Id]] })];
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var situaciones = (await sql.ListarAsync(
+                "SELECT c.id, " +
+                "(SELECT q.estado FROM fis_cola q WHERE q.comprobante_id = c.id AND q.empresa_id = c.empresa_id AND q.sucursal_id = c.sucursal_id AND q.operacion = 'timbrar' ORDER BY q.secuencia DESC LIMIT 1), " +
+                "(SELECT s.estado FROM fis_comprobante s WHERE s.sustituye_a_id = c.id AND s.empresa_id = c.empresa_id AND s.sucursal_id = c.sucursal_id " +
+                "AND s.estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1), " +
+                "EXISTS (SELECT 1 FROM fis_comprobante_relacion r JOIN fis_comprobante g ON g.id = r.comprobante_id AND g.empresa_id = r.empresa_id AND g.sucursal_id = r.sucursal_id " +
+                "WHERE r.relacionado_id = c.id AND r.empresa_id = c.empresa_id AND r.sucursal_id = c.sucursal_id AND g.tipo = 'egreso' AND g.estado NOT IN ('rechazado', 'descartado', 'cancelado')), " +
+                "o.estado, o.cancelacion_motivo, o.cancelacion_rechazo IS NOT NULL " +
+                "FROM fis_comprobante c LEFT JOIN fis_comprobante o ON o.id = c.sustituye_a_id AND o.empresa_id = c.empresa_id AND o.sucursal_id = c.sucursal_id " +
+                $"WHERE c.id IN ({nombres}) AND c.empresa_id = @e AND c.sucursal_id = @s",
+                l => Tuple.Create(
+                    l.GetGuid(0), Utiles.TextoONulo(l, 1), Utiles.TextoONulo(l, 2), Convert.ToInt64(l.GetValue(3), System.Globalization.CultureInfo.InvariantCulture) != 0,
+                    Utiles.TextoONulo(l, 4) is { } original
+                        && !new OriginalBloqueado(original, Utiles.TextoONulo(l, 5), Convert.ToInt64(l.GetValue(6), System.Globalization.CultureInfo.InvariantCulture) != 0).SustitutoCancelable),
+                cancelacion, p))
+            .ToDictionary(t => t.Item1);
+        return [.. filas.Select(f =>
+        {
+            var s = situaciones[f.Id];
+            var propios = documentos[f.Id].ToList();
+            var situacion = new SituacionDelComprobante(f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Any(d => d is { Papel: "ampara", Activo: true }));
+            return f with { Documentos = propios, Relacionados = [.. relacionados[f.Id]], Acciones = AccionesDelComprobante.De(concedidos, situacion) };
+        })];
     }
 
     private static ComprobanteDto Leer(DbDataReader l)
@@ -266,7 +331,7 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
         var estado = l.GetString(2);
         var rechazo = Utiles.TextoONulo(l, 28) is { } codigo ? new RechazoDeComprobanteDto(codigo, Utiles.TextoONulo(l, 29), QueHacerConUnRechazo) : null;
         var cancelacion = Utiles.FechaONula(l, 31) is { } solicitada
-            ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32))
+            ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32), Utiles.TextoONulo(l, 35), Utiles.TextoONulo(l, 36))
             : null;
         return new ComprobanteDto(
             l.GetGuid(0), l.GetString(1), estado, l.GetBoolean(3), Utiles.TextoONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetDateTime(8), Utiles.TextoONulo(l, 9),

@@ -20,6 +20,7 @@ import type {
   TipoDeOperacionDeDinero,
   VentasServicio,
 } from '@nucleo/ventas';
+import type { ReembolsosPorVer } from './reembolsos-por-ver';
 
 export type TipoDeOperacion = TipoDeOperacionDeDinero;
 
@@ -40,9 +41,14 @@ export interface DatosDeOperacion {
 export function consultaDeOperacion(
   ventas: VentasServicio,
   dev: DevolucionesServicio,
+  porVer: ReembolsosPorVer,
 ): (d: DatosDeOperacion) => Promise<ResultadoApi<unknown>> {
   return async (d) => {
-    if (d.pagoIds[0]) return dev.consultarPago(d.pagoIds[0]);
+    if (d.pagoIds[0]) {
+      const pago = await dev.consultarPago(d.pagoIds[0]);
+      if (pago.ok) porVer.recordar(d.documentoId);
+      return pago;
+    }
     if (d.tipo === 'devolucion') return dev.obtenerDevolucion(d.operacionId);
     const r = await ventas.obtenerDocumento(d.documentoId);
     if (!r.ok) return r;

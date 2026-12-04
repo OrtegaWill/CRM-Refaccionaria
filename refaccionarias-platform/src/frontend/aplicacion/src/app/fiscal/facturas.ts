@@ -44,20 +44,6 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
   })),
 ];
 
-/** El día `AAAA-MM-DD` de la PC como instante ISO: desde que empieza o hasta que termina. */
-function instante(dia: string, fin: boolean): string {
-  const [a, m, d] = dia.split('-').map(Number);
-  return new Date(
-    a,
-    m - 1,
-    d,
-    fin ? 23 : 0,
-    fin ? 59 : 0,
-    fin ? 59 : 0,
-    fin ? 999 : 0,
-  ).toISOString();
-}
-
 /**
  * Facturas de la sucursal (IT-091; SPEC-FIS-001 §6.1 puntos 6 y 17): filtros, insignia con texto por estado, «Requiere
  * atención» arriba, detalle en panel y descarga del XML. Se vuelve a leer cada 60 segundos. Solo consulta.
@@ -219,8 +205,8 @@ export class Facturas {
       tipo: this.tipo(),
       estado: this.estado(),
       ...(this.soloAtencion() ? { requiereAtencion: true } : {}),
-      ...(this.desde().trim() ? { desde: instante(this.desde().trim(), false) } : {}),
-      ...(this.hasta().trim() ? { hasta: instante(this.hasta().trim(), true) } : {}),
+      ...(this.desde().trim() ? { desde: this.desde().trim() } : {}),
+      ...(this.hasta().trim() ? { hasta: this.hasta().trim() } : {}),
     });
 
   constructor() {

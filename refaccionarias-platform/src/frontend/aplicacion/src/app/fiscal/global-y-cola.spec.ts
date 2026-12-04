@@ -327,6 +327,23 @@ describe('Cola y pendientes (IT-118; SPEC-FIS-001 §6.1 puntos 6, 8 y 17)', () =
     await m.ver();
     expect(texto(m.el, '[data-venta]')).toContain('Venta a crédito.');
   });
+
+  it('«Facturar» desde las ventas sin comprobante abre el diálogo de esa venta', async () => {
+    const m = await cola(['fis.comprobante.consultar', 'fis.global.emitir', 'fis.factura.emitir']);
+    escribir(campoPorEtiqueta(m.el, 'Desde (AAAA-MM-DD)'), '2026-11-01');
+    escribir(campoPorEtiqueta(m.el, 'Hasta (AAAA-MM-DD)'), '2026-11-30');
+    await m.ver();
+    boton(m.el, 'Buscar ventas')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/documentos-sin-comprobante?desde=2026-11-01&hasta=2026-11-30`).flush({
+      datos: [{ documentoId: 'd-9', folio: 'V-009', fechaLocal: '2026-11-03', total: 5 }],
+    });
+    await m.ver();
+    boton(m.el, 'Facturar')!.click();
+    await m.ver();
+    expect(document.querySelector('app-facturar-dialogo')).toBeTruthy();
+    m.ctl.expectOne(`${API}/ven/documentos/d-9`);
+  });
 });
 
 describe('Rutas de global y cola (IT-118)', () => {

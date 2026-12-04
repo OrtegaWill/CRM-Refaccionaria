@@ -56,6 +56,12 @@ public sealed partial class ProcesadorDeCola(
             return VueltaDeCola.Siguiente;
         }
 
+        // Cancelaciones (punto 13): no dependen del orden del timbrado ni lo detienen.
+        if (await CancelarSiguienteAsync(ahora, cancelacion))
+        {
+            return VueltaDeCola.Siguiente;
+        }
+
         // La cabeza de cada sucursal (la pendiente más antigua por secuencia) de las empresas con la cola en marcha; se envía la primera cuyo turno ya llegó.
         var cabeza = Utiles.Primero(await sql.ListarAsync(
             "SELECT c.id, c.empresa_id, c.sucursal_id, c.comprobante_id FROM fis_cola c JOIN fis_emisor m ON m.empresa_id = c.empresa_id " +
@@ -152,6 +158,7 @@ public sealed partial class ProcesadorDeCola(
 
     private async Task<VueltaDeCola> AnotarAsync(Entrada e, ReferenciaDeEnvio referencia, Envio envio, ResultadoDeTimbrado resultado, int duracion, DateTimeOffset ahora, CancellationToken ct)
     {
+        await BloquearComprobanteAsync(e, ct);
         switch (resultado)
         {
             case ResultadoDeTimbrado.Timbrado t:
@@ -251,6 +258,9 @@ public sealed partial class ProcesadorDeCola(
         await BitacoraAsync(e, "enviar", resultado, null, null, duracion, referencia, sha, ahora, ct);
         await EventoAsync(e, EventosFiscales.Timbrado, "timbrado", timbre.Uuid, ahora, ct);
 
+        // Un sustituto timbrado pide, en esta misma transacción, la cancelación del original (punto 13).
+        await SustitutoTimbradoAsync(e, timbre.Uuid, ahora, ct);
+
         // Una petición lograda adelanta a las que esperaban la red.
         _ = await sql.EjecutarAsync(
             "UPDATE fis_cola SET proximo_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE empresa_id = @e AND sucursal_id = @s AND operacion = 'timbrar' AND estado = 'pendiente' " +
@@ -307,6 +317,13 @@ public sealed partial class ProcesadorDeCola(
             ct, ("@f", falla), ("@gasta", gastaIntento), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         return Resultado.Correcto();
     }
+
+    /// <summary>
+    /// Todo lo que anota la cola bloquea primero el comprobante y después su entrada: el mismo orden que descartar y verificar. Sin esto, la bitácora (llave foránea) pediría el comprobante con la
+    /// entrada ya bloqueada.
+    /// </summary>
+    private Task<object?> BloquearComprobanteAsync(Entrada e, CancellationToken ct) =>
+        sql.EscalarAsync("SELECT id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
 
     private Task<int> ColaAsync(Entrada e, string estado, string? falla, DateTimeOffset? proximo, DateTimeOffset ahora, CancellationToken ct) =>
         sql.EjecutarAsync(

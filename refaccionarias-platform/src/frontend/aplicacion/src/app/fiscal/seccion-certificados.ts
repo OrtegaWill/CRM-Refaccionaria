@@ -1,4 +1,12 @@
-import { ChangeDetectionStrategy, Component, inject, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  inject,
+  output,
+  signal,
+  computed,
+  input,
+} from '@angular/core';
 import { IntentoLogico } from '@nucleo';
 import type { Certificado, ErrorDeApi } from '@nucleo/fiscal';
 import { FiscalServicio } from '@nucleo/fiscal';
@@ -170,9 +178,20 @@ export class SeccionCertificados {
   readonly cambio = output<void>();
 
   protected readonly datos = signal<readonly Certificado[]>([]);
-  protected readonly avisos = signal<
-    readonly { readonly tono: 'peligro' | 'advertencia'; readonly texto: string }[]
-  >([]);
+  readonly diasDeAlerta = input<number | null | undefined>();
+  protected readonly avisos = computed(() =>
+    this.datos()
+      .filter((c) => c.estado === 'activo')
+      .flatMap((c) => {
+        const v = this.vigencia(c);
+        if (v.estado === 'vigente') return [];
+        const texto =
+          v.estado === 'vencido'
+            ? `El certificado ${c.numero} está vencido.`
+            : `El certificado ${c.numero} vence en ${v.dias} días. Aviso de ${v.aviso} días.`;
+        return [{ tono: tonoDeVigencia(v), texto }];
+      }),
+  );
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly fecha = mostrarFecha;
@@ -191,24 +210,15 @@ export class SeccionCertificados {
       return;
     }
     this.datos.set(r.valor.datos);
-    this.avisos.set(
-      r.valor.datos
-        .filter((c) => c.estado === 'activo')
-        .flatMap((c) => {
-          const v = estadoDeVigencia(c.vigenteHasta);
-          if (v.estado === 'vigente') return [];
-          const texto =
-            v.estado === 'vencido'
-              ? `El certificado ${c.numero} está vencido.`
-              : `El certificado ${c.numero} vence en ${v.dias} días. Aviso de ${v.aviso} días.`;
-          return [{ tono: tonoDeVigencia(v), texto }];
-        }),
-    );
+  }
+
+  private vigencia(c: Certificado) {
+    return estadoDeVigencia(c.vigenteHasta, Date.now(), this.diasDeAlerta());
   }
 
   protected texto(c: Certificado): string {
     if (c.estado === 'retirado') return 'Retirado';
-    const v = estadoDeVigencia(c.vigenteHasta).estado;
+    const v = this.vigencia(c).estado;
     return v === 'vencido' ? 'Vencido' : v === 'por-vencer' ? 'Por vencer' : 'Activo';
   }
 

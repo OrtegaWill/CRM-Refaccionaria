@@ -89,6 +89,7 @@ public static class ErroresFiscales
     public const string CodigoMonedaNoAdmitida = "fis.documento.moneda_no_admitida";
     public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
     public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
+    public const string CodigoYaEnviado = "fis.comprobante.ya_enviado";
     public const string CodigoNoDescargado = "fis.comprobante.no_descargado";
     public const string CodigoSinTimbrar = "fis.comprobante.sin_timbrar";
 
@@ -128,10 +129,31 @@ public static class ErroresFiscales
 
     public static ErrorRegla TransicionNoValida(string mensaje) => new(CodigoTransicionNoValida, mensaje + " (SPEC-FIS-001 §6.1 punto 8).");
 
+    public static ErrorRegla YaEnviado() =>
+        new(CodigoYaEnviado, "Solo se descarta un comprobante pendiente que no se está enviando ni confirmando: este ya se envió o ya terminó (SPEC-FIS-001 §6.1 punto 6).");
+
     public static ErrorRegla SinTimbrar() => new(CodigoSinTimbrar, "El comprobante no está timbrado: todavía no hay XML que descargar (SPEC-FIS-001 §6.1 punto 16).");
 
     public static ErrorRegla NoDescargado(string mensaje) =>
         new(CodigoNoDescargado, "No se pudo descargar el XML de ese folio fiscal: " + mensaje + " Verifique el folio o intente más tarde (SPEC-FIS-001 §6.1 punto 8).");
+
+    public const string CodigoMotivoNoValido = "fis.cancelacion.motivo_no_valido";
+    public const string CodigoConRelacionados = "fis.comprobante.con_relacionados";
+    public const string CodigoSustitucionEnCurso = "fis.comprobante.sustitucion_en_curso";
+
+    public static ErrorRegla MotivoNoValido(string mensaje) => new(CodigoMotivoNoValido, mensaje + " (SPEC-FIS-001 §6.1 punto 13).");
+
+    public static ErrorRegla ConRelacionados(IReadOnlyList<object> relacionados) =>
+        new ErrorRegla(CodigoConRelacionados, "El comprobante tiene notas de crédito vivas relacionadas: cancélelas antes, en orden (SPEC-FIS-001 §6.1 punto 2, regla 5; F14).")
+        {
+            Datos = new Dictionary<string, object?> { ["relacionados"] = relacionados },
+        };
+
+    public static ErrorRegla SustitutoConOriginalSinResolver() =>
+        new(CodigoSustitucionEnCurso, "La cancelación 01 del original sigue en proceso o no se ha resuelto: el sustituto se cancela solo si la del original no procedió (SPEC-FIS-001 §6.1 punto 13).");
+
+    public static ErrorRegla SustitucionEnCurso() =>
+        new(CodigoSustitucionEnCurso, "El comprobante tiene una sustitución en curso: una a la vez, y el original no se cancela por separado mientras tanto (SPEC-FIS-001 §6.1 punto 13).");
 
     private static ErrorRegla Con(ErrorRegla error, Faltante faltante) => error with { Datos = new Dictionary<string, object?> { ["faltantes"] = new[] { faltante } } };
 }

@@ -83,6 +83,8 @@ public sealed class AvisosDeColaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         await m.E.EjecutarAsync("UPDATE fis_certificado SET vigente_hasta = '2026-12-19 18:00:00' WHERE estado = 'activo'");
         var p = await PreparacionAsync(m, "cert-cerca");
 
+        // T5: la pantalla recibe el umbral del parámetro (semilla 60).
+        Assert.Equal(60, p.GetProperty("certificadoAlertaDias").GetInt32());
         var aviso = Aviso(p, "fis.certificado.por_vencer")!.Value;
         Assert.Equal(15, aviso.GetProperty("dias").GetInt32());
         Assert.Equal(new DateTimeOffset(2026, 12, 19, 18, 0, 0, TimeSpan.Zero), aviso.GetProperty("vigenteHasta").GetDateTimeOffset());

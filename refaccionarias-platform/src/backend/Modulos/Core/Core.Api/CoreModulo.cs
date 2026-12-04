@@ -90,6 +90,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
         servicios.AddScoped<IFolios, ServicioDeFolios>();
+        servicios.AddScoped<ISeriesParaVerificacion, ConsultaDeSeriesParaVerificacion>();
+        servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeCore>();
         servicios.AddScoped<AdministrarSeries>();
         servicios.AddScoped<SeriesDeSucursal>();
         servicios.AddScoped<ExtensionesDeModulos>();

@@ -23,6 +23,7 @@ Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1
 `inv.movimiento.registrado` (con `costoUnitario`, `costoPromedioResultante`, `autorizacionId`, `motivoId`, `observaciones`, `creadoEn`); reservas (`creada`, `consumida`, `liberada`); `inv.saldo.bajo_minimo`; traspaso (`solicitado`, `autorizado`, `rechazado`, `enviado`, `recibido`, `cerrado`), ajuste (`solicitado`, `autorizado`, `rechazado`) y conteo (`cerrado`, `autorizado`, `cancelado`) con foto del documento y de TODAS sus líneas (`FotoDeDocumento.cs`); `inv.almacen.*`, `inv.ubicacion.*` y `inv.producto_almacen.actualizado`. Los eventos llevan costos: ninguno se expone por HTTP. Con solo los eventos se reconstruyen existencias y costo promedio (`EventosCompletosPruebas`).
 
 ## Trampas
+- Existencia negativa (BR-INV-006): la autorización se liga al origen del documento. Un movimiento manual tiene origen nuevo en cada intento y manda `DocumentoDeNegativo` (tipo, producto, almacén, cantidad, motivo; IT-131).
 - El costo del movimiento sale en el evento, pero nunca en la bitácora ni en la respuesta de quien no tiene `cat.costo.consultar`.
 - El evento se acumula al publicar y se escribe antes de confirmar: ningún módulo lee la secuencia.
 - `ContratoDeAlmacenes.cs` y `ConsultaDeExistencias` los modifican otras iteraciones; avisar antes de tocarlos.
@@ -33,3 +34,7 @@ Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1
 
 ## Valuación en hora local (IT-059)
 `GET /inv/valuacion?fecha=AAAA-MM-DD` corta el día con la zona de la empresa de la sucursal (`IPeriodosDeReporte`, el mismo corte que el reporte de existencias) y rechaza una fecha futura según el día local (`IZonaDeLaSucursal`). Un instante con hora se respeta tal cual. Prueba: `ValuacionEnHoraLocalPruebas` (23:30 local cuenta ese día y coincide con `rep/existencias`).
+
+## Verificación tras migrar o restaurar (IT-127)
+
+El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra movimientos, reservas y tránsito, saldos que faltan, huérfanas entre tablas `inv_` y folios de ajuste, conteo y traspaso. Una tabla o relación nueva se agrega a su lista.

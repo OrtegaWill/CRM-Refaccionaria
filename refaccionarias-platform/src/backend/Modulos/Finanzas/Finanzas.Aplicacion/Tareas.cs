@@ -36,19 +36,7 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
             var resultado = await operacion.EjecutarAsync(
                 async ct =>
                 {
-                    var revisados = (int)(await sql.ContarAsync("SELECT COUNT(*) FROM fin_documento_cobrar WHERE empresa_id = @e", ct, ("@e", empresa))
-                        + await sql.ContarAsync("SELECT COUNT(*) FROM fin_saldo_favor WHERE empresa_id = @e", ct, ("@e", empresa)));
-                    var documentos = await sql.ListarAsync(
-                        "SELECT d.id, d.saldo, d.importe - COALESCE(a.suma, 0) FROM fin_documento_cobrar d "
-                        + "LEFT JOIN (SELECT documento_cobrar_id, SUM(CASE WHEN tipo = 'reversa' THEN -importe ELSE importe END) AS suma FROM fin_abono_aplicacion WHERE empresa_id = @e GROUP BY documento_cobrar_id) a "
-                        + "ON a.documento_cobrar_id = d.id WHERE d.empresa_id = @e AND d.saldo <> d.importe - COALESCE(a.suma, 0) LIMIT 100",
-                        l => new DiferenciaDeCobranza("documento_cobrar", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
-                    var favores = await sql.ListarAsync(
-                        "SELECT f.id, f.saldo, f.importe - COALESCE(a.suma, 0) FROM fin_saldo_favor f "
-                        + "LEFT JOIN (SELECT saldo_favor_id, SUM(CASE WHEN compensa_a_id IS NOT NULL THEN -importe ELSE importe END) AS suma FROM fin_saldo_favor_aplicacion WHERE empresa_id = @e GROUP BY saldo_favor_id) a "
-                        + "ON a.saldo_favor_id = f.id WHERE f.empresa_id = @e AND f.saldo <> f.importe - COALESCE(a.suma, 0) LIMIT 100",
-                        l => new DiferenciaDeCobranza("saldo_favor", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
-                    var diferencias = documentos.Concat(favores).ToList();
+                    var (revisados, diferencias) = await CompararSaldosAsync(empresa, ct);
                     var id = identificadores.Nuevo();
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO fin_verificacion (id, empresa_id, iniciada_en, terminada_en, saldos_revisados, diferencias, detalle) VALUES (@id, @e, @i, @t, @r, @d, @det)",
@@ -61,6 +49,25 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
         }
 
         return resultados;
+    }
+
+    /// <summary>La parte de la verificación que solo lee: los saldos de una empresa que no son lo que suma su libro. Se llama dentro de una transacción.</summary>
+    internal async Task<(int Revisados, IReadOnlyList<DiferenciaDeCobranza> Diferencias)> CompararSaldosAsync(Guid empresa, CancellationToken ct)
+    {
+        var revisados = (int)(await sql.ContarAsync("SELECT COUNT(*) FROM fin_documento_cobrar WHERE empresa_id = @e", ct, ("@e", empresa))
+            + await sql.ContarAsync("SELECT COUNT(*) FROM fin_saldo_favor WHERE empresa_id = @e", ct, ("@e", empresa)));
+        var documentos = await sql.ListarAsync(
+            "SELECT d.id, d.saldo, d.importe - COALESCE(a.suma, 0) FROM fin_documento_cobrar d "
+            + "LEFT JOIN (SELECT documento_cobrar_id, SUM(CASE WHEN tipo = 'reversa' THEN -importe ELSE importe END) AS suma FROM fin_abono_aplicacion WHERE empresa_id = @e GROUP BY documento_cobrar_id) a "
+            + "ON a.documento_cobrar_id = d.id WHERE d.empresa_id = @e AND d.saldo <> d.importe - COALESCE(a.suma, 0) LIMIT 100",
+            l => new DiferenciaDeCobranza("documento_cobrar", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var favores = await sql.ListarAsync(
+            "SELECT f.id, f.saldo, f.importe - COALESCE(a.suma, 0) FROM fin_saldo_favor f "
+            + "LEFT JOIN (SELECT saldo_favor_id, SUM(CASE WHEN compensa_a_id IS NOT NULL THEN -importe ELSE importe END) AS suma FROM fin_saldo_favor_aplicacion WHERE empresa_id = @e GROUP BY saldo_favor_id) a "
+            + "ON a.saldo_favor_id = f.id WHERE f.empresa_id = @e AND f.saldo <> f.importe - COALESCE(a.suma, 0) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_favor", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var diferencias = documentos.Concat(favores).ToList();
+        return (revisados, diferencias);
     }
 
     /// <summary>

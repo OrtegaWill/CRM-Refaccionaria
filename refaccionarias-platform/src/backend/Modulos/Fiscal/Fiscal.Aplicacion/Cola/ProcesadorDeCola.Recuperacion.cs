@@ -114,6 +114,7 @@ public sealed partial class ProcesadorDeCola
     private async Task AnotarBusquedaAsync(
         Entrada e, int veces, DateTimeOffset? desde, int intentos, Envio envio, ReferenciaDeEnvio referencia, ResultadoDeBusqueda busqueda, DateTimeOffset ahora, CancellationToken ct)
     {
+        await BloquearComprobanteAsync(e, ct);
         switch (busqueda)
         {
             case ResultadoDeBusqueda.Encontrado encontrado:
@@ -189,6 +190,7 @@ public sealed partial class ProcesadorDeCola
 
     private async Task<Resultado> AporConfirmarAsync(Entrada e, string falla, string motivo, DateTimeOffset ahora, bool cambiaComprobante, bool atencion, CancellationToken ct)
     {
+        await BloquearComprobanteAsync(e, ct);
         var filas = await sql.EjecutarAsync(
             "UPDATE fis_cola SET estado = 'porConfirmar', ultima_falla = @f, proximo_en = @ahora, actualizado_en = @ahora, version = version + 1 " +
             "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado IN ('pendiente', 'enviando', 'porConfirmar')" + (falla == "corte" ? " AND estado = 'enviando'" : string.Empty),

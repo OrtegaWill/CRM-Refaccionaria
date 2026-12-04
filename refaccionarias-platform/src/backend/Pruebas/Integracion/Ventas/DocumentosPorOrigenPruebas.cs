@@ -55,6 +55,13 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
         using var marco = w.M.E;
         var origen = Guid.CreateVersion7();
 
+        // IT-130: impuestos nulos en la copia firme son datos no válidos, no una excepción.
+        foreach (var impuestos in new IReadOnlyList<ImpuestoFirme>[] { null!, [null!] })
+        {
+            var nulos = await CrearDocumentoAsync(w, Comando(w with { Firme = w.Firme with { Impuestos = impuestos } }, origen, 616.00m));
+            Assert.Equal("core.datos_invalidos", nulos.Error?.Codigo);
+        }
+
         // El total se recalcula y se compara: nunca se ajusta solo.
         var desactualizado = await CrearDocumentoAsync(w, Comando(w, origen, 615.99m));
         Assert.Equal("ven.calculo.desactualizado", desactualizado.Error?.Codigo);
@@ -149,6 +156,20 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.True(uno.ACredito);
         Assert.Equal(0m, uno.SaldoPorPagar);
         Assert.Equal(pasado.Valor.Version, uno.Version);
+
+        // IT-130: varios a la vez, en el orden pedido, sin repetidos; el de otra sucursal no se ve.
+        var segundo = await CrearDocumentoAsync(w, Comando(w, Guid.CreateVersion7(), 616.00m));
+        var ajeno = await CrearDocumentoAsync(w, Comando(w, Guid.CreateVersion7(), 616.00m));
+        Assert.True(segundo.EsCorrecto && ajeno.EsCorrecto, segundo.Error?.Mensaje ?? ajeno.Error?.Mensaje);
+        var otro = segundo.Valor.DocumentoId;
+        await w.M.E.EjecutarAsync($"UPDATE ven_documento SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{ajeno.Valor.DocumentoId}')");
+        Task<Resultado<IReadOnlyList<SaldoDeDocumentoDeVenta>>> VariosAsync(params Guid[] ids) =>
+            w.M.E.EnProcesoAsync(w.M.Cajero, async s => Resultado.Correcto(await s.GetRequiredService<ISaldoDeDocumentos>().ConsultarVariosAsync(ids, CancellationToken.None)));
+        var lote = (await VariosAsync(otro, ajeno.Valor.DocumentoId, doc, otro)).Valor;
+        Assert.Equal(
+            [new SaldoDeDocumentoDeVenta(otro, segundo.Valor.Folio, "confirmado", 616.00m, false, 616.00m, lote[0].Version), uno],
+            lote);
+        Assert.Empty((await VariosAsync()).Valor);
 
         var otraVez = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
         Assert.Equal("ven.documento.sin_saldo", otraVez.Error?.Codigo);
