@@ -115,6 +115,47 @@ public sealed class FacturaGlobalPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_70_el_dia_es_el_de_la_zona_de_la_sucursal_tambien_en_el_cambio_de_horario()
+    {
+        var (m, _) = await MundoAsync();
+        using var mundo = m;
+
+        // America/Tijuana deja el horario de verano el 2027-11-07: ese dia empieza a las 07:00 UTC (-7) y termina a las 08:00 UTC del 8 (-8).
+        await m.E.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = 'America/Tijuana' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        await m.E.EjecutarAsync("UPDATE fis_sucursal SET zona_horaria = 'America/Tijuana'");
+        const string DelCambio = $"{Globales}/propuesta?desde=2027-11-07&hasta=2027-11-07";
+
+        // 07:30 UTC del 8 es 23:30 del 7; con el desfase de verano ya seria el 8.
+        m.E.Reloj.Ahora = new DateTimeOffset(2027, 11, 8, 7, 30, 0, TimeSpan.Zero);
+        // Las sesiones del arranque ya vencieron: entran de nuevo quien vende y quien emite.
+        var vendedor = await EscenarioCatalogo.UsuarioAsync(m.E, "admin-tarde", EscenarioVentas.Todos);
+        var quien = await EscenarioFiscal.UsuarioAsync(m.E, "global-tarde", "fis.global.emitir", "fis.comprobante.consultar");
+        var delDia = await m.VentaCobradaAsync(vendedor: vendedor);
+        m.E.Reloj.Ahora = new DateTimeOffset(2027, 11, 8, 7, 59, 59, TimeSpan.Zero);
+        var antes = await m.E.ObtenerAsync(DelCambio, quien);
+        Assert.True(antes.Estado == HttpStatusCode.OK, antes.Texto);
+        Assert.False(antes.Cuerpo.GetProperty("cerrado").GetBoolean());
+
+        m.E.Reloj.Ahora = new DateTimeOffset(2027, 11, 8, 8, 30, 0, TimeSpan.Zero);
+        var delSiguiente = await m.VentaCobradaAsync(vendedor: vendedor);
+        var p = await m.E.ObtenerAsync(DelCambio, quien);
+
+        Assert.True(p.Estado == HttpStatusCode.OK, p.Texto);
+        Assert.True(p.Cuerpo.GetProperty("cerrado").GetBoolean());
+        Assert.Equal(1, p.Cuerpo.GetProperty("documentos").GetInt32());
+        Assert.Equal(116.00m, p.Cuerpo.GetProperty("total").GetDecimal());
+        Assert.Empty(Excluidos(p.Cuerpo));
+        Assert.DoesNotContain(delSiguiente, p.Texto, StringComparison.OrdinalIgnoreCase);
+
+        var r = await m.E.ConClaveAsync(
+            HttpMethod.Post, Globales, quien, new { globalId = Guid.CreateVersion7(), desde = "2027-11-07", hasta = "2027-11-07", totalEsperado = 116.00m, documentosEsperados = 1 }, Guid.NewGuid().ToString());
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento", $"documento_venta_id = UUID_TO_BIN('{delDia}') AND activo = 1"));
+        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento"));
+        Assert.Equal(new DateTime(2027, 11, 8, 0, 30, 0, DateTimeKind.Unspecified), await m.E.ConsultarEscalarAsync<DateTime>("SELECT fecha FROM fis_comprobante"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task Punto_12_sin_periodicidad_no_hay_global()
     {
         var (m, quien) = await MundoAsync(conPeriodicidad: false);

@@ -234,13 +234,13 @@ internal sealed class MundoDeTimbrado : IDisposable
     }
 
     /// <summary>Vende una pieza al cliente y la cobra completa (lo que POS haría); devuelve el identificador del documento.</summary>
-    public async Task<string> VentaCobradaAsync(string? producto = null)
+    public async Task<string> VentaCobradaAsync(string? producto = null, string? vendedor = null)
     {
         var id = EscenarioVentas.NuevoId();
-        var r = await E.CalcularYVenderAsync(T.Admin, id, [new(producto ?? Producto, 1m)], Cliente);
+        var r = await E.CalcularYVenderAsync(vendedor ?? T.Admin, id, [new(producto ?? Producto, 1m)], Cliente);
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         var total = await E.ConsultarEscalarAsync<decimal>($"SELECT total FROM ven_documento WHERE id = UUID_TO_BIN('{id}')");
-        var pago = await E.EnProcesoAsync(T.Admin, s => s.GetRequiredService<IPagosDeDocumento>().AplicarAsync(Guid.Parse(id), Guid.CreateVersion7(), total, CancellationToken.None));
+        var pago = await E.EnProcesoAsync(vendedor ?? T.Admin, s => s.GetRequiredService<IPagosDeDocumento>().AplicarAsync(Guid.Parse(id), Guid.CreateVersion7(), total, CancellationToken.None));
         Assert.True(pago.EsCorrecto, pago.Error?.Codigo);
         return id;
     }

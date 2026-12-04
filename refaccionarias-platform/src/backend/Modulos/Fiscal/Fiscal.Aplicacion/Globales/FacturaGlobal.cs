@@ -336,7 +336,12 @@ public sealed class FacturaGlobal(
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var local = TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(sucursal.Item2)).DateTime;
+        if (ZonasHorarias.Buscar(sucursal.Item2) is not { } zona)
+        {
+            return Resultado.Fallo<Calculo>(ErroresFiscales.EmisorIncompleto());
+        }
+
+        var local = TimeZoneInfo.ConvertTime(ahora, zona).DateTime;
         var fecha = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
 
         var docs = await DocumentosAsync(sesion, desde, hasta, ct);
