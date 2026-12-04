@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-078 integrada** (PR 79, CRM encendido). En CI: IT-067 (PR 72) e IT-066 (PR 70), actualizadas. Siguen: IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-082, IT-083, IT-087.
+
 **IT-065 integrada** (PR 71). Se actualiza primero IT-078 (pantallas, rápida) e integrarla antes de volver a correr IT-067 e IT-066, para no repetir su CI.
 
 **18:03: DEC-186:** no se cierra la sesión hasta que Ortega lo indique; estos apuntes son solo por si se cae. En construcción: IT-072 (séptimo encargo), IT-073, IT-079. En CI con Windows: IT-065 e IT-067; IT-078 en verde, se integra después de ellas.

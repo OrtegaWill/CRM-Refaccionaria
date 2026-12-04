@@ -19,7 +19,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas`, `Cuentas/CuentasDeFiscal.cs` y el archivo del anfitrión que registre el simulador solo en Debug, `Core.Dominio/SeriesDeFolio.cs` y sus pruebas | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | `iter/IT-075-fis-pendientes` | `/root/wt/IT-075` | `catalogos-sat`, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, `Anfitrion.Sucursal/Idempotencia`, `modelo-logico.md` | 2026-12-03 |
-| IT-078 CRM encendido y recorrido | programador-2 | `iter/IT-078-crm-encender` | `/root/wt/IT-078` | `entorno*.ts`, `herramientas/recorrido`, `herramientas/navegador`; ampliada: `app/crm`, `cascaron/secciones.ts`, `cascaron/menu.ts` y sus pruebas | 2026-12-03 |
 | IT-082 Taller: contratos de Inventarios | programador-1 (Opus) | `iter/IT-082-tal-contratos-inv` | `/root/wt/IT-082` | `Modulos/Inventarios`, sus pruebas y cuentas, SPEC-INV-001 §5.1 | 2026-12-03 |
 | IT-083 Taller: contratos de Catálogo y Terceros | programador-1 | `iter/IT-083-tal-contratos-cat-ter` | `/root/wt/IT-083` | `Modulos/Catalogo`, `Modulos/Terceros`, sus pruebas y cuentas | 2026-12-03 |
 | IT-088 Importaciones mayores de 1 MB | programador-1 | `iter/IT-088-idempotencia-tope` | `/root/wt/IT-088` | `Anfitrion.Sucursal/Idempotencia`, tope de las rutas de carga, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, las dos líneas de instaladores, pruebas nuevas, `Comandos/ComandosDelServidor.cs` (toma la reserva de IT-075, ya entregada) | 2026-12-03 |
@@ -69,6 +68,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 | IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 | IT-057 Pantallas de reportes | programador | Integrada (pull request 61); `rep` encendida | 2026-12-03 |
+| IT-078 CRM encendido y recorrido | programador-2 | Integrada (pull request 79) | 2026-12-03 |
 | IT-065 Interbloqueo en la carga automotriz | programador-1 | Integrada (pull request 71) | 2026-12-03 |
 | IT-064 Facturación: configuración en el servidor | programador-1 | Integrada (pull request 67) | 2026-12-03 |
 | IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | Integrada (pull request 74) | 2026-12-03 |
