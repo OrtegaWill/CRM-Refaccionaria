@@ -141,6 +141,20 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
   MODO=igual
 else MODO=actualizar; fi
+# IT-155 (A1): una actualización cortada (apagón, reinicio, error al copiar o mover) deja la marca "actualizacion-en-curso", escrita después del
+# respaldo previo y antes de mover nada. Si la versión anotada no es la de destino, no terminó: esta corrida devuelve primero la versión y la
+# base anteriores (modo recuperar). Si ya es la de destino, terminó y solo faltó quitar la marca.
+MARCA_ACTUALIZACION="$CARPETA/actualizacion-en-curso"; RESPALDO=""
+leer_marca() { sed -n "s/^$1=//p" "$MARCA_ACTUALIZACION" | head -1; }
+if [ -f "$MARCA_ACTUALIZACION" ]; then
+  if [ -n "$INSTALADO_VERSION" ] && [ "$INSTALADO_VERSION" = "$(leer_marca DESTINO)" ]; then
+    rm -f "$MARCA_ACTUALIZACION"
+  else
+    INSTALADO_VERSION="$(leer_marca PREVIA)"; INSTALADO_HUELLA="$(leer_marca PREVIA_HUELLA)"; RESPALDO="$(leer_marca RESPALDO)"
+    [ -n "$INSTALADO_VERSION" ] && [ -n "$RESPALDO" ] || die "La marca $MARCA_ACTUALIZACION está incompleta: no se sabe a qué versión volver. Ver LEEME, sección Recuperación."
+    MODO=recuperar
+  fi
+fi
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos/una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -151,6 +165,9 @@ if [ "$MODO" = actualizar ]; then
     [ -d "$CARPETA/secretos" ] && { : > "$UNA_CUENTA_MARCA"; chmod 600 "$UNA_CUENTA_MARCA"; sync "$UNA_CUENTA_MARCA" 2> /dev/null || true; }
     ERA_UNA_CUENTA=1
   elif [ -e "$UNA_CUENTA_MARCA" ]; then ERA_UNA_CUENTA=1; fi
+elif [ "$MODO" = recuperar ]; then
+  # La marca una-cuenta se escribió antes de crear migrar.env y solo la borra una actualización que termina bien.
+  if [ -e "$UNA_CUENTA_MARCA" ] || [ ! -f "$CARPETA/secretos/migrar.env" ]; then ERA_UNA_CUENTA=1; fi
 fi
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
@@ -473,16 +490,27 @@ verificar_instalacion() {
 
 # ---------------------------------------------------------------- despliegue de archivos
 copiar_version() {  # deja el contenido del paquete en la carpeta; lo anterior queda en "previa"
+  # Cada paso se comprueba: dentro de un "if" bash no aplica set -e, y una copia a medias debe llevar a la restauración (IT-155).
+  # Orden: primero TODO lo anterior pasa a "previa" y después entra lo nuevo; así lo que no está en "previa" nunca se movió.
   local nuevo="$CARPETA/.nuevo" previa="$CARPETA/previa" x
-  rm -rf "$nuevo" "$previa"; mkdir -p "$nuevo" "$previa"
-  cp -a "$PAQUETE/servidor" "$nuevo/servidor"; cp -a "$PAQUETE/wwwroot" "$nuevo/wwwroot"; cp -a "$PAQUETE/migraciones" "$nuevo/migraciones"
-  for x in servidor wwwroot migraciones VERSION HUELLA; do [ -e "$CARPETA/$x" ] && mv "$CARPETA/$x" "$previa/$x"; done
-  for x in servidor wwwroot migraciones; do mv "$nuevo/$x" "$CARPETA/$x"; done
-  rmdir "$nuevo"
-  chown -R root:root "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones"
-  chmod 755 "$SERVIDOR_BIN"
+  rm -rf "$nuevo" "$previa" && mkdir -p "$nuevo" "$previa" || return 1
+  for x in servidor wwwroot migraciones; do cp -a "$PAQUETE/$x" "$nuevo/$x" || return 1; done
+  for x in servidor wwwroot migraciones VERSION HUELLA; do if [ -e "$CARPETA/$x" ]; then mv "$CARPETA/$x" "$previa/$x" || return 1; fi; done
+  for x in servidor wwwroot migraciones; do mv "$nuevo/$x" "$CARPETA/$x" || return 1; done
+  rmdir "$nuevo" && chown -R root:root "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" && chmod 755 "$SERVIDOR_BIN"
 }
-anotar_version() { printf '%s\n' "$VERSION" > "$CARPETA/VERSION"; printf '%s\n' "$HUELLA" > "$CARPETA/HUELLA"; }
+anotar() {  # versión huella: primero la huella y al final la versión, cada una por archivo nuevo y mv (la versión anotada es la que manda)
+  if [ -n "$2" ]; then printf '%s\n' "$2" > "$CARPETA/HUELLA.nueva" && mv -f "$CARPETA/HUELLA.nueva" "$CARPETA/HUELLA" || return 1
+  else rm -f "$CARPETA/HUELLA"; fi
+  printf '%s\n' "$1" > "$CARPETA/VERSION.nueva" && mv -f "$CARPETA/VERSION.nueva" "$CARPETA/VERSION" || return 1
+  sync "$CARPETA/VERSION" 2> /dev/null || true
+}
+anotar_version() { anotar "$VERSION" "$HUELLA"; }
+escribir_marca_actualizacion() {  # IT-155 (A1): después del respaldo previo y antes de mover nada
+  ( umask 077; printf 'PREVIA=%s\nPREVIA_HUELLA=%s\nDESTINO=%s\nRESPALDO=%s\n' "$INSTALADO_VERSION" "$INSTALADO_HUELLA" "$VERSION" "$RESPALDO" > "$MARCA_ACTUALIZACION.nueva" )
+  sync "$RESPALDO" "$MARCA_ACTUALIZACION.nueva" 2> /dev/null || true
+  mv -f "$MARCA_ACTUALIZACION.nueva" "$MARCA_ACTUALIZACION"; sync "$CARPETA" 2> /dev/null || true
+}
 
 respaldar_base() {  # imprime la ruta del respaldo
   local destino="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$INSTALADO_VERSION.sql.gz"
@@ -507,10 +535,27 @@ converger_cuentas_restauradas() {
   registrar "privilegios reajustados con la versión restaurada"
 }
 restaurar_privilegios() { if [ "$ERA_UNA_CUENTA" = 1 ]; then devolver_cuenta_unica; else converger_cuentas_restauradas; fi; }
-restaurar_archivos() {
+restaurar_archivos() {  # también tras una copia cortada (IT-155): lo que alcanzó a pasar a "previa" vuelve; lo que no, nunca se movió
   local previa="$CARPETA/previa" x
-  for x in servidor wwwroot migraciones; do rm -rf "${CARPETA:?}/$x"; mv "$previa/$x" "$CARPETA/$x"; done
-  for x in VERSION HUELLA; do [ -e "$previa/$x" ] && mv -f "$previa/$x" "$CARPETA/$x"; done
+  for x in servidor wwwroot migraciones; do
+    if [ -e "$previa/$x" ]; then { rm -rf "${CARPETA:?}/$x" && mv "$previa/$x" "$CARPETA/$x"; } || return 1; fi
+    [ -e "$CARPETA/$x" ] || { echo "Falta $CARPETA/$x y no está en $previa." >&2; return 1; }
+  done
+  rm -rf "${CARPETA:?}/.nuevo" "$previa/VERSION" "$previa/HUELLA"
+  anotar "$INSTALADO_VERSION" "$INSTALADO_HUELLA"
+}
+# Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
+# fallida y la recuperación de una actualización cortada. La marca se quita solo cuando la versión anterior ya responde.
+volver_a_la_previa() {  # mensaje final
+  systemctl stop "$UNIDAD" 2> /dev/null || true
+  restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa). Ver LEEME, sección Recuperación."
+  [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó la base. Ver LEEME, sección Recuperación."
+  restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
+  restaurar_privilegios
+  systemctl restart "$UNIDAD" || true
+  verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
+  rm -f "$MARCA_ACTUALIZACION"
+  die "$1"
 }
 
 migrar_base() {  # comando "migrar" del servidor: aplica las migraciones pendientes y termina (el servicio sigue en solo verificar)
@@ -658,25 +703,25 @@ case "$MODO" in
     ;;
   actualizar)
     info "Actualizando de $INSTALADO_VERSION a $VERSION"
-    RESPALDO="$(respaldar_base)" || die "No se pudo hacer el respaldo previo; no se cambió nada."
-    info "Respaldo previo: $RESPALDO"
+    # IT-155 (A2): el servicio se detiene ANTES del respaldo previo, para que el respaldo tenga todo lo capturado hasta la parada.
     systemctl stop "$UNIDAD" 2> /dev/null || true
-    copiar_version
-    if migrar_base && arrancar_y_verificar; then
-      anotar_version
-      rm -f "$UNA_CUENTA_MARCA"
+    RESPALDO="$(respaldar_base)" || { systemctl start "$UNIDAD" 2> /dev/null || true; die "No se pudo hacer el respaldo previo; no se cambió nada."; }
+    info "Respaldo previo: $RESPALDO"
+    # IT-155 (A1): lo que quede en "previa" es de una actualización anterior; si se cortara esta, la recuperación no debe confundirlo con lo suyo.
+    rm -rf "$CARPETA/previa"
+    escribir_marca_actualizacion
+    if copiar_version && migrar_base && arrancar_y_verificar && anotar_version; then
+      rm -f "$UNA_CUENTA_MARCA" "$MARCA_ACTUALIZACION"
       info "Actualización a $VERSION terminada."
     else
       journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true
       info "La actualización falló: se restaura el respaldo previo y la versión $INSTALADO_VERSION."
-      systemctl stop "$UNIDAD" 2> /dev/null || true
-      restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa)."
-      restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
-      restaurar_privilegios
-      systemctl restart "$UNIDAD"
-      verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
-      die "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."
+      volver_a_la_previa "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."
     fi
+    ;;
+  recuperar)
+    info "IT-155: la actualización de $INSTALADO_VERSION a $(leer_marca DESTINO) quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $INSTALADO_VERSION y su base del respaldo previo ($RESPALDO)."
+    volver_a_la_previa "Se recuperó la versión $INSTALADO_VERSION con su base tras la actualización cortada. Vuelva a correr el instalador para actualizar."
     ;;
 esac
 
