@@ -24,6 +24,14 @@ describe('Cliente de configuración de FIS (IT-068; SPEC-FIS-001 §6.1 punto 6)'
   });
   afterEach(() => ctl.verify());
 
+  it('SPEC-FIS-001 §6.1 P2: el PDF del comprobante va por su ruta y como blob', () => {
+    void api.descargarPdf('c-1');
+    const r = ctl.expectOne(`${F}/comprobantes/c-1/pdf`);
+    expect(r.request.method).toBe('GET');
+    expect(r.request.responseType).toBe('blob');
+    r.flush(new Blob(['%PDF-']));
+  });
+
   it('las lecturas usan las rutas del contrato', () => {
     void api.obtenerPreparacion();
     void api.obtenerEmisor();

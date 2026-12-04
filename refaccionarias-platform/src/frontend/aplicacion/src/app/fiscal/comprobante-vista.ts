@@ -118,6 +118,9 @@ import { ESTADOS_DE_COMPROBANTE, TIPOS_DE_COMPROBANTE } from './comprobante-comu
           <button uiBoton type="button" data-xml [disabled]="descargando()" (click)="descargar()">
             Descargar XML
           </button>
+          <button uiBoton type="button" data-pdf [disabled]="descargando()" (click)="descargarPdf()">
+            Descargar PDF
+          </button>
         </div>
       }
     </div>
@@ -143,6 +146,18 @@ export class ComprobanteVista {
 
   protected importe(n: number): string {
     return formatearImporte(n, this.comprobante().moneda);
+  }
+
+  /** El PDF impreso del comprobante timbrado; el archivo lleva el folio fiscal como nombre (SPEC-FIS-001 §6.1 P2). */
+  protected async descargarPdf(): Promise<void> {
+    const c = this.comprobante();
+    if (this.descargando()) return;
+    this.descargando.set(true);
+    this.errorDeDescarga.set(null);
+    const r = await this.api.descargarPdf(c.id);
+    this.descargando.set(false);
+    if (r.ok) guardarArchivo(r.valor, `${c.uuid}.pdf`, this.documento);
+    else this.errorDeDescarga.set(r.error);
   }
 
   /** El archivo lleva el folio fiscal como nombre (punto 16). */
