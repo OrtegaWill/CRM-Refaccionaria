@@ -16,11 +16,12 @@ async function cargada(p) {
 
 async function mirar(p, donde, etiqueta, ambosTemas = false) {
   await cargada(p);
+  // Venta y Reportes titulan con h2 o sin título: sin tope, cada una esperaba 30 s y los nueve roles no cabían en 8 minutos.
   const titulo = limpio(
     await p
-      .locator('main h1')
+      .locator('main h1, main h2')
       .first()
-      .innerText()
+      .innerText({ timeout: 1000 })
       .catch(() => ''),
   );
   const cuerpo = limpio(
@@ -53,6 +54,8 @@ export async function recorrer({ navegador, siembra: s }) {
       const { ctx, p } = await entrar(navegador, persona.rol, persona);
       const rol = { secciones: [], sinSecciones: false };
       observado.datos.menus[persona.rol] = rol;
+      // El riel se pinta cuando llegan los permisos: sin esperar, la primera persona puede salir «sin secciones» (IT-078).
+      await p.locator('nav.riel a.seccion, [data-sin-secciones]').first().waitFor();
       const etiquetas = (
         await p
           .locator('nav.riel a.seccion')

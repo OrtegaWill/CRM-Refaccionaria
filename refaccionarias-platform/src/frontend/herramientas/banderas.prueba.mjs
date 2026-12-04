@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import { existsSync } from 'node:fs';
+import { archivosDe } from './archivos.mjs';
 import { rutaDe } from './rutas.mjs';
 
 // IT-019: `ng test` compila con la configuración de desarrollo, que sustituye entorno.ts por
@@ -23,6 +25,11 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
       expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
     expect(t).toMatch(/^\s*devoluciones:\s*true\b/m);
+    // IT-057: reportes encendida, tras el recorrido contra el servidor real.
+    expect(t).toMatch(/^\s*rep:\s*true\b/m);
+    // IT-078: seguimiento (CRM) encendido, tras el recorrido contra el servidor real.
+    expect(t).toMatch(/^\s*crm:\s*true\b/m);
+    expect(t).not.toMatch(/^\s*crm:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
@@ -38,5 +45,49 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
       expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
     expect(t).toMatch(/^\s*devoluciones:\s*true\b/m);
+    expect(t).toMatch(/^\s*rep:\s*true\b/m);
+    // IT-078: seguimiento (CRM) encendido, tras el recorrido contra el servidor real.
+    expect(t).toMatch(/^\s*crm:\s*true\b/m);
+    expect(t).not.toMatch(/^\s*crm:\s*false\b/m);
+  });
+});
+
+// IT-061 (SPEC-CRM-001 §6.1, «No sale por otro lado»): el trabajador de servicio no conserva respuestas de `/crm`.
+const aRegex = (glob) =>
+  new RegExp(
+    '^' +
+      glob
+        .replace(/[.+^${}()|[\]\\]/g, '\\$&')
+        .replace(/\*\*/g, '\u0000')
+        .replace(/\*/g, '[^/]*')
+        .replace(/\u0000/g, '.*') +
+      '$',
+  );
+/** ¿Alguno de los patrones de `ngsw-config.json` cubre una ruta de CRM? */
+export const cubreCrm = (patrones) =>
+  patrones.some(
+    (p) => aRegex(p).test('/api/v1/crm/tareas') || aRegex(p).test('/api/v1/crm/interacciones'),
+  );
+
+describe('CRM y el trabajador de servicio (IT-061)', () => {
+  it('la comprobación distingue lo que cubre /crm de lo que no (literales propios)', () => {
+    expect(cubreCrm(['/api/**'])).toBe(true);
+    expect(cubreCrm(['/api/v1/crm/**'])).toBe(true);
+    expect(cubreCrm(['/api/v1/ter/**', '/index.html'])).toBe(false);
+  });
+  it('ningún grupo de ngsw-config.json cubre /api/v1/crm', () => {
+    const ruta = rutaDe('../aplicacion/ngsw-config.json', import.meta.url);
+    if (!existsSync(ruta)) return; // sin trabajador de servicio no hay nada que conservar
+    const config = JSON.parse(readFileSync(ruta, 'utf8'));
+    const urls = [...(config.dataGroups ?? []), ...(config.assetGroups ?? [])].flatMap(
+      (g) => g.urls ?? [],
+    );
+    expect(cubreCrm(urls)).toBe(false);
+  });
+  it('el código de CRM no usa caches ni el trabajador de servicio', () => {
+    const fuentes = archivosDe(['aplicacion/src/app/crm', 'bibliotecas/nucleo/crm'], ['.ts']);
+    expect(fuentes.length).toBeGreaterThan(5);
+    for (const f of fuentes)
+      expect(f.texto, f.ruta).not.toMatch(/\bcaches\b|serviceWorker|ngsw|CacheStorage/);
   });
 });

@@ -26,13 +26,15 @@ export function prepararWeb({ destino, tokenTerminal }) {
     [/\baut:\s*(false|true)\b/, 'aut: true'],
     // IT-054, parte 2: lo mismo con `devoluciones` (cancelar, devolver y reembolsar).
     [/\bdevoluciones:\s*(false|true)\b/, 'devoluciones: true'],
+    // IT-057: `rep` se enciende en la copia del recorrido de reportes.
+    [/\brep:\s*(false|true)\b/, 'rep: true'],
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);
     t = t.replace(de, a);
   }
   // Las banderas son las del producto (IT-052): el guion solo avisa si alguna que necesita está apagada.
-  for (const b of ['venPos', 'fin', 'com', 'cotizaciones'])
+  for (const b of ['venPos', 'fin', 'com', 'cotizaciones', 'crm'])
     if (!new RegExp(`\\b${b}:\\s*true\\b`).test(t))
       throw new Error(`La bandera «${b}» está apagada en entorno.ts y el recorrido la necesita.`);
   writeFileSync(archivo, t);

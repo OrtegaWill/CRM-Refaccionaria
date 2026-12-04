@@ -164,6 +164,7 @@ try {
     $r = Respaldar; Write-Host $r.Salida
     Afirmar ($r.Codigo -eq 0 -and (Respaldos $D1).Count -eq 2) 'el respaldo manual quedó en el destino'
     $paraRestaurar = Join-Path $T 'para-restaurar.respaldo'; Copy-Item (Respaldos $D1)[-1].FullName $paraRestaurar
+    $maestraAntes = Leer-Protegido (Join-Path $Carpeta 'secretos\datos-protegidos.clave.dpapi')
     Afirmar ((Get-Content (Join-Path $Carpeta 'registro\respaldo.log') -Raw) -match 'Respaldo correcto') 'el registro anota el respaldo correcto'
     $real = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('registrar-respaldo', '--resultado', 'correcto', '--inicio', '2026-01-01T00:00:00Z', '--fin', '2026-01-01T00:01:00Z', '--detalle', 'prueba del contrato')
 # Un servidor sin la orden la trata como arranque del anfitrión: choca con el servicio en marcha o la reconoce como desconocida.
@@ -349,6 +350,7 @@ try {
     finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
     $esperada = $false; for ($i = 0; $i -lt 60 -and -not $esperada; $i++) { $esperada = Salud; if (-not $esperada) { Start-Sleep -Seconds 1 } }
     Afirmar $esperada 'tras restaurar el servicio responde por HTTPS'
+    Afirmar ((Leer-Protegido (Join-Path $Carpeta 'secretos\datos-protegidos.clave.dpapi')) -ceq $maestraAntes) 'la llave maestra vuelve del respaldo cifrado y es la misma'
     $viejaCa = Certificado-DePem (Join-Path $T 'ca-original.crt')
     Afirmar ((Huella-Formato (Certificado-DePem $ca)) -eq $huellaCaAntes -and (Huella-Formato $viejaCa) -eq $huellaCaAntes) 'la autoridad local es la misma (las PCs siguen confiando)'
     Afirmar ((Volcado-Tablas @('core_usuario', 'core_asignacion_rol', 'core_sucursal', 'core_empresa', 'core_organizacion', 'core_prueba_respaldo')) -eq $antesDatos) 'criterio 1: los mismos datos (usuarios, sucursal, empresa y la tabla de prueba son idénticos, fila por fila)'

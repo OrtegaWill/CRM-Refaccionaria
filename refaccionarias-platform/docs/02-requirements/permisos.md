@@ -120,6 +120,9 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |
 | `fis.global.emitir` | | | | | | | | S | | | | |
+| `fis.emisor.administrar` | S | | | | | | | | | | | |
+| `fis.clave.administrar` | S | | | | | | | S | | | | |
+| `fis.comprobante.consultar` | | S | S | S | S | | | S | S | | | |
 
 ### 3.4 CRM y taller
 
