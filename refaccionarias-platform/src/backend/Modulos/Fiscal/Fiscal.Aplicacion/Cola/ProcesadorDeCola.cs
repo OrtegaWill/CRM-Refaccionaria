@@ -320,10 +320,23 @@ public sealed partial class ProcesadorDeCola(
 
     /// <summary>
     /// Todo lo que anota la cola bloquea primero el comprobante y después su entrada: el mismo orden que descartar y verificar. Sin esto, la bitácora (llave foránea) pediría el comprobante con la
-    /// entrada ya bloqueada.
+    /// entrada ya bloqueada. Si es un sustituto, antes se bloquea su original: el mismo orden que cancelar, porque al timbrarse el sustituto la cola escribe también el original.
     /// </summary>
-    private Task<object?> BloquearComprobanteAsync(Entrada e, CancellationToken ct) =>
-        sql.EscalarAsync("SELECT id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+    private async Task BloquearComprobanteAsync(Entrada e, CancellationToken ct)
+    {
+        // Sin bloquear: a quién sustituye un comprobante no cambia después de creado.
+        if (await sql.EscalarAsync(
+                "SELECT sustituye_a_id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)) is Guid originalId)
+        {
+            await BloquearFilaAsync(e, originalId, ct);
+        }
+
+        await BloquearFilaAsync(e, e.ComprobanteId, ct);
+    }
+
+    private Task<object?> BloquearFilaAsync(Entrada e, Guid comprobanteId, CancellationToken ct) =>
+        sql.EscalarAsync("SELECT id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@c", comprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
 
     private Task<int> ColaAsync(Entrada e, string estado, string? falla, DateTimeOffset? proximo, DateTimeOffset ahora, CancellationToken ct) =>
         sql.EjecutarAsync(
