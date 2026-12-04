@@ -1,4 +1,3 @@
-using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;

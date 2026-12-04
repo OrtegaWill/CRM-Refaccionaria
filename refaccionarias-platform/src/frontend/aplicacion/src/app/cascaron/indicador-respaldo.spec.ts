@@ -128,7 +128,11 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     ctl.expectOne(URL).flush({
       ...VERDE,
       tareasFallidas: [
-        { tarea: 'syn.bandeja.purga', falloEn: '2026-12-01T03:00:00Z', detalle: 'TimeoutException' },
+        {
+          tarea: 'syn.bandeja.purga',
+          falloEn: '2026-12-01T03:00:00Z',
+          detalle: 'TimeoutException',
+        },
         { tarea: 'prueba.otra', falloEn: '2026-12-01T04:00:00Z', detalle: null },
       ],
     });
@@ -143,7 +147,9 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
   });
 
   it('CP-CORE-56: sin tareas fallando no hay aviso; con una, en singular', async () => {
-    expect(presentarTareas({ resultado: 'correcto', semaforo: 'verde', tareasFallidas: [] })).toBeNull();
+    expect(
+      presentarTareas({ resultado: 'correcto', semaforo: 'verde', tareasFallidas: [] }),
+    ).toBeNull();
     expect(presentarTareas(null)).toBeNull();
     const una = presentarTareas({
       resultado: 'correcto',
