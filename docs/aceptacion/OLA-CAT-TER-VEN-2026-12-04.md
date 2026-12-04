@@ -46,3 +46,7 @@ Acerca a E1 («vender, facturar y cuadrar inventario solo con el sistema»): mae
 ## Decide Ortega
 
 1. D1 y D2. 2. Cuándo llegan D3 a D6. 3. Si acepta C4 como adelanto de E2. 4. Aceptar CAT, TER y VEN con condiciones o al cerrarlas.
+
+## Aceptación del dueño del producto (DEC-203, 2026-12-04)
+
+«Acepto las olas (D-09)». Las condiciones abiertas de esta acta siguen abiertas. La aceptación del representante del cliente sigue pendiente.

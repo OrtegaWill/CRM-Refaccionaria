@@ -54,3 +54,7 @@ D1 almacenes y ubicaciones reales; D2 existencias de apertura con costo (CSV ya 
 ## Condiciones para la aceptación humana
 
 C1 IT-142 integrada (hallazgos de inventario y compras). C2 P1 y P3 programadas, o Q1/Q4 decididas en contra. C3 D1 a D5 cargados y la demo repetida con ellos. C4 Matriz al día con lo de este documento.
+
+## Aceptación del dueño del producto (DEC-203, 2026-12-04)
+
+«Acepto las olas (D-09)». Las condiciones abiertas de esta acta siguen abiertas. La aceptación del representante del cliente sigue pendiente.
