@@ -178,7 +178,7 @@ public sealed class SolicitarComprobante(
 
         // ---------- fecha local de expedición ----------
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var local = TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(sucursal.Item2)).DateTime;
+        var local = TimeZoneInfo.ConvertTime(ahora, ZonasHorarias.Buscar(sucursal.Item2) ?? throw new TimeZoneNotFoundException(sucursal.Item2)).DateTime;
         var fecha = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
         var dia = DateOnly.FromDateTime(fecha);
 
