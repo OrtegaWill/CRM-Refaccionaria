@@ -122,8 +122,12 @@ public sealed class SustituirComprobante(
                     return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.TransicionNoValida("El comprobante no ampara una venta"));
                 }
 
+                // Sin pedir otro, el sustituto conserva el receptor del original (en la venta al público, quien la pidió; F15).
+                var receptor = p.ReceptorTerceroId ?? await sql.EscalarAsync(
+                    "SELECT receptor_tercero_id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) as Guid?;
+
                 var r = await solicitar.SustitutoEnTransaccionAsync(
-                    sesion, new PeticionDeComprobante(nuevoId, d, p.ReceptorTerceroId, p.UsoCfdi, p.FormaPago, null, null), new SolicitarComprobante.Sustitucion(id, o.Uuid!), ct);
+                    sesion, new PeticionDeComprobante(nuevoId, d, receptor, p.UsoCfdi, p.FormaPago, null, null), new SolicitarComprobante.Sustitucion(id, o.Uuid!), ct);
                 if (!r.EsCorrecto)
                 {
                     return r.Error!.Codigo == SolicitarComprobante.Carrera ? Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado()) : r;

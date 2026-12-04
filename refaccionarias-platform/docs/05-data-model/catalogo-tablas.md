@@ -233,12 +233,16 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 ## TAL
 
+Todo el módulo está planeado: no hay migración ni código (DEC-182). Tablas puestas al día con SPEC-TAL-001 a 004 (SC-024); columnas en esas especificaciones y llaves en `modelo-fisico.md` §11.
+
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
 | `tal_cita` | Cita agendada | S | E2 | planeado |
 | `tal_orden` | Orden de servicio y su estado | S | E2 | planeado |
 | `tal_orden_evento` | Bitácora de la orden: cada cambio de estado y acción | S | E2 | planeado |
 | `tal_recepcion` | Ficha de ingreso | S | E2 | planeado |
+| `tal_recepcion_campo` | Campos obligatorios al recibir, por tipo de unidad | E | E2 | planeado |
+| `tal_recepcion_borrador` | Captura de recepción a medias, por usuario; no consume folio ni viaja | S | E2 | planeado |
 | `tal_lista_verificacion`, `tal_lista_verificacion_punto` | Plantillas por tipo de unidad y por momento (ingreso, calidad) | E | E2 | planeado |
 | `tal_verificacion_respuesta` | Respuestas de una orden a una lista | S | E2 | planeado |
 | `tal_pertenencia` | Pertenencias y daños registrados | S | E2 | planeado |
@@ -246,13 +250,19 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 | `tal_presupuesto` | Versión del presupuesto | S | E2 | planeado |
 | `tal_orden_linea` | Concepto de la orden con sus cuatro cantidades y su estado | S | E2 | planeado |
 | `tal_presupuesto_linea` | Qué líneas y con qué valores formaban cada versión | S | E2 | planeado |
+| `tal_presupuesto_linea_impuesto`, `tal_presupuesto_linea_autorizacion` | Impuestos y autorizaciones internas de la copia enviada | S | E2 | planeado |
 | `tal_autorizacion`, `tal_autorizacion_linea` | Evidencia de lo que el cliente autorizó o rechazó | S | E2 | planeado |
 | `tal_tecnico` | Técnicos y especialidades | S | E2 | planeado |
 | `tal_bahia` | Espacios de trabajo | S | E2 | planeado |
 | `tal_asignacion` | Técnico y bahía de una orden o actividad | S | E2 | planeado |
 | `tal_actividad` | Trabajo ejecutado, con tiempos | S | E2 | planeado |
 | `tal_entrega_refaccion` | Entrega al técnico o devolución, con el movimiento generado | S | E2 | planeado |
+| `tal_linea_surtido` | Solicitud de surtido de una línea | S | E2 | planeado |
+| `tal_sustitucion`, `tal_sustitucion_impuesto` | Sustitución de una refacción y su copia firme de impuestos | S | E2 | planeado |
+| `tal_actividad_tramo` | Tramos de tiempo de una actividad | S | E2 | planeado |
 | `tal_control_calidad` | Revisión y resultado | S | E2 | planeado |
+| `tal_control_calidad_prueba` | Pruebas de cada ronda de calidad | S | E2 | planeado |
+| `tal_cierre`, `tal_cierre_linea` | Cierre técnico, su documento comercial y lo cobrado por línea | S | E2 | planeado |
 | `tal_entrega` | Entrega de la unidad | S | E2 | planeado |
 | `tal_garantia` | Garantía otorgada por línea | S | E2 | planeado |
 | `tal_consumo_no_cobrado` | Clasificación de lo consumido y no cobrado | S | E2 | planeado |
@@ -280,5 +290,5 @@ Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f4
 | REP | 2 | 0 |
 | FIS | 19 | 0 |
 | AUT | 16 | 0 |
-| TAL | 0 | 27 |
-| **Total** | **153** | **60** |
+| TAL | 0 | 38 |
+| **Total** | **153** | **71** |
