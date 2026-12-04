@@ -86,6 +86,9 @@ export const duenoDeEstaPestana = (): string => laPestana().dueno();
 export const pestanaLista = (): Promise<void> => laPestana().lista;
 /** ¿Sigue viva la pestaña de ese dueño? Con Web Locks lo dice el candado; sin ellos, `null`. */
 export const pestanaViva = (dueno: string): Promise<boolean | null> => laPestana().vivaDe(dueno);
+/** Caracteres que debe poder escribir el navegador para dar el diario por disponible. */
+const ESPACIO_DE_PRUEBA = 2048;
+
 /** Solo para pruebas: otra identidad de pestaña. Devuelve la anterior para restaurarla. */
 export function usarPestana(p: Pestana): Pestana {
   const anterior = laPestana();
@@ -173,7 +176,8 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
         const a = almacen();
         if (!a) return false;
         const prueba = `${o.claveDeAlmacen}.prueba`;
-        a.setItem(prueba, '1');
+        // Un byte puede caber donde una anotación ya no (DEC-195): se pide sitio para una entrada completa.
+        a.setItem(prueba, 'x'.repeat(ESPACIO_DE_PRUEBA));
         a.removeItem(prueba);
         return true;
       } catch {

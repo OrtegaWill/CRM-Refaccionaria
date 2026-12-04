@@ -168,6 +168,32 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     expect(cobrar().disabled).toBe(false);
   });
 
+  it('CP-POS-56: sin espacio en el navegador no se cobra, y al liberarlo sí (DEC-195, DEC-196)', async () => {
+    const m = await abrir();
+    const escribirDeVerdad = Storage.prototype.setItem;
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      k,
+      v,
+    ) {
+      // Casi lleno: cabe un byte, pero no una anotación.
+      if (k.startsWith('pestana.') || v.length < 100) return escribirDeVerdad.call(this, k, v);
+      throw new DOMException('lleno', 'QuotaExceededError');
+    });
+    // El diálogo ya estaba abierto: se vuelve a preguntar antes de enviar.
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados).toEqual([]);
+    expect(cobrar().disabled).toBe(true);
+    expect(capa().querySelector('[data-sin-diario]')?.textContent).toContain('no se puede cobrar');
+    espia.mockRestore();
+    (capa().querySelector('[data-comprobar-diario]') as HTMLButtonElement).click();
+    await new Promise((r) => setTimeout(r, 20));
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados.length).toBe(1);
+  });
+
   it('axe con el diálogo abierto', async () => {
     await abrir();
     expect(await violacionesAxe(capa())).toEqual([]);
