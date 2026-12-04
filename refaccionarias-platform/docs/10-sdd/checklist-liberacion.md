@@ -125,8 +125,17 @@ Responsables: **A** aprobador, **R** revisor, **T** responsable técnico, **I** 
 | 11.2 | Conteo de control al final del periodo: diferencias explicadas | CL |
 | 11.3 | Cortes de caja del periodo cuadrados o con diferencias autorizadas | CL |
 | 11.4 | Acta de aceptación firmada, con sus anexos | CL, D |
-| 11.5 | Etiqueta de versión creada; artefactos de instalación archivados | T |
+| 11.5 | Etiqueta de versión creada; artefactos de instalación archivados (ver «Cómo cumplir 11.5») | T |
 | 11.6 | Registro de decisiones actualizado con la aceptación | D |
+
+### Cómo cumplir 11.5 (IT-187)
+
+1. Elegir el commit de `main` que se libera y comprobar que ahí pasaron las pruebas de instalación (flujo `instalador`, Linux y Windows). Si el commit no disparó ese flujo, correrlo a mano. El flujo `liberacion` arma los paquetes, no los instala.
+2. El responsable crea y empuja la etiqueta `v<versión>` sobre ese commit (por ejemplo `v1.2.3` o `v1.2.3-rc.1`; otra forma hace fallar la corrida). El flujo `liberacion` (`.github/workflows/liberacion.yml`) arma solo los paquetes de Linux y de Windows. A mano (`workflow_dispatch`, con la versión sin la `v`) sirve de ensayo; para cumplir el punto cuenta la corrida de la etiqueta.
+3. Descargar de la corrida los artefactos `plataforma-<versión>-linux-x64` y `plataforma-<versión>-win-x64` y comprobar cada paquete con `sha256sum --check <paquete>.sha256` (en Windows, comparar con `Get-FileHash`).
+4. Esos paquetes **no llevan los catálogos del SAT** y así no sirven para entregar una versión (`instalador/LEEME.md`). El paquete que se entrega se arma desde la etiqueta con `empaquetar.sh --catalogos`, y es ese, con su `.sha256`, el que se archiva y se instala.
+5. GitHub borra los artefactos a los 90 días y el flujo no publica una versión (release): guardar los paquetes y sus sumas en un almacenamiento permanente fuera del repositorio.
+6. Evidencia: etiqueta, commit, enlace de la corrida, sumas SHA-256 de lo archivado y lugar del archivo (sin datos del cliente: el repositorio es público).
 
 ## 12. Después de liberar
 

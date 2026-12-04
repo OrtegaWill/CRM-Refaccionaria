@@ -389,6 +389,8 @@ export interface LineaDeAjusteNueva {
 }
 
 export interface DatosDeAjusteNuevo {
+  /** UUID v7 de la terminal: pasa a ser el id del documento (IT-167). */
+  readonly ajusteId?: string;
   readonly clase: ClaseDeAjuste;
   readonly almacenId: string;
   readonly motivoId: string;
@@ -447,6 +449,8 @@ export interface ConsultaDeTraspasos {
 }
 
 export interface DatosDeTraspasoNuevo {
+  /** UUID v7 de la terminal: pasa a ser el id del documento (IT-167). */
+  readonly traspasoId?: string;
   readonly almacenOrigenId: string;
   readonly almacenDestinoId: string;
   readonly motivo?: string;

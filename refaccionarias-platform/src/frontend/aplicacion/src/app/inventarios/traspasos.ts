@@ -160,7 +160,9 @@ export class Traspasos {
       titulo: 'Solicitar traspaso',
       ancho: 'amplio',
     });
-    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+    await firstValueFrom(ref.cerrado);
+    // Se relee siempre: aunque se cierre sin respuesta o tras «ya registrado», pudo quedar una solicitud nueva (IT-174).
+    this.lista()?.recargar();
   }
 
   protected async ver(t: Traspaso): Promise<void> {

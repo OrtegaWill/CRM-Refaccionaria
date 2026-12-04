@@ -4,6 +4,14 @@
  */
 export { InventariosServicio } from './inventarios.servicio';
 export { MENSAJES_INV } from './inventarios.mensajes';
+export {
+  INTERVALO_DEL_LATIDO_MS,
+  diarioDeSolicitudes,
+  guardarPorReutilizar,
+  porReutilizar,
+  soltarPorReutilizar,
+} from './diario-de-solicitudes';
+export type { EntradaDeSolicitud, TipoDeSolicitud } from './diario-de-solicitudes';
 export { NIVELES_DE_UBICACION } from './inventarios.tipos';
 export type * from './inventarios.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
