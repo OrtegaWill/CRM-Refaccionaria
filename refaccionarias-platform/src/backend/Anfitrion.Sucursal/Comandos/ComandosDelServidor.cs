@@ -22,8 +22,9 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
 /// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
 /// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
-/// <item><c>cargar-catalogos-fiscales &lt;zip&gt;</c>: carga la versión de los catálogos del SAT que viaja en el ZIP (SPEC-FIS-001 §6.1 punto 15). Repetir el mismo archivo no cambia
-/// nada; si falla, la versión anterior sigue vigente; no abre HTTP.</item>
+/// <item><c>cargar-catalogos-fiscales &lt;zip&gt; [--reactivar]</c>: carga la versión de los catálogos del SAT que viaja en el ZIP (SPEC-FIS-001 §6.1 punto 15). Repetir el mismo archivo no cambia
+/// nada; si falla, la versión anterior sigue vigente. Sin <c>--reactivar</c> (así lo llama el instalador) no reactiva una versión reemplazada ni reemplaza la vigente por una publicación
+/// anterior; no abre HTTP.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -70,11 +71,12 @@ public static class ComandosDelServidor
 
         var comando = args[0];
         // El único comando con un argumento sin nombre: la ruta del ZIP.
-        var zip = comando == CargarCatalogosFiscales && args.Length == 2 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
+        var reactivar = comando == CargarCatalogosFiscales && args.Length == 3 && args[2] == "--reactivar";
+        var zip = comando == CargarCatalogosFiscales && (args.Length == 2 || reactivar) && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
         var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : 1), out var errorDeUso);
         if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
         {
-            errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos.";
+            errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos que --reactivar después de ella.";
         }
 
         if (errorDeUso is null)
@@ -148,7 +150,7 @@ public static class ComandosDelServidor
             case RegistrarRespaldo:
                 return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
             case CargarCatalogosFiscales:
-                return await EjecutarCargaDeCatalogosAsync(alcance.ServiceProvider, zip!, salida, errores, registro, cancelacion);
+                return await EjecutarCargaDeCatalogosAsync(alcance.ServiceProvider, zip!, reactivar, salida, errores, registro, cancelacion);
             case PrimeraConfiguracion:
                 return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
@@ -159,7 +161,7 @@ public static class ComandosDelServidor
     }
 
     private static async Task<int> EjecutarCargaDeCatalogosAsync(
-        IServiceProvider servicios, string ruta, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+        IServiceProvider servicios, string ruta, bool reactivar, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
     {
         if (!File.Exists(ruta))
         {
@@ -168,7 +170,8 @@ public static class ComandosDelServidor
         }
 
         await using var archivo = File.OpenRead(ruta);
-        var resultado = await servicios.GetRequiredService<CargadorDeCatalogos>().CargarAsync(archivo, null, cancelacion);
+        var cargador = servicios.GetRequiredService<CargadorDeCatalogos>();
+        var resultado = reactivar ? await cargador.CargarAsync(archivo, null, cancelacion) : await cargador.CargarSinReactivarAsync(archivo, cancelacion);
         if (!resultado.EsCorrecto)
         {
             await errores.WriteLineAsync($"No se cargaron los catálogos ({resultado.Error!.Codigo}): {resultado.Error.Mensaje}");
@@ -177,7 +180,10 @@ public static class ComandosDelServidor
 
         var carga = resultado.Valor;
         registro.LogInformation("Comando {Comando}: {Filas} filas; sin cambios: {SinCambios}", CargarCatalogosFiscales, carga.Filas, carga.SinCambios);
-        await salida.WriteLineAsync(carga.SinCambios ? "Esos catálogos ya estaban cargados. No se cambió nada." : $"Catálogos cargados: {carga.Filas.ToString(CultureInfo.InvariantCulture)} filas.");
+        await salida.WriteLineAsync(
+            !carga.SinCambios ? $"Catálogos cargados: {carga.Filas.ToString(CultureInfo.InvariantCulture)} filas."
+            : carga.Estado == "vigente" ? "Esos catálogos ya estaban cargados. No se cambió nada."
+            : "Esos catálogos son anteriores a los vigentes o ya fueron reemplazados. No se cambió nada; para volver a ellos agregue --reactivar.");
         return Correcto;
     }
 
@@ -353,7 +359,7 @@ public static class ComandosDelServidor
     {
         PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
         Migrar => "Uso: migrar",
-        CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip>",
+        CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>
             "Uso: primera-configuracion --organizacion <n> --empresa <razón social> --rfc <r> --sucursal-codigo <c> --sucursal-nombre <n> --zona <IANA> "
