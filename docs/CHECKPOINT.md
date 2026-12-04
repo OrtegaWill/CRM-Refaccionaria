@@ -158,6 +158,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 - Después de las 8:07 p.m.: fichas de DEC-195 en `docs/borradores/fila-2026-12-04.md`, deuda de IT-152, anotar `catalogo-api`, SPEC-COM-001 y CORE-002.
 - Esperan a Ortega: precisión de D-03 y del conteo con ajuste manual; preguntas 33 a 35.
 
+**4 dic, 10:46 a.m.:** a pedido de Ortega («inicia la programación»), en curso IT-155 (corrección Linux), IT-159 (`/root/wt/IT-159`, cobro sin espacio) e IT-160 (`/root/wt/IT-160`, reservas y conteos). FIS-NC-1 espera cuota. Semana 96 %: si el límite corta, retomar desde esos worktrees tras las 8 p.m.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
