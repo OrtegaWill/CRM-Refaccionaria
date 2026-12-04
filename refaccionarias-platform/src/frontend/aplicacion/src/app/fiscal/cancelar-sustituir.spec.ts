@@ -5,7 +5,6 @@ import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
   asentar,
-  boton,
   campoPorEtiqueta,
   capa,
   conSesion,
@@ -179,15 +178,13 @@ describe('Cancelar y sustituir un comprobante (IT-121; SPEC-FIS-001 §6.1 punto 
     const m = await montar();
     await capturarCancelacion(m);
     await pulsar(m, '[data-confirmar]');
-    m.ctl
-      .expectOne(CANCELAR)
-      .flush(
-        {
-          codigo: 'fis.comprobante.sustitucion_en_curso',
-          mensaje: 'La cancelación 01 del original sigue en proceso.',
-        },
-        { status: 422, statusText: 'x' },
-      );
+    m.ctl.expectOne(CANCELAR).flush(
+      {
+        codigo: 'fis.comprobante.sustitucion_en_curso',
+        mensaje: 'La cancelación 01 del original sigue en proceso.',
+      },
+      { status: 422, statusText: 'x' },
+    );
     await m.ver();
     expect(texto('[data-error-cambio]')).toContain(
       'La cancelación 01 del original sigue en proceso.',
