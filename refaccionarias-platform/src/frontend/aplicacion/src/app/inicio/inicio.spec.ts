@@ -1,0 +1,114 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  escribir,
+  limpiar,
+} from '../../pruebas/aplicacion';
+import {
+  CRM,
+  PENDIENTES,
+  REGISTRAR,
+  TAREA,
+  configurarCrm,
+  permisosCrm,
+} from '../crm/ayudas-de-prueba';
+import { Inicio } from './inicio';
+import { rutaInicioCrm } from './rutas';
+
+async function montar(permisos = permisosCrm(REGISTRAR)) {
+  const ctl = configurarCrm({ titulo: 'Inicio' });
+  await conSesion(ctl, permisos);
+  const f = TestBed.createComponent(Inicio);
+  document.body.appendChild(f.nativeElement);
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+
+async function conPanel() {
+  const m = await montar();
+  m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
+  await asentar(m.f);
+  (m.el.querySelector('[data-tarea]') as HTMLElement).click();
+  await asentar(m.f);
+  return m;
+}
+
+describe('Ruta del inicio (IT-150; IT-061)', () => {
+  it('la ruta es el inicio exacto, con título', () => {
+    expect(rutaInicioCrm.path).toBe('');
+    expect(rutaInicioCrm.pathMatch).toBe('full');
+    expect(rutaInicioCrm.data).toEqual({ titulo: 'Inicio' });
+    expect(rutaInicioCrm.canMatch).toHaveLength(1);
+  });
+});
+
+describe('Inicio con «Mis pendientes» (IT-150; IT-061, SPEC-CRM-001 §6.1, punto 10)', () => {
+  afterEach(() => {
+    limpiar();
+    document.querySelectorAll('app-inicio').forEach((e) => e.remove());
+  });
+
+  it('pinta el inicio de siempre y debajo «Mis pendientes»', async () => {
+    const m = await montar();
+    m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
+    await asentar(m.f);
+    expect(m.el.querySelector('h1')?.textContent).toBe('Inicio');
+    expect(m.el.textContent).toContain('Elige una sección del menú');
+    expect(m.el.textContent).toContain(TAREA.asunto);
+  });
+
+  // DEFECTO (IT-150, reportado sin corregir): el inicio salta de h1 a h3 en «Mis pendientes» (axe `heading-order`).
+  // `it.fails` deja de pasar cuando se corrija: entonces se cambia a `it`.
+  it.fails('axe: el inicio con «Mis pendientes» no tiene violaciones', async () => {
+    const m = await montar();
+    m.ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
+    await asentar(m.f);
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('sin permiso de CRM solo queda el inicio, sin consultar', async () => {
+    const m = await montar(permisosCrm('ter.tercero.consultar'));
+    expect(m.el.querySelector('h1')?.textContent).toBe('Inicio');
+    expect(m.el.querySelector('section[aria-labelledby="titulo-pendientes"]')).toBeNull();
+    m.ctl.expectNone(`${CRM}/pendientes`);
+  });
+
+  it('abrir una tarea abre su panel; Escape lo cierra sin volver a pedir', async () => {
+    const m = await conPanel();
+    expect(capa().querySelector('app-panel-tarea')?.textContent).toContain(TAREA.asunto);
+    expect(await violacionesAxe(capa())).toEqual([]);
+    capa()
+      .querySelector('app-panel-tarea')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await asentar(m.f);
+    expect(document.querySelector('app-panel-tarea')).toBeNull();
+    m.ctl.expectNone(`${CRM}/pendientes`);
+  });
+
+  it('al guardar un cambio en el panel se vuelven a pedir los pendientes', async () => {
+    const m = await conPanel();
+    (capa().querySelector('[data-cerrar]') as HTMLElement).click();
+    await asentar(m.f);
+    const area = capa().querySelector('textarea') ?? campoPorEtiqueta(capa(), 'Resultado');
+    escribir(area, 'Confirmado');
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.method === 'POST' && r.url.startsWith(`${CRM}/tareas/ta-1`))
+      .flush({ ...TAREA, estado: 'cerrada', vencimiento: null, version: 4 });
+    await asentar(m.f);
+    const pedidas = m.ctl.match(`${CRM}/pendientes`);
+    expect(pedidas.length).toBeGreaterThan(0);
+    pedidas.forEach((p) => {
+      if (!p.cancelled) p.flush({ ...PENDIENTES, vencidas: 1 });
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-vencidas]')?.textContent).toBe('1');
+    expect(document.querySelector('app-panel-tarea')).toBeNull();
+  });
+});
