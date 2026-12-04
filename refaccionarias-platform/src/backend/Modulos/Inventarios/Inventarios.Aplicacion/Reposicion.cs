@@ -172,7 +172,7 @@ public sealed class AdministrarReposicion(
                 }
 
                 await registro.BitacoraAsync(
-                    "inv_producto_almacen", actual?.Id ?? concepto, "fijar_umbrales",
+                    "inv_producto_almacen", filaId, "fijar_umbrales",
                     actual is null ? null : new Dictionary<string, object?> { ["minimo"] = actual.Minimo, ["maximo"] = actual.Maximo, ["puntoReorden"] = actual.PuntoReorden, ["ubicacionId"] = actual.UbicacionId },
                     new Dictionary<string, object?> { ["conceptoId"] = concepto, ["almacenId"] = almacen, ["minimo"] = nuevoMinimo, ["maximo"] = nuevoMaximo, ["puntoReorden"] = nuevoReorden, ["ubicacionId"] = nuevaUbicacion }, ct);
 
