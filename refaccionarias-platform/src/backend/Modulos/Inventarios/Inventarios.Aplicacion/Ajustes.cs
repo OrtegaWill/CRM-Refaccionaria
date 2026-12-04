@@ -19,7 +19,8 @@ public sealed record AjusteDto(
 
 public sealed record LineaDeAjusteNueva(Guid? ConceptoId, int? Sentido, decimal? Cantidad, decimal? CostoUnitario);
 
-public sealed record PeticionDeAjuste(string? Clase, Guid? AlmacenId, Guid? MotivoId, string? Observaciones, IReadOnlyList<LineaDeAjusteNueva>? Lineas);
+/// <summary><c>AjusteId</c> (opcional) es el identificador que genera la terminal y pasa a ser el del documento: con él se evita duplicar un envío sin respuesta (IT-167).</summary>
+public sealed record PeticionDeAjuste(string? Clase, Guid? AlmacenId, Guid? MotivoId, string? Observaciones, IReadOnlyList<LineaDeAjusteNueva>? Lineas, Guid? AjusteId = null);
 
 public sealed record PeticionDeResolucionDeAjuste(string? Motivo, Guid? AutorizacionId, int? Version);
 
@@ -138,6 +139,7 @@ public sealed class AdministrarAjustes(
                 }
 
                 var observaciones = Validacion.TextoOpcional("observaciones", datos.Observaciones, 500, errores);
+                Validacion.IdentificadorDeTerminal("ajusteId", datos.AjusteId, errores);
                 if (datos.Lineas is not { Count: > 0 })
                 {
                     if (errores.Count > 0)
@@ -191,6 +193,13 @@ public sealed class AdministrarAjustes(
                     return Resultado.Fallo<AjusteDto>(ErroresInventarios.PermisoDenegado());
                 }
 
+                // Un reintento con otra clave de idempotencia no duplica el documento: el identificador de la terminal es la llave primaria. Va antes de lo que pudo cambiar desde el
+                // primer envío (motivo, almacén, folio), para que el reenvío diga siempre que ya quedó registrado.
+                if (datos.AjusteId is { } repetido && await ExisteEnLaSucursalAsync(sesion, repetido, string.Empty, ct))
+                {
+                    return Resultado.Fallo<AjusteDto>(ErroresInventarios.AjusteYaRegistrado());
+                }
+
                 if (datos.MotivoId is not { } motivoId || !await motivos.ExisteActivoAsync(sesion.EmpresaId, motivoId, ct))
                 {
                     return Resultado.Fallo<AjusteDto>(ErroresInventarios.MotivoNoValido());
@@ -220,12 +229,22 @@ public sealed class AdministrarAjustes(
                 }
 
                 var actor = Actor.De(sesion);
-                var id = identificadores.Nuevo();
+                var id = datos.AjusteId ?? identificadores.Nuevo();
                 var ahora = Utiles.Truncar(reloj.Ahora);
-                _ = await sql.EjecutarAsync(
-                    "INSERT INTO inv_ajuste (id, empresa_id, sucursal_id, folio, clase, almacen_id, motivo_id, observaciones, estado, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
-                    + "VALUES (@id, @e, @s, @folio, @clase, @a, @mot, @obs, 'solicitado', @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
-                    ct, Utiles.Origen(actor, ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@clase", clase), ("@a", datos.AlmacenId), ("@mot", motivoId), ("@obs", observaciones)));
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO inv_ajuste (id, empresa_id, sucursal_id, folio, clase, almacen_id, motivo_id, observaciones, estado, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
+                        + "VALUES (@id, @e, @s, @folio, @clase, @a, @mot, @obs, 'solicitado', @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
+                        ct, Utiles.Origen(actor, ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@clase", clase), ("@a", datos.AlmacenId), ("@mot", motivoId), ("@obs", observaciones)));
+                }
+                catch (Exception ex) when (datos.AjusteId is not null && Utiles.EsLlavePrimaria(ex))
+                {
+                    // Dos envíos a la vez, o el identificador es de otra sucursal o empresa, de lo que no se dice nada. La lectura con candado ve lo ya confirmado por el otro envío.
+                    return Resultado.Fallo<AjusteDto>(
+                        await ExisteEnLaSucursalAsync(sesion, id, " FOR SHARE", ct) ? ErroresInventarios.AjusteYaRegistrado() : ErroresInventarios.IdentificadorNoUtilizable("ajusteId"));
+                }
+
                 foreach (var l in lineas)
                 {
                     _ = await sql.EjecutarAsync(
@@ -241,6 +260,9 @@ public sealed class AdministrarAjustes(
             },
             cancelacion);
     }
+
+    private async Task<bool> ExisteEnLaSucursalAsync(SesionActual sesion, Guid id, string candado, CancellationToken ct) =>
+        await sql.PrimeroAsync(Seleccion + "WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s" + candado, Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) is not null;
 
     private async Task<Resultado<AjusteDto>> Obtener(SesionActual sesion, Guid id, CancellationToken ct)
     {
