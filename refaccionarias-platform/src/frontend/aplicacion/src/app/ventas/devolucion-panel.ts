@@ -421,8 +421,8 @@ export class DevolucionPanel implements OnInit {
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly porVer = inject(ReembolsosPorVer);
-  /** Los `pagoId` de lo enviado desde este panel, por operación: su comprobante marca solo esos. */
-  private readonly pagosEnviados = new Map<string, readonly string[]>();
+  /** Los `pagoId` del último envío con caja de este panel: el comprobante de su resultado marca solo esos. */
+  private pagosEnviados: readonly string[] | undefined;
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
@@ -432,9 +432,9 @@ export class DevolucionPanel implements OnInit {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
     this.porVer.marcarAbierto(this.doc().id);
+    // Lo recuperado trae sus pagos; lo demás es el resultado del último envío de este panel.
     const pagoIds =
-      this.pagosEnviados.get(operacion) ??
-      this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds;
+      this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds ?? this.pagosEnviados;
     abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso', pagoIds);
   }
 
@@ -791,7 +791,7 @@ export class DevolucionPanel implements OnInit {
         reembolsos,
       };
       this.enviadaConCaja = true;
-      this.pagosEnviados.set(datos.operacionId, datos.pagoIds);
+      this.pagosEnviados = datos.pagoIds;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
