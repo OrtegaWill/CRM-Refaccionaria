@@ -17,9 +17,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-142 INV y COM: hallazgos | programador-2 | `iter/IT-142-inv-com-hallazgos` | `/root/wt/IT-142` | `Modulos/Inventarios`, `Compras`, `Core/Transversales/Autorizaciones.cs`; pruebas nuevas | 2026-12-04 |
-| IT-143 FIS: identificadores genéricos | programador-2 | `iter/IT-143-identificadores-genericos` | `/root/wt/IT-143` | `Modulos/Fiscal` (archivo nuevo y registro), pruebas nuevas | 2026-12-04 |
-| IT-145 POS: cobro contra reembolso | programador-1 | `iter/IT-145-pos-cobro-y-reembolso` | `/root/wt/IT-145` | `Modulos/Caja` (y `Ventas` si hace falta); pruebas nuevas | 2026-12-04 |
 | IT-146 COM: sugerencia de compra | programador-1 | `iter/IT-146-com-sugerencia-de-compra` | `/root/wt/IT-146` | `Compras` (sugerencia, rutas), cuentas, `app/compras`, SPEC-COM-001, catálogo de API | 2026-12-04 |
 | IT-144 Pruebas de reglas | programador-2 | `iter/IT-144-pruebas-reglas` | `/root/wt/IT-144` | pruebas nuevas en `Finanzas`, `Terceros`, `Sincronizacion`, `Caja` | 2026-12-04 |
 | IT-147 CORE: tareas fallidas | programador-1 | `iter/IT-147-core-tareas-fallidas` | `/root/wt/IT-147` | `Core/Transversales`, pruebas, cuentas, `app/cascaron`, SPEC-CORE-002 | 2026-12-04 |

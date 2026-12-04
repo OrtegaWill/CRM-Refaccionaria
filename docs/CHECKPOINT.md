@@ -146,6 +146,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:56 a.m.:** DEC-194 (aceptación en bloque de la hoja; SC-017 y 018; por programar en la fila; pendientes de anotar catalogo-api, SPEC-COM-001 y CORE-002 tras la tanda4). PR 105 en CI de Windows; PR 106 (IT-155) en CI. IT-153 en verificación del coordinador; IT-152, 154, 156, 157 en curso. Semana 95 %: nada nuevo.
 
+**4 dic, 10:05 a.m.:** PR 105 (IT-142, 143, 145) integrado. DEC-195 registrándose; sus fichas se lanzan tras las 8 p.m. (cron 8:07). Tanda4 en verificación para subir; PR 106 (IT-155) a Windows. En curso: IT-153 (arreglo), IT-154, IT-156 (ciclo 2), IT-157. Pendiente de revisión: IT-151, 152 (Opus), 153, 155, 157.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
