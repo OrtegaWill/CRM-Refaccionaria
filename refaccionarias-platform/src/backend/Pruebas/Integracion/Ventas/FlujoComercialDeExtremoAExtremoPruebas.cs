@@ -1,5 +1,5 @@
 using System.Net;
-using System.Text.Json;
+using Plataforma.Pruebas.Integracion.Automotriz;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Caja;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -26,9 +26,15 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         var admin = await e.ConPermisosAsync("adminpos", EscenarioCaja.PermisosDeAdministrador);
         await e.FormasAsync(admin);
         var cajero = await e.ConPermisosAsync("cajeropos", [.. MarcoDeCobro.PermisosDeCobrador, "ven.cotizacion.crear", "ven.descuento.manual", "ter.tercero.consultar"]);
-        await e.EjecutarAsync(
-            "INSERT INTO fis_forma_pago (id, empresa_id, origen, forma_clave, clave_sat, creado_en) "
-            + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'forma', 'TARJETA', '01', UTC_TIMESTAMP(3))");
+        // El mundo fiscal solo mapea «EFECTIVO»; el pago real llega con las claves de forma de POS. La clave SAT es la inventada del catálogo de la prueba.
+        await e.EjecutarAsync($"DELETE FROM fis_forma_pago WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        foreach (var forma in new[] { "efectivo", "tarjeta" })
+        {
+            await e.EjecutarAsync(
+                "INSERT INTO fis_forma_pago (id, empresa_id, origen, forma_clave, clave_sat, creado_en) "
+                + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'forma', '{forma}', '01', UTC_TIMESTAMP(3))");
+        }
+
         Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/series", t.Admin, new { tipoDocumento = "ven.cotizacion", prefijo = "S1C-", siguiente = 1, longitud = 6 })).Estado);
         await e.ParametroAsync(t.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "15");
         var pieza = await e.ProductoAsync(t, "EXT-77-010", 116m, existencia: 10m, costo: 40m);
@@ -40,7 +46,11 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.True(condiciones.Estado == HttpStatusCode.OK, condiciones.Texto);
         var turno = await e.TurnoAsync(cajero, await e.CajaAsync(admin), 500m);
 
-        // 1. Número de parte con y sin guiones.
+        // 1. Número de parte con y sin guiones (número de referencia de AUT vinculado al producto).
+        var aut = await e.AdminAutAsync("adminaut");
+        var tipoParte = await e.TipoParteAsync("textremo", "tipo", false);
+        var parte = await e.ParteAsync("EXT-77-010", "EXT77010", tipoParte);
+        (await e.PublicarAsync("/api/v1/aut/vinculos", aut, new { conceptoId = pieza, parteReferenciaId = parte, tipoOpcion = "original" })).Es(HttpStatusCode.Created);
         foreach (var texto in new[] { "EXT-77-010", "ext77010" })
         {
             var busqueda = await e.ObtenerAsync("/api/v1/aut/busqueda?q=" + texto, t.Admin);
@@ -61,7 +71,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
 
         // 3. Cotización: 2 x 116 = 232; gana el descuento del cliente (10 %) sobre el manual de 5 %, no se suman: 208.80.
         var cotizacion = EscenarioVentas.NuevoId();
-        var cotizada = await e.ConClaveAsync(
+        var cotizada = await EscenarioCatalogo.ConClaveAsync(e,
             HttpMethod.Post, "/api/v1/ven/cotizaciones", cajero,
             new { cotizacionId = cotizacion, clienteId = cliente, lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = pieza, cantidad = 2m, descuentoManual = 5m } }, totalEsperado = 208.80m },
             "pi01-cot");
@@ -83,7 +93,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
             aCredito = false,
             pagos = new[] { MarcoDeCobro.Pago("tarjeta", 100m, "APR-134"), MarcoDeCobro.Pago("efectivo", 200m) },
         };
-        var confirmada = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", cajero, cuerpo, "pi01-venta");
+        var confirmada = await EscenarioCatalogo.ConClaveAsync(e, HttpMethod.Post, "/api/v1/pos/ventas", cajero, cuerpo, "pi01-venta");
         Assert.True(confirmada.Estado == HttpStatusCode.Created, confirmada.Texto);
         Assert.Equal(91.20m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(cambio) FROM pos_pago"));
         Assert.Equal(2, await e.ContarAsync("pos_pago", $"turno_id = UUID_TO_BIN('{turno}') AND pagado_id = UUID_TO_BIN('{venta}')"));
@@ -109,7 +119,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.Single(w.Espia.Enviadas);
 
         // 8. Ficha del cliente: cotización y venta. La factura no aparece: FIS no aporta sección al historial (hueco reportado).
-        var historial = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial?modulo=ven", t.Admin);
+        var historial = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial?modulo=ven", await e.ConPermisosAsync("jefepos", "ter.tercero.consultar", "ven.venta.crear", "ven.cotizacion.crear", "rep.ventas.consultar", "ven.cotizacion.consultar_todas"));
         Assert.True(historial.Estado == HttpStatusCode.OK, historial.Texto);
         var tipos = historial.Cuerpo.GetProperty("secciones").EnumerateArray()
             .SelectMany(s => s.GetProperty("elementos").EnumerateArray()).Select(x => x.GetProperty("tipo").GetString()).ToList();
@@ -124,7 +134,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.Equal((608.80m, 100m), (esperado.Importe("efectivo"), esperado.Importe("tarjeta")));
 
         // 10. Saldo = suma de movimientos.
-        await e.AssertSaldosIgualesALosMovimientosAsync();
+        await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(e);
     }
 
     [Fact(Timeout = 280_000)]
@@ -139,7 +149,7 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         _ = await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
         var documento = EscenarioVentas.NuevoId();
         var cuerpo = new { documentoId = documento, clienteId = cliente, lineas = new[] { new { lineaId = Guid.Parse(documento), conceptoId = m.Producto, cantidad = 3m } }, totalEsperado = 300m, aCredito = true };
-        Task<RespuestaHttp> VenderAsync(string clave) => e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", m.Cajero, cuerpo, clave);
+        Task<RespuestaHttp> VenderAsync(string clave) => EscenarioCatalogo.ConClaveAsync(e, HttpMethod.Post, "/api/v1/pos/ventas", m.Cajero, cuerpo, clave);
         async Task<decimal> DeudaAsync() => (await e.ObtenerAsync($"/api/v1/fin/creditos/{cliente}", fin)).Cuerpo.GetProperty("saldo").GetDecimal();
         async Task<int> PorCobrarAsync() => (await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}", fin)).Cuerpo.GetProperty("datos").GetArrayLength();
         var antes = (await e.ContarAsync("syn_bandeja_salida"), await e.ContarAsync("core_bitacora"), await e.ContarAsync("inv_movimiento"));
@@ -164,6 +174,6 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
         Assert.Equal("S1V-000001", bien.Propiedad("folio"));
         Assert.Equal((1, 300m), (await PorCobrarAsync(), await DeudaAsync()));
-        await e.AssertSaldosIgualesALosMovimientosAsync();
+        await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(e);
     }
 }
