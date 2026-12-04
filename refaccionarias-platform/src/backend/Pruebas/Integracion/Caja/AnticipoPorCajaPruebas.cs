@@ -221,4 +221,102 @@ public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(0, await w.M.E.ContarAsync("ven_anticipo"));
         Assert.Equal(100m, await EfectivoEsperadoAsync(w));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_el_comprobante_del_anticipo_sale_de_la_copia_del_cobro_y_la_reimpresion_queda_en_bitacora()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("tarjeta", 40m, "APR-5"), MarcoDeCobro.Pago("efectivo", 100m)], 90.25m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var moneda = await e.ConsultarEscalarAsync<string>("SELECT moneda FROM ven_anticipo");
+
+        // Lo que cambie después en VEN no llega al comprobante: sale de la copia de POS.
+        await e.EjecutarAsync("UPDATE ven_anticipo SET cliente_nombre = 'Nombre posterior', moneda = 'XXX', folio = 'OTRO-1'");
+
+        var url = $"/api/v1/pos/comprobantes/{anticipo}";
+        var visto = await e.ObtenerAsync(url, w.Atiende);
+        Assert.True(visto.Estado == HttpStatusCode.OK, visto.Texto);
+        var a = visto.Cuerpo.GetProperty("anticipo");
+        Assert.Equal(
+            (anticipo, cobrado.Propiedad("folio"), "Cliente con anticipo en caja", w.Cliente, moneda, 90.25m, 49.75m),
+            (a.GetProperty("id").GetString(), a.GetProperty("folio").GetString(), a.GetProperty("clienteNombre").GetString(), a.GetProperty("clienteId").GetString(),
+                a.GetProperty("moneda").GetString(), a.GetProperty("importe").GetDecimal(), a.GetProperty("cambio").GetDecimal()));
+        Assert.True(a.TryGetProperty("creadoEn", out _));
+        Assert.False(a.TryGetProperty("origen", out _));
+        Assert.Equal(
+            [("efectivo", 100m, 49.75m), ("tarjeta", 40m, 0m)],
+            visto.Cuerpo.GetProperty("pagos").EnumerateArray().Select(p => (p.GetProperty("formaPagoId").GetString()!, p.GetProperty("importe").GetDecimal(), p.GetProperty("cambio").GetDecimal())).Order());
+        Assert.False(string.IsNullOrEmpty(visto.Cuerpo.GetProperty("caja").GetProperty("clave").GetString()));
+        Assert.False(string.IsNullOrEmpty(visto.Cuerpo.GetProperty("cajero").GetProperty("nombre").GetString()));
+        Assert.Equal((false, 0m), (visto.Cuerpo.GetProperty("esCopia").GetBoolean(), visto.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
+        Assert.False(visto.Cuerpo.TryGetProperty("documento", out _));
+        Assert.False(visto.Cuerpo.TryGetProperty("abono", out _));
+        Assert.False(visto.Cuerpo.TryGetProperty("reembolsos", out _));
+        Assert.DoesNotContain("costo", visto.Texto, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_anticipo_cobrado'"));
+
+        var copia = await e.ObtenerAsync(url + "?copia=true&formato=58", w.Atiende);
+        Assert.True(copia.Estado == HttpStatusCode.OK && copia.Cuerpo.GetProperty("esCopia").GetBoolean(), copia.Texto);
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'pos_comprobante' AND entidad_id = UUID_TO_BIN('{anticipo}')"));
+
+        // Con documento de origen: viaja opaco, y lo devuelto aparece como reembolsos.
+        var conOrigen = EscenarioVentas.NuevoId();
+        var origen = EscenarioVentas.NuevoId();
+        var segundo = await e.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/pos/cobros", w.Atiende,
+            new { documentoTipo = "ven.anticipo", documentoId = conOrigen, pagos = new[] { MarcoDeCobro.Pago("efectivo", 30m) }, anticipo = new { importe = 30m, clienteId = w.Cliente, origenTipo = "prueba.origen", origenId = origen } }, null);
+        Assert.True(segundo.Estado == HttpStatusCode.Created, segundo.Texto);
+        object[] parte = [R("efectivo", 12.50m, PagoDe(segundo, "efectivo"))];
+        var version = (await AnticipoAsync(w, conOrigen)).Cuerpo.GetProperty("version").GetInt32();
+        var operacion = EscenarioVentas.NuevoId();
+        var autorizacion = await AutorizarAsync(w, Reembolso(w, conOrigen, operacion, version, parte));
+        Assert.Equal(HttpStatusCode.Created, (await PostAsync(w, Reembolso(w, conOrigen, operacion, version, parte, [autorizacion]))).Estado);
+
+        var otro = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{conOrigen}", w.Atiende);
+        var o = otro.Cuerpo.GetProperty("anticipo").GetProperty("origen");
+        Assert.Equal(("prueba.origen", origen, 30m), (o.GetProperty("tipo").GetString(), o.GetProperty("id").GetString(), otro.Cuerpo.GetProperty("anticipo").GetProperty("importe").GetDecimal()));
+        Assert.Equal(-12.50m, Assert.Single(otro.Cuerpo.GetProperty("reembolsos").EnumerateArray()).GetProperty("importe").GetDecimal());
+        Assert.Single(otro.Cuerpo.GetProperty("pagos").EnumerateArray());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_002_el_comprobante_de_un_anticipo_de_otra_sucursal_o_empresa_es_404()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var anticipo = EscenarioVentas.NuevoId();
+        Assert.Equal(HttpStatusCode.Created, (await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 10m)], 10m)).Estado);
+        Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{anticipo}", w.Gerente)).Estado);
+        foreach (var (empresa, sucursal) in new[] { (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId), (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId) })
+        {
+            var ajeno = EscenarioVentas.NuevoId();
+            await e.EjecutarAsync(
+                "INSERT INTO pos_anticipo_cobrado (id, empresa_id, sucursal_id, turno_id, folio, cliente_id, cliente_nombre, moneda, importe, cambio, creado_en) "
+                + $"SELECT UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), turno_id, 'XX-1', cliente_id, 'Ajeno', 'MXN', 10, 0, UTC_TIMESTAMP(3) FROM pos_anticipo_cobrado WHERE id = UUID_TO_BIN('{anticipo}')");
+            var negado = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{ajeno}?copia=true", w.Atiende);
+            Assert.True(negado.Estado == HttpStatusCode.NotFound, negado.Texto);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_si_falla_la_copia_no_queda_anticipo_pago_ni_folio()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        const string Folio = "SELECT siguiente FROM core_serie_folio WHERE tipo_documento = 'ven.anticipo'";
+        var folio = await e.ConsultarEscalarAsync<long>(Folio);
+        await e.EjecutarAsync("CREATE TRIGGER prueba_falla BEFORE INSERT ON pos_anticipo_cobrado FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla inyectada'");
+        var falla = await RecibirAsync(w, EscenarioVentas.NuevoId(), [MarcoDeCobro.Pago("efectivo", 10m)], 10m);
+        await e.EjecutarAsync("DROP TRIGGER prueba_falla");
+        Assert.True(falla.Estado == HttpStatusCode.InternalServerError, falla.Texto);
+        Assert.Equal((0, 0, folio), (await e.ContarAsync("ven_anticipo"), await e.ContarAsync("pos_pago"), await e.ConsultarEscalarAsync<long>(Folio)));
+    }
 }
