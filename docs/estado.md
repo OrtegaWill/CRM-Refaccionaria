@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 3:30 p.m. (DEC-206):** IT-193 (seguimiento de auditorías, archivo nuevo); IT-194 (SPEC-FIS-001 y `catalogo-tablas.md`); IT-195 (`Pruebas/Integracion/Finanzas/`). IT-192 reúne IT-182, 184, 185 y 192 (reserva ampliada a sus `.spec.ts`); el PR 119 no se fusiona.
+
 **2026-12-04, 3:20 p.m.:** el PR 114 no se fusiona (L62); IT-182 se corrige en `/root/wt/IT-185` con reserva ampliada a `app/inventarios/ajuste-formulario*`, `traspaso-formulario*` y `bibliotecas/nucleo/inventarios/`.
 
 **2026-12-04, 3:10 p.m. (DEC-206):** IT-187 (`liberacion.yml` y lista 11.5); IT-188 (`catalogo-api.md`, SPEC-COM-001, SPEC-CORE-002); IT-189 (guías por rol y de POS, notas de versión); IT-190 (matriz de trazabilidad y fichas de módulo pos, ventas, inventarios, finanzas, terceros); IT-191 (`Pruebas/Integracion/Caja/` y un archivo nuevo en `Ventas/`); IT-192 (sobre IT-185: `app/ventas/cobro.ts`, `pendientes*`, `anticipos*`, `app/credito/abono-formulario*`, `reversa-abono*`; IT-185 ya entregada).
