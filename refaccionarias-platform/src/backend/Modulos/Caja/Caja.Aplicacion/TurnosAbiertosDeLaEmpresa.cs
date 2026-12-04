@@ -4,7 +4,7 @@ using Plataforma.Core.Contratos;
 namespace Plataforma.Caja.Aplicacion;
 
 /// <summary>
-/// Responde a CORE si la empresa tiene algún turno abierto, en cualquiera de sus sucursales (DEC-173): la forma de pago es de la empresa. La lectura es con bloqueo
+/// Responde a CORE si la empresa tiene algún turno abierto, en cualquiera de sus sucursales (DEC-173, DEC-175): la forma de pago es de la empresa. La lectura es con bloqueo
 /// compartido: bajo READ COMMITTED espera a una apertura o reapertura sin confirmar y la ve al confirmarse. Solo lee; no bloquea la forma de pago ni la caja.
 /// </summary>
 public sealed class TurnosAbiertosDeLaEmpresa(ComandosSql sql) : ITurnosConEfectivoAbiertos
