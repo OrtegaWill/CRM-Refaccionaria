@@ -11,6 +11,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Banderas, ENTORNO, PermisoConcedido, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
+import { puedeConfigurarFiscal } from '../fiscal/permisos';
 import { FaltaParaVender } from './falta-para-vender';
 import {
   PERMISO_BITACORA,
@@ -48,6 +49,7 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   { ruta: 'catalogos', titulo: 'Catálogos', permiso: PERMISO_CATALOGOS, bandera: 'core002' },
   { ruta: 'series', titulo: 'Series de folios', permiso: PERMISO_SERIES, bandera: 'core002' },
   { ruta: 'modulos', titulo: 'Módulos', permiso: PERMISO_MODULOS, bandera: 'core002' },
+  { ruta: 'fiscal', titulo: 'Configuración fiscal', permiso: puedeConfigurarFiscal, bandera: 'fis' },
 ];
 
 /**

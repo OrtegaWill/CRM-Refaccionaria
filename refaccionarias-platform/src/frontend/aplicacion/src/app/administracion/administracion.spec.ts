@@ -107,6 +107,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'catalogos',
       'series',
       'modulos',
+      'fiscal',
     ]);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
   });
