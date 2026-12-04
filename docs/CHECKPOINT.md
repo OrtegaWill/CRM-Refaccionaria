@@ -82,6 +82,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, ~6:00 a.m.: DEC-191** (Ortega: hoy no se vigila el tope semanal). Lanzados además IT-125 (pruebas 403), IT-127 (verificación tras migrar), IT-128 (pruebas de plataforma), guías por rol y caída del servidor, trazabilidad y catálogo de API, y plan del taller. Resultados de la búsqueda de huecos de E1: 12 tareas; las fiscales (vista previa, otro receptor, facturar desde pendientes) esperan la reserva de IT-122.
 
+**4 dic, ~6:00 a.m.:** servidor saturado (carga 22): no se lanza más hasta que baje. IT-130 con ficha y worktree, sin agente. Entregados: guía de facturación, guía por rol, borrador de caída del servidor, trazabilidad y catálogo, auditorías. Taller: bloqueado por DEC-182 (falta indicación de Ortega). IT-122 en corrección; PR 102 en CI; IT-123, 125, 127, 128 y 129 en curso.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
