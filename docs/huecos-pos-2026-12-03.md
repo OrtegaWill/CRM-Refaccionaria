@@ -42,3 +42,9 @@ Nada se compiló ni ejecutó.
 22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.)
 23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo?
 24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila.
+25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
+26. Corregir a la baja una recepción puede llevarse piezas reservadas para un cliente. Recomendación: rechazarlo si deja la reserva sin respaldo, salvo autorización registrada.
+27. Dos conteos ya cerrados del mismo producto aplican la diferencia dos veces al autorizarse. Recomendación: no permitir cerrar un conteo de un producto que tenga otro cerrado sin autorizar.
+28. Importar clientes y proveedores: borrador en `docs/borradores/importacion-de-terceros.md`, con 16 preguntas y recomendación. Hace falta tu aprobación.
+29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica.
+Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna implementación. En fila: IT-143.

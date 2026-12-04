@@ -118,3 +118,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 **L58. El MySQL compartido se llena con bases de corridas cortadas (2026-12-04).** Con unas 800 bases `pl_*` el contenedor llegó a su tope de memoria y dos corridas dieron «Connect Timeout». Antes de repetir: mirar `docker stats`; reiniciar el contenedor libera memoria sin borrar nada. Pendiente: que la corrida cortada borre su base.
 
 **L59. Un grupo de integración de la CI creció hasta pasar los 30 minutos (2026-12-04).** «modulos» se canceló dos veces y el PR 102 tuvo que rehacerse como tanda. Regla: al cerrar cada tanda se mira la duración por grupo y se divide antes de llegar a 25 minutos.
+
+**L60. Editar en `main` documentos que la rama en CI también cambió obligó a repetir la corrida (2026-12-04).** Regla: con un pull request abierto, sus documentos no se tocan en `main` hasta integrarlo.
