@@ -128,6 +128,13 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     expect(m.el.textContent).toContain('Todavía no hay claves asignadas');
   });
 
+  it('SPEC-FIS-001 §6.1 P2: el emisor ofrece pruebas y producción, nunca «Simulado»', async () => {
+    const m = await conEmisor();
+    expect(boton(m.el, 'Pruebas')).toBeTruthy();
+    expect(boton(m.el, 'Producción')).toBeTruthy();
+    expect(boton(m.el, 'Simulado')).toBeFalsy();
+  });
+
   it('muestra lo que falta, el ambiente sin validez fiscal y la versión de catálogos; pasa axe', async () => {
     const m = await conEmisor();
     expect(m.el.querySelector('[data-faltantes]')?.textContent).toContain('Capture el emisor.');
