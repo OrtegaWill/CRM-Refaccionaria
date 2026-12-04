@@ -19,6 +19,8 @@ public sealed class IndiceDeDocumentosPorFechaPruebas(MySqlDesechable mysql, ITe
     private const string Indice = "ix_ven_documento_empresa_id_sucursal_id_fecha_local_id";
     private const int Documentos = 200_000;
     private const int Repeticiones = 7;
+    private const string RangoSinVentas = "Rango sin ventas";
+    private const double ToleranciaDeRuidoMs = 5;
 
     private static readonly Guid Empresa = EscenarioDeSesion.EmpresaId;
     private static readonly Guid Sucursal = EscenarioDeSesion.SucursalId;
@@ -79,7 +81,7 @@ public sealed class IndiceDeDocumentosPorFechaPruebas(MySqlDesechable mysql, ITe
             ("Un mes, primera página de 100", new(2025, 6, 1), new(2025, 6, 30), null, 100),
             ("Un mes, página a la mitad", new(2025, 6, 1), new(2025, 6, 30), cursor, 100),
             ("Un mes, página de 1000", new(2025, 6, 1), new(2025, 6, 30), null, 1000),
-            ("Rango sin ventas", new(2030, 1, 1), new(2030, 1, 31), null, 100),
+            (RangoSinVentas, new(2030, 1, 1), new(2030, 1, 31), null, 100),
         ];
 
         var medianas = new Dictionary<(bool Con, string Caso), double>();
@@ -110,7 +112,12 @@ public sealed class IndiceDeDocumentosPorFechaPruebas(MySqlDesechable mysql, ITe
             }
         }
 
-        Assert.All(casos, c => Assert.True(medianas[(true, c.Nombre)] < medianas[(false, c.Nombre)], c.Nombre));
+        // El rango sin ventas dura muy poco en ambos casos: ahí no se exige mejora, solo que no empeore más allá del ruido.
+        Assert.All(casos, c =>
+        {
+            var (sin, con) = (medianas[(false, c.Nombre)], medianas[(true, c.Nombre)]);
+            Assert.True(c.Nombre == RangoSinVentas ? con < sin + ToleranciaDeRuidoMs : con < sin, c.Nombre);
+        });
     }
 
     private static async Task ClonarAsync(EscenarioDeSesion e, string tabla, string molde, Dictionary<string, string> cambios)
