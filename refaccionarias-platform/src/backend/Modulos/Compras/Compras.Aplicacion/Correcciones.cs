@@ -322,7 +322,8 @@ public sealed class CorregirRecepciones(
 
     /// <summary>BR-INV-006 de una compensación es «la corrección dejaría la existencia debajo de cero»: no hay autorización de negativo en una corrección.</summary>
     private static ErrorRegla Traducir(ErrorRegla error, Guid recepcionLineaId) =>
-        error.Codigo == "BR-INV-006"
+        error.Codigo == "inv.compensacion.afecta_reservas" ? ErroresCompras.CorreccionAfectaReservas(error.Datos, recepcionLineaId)
+        : error.Codigo == "BR-INV-006"
             ? ErroresCompras.SinExistenciaParaCorregir(error.Datos is { } d && d.TryGetValue("disponible", out var v) && v is decimal disp ? disp : 0m, recepcionLineaId)
             : error;
 }

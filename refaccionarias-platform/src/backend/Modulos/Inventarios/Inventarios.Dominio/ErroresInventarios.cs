@@ -31,6 +31,7 @@ public static class ErroresInventarios
     public const string CodigoOrigenConDatosDistintos = "inv.movimiento.origen_con_datos_distintos";
     public const string CodigoMovimientoNoExiste = "inv.movimiento.no_existe";
     public const string CodigoCompensacionExcede = "inv.compensacion.excede_original";
+    public const string CodigoCompensacionAfectaReservas = "inv.compensacion.afecta_reservas";
 
     public const string CodigoReservaNoExiste = "inv.reserva.no_existe";
     public const string CodigoReservaTransicion = "inv.reserva.transicion_invalida";
@@ -118,6 +119,20 @@ public static class ErroresInventarios
     public static ErrorRegla CompensacionExcede() =>
         new(CodigoCompensacionExcede, "Lo compensado no puede pasar de lo que el movimiento original movió (BR-INV-001).");
 
+    /// <summary>R26-2: la salida compensatoria dejaría la existencia debajo de lo reservado. Los datos van al nivel del error.</summary>
+    public static ErrorRegla CompensacionAfectaReservas(decimal existencia, decimal reservado, decimal faltante, IReadOnlyList<ReservaAfectada> reservas) =>
+        new(CodigoCompensacionAfectaReservas, "La compensación dejaría la existencia por debajo de lo reservado: libere o reduzca primero las reservas (BR-INV-004).")
+        {
+            Datos = new Dictionary<string, object?>
+            {
+                ["existencia"] = existencia,
+                ["reservado"] = reservado,
+                ["disponible"] = existencia - reservado,
+                ["faltante"] = faltante,
+                ["reservas"] = reservas,
+            },
+        };
+
     public static ErrorRegla ReservaNoExiste() => new(CodigoReservaNoExiste, "No hay una reserva para ese origen.");
 
     public static ErrorRegla ReservaTransicion() => new(CodigoReservaTransicion, "La reserva ya está consumida o liberada.");
@@ -188,3 +203,9 @@ public static class ErroresInventarios
     public static ErrorRegla ProductoAlmacenRango() =>
         new(CodigoProductoAlmacenRango, "Se exige mínimo ≤ punto de reorden ≤ máximo.", [new DetalleError("minimo", "Debe cumplir mínimo ≤ punto de reorden ≤ máximo.")]);
 }
+
+/// <summary>El documento que aparta existencia en una reserva afectada.</summary>
+public sealed record OrigenDeReservaAfectada(string Tipo, Guid Id, Guid LineaId);
+
+/// <summary>Una reserva activa que la compensación dejaría sin respaldo (R26-2).</summary>
+public sealed record ReservaAfectada(Guid ReservaId, OrigenDeReservaAfectada Origen, decimal Pendiente);

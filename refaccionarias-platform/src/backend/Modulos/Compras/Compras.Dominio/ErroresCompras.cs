@@ -16,6 +16,7 @@ public static class ErroresCompras
 
     public const string InventariosModuloNoDisponible = "com.inventarios.modulo_no_disponible";
     public const string RecepcionCorreccionSinExistencia = "com.recepcion.correccion_sin_existencia";
+    public const string RecepcionCorreccionAfectaReservas = "com.recepcion.correccion_afecta_reservas";
     public const string DevolucionSinExistencia = "com.devolucion.sin_existencia";
 
     public const string CodigoProveedorNoValido = "com.proveedor.no_valido";
@@ -124,6 +125,13 @@ public static class ErroresCompras
         new(DevolucionSinExistencia, "No hay existencia en el almacén para esta devolución.")
         {
             Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
+        };
+
+    /// <summary>R26-3: lleva los mismos datos que dio INV (existencia, reservado, disponible, faltante y reservas) y la línea.</summary>
+    public static ErrorRegla CorreccionAfectaReservas(IReadOnlyDictionary<string, object?>? datos, Guid recepcionLineaId) =>
+        new(RecepcionCorreccionAfectaReservas, "Parte de lo recibido está reservado: libere o reduzca primero esas reservas y vuelva a corregir.")
+        {
+            Datos = new Dictionary<string, object?>(datos ?? new Dictionary<string, object?>()) { ["recepcionLineaId"] = recepcionLineaId },
         };
 
     public static ErrorRegla SinExistenciaParaCorregir(decimal disponible, Guid? recepcionLineaId) =>
