@@ -14,8 +14,14 @@
 - Saldo a favor: `saldo-favor-dialogo.ts`, desde «Pendientes de cobro». Lo disponible sale de `/fin/saldos-favor` (`fin.abono.registrar`; sin ese permiso se dice y lo valida el servidor). No pasa por caja ni genera cambio. Respuesta perdida: `EnvioCongelado` repite el mismo envío (misma clave y `aplicacionId`); al reabrir el diálogo se vuelve a leer el documento (versión y saldo vigentes), así que una aplicación hecha se ve y no puede repetirse con la versión vieja. No usa el diario local (no hay consulta de «¿se aplicó?» ni cuerpo recuperable).
 - Trampas: `ui-segmentado` admite 2 a 4 opciones (el estado usa `ui-selector`); en pruebas la dirección se fija sobre `ActivatedRoute.snapshot` de `TestBed.inject`, no con un proveedor.
 
+## IT-166: teclas de cotizar y facturar, y reembolso ya consultado (DEC-201)
+
+- `Alt+G` (mostrador) guarda la cotización: se registra solo con permiso de cotizar y hace lo que el botón.
+- `Alt+U` factura: lo registra `fiscal/estado-fiscal.ts` mientras su botón está a la vista, con alcance `dialogo` (el botón vive en el diálogo de cobro y en el panel del documento) y solo atiende si ese panel o diálogo es el de arriba. Si el botón llega a una pantalla sin superposición, hay que cambiar el alcance.
+- «Ver el reembolso anterior»: tras consultar y cerrar sin imprimir lo cubre `ReembolsosPorVer` (IT-123) con «Ver comprobante de reembolso»; vive en memoria, atado a la sesión: se vacía al cerrarla (bloquear o reautenticarse lo conserva) y se pierde al recargar. Cada componente que lo usa lo declara en `providers`, para que una respuesta tardía de una sesión cerrada no se anote en la siguiente. Los paneles de cancelar y devolver también anotan, si salió dinero de caja, cuando el envío o el reintento responde bien o contesta «ya registrado»; sin respuesta, o con rechazo, no se anota. Se anota al llegar la respuesta aunque el panel ya esté cerrado.
+
 ## IT-164: teclas del mostrador y menores de caja
 
-- `F4` consulta precio (`venta-mostrador-precio.ts`): muestra lo que calcula `ven/precios/calcular` para una pieza; no toca el ticket. Cotizar y facturar no tienen tecla (DEC-194).
+- `F4` consulta precio (`venta-mostrador-precio.ts`): muestra lo que calcula `ven/precios/calcular` para una pieza; no toca el ticket. Las teclas de cotizar y facturar llegaron en IT-166.
 - Sin persona en sesión, lo que mueve dinero no sale (`AVISO_SIN_SESION`). En `OperacionConDiario` lo pide cada adaptador con `exigeDiario`; quien agregue una operación de dinero debe declararlo.
 - Reabrir turno: ante red, servidor o versión se relee el turno; si ya está abierto con una reapertura más, se da por hecho.

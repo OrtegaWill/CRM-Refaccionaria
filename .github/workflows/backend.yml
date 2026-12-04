@@ -23,13 +23,20 @@ on:
       - 'refaccionarias-platform/src/backend/**'
       - 'refaccionarias-platform/database/**'
       - '.github/workflows/backend.yml'
+  # IT-169 (lista de liberación 2.4 y 2.5): una corrida diaria de todo el servidor, incluido Windows.
+  # 17 8 UTC son las 2:17 a.m. de Monterrey.
+  schedule:
+    - cron: '17 8 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# IT-169: el grupo incluye el tipo de evento; así, la corrida programada no la cancela un push a main ni al revés.
+# Las corridas de pull request y de push siguen cancelándose entre sí; la programada y la manual no se cancelan.
 concurrency:
-  group: backend-${{ github.ref }}
-  cancel-in-progress: true
+  group: backend-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
   DOTNET_NOLOGO: true
