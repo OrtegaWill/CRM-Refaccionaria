@@ -182,6 +182,22 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 12:50 p.m.:** PR 109 (IT-160 a 165) integrado, verde en Linux y Windows. Documentos commiteados. Faltan `catalogo-api.md` y SPEC-CORE-002; análisis del POS en `docs/plan-pos-2026-12-04.md`.
 
+## Relevo a sesión nueva del coordinador (2026-12-04, 1:00 p.m.)
+
+**Estado.** PR 105 a 109 integrados (IT-142 a IT-165), `main` verde en el último PR. Sin agentes ni PR abiertos, sin documentos sin commit. Reservas de IT-142 a IT-165 cerradas.
+
+**Siguiente trabajo:** `docs/plan-pos-2026-12-04.md`, solo con la aprobación de Ortega en el mensaje de apertura. Propone IT-166 (atajos de cotizar y facturar y «Ver el reembolso anterior»), IT-167a (H2 en servidor, segunda revisión Opus), IT-168 (deuda del instalador), IT-169 (CI diaria) y documentos. Corrección: el plan dice que `main` local estaba atrasado y había seis documentos sin commit; ya no. D-16 aprobó teclas para cotizar y facturar fuera de las reservadas; la ficha IT-164 lo omitió y queda en IT-166.
+
+**Consumo.** Semana en 98 % a las 12:50 (se restablece a las 8 p.m.); Ortega la vigila y la restablece al llegar a 99 % (DEC-197, solo hoy). Ventana de 5 horas: 12:50 a 5:50 p.m. Sin restablecimiento confirmado: solo lo pequeño (IT-169, documentos, IT-166), con commits frecuentes.
+
+**Programar al iniciar:** controles de uso 3:19 p.m. y 4:34 p.m. (DEC-171); capacidad en los minutos 13, 33 y 53; informe semanal de viernes (5 líneas) 6:47 p.m.; aviso de cuota semanal 8:07 p.m.; control de reinicio de ventana 5:56 p.m.
+
+**Reglas nuevas:** DEC-198 y DEC-199 (`docs/control-uso-sesion.md`). Guiones: `docs/herramientas/armar-tanda.sh` (sin estrenar), `esperar-pr.sh`, `arboles-integrados.sh` (solo lista; borra Ortega).
+
+**De Ortega, sin tocar:** aceptaciones de olas D-09a a e; hoja de decisiones D-04 a D-08, D-10 a D-13, D-15, D-17 a D-23; preguntas 33 a 35; borradores de importación y cartera; taller en pausa (DEC-182); cuestionarios; paquete de Windows vence el domingo 6, 9:19 p.m.; limpieza de árboles.
+
+**Cautelas.** Repositorio público; sin borrar ramas ni árboles, `reset --hard`, `clean` ni push forzado (L51); no tocar permisos; no detener sesiones ni contenedores ajenos (tmux `main`, `miconta`, `nivelamas`); `/root/wt/IT-073` e IT-103 conservan restos que limpia Ortega.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
