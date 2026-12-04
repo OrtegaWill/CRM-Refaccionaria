@@ -15,6 +15,8 @@ import type {
   PaginaDeComprobantes,
   PeticionDeCancelacion,
   PeticionDeComprobante,
+  PeticionDeDescarte,
+  PeticionDeResolucion,
   PeticionDeRevision,
   Revision,
   PeticionDeSustitucion,
@@ -176,6 +178,36 @@ export class FiscalServicio {
           conClave(clave),
         )
         .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
+    );
+  }
+
+  /** Retira de la cola un comprobante que consta que no se envió. */
+  descartar(id: string, d: PeticionDeDescarte, clave: string): Promise<ResultadoApi<Comprobante>> {
+    return this.accion(id, 'descartar', d, clave);
+  }
+
+  /** Consulta al proveedor un comprobante incierto; nunca envía a timbrar. */
+  verificar(id: string, version: number, clave: string): Promise<ResultadoApi<Comprobante>> {
+    return this.accion(id, 'verificar', { version }, clave);
+  }
+
+  /** La única puerta manual para un comprobante por confirmar que pide atención. */
+  resolver(id: string, d: PeticionDeResolucion, clave: string): Promise<ResultadoApi<Comprobante>> {
+    return this.accion(id, 'resolver', d, clave);
+  }
+
+  private accion(
+    id: string,
+    ruta: string,
+    d: unknown,
+    clave: string,
+  ): Promise<ResultadoApi<Comprobante>> {
+    return this.llamar(
+      this.http.post<Comprobante>(
+        `${this.base}/comprobantes/${seg(id)}/${ruta}`,
+        d,
+        conClave(clave),
+      ),
     );
   }
 
