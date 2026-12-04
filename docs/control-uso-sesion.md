@@ -117,3 +117,5 @@ Usa `docs/herramientas/medir-agentes.py`.
 | 2026-12-03 | 9:50 p.m. | 8:36 p.m. (3 h 45) | 72 % / 28 % | 78 % / 22 % (sin tope semanal, DEC-187) | 9.4 (5 min 8.6); 3.1 GB | Solo cerrar: correcciones del candado fiscal y de IT-089 en curso, e integraciones | PAC registrado (DEC-189) |
 | 2026-12-03 | 2:50 a.m. del 4 (próximo) | 9:53 p.m. (inicio, sesión nueva) | 0 % / 100 % | 79 % / 21 % (sin tope semanal, DEC-187) | 0.3 (5 min 0.1); 4.8 GB | Margen: dos que compilan y un revisor por lectura | Ficha IT-099 |
 | 2026-12-03 | 2:50 a.m. del 4 | 10:37 p.m. (capacidad) | 12 % / 88 % | 80 % / 20 % (sin tope semanal, DEC-187) | 4.7 (5 min 4.6); 4.0 GB | Margen: dos compilan; se escribe IT-102 sin compilar | POS: IT-100 e IT-101 revisadas |
+| 2026-12-03 | 2:50 a.m. del 4 | 11:36 p.m. (capacidad) | 20 % / 80 % | 81 % / 19 % (sin tope semanal, DEC-187) | 0.3; 4.8 GB | Margen: IT-107 e IT-081 | POS: PR 85 a 90 de la noche |
+| 2026-12-04 | 2:50 a.m. | 12:21 a.m. (2 h 30) | 23 % / 81 % | ~35 % / 19 % | 0.6; 4.3 GB | Margen amplio: verificación previa de IT-092 y documentos pendientes de POS y FIS | PR 92 y 88 integrados |

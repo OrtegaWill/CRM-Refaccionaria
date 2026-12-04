@@ -342,6 +342,36 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     expect(m.el.querySelector('[data-modulo="fin"] [data-no-disponible]')).not.toBeNull();
   });
 
+  it('IT-102: un módulo con dos secciones (ventas y anticipos) muestra las dos', async () => {
+    const m = await montar();
+    await irA(m, 'Historial');
+    const seccion = (titulo: string, folio: string) => ({
+      modulo: 'ven',
+      titulo,
+      total: 1,
+      pagina: 1,
+      tamano: 20,
+      elementos: [
+        {
+          tipo: 'x',
+          id: folio,
+          folio,
+          fecha: '2026-12-01T10:00:00-06:00',
+          resumen: 'prueba',
+          importe: 150,
+          estado: 'vigente',
+        },
+      ],
+    });
+    m.ctl.expectOne(`${T}/historial?pagina=1&tamano=20`).flush({
+      tercero: { id: 't-1', nombre: 'Ana Pérez' },
+      secciones: [seccion('Ventas', 'V-1'), seccion('Anticipos', 'AN-1')],
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('section[aria-label="Ventas"]')?.textContent).toContain('V-1');
+    expect(m.el.querySelector('section[aria-label="Anticipos"]')?.textContent).toContain('AN-1');
+  });
+
   it('axe: la ficha y cada pestaña no tienen violaciones', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);
