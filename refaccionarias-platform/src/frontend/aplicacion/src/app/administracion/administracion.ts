@@ -49,7 +49,12 @@ export const SUBSECCIONES: readonly Subseccion[] = [
   { ruta: 'catalogos', titulo: 'Catálogos', permiso: PERMISO_CATALOGOS, bandera: 'core002' },
   { ruta: 'series', titulo: 'Series de folios', permiso: PERMISO_SERIES, bandera: 'core002' },
   { ruta: 'modulos', titulo: 'Módulos', permiso: PERMISO_MODULOS, bandera: 'core002' },
-  { ruta: 'fiscal', titulo: 'Configuración fiscal', permiso: puedeConfigurarFiscal, bandera: 'fis' },
+  {
+    ruta: 'fiscal',
+    titulo: 'Configuración fiscal',
+    permiso: puedeConfigurarFiscal,
+    bandera: 'fis',
+  },
 ];
 
 /**
