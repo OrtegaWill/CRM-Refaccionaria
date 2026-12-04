@@ -246,6 +246,10 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
       await consultarElPago(m);
       const q = m.ctl.expectOne((r) => r.url.startsWith(`${VEN}/devoluciones/`));
       const id = q.request.url.split('/').at(-1);
+      // IT-110: mientras se lee el detalle no se puede capturar ni volver a registrar.
+      expect((m.el.querySelector('[data-registrar]') as HTMLButtonElement).disabled).toBe(true);
+      expect((m.el.querySelector('input[data-devolver]') as HTMLInputElement).disabled).toBe(true);
+      expect(m.el.querySelector('[data-leyendo-detalle]')).not.toBeNull();
       if (conDetalle)
         q.flush({
           id,

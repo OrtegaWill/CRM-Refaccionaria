@@ -169,6 +169,11 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             }
           </ui-aviso>
         }
+        @if (leyendoDetalle()) {
+          <p class="texto" role="status" data-leyendo-detalle>
+            Leyendo el detalle de la devolución registrada…
+          </p>
+        }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
         }
@@ -463,7 +468,11 @@ export class DevolucionPanel implements OnInit {
   protected readonly esIgual0 = (n: number) => esIgual(n, 0);
   protected readonly esMayor0 = (n: number) => esMayor(n, 0);
   protected readonly mayorQueCero = (n: number) => esMayor(n, 0);
-  protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
+  /** Ya registrada y leyendo su detalle: la captura sigue siendo la de esa devolución y no se puede volver a enviar. */
+  protected readonly leyendoDetalle = signal(false);
+  protected readonly bloqueado = computed(
+    () => this.op.fase() !== 'libre' || this.leyendoDetalle(),
+  );
 
   /** Lo que queda por devolver de una línea según el documento que se leyó; el tope firme lo da el servidor. */
   protected quedaDe(lineaId: string): number {
@@ -812,6 +821,8 @@ export class DevolucionPanel implements OnInit {
 
   private async mostrarRegistrada(): Promise<void> {
     const id = this.devolucionId;
+    // No se vuelve a liberar: lo que sigue es el resultado, el aviso sin detalle o el cierre del panel.
+    this.leyendoDetalle.set(true);
     const r = await this.api.obtenerDevolucion(id);
     if (this.enviadaConCaja) this.confirmadaConCaja.set(r.ok ? r.valor.id : id);
     if (r.ok) this.resultado.set(r.valor);
