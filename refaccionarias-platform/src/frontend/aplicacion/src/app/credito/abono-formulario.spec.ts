@@ -1,0 +1,273 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
+import { anotarCobro } from '@nucleo/pos';
+import { RefSuperposicion, SuperposicionServicio } from '@ui';
+import {
+  API,
+  asentar,
+  capa,
+  conSesion,
+  limpiar,
+  respuestaDeInicio,
+  responderPermisos,
+} from '../../pruebas/aplicacion';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { FORMAS_URL, FORMA_EFECTIVO, POS, configurarVen } from '../../pruebas/ven';
+import { ImpresionServicio } from '../ventas/impresion';
+import { AbonoFormulario } from './abono-formulario';
+import { ABONO, FIN } from './datos-de-prueba';
+
+const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
+const DIARIO = 'pos.diario-de-cobros';
+const cortar = (q: { error(e: ProgressEvent): void }) => q.error(new ProgressEvent('error'));
+
+/** Termina la sesión de quien estaba (como lo ve la pantalla, aunque siga viva). */
+async function saleLaSesion() {
+  TestBed.inject(SesionServicio).cerrarLocal('usuario');
+  TestBed.tick();
+  await new Promise((r) => setTimeout(r));
+}
+
+async function entraBeto(ctl: HttpTestingController, p: string[]) {
+  const alta = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-123');
+  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+  await alta;
+  responderPermisos(ctl, permisos(...p));
+  await new Promise((r) => setTimeout(r));
+}
+
+interface Interno {
+  clienteId: { (): string | null; set(v: string | null): void };
+  importeTexto: { (): string; set(v: string): void };
+  observaciones: { (): string; set(v: string): void };
+  aviso: () => string | null;
+  registrado: () => unknown;
+  bloqueado: () => boolean;
+  cobrar(e: Event): void;
+}
+
+async function montar() {
+  const ctl = configurarVen([
+    {
+      provide: RefSuperposicion,
+      useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+    },
+  ]);
+  await conSesion(ctl, permisos(...TODOS));
+  const f = TestBed.createComponent(AbonoFormulario);
+  const c = f.componentInstance as unknown as Interno;
+  return { ctl, f, c };
+}
+type M = Awaited<ReturnType<typeof montar>>;
+
+function formas(ctl: HttpTestingController) {
+  for (const q of ctl.match((r) => r.url === FORMAS_URL)) q.flush(pagina([FORMA_EFECTIVO], 200));
+}
+
+async function abrirCobro(m: M, cliente: string, importe: string) {
+  m.c.clienteId.set(cliente);
+  m.c.importeTexto.set(importe);
+  await asentar(m.f);
+  m.c.cobrar(new Event('submit'));
+  await asentar(m.f);
+  formas(m.ctl);
+  await asentar(m.f);
+}
+async function enviarCobro(m: M) {
+  (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+  await asentar(m.f);
+}
+/** Lo que hace la aplicación al cambiar de persona: cierra lo que haya encima. */
+async function cambiarDePersona(m: M, cerrarDialogos = true) {
+  await saleLaSesion();
+  if (cerrarDialogos) TestBed.inject(SuperposicionServicio).cerrarTodo();
+  await entraBeto(m.ctl, TODOS);
+  await asentar(m.f);
+}
+interface Cuerpo {
+  documentoId: string;
+  abono: unknown;
+  pagos: { pagoId: string }[];
+}
+
+describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  it('SPEC-POS-001, IT-185: con un abono en el aire, la persona siguiente envía con otro abonoId y nada del anterior', async () => {
+    const m = await montar();
+    await asentar(m.f);
+    m.c.observaciones.set('de ana');
+    await abrirCobro(m, 't-1', '600');
+    await enviarCobro(m);
+    const q1 = m.ctl.expectOne(`${POS}/cobros`);
+    cortar(q1);
+    await asentar(m.f);
+    await cambiarDePersona(m);
+    expect(m.c.clienteId()).toBeNull();
+    expect(m.c.observaciones()).toBe('');
+    expect(m.c.aviso()).toBeNull();
+    await abrirCobro(m, 't-2', '100');
+    await enviarCobro(m);
+    const q2 = m.ctl.expectOne(`${POS}/cobros`);
+    const a = q1.request.body as Cuerpo;
+    const b = q2.request.body as Cuerpo;
+    expect(b.documentoId).not.toBe(a.documentoId);
+    expect(b.abono).toEqual({ terceroId: 't-2' });
+    expect(q2.request.headers.get('Idempotency-Key')).not.toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
+    // La entrada de quien envió primero sigue a su nombre.
+    expect(localStorage.getItem(DIARIO)).toContain(a.documentoId);
+    m.ctl.match(() => true);
+  });
+
+  function anotarEnDuda() {
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'abono',
+      clave: 'clave-1',
+      documentoId: 'ab-duda',
+      pagoIds: ['pg-1'],
+    });
+  }
+
+  for (const caso of ['apartado', 'consultándose'] as const) {
+    it(`SPEC-POS-001, IT-185: un abono recuperado y ${caso} no deja su abonoId a la persona siguiente`, async () => {
+      const m = await montar();
+      anotarEnDuda();
+      await asentar(m.f);
+      const consulta = m.ctl.expectOne(`${POS}/pagos/pg-1`);
+      if (caso === 'apartado') cortar(consulta);
+      await asentar(m.f);
+      await cambiarDePersona(m);
+      if (caso === 'consultándose') cortar(consulta);
+      await asentar(m.f);
+      expect(m.c.aviso()).toBeNull();
+      expect(m.c.bloqueado()).toBe(false);
+      await abrirCobro(m, 't-2', '100');
+      await enviarCobro(m);
+      const b = m.ctl.expectOne(`${POS}/cobros`).request.body as Cuerpo;
+      expect(b.documentoId).not.toBe('ab-duda');
+      m.ctl.match(() => true);
+    });
+  }
+
+  function anotarDos() {
+    for (const n of ['1', '2'])
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'abono',
+        clave: `clave-${n}`,
+        documentoId: `ab-${n}`,
+        pagoIds: [`pg-${n}`],
+      });
+  }
+  const noEsta = (q: { flush(c: object, o: { status: number; statusText: string }): void }) =>
+    q.flush({}, { status: 404, statusText: 'x' });
+  const enDiario = () => localStorage.getItem(DIARIO) ?? '';
+
+  it('SPEC-POS-001, IT-192: con dos abonos en duda se consultan los dos y no se cobra mientras falte uno', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-1`));
+    await asentar(m.f);
+    cortar(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await asentar(m.f);
+    expect(m.c.bloqueado()).toBe(true);
+    expect(m.c.aviso()).toBe('Un abono anterior no quedó registrado. Falta confirmar otro.');
+    expect(enDiario()).not.toContain('ab-1');
+    expect(enDiario()).toContain('ab-2');
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-192: si el primero quedó registrado, el segundo también se consulta', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await asentar(m.f);
+    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await asentar(m.f);
+    m.ctl.expectOne(`${FIN}/abonos/ab-1`).flush(ABONO);
+    await asentar(m.f);
+    expect(m.c.registrado()).not.toBeNull();
+    expect(enDiario()).not.toContain('ab-');
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-192: destruido a media consulta, el segundo abono ya no se consulta', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    const primera = m.ctl.expectOne(`${POS}/pagos/pg-1`);
+    m.f.destroy();
+    cortar(primera);
+    await new Promise((r) => setTimeout(r, 30));
+    m.ctl.expectNone(`${POS}/pagos/pg-2`);
+    m.ctl.match(() => true);
+  });
+
+  for (const motivo of ['cambia la sesión', 'se destruye el panel'] as const) {
+    it(`SPEC-POS-001, IT-192: si ${motivo} mientras se lee el comprobante, no se imprime ni se anuncia`, async () => {
+      const m = await montar();
+      await asentar(m.f);
+      const imprimir = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir');
+      const c = m.f.componentInstance as unknown as {
+        imprimirComprobante(id: string): Promise<void>;
+        errorComprobante(): boolean;
+      };
+      const impresion = c.imprimirComprobante('ab-1');
+      const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/ab-1`);
+      if (motivo === 'cambia la sesión') await cambiarDePersona(m);
+      else m.f.destroy();
+      cortar(q);
+      await impresion;
+      expect(imprimir).not.toHaveBeenCalled();
+      expect(c.errorComprobante()).toBe(false);
+      m.ctl.match(() => true);
+    });
+  }
+
+  it('SPEC-POS-001, IT-185: destruido antes de saber la pestaña, no consulta ni aparta lo pendiente', async () => {
+    const m = await montar();
+    anotarEnDuda();
+    m.f.destroy();
+    await new Promise((r) => setTimeout(r, 30));
+    m.ctl.expectNone(`${POS}/pagos/pg-1`);
+  });
+
+  it('SPEC-POS-001, IT-185: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
+    const m = await montar();
+    await asentar(m.f);
+    await abrirCobro(m, 't-1', '600');
+    await cambiarDePersona(m, false);
+    formas(m.ctl);
+    await asentar(m.f);
+    await enviarCobro(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-185: el abono que se estaba leyendo al cambiar la sesión no se enseña a la persona siguiente', async () => {
+    const m = await montar();
+    await asentar(m.f);
+    await abrirCobro(m, 't-1', '600');
+    await enviarCobro(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush({ codigo: 'fin.abono.ya_registrado' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    const lectura = m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`));
+    await cambiarDePersona(m);
+    lectura.flush(ABONO);
+    await asentar(m.f);
+    expect(m.c.registrado()).toBeNull();
+    m.ctl.match(() => true);
+  });
+});

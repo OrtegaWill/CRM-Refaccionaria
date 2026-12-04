@@ -13,8 +13,8 @@ Ya integrado: OC-01 a OC-05 y K12 (contratos K1 a K12). No existen todavía
    003, T5 de 004): 4 permisos y 3 roles en `permisos.md`; borradores que no
    viajan en `catalogo-api.md` §7; modelo físico, diccionario y catálogo de
    tablas.
-3. T5 (teléfono, `diseno-interfaz.md` §3.4): cambio visible, lo aprueba el
-   dueño; bloquea OC-22.
+3. T5 (teléfono, `diseno-interfaz.md` §3.4): aprobada (DEC-209, D8); falta
+   aplicar el texto de SC-025 antes de OC-22.
 4. Del coordinador (se informan): copia propia de `IIntegracionOpcional`;
    `aut` también en la PC Taller; letra `S` para el folio `tal.orden`; `tal`
    en Almacén y Caja (una sola migración de SYN); borradores sin tocar en 30
@@ -27,6 +27,7 @@ Ya integrado: OC-01 a OC-05 y K12 (contratos K1 a K12). No existen todavía
 - Pantallas (otro): OC-22 tras OC-06 y T5; luego OC-23 a 27, dos a la vez.
 - Al final: OC-28. Ruta crítica: 06–14, 18, 19, 28.
 - Todas son complejas (DEC-104); revisión según DEC-098.
+- OC-29 y 30 van en la fila del servidor; 31 a 33, en paralelo; 33 antes de 11.
 
 ## Iteraciones
 
@@ -40,7 +41,7 @@ Servidor: reservan `Modulos/Taller/**`, `Pruebas/*/Taller/**` y su migración
 | 08 | Técnicos, bahías, asignación, visibilidad | 07 | sin filtro por asignación o alcance |
 | 09 | Hallazgos y líneas con `ICalculoPorOrigen` | 08 | sumar descuentos |
 | 10 | Enviar presupuesto, versiones, impresión | 09 | `<` por `<=` en precio mínimo; vencimiento con fecha UTC |
-| 11 | Autorización, reservas, cargo por diagnóstico | 10 | versión no vigente; reservar rechazadas; salida al autorizar; recalcular con catálogo vivo; autorizar sin evidencia |
+| 11 | Autorización, reservas, cargo por diagnóstico | 10, 33 | versión no vigente; reservar rechazadas; salida al autorizar; recalcular con catálogo vivo; autorizar sin evidencia |
 | 12 | Solicitar, entregar, devolver; también sin INV | 11 | quitar `FOR UPDATE`; invertir `reponer`; dañada a vendible; devolver de más |
 | 13 | Complementario y corrección | 12 | liberar reserva ajena; regresar a `presupuestada` |
 | 14 | Sustitución y tarea de reservas | 13 | heredar con precio mayor; no descontar la original |
@@ -50,6 +51,16 @@ Servidor: reservan `Modulos/Taller/**`, `Pruebas/*/Taller/**` y su migración
 | 18 | Cierre y nuevo cierre | 14–17 | cobrar lo autorizado y no lo consumido; documento antes de verificar; quitar bloqueo y llave única |
 | 19 | Crédito, entrega, garantías, reingreso | 18 | entregar con saldo sin 428; garantía por un día; reingreso sin tope |
 | 20 | Tablero y expediente | 11 | consulta por tarjeta; más de 2 s con 20,000 órdenes |
+| 29 | Fuentes de seguimiento para CRM (SPEC-TAL-005 §5.1) | 11, 13 | quitar el filtro de sucursal; listar versiones reemplazadas |
+| 30 | `IConsultasTaller` (SPEC-TAL-005 §5.2) | 19 | quitar el filtro de sucursal; contar dos veces una orden que vuelve a `terminada`; dividir entre cero |
+
+De otros módulos (DEC-209), cada una reserva el suyo:
+
+| OC | Contenido | Módulo | Depende | Mutaciones que deben morir |
+|---|---|---|---|---|
+| 31 | US-CRM-004, sin tareas automáticas (D19) | CRM | 29 | ofrecer la fuente sin permiso o ver lo ajeno |
+| 32 | US-REP-005 y panel | REP e interfaz | 30 | mostrar cero cuando no hay denominador |
+| 33 | Habilitar el tipo «concepto» (US-CAT-006, CP-CAT-53; D20). Se lanza antes de 11 | CAT | levantar DEC-182 | que vender un concepto genere movimiento de inventario |
 
 Pantallas (`app/taller/<área>/`):
 
@@ -61,12 +72,13 @@ Pantallas (`app/taller/<área>/`):
 | 25 | Mis trabajos, técnicos y bahías | 15, 22 |
 | 26 | Calidad, cierre, entrega; anticipo en caja | 19, 22 |
 | 27 | Tablero y expediente | 20, 22 |
-| 28 | PI-TAL-01 a 11, recorridos y demo de E2 | todas salvo 21 |
+| 28 | PI-TAL-01 a 11, recorridos y demo de E2 | todas salvo 21 (incluye 29 a 33) |
 
-## Preguntas pendientes
+## Preguntas
 
-- Dueño (confirmar cada recomendación del anexo antes de la iteración):
-  D4 (OC-07), D9 (09), D10 (11), D12 (12), D11 (13), D13 (14), D5, D6, D14
-  (16), D15, D16 (18), D8/T5 (22), D7 (puesta en marcha).
+- Dueño: D4 a D22 contestadas con las recomendaciones (DEC-209; SC-025).
+  Sigue pendiente el plazo de conservación de fotografías y firmas
+  (asesoría legal, D7). Antes de OC-22 se aplica el texto de D8 a
+  `diseno-interfaz.md` §3.4.
 - Cliente (`docs/cuestionario-taller.md`, sin respuestas): la 6 (citas)
   detiene OC-21; convienen antes la 7, 9, 15, 18, 19, 24 y 4.
