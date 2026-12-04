@@ -78,15 +78,18 @@ export class OperacionDeDinero<R extends ResultadoEnviable> extends OperacionCon
       idDe: (d) => d.operacionId,
       grupoDe: (d) => d.documentoId,
       claseDe: (d) => d.tipo,
-      anotar: (usuario, d, clave) =>
-        void anotarOperacionDeDinero({
+      anotar: (usuario, d, clave) => {
+        const escrito = anotarOperacionDeDinero({
           usuarioId: usuario,
           tipo: d.tipo,
           clave,
           operacionId: d.operacionId,
           documentoId: d.documentoId,
           pagoIds: d.pagoIds,
-        }),
+        });
+        // Solo lo que devuelve dinero de caja exige el diario (DEC-196).
+        return d.pagoIds.length > 0 ? escrito : undefined;
+      },
       renovarLatido: renovarLatidoDeDinero,
       sinResolver: (u, doc) => dineroSinResolver(u, doc).map(aEntrada),
       deOtraPestana: (u, doc) => dineroDeOtraPestana(u, doc).map(aEntrada),
