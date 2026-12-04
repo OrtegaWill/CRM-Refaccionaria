@@ -71,4 +71,13 @@ describe('Rutas de COM detrás de la bandera com (IT-038)', () => {
     const r = await ir('/compras/directas', RECIBE, true, ['ven']);
     expect(r.url()).toContain('/modulo-no-admitido');
   });
+
+  it('IT-116: productos por proveedor solo se ofrece y se abre con com.compra.registrar', async () => {
+    const sin = await ir('/compras/productos-proveedor', RECIBE, true);
+    expect(sin.url()).not.toBe('/compras/productos-proveedor');
+    TestBed.resetTestingModule();
+    const con = await ir('/compras/productos-proveedor', ['com.compra.registrar'], true);
+    expect(con.url()).toBe('/compras/productos-proveedor');
+    expect(con.el.textContent).toContain('Productos por proveedor');
+  });
 });

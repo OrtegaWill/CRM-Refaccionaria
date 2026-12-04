@@ -30,3 +30,5 @@ Nada se compiló ni ejecutó.
 10. La pantalla de anticipos y la facturación vienen apagadas en el paquete de producción. Recomendación: encender `anticipos` después de la demostración de cierre, y `fis` hasta tener PAC.
 11. `Pos.Contratos.ITurnos` está en SPEC-POS-001 §11 pero no existe: nadie lo consume todavía y la especificación no fija sus métodos. Recomendación: construirlo cuando un módulo lo necesite y anotarlo así en la especificación.
 12. `AC-POS-03` significa cosas distintas en `historias-usuario.md` (cambio de 185.76) y en `criterios-aceptacion.md` (pago sin referencia). Recomendación: dejar el de criterios de aceptación y renombrar el otro.
+13. Certificado fiscal por vencer: la especificación dice avisar a 30, 15 y 7 días; hoy avisa de forma continua desde el umbral (cubre esas fechas). Recomendación: dejarlo continuo y ajustar el texto de la especificación.
+14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir.

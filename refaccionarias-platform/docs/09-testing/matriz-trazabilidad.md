@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL siguen vacíos porque no hay código. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -124,7 +124,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-INV-003 | E1 | BR-INV-003 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-004 | E1 | BR-INV-002, BR-INV-004 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-005 | E1 | BR-INV-002 | US-INV-005 | SPEC-INV-001 | CP-INV-02 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
-| FR-INV-006 | E1 | BR-INV-004, BR-INV-010 | US-INV-004 | SPEC-INV-001, SPEC-TAL-003 | CP-INV-03, CP-INV-52 | | |
+| FR-INV-006 | E1 | BR-INV-004, BR-INV-010 | US-INV-004 | SPEC-INV-001, SPEC-TAL-003 | CP-INV-03, CP-INV-52 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/` (`IReservas`, `Reservas.cs`); `database/migrations/inv/0001` a `inv/0004`; `aplicacion/src/app/inventarios/reservas.ts` |
 | FR-INV-007 | E1 | BR-INV-012 | US-INV-004 | SPEC-INV-001 | CP-INV-03, CP-INV-52 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-008 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
 | FR-INV-009 | E1 | BR-INV-005 | US-INV-007 | SPEC-INV-002 | CP-INV-07 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
@@ -220,29 +220,29 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-FIS-001 | E1 | BR-FIS-001 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
-| FR-FIS-002 | E1 | BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | | |
-| FR-FIS-003 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
-| FR-FIS-004 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
-| FR-FIS-005 | E1 | BR-FIS-001 | US-FIS-004 | SPEC-FIS-001 | CP-FIS-02, CP-FIS-52 | | |
-| FR-FIS-006 | E1 | BR-FIS-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | | |
-| FR-FIS-007 | E1 | BR-CORE-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | | |
-| FR-FIS-008 | E1 | BR-FIS-004 | US-FIS-003 | SPEC-FIS-001 | CP-FIS-03 | | |
+| FR-FIS-001 | E1 | BR-FIS-001 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | IT-064 (servidor); IT-068, IT-091 (cliente). Falta apoyo en la constancia (solo captura) | `Modulos/Fiscal/` (`/receptores`); `database/migrations/fis/0001`; `aplicacion/src/app/fiscal/` |
+| FR-FIS-002 | E1 | BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | IT-064 (servidor); IT-068 (cliente). Valores por validar por el contador | `Modulos/Fiscal/` (`/claves-concepto`, `/unidades`, catálogos); `database/migrations/fis/0001`; `aplicacion/src/app/fiscal/` |
+| FR-FIS-003 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | IT-063, IT-072, IT-090 (servidor); IT-091 (cliente). Falta el PAC real (solo simulador) y el envío por correo | `Modulos/Fiscal/` y `Fiscal.Simulador`; `database/migrations/fis/0002`; `aplicacion/src/app/fiscal/` |
+| FR-FIS-004 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | IT-072 (servidor); IT-091 (cliente) | `Modulos/Fiscal/`; `database/migrations/fis/0002`; `aplicacion/src/app/fiscal/` |
+| FR-FIS-005 | E1 | BR-FIS-001 | US-FIS-004 | SPEC-FIS-001 | CP-FIS-02, CP-FIS-52 | IT-063, IT-092 (servidor). Faltan pantalla de la global, emisión automática y amparar ventas tardías | `Modulos/Fiscal/` (`Globales/`); `database/migrations/fis/0003` |
+| FR-FIS-006 | E1 | BR-FIS-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | Falta: solo el armado puro del egreso (IT-063); nada lo emite ni lo liga a una devolución | `Modulos/Fiscal/Fiscal.Dominio/Armado/ArmadorDeEgreso` (sin uso fuera del dominio y sus pruebas) |
+| FR-FIS-007 | E1 | BR-CORE-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | Falta: sin caso de uso, ruta ni pantalla de cancelación o sustitución | Solo el puerto `CancelarAsync` y el simulador |
+| FR-FIS-008 | E1 | BR-FIS-004 | US-FIS-003 | SPEC-FIS-001 | CP-FIS-03 | IT-072, IT-112 (servidor); IT-091 (cliente) | `Modulos/Fiscal/` (`Cola/`); `database/migrations/fis/0002`; `aplicacion/src/app/fiscal/` |
 | FR-FIS-009 | V1 | BR-FIS-002 | US-FIS-010 | — | — | | |
 | FR-FIS-010 | V1 | — | US-FIS-011 | — | — | | |
 | FR-FIS-011 | E2 | BR-FIS-002 | US-FIS-006 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-54 | | |
 | FR-FIS-012 | V2 | — | US-VEN-030 | — | — | | |
-| FR-FIS-013 | E1 | BR-CORE-010, BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | | |
+| FR-FIS-013 | E1 | BR-CORE-010, BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | IT-064, IT-075 (servidor); IT-068 (cliente). Falta la ruta de credenciales del PAC | `Modulos/Fiscal/` (`/emisor`, `/sucursal`, certificados); `database/migrations/fis/0001`; `aplicacion/src/app/fiscal/` |
 
 ## CRM
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-CRM-001 | E1 | BR-CRM-002 | US-CRM-001 | SPEC-CRM-001 | CP-CRM-03 | | |
-| FR-CRM-002 | E1 | BR-CRM-002 | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | | |
-| FR-CRM-003 | E1 | — | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | | |
-| FR-CRM-004 | E1 | BR-CRM-004 | US-TER-004 | SPEC-CRM-001 | CP-TER-52 | | |
-| FR-CRM-005 | E1 | BR-CRM-003 | US-CRM-003 | SPEC-CRM-001 | CP-CRM-02 | | |
+| FR-CRM-001 | E1 | BR-CRM-002 | US-CRM-001 | SPEC-CRM-001 | CP-CRM-03 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido) | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/` |
+| FR-CRM-002 | E1 | BR-CRM-002 | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido) | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/` |
+| FR-CRM-003 | E1 | — | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido). Solo la parte E1 (en pantalla); la bandeja es E2 | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/` |
+| FR-CRM-004 | E1 | BR-CRM-004 | US-TER-004 | SPEC-CRM-001 | CP-TER-52 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido). Parcial: en `main` no hay sección de ventas ni de devoluciones en la ficha | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/`; secciones `ISeccionHistorialTercero` en CRM, VEN (cotizaciones, anticipos) y FIN |
+| FR-CRM-005 | E1 | BR-CRM-003 | US-CRM-003 | SPEC-CRM-001 | CP-CRM-02 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido); IT-070 (índice en `ven`) | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/`; `database/migrations/ven/0007` |
 | FR-CRM-006 | E2 | — | US-CRM-004 | SPEC-CRM-001 | CP-CRM-51 | | |
 | FR-CRM-007 | V1 | — | US-CRM-013 | — | — | | |
 | FR-CRM-008 | V1 | BR-CRM-001 | US-CRM-010 | — | — | | |
@@ -251,7 +251,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CRM-011 | V1 | — | US-CRM-011 | — | — | | |
 | FR-CRM-012 | V1 | — | US-CRM-012 | — | — | | |
 | FR-CRM-013 | V2 | — | — | — | — | | |
-| FR-CRM-014 | E1 | BR-REP-001 | US-CRM-003, US-CRM-012 | SPEC-CRM-001 | CP-CRM-02 | | |
+| FR-CRM-014 | E1 | BR-REP-001 | US-CRM-003, US-CRM-012 | SPEC-CRM-001 | CP-CRM-02 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido). Solo los dos indicadores E1 | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/` |
 
 ## REP
 
@@ -422,6 +422,29 @@ Puesta al día parcial contra `main` (`165b7b04`), solo para estas filas (condic
 | FR-VEN-014, FR-VEN-015 | `Ventas/DocumentosPorOrigenPruebas.cs` (8), entre ellas `BR_TAL_012_T1_T2_crea_sin_salida_por_lo_surtido_con_su_costo_y_repetir_responde_el_mismo`; para el origen de cotización, `Caja/CobroDeCotizacionPruebas.cs` | Ninguna lleva `CP-VEN-10`; sin recorrido desde un módulo de origen real |
 | FR-FIN-011 | `Ventas/AnticiposPruebas.cs`: `BR_CORE_002_SPEC_VEN_003_T8_el_historial_del_cliente_trae_solo_los_anticipos_de_la_empresa_y_sucursal_y_pide_el_permiso` | Ninguna lleva el identificador del requisito |
 | FR-POS-011 | Abonos: `Caja/AbonoPorCajaPruebas.cs` (7), `Finanzas/AbonosPruebas.cs` (`AC_FIN_03_…`), `aplicacion/src/app/credito/abonos.spec.ts`, `ventas/comprobante-abono.spec.ts`. Anticipos: las de FR-VEN-013 | Cobro en caja del documento de una orden de servicio: `CP-TAL-10` y `AC-TAL-10` sin prueba (E2, sin TAL) |
+
+## Verificación de FIS, CRM y reservas (2026-12-04)
+
+Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió a correr ninguna. «Cubierto» significa que hay una prueba cuyo nombre describe el caso, no que se haya auditado su contenido. La bandera `fis` está apagada en la aplicación; `crm`, encendida. La tabla por clase no se regeneró. Las pruebas citadas están en `Pruebas/Integracion/` salvo que se diga otra cosa.
+
+| Caso | Prueba que lo ejercita | Cobertura | Lo que falta |
+|---|---|---|---|
+| CP-FIS-01 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_60_…`; `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_…`; `aplicacion/src/app/fiscal/facturar.spec.ts` (`AC-FIS-01`) | Cubierto | Etiqueta `CP-FIS-01` |
+| CP-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs` (ventas que entran a la global) | Parcial | No se identificó una prueba con ese caso |
+| CP-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (contra el simulador) | Cubierto con simulador | PAC real |
+| CP-FIS-50 | `Fiscal/CertificadosPruebas.cs`: `CP_FIS_75_…`, `CP_FIS_76_…` | Parcial | No se identificó la comprobación sobre respaldos |
+| CP-FIS-51 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (una rechazada no detiene a las demás) | Parcial | No se identificó la comprobación del motivo visible y la venta sin cambio; PAC real |
+| CP-FIS-52 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_…` (global e individual a la vez) | Parcial | No se identificó el caso en secuencia: global emitida y luego la individual |
+| CP-FIS-53 | Ninguna de emisión; solo el armado en `Pruebas/Unitarias/Fiscal` | Sin cubrir | Nota de crédito y cancelación |
+| CP-CRM-01 | `Crm/TareasPruebas.cs`: `P1_AC_CRM_01_…` | Cubierto | Etiqueta `CP-CRM-01` |
+| CP-CRM-02 | `Crm/SeguimientoPruebas.cs`: `P2_AC_CRM_02_CP_CRM_02_…` | Cubierto | — |
+| CP-CRM-03 | `Crm/TareasPruebas.cs`: `P3_AC_CRM_03_…` | Cubierto | Etiqueta `CP-CRM-03` |
+| CP-CRM-50 | `Crm/TareasPruebas.cs`: `P4_CP_CRM_50_…`; para el aviso, `P10_FR_CRM_003_…` | Cubierto | — |
+| CP-TER-52 | `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…` | Parcial: solo que una sección que falla no tira las demás | Orden cronológico con ventas y devoluciones; módulo deshabilitado |
+| CP-INV-03 | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_004_una_reserva_no_es_una_salida_…` | Cubierto | Etiqueta `CP-INV-03` |
+| CP-INV-52 | `Inventarios/TareasPruebas.cs`: `BR_INV_012_la_tarea_libera_las_reservas_vencidas_…` | Cubierto | Etiqueta `CP-INV-52` |
+
+Lo de SPEC-TAL-003 sobre FR-INV-006 (reserva desde la orden de servicio) es de E2 y no tiene código de TAL.
 
 ## Pruebas automatizadas de lo construido (por clase)
 

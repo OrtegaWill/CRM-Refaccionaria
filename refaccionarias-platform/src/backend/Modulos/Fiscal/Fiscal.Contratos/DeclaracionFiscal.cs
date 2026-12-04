@@ -38,6 +38,15 @@ public static class ParametrosDeFiscal
 
     /// <summary>Si una venta a crédito se puede facturar (punto 11). Por omisión no [CONT].</summary>
     public const string FacturarCredito = "fis.facturar_credito";
+
+    /// <summary>Periodicidad de la factura global: <c>diaria</c> o <c>mensual</c>; vacío, no se emite global (punto 5, F5) [CONT].</summary>
+    public const string GlobalPeriodicidad = "fis.global_periodicidad";
+
+    /// <summary>Si la global se emite sola al cerrar el periodo (F5). Por omisión no; esta iteración no la emite sola.</summary>
+    public const string GlobalAutomatica = "fis.global_automatica";
+
+    /// <summary>Ventas como máximo por global; las demás van en otra parte del periodo (T8).</summary>
+    public const string GlobalMaximoDocumentos = "fis.global_maximo_documentos";
 }
 
 /// <summary>Eventos de FIS, versión 1 (SPEC-FIS-001 §6.1 punto 7). Ninguno lleva certificado, llave, credencial ni XML (T9).</summary>
