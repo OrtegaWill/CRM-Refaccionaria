@@ -2,6 +2,10 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-079** construida (`9a8e365d`, sin subir): la hoja de 200,000 filas baja de 134 s a 18 s; en revisión. Ficha **IT-089**: la exportación en segundo plano de cuatro reportes probablemente falla (sin reproducir). Siguiente número: IT-090.
+
+**IT-080** se reduce a la captura de existencia inicial. La plantilla del paquete automotriz no existe en el servidor ni en SPEC-AUT-001: necesita contrato aprobado antes de programarse.
+
 **IT-078 integrada** (PR 79, CRM encendido). En CI: IT-067 (PR 72) e IT-066 (PR 70), actualizadas. Siguen: IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-082, IT-083, IT-087.
 
 **IT-065 integrada** (PR 71). Se actualiza primero IT-078 (pantallas, rápida) e integrarla antes de volver a correr IT-067 e IT-066, para no repetir su CI.
