@@ -31,14 +31,15 @@ public sealed record ComprobanteDto(
     bool EsCopia, string Formato, EmpresaDeComprobanteDto? Empresa, SucursalDeComprobanteDto? Sucursal, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentoDeComprobanteDto? Documento,
     IReadOnlyList<PagoDeComprobanteDto> Pagos, decimal SaldoPorPagar, PersonaDto? Cajero, CajaDeComprobanteDto? Caja, IReadOnlyList<string> Leyendas,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AbonoDeComprobanteDto? Abono = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PagoDeComprobanteDto>? Reembolsos = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PagoDeComprobanteDto>? Reembolsos = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AnticipoDeComprobanteDto? Anticipo = null);
 
 /// <summary>
-/// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1). Todo sale de las copias de la venta y de los pagos guardados (BR-VEN-007), nunca del catálogo vivo, y no trae costo
+/// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1): una venta, un abono o un anticipo. Todo sale de las copias guardadas y de los pagos (BR-VEN-007), nunca del catálogo vivo, y no trae costo
 /// ni margen. Cada reimpresión (<c>copia=true</c>) queda en bitácora.
 /// </summary>
 public sealed class ConsultarComprobantes(
-    IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, AbonosCobrados abonosCobrados, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro,
+    IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, AbonosCobrados abonosCobrados, AnticiposCobrados anticiposCobrados, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro,
     IDatosDelComprobante datosDelNegocio)
 {
     public const string Reimpreso = "pos.comprobante.reimpreso";
@@ -59,13 +60,15 @@ public sealed class ConsultarComprobantes(
             {
                 var documento = await documentos.ObtenerAsync(documentoId, ct);
                 var abono = documento is null ? await abonosCobrados.ObtenerAsync(sesion, documentoId, ct) : null;
-                if (documento is null && abono is null)
+                var anticipo = documento is null && abono is null ? await anticiposCobrados.ObtenerAsync(sesion, documentoId, ct) : null;
+                if (documento is null && abono is null && anticipo is null)
                 {
                     return Resultado.Fallo<ComprobanteDto>(ErroresCaja.NoExiste());
                 }
 
-                var folio = documento?.Folio ?? abono!.Folio;
-                var cobros = await pagos.DeDocumentoAsync(sesion, abono is null ? RegistroDePagos.DocumentoDeVenta : CobrarAbonos.DocumentoDeAbono, documentoId, ct);
+                var folio = documento?.Folio ?? abono?.Folio ?? anticipo!.Folio;
+                var tipo = abono is not null ? CobrarAbonos.DocumentoDeAbono : anticipo is not null ? CobrarAnticipos.DocumentoDeAnticipo : RegistroDePagos.DocumentoDeVenta;
+                var cobros = await pagos.DeDocumentoAsync(sesion, tipo, documentoId, ct);
                 var renglones = new List<PagoDeComprobanteDto>(cobros.Count);
                 foreach (var p in cobros)
                 {
@@ -77,7 +80,7 @@ public sealed class ConsultarComprobantes(
                 var devueltos = await sql.ListarAsync(
                     "SELECT forma_pago_id, importe, referencia FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id",
                     l => (Forma: l.GetString(0), Importe: l.GetDecimal(1), Referencia: Lectura.TextoONulo(l, 2)), ct,
-                    ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    ("@t", tipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 var reembolsos = new List<PagoDeComprobanteDto>(devueltos.Count);
                 foreach (var d in devueltos)
                 {
@@ -115,7 +118,7 @@ public sealed class ConsultarComprobantes(
                         documento is null ? null : new DocumentoDeComprobanteDto(
                             documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
                             [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
-                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono, reembolsos.Count > 0 ? reembolsos : null));
+                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono, reembolsos.Count > 0 ? reembolsos : null, anticipo));
             },
             cancelacion);
     }
