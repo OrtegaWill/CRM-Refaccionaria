@@ -1,12 +1,16 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
   input,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { FiscalServicio } from '@nucleo/fiscal';
@@ -26,7 +30,7 @@ import { PERMISOS_FIS } from './permisos';
   imports: [Boton, Insignia],
   template: `
     @if (visible()) {
-      <div class="fila-acciones" data-estado-fiscal>
+      <div class="fila-acciones" data-estado-fiscal #contenedor tabindex="-1">
         @if (insignia(); as i) {
           <span role="status"><ui-insignia [tono]="i.tono" [texto]="i.texto" /></span>
         }
@@ -53,6 +57,8 @@ export class EstadoFiscal {
   private readonly api = inject(FiscalServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
+  private readonly inyector = inject(Injector);
+  private readonly contenedor = viewChild<ElementRef<HTMLElement>>('contenedor');
 
   readonly documentoId = input.required<string>();
   /** Falso cuando la venta aún no admite factura (cancelada, devuelta por completo o sin cobrar). */
@@ -115,6 +121,24 @@ export class EstadoFiscal {
   }
 
   private releer(): void {
-    if (this.puedeConsultar()) void this.consultar();
+    if (this.puedeConsultar()) void this.consultar().then(() => this.enfocarTrasRelectura());
+  }
+
+  /**
+   * Tras facturar, el botón «Facturar» desaparece y el foco se pierde con él. Se pasa al «Ver factura» si existe; si no,
+   * al contenedor del estado. Solo se mueve si el foco ya no está dentro del estado (no se roba el de otro lugar).
+   */
+  private enfocarTrasRelectura(): void {
+    afterNextRender(
+      () => {
+        const el = this.contenedor()?.nativeElement;
+        if (!el) return;
+        const activo = document.activeElement;
+        if (activo !== null && activo !== document.body && el.contains(activo)) return;
+        const ver = el.querySelector<HTMLButtonElement>('[data-ver-factura]');
+        (ver ?? el).focus();
+      },
+      { injector: this.inyector },
+    );
   }
 }
