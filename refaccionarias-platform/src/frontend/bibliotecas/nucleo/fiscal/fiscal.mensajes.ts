@@ -37,6 +37,21 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.documento.linea_en_cero': 'La venta tiene una línea en cero y no se puede facturar.',
   'fis.documento.moneda_no_admitida': 'La moneda de la venta no se admite para facturar.',
   'fis.forma_pago.requerida': 'Elige la forma de pago.',
+  // Factura global (renglón G).
+  'fis.global.sin_periodicidad':
+    'No está definida la periodicidad de la factura global: no se emite hasta que el contador la confirme.',
+  'fis.global.periodo_abierto':
+    'El periodo aún no termina: la global se emite con el periodo cerrado.',
+  'fis.global.periodo_no_valido':
+    'El periodo no corresponde a la periodicidad: con diaria es un solo día; con mensual, un mes completo.',
+  'fis.global.sin_documentos': 'Ninguna venta del periodo entra a la global.',
+  'fis.global.periodo_ya_emitido':
+    'El periodo ya tiene factura global. Las ventas que llegaron después quedan en «ventas sin comprobante».',
+  'fis.global.propuesta_desactualizada':
+    'Las ventas del periodo cambiaron. Revisa la propuesta nueva y vuelve a confirmar.',
+  'fis.global.a_credito': 'Venta a crédito.',
+  'fis.global.total_en_cero': 'Total en cero.',
+  'fis.global.con_comprobante': 'Ya tiene un comprobante.',
   'fis.texto.no_valido':
     'Un texto de la venta o del cliente no se puede poner en la factura. Revísalo.',
 };

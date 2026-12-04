@@ -14,6 +14,11 @@ import type {
   EstadoFiscalDeDocumento,
   PaginaDeComprobantes,
   PeticionDeComprobante,
+  EmisionDeGlobal,
+  PaginaDeCola,
+  PeticionDeGlobal,
+  PropuestaDeGlobal,
+  VentaSinComprobante,
   ResultadoDeFacturar,
   DatosDeClaveConcepto,
   DatosDeEmisor,
@@ -79,6 +84,39 @@ export class FiscalServicio {
 
   private poner<T>(ruta: string, cuerpo: unknown, clave: string): Promise<ResultadoApi<T>> {
     return this.llamar(this.http.put<T>(`${this.base}${ruta}`, cuerpo, conClave(clave)));
+  }
+
+  // ---- global, cola y pendientes ----
+
+  propuestaDeGlobal(desde: string, hasta: string): Promise<ResultadoApi<PropuestaDeGlobal>> {
+    return this.leer('/globales/propuesta', new HttpParams({ fromObject: { desde, hasta } }));
+  }
+
+  emitirGlobal(d: PeticionDeGlobal, clave: string): Promise<ResultadoApi<EmisionDeGlobal>> {
+    return this.llamar(
+      this.http.post<EmisionDeGlobal>(`${this.base}/globales`, d, conClave(clave)),
+    );
+  }
+
+  ventasSinComprobante(
+    desde: string,
+    hasta: string,
+  ): Promise<ResultadoApi<Lista<VentaSinComprobante>>> {
+    return this.leer(
+      '/documentos-sin-comprobante',
+      new HttpParams({ fromObject: { desde, hasta } }),
+    );
+  }
+
+  consultarCola(c: { pagina: number; tamano: number }): Promise<ResultadoApi<PaginaDeCola>> {
+    return this.leer('/cola', parametros(c));
+  }
+
+  /** `version` es la del emisor. */
+  reanudarCola(version: number, clave: string): Promise<ResultadoApi<Emisor>> {
+    return this.llamar(
+      this.http.post<Emisor>(`${this.base}/cola/reanudar`, { version }, conClave(clave)),
+    );
   }
 
   // ---- comprobantes ----
