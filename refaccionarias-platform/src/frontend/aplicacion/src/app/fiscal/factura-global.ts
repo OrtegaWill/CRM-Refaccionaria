@@ -12,13 +12,14 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { FiscalServicio } from '@nucleo/fiscal';
 import type {
+  ResultadoApi,
   EmisionDeGlobal,
   ErrorDeApi,
   PeticionDeGlobal,
   Preparacion,
   PropuestaDeGlobal,
 } from '@nucleo/fiscal';
-import { claveNueva } from '@nucleo/idempotencia/idempotencia';
+import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import { Aviso, Boton, Campo, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { esFecha } from '../inventarios/comun-inv';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -39,7 +40,9 @@ import { PERMISOS_FIS } from './permisos';
     <section class="pagina" aria-labelledby="titulo-global">
       <header class="encabezado">
         <h2 id="titulo-global">Factura global</h2>
-        <a routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
+        @if (puedeConsultar()) {
+          <a routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
+        }
       </header>
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para emitir la factura global">
@@ -92,7 +95,7 @@ import { PERMISOS_FIS } from './permisos';
         @if (congelado()) {
           <ui-aviso tono="advertencia" titulo="No llegó la respuesta" data-sin-respuesta>
             La global pudo haberse emitido. Repite el mismo envío: no se emite dos veces.
-            <button uiBoton type="button" data-repetir [disabled]="ocupado()" (click)="enviar()">
+            <button uiBoton type="button" data-repetir [disabled]="ocupado()" (click)="repetir()">
               Repetir el mismo envío
             </button>
           </ui-aviso>
@@ -170,7 +173,7 @@ export class FacturaGlobal {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   /** El cuerpo y la clave enviados sin respuesta definitiva: es lo único que se puede repetir. */
-  private enviado: { cuerpo: PeticionDeGlobal; clave: string } | null = null;
+  private readonly envio = new EnvioCongelado<null, ResultadoApi<EmisionDeGlobal>>();
 
   protected readonly estados = ESTADOS_DE_COMPROBANTE;
   protected readonly desde = signal('');
@@ -181,7 +184,7 @@ export class FacturaGlobal {
   protected readonly emision = signal<EmisionDeGlobal | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
-  protected readonly congelado = signal(false);
+  protected readonly congelado = this.envio.porConfirmar;
 
   protected readonly puede = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.global),
@@ -272,49 +275,39 @@ export class FacturaGlobal {
   protected async emitir(): Promise<void> {
     const p = this.propuesta();
     if (!p || !this.sePuedeEmitir()) return;
-    this.enviado = {
-      cuerpo: {
-        globalId: uuidV7(),
-        desde: p.desde,
-        hasta: p.hasta,
-        totalEsperado: p.total,
-        documentosEsperados: p.documentos,
-      },
-      clave: claveNueva(),
+    const cuerpo: PeticionDeGlobal = {
+      globalId: uuidV7(),
+      desde: p.desde,
+      hasta: p.hasta,
+      totalEsperado: p.total,
+      documentosEsperados: p.documentos,
     };
-    await this.enviar();
+    await this.resolver(() => this.envio.enviar(null, (k) => this.api.emitirGlobal(cuerpo, k)));
   }
 
-  protected async enviar(): Promise<void> {
-    const e = this.enviado;
-    if (!e || this.ocupado()) return;
+  protected async repetir(): Promise<void> {
+    await this.resolver(() => this.envio.reintentar());
+  }
+
+  private async resolver(
+    mandar: () => ReturnType<EnvioCongelado<null, ResultadoApi<EmisionDeGlobal>>['enviar']>,
+  ): Promise<void> {
+    if (this.ocupado()) return;
     this.error.set(null);
     this.ocupado.set(true);
-    const r = await this.api.emitirGlobal(e.cuerpo, e.clave);
+    const envio = await mandar();
     this.ocupado.set(false);
+    if (!envio) return;
+    const r = envio.resultado;
     if (r.ok) {
-      this.soltar();
       this.emision.set(r.valor);
       void this.preparar();
       return;
     }
     this.error.set(r.error);
-    // Solo un 409 o un 422 dicen que no se emitió; todo lo demás deja el envío congelado.
-    const definitivo =
-      (r.error.clase === 'regla' || r.error.clase === 'conflicto') &&
-      r.error.codigo !== 'core.idempotencia.en_proceso';
-    if (!definitivo) {
-      this.congelado.set(true);
-      return;
-    }
-    this.soltar();
+    if (envio.destino === 'por-confirmar') return;
     const nueva = r.error.cuerpo?.['propuesta'] as PropuestaDeGlobal | undefined;
     this.propuesta.set(nueva ?? null);
-  }
-
-  private soltar(): void {
-    this.enviado = null;
-    this.congelado.set(false);
   }
 
   protected ver(id: string): void {

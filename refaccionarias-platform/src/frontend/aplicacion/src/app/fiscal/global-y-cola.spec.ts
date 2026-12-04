@@ -228,6 +228,28 @@ describe('Cola y pendientes (IT-118; SPEC-FIS-001 §6.1 puntos 6, 8 y 17)', () =
     expect(clave(segundo)).toBe(clave(primero));
   });
 
+  it('409 de versión obsoleta: suelta el envío, relee y el siguiente usa la versión nueva', async () => {
+    const m = await cola(['fis.comprobante.consultar', 'fis.emisor.administrar']);
+    boton(m.el, 'Reanudar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/emisor`).flush({ version: 7 });
+    await m.ver();
+    const primero = m.ctl.expectOne(`${F}/cola/reanudar`);
+    primero.flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush({ ...PREPARACION, avisos: [] });
+    m.ctl.expectOne(`${F}/cola?pagina=1&tamano=50`).flush(COLA);
+    await m.ver();
+    expect(boton(m.el, 'Repetir el mismo envío')).toBeFalsy();
+    boton(m.el, 'Reanudar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/emisor`).flush({ version: 8 });
+    await m.ver();
+    const segundo = m.ctl.expectOne(`${F}/cola/reanudar`);
+    expect(segundo.request.body).toEqual({ version: 8 });
+    expect(clave(segundo)).not.toBe(clave(primero));
+  });
+
   it('ventas sin comprobante del periodo, con su motivo; sin permiso de emisor no hay «Reanudar»', async () => {
     const m = await cola(['fis.comprobante.consultar', 'fis.global.emitir']);
     expect(boton(m.el, 'Reanudar')).toBeFalsy();

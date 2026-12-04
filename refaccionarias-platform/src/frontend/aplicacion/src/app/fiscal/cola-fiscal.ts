@@ -14,8 +14,15 @@ import { RouterLink } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { FiscalServicio } from '@nucleo/fiscal';
-import type { AvisoFiscal, EntradaDeCola, ErrorDeApi, VentaSinComprobante } from '@nucleo/fiscal';
-import { claveNueva } from '@nucleo/idempotencia/idempotencia';
+import type {
+  AvisoFiscal,
+  Emisor,
+  EntradaDeCola,
+  ErrorDeApi,
+  ResultadoApi,
+  VentaSinComprobante,
+} from '@nucleo/fiscal';
+import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import { Aviso, Boton, Campo, Insignia, SuperposicionServicio } from '@ui';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -139,7 +146,7 @@ export class ColaFiscal {
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: EntradaDeCola }>>('celdaAcciones');
   /** Reanudar sin respuesta definitiva: se repite con la misma versión y la misma clave. */
-  private enviado: { version: number; clave: string } | null = null;
+  private readonly envio = new EnvioCongelado<null, ResultadoApi<Emisor>>();
 
   protected readonly estados = ESTADOS_DE_COMPROBANTE;
   protected readonly motivo = motivoEnPalabras;
@@ -149,7 +156,7 @@ export class ColaFiscal {
   protected readonly detenida = signal(false);
   protected readonly motivoDeDetencion = signal<string | null>(null);
   protected readonly ocupado = signal(false);
-  protected readonly congelado = signal(false);
+  protected readonly congelado = this.envio.porConfirmar;
   protected readonly errorAlReanudar = signal<ErrorDeApi | null>(null);
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
@@ -239,25 +246,24 @@ export class ColaFiscal {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     this.errorAlReanudar.set(null);
-    if (!this.enviado) {
+    let envio;
+    if (this.congelado()) {
+      envio = await this.envio.reintentar();
+    } else {
+      // La versión se lee en cada intento nuevo: una obsoleta nunca se vuelve a mandar.
       const e = await this.api.obtenerEmisor();
       if (!e.ok) {
         this.ocupado.set(false);
         this.errorAlReanudar.set(e.error);
         return;
       }
-      this.enviado = { version: e.valor.version, clave: claveNueva() };
+      const version = e.valor.version;
+      envio = await this.envio.enviar(null, (k) => this.api.reanudarCola(version, k));
     }
-    const r = await this.api.reanudarCola(this.enviado.version, this.enviado.clave);
     this.ocupado.set(false);
-    const definitivo =
-      r.ok ||
-      ((r.error.clase === 'regla' || r.error.clase === 'conflicto') &&
-        r.error.codigo !== 'core.idempotencia.en_proceso');
-    if (definitivo) this.enviado = null;
-    this.congelado.set(!definitivo);
-    if (!r.ok) this.errorAlReanudar.set(r.error);
-    if (definitivo) this.actualizar();
+    if (!envio) return;
+    if (!envio.resultado.ok) this.errorAlReanudar.set(envio.resultado.error);
+    if (envio.destino !== 'por-confirmar') this.actualizar();
   }
 
   protected async buscar(evento: Event): Promise<void> {
