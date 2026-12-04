@@ -133,7 +133,7 @@ public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestO
         _ = await CotizarAsync(m, otro);
 
         static System.Text.Json.JsonElement Seccion(RespuestaHttp r) =>
-            r.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("modulo").GetString() == "ven");
+            r.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("titulo").GetString() == "Cotizaciones");
 
         var ruta = $"/api/v1/ter/terceros/{m.Cliente}/historial?modulo=ven";
         var propias = Seccion(await e.ObtenerAsync(ruta, m.Vendedor));
