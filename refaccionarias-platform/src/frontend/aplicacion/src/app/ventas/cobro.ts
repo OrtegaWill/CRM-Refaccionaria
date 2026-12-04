@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
-import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
+import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
@@ -190,7 +190,8 @@ export class ControladorDeCobro {
       // Antes de salir (y en cada repetición): lo que permite saber, después de recargar, si quedó registrado.
       // Sin esa anotación, lo que mueve dinero (lleva pagos) no sale (DEC-195, DEC-196).
       if (this.anotar(datos, clave) === false && !salio && datos.pagoIds.length > 0) {
-        const error: ErrorDeApi = { clase: 'regla', mensaje: AVISO_SIN_DIARIO, recargar: false };
+        const mensaje = this.usuarioId() === null ? AVISO_SIN_SESION : AVISO_SIN_DIARIO;
+        const error: ErrorDeApi = { clase: 'regla', mensaje, recargar: false };
         return Promise.resolve({ ok: false as const, error });
       }
       salio = true;
@@ -361,7 +362,8 @@ export class ControladorDeCobro {
 
   private anotar(d: DatosDelEnvio, clave: string): boolean | void {
     const usuario = this.usuarioId();
-    if (usuario === null) return;
+    // Sin persona en sesión no se puede anotar: lo que mueve dinero no sale.
+    if (usuario === null) return false;
     return anotarCobro({
       usuarioId: usuario,
       tipo: d.abono ? 'abono' : d.modo === 'anticipo' || d.modo === 'documento' ? d.modo : 'venta',
