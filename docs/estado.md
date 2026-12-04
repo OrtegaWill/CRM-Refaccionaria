@@ -35,6 +35,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-137 verificar-datos VEN, COM, FIS | programador-1 | `iter/IT-137-verificar-datos-ven-com-fis` | `/root/wt/IT-137` | verificación en `Ventas`, `Compras`, `Fiscal`, `VerificarDatos.cs`, pruebas (encadenada sobre IT-136) | 2026-12-04 |
 | IT-138 CP-FIS-68 y 52 | programador-2 | `iter/IT-138-fis-casos-sin-prueba` | `/root/wt/IT-138` | pruebas nuevas en `Integracion/Fiscal` | 2026-12-04 |
 | IT-139 FIS: pantalla verificar y descartar | programador-2 | `iter/IT-139-fis-verificar-y-descartar` | `/root/wt/IT-139` | `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
+| IT-140 Pruebas reforzadas | programador-1 | `iter/IT-140-pruebas-reforzadas` | `/root/wt/IT-140` | pruebas de `Fiscal`, `Ventas`, `Core`, `Verificacion`, `Compras`; `Fiscal.Aplicacion/VerificacionDeDatos.cs` | 2026-12-04 |
+| IT-141 verificar-datos en Windows | programador-2 | `iter/IT-141-verificar-datos-windows` | `/root/wt/IT-141` | `instalador/pruebas/*windows.ps1`, `instalador/LEEME.md` | 2026-12-04 |
 | IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
