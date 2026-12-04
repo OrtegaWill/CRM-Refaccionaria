@@ -1,6 +1,7 @@
 using System.Globalization;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Compartido.Configuracion;
+using Plataforma.Compartido.Migraciones;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
@@ -114,12 +115,6 @@ public static class ComandosDelServidor
             constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
         }
 
-        if (comando == VerificarLosDatos)
-        {
-            // Verificar no cambia la base: ni siquiera aplica migraciones pendientes; con el esquema atrasado el arranque lo rechaza.
-            constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "false";
-        }
-
         if (comando is Migrar or PrimeraConfiguracion)
         {
             // Con dos cuentas (IT-055) estos comandos trabajan con la de migrar; la de operar queda solo para saber a quién conceder.
@@ -136,12 +131,22 @@ public static class ComandosDelServidor
         try
         {
             // Solo las verificaciones y migraciones de la plataforma; no se inicia el servidor HTTP.
-            // Para verificar solo corren las comprobaciones de arranque del esquema: las tareas de los módulos escriben.
+            // Para verificar datos solo corre la comprobación de la configuración: las demás tareas de arranque escriben (permisos, migraciones, colas).
             foreach (var servicio in anfitrion.Services.GetServices<IHostedService>().Where(s => s.GetType().Namespace?.StartsWith("Plataforma.", StringComparison.Ordinal) == true
-                && (comando != VerificarLosDatos || s is MigracionesAlArrancar or VerificadorArranque)))
+                && (comando != VerificarLosDatos || s is VerificadorArranque)))
             {
                 await servicio.StartAsync(cancelacion);
             }
+
+            if (comando == VerificarLosDatos)
+            {
+                await VerificarDatos.VerificarEsquemaAsync(anfitrion.Services, cancelacion);
+            }
+        }
+        catch (MigracionInvalidaException ex) when (comando == VerificarLosDatos)
+        {
+            await salida.WriteLineAsync("FALLA esquema: " + ex.Message);
+            return Rechazado;
         }
         catch (ArranqueInvalidoException ex)
         {

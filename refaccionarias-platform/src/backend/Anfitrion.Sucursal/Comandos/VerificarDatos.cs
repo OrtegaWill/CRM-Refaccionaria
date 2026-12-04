@@ -1,4 +1,9 @@
 using System.Data.Common;
+using Microsoft.Extensions.Options;
+using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Anfitrion.Sucursal.Configuracion;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 
@@ -11,6 +16,31 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// </summary>
 internal static class VerificarDatos
 {
+    /// <summary>Que todas las migraciones del producto estén aplicadas y sin cambios, sin aplicar ninguna ni registrar permisos.</summary>
+    public static async Task VerificarEsquemaAsync(IServiceProvider servicios, CancellationToken cancelacion)
+    {
+        var opciones = servicios.GetRequiredService<IOptions<OpcionesPlataforma>>().Value;
+        if (string.IsNullOrWhiteSpace(opciones.BaseDatos.CadenaConexion) || string.IsNullOrWhiteSpace(opciones.Migraciones.Ruta))
+        {
+            throw new ArranqueInvalidoException(["Falta Plataforma:BaseDatos:CadenaConexion o Plataforma:Migraciones:Ruta."]);
+        }
+
+        var raiz = Path.GetFullPath(opciones.Migraciones.Ruta, servicios.GetRequiredService<IHostEnvironment>().ContentRootPath);
+        if (!Directory.Exists(raiz))
+        {
+            throw new ArranqueInvalidoException([$"La carpeta de migraciones '{raiz}' no existe."]);
+        }
+
+        var reintentos = new ReintentosDeConexion(
+            opciones.Migraciones.ReintentosDeConexion, TimeSpan.FromSeconds(Math.Max(0, opciones.Migraciones.EsperaEntreReintentosSegundos)));
+        var declaraciones = servicios.GetServices<ModuloDelProducto>().Select(m => m.Declaracion)
+            .Concat(servicios.GetServices<IModulo>().Select(m => m.Declaracion))
+            .DistinctBy(d => d.Codigo)
+            .ToList();
+        await servicios.GetRequiredService<IVerificadorDeEsquema>().VerificarAsync(
+            new EjecutorMigraciones(opciones.BaseDatos.CadenaConexion, raiz, servicios.GetRequiredService<IReloj>(), reintentos), declaraciones, cancelacion);
+    }
+
     public static async Task<int> EjecutarAsync(IServiceProvider servicios, TextWriter salida, CancellationToken cancelacion)
     {
         var verificaciones = servicios.GetServices<IVerificacionDeDatos>().OrderBy(v => v.Modulo, StringComparer.Ordinal).ToList();
