@@ -180,7 +180,33 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     expect(otro.el.querySelector('[data-imprimir-reembolso]')).toBeNull();
   });
 
-  it('devolver: anuncia y confirma lo que regresa a anticipos, e imprime el reembolso', async () => {
+  const sinRespuesta = { status: 0, statusText: 'x' };
+
+  /** Se pierde la respuesta del reembolso y «Consultar» encuentra el pago: el dinero ya se devolvió. */
+  async function consultarElPago(m: {
+    f: ComponentFixture<unknown>;
+    el: HTMLElement;
+    ctl: ReturnType<typeof configurar>;
+  }) {
+    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const pagoId = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0]
+      .pagoId;
+    envio.error(new ProgressEvent('error'), sinRespuesta);
+    await asentar(m.f);
+    await clic(m.f, '[data-consultar]', m.el);
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({ pagoId });
+    await asentar(m.f);
+  }
+
+  it('IT-108: cancelación confirmada por «Consultar» ofrece imprimir el reembolso, sin repetirlo', async () => {
+    const m = await cancelacion([EFECTIVO]);
+    await consultarElPago(m);
+    expect(m.el.querySelector('[data-cancelada]')).not.toBeNull();
+    expect(await imprimir(m)).toBe('false');
+    m.ctl.expectNone(REEMBOLSOS);
+  });
+
+  async function devolucion() {
     const ctl = configurar([], BANDERAS);
     await conSesion(ctl, permisos('ven.devolucion.registrar', 'pos.cobro.registrar'));
     const f = TestBed.createComponent(DevolucionPanel);
@@ -211,6 +237,34 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     c.motivoId.set('mo-1');
     await asentar(f);
     await clic(f, '[data-registrar]', el);
+    return { f, el, ctl };
+  }
+
+  for (const conDetalle of [true, false])
+    it(`IT-108: devolución confirmada por «Consultar» ofrece imprimir el reembolso (detalle leído: ${conDetalle})`, async () => {
+      const m = await devolucion();
+      await consultarElPago(m);
+      const q = m.ctl.expectOne((r) => r.url.startsWith(`${VEN}/devoluciones/`));
+      const id = q.request.url.split('/').at(-1);
+      if (conDetalle)
+        q.flush({
+          id,
+          folio: 'D-000001',
+          importeDevolucion: 117.5,
+          desglose: CALCULO.desglose,
+          devueltoTotal: false,
+          version: 4,
+        });
+      else q.error(new ProgressEvent('error'), sinRespuesta);
+      await asentar(m.f);
+      expect(await imprimir(m)).toBe('false');
+      m.ctl.expectNone(REEMBOLSOS);
+    });
+
+  it('devolver: anuncia y confirma lo que regresa a anticipos, e imprime el reembolso', async () => {
+    const m = await devolucion();
+    const { f, el, ctl } = m;
+    const desglose = { ...CALCULO.desglose, aPagosDeCaja: 77.5, aAnticipos: 40 };
     ctl.expectOne(REEMBOLSOS).flush({
       resultado: {
         id: 'de-1',
@@ -224,7 +278,6 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     });
     await asentar(f);
     expect(el.querySelector('[data-anticipos-regresados]')?.textContent).toContain('$40.00');
-    const m = { f, el, ctl };
     expect(await imprimir(m)).toBe('false');
     expect(await imprimir(m)).toBe('true');
   });

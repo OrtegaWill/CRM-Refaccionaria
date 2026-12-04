@@ -84,7 +84,22 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
   selector: 'app-devolucion-panel',
   imports: [Aviso, AvisoOperacion, Boton, Campo, Segmentado, Selector],
   template: `
-    @if (resultado(); as r) {
+    @if (sinDetalle(); as id) {
+      <div class="cuadro" data-devuelta>
+        <ui-aviso tono="correcto" titulo="Devolución registrada">
+          La devolución sí quedó registrada y no se devolvió dinero otra vez, pero no se pudo leer
+          su detalle.
+        </ui-aviso>
+        <div class="acciones">
+          <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(id)">
+            Imprimir comprobante de reembolso
+          </button>
+          <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
+            Listo
+          </button>
+        </div>
+      </div>
+    } @else if (resultado(); as r) {
       <div class="cuadro" data-devuelta>
         <ui-aviso tono="correcto" titulo="Devolución registrada">
           Folio <code>{{ r.folio }}</code>: {{ importe(r.importeDevolucion) }}.
@@ -104,7 +119,11 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           }
         </ui-aviso>
         <div class="acciones">
-          @if (anticiposEncendidos && r.reembolso !== undefined && mayorQueCero(r.reembolso)) {
+          @if (
+            anticiposEncendidos &&
+            (confirmadaConCaja() === r.id ||
+              (r.reembolso !== undefined && mayorQueCero(r.reembolso)))
+          ) {
             <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(r.id)">
               Imprimir comprobante de reembolso
             </button>
@@ -416,6 +435,11 @@ export class DevolucionPanel implements OnInit {
     readonly { lineaId: string; vendida: number; devuelta: number; devolvible: number }[]
   >([]);
   protected readonly resultado = signal<DevolucionRegistrada | null>(null);
+
+  /** Devolución con reembolso en caja confirmada sin la respuesta del envío: la consulta puede no traer el importe. */
+  protected readonly confirmadaConCaja = signal<string | null>(null);
+  protected readonly sinDetalle = signal<string | null>(null);
+  private enviadaConCaja = false;
 
   protected readonly calculo = signal<CalculoDeDevolucion | null>(null);
   protected readonly calculando = signal(false);
@@ -733,6 +757,7 @@ export class DevolucionPanel implements OnInit {
         lineas,
         reembolsos,
       };
+      this.enviadaConCaja = true;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
@@ -749,6 +774,7 @@ export class DevolucionPanel implements OnInit {
       resolucion: this.resolucion(),
       ...base,
     };
+    this.enviadaConCaja = false;
     await this.alResolver(
       await this.op.enviar(datos, (k) => this.api.registrarDevolucion(cuerpo, k)),
     );
@@ -780,8 +806,11 @@ export class DevolucionPanel implements OnInit {
   }
 
   private async mostrarRegistrada(): Promise<void> {
-    const r = await this.api.obtenerDevolucion(this.devolucionId);
+    const id = this.devolucionId;
+    const r = await this.api.obtenerDevolucion(id);
+    if (this.enviadaConCaja) this.confirmadaConCaja.set(r.ok ? r.valor.id : id);
     if (r.ok) this.resultado.set(r.valor);
+    else if (this.anticiposEncendidos && this.enviadaConCaja) this.sinDetalle.set(id);
     else this.terminar.emit();
     this.nuevaOperacion();
   }

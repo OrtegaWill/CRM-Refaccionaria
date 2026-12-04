@@ -55,7 +55,22 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
   selector: 'app-cancelacion-panel',
   imports: [Aviso, AvisoOperacion, Boton, Campo, Selector],
   template: `
-    @if (resultado(); as r) {
+    @if (confirmada(); as id) {
+      <div class="cuadro" data-cancelada>
+        <ui-aviso tono="correcto" titulo="Venta cancelada">
+          La cancelación de <code>{{ doc().folio }}</code> sí quedó registrada: no se devolvió
+          dinero otra vez.
+        </ui-aviso>
+        <div class="acciones">
+          <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(id)">
+            Imprimir comprobante de reembolso
+          </button>
+          <button uiBoton type="button" variante="primario" data-listo (click)="cerrarConfirmada()">
+            Listo
+          </button>
+        </div>
+      </div>
+    } @else if (resultado(); as r) {
       <div class="cuadro" data-cancelada>
         <ui-aviso tono="correcto" titulo="Venta cancelada">
           Folio <code>{{ r.folio }}</code>: {{ importe(r.importeCancelado) }}.
@@ -217,6 +232,9 @@ export class CancelacionPanel implements OnInit {
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly resultado = signal<VentaCancelada | null>(null);
+  /** La cancelación con reembolso en caja que se confirmó por «Consultar»: su identificador. */
+  protected readonly confirmada = signal<string | null>(null);
+  private enviadaConCaja = false;
   protected readonly referencias = signal<Record<string, string>>({});
   protected readonly erroresDeReferencia = signal<Record<string, string>>({});
   private readonly pagos = signal<readonly PagoReembolsable[] | null>(null);
@@ -349,6 +367,7 @@ export class CancelacionPanel implements OnInit {
         ...base,
         reembolsos: aPeticion(renglones, this.referencias()),
       };
+      this.enviadaConCaja = true;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
@@ -359,6 +378,7 @@ export class CancelacionPanel implements OnInit {
       pagoIds: [],
     };
     const cuerpo = { cancelacionId: this.cancelacionId, ...base };
+    this.enviadaConCaja = false;
     await this.alResolver(
       await this.op.enviar(datos, (k) => this.api.cancelar(this.doc().id, cuerpo, k)),
     );
@@ -381,6 +401,15 @@ export class CancelacionPanel implements OnInit {
   /** `si`: el servidor sí la registró; se muestra el registro y **no se devuelve de nuevo**. */
   protected async consultar(): Promise<void> {
     if ((await this.op.consultar()) !== 'si') return;
+    if (this.anticiposEncendidos && this.enviadaConCaja) {
+      // Se avisa a la página hasta «Listo»: releer antes quitaría el panel sin ofrecer el comprobante.
+      this.confirmada.set(this.cancelacionId);
+      return;
+    }
+    this.cerrarConfirmada();
+  }
+
+  protected cerrarConfirmada(): void {
     this.recargar.emit();
     this.terminar.emit();
   }

@@ -97,4 +97,33 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     await leer(ctl, f);
     expect(el.querySelector('[data-aplicado]')).not.toBeNull();
   });
+
+  it('BR-VEN-012 (IT-108): no dice «Se aplicó» con el saldo viejo; si la relectura falla, lo dice', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      {
+        provide: DATOS_SUPERPOSICION,
+        useValue: { documentoId: 'doc-1', folio: 'VM-000001', clienteId: 'cl-1' },
+      },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AplicarAnticipoDialogo);
+    f.detectChanges();
+    await leer(ctl, f);
+    (f.componentInstance as unknown as { elegir(id: string): void }).elegir('an-1');
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    (el.querySelector('[data-aplicar]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl.expectOne(`${VEN}/anticipos/an-1/aplicar`).flush({ aplicado: 300 });
+    await asentar(f);
+    expect(el.querySelector('[data-aplicado]')).toBeNull();
+    ctl.expectOne(`${VEN}/documentos/doc-1`).error(new ProgressEvent('error'), { status: 0 });
+    ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina([ANTICIPO]));
+    await asentar(f);
+    expect(el.querySelector('[data-aplicado]')?.textContent).toContain('no se pudo releer');
+    expect(el.querySelector('[data-por-cobrar]')?.textContent).not.toContain('300');
+    expect(el.querySelector('[data-cobrar-resto]')).toBeNull();
+    expect(el.querySelector('[data-aplicar]')).toBeNull();
+  });
 });

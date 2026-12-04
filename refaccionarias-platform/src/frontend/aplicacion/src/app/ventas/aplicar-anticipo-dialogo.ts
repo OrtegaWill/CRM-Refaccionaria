@@ -161,9 +161,11 @@ export async function abrirAplicarAnticipo(
           <dt>Documento</dt>
           <dd>{{ d.folio }}</dd>
           <dt>Por cobrar</dt>
-          <dd data-por-cobrar>{{ importe(d.saldoPorPagar) }}</dd>
+          <dd data-por-cobrar>{{ sinDocumento() ? 'Sin releer' : importe(d.saldoPorPagar) }}</dd>
         </dl>
-        @if (anticipos().length === 0) {
+        @if (sinDocumento() || sinLista()) {
+          <!-- Sin lectura nueva no se muestran saldos viejos ni se dice que no hay anticipos. -->
+        } @else if (anticipos().length === 0) {
           <p class="texto" data-sin-anticipos>El cliente no tiene anticipos con saldo.</p>
         } @else if (conSaldoPorCobrar()) {
           <ui-selector
@@ -195,7 +197,7 @@ export async function abrirAplicarAnticipo(
           <button uiBoton type="button" variante="fantasma" data-dejar (click)="ref.cerrar()">
             {{ conSaldoPorCobrar() ? 'Dejar pendiente de cobro' : 'Listo' }}
           </button>
-          @if (conSaldoPorCobrar()) {
+          @if (conSaldoPorCobrar() && !sinDocumento()) {
             <button
               uiBoton
               type="button"
@@ -230,6 +232,9 @@ export class AplicarAnticipoDialogo {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
   private readonly leyendo = signal(true);
+  /** La última lectura del documento o de los anticipos falló: lo que hubiera en pantalla ya no vale. */
+  protected readonly sinDocumento = signal(false);
+  protected readonly sinLista = signal(false);
   private aplicacionId = uuidV7();
 
   protected readonly op = new OperacionConDiario<DatosDelEnvio, ResultadoApi<AnticipoAplicado>>({
@@ -344,20 +349,34 @@ export class AplicarAnticipoDialogo {
     await this.leer();
   }
 
-  private async leer(): Promise<void> {
+  /** `true` si se leyeron el documento y los anticipos. */
+  private async leer(): Promise<boolean> {
     this.leyendo.set(true);
     const [d, a] = await Promise.all([
       this.ventas.obtenerDocumento(this.datos.documentoId),
       this.api.listar({ ...SALDOS, clienteId: this.datos.clienteId }),
     ]);
-    if (!a.ok) this.error.set(a.error);
-    else if (d.ok) this.anticipos.set(a.valor.datos.filter((x) => aplicableA(x, d.valor)));
+    this.sinLista.set(!a.ok);
+    this.sinDocumento.set(!d.ok);
+    if (!a.ok) {
+      this.anticipos.set([]);
+      this.error.set(a.error);
+    } else if (d.ok) this.anticipos.set(a.valor.datos.filter((x) => aplicableA(x, d.valor)));
     if (d.ok) this.doc.set(d.valor);
     else this.error.set(d.error);
     this.anticipoId.set(null);
     this.texto.set('');
     // Sin lectura nueva no se aplica ni se cobra sobre cifras viejas.
     this.leyendo.set(!d.ok);
+    return d.ok && a.ok;
+  }
+
+  /** Lo aplicado solo se anuncia junto a saldos releídos; si no se pudieron releer, se dice. */
+  private async leerYAvisar(hecho: string): Promise<void> {
+    const leido = await this.leer();
+    this.aviso.set(
+      leido ? `${hecho}.` : `${hecho}, pero no se pudo releer el saldo. No lo apliques de nuevo.`,
+    );
   }
 
   private async estaAplicada(d: DatosDelEnvio): Promise<ResultadoApi<unknown>> {
@@ -370,8 +389,7 @@ export class AplicarAnticipoDialogo {
 
   private async yaAplicada(): Promise<void> {
     this.aplicacionId = uuidV7();
-    this.aviso.set('La aplicación sí quedó registrada: no se aplicó otra vez.');
-    await this.leer();
+    await this.leerYAvisar('La aplicación sí quedó registrada: no se aplicó otra vez');
   }
 
   private async resolver(
@@ -381,12 +399,15 @@ export class AplicarAnticipoDialogo {
     const r = e.resultado;
     if (r.ok) {
       this.aplicacionId = uuidV7();
-      this.aviso.set(`Se aplicó ${this.importe(r.valor.aplicado)} del anticipo.`);
-    } else if (r.error.codigo === 'ven.aplicacion.ya_registrada') {
+      await this.leerYAvisar(`Se aplicó ${this.importe(r.valor.aplicado)} del anticipo`);
+      return;
+    }
+    if (r.error.codigo === 'ven.aplicacion.ya_registrada') {
       await this.yaAplicada();
       return;
-    } else this.error.set(r.error);
-    // Aplicado o rechazado, los saldos y las versiones cambiaron o pueden haber cambiado: se leen de nuevo.
+    }
+    this.error.set(r.error);
+    // Rechazado, los saldos y las versiones cambiaron o pueden haber cambiado: se leen de nuevo.
     await this.leer();
   }
 }
