@@ -78,7 +78,7 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - `GET /preparacion`, `cola`: `pendientes` = entradas vivas de `fis_cola` de la sucursal en `pendiente` o `enviando`; `porConfirmar` = en `porConfirmar` (suman el `total` de `GET /cola`); `masAntiguaEn` = `creado_en` de la viva más antigua. `detenida` y `motivo` son de la empresa.
 - `avisos` suma, además del plazo de la global, sin impedir facturar (códigos y campos propuestos aquí: el contrato no los fija):
   - `fis.cola.atrasada` `{ codigo, mensaje, comprobantes, masAntiguaEn }`: timbrados sin terminar que pasan de `fis.alerta_cola_horas` horas (más que N; sin entero válido, 12).
-  - `fis.cola.requiere_atencion` `{ codigo, mensaje, comprobantes }`: comprobantes de la sucursal con `requiere_atencion`.
+  - `fis.cola.requiere_atencion` `{ codigo, mensaje, comprobantes }` (`masAntiguaEn` sale nulo, igual que en `detenida`): comprobantes de la sucursal con `requiere_atencion`.
   - `fis.cola.detenida` `{ codigo, mensaje, comprobantes }`: la empresa tiene la cola detenida; `comprobantes` = vivos de la sucursal.
   - `fis.certificado.por_vencer` `{ codigo, mensaje, vigenteHasta, dias }`: certificado activo y vigente al que le faltan N días o menos, N = el mayor entre `fis.certificado_alerta_dias` y 30. `dias` son los completos que faltan. Vencido no avisa: es el faltante `certificado`.
 - Tarea horaria `fis.avisoDeCola` (mismo `RevisorDelPlazoDeLaGlobal`): deja en la bitácora de tareas los mismos avisos por sucursal con lugar de expedición. Solo lee.
