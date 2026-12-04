@@ -139,6 +139,12 @@ public static class GeneradorDePdfDeCotizacion
             Linea(seccion, $"Unidad: {identificador}{(datos.UnidadDescripcion is { Length: > 0 } d ? " - " + d : string.Empty)}", 9, false);
         }
 
+        // El texto guardado, tal cual y sin rótulo ni leyenda (SPEC-VEN-002 §14.3; la leyenda, pregunta V3, la redacta el negocio).
+        if (c.ContextoDeBusqueda is { } contexto)
+        {
+            _ = Linea(seccion, contexto.Texto, 9, false);
+        }
+
         var tabla = seccion.AddTable();
         tabla.Format.SpaceBefore = Unit.FromPoint(10);
         tabla.Borders.Width = 0.25;
