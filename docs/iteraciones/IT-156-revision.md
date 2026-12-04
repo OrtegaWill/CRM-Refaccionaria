@@ -5,3 +5,5 @@
 ## Ciclo 2
 
 Código de `74ccb32a` correcto; **FALLA solo por dos pruebas** débiles. Decide el coordinador: se ajustan las pruebas, sin tocar producto, y se cierra con la verificación en verde.
+
+`70b3ddf3`: las dos pruebas ya fallan con su mutación; `npm run verificar` en verde. El coordinador da por **PASA** H1; fusionar exige la CI.
