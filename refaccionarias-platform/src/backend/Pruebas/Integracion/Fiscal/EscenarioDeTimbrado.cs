@@ -231,7 +231,7 @@ internal sealed class MundoDeTimbrado : IDisposable
         c["c_FormaPago"] = ([], [new("01", "Forma de la prueba")]);
         c["c_Periodicidad"] = ([], [new("01", "Diario"), new("04", "Mensual")]);
         c["c_Meses"] = ([], [new("11", "Mes de la prueba"), new("12", "Otro mes de la prueba")]);
-        c["c_TipoRelacion"] = ([], [new("01", "Relación de la prueba"), new("03", "Otra relación de la prueba")]);
+        c["c_TipoRelacion"] = ([], [new("01", "Relación de la prueba"), new("03", "Otra relación de la prueba"), new("04", "Sustitución de la prueba")]);
     }
 
     /// <summary>Vende una pieza al cliente y la cobra completa (lo que POS haría); devuelve el identificador del documento.</summary>

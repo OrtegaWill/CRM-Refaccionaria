@@ -71,7 +71,7 @@ public sealed class CancelarComprobante(
             async ct =>
             {
                 var usado = await sql.EscalarAsync("SELECT id FROM fis_comprobante WHERE cancelacion_id = @cid AND empresa_id = @e", ct, ("@cid", cancelacionId), ("@e", sesion.EmpresaId));
-                if (usado is byte[] u && new Guid(u) != id)
+                if (usado is Guid u && u != id)
                 {
                     return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.ComprobanteYaRegistrado());
                 }

@@ -117,13 +117,13 @@ public sealed class SustituirComprobante(
                 var documento = await sql.EscalarAsync(
                     "SELECT documento_venta_id FROM fis_comprobante_documento WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND papel = 'ampara' AND activo = 1",
                     ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-                if (documento is not byte[] d)
+                if (documento is not Guid d)
                 {
                     return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.TransicionNoValida("El comprobante no ampara una venta"));
                 }
 
                 var r = await solicitar.SustitutoEnTransaccionAsync(
-                    sesion, new PeticionDeComprobante(nuevoId, new Guid(d), p.ReceptorTerceroId, p.UsoCfdi, p.FormaPago, null, null), new SolicitarComprobante.Sustitucion(id, o.Uuid!), ct);
+                    sesion, new PeticionDeComprobante(nuevoId, d, p.ReceptorTerceroId, p.UsoCfdi, p.FormaPago, null, null), new SolicitarComprobante.Sustitucion(id, o.Uuid!), ct);
                 if (!r.EsCorrecto)
                 {
                     return r.Error!.Codigo == SolicitarComprobante.Carrera ? Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado()) : r;
@@ -139,7 +139,7 @@ public sealed class SustituirComprobante(
     {
         var sustituye = await sql.EscalarAsync(
             "SELECT sustituye_a_id FROM fis_comprobante WHERE id = @n AND empresa_id = @e AND sucursal_id = @s", ct, ("@n", nuevoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        return sustituye is byte[] b && new Guid(b) == originalId
+        return sustituye is Guid b && b == originalId
             ? Resultado.Correcto(new ResultadoDeSolicitud(true, (await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, nuevoId, ct))!))
             : Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado());
     }

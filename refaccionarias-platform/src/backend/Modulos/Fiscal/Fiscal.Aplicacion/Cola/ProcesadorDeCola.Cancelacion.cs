@@ -60,12 +60,11 @@ public sealed partial class ProcesadorDeCola
     {
         var original = await sql.EscalarAsync(
             "SELECT sustituye_a_id FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
-        if (original is not byte[] bytes)
+        if (original is not Guid originalId)
         {
             return;
         }
 
-        var originalId = new Guid(bytes);
         if (!await EncolarCancelacionAsync(e.EmpresaId, e.SucursalId, originalId, MotivoSustitucion, uuid, null, null, null, null, ahora, ct))
         {
             await AtencionAsync(e.EmpresaId, e.SucursalId, [e.ComprobanteId], "El original ya no estaba timbrado al timbrarse el sustituto: revise los dos comprobantes.", ahora, ct);
@@ -236,15 +235,15 @@ public sealed partial class ProcesadorDeCola
             var sustituto = await sql.EscalarAsync(
                 "SELECT id FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'timbrado' AND uuid = @uuid",
                 ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId), ("@uuid", c.SustitutoUuid));
-            if (sustituto is byte[] sid)
+            if (sustituto is Guid sid)
             {
                 _ = await sql.EjecutarAsync(
                     "UPDATE fis_comprobante_documento SET papel = 'ampara', actualizado_en = @ahora, version = version + 1 " +
                     "WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND papel = 'sustituye' AND activo = 1",
-                    ct, ("@ahora", ahora), ("@c", new Guid(sid)), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+                    ct, ("@ahora", ahora), ("@c", sid), ("@e", e.EmpresaId), ("@s", e.SucursalId));
                 _ = await sql.EjecutarAsync(
                     "UPDATE fis_comprobante SET requiere_atencion = 0, atencion_motivo = NULL, actualizado_en = @ahora, version = version + 1 WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
-                    ct, ("@ahora", ahora), ("@c", new Guid(sid)), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+                    ct, ("@ahora", ahora), ("@c", sid), ("@e", e.EmpresaId), ("@s", e.SucursalId));
             }
         }
 
@@ -279,7 +278,7 @@ public sealed partial class ProcesadorDeCola
             var sustituto = await sql.EscalarAsync(
                 "SELECT id FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'timbrado'",
                 ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
-            List<Guid> ambos = sustituto is byte[] sid ? [e.ComprobanteId, new Guid(sid)] : [e.ComprobanteId];
+            List<Guid> ambos = sustituto is Guid sid ? [e.ComprobanteId, sid] : [e.ComprobanteId];
             await AtencionAsync(
                 e.EmpresaId, e.SucursalId, ambos,
                 "La cancelación del original no procedió: hay dos facturas vigentes de la misma venta. Vuelva a pedirla o cancele el sustituto con motivo 02.", ahora, ct);
