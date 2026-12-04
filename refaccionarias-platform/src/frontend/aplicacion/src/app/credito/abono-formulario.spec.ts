@@ -84,7 +84,11 @@ async function cambiarDePersona(m: M, cerrarDialogos = true) {
   await entraBeto(m.ctl, TODOS);
   await asentar(m.f);
 }
-type Cuerpo = { documentoId: string; abono: unknown; pagos: { pagoId: string }[] };
+interface Cuerpo {
+  documentoId: string;
+  abono: unknown;
+  pagos: { pagoId: string }[];
+}
 
 describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)', () => {
   beforeEach(() => localStorage.clear());

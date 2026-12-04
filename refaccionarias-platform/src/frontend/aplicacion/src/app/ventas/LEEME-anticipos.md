@@ -26,4 +26,3 @@
 - Al salir la sesión o entrar otra persona, y al destruirse, `pendientes.ts`, `anticipos.ts`, `credito/abono-formulario.ts` y `credito/reversa-abono.ts` llaman a `descartar()`: nadie ve ni reintenta el envío de otro y no quedan latidos. La entrada del diario sigue a nombre de quien envió.
 - Cada una lleva un contador `vigencia`: tras cada `await` propio se compara antes de seguir (recuperar al abrir, anticipos por aplicar, leer el abono, diálogo de cobro). `descartar()` solo protege lo que pasa dentro de `ControladorDeCobro`.
 - Abono: al cambiar la sesión se genera otro `abonoId` y se limpia la captura completa. Reversa: la respuesta descartada no se guarda.
-
