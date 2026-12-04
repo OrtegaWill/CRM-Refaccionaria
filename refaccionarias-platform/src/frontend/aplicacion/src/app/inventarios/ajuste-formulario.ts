@@ -1,7 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { InventariosServicio } from '@nucleo/inventarios';
-import type { Ajuste, ClaseDeAjuste, ErrorDeApi, LineaDeAjusteNueva } from '@nucleo/inventarios';
+import type {
+  Ajuste,
+  ClaseDeAjuste,
+  ErrorDeApi,
+  LineaDeAjusteNueva,
+  ResultadoApi,
+} from '@nucleo/inventarios';
 import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
@@ -9,7 +16,8 @@ import { esMayor } from '@nucleo/comun/decimal';
 import { aCantidad, aCosto, cantidad, costoUnitario, errorDeCantidad } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
-import { capturaDeLaSesion, guardarCierreDelPanel } from './captura-sesion';
+import { guardarCierreDeSolicitud } from './ajuste-formulario-envio';
+import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -45,6 +53,21 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
           Para elegir productos necesitas el permiso de consultar el catálogo.
         </ui-aviso>
       }
+      @if (porConfirmar()) {
+        <ui-aviso tono="advertencia" data-por-confirmar>
+          No sabemos si la solicitud quedó registrada. Reintenta: se vuelve a enviar exactamente lo
+          mismo. No la captures otra vez.
+          <button
+            uiBoton
+            type="button"
+            data-reintentar
+            [disabled]="ocupado()"
+            (click)="reintentar()"
+          >
+            Reintentar
+          </button>
+        </ui-aviso>
+      }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
       }
@@ -71,7 +94,13 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
         @if (puedeCosto() && clase() === 'ajuste' && sentido() === 1) {
           <ui-campo etiqueta="Costo unitario (opcional)" [(valor)]="costoTexto" />
         }
-        <button uiBoton type="button" data-agregar-linea (click)="agregarLinea()">
+        <button
+          uiBoton
+          type="button"
+          data-agregar-linea
+          [disabled]="ocupado() || porConfirmar()"
+          (click)="agregarLinea()"
+        >
           Agregar línea
         </button>
         @if (lineas().length) {
@@ -104,6 +133,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
                       type="button"
                       variante="fantasma"
                       [attr.aria-label]="'Quitar ' + l.texto"
+                      [disabled]="ocupado() || porConfirmar()"
                       (click)="quitar($index)"
                     >
                       Quitar
@@ -127,7 +157,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
           uiBoton
           type="submit"
           variante="primario"
-          [disabled]="ocupado() || motivos.sinMotivos()"
+          [disabled]="ocupado() || porConfirmar() || motivos.sinMotivos()"
         >
           Solicitar ajuste
         </button>
@@ -144,7 +174,9 @@ export class AjusteFormulario {
   private readonly notificaciones = inject(NotificacionServicio);
   protected readonly motivos = inject(MotivosDeInv);
   protected readonly ref = inject<RefSuperposicion<Ajuste | false>>(RefSuperposicion);
-  private readonly intento = new IntentoLogico();
+  /** Sin respuesta, la solicitud queda congelada: otra clave la registraría dos veces (IT-162, H2; L27). */
+  private readonly congelado = new EnvioCongelado<null, ResultadoApi<Ajuste>>();
+  protected readonly porConfirmar = this.congelado.porConfirmar;
 
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly clases = CLASES;
@@ -181,10 +213,17 @@ export class AjusteFormulario {
   constructor() {
     void this.motivos.asegurar();
     capturaDeLaSesion(
-      () => this.lineas().length > 0,
-      () => this.lineas.set([]),
+      () => this.lineas().length > 0 || this.porConfirmar(),
+      () => {
+        this.lineas.set([]);
+        this.congelado.descartar();
+      },
     );
-    guardarCierreDelPanel(this.ref, () => this.lineas().length > 0);
+    guardarCierreDeSolicitud(this.ref, {
+      enviando: () => this.ocupado(),
+      porConfirmar: () => this.porConfirmar(),
+      hayCaptura: () => this.lineas().length > 0,
+    });
   }
 
   protected async agregarLinea(): Promise<void> {
@@ -239,7 +278,7 @@ export class AjusteFormulario {
 
   protected async solicitar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.ocupado()) return;
+    if (this.ocupado() || this.porConfirmar()) return;
     this.error.set(null);
     const clase = this.clase();
     const almacenId = this.almacen();
@@ -262,8 +301,21 @@ export class AjusteFormulario {
       })),
     };
     this.ocupado.set(true);
-    const r = await this.intento.ejecutar(cuerpo, (k) => this.api.solicitarAjuste(cuerpo, k));
+    this.resolver(await this.congelado.enviar(null, (k) => this.api.solicitarAjuste(cuerpo, k)));
+  }
+
+  /** Repite exactamente la solicitud de la que no se sabe si quedó registrada (misma clave y mismo cuerpo). */
+  protected async reintentar(): Promise<void> {
+    if (this.ocupado() || !this.porConfirmar()) return;
+    this.error.set(null);
+    this.ocupado.set(true);
+    this.resolver(await this.congelado.reintentar());
+  }
+
+  private resolver(e: EnvioResuelto<null, ResultadoApi<Ajuste>> | null): void {
     this.ocupado.set(false);
+    if (!e || e.destino === 'por-confirmar') return;
+    const r = e.resultado;
     if (!r.ok) {
       this.error.set(r.error);
       return;
