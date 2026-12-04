@@ -28,6 +28,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-150 Pantallas sin spec | programador-2 | `iter/IT-150-pantallas-sin-spec` | `/root/wt/IT-150` | specs nuevos en `app/cambio-contrasena`, `confirmar-cierre`, `inicio` | 2026-12-04 |
 | IT-151 Casos parciales | programador-1 | `iter/IT-151-casos-parciales` | `/root/wt/IT-151` | pruebas nuevas en `Ventas`, `Terceros`, `Catalogo` | 2026-12-04 |
 | IT-152 FIS: orden de bloqueos del sustituto | programador-2 | `iter/IT-152-fis-orden-sustituto` | `/root/wt/IT-152` | `Modulos/Fiscal` (cola), pruebas nuevas (encadenada sobre IT-149) | 2026-12-04 |
+| IT-153 Menores de compras y respaldo | programador-1 | `iter/IT-153-menores-compras-y-respaldo` | `/root/wt/IT-153` | pruebas de sugerencia, `app/compras/sugerencia*`, `app/cascaron/indicador-respaldo*`, catálogo de API | 2026-12-04 |
 
 ## Iteraciones cerradas
 
