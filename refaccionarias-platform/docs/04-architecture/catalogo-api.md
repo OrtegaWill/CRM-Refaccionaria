@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29; puesto al día el 2026-12-02 (SC-015, SC-016, DEC-131 a DEC-133) — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
 
-**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS, CRM y TAL, `/ven/anticipos`, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
+**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS integradas en `main` (`4f3186d8`, 2026-12-04) están en §10; cancelar, sustituir, descartar y verificar un comprobante, pendientes. Las de CRM y TAL, `/ven/anticipos`, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
 
 ## 1. Convenciones
 
@@ -175,7 +175,7 @@ Las operaciones de reserva, salida por consumo y entrada por devolución que usa
 
 ## 5. Ventas, caja, finanzas y fiscal
 
-VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado). FIS: planeado, sin rutas en el código.
+VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado). FIS: rutas construidas (§10), salvo cancelar, sustituir, descartar y verificar un comprobante (pendientes).
 
 **Todo dinero entra y sale por POS (SC-016, DEC-132).** VEN y FIN no pueden llamar a la caja (VEN nunca llama a POS; FIN nunca llama a VEN ni a POS). Por eso un anticipo se recibe y un abono se registra con `POST /pos/cobros`, y todo reembolso (cancelación o devolución con dinero, devolución de anticipo, reversa de abono) con `POST /pos/reembolsos`. `POST /ven/anticipos` y `POST /fin/abonos` no se construyen: responden 405 `core.ruta.metodo_no_permitido`. Las rutas de VEN y FIN que no mueven dinero de caja (cancelar, devolver a saldo a favor, aplicar un anticipo o un saldo) siguen siendo de su módulo; si la operación sí tiene dinero que devolver, responden 422 `ven.operacion.requiere_caja` con `importeAReembolsar`.
 
@@ -201,9 +201,10 @@ VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado).
 | `/fin/abonos` | `GET`; `GET /{id}`. Registrarlo es `POST /pos/cobros`; `POST`: 405 | `fin.abono.registrar` |
 | `/fin/saldos-favor` | `GET ?terceroId&conSaldo` (`terceroId` obligatorio). Sin ruta de escritura | `fin.abono.registrar` |
 | `/fis/receptores/{terceroId}` | `GET`, `PUT` | `fis.factura.emitir` |
-| `/fis/comprobantes` | `POST` (documentoId); `GET`; `POST /{id}/cancelar`; `GET /{id}/pdf`, `/xml` | `fis.factura.*` |
-| `/fis/globales` | `POST` (periodo), `GET` | `fis.global.emitir` |
-| `/fis/cola` | `GET` | `fis.factura.emitir` |
+| `/fis/comprobantes` | `POST` (documentoId); `GET`; `GET /{id}`, `/{id}/pdf`, `/{id}/xml`; `POST /{id}/resolver`. Pendientes: `POST /{id}/cancelar` y `/{id}/sustituir` (PR 102), `/{id}/descartar` y `/{id}/verificar` (en revisión) | emitir, `fis.factura.emitir`; consultar, `fis.comprobante.consultar`; resolver, `fis.factura.cancelar` |
+| `/fis/globales` | `GET /propuesta`; `POST` (periodo), `GET`. Además `GET /fis/documentos-sin-comprobante` | `fis.global.emitir` |
+| `/fis/cola` | `GET`; `POST /reanudar` | `fis.comprobante.consultar`; reanudar, `fis.emisor.administrar` |
+| `/fis/emisor`, `/fis/sucursal`, certificados, claves y catálogos | Lista completa en §10 | Ver §10 |
 
 Toda escritura de VEN, POS, FIN y COM acepta `Idempotency-Key` y, además, lleva un identificador que genera la terminal (UUID versión 7: `documentoId`, `lineaId`, `pagoId`, `cancelacionId`, `devolucionId`, `anticipoId`, `aplicacionId`, `abonoId`, `compraId`, `recepcionId`…), que es la llave primaria de su fila. Un identificador ya usado responde 409 con el registro existente, sea cual sea la clave. La respuesta guardada por la clave dura 24 horas; el 409 por identificador no caduca (SC-015).
 
@@ -743,9 +744,52 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | GET | `(raíz)` | sesión; lista los reportes que el usuario puede ver | No |
 | GET | `/{reporte}` | sesión; cada reporte declara su permiso `rep.*.consultar` | No |
 
+### FIS — `/api/v1/fis` (34 rutas)
+
+De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`4f3186d8`, 2026-12-04); no entran en el total de arriba. Todas responden `Cache-Control: no-store` y no existe `DELETE`.
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| POST | `/comprobantes` | `fis.factura.emitir` | Sí |
+| POST | `/comprobantes/{id}/resolver` | `fis.factura.cancelar` | Sí |
+| GET | `/comprobantes` | `fis.comprobante.consultar` | No |
+| GET | `/comprobantes/{id}` | `fis.comprobante.consultar` | No |
+| GET | `/comprobantes/{id}/xml` | `fis.comprobante.consultar` | No |
+| GET | `/comprobantes/{id}/pdf` | `fis.comprobante.consultar` | No |
+| GET | `/documentos/{documentoId}` | `fis.comprobante.consultar` | No |
+| GET | `/globales/propuesta` | `fis.global.emitir` | No |
+| POST | `/globales` | `fis.global.emitir` | Sí |
+| GET | `/globales` | `fis.global.emitir` | No |
+| GET | `/documentos-sin-comprobante` | `fis.global.emitir` | No |
+| POST | `/cola/reanudar` | `fis.emisor.administrar` | Sí |
+| GET | `/cola` | `fis.comprobante.consultar` | No |
+| GET | `/emisor` | `fis.emisor.administrar` | No |
+| PUT | `/emisor` | `fis.emisor.administrar` | Sí |
+| GET | `/sucursal` | `fis.emisor.administrar` | No |
+| PUT | `/sucursal` | `fis.emisor.administrar` | Sí |
+| GET | `/emisor/certificados` | `fis.emisor.administrar` | No |
+| POST | `/emisor/certificados` | `fis.emisor.administrar` | Sí |
+| POST | `/emisor/certificados/{id}/retirar` | `fis.emisor.administrar` | Sí |
+| GET | `/preparacion` | sesión; el caso de uso exige algún permiso de FIS | No |
+| GET | `/catalogos` | sesión | No |
+| GET | `/catalogos/{catalogo}` | sesión | No |
+| GET | `/claves-concepto` | `fis.clave.administrar` | No |
+| PUT | `/claves-concepto` | `fis.clave.administrar` | Sí |
+| GET | `/claves-concepto/faltantes` | `fis.clave.administrar` | No |
+| GET | `/unidades` | `fis.clave.administrar` | No |
+| PUT | `/unidades` | `fis.clave.administrar` | Sí |
+| GET | `/impuestos` | `fis.clave.administrar` | No |
+| PUT | `/impuestos` | `fis.clave.administrar` | Sí |
+| GET | `/formas-pago` | `fis.clave.administrar` | No |
+| PUT | `/formas-pago` | `fis.clave.administrar` | Sí |
+| GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
+| PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
+
+**Pendientes (no están en `main`):** `POST /comprobantes/{id}/cancelar` y `POST /comprobantes/{id}/sustituir` (pull request 102); `POST /comprobantes/{id}/descartar` y `POST /comprobantes/{id}/verificar` (en revisión). Su contrato es el de SPEC-FIS-001.
+
 ### Planeado, sin rutas en el código
 
-`/crm/*`, `/tal/*`, `/fis/*` (FIS, CRM y TAL no tienen módulo en `src/backend/Modulos`); `/ven/anticipos` (E2, SPEC-VEN-003); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+`/crm/*`, `/tal/*` (a `2d184c6`, CRM y TAL no tenían módulo en `src/backend/Modulos`; CRM no se revisó en la puesta al día de FIS); `/ven/anticipos` (E2, SPEC-VEN-003); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). De FIS, las cuatro rutas pendientes de su sección. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 

@@ -425,17 +425,18 @@ Puesta al día parcial contra `main` (`165b7b04`), solo para estas filas (condic
 
 ## Verificación de FIS, CRM y reservas (2026-12-04)
 
-Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió a correr ninguna. «Cubierto» significa que hay una prueba cuyo nombre describe el caso, no que se haya auditado su contenido. La bandera `fis` está apagada en la aplicación; `crm`, encendida. La tabla por clase no se regeneró. Las pruebas citadas están en `Pruebas/Integracion/` salvo que se diga otra cosa.
+Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió a correr ninguna. «Cubierto» significa que hay una prueba cuyo nombre describe el caso, no que se haya auditado su contenido. La bandera `fis` está apagada en la aplicación; `crm`, encendida. La tabla por clase no se regeneró. Las filas CP-FIS-02, 52, 53 y 54 se revisaron de nuevo contra `main` (`4f3186d8`). Las pruebas citadas están en `Pruebas/Integracion/` salvo que se diga otra cosa.
 
 | Caso | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
 | CP-FIS-01 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_60_…`; `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_…`; `aplicacion/src/app/fiscal/facturar.spec.ts` (`AC-FIS-01`) | Cubierto | Etiqueta `CP-FIS-01` |
-| CP-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs` (ventas que entran a la global) | Parcial | No se identificó una prueba con ese caso |
+| CP-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_70_incluidas_mas_excluidas_…`, `T8_se_emite_por_partes_…` (ventas cobradas sin comprobante entran a la global) | Parcial | Ninguna usa un cliente sin datos fiscales válidos |
 | CP-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (contra el simulador) | Cubierto con simulador | PAC real |
 | CP-FIS-50 | `Fiscal/CertificadosPruebas.cs`: `CP_FIS_75_…`, `CP_FIS_76_…` | Parcial | No se identificó la comprobación sobre respaldos |
 | CP-FIS-51 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (una rechazada no detiene a las demás) | Parcial | No se identificó la comprobación del motivo visible y la venta sin cambio; PAC real |
-| CP-FIS-52 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_…` (global e individual a la vez) | Parcial | No se identificó el caso en secuencia: global emitida y luego la individual |
-| CP-FIS-53 | Ninguna de emisión; solo el armado en `Pruebas/Unitarias/Fiscal` | Sin cubrir | Nota de crédito y cancelación |
+| CP-FIS-52 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_global_e_individual_a_la_vez_…` (solo una ampara la venta; si gana la global, la individual recibe 409 `BR-FIS-002`) | Parcial: solo en concurrencia | El caso en secuencia: global emitida y después la individual |
+| CP-FIS-53 | `Fiscal/NotaDeCreditoPruebas.cs`: `CP_FIS_53_la_devolucion_de_una_venta_facturada_crea_un_egreso_…`; vecinas `CP_FIS_71_…` y `BR_FIS_003_…` (6); armado en `Pruebas/Unitarias/Fiscal` | Cubierto con simulador | PAC real. La cancelación (FR-FIS-007) sigue sin prueba en `main` (PR 102) |
+| CP-FIS-54 | Ninguna | Sin prueba | E2 (documento con origen en una orden) |
 | CP-CRM-01 | `Crm/TareasPruebas.cs`: `P1_AC_CRM_01_…` | Cubierto | Etiqueta `CP-CRM-01` |
 | CP-CRM-02 | `Crm/SeguimientoPruebas.cs`: `P2_AC_CRM_02_CP_CRM_02_…` | Cubierto | — |
 | CP-CRM-03 | `Crm/TareasPruebas.cs`: `P3_AC_CRM_03_…` | Cubierto | Etiqueta `CP-CRM-03` |
@@ -445,6 +446,39 @@ Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió 
 | CP-INV-52 | `Inventarios/TareasPruebas.cs`: `BR_INV_012_la_tarea_libera_las_reservas_vencidas_…` | Cubierto | Etiqueta `CP-INV-52` |
 
 Lo de SPEC-TAL-003 sobre FR-INV-006 (reserva desde la orden de servicio) es de E2 y no tiene código de TAL.
+
+## Verificación de criterios de aceptación (2026-12-04)
+
+Contra `main` (`4f3186d8`). Se abrieron las pruebas citadas, sin correrlas. Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación; las de `aplicacion/`, bajo `src/frontend/`.
+
+| Criterio | Prueba que lo cubre | Cobertura | Lo que falta |
+|---|---|---|---|
+| AC-AUT-03 | `Automotriz/BusquedaPruebas.cs`: `BR_AUT_002_un_tipo_que_depende_del_motor_sin_motor_es_422_…`; `aplicacion/src/app/automotriz/pasos-de-vehiculo.spec.ts` («BR-AUT-002: … pide el motor») | Cubierto | — |
+| AC-CORE-01 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_10_un_documento_de_otra_empresa_o_de_otra_sucursal_responde_404_…` | Cubierto | — |
+| AC-CORE-02 | `Core/CanalDePeticionesPruebas.cs`: `BR_CORE_002_la_sucursal_sale_de_la_sesion_…` (consulta y cabeceras); `Core/AislamientoPruebas.cs`: `AC_IT011_5_BR_CORE_002_crear_…_ignora_lo_que_diga_el_cuerpo` | Cubierto en el canal | Ninguna envía otra sucursal en el cuerpo de una venta |
+| AC-CORE-03 | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_una_operacion_fuera_de_politica_responde_428_y_la_aprueba_un_tercero_…`, `…_el_autorizador_se_identifica_con_sus_credenciales_en_la_misma_terminal_…` | Cubierto con un módulo de prueba | — |
+| AC-CORE-04 | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_nadie_autoriza_lo_que_solicito_salvo_que_el_parametro_…` (la etiqueta `AC-CORE-04` de `autorizacion/interceptor.spec.ts` prueba el reenvío, no esto) | Cubierto | — |
+| AC-CORE-05 | `Catalogo/PreciosPruebas.cs` (el precio autorizado deja registro `precio` en `core_bitacora`); `Catalogo/ConceptosPruebas.cs`: `FR_CAT_014_el_historial_…_valor_anterior_y_nuevo`; `Transversales/BitacoraPruebas.cs`: `…_la_bitacora_no_tiene_rutas_de_cambio_ni_de_borrado_…` | Parcial | Ninguna comprueba en el registro de bitácora de un cambio de precio usuario, terminal, fecha y valores anterior y nuevo |
+| AC-CORE-06 | `Transversales/FoliosEventosEIdempotenciaPruebas.cs`: `AC_IT021_3_cincuenta_documentos_desde_cinco_conexiones_reciben_folios_consecutivos_…` | Cubierto con documento de prueba | No son ventas |
+| AC-CORE-07 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_no_se_deshabilita_un_modulo_que_otro_habilitado_requiere_ni_se_habilita_uno_sin_sus_dependencias` | Cubierto (con `pos` sin `ven`) | El ejemplo con taller es E2 |
+| AC-CORE-08 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_el_canal_niega_las_rutas_de_un_modulo_deshabilitado_y_conserva_los_datos` | Parcial | Que lo anterior siga visible en la ficha del cliente (taller, E2) |
+| AC-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_70_…`, `T8_…` | Parcial | Cliente sin datos fiscales válidos (ver CP-FIS-02) |
+| AC-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_sin_red_veinte_facturas_salen_en_orden_al_volver_…` | Cubierto con simulador | PAC real |
+| AC-INV-01 | `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_…`, `BR_INV_001_compensar_crea_un_movimiento_contrario_que_referencia_al_original_…` | Cubierto | — |
+| AC-INV-02 | `Inventarios/PropiedadDelLibroPruebas.cs`: `BR_INV_002_despues_de_operaciones_al_azar_concurrentes_el_saldo_es_la_suma_…`; `Inventarios/TareasPruebas.cs`: `BR_INV_002_la_verificacion_detecta_un_saldo_que_no_suma_…` | Parcial | La corrida al azar no incluye traspasos |
+| AC-INV-03 | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_004_una_reserva_no_es_una_salida_…` | Cubierto | — |
+| AC-INV-04 | `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_4_treinta_ventas_a_la_vez_por_la_ultima_pieza_pasa_una_…` | Cubierto | — |
+| AC-INV-05 | `Ventas/ConfirmacionSimultaneaDeVentaPruebas.cs`: `BR_VEN_008_diez_documentos_enviados_dos_veces_a_la_vez_…_dejan_una_salida_…`; `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_009_repetir_la_linea_de_origen_…` | Cubierto | — |
+| AC-INV-08 | `Inventarios/TraspasosPruebas.cs`: `BR_INV_007_el_traspaso_completo_…_con_el_transito_fuera_del_disponible_del_destino` | Cubierto | — |
+| AC-POS-01 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («sin turno abierto avisa y no deja cobrar…») | Cubierto | — |
+| AC-SYN-02 | `Sincronizacion/ActivacionPruebas.cs`: `AC_SYN_01_un_codigo_vencido_un_codigo_usado_y_uno_inexistente_dan_el_mismo_422`, `AC_SYN_01_un_codigo_ya_usado_no_sirve_…` | Cubierto | — |
+| AC-SYN-03 | Sin prueba | Sin prueba | Ninguna declara ni comprueba la activación sin internet |
+| AC-VEN-02 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente con descuento vencido); `Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | Cubierto | — |
+| AC-VEN-03 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_…` (428 `ven.margen.autorizar` bajo el margen y confirmación solo al autorizar) | Cubierto | — |
+| AC-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_no_queda_documento_ni_pago_ni_salida_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…` | Cubierto | Se prueba con una línea, no con tres |
+| AC-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` | Cubierto | — |
+| AC-VEN-07 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («faltantes (BR-VEN-003): … abre la decisión…») | Cubierto | — |
+| AC-VEN-09 | `Ventas/CorreccionesPruebas.cs` (tres devoluciones de una pieza sobre tres; la siguiente es 422 `BR-VEN-013` con vendida, devuelta y devolvible) | Cubierto | — |
 
 ## Pruebas automatizadas de lo construido (por clase)
 
