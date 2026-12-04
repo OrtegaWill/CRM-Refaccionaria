@@ -15,5 +15,5 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 
 - Cantidades y costos: `comun-inv.ts` y `@nucleo/comun/decimal`; la coma no se acepta.
 - Lo que mueve inventario sin respuesta se congela (`EnvioCongelado`) y se repite con la misma clave.
-- Captura a medias: `captura-sesion.ts`. En la existencia inicial avisa al cerrar sesión y al recargar, pero **no** al cambiar de pantalla (falta `canDeactivate` en `rutas.ts`).
+- Captura a medias: `captura-sesion.ts`. En la existencia inicial y en el conteo avisa al cerrar sesión, al recargar y al cambiar de pantalla (`canDeactivate` en `rutas.ts`). Al simular, el navegador quita el foco a lo bloqueado: `captura-apertura.ts` lo devuelve.
 - Orden de bloqueos: es del servidor (ver el LEEME del módulo Inventarios); las pantallas no bloquean nada.

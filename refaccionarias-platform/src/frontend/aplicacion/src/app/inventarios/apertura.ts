@@ -140,7 +140,7 @@ type RespuestaDeApertura = Awaited<ReturnType<InventariosServicio['cargarApertur
             type="file"
             data-archivo
             accept=".csv,text/csv"
-            [disabled]="porConfirmar()"
+            [disabled]="bloqueado()"
             [attr.aria-describedby]="rechazo() ? 'rechazo-apertura' : null"
             [attr.aria-invalid]="rechazo() ? 'true' : null"
             (change)="elegir($any($event.target).files)"

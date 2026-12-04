@@ -1,9 +1,11 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
   ElementRef,
   Injector,
   afterNextRender,
+  effect,
   inject,
   input,
   output,
@@ -76,6 +78,7 @@ function revisar(l: Linea): ErroresDeLinea {
             [valor]="l.codigo"
             [error]="errores().get(l.id)?.codigo ?? null"
             [deshabilitado]="bloqueada()"
+            (keydown.enter)="preparar()"
             (valorChange)="cambiar(l.id, { codigo: $event })"
           />
           <ui-campo
@@ -84,6 +87,7 @@ function revisar(l: Linea): ErroresDeLinea {
             [valor]="l.cantidad"
             [error]="errores().get(l.id)?.cantidad ?? null"
             [deshabilitado]="bloqueada()"
+            (keydown.enter)="preparar()"
             (valorChange)="cambiar(l.id, { cantidad: $event })"
           />
           <ui-campo
@@ -92,6 +96,7 @@ function revisar(l: Linea): ErroresDeLinea {
             [valor]="l.costo"
             [error]="errores().get(l.id)?.costo ?? null"
             [deshabilitado]="bloqueada()"
+            (keydown.enter)="preparar()"
             (valorChange)="cambiar(l.id, { costo: $event })"
           />
           <button
@@ -149,7 +154,10 @@ export class CapturaDeApertura {
     'agregarBoton',
     { read: ElementRef },
   );
+  private readonly documento = inject(DOCUMENT);
   private siguiente = 1;
+  /** Quien tenía el foco al pedir la simulación: al bloquearse, el navegador se lo quita. */
+  private volverA: HTMLElement | null = null;
   protected readonly lineas = signal<readonly Linea[]>([]);
   protected readonly errores = signal<ReadonlyMap<number, ErroresDeLinea>>(new Map());
 
@@ -158,6 +166,19 @@ export class CapturaDeApertura {
       () => this.lineas().length > 0,
       () => this.vaciar(),
     );
+    effect(() => {
+      if (this.bloqueada()) return;
+      const antes = this.volverA;
+      if (!antes) return;
+      this.volverA = null;
+      afterNextRender(
+        () => {
+          const activo = this.documento.activeElement;
+          if (!activo || activo === this.documento.body) antes.focus();
+        },
+        { injector: this.injector },
+      );
+    });
   }
 
   vaciar(): void {
@@ -194,6 +215,7 @@ export class CapturaDeApertura {
   }
 
   protected preparar(): void {
+    if (this.bloqueada()) return;
     const lineas = this.lineas();
     const errores = new Map(lineas.map((l) => [l.id, revisar(l)]));
     this.errores.set(errores);
@@ -202,6 +224,8 @@ export class CapturaDeApertura {
     const filas = lineas.map((l) =>
       [l.codigo, l.cantidad, l.costo].map((t) => celda(t.trim())).join(','),
     );
+    const activo = this.documento.activeElement as HTMLElement | null;
+    this.volverA = activo && this.anfitrion.nativeElement.contains(activo) ? activo : null;
     const texto = ['codigo,cantidad,costo_unitario', ...filas, ''].join('\r\n');
     this.lista.emit(
       new File([texto], 'existencia-capturada.csv', { type: 'text/csv', lastModified: ++armados }),

@@ -1,7 +1,17 @@
 import { TestBed } from '@angular/core/testing';
-import { CapturaServicio } from '@nucleo';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  boton,
+  capa,
+  conSesion,
+  configurar,
+  limpiar,
+  responderPermisos,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { INV, responderAlmacenes } from '../../pruebas/inv';
 import { permisos } from '../../pruebas/ter-cat';
 import { Apertura } from './apertura';
@@ -73,6 +83,18 @@ async function simulada(m: Montaje) {
   await pulsar(m, '[data-simular-captura]');
   m.ctl.expectOne(`${INV}/aperturas`).flush(resultado({ huella: 'h-1' }));
   await asentar(m.f);
+}
+
+const PERMISOS = ['inv.movimiento.registrar', 'cat.costo.consultar'];
+
+/** Otra persona inicia sesión sin cerrar la pantalla. */
+async function entraOtraPersona(m: Montaje) {
+  const p = TestBed.inject(SesionServicio).iniciar('otra', 'secreta-123');
+  m.ctl.expectOne(`${API}/core/sesiones`).flush({ ...respuestaDeInicio(2), usuarioId: 'u2' });
+  await p;
+  responderPermisos(m.ctl, permisos(...PERMISOS));
+  await asentar(m.f);
+  m.ctl.match(() => true);
 }
 
 describe('Existencia inicial capturada a mano (IT-080; SPEC-INV-001 §5.1, DEC-129 punto 5)', () => {
@@ -206,5 +228,65 @@ describe('Existencia inicial capturada a mano (IT-080; SPEC-INV-001 §5.1, DEC-1
     await pulsar(m, '[data-simular-captura]');
     expect(boton(m.el, 'Simular líneas')).not.toBeNull();
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('agregar una línea después de simular descarta la simulación', async () => {
+    const m = await montar();
+    await simulada(m);
+    await pulsar(m, '[data-agregar-linea]');
+    expect($<HTMLButtonElement>(m, '[data-aplicar]').disabled).toBe(true);
+    expect($<HTMLButtonElement>(m, '[data-simular]').disabled).toBe(true);
+  });
+
+  it('lo capturado y simulado no pasa a otra persona que inicia sesión', async () => {
+    const m = await montar();
+    await simulada(m);
+    await entraOtraPersona(m);
+    expect(m.el.querySelector('[data-linea]')).toBeNull();
+    expect(m.el.querySelector('[data-resultado]')).toBeNull();
+    expect($<HTMLButtonElement>(m, '[data-simular]').disabled).toBe(true);
+    expect($<HTMLButtonElement>(m, '[data-aplicar]').disabled).toBe(true);
+  });
+
+  it('la respuesta de una simulación de la persona anterior se ignora', async () => {
+    const m = await montar();
+    await capturar(m, [['PRB-1', '2', '10']]);
+    await pulsar(m, '[data-simular-captura]');
+    const s = m.ctl.expectOne(`${INV}/aperturas`);
+    await entraOtraPersona(m);
+    s.flush(resultado({ huella: 'h-1' }));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-resultado]')).toBeNull();
+  });
+
+  it('mientras se simula, el selector de archivo está bloqueado', async () => {
+    const m = await montar();
+    await capturar(m, [['PRB-1', '2', '10']]);
+    await pulsar(m, '[data-simular-captura]');
+    expect($<HTMLInputElement>(m, '[data-archivo]').disabled).toBe(true);
+    m.ctl.expectOne(`${INV}/aperturas`).flush(resultado({ huella: 'h-1' }));
+    await asentar(m.f);
+    expect($<HTMLInputElement>(m, '[data-archivo]').disabled).toBe(false);
+  });
+
+  it('teclado: Enter en un campo simula y el foco vuelve a él', async () => {
+    const m = await montar();
+    await capturar(m, [['PRB-1', '2', '10']]);
+    for (const [selector, tecla] of [
+      ['[data-linea="1"] [data-campo="costo"] input', true],
+      ['[data-simular-captura]', false],
+    ] as const) {
+      const origen = $<HTMLElement>(m, selector);
+      origen.focus();
+      if (tecla)
+        origen.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+      else origen.click();
+      await asentar(m.f);
+      // El navegador quita el foco a lo que se deshabilita; jsdom no.
+      origen.blur();
+      m.ctl.expectOne(`${INV}/aperturas`).flush(resultado({ huella: 'h-1' }));
+      await asentar(m.f);
+      expect(document.activeElement, selector).toBe(origen);
+    }
   });
 });
