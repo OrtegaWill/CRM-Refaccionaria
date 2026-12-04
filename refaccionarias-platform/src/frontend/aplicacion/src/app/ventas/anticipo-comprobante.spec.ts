@@ -1,6 +1,8 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
 import type { Comprobante } from '@nucleo/pos';
+import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { DATOS_SUPERPOSICION, RefSuperposicion, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
@@ -131,18 +133,31 @@ describe('CP_POS_57: qué reembolsos pide cada impresión desde el anticipo', ()
     localStorage.clear();
   });
 
-  async function montar(antes?: (ctl: ReturnType<typeof configurar>) => Promise<void>) {
+  async function montar(perdidos?: string[]) {
     const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
       { provide: DATOS_SUPERPOSICION, useValue: { anticipoId: 'an-1' } },
       { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
     ]);
     await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    if (perdidos) {
+      anotarOperacionDeDinero({
+        usuarioId: TestBed.inject(SesionServicio).usuario()!,
+        tipo: 'devolucionAnticipo',
+        clave: 'k-1',
+        operacionId: 'dv-perdida',
+        documentoId: 'an-1',
+        pagoIds: perdidos,
+      });
+    }
     const f = TestBed.createComponent(AnticipoDetalle);
     await asentar(f);
     ctl
       .expectOne((r) => r.url === MOTIVOS_URL)
       .flush(pagina([{ id: 'mo-1', clave: 'M1', descripcion: 'Motivo de prueba' }]));
-    await antes?.(ctl);
+    if (perdidos) {
+      await asentar(f);
+      ctl.expectOne(`${POS}/pagos/${perdidos[0]}`).flush({ pagoId: perdidos[0] });
+    }
     const leer = async () => {
       await asentar(f);
       ctl.expectOne(`${VEN}/anticipos/an-1`).flush({
@@ -206,25 +221,7 @@ describe('CP_POS_57: qué reembolsos pide cada impresión desde el anticipo', ()
   });
 
   it('el recuperado tras recargar pide todos los pagos anotados en el diario', async () => {
-    localStorage.setItem(
-      'ven.diario-de-dinero',
-      JSON.stringify([
-        {
-          usuarioId: 'ana',
-          tipo: 'devolucionAnticipo',
-          clave: 'k-1',
-          operacionId: 'dv-perdida',
-          documentoId: 'an-1',
-          pagoIds: ['pg-a', 'pg-b'],
-          dueno: 'cerrada',
-          latido: 0,
-        },
-      ]),
-    );
-    const m = await montar(async (ctl) => {
-      await new Promise((r) => setTimeout(r, 20));
-      ctl.expectOne(`${POS}/pagos/pg-a`).flush({ pagoId: 'pg-a' });
-    });
+    const m = await montar(['pg-a', 'pg-b']);
     expect(await m.imprimir('[data-imprimir-recuperado]')).toEqual(['false', ['pg-a', 'pg-b']]);
   });
 });
