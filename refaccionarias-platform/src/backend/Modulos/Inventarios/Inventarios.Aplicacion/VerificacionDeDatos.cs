@@ -17,10 +17,7 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
         new("inv_producto_almacen", "almacen_id", "inv_almacen"),
         new("inv_producto_almacen", "ubicacion_id", "inv_ubicacion"),
         new("inv_saldo", "almacen_id", "inv_almacen"),
-        new("inv_movimiento", "almacen_id", "inv_almacen"),
-        new("inv_movimiento", "compensa_a_id", "inv_movimiento"),
         new("inv_reserva", "almacen_id", "inv_almacen"),
-        new("inv_negativo_pendiente", "movimiento_id", "inv_movimiento"),
         new("inv_conteo", "almacen_id", "inv_almacen"),
         new("inv_conteo", "ajuste_id", "inv_ajuste"),
         new("inv_conteo_linea", "conteo_id", "inv_conteo"),
@@ -28,11 +25,30 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
         new("inv_ajuste", "conteo_id", "inv_conteo"),
         new("inv_ajuste", "traspaso_id", "inv_traspaso"),
         new("inv_ajuste_linea", "ajuste_id", "inv_ajuste"),
-        new("inv_ajuste_linea", "movimiento_id", "inv_movimiento"),
         new("inv_traspaso", "almacen_origen_id", "inv_almacen"),
         new("inv_traspaso", "almacen_destino_id", "inv_almacen"),
         new("inv_traspaso", "ajuste_id", "inv_ajuste"),
         new("inv_traspaso_linea", "traspaso_id", "inv_traspaso"),
+    ];
+
+    /// <summary>
+    /// Las relaciones que tocan los movimientos van con la sentencia entera escrita: la regla de arquitectura de BR-INV-001 no admite el nombre de esa tabla
+    /// suelto para armar una consulta. Cada fila es: tabla y columna, consulta que cuenta y consulta que lista las huérfanas (como mucho cien).
+    /// </summary>
+    private static readonly (string Nombre, string Contar, string Huerfanas)[] DeMovimientos =
+    [
+        ("inv_movimiento.almacen_id",
+            "SELECT COUNT(almacen_id) FROM inv_movimiento",
+            "SELECT h.almacen_id FROM inv_movimiento h LEFT JOIN inv_almacen p ON p.id = h.almacen_id WHERE p.id IS NULL LIMIT 100"),
+        ("inv_movimiento.compensa_a_id",
+            "SELECT COUNT(compensa_a_id) FROM inv_movimiento",
+            "SELECT h.compensa_a_id FROM inv_movimiento h LEFT JOIN inv_movimiento p ON p.id = h.compensa_a_id WHERE h.compensa_a_id IS NOT NULL AND p.id IS NULL LIMIT 100"),
+        ("inv_negativo_pendiente.movimiento_id",
+            "SELECT COUNT(movimiento_id) FROM inv_negativo_pendiente",
+            "SELECT h.movimiento_id FROM inv_negativo_pendiente h LEFT JOIN inv_movimiento p ON p.id = h.movimiento_id WHERE p.id IS NULL LIMIT 100"),
+        ("inv_ajuste_linea.movimiento_id",
+            "SELECT COUNT(movimiento_id) FROM inv_ajuste_linea",
+            "SELECT h.movimiento_id FROM inv_ajuste_linea h LEFT JOIN inv_movimiento p ON p.id = h.movimiento_id WHERE h.movimiento_id IS NOT NULL AND p.id IS NULL LIMIT 100"),
     ];
 
     private static readonly (string Tabla, string TipoDeFolio)[] Documentos =
@@ -46,6 +62,13 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
             {
                 var resultados = new List<ComprobacionDeDatos> { await SaldosAsync(ct), await FaltantesAsync(ct) };
                 resultados.AddRange(await ReferenciasHuerfanas.ComprobarAsync(sql, Modulo, Relaciones, ct));
+                foreach (var (nombre, contar, huerfanas) in DeMovimientos)
+                {
+                    var revisados = await sql.ContarAsync(contar, ct);
+                    var sueltas = await sql.ListarAsync(huerfanas, l => l.GetGuid(0).ToString(), ct);
+                    resultados.Add(new ComprobacionDeDatos($"inv.huerfanas.{nombre}", revisados, sueltas.Count, [.. sueltas.Take(ReferenciasHuerfanas.Muestras)]));
+                }
+
                 var guardadas = await series.ListarAsync(ct);
                 foreach (var (tabla, tipo) in Documentos)
                 {
@@ -76,16 +99,15 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
     /// <summary>Movimientos o reservas activas que suman algo y no tienen fila de saldo: la comparación por saldo no los ve.</summary>
     private async Task<ComprobacionDeDatos> FaltantesAsync(CancellationToken ct)
     {
-        const string Origen =
-            "(SELECT sucursal_id, concepto_id, almacen_id FROM inv_movimiento GROUP BY sucursal_id, concepto_id, almacen_id HAVING SUM(sentido * cantidad) <> 0 "
-            + "UNION SELECT sucursal_id, concepto_id, almacen_id FROM inv_reserva WHERE estado = 'activa' AND cantidad > cantidad_consumida) o";
-        const string SinSaldo =
-            " FROM " + Origen + " LEFT JOIN inv_saldo s ON s.sucursal_id = o.sucursal_id AND s.concepto_id = o.concepto_id AND s.almacen_id = o.almacen_id WHERE s.id IS NULL";
-        var revisados = await sql.ContarAsync("SELECT COUNT(*) FROM " + Origen, ct);
-        var fallas = await sql.ContarAsync("SELECT COUNT(*)" + SinSaldo, ct);
-        var muestras = await sql.ListarAsync(
-            "SELECT o.concepto_id, o.almacen_id" + SinSaldo + " LIMIT " + ReferenciasHuerfanas.Muestras, l => $"concepto {l.GetGuid(0)} almacén {l.GetGuid(1)}", ct);
-        return new ComprobacionDeDatos("inv.saldos.faltantes", revisados, fallas, muestras);
+        var revisados = await sql.ContarAsync(
+            "SELECT COUNT(*) FROM (SELECT sucursal_id, concepto_id, almacen_id FROM inv_movimiento GROUP BY sucursal_id, concepto_id, almacen_id HAVING SUM(sentido * cantidad) <> 0 "
+            + "UNION SELECT sucursal_id, concepto_id, almacen_id FROM inv_reserva WHERE estado = 'activa' AND cantidad > cantidad_consumida) o", ct);
+        var faltan = await sql.ListarAsync(
+            "SELECT o.concepto_id, o.almacen_id FROM (SELECT sucursal_id, concepto_id, almacen_id FROM inv_movimiento GROUP BY sucursal_id, concepto_id, almacen_id HAVING SUM(sentido * cantidad) <> 0 "
+            + "UNION SELECT sucursal_id, concepto_id, almacen_id FROM inv_reserva WHERE estado = 'activa' AND cantidad > cantidad_consumida) o "
+            + "LEFT JOIN inv_saldo s ON s.sucursal_id = o.sucursal_id AND s.concepto_id = o.concepto_id AND s.almacen_id = o.almacen_id WHERE s.id IS NULL LIMIT 100",
+            l => $"concepto {l.GetGuid(0)} almacén {l.GetGuid(1)}", ct);
+        return new ComprobacionDeDatos("inv.saldos.faltantes", revisados, faltan.Count, [.. faltan.Take(ReferenciasHuerfanas.Muestras)]);
     }
 
     /// <summary>Folios repetidos en una sucursal, sin serie, o que la serie volvería a entregar (BR-CORE-006).</summary>
