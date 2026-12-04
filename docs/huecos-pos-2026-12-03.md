@@ -34,3 +34,4 @@ Nada se compiló ni ejecutó.
 14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir.
 15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global.
 16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación.
+17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar.

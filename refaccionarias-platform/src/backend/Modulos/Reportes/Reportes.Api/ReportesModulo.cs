@@ -37,6 +37,9 @@ public sealed class ReportesModulo : IModulo
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeCaja(p.GetRequiredService<Plataforma.Caja.Contratos.IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeAlmacen(p.GetRequiredService<Plataforma.Inventarios.Contratos.IConsultasInventario>()));
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeProductoVendido(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<IConsultasCatalogo>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeProductoEnInventario(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeClienteDeCartera(p.GetRequiredService<IConsultasCartera>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeMargenes(p.GetRequiredService<IConsultasVentas>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentasBajoMargen(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IPermisos>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));

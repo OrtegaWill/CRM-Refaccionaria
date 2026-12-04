@@ -120,6 +120,62 @@ public sealed partial class ConsultasVentasParaReportes(ComandosSql sql, IAutori
 
     private static long Ent(object? v) => v is null ? 0L : Convert.ToInt64(v, CultureInfo.InvariantCulture);
 
+    // ---- opciones de filtro con identificador y nombre (cliente y motivo) ----
+
+    private const string DesdeCancelaciones = " FROM ven_cancelacion c JOIN ven_documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id";
+
+    private const string DesdeDevoluciones = " FROM ven_devolucion v JOIN ven_documento d ON d.id = v.documento_id AND d.empresa_id = v.empresa_id";
+
+    public async Task<IReadOnlyList<OpcionDeVentas>> OpcionesConNombreAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string filtro, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(periodo);
+        return filtro switch
+        {
+            "clienteId" => await ClientesDelPeriodoAsync(alcance, periodo, cancelacion),
+            "motivoId" => await MotivosDelPeriodoAsync(alcance, periodo, cancelacion),
+            _ => [],
+        };
+    }
+
+    private async Task<IReadOnlyList<(Guid Id, string? Nombre, DateTimeOffset Ultima)>> DelPeriodoAsync(
+        AlcanceDeReporte alcance, PeriodoDeReporte periodo, string columnas, string desde, string alias, string grupo, CancellationToken ct)
+    {
+        var c = Rango(alcance, alias, periodo.Inicio, periodo.FinExcluido);
+        FiltrosDeDocumento(c, null, alcance.SoloUsuarioId, null, null);
+        return await sql.ListarAsync(
+            $"SELECT {columnas}, MAX({alias}.creado_en){desde}{c.Sql} GROUP BY {grupo} ORDER BY 3 DESC LIMIT 5000",
+            l => (l.GetGuid(0), l.IsDBNull(1) ? null : l.GetString(1), ComandosSql.Fecha(l, 2)), ct, [.. c.Parametros]);
+    }
+
+    private async Task<IReadOnlyList<OpcionDeVentas>> ClientesDelPeriodoAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken ct)
+    {
+        const string columnas = "d.cliente_id, d.cliente_nombre";
+        const string grupo = "d.cliente_id, d.cliente_nombre";
+        var filas = new List<(Guid Id, string? Nombre, DateTimeOffset Ultima)>();
+        filas.AddRange(await DelPeriodoAsync(alcance, periodo, columnas, " FROM ven_documento d", "d", grupo, ct));
+        filas.AddRange(await DelPeriodoAsync(alcance, periodo, columnas, DesdeCancelaciones, "c", grupo, ct));
+        filas.AddRange(await DelPeriodoAsync(alcance, periodo, columnas, DesdeDevoluciones, "v", grupo, ct));
+        return [.. filas.OrderByDescending(f => f.Ultima).DistinctBy(f => f.Id).Select(f => new OpcionDeVentas(f.Id, f.Nombre))];
+    }
+
+    private async Task<IReadOnlyList<OpcionDeVentas>> MotivosDelPeriodoAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, CancellationToken ct)
+    {
+        var filas = new List<(Guid Id, string? Nombre, DateTimeOffset Ultima)>();
+        filas.AddRange(await DelPeriodoAsync(alcance, periodo, "c.motivo_id, NULL", DesdeCancelaciones, "c", "c.motivo_id", ct));
+        filas.AddRange(await DelPeriodoAsync(alcance, periodo, "v.motivo_id, NULL", DesdeDevoluciones, "v", "v.motivo_id", ct));
+        var opciones = new List<OpcionDeVentas>();
+        foreach (var id in filas.Select(f => f.Id).Distinct())
+        {
+            if (await motivos.DescripcionAsync(alcance.EmpresaId, id, ct) is { } descripcion)
+            {
+                opciones.Add(new OpcionDeVentas(id, descripcion));
+            }
+        }
+
+        return opciones;
+    }
+
     // ---- ventas por documento (día, turno, vendedor) ----
 
     /// <summary>Venta, cancelación y devolución en [inicio, fin) agrupadas por <paramref name="columna"/> del documento original (nula: todo en un solo grupo).</summary>

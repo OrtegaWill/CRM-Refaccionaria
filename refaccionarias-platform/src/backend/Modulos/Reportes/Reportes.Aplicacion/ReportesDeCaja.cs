@@ -87,7 +87,7 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
         var filtro = new FiltroDeCobros(agrupacion, contexto.Texto("formaPagoId"), contexto.Identificador("cajaId"), contexto.Identificador("cajeroId"), incluir);
         var (filas, t) = await caja.CobrosAsync(contexto.Alcance, contexto.Periodo!, filtro, cancelacion);
         var personas = agrupacion == AgrupacionDeCobros.Cajero ? await ArmadoDeFilas.PersonasAsync(usuarios, filas.Select(f => f.GrupoId), cancelacion) : new Dictionary<Guid, UsuarioResumen>();
-        var tz = TimeZoneInfo.FindSystemTimeZoneById(contexto.Periodo!.Zona);
+        var tz = ZonasHorarias.Buscar(contexto.Periodo!.Zona) ?? throw new TimeZoneNotFoundException(contexto.Periodo!.Zona);
         var datos = new List<Dictionary<string, object?>>();
         foreach (var f in filas)
         {
