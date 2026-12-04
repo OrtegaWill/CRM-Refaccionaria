@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { SuperposicionServicio } from '@ui';
+import type { HttpTestingController } from '@angular/common/http/testing';
 import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -178,6 +180,54 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         m.ctl.expectNone((r) => r.method !== 'GET');
       });
     }
+
+    async function reabrir(
+      f: Awaited<ReturnType<typeof abrirCerrada>>['f'],
+      ctl: HttpTestingController,
+    ) {
+      TestBed.inject(SuperposicionServicio).cerrarTodo();
+      await asentar(f);
+      boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
+      await asentar(f);
+      ctl
+        .expectOne(`${VEN}/documentos/doc-1`)
+        .flush({ ...DETALLE, saldoPorPagar: 0, estado: 'cancelado' });
+      await asentar(f);
+    }
+
+    it('BR-VEN-009 (C7): consultado y cerrado sin imprimir, el comprobante se vuelve a ver sin cobrar ni reembolsar', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).flush({ pagoId: 'pg-perdido' });
+      await asentar(m.f);
+      for (const copia of ['false', 'true']) {
+        await reabrir(m.f, m.ctl);
+        expect(await violacionesAxe(capa())).toEqual([]);
+        pulsar('[data-ver-comprobante-reembolso]');
+        await asentar(m.f);
+        const c = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+        expect(c.request.method).toBe('GET');
+        expect(c.request.params.get('copia')).toBe(copia);
+        m.ctl.expectNone((r) => r.method !== 'GET');
+      }
+      // Solo identificadores: nada de importes ni de datos del cliente.
+      expect(JSON.parse(localStorage.getItem('ven.reembolsos-por-ver')!)).toEqual([
+        { documentoId: 'doc-1', abierto: true },
+      ]);
+    });
+
+    it('BR-VEN-009 (C7): si el reembolso no quedó registrado no se ofrece comprobante', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl
+        .expectOne(`${POS}/pagos/pg-perdido`)
+        .flush({}, { status: 404, statusText: 'No existe' });
+      await asentar(m.f);
+      await reabrir(m.f, m.ctl);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
+    });
 
     it('sin nada en el diario no se ofrece la vista', async () => {
       await abrirCerrada({ estado: 'cancelado' }, false);

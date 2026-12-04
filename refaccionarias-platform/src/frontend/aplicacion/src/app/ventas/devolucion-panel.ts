@@ -39,6 +39,7 @@ import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { abrirComprobante } from './comprobante';
+import { marcarReembolsoAbierto } from './reembolsos-por-ver';
 import {
   DatosDeOperacion,
   MotivosDeVenta,
@@ -426,6 +427,7 @@ export class DevolucionPanel implements OnInit {
   protected imprimirReembolso(operacion: string): void {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
+    marcarReembolsoAbierto(this.doc().id);
     abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
   }
 
