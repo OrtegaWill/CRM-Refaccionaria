@@ -7,6 +7,7 @@
 | Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-127) |
 | Depende de | SPEC-CAT-001, SPEC-TER-001 |
 | Decisiones | ADR-008; DEC-049 |
+| Enmienda | Al final, el vehículo de la búsqueda en la cotización: **Propuesta, pendiente de aprobación** (D-13, DEC-204). No autoriza a programar (DEC-032) |
 
 ## 1. Objetivo
 
@@ -288,3 +289,60 @@ Salen de construir las pantallas (IT-032). **Prevalecen sobre §5.1** donde difi
 7. **Carga en segundo plano:** 202, y el avance se consulta en `GET /aut/versiones/{id}`, con `avance` de 0 a 100.
 8. **`listaPrecioId`:** solo con permiso de precios. La navegación por vehículo no lleva precio.
 9. **Orden de los resultados** (DEC-127, 7 y 8): primero lo que tiene existencia; después original, equivalente y genérica. Una pieza reemplazada con existencia va antes que su sustituto. Sin permiso de existencia o con INV deshabilitado, la existencia no ordena.
+
+## Propuesta, pendiente de aprobación: el vehículo de la búsqueda llega a la cotización (D-13)
+
+**Estado:** Propuesta, pendiente de aprobación. No autoriza a programar (DEC-032, DEC-204). La aprobación de §13 no la cubre. El contrato de la cotización, los datos y la migración están en SPEC-VEN-002 §14.
+
+**Base:** BR-AUT-008; FR-AUT-009, FR-AUT-010; UC-AUT-01 (paso 5 y FA1); UC-VEN-02; CP-VEN-54; D-13 (DEC-204, SC-022); SC-014.
+
+### Reglas
+
+1. El vínculo va solo por la interfaz de la aplicación. AUT no llama a VEN en el servidor y VEN no conoce a AUT. AUT no agrega rutas, tablas, migraciones, permisos ni eventos.
+2. Esto precisa la recomendación 5(a) de §5.1: VEN no guarda un `configuracionId` con ese nombre sino un contexto genérico `{ tipo, id, texto }`, con `tipo = "aut.configuracion"` e `id = configuracionId`.
+3. `texto` = «Vehículo: marca modelo año · motor X», o «· sin motor registrado», con los datos de la configuración que el servidor entregó al elegirla; es el formato que ya usan las pantallas. Se recorta a 200 caracteres. No lleva placa, número de serie ni datos del cliente.
+4. La interfaz lo compone y no usa `ICompatibilidad.DescribirConfiguracion`: no tiene ruta HTTP y hoy está declarada en `Automotriz.Contratos` sin implementación encontrada. Esta propuesta no la implementa.
+5. Hay contexto cuando la parte se pasa desde una consulta hecha con `configuracionId`: búsqueda de mostrador con vehículo, partes por vehículo, y la ficha o una alternativa abierta desde ellas. Sin vehículo, la parte pasa sin contexto.
+6. La búsqueda dentro de la pantalla de venta no tiene vehículo y no cambia.
+
+### Interfaz
+
+- Con `venPos` y `cotizaciones` encendidas y el permiso `ven.cotizacion.crear`, los resultados, las alternativas y la ficha ofrecen «Agregar a la cotización», operable con teclado. Sin eso, las pantallas quedan como hoy.
+- Las partes se juntan en la entrada de ticket (SPEC-VEN-002 §14.5), con un contador y la acción «Ir a cotizar», que abre `/venta`. Se reúnen **antes** de ir: salir de una venta en captura la descarta, como hoy.
+- Una sola configuración por entrada. Si se agrega una parte con otro vehículo, se pregunta: cambiar el vehículo (las partes ya juntadas se quedan) o no agregar. Nunca se reemplaza en silencio.
+- Una parte «sin aplicación» al vehículo se puede agregar con confirmación que lo dice; «verificar» muestra su marca (BR-AUT-007).
+- No se mandan precio ni existencia: los calcula la venta. Una parte sin existencia se puede cotizar (BR-AUT-006).
+
+### Criterios de aceptación (pasa o falla)
+
+| Nº | Criterio |
+|---|---|
+| 1 | Con vehículo en contexto, desde la búsqueda y desde partes por vehículo, la cotización guardada lleva `tipo`, `id` y `texto` de ese vehículo (parte de interfaz de CP-VEN-54) |
+| 2 | Al pasar desde la ficha o desde una alternativa abierta con vehículo, ocurre lo mismo |
+| 3 | Sin vehículo, la cotización se guarda sin contexto |
+| 4 | Un segundo vehículo distinto no entra sin la respuesta de la persona |
+| 5 | Sin el permiso o con alguna bandera apagada no hay acción ni cambio visible |
+| 6 | Ninguna petición de AUT cambia y las bibliotecas de ventas siguen sin palabras del giro |
+
+### Casos de prueba
+
+Los criterios 1 a 5 con teclado; texto con y sin motor y recortado a 200; cambio de motor ofrecido por el servidor (viaja la configuración elegida, no la anterior); respuesta vieja que llega tarde (no cambia el vehículo de lo agregado: cada parte toma el de la consulta que la mostró); entrada borrada al cambiar de persona; parte sin aplicación con y sin confirmación. Datos ficticios.
+
+### Mutaciones que deben morir
+
+1. Se manda el `configuracionId` anterior al cambiar de vehículo o de motor.
+2. Se adjunta el vehículo actual de la pantalla a un resultado de una consulta anterior.
+3. Una parte sin vehículo recibe contexto.
+4. El segundo vehículo reemplaza al primero sin preguntar.
+5. La ficha abierta con vehículo agrega la parte sin contexto.
+
+### Archivos a reservar para programarlo
+
+En `src/frontend/aplicacion/src/app/automotriz/`: `busqueda-mostrador.ts`, `navegacion-por-vehiculo.ts`, `resultados-de-partes.ts`, `ficha-parte.ts`, `comun-aut.ts`, `pase-a-cotizacion.ts` y `pase-a-cotizacion.spec.ts` (nuevos), y las pruebas existentes `busqueda-mostrador.spec.ts`, `navegacion-por-vehiculo.spec.ts` y `ficha-parte.spec.ts`. Se programa en la misma iteración que la parte de interfaz de SPEC-VEN-002 §14.9, después del servidor.
+
+### Preguntas para el dueño del producto
+
+| Nº | Pregunta | Recomendación |
+|---|---|---|
+| A1 | ¿Se permite juntar para cotizar una parte sin aplicación al vehículo? | Sí, con confirmación; hoy la ficha deriva a cotización |
+| A2 | ¿Basta juntar las partes antes de ir a la venta, o hace falta buscar por vehículo sin salir de un ticket ya armado? | Juntar antes; el panel de búsqueda por vehículo dentro de la venta, en otra enmienda si el mostrador lo pide |
