@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 5:35 p.m., documentos:** IT-223 (diccionario, catálogo de tablas, SPEC-CORE-002, casos de uso y épicas del taller, SRS, requisitos de giro, matriz, SC-024 y SC-025).
+
 **2026-12-04, 4:55 p.m. (DEC-210), documentos:** IT-218 (un borrador); IT-219 (anexos de SC-025); IT-220 (matriz y acta del POS); IT-221 (guía por rol y notas de versión); IT-222 (un borrador). En cola por carga del servidor: saldos iniciales en pantalla (FIN-SI-2), menores del POS de IT-191 y IT-192.
 
 **2026-12-04, 4:45 p.m. (DEC-209):** IT-214 (`Modulos/Fiscal`, sus pruebas y pantallas, SPEC-FIS-001); IT-215 (margen mínimo en CAT, SPEC-CAT-001); IT-216 (`HistorialDeSeguimiento.cs`, pruebas de CRM, SPEC-CRM-001 y FIN-001); IT-217 (documentos de taller, alcance, historias). En cola: R5 y R6 (tras IT-210).
