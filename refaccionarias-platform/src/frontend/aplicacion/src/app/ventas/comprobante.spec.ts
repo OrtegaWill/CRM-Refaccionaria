@@ -141,3 +141,96 @@ describe('Diálogo del comprobante (IT-033; SPEC-POS-001 §5.1)', () => {
     );
   });
 });
+
+/**
+ * IT-105 (SPEC-POS-001 §5.1): cada renglón cabe en el papel. jsdom no acomoda texto, así que se comprueban las tres partes
+ * por separado: columnas del texto, caja medida en `ch` (columnas de la propia letra) y esas columnas dentro del área que
+ * imprime la térmica (72 mm en papel de 80 y 48 mm en el de 58, a 203 puntos por pulgada).
+ */
+describe('Ningún renglón del comprobante se parte (IT-105; SPEC-POS-001 §5.1)', () => {
+  const PAPELES = [
+    { formato: '58', columnas: 32, imprimibleMm: 48 },
+    { formato: '80', columnas: 48, imprimibleMm: 72 },
+  ] as const;
+  /** Avance de un carácter respecto al tamaño de letra: el mayor de las monoespaciadas usuales (DejaVu Sans Mono). */
+  const AVANCE = 0.603;
+  const LARGO = 'Nombre de prueba muy largo que no cabe en un solo renglón del papel';
+  const base = {
+    ...COMPROBANTE,
+    esCopia: true,
+    cajero: { id: 'u', nombre: LARGO },
+    caja: { nombre: LARGO },
+    leyendas: { nombreComercial: LARGO, aviso: LARGO, pie: LARGO },
+    pagos: [
+      { formaPagoId: 'X', descripcion: LARGO, importe: 9999999.99, cambio: 1.5, referencia: LARGO },
+    ],
+    reembolsos: [{ formaPagoId: 'X', descripcion: LARGO, importe: -9999999.99, referencia: LARGO }],
+    saldoPorPagar: 9999999.99,
+  };
+  const sinDocumento = { ...base, documento: undefined, saldoPorPagar: 0 };
+  const abono = {
+    ...sinDocumento,
+    abono: {
+      folio: 'AB-000001',
+      creadoEn: '2026-12-03T10:00:00-06:00',
+      terceroNombre: LARGO,
+      importe: 9999999.99,
+      saldoRestanteDelCliente: 9999999.99,
+      aplicaciones: [{ folio: 'A-000123', importe: 9999999.99, saldoDespues: 9999999.99 }],
+    },
+  };
+  const anticipo = {
+    ...sinDocumento,
+    anticipo: {
+      folio: 'AN-000001',
+      creadoEn: '2026-12-03T10:00:00-06:00',
+      clienteNombre: LARGO,
+      moneda: 'MXN',
+      importe: 9999999.99,
+    },
+  };
+  const CASOS = [
+    ['venta', base, false],
+    ['abono', abono, false],
+    ['anticipo', anticipo, false],
+    ['reembolso', anticipo, true],
+  ] as const;
+
+  for (const { formato, columnas, imprimibleMm } of PAPELES) {
+    it(`${formato} mm: venta, abono, anticipo y reembolso no pasan de ${columnas} columnas`, () => {
+      for (const [nombre, c, deReembolso] of CASOS) {
+        const t = textoDeComprobante(c as never, formato, deReembolso);
+        for (const l of t.split('\n'))
+          expect(l.length, `${nombre}: «${l}»`).toBeLessThanOrEqual(columnas);
+      }
+    });
+
+    it(`${formato} mm impreso: la caja mide ${columnas} columnas y cabe en ${imprimibleMm} mm`, () => {
+      const html = htmlDeImpresion('x', formato);
+      const pre = /pre\{([^}]*)\}/.exec(html)?.[1] ?? '';
+      expect(pre).toContain(`width:${columnas}ch`);
+      expect(pre).toMatch(/padding:[\d.]+mm 0(;|$)/);
+      const letra = Number(/font:([\d.]+)mm\//.exec(pre)?.[1]);
+      expect(letra).toBeGreaterThan(0);
+      expect(columnas * letra * AVANCE).toBeLessThanOrEqual(imprimibleMm);
+    });
+  }
+
+  it('la vista previa mide en columnas de su propia letra, sin que el relleno le quite lugar', async () => {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const ref = abrirComprobante(TestBed.inject(SuperposicionServicio), 'doc-1', false);
+    await new Promise((r) => setTimeout(r, 20));
+    ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`).flush(COMPROBANTE);
+    await new Promise((r) => setTimeout(r, 20));
+    const css = [...document.querySelectorAll('style')].map((e) => e.textContent).join('\n');
+    const regla = (selector: string) =>
+      new RegExp(`\\.papel${selector}[^{,]*\\{([^}]*)\\}`).exec(css)?.[1] ?? '';
+    expect(regla('(?:\\[_ngcontent[^\\]]*\\])?')).toMatch(/box-sizing:\s*content-box/);
+    for (const { formato, columnas } of PAPELES)
+      expect(regla(`\\[data-formato=['"]?${formato}['"]?\\]`)).toMatch(
+        new RegExp(`width:\\s*calc\\(${columnas}ch \\+ 1px\\)`),
+      );
+    ref.cerrar();
+  });
+});

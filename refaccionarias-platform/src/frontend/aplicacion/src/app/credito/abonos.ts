@@ -8,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { FinanzasServicio } from '@nucleo/finanzas';
 import type { Abono } from '@nucleo/finanzas';
 import { Boton, Insignia, SuperposicionServicio } from '@ui';
@@ -16,6 +16,7 @@ import { ColumnaTabla } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
+import { abrirComprobante } from '../ventas/comprobante';
 import { AbonoFormulario } from './abono-formulario';
 import { importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
@@ -24,7 +25,8 @@ import { ReversaAbono } from './reversa-abono';
 /**
  * Abonos (IT-038; SPEC-FIN-001 §5.1, FR-FIN-004, BR-FIN-003). Se registra un abono (el dinero entra por caja) y se revierte
  * uno registrado por error, con autorización. Un abono no se edita ni se borra: se revierte completo y se vuelve a capturar.
- * Registrar y revertir mueven dinero de caja, así que piden también `pos.cobro.registrar`.
+ * Registrar y revertir mueven dinero de caja, así que piden también `pos.cobro.registrar`. Reimprimir un comprobante anterior
+ * (IT-106; FR-POS-005) lo pide también, con la caja encendida (`venPos`): siempre sale como copia.
  */
 @Component({
   selector: 'app-abonos',
@@ -60,6 +62,18 @@ import { ReversaAbono } from './reversa-abono';
       />
     </ng-template>
     <ng-template #celdaAcciones let-a>
+      @if (puedeReimprimir()) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-reimprimir
+          [attr.aria-label]="'Reimprimir el comprobante del abono ' + a.folio"
+          (click)="reimprimir(a)"
+        >
+          Reimprimir
+        </button>
+      }
       @if (a.estado === 'vigente' && puedeCobrar()) {
         <button
           uiBoton
@@ -91,6 +105,9 @@ export class Abonos {
   protected readonly puedeCobrar = computed(
     () => this.puedeVer() && tienePermiso(this.sesion.permisos(), PERMISOS_FIN.cobrar),
   );
+  /** El comprobante lo da la caja (`GET /pos/comprobantes/{id}`): sin la bandera `venPos` no hay botón. */
+  private readonly cajaEncendida = inject(ENTORNO).banderas?.venPos === true;
+  protected readonly puedeReimprimir = computed(() => this.cajaEncendida && this.puedeCobrar());
   protected readonly clienteId = signal<string | null>(null);
 
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Abono }>>('celdaEstado');
@@ -115,6 +132,12 @@ export class Abonos {
       ancho: 'amplio',
     });
     if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+  }
+
+  /** Toda impresión desde la lista es una reimpresión: copia, y queda en bitácora. */
+  protected reimprimir(a: Abono): void {
+    if (!this.puedeReimprimir()) return;
+    abrirComprobante(this.superposicion, a.id, true, 'abono');
   }
 
   protected async revertir(a: Abono): Promise<void> {

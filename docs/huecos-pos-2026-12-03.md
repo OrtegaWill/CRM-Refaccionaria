@@ -25,3 +25,4 @@ Nada se compiló ni ejecutó.
 5. Nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante.
 6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas.
 7. Modelos y conexión de impresora, lector y cajón.
+8. Aviso de la factura global por plazo: usa el mismo parámetro que las horas sin timbrar de la cola (`fis.alerta_cola_horas`). Recomendación: dejarlo así en la primera entrega y separarlo cuando el contador fije el plazo.

@@ -12,6 +12,7 @@ public static class TablasDeCaja
     public static DeclaracionDeTablas Declaracion { get; } = new("pos",
     [
         new("pos_abono_cobrado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("pos_anticipo_cobrado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("pos_caja", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("pos_corte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("pos_corte_forma", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),

@@ -13,4 +13,5 @@ public sealed record CuentasDeCaja() : CuentasDelModulo(
         "0003_abono_cobrado:65ec31e10cf7",
         "0004_corte_intento_huella:3d8f2d6fde78",
         "0005_indice_de_cobros_para_reportes:17a2d23dd8d3",
+        "0006_anticipo_cobrado:4817bf767ec5",
     ]);
