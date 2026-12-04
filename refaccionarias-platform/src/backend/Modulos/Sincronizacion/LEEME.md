@@ -19,6 +19,7 @@ Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEven
 - Reintento: `Compartido/Datos/ReintentoDeOperacion` repite la operación completa ante 1213 y 1205 (también envueltos por EF), tope 3, solo con clave de idempotencia; un 409 reintentable nunca se guarda bajo la clave.
 
 ## Orden de bloqueos
+La activación toma, ANTES de la transacción, un candado con nombre (`GET_LOCK`) por origen y lo suelta después de confirmar (IT-157): así el tope de 5 intentos aguanta peticiones simultáneas. Con la lectura confirmada, un bloqueo dentro de la transacción no bastaba sin una fila por origen.
 Existencias y costo (INV), crédito, folio y, por último, el contador de la bandeja. Una operación que toma el contador antes que el folio se interbloquea (reproducido el 2026-12-02).
 
 ## Trampas

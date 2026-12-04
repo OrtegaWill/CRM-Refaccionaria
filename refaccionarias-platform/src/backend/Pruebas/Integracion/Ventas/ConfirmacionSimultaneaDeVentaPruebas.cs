@@ -7,6 +7,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
 using Xunit;
 
@@ -42,6 +43,7 @@ public sealed class ConfirmacionSimultaneaDeVentaPruebas(MySqlDesechable mysql) 
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var t = await e.TiendaAsync();
         var producto = await e.ProductoAsync(t, "CAJ-1", 100m, existencia: 500m);
+        await AsegurarPublicoAsync(e, t);
         var antes = await e.ConsultarEscalarAsync<long>("SELECT COALESCE(MAX(secuencia), 0) FROM syn_bandeja_salida");
         var comandos = Enumerable.Range(0, Documentos)
             .Select(_ => new ConfirmarVentaComando(
@@ -92,6 +94,7 @@ public sealed class ConfirmacionSimultaneaDeVentaPruebas(MySqlDesechable mysql) 
         var t = await e.TiendaAsync();
         var producto = await e.ProductoAsync(t, "SIM-1", 100m, existencia: 500m);
         var cliente = aCredito ? await PrepararCreditoAsync(e, t) : null;
+        await AsegurarPublicoAsync(e, t);
         var antes = await e.ConsultarEscalarAsync<long>("SELECT COALESCE(MAX(secuencia), 0) FROM syn_bandeja_salida");
         var docs = Enumerable.Range(0, Documentos).Select(_ => (Id: EscenarioVentas.NuevoId(), Lineas: new LineaDePrueba[] { new(producto, 1m) })).ToList();
 
@@ -121,6 +124,7 @@ public sealed class ConfirmacionSimultaneaDeVentaPruebas(MySqlDesechable mysql) 
         var t = await e.TiendaAsync();
         var producto = await e.ProductoAsync(t, "SIM-2", 100m, existencia: 500m);
         var cliente = aCredito ? await PrepararCreditoAsync(e, t) : null;
+        await AsegurarPublicoAsync(e, t);
         var antes = await e.ConsultarEscalarAsync<long>("SELECT COALESCE(MAX(secuencia), 0) FROM syn_bandeja_salida");
         var ids = Enumerable.Range(0, Documentos).Select(_ => EscenarioVentas.NuevoId()).ToList();
 
@@ -130,6 +134,13 @@ public sealed class ConfirmacionSimultaneaDeVentaPruebas(MySqlDesechable mysql) 
         Assert.All(respuestas.Where(r => r.Estado != HttpStatusCode.Created), r => Assert.Equal((HttpStatusCode.Conflict, "ven.documento.ya_confirmado"), (r.Estado, r.Codigo)));
         await AssertUnaPorVentaAsync(e, antes, Documentos);
         await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    /// <summary>El público en general publica <c>ter.tercero.creado</c> al nacer (BR-CORE-007): se crea en la preparación, antes de tomar la foto de la bandeja.</summary>
+    private static async Task AsegurarPublicoAsync(EscenarioDeSesion e, Tienda t)
+    {
+        var publico = await e.EnProcesoAsync(t.Admin, async s => Resultado.Correcto((await s.GetRequiredService<ITerceros>().PublicoEnGeneralAsync(EscenarioDeSesion.EmpresaId, CancellationToken.None)).Id));
+        Assert.True(publico.EsCorrecto, publico.Error?.Mensaje);
     }
 
     private static async Task<string> PrepararCreditoAsync(EscenarioDeSesion e, Tienda t)
