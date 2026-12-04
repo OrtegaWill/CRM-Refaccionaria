@@ -11,7 +11,10 @@ import { esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
-import { OperacionConDiario } from '@nucleo/comun/operacion-con-diario';
+import {
+  AVISO_SIN_PESTANA_AL_COMPROBAR,
+  OperacionConDiario,
+} from '@nucleo/comun/operacion-con-diario';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import type { Anticipo, AnticipoAplicado, DocumentoDetalle, ErrorDeApi } from '@nucleo/ventas';
 import { INTERVALO_DEL_LATIDO_MS, diarioDeAplicaciones } from '@nucleo/ventas/diario-de-dinero';
@@ -110,6 +113,9 @@ export async function abrirAplicarAnticipo(
       @if (aviso(); as a) {
         <ui-aviso tono="correcto" data-aplicado>{{ a }}</ui-aviso>
       }
+      @if (op.sinPestana()) {
+        <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+      }
       @switch (op.fase()) {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
@@ -161,9 +167,13 @@ export async function abrirAplicarAnticipo(
           <dt>Documento</dt>
           <dd>{{ d.folio }}</dd>
           <dt>Por cobrar</dt>
-          <dd data-por-cobrar>{{ sinDocumento() ? 'Sin releer' : importe(d.saldoPorPagar) }}</dd>
+          <dd data-por-cobrar>
+            {{
+              sinDocumento() ? 'Sin releer' : leyendo() ? 'Releyendo…' : importe(d.saldoPorPagar)
+            }}
+          </dd>
         </dl>
-        @if (sinDocumento() || sinLista()) {
+        @if (leyendo() || sinLista()) {
           <!-- Sin lectura nueva no se muestran saldos viejos ni se dice que no hay anticipos. -->
         } @else if (anticipos().length === 0) {
           <p class="texto" data-sin-anticipos>El cliente no tiene anticipos con saldo.</p>
@@ -197,7 +207,7 @@ export async function abrirAplicarAnticipo(
           <button uiBoton type="button" variante="fantasma" data-dejar (click)="ref.cerrar()">
             {{ conSaldoPorCobrar() ? 'Dejar pendiente de cobro' : 'Listo' }}
           </button>
-          @if (conSaldoPorCobrar() && !sinDocumento()) {
+          @if (conSaldoPorCobrar() && !leyendo()) {
             <button
               uiBoton
               type="button"
@@ -231,7 +241,7 @@ export class AplicarAnticipoDialogo {
   protected readonly texto = signal('');
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
-  private readonly leyendo = signal(true);
+  protected readonly leyendo = signal(true);
   /** La última lectura del documento o de los anticipos falló: lo que hubiera en pantalla ya no vale. */
   protected readonly sinDocumento = signal(false);
   protected readonly sinLista = signal(false);
@@ -254,6 +264,7 @@ export class AplicarAnticipoDialogo {
     intervaloDelLatidoMs: INTERVALO_DEL_LATIDO_MS,
   });
 
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly dudosa = computed(() =>
     this.op.recuperadas().some((r) => r.existe === 'desconocido'),
   );
@@ -349,8 +360,8 @@ export class AplicarAnticipoDialogo {
     await this.leer();
   }
 
-  /** `true` si se leyeron el documento y los anticipos. */
-  private async leer(): Promise<boolean> {
+  /** Dice qué no se pudo leer; `null` si se leyeron el documento y los anticipos. */
+  private async leer(): Promise<'el saldo' | 'la lista de anticipos' | null> {
     this.leyendo.set(true);
     const [d, a] = await Promise.all([
       this.ventas.obtenerDocumento(this.datos.documentoId),
@@ -368,14 +379,15 @@ export class AplicarAnticipoDialogo {
     this.texto.set('');
     // Sin lectura nueva no se aplica ni se cobra sobre cifras viejas.
     this.leyendo.set(!d.ok);
-    return d.ok && a.ok;
+    if (!d.ok) return 'el saldo';
+    return a.ok ? null : 'la lista de anticipos';
   }
 
   /** Lo aplicado solo se anuncia junto a saldos releídos; si no se pudieron releer, se dice. */
   private async leerYAvisar(hecho: string): Promise<void> {
-    const leido = await this.leer();
+    const falta = await this.leer();
     this.aviso.set(
-      leido ? `${hecho}.` : `${hecho}, pero no se pudo releer el saldo. No lo apliques de nuevo.`,
+      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo apliques de nuevo.` : `${hecho}.`,
     );
   }
 

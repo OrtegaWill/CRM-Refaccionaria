@@ -57,6 +57,13 @@ const tick = () => new Promise((r) => setTimeout(r));
 const cortar = (q: { error(e: ProgressEvent, o: { status: number }): void }) =>
   q.error(new ProgressEvent('error'), { status: 0 });
 
+/** IT-109: una pestaña cuya primera marca no se pudo escribir. */
+function pestanaRota() {
+  const lista = Promise.reject(new Error('QuotaExceededError'));
+  lista.catch(() => undefined);
+  return usarPestana({ dueno: () => 'rota', lista, vivaDe: async () => null });
+}
+
 describe('Anticipos: recibir (IT-101; SPEC-VEN-003 §5.1, DEC-188)', () => {
   beforeEach(() => localStorage.clear());
   afterEach(limpiar);
@@ -360,6 +367,12 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
       'sí quedó registrada',
     );
     expect(localStorage.getItem(DIARIO) ?? '').not.toContain(pagoId);
+    // IT-110: lo recuperado ofrece imprimir su reembolso, como original.
+    (f.nativeElement.querySelector('[data-imprimir-recuperado]') as HTMLButtonElement).click();
+    await asentar(f);
+    const impresion = m.ctl.expectOne((r) => r.url.startsWith(`${POS}/comprobantes/`));
+    expect(impresion.request.params.get('copia')).toBe('false');
+    impresion.flush({}, { status: 404, statusText: 'x' });
   });
 
   it('BR-VEN-012: con una devolución en curso en otra pestaña viva avisa, no consulta su pago y no deja devolver', async () => {
@@ -464,5 +477,29 @@ describe('Bandera anticipos (IT-101)', () => {
   });
   it('encendida, la ruta abre', async () => {
     expect(await ir(true)).toBe('/ventas/anticipos');
+  });
+});
+
+describe('Anticipos sin marca de pestaña (IT-109)', () => {
+  afterEach(limpiar);
+
+  it('lo dice y no abre la captura ni envía', async () => {
+    const anterior = pestanaRota();
+    try {
+      const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+      await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+      const f = TestBed.createComponent(Anticipos);
+      f.detectChanges();
+      await asentar(f);
+      const el = f.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-aviso-anticipo]')?.textContent).toContain('Libera espacio');
+      (el.querySelector('[data-recibir]') as HTMLButtonElement).click();
+      await asentar(f);
+      expect(document.querySelector('app-anticipo-recibir')).toBeNull();
+      ctl.expectNone(`${POS}/cobros`);
+      ctl.match(() => true);
+    } finally {
+      usarPestana(anterior);
+    }
   });
 });

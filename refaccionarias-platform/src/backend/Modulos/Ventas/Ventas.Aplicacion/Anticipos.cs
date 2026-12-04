@@ -209,7 +209,8 @@ public sealed class Anticipos(
                 creadoEn,
             },
             cancelacion);
-        return Resultado.Correcto(new AnticipoRecibido(comando.AnticipoId, folio.Valor.Texto, comando.Importe, comando.Importe));
+        return Resultado.Correcto(
+            new AnticipoRecibido(comando.AnticipoId, folio.Valor.Texto, new PersonaNombrada(cliente.Id, cliente.Nombre), moneda, comando.Importe, comando.Importe));
     }
 
     public async Task<Resultado<AplicacionDeAnticipo>> AplicarAsync(Guid anticipoId, Guid aplicacionId, Guid documentoId, decimal importe, CancellationToken cancelacion) =>

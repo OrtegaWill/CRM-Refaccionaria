@@ -118,6 +118,10 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     ctl.expectOne(`${VEN}/anticipos/an-1/aplicar`).flush({ aplicado: 300 });
     await asentar(f);
     expect(el.querySelector('[data-aplicado]')).toBeNull();
+    // IT-110: mientras relee no se ve el saldo anterior ni se ofrece cobrarlo.
+    expect(el.querySelector('[data-por-cobrar]')?.textContent?.trim()).toBe('Releyendo…');
+    expect(el.querySelector('[data-cobrar-resto]')).toBeNull();
+    expect(el.querySelector('[data-aplicar]')).toBeNull();
     ctl.expectOne(`${VEN}/documentos/doc-1`).error(new ProgressEvent('error'), { status: 0 });
     ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina([ANTICIPO]));
     await asentar(f);
@@ -125,5 +129,56 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     expect(el.querySelector('[data-por-cobrar]')?.textContent).not.toContain('300');
     expect(el.querySelector('[data-cobrar-resto]')).toBeNull();
     expect(el.querySelector('[data-aplicar]')).toBeNull();
+  });
+
+  it('IT-110: sin marca de pestaña, «Consultar» una aplicación anterior explica que falta espacio', async () => {
+    const lista = Promise.reject(new Error('QuotaExceededError'));
+    lista.catch(() => undefined);
+    usarPestana({ ...MIA, lista });
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      {
+        provide: DATOS_SUPERPOSICION,
+        useValue: { documentoId: 'doc-1', folio: 'VM-000001', clienteId: 'cl-1' },
+      },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AplicarAnticipoDialogo);
+    f.detectChanges();
+    await leer(ctl, f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-sin-pestana]')).toBeNull();
+    await (f.componentInstance as unknown as { consultar(): Promise<void> }).consultar();
+    await asentar(f);
+    expect(el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+  });
+
+  it('BR-VEN-012 (IT-110): con solo la lista fallida habla de la lista, y el saldo releído se ve', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      {
+        provide: DATOS_SUPERPOSICION,
+        useValue: { documentoId: 'doc-1', folio: 'VM-000001', clienteId: 'cl-1' },
+      },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AplicarAnticipoDialogo);
+    f.detectChanges();
+    await leer(ctl, f);
+    (f.componentInstance as unknown as { elegir(id: string): void }).elegir('an-1');
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    (el.querySelector('[data-aplicar]') as HTMLButtonElement).click();
+    await asentar(f);
+    ctl.expectOne(`${VEN}/anticipos/an-1/aplicar`).flush({ aplicado: 300 });
+    await asentar(f);
+    ctl.expectOne(`${VEN}/documentos/doc-1`).flush({ ...DOCUMENTO, saldoPorPagar: 120 });
+    ctl
+      .expectOne((r) => r.url === `${VEN}/anticipos`)
+      .error(new ProgressEvent('error'), { status: 0 });
+    await asentar(f);
+    const aviso = el.querySelector('[data-aplicado]')?.textContent;
+    expect(aviso).toContain('no se pudo releer la lista de anticipos');
+    expect(el.querySelector('[data-por-cobrar]')?.textContent).toContain('120');
   });
 });
