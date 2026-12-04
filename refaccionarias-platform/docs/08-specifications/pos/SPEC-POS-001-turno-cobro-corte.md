@@ -303,4 +303,6 @@ Esta sección no cambia alcance, contratos ni reglas. Describe lo que se verific
 - Preguntas T y N de §5.1 y §12 que el negocio todavía no contesta (formas de pago, tolerancia, textos del comprobante, quién reabre y hasta cuándo, entre otras). Ninguna se siembra.
 - Recorrido de `CP-POS-55` en navegador real: no hecho; hoy la prueba corre con servidor simulado.
 
-**No se verificó en esta redacción:** que la CI de `backend` y `frontend` esté en verde en `main` (en las corridas recientes que devolvió `gh` aparecen `secretos` e `instalador` en verde sobre `3108e309`, no `backend` ni `frontend`); el cuerpo de reembolsos contra SPEC-VEN-003 §5.1 campo por campo; la legibilidad del comprobante en papel.
+**CI:** `backend` y `frontend` en verde en `main` sobre `113ca0e1` (merge del PR 109; comprobado por el coordinador el 2026-12-04).
+
+**No se verificó en esta redacción:** el cuerpo de reembolsos contra SPEC-VEN-003 §5.1 campo por campo; la legibilidad del comprobante en papel.
