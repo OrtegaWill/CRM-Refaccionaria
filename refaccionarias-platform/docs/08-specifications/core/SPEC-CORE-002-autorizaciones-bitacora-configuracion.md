@@ -31,7 +31,7 @@ No incluye: Configuración publicada por versiones y licencias (V1); avisos por 
 
 ## 4. Entidades y modelo de datos
 
-`core_autorizacion`, `core_bitacora`, `core_parametro_definicion`, `core_parametro_valor`, `core_moneda`, `core_forma_pago`, `core_motivo`, `core_division_territorial`, `core_serie_folio`, `core_modulo`, `core_modulo_habilitado`, `core_archivo`, `core_archivo_vinculo`, `core_aviso`, `core_tarea_ejecucion`, `core_idempotencia`. Diccionario de datos §11 y §12. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
+`core_autorizacion`, `core_bitacora`, `core_parametro_definicion`, `core_parametro_valor`, `core_moneda`, `core_forma_pago`, `core_motivo`, `core_division_territorial`, `core_serie_folio`, `core_modulo`, `core_modulo_habilitado`, `core_archivo`, `core_archivo_vinculo`, `core_aviso`, `core_tarea_ejecucion`, `core_idempotencia`. `core_autorizacion.excluidos` (JSON, nulo) guarda a quién excluyó de aprobar el módulo que pidió la solicitud (core/0015); no se entrega por la API ni en eventos. Diccionario de datos §11 y §12. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
 
 ## 5. Contratos de API
 
@@ -75,7 +75,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - **Errores:**
     - 403 `core.permiso.denegado`, si el autorizador no tiene el permiso;
     - 422 `core.autorizacion.limite_insuficiente`;
-    - 422 `core.autorizacion.autoautorizacion_no_permitida`, si es el solicitante y el parámetro no lo permite;
+    - 422 `core.autorizacion.autoautorizacion_no_permitida`, si es el solicitante o una persona que el módulo excluyó al pedir, y el parámetro no lo permite; o si el módulo la excluyó sin admitir el parámetro (BR-CORE-011);
     - 409 `core.autorizacion.transicion_invalida`, si ya está resuelta, vencida o usada.
 - **La operación original se reenvía con `autorizacionId`** en su cuerpo y con la misma `Idempotency-Key`. Si la autorización no sirve:
   - 422 `core.autorizacion.no_valida`, cuando está vencida, ya se usó, es de otro documento o de otra acción;
@@ -203,7 +203,7 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 
 ## 7. Validaciones
 
-- El autorizador tiene el permiso y el límite suficiente, y no es el solicitante (salvo parámetro).
+- El autorizador tiene el permiso y el límite suficiente, y no es el solicitante ni una persona que el módulo excluyó al pedir (salvo parámetro, cuando la exclusión lo admite; una exclusión sin parámetro no la salva nada). La lista de pendientes no muestra la solicitud al excluido que no podría aprobarla.
 - Una autorización sirve una vez, para un documento, y vence.
 - Valor de parámetro dentro de su rango y en un nivel que admite excepción.
 - Archivo de tipo y tamaño permitidos.

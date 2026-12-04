@@ -56,36 +56,108 @@ public sealed class AutorizacionDeConteosYAjustesPruebas(MySqlDesechable mysql) 
         return solicitud;
     }
 
+    private static async Task<(string Solicitud, RespuestaHttp Aprobacion)> PedirEIntentarAsync(Marco m, string ruta, object cuerpo, string aprobador)
+    {
+        var pide = await m.E.PublicarAsync(ruta, m.B, cuerpo);
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        var solicitud = pide.Propiedad("solicitudId")!;
+        return (solicitud, await m.E.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", aprobador, new { motivo = "prueba" }));
+    }
+
+    private static void SeRechazaEnLaBandeja(RespuestaHttp aprobacion)
+    {
+        Assert.True(aprobacion.Estado == HttpStatusCode.UnprocessableEntity, aprobacion.Texto);
+        Assert.Equal("core.autorizacion.autoautorizacion_no_permitida", aprobacion.Codigo);
+    }
+
+    private static Task PermitirAutoautorizacionAsync(Marco m) => PonerAutoautorizacionAsync(m, true);
+
+    private static async Task PonerAutoautorizacionAsync(Marco m, bool valor)
+    {
+        var parametro = await m.E.ReemplazarAsync("/api/v1/core/parametros/core.autorizacion.autoautorizacion_permitida", m.Admin, new { nivel = "empresa", valor });
+        Assert.True(parametro.Estado == HttpStatusCode.OK, parametro.Texto);
+    }
+
     [Fact(Timeout = 240_000)]
-    public async Task BR_CORE_011_quien_conto_no_aprueba_por_el_428_el_conteo_que_autoriza_otro()
+    public async Task BR_CORE_011_quien_conto_no_aprueba_en_la_bandeja_ni_con_la_autoautorizacion_permitida()
     {
         var m = await PrepararAsync();
         using var e = m.E;
+        await PermitirAutoautorizacionAsync(m);
         var ruta = $"/api/v1/inv/conteos/{await ConteoCerradoAsync(m)}/autorizar";
-        var solicitud = await PedirYAprobarAsync(m, ruta, new { version = 3 }, m.A);
 
-        var con = await e.PublicarAsync(ruta, m.B, new { version = 3, autorizacionId = solicitud });
-        var sin = await e.PublicarAsync(ruta, m.B, new { version = 3 });
+        var (solicitud, aprobacion) = await PedirEIntentarAsync(m, ruta, new { version = 3 }, m.A);
 
-        Assert.Equal("inv.conteo.autorizacion_del_contador", con.Codigo);
-        Assert.Equal("inv.conteo.autorizacion_del_contador", sin.Codigo);
+        SeRechazaEnLaBandeja(aprobacion);
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND estado = 'pendiente'"));
+        Assert.Equal("inv.conteo.autorizacion_del_contador", (await e.PublicarAsync(ruta, m.A, new { version = 3 })).Codigo);
         Assert.Equal(10m, await e.ExistenciaAsync(m.P, m.Almacen));
         Assert.Equal(0, await e.ContarAsync("inv_ajuste"));
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_CORE_011_quien_pidio_el_ajuste_no_lo_aprueba_por_el_428_con_la_autoautorizacion_apagada()
+    public async Task BR_CORE_011_quien_conto_una_linea_que_no_se_autoriza_tampoco_aprueba()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var d = await e.UsuarioConLimiteAsync("cuenta", [PermisosDeInventarios.ConteoEjecutar, PermisosDeInventarios.AjusteAutorizar, PermisosDeInventarios.ExistenciaConsultar], null);
+        Assert.True((await e.EntradaAsync(m.Admin, m.Q, m.Almacen, 4m, 6m)).EsCorrecto);
+        var id = (await e.PublicarAsync("/api/v1/inv/conteos", m.A, new { almacenId = m.Almacen, tipo = "completo" })).Propiedad("id")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/capturar", m.A, new { lineas = new[] { new { conceptoId = m.P, cantidad = 5 } }, version = 1 })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/capturar", d, new { lineas = new[] { new { conceptoId = m.Q, cantidad = 4 } }, version = 2 })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/cerrar", m.A, new { version = 3 })).Estado);
+        var linea = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM inv_conteo_linea WHERE conteo_id = UUID_TO_BIN('{id}') AND concepto_id = UUID_TO_BIN('{m.P}')");
+
+        var (_, aprobacion) = await PedirEIntentarAsync(m, $"/api/v1/inv/conteos/{id}/autorizar", new { version = 4, lineaIds = new[] { linea } }, d);
+
+        SeRechazaEnLaBandeja(aprobacion);
+        Assert.Equal(0, await e.ContarAsync("inv_ajuste"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_011_quien_pidio_el_ajuste_no_lo_aprueba_en_la_bandeja_con_la_autoautorizacion_apagada_ni_lo_ve_en_ella()
     {
         var m = await PrepararAsync();
         using var e = m.E;
         var ruta = $"/api/v1/inv/ajustes/{await AjusteDeAAsync(m)}/autorizar";
-        var solicitud = await PedirYAprobarAsync(m, ruta, new { version = 1 }, m.A);
 
-        var con = await e.PublicarAsync(ruta, m.B, new { version = 1, autorizacionId = solicitud });
+        var (solicitud, aprobacion) = await PedirEIntentarAsync(m, ruta, new { version = 1 }, m.A);
 
-        Assert.Equal("inv.ajuste.autoautorizacion_no_permitida", con.Codigo);
+        SeRechazaEnLaBandeja(aprobacion);
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND estado = 'pendiente'"));
         Assert.Equal(10m, await e.ExistenciaAsync(m.P, m.Almacen));
         Assert.Equal(1, await e.ContarAsync("inv_ajuste", "estado = 'solicitado'"));
+        Assert.DoesNotContain(solicitud, (await e.ObtenerAsync("/api/v1/core/autorizaciones?estado=pendiente", m.A)).Texto, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains(solicitud, (await e.ObtenerAsync("/api/v1/core/autorizaciones?estado=pendiente", m.C)).Texto, StringComparison.OrdinalIgnoreCase);
+
+        // Un tercero con límite aprueba y el reenvío aplica el ajuste.
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.C, new { motivo = "prueba" })).Estado);
+        var con = await e.PublicarAsync(ruta, m.B, new { version = 1, autorizacionId = solicitud });
+        Assert.True(con.Estado == HttpStatusCode.OK, con.Texto);
+        Assert.Equal(5m, await e.ExistenciaAsync(m.P, m.Almacen));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_011_las_solicitudes_sin_excluidos_guardados_siguen_respaldadas_por_inventarios()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        foreach (var (ruta, version, codigo) in new[]
+        {
+            ($"/api/v1/inv/ajustes/{await AjusteDeAAsync(m)}/autorizar", 1, "inv.ajuste.autoautorizacion_no_permitida"),
+            ($"/api/v1/inv/conteos/{await ConteoCerradoAsync(m)}/autorizar", 3, "inv.conteo.autorizacion_del_contador"),
+        })
+        {
+            var pide = await e.PublicarAsync(ruta, m.B, new { version });
+            var solicitud = pide.Propiedad("solicitudId")!;
+            // Como quedaron las pedidas antes de core/0015.
+            await e.EjecutarAsync($"UPDATE core_autorizacion SET excluidos = NULL WHERE id = UUID_TO_BIN('{solicitud}')");
+            Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.A, new { motivo = "prueba" })).Estado);
+
+            Assert.Equal(codigo, (await e.PublicarAsync(ruta, m.B, new { version, autorizacionId = solicitud })).Codigo);
+        }
+
+        Assert.Equal(10m, await e.ExistenciaAsync(m.P, m.Almacen));
     }
 
     [Fact(Timeout = 240_000)]
@@ -93,10 +165,10 @@ public sealed class AutorizacionDeConteosYAjustesPruebas(MySqlDesechable mysql) 
     {
         var m = await PrepararAsync();
         using var e = m.E;
-        var parametro = await e.ReemplazarAsync("/api/v1/core/parametros/core.autorizacion.autoautorizacion_permitida", m.Admin, new { nivel = "empresa", valor = true });
-        Assert.True(parametro.Estado == HttpStatusCode.OK, parametro.Texto);
+        await PermitirAutoautorizacionAsync(m);
         var ruta = $"/api/v1/inv/ajustes/{await AjusteDeAAsync(m)}/autorizar";
         var solicitud = await PedirYAprobarAsync(m, ruta, new { version = 1 }, m.A);
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND autoautorizada = 1"));
 
         var con = await e.PublicarAsync(ruta, m.B, new { version = 1, autorizacionId = solicitud });
 
