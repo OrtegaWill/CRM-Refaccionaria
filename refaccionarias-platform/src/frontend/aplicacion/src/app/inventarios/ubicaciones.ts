@@ -210,10 +210,8 @@ export class Ubicaciones {
       this.api.editarUbicacion(u.id, cuerpo, k),
     );
     this.ocupado.set(false);
-    if (!r.ok) {
-      this.error.set(r.error);
-      return;
-    }
+    // También tras un error: perdida la respuesta o cambiada la versión, lo mostrado puede estar viejo (IT-162, H5).
+    if (!r.ok) this.error.set(r.error);
     await this.cargar();
   }
 }

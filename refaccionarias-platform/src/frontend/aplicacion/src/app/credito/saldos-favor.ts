@@ -6,6 +6,7 @@ import { mostrarFecha } from '../ter-cat/comun';
 import { ColumnaTabla, Segmentado } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
+import { ResumenVigente } from '../inventarios/lista-inv-resumen';
 import { importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
@@ -44,9 +45,9 @@ const VISTAS = [
         <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
         <ui-segmentado etiqueta="Qué ver" [opciones]="vistas" [(valor)]="vistaElegida" />
       </div>
-      @if (total() !== null) {
+      @if (total.dato() !== null) {
         <p class="texto" data-saldo-total>
-          Saldo a favor total: <strong>{{ importe(total() ?? 0) }}</strong>
+          Saldo a favor total: <strong>{{ importe(total.dato() ?? 0) }}</strong>
         </p>
       }
     </app-lista-inv>
@@ -65,10 +66,10 @@ export class SaldosFavor {
   protected readonly vistas = VISTAS;
   protected readonly clienteId = signal<string | null>(null);
   protected readonly vistaElegida = signal<Vista | null>('con');
-  protected readonly total = signal<number | null>(null);
   protected readonly revision = computed(
     () => `${this.clienteId() ?? ''}|${this.vistaElegida() ?? ''}`,
   );
+  protected readonly total = new ResumenVigente<number>(() => this.revision());
   protected importe = importeFin;
 
   protected readonly columnas: ColumnaTabla<SaldoFavor>[] = [
@@ -98,13 +99,15 @@ export class SaldosFavor {
     const id = this.clienteId();
     if (!id)
       return { ok: true as const, valor: { datos: [], pagina: 1, tamano: p.tamano, total: 0 } };
-    const r = await this.api.listarSaldosFavor({
-      ...p,
-      terceroId: id,
-      conSaldo: this.vistaElegida() === 'con' ? true : null,
-    });
-    if (r.ok) this.total.set((r.valor as ListaDeSaldosFavor).saldoTotal);
-    return r;
+    return this.total.pedir(
+      () =>
+        this.api.listarSaldosFavor({
+          ...p,
+          terceroId: id,
+          conSaldo: this.vistaElegida() === 'con' ? true : null,
+        }),
+      (v) => (v as ListaDeSaldosFavor).saldoTotal,
+    );
   };
 }
 
