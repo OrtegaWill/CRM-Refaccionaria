@@ -84,10 +84,27 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 
 - La instalación se niega si el puerto está ocupado, si no hay permisos de administrador o si el sistema no está soportado.
 - El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación.
+- Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022; **pendiente de construir**, ver §5.1).
 - La instalación termina con una comprobación:
   - `GET /core/salud` responde `ok`;
   - el servicio arranca solo después de reiniciar;
   - la aplicación web responde por HTTPS.
+
+### 5.1 Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022)
+
+La regla está aceptada por el dueño del producto; este texto se aprueba antes de programar. **Pendiente de construir:** hoy el instalador no avisa de datos en la base elegida (`instalador/LEEME.md`).
+
+| La base elegida | La instalación nueva |
+|---|---|
+| Está vacía | Sigue como hoy |
+| Tiene datos de otra aplicación | Se niega, sin cambiar nada |
+| Tiene datos de otra sucursal | Se niega, sin cambiar nada |
+| Tiene datos de la misma sucursal (mismo código) | Avisa y solo sigue con una confirmación expresa |
+
+- Nombre propuesto de la confirmación (PD7), por fijar en el plan: `--confirmo-base-con-datos` en Linux y `-ConfirmoBaseConDatos` en Windows. La confirmación no permite saltarse las dos negativas.
+- El plan define cómo se reconoce cada caso y qué pasa si no se puede determinar.
+- La actualización y la reinstalación de una instalación existente (§2) no cambian.
+- **Mientras no esté construido, con un cliente se usa el MySQL que pone el instalador.**
 
 ## 6. Seguridad
 
@@ -101,6 +118,7 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 - **Instalación limpia y reinstalación idempotente en Linux:** en un contenedor de la CI.
 - **Instalación en Windows:** en un ejecutor `windows-latest` de la CI, con el servicio y HTTPS.
 - **Actualización con datos:** respaldo, migración y verificación.
+- **Base con datos (pendiente de construir):** en Linux y en Windows, los cuatro casos de §5.1; en las negativas, la base queda sin cambios.
 - **Confianza:** una petición HTTPS con el certificado de la autoridad local responde sin advertencia.
 
 ## 8. Plan técnico
