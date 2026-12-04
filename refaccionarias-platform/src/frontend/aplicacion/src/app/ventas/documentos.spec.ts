@@ -278,6 +278,14 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
       m.ctl.expectNone((r) => r.method !== 'GET');
     });
 
+    it('IT-166: confirmado con el detalle ya abierto (panel cerrado mientras enviaba), el botón aparece solo', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, false);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
+      TestBed.inject(ReembolsosPorVer).recordar('doc-1');
+      await m.f.whenStable();
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
+    });
+
     it('BR-VEN-009 (C7): si el reembolso no quedó registrado no se ofrece comprobante', async () => {
       const m = await abrirCerrada({ estado: 'cancelado' }, true);
       pulsar('[data-ver-reembolso]');
