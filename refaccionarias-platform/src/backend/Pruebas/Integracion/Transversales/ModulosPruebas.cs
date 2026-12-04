@@ -10,6 +10,8 @@ namespace Plataforma.Pruebas.Integracion.Transversales;
 /// <summary>
 /// SPEC-CORE-002 §6.4 y §10 (IT-021, paso 6): habilitar y deshabilitar módulos con sus dependencias y sus procesos abiertos, y el canal
 /// que niega las rutas de un módulo deshabilitado con el <c>IModulosHabilitados</c> real. BR-CORE-008.
+/// <c>pruebas-integracion.md</c> §4, PI-PLA-04 (IT-169): habilitar un módulo sin su dependencia se rechaza con la lista (AC-CORE-07);
+/// lo cubre <c>AC_IT021_3_no_se_deshabilita_un_modulo_que_otro_habilitado_requiere_ni_se_habilita_uno_sin_sus_dependencias</c>.
 /// </summary>
 public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {

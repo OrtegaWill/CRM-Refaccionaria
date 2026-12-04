@@ -5,6 +5,7 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   capa,
@@ -16,10 +17,12 @@ import {
   campoPorEtiqueta,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { POS, VEN } from '../../pruebas/ven';
+import { POS, VEN, pulsar as teclear } from '../../pruebas/ven';
 import { Documentos } from './documentos';
 import { EnEspera } from './en-espera';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
+
+const porVer = () => TestBed.runInInjectionContext(() => new ReembolsosPorVer());
 
 const URL = `${VEN}/documentos?pagina=1&tamano=50`;
 const DOC = {
@@ -113,6 +116,28 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
     expect(q.request.params.get('copia')).toBe('true');
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-166 (DEC-201): en el detalle, `Alt+U` factura la venta cobrada como el botón', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, fis: true } });
+    await conSesion(
+      ctl,
+      permisos('ven.venta.crear', 'fis.factura.emitir', 'fis.comprobante.consultar'),
+    );
+    const f = TestBed.createComponent(Documentos);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([DOC]));
+    await asentar(f);
+    boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
+    await asentar(f);
+    ctl.expectOne(`${VEN}/documentos/doc-1`).flush({ ...DETALLE, saldoPorPagar: 0 });
+    await asentar(f);
+    ctl.expectOne(`${API}/fis/documentos/doc-1`).flush({ documentoId: 'doc-1', amparado: false });
+    await asentar(f);
+    teclear('u', document.activeElement ?? document, { altKey: true });
+    await asentar(f);
+    expect(capa().querySelectorAll('app-facturar-dialogo')).toHaveLength(1);
+    ctl.expectOne(`${API}/fis/preparacion`);
   });
 
   describe('IT-111: reembolso de una venta ya cerrada, tras recargar', () => {
@@ -213,11 +238,54 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         m.ctl.expectNone((r) => r.method !== 'GET');
       }
       // Solo identificadores y solo en memoria de la sesión (IT-012).
-      expect(TestBed.inject(ReembolsosPorVer).de('doc-1')).toEqual({
+      expect(porVer().de('doc-1')).toEqual({
         documentoId: 'doc-1',
         abierto: true,
       });
       expect(localStorage.getItem('ven.reembolsos-por-ver')).toBeNull();
+    });
+
+    it('IT-166: consultado a mano tras fallar la red y cerrado sin imprimir, el camino sigue', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).error(new ProgressEvent('error'));
+      await asentar(m.f);
+      // Sin saberse, cerrar no quita nada: la operación sigue en el diario de dinero.
+      await reabrir(m.f, m.ctl);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).error(new ProgressEvent('error'));
+      await asentar(m.f);
+      pulsar('[data-consultar-anterior]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).flush({ pagoId: 'pg-perdido' });
+      await asentar(m.f);
+      await reabrir(m.f, m.ctl);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
+      m.ctl.expectNone((r) => r.method !== 'GET');
+    });
+
+    it('IT-166: cerrado antes de que responda la consulta, al volver se ofrece el comprobante', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      const enVuelo = m.ctl.expectOne(`${POS}/pagos/pg-perdido`);
+      TestBed.inject(SuperposicionServicio).cerrarTodo();
+      await asentar(m.f);
+      enVuelo.flush({ pagoId: 'pg-perdido' });
+      await asentar(m.f);
+      await reabrir(m.f, m.ctl);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
+      m.ctl.expectNone((r) => r.method !== 'GET');
+    });
+
+    it('IT-166: confirmado con el detalle ya abierto (panel cerrado mientras enviaba), el botón aparece solo', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, false);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
+      porVer().recordar('doc-1');
+      await m.f.whenStable();
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
     });
 
     it('BR-VEN-009 (C7): si el reembolso no quedó registrado no se ofrece comprobante', async () => {
