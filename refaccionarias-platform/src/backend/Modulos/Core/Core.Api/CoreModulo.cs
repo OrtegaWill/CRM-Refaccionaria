@@ -110,6 +110,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddOptions<OpcionesDeArchivos>().Bind(configuracion.GetSection(OpcionesDeArchivos.Seccion));
         servicios.TryAddSingleton<IMedidorDeDisco, MedidorDeDisco>();
         servicios.AddScoped<AdministrarArchivos>();
+        servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
         servicios.AddOptions<OpcionesDePurgaDeIdempotencia>().Bind(configuracion.GetSection(OpcionesDePurgaDeIdempotencia.Seccion));
         servicios.AddScoped<PurgarIdempotencia>();

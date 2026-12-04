@@ -24,6 +24,9 @@ public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios,
 {
     public DefinicionDeReporte Definicion => ReportesDeVentasDefinidos.Ventas;
 
+    /// <summary>Por caja y por forma de pago REP agrupa en memoria (<see cref="VentasConCaja"/>); las demás agrupaciones las pagina VEN.</summary>
+    public bool ComponeEnMemoria(string? agrupar) => agrupar is "caja" or "formaPago";
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);

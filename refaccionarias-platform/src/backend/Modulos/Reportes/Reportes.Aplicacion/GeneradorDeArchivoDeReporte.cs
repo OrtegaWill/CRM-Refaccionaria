@@ -14,7 +14,8 @@ public sealed record ArchivoGenerado(int Filas, string Nombre, string TipoDeCont
 public sealed class GeneradorDeArchivoDeReporte(
     EjecucionDeReportes ejecucion, IUsuarios usuarios, ISucursales sucursales, IDatosDelComprobante comprobante, IEnumerable<IFuenteDeOpciones> fuentes, IReloj reloj)
 {
-    public const int FilasPorParte = 2000;
+    /// <summary>Cada parte de un reporte que pagina en el módulo dueño salta filas y recalcula los totales: pocas partes grandes (IT-079, 200,000 filas: de 134 s a 18 s con +219 MB retenidos).</summary>
+    public const int FilasPorParte = 20_000;
 
     private static readonly HashSet<string> ParametrosDeControl = new(["desde", "hasta", "formato", "pagina", "tamano", "orden", "agrupar", "alcance", "empresaId", "sucursalId"], StringComparer.Ordinal);
 

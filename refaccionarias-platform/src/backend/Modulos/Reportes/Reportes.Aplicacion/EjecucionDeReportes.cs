@@ -24,8 +24,8 @@ public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, Coman
         EnTransaccionDeLecturaAsync(() => alcanceDeEmpresa ? EjecutarPorSucursalAsync(ejecutor, contexto, sucursales, ordenPedido, cancelacion) : ejecutor.EjecutarAsync(contexto, cancelacion), cancelacion);
 
     /// <summary>
-    /// Recorre el reporte completo por partes de <paramref name="tamanoDePagina"/> filas, todas en una misma transacción de solo lectura (filas y totales del mismo instante). Una sola sucursal nunca
-    /// tiene más de una parte en memoria; con <c>alcance=empresa</c> el orden entre sucursales exige juntarlas (límite conocido). <paramref name="alIniciar"/> recibe las columnas, los totales y el
+    /// Recorre el reporte completo por partes de <paramref name="tamanoDePagina"/> filas, todas en una misma transacción de solo lectura (filas y totales del mismo instante). Los reportes que ya componen en
+    /// memoria se ejecutan una sola vez; de los demás, una sola sucursal nunca tiene más de una parte en memoria. Con <c>alcance=empresa</c> el orden entre sucursales exige juntarlas (límite conocido). <paramref name="alIniciar"/> recibe las columnas, los totales y el
     /// total de filas antes de la primera parte y devuelve falso para no seguir (por ejemplo, si son demasiadas).
     /// </summary>
     public Task<Resultado<int>> RecorrerAsync(
@@ -36,9 +36,10 @@ public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, Coman
             {
                 var conCosto = contexto.Alcance.ConCosto;
                 ResultadoDeEjecucion Depurar(ResultadoDeEjecucion r) => conCosto ? r : SinCosto(contexto.Definicion, r);
-                if (alcanceDeEmpresa)
+                if (alcanceDeEmpresa || ejecutor.ComponeEnMemoria(contexto.Agrupar))
                 {
-                    var todo = await EjecutarPorSucursalAsync(ejecutor, contexto with { Pagina = contexto.Pagina with { Saltar = 0, Tomar = int.MaxValue } }, sucursales, ordenPedido, cancelacion);
+                    var completo = contexto with { Pagina = contexto.Pagina with { Saltar = 0, Tomar = int.MaxValue } };
+                    var todo = alcanceDeEmpresa ? await EjecutarPorSucursalAsync(ejecutor, completo, sucursales, ordenPedido, cancelacion) : await ejecutor.EjecutarAsync(completo, cancelacion);
                     if (!todo.EsCorrecto)
                     {
                         return Resultado.Fallo<int>(todo.Error!);

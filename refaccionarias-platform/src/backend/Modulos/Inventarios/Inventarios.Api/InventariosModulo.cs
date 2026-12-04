@@ -41,6 +41,7 @@ public sealed class InventariosModulo : IModulo
         // Contratos en proceso para VEN, COM y TAL (SPEC-INV-001 §5.1) y la pregunta de CAT (DEC-116 punto 7).
         servicios.AddScoped<Reservas>();
         servicios.AddScoped<IReservas>(p => p.GetRequiredService<Reservas>());
+        servicios.AddScoped<IReservasDesatendidas, ReservasDesatendidas>();
         servicios.AddScoped<IMovimientosPorDocumento, MovimientosPorDocumento>();
         servicios.AddScoped<IExistencias, ConsultaDeExistencias>();
         servicios.AddScoped<IAlmacenes, ContratoDeAlmacenes>();

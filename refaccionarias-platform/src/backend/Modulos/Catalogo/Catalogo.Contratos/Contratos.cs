@@ -37,6 +37,35 @@ public interface IConceptos
     /// <paramref name="limite"/> (ordenados por código). Sin texto ni categoría devuelve todos hasta el límite. Es el filtro de INV para <c>q</c> y <c>categoriaId</c>.
     /// </summary>
     Task<IReadOnlyList<Guid>> BuscarIdsAsync(Guid empresaId, string? texto, Guid? categoriaId, int limite, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Los impuestos vigentes (activos) de cada concepto, ordenados por clave, tenga o no precio de lista. Un concepto de la empresa sin impuestos
+    /// aparece con la lista vacía; un identificador ajeno o inexistente no aparece.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, IReadOnlyList<ImpuestoDeConcepto>>> ImpuestosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion);
+}
+
+/// <summary>Lo propio de un servicio: su precio mínimo, en la misma forma en que la empresa captura sus precios (con o sin impuesto), y su duración estimada.</summary>
+public sealed record ServicioConsultado(Guid ConceptoId, decimal? PrecioMinimo, int? DuracionEstimadaMinutos);
+
+/// <summary>Datos de los conceptos de tipo servicio, para quien los cotiza o programa.</summary>
+public interface IServicios
+{
+    /// <summary>
+    /// Por identificador de concepto, los que son servicios de la empresa; sin datos capturados vienen en nulo. Un identificador ajeno, inexistente
+    /// o de un concepto que no es servicio no aparece.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, ServicioConsultado>> ObtenerVariosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion);
+}
+
+/// <summary>Equivalencias generales entre conceptos (FR-CAT-015), para quien necesita saber si uno puede sustituir a otro.</summary>
+public interface IEquivalencias
+{
+    /// <summary>
+    /// Si <paramref name="conceptoId"/> se puede sustituir por <paramref name="equivalenteId"/>: hay una equivalencia activa que el primero declara
+    /// hacia el segundo (en cualquier dirección) o una bidireccional declarada al revés (BR-AUT-004). No es transitiva; de otra empresa, falso.
+    /// </summary>
+    Task<bool> SonEquivalentesAsync(Guid empresaId, Guid conceptoId, Guid equivalenteId, CancellationToken cancelacion);
 }
 
 /// <summary>El precio de un concepto en una lista, vigente en una fecha (§6.1).</summary>
