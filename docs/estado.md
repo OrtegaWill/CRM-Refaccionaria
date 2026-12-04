@@ -11,6 +11,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 4:05 p.m.:** integradas IT-183 (PR 122) e IT-191 (PR 120); sus reservas quedan libres.
+
+**2026-12-04, documentos:** IT-207 (SPEC-FIS-002 y `docs/borradores/cfdi-express-respuestas.md`).
+
+**2026-12-04 (DEC-208), documentos de taller:** IT-205 (`00-governance/cambios/`, `catalogo-api.md`, `catalogo-tablas.md`, modelo físico de TAL); IT-206 (archivos nuevos en `08-specifications/taller/` y un borrador).
+
 **2026-12-04, 3:45 p.m. (DEC-207):** IT-200 (`Modulos/Terceros`, sus pruebas y migraciones; contratos nuevos de lista y moneda; `permisos.md`); IT-201 (`ven/0013`, cotizaciones); IT-202 (`Modulos/Core` salvo `CoreModulo.cs`, `Modulos/Inventarios`, sus pruebas y migraciones, SPEC-CORE-002); IT-203 (`app/terceros`, `nucleo/terceros`); IT-204 (`Modulos/Reportes`). En cola: marca de copia y vehículo en pantalla (tras IT-192), D-23 (tras IT-196), saldos iniciales (tras IT-200), CM-1, SY-3, FI-1 a FI-3 (tras IT-183 e IT-195), IN-3.
 
 **2026-12-04, 3:32 p.m. (DEC-206):** IT-193 e IT-194 integradas. IT-196 (`probar-windows.ps1`, `liberacion.yml`, `instalador.yml`); IT-197, IT-198 e IT-199 (un documento nuevo cada una, solo lectura).

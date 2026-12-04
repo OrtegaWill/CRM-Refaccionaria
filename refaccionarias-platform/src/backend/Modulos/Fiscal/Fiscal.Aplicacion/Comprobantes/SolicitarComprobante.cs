@@ -12,6 +12,7 @@ using Plataforma.Fiscal.Aplicacion.Proveedores;
 using Plataforma.Fiscal.Contratos;
 using Plataforma.Fiscal.Dominio.Armado;
 using Plataforma.Fiscal.Dominio.Xml;
+using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
@@ -42,7 +43,8 @@ public sealed partial class SolicitarComprobante(
     ConsultaDeCatalogos catalogos,
     AdministrarCertificados certificados,
     IEnumerable<IProveedorTimbrado> proveedores,
-    LecturaDeComprobantes lectura)
+    LecturaDeComprobantes lectura,
+    ITerceros terceros)
 {
     public const string TipoDeFolio = "fis.ingreso";
     public const string Tipo = "ingreso";
@@ -169,15 +171,16 @@ public sealed partial class SolicitarComprobante(
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.CreditoNoHabilitado());
         }
 
-        if (p.ReceptorTerceroId is { } pedido && pedido != doc.Cliente.Id)
+        var elegido = await ReceptorDelDocumentoAsync(sesion.EmpresaId, doc.Cliente.Id, p.ReceptorTerceroId, ct);
+        if (!elegido.EsCorrecto)
         {
-            // F15: el receptor distinto del cliente solo se admite con el «público en general», que esta parte aún no reconoce (pendiente del contrato con TER).
-            return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ReceptorNoEsElCliente());
+            return Resultado.Fallo<ResultadoDeSolicitud>(elegido.Error!);
         }
 
+        var receptorTerceroId = elegido.Valor;
         var receptor = Utiles.Primero(await sql.ListarAsync(
             "SELECT rfc, nombre, regimen_fiscal, codigo_postal, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
-            l => new ReceptorLeido(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetInt32(4)), ct, ("@e", sesion.EmpresaId), ("@t", doc.Cliente.Id)));
+            l => new ReceptorLeido(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetInt32(4)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
         if (receptor is null)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ReceptorSinDatos());
@@ -285,7 +288,7 @@ public sealed partial class SolicitarComprobante(
                 "@ahora, @u, @dsp, 1)",
                 ct,
                 [.. origen, .. es, ("@id", comprobanteId), ("@tipo", Tipo), ("@amb", emisor.Ambiente), ("@prov", emisor.Proveedor), ("@serie", serie), ("@folio", numeroDeFolio), ("@fecha", fecha),
-                    ("@zona", sucursal.Item2), ("@erfc", emisor.Rfc), ("@enom", comprobante.Encabezado.Emisor.Nombre), ("@ereg", emisor.Regimen), ("@lugar", sucursal.Item1), ("@rter", doc.Cliente.Id),
+                    ("@zona", sucursal.Item2), ("@erfc", emisor.Rfc), ("@enom", comprobante.Encabezado.Emisor.Nombre), ("@ereg", emisor.Regimen), ("@lugar", sucursal.Item1), ("@rter", receptorTerceroId),
                     ("@rrfc", receptor.Rfc), ("@rnom", comprobante.Encabezado.Receptor.Nombre), ("@rreg", receptor.Regimen), ("@rcp", receptor.CodigoPostal), ("@uso", p.UsoCfdi), ("@forma", forma.Valor.Forma),
                     ("@metodo", forma.Valor.Metodo), ("@moneda", FormatoFiscal.Moneda), ("@sub", comprobante.SubTotal), ("@desc", comprobante.Descuento ?? 0m),
                     ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2),
@@ -362,9 +365,18 @@ public sealed partial class SolicitarComprobante(
         var mismoId = await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, comprobanteId, ct);
         if (mismoId is not null)
         {
-            return mismoId.Documentos.Any(d => d.DocumentoId == documentoId)
-                ? Resultado.Correcto(new ResultadoDeSolicitud(true, mismoId))
-                : Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado());
+            if (mismoId.Documentos.FirstOrDefault(d => d.DocumentoId == documentoId) is not { } suyo)
+            {
+                return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado());
+            }
+
+            if (receptorPedido is null || mismoId.Receptor.TerceroId == receptorPedido)
+            {
+                return Resultado.Correcto(new ResultadoDeSolicitud(true, mismoId));
+            }
+
+            // Pedido para otro receptor (F15): no es «ya existía».
+            return Resultado.Fallo<ResultadoDeSolicitud>(suyo.Activo ? ErroresFiscales.YaAmparado(mismoId) : ErroresFiscales.ComprobanteYaRegistrado());
         }
 
         if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @i AND empresa_id = @e", ct, ("@i", comprobanteId), ("@e", sesion.EmpresaId)) > 0)
@@ -380,6 +392,27 @@ public sealed partial class SolicitarComprobante(
         var vivo = (await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, amparaId, ct))!;
         var mismoReceptor = string.Equals(vivo.Tipo, Tipo, StringComparison.Ordinal) && (receptorPedido is null || vivo.Receptor.TerceroId == receptorPedido);
         return mismoReceptor ? Resultado.Correcto(new ResultadoDeSolicitud(true, vivo)) : Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.YaAmparado(vivo));
+    }
+
+    /// <summary>
+    /// A quién se factura (F15): al cliente del documento; solo si ese cliente es el «público en general», al tercero que lo pide. Nombrar otro en una venta nominal es
+    /// <c>fis.receptor.no_es_el_cliente</c>; un tercero que no es de la empresa, 404 (BR-CORE-001). Solo lee: no crea el «público en general».
+    /// </summary>
+    private async Task<Resultado<Guid>> ReceptorDelDocumentoAsync(Guid empresaId, Guid clienteId, Guid? pedido, CancellationToken ct)
+    {
+        if (pedido is not { } otro || otro == clienteId)
+        {
+            return Resultado.Correcto(clienteId);
+        }
+
+        if (await terceros.ObtenerAsync(empresaId, clienteId, ct) is not { EsPublicoGeneral: true })
+        {
+            return Resultado.Fallo<Guid>(ErroresFiscales.ReceptorNoEsElCliente());
+        }
+
+        return await terceros.ObtenerAsync(empresaId, otro, ct) is { EsPublicoGeneral: false }
+            ? Resultado.Correcto(otro)
+            : Resultado.Fallo<Guid>(ErroresFiscales.NoExiste("Tercero"));
     }
 
     private static ErrorRegla? ValidarDocumento(DocumentoVentaDetalle doc)
