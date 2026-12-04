@@ -1,5 +1,5 @@
 import { TestRequest } from '@angular/common/http/testing';
-import { Component, signal } from '@angular/core';
+import { ApplicationRef, Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -112,6 +112,12 @@ class Anfitrion {
 const encendida = { banderas: { fis: true } };
 const rapido = [{ provide: INTERVALOS_FISCALES, useValue: { dialogo: 30, lista: 60_000 } }];
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/**
+ * Pausa de la vista previa con reloj simulado: solo vence cuando la prueba lo avanza.
+ * Mientras está simulado no se puede usar `m.ver()` (espera con el reloj): se pinta con `pintar()`.
+ */
+const simularReloj = () => vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+const pintar = () => TestBed.inject(ApplicationRef).tick();
 
 async function montar(
   p: readonly string[] = TODOS,
@@ -184,7 +190,10 @@ describe('Texto del estado en la venta (IT-091)', () => {
 });
 
 describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', () => {
-  afterEach(limpiar);
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+  });
 
   it('con la bandera `fis` apagada no pinta ni pide nada', async () => {
     const m = await montar(TODOS, { banderas: { fis: false } });
@@ -455,14 +464,17 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     const m = await montar(TODOS, encendida, corta);
     await abrir(m);
     expect(capa().querySelector('[data-vista-previa]')).not.toBeNull();
+    simularReloj();
     escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-');
-    await m.ver();
+    pintar();
     expect(capa().querySelector('[data-vista-previa]')).toBeNull();
+    vi.advanceTimersByTime(19);
     m.ctl.expectNone(REVISAR);
-    await esperar(40);
+    vi.advanceTimersByTime(1);
     const vieja = m.ctl.expectOne(REVISAR);
     escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
-    await esperar(40);
+    vi.advanceTimersByTime(20);
+    vi.useRealTimers();
     const nueva = m.ctl.expectOne(REVISAR);
     expect(nueva.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-9' });
     nueva.flush({ ...REVISION, impedimentos: [{ codigo: 'x', mensaje: 'Respuesta nueva.' }] });
@@ -477,10 +489,15 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
   it('IT-148: facturar dentro de la pausa y ser rechazado después repide la vista previa', async () => {
     const m = await montar();
     await abrir(m);
+    // La pausa por omisión vence con el envío en curso, sin depender de lo que tarde la máquina.
+    simularReloj();
     escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
+    pintar();
+    boton(capa(), 'Facturar')!.click();
+    vi.advanceTimersByTime(450);
+    vi.useRealTimers();
     await m.ver();
-    const envio = await enviar(m);
-    await esperar(450);
+    const envio = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes` });
     m.ctl.expectNone(REVISAR);
     envio.flush({ codigo: 'x' }, { status: 422, statusText: 'x' });
     await m.ver();
