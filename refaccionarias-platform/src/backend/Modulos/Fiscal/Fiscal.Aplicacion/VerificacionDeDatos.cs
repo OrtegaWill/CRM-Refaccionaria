@@ -23,10 +23,6 @@ public sealed class VerificacionDeDatosDeFiscal(IConexionOperacion operacion, Co
         new("fis_bitacora", "comprobante_id", "fis_comprobante"),
     ];
 
-    private static readonly (string Tabla, string Tipo)[] Folios =
-    [
-    ];
-
     public string Modulo => "fis";
 
     public async Task<IReadOnlyList<ComprobacionDeDatos>> ComprobarAsync(CancellationToken cancelacion) =>
@@ -55,7 +51,6 @@ public sealed class VerificacionDeDatosDeFiscal(IConexionOperacion operacion, Co
         "SELECT CONCAT(c.serie, ' ', c.folio) FROM fis_comprobante c LEFT JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo = 'timbrado' " +
         "WHERE c.estado IN ('timbrado', 'cancelacionEnProceso', 'cancelado') AND (x.id IS NULL OR x.sha256 <> UNHEX(SHA2(x.contenido, 256))) ",
         ct);
-
 
     /// <summary>Cuenta lo revisado y las filas que rompen la invariante; <paramref name="malos"/> devuelve una fila por falla con su folio o identificador.</summary>
     private async Task<ComprobacionDeDatos> ContrastarAsync(string codigo, string revisados, string malos, CancellationToken ct)
