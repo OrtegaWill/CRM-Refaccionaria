@@ -2,7 +2,8 @@
 
 | | |
 |---|---|
-| Estado | **Borrador**, sin aprobar. No autoriza a programar (DEC-032). No edita SPEC-FIN-001 |
+| Estado | **Trasladado** a SPEC-FIN-001 §14 (enmienda «Propuesta, pendiente de aprobación», IT-175, 2026-12-04), que prevalece sobre este borrador. No autoriza a programar (DEC-032). Se conserva como antecedente |
+| Decidido | D-10 y D-10a a f, DEC-204: resuelven P2 (D-10a), P3 (D-10c), P4 (`clave_externa`, D-10 e IMP-P3), P6 (D-10b), P7 y la corrección por reversa (D-10e) y quién carga (D-10f). En la enmienda: P1 pasa a T-SI-1 con una tabla de partidas en lugar de `carga_id` y `referencia_anterior` en `fin_documento_cobrar` (la unicidad cubre también los saldos a favor); P5 a P-SI-4; P8 a P-SI-1; P9 a P-SI-7 y P-SI-8 (reversa solo AE, como la de un abono); P10 a P-SI-2; P11 a P-SI-5; nueva P-SI-9 sobre el alcance de «se detiene el crédito nuevo» |
 | Módulo | FIN |
 | Base | SPEC-FIN-001 §5.1 (N3, l. 183; pregunta abierta 2, l. 234); `10-sdd/checklist-liberacion.md` 8.4; FR-FIN-003; BR-FIN-001 a 004; ficha B de `docs/borradores/fila-2026-12-04.md`; acta `docs/aceptacion/OLA-INV-COM-FIN-CORE-2026-12-04.md` P3; analogía: existencia inicial de INV (DEC-127 punto 4, DEC-129 punto 5) y borrador `importacion-de-terceros.md` |
 | Fecha | 2026-12-04 |

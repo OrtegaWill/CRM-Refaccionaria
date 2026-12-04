@@ -7,6 +7,7 @@
 | Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-TER-001, SPEC-POS-001 |
 | Decisiones | DEC-046; DEC-011 |
+| Enmienda | §14, saldos iniciales de cartera: **Propuesta, pendiente de aprobación** (D-10 y D-10a a f, DEC-204). No autoriza a programar (DEC-032) |
 
 ## 1. Objetivo
 
@@ -244,3 +245,233 @@ Unitarias: disponible; bloqueo por vencido; aplicación por antigüedad. Integra
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
 
 **Precisiones del contrato:** al final de SPEC-COM-001 (DEC-145). Prevalecen.
+
+## 14. Enmienda: saldos iniciales de cartera — Propuesta, pendiente de aprobación
+
+| | |
+|---|---|
+| Estado | **Propuesta, pendiente de aprobación.** No autoriza a programar (DEC-032) hasta que el dueño del producto la apruebe y se respondan las preguntas de §14.10 que la bloquean |
+| Origen | D-10 y D-10a a D-10f de `docs/hoja-de-decisiones-2026-12-04.md`, aceptadas en DEC-204; borrador `docs/borradores/saldos-iniciales-de-cartera.md`; acta INV/COM/FIN/CORE (Q4, P3); `10-sdd/checklist-liberacion.md` 8.4; IMP-P15 de `docs/borradores/importacion-de-terceros.md` |
+| Clasificación | **Compleja** (dinero, varias tablas, concurrencia; DEC-104): integración .NET, revisor y mutaciones (DEC-110) |
+| Entrega | E1: la lista de liberación pide la cartera cargada y conciliada antes de operar (8.4) |
+| Qué sustituye al aprobarse | La parte de «saldos iniciales» de N3 (§5.1) y de la pregunta abierta 2 (§12). Los días de gracia (`fin.dias_gracia`) siguen como están. Lo demás de §1 a §13 no cambia; donde esta sección agrega algo a un objeto o un evento existentes, prevalece esta sección |
+
+Ningún importe, plazo, límite, cliente, motivo ni fecha real entra al repositorio (DEC-126, DEC-128): los datos los da el negocio al cargar. Los números de los ejemplos y de las pruebas son sintéticos.
+
+**Lo decidido (DEC-204) y dónde se aplica**
+
+| Id | Decisión | Aplicación |
+|---|---|---|
+| D-10 | La cartera se migra por una enmienda a esta especificación, **después** de la importación de terceros y con la misma `clave_externa` | §14.1, §14.4 (columna `cliente`), §14.9 (orden) |
+| D-10a | Un saldo por cada documento anterior, no uno global por cliente | Una fila del archivo = una partida (§14.4) |
+| D-10b | Se conservan la fecha y el vencimiento originales | `fecha_documento` y `vence` obligatorios; nunca se calculan (R3) |
+| D-10c | Se cargan también los saldos a favor, aparte de lo que se debe | `tipo = favor` (R4) |
+| D-10d | Cliente sin línea o que excede el límite: se carga el saldo y se detiene el crédito nuevo | R6 |
+| D-10e | Sin sobrescritura al recargar; corrección solo por reversa con motivo | R8, R9 |
+| D-10f | Permiso propio, solo Administrador de empresa, con simulación y total conciliado contra el archivo | §14.5, R10, R11 |
+
+### 14.1 Alcance
+
+**Incluye:** carga, desde un archivo CSV, de los saldos **por cobrar** de clientes que vienen del sistema anterior, uno por documento anterior con su fecha y su vencimiento, y de los **saldos a favor** iniciales; simulación obligatoria; reporte por fila; totales de control para conciliar; consulta de cargas; reversa de una carga completa o de una partida que nadie ha tocado; marca de «saldo inicial» en por cobrar y estado de cuenta; comprobaciones de la verificación diaria.
+
+**No incluye:** asignar líneas de crédito, límites o plazos (siguen siendo uno por uno con `PUT /fin/creditos/{terceroId}`, N1; pregunta P-SI-4); cuentas por pagar a proveedores (V1); anticipos iniciales (FR-FIN-011, E2); intereses; antigüedad de saldos (V1); alta o cambio de clientes (TER, importación de terceros, D-11); el historial del sistema anterior (importe original, abonos previos; P-SI-1).
+
+**Fuera de caja, de VEN y de FIS:** el saldo inicial no es una venta. No pasa por un turno, no tiene folio de venta, no mueve inventario, no se factura ni genera nota de crédito (reglas duras 3, 5 y 9 no se tocan). FIN no llama a VEN, POS ni INV; solo a TER, por contrato (regla dura 3).
+
+### 14.2 Reglas
+
+| Id | Regla |
+|---|---|
+| R1 | **Un saldo inicial por cobrar es un documento por cobrar más** (BR-FIN-004): vive en `fin_documento_cobrar` con origen «saldo inicial», `importe` = saldo pendiente de la fila al corte y `saldo` derivado del libro igual que los demás. Cuenta en el saldo del cliente, en `disponible`, en `excedido`, en el bloqueo por vencido (`vence + fin.dias_gracia < hoy`), en el abono por antigüedad y en el estado de cuenta. Nada de §5.1 distingue el origen salvo lo que esta sección dice |
+| R2 | **Un saldo a favor inicial es un saldo a favor más** (FR-FIN-012): vive en `fin_saldo_favor` con `origen_tipo = 'fin.saldo_inicial'`; se aplica igual que los demás, a ventas nuevas (N6), del más antiguo al más reciente por fecha de alta |
+| R3 | **Fecha y vencimiento originales** (D-10b): `fecha_documento` y `vence` vienen en el archivo y se copian; `vence` **nunca** se calcula con el plazo de la línea. `fecha_documento ≤ fechaCorte ≤ hoy` (fecha local de la sucursal) y `vence ≥ fecha_documento`. Un `vence` ya pasado es válido y produce la advertencia `vencido` |
+| R4 | **Una fila, una partida** (D-10a, D-10c): `tipo = cargo` crea un documento por cobrar; `tipo = favor` crea un saldo a favor. Un cliente puede tener las dos clases de partidas en el mismo archivo; **no se compensan entre sí** al cargar (cada una queda como vino; el cliente las usa con las reglas de siempre) |
+| R5 | **Cliente** (D-10): se reconoce por la `clave_externa` de TER (IMP-P3), por contrato con TER. Debe existir en la empresa, tener rol de cliente y no ser el «público en general» (BR-TER-005). Inactivo o bloqueado en TER: advertencia, no error (P-SI-6) |
+| R6 | **Sin línea o excedido** (D-10d): el saldo se carga. Sin línea, el cliente puede abonar y no compra a crédito (`fin.credito.sin_linea`, §8). Si su saldo supera el límite queda `excedido` con `disponible` 0, como al bajar un límite, y toda venta a crédito nueva pide la autorización `fin.credito.autorizar_excedente` de §5.1 (FR-FIN-002: excepción autorizada). La carga **no crea, cambia ni cancela** líneas de crédito y **no pide** la autorización de excedente: no es una venta. Es advertencia (`sin_linea`, `excede_limite`), no error |
+| R7 | **Todo o nada:** con un solo error en cualquier fila no se escribe ninguna partida; la carga queda `fallida` y consultable con sus errores |
+| R8 | **Sin sobrescritura** (D-10e): la misma `cliente` + `tipo` + `referencia` ya cargada y viva es error de fila `fin.saldo_inicial.ya_cargado`, con el `cargaId`; no se trata como «sin cambio» ni actualiza nada (en dinero, una recarga silenciosa esconde un doble cargo). Repetida dentro del mismo archivo: `fin.saldo_inicial.referencia_repetida` |
+| R9 | **Corrección solo por reversa con motivo** (D-10e): no hay `PUT`, `PATCH` ni `DELETE` (405). Se revierte la partida o la carga (§14.4) y se carga de nuevo la fila correcta; una partida revertida deja de estar viva y su referencia se puede volver a cargar. Solo se revierte **lo que nadie ha tocado**: sin aplicaciones vigentes de abono, devolución, cancelación ni saldo a favor sobre sus documentos y sin aplicaciones sobre sus saldos a favor. Si las hay, primero se revierten por sus rutas (reversa de abono, §5.1) |
+| R10 | **Simulación obligatoria** (D-10f): `simular` no tiene valor por omisión. Aplicar exige la `huella` de una simulación sin errores del **mismo archivo** y la misma `fechaCorte`, hecha por la misma empresa |
+| R11 | **Total conciliado contra el archivo** (D-10f): para aplicar, quien carga escribe el total por cobrar y el total a favor que da el reporte del sistema anterior a la fecha de corte; deben coincidir **al centavo** con la suma del archivo. Si no: 422 `fin.saldo_inicial.totales_no_cuadran` con `calculado` y `esperado`, y nada se escribe. También la cuenta de partidas de cada tipo (P-SI-3) |
+| R12 | **Aislamiento** (reglas duras 4; BR-FIN-001): empresa y sucursal de la sesión; ninguna ruta ni columna del archivo acepta empresa o sucursal. Los saldos son de la empresa; la carga y sus partidas llevan la sucursal que la aplicó |
+| R13 | **Bloqueo y orden** (§5.1 y `fin/0002`): al aplicar o revertir, por cliente en orden de `terceroId`: `fin_cliente_candado`, la línea si existe, y documentos y saldos a favor por identificador. Una venta a crédito o un abono del mismo cliente se serializa con la carga; nunca se lee un saldo sin el candado |
+| R14 | **Bitácora** (BR-CORE-003): una entrada por carga aplicada (totales, cuentas, fecha de corte, huella), una por cada reversa (motivo, autorización, importe) y una por carga fallida al aplicar. No una por fila |
+| R15 | **Idempotencia y eventos** (regla dura 11): aplicar y revertir aceptan `Idempotency-Key` y publican sus eventos en la misma transacción (§14.4) |
+| R16 | **Advertencias** (no bloquean; se listan en la simulación y se guardan en la carga): `sin_linea`, `excede_limite`, `vencido` (el cliente queda bloqueado para crédito; la tarea diaria lo avisa), `cliente_inactivo`, `cliente_con_movimientos` (ya tiene ventas a crédito, abonos o saldos a favor en este sistema: revisar que el saldo anterior no los incluya; P-SI-5) |
+| R17 | **Núcleo sin giro** (regla dura 2): nada de la carga es automotriz, de taller ni fiscal; `observaciones` no lleva datos fiscales ni personales |
+
+### 14.3 Datos y migración
+
+**Decisión de fondo (técnica, del coordinador; T-SI-1).** Hoy `fin_documento_cobrar.documento_venta_id` es `NOT NULL` y único, y `ICredito` localiza el documento por él. Un saldo inicial no tiene venta. Se recomienda **la columna de origen**: el mismo documento por cobrar con `origen_tipo`, `documento_venta_id` nulo en los saldos iniciales, y una tabla de partidas que guarda la referencia anterior y la unicidad para los dos tipos. Se descartan un identificador sintético en `documento_venta_id` (el campo diría «venta» y apuntaría a nada; REP y el central lo confundirían) y una tabla aparte de saldos (duplicaría saldo, vencido, abono y estado de cuenta). `ICredito` sigue buscando por `documentoVentaId` y nunca encuentra un saldo inicial, así que el contrato con VEN no cambia.
+
+**Migración `database/migrations/fin/0003_saldos_iniciales.sql`** (única migración de la enmienda; convenciones de `fin/0001`):
+
+1. `fin_documento_cobrar`:
+   - `documento_venta_id BINARY(16) NULL` (antes `NOT NULL`). La llave única sigue: MySQL admite varios nulos.
+   - `origen_tipo VARCHAR(30) COLLATE utf8mb4_bin NOT NULL DEFAULT 'ven.documento'`, con verificación `origen_tipo IN ('ven.documento', 'fin.saldo_inicial')` y de coherencia `(origen_tipo = 'ven.documento') = (documento_venta_id IS NOT NULL)`. Las filas existentes quedan `ven.documento` por el valor por omisión, sin actualización de datos.
+   - En un saldo inicial, `folio` lleva la referencia anterior (para que listas y estado de cuenta la muestren sin otra lectura); `folio_serie` y `folio_numero` quedan nulos.
+2. `fin_saldo_inicial_carga` (nueva): `id`, `empresa_id`, `sucursal_id`, `estado` (`simulada`, `aplicada`, `fallida`, `revertida`), `nombre_archivo`, `huella BINARY(32)` (SHA-256 del archivo), `fecha_corte DATE`, `total_filas`, `filas_con_error`, `filas_con_advertencia`, `partidas_cargo`, `importe_por_cobrar DECIMAL(14,2)`, `partidas_favor`, `importe_a_favor DECIMAL(14,2)`, `clientes`, `total_por_cobrar_esperado` y `total_a_favor_esperado` (nulos en simulación), `errores JSON NULL` (hasta 10,000), `advertencias JSON NULL`, `reversa_motivo_id`, `reversa_autorizacion_id`, `revertida_en` (nulos), columnas de creación y cambio, `version`. Llaves a empresa, sucursal y usuarios; índice `(empresa_id, creado_en)`. Solo se actualizan `estado` y los datos de la reversa.
+3. `fin_saldo_inicial_partida` (nueva; una fila por partida aplicada): `id`, `empresa_id`, `sucursal_id`, `carga_id` (llave a la carga), `tercero_id` (llave a `ter_tercero`, como en `fin_documento_cobrar`), `tipo` (`cargo`, `favor`), `referencia_anterior VARCHAR(40) COLLATE utf8mb4_bin`, `fila INT`, `importe DECIMAL(14,2)` (> 0), `documento_cobrar_id NULL` (llave, única), `saldo_favor_id NULL` (llave, única), `observaciones VARCHAR(200) NULL`, `revertida TINYINT(1) NOT NULL DEFAULT 0`, `reversa_operacion_id NULL`, `revertida_en NULL`, creación, `version`. Verificaciones: `(tipo = 'cargo') = (documento_cobrar_id IS NOT NULL)`, `(tipo = 'favor') = (saldo_favor_id IS NOT NULL)`. Única generada **`vivo`** = `IF(revertida = 0, CONCAT(empresa_id, tercero_id, tipo, referencia_anterior), NULL)`: la misma partida viva no se carga dos veces (R8) y una revertida libera la referencia (R9). Solo se actualizan los datos de la reversa.
+4. `fin_saldo_favor`: sin cambio de forma. Un saldo a favor inicial lleva `origen_tipo = 'fin.saldo_inicial'` y `origen_id` = `id` de su partida; la llave única existente impide duplicarlo.
+5. Libro: la reversa de un cargo es una fila de `fin_abono_aplicacion` con `tipo = 'cancelacion'`, `origen_tipo = 'fin.saldo_inicial_reversa'` y `origen_id` = `operacionId`, por el saldo vigente; la de un favor, una fila de `fin_saldo_favor_aplicacion` con destino `{ tipo: 'fin.saldo_inicial_reversa', id: operacionId }`. Ninguna verificación existente las impide (`origen_tipo` y `destino_tipo` no tienen lista cerrada); nada se borra ni se edita.
+6. Privilegios (`TablasDeFinanzas`): lectura, inserción y actualización en las dos tablas nuevas, como las demás de FIN; sin borrado.
+7. Datos existentes: ninguno cambia. La vuelta atrás de la migración solo es posible sin saldos iniciales cargados (`documento_venta_id` no podría volver a `NOT NULL`); lo dice el encabezado de la migración.
+
+**Tipo de motivo:** `reversaSaldoInicial` en el catálogo `motivos` (como `reversaAbono`, N5). Sin semilla: los motivos los da el negocio (P-SI-7).
+
+### 14.4 Contrato de API
+
+Prefijo `/api/v1/fin`; convenciones de `catalogo-api.md` §1 y de §5.1 (listas, idempotencia, importes, aislamiento, sin edición, errores comunes).
+
+| Método | Ruta | Permiso | Idempotente |
+|---|---|---|---|
+| `GET` | `/saldos-iniciales/plantilla` | `fin.saldo_inicial.cargar` | No |
+| `POST` | `/saldos-iniciales` (multiparte) | `fin.saldo_inicial.cargar` | Sí |
+| `GET` | `/saldos-iniciales?estado&desde&hasta&pagina&tamano` | `fin.saldo_inicial.cargar` | No |
+| `GET` | `/saldos-iniciales/{id}?pagina&tamano` | `fin.saldo_inicial.cargar` | No |
+| `POST` | `/saldos-iniciales/{id}/revertir` | `fin.saldo_inicial.cargar` y autorización | Sí |
+| `POST` | `/saldos-iniciales/partidas/{partidaId}/revertir` | `fin.saldo_inicial.cargar` y autorización | Sí |
+
+**Plantilla y archivo.** CSV con la lectura de CAT e INV: UTF-8 con o sin BOM o Windows-1252; coma o punto y coma; RFC 4180. La plantilla trae BOM y solo encabezados. `.xlsx` se rechaza con el mensaje de guardarlo como CSV (DEC-128). Columna desconocida o faltante: rechazo del archivo completo. Tope por archivo: 5,000 filas y 5 MB, en la misma petición, sin segundo plano (P-SI-2); con más, varios archivos.
+
+| Columna | Obligatoria | Regla |
+|---|---|---|
+| `cliente` | Sí | `clave_externa` del cliente en TER (R5); hasta 50; se compara sin distinguir mayúsculas, como en TER |
+| `tipo` | Sí | `cargo` o `favor` |
+| `referencia` | Sí | Folio del sistema anterior, hasta 40, tal como lo da el negocio; único por cliente y tipo en el archivo y entre las partidas vivas (R8) |
+| `fecha_documento` | Sí en `cargo`; vacía en `favor` | `AAAA-MM-DD` (R3) |
+| `vence` | Sí en `cargo`; vacía en `favor` | `AAAA-MM-DD` (R3) |
+| `saldo` | Sí | Importe pendiente a la fecha de corte; mayor que 0; punto decimal y dos decimales como máximo. MXN (E1) |
+| `observaciones` | No | Hasta 200 (R17) |
+
+**`POST /saldos-iniciales`** (multiparte): `archivo`, `simular` (obligatorio), `fechaCorte` (obligatoria), y para aplicar además `huella`, `totalPorCobrarEsperado`, `totalAFavorEsperado`, `partidasCargoEsperadas`, `partidasFavorEsperadas` (P-SI-3). La `Idempotency-Key` admite el cuerpo de hasta 5 MB (como IT-088).
+- **Simular** (`simular=true`): valida todo, guarda la carga `simulada` con totales, errores y advertencias, y responde 200 con el objeto carga. No escribe partidas, documentos, saldos a favor, bitácora ni eventos.
+- **Aplicar** (`simular=false`): exige huella y totales (R10, R11); vuelve a validar todo dentro de la transacción, con los candados de R13. Sin errores: 201 con la carga `aplicada` y `Location`. Con errores: 422 `fin.saldo_inicial.con_errores` con el `cargaId` (la carga queda `fallida`) y los primeros 100 errores.
+
+**Objeto carga:** `{ id, estado, nombreArchivo, fechaCorte, huella, totalFilas, filasCorrectas, filasConError, filasConAdvertencia, partidasCargo, importePorCobrar, partidasFavor, importeAFavor, clientes, esperado?: { porCobrar, aFavor, partidasCargo, partidasFavor }, resumenPorCliente: [ { terceroId, nombre, clave, partidasCargo, porCobrar, vencido, aFavor, limite?, excedido, advertencias } ], partidas: [ { id, fila, terceroId, tipo, referencia, importe, saldoActual, revertida, documentoPorCobrarId?, saldoFavorId? } ], errores: [ { fila, columna, codigo, mensaje } ], advertencias: [ misma forma ], creadoPor: { id, nombre }, creadoEn, reversa?: { motivoId, autorizadoPor, revertidaEn }, acciones: [ "revertir" ]?, version }`. En el detalle, `resumenPorCliente`, `partidas`, `errores` y `advertencias` van paginados con `pagina` y `tamano`; la lista no los trae. `acciones` incluye `revertir` solo si la carga está `aplicada`, nada de ella se ha tocado y el usuario tiene el permiso.
+
+**Reversa** (`POST /saldos-iniciales/{id}/revertir` y `/saldos-iniciales/partidas/{partidaId}/revertir`): cuerpo `{ operacionId, motivoId, autorizacionId?, version }`. Sin autorización: 428 con `accion: "fin.saldo_inicial.autorizar_reversa"`, `documentoTipo: "fin.saldo_inicial_carga"` o `"fin.saldo_inicial_partida"`, `documentoId`, `valorSolicitado` el importe vigente que se revierte, `unidad: "importe"`, `limiteUsuario: 0`, `motivoRequerido: true`. Efecto, en una transacción: por cada partida `cargo`, la fila de cancelación del libro (el documento queda `cancelado`); por cada `favor`, la aplicación que lo agota; la partida queda `revertida`. Revertir la carga revierte todas sus partidas vivas y la pasa a `revertida`; revertir una partida deja la carga `aplicada`. Responde 200 con la carga actualizada.
+
+**Cambios en objetos existentes** (campos agregados; no cambian la versión de la ruta):
+- Documento por cobrar (`GET /fin/por-cobrar` y detalle): `origen: "venta" | "saldoInicial"`, `referenciaAnterior?`, `cargaId?`, `partidaId?`; `documentoVentaId` es nulo en un saldo inicial.
+- Estado de cuenta: el movimiento `cargo` de un saldo inicial lleva `documento: { id, folio: referenciaAnterior }` y `origen: "saldoInicial"`; la reversa aparece como movimiento `cancelacion`.
+- Saldo a favor: `origen: { tipo: "fin.saldo_inicial", id: partidaId }` y `referenciaAnterior`.
+
+**Contrato con TER (nuevo; lo implementa TER).** `ITerceros.BuscarPorClavesExternasAsync(empresaId, claves)` → diccionario `clave → TerceroResumen` con lo necesario para R5 (rol de cliente, activo, público en general). Lectura en lote, sin bloqueo; las claves que no existen no aparecen. FIN nunca lee `ter_tercero` (arquitectura modular). Depende de la columna `clave_externa` de la importación de terceros (D-11).
+
+**Eventos** (sobre común de `catalogo-api.md` §7; publicados en la transacción de la carga o la reversa; cada fila del libro viaja en un solo evento, como en §5.1):
+- `fin.documento_cobrar.registrado` **versión 2**: agrega `origenTipo` y `referenciaAnterior`; `documentoVentaId`, `folioSerie` y `folioNumero` pueden ir nulos. Es un cambio de significado de un evento publicado (control de cambios §5, eventos; T-SI-2). Uno por partida `cargo`.
+- `fin.saldo_favor.movido` (`movimiento: "alta"`) por las partidas `favor` (uno por llamada, con todas las filas) y (`movimiento: "aplicacion"`) en la reversa.
+- `fin.aplicacion.registrada` con las filas de cancelación de la reversa (`origen: { tipo: "fin.saldo_inicial_reversa", id: operacionId }`).
+- Nuevos, de resumen y sin filas: `fin.saldo_inicial.aplicado` `{ cargaId, fechaCorte, partidasCargo, importePorCobrar, partidasFavor, importeAFavor, clientes, creadoEn }` y `fin.saldo_inicial.revertido` `{ cargaId, partidaIds[], operacionId, motivoId, autorizacionId, importePorCobrar, importeAFavor, creadoEn }`.
+- `fin.credito.bloqueado` **no** se publica en la carga: lo publica la tarea diaria al detectar el vencido, como hoy (T6).
+
+**Si se pierde la respuesta:** mismo cuerpo y clave devuelven la respuesta guardada; sin la clave, `GET /saldos-iniciales?desde=` muestra si la carga quedó `aplicada`; un reintento de aplicar el mismo archivo con otra clave falla por `ya_cargado` en todas las filas (R8), nunca duplica. Una reversa con el mismo `operacionId` y otra clave responde 409 con el registro.
+
+**Pantalla** (para la ficha de interfaz): en `app/credito`, «Saldos iniciales», asistente como el de existencia inicial (`app/inventarios/apertura.ts`): plantilla, fecha de corte, archivo, simular, resumen por cliente, errores y advertencias paginados, captura de los totales de control y aplicar (habilitado solo tras simular sin errores). Lista de cargas con su detalle y «Revertir» cuando `acciones` lo trae. Marca «Saldo inicial» con la referencia en por cobrar, estado de cuenta y saldos a favor. Teclado completo según el Design System (`diseno-interfaz.md`).
+
+### 14.5 Permisos y autorizaciones
+
+| Permiso | Para qué | Roles (`permisos.md`) |
+|---|---|---|
+| `fin.saldo_inicial.cargar` (nuevo) | Plantilla, simular, aplicar, consultar cargas y pedir reversas | Solo AE, «Administrador de empresa» (D-10f). Alcance de empresa |
+| `fin.saldo_inicial.autorizar_reversa` (nuevo) | Autorizar la reversa de una carga o partida | Solo AE, como `fin.abono.autorizar_reversa` (P-SI-8) |
+
+Con la autoautorización apagada (SPEC-CORE-002, parámetro), quien pide la reversa no la autoriza: hace falta un segundo Administrador de empresa. Los permisos los declara el módulo (`DeclaracionFinanzas`) y entran al rol semilla «Administrador de empresa». Consultar por cobrar, estado de cuenta y saldos a favor sigue con los permisos de §5.1.
+
+### 14.6 Errores
+
+| HTTP | Código | Cuándo |
+|---|---|---|
+| 403 | `core.permiso.denegado` | Sin `fin.saldo_inicial.cargar` |
+| 404 | `core.no_existe` | Carga o partida de otra empresa o inexistente |
+| 405 | `core.ruta.metodo_no_permitido` | `PUT`, `PATCH` o `DELETE` sobre cargas o partidas |
+| 409 | `core.version_obsoleta` | `version` vieja en una reversa |
+| 409 | `fin.saldo_inicial.transicion_invalida` | Revertir una carga no `aplicada` o una partida ya revertida |
+| 409 | `fin.saldo_inicial.operacion_repetida` | Mismo `operacionId` con otra clave; trae el registro |
+| 422 | `fin.saldo_inicial.archivo_no_valido`, `.archivo_demasiado_grande` | Formato, encabezado, columnas, filas o bytes |
+| 422 | `fin.saldo_inicial.simulacion_requerida`, `.simulacion_obsoleta` | Aplicar sin huella, o con huella de otro archivo, otra fecha de corte o una simulación con errores |
+| 422 | `fin.saldo_inicial.totales_requeridos`, `.totales_no_cuadran` | R11; con `calculado` y `esperado` al nivel del error |
+| 422 | `fin.saldo_inicial.con_errores` | Aplicar con errores de fila; trae `cargaId` y los primeros 100 |
+| 422 | `fin.saldo_inicial.con_aplicaciones` | Reversa de algo ya tocado (R9); trae la lista de lo que hay que revertir antes |
+| 422 | `fin.saldo_inicial.fecha_corte_no_valida` | `fechaCorte` posterior a hoy |
+| 428 | `requiere-autorizacion` | Reversa (§14.4) |
+
+**Errores por fila** (en `errores`, con fila y columna; el mensaje no repite identificadores fiscales): `core.datos_invalidos` (fechas, importes, enumerados, largos, columna vacía u obligatoria), `fin.saldo_inicial.cliente_no_encontrado`, `fin.credito.cliente_no_valido` (sin rol de cliente o público en general), `.fecha_posterior_al_corte`, `.vence_anterior`, `.referencia_repetida`, `.ya_cargado`.
+
+### 14.7 Criterios de aceptación
+
+Propuestos para `02-requirements/criterios-aceptacion.md` como AC-FIN-04 a 07 (numeración la asigna quien edite ese documento). Cada uno pasa o falla.
+
+- **CA-SI-1 (simular sin escribir).** Dado un archivo correcto, al simular se obtienen totales, resumen por cliente y advertencias, y no se escribe ninguna fila en documentos por cobrar, saldos a favor, partidas, bitácora ni eventos.
+- **CA-SI-2 (conciliación).** Dado un archivo cuya suma por cobrar difiere en 0.01 del total esperado capturado, aplicar responde `totales_no_cuadran` y no escribe nada; con los totales iguales al centavo, se aplica y la suma de saldos de las partidas de la carga es igual a los totales guardados.
+- **CA-SI-3 (se comporta como cartera).** Dado un cliente con un saldo inicial vencido más los días de gracia, una venta a crédito pide `fin.credito.autorizar_excedente`; un abono sin aplicaciones se aplica primero al documento de `vence` más antiguo, sea saldo inicial o venta.
+- **CA-SI-4 (sin sobrescritura y corrección por reversa).** Volver a aplicar el mismo archivo da `ya_cargado` en cada fila y no cambia ningún saldo; revertir una partida intacta con motivo y autorización la cancela, y la misma referencia se puede cargar de nuevo; una partida con un abono vigente no se revierte (`con_aplicaciones`).
+
+### 14.8 Casos de prueba
+
+Datos sintéticos generados por la prueba; nada del cliente. Integración .NET filtrada a `Finanzas` (y una corrida de `Ventas` y `Caja` por la regresión del caso 18), 10 minutos como máximo por corrida.
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 1 | Plantilla | Solo encabezados, con BOM, en el orden de §14.4 |
+| 2 | Simular archivo correcto: 3 clientes, cargos y un saldo a favor | Totales y resumen; cero filas escritas fuera de la carga `simulada` (CA-SI-1) |
+| 3 | Aplicar sin huella, con huella de otro archivo, con otra fecha de corte, sin totales, con total distinto por 0.01 | El 422 que corresponde; nada escrito (CA-SI-2) |
+| 4 | Aplicar correcto | Documentos `origen_tipo = 'fin.saldo_inicial'`, `documento_venta_id` nulo, `folio` = referencia, `fecha_documento` y `vence` del archivo; saldos a favor; partidas; eventos en la misma transacción; una entrada de bitácora |
+| 5 | Una fila con error entre 1,000 correctas | Nada escrito; carga `fallida` con la fila y columna señaladas |
+| 6 | Misma referencia del mismo cliente y tipo dos veces en el archivo; y ya cargada viva | `referencia_repetida`; `ya_cargado` con `cargaId` (CA-SI-4) |
+| 7 | Misma referencia en `cargo` y en `favor` del mismo cliente | Ambas se cargan (la unicidad es por tipo) |
+| 8 | Abono por caja sin `aplicaciones` a un cliente con saldo inicial y una venta a crédito de `vence` más reciente | Se aplica primero al saldo inicial (CA-SI-3) |
+| 9 | Saldo inicial vencido más `fin.dias_gracia` | Advertencia `vencido`; venta a crédito con 428 `fin.credito.autorizar_excedente`; la tarea diaria publica `fin.credito.bloqueado` una sola vez |
+| 10 | Cliente con límite menor que su saldo inicial | Advertencia `excede_limite`; aplicado; línea `excedido`; `disponible` 0; no se cambia la línea |
+| 11 | Cliente sin línea | Advertencia `sin_linea`; puede abonar; venta a crédito `fin.credito.sin_linea` |
+| 12 | Clave inexistente, público en general, sin rol cliente, clave de otra empresa | Error de fila; 404 al consultar una carga ajena |
+| 13 | Venta a crédito y abono del mismo cliente concurrentes con la carga | Se serializan por el candado; saldos correctos; sin interbloqueo |
+| 14 | Reversa de carga intacta | 428; con autorización de otro AE, documentos `cancelado`, saldos a favor agotados, partidas y carga `revertida`; eventos y bitácora |
+| 15 | Reversa con un abono aplicado o un saldo a favor usado | 422 `con_aplicaciones`; tras revertir el abono, procede |
+| 16 | Reversa de una partida y recarga de la misma referencia | Procede; la nueva vive y la anterior queda cancelada (CA-SI-4) |
+| 17 | Misma `Idempotency-Key` y cuerpo / otro cuerpo; mismo `operacionId` con otra clave | Respuesta guardada / 422 / 409 |
+| 18 | Venta a crédito, devolución y cancelación con filas de `documento_venta_id` nulo en la tabla | Pruebas actuales de FIN, VEN y POS en verde |
+| 19 | Verificación diaria y `verificar-datos` después de 14 y 16 | Cero diferencias: suma de partidas de cada carga aplicada igual a sus totales; coherencia de `origen_tipo`, `documento_venta_id` y partida |
+| 20 | 5,000 filas sobre una base con volumen de cartera | Tiempo registrado en la ficha; sin bloqueos largos a otras cajas (P-SI-2) |
+| 21 | Sin `fin.saldo_inicial.cargar`; con `fin.credito.administrar` solamente | 403 en las seis rutas |
+| 22 | Empresa o sucursal en el cuerpo o en el archivo | Se ignoran o se rechazan como columna desconocida; se usan las de la sesión |
+
+**Mutaciones que deben morir:** quitar la comprobación de totales; aplicar con una fila en error; omitir el candado del cliente; permitir revertir con aplicaciones vigentes; calcular `vence` con el plazo de la línea; tomar la empresa del cuerpo; dejar un saldo inicial fuera del bloqueo por vencido; quitar `revertida = 0` de la llave `vivo`.
+
+### 14.9 Plan de iteraciones sugerido
+
+Número, programador y fecha los asigna el coordinador. Las dos son **complejas**. Requisitos previos: esta enmienda aprobada; la importación de terceros (`clave_externa` y `ITerceros.BuscarPorClavesExternasAsync`) integrada; ninguna iteración abierta con `Modulos/Finanzas` ni `database/migrations/fin/` reservados.
+
+1. **FIN-SI-1, servidor.** Crea `database/migrations/fin/0003_saldos_iniciales.sql`, `Finanzas.Aplicacion/SaldosIniciales.cs` (lector CSV propio con el patrón de `Inventarios.Aplicacion/Apertura.cs`; un módulo no usa la aplicación de otro; T-SI-3), `Finanzas.Api/RutasDeSaldosIniciales.cs` y `Pruebas/Integracion/Finanzas/SaldosInicialesPruebas.cs`. Modifica `Libro.cs`, `Credito.cs` (insertar `origen_tipo` explícito), `Consultas.cs`, `VerificacionDeDatos.cs`, `Tareas.cs`, `Comun.cs` si ahí viven los eventos, `DeclaracionFinanzas.cs` (permisos, eventos y versión), `TablasDeFinanzas.cs`, `ErroresFinanzas.cs`, `FinanzasModulo.cs`, `TiposDeMotivoDeFinanzas.cs`, `ConsultasCarteraParaReportes.cs` (T-SI-4), las cuentas de arquitectura que cambien y `Modulos/Finanzas/LEEME.md`. Casos 2 a 22. Contrato primero (L5): §14.4 queda congelado al aprobar.
+2. **FIN-SI-2, pantalla.** Crea `app/credito/saldos-iniciales.ts`, `saldo-inicial-detalle.ts` y sus pruebas; modifica `rutas.ts`, `rutas.spec.ts`, `permisos.ts`, `comun-fin.ts`, `estado-cuenta.ts`, `por-cobrar.ts` y `datos-de-prueba.ts`. Puede ir en paralelo con FIN-SI-1 sobre un simulador de respuestas (como IT-030), porque sus archivos son disjuntos.
+3. **Documentación al cierre** (coordinador o la iteración que la reserve): la lista de §14.11.
+
+La carga real con los datos del cliente la hace el negocio en su servidor, nunca en el repositorio ni en la CI (CL-09).
+
+### 14.10 Preguntas abiertas
+
+**Para el dueño del producto** (ninguna cifra del negocio va al repositorio):
+
+| # | Pregunta | Recomendación | ¿Bloquea? |
+|---|---|---|---|
+| P-SI-1 | ¿Se guarda el importe original y lo ya abonado en el sistema anterior, o solo el saldo pendiente al corte? | Solo el saldo pendiente; el historial se consulta en el sistema anterior | No: la recomendación ya está en §14.4 |
+| P-SI-2 | ¿Cuántos documentos y saldos a favor hay? (dato del negocio, fuera del repositorio) | Tope de 5,000 filas por archivo, en la misma petición, como IMP-P14; con más, varios archivos; medir con el caso 20 | No |
+| P-SI-3 | ¿El sistema anterior da, además de los totales, el número de documentos y de saldos a favor? | Sí, y se concilian también las cuentas; si no los da, esos dos campos quedan opcionales | No |
+| P-SI-4 | Si son muchos clientes con crédito, ¿hace falta una carga de líneas (límite y plazo) además de la de saldos? | No en esta enmienda: N1 dice uno por uno. Si hace falta, pedirla aparte | No |
+| P-SI-5 | ¿Se admite cargar con la operación andando, o solo antes de la primera venta a crédito? | Se admite siempre, con la advertencia `cliente_con_movimientos`; lo recomendado es cargar el día de corte, antes de vender a crédito | No |
+| P-SI-6 | Cliente inactivo o bloqueado en TER: ¿se carga su saldo? | Sí, con advertencia: la deuda existe aunque el cliente no compre | No |
+| P-SI-7 | Motivos de reversa de un saldo inicial | Que los dé el negocio (como N5); sin ellos no se puede revertir | Sí, para la reversa (no para cargar) |
+| P-SI-8 | ¿Quién autoriza la reversa? | Solo el Administrador de empresa, como la reversa de un abono; un segundo AE, salvo que el parámetro de autoautorización lo permita | No |
+| P-SI-9 | D-10d «se detiene el crédito nuevo»: ¿con la excepción autorizada de siempre (FR-FIN-002) o sin ninguna excepción mientras el cliente esté excedido por su saldo inicial? | Con la excepción autorizada de siempre: no crea una regla distinta para estos clientes | Sí: cambia R6 |
+
+**Técnicas (coordinador):**
+- **T-SI-1.** Columna de origen y tabla de partidas (§14.3) frente a las alternativas descartadas. Recomendación: la de §14.3.
+- **T-SI-2.** Versión 2 de `fin.documento_cobrar.registrado` y qué hace el central (V1) con un documento sin venta. Recomendación: versión nueva y el central acepta las dos (NFR-ACT-02); hoy no hay consumidor fuera de FIN.
+- **T-SI-3.** Copiar el lector CSV en FIN o moverlo a `Compartido`. Recomendación: copiar, para no tocar un archivo compartido mientras otros módulos lo reservan.
+- **T-SI-4.** `ConsultasCarteraParaReportes.cs` (REP) no distingue origen. Recomendación: los reportes de cartera suman los saldos iniciales y exponen el origen como columna.
+- **T-SI-5.** Con varias sucursales (V1), la carga se hace una vez por empresa en la sucursal que la aplica; la regla de saldo desactualizado de §8 aplica igual. Recomendación: así, y revisarlo al escribir la sincronización de FIN.
+
+### 14.11 Documentos que cambian al aprobar
+
+`02-requirements/requisitos-funcionales.md` (requisito propio, propuesto FR-FIN-013 «Saldos iniciales de cartera», E1; hoy FR-FIN-003 solo lo cubre de forma indirecta) y `matriz-trazabilidad.md`; `criterios-aceptacion.md` (§14.7); `09-testing/casos-prueba.md` (casos de §14.8) y `09-testing/matriz-trazabilidad.md`; `permisos.md` (dos permisos de §14.5); `04-architecture/catalogo-api.md` (seis rutas, errores, versión 2 del evento y los dos eventos nuevos); `05-data-model/catalogo-tablas.md` y `diccionario-datos.md` (dos tablas y columnas nuevas); `SPEC-TER-001` (contrato `BuscarPorClavesExternasAsync`); `SPEC-SYN-002` §13.2, fila de FIN (evento en versión 2 y eventos nuevos); `10-sdd/checklist-liberacion.md` 8.4 (cómo se concilia: totales de control y resumen por cliente); `06-modules/finanzas/README.md`; y el registro de decisiones (aprobación de la enmienda y respuestas a §14.10). Al aprobarse, el encabezado de esta especificación cambia la fila «Enmienda» y N3 y la pregunta 2 remiten aquí.
