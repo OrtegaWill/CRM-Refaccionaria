@@ -25,6 +25,7 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
  * Edición de un parámetro por nivel (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54): muestra el
  * valor efectivo y su nivel, y deja editar o quitar la excepción en cada nivel permitido. El nivel se
  * aplica a la organización, la empresa o la sucursal **de la sesión**: nunca se manda un identificador.
+ * El nivel organización solo se muestra (D-20).
  * Valida tipo y rango antes de enviar; un 409 por versión pide recargar. Se cierra con `true` si algo cambió.
  */
 @Component({
@@ -72,93 +73,107 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
               Sin excepción en este nivel.
             }
           </p>
-          <div class="campo-nativo">
-            <label [for]="'valor-' + n">Valor para {{ etiquetaNivel(n).toLowerCase() }}</label>
-            @if (p().referencia) {
-              @if (opcionesDe(n).length > 0 || texto(n) !== '') {
-                <select
-                  [id]="'valor-' + n"
-                  data-referencia
-                  [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                  (change)="escribir(n, $event)"
-                >
-                  <option value="" [selected]="texto(n) === ''">Elige…</option>
-                  @for (o of opcionesDe(n); track o.id) {
-                    <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
-                  }
-                  @if (texto(n) !== '' && !conoce(n, texto(n))) {
-                    <option [value]="texto(n)" selected data-sin-nombre>
-                      Valor guardado: {{ nombreDe(texto(n)) }}
-                    </option>
-                  }
-                </select>
-              }
-              @if (opcionesDe(n).length === 0) {
-                <p class="ayuda" data-sin-opciones>{{ sinOpciones() }}</p>
-              }
-            } @else {
-              @switch (p().tipo) {
-                @case ('logico') {
+          @if (seOfrece(n)) {
+            <div class="campo-nativo">
+              <label [for]="'valor-' + n">Valor para {{ etiquetaNivel(n).toLowerCase() }}</label>
+              @if (p().referencia) {
+                @if (opcionesDe(n).length > 0 || texto(n) !== '') {
                   <select
                     [id]="'valor-' + n"
+                    data-referencia
                     [attr.aria-invalid]="errores()[n] ? 'true' : null"
                     (change)="escribir(n, $event)"
                   >
                     <option value="" [selected]="texto(n) === ''">Elige…</option>
-                    <option value="true" [selected]="texto(n) === 'true'">Sí</option>
-                    <option value="false" [selected]="texto(n) === 'false'">No</option>
-                  </select>
-                }
-                @case ('lista') {
-                  <select
-                    [id]="'valor-' + n"
-                    [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                    (change)="escribir(n, $event)"
-                  >
-                    <option value="" [selected]="texto(n) === ''">Elige…</option>
-                    @for (o of p().opciones ?? []; track o) {
-                      <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
+                    @for (o of opcionesDe(n); track o.id) {
+                      <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
+                    }
+                    @if (texto(n) !== '' && !conoce(n, texto(n))) {
+                      <option [value]="texto(n)" selected data-sin-nombre>
+                        Valor guardado: {{ nombreDe(texto(n)) }}
+                      </option>
                     }
                   </select>
                 }
-                @default {
-                  <input
-                    [id]="'valor-' + n"
-                    [type]="p().tipo === 'texto' ? 'text' : 'number'"
-                    [attr.step]="p().tipo === 'entero' ? 1 : 'any'"
-                    [attr.min]="p().minimo ?? null"
-                    [attr.max]="p().maximo ?? null"
-                    [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                    [attr.aria-describedby]="errores()[n] ? 'error-' + n : null"
-                    [value]="texto(n)"
-                    (input)="escribir(n, $event)"
-                  />
+                @if (opcionesDe(n).length === 0) {
+                  <p class="ayuda" data-sin-opciones>{{ sinOpciones() }}</p>
+                }
+              } @else {
+                @switch (p().tipo) {
+                  @case ('logico') {
+                    <select
+                      [id]="'valor-' + n"
+                      [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                      (change)="escribir(n, $event)"
+                    >
+                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      <option value="true" [selected]="texto(n) === 'true'">Sí</option>
+                      <option value="false" [selected]="texto(n) === 'false'">No</option>
+                    </select>
+                  }
+                  @case ('lista') {
+                    <select
+                      [id]="'valor-' + n"
+                      [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                      (change)="escribir(n, $event)"
+                    >
+                      <option value="" [selected]="texto(n) === ''">Elige…</option>
+                      @for (o of p().opciones ?? []; track o) {
+                        <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
+                      }
+                    </select>
+                  }
+                  @default {
+                    <input
+                      [id]="'valor-' + n"
+                      [type]="p().tipo === 'texto' ? 'text' : 'number'"
+                      [attr.step]="p().tipo === 'entero' ? 1 : 'any'"
+                      [attr.min]="p().minimo ?? null"
+                      [attr.max]="p().maximo ?? null"
+                      [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                      [attr.aria-describedby]="errores()[n] ? 'error-' + n : null"
+                      [value]="texto(n)"
+                      (input)="escribir(n, $event)"
+                    />
+                  }
                 }
               }
-            }
-            @if (errores()[n]; as e) {
-              <p class="ayuda" [id]="'error-' + n" role="alert" data-error-valor>{{ e }}</p>
-            } @else if (rango()) {
-              <p class="ayuda">{{ rango() }}</p>
-            }
-          </div>
-          <div class="acciones">
-            @if (valorEn(n)) {
-              <button uiBoton type="button" data-quitar [disabled]="ocupado()" (click)="quitar(n)">
-                Quitar excepción
+              @if (errores()[n]; as e) {
+                <p class="ayuda" [id]="'error-' + n" role="alert" data-error-valor>{{ e }}</p>
+              } @else if (rango()) {
+                <p class="ayuda">{{ rango() }}</p>
+              }
+            </div>
+            <div class="acciones">
+              @if (valorEn(n)) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-quitar
+                  [disabled]="ocupado()"
+                  (click)="quitar(n)"
+                >
+                  Quitar excepción
+                </button>
+              }
+              <button
+                uiBoton
+                type="button"
+                variante="primario"
+                data-guardar
+                [disabled]="ocupado()"
+                (click)="guardar(n)"
+              >
+                Guardar en {{ etiquetaNivel(n).toLowerCase() }}
               </button>
-            }
-            <button
-              uiBoton
-              type="button"
-              variante="primario"
-              data-guardar
-              [disabled]="ocupado()"
-              (click)="guardar(n)"
-            >
-              Guardar en {{ etiquetaNivel(n).toLowerCase() }}
-            </button>
-          </div>
+            </div>
+          } @else {
+            <p class="ayuda" data-nivel-cerrado>
+              Este valor rige para toda la organización: cambiarlo o quitarlo exige permiso con
+              alcance de organización y no se hace desde la aplicación. Configura el valor de tu
+              empresa o sucursal.
+            </p>
+          }
         </section>
       }
       <div class="acciones">
@@ -215,6 +230,15 @@ export class ParametroEdicion {
         });
       }
     }
+  }
+
+  /**
+   * D-20 (DEC-207, opción 1; CP-CORE-60): el nivel organización no se ofrece. La sesión no dice con
+   * qué alcance se tiene `core.parametro.editar` y ningún rol asignable desde la aplicación llega a
+   * la organización; el servidor responde 403 `core.permiso.denegado`.
+   */
+  protected seOfrece(n: NivelDeParametro): boolean {
+    return n !== 'organizacion';
   }
 
   protected opcionesDe(n: NivelDeParametro): readonly OpcionDeReferencia[] {
