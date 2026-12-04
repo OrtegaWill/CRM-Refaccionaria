@@ -123,3 +123,4 @@ Usa `docs/herramientas/medir-agentes.py`.
 | 2026-12-04 | 7:55 a.m. | 2:55 a.m. (restablecimiento) | 0 % / 82 % | ~40 % / 18 % | 0.5; 5.2 GB | Aprobador de POS (Opus) con demostración; controles 5:25, 6:40 y 7:57 | POS integrado salvo IT-111 |
 | 2026-12-04 | 7:50 a.m. | 5:25 a.m. (2 h 30) | 24 % / 86 % | ~45 % / 19 % (sin tope semanal, DEC-187) | 1.4; 4.0 GB | Margen amplio: seguir con facturación; límite real, dos corridas de CI | PR 97 y 99 integrados; PR 101 en Windows |
 | 2026-12-04 | 7:50 a.m. | 6:40 a.m. (3 h 45) | 42 % / 88 % (sin vigilar el tope hoy, DEC-191) | ~55 % / 19 % | 8.5; 2.8 GB | Servidor al límite: no se lanza más; se cierran IT-130 e IT-131 | Tanda unida compilada; PR 102 en Windows |
+| 2026-12-04 | 12:49 p.m. | 7:57 a.m. (restablecimiento) | 1 % / 90 % (sin tope semanal hoy, DEC-191) | ~35 % / 19 % | 0.0; 4.3 GB | Aprobador de facturación y auditoría de huecos; controles 10:19, 11:34 y 12:56 | PR 103 en Windows; IT-136 en espera |
