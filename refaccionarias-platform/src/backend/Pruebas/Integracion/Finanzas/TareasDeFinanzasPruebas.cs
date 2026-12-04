@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
@@ -44,7 +45,7 @@ public sealed class TareasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInt
         var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente moroso"), 10_000m, 10);
         var ahora = e.Reloj.Ahora;
         var vencido = await e.VentaConFolioAsync(admin, cliente, 800m, 1, fecha: ahora.AddDays(-40));
-        Task<int> Avisar() => e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().AvisarClientesVencidosAsync(CancellationToken.None));
+        async Task<int> Avisar() => (await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().AvisarClientesVencidosAsync(CancellationToken.None))).Avisados;
         Task<long> Avisos() => e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.credito.bloqueado' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.motivo')) = 'vencido'");
 
         Assert.Equal(1, await Avisar());
@@ -60,5 +61,39 @@ public sealed class TareasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(1, await Avisar());
         Assert.Equal(2, await Avisos());
         Assert.Equal(0m, await e.SaldoAsync(vencido.DocumentoPorCobrarId));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_FIN_002_un_cliente_que_falla_no_detiene_el_aviso_de_los_siguientes_y_la_ejecucion_lo_reporta()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioFinAsync("admin");
+        await e.SerieDeAbonosAsync(admin);
+        var clientes = new List<string>();
+        foreach (var numero in Enumerable.Range(1, 3))
+        {
+            var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, $"Cliente moroso {numero}"), 10_000m, 10);
+            _ = await e.VentaConFolioAsync(admin, cliente, 100m, numero, fecha: e.Reloj.Ahora.AddDays(-40));
+            clientes.Add(cliente);
+        }
+
+        // El primero que se recorre (orden de identificador) no puede marcarse: su transacción falla en la base.
+        var primero = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(tercero_id) FROM fin_linea_credito ORDER BY empresa_id, tercero_id LIMIT 1");
+        await e.EjecutarAsync($"ALTER TABLE fin_linea_credito ADD CONSTRAINT ck_prueba_aviso CHECK (bloqueo_vencido = 0 OR tercero_id <> UUID_TO_BIN('{primero}'))");
+
+        var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().EjecutarAvisoDeVencidosAsync(s.GetRequiredService<ITareasProgramadas>(), CancellationToken.None));
+
+        Assert.Equal(2, resultado!.Avisados);
+        Assert.Equal(Guid.Parse(primero), Assert.Single(resultado.Fallos).TerceroId);
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.credito.bloqueado'"));
+        Assert.Equal(2, await e.ContarAsync("fin_linea_credito", "bloqueo_vencido = 1"));
+        Assert.Equal(1, await e.ContarAsync("core_tarea_ejecucion", "tarea = 'fin.credito.avisar_vencidos' AND resultado = 'fallido' AND detalle LIKE '2 clientes avisados, 1 con falla (%'"));
+
+        // Corregida la causa, la siguiente vuelta avisa solo al que faltaba y queda correcta.
+        await e.EjecutarAsync("ALTER TABLE fin_linea_credito DROP CHECK ck_prueba_aviso");
+        var despues = await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().EjecutarAvisoDeVencidosAsync(s.GetRequiredService<ITareasProgramadas>(), CancellationToken.None));
+        Assert.Equal(1, despues!.Avisados);
+        Assert.Empty(despues.Fallos);
+        Assert.Equal(1, await e.ContarAsync("core_tarea_ejecucion", "tarea = 'fin.credito.avisar_vencidos' AND resultado = 'correcto' AND detalle = '1 clientes avisados'"));
     }
 }
