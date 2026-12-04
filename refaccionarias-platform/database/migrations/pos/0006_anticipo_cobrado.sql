@@ -1,0 +1,31 @@
+-- pos/0006: copia del anticipo cobrado por caja para su comprobante (SPEC-POS-001 5.1 y SPEC-VEN-003 5.1; IT-100).
+-- POS no lee las tablas de VEN: guarda aqui lo que VEN respondio por su contrato al recibirlo (folio, nombre del cliente y moneda al cobrar, importe, origen opaco) y el cambio de los pagos,
+-- como la copia del abono (pos/0003). El identificador es el anticipoId que genera la terminal y que VEN ya impide repetir. Sin edicion ni borrado.
+CREATE TABLE pos_anticipo_cobrado (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  sucursal_id BINARY(16) NOT NULL,
+  turno_id BINARY(16) NOT NULL,
+  folio VARCHAR(50) NOT NULL,
+  cliente_id BINARY(16) NOT NULL,
+  cliente_nombre VARCHAR(200) NOT NULL,
+  moneda VARCHAR(10) NOT NULL,
+  importe DECIMAL(14,2) NOT NULL,
+  cambio DECIMAL(14,2) NOT NULL DEFAULT 0,
+  origen_tipo VARCHAR(64) COLLATE utf8mb4_bin NULL,
+  origen_id BINARY(16) NULL,
+  creado_en DATETIME(3) NOT NULL,
+  creado_por BINARY(16) NULL,
+  dispositivo_id BINARY(16) NULL,
+  PRIMARY KEY (id),
+  INDEX ix_pos_anticipo_cobrado_empresa_id (empresa_id),
+  INDEX ix_pos_anticipo_cobrado_sucursal_id (sucursal_id),
+  INDEX ix_pos_anticipo_cobrado_turno_id (turno_id),
+  INDEX ix_pos_anticipo_cobrado_creado_por (creado_por),
+  CONSTRAINT fk_pos_anticipo_cobrado_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_pos_anticipo_cobrado_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
+  CONSTRAINT fk_pos_anticipo_cobrado_turno_id FOREIGN KEY (turno_id) REFERENCES pos_turno (id),
+  CONSTRAINT fk_pos_anticipo_cobrado_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
+  CONSTRAINT ck_pos_anticipo_cobrado_importe CHECK (importe > 0 AND cambio >= 0),
+  CONSTRAINT ck_pos_anticipo_cobrado_origen CHECK ((origen_tipo IS NULL) = (origen_id IS NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
