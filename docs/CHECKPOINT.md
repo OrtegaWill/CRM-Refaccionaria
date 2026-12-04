@@ -112,6 +112,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:13 a.m.:** segunda tanda lista en `/root/wt/TANDA-E1B` (`iter/tanda-e1b-2026-12-04`, `7a0f0731`): Release sin avisos, arquitectura 349/349, formato en verde. Subirla al integrar el PR 103 (unir `origin/main` antes). Sin agentes en curso.
 
+**4 dic, 8:25 a.m. (meta 98 %, DEC-192):** en curso IT-140 e IT-142 (compilan), auditoría de dinero (Opus), exploración de reglas sin prueba. IT-141 sumada a la segunda tanda. **Fila:** IT-143 (identificadores fiscales genéricos de DEC-115 p.8, implementar en FIS, archivo nuevo), correcciones de la auditoría de dinero, demo de facturación (C4), actas de INV, COM, VEN y CAT.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
