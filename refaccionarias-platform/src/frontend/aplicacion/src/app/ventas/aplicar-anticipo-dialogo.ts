@@ -360,8 +360,8 @@ export class AplicarAnticipoDialogo {
     await this.leer();
   }
 
-  /** `true` si se leyeron el documento y los anticipos. */
-  private async leer(): Promise<boolean> {
+  /** Dice qué no se pudo leer; `null` si se leyeron el documento y los anticipos. */
+  private async leer(): Promise<'el saldo' | 'la lista de anticipos' | null> {
     this.leyendo.set(true);
     const [d, a] = await Promise.all([
       this.ventas.obtenerDocumento(this.datos.documentoId),
@@ -379,14 +379,15 @@ export class AplicarAnticipoDialogo {
     this.texto.set('');
     // Sin lectura nueva no se aplica ni se cobra sobre cifras viejas.
     this.leyendo.set(!d.ok);
-    return d.ok && a.ok;
+    if (!d.ok) return 'el saldo';
+    return a.ok ? null : 'la lista de anticipos';
   }
 
   /** Lo aplicado solo se anuncia junto a saldos releídos; si no se pudieron releer, se dice. */
   private async leerYAvisar(hecho: string): Promise<void> {
-    const leido = await this.leer();
+    const falta = await this.leer();
     this.aviso.set(
-      leido ? `${hecho}.` : `${hecho}, pero no se pudo releer el saldo. No lo apliques de nuevo.`,
+      falta ? `${hecho}, pero no se pudo releer ${falta}. No lo apliques de nuevo.` : `${hecho}.`,
     );
   }
 
