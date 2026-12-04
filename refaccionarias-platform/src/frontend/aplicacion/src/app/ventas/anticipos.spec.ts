@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
-import { PosServicio, anticiposSinResolver, cobrosSinResolver } from '@nucleo/pos';
+import { PosServicio, anotarCobro, anticiposSinResolver, cobrosSinResolver } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 import {
@@ -19,6 +19,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
 import { routes } from '../app.routes';
 import { AnticipoDetalle } from './anticipo-detalle';
+import { Anticipos } from './anticipos';
 import { ControladorDeCobro } from './cobro';
 
 const DIARIO = 'ven.diario-de-dinero';
@@ -132,6 +133,80 @@ describe('Anticipos: recibir (IT-101; SPEC-VEN-003 §5.1, DEC-188)', () => {
     expect(m.c.fase()).toBe('registrado');
     expect(m.c.resuelto()?.folio).toBe('AN-000001');
   });
+
+  it('BR-VEN-012: un 409 «ya registrado» no se da por bueno ni se cobra otra vez: se consulta el anticipo y su pago', async () => {
+    const m = await controlador();
+    const envio = m.c.recibirAnticipo(CUERPO);
+    await tick();
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush({ codigo: 'ven.anticipo.ya_registrado' }, { status: 409, statusText: 'Conflict' });
+    await tick();
+    expect(anticiposSinResolver('ana').length).toBe(1);
+    m.ctl.expectOne(ANTICIPO).flush(DETALLE);
+    await tick();
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await envio;
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(m.c.fase()).toBe('registrado');
+    expect(m.c.resuelto()?.folio).toBe('AN-000001');
+    expect(anticiposSinResolver('ana')).toEqual([]);
+  });
+});
+
+describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(limpiar);
+
+  async function pantallaConPendiente() {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'anticipo',
+      clave: 'clave-1',
+      documentoId: 'an-1',
+      pagoIds: ['pg-1'],
+    });
+    const f = TestBed.createComponent(Anticipos);
+    await vueltas(f);
+    return { ctl, f };
+  }
+  async function vueltas(f: Parameters<typeof asentar>[0]) {
+    for (let i = 0; i < 4; i++) {
+      await asentar(f);
+      await tick();
+    }
+  }
+  const texto = (f: { nativeElement: HTMLElement }) =>
+    (f.nativeElement.textContent ?? '').replace(/\s+/g, ' ');
+
+  it('BR-VEN-012: si existen el anticipo y su pago lo dice y no vuelve a cobrar', async () => {
+    const m = await pantallaConPendiente();
+    m.ctl.expectOne(ANTICIPO).flush(DETALLE);
+    await vueltas(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await vueltas(m.f);
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(texto(m.f)).toContain('sí quedó registrado: AN-000001');
+    expect(anticiposSinResolver('ana')).toEqual([]);
+    m.ctl.match(() => true);
+  });
+
+  it('BR-VEN-012: sin respuesta queda apartado, habla de anticipo y no deja recibir otro', async () => {
+    const m = await pantallaConPendiente();
+    cortar(m.ctl.expectOne(ANTICIPO));
+    await vueltas(m.f);
+    expect(texto(m.f)).toContain('Un anticipo anterior sin confirmar');
+    expect(texto(m.f)).toContain('No vuelvas a recibir ese anticipo');
+    expect(texto(m.f)).not.toContain('venta');
+    (m.f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await vueltas(m.f);
+    expect(texto(m.f)).toContain('No recibas otro');
+    expect(document.querySelector('app-anticipo-recibir')).toBeNull();
+    m.ctl.expectNone(`${POS}/cobros`);
+    m.ctl.match(() => true);
+  });
 });
 
 describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
@@ -141,7 +216,10 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
   async function detalle() {
     const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
       { provide: DATOS_SUPERPOSICION, useValue: { anticipoId: 'an-1' } },
-      { provide: RefSuperposicion, useValue: { cerrar() {}, intentarCerrar() {} } },
+      {
+        provide: RefSuperposicion,
+        useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+      },
     ]);
     await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
     const f = TestBed.createComponent(AnticipoDetalle);
@@ -226,6 +304,42 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     cortar(q);
     await asentar(m.f);
+  });
+
+  it('BR-VEN-012: tras recargar consulta el pago negativo antes de nada y no devuelve otra vez', async () => {
+    const m = await detalle();
+    await m.devolver('150.50');
+    const q = m.ctl.expectOne(REEMBOLSOS);
+    const pagoId = (q.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0].pagoId;
+    cortar(q);
+    await asentar(m.f);
+    m.f.destroy();
+
+    const f = TestBed.createComponent(AnticipoDetalle);
+    await asentar(f);
+    await tick();
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({ pagoId });
+    await tick();
+    await leer(m.ctl, f);
+    m.ctl.expectNone(REEMBOLSOS);
+    expect(f.nativeElement.querySelector('[data-recuperada]')?.textContent).toContain(
+      'sí quedó registrada',
+    );
+    expect(localStorage.getItem(DIARIO) ?? '').not.toContain(pagoId);
+  });
+
+  it('BR-VEN-012: un 409 «ya registrada» se toma como éxito y se relee el saldo', async () => {
+    const m = await detalle();
+    await m.devolver('100', 'saldoFavor');
+    m.ctl
+      .expectOne(`${ANTICIPO}/devolver`)
+      .flush({ codigo: 'ven.devolucion.ya_registrada' }, { status: 409, statusText: 'Conflict' });
+    await asentar(m.f);
+    await leer(m.ctl, m.f);
+    expect(m.f.nativeElement.querySelector('[data-devuelto]')?.textContent).toContain(
+      'ya estaba registrada',
+    );
+    m.ctl.expectNone(`${ANTICIPO}/devolver`);
   });
 
   it('no devuelve más que el saldo ni acepta coma', async () => {

@@ -148,10 +148,13 @@ export class ControladorDeCobro {
       },
       (clave) => anticipos.recibir(cuerpo, clave),
     );
-    const e = this.error();
-    if (this.fase() === 'por-confirmar' && !this.hayEnvio && e?.codigo) {
-      if (ANTICIPO_REPETIDO.has(e.codigo)) await this.consultar();
-    }
+    await this.confirmarRepetido();
+  }
+
+  /** Tras un 409 «ya registrado» de un anticipo no queda envío que repetir: se pregunta enseguida si está completo. */
+  private async confirmarRepetido(): Promise<void> {
+    if (this.fase() !== 'por-confirmar' || this.hayEnvio) return;
+    if (ANTICIPO_REPETIDO.has(this.error()?.codigo ?? '')) await this.consultar();
   }
 
   async dejarPendiente(cuerpo: ConfirmarVentaPeticion): Promise<void> {
@@ -196,6 +199,7 @@ export class ControladorDeCobro {
     this.fase.set('enviando');
     const resuelto = await this.envio.reintentar();
     if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
+    await this.confirmarRepetido();
   }
 
   /**
@@ -245,6 +249,7 @@ export class ControladorDeCobro {
       pagoIds: e.pagoIds,
     };
     this.ultimo = datos;
+    if (datos.modo === 'anticipo') this.modo.set(datos.modo);
     await this.consultar();
     if (this.fase() === 'no-registrado') {
       resolverCobro(e.documentoId);
@@ -368,13 +373,13 @@ export class ControladorDeCobro {
       if (!r.ok) this.error.set(r.error);
       return;
     }
-    this.detenerLatido();
-    // Un anticipo «ya registrado» sigue en el diario hasta que la consulta lo confirme.
+    // Un anticipo «ya registrado» sigue en el diario (con su latido) hasta que la consulta lo confirme.
     if (d.modo === 'anticipo' && !r.ok && ANTICIPO_REPETIDO.has(r.error.codigo ?? '')) {
       this.error.set(r.error);
       this.fase.set('por-confirmar');
       return;
     }
+    this.detenerLatido();
     resolverCobro(d.documentoId);
     if (destino === 'aplicado' && r.ok) {
       this.resuelto.set(normalizar(r.valor, d));

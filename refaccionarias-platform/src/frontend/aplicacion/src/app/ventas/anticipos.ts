@@ -46,7 +46,7 @@ const SIN_CONFIRMAR =
     @if (aviso(); as a) {
       <ui-aviso tono="advertencia" data-aviso-anticipo>{{ a }}</ui-aviso>
     }
-    <app-envio-sin-respuesta [controlador]="controlador" />
+    <app-envio-sin-respuesta [controlador]="controlador" (resuelta)="alResolver($event.existe)" />
     <app-lista-inv
       titulo="Anticipos"
       etiquetaTabla="Anticipos"
@@ -174,6 +174,16 @@ export class Anticipos {
         this.controlador.cancelarEnvio();
       }
     }
+  }
+
+  /** Un anticipo apartado se resolvió al consultarlo. */
+  protected alResolver(existe: 'si' | 'no'): void {
+    this.aviso.set(
+      existe === 'si'
+        ? 'El anticipo sin confirmar sí quedó registrado.'
+        : 'El anticipo sin confirmar no quedó registrado.',
+    );
+    if (existe === 'si') this.lista()?.recargar();
   }
 
   private haySinConfirmar(): boolean {
