@@ -108,6 +108,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:09 a.m.:** PR 103 pasó todo en `a747a63d` pero chocó con `main` en SPEC-FIS-001 (documentos). Resuelto y subido; CI corriendo de nuevo (sin cambios de código). **Hasta integrarlo, no editar en `main` la matriz, los catálogos ni SPEC-FIS-001.** En curso: IT-137, IT-139. IT-136 e IT-138 revisadas, sin subir.
 
+**4 dic, 8:20 a.m.:** IT-137 pasa la revisión. **Tanda 2** (tras integrar el PR 103): IT-136, 137, 138 y 139 en un solo PR; verificar Release, arquitectura, formato y `npm run verificar` antes de subir. IT-139 en curso.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
