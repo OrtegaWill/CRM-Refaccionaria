@@ -27,6 +27,7 @@ import {
 } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
 import { PERMISOS_FIS } from './permisos';
+import { ReintentoDeNotaServicio } from './reintentar-nota';
 
 const OPCIONES_DE_ESTADO: readonly OpcionSelector<EstadoDeComprobante | ''>[] = [
   { valor: '', etiqueta: 'Todos' },
@@ -98,6 +99,18 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
           />
           Solo las que requieren atención
         </label>
+        @if (puedeEmitir()) {
+          <label class="casilla-fila">
+            <input
+              class="casilla"
+              type="checkbox"
+              data-por-rehacer
+              [checked]="porRehacer()"
+              (change)="porRehacer.set($any($event.target).checked)"
+            />
+            Notas por rehacer
+          </label>
+        }
       </div>
       @if (conAtencion() > 0 && !soloAtencion()) {
         <ui-aviso tono="peligro" titulo="Requiere atención" data-aviso-atencion>
@@ -129,6 +142,7 @@ const OPCIONES_DE_TIPO: readonly OpcionSelector<TipoDeComprobante | ''>[] = [
 })
 export class Facturas {
   private readonly api = inject(FiscalServicio);
+  private readonly reintentos = inject(ReintentoDeNotaServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly lista = viewChild(ListaInv);
@@ -144,7 +158,11 @@ export class Facturas {
   protected readonly desde = signal('');
   protected readonly hasta = signal('');
   protected readonly soloAtencion = signal(false);
+  protected readonly porRehacer = signal(false);
   protected readonly conAtencion = signal(0);
+  protected readonly puedeEmitir = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_FIS.emitir),
+  );
 
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.consultar),
@@ -156,7 +174,8 @@ export class Facturas {
   protected readonly conFiltros = computed(
     () =>
       !!(this.q().trim() || this.tipo() || this.estado() || this.desde() || this.hasta()) ||
-      this.soloAtencion(),
+      this.soloAtencion() ||
+      this.porRehacer(),
   );
   protected readonly revision = computed(() =>
     JSON.stringify([
@@ -166,6 +185,7 @@ export class Facturas {
       this.desde(),
       this.hasta(),
       this.soloAtencion(),
+      this.porRehacer(),
     ]),
   );
 
@@ -198,8 +218,8 @@ export class Facturas {
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (c: Comprobante) => c.id;
-  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
-    this.api.listarComprobantes({
+  protected readonly consulta = (p: { pagina: number; tamano: number }) => {
+    const filtros = {
       ...p,
       q: this.q().trim(),
       tipo: this.tipo(),
@@ -207,7 +227,11 @@ export class Facturas {
       ...(this.soloAtencion() ? { requiereAtencion: true } : {}),
       ...(this.desde().trim() ? { desde: this.desde().trim() } : {}),
       ...(this.hasta().trim() ? { hasta: this.hasta().trim() } : {}),
-    });
+    };
+    return this.porRehacer()
+      ? this.reintentos.listarPorRehacer(filtros)
+      : this.api.listarComprobantes(filtros);
+  };
 
   constructor() {
     effect(() => {

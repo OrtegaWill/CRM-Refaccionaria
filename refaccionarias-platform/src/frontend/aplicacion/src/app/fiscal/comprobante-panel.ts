@@ -23,6 +23,19 @@ import {
 import { CancelarSustituir, type ModoDeCambio } from './cancelar-sustituir';
 import { ComprobanteVista } from './comprobante-vista';
 import { PERMISOS_FIS } from './permisos';
+import { ReintentarNota } from './reintentar-nota';
+
+/** El detalle trae además los intentos anterior y siguiente de una nota de crédito (enmienda de DEC-195). */
+type ComprobanteConIntentos = Comprobante & {
+  readonly reintentoDe?: IntentoRelacionado | null;
+  readonly reintentadoPor?: IntentoRelacionado | null;
+};
+
+interface IntentoRelacionado {
+  readonly id: string;
+  readonly folio: string;
+  readonly estado: string;
+}
 
 export interface DatosDeComprobantePanel {
   readonly id: string;
@@ -31,7 +44,15 @@ export interface DatosDeComprobantePanel {
 /** El detalle de un comprobante. Mientras pueda cambiar solo, se vuelve a leer cada 5 segundos (punto 17). */
 @Component({
   selector: 'app-comprobante-panel',
-  imports: [AtenderComprobante, Aviso, Boton, CancelarSustituir, ComprobanteVista, Esqueleto],
+  imports: [
+    AtenderComprobante,
+    Aviso,
+    Boton,
+    CancelarSustituir,
+    ComprobanteVista,
+    Esqueleto,
+    ReintentarNota,
+  ],
   template: `
     @if (error(); as e) {
       <ui-aviso tono="peligro" data-error-comprobante>
@@ -46,6 +67,36 @@ export interface DatosDeComprobantePanel {
       }
       @if (sustitutoId(); as s) {
         <button uiBoton type="button" data-ver-sustituto (click)="ver(s)">Ver el sustituto</button>
+      }
+      @if (c.reintentoDe; as r) {
+        <button uiBoton type="button" data-ver-anterior (click)="ver(r.id)">
+          Ver el intento anterior {{ r.folio }}
+        </button>
+      }
+      @if (c.reintentadoPor; as r) {
+        <button uiBoton type="button" data-ver-reintento (click)="ver(r.id)">
+          Ver el nuevo intento {{ r.folio }}
+        </button>
+      }
+      @if (reintentando()) {
+        <app-reintentar-nota
+          [comprobante]="c"
+          (releer)="cargar()"
+          (reintentado)="alReintentar($event)"
+          (volver)="dejarDeReintentar()"
+        />
+      } @else if (c.acciones.includes('reintentar')) {
+        <div class="acciones">
+          <button
+            uiBoton
+            type="button"
+            variante="primario"
+            data-abrir-reintentar
+            (click)="reintentar()"
+          >
+            Volver a emitir la nota de crédito
+          </button>
+        </div>
       }
       @if (atencion(); as a) {
         <app-atender-comprobante
@@ -107,7 +158,8 @@ export interface DatosDeComprobantePanel {
 export class ComprobantePanel {
   private readonly api = inject(FiscalServicio);
   private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeComprobantePanel;
-  protected readonly comprobante = signal<Comprobante | null>(null);
+  protected readonly comprobante = signal<ComprobanteConIntentos | null>(null);
+  protected readonly reintentando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   private readonly sesion = inject(SesionServicio);
   private readonly id = signal(this.datos.id);
@@ -209,7 +261,29 @@ export class ComprobantePanel {
     void this.cargar();
   }
 
+  protected reintentar(): void {
+    this.aviso.set(null);
+    this.sustitutoId.set(null);
+    this.reintentando.set(true);
+  }
+
+  /** El foco regresa al botón que abrió el reintento. */
+  protected dejarDeReintentar(): void {
+    this.reintentando.set(false);
+    afterNextRender(
+      () =>
+        this.anfitrion.nativeElement.querySelector<HTMLElement>('[data-abrir-reintentar]')?.focus(),
+      { injector: this.inyector },
+    );
+  }
+
+  protected alReintentar(c: Comprobante): void {
+    this.ver(c.id);
+    this.aviso.set(`Nota de crédito ${c.serie}${c.folio} registrada. Se timbrará sola.`);
+  }
+
   protected ver(id: string): void {
+    this.reintentando.set(false);
     this.id.set(id);
     this.atencion.set(null);
     this.aviso.set(null);

@@ -57,6 +57,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddHostedService<VerificadorDeComprobantesSimuladosAlArrancar>();
         servicios.AddHostedService<ProcesadorDeLaColaFiscal>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.EmisionDeNotasDeCredito>();
+        servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.ReintentarNotaDeCredito>();
         servicios.AddSingleton<Plataforma.Fiscal.Aplicacion.NotasDeCredito.SenalDeTimbrado>();
         servicios.AddHostedService<EmisorDeNotasDeCredito>();
     }

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -22,6 +23,26 @@ public enum ResultadoDeNotaDeCredito
     EnEspera,
     Carrera,
 }
+
+/// <summary>Por qué una devolución todavía no puede tener su egreso; son los valores de <c>motivo</c> de <c>fis.nota_credito.en_espera</c> (enmienda de DEC-195).</summary>
+internal static class MotivosDeEspera
+{
+    public const string FacturaNoTimbrada = "facturaNoTimbrada";
+    public const string CancelacionEnCurso = "cancelacionEnCurso";
+    public const string SustitucionEnCurso = "sustitucionEnCurso";
+    public const string ConfiguracionIncompleta = "configuracionIncompleta";
+    public const string FormaNoDefinida = "formaNoDefinida";
+    public const string TopeExcedido = "topeExcedido";
+    public const string ImporteCero = "importeCero";
+    public const string ClavesIncompletas = "clavesIncompletas";
+    public const string Preparacion = "preparacion";
+}
+
+/// <summary>Un intento de egreso: cómo terminó, el comprobante si nació y, si esperó, el error que lo explica (la tarea solo cuenta; el reintento lo responde).</summary>
+internal sealed record IntentoDeNotaDeCredito(ResultadoDeNotaDeCredito Resultado, Guid? ComprobanteId = null, ErrorRegla? Causa = null);
+
+/// <summary>El egreso fallido que una persona vuelve a pedir: identificador nuevo de la terminal, motivo y sesión (enmienda de DEC-195).</summary>
+internal sealed record ReintentoPedido(SesionActual Sesion, Guid OrigenId, Guid NuevoId, string Motivo);
 
 /// <summary>Lo que hizo una vuelta: cuántas devoluciones se revisaron y qué pasó con cada una.</summary>
 public sealed record VueltaDeNotasDeCredito(int Revisadas, int Emitidas, int EnEspera, int Carreras);
@@ -92,9 +113,10 @@ public sealed class EmisionDeNotasDeCredito(
         foreach (var devolucion in candidatas)
         {
             Auditar(empresaId, sucursalId);
-            var r = await operacion.EjecutarAsync(ct => EmitirAsync(empresaId, sucursalId, devolucion, configuracion, ct), cancelacion);
+            var r = await operacion.EjecutarAsync(
+                async ct => Resultado.Correcto(await EmitirAsync(empresaId, sucursalId, devolucion, configuracion, null, ct)), cancelacion);
             // Solo la llave única es carrera; cualquier otra falla deja la devolución en espera para la siguiente vuelta.
-            var resultado = r.EsCorrecto ? r.Valor : ResultadoDeNotaDeCredito.EnEspera;
+            var resultado = r.EsCorrecto ? r.Valor.Resultado : ResultadoDeNotaDeCredito.EnEspera;
             switch (resultado)
             {
                 case ResultadoDeNotaDeCredito.Emitida:
@@ -118,6 +140,7 @@ public sealed class EmisionDeNotasDeCredito(
     public async Task<string> RevisarDiferenciasAsync(CancellationToken cancelacion)
     {
         var textos = new List<string>();
+        int conDiferencia = 0, reintentables = 0;
         foreach (var (empresa, sucursal) in await SucursalesAsync(cancelacion))
         {
             var es = new (string, object?)[] { ("@e", empresa), ("@s", sucursal) };
@@ -131,20 +154,38 @@ public sealed class EmisionDeNotasDeCredito(
                     "AND c.estado NOT IN ('rechazado', 'descartado', 'cancelado') GROUP BY d.documento_venta_id",
                     l => (Documento: l.GetGuid(0), Total: l.GetDecimal(1)), cancelacion, es))
                 .ToDictionary(x => x.Documento, x => x.Total);
+            var conEgresoVivo = (await sql.ListarAsync(
+                    "SELECT d.devolucion_id FROM fis_comprobante_documento d JOIN fis_comprobante c ON c.id = d.comprobante_id " +
+                    "WHERE d.empresa_id = @e AND d.sucursal_id = @s AND d.papel = 'corrige' AND d.activo = 1 AND c.estado NOT IN ('rechazado', 'descartado', 'cancelado')",
+                    l => l.GetGuid(0), cancelacion, es))
+                .ToHashSet();
+            var porRehacer = (await sql.ListarAsync(
+                    "SELECT d.devolucion_id FROM fis_comprobante c JOIN fis_comprobante_documento d ON d.comprobante_id = c.id " +
+                    "WHERE c.empresa_id = @e AND c.sucursal_id = @s AND " + ReintentarNotaDeCredito.CondicionReintentable,
+                    l => l.GetGuid(0), cancelacion, es))
+                .ToHashSet();
             foreach (var lote in amparados.Chunk(500))
             {
-                var devuelto = (await documentos.DevolucionesAsync(empresa, sucursal, [.. lote.Select(a => a.Documento)], cancelacion))
-                    .GroupBy(d => d.DocumentoId).ToDictionary(g => g.Key, g => g.Sum(d => d.Importe));
+                var devoluciones = (await documentos.DevolucionesAsync(empresa, sucursal, [.. lote.Select(a => a.Documento)], cancelacion))
+                    .ToLookup(d => d.DocumentoId);
                 foreach (var a in lote)
                 {
-                    var d = devuelto.GetValueOrDefault(a.Documento);
+                    var d = devoluciones[a.Documento].Sum(x => x.Importe);
                     var n = egresos.GetValueOrDefault(a.Documento);
                     if (d != n)
                     {
                         textos.Add(string.Create(CultureInfo.InvariantCulture, $"{a.Folio} devuelto {d:0.00} egresos {n:0.00}"));
+                        var sinEgreso = devoluciones[a.Documento].Where(x => x.Importe != 0m && !conEgresoVivo.Contains(x.Id)).ToList();
+                        conDiferencia += sinEgreso.Count;
+                        reintentables += sinEgreso.Count(x => porRehacer.Contains(x.Id));
                     }
                 }
             }
+        }
+
+        if (reintentables > 0)
+        {
+            textos.Add(string.Create(CultureInfo.InvariantCulture, $"devoluciones con diferencia: {conDiferencia}, reintentables: {reintentables}"));
         }
 
         return textos.Count == 0 ? "sin diferencias" : string.Join("; ", textos);
@@ -164,14 +205,14 @@ public sealed class EmisionDeNotasDeCredito(
     }
 
     /// <summary>Los tres valores de F13 [CONT]; nulo si falta alguno.</summary>
-    private async Task<Configuracion?> ConfiguracionAsync(Guid sucursalId, CancellationToken ct)
+    internal async Task<ConfiguracionDeEgreso?> ConfiguracionAsync(Guid sucursalId, CancellationToken ct)
     {
         var relacion = await ParametroAsync(ParametrosDeFiscal.EgresoTipoRelacion, sucursalId, ct);
         var uso = await ParametroAsync(ParametrosDeFiscal.EgresoUsoCfdi, sucursalId, ct);
         var forma = await ParametroAsync(ParametrosDeFiscal.EgresoFormaPago, sucursalId, ct);
         return string.IsNullOrWhiteSpace(relacion) || string.IsNullOrWhiteSpace(uso) || !string.Equals(forma, FormaDeLaFactura, StringComparison.Ordinal)
             ? null
-            : new Configuracion(relacion.Trim(), uso.Trim());
+            : new ConfiguracionDeEgreso(relacion.Trim(), uso.Trim());
     }
 
     private async Task<string?> ParametroAsync(string codigo, Guid sucursalId, CancellationToken ct) =>
@@ -228,16 +269,20 @@ public sealed class EmisionDeNotasDeCredito(
         return [.. todas.Values.Where(d => !conEgreso.Contains(d.Id)).OrderBy(d => d.CreadoEn).ThenBy(d => d.Id)];
     }
 
-    private async Task<Resultado<ResultadoDeNotaDeCredito>> EmitirAsync(Guid empresaId, Guid sucursalId, DevolucionDeDocumento devolucion, Configuracion configuracion, CancellationToken ct)
+    /// <summary>
+    /// El único armado de un egreso, para la tarea (sin <paramref name="reintento"/>) y para <see cref="ReintentarNotaDeCredito"/>. Corre dentro de la transacción de quien lo llama; si no
+    /// resulta <c>Emitida</c> no deja nada escrito. Sin <paramref name="configuracion"/> (F13) espera.
+    /// </summary>
+    internal async Task<IntentoDeNotaDeCredito> EmitirAsync(
+        Guid empresaId, Guid sucursalId, DevolucionDeDocumento devolucion, ConfiguracionDeEgreso? configuracion, ReintentoPedido? reintento, CancellationToken ct)
     {
-        var espera = Resultado.Correcto(ResultadoDeNotaDeCredito.EnEspera);
         var es = new (string, object?)[] { ("@e", empresaId), ("@s", sucursalId) };
 
         // Un egreso en 0.00 no se da por válido (DEC-179).
         var lineasDevueltas = devolucion.Lineas.Where(l => l.Importe != 0m).ToList();
         if (devolucion.Importe <= 0m || lineasDevueltas.Count == 0)
         {
-            return espera;
+            return Espera(MotivosDeEspera.ImporteCero);
         }
 
         // ---------- la factura que ampara el documento ----------
@@ -252,13 +297,18 @@ public sealed class EmisionDeNotasDeCredito(
         // Sin factura, o sin timbrar, o con cancelación en curso: espera (punto 13). Una factura emitida después arrastra la devolución (F6).
         if (factura is null || !string.Equals(factura.Estado, "timbrado", StringComparison.Ordinal) || factura.Uuid is null)
         {
-            return espera;
+            return Espera(MotivoDeLaBase(factura?.Estado));
         }
 
         // Con una sustitución en curso, espera su resultado.
         if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE empresa_id = @e AND sucursal_id = @s AND sustituto_vivo = @c", ct, [.. es, ("@c", factura.Id)]) > 0)
         {
-            return espera;
+            return Espera(MotivosDeEspera.SustitucionEnCurso);
+        }
+
+        if (configuracion is null)
+        {
+            return Espera(MotivosDeEspera.ConfiguracionIncompleta);
         }
 
         // Tope: los egresos vivos del documento más este no pasan del total amparado.
@@ -270,13 +320,13 @@ public sealed class EmisionDeNotasDeCredito(
             CultureInfo.InvariantCulture);
         if (yaEmitido + devolucion.Importe > factura.TotalDocumento)
         {
-            return espera;
+            return Espera(MotivosDeEspera.TopeExcedido);
         }
 
         if (factura.FormaPago is null || string.Equals(factura.FormaPago, SolicitarComprobante.FormaPorDefinir, StringComparison.Ordinal))
         {
             // F13: una factura sin forma definida (no pagada) espera la respuesta del contador.
-            return espera;
+            return Espera(MotivosDeEspera.FormaNoDefinida);
         }
 
         // ---------- emisor, sucursal, proveedor, catálogo y certificado ----------
@@ -285,16 +335,25 @@ public sealed class EmisionDeNotasDeCredito(
             l => new EmisorLeido(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4)), ct, ("@e", empresaId)));
         var sucursal = Utiles.Primero(await sql.ListarAsync(
             "SELECT codigo_postal, zona_horaria FROM fis_sucursal WHERE empresa_id = @e AND sucursal_id = @s", l => Tuple.Create(l.GetString(0), l.GetString(1)), ct, es));
-        if (emisor is null || sucursal is null || emisor.Proveedor is null || !proveedores.Any(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal))
-            || ZonasHorarias.Buscar(sucursal.Item2) is not { } zona)
+        if (emisor is null)
         {
-            return espera;
+            return Falta(ErroresFiscales.EmisorIncompleto());
+        }
+
+        if (emisor.Proveedor is null || !proveedores.Any(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal)))
+        {
+            return Falta(ErroresFiscales.ProveedorNoConfigurado());
+        }
+
+        if (sucursal is null || ZonasHorarias.Buscar(sucursal.Item2) is not { } zona)
+        {
+            return Falta(ErroresFiscales.EnEsperaPorPreparacion(new Faltante("sucursal", "Capture el código postal y la zona horaria fiscales de la sucursal.")));
         }
 
         var version = await catalogos.VigenteAsync(ct);
         if (version is null)
         {
-            return espera;
+            return Falta(ErroresFiscales.CatalogoNoCargado());
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
@@ -306,7 +365,8 @@ public sealed class EmisionDeNotasDeCredito(
         if ((await catalogos.EvaluarUnaAsync(version.Id, CatalogosDelSat.UsoCfdi, uso, dia, ct)).Estado != EstadoDeClave.Vigente
             || (await catalogos.EvaluarUnaAsync(version.Id, CatalogosDelSat.TipoRelacion, configuracion.TipoRelacion, dia, ct)).Estado != EstadoDeClave.Vigente)
         {
-            return espera;
+            // El uso o el tipo de relación configurados no están vigentes en el catálogo cargado.
+            return Espera(MotivosDeEspera.ConfiguracionIncompleta);
         }
 
         var lineas = esGlobal
@@ -314,7 +374,7 @@ public sealed class EmisionDeNotasDeCredito(
             : await LineasDeFacturaAsync(empresaId, sucursalId, factura.Id, lineasDevueltas, ct);
         if (lineas is null)
         {
-            return espera;
+            return Espera(MotivosDeEspera.ClavesIncompletas);
         }
 
         var certificado = Utiles.Primero(await sql.ListarAsync(
@@ -323,7 +383,7 @@ public sealed class EmisionDeNotasDeCredito(
         var llave = await certificados.LlaveActivaAsync(empresaId, ct);
         if (certificado is null || !llave.EsCorrecto)
         {
-            return espera;
+            return Falta(ErroresFiscales.CertificadoNoDisponible());
         }
 
         var tope = await TopeDeCentavosAsync(sucursalId, ct);
@@ -336,7 +396,7 @@ public sealed class EmisionDeNotasDeCredito(
         {
             CryptographicOperations.ZeroMemory(llave.Valor);
             await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return espera;
+            return Falta(folio.Error!);
         }
 
         var serie = folio.Valor.Prefijo;
@@ -351,20 +411,20 @@ public sealed class EmisionDeNotasDeCredito(
         {
             CryptographicOperations.ZeroMemory(llave.Valor);
             await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return espera;
+            return Falta(ErroresFiscales.DeArmado(armado.Error!.Codigo, armado.Error.Mensaje));
         }
 
         var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
         if (sellado.Sellado is null)
         {
             await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return espera;
+            return Falta(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
         }
 
         var xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
         var sha = SHA256.HashData(xml);
-        var id = identificadores.Nuevo();
-        var origen = new (string, object?)[] { ("@ahora", ahora), ("@u", null), ("@dsp", null) };
+        var id = reintento?.NuevoId ?? identificadores.Nuevo();
+        var origen = reintento is null ? [("@ahora", ahora), ("@u", null), ("@dsp", null)] : Utiles.Origen(reintento.Sesion, ahora);
 
         // ---------- escritura ----------
         try
@@ -372,8 +432,8 @@ public sealed class EmisionDeNotasDeCredito(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante (id, empresa_id, sucursal_id, tipo, estado, requiere_atencion, ambiente, proveedor, serie, folio, fecha, zona_horaria, emisor_rfc, emisor_nombre, emisor_regimen, " +
                 "lugar_expedicion, receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
-                "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @tipo, 'pendiente', 0, @amb, @prov, " +
-                "@serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, @rter, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, @sub, @desc, @imp, @total, @ajuste, @cert, @certnum, @cat, 1, " +
+                "ajuste_total, certificado_id, certificado_numero, catalogo_version_id, armado_numero, reintento_de_id, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @tipo, 'pendiente', 0, @amb, @prov, " +
+                "@serie, @folio, @fecha, @zona, @erfc, @enom, @ereg, @lugar, @rter, @rrfc, @rnom, @rreg, @rcp, @uso, @forma, @metodo, @moneda, @sub, @desc, @imp, @total, @ajuste, @cert, @certnum, @cat, 1, @reintentoDe, " +
                 "@ahora, @u, @dsp, 1)",
                 ct,
                 [.. origen, .. es, ("@id", id), ("@tipo", Tipo), ("@amb", emisor.Ambiente), ("@prov", emisor.Proveedor), ("@serie", serie), ("@folio", numeroDeFolio), ("@fecha", fecha),
@@ -381,7 +441,7 @@ public sealed class EmisionDeNotasDeCredito(
                     ("@rter", factura.ReceptorTerceroId), ("@rrfc", factura.ReceptorRfc), ("@rnom", comprobante.Encabezado.Receptor.Nombre), ("@rreg", factura.ReceptorRegimen),
                     ("@rcp", factura.ReceptorCodigoPostal), ("@uso", uso), ("@forma", factura.FormaPago), ("@metodo", SolicitarComprobante.MetodoContado), ("@moneda", FormatoFiscal.Moneda),
                     ("@sub", comprobante.SubTotal), ("@desc", comprobante.Descuento ?? 0m), ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total),
-                    ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2), ("@cat", version.Id)]);
+                    ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2), ("@cat", version.Id), ("@reintentoDe", reintento?.OrigenId)]);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, devolucion_id, total, activo, creado_en, creado_por, " +
                 "dispositivo_id, version) VALUES (@id, @e, @s, @c, @d, @dfolio, 'corrige', @dev, @total, 1, @ahora, @u, @dsp, 1)",
@@ -391,9 +451,9 @@ public sealed class EmisionDeNotasDeCredito(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            // Otra vuelta creó el egreso de esta devolución (llave única devolucion_activa): se revierte el folio y lo escrito, y no se insiste.
+            // Otra vuelta o persona creó el egreso de esta devolución (llaves devolucion_activa y reintento_de_id): se revierte el folio y lo escrito, y no se insiste.
             await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return Resultado.Correcto(ResultadoDeNotaDeCredito.Carrera);
+            return new IntentoDeNotaDeCredito(ResultadoDeNotaDeCredito.Carrera);
         }
 
         _ = await sql.EjecutarAsync(
@@ -403,13 +463,14 @@ public sealed class EmisionDeNotasDeCredito(
 
         // Carrera con «Cancelar» y «Sustituir» (punto 13, IT-119): la llave de la relación espera a quien bloqueó la factura. Se relee con bloqueo compartido: si ya no está timbrada o tiene
         // un sustituto vivo, se revierte el egreso y la devolución espera.
-        if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'timbrado' FOR SHARE", ct, [.. es, ("@c", factura.Id)]) == 0
-            || await sql.ContarAsync(
-                "SELECT COUNT(*) FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado NOT IN ('rechazado', 'descartado', 'cancelado') FOR SHARE",
-                ct, [.. es, ("@c", factura.Id)]) > 0)
+        var estadoAhora = await sql.EscalarAsync("SELECT estado FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s FOR SHARE", ct, [.. es, ("@c", factura.Id)]) as string;
+        var sustitutos = await sql.ContarAsync(
+            "SELECT COUNT(*) FROM fis_comprobante WHERE sustituye_a_id = @c AND empresa_id = @e AND sucursal_id = @s AND estado NOT IN ('rechazado', 'descartado', 'cancelado') FOR SHARE",
+            ct, [.. es, ("@c", factura.Id)]);
+        if (!string.Equals(estadoAhora, "timbrado", StringComparison.Ordinal) || sustitutos > 0)
         {
             await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return espera;
+            return Espera(string.Equals(estadoAhora, "timbrado", StringComparison.Ordinal) ? MotivosDeEspera.SustitucionEnCurso : MotivoDeLaBase(estadoAhora));
         }
 
         await InsertarConceptosAsync(origen, es, id, devolucion.DocumentoId, lineasDevueltas, comprobante, ct);
@@ -421,11 +482,12 @@ public sealed class EmisionDeNotasDeCredito(
             "INSERT INTO fis_cola (id, empresa_id, sucursal_id, operacion, comprobante_id, estado, intentos, proximo_en, creado_en, creado_por, dispositivo_id, version) " +
             "VALUES (@id, @e, @s, 'timbrar', @c, 'pendiente', 0, @ahora, @ahora, @u, @dsp, 1)",
             ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id)]);
+        var operacionDeBitacora = reintento is null ? "solicitar" : "reintentar";
         _ = await sql.EjecutarAsync(
-            "INSERT INTO fis_bitacora (id, empresa_id, sucursal_id, comprobante_id, operacion, resultado, referencia, xml_sha256, creado_en, creado_por, dispositivo_id) " +
-            "VALUES (@id, @e, @s, @c, 'solicitar', 'pendiente', @ref, @sha, @ahora, @u, @dsp)",
-            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id), ("@ref", ReferenciaDeEnvio.De(id).Valor), ("@sha", sha)]);
-        await registro.BitacoraAsync("fis_comprobante", id, "solicitar", null, new Dictionary<string, object?>
+            "INSERT INTO fis_bitacora (id, empresa_id, sucursal_id, comprobante_id, operacion, resultado, mensaje, referencia, xml_sha256, creado_en, creado_por, dispositivo_id) " +
+            "VALUES (@id, @e, @s, @c, @op, 'pendiente', @motivo, @ref, @sha, @ahora, @u, @dsp)",
+            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id), ("@op", operacionDeBitacora), ("@motivo", reintento?.Motivo), ("@ref", ReferenciaDeEnvio.De(id).Valor), ("@sha", sha)]);
+        var nuevos = new Dictionary<string, object?>
         {
             ["tipo"] = Tipo,
             ["documentoId"] = devolucion.DocumentoId,
@@ -436,12 +498,35 @@ public sealed class EmisionDeNotasDeCredito(
             ["receptorRfc"] = factura.ReceptorRfc,
             ["total"] = comprobante.Total,
             ["estado"] = "pendiente",
-        }, ct);
+        };
+        if (reintento is not null)
+        {
+            nuevos["reintentoDeId"] = reintento.OrigenId;
+            nuevos["motivo"] = reintento.Motivo;
+        }
+
+        await registro.BitacoraAsync("fis_comprobante", id, operacionDeBitacora, null, nuevos, ct);
+        var cuerpo = CuerpoRegistrado(id, serie, numeroDeFolio, fecha, emisor, factura, uso, comprobante, devolucion, configuracion.TipoRelacion);
         _ = await eventos.PublicarAsync(
-            new EventoNuevo(empresaId, sucursalId, EventosFiscales.Registrado, EventosFiscales.Version,
-                CuerpoRegistrado(id, serie, numeroDeFolio, fecha, emisor, factura, uso, comprobante, devolucion, configuracion.TipoRelacion), ahora),
+            new EventoNuevo(empresaId, sucursalId, EventosFiscales.Registrado, EventosFiscales.Version, reintento is null ? cuerpo : ConReintento(cuerpo, reintento.OrigenId), ahora),
             ct);
-        return Resultado.Correcto(ResultadoDeNotaDeCredito.Emitida);
+        return new IntentoDeNotaDeCredito(ResultadoDeNotaDeCredito.Emitida, id);
+    }
+
+    private static IntentoDeNotaDeCredito Espera(string motivo) => new(ResultadoDeNotaDeCredito.EnEspera, Causa: ErroresFiscales.NotaDeCreditoEnEspera(motivo));
+
+    private static IntentoDeNotaDeCredito Falta(ErrorRegla causa) => new(ResultadoDeNotaDeCredito.EnEspera, Causa: causa);
+
+    /// <summary>La factura que ampara no está lista: en cancelación, o simplemente sin timbrar.</summary>
+    private static string MotivoDeLaBase(string? estado) =>
+        string.Equals(estado, "cancelacionEnProceso", StringComparison.Ordinal) ? MotivosDeEspera.CancelacionEnCurso : MotivosDeEspera.FacturaNoTimbrada;
+
+    /// <summary>El cuerpo de <c>fis.comprobante.registrado</c> con el campo aditivo <c>reintentoDeId</c>; los egresos de la tarea no lo llevan.</summary>
+    private static string ConReintento(string cuerpo, Guid reintentoDeId)
+    {
+        var objeto = JsonNode.Parse(cuerpo)!.AsObject();
+        objeto["reintentoDeId"] = reintentoDeId;
+        return objeto.ToJsonString(OpcionesEvento);
     }
 
     /// <summary>Factura individual: cada línea devuelta toma clave, unidad, descripción, identificación, objeto e impuestos de su concepto en la factura. Nulo si falta alguno.</summary>
@@ -594,7 +679,7 @@ public sealed class EmisionDeNotasDeCredito(
             },
             OpcionesEvento);
 
-    private sealed record Configuracion(string TipoRelacion, string UsoCfdi);
+    internal sealed record ConfiguracionDeEgreso(string TipoRelacion, string UsoCfdi);
 
     private sealed record EmisorLeido(string Rfc, string Nombre, string Regimen, string Ambiente, string? Proveedor);
 
