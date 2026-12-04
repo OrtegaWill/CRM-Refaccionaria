@@ -36,5 +36,7 @@ export const entorno: Entorno = {
     rep: true,
     // Facturación apagada: sin PAC ni valores del contador (SPEC-FIS-001; IT-073).
     fis: false,
+    // Anticipos apagados fuera de desarrollo (IT-101).
+    anticipos: false,
   },
 };

@@ -19,7 +19,8 @@ import {
  */
 
 export interface EntradaDeDiario extends EntradaBase {
-  readonly tipo: 'venta' | 'documento' | 'abono';
+  /** `anticipo` (IT-101): `documentoId` es el `anticipoId`; solo lo recupera la pantalla de anticipos. */
+  readonly tipo: 'venta' | 'documento' | 'abono' | 'anticipo';
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
 }
@@ -38,7 +39,10 @@ const diario = crearDiario<EntradaDeDiario>({
   claveDeAlmacen: 'pos.diario-de-cobros',
   idDe: (e) => e.documentoId,
   validar: (x) =>
-    (x['tipo'] === 'venta' || x['tipo'] === 'documento' || x['tipo'] === 'abono') &&
+    (x['tipo'] === 'venta' ||
+      x['tipo'] === 'documento' ||
+      x['tipo'] === 'abono' ||
+      x['tipo'] === 'anticipo') &&
     esTexto(x['documentoId'], 64) &&
     Array.isArray(x['pagoIds']) &&
     x['pagoIds'].length <= 20 &&
@@ -62,13 +66,20 @@ export const renovarLatido = (documentoId: string, ahora = Date.now()): void =>
 export const cobrosSinResolver = (
   usuarioId: string,
   ahora = Date.now(),
-): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora);
+): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora, (e) => e.tipo !== 'anticipo');
+
+/** Los anticipos que `usuarioId` dejó sin resolver y esta pestaña puede recuperar (IT-101). */
+export const anticiposSinResolver = (
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora, (e) => e.tipo === 'anticipo');
 
 /** Los cobros de `usuarioId` que sigue teniendo en curso OTRA pestaña viva: esta no los toca. */
 export const cobrosDeOtraPestana = (
   usuarioId: string,
   ahora = Date.now(),
-): readonly EntradaDeDiario[] => diario.deOtraPestana(usuarioId, ahora);
+): readonly EntradaDeDiario[] =>
+  diario.deOtraPestana(usuarioId, ahora, (e) => e.tipo !== 'anticipo');
 
 /** Todo cobro sin resolver de `usuarioId`, de cualquier pestaña: con alguno no se cierra el turno. */
 export const cobrosPendientesDe = (

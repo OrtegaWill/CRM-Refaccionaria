@@ -17,12 +17,14 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-085 Taller: cálculo por origen (K8) | programador-1 (Opus) | `iter/IT-085-tal-calculo-origen` | `/root/wt/IT-085` | `Modulos/Ventas`, sus pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-086 Taller: documentos por origen y saldos | programador-1 (Opus) | `iter/IT-086-tal-documentos-origen` | `/root/wt/IT-086` | `Modulos/Ventas` (encadenada sobre IT-085), migración, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-100 POS: comprobante del anticipo | programador-1 | `iter/IT-100-pos-comprobante-anticipo` | `/root/wt/IT-100` | `Modulos/Caja`, migración `pos`, pruebas, cuentas y LEEME | 2026-12-03 |
-| IT-101 POS: pantallas de anticipos | programador-2 | `iter/IT-101-pos-anticipos-ui` | `/root/wt/IT-101` | lo listado en `iteraciones/IT-101.md` | 2026-12-03 |
 | IT-102 POS: aplicar anticipos (pantallas) | programador-2 | `iter/IT-102-pos-aplicar-anticipos` | `/root/wt/IT-102` | las pantallas listadas en `iteraciones/IT-102.md` y `ventas/turno-actual.*` | 2026-12-04 |
 | IT-103 POS: historial de anticipos (servidor) | programador-1 | `iter/IT-103-pos-historial-anticipos` | `/root/wt/IT-103` | lo listado en `iteraciones/IT-103.md` | 2026-12-03 |
+| IT-104 POS: recorrido de anticipos | programador-2 | `iter/IT-104-pos-recorrido-anticipos` | `/root/wt/IT-104` | `herramientas/recorrido` | 2026-12-03 |
+| IT-105 POS: comprobante a 80 mm | programador-2 | `iter/IT-105-pos-comprobante-80mm` | `/root/wt/IT-105` | `ventas/{impresion,comprobante}.ts`, specs y `estilos.css` | 2026-12-03 |
+| IT-106 POS: reimprimir abonos | programador-2 | `iter/IT-106-pos-reimprimir-abonos` | `/root/wt/IT-106` | `credito/abonos.ts` y specs | 2026-12-03 |
+| IT-074 Índice de documentos por fecha | programador-1 | `iter/IT-074-indice-documentos` | `/root/wt/IT-074` | migración `ven/0011`, `CuentasDeVentas.cs`, pruebas nuevas | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
 
 ## Iteraciones cerradas

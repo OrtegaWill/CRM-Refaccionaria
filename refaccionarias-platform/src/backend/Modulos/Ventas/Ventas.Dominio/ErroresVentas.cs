@@ -8,6 +8,7 @@ public static class ErroresVentas
     public const string CreditoModuloNoDisponible = "ven.credito.modulo_no_disponible";
     public const string SaldoFavorModuloNoDisponible = "ven.saldo_favor.modulo_no_disponible";
     public const string CalculoDesactualizado = "ven.calculo.desactualizado";
+    public const string PrecioConvenidoNoValido = "ven.calculo.precio_convenido_no_valido";
     public const string DocumentoYaConfirmado = "ven.documento.ya_confirmado";
     public const string DocumentoCancelado = "ven.documento.cancelado";
     public const string DocumentoSinSaldo = "ven.documento.sin_saldo";
@@ -79,6 +80,10 @@ public static class ErroresVentas
 
     public static ErrorRegla SinAlmacen(string campo) =>
         new(AlmacenNoDefinido, "No está definido el almacén de salida de la venta (parámetro ven.almacen_venta) y la línea no indica uno.", [new DetalleError(campo, "Sin almacén de salida.")]);
+
+    /// <summary>Precio convenido en un concepto que maneja existencias (SPEC-TAL-002 §6.1 punto 3).</summary>
+    public static ErrorRegla PrecioConvenidoEnConceptoConExistencias(string campo) =>
+        new(PrecioConvenidoNoValido, "El precio convenido solo se admite en conceptos sin existencias.", [new DetalleError(campo, "Maneja existencias.")]);
 
     public static ErrorRegla PrecioYDescuentoALaVez(string campo) =>
         new(UnSoloDescuento, "Una línea no puede traer precio y descuento a mano a la vez (BR-VEN-004).", [new DetalleError(campo, "Precio y descuento a mano a la vez.")]);

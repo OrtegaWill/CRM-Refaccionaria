@@ -11,6 +11,7 @@ export {
 export { MENSAJES_POS } from './pos.mensajes';
 export {
   anotarCobro,
+  anticiposSinResolver,
   cobrosDeOtraPestana,
   cobrosPendientesDe,
   cobrosSinResolver,

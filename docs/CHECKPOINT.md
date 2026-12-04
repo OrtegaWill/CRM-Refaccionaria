@@ -20,6 +20,12 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **3 dic, noche (e): PR 89 integrado** (IT-094, 098 y 099; aprobado por DEC-190 con todo en verde).
 
+**3 dic, noche (f):** POS construido y revisado: IT-085 (PR 87, en Windows), IT-100 (PR 88, en Windows), IT-101 (PR 90), IT-086, IT-102 (`40705b2f`) e IT-103 (`5f02f857`) en local. Orden de CI: 087, 088, 090, 086, 102, 103, 092. Pendiente de POS tras integrar: `AnticipoRecibido` con nombre y moneda, aprobador y recorrido de anticipos.
+
+**3 dic, noche (g): PR 90 integrado** (IT-101, pantallas de anticipos; bandera apagada en producción; DEC-190, con todo en verde).
+
+**3 dic, 11:30 p.m. aprox.: PR 87 integrado** (IT-085; DEC-190, con todo en verde). IT-086 unida a main, espera turno. Siguen: PR 88 (IT-100), IT-103, IT-102, IT-105/106, IT-092, IT-074, IT-104.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

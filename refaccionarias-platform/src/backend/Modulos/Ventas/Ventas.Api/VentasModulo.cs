@@ -41,6 +41,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<RegistroDeVentas>();
         servicios.AddScoped<CalcularPrecios>();
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());
+        servicios.AddScoped<ICalculoPorOrigen>(p => p.GetRequiredService<CalcularPrecios>());
         servicios.AddScoped<ConsultarDocumentos>();
         servicios.AddScoped<IConsultaDeDocumentos>(p => p.GetRequiredService<ConsultarDocumentos>());
         servicios.AddScoped<ConfirmarVenta>();
