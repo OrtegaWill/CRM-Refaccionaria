@@ -114,6 +114,15 @@ export class FiscalServicio {
     return this.leer(`/documentos/${seg(documentoId)}`);
   }
 
+  /** El PDF del comprobante (`GET /comprobantes/{id}/pdf`, SPEC-FIS-001 §6.1 P2). Un error llega como `Blob`. */
+  descargarPdf(id: string): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http
+        .get(`${this.base}/comprobantes/${seg(id)}/pdf`, { responseType: 'blob' })
+        .pipe(catchError(errorLegible)),
+    );
+  }
+
   /** El XML timbrado, byte por byte. Un error llega como `Blob`: se lee antes de traducirlo. */
   descargarXml(id: string): Promise<ResultadoApi<Blob>> {
     return this.llamar(
