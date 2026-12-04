@@ -150,6 +150,14 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 10:18 a.m.:** PR 107 (tanda4: IT-146 a 149) en CI como borrador; PR 106 (IT-155) en Windows. IT-156 H1 cerrado (faltan H2 a H6). En curso: IT-153, 157, 158; revisión Opus de IT-152. Semana 95 %.
 
+**4 dic, 10:27 a.m. (semana 96 %, sin agentes programando):**
+- PR 107 (tanda4: IT-146 a 149) en CI como borrador: con Linux verde, `listo-pr.sh 107`, Windows y fusionar.
+- PR 106 (IT-155) subido con `63ccfe5e`: **no fusionar** sin CI verde y segunda pasada de revisión.
+- Listas para tanda5 (sobre tanda4): IT-144, 150, 152, 156 (H1; H2 a H6 pendientes), 157.
+- Por revisar antes de tanda5: IT-151, 153, 154, 158.
+- Después de las 8:07 p.m.: fichas de DEC-195 en `docs/borradores/fila-2026-12-04.md`, deuda de IT-152, anotar `catalogo-api`, SPEC-COM-001 y CORE-002.
+- Esperan a Ortega: precisión de D-03 y del conteo con ajuste manual; preguntas 33 a 35.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
