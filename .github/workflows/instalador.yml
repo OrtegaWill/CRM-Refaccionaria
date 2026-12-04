@@ -13,12 +13,16 @@ on:
     paths:
       - 'refaccionarias-platform/instalador/**'
       - 'refaccionarias-platform/database/migrations/**'   # una migración puede fallar con la cuenta real del instalador (L30)
+      - 'refaccionarias-platform/src/backend/**'             # el instalador usa los comandos y el arranque del servidor (IT-155)
+      - 'refaccionarias-platform/src/frontend/**'            # y sirve la aplicación web compilada
       - '.github/workflows/instalador.yml'
   push:
     branches: [main]
     paths:
       - 'refaccionarias-platform/instalador/**'
       - 'refaccionarias-platform/database/migrations/**'   # una migración puede fallar con la cuenta real del instalador (L30)
+      - 'refaccionarias-platform/src/backend/**'             # el instalador usa los comandos y el arranque del servidor (IT-155)
+      - 'refaccionarias-platform/src/frontend/**'            # y sirve la aplicación web compilada
       - '.github/workflows/instalador.yml'
   workflow_dispatch:
 
