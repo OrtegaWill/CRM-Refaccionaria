@@ -358,6 +358,28 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task CP_POS_02_AC_POS_02_BR_POS_003_con_5000_esperados_y_4950_declarados_la_diferencia_es_menos_50_y_sobre_la_tolerancia_pide_autorizacion()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync("/api/v1/core/parametros/pos.tolerancia_diferencia", m.Admin, new { nivel = "sucursal", valor = 20m })).Estado);
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 5000m);
+
+        var pide = await e.CorteAsync(m.Cajero, turno, 1, 4950m);
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        Assert.Equal("pos.corte.autorizar_diferencia", pide.Propiedad("accion"));
+        Assert.Equal(0, await e.ContarAsync("pos_corte", "tipo = 'corte'"));
+        Assert.Equal("abierto", (await e.ObtenerAsync("/api/v1/pos/turnos/actual", m.Cajero)).Propiedad("estado"));
+
+        var solicitud = pide.Propiedad("solicitudId")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.Supervisor, new { motivo = "Se recontó el cajón" })).Estado);
+        var cierre = await e.CorteAsync(m.Cajero, turno, 1, 4950m, autorizacion: Guid.Parse(solicitud));
+        Assert.True(cierre.Estado == HttpStatusCode.Created, cierre.Texto);
+        var corte = cierre.Cuerpo.GetProperty("corte");
+        Assert.Equal((5000.00m, -50.00m, -50.00m), (corte.GetProperty("esperado").Importe("efectivo"), corte.GetProperty("diferencia").Importe("efectivo"), corte.GetProperty("diferenciaTotal").GetDecimal()));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task BR_POS_003_con_la_tolerancia_sin_definir_toda_diferencia_pide_autorizacion_y_el_turno_sigue_abierto()
     {
         var m = await PrepararAsync();
