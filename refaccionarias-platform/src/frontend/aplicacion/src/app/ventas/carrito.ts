@@ -40,6 +40,8 @@ export interface OrigenDeCotizacion {
   readonly cotizacionId: string;
   readonly folio: string;
   readonly version?: number;
+  /** La unidad con la que se guardó: al corregir solo se manda `unidadId` si cambió (`null` la quita). */
+  readonly unidadId?: string | null;
   /** El cliente con el que se guardó la cotización: solo se manda `clienteId` al corregir si cambió. */
   readonly clienteId?: string;
 }
@@ -66,6 +68,8 @@ export class CarritoDeVenta {
   /** Con un cobro sin confirmar nada se edita ni se recalcula: se repite ese mismo envío (L27). */
   readonly congelado = signal(false);
   readonly origen = signal<OrigenDeCotizacion | null>(null);
+  /** La unidad del cliente que se guarda con la cotización (SPEC-VEN-002, T9); no cambia el cálculo. */
+  readonly unidadId = signal<string | null>(null);
   /** La venta se hace a crédito (SPEC-VEN-001 §6.1): solo con cliente identificado; se decide al pulsar «Vender a crédito». */
   readonly aCredito = signal(false);
   /** El identificador de la cotización nueva que se guarde desde este ticket: estable para que un reintento no la duplique. */
@@ -150,6 +154,8 @@ export class CarritoDeVenta {
 
   fijarCliente(c: ClienteElegido | null): void {
     if (this.congelado()) return;
+    // La unidad es del cliente: con otro cliente ya no vale.
+    if (c?.id !== this.cliente()?.id) this.unidadId.set(null);
     this.cliente.set(c);
     if (c === null) this.aCredito.set(false);
     void this.recalcular();
@@ -216,7 +222,9 @@ export class CarritoDeVenta {
       folio: c.folio,
       version: c.version,
       clienteId: c.cliente.id,
+      unidadId: c.unidadId ?? null,
     });
+    this.unidadId.set(c.unidadId ?? null);
     this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
     this.lineas.set(
       c.lineas.map((l) => ({
@@ -234,6 +242,7 @@ export class CarritoDeVenta {
   /** Una cotización vencida se trae como venta nueva: lo pendiente, sin su origen, a los precios de hoy que calcule el servidor. */
   cargarConPreciosDeHoy(c: Cotizacion): void {
     this.limpiar();
+    this.unidadId.set(c.unidadId ?? null);
     this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
     this.lineas.set(
       c.lineas
@@ -265,6 +274,7 @@ export class CarritoDeVenta {
     this.numero++;
     this.lineas.set([]);
     this.cliente.set(null);
+    this.unidadId.set(null);
     this.calculo.set(null);
     this.calculando.set(false);
     this.errorDeCalculo.set(null);

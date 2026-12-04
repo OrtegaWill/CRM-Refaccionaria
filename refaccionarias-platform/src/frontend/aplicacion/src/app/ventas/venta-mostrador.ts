@@ -83,6 +83,8 @@ import {
 } from './dialogos-venta';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
+import { PERMISOS_TER } from '../ter-cat/permisos';
+import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
@@ -112,6 +114,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
     Insignia,
     RouterLink,
     Tecla,
+    UnidadDeCotizacion,
   ],
   providers: [],
   template: `
@@ -480,6 +483,17 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                 </button>
               </section>
             }
+            @if (puedeElegirUnidad() && carrito.origen()?.modo !== 'conversion') {
+              @if (carrito.cliente(); as c) {
+                <app-unidad-de-cotizacion
+                  [clienteId]="c.id"
+                  [valor]="carrito.unidadId()"
+                  (valorChange)="carrito.unidadId.set($event)"
+                  [errorDeUnidad]="errorDeUnidad()"
+                  [deshabilitado]="carrito.congelado()"
+                />
+              }
+            }
             <div class="fila-acciones">
               @if (puedeCobrar()) {
                 <button
@@ -616,6 +630,16 @@ export class VentaMostrador {
   protected readonly puedeCotizar = computed(
     () => this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
+  /** Elegir la unidad es parte de cotizar; leer las del cliente exige poder consultar terceros. */
+  protected readonly puedeElegirUnidad = computed(
+    () => this.puedeCotizar() && tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
+  );
+  /** El rechazo de la unidad vale solo mientras siga elegida la que se rechazó. */
+  private readonly unidadRechazada = signal<{ id: string; mensaje: string } | null>(null);
+  protected readonly errorDeUnidad = computed(() => {
+    const r = this.unidadRechazada();
+    return r && r.id === this.carrito.unidadId() ? r.mensaje : null;
+  });
   private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   protected readonly puedeCobrarConAnticipo = computed(
     () =>
@@ -1132,12 +1156,15 @@ export class VentaMostrador {
       return;
     }
     this.errorDeAccion.set(null);
+    this.unidadRechazada.set(null);
     const origen = this.carrito.origen();
     const lineas = this.carrito.lineasDeCotizacion();
+    const unidadId = this.carrito.unidadId();
     const r =
       origen?.modo === 'edicion'
         ? await this.guardarCorreccion(origen.cotizacionId, {
             ...(cliente.id !== origen.clienteId ? { clienteId: cliente.id } : {}),
+            ...(unidadId !== (origen.unidadId ?? null) ? { unidadId } : {}),
             lineas,
             totalEsperado: total,
             version: origen.version ?? 0,
@@ -1145,6 +1172,7 @@ export class VentaMostrador {
         : await this.guardarNueva({
             cotizacionId: this.carrito.cotizacionNuevaId(),
             clienteId: cliente.id,
+            ...(unidadId ? { unidadId } : {}),
             lineas,
             totalEsperado: total,
           });
@@ -1155,7 +1183,13 @@ export class VentaMostrador {
         this.alGuardarCotizacion(String(r.error.cuerpo?.['cotizacionId'] ?? ''), f);
         return;
       }
-      this.errorDeAccion.set(r.error);
+      if (
+        r.error.codigo === 'ven.cotizacion.unidad_no_valida' &&
+        unidadId &&
+        this.puedeElegirUnidad()
+      )
+        this.unidadRechazada.set({ id: unidadId, mensaje: r.error.mensaje });
+      else this.errorDeAccion.set(r.error);
       if (r.error.codigo === 'core.version_obsoleta' && origen)
         await this.corregirCotizacion(origen.cotizacionId);
       return;
