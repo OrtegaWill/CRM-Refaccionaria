@@ -2,7 +2,7 @@
 
 Para quien va a probar el sistema en una PC con Windows, con **datos inventados**. Sirve después como base para capacitar al personal: cada paso dice quién lo hace, dónde entra, qué escribe, qué debe ver y qué hacer si no sale.
 
-Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y los guiones de recorrido que ya se probaron con un navegador). Si algo de esta guía no coincide con lo que ve en pantalla, **anótelo** (sección 7): es justo lo que se busca.
+Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y los guiones de recorrido que ya se probaron con un navegador). Al día con `main` el 2026-12-04, con los pull requests 103 y 104; lo agregado ese día se leyó en el código y **no se recorrió en pantalla**. Lo que aún no está integrado va aparte (sección 8). Si algo de esta guía no coincide con lo que ve en pantalla, **anótelo** (sección 7): es justo lo que se busca.
 
 > **Todo lo de esta guía es ficticio.** No escriba nombres, precios, teléfonos ni contraseñas reales. Esta guía vive en un repositorio público.
 
@@ -324,6 +324,7 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
   3. En el renglón del producto pulse **Descuento o precio**; en **Qué ajustar** deje **Descuento**; **Descuento (%)** `10`; **Aplicar**. El renglón muestra «Pide autorización» y el total baja a **$417.60**.
   4. Pulse **Guardar como cotización**.
   5. Sale «Se necesita autorización»: el **Gerente** escribe en **Acceso del autorizador** `gerente1`, su **Contraseña del autorizador** y en **Motivo (obligatorio)** `Cliente de flotilla con volumen`; pulse **Autorizar**.
+- **Opcional, unidad del cliente:** si `Transportes Ficticios SA` tiene una unidad (**Clientes → Unidades**) y quien cotiza puede consultar terceros, antes de guardar aparece **Unidad del cliente (opcional)**; elíjala. Debe verse después en el detalle de la cotización. Sin unidades dice «El cliente no tiene unidades registradas.»
 - **Debe ver:** «Cotización guardada: folio …» (anótelo: `FOLIO-C`) y el botón **Descargar PDF** (opcional: el PDF debe traer los 4 renglones y el total $417.60).
 - **Si no sale:** si no se puede cotizar, falta `ven.cotizacion_vigencia_dias` (2.4). Si el descuento se rechaza, quien autoriza no tiene permiso o puso mal la contraseña.
 
@@ -456,6 +457,11 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
 - **Captura:** elija un reporte de la lista. En el periodo use los atajos **Hoy**, **Ayer**, **Esta semana**, **Este mes** o **Mes anterior**. Opcional: **Exportar** (descarga un archivo).
 - **Debe ver:** la tabla con sus totales. Compare los importes con «Las cuentas del día» (abajo). Si no coinciden, anótelo (sección 7).
 
+### Paso 12. Historial del cliente y comprobación de datos
+
+- **Historial. Quién:** `admin`. **Dónde:** **Clientes → Terceros**, abrir `Transportes Ficticios SA`, sección **Historial**. **Debe ver** «Ventas y devoluciones» y «Cotizaciones» con los folios del día (cada sección sale según permisos y módulos habilitados; también pueden salir «Anticipos», «Seguimiento» y «Facturas», vacías).
+- **Comprobar los datos. Quién:** quien tiene la cuenta de administrador de Windows. En una consola como administrador: `<carpeta de instalación>\comando.ps1 verificar-datos`. **Debe ver** una línea «pasa …» por comprobación y al final «Resultado: PASA». Solo lee. Si sale «FALLA», copie la salida completa (sección 7).
+
 ### Las cuentas del día
 
 Todo en pesos, con IVA incluido. El precio de `BAL-001` es 116.00.
@@ -519,6 +525,8 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 - [ ] Búsqueda por número alterno `ALT 9981x` encuentra `BAL-001`; por `BAL200B` encuentra `BAL-EQ1`.
 - [ ] Conteo a ciegas: la diferencia −1 se autoriza y la existencia de `BAL-001` queda en 56.
 - [ ] Corte: Esperado en efectivo $820.40, contado $819.40, diferencia −$1.00.
+- [ ] Historial del cliente: aparecen sus ventas y cotizaciones del día.
+- [ ] `verificar-datos` termina con «Resultado: PASA».
 - [ ] Al volver a entrar con el mismo usuario y contraseña, todo sigue en su lugar (los datos quedan guardados).
 
 ### 4.2 Lo que el sistema debe impedir
@@ -562,7 +570,7 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 
 ## 6. Qué todavía no hace
 
-- **Facturación.** No hay pantalla ni botón de factura. Las ventas se guardan, pero no se timbran. La configuración fiscal (emisor, certificados, claves y catálogos) ya está en el servidor y en la aplicación, pero sin ruta ni menú y con la bandera `fis` apagada: no aparece en esta prueba. Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba no necesita ese comando.
+- **Facturación.** Las pantallas están construidas (facturar, facturas, factura global, cola, cancelar y sustituir, descartar y verificar), pero con la bandera `fis` **apagada**: en el paquete instalado no aparecen y las ventas no se timbran. Se prueban aparte, solo desde el código fuente y contra un simulador, con la [guía de facturación](guia-prueba-facturacion.md). Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba la tienda no necesita ese comando.
 - **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
 - **Seguimiento de clientes (CRM).** Encendido en esta versión: la sección **Seguimiento** está en el menú, con las tareas y las interacciones de cada cliente, **Mis pendientes** en el inicio, una pestaña en la ficha del cliente y el registro de seguimiento desde las cotizaciones. Lo que ve cada usuario depende de sus permisos. Esta guía no tiene un paso propio para CRM: si lo prueba, anótelo con el formato de la sección 7. No hay recordatorios automáticos.
 - **Taller.** La sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». No hay órdenes de servicio.
@@ -588,3 +596,19 @@ Cuanto más exacto, más rápido se arregla. Anote **en el momento**, no de memo
 **Nunca** anote contraseñas, datos de personas reales ni de clientes reales.
 
 **Aclaración útil:** si una pantalla pide una autorización o dice «No tienes permiso…», **no es una falla**, es la regla; anótelo solo si no coincide con esta guía.
+
+---
+
+## 8. Pendiente de integrar (no probar todavía)
+
+Nada de esto está en `main` ni en el paquete. Está en las ramas `iter/tanda-e1c-2026-12-04` (pull request 105, en borrador) y `iter/tanda-e1d-2026-12-04`, que incluye la anterior. Cuando se integren:
+
+| Rama | Qué probar | Debe ver |
+|---|---|---|
+| E1C | Paso 9: quien contó intenta autorizar su propia diferencia desde la autorización en la misma terminal | No se acepta |
+| E1C | **Compras**, devolver al proveedor más de lo que hay | No ofrece dejar existencia negativa |
+| E1C | Recibir un traspaso con una línea repetida | Se mide la suma de las dos |
+| E1C | Con FIS: dar de alta dos clientes con el mismo RFC genérico | No avisa duplicado |
+| E1D | **Compras → Sugerencia de compra**, con un mínimo y punto de reorden definidos en **Existencias → Mínimos y máximos** | Columnas «Disponible», «En tránsito», «Sugerida», «Pendiente de recibir», «Pendiente sin almacén» y «A comprar»; sin máximo, «Sin máximo definido»; sin nada que resurtir, «Ningún producto necesita resurtido» |
+| E1D | Tarea programada que falla (no se provoca a mano) | Junto al respaldo, «1 tarea con falla» |
+
