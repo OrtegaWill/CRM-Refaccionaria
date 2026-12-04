@@ -58,6 +58,8 @@ import { Busqueda } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { crearBuscador } from './buscadores';
+import { DialogoDePrecio } from './venta-mostrador-precio';
+import type { DatosDeConsultaDePrecio } from './venta-mostrador-precio';
 import {
   AvisoConversion,
   DatosDelAvisoDeConversion,
@@ -91,7 +93,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
 
 /**
  * Venta de mostrador (IT-033; SPEC-VEN-001 §6.1 y SPEC-POS-001 §5.1; diseno-interfaz §6 y §7): una sola pantalla con lector y
- * teclado. `F2` busca, Enter agrega el primer resultado, `F3` elige cliente, `F8` deja la venta en espera y `F9` cobra.
+ * teclado. `F2` busca, Enter agrega el primer resultado, `F3` elige cliente, `F4` consulta precio, `F8` deja la venta en espera y `F9` cobra.
  *
  * - **La pantalla no decide dinero** (criterio 2): todo importe que se ve y el `totalEsperado` salen del cálculo del
  *   servidor; si el servidor rechaza el total (422 `ven.calculo.desactualizado`) se explica la diferencia y se muestra el
@@ -778,6 +780,12 @@ export class VentaMostrador {
         accion: () => void this.elegirCliente(),
       }),
       this.atajos.registrar({
+        tecla: 'F4',
+        alcance: 'pantalla',
+        descripcion: 'Consultar precio',
+        accion: () => void this.consultarPrecio(),
+      }),
+      this.atajos.registrar({
         tecla: 'F8',
         alcance: 'pantalla',
         descripcion: 'En espera',
@@ -888,6 +896,18 @@ export class VentaMostrador {
 
   protected irAlInicio(): void {
     void this.router.navigateByUrl('/');
+  }
+
+  /** `F4`: solo consulta; el ticket no cambia y al cerrar el foco vuelve a la búsqueda. */
+  protected async consultarPrecio(): Promise<void> {
+    if (this.sinPermiso()) return;
+    const clienteId = this.carrito.cliente()?.id;
+    const ref = this.superposicion.abrirDialogo<void, DatosDeConsultaDePrecio>(DialogoDePrecio, {
+      titulo: 'Consultar precio',
+      datos: { buscador: this.buscador, ...(clienteId ? { clienteId } : {}) },
+    });
+    await firstValueFrom(ref.cerrado);
+    this.busqueda()?.enfocar();
   }
 
   // ---- búsqueda ----
