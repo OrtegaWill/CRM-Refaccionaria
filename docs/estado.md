@@ -30,6 +30,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-160 Reservas y conteos | programador-1 | `iter/IT-160-reservas-y-conteos` | `/root/wt/IT-160` | archivos de INV-RC-1 y 2 de la fila | 2026-12-04 |
 | IT-161 Reintento de nota de crédito | programador-2 | `iter/IT-161-fis-reintento-nota` | `/root/wt/IT-161` | archivos de FIS-NC-1 de la fila, `migrations/fis` | 2026-12-04 |
 | IT-162 Pantallas H2 a H5 | programador-2 | `iter/IT-162-pantallas-inventario` | `/root/wt/IT-162` | `app/inventarios` (ajuste, traspaso, valuación, reservas, ubicaciones, lista), `credito/saldos-favor`, `nucleo/inventarios` | 2026-12-04 |
+| IT-163 verificar-datos parcial | programador-1 | `iter/IT-163-verificar-parcial` | `/root/wt/IT-163` | verificación de datos, pruebas de `Caja`, matriz | 2026-12-04 |
+| IT-164 Teclas y menores de caja | programador-2 | `iter/IT-164-teclas-y-menores-de-caja` | `/root/wt/IT-164` | `app/ventas` (mostrador, turnos, cobro, anticipo), `nucleo/comun/operacion-con-diario` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
