@@ -11,7 +11,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**2026-12-04, 1:10 p.m. (DEC-200, solo POS):** reservas vigentes: IT-166 (programador-2, `/root/wt/IT-166`: `app/ventas/venta-mostrador*`, `cobro-dialogo*`, `documentos*`, `reembolsos-por-ver*`, `LEEME-correcciones.md`, `app/fiscal/estado-fiscal*`); IT-169 (programador-1, `/root/wt/IT-169`: `.github/workflows/backend.yml` y pruebas nuevas de `Transversales`); documentos de POS (`/root/wt/DOC-pos-cierre`: acta `OLA-POS`, SPEC-POS-001, matrices de trazabilidad, `diseno-interfaz.md`, `guia-de-prueba.md`). IT-167a e IT-168 en espera de que Ortega confirme el restablecimiento semanal. Las tablas y notas de abajo son anteriores y están cerradas.
+**2026-12-04, 1:10 p.m. (DEC-200, solo POS):** reservas vigentes: IT-166 (programador-2, `/root/wt/IT-166`: `app/ventas/venta-mostrador*`, `cobro-dialogo*`, `documentos*`, `reembolsos-por-ver*`, `LEEME-correcciones.md`, `app/fiscal/estado-fiscal*`); IT-169 (programador-1, `/root/wt/IT-169`: `.github/workflows/backend.yml` y pruebas nuevas de `Transversales`); documentos de POS integrados a `main` (`bb3dda2e`), reserva liberada. IT-167a e IT-168 en espera de que Ortega confirme el restablecimiento semanal. Las tablas y notas de abajo son anteriores y están cerradas.
 
 **2026-12-03, sesión retomada:** en curso IT-057, IT-062 e IT-064, y la revisión (ciclo 2) de IT-060 e IT-061. Las reservas siguen vigentes; qué falta en cada una está en `docs/CHECKPOINT.md`, «Relevo de sesión».
 
