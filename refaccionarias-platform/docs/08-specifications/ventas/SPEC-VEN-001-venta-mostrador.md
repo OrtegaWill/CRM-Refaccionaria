@@ -45,7 +45,7 @@ Para cada línea, con el cliente y la fecha de la operación:
 5. **Margen**: si el precio resultante deja un margen menor al mínimo del concepto o de su categoría, requiere autorización. Margen = (precio sin impuesto − costo promedio) ÷ precio sin impuesto.
 6. **Impuestos y redondeo**: según la configuración de la empresa (precio con impuesto incluido o desglosado); sin redondear por línea (DEC-142): el documento suma los importes de las líneas tal cual y solo el total que se cobra se lleva a centavos, mitad hacia arriba.
 
-El orden de desempate del paso 3 y la fórmula del margen son PROPUESTOS: las fuentes no los definen. El tope del descuento por cliente se interpreta como porcentaje máximo; si el negocio lo entiende como monto acumulado, cambia el paso 2.
+El orden de desempate del paso 3 y la fórmula del margen quedan **confirmados** (DEC-204, SC-021); las fuentes no los definían. El tope del descuento por cliente se interpreta como porcentaje máximo; si el negocio lo entiende como monto acumulado, cambia el paso 2.
 
 Este cálculo es un contrato (`ICalculoPrecios`) que también usan cotizaciones y el presupuesto del taller, para que el precio sea el mismo en todos los documentos.
 
@@ -93,11 +93,11 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Errores:** 404 `core.no_existe` (cliente, concepto o cotización de otra empresa); 422 `ven.concepto.no_valido`, `ven.concepto.inactivo`, `ven.precio.sin_precio` (el concepto no tiene precio vigente en la lista del cliente ni en la de la empresa; `detalle` nombra la línea); 422 `BR-VEN-004` (la línea trae `precioManual` y `descuentoManual` a la vez); 403 `core.permiso.denegado` (descuento manual sin `ven.descuento.manual`, precio manual sin `ven.precio.modificar`).
 - **Reglas del cálculo (precisan §5):**
   - La lista es la del cliente (`CondicionesDeCliente.ListaPrecioId`) y, si no tiene, la lista por defecto de la empresa; el precio sale de `IPrecios.CopiaParaLaLineaAsync` con la `fechaOperacion`.
-  - **Un solo descuento por línea, el mayor** (regla dura 7): candidatos por cliente, producto, categoría, volumen, promoción y manual; gana el de mayor porcentaje; no se suman. El manual solo gana si es **estrictamente mayor** que los demás. En empate gana el primero del orden propuesto: promoción, volumen, producto, categoría, cliente, manual.
+  - **Un solo descuento por línea, el mayor** (regla dura 7): candidatos por cliente, producto, categoría, volumen, promoción y manual; gana el de mayor porcentaje; no se suman. El manual solo gana si es **estrictamente mayor** que los demás. En empate gana el primero del orden confirmado (DEC-204): promoción, volumen, producto, categoría, cliente, manual.
   - **Cliente:** el descuento del cliente es candidato solo si `fechaOperacion` está en `[DescuentoDesde, DescuentoHasta]` y su porcentaje no supera `DescuentoTope`; sobre el tope **no se aplica** (BR-VEN-005; no se recorta al tope, duda N14).
   - **Precio manual:** `precioManual` sustituye al precio de lista de esa línea (tipo de precio `manual`) y **excluye todo descuento** en ella, automático o manual (duda N6). Trae el precio unitario con el impuesto en la misma forma que la lista.
   - **Descuento manual:** porcentaje mayor que 0 y hasta 100. Si resulta el elegido y supera el límite del usuario en `ven.descuento.manual` (`PermisoConcedido.Limite`), la línea necesita `ven.descuento.autorizar`. Un permiso sin límite es sin tope: la semilla de roles lleva límite 0 hasta que el negocio dé los valores (duda N1).
-  - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.margen.autorizar` (DEC-148).
+  - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.margen.autorizar` (DEC-148). La fórmula está confirmada (DEC-204).
   - **Faltante:** con INV habilitado y `manejaExistencias`, `faltante.cantidad = cantidad − disponible` si es positivo. Servicios y conceptos no manejan existencias (BR-CAT-005): nunca hay faltante ni movimiento.
 
 **Impuestos y redondeo** (BR-CAT-006, BR-CAT-007; DEC-142). Nada se lleva a centavos por línea: `redondear6` deja un importe de línea con los seis decimales con que se guarda y `redondear2` lleva a centavos los totales del documento. Ambos a la mitad hacia arriba, lejos del cero (`AwayFromZero`); la validación del contador de FIS sobre el método queda como duda T3. Así está programado (`Ventas.Dominio/CalculadoraDePrecios.cs`; casos `DEC_142_…` en `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`).
@@ -170,7 +170,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 - **Objeto:** `{ id, tipo: "producto"|"categoria"|"volumen"|"promocion", nombre, conceptoId?, categoriaId?, cantidadMinima?, porcentaje, vigenteDesde, vigenteHasta?, activa, version }`.
 - **Rutas:** `GET /ven/reglas-descuento?tipo&activa&conceptoId&categoriaId&vigenteEn&pagina&tamano`, `GET /{id}`, `POST` (201) y `PUT /{id}` con `version`. Se desactiva con `activa: false`; no se borra, y una regla no se edita hacia atrás en vigencia si ya se usó en un documento: lo vendido tiene su copia.
 - **Errores:** 422 `core.datos_invalidos` (porcentaje fuera de 0 a 100, `vigenteHasta` anterior a `vigenteDesde`, `cantidadMinima` en un tipo que no es volumen, producto o categoría ausente según el tipo); 422 `ven.regla.referencia_no_valida` (concepto o categoría inexistente o inactivo).
-- **Alcance de E1:** FR-VEN-019 dice que en E1 solo hay descuento de cliente y manual y AC-VEN-01 prueba una promoción. El contrato construye la tabla, el algoritmo y estas rutas completos; qué tipos se usan en la operación lo decide el negocio (duda N12).
+- **Alcance de E1:** FR-VEN-019 dice que en E1 solo hay descuento de cliente y manual, y AC-VEN-01, reescrito para E1, prueba cliente contra manual (DEC-204, SC-021). El contrato construye la tabla, el algoritmo y estas rutas completos; qué tipos se usan en la operación lo decide el negocio (duda N12).
 
 **Contratos en proceso** (`Ventas.Contratos`; no son HTTP; los llaman POS, TAL, FIS y TER dentro de la transacción de quien los llama, y VEN nunca llama a POS)
 
@@ -215,7 +215,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 - **T12.** `pos_venta_espera` se lista aquí en §4 y en `catalogo-tablas.md` como de POS. Recomendación: es de POS.
 - **N1.** Hasta qué porcentaje de descuento a mano puede dar cada rol y hasta cuánto puede cambiar un precio sin pedir permiso al jefe (DP-26). Recomendación: mientras no se den los números, el límite es cero y todo pasa por autorización.
 - **N2.** Margen mínimo por producto o por categoría (DP-26). Recomendación: sin dato no se revisa el margen.
-- **N3.** Orden de desempate entre descuentos iguales (§13.2): se propone promoción, volumen, producto, categoría, cliente y manual.
+- **N3.** (cerrada por DEC-204) Orden de desempate entre descuentos iguales (§5, paso 3): promoción, volumen, producto, categoría, cliente y manual.
 - **N4.** (cerrada por DEC-116 punto 11) El tope del descuento del cliente es porcentaje.
 - **N5.** De qué almacén sale la venta de mostrador cuando hay más de uno (DEC-127 punto 3 prevé almacén no vendible). Recomendación: parámetro `ven.almacen_venta`; con un solo almacén vendible se usa ese.
 - **N6.** Si el vendedor cambia el precio a mano, ¿además se le aplica el descuento del cliente? Recomendación: no; precio a mano y descuento no se mezclan.
@@ -322,7 +322,7 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 ## 13. Preguntas abiertas
 
 1. Porcentajes de descuento por tipo de cliente, límite por rol y margen mínimo (DP-26).
-2. Orden de desempate entre descuentos iguales.
+2. ~~Orden de desempate entre descuentos iguales.~~ **Resuelta (DEC-204):** el de §5, paso 3.
 3. ¿El tope del descuento por cliente es porcentaje o monto acumulado?
 4. ¿Vendedor y cajero separados? (DP-08).
 

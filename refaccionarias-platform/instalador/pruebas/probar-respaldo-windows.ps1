@@ -373,6 +373,30 @@ try {
     $secretos += $clave, (Clave-ParaMostrar $clave)
     $visto = $secretos | Where-Object { $v = $_; $lineas | Where-Object { $_ -and $_.Contains($v) } | Select-Object -First 1 }
     Afirmar (-not $visto) "criterio 6: en $($lineas.Count) líneas observadas (instalación, respaldos, restauración) no aparece ninguna contraseña ni la clave de recuperación"
+
+    Write-Host '== Restaurar una sucursal con código largo (IT-155, A4; DEC-143; IT-168)'
+    # Una instalación anterior a la regla de 7 letras o números conserva su código. Se simula: se cambia en la base y se vuelve a correr el instalador
+    # con la misma versión, que lo guarda en sus parámetros y en el respaldo.
+    $largo = 'SUCURSAL-ANTERIOR-01'
+    [void](Consulta "UPDATE core_sucursal SET codigo='$largo' WHERE codigo='S1'")
+    Instalar @{ SucursalCodigo = $largo; RespaldoDestino = $D1; RespaldoHora = '03:15'; RespaldoDias = 14 }
+    $deLargo = @(Listar-Respaldos $D1 $Servicio (Sucursal-ParaArchivo $largo))
+    Afirmar ($deLargo.Count -ge 1) 'la instalación con código largo respalda con ese código en el nombre'
+    $paraLargo = Join-Path $T 'para-restaurar-largo.respaldo'; Copy-Item -LiteralPath $deLargo[-1].FullName -Destination $paraLargo
+    Set-Location $T
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
+    Afirmar (-not (Test-Path $Carpeta)) 'equipo limpio antes de restaurar la sucursal de código largo'
+    $env:PLATAFORMA_CLAVE_RECUPERACION = $clave
+    try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraLargo -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra }
+    finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
+    Afirmar ("$(Consulta 'SELECT codigo FROM core_sucursal')".Trim() -ceq $largo) 'la restauración acepta el código largo y la base lo conserva completo'
+    $parametros = [IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\parametros-instalacion.env'))
+    Afirmar ($parametros -ccontains "SUC_CODIGO=$largo") 'los parámetros de la instalación restaurada llevan el código completo, sin truncar'
+    Afirmar ([IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\respaldo.conf')) -ccontains "Sucursal=$largo") 'el respaldo programado restaurado lleva el código completo'
+    Afirmar (@(Listar-Respaldos $D1 $Servicio (Sucursal-ParaArchivo $largo)).Count -gt $deLargo.Count) 'el equipo restaurado respalda con el mismo código completo'
+    $esperada = $false; for ($i = 0; $i -lt 60 -and -not $esperada; $i++) { $esperada = Salud; if (-not $esperada) { Start-Sleep -Seconds 1 } }
+    Afirmar $esperada 'tras restaurar la sucursal de código largo el servicio responde'
+
     Write-Host 'RESULTADO: todo pasa'
 } finally {
     $ErrorActionPreference = 'Continue'

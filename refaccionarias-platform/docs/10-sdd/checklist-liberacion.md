@@ -64,6 +64,7 @@ Responsables: **A** aprobador, **R** revisor, **T** responsable técnico, **I** 
 | 5.7 | Certificado local vigente y fecha de vencimiento anotada | I |
 | 5.8 | Operación sin internet probada en el sitio: venta, cobro, inventario; factura en cola | I |
 | 5.9 | Respaldo de energía del servidor y del equipo de red verificado | CL |
+| 5.10 | **Paso obligatorio de despliegue (DEC-204, D-04 y D-05; IT-171).** Antes de encender `anticipos`, o junto con ello: agregar `ven.anticipo.autorizar` a las copias que ya existan de los roles Administrador de empresa, Gerente de sucursal y Supervisor. Un rol de origen no se asigna (DEC-080) y el arranque solo concede el permiso a los de origen: sin este paso las copias existentes no lo reciben. Evidencia: permisos de cada copia revisados. Recomendado: dejar apagado `core.autorizacion.autoautorizacion_permitida`, porque la concesión no tiene límite de importe y con el parámetro encendido quien pide la devolución podría autorizársela | I, CL |
 
 ## 6. Equipo del cliente
 
@@ -137,4 +138,4 @@ Responsables: **A** aprobador, **R** revisor, **T** responsable técnico, **I** 
 
 ## Uso para una versión de corrección
 
-Aplican como mínimo: 2.1, 2.2, 2.4, 2.8, 3.3, 4.1, 4.2, 4.5, 5.4, 9.6, 10.1 y 11.5.
+Aplican como mínimo: 2.1, 2.2, 2.4, 2.8, 3.3, 4.1, 4.2, 4.5, 5.4, 5.10 (si no se ha hecho), 9.6, 10.1 y 11.5.

@@ -105,7 +105,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ven.devolucion.autorizar` | A | A | A | | | | | | | | | |
 | `ven.devolucion.autorizar_fuera_de_plazo` | S | | | | | | | | | | | |
 | `ven.anticipo.recibir` | | S | S | | S | | | | | | | |
-| `ven.anticipo.autorizar` | S | | | | | | | | | | | |
+| `ven.anticipo.autorizar` | S | A | A | | | | | | | | | |
 | `pos.turno.abrir` | | S | S | | S | | | | | | | |
 | `pos.cobro.registrar` | | S | S | | P | | | | | | | |
 | `pos.movimiento.registrar` (retiros, entradas) | | S | S | | P | | | | | | | |
@@ -180,3 +180,5 @@ Los límites concretos (porcentaje de descuento por rol, monto de autorización 
 Nota (DEC-099): se retiró el rol semilla «Administrador de plataforma», cuyo alcance de organización contradice DEC-080. Los demás roles semilla se crean cuando existan sus módulos.
 
 Nota (SC-016, DEC-132; SC-014, DEC-115): se agregan `cat.precio.consultar`, `ven.devolucion.autorizar_fuera_de_plazo`, `ven.anticipo.autorizar`, `fin.abono.autorizar_reversa` y `com.recepcion.autorizar`, con «S» solo para el Administrador de empresa. Qué otros roles los llevan, y con qué límite, lo decide Ortega.
+
+Nota (DEC-204, D-04): `ven.anticipo.autorizar` lo traen además los roles de origen Gerente de sucursal y Supervisor. Quien solicita la devolución no la autoriza (regla 1 de §4). La concesión llega a los roles de origen al arrancar; las copias que ya tenga una empresa no cambian solas.

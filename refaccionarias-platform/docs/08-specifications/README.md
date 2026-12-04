@@ -49,6 +49,8 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 | SPEC-TAL-001 a 004 | Las diez preguntas al negocio de `01-discovery/analisis-taller.md` §9 |
 | SPEC-CORE-002 (aprobada) | Metas de respaldo y recuperación (DP-23): no bloquean la construcción; se necesitan antes de liberar |
 
+**SPEC-FIS-002** ([adaptador del proveedor de timbrado](administracion/SPEC-FIS-002-adaptador-de-timbrado.md)): **borrador** del 2026-12-04 (DEC-189, D-15 en DEC-204), pendiente de aprobación y de las respuestas del proveedor y del contador. No se programa.
+
 **SPEC-INS-001** ([instalador del servidor de sucursal](administracion/SPEC-INS-001-instalador-sucursal.md)): aprobada el 2026-12-01 (DEC-111).
 
 **V1, en Borrador** (DEC-138; solo diseño, no se programan): [SPEC-SYN-002](administracion/SPEC-SYN-002-sincronizacion-sucursal-central.md), sincronización entre sucursal y central; [SPEC-SYN-003](administracion/SPEC-SYN-003-portal-central.md), portal central; [SPEC-SYN-004](administracion/SPEC-SYN-004-licencias.md), licencias. **La §13 de SPEC-SYN-002 sí toca E1:** correcciones a la bandeja de salida y a los eventos antes de programar VEN, POS, FIN y COM.

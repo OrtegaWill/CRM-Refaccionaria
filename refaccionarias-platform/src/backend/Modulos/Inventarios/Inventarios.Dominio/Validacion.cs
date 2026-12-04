@@ -25,6 +25,16 @@ public static class Validacion
         return limpio;
     }
 
+    /// <summary>Identificador opcional que genera la terminal: puede faltar, pero no venir vacío.</summary>
+    public static void IdentificadorDeTerminal(string campo, Guid? valor, List<DetalleError> errores)
+    {
+        ArgumentNullException.ThrowIfNull(errores);
+        if (valor == Guid.Empty)
+        {
+            errores.Add(new DetalleError(campo, "No puede ser un identificador vacío."));
+        }
+    }
+
     public static string? TextoOpcional(string campo, string? valor, int maximo, List<DetalleError> errores)
     {
         ArgumentNullException.ThrowIfNull(errores);

@@ -184,6 +184,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 ## Sesión nueva en marcha (2026-12-04, 1:15 p.m.)
 
+**2:05 p.m.:** PR 110 integrado (`254252ca`). DEC-205: semana restablecida (80 %, vuelve a restablecerse a las 8 p.m.). DEC-206: máximo de agentes. En CI: PR 111 (IT-168, revisión PASA) y PR 112 (IT-171, dos revisiones PASA; paso de despliegue: dar el permiso a las copias de roles). IT-167 con dos revisiones PASA, espera turno para subir. En marcha: IT-173 (optimizar historial, sobre IT-172), IT-174 (pantalla de H2, sobre IT-167), IT-175 a IT-179 (documentos). Siguiente número: IT-180.
+
 **1:50 p.m.:** PR 110 (tanda E1G: IT-166 revisada en ciclo 2 e IT-169), listo con Windows, en CI. IT-170 en `main` (33, 41 y 47). DEC-203: Ortega acepta las olas D-09. DEC-204: acepta D-04 a D-07, D-10 a D-13, D-15 y D-17 a D-23. En marcha IT-171 (anticipos; necesita revisión, con segunda de seguridad y dinero). Cola tras el restablecimiento: IT-167a, IT-168; especificaciones de D-10, D-11 y D-15; D-06, D-07, D-12, D-13 y D-17 a D-23. Falta D-08 (fecha). Siguiente número: IT-172.
 
 **1:35 p.m.:** documentos del POS en `main` (`bb3dda2e`); IT-169 terminada; IT-166 terminada (`97c8e734`) y en revisión (Haiku). A pedido de Ortega: 10 procesos MSBuild ociosos detenidos y 152 árboles integrados quitados (DEC-202; disco de 112 a 57 GB); quedan 8 árboles y `IT-031-pendiente.patch`. Pendiente anotado en IT-166: `descartar()` de `envio-congelado.ts` con un envío en vuelo al terminar la sesión.
