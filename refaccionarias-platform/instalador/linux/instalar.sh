@@ -555,6 +555,21 @@ restaurar_archivos() {  # también tras una copia cortada (IT-155): lo que alcan
   rm -rf "${CARPETA:?}/.nuevo" "$previa/VERSION" "$previa/HUELLA"
   anotar "$INSTALADO_VERSION" "$INSTALADO_HUELLA"
 }
+# IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
+# detenido. Si no se puede, no se restaura nada. Deja la ruta en BASE_CONSERVADA.
+conservar_base_actual() {
+  local activo=0
+  ! systemctl is-active --quiet "$UNIDAD" || activo=1
+  systemctl stop "$UNIDAD" 2> /dev/null || true
+  ! systemctl is-active --quiet "$UNIDAD" || die "No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación."
+  BASE_CONSERVADA="$RESP/$(date -u +%Y%m%d-%H%M%S)-$$-antes-de-recuperar.sql.gz"
+  if ! volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$BASE_CONSERVADA"; then
+    [ "$activo" = 0 ] || systemctl start "$UNIDAD" 2> /dev/null || true
+    die "No se pudo volcar la base actual antes de recuperar; no se restauró nada y la marca $MARCA_ACTUALIZACION sigue. Ver LEEME, sección Recuperación."
+  fi
+  sync "$BASE_CONSERVADA" 2> /dev/null || true
+  info "La base actual se conservó antes de recuperar en: $BASE_CONSERVADA"
+}
 # Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
 # fallida y la recuperación de una actualización cortada. La marca se quita solo cuando la versión anterior ya responde.
 volver_a_la_previa() {  # mensaje final
@@ -732,7 +747,9 @@ case "$MODO" in
     ;;
   recuperar)
     info "IT-155: la actualización de $INSTALADO_VERSION a $(leer_marca DESTINO) quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $INSTALADO_VERSION y su base del respaldo previo ($RESPALDO)."
-    volver_a_la_previa "Se recuperó la versión $INSTALADO_VERSION con su base tras la actualización cortada. Vuelva a correr el instalador para actualizar."
+    [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó nada. Ver LEEME, sección Recuperación."
+    conservar_base_actual
+    volver_a_la_previa "Se recuperó la versión $INSTALADO_VERSION con su base tras la actualización cortada. La base que había antes de recuperar quedó en $BASE_CONSERVADA. Vuelva a correr el instalador para actualizar."
     ;;
 esac
 

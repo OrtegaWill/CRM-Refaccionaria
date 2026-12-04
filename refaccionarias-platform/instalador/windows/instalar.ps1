@@ -568,6 +568,20 @@ function Converger-CuentasRestauradas {
     Escribir-Registro 'privilegios reajustados con la versión restaurada'
 }
 function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
+# IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
+# detenido. Si no se puede, no se restaura nada. Devuelve la ruta del volcado.
+function Conservar-BaseActual {
+    $activo = Servicio-Ejecutando
+    try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; Fallar 'No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación.' }
+    $destino = Join-Path $resp ("{0}-{1}-antes-de-recuperar.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    $bien = $false
+    try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
+    if (-not $bien) {
+        if ($activo) { try { Iniciar-Servicio | Out-Null } catch { Write-Host "$_" } }
+        Fallar "No se pudo volcar la base actual antes de recuperar; no se restauró nada y la marca $marcaActualizacion sigue. Ver LEEME, sección Recuperación."
+    }
+    return $destino
+}
 # Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
 # fallida y la recuperación de una actualización cortada. La marca se quita solo cuando la versión anterior ya responde (IT-155).
 function Volver-ALaPrevia([string]$Respaldo, [string]$Mensaje) {
@@ -764,7 +778,10 @@ switch ($modo) {
     }
     'recuperar' {
         Info "IT-155: la actualización de $versionInstalada a $(Leer-Marca 'DESTINO') quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $versionInstalada y su base del respaldo previo ($respaldoMarca)."
-        Volver-ALaPrevia $respaldoMarca "Se recuperó la versión $versionInstalada con su base tras la actualización cortada. Vuelva a correr el instalador para actualizar."
+        if (-not (Test-Path -LiteralPath $respaldoMarca)) { Fallar "No está el respaldo previo $respaldoMarca; no se tocó nada. Ver LEEME, sección Recuperación." }
+        $conservada = Conservar-BaseActual
+        Info "La base actual se conservó antes de recuperar en: $conservada"
+        Volver-ALaPrevia $respaldoMarca "Se recuperó la versión $versionInstalada con su base tras la actualización cortada. La base que había antes de recuperar quedó en $conservada. Vuelva a correr el instalador para actualizar."
     }
 }
 

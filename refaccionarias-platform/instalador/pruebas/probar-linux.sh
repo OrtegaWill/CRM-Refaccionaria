@@ -286,24 +286,35 @@ pasa "llave maestra: la misma tras reinstalar y actualizar"
 echo "== Actualización cortada a medias (IT-155, A1)"
 # v6 crea una tabla y se queda esperando en la migración siguiente: se mata todo el instalador (kill -9, como un apagón) a media migración.
 variante "$T/v5/p" "$VER1-f" "$T/v6/p" "9006_prueba_cortada.sql=CREATE TABLE core_prueba_cortada (id INT PRIMARY KEY) ENGINE=InnoDB;" "9007_prueba_espera.sql=DO SLEEP(30);"
-setsid bash -c 'cd "$1" && shift && exec ./instalar.sh "$@"' _ "$T/v6/p" "${ARGS[@]}" > "$T/cortada.txt" 2>&1 &
-PID_CORTADA=$!
-for _ in $(seq 1 240); do
-  [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'" 2> /dev/null || echo 0)" = 1 ] && break
-  kill -0 "$PID_CORTADA" 2> /dev/null || { cat "$T/cortada.txt"; falla "el instalador terminó antes de poder cortarlo"; }
-  sleep 0.5
-done
-[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 1 ] || falla "la migración de v6 no empezó"
-GRUPO_CORTADA="$(ps -o pgid= -p "$PID_CORTADA" 2> /dev/null | tr -d ' ' || true)"
-[ -n "$GRUPO_CORTADA" ] && [ "$GRUPO_CORTADA" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && kill -9 -- "-$GRUPO_CORTADA" 2> /dev/null || true
-# Por si setsid se bifurcó: el instalador, su comando y el servidor que migra, por su línea de órdenes.
-pkill -9 -f "instalar.sh --sucursal-nombre Sucursal de prueba" 2> /dev/null || true
-pkill -9 -f "$CARPETA/comando.sh migrar" 2> /dev/null || true
-pkill -9 -f "Plataforma.Anfitrion.Sucursal migrar" 2> /dev/null || true
-wait "$PID_CORTADA" 2> /dev/null || true
+cortar_actualizacion() {  # corre v6 y mata todo el instalador a media migración
+  setsid bash -c 'cd "$1" && shift && exec ./instalar.sh "$@"' _ "$T/v6/p" "${ARGS[@]}" > "$T/cortada.txt" 2>&1 &
+  PID_CORTADA=$!
+  for _ in $(seq 1 240); do
+    [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'" 2> /dev/null || echo 0)" = 1 ] && break
+    kill -0 "$PID_CORTADA" 2> /dev/null || { cat "$T/cortada.txt"; falla "el instalador terminó antes de poder cortarlo"; }
+    sleep 0.5
+  done
+  [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 1 ] || falla "la migración de v6 no empezó"
+  GRUPO_CORTADA="$(ps -o pgid= -p "$PID_CORTADA" 2> /dev/null | tr -d ' ' || true)"
+  [ -n "$GRUPO_CORTADA" ] && [ "$GRUPO_CORTADA" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && kill -9 -- "-$GRUPO_CORTADA" 2> /dev/null || true
+  # Por si setsid se bifurcó: el instalador, su comando y el servidor que migra, por su línea de órdenes.
+  pkill -9 -f "instalar.sh --sucursal-nombre Sucursal de prueba" 2> /dev/null || true
+  pkill -9 -f "$CARPETA/comando.sh migrar" 2> /dev/null || true
+  pkill -9 -f "Plataforma.Anfitrion.Sucursal migrar" 2> /dev/null || true
+  wait "$PID_CORTADA" 2> /dev/null || true
+}
+cortar_actualizacion
 [ -e "$CARPETA/actualizacion-en-curso" ] || falla "la actualización cortada no dejó la marca actualizacion-en-curso"
 [ ! -e "$CARPETA/VERSION" ] || [ "$(cat "$CARPETA/VERSION")" != "$VER1-f" ] || falla "la actualización cortada anotó la versión nueva"
+# Datos escritos después del corte: la recuperación restaura el respaldo previo, pero antes debe conservarlos en un volcado.
+consulta "CREATE TABLE $BASE.core_prueba_despues_corte (marca VARCHAR(40)); INSERT INTO $BASE.core_prueba_despues_corte VALUES ('escrito-despues-del-corte')" > /dev/null || falla "no se pudo escribir después del corte"
 if instalar "$T/v6/p" > "$T/recuperada.txt" 2>&1; then falla "la corrida tras el corte no avisó que recuperó"; fi
+CONSERVADA="$(ls "$CARPETA"/respaldos/*-antes-de-recuperar.sql.gz 2> /dev/null | tail -1 || true)"
+[ -n "$CONSERVADA" ] || { tail -30 "$T/recuperada.txt"; falla "la recuperación no conservó un volcado de la base actual"; }
+gunzip -c "$CONSERVADA" | grep -c 'escrito-despues-del-corte' > /dev/null || falla "el volcado conservado no tiene lo escrito después del corte"
+grep -qF "$CONSERVADA" "$T/recuperada.txt" || falla "la recuperación no anunció la ruta del volcado conservado"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_despues_corte'")" = 0 ] || falla "la recuperación no restauró el respaldo previo"
+pasa "IT-155: lo escrito después del corte queda en el volcado conservado, con su ruta anunciada"
 grep -q "cortada" "$T/recuperada.txt" || { tail -30 "$T/recuperada.txt"; falla "la corrida tras el corte no la reconoció como actualización cortada"; }
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "tras el corte no volvió la versión $VER1-e"
 [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 0 ] || falla "tras el corte la base conserva la migración a medias (no se restauró el respaldo previo)"
@@ -311,6 +322,19 @@ grep -q "cortada" "$T/recuperada.txt" || { tail -30 "$T/recuperada.txt"; falla "
 [ ! -e "$CARPETA/actualizacion-en-curso" ] || falla "la recuperación no quitó la marca"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras recuperar el corte el servicio no responde"
 pasa "IT-155 A1: una actualización cortada a medias se recupera con la versión y la base anteriores"
+
+echo "== Desinstalar con una actualización cortada (IT-155)"
+cortar_actualizacion
+[ -e "$CARPETA/actualizacion-en-curso" ] || falla "el segundo corte no dejó la marca"
+N_RESPALDOS="$(ls "$CARPETA"/respaldos/*.sql.gz | wc -l)"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > "$T/desinstalar-cortada.txt" 2>&1 || falla "desinstalar con la marca falló"
+[ -e "$CARPETA/actualizacion-en-curso" ] && [ -d "$CARPETA/previa" ] && [ "$(ls "$CARPETA"/respaldos/*.sql.gz | wc -l)" = "$N_RESPALDOS" ] || falla "desinstalar perdió la marca, los archivos anteriores o respaldos"
+if instalar "$T/v6/p" > "$T/reinstalada.txt" 2>&1; then falla "reinstalar tras desinstalar con la marca no avisó que recuperó"; fi
+grep -q "Se recuperó la versión" "$T/reinstalada.txt" || { tail -30 "$T/reinstalada.txt"; falla "la reinstalación quedó atrapada por la marca"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] && [ ! -e "$CARPETA/actualizacion-en-curso" ] || falla "la reinstalación no dejó la versión anterior sin marca"
+instalar "$T/v5/p" > "$T/reinstalada2.txt" 2>&1 || { tail -30 "$T/reinstalada2.txt"; falla "tras recuperar, el instalador no volvió a correr"; }
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras reinstalar el servicio no responde"
+pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalación y no borra respaldos"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
