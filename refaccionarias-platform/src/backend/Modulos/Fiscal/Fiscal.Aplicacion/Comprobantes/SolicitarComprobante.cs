@@ -178,7 +178,12 @@ public sealed class SolicitarComprobante(
 
         // ---------- fecha local de expedición ----------
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var local = TimeZoneInfo.ConvertTime(ahora, ZonasHorarias.Buscar(sucursal.Item2) ?? throw new TimeZoneNotFoundException(sucursal.Item2)).DateTime;
+        if (ZonasHorarias.Buscar(sucursal.Item2) is not { } zona)
+        {
+            return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.EmisorIncompleto());
+        }
+
+        var local = TimeZoneInfo.ConvertTime(ahora, zona).DateTime;
         var fecha = new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
         var dia = DateOnly.FromDateTime(fecha);
 
@@ -460,7 +465,7 @@ public sealed class SolicitarComprobante(
     /// Punto 11. Crédito habilitado: <c>PPD</c> y <c>99</c>. Contado pagado: <c>PUE</c> y la forma con que se pagó la mayor parte, sumando por clave del SAT los pagos de C2, el saldo a
     /// favor y los anticipos de C1 según <c>fis_forma_pago</c>. Empate o sin pagos conocidos: la elige la persona entre las opciones.
     /// </summary>
-    private async Task<Resultado<FormaElegida>> FormaDePagoAsync(SesionActual sesion, DocumentoParaIntegracion integrado, string? pedida, CancellationToken ct)
+    internal async Task<Resultado<FormaElegida>> FormaDePagoAsync(SesionActual sesion, DocumentoParaIntegracion integrado, string? pedida, CancellationToken ct)
     {
         if (integrado.Documento.ACredito)
         {
@@ -617,5 +622,5 @@ public sealed class SolicitarComprobante(
 
     private sealed record ClaveLeida(Guid? ConceptoId, Guid? CategoriaId, string ClaveProducto, string? ClaveUnidad, string? ObjetoImpuesto);
 
-    private sealed record FormaElegida(string Forma, string Metodo);
+    internal sealed record FormaElegida(string Forma, string Metodo);
 }

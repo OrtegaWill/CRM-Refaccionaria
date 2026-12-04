@@ -52,6 +52,10 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 3:12 a.m. aprox.:** PR 97 abierto (IT-081 + IT-113, pruebas de casos de POS; ambas revisadas). PR 94 corriendo. IT-112 en curso.
 
+**4 dic, 3:18 a.m. aprox.:** en curso IT-115 (historial de ventas en la ficha del cliente) e IT-116 (productos por proveedor). Por subir cuando haya turno: IT-112 (tras PR 94) e IT-114 (SDK).
+
+**4 dic, 3:20 a.m. aprox.: PR 94 integrado** (IT-092, factura global, con los contratos de POS y FIS en la especificación: atiende C2). Sigue IT-112. PR 97 corriendo.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

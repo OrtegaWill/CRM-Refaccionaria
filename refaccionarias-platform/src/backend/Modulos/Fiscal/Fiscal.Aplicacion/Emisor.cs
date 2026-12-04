@@ -37,7 +37,11 @@ public sealed record PeticionDeSucursalFiscal(string? CodigoPostal, string? Zona
 
 public sealed record CondicionDeCola(bool Detenida, string? Motivo, int Pendientes, int PorConfirmar, DateTimeOffset? MasAntiguaEn);
 
-public sealed record Preparacion(bool Lista, IReadOnlyList<Faltante> Faltantes, string? Ambiente, string? Proveedor, DateTimeOffset? CertificadoVence, CondicionDeCola Cola);
+public sealed record Preparacion(bool Lista, IReadOnlyList<Faltante> Faltantes, string? Ambiente, string? Proveedor, DateTimeOffset? CertificadoVence, CondicionDeCola Cola)
+{
+    /// <summary>Avisos que no impiden facturar; por ahora, el plazo de la global (punto 12).</summary>
+    public IReadOnlyList<Globales.AvisoDeGlobalDto> Avisos { get; init; } = [];
+}
 
 /// <summary>
 /// Emisor (de la empresa), sucursal fiscal y preparación (SPEC-FIS-001 §6.1 puntos 5 y 6). El régimen debe estar en el catálogo vigente y el código postal en <c>c_CodigoPostal</c>; sin
