@@ -264,7 +264,7 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
         var concedidos = await permisos.DeLaSesionAsync(cancelacion);
         var situaciones = (await sql.ListarAsync(
                 "SELECT c.id, " +
-                "(SELECT q.estado FROM fis_cola q WHERE q.comprobante_id = c.id AND q.empresa_id = c.empresa_id AND q.sucursal_id = c.sucursal_id AND q.operacion = 'timbrar' LIMIT 1), " +
+                "(SELECT q.estado FROM fis_cola q WHERE q.comprobante_id = c.id AND q.empresa_id = c.empresa_id AND q.sucursal_id = c.sucursal_id AND q.operacion = 'timbrar' ORDER BY q.secuencia DESC LIMIT 1), " +
                 "(SELECT s.estado FROM fis_comprobante s WHERE s.sustituye_a_id = c.id AND s.empresa_id = c.empresa_id AND s.sucursal_id = c.sucursal_id " +
                 "AND s.estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1), " +
                 "EXISTS (SELECT 1 FROM fis_comprobante_relacion r JOIN fis_comprobante g ON g.id = r.comprobante_id AND g.empresa_id = r.empresa_id AND g.sucursal_id = r.sucursal_id " +

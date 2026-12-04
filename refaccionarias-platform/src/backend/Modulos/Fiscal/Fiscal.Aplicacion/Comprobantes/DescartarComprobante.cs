@@ -73,11 +73,12 @@ public sealed class DescartarComprobante(
 /// <summary>El comprobante y su entrada de timbrado, como se leen para descartar o verificar.</summary>
 internal sealed record ComprobanteConSuEntrada(string Estado, int Version, string Proveedor, Guid? ColaId, string? EstadoCola)
 {
-    private const string DeLaEntrada = "SELECT id, estado FROM fis_cola WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'timbrar'";
+    private const string DeLaEntrada = "SELECT id, estado FROM fis_cola WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'timbrar' ORDER BY secuencia DESC LIMIT 1";
     private const string DelComprobante = "SELECT estado, version, proveedor FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s";
 
     /// <summary>
-    /// Bloquea primero la entrada de la cola y después el comprobante: es el orden de la toma (<c>fis_cola</c> y, por la llave de su bitácora, el comprobante). Nulo si no existe en la sucursal.
+    /// Bloquea primero el comprobante y después su entrada vigente: es el orden con que la cola anota la respuesta del proveedor y el de resolver; así un cruce nunca deja a la cola como víctima de un
+    /// bloqueo mutuo con la respuesta ya recibida. Estado y versión se comprueban con los dos bloqueados. Nulo si no existe en la sucursal.
     /// </summary>
     public static Task<ComprobanteConSuEntrada?> BloquearAsync(ComandosSql sql, SesionActual sesion, Guid id, CancellationToken ct) => LeerAsync(sql, sesion, id, " FOR UPDATE", ct);
 
@@ -86,8 +87,8 @@ internal sealed record ComprobanteConSuEntrada(string Estado, int Version, strin
     private static async Task<ComprobanteConSuEntrada?> LeerAsync(ComandosSql sql, SesionActual sesion, Guid id, string bloqueo, CancellationToken ct)
     {
         (string, object?)[] p = [("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)];
-        var entrada = Utiles.Primero(await sql.ListarAsync(DeLaEntrada + bloqueo, l => Tuple.Create(l.GetGuid(0), l.GetString(1)), ct, p));
         var c = Utiles.Primero(await sql.ListarAsync(DelComprobante + bloqueo, l => Tuple.Create(l.GetString(0), l.GetInt32(1), l.GetString(2)), ct, p));
+        var entrada = Utiles.Primero(await sql.ListarAsync(DeLaEntrada + bloqueo, l => Tuple.Create(l.GetGuid(0), l.GetString(1)), ct, p));
         return c is null ? null : new ComprobanteConSuEntrada(c.Item1, c.Item2, c.Item3, entrada?.Item1, entrada?.Item2);
     }
 }

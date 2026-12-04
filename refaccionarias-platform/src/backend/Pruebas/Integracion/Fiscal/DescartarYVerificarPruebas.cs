@@ -1,4 +1,5 @@
 using System.Net;
+using MySqlConnector;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Simulador;
 using Plataforma.Pruebas.Integracion.Base;
@@ -172,6 +173,41 @@ public sealed class DescartarYVerificarPruebas(MySqlDesechable mysql) : PruebaDe
 
             Assert.Equal("terminada", await m.ColaAsync(id));
         }
+    }
+
+    [Theory(Timeout = 300_000)]
+    [InlineData("descartar", "enviando", HttpStatusCode.Conflict)]
+    [InlineData("verificar", "porConfirmar", HttpStatusCode.OK)]
+    public async Task Punto8_descartar_y_verificar_toman_el_comprobante_antes_que_la_cola_como_el_anotar(string accion, string cola, HttpStatusCode esperado)
+    {
+        using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var id = await m.ComprobanteAsync();
+        await m.E.EjecutarAsync($"UPDATE fis_cola SET estado = '{cola}' WHERE {Donde(id)}");
+        var quien = await EscenarioFiscal.UsuarioAsync(m.E, "cruza", Emitir, Cancelar);
+        var version = await VersionAsync(m, id);
+
+        // Lo que hace el anotar de la cola: primero escribe el comprobante y después su entrada. Aquí se detiene entre las dos.
+        await using var conexion = new MySqlConnection(m.E.Cadena);
+        await conexion.OpenAsync();
+        await using var anotar = await conexion.BeginTransactionAsync();
+        async Task EjecutarAsync(string sql)
+        {
+            await using var comando = new MySqlCommand(sql, conexion, anotar);
+            _ = await comando.ExecuteNonQueryAsync();
+        }
+
+        await EjecutarAsync($"UPDATE fis_comprobante SET actualizado_en = UTC_TIMESTAMP(3) WHERE id = UUID_TO_BIN('{id}')");
+        var peticion = PedirAsync(m, id, accion, quien, new { motivo = "Cruce.", version });
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.False(peticion.IsCompleted, "La petición debe esperar al comprobante.");
+
+        // Mientras espera no retiene la entrada: si la retuviera, esto sería un bloqueo mutuo y podría perderse la respuesta del proveedor.
+        await EjecutarAsync($"SELECT id FROM fis_cola WHERE {Donde(id)} FOR UPDATE NOWAIT");
+        await EjecutarAsync($"UPDATE fis_cola SET actualizado_en = UTC_TIMESTAMP(3) WHERE {Donde(id)}");
+        await anotar.CommitAsync();
+
+        var r = await peticion;
+        Assert.True(r.Estado == esperado, r.Texto);
     }
 
     [Fact(Timeout = 300_000)]
