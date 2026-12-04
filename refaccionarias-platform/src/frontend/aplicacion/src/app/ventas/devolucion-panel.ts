@@ -39,7 +39,7 @@ import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { abrirComprobante } from './comprobante';
-import { marcarReembolsoAbierto } from './reembolsos-por-ver';
+import { ReembolsosPorVer } from './reembolsos-por-ver';
 import {
   DatosDeOperacion,
   MotivosDeVenta,
@@ -419,6 +419,7 @@ export class DevolucionPanel implements OnInit {
   private readonly ventas = inject(VentasServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly porVer = inject(ReembolsosPorVer);
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
@@ -427,7 +428,7 @@ export class DevolucionPanel implements OnInit {
   protected imprimirReembolso(operacion: string): void {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
-    marcarReembolsoAbierto(this.doc().id);
+    this.porVer.marcarAbierto(this.doc().id);
     abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
   }
 
@@ -438,7 +439,7 @@ export class DevolucionPanel implements OnInit {
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
-    consultaDeOperacion(this.ventas, this.api),
+    consultaDeOperacion(this.ventas, this.api, this.porVer),
   );
   protected readonly resoluciones = RESOLUCIONES;
 

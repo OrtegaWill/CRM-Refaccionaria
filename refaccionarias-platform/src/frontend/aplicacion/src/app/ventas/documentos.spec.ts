@@ -19,6 +19,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, VEN } from '../../pruebas/ven';
 import { Documentos } from './documentos';
 import { EnEspera } from './en-espera';
+import { ReembolsosPorVer } from './reembolsos-por-ver';
 
 const URL = `${VEN}/documentos?pagina=1&tamano=50`;
 const DOC = {
@@ -211,10 +212,12 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         expect(c.request.params.get('copia')).toBe(copia);
         m.ctl.expectNone((r) => r.method !== 'GET');
       }
-      // Solo identificadores: nada de importes ni de datos del cliente.
-      expect(JSON.parse(localStorage.getItem('ven.reembolsos-por-ver')!)).toEqual([
-        { documentoId: 'doc-1', abierto: true },
-      ]);
+      // Solo identificadores y solo en memoria de la sesión (IT-012).
+      expect(TestBed.inject(ReembolsosPorVer).de('doc-1')).toEqual({
+        documentoId: 'doc-1',
+        abierto: true,
+      });
+      expect(localStorage.getItem('ven.reembolsos-por-ver')).toBeNull();
     });
 
     it('BR-VEN-009 (C7): si el reembolso no quedó registrado no se ofrece comprobante', async () => {

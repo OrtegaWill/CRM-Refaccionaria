@@ -31,7 +31,7 @@ import { abrirComprobante } from './comprobante';
 import { DevolucionPanel, TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import { OperacionDeDinero, consultaDeOperacion } from './operacion-de-dinero';
 import { PERMISOS_VEN, cualquiera } from './permisos';
-import { marcarReembolsoAbierto, reembolsoPorVer } from './reembolsos-por-ver';
+import { ReembolsosPorVer } from './reembolsos-por-ver';
 
 type FiltroDeEstado = '' | 'confirmado' | 'cancelado';
 const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
@@ -229,12 +229,13 @@ export class DocumentoDetalle {
   protected readonly modo = signal<'ver' | 'devolver' | 'cancelar' | 'reembolso'>('ver');
   private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   private readonly devoluciones = inject(DevolucionesServicio);
+  private readonly porVer = inject(ReembolsosPorVer);
   /** Solo recupera y consulta (IT-111): desde aquí nunca se envía nada. Vive con el detalle: «Volver» no pierde lo recuperado. */
   protected readonly op = new OperacionDeDinero<
     Awaited<ReturnType<DevolucionesServicio['cancelar']>>
   >(
     () => this.sesion.usuario(),
-    consultaDeOperacion(inject(VentasServicio), inject(DevolucionesServicio)),
+    consultaDeOperacion(inject(VentasServicio), inject(DevolucionesServicio), this.porVer),
   );
   protected readonly hayReembolsoPorRecuperar = signal(false);
   protected readonly comprobando = signal(false);
@@ -279,19 +280,19 @@ export class DocumentoDetalle {
   protected imprimirReembolso(d: Detalle, operacion: string): void {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
-    marcarReembolsoAbierto(d.id);
+    this.porVer.marcarAbierto(d.id);
     abrirComprobante(this.superposicion, d.id, copia, 'reembolso');
   }
 
   /** Ya consultado y quizá cerrado sin imprimir (IT-123, C7). */
   protected hayComprobantePorVer(d: Detalle): boolean {
-    return this.anticiposEncendidos && this.puedeImprimir() && reembolsoPorVer(d.id) !== undefined;
+    return this.anticiposEncendidos && this.puedeImprimir() && this.porVer.de(d.id) !== undefined;
   }
 
   /** Solo lee el comprobante. */
   protected verComprobanteDeReembolso(d: Detalle): void {
-    const copia = reembolsoPorVer(d.id)?.abierto !== false;
-    marcarReembolsoAbierto(d.id);
+    const copia = this.porVer.de(d.id)?.abierto !== false;
+    this.porVer.marcarAbierto(d.id);
     abrirComprobante(this.superposicion, d.id, copia, 'reembolso');
   }
 
