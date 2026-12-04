@@ -58,20 +58,26 @@ public sealed class EmisionDeNotasDeCredito(
     private const string PuntoDeGuardado = "fis_egreso";
     private static readonly JsonSerializerOptions OpcionesEvento = new(JsonSerializerDefaults.Web);
 
-    /// <summary>Una vuelta de todas las sucursales con emisor. Sin candidatas no escribe nada.</summary>
-    public async Task<VueltaDeNotasDeCredito> EmitirPendientesAsync(CancellationToken cancelacion)
+    /// <summary>
+    /// Una vuelta de todas las sucursales con emisor. Sin candidatas no escribe nada. Completa: además de las últimas 24 horas, todas las devoluciones de documentos
+    /// amparados por un comprobante timbrado; así ninguna que esperó más de un día (F13, forma, cancelación, certificado, tarea detenida) queda fuera (punto 13). La tarea la pide al
+    /// arrancar su primera vuelta y una vez al día.
+    /// </summary>
+    public async Task<VueltaDeNotasDeCredito> EmitirPendientesAsync(CancellationToken cancelacion) => await EmitirPendientesAsync(false, cancelacion);
+
+    public async Task<VueltaDeNotasDeCredito> EmitirPendientesAsync(bool completa, CancellationToken cancelacion)
     {
         var total = new VueltaDeNotasDeCredito(0, 0, 0, 0);
         foreach (var (empresa, sucursal) in await SucursalesAsync(cancelacion))
         {
-            var v = await EmitirDeSucursalAsync(empresa, sucursal, cancelacion);
+            var v = await EmitirDeSucursalAsync(empresa, sucursal, completa, cancelacion);
             total = new VueltaDeNotasDeCredito(total.Revisadas + v.Revisadas, total.Emitidas + v.Emitidas, total.EnEspera + v.EnEspera, total.Carreras + v.Carreras);
         }
 
         return total;
     }
 
-    public async Task<VueltaDeNotasDeCredito> EmitirDeSucursalAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    public async Task<VueltaDeNotasDeCredito> EmitirDeSucursalAsync(Guid empresaId, Guid sucursalId, bool completa, CancellationToken cancelacion)
     {
         Auditar(empresaId, sucursalId);
         var configuracion = await ConfiguracionAsync(sucursalId, cancelacion);
@@ -81,13 +87,14 @@ public sealed class EmisionDeNotasDeCredito(
             return new VueltaDeNotasDeCredito(0, 0, 0, 0);
         }
 
-        var candidatas = await CandidatasAsync(empresaId, sucursalId, cancelacion);
+        var candidatas = await CandidatasAsync(empresaId, sucursalId, completa, cancelacion);
         int emitidas = 0, espera = 0, carreras = 0;
         foreach (var devolucion in candidatas)
         {
             Auditar(empresaId, sucursalId);
             var r = await operacion.EjecutarAsync(ct => EmitirAsync(empresaId, sucursalId, devolucion, configuracion, ct), cancelacion);
-            var resultado = r.EsCorrecto ? r.Valor : ResultadoDeNotaDeCredito.Carrera;
+            // Solo la llave única es carrera; cualquier otra falla deja la devolución en espera para la siguiente vuelta.
+            var resultado = r.EsCorrecto ? r.Valor : ResultadoDeNotaDeCredito.EnEspera;
             switch (resultado)
             {
                 case ResultadoDeNotaDeCredito.Emitida:
@@ -171,7 +178,7 @@ public sealed class EmisionDeNotasDeCredito(
         (await parametros.ObtenerAsync(codigo, sucursalId, ct)) is { EsCorrecto: true } p ? p.Valor.Valor : null;
 
     /// <summary>Devoluciones de las últimas 24 horas y las de documentos cuyo comprobante se timbró en ese lapso, sin las que ya tienen egreso, en orden de registro.</summary>
-    private async Task<List<DevolucionDeDocumento>> CandidatasAsync(Guid empresaId, Guid sucursalId, CancellationToken ct)
+    private async Task<List<DevolucionDeDocumento>> CandidatasAsync(Guid empresaId, Guid sucursalId, bool completa, CancellationToken ct)
     {
         var desde = Utiles.Truncar(reloj.Ahora) - Ventana;
         var todas = new Dictionary<Guid, DevolucionDeDocumento>();
@@ -194,8 +201,8 @@ public sealed class EmisionDeNotasDeCredito(
 
         var timbrados = await sql.ListarAsync(
             "SELECT DISTINCT d.documento_venta_id FROM fis_comprobante c JOIN fis_comprobante_documento d ON d.comprobante_id = c.id " +
-            "WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.tipo IN ('ingreso', 'global') AND c.estado = 'timbrado' AND c.timbrado_en >= @desde AND d.ampara_activo IS NOT NULL",
-            l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalId), ("@desde", desde));
+            "WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.tipo IN ('ingreso', 'global') AND c.estado = 'timbrado' AND (@completa OR c.timbrado_en >= @desde) AND d.ampara_activo IS NOT NULL",
+            l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalId), ("@desde", desde), ("@completa", completa));
         foreach (var lote in timbrados.Chunk(500))
         {
             foreach (var d in await documentos.DevolucionesAsync(empresaId, sucursalId, lote, ct))
@@ -236,10 +243,10 @@ public sealed class EmisionDeNotasDeCredito(
         // ---------- la factura que ampara el documento ----------
         var factura = Utiles.Primero(await sql.ListarAsync(
             "SELECT c.id, c.tipo, c.estado, c.uuid, c.receptor_tercero_id, c.receptor_rfc, c.receptor_nombre, c.receptor_regimen, c.receptor_codigo_postal, c.uso_cfdi, c.forma_pago, " +
-            "d.documento_folio FROM fis_comprobante_documento d JOIN fis_comprobante c ON c.id = d.comprobante_id WHERE d.empresa_id = @e AND d.sucursal_id = @s AND d.ampara_activo = @doc",
+            "d.documento_folio, d.total FROM fis_comprobante_documento d JOIN fis_comprobante c ON c.id = d.comprobante_id WHERE d.empresa_id = @e AND d.sucursal_id = @s AND d.ampara_activo = @doc",
             l => new FacturaLeida(
                 l.GetGuid(0), l.GetString(1), l.GetString(2), Utiles.TextoONulo(l, 3), Utiles.GuidONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetString(8), l.GetString(9),
-                Utiles.TextoONulo(l, 10), l.GetString(11)),
+                Utiles.TextoONulo(l, 10), l.GetString(11), l.GetDecimal(12)),
             ct, [.. es, ("@doc", devolucion.DocumentoId)]));
 
         // Sin factura, o sin timbrar, o con cancelación en curso: espera (punto 13). Una factura emitida después arrastra la devolución (F6).
@@ -250,6 +257,18 @@ public sealed class EmisionDeNotasDeCredito(
 
         // Con una sustitución en curso, espera su resultado.
         if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE empresa_id = @e AND sucursal_id = @s AND sustituto_vivo = @c", ct, [.. es, ("@c", factura.Id)]) > 0)
+        {
+            return espera;
+        }
+
+        // Tope: los egresos vivos del documento más este no pasan del total amparado.
+        var yaEmitido = Convert.ToDecimal(
+            await sql.EscalarAsync(
+                "SELECT COALESCE(SUM(d.total), 0) FROM fis_comprobante_documento d JOIN fis_comprobante c ON c.id = d.comprobante_id WHERE d.empresa_id = @e AND d.sucursal_id = @s " +
+                "AND d.documento_venta_id = @doc AND d.papel = 'corrige' AND d.activo = 1 AND c.estado NOT IN ('rechazado', 'descartado', 'cancelado')",
+                ct, [.. es, ("@doc", devolucion.DocumentoId)]),
+            CultureInfo.InvariantCulture);
+        if (yaEmitido + devolucion.Importe > factura.TotalDocumento)
         {
             return espera;
         }
@@ -569,7 +588,7 @@ public sealed class EmisionDeNotasDeCredito(
 
     private sealed record FacturaLeida(
         Guid Id, string Tipo, string Estado, string? Uuid, Guid? ReceptorTerceroId, string ReceptorRfc, string ReceptorNombre, string ReceptorRegimen, string ReceptorCodigoPostal, string UsoCfdi,
-        string? FormaPago, string DocumentoFolio);
+        string? FormaPago, string DocumentoFolio, decimal TotalDocumento);
 
     private sealed record ConceptoLeido(Guid Id, Guid LineaId, string ClaveProducto, string NoIdentificacion, string ClaveUnidad, string? Unidad, string Descripcion, string ObjetoImpuesto);
 }

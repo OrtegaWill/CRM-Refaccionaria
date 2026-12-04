@@ -37,9 +37,10 @@ internal sealed partial class EmisorDeNotasDeCredito(
                     if (alcance.ServiceProvider.GetService<IConexionOperacion>() is not null)
                     {
                         var emision = alcance.ServiceProvider.GetRequiredService<EmisionDeNotasDeCredito>();
-                        _ = await emision.EmitirPendientesAsync(detener);
                         var ahora = alcance.ServiceProvider.GetRequiredService<IReloj>().Ahora;
-                        if (ahora - revisada >= TimeSpan.FromDays(1))
+                        var completa = ahora - revisada >= TimeSpan.FromDays(1);
+                        _ = await emision.EmitirPendientesAsync(completa, detener);
+                        if (completa)
                         {
                             revisada = ahora;
                             var tareas = alcance.ServiceProvider.GetRequiredService<ITareasProgramadas>();

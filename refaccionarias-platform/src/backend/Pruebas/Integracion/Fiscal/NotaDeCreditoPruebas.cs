@@ -26,9 +26,9 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         public void Dispose() => M.Dispose();
     }
 
-    private async Task<Mundo> MundoAsync(bool conF13 = true)
+    private async Task<Mundo> MundoAsync(bool conF13 = true, Action<IServiceCollection>? mas = null)
     {
-        var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto, mas);
         var e = m.E;
         var cajero = await EscenarioCatalogo.UsuarioAsync(e, "cajero", [.. EscenarioVentas.Todos, "ven.devolucion.registrar"]);
         var gerente = await EscenarioCatalogo.UsuarioAsync(e, "gerente", ["ven.devolucion.autorizar", "ven.devolucion.autorizar_fuera_de_plazo"]);
@@ -84,8 +84,8 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         return id;
     }
 
-    private static Task<VueltaDeNotasDeCredito> EmitirAsync(Mundo w) =>
-        w.E.EnOperacionAsync(s => s.GetRequiredService<EmisionDeNotasDeCredito>().EmitirPendientesAsync(CancellationToken.None));
+    private static Task<VueltaDeNotasDeCredito> EmitirAsync(Mundo w, bool completa = false) =>
+        w.E.EnOperacionAsync(s => s.GetRequiredService<EmisionDeNotasDeCredito>().EmitirPendientesAsync(completa, CancellationToken.None));
 
     private static Task<long> EgresosAsync(Mundo w, string condicion = "1 = 1") =>
         w.E.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM fis_comprobante WHERE tipo = 'egreso' AND {condicion}");
@@ -237,5 +237,59 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         // Con F13 configurado, la siguiente vuelta lo emite.
         await ConfigurarF13Async(w.M);
         Assert.Equal(1, (await EmitirAsync(w)).Emitidas);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_FIS_003_una_devolucion_que_espero_mas_de_un_dia_sigue_siendo_candidata_y_sale_en_la_vuelta_completa()
+    {
+        using var w = await MundoAsync(conF13: false);
+        var documento = await VentaDeTresAsync(w);
+        _ = await FacturarYTimbrarAsync(w, documento);
+        _ = await DevolverUnaAsync(w, documento);
+        Assert.Equal(0, (await EmitirAsync(w)).Emitidas);
+
+        w.E.Reloj.Avanzar(TimeSpan.FromHours(25));
+        await ConfigurarF13Async(w.M);
+
+        // La vuelta de cada minuto ya no la ve (más de 24 horas); la completa, sí.
+        Assert.Equal(0, (await EmitirAsync(w)).Emitidas);
+        Assert.Equal(1, (await EmitirAsync(w, completa: true)).Emitidas);
+        Assert.Equal(0, (await EmitirAsync(w, completa: true)).Revisadas);
+        Assert.Equal(1, await EgresosAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_FIS_003_la_devolucion_de_una_venta_en_la_global_da_un_egreso_al_publico_en_general_relacionado_con_la_global()
+    {
+        using var w = await MundoAsync(mas: s => s.AddSingleton<Plataforma.Ventas.Contratos.IPagosRecibidosDeDocumento, PagosEnEfectivo>());
+        var serie = await w.E.PublicarAsync("/api/v1/core/series", w.M.T.Admin, new { tipoDocumento = "fis.global", prefijo = "S1G-", siguiente = 1, longitud = 6 });
+        Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
+        await w.E.ParametroAsync(w.M.T.Admin, "fis.global_periodicidad", "empresa", "diaria");
+        var quien = await EscenarioFiscal.UsuarioAsync(w.E, "global", "fis.global.emitir", "fis.comprobante.consultar");
+        var documento = await VentaDeTresAsync(w);
+        var total = await w.E.ConsultarEscalarAsync<decimal>($"SELECT total FROM ven_documento WHERE id = UUID_TO_BIN('{documento}')");
+        w.E.Reloj.Avanzar(TimeSpan.FromDays(1));
+        var global = Guid.CreateVersion7();
+        var r = await w.E.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/fis/globales", quien, new { globalId = global, desde = "2026-11-30", hasta = "2026-11-30", totalEsperado = total, documentosEsperados = 1 }, Guid.NewGuid().ToString());
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(global));
+        var uuid = await w.M.UuidAsync(global);
+        var devolucion = await DevolverUnaAsync(w, documento);
+
+        Assert.Equal(1, (await EmitirAsync(w)).Emitidas);
+
+        var egreso = Guid.Parse(await w.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM fis_comprobante WHERE tipo = 'egreso'"));
+        Assert.Equal(
+            "XAXX010101000|PUBLICO EN GENERAL|616|S01|01",
+            await w.E.ConsultarEscalarAsync<string>(
+                $"SELECT CONCAT(receptor_rfc, '|', receptor_nombre, '|', receptor_regimen, '|', uso_cfdi, '|', forma_pago) FROM fis_comprobante WHERE id = UUID_TO_BIN('{egreso}')"));
+        Assert.Equal($"{uuid}|01", await w.E.ConsultarEscalarAsync<string>($"SELECT CONCAT(uuid_relacionado, '|', tipo_relacion) FROM fis_comprobante_relacion WHERE comprobante_id = UUID_TO_BIN('{egreso}')"));
+        Assert.Equal(
+            await w.E.ConsultarEscalarAsync<decimal>($"SELECT importe FROM ven_devolucion WHERE id = UUID_TO_BIN('{devolucion}')"),
+            await w.E.ConsultarEscalarAsync<decimal>($"SELECT total FROM fis_comprobante WHERE id = UUID_TO_BIN('{egreso}')"));
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(egreso));
     }
 }

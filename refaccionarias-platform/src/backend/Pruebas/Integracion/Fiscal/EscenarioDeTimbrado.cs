@@ -221,8 +221,8 @@ internal sealed class MundoDeTimbrado : IDisposable
     /// <summary>Claves que el esquema del SAT admite (las de los <c>.xsd</c> incrustados); las descripciones son de la prueba.</summary>
     private static void ClavesDelEsquema(Dictionary<string, (string[] Atributos, List<FilaDePrueba> Filas)> c)
     {
-        c["c_RegimenFiscal"] = (["fisica", "moral"], [new("601", "Régimen de la prueba", "", "", "0", "1")]);
-        c["c_UsoCFDI"] = (["fisica", "moral", "regimenes"], [new("G03", "Uso de la prueba", "", "", "1", "1", "601")]);
+        c["c_RegimenFiscal"] = (["fisica", "moral"], [new("601", "Régimen de la prueba", "", "", "0", "1"), new("616", "Régimen genérico de la prueba", "", "", "1", "0")]);
+        c["c_UsoCFDI"] = (["fisica", "moral", "regimenes"], [new("G03", "Uso de la prueba", "", "", "1", "1", "601"), new("S01", "Uso genérico de la prueba", "", "", "1", "1", "616")]);
         c["c_CodigoPostal"] = ([], [new(CodigoPostal, "Código de la prueba")]);
         c["c_ClaveProdServ"] = ([], [new("01010101", "Producto de la prueba", "2022-01-01")]);
         c["c_ClaveUnidad"] = ([], [new("H87", "Unidad de la prueba")]);
