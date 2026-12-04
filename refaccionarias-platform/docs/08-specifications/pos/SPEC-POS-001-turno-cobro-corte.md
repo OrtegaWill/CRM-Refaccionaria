@@ -288,15 +288,13 @@ Esta sección no cambia alcance, contratos ni reglas. Describe lo que se verific
 - Tablas: `pos_caja`, `pos_turno`, `pos_pago`, `pos_movimiento_caja`, `pos_corte` (`0001`), con `0002` a `0006` (motivo de corte, abonos cobrados, huella de intento, índice de reportes y `pos_anticipo_cobrado`).
 - Errores de §5.1 presentes en el código (búsqueda por código): `pos.caja.dispositivo_ya_asignado`, `pos.movimiento.excede_efectivo`, `pos.turno.usuario_con_turno_abierto`, `pos.turno.motivo_requerido`, `pos.pago.forma_no_valida`, `pos.turno.transicion_invalida`, `pos.corte.ya_registrado`, `pos.turno.no_es_el_ultimo`, `pos.pago.ya_registrado`, `pos.pago.referencia_no_valida`, `pos.cobro.excede_saldo`, `pos.turno.de_dia_anterior`, `pos.corte.pendientes_de_cobro`, y `core.catalogo.efectivo_con_turnos_abiertos` (DEC-173).
 - Parámetro `pos.tolerancia_diferencia` (código; sin valor sembrado).
-- Atajos de la pantalla de venta: `F2`, `F3`, `F4` (consulta precio, IT-164, PR 109), `F8`, `F9` y `Alt+C` (venta a crédito).
+- Atajos de la pantalla de venta: `F2`, `F3`, `F4` (consulta precio, IT-164, PR 109), `F8`, `F9`, `Alt+C` (venta a crédito), `Alt+G` (guardar cotización) y `Alt+U` (facturar; DEC-201, IT-166, PR 110). El comprobante de reembolso se sigue ofreciendo en la misma sesión al cerrar sin imprimir (IT-166, PR 110).
 - Enmienda DEC-195 y DEC-196 (diario sin espacio, IT-156, IT-159 y IT-164, PR 108 y 109): las pruebas de `CP-POS-56` están en la interfaz (cuatro archivos `*.spec.ts` de `src/frontend/aplicacion/src/app/ventas/` y `credito/`). En el servidor no se encontró el identificador `CP-POS-56`.
 - Pruebas de `CP-POS-50` a `CP-POS-55`, `AC-POS-02` y `AC-POS-04`: ver la matriz de pruebas (`refaccionarias-platform/docs/09-testing/matriz-trazabilidad.md`, sección de verificación de POS).
 - Anticipos (`pos_anticipo_cobrado`, comprobante de anticipo, IT-100 a IT-103) e IT-111 (reembolso tras recargar; commit `a67c6dd9` contenido en `main` por el PR 96).
 
 **Pendiente (no construido o no verificado)**
 - §11 `Pos.Contratos.ITurnos`: no existe en el código. El contrato que hay de consulta es `IConsultasCaja` (`Caja.Contratos`). Su nombre y su namespace no coinciden con lo escrito aquí; el §11 pide construirlo cuando tenga consumidor (DEC-194, SC-018).
-- Atajos `Alt+G` (guardar cotización) y `Alt+U` (facturar), DEC-201: en construcción, IT-166. No están en el código.
-- «Ver el reembolso anterior» desaparece tras consultar y cerrar sin imprimir (acta C7; IT-166).
 - Una segunda devolución imprime los reembolsos anteriores sin marca de copia (acta C7): requiere precisión de §5.1 antes de construir.
 - Cobro de órdenes de servicio (FR-POS-011): es de E2 (TAL), no construido.
 - Impresora EC-PM-80250 por USB a 80 mm, lector y cajón: sin probar con el equipo real (N13, acta C5). El cajón no se abre al cobrar en efectivo (DEC-136).

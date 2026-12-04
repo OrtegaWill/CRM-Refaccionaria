@@ -69,6 +69,9 @@ public sealed class PlataformaSinExtensionesPruebas(MySqlDesechable mysql) : Pru
         _ = await e.ExigirRutasNegadasAsync(m.T.Admin, "tal");
     }
 
+    /// <summary>
+    /// <c>pruebas-integracion.md</c> §4, PI-PLA-02 (IT-169): empresa de servicios sin inventarios. Ya cubierta aquí; no hace falta otra prueba.
+    /// </summary>
     [Fact(Timeout = 300_000)]
     public async Task PI_PLA_02_empresa_de_servicios_sin_inventarios_vende_servicios_y_conceptos_sin_validar_existencias()
     {

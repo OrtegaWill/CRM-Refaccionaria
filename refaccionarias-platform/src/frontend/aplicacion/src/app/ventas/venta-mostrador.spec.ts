@@ -1,9 +1,10 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { TestBed } from '@angular/core/testing';
-import { PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -11,9 +12,12 @@ import {
   conSesion,
   escribir,
   limpiar,
+  responderPermisos,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import {
+  CON_VEN_POS,
   PERMISOS_DE_VENTA,
   POS,
   PRODUCTOS,
@@ -25,13 +29,15 @@ import {
   responderCalculos,
   responderFormas,
 } from '../../pruebas/ven';
+import { CarritoDeVenta } from './carrito';
 import { VentaMostrador } from './venta-mostrador';
 
 async function montar(
   p: string[] = PERMISOS_DE_VENTA,
   proveedores: Parameters<typeof configurarVen>[0] = [],
+  banderas?: Parameters<typeof configurarVen>[1],
 ) {
-  const ctl = configurarVen(proveedores);
+  const ctl = configurarVen(proveedores, banderas);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(VentaMostrador);
   f.detectChanges();
@@ -140,6 +146,24 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(document.activeElement).toBe(campoDeBusqueda(m));
   });
 
+  it('IT-166 (DEC-201): en el diálogo posterior al cobro, `Alt+U` factura una sola vez', async () => {
+    const m = await montar([...PERMISOS_DE_VENTA, 'fis.factura.emitir'], [], {
+      banderas: { ...CON_VEN_POS.banderas, fis: true },
+    });
+    await conCincoProductos(m);
+    await abrirCobro(m);
+    await enviarCobro(m);
+    m.ctl.expectOne(`${POS}/ventas`).flush(RESPUESTA_COBRO);
+    await asentar(m.f);
+    const altU = () => pulsar('u', document.activeElement ?? document, { altKey: true });
+    altU();
+    await asentar(m.f);
+    altU();
+    await asentar(m.f);
+    expect(capa().querySelectorAll('app-facturar-dialogo')).toHaveLength(1);
+    expect(m.ctl.match(`${API}/fis/preparacion`)).toHaveLength(1);
+  });
+
   it('CP_POS_55: una venta de contado de tres líneas se completa sin ratón', async () => {
     const m = await montar();
     for (const p of PRODUCTOS.slice(0, 3)) await escanear(m, p.codigo);
@@ -183,6 +207,100 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(capa().querySelector('[data-precio-total]')?.textContent).toContain('116.00');
     expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
     m.ctl.verify();
+  });
+
+  describe('IT-166: `Alt+G` guarda la cotización (DEC-201)', () => {
+    const COTIZAR = [...PERMISOS_DE_VENTA, 'ven.cotizacion.crear'];
+    const COT_URL = `${VEN}/cotizaciones`;
+
+    async function conTicket(p: string[], cliente = true) {
+      const m = await montar(p);
+      await escanear(m, 'COD-001');
+      if (cliente) {
+        const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+        carrito.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+      }
+      return m;
+    }
+    const visibles = () => TestBed.inject(AtajosServicio).visibles();
+
+    it('FR-POS-009: hace lo mismo que el botón y la tecla se ve en él', async () => {
+      const m = await conTicket(COTIZAR);
+      const boton = m.el.querySelector('[data-guardar-cotizacion]') as HTMLButtonElement;
+      expect(boton.querySelector('kbd')?.textContent).toBe('Alt+G');
+      expect(visibles()).toContainEqual({ tecla: 'Alt G', descripcion: 'Guardar cotización' });
+      pulsar('g', campoDeBusqueda(m), { altKey: true });
+      await asentar(m.f);
+      const q = m.ctl.expectOne(COT_URL);
+      expect(q.request.method).toBe('POST');
+      expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+      expect(q.request.body).toEqual({
+        cotizacionId: expect.any(String),
+        clienteId: 'cl-1',
+        lineas: [{ lineaId: expect.any(String), conceptoId: 'c-1', cantidad: 1 }],
+        totalEsperado: expect.any(Number),
+      });
+      m.ctl.verify();
+    });
+
+    it('BR-CORE-003: sigue a los permisos que cambian con la pantalla abierta', async () => {
+      const m = await montar(PERMISOS_DE_VENTA);
+      const sesion = TestBed.inject(SesionServicio);
+      const conPermisos = async (p: string[]) => {
+        sesion.vencer();
+        const r = sesion.reautenticar('secreta-123');
+        m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+        await r;
+        responderPermisos(m.ctl, permisos(...p));
+        await asentar(m.f);
+      };
+      const registrados = () => visibles().filter((a) => a.tecla === 'Alt G');
+      expect(registrados()).toHaveLength(0);
+      await conPermisos(COTIZAR);
+      expect(registrados()).toHaveLength(1);
+      await conPermisos(PERMISOS_DE_VENTA);
+      expect(registrados()).toHaveLength(0);
+      await conPermisos(COTIZAR);
+      expect(registrados()).toHaveLength(1);
+      m.f.destroy();
+      expect(registrados()).toHaveLength(0);
+    });
+
+    it('con las mismas condiciones del botón: sin ticket no envía nada', async () => {
+      const m = await montar(COTIZAR);
+      pulsar('g', campoDeBusqueda(m), { altKey: true });
+      await asentar(m.f);
+      m.ctl.expectNone(COT_URL);
+      expect(m.el.querySelector('[data-error-accion]')).toBeNull();
+    });
+
+    it('con el diálogo de cobro abierto no guarda', async () => {
+      const m = await conTicket(COTIZAR);
+      await abrirCobro(m);
+      pulsar('g', capa().querySelector('app-cobro-dialogo input') as HTMLElement, {
+        altKey: true,
+      });
+      await asentar(m.f);
+      m.ctl.expectNone(COT_URL);
+    });
+
+    it('sin permiso de cotizar no se registra la tecla ni guarda', async () => {
+      const m = await conTicket(PERMISOS_DE_VENTA);
+      expect(m.el.querySelector('[data-guardar-cotizacion]')).toBeNull();
+      expect(visibles().map((a) => a.tecla)).not.toContain('Alt G');
+      pulsar('g', campoDeBusqueda(m), { altKey: true });
+      await asentar(m.f);
+      m.ctl.expectNone(COT_URL);
+    });
+
+    it('al salir de la pantalla la tecla se da de baja', async () => {
+      const m = await montar(COTIZAR);
+      m.f.destroy();
+      expect(visibles().map((a) => a.tecla)).not.toContain('Alt G');
+    });
   });
 
   it('F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio (F8, UC-VEN-01 FA1)', async () => {
