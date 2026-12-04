@@ -70,6 +70,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 4:55 a.m.:** PR 101 abierto (tanda fiscal: IT-112, 117, 118, 120; reemplaza al PR 100). PR 97 en Windows. IT-119 en curso.
 
+**4 dic, 5:01 a.m.:** PR 97 salió en verde; puesto al día con `main` (Ventas y SDK cambiaron) y corriendo de nuevo antes de fusionar.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
