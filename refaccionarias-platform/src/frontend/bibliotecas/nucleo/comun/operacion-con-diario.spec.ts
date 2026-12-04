@@ -94,6 +94,34 @@ describe('OperacionConDiario sin marca de pestaña (IT-109)', () => {
     }
   });
 
+  it('«comprobar de nuevo» no consulta ni resuelve: un 404 no borra el registro de otra pestaña viva', async () => {
+    const anterior = pestanaRota();
+    try {
+      const { op, resueltas } = armar(['no']);
+      await op.recuperar('c-1');
+      expect(await op.consultarRecuperadas()).toBe(1);
+      expect(op.recuperadas().map((x) => x.existe)).toEqual(['desconocido']);
+      expect(resueltas).toEqual([]);
+    } finally {
+      usarPestana(anterior);
+    }
+  });
+
+  it('consultar un envío por confirmar tampoco consulta ni resuelve', async () => {
+    const { op, resueltas } = armar(['no']);
+    const sinRed = { ok: false, error: { clase: 'sin-red' } } as never;
+    await op.enviar({ id: 'op-2', grupo: 'c-1', clase: 'recepcion' }, async () => sinRed);
+    const anterior = pestanaRota();
+    try {
+      expect(await op.consultar()).toBe('desconocido');
+      expect(op.fase()).toBe('por-confirmar');
+      expect(resueltas).toEqual([]);
+    } finally {
+      op.descartar();
+      usarPestana(anterior);
+    }
+  });
+
   it('al recuperar no consulta ni resuelve: lo pendiente queda a la vista como desconocido', async () => {
     const anterior = pestanaRota();
     try {

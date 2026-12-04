@@ -104,6 +104,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
    * del diario se resuelve: quedan libres). Devuelve cuántas siguen sin saberse.
    */
   async consultarRecuperadas(): Promise<number> {
+    // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve: la entrada puede ser de otra pestaña viva que aún
+    // envía, y un 404 la borraría. Todo sigue «desconocido».
+    if (!(await pestanaDisponible()))
+      return this.recuperadas().filter((r) => r.existe === 'desconocido').length;
     const nuevas: OperacionRecuperada<D>[] = [];
     for (const r of this.recuperadas()) {
       if (r.existe !== 'desconocido') {
@@ -156,7 +160,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
    * envío o cancelarlo; `desconocido`: todo queda como estaba.
    */
   async consultar(): Promise<'si' | 'no' | 'desconocido'> {
-    await pestanaDisponible();
+    // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve nada.
+    if (!(await pestanaDisponible())) return 'desconocido';
     if (this.fase() === 'otra-pestana') {
       // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre. Con Web Locks, una pestaña
       // cerrada se sabe al instante (no hay que esperar a que venza su latido) y se recupera lo que dejó.
