@@ -207,6 +207,11 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 **Cuerpos y respuestas**
 
 - **`GET /preparacion`** → `{ lista, faltantes: [ { codigo, mensaje } ], ambiente, proveedor, certificadoVence, cola: { detenida, motivo?, pendientes, porConfirmar, masAntiguaEn? } }`. `codigo`: `emisor`, `lugarExpedicion`, `certificado`, `proveedor`, `catalogos`, `formasPago`, `impuestos`. La pantalla lo usa para explicar por qué no se puede facturar; nunca trae secretos.
+- **`avisos` en `GET /preparacion`** (plazo de la global, punto 12; IT-092): `avisos: [ { codigo, mensaje, desde, hasta, limite, vencido, documentos, total } ]`, de la sucursal de la sesión; no impiden facturar. `limite` son las 24 horas desde el cierre del periodo (la medianoche que sigue a `hasta` en la zona de la sucursal); `documentos` y `total` cuentan las ventas pendientes: las que entran a la global y las excluidas solo por falta de claves.
+  - `fis.global.plazo_por_vencer` (`vencido: false`): desde que pasan `fis.alerta_cola_horas` horas del cierre; si el parámetro no da un entero menor que 24, desde las 12.
+  - `fis.global.plazo_vencido` (`vencido: true`): desde que pasan las 24 horas.
+  - Se revisan los últimos 7 días (periodicidad `diaria`) o el mes anterior (`mensual`), y solo se avisa de periodos con ventas pendientes y sin global viva. Sin periodicidad válida o sin lugar de expedición de la sucursal, la lista va vacía.
+  - Cada hora la tarea `fis.avisoDeGlobal` hace la misma revisión de las sucursales y la deja en la bitácora de tareas.
 - **`PUT /receptores/{terceroId}`**: `{ rfc, nombre, regimenFiscal, codigoPostal, usoHabitual?, correo?, version? }` → 200 con lo guardado y `version`. Valida el formato del RFC con el patrón de `tdCFDI.xsd` (S2), su longitud según el tipo de persona, que régimen, código postal y uso existan y estén vigentes en el catálogo, y que el uso admita ese régimen y tipo de persona según las columnas del catálogo. El nombre se guarda como viene en la constancia, recortado y en mayúsculas: **no se le agrega ni se le quita el régimen de capital**. El RFC genérico se rechaza aquí. Que el nombre y el código postal coincidan con el SAT solo lo sabe el timbrado.
 - **`POST /comprobantes/revisar`**: `{ documentoId, receptorTerceroId?, usoCfdi?, formaPago? }` → `{ puedeFacturar, impedimentos: [ { codigo, mensaje, lineas? } ], receptor, usoCfdi, formaPago, metodoPago, conceptos: [ … ], subtotal, descuento, impuestos, total, totalDocumento, ajuste, version }`. No guarda nada.
 - **`POST /comprobantes`**: `{ comprobanteId, documentoId, receptorTerceroId?, usoCfdi, formaPago?, versionDocumento, versionReceptor }`. `receptorTerceroId` solo se admite si el cliente del documento es el «público en general» (F15). `formaPago` solo si FIS no la puede deducir o hay empate (punto 11).
@@ -235,6 +240,7 @@ Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **n
 | 422 | `BR-CAT-006` | El comprobante no cuadra con la venta. Trae `totalDocumento` y `totalComprobante` |
 | 422 | `fis.cancelacion.motivo_no_valido`, `fis.comprobante.con_relacionados`, `fis.comprobante.sustitucion_en_curso` | Punto 13 |
 | 422 | `fis.global.sin_periodicidad`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.sin_documentos` | Punto 12 |
+| 422 | `fis.global.periodo_ya_emitido` | `POST /globales` de un periodo que ya tiene global viva en la sucursal y todavía tiene ventas que entrarían (llegaron después). No se agregan solas; cómo ampararlas sigue en F5 |
 | 422 | `fis.certificado.no_corresponde`, `fis.certificado.contrasena_incorrecta`, `fis.certificado.vencido`, `fis.certificado.de_otro_rfc`, `fis.certificado.no_es_de_sello` | Punto 14 |
 | 428 | `requiere-autorizacion` | Cancelar sobre el límite del rol: `accion: "fis.factura.cancelar"`, valor el total, unidad importe |
 
