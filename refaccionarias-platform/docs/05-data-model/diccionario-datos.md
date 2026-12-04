@@ -273,6 +273,7 @@ Columnas comunes en `modelo-logico.md` §1. Los identificadores que genera la te
 | `perdida_motivo_id` | Identificador | No | Motivo de `core_motivo` con tipo `perdidaCotizacion` | |
 | `perdida_comentario` | Texto 300 | No | | |
 | `observaciones` | Texto largo | No | | |
+| `contexto_tipo`, `contexto_id`, `contexto_texto` | Texto 60, identificador, texto 200 | No | Contexto de la búsqueda con que se cotizó (SPEC-VEN-002 §14, `ven/0013`): tipo e identificador opacos para VEN, sin llave foránea ni índice; el texto es la copia que entregó la interfaz. Las tres nulas o las tres con valor (`ck_ven_cotizacion_contexto_completo`) | Sí (`contexto_texto`) |
 
 Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la cotización.
 

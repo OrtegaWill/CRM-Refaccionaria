@@ -198,7 +198,7 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | Recurso | Operaciones | Permiso |
 |---|---|---|
 | `/ven/precios/calcular` | `POST` (cliente, líneas) → precio, descuento elegido, impuestos, faltantes y excepciones por autorizar. Solo lectura: sin idempotencia ni 428 | `ven.venta.crear` o `ven.cotizacion.crear` |
-| `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE` | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
+| `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE`. `POST` y `PUT` aceptan `contextoDeBusqueda: { tipo, id, texto }` opcional (en `PUT`, ausente no cambia y `null` lo borra); el objeto `Cotizacion` y los eventos `ven.cotizacion.creada` y `.actualizada` lo devuelven (SPEC-VEN-002 §14) | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
 | `/ven/documentos` | `POST` confirmar sin cobro inmediato (a crédito o pendiente de cobro); `GET`; `GET /{id}`; `POST /{id}/cancelar` (sin dinero de caja); `POST /{id}/aplicar-saldo-favor`. `PUT`, `PATCH` y `DELETE`: 405 | `ven.venta.crear` o `rep.ventas.consultar` (lecturas); cancelar, `ven.venta.cancelar` más la autorización `ven.cancelacion.autorizar` |
 | `/ven/reglas-descuento` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.administrar` |
 | `/ven/devoluciones` | `POST` (sin dinero de caja); `POST /calcular` (solo lectura); `GET`; `GET /{id}` | `ven.devolucion.registrar` más la autorización `ven.devolucion.autorizar` y, fuera de plazo, `ven.devolucion.autorizar_fuera_de_plazo` |
