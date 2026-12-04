@@ -21,6 +21,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-107 POS: nombre y moneda en el anticipo recibido | programador-1 | `iter/IT-107-pos-anticipo-recibido` | `/root/wt/IT-107` | lo listado en `iteraciones/IT-107.md` | 2026-12-03 |
 | IT-109 POS: marca de pestaña con almacenamiento lleno | programador-2 | `iter/IT-109-pos-marca-de-pestana` | `/root/wt/IT-109` | `comun/pestana.ts` y spec | 2026-12-04 |
 | IT-110 POS: menores de revisión | programador-2 | `iter/IT-110-pos-menores-de-revision` | `/root/wt/IT-110` | lo listado en `iteraciones/IT-110.md` (encadenada sobre IT-107) | 2026-12-04 |
+| IT-111 POS: reembolso imprimible tras recargar | programador-2 | `iter/IT-111-pos-reembolso-tras-recargar` | `/root/wt/IT-111` | `ventas/documentos.ts` y spec | 2026-12-04 |
 | IT-081 Reportes: filtros (servidor) | programador-1 | `iter/IT-081-rep-filtros` | `/root/wt/IT-081` | `Modulos/Reportes`, `ConsultasVentasParaReportes.cs`, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-074 Índice de documentos por fecha | programador-1 | `iter/IT-074-indice-documentos` | `/root/wt/IT-074` | migración `ven/0011`, `CuentasDeVentas.cs`, pruebas nuevas | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
