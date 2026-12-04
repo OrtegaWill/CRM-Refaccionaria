@@ -20,8 +20,8 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-CORE-008 | Un módulo solo se habilita si sus dependencias obligatorias están habilitadas. Deshabilitarlo impide operaciones nuevas y conserva los datos consultables | G | D-01 §6.5, D-15 §3.2 | CONFIRMADO |
 | BR-CORE-009 | La configuración y los catálogos distribuidos se aplican por versión completa; una versión parcial nunca queda activa | G | D-02 §7.5, RN-24 | CONFIRMADO |
 | BR-CORE-010 | Las contraseñas se guardan con algoritmo de derivación resistente; los secretos viven fuera del código y del repositorio | G | D-05 §8 | CONFIRMADO |
-| BR-CORE-011 | Nadie autoriza la excepción que solicitó. La autoautorización solo es posible si un parámetro de empresa la permite, y queda marcada | G | Análisis | PROPUESTO |
-| BR-CORE-012 | La bitácora es de solo inserción; no existe operación para modificarla o borrarla | G | Análisis, deriva de RN-28 | PROPUESTO |
+| BR-CORE-011 | Nadie autoriza la excepción que solicitó. La autoautorización solo es posible si un parámetro de empresa la permite, y queda marcada | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
+| BR-CORE-012 | La bitácora es de solo inserción; no existe operación para modificarla o borrarla | G | Análisis, deriva de RN-28 | CONFIRMADO (DEC-204, SC-021) |
 | BR-CORE-013 | Un parámetro definido en la sucursal prevalece sobre el de la empresa, y este sobre el de la organización, solo si el parámetro admite excepción en ese nivel | G | D-01 §6.4 | CONFIRMADO |
 
 ## 2. Sincronización y dispositivos (SYN)
@@ -70,7 +70,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-INV-006 | Vender o surtir sin existencia está prohibido por defecto. La excepción requiere parámetro de sucursal encendido, permiso y registro | G | RN-16, DEC-044 | CONFIRMADO |
 | BR-INV-007 | La mercancía en tránsito no está disponible en el destino hasta su recepción. La salida del origen y la entrada del destino pertenecen al mismo traspaso | G | D-05 §6 | CONFIRMADO |
 | BR-INV-008 | El costo es promedio ponderado por empresa y sucursal. Un cambio de costo no revalúa operaciones pasadas | G | DEC-045 | CONFIRMADO |
-| BR-INV-009 | Una línea de un documento de origen produce como máximo un movimiento por cada tipo de efecto. Repetir la solicitud devuelve el movimiento ya existente | G | D-15 §7 (15), análisis | PROPUESTO |
+| BR-INV-009 | Una línea de un documento de origen produce como máximo un movimiento por cada tipo de efecto. Repetir la solicitud devuelve el movimiento ya existente | G | D-15 §7 (15), análisis | CONFIRMADO (DEC-204, SC-021) |
 | BR-INV-010 | Mostrar existencia a un cliente no reserva. La reserva nace de una cotización aceptada, un pedido, un apartado o una orden autorizada, y tiene vigencia | G | RN-06 | CONFIRMADO |
 | BR-INV-011 | Hay una sola fuente de existencia para todos los canales | G | RN-19 | CONFIRMADO |
 | BR-INV-012 | Una reserva vencida se libera sin intervención y queda registrada | G | D-02 §4.2 | CONFIRMADO |
@@ -80,8 +80,8 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | ID | Regla | Clase | Origen | Estado |
 |---|---|---|---|---|
 | BR-COM-001 | Con bodega central activa, las compras entran a ella y las sucursales reciben por traspaso | G | DEC-009 | CONFIRMADO (fuente única; aplica a V1) |
-| BR-COM-002 | Recibir más de lo comprado exige autorización | G | Análisis | PROPUESTO |
-| BR-COM-003 | Una devolución a proveedor referencia la recepción de origen y no puede exceder lo recibido | G | Análisis | PROPUESTO |
+| BR-COM-002 | Recibir más de lo comprado exige autorización | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
+| BR-COM-003 | Una devolución a proveedor referencia la recepción de origen y no puede exceder lo recibido | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
 | BR-COM-004 | Una orden de compra por encima del monto del rol requiere autorización | G | D-01 §7.4 | CONFIRMADO |
 | BR-COM-005 | La recepción actualiza el costo promedio y el historial de costo por proveedor | G | D-01 §7.10 | CONFIRMADO |
 
@@ -100,8 +100,8 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-VEN-009 | Cancelar una venta requiere autorización y motivo, y revierte inventario y pagos con operaciones compensatorias | G | D-01 §8.5 | CONFIRMADO |
 | BR-VEN-010 | Las devoluciones se hacen por folio de venta y dentro del plazo de la política (dos semanas). Condiciones del producto, excepciones y forma de reembolso: por definir | G | DEC-012 | PENDIENTE en el detalle (DP-20) |
 | BR-VEN-011 | Una línea marcada como surtida por su documento de origen no genera movimiento de inventario al venderse | G | Análisis (resuelve C-22) | PROPUESTO |
-| BR-VEN-012 | Un anticipo no es una venta: es dinero del cliente que se aplica después a un documento o se devuelve | G | Análisis (G-ERP-05) | PROPUESTO |
-| BR-VEN-013 | No se puede devolver más cantidad que la vendida menos lo ya devuelto | G | Análisis | PROPUESTO |
+| BR-VEN-012 | Un anticipo no es una venta: es dinero del cliente que se aplica después a un documento o se devuelve | G | Análisis (G-ERP-05) | CONFIRMADO (DEC-204, SC-021) |
+| BR-VEN-013 | No se puede devolver más cantidad que la vendida menos lo ya devuelto | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
 | BR-VEN-014 | Un cliente de flotilla compra contra su límite de crédito y registra la unidad en cada consumo | A | RN-27 | CONFIRMADO (aplica a V2) |
 | BR-POS-001 | No se cobra sin turno de caja abierto | G | D-01 §8.1 | CONFIRMADO |
 | BR-POS-002 | Un pago electrónico no se da por aprobado hasta tener su confirmación | G | D-05 §7 | CONFIRMADO |
@@ -115,8 +115,8 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 |---|---|---|---|---|
 | BR-FIN-001 | El límite de crédito de un cliente es uno solo para toda la empresa | G | DEC-011 | CONFIRMADO (fuente única) |
 | BR-FIN-002 | Un cliente con saldo vencido o sin crédito disponible no compra a crédito sin autorización | G | D-02 §3.10 | CONFIRMADO |
-| BR-FIN-003 | Un abono no excede el saldo y se aplica a documentos concretos | G | Análisis | PROPUESTO |
-| BR-FIN-004 | Los saldos de clientes y proveedores se derivan de sus movimientos; no se editan | G | Análisis, por analogía con RN-14 | PROPUESTO |
+| BR-FIN-003 | Un abono no excede el saldo y se aplica a documentos concretos | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
+| BR-FIN-004 | Los saldos de clientes y proveedores se derivan de sus movimientos; no se editan | G | Análisis, por analogía con RN-14 | CONFIRMADO (DEC-204, SC-021) |
 
 ## 9. CRM
 
@@ -148,7 +148,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-AUT-005 | El catálogo se importa por versión completa; reimportar no duplica | A | RN-24 | CONFIRMADO |
 | BR-AUT-006 | Sin existencia en la red, la ficha no promete precio ni entrega; deriva a cotización | A | RN-05 | CONFIRMADO |
 | BR-AUT-007 | Una aplicación sin revisión humana se muestra con la marca "verificar" | A | D-06 §2 | CONFIRMADO |
-| BR-AUT-008 | Con la extensión automotriz activa, la cotización registra el vehículo cuando la búsqueda se hizo por vehículo | A | RN-07 | CONFIRMADO |
+| BR-AUT-008 | Con la extensión automotriz activa, la cotización registra el vehículo cuando la búsqueda se hizo por vehículo | A | RN-07 | CONFIRMADO. El flujo que lleva el vehículo de la búsqueda a la cotización entra en E1 (DEC-204, SC-022): pendiente de construir |
 | BR-AUT-009 | Una pieza usada es un ejemplar único y su venta registra grado y vehículo donador | A | RN-09, RN-10 | CONFIRMADO (futuro) |
 
 ## 12. Taller (TAL)

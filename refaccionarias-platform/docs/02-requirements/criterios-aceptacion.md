@@ -221,13 +221,15 @@ Escenario: Recepción parcial
 ## 4. Ventas, caja y finanzas
 
 ```gherkin
-# AC-VEN-01 — FR-VEN-007, BR-VEN-004
+# AC-VEN-01 — FR-VEN-007, BR-VEN-004 (reescrito para E1: DEC-204, SC-021)
 Escenario: Solo se aplica el mayor descuento
   Dado un cliente con 8 % de descuento vigente
-  Y una promoción vigente de 12 % sobre el producto
-  Cuando se agrega el producto a la venta del cliente
-  Entonces la línea tiene un solo descuento de 12 % de tipo promoción
-  Y no se permite capturar un segundo descuento en la línea
+  Y un vendedor con permiso de descuento manual
+  Cuando captura un descuento manual de 12 % en la línea, con la autorización que exija su límite
+  Entonces la línea tiene un solo descuento de 12 % de tipo manual
+  Y los dos porcentajes no se suman
+  Cuando en su lugar captura un descuento manual de 5 %
+  Entonces la línea tiene un solo descuento de 8 % de tipo cliente
 
 # AC-VEN-02 — FR-VEN-007, BR-VEN-005
 Escenario: Descuento de cliente fuera de vigencia

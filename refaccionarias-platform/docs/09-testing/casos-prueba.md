@@ -100,12 +100,13 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-CORE-56 | Dada una tarea programada que falla, entonces queda registrada y se avisa al administrador | US-CORE-011 | FR-CORE-021, FR-CORE-022 | Integración |
 | CP-CORE-57 | Dado un respaldo de ayer, cuando se restaura en un equipo limpio, entonces los saldos coinciden con sus movimientos y no hay folios duplicados | US-CORE-012 | FR-CORE-023 | Integración |
 | CP-CORE-58 | Dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal | US-CORE-013 | FR-CORE-017 | Integración |
+| CP-CORE-60 | Dado un usuario sin alcance de organización, cuando cambia o quita un valor de parámetro de nivel organización, entonces se rechaza y el valor no cambia (DEC-204; pendiente de construir) | US-CORE-007 | FR-CORE-011 | Integración |
 | CP-SYN-50 | Dada una terminal de tipo almacén (DEC-095), cuando abre la caja, entonces se rechaza | US-SYN-002 | FR-SYN-003, FR-SYN-004 | Integración |
 | CP-SYN-51 | Dado el corte de internet, cuando pasan 10 segundos, entonces la terminal lo indica y la venta sigue disponible | US-SYN-003 | FR-SYN-005 | Integración |
 | CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
 | CP-TER-50 | Dado un tercero con dos contactos, cuando marco uno como principal, entonces solo uno queda como principal | US-TER-002 | FR-TER-003, FR-TER-004 | Integración |
 | CP-TER-51 | Dado un tercero con ventas, cuando intento eliminarlo, entonces solo puedo inactivarlo | US-TER-003 | FR-TER-006, FR-TER-007, FR-TER-011 | Integración |
-| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
+| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura (prevalece, DEC-204; pendiente de construir) | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
 | CP-TER-53 | Dada una unidad con un identificador ya registrado, cuando la capturo de nuevo, entonces se me muestra la existente | US-TER-005 | FR-TER-012, FR-AUT-011 | Integración |
 | CP-CAT-50 | Dado un código interno existente, cuando lo repito, entonces se rechaza | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
 | CP-CAT-51 | Dado un servicio, entonces no admite existencias | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
@@ -140,6 +141,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-VEN-51 | Dada una cotización cuya vigencia terminó, cuando corre la tarea, entonces queda vencida | US-VEN-007 | FR-VEN-001, FR-VEN-003 | Integración |
 | CP-VEN-52 | Dada una devolución con saldo a favor, cuando el cliente compra de nuevo, entonces puede aplicarlo | US-VEN-010 | FR-VEN-010, FR-FIN-012 | Integración |
 | CP-VEN-53 | Dado un anticipo de 500.00 aplicado a un documento de 1,200.00, entonces queda por cobrar 700.00 y el saldo del anticipo es 0.00. Aplicar más que el saldo se rechaza | US-VEN-011 | FR-VEN-013, FR-FIN-011 | Integración |
+| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; pendiente de construir) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
 | CP-POS-50 | Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide | US-POS-001 | FR-POS-001 | Integración |
 | CP-POS-51 | Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76 | US-POS-002 | FR-POS-004, FR-POS-012 | Integración |
 | CP-POS-52 | Dada una reimpresión, entonces lleva la marca de copia | US-POS-003 | FR-POS-005, FR-POS-010 | Integración |
@@ -242,7 +244,7 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 | BR-AUT-005 | Escenario | CP-AUT-04 |
 | BR-AUT-006 | Historia | US-AUT-005 |
 | BR-AUT-007 | Historia | US-AUT-002 |
-| BR-AUT-008 | Historia | US-VEN-007 |
+| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54, pendiente de construir) |
 | BR-AUT-009 | Posterior | — |
 | BR-INV-001 | Escenario | CP-INV-01 |
 | BR-INV-002 | Escenario | CP-INV-02 |
@@ -318,6 +320,6 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 
 ## 4. Resumen
 
-- Casos que automatizan criterios: 73. Casos adicionales: 105. Total: 178.
+- Casos que automatizan criterios: 73. Casos adicionales: 107. Total: 180.
 - Escenarios entre módulos: ver `pruebas-integracion.md`. Pruebas de seguridad: ver `pruebas-seguridad.md`.
 - Reglas de negocio (112): escenario: 65; historia: 37; posterior: 10.
