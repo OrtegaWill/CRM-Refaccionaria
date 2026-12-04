@@ -152,10 +152,11 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
         @if (avisoDeRecuperacion(); as a) {
           <ui-aviso tono="informacion" data-recuperacion>{{ a }}</ui-aviso>
         }
-        @if (!diario) {
+        @if (!diario()) {
           <ui-aviso tono="advertencia" data-sin-diario>
-            Este navegador no puede guardar el diario de cobros: si se pierde la respuesta de un
-            cobro no podrás recuperarlo al recargar.
+            Este navegador no puede guardar el diario de cobros: no se puede cobrar hasta que haya
+            espacio. Libera espacio de almacenamiento.
+            <button uiBoton type="button" (click)="revisarDiario()">Comprobar de nuevo</button>
           </ui-aviso>
         }
         @if (sinPestana()) {
@@ -662,7 +663,7 @@ export class VentaMostrador {
   protected readonly erroresDeCantidad = signal<Readonly<Record<string, string>>>({});
   protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
-  protected readonly diario = diarioDisponible();
+  protected readonly diario = signal(diarioDisponible());
   protected readonly cobroEnOtraPestana = signal(false);
   /** IT-109: sin la marca de la pestaña no sale dinero desde aquí. */
   protected readonly sinPestana = signal(false);
@@ -879,6 +880,10 @@ export class VentaMostrador {
   protected async revisarTurno(): Promise<void> {
     const r = await this.pos.turnoActual();
     this.turno.set(r.ok ? r.valor : 'desconocido');
+  }
+
+  protected revisarDiario(): void {
+    this.diario.set(diarioDisponible());
   }
 
   protected irAlInicio(): void {

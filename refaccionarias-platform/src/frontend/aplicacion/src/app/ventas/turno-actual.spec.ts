@@ -404,6 +404,36 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     expect(localStorage.getItem('pos.diario-de-movimientos')).not.toContain('500');
   });
 
+  it('H1, DEC-195: en el reintento, si el diario ya no se puede reescribir, se repite el mismo envío y no se dice que no se registró', async () => {
+    const m = await montar();
+    const primero = await enviarRetiro(m);
+    const original = Storage.prototype.setItem;
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      k: string,
+      v: string,
+    ) {
+      if (k === 'pos.diario-de-movimientos') throw new Error('lleno');
+      original.call(this, k, v);
+    });
+    try {
+      (capa().querySelector('[data-reintentar]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
+      expect(q.request.body).toEqual(primero.cuerpo);
+      expect(q.request.headers.get('Idempotency-Key')).toBe(primero.clave);
+      q.error(new ProgressEvent('error'), { status: 0 });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-por-confirmar]')).not.toBeNull();
+      expect(capa().textContent).not.toContain('No se registró el movimiento');
+      expect(localStorage.getItem('pos.diario-de-movimientos')).toContain(
+        primero.cuerpo.movimientoId,
+      );
+    } finally {
+      espia.mockRestore();
+    }
+  });
+
   it('H1: cerrar y abrir otro movimiento consulta el anterior; si quedó registrado lo dice', async () => {
     const m = await montar();
     const primero = await enviarRetiro(m);

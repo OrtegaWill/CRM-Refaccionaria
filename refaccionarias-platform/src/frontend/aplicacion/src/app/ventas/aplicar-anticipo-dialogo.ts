@@ -253,7 +253,8 @@ export class AplicarAnticipoDialogo {
     idDe: (d) => d.aplicacionId,
     grupoDe: (d) => d.documentoId,
     claseDe: () => 'aplicacion',
-    anotar: (usuarioId, d, clave) => void diarioDeAplicaciones.anotar({ usuarioId, clave, ...d }),
+    // Mueve saldo de dinero: sin anotar en el diario no sale (DEC-196).
+    anotar: (usuarioId, d, clave) => diarioDeAplicaciones.anotar({ usuarioId, clave, ...d }),
     renovarLatido: (id) => diarioDeAplicaciones.renovarLatido(id),
     sinResolver: (u, doc) =>
       diarioDeAplicaciones.sinResolver(u, Date.now(), (e) => e.documentoId === doc).map(aEntrada),

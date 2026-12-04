@@ -102,15 +102,18 @@ export type ResultadoDeCobro = 'nueva';
         </div>
       } @else {
         <form class="formulario" novalidate (submit)="cobrar($event)">
-          @if (!diario) {
+          @if (!diario()) {
             <ui-aviso
-              tono="advertencia"
+              tono="peligro"
               titulo="Este navegador no puede guardar el diario de cobros"
               data-sin-diario
             >
-              Si se pierde la respuesta del servidor, no podrás saber después de recargar si el
-              cobro quedó registrado. Puedes cobrar, pero no cierres ni recargues la pantalla si
-              algo falla.
+              Sin ese diario no podrás saber, si se pierde la respuesta del servidor, si el cobro
+              quedó registrado: no se puede cobrar hasta que haya espacio. Libera espacio de
+              almacenamiento y comprueba de nuevo.
+              <button uiBoton type="button" data-comprobar-diario (click)="revisarDiario()">
+                Comprobar de nuevo
+              </button>
             </ui-aviso>
           }
           @if (formas.error(); as e) {
@@ -201,8 +204,8 @@ export class CobroDialogo {
   protected readonly fase = this.controlador.fase;
   protected readonly resuelto = this.controlador.resuelto;
   protected readonly sinFormas = MENSAJE_SIN_FORMAS_DE_PAGO;
-  /** Se pregunta ANTES de cobrar: sin diario no hay recuperación tras recargar. */
-  protected readonly diario = diarioDisponible();
+  /** Se pregunta al abrir y otra vez ANTES de cobrar: sin diario no se cobra (DEC-195, DEC-196). */
+  protected readonly diario = signal(diarioDisponible());
   protected readonly esMayor = esMayor;
   protected readonly importe = (n: number) => formatearImporte(n, this.datos.moneda);
 
@@ -276,6 +279,7 @@ export class CobroDialogo {
   protected readonly puedeCobrar = computed(
     () =>
       this.fase() === 'captura' &&
+      this.diario() &&
       this.formas.lista().length > 0 &&
       this.errorGeneral() === null &&
       esMayor(this.pagado(), 0) &&
@@ -348,7 +352,8 @@ export class CobroDialogo {
 
   protected async cobrar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (!this.puedeCobrar()) return;
+    // El espacio pudo acabarse (o liberarse) con el diálogo abierto.
+    if (!this.revisarDiario() || !this.puedeCobrar()) return;
     const pagos: PagoPeticion[] = this.renglones()
       .filter((r) => r.monto)
       .map((r) => {
@@ -362,6 +367,11 @@ export class CobroDialogo {
         };
       });
     await this.datos.enviar(pagos);
+  }
+
+  protected revisarDiario(): boolean {
+    this.diario.set(diarioDisponible());
+    return this.diario();
   }
 
   protected imprimir(): void {

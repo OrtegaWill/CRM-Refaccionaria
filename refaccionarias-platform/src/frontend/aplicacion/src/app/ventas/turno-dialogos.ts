@@ -232,7 +232,7 @@ export class MovimientoDialogo {
   protected readonly anteriorNoRegistrado = signal(false);
   protected readonly anteriorNoRegistradoTexto = ANTERIOR_NO_REGISTRADO;
   private readonly superposicion = inject(SuperposicionServicio);
-  /** Lo que devolvió el diario al anotar este envío: sin anotar no sale. */
+  /** Lo que devolvió el diario al anotar este envío: sin anotar, el primero no sale. */
   private anotado = false;
   private movimientoId = uuidV7();
 
@@ -320,13 +320,16 @@ export class MovimientoDialogo {
       return;
     }
     this.anotado = false;
+    // Una vez que salió, el reintento no depende de poder reescribir el diario: la anotación ya está.
+    let salio = false;
     await this.resolver(
-      await this.op.enviar({ movimientoId: cuerpo.movimientoId, turnoId }, (k) =>
+      await this.op.enviar({ movimientoId: cuerpo.movimientoId, turnoId }, (k) => {
         // Sin anotar en el diario (lleno, otra pestaña, sin sesión) no sale: una respuesta perdida no se recuperaría.
-        this.anotado
-          ? this.api.registrarMovimiento(turnoId, cuerpo, k)
-          : Promise.resolve({ ok: false as const, error: SIN_DIARIO }),
-      ),
+        if (!this.anotado && !salio)
+          return Promise.resolve({ ok: false as const, error: SIN_DIARIO });
+        salio = true;
+        return this.api.registrarMovimiento(turnoId, cuerpo, k);
+      }),
     );
   }
 
