@@ -76,6 +76,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 5:55 a.m.: PR 101 integrado** (IT-112, 117, 118 y 120: avisos de cola, nota de crédito, pantallas de global y cola; DEC-190, Linux y Windows en verde; compilación Release y arquitectura 349/349 con `main` unido). `main` en verde en `97a8b07`: condición C3 del POS cumplida. IT-119 e IT-121 van en el siguiente PR; IT-122 en curso.
 
+**4 dic, 5:57 a.m.:** PR 102 abierto (IT-119 e IT-121: cancelar y sustituir). IT-122 (descartar, verificar, acciones) en curso.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
