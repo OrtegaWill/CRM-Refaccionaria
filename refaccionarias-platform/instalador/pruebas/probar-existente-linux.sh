@@ -194,7 +194,7 @@ sucursal_guardada "$T/parametros.env" s1 XAXX010101000 || falla "D-P5: no recono
 pasa "D-P5: la configuración guardada solo cuenta para la misma base y sucursal"
 
 # D-P1: la comprobación va antes de crear nada: en un MySQL existente antes de crear la carpeta; en el propio, antes de preparar la base y sus cuentas.
-linea() { grep -n -- "$1" "$INSTALADOR/linux/instalar.sh" | head -1 | cut -d: -f1; }
+linea() { { grep -n -- "$1" "$INSTALADOR/linux/instalar.sh" || true; } | head -1 | cut -d: -f1; }
 antes() { local a b; a="$(linea "$1")"; b="$(linea "$2")"; [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] || falla "D-P1: en instalar.sh «$1» debe ir antes de «$2»"; }
 antes 'comprobar_base_elegida "$TMP_CLASE/clase.cnf"' '^mkdir -p "$CARPETA"; chmod 755'
 antes 'comprobar_base_elegida "$MY_ADMIN"' '^preparar_base$'

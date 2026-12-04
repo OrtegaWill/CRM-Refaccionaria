@@ -37,13 +37,13 @@ limpiar() {
   [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
   if [ "$MODO" = existente ]; then
     c="$(mktemp)"; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$c"
-    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
+    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS prueba_ajena; DROP DATABASE IF EXISTS prueba_media; DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
   fi
   command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
   { command -v update-ca-certificates > /dev/null && update-ca-certificates --fresh > /dev/null 2>&1; } || { command -v update-ca-trust > /dev/null && update-ca-trust extract; }
   [ "${PID_OCUPANTE:-0}" -gt 0 ] && kill "$PID_OCUPANTE" 2> /dev/null
-  rm -rf "$T"
+  rm -rf "$T" "$CARPETA-d23"
 }
 trap limpiar EXIT
 
@@ -342,4 +342,60 @@ systemctl is-active --quiet "$SERVICIO.service" && falla "el servicio sigue acti
 [ -d "$CARPETA/respaldos" ] && [ -s "$CARPETA/secretos/mysql-aplicacion.clave" ] && [ -f "$CA" ] || falla "se perdieron respaldos o secretos"
 [ ! -d "$CARPETA/servidor" ] || falla "quedó el servidor"
 pasa "desinstalar quita el servicio y conserva respaldos, secretos y autoridad"
+echo "== Base con datos (SPEC-INS-001 §5.1, D-23)"
+AJENA=prueba_ajena; MEDIA=prueba_media
+cnf_admin() {  # archivo: cuenta administradora del MySQL de la prueba
+  ( umask 077
+    if [ "$MODO" = instalar ]; then printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$CARPETA/datos/mysql/mysql.sock" "$(cat "$CARPETA/secretos/mysql-administrador.clave")" > "$1"
+    else printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$1"; fi )
+}
+administrar() { cnf_admin "$T/admin.cnf"; mysql --defaults-extra-file="$T/admin.cnf" -N "$@"; }
+foto_mysql() {  # bases y cuentas, con sus privilegios
+  cnf_admin "$T/admin.cnf"
+  mysqldump --defaults-extra-file="$T/admin.cnf" --skip-dump-date --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF --databases "$BASE" "$AJENA"
+  administrar -e "SELECT User, Host, authentication_string FROM mysql.user ORDER BY 1, 2; SELECT * FROM mysql.db ORDER BY Db, User, Host; SELECT Db, User, Host, Table_name, Table_priv FROM mysql.tables_priv ORDER BY 1, 2, 3, 4"
+}
+conteos() { consulta "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal))"; }
+niega_base() {  # texto-esperado paquete-y-opciones...
+  local texto="$1"; shift
+  if instalar "$T/v5/p" "$@" > "$T/niega.txt" 2>&1; then cat "$T/niega.txt"; falla "§5.1: debía negarse ($texto)"; fi
+  grep -qF -- "$texto" "$T/niega.txt" || { tail -15 "$T/niega.txt"; falla "§5.1: la negativa no dice «$texto»"; }
+}
+instalar "$T/v5/p" > "$T/d5.txt" 2>&1 || { tail -30 "$T/d5.txt"; falla "D-P5: reinstalar tras desinstalar, con la configuración guardada, pidió algo más"; }
+! grep -q 'ya tiene datos de esta sucursal' "$T/d5.txt" || falla "D-P5: la reinstalación no debía avisar de datos"
+pasa "D-P5: reinstalar tras desinstalar, con la configuración guardada de la carpeta, sigue sin confirmación"
+CONTEOS="$(conteos)"
+administrar -e "CREATE DATABASE $AJENA; CREATE TABLE $AJENA.pedidos (id INT PRIMARY KEY); INSERT INTO $AJENA.pedidos VALUES (1)"
+systemctl stop "$SERVICIO.service"
+foto_mysql > "$T/foto-antes.txt"
+cp "$CARPETA/configuracion/parametros-instalacion.env" "$T/parametros.guardados"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
+niega_base "otra aplicación" --base-datos "$AJENA"
+niega_base "otra aplicación" --base-datos "$AJENA" --confirmo-base-con-datos
+niega_base "otra sucursal" --sucursal-codigo S2 --confirmo-base-con-datos
+niega_base "otra sucursal" --identificador-fiscal XEXX010101000 --confirmo-base-con-datos
+cmp -s "$T/parametros.guardados" "$CARPETA/configuracion/parametros-instalacion.env" || falla "§5.1: una negativa cambió la configuración guardada"
+mv "$CARPETA/configuracion/parametros-instalacion.env" "$T/parametros.guardados"
+niega_base "--confirmo-base-con-datos"
+if [ "$MODO" = existente ]; then
+  niega_base "--confirmo-base-con-datos" --carpeta "$CARPETA-d23"
+  [ ! -e "$CARPETA-d23" ] || falla "D-P1: la negativa creó la carpeta"
+  if PLATAFORMA_MYSQL_ADMIN_CONTRASENA=incorrecta-de-prueba instalar "$T/v5/p" --carpeta "$CARPETA-d23" --confirmo-base-con-datos > "$T/niega.txt" 2>&1; then falla "D-P3: siguió sin poder comprobar la base"; fi
+  grep -q "no se pudo comprobar" "$T/niega.txt" && [ ! -e "$CARPETA-d23" ] || { tail -15 "$T/niega.txt"; falla "D-P3: no se negó sin cambiar nada"; }
+fi
+foto_mysql > "$T/foto-despues.txt"
+diff "$T/foto-antes.txt" "$T/foto-despues.txt" > /dev/null || falla "§5.1: una negativa cambió las bases o las cuentas"
+pasa "§5.1: otra aplicación, otra sucursal, la misma sin confirmación y la que no se comprueba se niegan sin cambiar bases ni cuentas"
+instalar "$T/v5/p" --confirmo-base-con-datos --organizacion "Otro nombre de organizacion" > "$T/confirmada.txt" 2>&1 || { tail -30 "$T/confirmada.txt"; falla "§5.1: la misma sucursal con confirmación no instaló"; }
+grep -q "AVISO: la base" "$T/confirmada.txt" || falla "§5.1: con confirmación no avisó"
+[ "$(conteos)" = "$CONTEOS" ] || falla "§5.1: instalar sobre la misma sucursal duplicó la organización, la empresa o la sucursal ($(conteos) y eran $CONTEOS)"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "§5.1: tras confirmar el servicio no responde"
+pasa "§5.1: la misma sucursal sigue solo con la confirmación, sin duplicar sus datos"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
+variante "$T/v5/p" "$VER1-g" "$T/v7/p" "9006_prueba_falla.sql=ESTO NO ES SQL;"
+if instalar "$T/v7/p" --base-datos "$MEDIA" > "$T/media.txt" 2>&1; then falla "la instalación limpia con migración rota terminó bien"; fi
+grep -q "Las migraciones fallaron" "$T/media.txt" || { tail -30 "$T/media.txt"; falla "la instalación a medias no llegó a migrar"; }
+instalar "$T/v5/p" --base-datos "$MEDIA" > "$T/media2.txt" 2>&1 || { tail -30 "$T/media2.txt"; falla "D-P5: repetir una instalación limpia que falló a medias no funcionó sin confirmación"; }
+pasa "D-P5: una instalación limpia que falló a medias se repite sin confirmación"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
 echo "RESULTADO: todo pasa"
