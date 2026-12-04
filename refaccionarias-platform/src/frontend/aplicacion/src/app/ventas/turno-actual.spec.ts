@@ -23,6 +23,8 @@ import {
   TURNO_ABIERTO,
   PERMISOS_DE_CAJA,
 } from '../../pruebas/ven';
+import { anotarCobro } from '@nucleo/pos';
+import { anotarOperacionDeDinero } from '@nucleo/ventas/diario-de-dinero';
 import { TurnoActual } from './turno-actual';
 
 const ESPERADO = 1234.56;
@@ -289,6 +291,47 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
     q.flush({ id: 'mv-1' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
     expect(capa().querySelector('[data-error-movimiento]')).not.toBeNull();
+  });
+
+  for (const [tipo, hay, noHay] of [
+    ['anticipo', '[data-ir-anticipos]', '[data-ir-venta]'],
+    ['venta', '[data-ir-venta]', '[data-ir-anticipos]'],
+  ] as const) {
+    it(`BR-VEN-012: con un cobro de ${tipo} sin confirmar no hay corte y el aviso lleva a donde se resuelve`, async () => {
+      localStorage.clear();
+      const m = await montar();
+      anotarCobro({ usuarioId: 'ana', tipo, clave: 'k-1', documentoId: 'd-1', pagoIds: ['pg-1'] });
+      (m.el.querySelector('[data-corte]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const aviso = m.el.querySelector('[data-corte-bloqueado]') as HTMLElement;
+      expect(aviso.querySelector(hay)).not.toBeNull();
+      expect(aviso.querySelector(noHay)).toBeNull();
+      expect(aviso.querySelector('a')?.getAttribute('href') ?? null).toEqual(
+        tipo === 'anticipo' ? expect.stringContaining('anticipos') : null,
+      );
+      expect(capa()?.textContent ?? '').not.toContain('Cerrar turno');
+      localStorage.clear();
+    });
+  }
+
+  it('BR-VEN-012: con una devolución de anticipo sin confirmar no hay corte', async () => {
+    localStorage.clear();
+    const m = await montar();
+    anotarOperacionDeDinero({
+      usuarioId: 'ana',
+      tipo: 'devolucionAnticipo',
+      clave: 'k-1',
+      operacionId: 'op-1',
+      documentoId: 'an-1',
+      pagoIds: [],
+    });
+    (m.el.querySelector('[data-corte]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const aviso = m.el.querySelector('[data-corte-bloqueado]') as HTMLElement;
+    expect(aviso.querySelector('[data-ir-devolucion-anticipo]')).not.toBeNull();
+    expect(aviso.querySelector('[data-ir-venta]')).toBeNull();
+    expect(capa()?.textContent ?? '').not.toContain('Cerrar turno');
+    localStorage.clear();
   });
 
   it('un turno de un día anterior lo dice', async () => {

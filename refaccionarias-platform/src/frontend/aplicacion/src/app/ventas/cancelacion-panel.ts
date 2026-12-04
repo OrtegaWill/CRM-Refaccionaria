@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -23,11 +24,12 @@ import type {
   ReembolsoRegistrado,
   VentaCancelada,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo } from '@ui';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { Selector } from '@ui/pesados';
 import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { abrirComprobante } from './comprobante';
 import { TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import {
   DatosDeOperacion,
@@ -60,8 +62,23 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
           @if (r.reembolsado !== undefined && mayorQueCero(r.reembolsado)) {
             <span data-reembolsado>Se reembolsó {{ importe(r.reembolsado) }} en caja.</span>
           }
+          @if (r.anticiposRegresados !== undefined && mayorQueCero(r.anticiposRegresados)) {
+            <span data-anticipos-regresados
+              >Regresó {{ importe(r.anticiposRegresados) }} al saldo de anticipos.</span
+            >
+          }
         </ui-aviso>
         <div class="acciones">
+          @if (anticiposEncendidos && r.reembolsado !== undefined && mayorQueCero(r.reembolsado)) {
+            <button
+              uiBoton
+              type="button"
+              data-imprimir-reembolso
+              (click)="imprimirReembolso(r.cancelacionId)"
+            >
+              Imprimir comprobante de reembolso
+            </button>
+          }
           <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
             Listo
           </button>
@@ -173,6 +190,16 @@ export class CancelacionPanel implements OnInit {
   private readonly ventas = inject(VentasServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private readonly reembolsosImpresos = new Set<string>();
+
+  protected imprimirReembolso(operacion: string): void {
+    const copia = this.reembolsosImpresos.has(operacion);
+    this.reembolsosImpresos.add(operacion);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
+  }
 
   protected readonly motivos = new MotivosDeVenta(
     (t) => this.api.listarMotivos(t),

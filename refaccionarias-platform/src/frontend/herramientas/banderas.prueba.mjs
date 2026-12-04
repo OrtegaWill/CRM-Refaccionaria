@@ -33,6 +33,9 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     // IT-073: facturación apagada hasta tener PAC y valores del contador.
     expect(t).toMatch(/^\s*fis:\s*false\b/m);
     expect(t).not.toMatch(/^\s*fis:\s*true\b/m);
+    // IT-101: anticipos apagados en producción.
+    expect(t).toMatch(/^\s*anticipos:\s*false\b/m);
+    expect(t).not.toMatch(/^\s*anticipos:\s*true\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
