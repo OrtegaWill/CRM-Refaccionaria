@@ -356,6 +356,9 @@ try {
     Afirmar ((Volcado-Tablas @('core_usuario', 'core_asignacion_rol', 'core_sucursal', 'core_empresa', 'core_organizacion', 'core_prueba_respaldo')) -eq $antesDatos) 'criterio 1: los mismos datos (usuarios, sucursal, empresa y la tabla de prueba son idénticos, fila por fila)'
     Afirmar ((Get-FileHash (Join-Path $Carpeta 'archivos\adjuntos\factura.bin') -Algorithm SHA256).Hash -eq $sumaAdjunto) 'criterio 1: los archivos adjuntos volvieron idénticos'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'criterio 1: el inicio de sesión: el administrador vuelve con el mismo resumen de contraseña (la tabla de usuarios es idéntica)'
+    $verificacion = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('verificar-datos')
+    if ($verificacion.Codigo -ne 0) { Falla "PI-PLA-06, tras restaurar: la verificación de datos no pasó: $(($verificacion.Salida -split "`r?`n" | Select-Object -Last 8) -join "`n")" }
+    Afirmar ($verificacion.Salida -cmatch 'Resultado: PASA') 'PI-PLA-06, tras restaurar: saldos, folios y referencias huérfanas verificados (verificar-datos)'
     Afirmar ($salidaRestaurar -notmatch 'Contraseña temporal|Código de activación' -and (Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'la restauración no crea otra configuración inicial, ni otro administrador, ni otro código'
     $tarea = Get-ScheduledTask -TaskName "$Servicio-respaldo" -ErrorAction SilentlyContinue
     Afirmar ($null -ne $tarea -and (Respaldos $D1).Count -ge 3) 'el equipo restaurado vuelve a programar su respaldo y lo hace'

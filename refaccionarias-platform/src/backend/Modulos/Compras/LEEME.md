@@ -62,3 +62,7 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - FR-COM-005 a 008, 011 y 013 son V1 y FR-COM-012 es V2, sin especificación en la matriz de trazabilidad.
 - `com.compra.autorizar` (órdenes por monto, BR-COM-004, V1) no se declara.
 - Sin FIN para cuentas por pagar: en E1 la compra no genera adeudo (`IntegracionesOpcionalesDeCompras`).
+
+## Verificacion de datos (IT-137)
+
+`Compras.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.

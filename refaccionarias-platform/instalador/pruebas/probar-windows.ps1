@@ -194,6 +194,9 @@ try {
     Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '17') 'la actualización carga los catálogos del SAT que viajan con la versión'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
     Afirmar (Salud) 'salud tras actualizar'
+    $verificacion = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('verificar-datos')
+    if ($verificacion.Codigo -ne 0) { Falla "PI-PLA-07, tras actualizar: la verificación de datos no pasó: $(($verificacion.Salida -split "`r?`n" | Select-Object -Last 8) -join "`n")" }
+    Afirmar ($verificacion.Salida -cmatch 'Resultado: PASA') 'PI-PLA-07, tras actualizar: saldos, folios y referencias huérfanas verificados (verificar-datos)'
 
     Write-Host '== Actualización cuya migración falla (AC5)'
     [void](Consulta 'INSERT INTO core_prueba_instalador VALUES (7)')

@@ -149,8 +149,9 @@ Los respaldos de Linux y de Windows no son intercambiables (los secretos de Wind
 
 - **Código de la primera PC:** lo muestra el instalador. Para otra PC o si se perdió: `sudo <carpeta>/comando.sh codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal S1` (Windows: `<carpeta>\comando.ps1 codigo-primera-pc …`). Si la sucursal ya tiene una PC activa pide `--confirmar`, que sirve para recuperarse si se perdieron todas. También `instalar … --emitir-codigo`.
 - **Usuario bloqueado (DEC-101):** `sudo <carpeta>/comando.sh desbloquear-usuario --nombre-acceso ana`. Libera al bloqueado por intentos o por tres bloqueos en un día; no cambia su contraseña.
+- **Verificar los datos (tras actualizar o restaurar):** `sudo <carpeta>/comando.sh verificar-datos` (Windows, como administrador: `<carpeta>\comando.ps1 verificar-datos`). Solo lee: comprueba saldos, folios y referencias huérfanas. Termina con `Resultado: PASA` y código 0; si falla, código 1. Las pruebas de actualización y de restauración lo corren en Linux y en Windows (PI-PLA-06 y PI-PLA-07).
 
-Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquear-usuario` y `registrar-respaldo` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
+Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquear-usuario`, `registrar-respaldo` y `verificar-datos` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
 
 ## Desinstalar
 

@@ -15,8 +15,12 @@ public sealed class RevisarComprobantePruebas(MySqlDesechable mysql) : PruebaDeI
     {
         using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var venta = await m.VentaCobradaAsync();
-        const string Cuentas = "SELECT (SELECT COUNT(*) FROM fis_comprobante) * 1000000 + (SELECT COUNT(*) FROM fis_bitacora) * 1000 + (SELECT COUNT(*) FROM fis_cola)";
-        var antes = await m.E.ConsultarEscalarAsync<long>(Cuentas);
+        // Comprobantes, bitácoras y cola; y del núcleo, folios (siguiente y emitidos), eventos e idempotencia.
+        const string Cuentas =
+            "SELECT CONCAT_WS('|', (SELECT COUNT(*) FROM fis_comprobante), (SELECT COUNT(*) FROM fis_bitacora), (SELECT COUNT(*) FROM fis_cola), "
+            + "(SELECT GROUP_CONCAT(CONCAT(tipo_documento, ':', siguiente, ':', folios_emitidos) ORDER BY tipo_documento, sucursal_id) FROM core_serie_folio), "
+            + "(SELECT COUNT(*) FROM syn_bandeja_salida), (SELECT COUNT(*) FROM core_bitacora), (SELECT COUNT(*) FROM core_idempotencia))";
+        var antes = await m.E.ConsultarEscalarAsync<string>(Cuentas);
 
         var r = await m.E.PublicarAsync(Ruta, m.F.Admin, new { documentoId = venta, usoCfdi = "XXX", formaPago = "01" });
 
@@ -26,7 +30,7 @@ public sealed class RevisarComprobantePruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("usoCfdi", impedimento.GetProperty("campo").GetString());
         Assert.NotEmpty(r.Cuerpo.GetProperty("conceptos").EnumerateArray());
         Assert.Equal(r.Cuerpo.GetProperty("totalDocumento").GetDecimal(), r.Cuerpo.GetProperty("total").GetDecimal());
-        Assert.Equal(antes, await m.E.ConsultarEscalarAsync<long>(Cuentas));
+        Assert.Equal(antes, await m.E.ConsultarEscalarAsync<string>(Cuentas));
 
         var facturado = await m.FacturarAsync(venta);
         Assert.True(facturado.Estado == HttpStatusCode.Created, facturado.Texto);

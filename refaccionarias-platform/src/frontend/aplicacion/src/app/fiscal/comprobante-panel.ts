@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -10,7 +13,13 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import { FiscalServicio } from '@nucleo/fiscal';
 import type { Comprobante, ErrorDeApi, ResultadoDeFacturar } from '@nucleo/fiscal';
 import { Aviso, Boton, DATOS_SUPERPOSICION, Esqueleto, SuperposicionServicio } from '@ui';
-import { INTERVALOS_FISCALES, repetir, sigueEnMovimiento } from './comprobante-comun';
+import { AtenderComprobante, type Atendido, type ModoDeAtencion } from './atender-comprobante';
+import {
+  INTERVALOS_FISCALES,
+  ESTADOS_DE_COMPROBANTE,
+  repetir,
+  sigueEnMovimiento,
+} from './comprobante-comun';
 import { CancelarSustituir, type ModoDeCambio } from './cancelar-sustituir';
 import { ComprobanteVista } from './comprobante-vista';
 import { PERMISOS_FIS } from './permisos';
@@ -22,7 +31,7 @@ export interface DatosDeComprobantePanel {
 /** El detalle de un comprobante. Mientras pueda cambiar solo, se vuelve a leer cada 5 segundos (punto 17). */
 @Component({
   selector: 'app-comprobante-panel',
-  imports: [Aviso, Boton, CancelarSustituir, ComprobanteVista, Esqueleto],
+  imports: [AtenderComprobante, Aviso, Boton, CancelarSustituir, ComprobanteVista, Esqueleto],
   template: `
     @if (error(); as e) {
       <ui-aviso tono="peligro" data-error-comprobante>
@@ -37,6 +46,29 @@ export interface DatosDeComprobantePanel {
       }
       @if (sustitutoId(); as s) {
         <button uiBoton type="button" data-ver-sustituto (click)="ver(s)">Ver el sustituto</button>
+      }
+      @if (atencion(); as a) {
+        <app-atender-comprobante
+          [comprobante]="c"
+          [modo]="a"
+          (releer)="cargar()"
+          (atendido)="alAtender($event)"
+          (volver)="dejarDeAtender(a)"
+        />
+      } @else if (atenciones().length) {
+        <div class="acciones">
+          @for (a of atenciones(); track a) {
+            <button
+              uiBoton
+              type="button"
+              [variante]="a === 'descartar' ? 'destructivo' : 'secundario'"
+              [attr.data-abrir]="a"
+              (click)="atender(a)"
+            >
+              {{ rotulos[a] }}
+            </button>
+          }
+        </div>
       }
       @if (modo(); as m) {
         <app-cancelar-sustituir
@@ -82,10 +114,34 @@ export class ComprobantePanel {
   protected readonly modo = signal<ModoDeCambio | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly sustitutoId = signal<string | null>(null);
-  /** `acciones` llega vacía: se decide con el permiso de la sesión y el estado; el servidor es la autoridad. */
+  /** Cancelar y sustituir se deciden con el permiso de la sesión y el estado; el servidor es la autoridad. */
   protected readonly puedeCambiar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.cancelar),
   );
+
+  protected readonly atencion = signal<ModoDeAtencion | null>(null);
+  protected readonly rotulos: Readonly<Record<ModoDeAtencion, string>> = {
+    descartar: 'Descartar de la cola',
+    verificar: 'Verificar con el proveedor',
+    resolver: 'Resolver a mano',
+  };
+  /**
+   * `acciones` dice si se puede descartar o verificar. Resolver no viene en la lista: es el comprobante que se está
+   * confirmando (`verificar`) y además pide atención (punto 8, caso 4).
+   */
+  protected readonly atenciones = computed<readonly ModoDeAtencion[]>(() => {
+    const c = this.comprobante();
+    if (!c) return [];
+    const lista: ModoDeAtencion[] = [];
+    if (c.acciones.includes('descartar')) lista.push('descartar');
+    if (c.acciones.includes('verificar')) {
+      lista.push('verificar');
+      if (c.estado === 'porConfirmar' && c.requiereAtencion) lista.push('resolver');
+    }
+    return lista;
+  });
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
 
   constructor() {
     void this.cargar();
@@ -104,6 +160,35 @@ export class ComprobantePanel {
     this.aviso.set(null);
     this.sustitutoId.set(null);
     this.modo.set(modo);
+  }
+
+  protected atender(a: ModoDeAtencion): void {
+    this.aviso.set(null);
+    this.sustitutoId.set(null);
+    this.modo.set(null);
+    this.atencion.set(a);
+  }
+
+  /** El foco regresa al botón que abrió la acción. */
+  protected dejarDeAtender(a: ModoDeAtencion): void {
+    this.atencion.set(null);
+    afterNextRender(
+      () => this.anfitrion.nativeElement.querySelector<HTMLElement>(`[data-abrir="${a}"]`)?.focus(),
+      { injector: this.inyector },
+    );
+  }
+
+  protected alAtender({ modo, comprobante }: Atendido): void {
+    this.atencion.set(null);
+    this.comprobante.set(comprobante);
+    const quedo = `El comprobante quedó: ${ESTADOS_DE_COMPROBANTE[comprobante.estado].texto}.`;
+    this.aviso.set(
+      modo === 'descartar'
+        ? 'El comprobante se descartó y la venta quedó libre.'
+        : modo === 'verificar'
+          ? `Se consultó al proveedor. ${quedo}`
+          : `La resolución quedó registrada. ${quedo}`,
+    );
   }
 
   protected alCancelar(c: Comprobante): void {
@@ -126,6 +211,7 @@ export class ComprobantePanel {
 
   protected ver(id: string): void {
     this.id.set(id);
+    this.atencion.set(null);
     this.aviso.set(null);
     this.sustitutoId.set(null);
     this.comprobante.set(null);

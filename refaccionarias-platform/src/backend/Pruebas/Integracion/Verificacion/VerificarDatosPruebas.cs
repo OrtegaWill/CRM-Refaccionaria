@@ -16,7 +16,7 @@ namespace Plataforma.Pruebas.Integracion.Verificacion;
 /// </summary>
 public sealed class VerificarDatosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private static async Task<(int Salida, string Texto)> VerificarAsync(string cadena, params string[] mas)
+    internal static async Task<(int Salida, string Texto)> VerificarAsync(string cadena, params string[] mas)
     {
         var salida = new StringWriter();
         var errores = new StringWriter();
@@ -31,6 +31,33 @@ public sealed class VerificarDatosPruebas(MySqlDesechable mysql) : PruebaDeInteg
             });
         });
         return (codigo, salida.ToString() + errores);
+    }
+
+    /// <summary>Corre el comando y exige que las líneas de los módulos pedidos pasen y que aparezcan las esperadas.</summary>
+    internal static async Task ExigirSanosAsync(string cadena, string[] modulos, params string[] esperadas)
+    {
+        var (_, texto) = await VerificarAsync(cadena);
+        foreach (var modulo in modulos)
+        {
+            Assert.DoesNotContain("FALLA " + modulo + ".", texto, StringComparison.Ordinal);
+            Assert.DoesNotContain("FALLA " + modulo + ":", texto, StringComparison.Ordinal);
+        }
+
+        foreach (var esperada in esperadas)
+        {
+            Assert.Contains(esperada, texto, StringComparison.Ordinal);
+        }
+    }
+
+    /// <summary>Cada comprobación nombrada debe fallar tras la corrupción.</summary>
+    internal static async Task ExigirFallasAsync(string cadena, params string[] codigos)
+    {
+        var (salida, texto) = await VerificarAsync(cadena);
+        Assert.True(salida == 1, texto);
+        foreach (var codigo in codigos)
+        {
+            Assert.Contains($"FALLA {codigo}:", texto, StringComparison.Ordinal);
+        }
     }
 
     [Fact(Timeout = 180_000)]
