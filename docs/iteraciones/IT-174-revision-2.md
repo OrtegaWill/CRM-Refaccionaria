@@ -33,3 +33,23 @@ Contra H2-2 de SPEC-INV-002 («404 si no, y se reenvía con el mismo identificad
 - Menores 2 a 4 de la primera revisión: siguen sin bloquear.
 
 Limpieza: sin procesos ni contenedores propios (no se levantó nada).
+
+## Ciclo 2 (commit 41186858), 2026-12-04
+
+**Veredicto: PASA.** Revisé solo el diff, leyendo el código; no compilé ni corrí pruebas.
+
+- Reserva: los 6 archivos están en la reserva (`ajuste-formulario-envio.ts` y su `.spec.ts`, `LEEME.md`, `nucleo/inventarios/diario-de-solicitudes.ts`, `index.ts` y la ficha).
+- H2-2 corregido:
+  - Guarda: la consulta `GET` guarda el identificador con el 404 (`ajuste-formulario-envio.ts:52`) antes de que `consultarEntrada` resuelva la entrada del diario. Cubre la recarga, «Corregir» y el cierre del panel con la consulta en el aire.
+  - Lee: el constructor y `limpiar()` lo leen (`siguienteIdentificador`), y `enviar` lo toma de `id`.
+  - Suelta: con 201, `ya_registrado`, el 422 del campo y la consulta 200.
+- Almacén `inv.solicitud-por-reutilizar`: guarda solo identificadores, se filtra por usuario y tipo y vence con la antigüedad máxima del diario común.
+- Pruebas: los dos caminos del ciclo 1 tienen prueba en `ajuste-formulario-envio.spec.ts`, para los dos tipos. Además, el cierre con la consulta en el aire, otra pestaña, otra persona y otro tipo. La mutación «el constructor lo ignora» consta como muerta (no la repetí).
+- Sin camino de duplicado nuevo: un identificador reutilizado solo puede terminar en 409, nunca en un segundo documento.
+
+### Menores (no bloquean)
+
+1. Un panel que conserva un identificador que otra pestaña ya registró manda la captura nueva con él. Recibe `ya_registrado` y cierra sin crearla (lo fija la prueba «lo conserva aunque otra pestaña ya lo haya usado»). No se duplica, pero quien capturó puede creer que su solicitud quedó.
+2. `limpiar()` lee lo pendiente con la sesión que esté activa en ese momento. Si el panel sobreviviera a un cambio de persona, la siguiente podría salir con el identificador de la anterior: solo identificadores, sin duplicado.
+
+Limpieza: sin procesos ni contenedores propios (no se levantó nada).
