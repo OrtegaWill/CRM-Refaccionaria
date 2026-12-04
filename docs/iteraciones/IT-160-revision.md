@@ -8,3 +8,7 @@
 - «Omitir el candado del almacén al autorizar»: no equivalente (ajustaría dos veces), pero puede sobrevivir: `ConteosPendientesPruebas.cs:113` depende del azar. Falta prueba determinista (retener el candado como en CP-59 y exigir que la autorización espere).
 - Falta: sin prueba nueva de CP-INV-60, 67 (ni la de DEC-196, ajuste manual posterior) y 68; CP-58 de la ficha es la regresión `correccion_sin_existencia` (confirmar que la cubre una existente); CP-55/57 no comprueban bitácora ni eventos (`CorreccionConReservasPruebas.cs:19`).
 - Falta: CP-65 usa una sola línea, no prueba que «solo ajusta las demás» (`ConteosPendientesPruebas.cs:104-109`); no hallé spec de pantalla para `inv.conteo.ajuste_posterior` (`conteo-detalle.ts`). Pendiente de la ficha: LEEME, `catalogo-api.md`, SPEC-COM-001.
+
+# Ciclo 2
+
+`d1ad6b9b`, `df0791ed`: pruebas y formato; la mutación del candado muere. El coordinador da por **PASA** (producto sin cambios); fusionar exige la CI.
