@@ -9,6 +9,8 @@ SPEC-INV-001 y SPEC-INV-002. Servidor: `Inventarios.Api` (rutas), `Inventarios.A
 - Traspasos: `GET|POST /traspasos`, `POST /traspasos/{id}/autorizar|rechazar|enviar|recibir|cerrar`. Mínimos y resurtido: `GET|PUT /productos-almacen`, `GET /resurtido`, `GET /sin-movimiento`.
 - Conteos y ajustes: `GET|POST /conteos`, `/conteos/{id}/capturar|cerrar|cancelar|autorizar`; `GET|POST /ajustes`, `/ajustes/{id}/autorizar|rechazar`.
 
+- Envíos sin respuesta (IT-167, H2): `POST /ajustes` y `/traspasos` aceptan `ajusteId` / `traspasoId` (llave primaria). Repetido en la sucursal: 409 `.ya_registrado`; tomado en otra empresa o sucursal: 422 `core.datos_invalidos` sin revelar nada; se consulta con `GET /{id}`.
+
 ## Contratos
 Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones), `IReservas`, `IReservasDesatendidas`, `IExistencias` e `IAlmacenes`.
 Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1** `ReservarAsync` reactiva una `consumida` con el total objetivo, o la deja igual sin error si no hay qué tomar; **K2** `IReservas.ConsultarDeDocumentosAsync` (por línea de origen, lotes de 500); **K3** `IReservasDesatendidas.ReservarAsync` sin sesión, siempre parcial (`Reservas.ReservarComoAsync` con un `Actor` sin usuario). K3 lanza si hay sesión en el contexto. Una reactivada lleva solo la vigencia de la llamada. `cantidadReservada` incluye lo consumido. Pruebas: `ReservasDeContratosPruebas`. Usa `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IMotivos`, `IEventos` y `IBitacora`. Nunca consulta a COM (regla dura 3).
