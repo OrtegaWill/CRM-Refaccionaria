@@ -235,3 +235,7 @@ La regla «un producto no puede estar en dos conteos **abiertos** del mismo alma
 **Mutaciones que deben morir:** quitar `cerrado` de la consulta de R27-1; comparar el `ajuste_conteo` posterior sin excluir el del propio conteo; omitir el bloqueo del almacén al autorizar.
 
 Los códigos faltan en `catalogo-api.md`. Los ajustes manuales entre el cierre y la autorización (P3 del borrador) no quedan decididos: esta enmienda no los cambia.
+
+## Precisión: ajuste manual posterior al cierre de un conteo (DEC-196, 2026-12-04)
+
+Un ajuste manual (merma o ajuste) posterior al cierre de un conteo **no bloquea** su autorización.

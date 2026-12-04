@@ -274,5 +274,6 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 
 **Aprobada** por el dueño del producto. Prevalece sobre el texto anterior de esta especificación donde difiera.
 
-- Cuando el navegador no tenga espacio, se **bloquea el cobro en efectivo y dinero**. Se relaciona con el diario local que la terminal escribe antes de enviar (§5.1, «Si se pierde la respuesta de un cobro», punto 3): sin él, al perderse la respuesta no se sabe si el cobro quedó registrado.
+- Cuando el navegador no tenga espacio, se **bloquean todas las operaciones de caja que mueven dinero y usan el diario** (cobros en cualquier forma de pago, anticipos, devoluciones de dinero, retiros y depósitos), **hasta que haya espacio** (DEC-196).
+- Texto de DEC-195: se bloquea el cobro en efectivo y dinero. Se relaciona con el diario local que la terminal escribe antes de enviar (§5.1, «Si se pierde la respuesta de un cobro», punto 3): sin él, al perderse la respuesta no se sabe si el cobro quedó registrado.
 - Caso de prueba: CP-POS-56.

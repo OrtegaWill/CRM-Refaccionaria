@@ -146,7 +146,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-POS-53 | Dado un retiro de 1,000.00, entonces el efectivo esperado del turno baja 1,000.00 | US-POS-004 | FR-POS-006 | Integración |
 | CP-POS-54 | Dado un turno cerrado, cuando se reabre, entonces exige autorización y queda en bitácora | US-POS-005 | FR-POS-007, FR-POS-008 | Integración |
 | CP-POS-55 | Dada una venta de contado de tres líneas, entonces se completa sin ratón | US-POS-006 | FR-POS-009 | Interfaz |
-| CP-POS-56 | Dado un navegador sin espacio, cuando intento cobrar en efectivo y dinero, entonces el cobro se bloquea (DEC-195) | US-POS-002 | FR-POS-004, 012 | Interfaz |
+| CP-POS-56 | Dado un navegador sin espacio, cuando intento un cobro en cualquier forma de pago, un anticipo, una devolución de dinero, un retiro o un depósito, entonces se bloquea hasta que haya espacio (DEC-195, DEC-196) | US-POS-002 | FR-POS-004, 012 | Interfaz |
 | CP-FIS-50 | Dado un certificado cargado, entonces no puede leerse desde ninguna pantalla ni aparece en respaldos sin cifrar | US-FIS-001 | FR-FIS-013, FR-FIS-002 | Integración |
 | CP-FIS-51 | Dado un rechazo del PAC por datos, entonces veo el motivo y la venta no cambia | US-FIS-002 | FR-FIS-001, FR-FIS-003, FR-FIS-004 | Integración |
 | CP-FIS-52 | Dada una venta incluida en una global, cuando se pide su factura individual, entonces se impide | US-FIS-004 | FR-FIS-005 | Integración |
