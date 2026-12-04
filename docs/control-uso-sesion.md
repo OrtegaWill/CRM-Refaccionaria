@@ -94,6 +94,7 @@ iteración y la propuesta escrita.
 7. **Encargos de dinero:** pedir siempre prueba de reintento, sin respuesta, sin diario, sin sesión y cierre mientras envía.
 8. **Windows sin fallas falsas:** marcar listo el pull request antes del último push; ese push ya incluye Windows y no hace falta `listo-pr.sh` (se comprueba que la corrida lo incluya).
 9. **Auditorías con Opus:** una vez por ola, nunca en paralelo con el cierre.
+10. **Árboles integrados (DEC-199):** `docs/herramientas/arboles-integrados.sh` los lista; los quita Ortega, nunca un agente.
 
 ## Cola
 
