@@ -53,3 +53,4 @@ Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna im
 32. La bitácora muestra costos a quien no tiene permiso de consultar costo. Recomendación: ocultarlos igual que en el historial del concepto. **Respondida (2026-12-04): se ocultan los costos a quien no tenga permiso de consultarlos, DEC-195.**
 33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1.
 34. CP-TER-52 pide que la sección de un módulo deshabilitado quede de solo lectura; SPEC-TER-001 y el código la omiten. Recomendación: corregir el caso de prueba para que siga a la especificación.
+35. El cliente «público en general» creado sin sesión (comandos del servidor) queda en bitácora pero sin evento. Recomendación: aceptarlo como excepción anotada, porque las rutas con sesión sí lo publican.
