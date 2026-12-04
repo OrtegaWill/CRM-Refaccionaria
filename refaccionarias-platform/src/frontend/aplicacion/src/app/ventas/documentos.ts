@@ -11,7 +11,13 @@ import {
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
-import { VentasServicio } from '@nucleo/ventas';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
+import {
+  DevolucionesServicio,
+  VentasServicio,
+  dineroDeOtraPestana,
+  dineroSinResolver,
+} from '@nucleo/ventas';
 import type { DocumentoDetalle as Detalle, ElementoDeDocumento } from '@nucleo/ventas';
 import type { ErrorDeApi } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Insignia, SuperposicionServicio } from '@ui';
@@ -22,7 +28,8 @@ import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
-import { DevolucionPanel } from './devolucion-panel';
+import { DevolucionPanel, TEXTO_OTRA_PESTANA } from './devolucion-panel';
+import { OperacionDeDinero, consultaDeOperacion } from './operacion-de-dinero';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 
 type FiltroDeEstado = '' | 'confirmado' | 'cancelado';
@@ -117,8 +124,60 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
           @case ('cancelar') {
             <app-cancelacion-panel [doc]="d" (recargar)="cargar()" (terminar)="volver()" />
           }
+          @case ('reembolso') {
+            <div data-vista-reembolso>
+              @if (comprobando()) {
+                <p class="texto" role="status">Comprobando la operación anterior…</p>
+              }
+              @if (op.sinPestana()) {
+                <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+              }
+              @if (op.fase() === 'otra-pestana') {
+                <ui-aviso tono="advertencia" data-otra-pestana>
+                  {{ textoOtraPestana }}
+                  <button uiBoton type="button" data-comprobar-pestana (click)="comprobarPestana()">
+                    Comprobar de nuevo
+                  </button>
+                </ui-aviso>
+              }
+              @for (r of op.recuperadas(); track r.operacionId) {
+                <ui-aviso tono="informacion" data-recuperada>
+                  {{
+                    r.existe === 'si'
+                      ? 'La operación anterior sí quedó registrada: no se devolvió dinero otra vez.'
+                      : r.existe === 'no'
+                        ? 'Un intento anterior no llegó a registrarse.'
+                        : 'No se pudo comprobar la operación anterior: solo se puede consultar.'
+                  }}
+                  @if (r.existe === 'desconocido') {
+                    <button uiBoton type="button" data-consultar-anterior (click)="consultar()">
+                      Consultar si ya se registró
+                    </button>
+                  }
+                  @if (r.existe === 'si' && r.pagoIds.length > 0) {
+                    <button
+                      uiBoton
+                      type="button"
+                      data-imprimir-recuperado
+                      (click)="imprimirReembolso(d, r.operacionId)"
+                    >
+                      Imprimir comprobante de reembolso
+                    </button>
+                  }
+                </ui-aviso>
+              }
+              <div class="acciones">
+                <button uiBoton type="button" data-volver (click)="modo.set('ver')">Volver</button>
+              </div>
+            </div>
+          }
           @default {
             <div class="acciones">
+              @if (hayReembolsoPorRecuperar() && cerrada(d)) {
+                <button uiBoton type="button" data-ver-reembolso (click)="verReembolso(d)">
+                  Ver el reembolso anterior
+                </button>
+              }
               @if (puedeImprimir()) {
                 <button uiBoton type="button" data-reimprimir (click)="reimprimir(d)">
                   Reimprimir comprobante
@@ -157,7 +216,23 @@ export class DocumentoDetalle {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly doc = signal<Detalle | null>(null);
-  protected readonly modo = signal<'ver' | 'devolver' | 'cancelar'>('ver');
+  protected readonly modo = signal<'ver' | 'devolver' | 'cancelar' | 'reembolso'>('ver');
+  private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  private readonly devoluciones = inject(DevolucionesServicio);
+  /** Solo recupera y consulta (IT-111): desde aquí nunca se envía nada. Vive con el detalle: «Volver» no pierde lo recuperado. */
+  protected readonly op = new OperacionDeDinero<
+    Awaited<ReturnType<DevolucionesServicio['cancelar']>>
+  >(
+    () => this.sesion.usuario(),
+    consultaDeOperacion(inject(VentasServicio), inject(DevolucionesServicio)),
+  );
+  protected readonly hayReembolsoPorRecuperar = signal(false);
+  protected readonly comprobando = signal(false);
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
+  protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
+  private recuperado = false;
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private readonly reembolsosImpresos = new Set<string>();
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly cantidad = formatearCantidad;
   protected readonly fecha = mostrarFecha;
@@ -167,6 +242,45 @@ export class DocumentoDetalle {
 
   constructor() {
     void this.cargar();
+  }
+
+  /** Cancelada o devuelta por completo: ya no abre los paneles que cancelan o devuelven. */
+  protected cerrada(d: Detalle): boolean {
+    return d.estado === 'cancelado' || d.devuelto?.total === true;
+  }
+
+  protected async verReembolso(d: Detalle): Promise<void> {
+    this.modo.set('reembolso');
+    if (this.recuperado) return;
+    this.recuperado = true;
+    this.comprobando.set(true);
+    await this.op.recuperar(d.id);
+    this.comprobando.set(false);
+  }
+
+  protected async consultar(): Promise<void> {
+    await this.op.consultarRecuperadas();
+  }
+
+  protected async comprobarPestana(): Promise<void> {
+    await this.op.consultar();
+  }
+
+  protected imprimirReembolso(d: Detalle, operacion: string): void {
+    const copia = this.reembolsosImpresos.has(operacion);
+    this.reembolsosImpresos.add(operacion);
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolso');
+  }
+
+  /** El diario de dinero tiene un reembolso de este documento, de esta persona, sin resolver. */
+  private anotarPendiente(documentoId: string): void {
+    const usuario = this.sesion.usuario();
+    if (!this.anticiposEncendidos || usuario === null) return;
+    const entradas = [
+      ...dineroSinResolver(usuario, documentoId),
+      ...dineroDeOtraPestana(usuario, documentoId),
+    ];
+    if (entradas.some((e) => e.pagoIds.length > 0)) this.hayReembolsoPorRecuperar.set(true);
   }
 
   protected volver(): void {
@@ -205,8 +319,10 @@ export class DocumentoDetalle {
 
   protected async cargar(): Promise<void> {
     const r = await this.api.obtenerDocumento(this.datos.id);
-    if (r.ok) this.doc.set(r.valor);
-    else this.error.set(r.error);
+    if (r.ok) {
+      this.anotarPendiente(r.valor.id);
+      this.doc.set(r.valor);
+    } else this.error.set(r.error);
   }
 
   protected importe(d: Detalle, n: number): string {
