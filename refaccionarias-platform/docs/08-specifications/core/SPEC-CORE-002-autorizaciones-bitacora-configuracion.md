@@ -215,7 +215,11 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 
 ## 9. Seguridad
 
-La bitácora no tiene operaciones de cambio ni borrado. Los valores registrados excluyen contraseñas y secretos. La autoautorización, cuando el parámetro la permite, queda marcada y aparece en un reporte.
+La bitácora no tiene operaciones de cambio ni borrado. Los valores registrados excluyen contraseñas y secretos.
+
+**Precisión IT-158 (DEC-195, pregunta 32).** `GET /core/bitacora` no entrega costos a quien no tiene `cat.costo.consultar`. Cada módulo declara por contrato sus campos reservados y el permiso que los abre (CAT: `costoReferencia`); sin ese permiso el servidor entrega `"[oculto]"` en su lugar, en valores anteriores y nuevos y en cualquier nivel, aunque el valor fuera nulo. El registro y los demás campos se conservan, y la pantalla lo muestra como «Oculto (requiere permiso)».
+
+**CP-CORE-59.** Dado un concepto con costo dado de alta y con el costo cambiado: quien consulta la bitácora sin `cat.costo.consultar` recibe `"[oculto]"` y ninguno de los dos importes; con el permiso recibe ambos. La autoautorización, cuando el parámetro la permite, queda marcada y aparece en un reporte.
 
 ## 10. Pruebas
 

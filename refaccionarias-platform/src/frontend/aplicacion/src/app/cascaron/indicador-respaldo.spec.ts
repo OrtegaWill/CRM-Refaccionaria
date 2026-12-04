@@ -139,11 +139,41 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     await asentar(f);
     const i = el.querySelector('[data-tareas]') as HTMLElement;
     expect(i.textContent).toContain('2 tareas con falla');
-    expect(i.getAttribute('title')).toContain('syn.bandeja.purga: falló el');
-    expect(i.getAttribute('title')).toContain('(TimeoutException)');
-    expect(i.getAttribute('title')).toContain('prueba.otra');
+    expect(i.textContent).toContain('syn.bandeja.purga: falló el');
+    expect(i.textContent).toContain('(TimeoutException)');
+    expect(i.textContent).toContain('prueba.otra');
     expect(el.querySelector('[data-semaforo="verde"]')).not.toBeNull();
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('CP-CORE-56: el detalle de las fallas se abre y se cierra con el teclado, sin depender del puntero', async () => {
+    const { f, ctl, el } = await montar();
+    ctl.expectOne(URL).flush({
+      ...VERDE,
+      tareasFallidas: [
+        { tarea: 'prueba.uno', falloEn: '2026-12-01T03:00:00Z', detalle: 'TimeoutException' },
+        { tarea: 'prueba.dos', falloEn: '2026-12-01T04:00:00Z', detalle: null },
+      ],
+    });
+    await asentar(f);
+    const d = el.querySelector('details[data-tareas]') as HTMLDetailsElement;
+    const s = d.querySelector('summary') as HTMLElement;
+    // `summary` es enfocable y se activa con Intro o Espacio de forma nativa (jsdom solo simula el clic).
+    expect(s.textContent).toContain('2 tareas con falla');
+    expect(d.open).toBe(false);
+    s.click();
+    expect(d.open).toBe(true);
+    const renglones = [...d.querySelectorAll('li')].map((li) => li.textContent ?? '');
+    expect(renglones).toHaveLength(2);
+    expect(renglones[0]).toContain('prueba.uno: falló el');
+    expect(renglones[0]).toContain('(TimeoutException)');
+    expect(renglones[1]).toContain('prueba.dos');
+    expect(d.textContent).toContain('Avisa al administrador.');
+    expect(await violacionesAxe(el)).toEqual([]);
+    s.focus();
+    s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(d.open).toBe(false);
+    expect(document.activeElement).toBe(s);
   });
 
   it('CP-CORE-56: sin tareas fallando no hay aviso; con una, en singular', async () => {

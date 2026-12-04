@@ -28,7 +28,8 @@ export interface AdaptadorDeDiario<D> {
   readonly idDe: (d: D) => string;
   /** El grupo al que pertenece (la compra, el documento): una pestaña viva con algo en curso de él bloquea a las demás. */
   readonly grupoDe: (d: D) => string;
-  readonly anotar: (usuarioId: string, d: D, clave: string) => void;
+  /** `false`: no se pudo escribir y el primer envío no sale (DEC-195, DEC-196). */
+  readonly anotar: (usuarioId: string, d: D, clave: string) => boolean | void;
   readonly renovarLatido: (id: string) => void;
   readonly sinResolver: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
   readonly deOtraPestana: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
@@ -56,6 +57,9 @@ export const AVISO_SIN_PESTANA =
 /** Lo que se dice cuando, por lo mismo, no se puede comprobar nada (IT-110). */
 export const AVISO_SIN_PESTANA_AL_COMPROBAR =
   'No se pudo comprobar: no hay espacio en este navegador para asegurar que otra pestaña no esté con la misma operación. Libera espacio de almacenamiento y recarga la página.';
+/** Lo que se dice cuando no se pudo anotar el envío en el diario: no salió (DEC-195, DEC-196). */
+export const AVISO_SIN_DIARIO =
+  'No se envió nada: no hay espacio en este navegador para anotar la operación. Libera espacio de almacenamiento y vuelve a intentarlo.';
 /** Como `pestanaLista()`, sin rechazarse: `false` es que no se puede enviar. */
 export const pestanaDisponible = (): Promise<boolean> =>
   pestanaLista().then(
@@ -145,8 +149,14 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     // Otra pestaña viva tiene algo en curso de este grupo: no se envía nada hasta que termine.
     if (this.otraPestanaTieneAlgo(this.diario.grupoDe(datos), true)) return null;
     this.ultimo = datos;
+    // Una vez que salió, las repeticiones no dependen de poder reescribir: la anotación ya está.
+    let salio = false;
     const resuelto = await this.envio.enviar(datos, (clave) => {
-      this.anotar(datos, clave);
+      if (this.anotar(datos, clave) === false && !salio) {
+        const error = { clase: 'regla', mensaje: AVISO_SIN_DIARIO, recargar: false };
+        return Promise.resolve({ ok: false, error } as unknown as R);
+      }
+      salio = true;
       this.iniciarLatido(this.diario.idDe(datos));
       return llamada(clave);
     });
@@ -302,10 +312,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     this.fase.set('libre');
   }
 
-  private anotar(d: D, clave: string): void {
+  private anotar(d: D, clave: string): boolean | void {
     const usuario = this.diario.usuarioId();
     if (usuario === null) return;
-    this.diario.anotar(usuario, d, clave);
+    return this.diario.anotar(usuario, d, clave);
   }
 
   private iniciarLatido(id: string): void {

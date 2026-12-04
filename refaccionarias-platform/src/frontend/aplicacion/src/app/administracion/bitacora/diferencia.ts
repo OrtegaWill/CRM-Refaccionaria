@@ -6,10 +6,14 @@ export interface FilaDeDiferencia {
   readonly cambio: 'agregado' | 'quitado' | 'modificado';
 }
 
+/** Lo que entrega el servidor en lugar de un valor que el usuario no puede consultar (SPEC-CORE-002 §9). */
+const VALOR_OCULTO = '[oculto]';
+
 /** Un valor del JSON de la bitácora para mostrarlo; los objetos van como JSON compacto. */
 export function textoDeValorDeBitacora(valor: unknown): string {
   if (valor === null) return 'null';
   if (valor === undefined) return '—';
+  if (valor === VALOR_OCULTO) return 'Oculto (requiere permiso)';
   if (typeof valor === 'string') return valor;
   return JSON.stringify(valor);
 }

@@ -20,7 +20,12 @@ import {
 import { Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
 import { mostrarFecha } from '../ter-cat/comun';
-import { ArqueoDialogo, CorteDialogo, MovimientoDialogo } from './turno-dialogos';
+import {
+  ArqueoDialogo,
+  CorteDialogo,
+  MovimientoDialogo,
+  movimientosPendientesDe,
+} from './turno-dialogos';
 import { PERMISOS_VEN } from './permisos';
 
 const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: 'Retiro' } as const;
@@ -77,7 +82,9 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
               [titulo]="
                 b.cobro || b.anticipo
                   ? 'Hay un cobro sin confirmar'
-                  : 'Hay una devolución de anticipo sin confirmar'
+                  : b.devolucion
+                    ? 'Hay una devolución de anticipo sin confirmar'
+                    : 'Hay un movimiento de caja sin confirmar'
               "
               data-corte-bloqueado
             >
@@ -98,6 +105,12 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
                 <span data-ir-devolucion-anticipo>
                   Hay una devolución de anticipo sin confirmar: ábrela en
                   <a routerLink="../anticipos">Anticipos</a> para consultarla y vuelve aquí.
+                </span>
+              }
+              @if (b.movimiento) {
+                <span data-ir-movimiento>
+                  Hay un movimiento de caja sin confirmar: abre «Registrar movimiento» para
+                  consultarlo y vuelve aquí.
                 </span>
               }
             </ui-aviso>
@@ -225,6 +238,7 @@ export class TurnoActual {
     cobro: boolean;
     anticipo: boolean;
     devolucion: boolean;
+    movimiento: boolean;
   } | null>(null);
   protected readonly importe = (n: number) => formatearImporte(n);
   protected readonly fecha = mostrarFecha;
@@ -317,13 +331,15 @@ export class TurnoActual {
     const usuario = this.sesion.usuario();
     const pendientes = usuario === null ? [] : cobrosPendientesDe(usuario);
     const devolucion = usuario !== null && devolucionesDeAnticipoPendientes(usuario).length > 0;
+    const movimiento = usuario !== null && movimientosPendientesDe(usuario);
     this.corteBloqueado.set(
-      pendientes.length === 0 && !devolucion
+      pendientes.length === 0 && !devolucion && !movimiento
         ? null
         : {
             cobro: pendientes.some((e) => e.tipo !== 'anticipo'),
             anticipo: pendientes.some((e) => e.tipo === 'anticipo'),
             devolucion,
+            movimiento,
           },
     );
     if (this.corteBloqueado()) return;

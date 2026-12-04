@@ -51,6 +51,39 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     await asentar(f);
   }
 
+  it('CP-POS-56: sin poder escribir el diario no se aplica el anticipo (DEC-196)', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      {
+        provide: DATOS_SUPERPOSICION,
+        useValue: { documentoId: 'doc-1', folio: 'VM-000001', clienteId: 'cl-1' },
+      },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AplicarAnticipoDialogo);
+    f.detectChanges();
+    await leer(ctl, f);
+    (f.componentInstance as unknown as { elegir(id: string): void }).elegir('an-1');
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const escribirDeVerdad = Storage.prototype.setItem;
+    const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
+      this: Storage,
+      k,
+      v,
+    ) {
+      if (k.startsWith('pestana.')) return escribirDeVerdad.call(this, k, v);
+      throw new DOMException('lleno', 'QuotaExceededError');
+    });
+    (el.querySelector('[data-aplicar]') as HTMLButtonElement).click();
+    await asentar(f);
+    espia.mockRestore();
+    ctl.expectNone(`${VEN}/anticipos/an-1/aplicar`);
+    // Rechazado sin salir, se releen los saldos.
+    await leer(ctl, f);
+    expect(el.querySelector('[data-error-anticipo]')?.textContent).toContain('No se envió nada');
+  });
+
   it('BR-VEN-012 (T7): aplica lo que cabe con la versión del anticipo y, sin respuesta, repite el mismo envío', async () => {
     const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
       {

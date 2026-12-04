@@ -184,8 +184,13 @@ public sealed class BuscadorDeDuplicados(ComandosSql sql, IEnumerable<IIdentific
     }
 }
 
-/// <summary>El cliente «público en general» de cada empresa (BR-TER-005): uno por empresa, bajo una llave única. Lo crea la primera vez que se necesita.</summary>
-public sealed class PublicoEnGeneral(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores)
+/// <summary>
+/// El cliente «público en general» de cada empresa (BR-TER-005): uno por empresa, bajo una llave única. Lo crea la primera vez que se necesita,
+/// con el origen de la sesión, su bitácora y el evento <c>ter.tercero.creado</c> en la misma transacción (BR-CORE-007, regla dura 11).
+/// Sin sesión (solo comandos del servidor y pruebas) no hay sucursal a la que publicar: queda la bitácora, sin evento.
+/// </summary>
+public sealed class PublicoEnGeneral(
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores)
 {
     public async Task<Guid> AsegurarAsync(Guid empresaId, CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(
@@ -200,13 +205,24 @@ public sealed class PublicoEnGeneral(IConexionOperacion operacion, ComandosSql s
                 var id = identificadores.Nuevo();
                 try
                 {
-                    var ahora = Utiles.Truncar(reloj.Ahora);
+                    var sesion = contexto.Sesion;
+                    (string, object?)[] origen = sesion is null
+                        ? [("@ahora", Utiles.Truncar(reloj.Ahora)), ("@u", operacion.Auditoria.UsuarioId), ("@dsp", operacion.Auditoria.DispositivoId)]
+                        : Utiles.Origen(sesion, reloj.Ahora);
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, es_publico_general, nombre_busqueda, creado_en) VALUES (@id, @e, 'fisica', 'Público en general', 'activo', 1, 'publico en general', @ahora)",
-                        ct, ("@id", id), ("@e", empresaId), ("@ahora", ahora));
+                        $"INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, es_publico_general, nombre_busqueda, {Utiles.ColumnasDeCreacion}) "
+                        + $"VALUES (@id, @e, 'fisica', 'Público en general', 'activo', 1, 'publico en general', {Utiles.ValoresDeCreacion})",
+                        ct, origen.Con(("@id", id), ("@e", empresaId)));
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO ter_tercero_rol (id, empresa_id, tercero_id, rol, desde, creado_en) VALUES (@r, @e, @id, 'cliente', @ahora, @ahora)",
-                        ct, ("@r", identificadores.Nuevo()), ("@e", empresaId), ("@id", id), ("@ahora", ahora));
+                        $"INSERT INTO ter_tercero_rol (id, empresa_id, tercero_id, rol, desde, {Utiles.ColumnasDeCreacion}) VALUES (@r, @e, @id, 'cliente', @ahora, {Utiles.ValoresDeCreacion})",
+                        ct, origen.Con(("@r", identificadores.Nuevo()), ("@e", empresaId), ("@id", id)));
+                    var creado = (await new LectorDeTerceros(sql).UnoAsync(empresaId, id, ct))!;
+                    await registro.BitacoraAsync("ter_tercero", id, "alta", null, AdministrarTerceros.Foto(creado), ct);
+                    if (sesion is not null)
+                    {
+                        await registro.EventoAsync(sesion, EventosDeTerceros.TerceroCreado, await FotoDeRegistro.TerceroAsync(sql, empresaId, id, null, ct), ct);
+                    }
+
                     return Resultado.Correcto(id);
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
@@ -612,7 +628,7 @@ public sealed class AdministrarTerceros(
         return new { id = filas[0].Id, nombre = filas[0].Nombre, roles };
     }
 
-    private static Dictionary<string, object?> Foto(TerceroDto t) => new()
+    internal static Dictionary<string, object?> Foto(TerceroDto t) => new()
     {
         ["tipoPersona"] = t.TipoPersona,
         ["nombre"] = t.Nombre,

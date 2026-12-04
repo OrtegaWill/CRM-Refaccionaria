@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
@@ -183,9 +184,16 @@ export class ControladorDeCobro {
     this.fase.set('enviando');
     this.modo.set(datos.modo);
     this.ultimo = datos;
+    // Una vez que salió, las repeticiones no dependen de poder reescribir: la anotación ya está.
+    let salio = false;
     const resuelto = await this.envio.enviar(datos, (clave) => {
       // Antes de salir (y en cada repetición): lo que permite saber, después de recargar, si quedó registrado.
-      this.anotar(datos, clave);
+      // Sin esa anotación, lo que mueve dinero (lleva pagos) no sale (DEC-195, DEC-196).
+      if (this.anotar(datos, clave) === false && !salio && datos.pagoIds.length > 0) {
+        const error: ErrorDeApi = { clase: 'regla', mensaje: AVISO_SIN_DIARIO, recargar: false };
+        return Promise.resolve({ ok: false as const, error });
+      }
+      salio = true;
       this.iniciarLatido(datos.documentoId);
       return llamada(clave);
     });
@@ -351,10 +359,10 @@ export class ControladorDeCobro {
     this.latido = null;
   }
 
-  private anotar(d: DatosDelEnvio, clave: string): void {
+  private anotar(d: DatosDelEnvio, clave: string): boolean | void {
     const usuario = this.usuarioId();
     if (usuario === null) return;
-    anotarCobro({
+    return anotarCobro({
       usuarioId: usuario,
       tipo: d.abono ? 'abono' : d.modo === 'anticipo' || d.modo === 'documento' ? d.modo : 'venta',
       clave,

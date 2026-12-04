@@ -1,5 +1,8 @@
+using System.Data;
+using System.Globalization;
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
+using Plataforma.Compartido.Datos;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Dominio;
 
@@ -149,8 +152,55 @@ internal sealed class RepositorioDesafios(SincronizacionContexto contexto) : IRe
     }
 }
 
-internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto contexto) : IRepositorioIntentosDeActivacion
+internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto contexto, IConexionOperacion operacion) : IRepositorioIntentosDeActivacion
 {
+    private const int SegundosDeEsperaDelCandado = 10;
+
+    // El nombre es de toda la instancia de MySQL: incluye la base. SHA2 de 256 bits cabe en los 64 caracteres que admite.
+    private const string Nombre = "SHA2(CONCAT_WS(':', 'syn.activacion', DATABASE(), @origen), 256)";
+
+    public async Task<T> EnExclusivaPorOrigenAsync<T>(string origen, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion)
+    {
+        if (operacion.Transaccion is not null)
+        {
+            throw new InvalidOperationException("El candado del origen se toma antes de la transacción: soltarlo antes de confirmar no serializa.");
+        }
+
+        if (operacion.Conexion.State != ConnectionState.Open)
+        {
+            await operacion.Conexion.OpenAsync(cancelacion);
+        }
+
+        if (await CandadoAsync($"SELECT GET_LOCK({Nombre}, {SegundosDeEsperaDelCandado})", origen, cancelacion) != 1)
+        {
+            return siOcupado;
+        }
+
+        try
+        {
+            return await trabajo(cancelacion);
+        }
+        finally
+        {
+            // Si la conexión murió, MySQL ya soltó el candado.
+            if (operacion.Conexion.State == ConnectionState.Open)
+            {
+                _ = await CandadoAsync($"SELECT RELEASE_LOCK({Nombre})", origen, CancellationToken.None);
+            }
+        }
+    }
+
+    private async Task<long> CandadoAsync(string sentencia, string origen, CancellationToken cancelacion)
+    {
+        await using var comando = operacion.Conexion.CreateCommand();
+        comando.CommandText = sentencia;
+        var parametro = comando.CreateParameter();
+        parametro.ParameterName = "@origen";
+        parametro.Value = origen;
+        _ = comando.Parameters.Add(parametro);
+        return await comando.ExecuteScalarAsync(cancelacion) is { } valor and not DBNull ? Convert.ToInt64(valor, CultureInfo.InvariantCulture) : 0;
+    }
+
     public async Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion)
     {
         contexto.Intentos.Add(intento);

@@ -9,7 +9,7 @@ import { PendientesCrmServicio } from '@nucleo/crm';
 
 /**
  * Inicio con la bandera `crm` (IT-061): lo de siempre y, debajo, «Mis pendientes». Sin permiso de CRM el panel no se
- * pinta. Abrir una tarea abre su panel; al cambiar algo se vuelve a pedir lo que el servidor dice.
+ * pinta. Abrir una tarea abre su panel; al cerrarlo se vuelve a pedir lo que el servidor dice.
  */
 @Component({
   selector: 'app-inicio',
@@ -29,7 +29,8 @@ export class Inicio {
       titulo: 'Tarea',
       datos: { tarea: t },
     });
-    const r = await firstValueFrom(ref.cerrado);
-    if (r) void this.pendientes.refrescar();
+    await firstValueFrom(ref.cerrado, { defaultValue: undefined });
+    // Se pide siempre: tras un 409 el panel puede cerrarse sin resultado y lo visto ya no es lo vigente.
+    void this.pendientes.refrescar();
   }
 }

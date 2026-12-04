@@ -1,14 +1,44 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { SesionServicio } from '@nucleo';
+import { INTERVALO_DEL_LATIDO_MS, crearDiario, esTexto } from '@nucleo/comun/diario-de-envios';
+import type { EntradaBase } from '@nucleo/comun/diario-de-envios';
+import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import {
+  AVISO_SIN_PESTANA_AL_COMPROBAR,
+  OperacionConDiario,
+} from '@nucleo/comun/operacion-con-diario';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { PosServicio } from '@nucleo/pos';
-import type { Corte, ErrorDeApi, RespuestaDeCorte, TipoDeMovimiento, Turno } from '@nucleo/pos';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import type {
+  Corte,
+  ErrorDeApi,
+  MovimientoDeCaja,
+  RespuestaDeCorte,
+  TipoDeMovimiento,
+  Turno,
+} from '@nucleo/pos';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { FormasDePago, MENSAJE_SIN_MOTIVOS_DE_CAJA, MotivosDeCaja } from './catalogos-pos';
 import { Declaracion, declaradoDe } from './declaracion';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { confirmar } from '../administracion/compartido/confirmacion';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // Movimiento de caja
@@ -21,9 +51,54 @@ const TIPOS: readonly { valor: TipoDeMovimiento; etiqueta: string }[] = [
 ];
 
 /**
+ * Diario de los movimientos de caja sin respuesta (IT-156, H1; L27). Como el de cobros y el de dinero: **solo
+ * identificadores** (la clave, el `movimientoId` y el turno), ningún importe, tipo ni motivo. Permite, al abrir otro
+ * movimiento o tras recargar, preguntar si el anterior quedó registrado en lugar de registrarlo dos veces.
+ */
+interface EntradaDeMovimiento extends EntradaBase {
+  readonly movimientoId: string;
+  readonly turnoId: string;
+}
+interface DatosDelMovimiento {
+  readonly movimientoId: string;
+  readonly turnoId: string;
+}
+const diarioDeMovimientos = crearDiario<EntradaDeMovimiento>({
+  claveDeAlmacen: 'pos.diario-de-movimientos',
+  idDe: (e) => e.movimientoId,
+  validar: (x) => esTexto(x['movimientoId'], 64) && esTexto(x['turnoId'], 64),
+});
+const aEntrada = (e: EntradaDeMovimiento) => ({
+  id: e.movimientoId,
+  dueno: e.dueno,
+  datos: { movimientoId: e.movimientoId, turnoId: e.turnoId },
+});
+/** ¿Esta persona tiene algún movimiento de caja sin confirmar, de cualquier pestaña? Con alguno no se cierra el turno. */
+export const movimientosPendientesDe = (usuarioId: string): boolean =>
+  diarioDeMovimientos.pendientesDe(usuarioId).length > 0;
+export const AVISO_SIN_DIARIO_DE_MOVIMIENTOS =
+  'No se registró el movimiento: este navegador no puede guardar el diario de movimientos y, si se pierde la respuesta, no se sabría si quedó. Libera espacio de almacenamiento y recarga la página.';
+const ANTERIOR_NO_REGISTRADO =
+  'Un movimiento anterior sin respuesta no quedó registrado. Si todavía hace falta, captúralo de nuevo.';
+const NO_EXISTE = {
+  ok: false,
+  error: { clase: 'no-existe', mensaje: '', recargar: false },
+} as const;
+const SIN_DIARIO: ErrorDeApi = {
+  clase: 'regla',
+  mensaje: AVISO_SIN_DIARIO_DE_MOVIMIENTOS,
+  recargar: false,
+};
+const SIN_SABER = {
+  ok: false,
+  error: { clase: 'servidor', mensaje: '', recargar: false },
+} as const;
+
+/**
  * Entrada, salida o retiro de efectivo del turno (SPEC-POS-001 §5.1). Lleva su identificador (`movimientoId`) y no se edita
  * ni se borra: un movimiento mal capturado se corrige con el contrario. Los motivos son del negocio: sin ninguno no se guarda.
- * Una salida mayor que el efectivo la rechaza el servidor sin revelar cuánto hay.
+ * Una salida mayor que el efectivo la rechaza el servidor sin revelar cuánto hay. Con la respuesta perdida (IT-156, H1) el
+ * envío queda congelado: solo sale ese mismo cuerpo con la misma clave, o se consulta en la lista del turno si quedó.
  */
 @Component({
   selector: 'app-movimiento-dialogo',
@@ -37,6 +112,70 @@ const TIPOS: readonly { valor: TipoDeMovimiento; etiqueta: string }[] = [
       }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-movimiento>{{ e.mensaje }}</ui-aviso>
+      }
+      @if (aviso(); as a) {
+        <ui-aviso tono="correcto" data-ya-registrado>{{ a }}</ui-aviso>
+      }
+      @if (op.sinPestana()) {
+        <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+      }
+      @switch (op.fase()) {
+        @case ('por-confirmar') {
+          <ui-aviso tono="advertencia" titulo="No sabemos si se registró" data-por-confirmar>
+            No se recibió respuesta. No lo captures de nuevo.
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-reintentar
+              (click)="reintentar()"
+            >
+              Reintentar con los mismos datos
+            </button>
+            <button uiBoton type="button" data-consultar (click)="consultar()">
+              Consultar si ya se registró
+            </button>
+          </ui-aviso>
+        }
+        @case ('no-registrada') {
+          <ui-aviso
+            tono="advertencia"
+            titulo="El movimiento no quedó registrado"
+            data-no-registrada
+          >
+            <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirlo</button>
+            <button uiBoton type="button" data-descartar (click)="capturarDeNuevo()">
+              Capturar de nuevo
+            </button>
+          </ui-aviso>
+        }
+        @case ('otra-pestana') {
+          <ui-aviso tono="informacion" data-otra-pestana>
+            Otra pestaña está registrando un movimiento de este turno.
+            <button uiBoton type="button" (click)="consultar()">Comprobar de nuevo</button>
+          </ui-aviso>
+        }
+      }
+      @if (anteriorNoRegistrado()) {
+        <ui-aviso tono="advertencia" data-anterior-no-registrado>
+          {{ anteriorNoRegistradoTexto }}
+          <button
+            uiBoton
+            type="button"
+            data-confirmar-nuevo
+            (click)="anteriorNoRegistrado.set(false)"
+          >
+            Entendido, capturar otro
+          </button>
+        </ui-aviso>
+      }
+      @if (dudosa()) {
+        <ui-aviso tono="advertencia" data-dudosa>
+          No se pudo comprobar un movimiento anterior. No se registra otro hasta saberlo.
+          <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
+            Consultar si ya se registró
+          </button>
+        </ui-aviso>
       }
       <ui-segmentado
         etiqueta="Tipo de movimiento"
@@ -62,7 +201,7 @@ const TIPOS: readonly { valor: TipoDeMovimiento; etiqueta: string }[] = [
           type="submit"
           variante="primario"
           data-guardar-movimiento
-          [disabled]="guardando() || motivos.sinMotivos()"
+          [disabled]="bloqueado() || motivos.sinMotivos()"
         >
           Registrar
         </button>
@@ -76,8 +215,10 @@ export class MovimientoDialogo {
   private readonly datos = inject(DATOS_SUPERPOSICION) as { turnoId: string };
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   private readonly api = inject(PosServicio);
+  private readonly sesion = inject(SesionServicio);
   protected readonly motivos = inject(MotivosDeCaja);
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS_DE_CAJA;
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly tipos = TIPOS;
   protected readonly tipo = signal<TipoDeMovimiento>('retiro');
   protected readonly importe = signal('');
@@ -85,25 +226,75 @@ export class MovimientoDialogo {
   protected readonly observaciones = signal('');
   protected readonly errores = signal<Readonly<Record<string, string>>>({});
   protected readonly error = signal<ErrorDeApi | null>(null);
-  protected readonly guardando = signal(false);
-  private readonly movimientoId = uuidV7();
-  private readonly intento = new IntentoLogico();
+  protected readonly aviso = signal<string | null>(null);
+  protected readonly recuperando = signal(true);
+  /** El diario recuperó uno que el servidor no tiene: se dice y se confirma antes de capturar otro. */
+  protected readonly anteriorNoRegistrado = signal(false);
+  protected readonly anteriorNoRegistradoTexto = ANTERIOR_NO_REGISTRADO;
+  private readonly superposicion = inject(SuperposicionServicio);
+  /** Lo que devolvió el diario al anotar este envío: sin anotar, el primero no sale. */
+  private anotado = false;
+  private movimientoId = uuidV7();
+
+  protected readonly op = new OperacionConDiario<
+    DatosDelMovimiento,
+    ResultadoApi<MovimientoDeCaja>
+  >({
+    usuarioId: () => this.sesion.usuario(),
+    consulta: (d) => this.estaRegistrado(d),
+    idDe: (d) => d.movimientoId,
+    grupoDe: (d) => d.turnoId,
+    claseDe: () => 'movimiento',
+    anotar: (usuarioId, d, clave) => {
+      this.anotado = diarioDeMovimientos.anotar({ usuarioId, clave, ...d });
+    },
+    renovarLatido: (id) => diarioDeMovimientos.renovarLatido(id),
+    sinResolver: (u, t) =>
+      diarioDeMovimientos.sinResolver(u, Date.now(), (e) => e.turnoId === t).map(aEntrada),
+    deOtraPestana: (u, t) =>
+      diarioDeMovimientos.deOtraPestana(u, Date.now(), (e) => e.turnoId === t).map(aEntrada),
+    tomar: (id, ahora, abandonada) => diarioDeMovimientos.tomar(id, ahora, abandonada),
+    resolver: (id) => diarioDeMovimientos.resolver(id),
+    intervaloDelLatidoMs: INTERVALO_DEL_LATIDO_MS,
+  });
+  protected readonly dudosa = computed(() =>
+    this.op.recuperadas().some((r) => r.existe === 'desconocido'),
+  );
+  /** Mientras algo está en el aire (este envío o uno anterior sin saber) no sale otro movimiento. */
+  protected readonly bloqueado = computed(
+    () =>
+      this.recuperando() ||
+      this.op.fase() !== 'libre' ||
+      this.dudosa() ||
+      this.anteriorNoRegistrado(),
+  );
 
   constructor() {
     void this.motivos.asegurar();
+    inject(DestroyRef).onDestroy(() => this.op.descartar());
     guardarCierreDelPanel(
       this.ref,
-      () => this.importe().trim() !== '' || this.observaciones().trim() !== '',
+      () =>
+        this.op.fase() !== 'libre' ||
+        this.importe().trim() !== '' ||
+        this.observaciones().trim() !== '',
     );
+    // Mientras sale o se consulta no se cierra: la respuesta debe llegar aquí (como en el corte).
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () =>
+      this.op.fase() !== 'enviando' &&
+      this.op.fase() !== 'consultando' &&
+      (guardia ? guardia() : true);
+    void this.iniciar();
   }
 
   protected cambiarTipo(t: TipoDeMovimiento | null): void {
-    if (t) this.tipo.set(t);
+    if (t && !this.bloqueado()) this.tipo.set(t);
   }
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.guardando()) return;
+    if (this.bloqueado()) return;
     const n = leerImporte(this.importe());
     const e: Record<string, string> = {};
     if (n === null || n === 0)
@@ -113,8 +304,9 @@ export class MovimientoDialogo {
     if (!this.motivoId()) e['motivo'] = 'Elige el motivo del movimiento.';
     this.errores.set(e);
     if (Object.keys(e).length) return;
-    this.guardando.set(true);
     this.error.set(null);
+    this.aviso.set(null);
+    // El cuerpo se fija aquí: lo que se reintenta es exactamente esto, aunque después se edite la captura.
     const cuerpo = {
       movimientoId: this.movimientoId,
       tipo: this.tipo(),
@@ -122,12 +314,78 @@ export class MovimientoDialogo {
       motivoId: this.motivoId() as string,
       ...(this.observaciones().trim() ? { observaciones: this.observaciones().trim() } : {}),
     };
-    const r = await this.intento.ejecutar(cuerpo, (k) =>
-      this.api.registrarMovimiento(this.datos.turnoId, cuerpo, k),
+    const turnoId = this.datos.turnoId;
+    if (!diarioDeMovimientos.disponible()) {
+      this.error.set(SIN_DIARIO);
+      return;
+    }
+    this.anotado = false;
+    // Una vez que salió, el reintento no depende de poder reescribir el diario: la anotación ya está.
+    let salio = false;
+    await this.resolver(
+      await this.op.enviar({ movimientoId: cuerpo.movimientoId, turnoId }, (k) => {
+        // Sin anotar en el diario (lleno, otra pestaña, sin sesión) no sale: una respuesta perdida no se recuperaría.
+        if (!this.anotado && !salio)
+          return Promise.resolve({ ok: false as const, error: SIN_DIARIO });
+        salio = true;
+        return this.api.registrarMovimiento(turnoId, cuerpo, k);
+      }),
     );
-    this.guardando.set(false);
-    if (r.ok) this.ref.cerrar(true);
-    else this.error.set(r.error);
+  }
+
+  protected async reintentar(): Promise<void> {
+    await this.resolver(await this.op.reintentar());
+  }
+
+  protected async consultar(): Promise<void> {
+    if ((await this.op.consultar()) === 'si') this.ref.cerrar(true);
+  }
+
+  protected async capturarDeNuevo(): Promise<void> {
+    if (
+      !(await confirmar(this.superposicion, {
+        titulo: 'Capturar otro movimiento',
+        mensaje:
+          'El movimiento sin respuesta no quedó registrado. Captura otro solo si todavía hace falta.',
+        textoConfirmar: 'Capturar otro',
+      }))
+    )
+      return;
+    this.op.cancelarEnvio();
+    this.movimientoId = uuidV7();
+  }
+
+  protected async consultarAnteriores(): Promise<void> {
+    await this.op.consultarRecuperadas();
+    this.avisarRecuperadas();
+  }
+
+  private async iniciar(): Promise<void> {
+    await this.op.recuperar(this.datos.turnoId);
+    this.avisarRecuperadas();
+    this.recuperando.set(false);
+  }
+
+  private avisarRecuperadas(): void {
+    if (this.op.recuperadas().some((r) => r.existe === 'no')) this.anteriorNoRegistrado.set(true);
+    if (this.op.recuperadas().some((r) => r.existe === 'si'))
+      this.aviso.set(
+        'Un movimiento anterior sin respuesta sí quedó registrado: revisa los movimientos del turno antes de capturar otro.',
+      );
+  }
+
+  /** ¿Está en la lista del turno? Si la lista no cabe en una página y no aparece, no se sabe: no se da por no registrado. */
+  private async estaRegistrado(d: DatosDelMovimiento): Promise<ResultadoApi<unknown>> {
+    const r = await this.api.listarMovimientos(d.turnoId);
+    if (!r.ok) return r;
+    if (r.valor.datos.some((m) => m.id === d.movimientoId)) return r;
+    return r.valor.total > r.valor.datos.length ? SIN_SABER : NO_EXISTE;
+  }
+
+  private async resolver(e: Awaited<ReturnType<MovimientoDialogo['op']['enviar']>>): Promise<void> {
+    if (!e || e.destino === 'por-confirmar') return;
+    if (e.resultado.ok) this.ref.cerrar(true);
+    else this.error.set(e.resultado.error);
   }
 }
 
