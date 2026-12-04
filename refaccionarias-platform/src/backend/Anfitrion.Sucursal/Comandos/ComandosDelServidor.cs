@@ -20,6 +20,7 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <item><c>primera-configuracion --organizacion &lt;n&gt; --empresa &lt;razón social&gt; --rfc &lt;r&gt; --sucursal-codigo &lt;c&gt; --sucursal-nombre &lt;n&gt; --zona &lt;IANA&gt;
 /// --admin-nombre-acceso &lt;u&gt; --admin-nombre &lt;n&gt; [--moneda &lt;ISO&gt;] [--precios-con-impuesto &lt;true|false&gt;]</c>: crea la organización, la empresa, la sucursal y
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
+/// <item><c>verificar-datos</c>: tras migrar o restaurar, comprueba saldos, folios y referencias huérfanas de cada módulo que ofrece verificación; solo lee. Sale con 0 si pasa y 1 si falla.</item>
 /// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
 /// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
 /// <item><c>cargar-catalogos-fiscales &lt;zip&gt; [--reactivar]</c>: carga la versión de los catálogos del SAT que viaja en el ZIP (SPEC-FIS-001 §6.1 punto 15). Repetir el mismo archivo no cambia
@@ -36,6 +37,7 @@ public static class ComandosDelServidor
     public const string PrimeraConfiguracion = "primera-configuracion";
     public const string RegistrarRespaldo = "registrar-respaldo";
     public const string CargarCatalogosFiscales = "cargar-catalogos-fiscales";
+    public const string VerificarLosDatos = "verificar-datos";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -49,7 +51,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -65,7 +67,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ".");
             return UsoIncorrecto;
         }
 
@@ -84,7 +86,7 @@ public static class ComandosDelServidor
             errorDeUso = comando switch
             {
                 PrimeraPc => ValidarPrimeraPc(opciones),
-                Migrar => Desconocidas(opciones, []),
+                Migrar or VerificarLosDatos => Desconocidas(opciones, []),
                 PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
                 RegistrarRespaldo => ValidarRespaldo(opciones),
                 CargarCatalogosFiscales => null,
@@ -112,6 +114,12 @@ public static class ComandosDelServidor
             constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
         }
 
+        if (comando == VerificarLosDatos)
+        {
+            // Verificar no cambia la base: ni siquiera aplica migraciones pendientes; con el esquema atrasado el arranque lo rechaza.
+            constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "false";
+        }
+
         if (comando is Migrar or PrimeraConfiguracion)
         {
             // Con dos cuentas (IT-055) estos comandos trabajan con la de migrar; la de operar queda solo para saber a quién conceder.
@@ -128,7 +136,9 @@ public static class ComandosDelServidor
         try
         {
             // Solo las verificaciones y migraciones de la plataforma; no se inicia el servidor HTTP.
-            foreach (var servicio in anfitrion.Services.GetServices<IHostedService>().Where(s => s.GetType().Namespace?.StartsWith("Plataforma.", StringComparison.Ordinal) == true))
+            // Para verificar solo corren las comprobaciones de arranque del esquema: las tareas de los módulos escriben.
+            foreach (var servicio in anfitrion.Services.GetServices<IHostedService>().Where(s => s.GetType().Namespace?.StartsWith("Plataforma.", StringComparison.Ordinal) == true
+                && (comando != VerificarLosDatos || s is MigracionesAlArrancar or VerificadorArranque)))
             {
                 await servicio.StartAsync(cancelacion);
             }
@@ -147,6 +157,10 @@ public static class ComandosDelServidor
                 registro.LogInformation("Comando {Comando}: migraciones al día", Migrar);
                 await salida.WriteLineAsync("Migraciones al día.");
                 return Correcto;
+            case VerificarLosDatos:
+                var codigo = await VerificarDatos.EjecutarAsync(alcance.ServiceProvider, salida, cancelacion);
+                registro.LogInformation("Comando {Comando}: terminó con código {Codigo}", VerificarLosDatos, codigo);
+                return codigo;
             case RegistrarRespaldo:
                 return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
             case CargarCatalogosFiscales:
@@ -359,6 +373,7 @@ public static class ComandosDelServidor
     {
         PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
         Migrar => "Uso: migrar",
+        VerificarLosDatos => "Uso: verificar-datos",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>

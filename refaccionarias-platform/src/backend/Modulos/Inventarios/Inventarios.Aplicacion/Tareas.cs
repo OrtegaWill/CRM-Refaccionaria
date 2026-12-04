@@ -69,19 +69,7 @@ public sealed class TareasDeInventarios(IConexionOperacion operacion, ComandosSq
             var resultado = await operacion.EjecutarAsync(
                 async ct =>
                 {
-                    var revisados = (int)await sql.ContarAsync("SELECT COUNT(*) FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s", ct, ("@e", empresa), ("@s", sucursal));
-                    var diferencias = await sql.ListarAsync(
-                        "SELECT s.concepto_id, s.almacen_id, s.existencia, COALESCE(m.suma, 0), s.reservado, COALESCE(r.suma, 0), s.en_transito, COALESCE(t.suma, 0) FROM inv_saldo s "
-                        + "LEFT JOIN (SELECT concepto_id, almacen_id, SUM(sentido * cantidad) AS suma FROM inv_movimiento WHERE empresa_id = @e AND sucursal_id = @s GROUP BY concepto_id, almacen_id) m "
-                        + "ON m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id "
-                        + "LEFT JOIN (SELECT concepto_id, almacen_id, SUM(cantidad - cantidad_consumida) AS suma FROM inv_reserva WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'activa' GROUP BY concepto_id, almacen_id) r "
-                        + "ON r.concepto_id = s.concepto_id AND r.almacen_id = s.almacen_id "
-                        + "LEFT JOIN (SELECT l.concepto_id, t.almacen_destino_id AS almacen_id, SUM(l.cantidad_enviada - l.cantidad_recibida - l.cantidad_danada - l.cantidad_liberada) AS suma "
-                        + "FROM inv_traspaso_linea l JOIN inv_traspaso t ON t.id = l.traspaso_id WHERE t.empresa_id = @e AND t.sucursal_id = @s GROUP BY l.concepto_id, t.almacen_destino_id) t "
-                        + "ON t.concepto_id = s.concepto_id AND t.almacen_id = s.almacen_id "
-                        + "WHERE s.empresa_id = @e AND s.sucursal_id = @s AND (s.existencia <> COALESCE(m.suma, 0) OR s.reservado <> COALESCE(r.suma, 0) OR s.en_transito <> COALESCE(t.suma, 0)) LIMIT 100",
-                        l => new DiferenciaDeSaldo(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7)),
-                        ct, ("@e", empresa), ("@s", sucursal));
+                    var (revisados, diferencias) = await CompararSaldosAsync(empresa, sucursal, ct);
                     var id = identificadores.Nuevo();
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO inv_verificacion (id, empresa_id, sucursal_id, iniciada_en, terminada_en, saldos_revisados, diferencias, detalle) VALUES (@id, @e, @s, @i, @t, @r, @d, @det)",
@@ -94,5 +82,24 @@ public sealed class TareasDeInventarios(IConexionOperacion operacion, ComandosSq
         }
 
         return resultados;
+    }
+
+    /// <summary>La parte de la verificación que solo lee: los saldos de una sucursal que no son la suma de su origen (como mucho cien). Se llama dentro de una transacción.</summary>
+    internal async Task<(int Revisados, IReadOnlyList<DiferenciaDeSaldo> Diferencias)> CompararSaldosAsync(Guid empresa, Guid sucursal, CancellationToken ct)
+    {
+        var revisados = (int)await sql.ContarAsync("SELECT COUNT(*) FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s", ct, ("@e", empresa), ("@s", sucursal));
+        var diferencias = await sql.ListarAsync(
+            "SELECT s.concepto_id, s.almacen_id, s.existencia, COALESCE(m.suma, 0), s.reservado, COALESCE(r.suma, 0), s.en_transito, COALESCE(t.suma, 0) FROM inv_saldo s "
+            + "LEFT JOIN (SELECT concepto_id, almacen_id, SUM(sentido * cantidad) AS suma FROM inv_movimiento WHERE empresa_id = @e AND sucursal_id = @s GROUP BY concepto_id, almacen_id) m "
+            + "ON m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id "
+            + "LEFT JOIN (SELECT concepto_id, almacen_id, SUM(cantidad - cantidad_consumida) AS suma FROM inv_reserva WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'activa' GROUP BY concepto_id, almacen_id) r "
+            + "ON r.concepto_id = s.concepto_id AND r.almacen_id = s.almacen_id "
+            + "LEFT JOIN (SELECT l.concepto_id, t.almacen_destino_id AS almacen_id, SUM(l.cantidad_enviada - l.cantidad_recibida - l.cantidad_danada - l.cantidad_liberada) AS suma "
+            + "FROM inv_traspaso_linea l JOIN inv_traspaso t ON t.id = l.traspaso_id WHERE t.empresa_id = @e AND t.sucursal_id = @s GROUP BY l.concepto_id, t.almacen_destino_id) t "
+            + "ON t.concepto_id = s.concepto_id AND t.almacen_id = s.almacen_id "
+            + "WHERE s.empresa_id = @e AND s.sucursal_id = @s AND (s.existencia <> COALESCE(m.suma, 0) OR s.reservado <> COALESCE(r.suma, 0) OR s.en_transito <> COALESCE(t.suma, 0)) LIMIT 100",
+            l => new DiferenciaDeSaldo(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7)),
+            ct, ("@e", empresa), ("@s", sucursal));
+        return (revisados, diferencias);
     }
 }
