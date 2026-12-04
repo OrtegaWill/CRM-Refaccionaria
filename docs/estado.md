@@ -20,6 +20,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-111 POS: reembolso imprimible tras recargar | programador-2 | `iter/IT-111-pos-reembolso-tras-recargar` | `/root/wt/IT-111` | `ventas/documentos.ts` y spec | 2026-12-04 |
 | IT-081 Reportes: filtros (servidor) | programador-1 | `iter/IT-081-rep-filtros` | `/root/wt/IT-081` | `Modulos/Reportes`, `ConsultasVentasParaReportes.cs`, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
+| IT-112 FIS: avisos y cuentas de la cola | programador-1 | `iter/IT-112-fis-avisos-y-cola` | `/root/wt/IT-112` | `Modulos/Fiscal`, pruebas, cuentas y LEEME (encadenada sobre IT-092) | 2026-12-04 |
 
 ## Iteraciones cerradas
 
