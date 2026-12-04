@@ -45,3 +45,5 @@ Nada se compiló ni ejecutó.
 25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
 26. Corregir a la baja una recepción puede llevarse piezas reservadas para un cliente. Recomendación: rechazarlo si deja la reserva sin respaldo, salvo autorización registrada.
 27. Dos conteos ya cerrados del mismo producto aplican la diferencia dos veces al autorizarse. Recomendación: no permitir cerrar un conteo de un producto que tenga otro cerrado sin autorizar.
+28. Importar clientes y proveedores: borrador en `docs/borradores/importacion-de-terceros.md`, con 16 preguntas y recomendación. Hace falta tu aprobación.
+29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica.
