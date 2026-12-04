@@ -451,6 +451,9 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     boton(capa(), 'Cancelar')?.click();
     await asentar(m.f);
     expect(capa().querySelector('[data-guardar-movimiento]')).not.toBeNull();
+    // Ni se cierra ni ofrece descartar: mientras sale no hay confirmación que aceptar.
+    expect(document.body.textContent).not.toContain('Captura sin guardar');
+    expect(boton(document.body, 'Salir y descartar')).toBeFalsy();
   });
 
   it('H1: si el anterior no quedó registrado lo dice y pide confirmar antes de capturar otro', async () => {
@@ -472,7 +475,14 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     expect(registrar().disabled).toBe(false);
   });
 
-  it('H1: sin diario disponible no se envía y lo dice', async () => {
+  it.each([
+    ['sin diario disponible', (k: string) => k.startsWith('pos.diario-de-movimientos')],
+    // La sonda de disponibilidad sí escribe; lo que falla es anotar el envío.
+    [
+      'con diario disponible pero sin poder anotar',
+      (k: string) => k === 'pos.diario-de-movimientos',
+    ],
+  ])('H1: %s no se envía y lo dice', async (_caso, falla) => {
     const m = await montar();
     const original = Storage.prototype.setItem;
     const espia = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (
@@ -480,7 +490,7 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
       k: string,
       v: string,
     ) {
-      if (k.startsWith('pos.diario-de-movimientos')) throw new Error('lleno');
+      if (falla(k)) throw new Error('lleno');
       original.call(this, k, v);
     });
     try {
