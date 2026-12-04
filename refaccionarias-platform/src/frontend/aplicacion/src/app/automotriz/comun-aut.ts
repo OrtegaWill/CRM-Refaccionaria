@@ -8,6 +8,7 @@ import type {
   Resultado,
   TipoOpcion,
 } from '@nucleo/automotriz';
+import type { ContextoDeBusqueda } from '@nucleo/ventas';
 
 /** Cómo se presenta cada estado de compatibilidad. Siempre con texto: nunca solo color (criterio 1, diseno-interfaz §9). */
 export interface PresentacionDeCompatibilidad {
@@ -72,6 +73,23 @@ export function describirVehiculo(
   c: Pick<DescripcionDeConfiguracion, 'marca' | 'modelo' | 'anio' | 'motor'>,
 ): string {
   return `${c.marca} ${c.modelo} ${c.anio} · ${c.motor ? `motor ${c.motor}` : 'sin motor registrado'}`;
+}
+
+export const TIPO_DE_CONTEXTO = 'aut.configuracion';
+const LARGO_DE_CONTEXTO = 200;
+
+/**
+ * El vehículo como contexto de la cotización (SPEC-AUT-001, D-13): «Vehículo: marca modelo año · motor X», sin placa, serie
+ * ni datos del cliente; sin saltos de línea ni caracteres de control y recortado a 200.
+ */
+export function contextoDeVehiculo(
+  configuracionId: string,
+  descripcion: string,
+): ContextoDeBusqueda {
+  const limpio = `Vehículo: ${descripcion}`.replace(/\p{Cc}+/gu, ' ');
+  // Recorte sin partir un par suplente.
+  const corto = limpio.slice(0, LARGO_DE_CONTEXTO).replace(/[\uD800-\uDBFF]$/, '');
+  return { tipo: TIPO_DE_CONTEXTO, id: configuracionId, texto: corto.trim() };
 }
 
 /** `¿Hay existencia que prometer?`: solo una cantidad mayor que cero la promete. */
