@@ -56,6 +56,7 @@ del PDF de cotización con vehículo (CP-VEN-54, SPEC-VEN-002 V3).
 - **Bloquea:** imprimir a clientes.
 
 ### H-07. Prueba de impresora, lector y cajón (D-B; D-08, CL-11)
+**La prueba la hace el dueño (DEC-223); fuera de pendientes.**
 ¿Qué día se prueban en la PC con Windows, y qué modelo y conexión tienen el lector y el cajón?
 - **Opciones:** fijar fecha y modelos · posponer.
 - **Recomendación:** impresora por USB y cajón conectado a ella; la apertura del cajón se diseña después (DEC-136). La fecha y los modelos son del dueño.
@@ -197,6 +198,7 @@ genere un egreso relacionado con la global?
 - **Bloquea:** confirmar la regla; no se programa. El plazo ya es parámetro.
 
 ### H-27. Aceptación de la ola nocturna del POS
+**Aceptada y aprobada por el dueño: DEC-223.**
 El acta la da por aprobada por trazabilidad, con condiciones C1 a C8. ¿La acepta?
 - **Opciones:** aceptar · aceptar con condiciones · probar antes con el guion de 10 minutos del acta.
 - **Recomendación:** sin recomendación; la aceptación final es humana.
