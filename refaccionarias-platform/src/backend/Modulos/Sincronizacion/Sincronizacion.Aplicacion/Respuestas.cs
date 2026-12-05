@@ -49,6 +49,11 @@ public sealed record ResultadoDeActivacion(ActivacionDto? Activacion)
 public sealed record ResultadoDeDesafio(DesafioDto? Desafio, string? Motivo)
 {
     public bool Emitido => Desafio is not null;
+
+    /// <summary>No se emitió porque el origen llegó al límite de desafíos sin contestar (DEC-212, N-06).</summary>
+    public bool Limitado { get; private init; }
+
+    public static ResultadoDeDesafio PorLimite { get; } = new(null, null) { Limitado = true };
 }
 
 /// <summary>Estado de la conexión para la barra superior (SPEC-SYN-001 §5). Sin central configurado, <c>central</c> vale <c>no-configurado</c>.</summary>

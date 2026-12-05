@@ -29,6 +29,7 @@ internal static class RutasComunes
     public const string TipoNoEncontrado = "no-encontrado";
     public const string TipoConflicto = "conflicto";
     public const string TipoRegla = "regla-negocio";
+    public const string TipoLimite = "limite-excedido";
 
     public const int LimiteDeCuerpo = 16 * 1024;
 
