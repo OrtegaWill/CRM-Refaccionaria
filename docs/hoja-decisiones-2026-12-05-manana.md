@@ -1,5 +1,7 @@
 # Hoja de decisiones del dueño (2026-12-05, mañana)
 
+**Resuelta: DEC-219 (H-28 a H-48).**
+
 Continúa `docs/hoja-decisiones-2026-12-05.md` desde H-28 y no repite H-01 a H-27, que siguen abiertas. Fuentes: los
 hallazgos del 2026-12-05 en `docs/hallazgos/`, las fichas y revisiones IT-302, IT-304, IT-327, IT-328, IT-330 e IT-331
 (en sus ramas), SPEC-AUT-001 y, para H-39 a H-44, la cobertura de requisitos de E1. Elaborada por lectura de documentos, sin compilar. El estado de las ramas puede haber
@@ -191,12 +193,36 @@ Las condiciones de devolución siguen en H-26 (DP-20).
 - **Si no se decide:** el defecto sigue y no se programa. Debe corregirse antes de operar con dinero real.
 - Origen: `docs/hallazgos/2026-12-05-anticipos.md`, A1.
 
+### H-46. Conteo físico: una venta después de contar sale como sobrante (inventario, defecto alto)
+
+- **Qué pasa:** hay 10; a las 9 se cuentan 10; a las 10 se venden 2; a las 11 se cierra. El sistema calcula +2 y al autorizar queda en 10 con 8 en el anaquel. Con una entrada sale un faltante falso. El programa cumple la especificación: lo que está mal es la regla.
+- **Opciones:** A) cambiar SPEC-INV-002 para contar solo los movimientos entre la apertura y la captura de cada línea (y precisar el caso del producto agregado durante la captura). B) dejar la regla y exigir en el procedimiento que no se venda lo que se está contando.
+- **Recomendación (mía):** A.
+- **Si no se decide:** el defecto sigue; un conteo con la tienda abierta puede dejar existencias equivocadas.
+- Origen: `docs/hallazgos/2026-12-05-conteos.md`, C-1.
+
+### H-47. Precio convenido sin precio en lista: ¿con o sin impuesto? (antes del taller)
+
+- **Qué pasa:** una línea con precio convenido (por ejemplo, mano de obra) que no tiene precio en lista toma la forma de la empresa, aunque el resto del documento use la otra. IT-342 deja esas líneas fuera de su rechazo; hoy ningún módulo las envía.
+- **Opciones:** A) el precio convenido toma la forma de la lista del documento. B) toma siempre la forma de la empresa y se rechaza el documento mezclado. C) quien envía el precio convenido declara su forma.
+- **Recomendación (mía):** C, porque el importe no cambia de significado sin que nadie lo diga.
+- **Si no se decide:** nada se bloquea en la primera entrega; debe resolverse antes de programar el taller.
+- Origen: `docs/iteraciones/IT-342-revision.md` (rama de IT-342).
+
+### H-48. La autorización de crédito excedido no queda ligada al cliente (dinero, defecto alto)
+
+- **Qué pasa:** se aprueba el excedente para un cliente; si antes de confirmar se cambia a otro, con la misma venta e importe, la aprobación se usa y la deuda queda al segundo. Confirmado con prueba (IT-353, detenida).
+- **Opciones:** A) el identificador de documento de la autorización pasa a ser una huella de venta y cliente (como en DEC-147); cambia solo finanzas y precisa SPEC-FIN-001 (línea 78) y SPEC-VEN-001 §6.1. B) huella opcional en la petición de autorización del núcleo, con migración.
+- **Recomendación (del programador y mía):** A.
+- **Si no se decide:** no se corrige. Debe resolverse antes de operar con crédito real.
+- Origen: `docs/hallazgos/2026-12-05-autorizaciones.md` A-1; ficha IT-353 (rama `iter/IT-353-autorizacion-cliente`).
+
 ## Texto de aceptación (para copiar)
 
-Cubre solo H-28 a H-45; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
+Cubre solo H-28 a H-48; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
 enviar. Si prefiere dejar los técnicos al coordinador, borre H-34 a H-38.
 
 > Decido sobre la hoja de decisiones del 2026-12-05, mañana (`docs/hoja-decisiones-2026-12-05-manana.md`): H-28 A,
 > H-29 A, H-30 B, H-31 B, H-32 B, H-33 A (para E1), H-34 A, H-35 A, H-36 A (B si algún rol sembrado tiene la consulta
-> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A y H-45 A. Regístralo como
+> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A, H-45 A, H-46 A, H-47 C y H-48 A. Regístralo como
 > decisión. No acepto con esto ningún otro punto.

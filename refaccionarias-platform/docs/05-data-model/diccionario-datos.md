@@ -1668,6 +1668,19 @@ Restricciones: llave primaria empresa_id, tercero_id.
 
 Restricciones: única (empresa_id, reversa_operacion_id).
 
+**`fin_saldo_inicial_reversa_operacion`** (`fin/0005`, IT-293; solo se inserta y se lee)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `empresa_id` | id | Sí |  |
+| `operacion_id` | id | Sí | `operacionId` de la reversa, de carga entera o de partida |
+| `sucursal_id` | id | Sí |  |
+| `carga_id` | id | Sí | Carga que se revirtió o de la que es la partida |
+| `creado_en` | fecha y hora | Sí |  |
+| `creado_por` | id | No |  |
+
+Restricciones: llave primaria (empresa_id, operacion_id); llaves foráneas a `core_empresa`, `core_sucursal`, `fin_saldo_inicial_carga` y `core_usuario`. Las reversas anteriores a `fin/0005` no tienen fila.
+
 ### FIS
 
 **`fis_comprobante`** (solo la columna de `fis/0006`, IT-161, DEC-195)

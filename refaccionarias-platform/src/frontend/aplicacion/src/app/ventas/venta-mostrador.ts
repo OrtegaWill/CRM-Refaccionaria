@@ -408,6 +408,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         [error]="cantidadesInvalidas()[l.lineaId] ?? null"
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
+                        (keydown.enter)="alTerminarCantidad(l, $event)"
                       />
                       @if (puedeAjustar() && !l.cotizacionLineaId) {
                         <button
@@ -1258,6 +1259,16 @@ export class VentaMostrador {
     if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
   }
 
+  /**
+   * Diseño §7, escáner: el Enter de «Cantidad» devuelve el foco a la búsqueda, o la lectura siguiente se volvería cantidad.
+   * Con error se queda y selecciona el texto, para sobrescribirlo.
+   */
+  protected alTerminarCantidad(l: LineaCapturada, evento: Event): void {
+    evento.preventDefault();
+    if (this.cantidadesInvalidas()[l.lineaId]) (evento.target as HTMLInputElement).select();
+    else this.busqueda()?.enfocar();
+  }
+
   protected importeDeLinea(l: LineaCapturada): string {
     const c = this.carrito.calculada(l.lineaId);
     return c && !this.carrito.calculando() ? this.importe(c.importe) : '';
@@ -1313,7 +1324,10 @@ export class VentaMostrador {
       textoConfirmar: 'Cancelar venta',
       destructiva: true,
     });
-    if (!ok) return;
+    if (!ok) {
+      this.volverABusqueda();
+      return;
+    }
     this.empezarTicketNuevo();
     this.noAgregados.set([]);
     this.errorDeAccion.set(null);
@@ -1557,7 +1571,10 @@ export class VentaMostrador {
         mensaje: `La venta en espera no guarda el contexto de la búsqueda («${contexto.texto}»). Al recuperarla ya no estará. ¿Dejarla en espera?`,
         textoConfirmar: 'Dejar en espera',
       });
-      if (!ok || ticket !== this.carrito.documentoId() || this.carrito.congelado()) return;
+      if (!ok || ticket !== this.carrito.documentoId() || this.carrito.congelado()) {
+        this.volverABusqueda();
+        return;
+      }
     }
     const cliente = this.carrito.cliente();
     const cuerpo: DatosDeVentaEnEspera = {

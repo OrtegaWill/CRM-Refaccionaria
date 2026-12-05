@@ -480,50 +480,67 @@ public sealed class SaldosInicialesPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(1, await e.ContarAsync("fin_saldo_inicial_partida", "revertida = 0"));
     }
 
-    [Fact(Timeout = 180_000)]
-    public async Task R13_dos_reversas_simultaneas_de_cargas_distintas_con_la_misma_operacion_solo_dejan_una()
+    [Theory(Timeout = 180_000)]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task R13_BR_FIN_004_dos_reversas_simultaneas_de_cargas_distintas_con_la_misma_operacion_solo_dejan_una(bool primeraEsPartida, bool segundaEsPartida)
     {
         using var b = await BaseAsync();
         var e = b.E;
-        var primera = (await AplicarOkAsync(e, b.Admin, Csv("CL-1,cargo,ANT-1,2026-09-01,2026-10-01,2417.63,"), "2417.63", "0")).Propiedad("id")!;
-        var segunda = (await AplicarOkAsync(e, b.Admin, Csv("CL-2,cargo,ANT-2,2026-11-20,2026-12-20,300.07,"), "300.07", "0")).Propiedad("id")!;
+        var primera = await AplicarOkAsync(e, b.Admin, Csv("CL-1,cargo,ANT-1,2026-09-01,2026-10-01,2417.63,"), "2417.63", "0");
+        var segunda = await AplicarOkAsync(e, b.Admin, Csv("CL-2,cargo,ANT-2,2026-11-20,2026-12-20,300.07,"), "300.07", "0");
         var motivo = await MotivoAsync(e, b.Admin);
         var operacion = Guid.CreateVersion7();
-        var cuerpo = new { operacionId = operacion, motivoId = motivo, version = 1 };
-        var pide = await e.PublicarAsync($"{Ruta}/{segunda}/revertir", b.Admin, cuerpo);
-        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
-        var solicitud = pide.Propiedad("solicitudId")!;
-        await e.AprobarAsync(b.Jefe, Guid.Parse(solicitud));
 
-        // La otra reversa, aún sin confirmar: ya guardó la operación en la primera carga y la consulta previa de la segunda no la ve. Solo la llave única la detiene.
+        // Cada reversa pide y obtiene su propia autorización antes de la carrera.
+        var envios = new List<(string Url, string Solicitud, string Carga)>();
+        foreach (var (carga, referencia, esPartida) in new[] { (primera, "ANT-1", primeraEsPartida), (segunda, "ANT-2", segundaEsPartida) })
+        {
+            var ruta = esPartida ? "partidas/" + PartidaDe(carga, "cargo", referencia) : carga.Propiedad("id")!;
+            var pide = await e.PublicarAsync($"{Ruta}/{ruta}/revertir", b.Admin, new { operacionId = operacion, motivoId = motivo, version = 1 });
+            Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+            var solicitud = pide.Propiedad("solicitudId")!;
+            await e.AprobarAsync(b.Jefe, Guid.Parse(solicitud));
+            envios.Add(($"{Ruta}/{ruta}/revertir", solicitud, carga.Propiedad("id")!));
+        }
+
+        // Se retienen los dos documentos: ambas reversas pasan la consulta de operación repetida sin verse y esperan aquí; al soltar, corren a la vez.
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
         await using var transaccion = await conexion.BeginTransactionAsync();
-        await using (var orden = new MySqlCommand($"UPDATE fin_saldo_inicial_carga SET reversa_operacion_id = UUID_TO_BIN('{operacion}') WHERE id = UUID_TO_BIN('{primera}')", conexion, transaccion))
+        await using (var orden = new MySqlCommand("SELECT id FROM fin_documento_cobrar FOR UPDATE", conexion, transaccion))
         {
-            Assert.Equal(1, await orden.ExecuteNonQueryAsync());
+            _ = await orden.ExecuteNonQueryAsync();
         }
 
-        var envio = e.PublicarAsync($"{Ruta}/{segunda}/revertir", b.Admin, new { operacionId = operacion, motivoId = motivo, version = 1, autorizacionId = solicitud });
+        var tareas = envios.Select(x => e.PublicarAsync(x.Url, b.Admin, new { operacionId = operacion, motivoId = motivo, version = 1, autorizacionId = x.Solicitud })).ToArray();
         var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
-        var espera = false;
-        for (var i = 0; i < 300 && !espera && !envio.IsCompleted; i++)
+        var esperando = 0L;
+        for (var i = 0; i < 300 && esperando < 2 && !tareas.Any(t => t.IsCompleted); i++)
         {
             await Task.Delay(100);
-            espera = await e.ConsultarEscalarAsync<long>(
+            esperando = await e.ConsultarEscalarAsync<long>(
                 "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
-                + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'") > 0;
+                + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
         }
 
         await transaccion.CommitAsync();
-        var repetida = await envio;
-        Assert.True(repetida.Codigo == "fin.saldo_inicial.operacion_repetida", repetida.Texto);
-        Assert.True(espera, "La segunda reversa no esperó la llave única.");
-        Assert.Equal(primera, repetida.Cuerpo.GetProperty("carga").GetProperty("id").GetString());
-        Assert.Equal(1, await e.ContarAsync("fin_saldo_inicial_carga", $"id = UUID_TO_BIN('{segunda}') AND estado = 'aplicada'"));
-        Assert.Equal(2, await e.ContarAsync("fin_saldo_inicial_partida", "revertida = 0"));
-        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_inicial.revertido'"));
-        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND usada_en IS NULL"));
+        var respuestas = await Task.WhenAll(tareas);
+        Assert.True(esperando == 2, "Las dos reversas no llegaron a esperar a la vez.");
+        var textos = string.Join(" | ", respuestas.Select(r => r.Texto));
+        var ganadora = Array.FindIndex(respuestas, r => r.Estado == HttpStatusCode.OK);
+        Assert.True(respuestas.Count(r => r.Estado == HttpStatusCode.OK) == 1, textos);
+        var repetida = respuestas[1 - ganadora];
+        Assert.True(repetida.Estado == HttpStatusCode.Conflict && repetida.Codigo == "fin.saldo_inicial.operacion_repetida", textos);
+        Assert.Equal(envios[ganadora].Carga, repetida.Cuerpo.GetProperty("carga").GetProperty("id").GetString());
+
+        // La perdedora se revierte entera: su partida sigue viva, sin evento y con la autorización disponible.
+        Assert.Equal(1, await e.ContarAsync("fin_saldo_inicial_partida", $"carga_id = UUID_TO_BIN('{envios[1 - ganadora].Carga}') AND revertida = 0"));
+        Assert.Equal(1, await e.ContarAsync("fin_saldo_inicial_partida", "revertida = 0"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_inicial.revertido'"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{envios[1 - ganadora].Solicitud}') AND usada_en IS NULL"));
+        await SinDiferenciasAsync(e);
     }
 
     [Fact(Timeout = 180_000)]

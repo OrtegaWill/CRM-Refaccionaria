@@ -47,7 +47,8 @@ function idDeCorrelacion(): string {
  *   `pcConParDeClaves`; si no, el token de terminal del entorno, si lo tiene)
  *   y `Authorization: Bearer` (salvo en iniciar y renovar sesión, o si la petición ya lo trae).
  * - 401 fuera de las rutas de sesión: renueva una sola vez y reintenta una sola vez; si la
- *   renovación se rechaza, la sesión se cierra y la aplicación muestra el inicio de sesión.
+ *   renovación se rechaza, la sesión se cierra y la aplicación muestra el inicio de sesión. Si entre el envío y la
+ *   respuesta la sesión se cerró o se revocó, la petición no se renueva ni se repite (DEC-088 a).
  * - 403 de terminal no autorizada: la sesión pasa a `terminal-no-autorizada` sin descartar lo capturado
  *   (DEC-090); 403 `debe_cambiar_contrasena`: abre la pantalla de cambio, sin aviso; otro 403 es falta de permiso y se avisa.
  */
@@ -60,6 +61,8 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
   const conexion = inject(ConexionServicio);
   const notificaciones = inject(NotificacionServicio);
   const dispositivo = inject(DispositivoServicio);
+  const generacion = sesion.generacion();
+  const deOtraSesion = (): boolean => sesion.generacion() !== generacion;
 
   const preparar = (r: HttpRequest<unknown>): HttpRequest<unknown> => {
     const cabeceras: Record<string, string> = {};
@@ -98,7 +101,9 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           !propia &&
           !credencialesDeTercero &&
           !esRutaDeVerificacion(r.url, entorno.urlApi) &&
-          tokenUsado !== undefined
+          tokenUsado !== undefined &&
+          // Un 401 tardío de la sesión anterior no se reenvía con la nueva ni la vence.
+          !deOtraSesion()
         ) {
           if (r.context.get(REINTENTADA)) {
             sesion.vencer();
@@ -106,7 +111,7 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           }
           return from(sesion.renovar(tokenUsado)).pipe(
             switchMap((resultado) => {
-              if (resultado !== 'renovada') return throwError(() => e);
+              if (resultado !== 'renovada' || deOtraSesion()) return throwError(() => e);
               r.context.set(REINTENTADA, true);
               return enviar(r, next);
             }),
