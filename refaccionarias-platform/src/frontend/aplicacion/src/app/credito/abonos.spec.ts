@@ -166,6 +166,103 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(m.el.querySelector('[data-en-duda]')?.textContent).toContain('Registrar abono');
   });
 
+  describe('IT-290, C2: la reversa sin confirmar se resuelve desde el aviso (DEC-214; BR-FIN-003)', () => {
+    /** El abono ya sale «Revertido» (sin botón «Revertir») y el diario aún tiene la reversa sin respuesta. */
+    async function conReversaEnDuda() {
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'documento',
+        clave: 'k-rev-290',
+        documentoId: entradaDeReversa('ab-1', 'ana'),
+        pagoIds: ['pg-rev-290'],
+        ruta: 'reembolso',
+      });
+      const m = await montar();
+      return m;
+    }
+    const consultar = async (m: M) => {
+      (m.el.querySelector('[data-consultar-reversas]') as HTMLButtonElement).click();
+      await m.esperar();
+      return m.ctl.expectOne(`${POS}/pagos/pg-rev-290`);
+    };
+    const resultado = (m: M) =>
+      m.el.querySelector('[data-resultado-reversa]')?.textContent?.trim() ?? '';
+    const sonda = (m: M) =>
+      m.ctl.expectOne((r) => r.url === `${POS}/reembolsos` && r.method === 'POST' && !r.body);
+    const diario = () => localStorage.getItem('pos.diario-de-cobros') ?? '[]';
+
+    it('si quedó registrada, lo dice, quita el aviso y vuelve a pedir la lista, sin salir de la pantalla', async () => {
+      const m = await conReversaEnDuda();
+      (await consultar(m)).flush({ pagoId: 'pg-rev-290', importe: -600 });
+      await m.esperar();
+      m.ctl.expectOne(LISTA).flush(pagina([{ ...ABONO, estado: 'revertido' }]));
+      await m.esperar();
+      expect(resultado(m)).toContain('sí quedó registrada');
+      expect(m.el.querySelector('[data-reversa-en-duda]')).toBeNull();
+      expect(diario()).toBe('[]');
+      m.ctl.expectNone(`${POS}/reembolsos`);
+    });
+
+    it('con 404 y la sonda en /pos/reembolsos con su clave, «no quedó» quita el aviso', async () => {
+      const m = await conReversaEnDuda();
+      (await consultar(m)).flush({}, { status: 404, statusText: 'x' });
+      await m.esperar();
+      const s = sonda(m);
+      expect(s.request.headers.get('Idempotency-Key')).toBe('k-rev-290');
+      s.flush(
+        { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await m.esperar();
+      expect(resultado(m)).toContain('no quedó registrada');
+      expect(m.el.querySelector('[data-reversa-en-duda]')).toBeNull();
+      expect(diario()).toBe('[]');
+    });
+
+    it('sin respuesta definitiva (sin red; 404 con la sonda sin red) el aviso y la entrada siguen', async () => {
+      const m = await conReversaEnDuda();
+      (await consultar(m)).error(new ProgressEvent('error'));
+      await m.esperar();
+      expect(resultado(m)).toContain('Sigue sin saberse');
+      expect(m.el.querySelector('[data-reversa-en-duda]')).not.toBeNull();
+      expect(diario()).toContain('k-rev-290');
+      (await consultar(m)).flush({}, { status: 404, statusText: 'x' });
+      await m.esperar();
+      sonda(m).error(new ProgressEvent('error'));
+      await m.esperar();
+      expect(m.el.querySelector('[data-reversa-en-duda]')).not.toBeNull();
+      expect(diario()).toContain('k-rev-290');
+    });
+
+    it('la que tiene otra pestaña viva no se consulta ni se borra', async () => {
+      const anterior = usarPestana({
+        dueno: () => 'otra',
+        lista: Promise.resolve(),
+        vivaDe: async () => true,
+      });
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'documento',
+        clave: 'k-rev-290',
+        documentoId: entradaDeReversa('ab-1', 'ana'),
+        pagoIds: ['pg-rev-290'],
+        ruta: 'reembolso',
+      });
+      usarPestana(anterior);
+      const m = await montar();
+      (m.el.querySelector('[data-consultar-reversas]') as HTMLButtonElement).click();
+      await m.esperar();
+      m.ctl.expectNone(`${POS}/pagos/pg-rev-290`);
+      expect(resultado(m)).toContain('otra pestaña');
+      expect(diario()).toContain('k-rev-290');
+    });
+
+    it('axe: el aviso con su botón', async () => {
+      const m = await conReversaEnDuda();
+      expect(await violacionesAxe(m.el)).toEqual([]);
+    });
+  });
+
   it('IT-283: la columna de acciones cabe Reimprimir y Revertir (peso 2), así «Revertir» recibe el clic a 1280 px', async () => {
     const m = await montar();
     const rejilla = m.el.querySelector('[style*="--plantilla"]') as HTMLElement | null;
@@ -741,6 +838,9 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
     expect(reenvio.request.timeout).toBe(30_000);
     m.ctl.expectNone((r) => r.method === 'POST' && r.body === null);
     m.ctl.expectNone((r) => r.url.startsWith(`${POS}/pagos/`));
+    // El envío termina: uno en el aire quedaría vivo en el módulo y otras pruebas no sondearían ese abono.
+    reenvio.error(new ProgressEvent('error'));
+    await m.esperar();
   });
 
   it('sin turno abierto lo dice; sin motivos configurados lo dice y no deja revertir', async () => {
