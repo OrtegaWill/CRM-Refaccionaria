@@ -203,6 +203,14 @@ llamada="$(tail -1 "$T/registro-de-llamadas.txt")"
 pasa "el respaldo informa 'registrar-respaldo --resultado correcto --inicio <ISO> --fin <ISO> --detalle …' y reintenta lo pendiente"
 D1_TOTAL="$(total_respaldos "$D1")"
 
+echo "== Respaldo con una actualización sin resolver (IT-300, H3)"
+: > "$CARPETA/actualizacion-en-curso"
+if "$CARPETA/respaldo.sh" > "$T/marca.txt" 2>&1; then falla "H3: con la marca de actualización el respaldo terminó bien"; fi
+rm -f "$CARPETA/actualizacion-en-curso"
+[ "$(total_respaldos "$D1")" = "$D1_TOTAL" ] || falla "H3: con la marca cambiaron los respaldos del destino"
+grep -q 'H3: ' "$T/marca.txt" && [[ "$(tail -1 "$T/registro-de-llamadas.txt")" == *"--resultado fallido"* ]] || falla "H3: no se informó como fallido"
+pasa "H3: con una actualización sin resolver el respaldo falla y no escribe ni borra"
+
 echo "== Respaldo fallido: destino de solo lectura (criterio 4)"
 mount -o remount,ro "$D1"
 if "$CARPETA/respaldo.sh" > "$T/ro.txt" 2>&1; then falla "el respaldo en un destino de solo lectura terminó bien"; fi
