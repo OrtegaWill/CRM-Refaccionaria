@@ -185,7 +185,8 @@ public sealed class EmisionDeNotasDeCredito(
 
         if (reintentables > 0)
         {
-            textos.Add(string.Create(CultureInfo.InvariantCulture, $"devoluciones con diferencia: {conDiferencia}, reintentables: {reintentables}"));
+            // Primero: la bitácora de tareas conserva solo los primeros 500 caracteres.
+            textos.Insert(0, string.Create(CultureInfo.InvariantCulture, $"devoluciones con diferencia: {conDiferencia}, reintentables: {reintentables}"));
         }
 
         return textos.Count == 0 ? "sin diferencias" : string.Join("; ", textos);
