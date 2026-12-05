@@ -59,6 +59,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - Misma clave y mismo cuerpo: se devuelve la respuesta guardada, con el mismo código y cuerpo.
   - Misma clave con otro cuerpo: 422 `core.idempotencia.cuerpo_distinto`.
   - La clave vale por usuario y ruta, durante 24 horas (valor de prueba).
+  - **Sonda de la clave (DEC-214, IT-251 e IT-267):** repetir la misma ruta, con la misma clave y la misma persona, **sin cuerpo**, cierra la clave. 400 `core.peticion_mal_formada`: no estaba registrada y el envío original ya no puede confirmarse. 422 `core.idempotencia.cuerpo_distinto`: la clave ya tenía respuesta y se consulta otra vez. Cualquier otra respuesta es «desconocido», incluido un 500 si vence la espera mientras el original sigue retenido (no guarda nada bajo la clave). Sin el permiso de la ruta queda un 403 guardado. La clave dura 24 horas: pasado ese plazo no se sondea y manda la consulta. No se sondea mientras se espera una autorización (428). Otra ruta u otra persona darían un «no» falso.
 - **Fechas:** ISO 8601 con zona. Los enumerados viajan en camelCase.
 - **Aislamiento:** un recurso de otra empresa responde 404 `core.no_existe`.
 
@@ -130,7 +131,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.modulo.requerido_por`, con `detalle`;
   - 422 `core.modulo.procesos_abiertos`;
   - 422 `core.modulo.obligatorio`.
-- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). **Pendiente de construir:** desde IT-011 el canal niega también las lecturas.
+- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). Construido por la marca de lectura histórica (DEC-212); ver la enmienda D-12.
 
 **Archivos**
 - **`POST /core/archivos`,** en multiparte: `archivo`, `entidad`, `entidadId`. Responde 201 `{ id, nombre, tipo, tamano, creadoEn }`.
@@ -201,6 +202,8 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 3. Idempotencia: al inicio de una escritura se busca la clave; si existe con el mismo resumen del cuerpo, se devuelve la respuesta guardada; si el cuerpo difiere, 422.
 4. Habilitar módulo: se valida el grafo de dependencias. Deshabilitar: se valida que ningún módulo habilitado lo requiera y que no tenga procesos abiertos; cada módulo expone la consulta de sus procesos abiertos.
 
+   **Nota (DEC-212, N-08, IT-247):** en INV son procesos abiertos los traspasos sin cerrar (uno `recibido` sin cerrar cuenta), los conteos sin autorizar ni cancelar, las reservas activas, los ajustes `solicitado` (incluido el de un traspaso cerrado con diferencia) y las existencias negativas pendientes de regularizar.
+
 ## 7. Validaciones
 
 - El autorizador tiene el permiso y el límite suficiente, y no es el solicitante ni una persona que el módulo excluyó al pedir (salvo parámetro, cuando la exclusión lo admite; una exclusión sin parámetro no la salva nada). La lista de pendientes no muestra la solicitud al excluido que no podría aprobarla.
@@ -257,7 +260,7 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 ## Enmienda redactada: parámetros de nivel organización y lectura de un módulo deshabilitado (DEC-204, SC-022)
 
-**Estado:** aprobada (DEC-204, DEC-207). **D-20 construido en IT-202.** La lectura histórica de un módulo deshabilitado (D-12) se construye por partes: la composición de la ficha del tercero en IT-200; la lista de rutas de lectura sigue pendiente.
+**Estado:** aprobada (DEC-204, DEC-207). **D-20 construido en IT-202.** La lectura histórica de un módulo deshabilitado (D-12) se construyó por partes: la composición de la ficha del tercero en IT-200 y las rutas de lectura en las partes C2 (DEC-212).
 
 ### Parámetros de nivel organización (D-20)
 
@@ -272,4 +275,4 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 - Un módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus datos y sus rutas de lectura histórica permanecen (BR-CORE-008; `04-architecture/arquitectura-modular.md` §6).
 - En la ficha del tercero su sección se muestra en solo lectura (UC-TER-04, US-TER-004, CP-TER-52). La composición está corregida en SPEC-TER-001 (IT-176) y el caso de CRM, en SPEC-CRM-001 §11.
-- El plan debe listar qué rutas de lectura se permiten con el módulo deshabilitado; siguen exigiendo permiso y aislamiento.
+- Con el módulo deshabilitado, el canal deja pasar solo las rutas `GET` marcadas como lectura histórica; las demás responden 403 `core.modulo.deshabilitado`. La lista aprobada está en `docs/borradores/rutas-lectura-modulo-apagado.md` (DEC-212, N-13, con P1 a P9). Una ruta nueva nace sin marca. La marca solo salta la comprobación del módulo: dispositivo, sesión, tipo de PC, permiso, límite y aislamiento siguen igual. El servidor no arranca si la marca está en una ruta que no sea `GET`.

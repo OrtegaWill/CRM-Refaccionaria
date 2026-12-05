@@ -16,14 +16,14 @@ internal static class RutasDeConsultas
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
-        grupo.MapGet("/por-cobrar", ListarPorCobrarAsync).ConSesion();
-        grupo.MapGet("/por-cobrar/estado-cuenta/{terceroId:guid}", EstadoDeCuentaAsync).ConSesion();
+        grupo.MapGet("/por-cobrar", ListarPorCobrarAsync).ConSesion().LecturaHistorica();
+        grupo.MapGet("/por-cobrar/estado-cuenta/{terceroId:guid}", EstadoDeCuentaAsync).ConSesion().LecturaHistorica();
         grupo.MapGet("/por-cobrar/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarFinanzas caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerPorCobrarAsync(c.SesionRequerida, id, ct))).ConSesion();
-        grupo.MapGet("/abonos", ListarAbonosAsync).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerPorCobrarAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
+        grupo.MapGet("/abonos", ListarAbonosAsync).ConSesion().LecturaHistorica();
         grupo.MapGet("/abonos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarFinanzas caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAbonoAsync(c.SesionRequerida, id, ct))).ConSesion();
-        grupo.MapGet("/saldos-favor", ListarSaldosFavorAsync).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerAbonoAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
+        grupo.MapGet("/saldos-favor", ListarSaldosFavorAsync).ConSesion().LecturaHistorica();
     }
 
     private static async Task<IResult> ListarPorCobrarAsync(HttpContext http, IContextoOperacion c, ConsultarFinanzas caso, CancellationToken ct)

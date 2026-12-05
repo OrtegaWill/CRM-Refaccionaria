@@ -23,9 +23,9 @@ internal static class RutasDeCobros
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapPost("/ventas", VenderAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/cobros", CobrarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/pagos/{pagoId:guid}", ObtenerPagoAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
+        grupo.MapGet("/pagos/{pagoId:guid}", ObtenerPagoAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).LecturaHistorica();
         grupo.MapGet("/pendientes-cobro", PendientesAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
-        grupo.MapGet("/comprobantes/{documentoId:guid}", ComprobanteAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
+        grupo.MapGet("/comprobantes/{documentoId:guid}", ComprobanteAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).LecturaHistorica();
     }
 
     private static async Task<IResult> VenderAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, IConexionOperacion operacion, CobrarVentas caso, CancellationToken ct)

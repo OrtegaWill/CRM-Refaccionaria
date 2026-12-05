@@ -183,7 +183,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 180_000)]
-    public async Task Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_ni_en_errores_ni_en_el_428_ni_en_su_descripcion()
+    public async Task CP_VEN_03_Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_ni_en_errores_ni_en_el_428_ni_en_su_descripcion()
     {
         using var e = await EscenarioAsync();
         var t = await e.TiendaAsync();

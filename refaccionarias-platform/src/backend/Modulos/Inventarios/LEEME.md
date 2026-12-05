@@ -49,6 +49,16 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 
 ## Procesos abiertos para deshabilitar INV (IT-224)
 
-`ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: traspasos que no estén `rechazado` ni `cerrado` (un `recibido` sin cerrar cuenta), conteos `abierto` o `cerrado` y reservas `activa`, de todas las sucursales de la empresa. No cuentan ajustes `solicitado` ni negativos pendientes (por confirmar). Un estado nuevo se agrega a esa consulta.
+`ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: traspasos que no estén `rechazado` ni `cerrado` (un `recibido` sin cerrar cuenta), conteos `abierto` o `cerrado`, reservas `activa`, ajustes `solicitado` (incluido el de un traspaso cerrado con diferencia) y negativos `pendiente` de regularizar (DEC-212, N-08), de todas las sucursales de la empresa. Un estado nuevo se agrega a esas consultas.
+
+El resurtido (`GET /resurtido` y `IResurtido`) no incluye almacenes inactivos (DEC-212, N-10); los umbrales se conservan.
 
 La bitácora `fijar_umbrales` usa el identificador de la fila de `inv_producto_almacen`, también en el alta.
+
+## Desactivar un almacén (IT-258, C-03)
+
+No se desactiva con existencia, reservado o tránsito (`inv.almacen.con_existencia`) ni con negativos pendientes (`inv.almacen.con_negativos_pendientes`, que los nombra por `IConceptos`). Los almacenes que ya estaban inactivos con negativos antes de IT-258 no se tocan: se reactivan para regularizar.
+
+## Lectura histórica con INV apagado (IT-262, DEC-212)
+
+Llevan `.LecturaHistorica()` 15 `GET`: `/almacenes[/{id}]`, `/ubicaciones`, `/saldos`, `/movimientos[/{id}]`, `/reservas[/{id}]`, `/valuacion`, `/conteos[/{id}]`, `/ajustes[/{id}]` y `/traspasos[/{id}]`. Siguen pidiendo su permiso, aunque sirva también para escribir. Sin marca: `/aperturas/plantilla`, `/negativos`, `/productos-almacen`, `/resurtido`, `/sin-movimiento`. Una ruta nueva nace sin marca; cambiar la lista requiere aprobación. Prueba: `LecturaHistoricaInventariosPruebas`.

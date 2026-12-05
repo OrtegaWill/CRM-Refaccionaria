@@ -26,4 +26,8 @@ Servicios de `bibliotecas/nucleo/`: `ventas`, `pos` y `finanzas` (línea de cré
 - Un campo de cantidad inválido bloquea todo envío del ticket: la línea conserva la última cantidad válida, no la que se ve.
 - Tras cada acción el foco vuelve a la búsqueda con `volverABusqueda()` (espera al pintado); si la acción abre otro diálogo, no se llama.
 - La marca de «ya impreso» vive mientras la pantalla esté abierta: no la conoce otra pantalla ni sobrevive a una recarga.
+- H8 (IT-267): `ControladorDeCobro` sondea con la ruta de `rutaDeCobro(modo)` (venta `/pos/ventas`; pendiente y crédito `/ven/documentos`; lo demás `/pos/cobros`). Una `venta` sin pagos no se sondea (ruta dudosa). El adaptador de crédito solo sondea si recibe su ruta fija (abono `cobro`, reversa `reembolso`); sin ella, como antes.
+- Movimientos de caja: la consulta lee todas las páginas de 200; si el total cambia a media lectura es «desconocido» y no se sondea.
+- En pruebas, la sonda se reconoce con `expectOne((r) => r.url === RUTA && r.body === null)`.
 - Las pruebas se filtran con `ng test --no-watch --include '**/ventas/*.spec.ts'`.
+- IT-284: al recuperar en `/venta`, los textos salen de `TEXTOS_DE_RECUPERACION[claseDeEntrada(entrada)]` (`cobro.ts`). Un `documento` con ruta `reembolso` es la reversa de un abono; sin ruta, no se sabe qué fue. Solo la venta y el cobro de un documento ofrecen comprobante (el de un cobro, sin folio: la consulta del pago no lo trae). El abono no se recupera aquí. El aviso «anterior sin confirmar» (`envio-sin-respuesta.ts`) usa la misma clase.

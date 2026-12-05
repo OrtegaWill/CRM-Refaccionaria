@@ -2,17 +2,18 @@
 
 Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-001). Sin giro: nada fiscal ni automotriz.
 
-## Rutas (`/api/v1/fin`, 8)
+## Rutas (`/api/v1/fin`, 14)
 - `GET/PUT /creditos/{terceroId}`: línea de crédito (permiso `fin.credito.administrar`, idempotente).
+- `/saldos-iniciales` (SPEC-FIN-001 §14, permiso `fin.saldo_inicial.cargar`): plantilla, `POST` multiparte (simular y aplicar), lista, detalle paginado y reversa de carga o de partida (motivo `reversaSaldoInicial`, sin semilla, y autorización `fin.saldo_inicial.autorizar_reversa`).
 - `GET /por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}`, `/saldos-favor`: consultas con sesión.
 
 ## Contratos
 - Ofrece (`Finanzas.Contratos`): `ICredito` (validar y crear documento, folio, saldo, devolución, cancelación), `ISaldosFavor` (registrar, aplicar, revertir, consultar), `IAbonos` (registrar, revertir). Se llaman dentro de la transacción de VEN o POS.
 - Usa: TER (`ITerceros`), CORE (parámetros, autorizaciones, motivos, folios, bitácora, eventos).
-- Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado, aplicación registrada, abono revertido, saldo a favor movido.
+- Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
 ## Tablas
-`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`. Migraciones `fin/0001` y `fin/0002` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
+`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`. Migraciones `fin/0001` a `fin/0003` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
 
 ## Orden de bloqueos (único, sin ramas)
 1. `LibroDeCobranza.BloquearClienteAsync`: fila de `fin_cliente_candado` (un solo `INSERT … ON DUPLICATE KEY UPDATE`), siempre, con o sin línea. Devuelve `ClienteBloqueado` (con la línea ya leída bloqueada).
@@ -20,6 +21,11 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie bloquea la línea por su cuenta. Lo toman: venta a crédito, alta y cambio de línea, folio, abono, reversa, cancelación, devolución, registrar/aplicar/revertir saldo a favor y el aviso diario.
 
 ## Trampas
+- Saldos iniciales: la carga toma el candado de todos sus clientes en orden de cliente y después, en la reversa, la carga, las partidas, documentos y saldos. La carga `fallida` se escribe en una operación propia (`FabricaDeOperaciones`) porque la de la petición se revierte.
+- Un saldo inicial es un documento por cobrar sin `documento_venta_id` (`origen_tipo = 'fin.saldo_inicial'`): nunca supongas que hay venta.
+- El `operacionId` de una reversa de saldos iniciales solo se guarda en las partidas que revierte. Revertir una carga sin partidas vivas no lo guarda: repetirla con otra clave responde `transicion_invalida` y no `operacion_repetida`. Corregirlo exige una columna en `fin_saldo_inicial_carga` (IT-281).
+- El cuerpo del 428 no trae `documentoTipo` ni `documentoId` (middleware común): se leen en `GET /core/autorizaciones/{solicitudId}`.
+- La reversa de saldos iniciales llama a `UsarAsync` con `anotar: false`: anota una sola entrada de bitácora por reversa (R14).
 - Una línea que nace en medio ya no abre otro camino: el candado es el mismo antes y después. No volver a bloquear `fin_linea_credito` directamente.
 - `INSERT IGNORE` toma candado compartido y se interbloquea; se usa `ON DUPLICATE KEY UPDATE`.
 - FIN no reintenta un 1213: sube como excepción. Las pruebas de orden retienen filas con una conexión aparte (`CandadoDelClientePruebas`, `OrdenDeBloqueosPruebas`).
@@ -35,3 +41,7 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 ## Procesos abiertos para deshabilitar FIN (IT-224)
 
 `ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: documentos por cobrar no cancelados con saldo y saldos a favor con saldo, de todas las sucursales de la empresa.
+
+## Lectura con el módulo apagado (IT-260, DEC-212)
+
+Con FIN apagado solo responden `GET /creditos/{terceroId}`, `/por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}` y `/saldos-favor`. Las de `/saldos-iniciales` no están en la lista aprobada y quedan negadas. Esas rutas llevan `.LecturaHistorica()`; permiso, tipo de PC y aislamiento siguen igual. Una ruta nueva nace negada; la lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.

@@ -45,6 +45,7 @@ import {
   MotivosDeVenta,
   OperacionDeDinero,
   consultaDeOperacion,
+  sondaDeOperacion,
 } from './operacion-de-dinero';
 import { RenglonDeReembolso, aPeticion, repartirReembolso } from './reembolsos';
 
@@ -343,6 +344,17 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             }
           </section>
         }
+        @if (leyendoPagos()) {
+          <p class="texto" role="status" data-leyendo-pagos>Leyendo los pagos de la venta…</p>
+        }
+        @if (errorDePagos(); as e) {
+          <ui-aviso tono="peligro" data-error-pagos>
+            No se pudieron leer los pagos; sin ellos no se puede reembolsar. {{ e.mensaje }}
+            <button uiBoton type="button" data-reintentar-pagos (click)="reintentarPagos()">
+              Reintentar
+            </button>
+          </ui-aviso>
+        }
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
             <h4>Reembolso en caja</h4>
@@ -435,7 +447,7 @@ export class DevolucionPanel implements OnInit {
     // Lo recuperado trae sus pagos; lo demás es el resultado del último envío de este panel.
     const pagoIds =
       this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds ?? this.pagosEnviados;
-    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso', pagoIds);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolsoVenta', pagoIds);
   }
 
   protected readonly motivos = new MotivosDeVenta(
@@ -446,6 +458,7 @@ export class DevolucionPanel implements OnInit {
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
     consultaDeOperacion(this.ventas, this.api, this.porVer),
+    sondaDeOperacion(this.api),
   );
   protected readonly resoluciones = RESOLUCIONES;
 
@@ -474,6 +487,18 @@ export class DevolucionPanel implements OnInit {
   protected readonly errorDeCalculo = signal<ErrorDeApi | null>(null);
   private readonly pagos = signal<readonly PagoReembolsable[] | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);
+  protected readonly leyendoPagos = signal(false);
+  protected readonly errorDePagos = signal<ErrorDeApi | null>(null);
+  /** Hay dinero que devolver en caja: sin los pagos leídos no se registra nada. */
+  private readonly faltanLosPagos = computed(() => {
+    const c = this.vigente();
+    return (
+      c !== null &&
+      this.resolucion() === 'reembolso' &&
+      esMayor(c.desglose.aResolver, 0) &&
+      this.plan() === null
+    );
+  });
 
   /** El identificador de la operación se genera una vez y sobrevive a los rechazos definitivos: nada se registró con él. */
   private devolucionId = uuidV7();
@@ -591,6 +616,23 @@ export class DevolucionPanel implements OnInit {
     void this.recuperar();
   }
 
+  /** Se está enviando o consultando: cerrar ahora perdería el folio y lo reembolsado. */
+  ocupado(): boolean {
+    const fase = this.op.fase();
+    return this.leyendoDetalle() || fase === 'enviando' || fase === 'consultando';
+  }
+
+  /** Hay algo capturado o sin resolver que se perdería de la pantalla al cerrar. */
+  conCaptura(): boolean {
+    return (
+      this.resultado() === null &&
+      this.sinDetalle() === null &&
+      (this.op.fase() !== 'libre' ||
+        Object.values(this.cantidades()).some((v) => v.trim() !== '') ||
+        this.observaciones().trim() !== '')
+    );
+  }
+
   constructor() {
     capturaDeLaSesion(
       () => this.bloqueado() || Object.values(this.cantidades()).some((v) => v.trim() !== ''),
@@ -664,6 +706,8 @@ export class DevolucionPanel implements OnInit {
     if (this.pausa !== null) clearTimeout(this.pausa);
     const mio = ++this.numero;
     this.errorDeCalculo.set(null);
+    this.errorDePagos.set(null);
+    this.leyendoPagos.set(false);
     if (p === null) {
       this.calculando.set(false);
       this.calculo.set(null);
@@ -688,7 +732,7 @@ export class DevolucionPanel implements OnInit {
       this.huellaCalculada.set(huella);
       this.topes.set([]);
       if (this.resolucion() === 'reembolso' && esMayor(r.valor.desglose.aResolver, 0))
-        await this.cargarPagos();
+        await this.cargarPagos(mio);
       return;
     }
     this.calculo.set(null);
@@ -696,16 +740,26 @@ export class DevolucionPanel implements OnInit {
     this.alRechazar(r.error);
   }
 
-  private async cargarPagos(): Promise<void> {
+  protected async reintentarPagos(): Promise<void> {
+    await this.cargarPagos(this.numero);
+  }
+
+  /** Solo la lectura del cálculo vigente cuenta; mientras corre o si falla no hay pagos, y no se puede registrar. */
+  private async cargarPagos(mio: number): Promise<void> {
+    this.pagos.set(null);
+    this.errorDePagos.set(null);
+    this.leyendoPagos.set(true);
     const [pagos, formas] = await Promise.all([
       this.api.pagosReembolsables(this.doc().id),
       this.pos.listarFormasDePago(),
     ]);
+    if (mio !== this.numero) return;
+    this.leyendoPagos.set(false);
     if (formas.ok) this.formas.set(formas.valor);
     if (pagos.ok) {
       this.pagos.set(pagos.valor.pagos);
       this.turno = pagos.valor.turnoActual;
-    } else this.errorDeCalculo.set(pagos.error);
+    } else this.errorDePagos.set(pagos.error);
   }
 
   private turno: { abierto: boolean; deDiaAnterior: boolean } | null = null;
@@ -731,6 +785,7 @@ export class DevolucionPanel implements OnInit {
       !this.calculando() &&
       this.vigente() !== null &&
       !this.motivos.sinMotivos() &&
+      !this.faltanLosPagos() &&
       (this.plan() === null || !esMayor(this.plan()?.faltante ?? 0, 0)),
   );
 
@@ -885,6 +940,11 @@ export class DevolucionPanel implements OnInit {
       return;
     }
     if (codigo === 'ven.devolucion.reembolso_distinto') this.huellaCalculada.set(null);
+    // Había dinero que devolver y la pantalla no lo sabía: se vuelve a calcular y a leer los pagos.
+    if (codigo === 'ven.operacion.requiere_caja') {
+      this.huellaCalculada.set(null);
+      this.programar(this.peticion());
+    }
     this.error.set(r.error);
   }
 }

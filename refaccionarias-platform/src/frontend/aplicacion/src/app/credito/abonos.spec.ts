@@ -131,6 +131,12 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(m.el.querySelector('[data-revertir]')).not.toBeNull();
   });
 
+  it('IT-283: la columna de acciones cabe Reimprimir y Revertir (peso 2), así «Revertir» recibe el clic a 1280 px', async () => {
+    const m = await montar();
+    const rejilla = m.el.querySelector('[style*="--plantilla"]') as HTMLElement | null;
+    expect(rejilla?.style.getPropertyValue('--plantilla').trim()).toMatch(/2fr\)$/);
+  });
+
   it('sin pos.cobro.registrar no se registra ni se revierte (el dinero entra por caja); sin fin.abono.registrar no se ve', async () => {
     const a = await montar(['fin.abono.registrar']);
     expect(a.el.querySelector('[data-nuevo]')).toBeNull();
@@ -548,6 +554,14 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       await m.esperar();
       m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({}, { status: 404, statusText: 'x' });
       await m.esperar();
+      // H8 (DEC-214, R5): el abono se anotó con su ruta; el 404 solo no basta y decide la sonda en /pos/cobros.
+      m.ctl
+        .expectOne((r) => r.url === `${POS}/cobros` && r.method === 'POST' && r.body === null)
+        .flush(
+          { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await m.esperar();
       expect(panel().querySelector('[data-sin-confirmar]')).toBeNull();
       expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(false);
       expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
@@ -605,7 +619,11 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
   async function abrirReversa(m: M, pagos: object = PAGOS, motivos: object[] = [MOTIVO_A]) {
     boton(m.el, 'Revertir el abono AB-0001')?.click();
     await m.esperar();
-    m.ctl.expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`).flush(pagos);
+    const consulta = m.ctl.expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`);
+    // Contrato con el servidor (IT-283, L4): el abono se consulta como `fin.abono`, por su identificador.
+    expect(consulta.request.params.get('documentoTipo')).toBe('fin.abono');
+    expect(consulta.request.params.get('documentoId')).toBe('ab-1');
+    consulta.flush(pagos);
     const q = m.ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`);
     expect(q.request.params.get('tipo')).toBe('reversaAbono');
     q.flush(

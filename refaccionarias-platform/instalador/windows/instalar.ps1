@@ -702,17 +702,24 @@ function Converger-CuentasRestauradas {
 }
 function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
 # IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
-# detenido. Si no se puede, no se restaura nada. Devuelve la ruta del volcado.
-function Conservar-BaseActual {
-    $activo = Servicio-Ejecutando
+# detenido. Si no se puede, no se restaura nada y el servicio queda detenido y sin arranque automático (DEC-214, punto 4). Devuelve la ruta del volcado. IT-255 (IN-6): también antes de volver atrás tras una
+# actualización fallida, porque entre el arranque de la versión nueva y la restauración las PC pudieron capturar.
+function Conservar-BaseActual([ValidateSet('recuperar', 'volver-atras')][string]$Momento = 'recuperar') {
+    $texto = if ($Momento -eq 'recuperar') { 'recuperar' } else { 'volver a la versión anterior' }
+    # DEC-214 (4): el arranque automático se quita ANTES de detener y volcar: un apagón, reinicio o Ctrl+C a medio volcado no debe levantar la
+    # versión sin terminar. Lo devuelve Arrancar-Y-Verificar al restaurar.
+    $sinQuitar = $false
+    try { Set-Service -Name $NombreServicio -StartupType Manual } catch { Write-Host "$_"; $sinQuitar = $true }
     try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; Fallar 'No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación.' }
-    $destino = Join-Path $resp ("{0}-{1}-antes-de-recuperar.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    if ($sinQuitar) { Fallar 'No se pudo quitar el arranque automático del servicio; no se volcó ni se restauró nada. El servicio quedó detenido: no reinicie el equipo antes de recuperar. Corrija la causa y vuelva a correr el instalador. Ver LEEME, sección Recuperación.' }
+    $destino = Join-Path $resp ("{0}-{1}-antes-de-{2}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID, $Momento)
     $bien = $false
     try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
     if (-not $bien) {
-        if ($activo) { try { Iniciar-Servicio | Out-Null } catch { Write-Host "$_" } }
-        Fallar "No se pudo volcar la base actual antes de recuperar; no se restauró nada y la marca $marcaActualizacion sigue. Ver LEEME, sección Recuperación."
+        # DEC-214 (4): no se vuelve a arrancar (sería la versión sin terminar); el arranque automático ya está quitado.
+        Fallar "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $marcaActualizacion sigue. El servicio quedó DETENIDO y no arranca solo (DEC-214). Remedio: corrija la causa (espacio en disco, MySQL en marcha, el error de arriba) y vuelva a correr el instalador: repite el volcado y devuelve la versión anterior. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
     }
+    Info "La base actual se conservó antes de $texto en: $destino"
     return $destino
 }
 # Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
@@ -877,7 +884,7 @@ $cfgCambio = Escribir-Servicio
 Escribir-Comando
 # IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
 function Arrancar-Y-Verificar {
-    try { Iniciar-Servicio } catch { Write-Host "El servicio no arrancó: $_"; return $false }
+    try { Set-Service -Name $NombreServicio -StartupType Automatic; Iniciar-Servicio } catch { Write-Host "El servicio no arrancó: $_"; return $false }
     try { return (Verificar-Instalacion) } catch { Write-Host "$_"; return $false }
 }
 
@@ -906,6 +913,7 @@ switch ($modo) {
     'igual' {
         Info "Misma versión ($version): no se cambian archivos ni datos."
         $cambios = ([bool]$certCambio) -or $cfgCambio
+        Set-Service -Name $NombreServicio -StartupType Automatic
         if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
         if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
         Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
@@ -937,14 +945,15 @@ switch ($modo) {
         } else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."
-            Volver-ALaPrevia $respaldo "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
+            # IT-255 (IN-6): lo capturado con la versión nueva antes de la falla se conserva en un volcado antes de restaurar encima.
+            $conservada = Conservar-BaseActual 'volver-atras'
+            Volver-ALaPrevia $respaldo "La actualización a $version falló y se restauró la versión $versionInstalada con su base. La base que había antes de volver atrás quedó en $conservada."
         }
     }
     'recuperar' {
         Info "IT-155: la actualización de $versionInstalada a $(Leer-Marca 'DESTINO') quedó cortada a medias (apagón, reinicio o error). Se devuelven la versión $versionInstalada y su base del respaldo previo ($respaldoMarca)."
         if (-not (Test-Path -LiteralPath $respaldoMarca)) { Fallar "No está el respaldo previo $respaldoMarca; no se tocó nada. Ver LEEME, sección Recuperación." }
-        $conservada = Conservar-BaseActual
-        Info "La base actual se conservó antes de recuperar en: $conservada"
+        $conservada = Conservar-BaseActual 'recuperar'
         Volver-ALaPrevia $respaldoMarca "Se recuperó la versión $versionInstalada con su base tras la actualización cortada. La base que había antes de recuperar quedó en $conservada. Vuelva a correr el instalador para actualizar."
     }
 }

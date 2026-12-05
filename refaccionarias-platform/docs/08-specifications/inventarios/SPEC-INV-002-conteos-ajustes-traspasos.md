@@ -257,3 +257,16 @@ Aprobada por el dueño del producto. Completa §5.1; no cambia reglas de negocio
 | H2-3 | Dos envíos a la vez | Un 201 y un 409; un solo documento y un solo evento |
 | H2-4 | Identificador de otra empresa o sucursal | Consulta 404; envío 422 sin datos del documento |
 | H2-5 | Sin sesión o sin permiso | 401 o 403 |
+
+## Precisión: resurtido y procesos abiertos (DEC-212, N-08 y N-10, IT-247, 2026-12-04)
+
+Aprobada por el dueño del producto. Completa §5.1 y §6; prevalece donde difiera.
+
+- **Resurtido:** `GET /inv/resurtido` e `IResurtido.Sugerir` no incluyen almacenes inactivos, tampoco al pedirlos por `almacenId` (lista vacía). Los mínimos y máximos se conservan y vuelven a contar al reactivar el almacén.
+- **Procesos abiertos (impiden deshabilitar INV; SPEC-CORE-002 §6):** traspasos sin llegar a `rechazado` o `cerrado` (un `recibido` sin cerrar cuenta), conteos `abierto` o `cerrado`, reservas `activa`, ajustes `solicitado` (incluido el de un traspaso cerrado con diferencia) y existencias negativas pendientes de regularizar. De todas las sucursales de la empresa.
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| N08-1 | Ajuste `solicitado` | No se deshabilita; autorizado o rechazado, ya no cuenta |
+| N08-2 | Negativo pendiente, aun regularizado en parte | No se deshabilita; regularizado por completo, ya no cuenta |
+| N10-1 | Almacén inactivo con producto bajo el punto de reorden | Fuera de la lista, del total y del contrato; vuelve al reactivarlo |

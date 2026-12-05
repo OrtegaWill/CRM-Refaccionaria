@@ -19,11 +19,11 @@ internal static class RutasDeUnidades
         const string Consultar = PermisosDeTerceros.TerceroConsultar;
         const string Administrar = PermisosDeTerceros.UnidadAdministrar;
 
-        grupo.MapGet("/unidades", ListarAsync).ConPermiso(Consultar);
+        grupo.MapGet("/unidades", ListarAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/unidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarUnidades caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/unidades/{id:guid}/propietarios", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarUnidades caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.PropietariosAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.PropietariosAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/unidades", async (HttpContext http, IContextoOperacion c, AdministrarUnidades caso, CancellationToken ct) =>
         {
             var p = await RespuestasApi.LeerAsync<PeticionDeUnidad>(http, ct);
@@ -49,7 +49,7 @@ internal static class RutasDeUnidades
         grupo.MapGet("/tipos-unidad", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarTiposAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarTiposAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/tipos-unidad", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
         {
             var p = await RespuestasApi.LeerAsync<PeticionDeClasificacion>(http, ct);

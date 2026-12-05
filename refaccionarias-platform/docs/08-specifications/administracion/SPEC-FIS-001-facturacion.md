@@ -859,7 +859,7 @@ Detalladas, con recomendación y responsable, en §6.1 punto 20 (F1 a F20 y T1 a
 - `acciones` del comprobante agrega `reintentar` cuando: tipo `egreso`, estado `rechazado`, `descartado` o `cancelado`, sin reintento propio, sin egreso vivo de la misma devolución y el usuario tiene `fis.factura.emitir`. Es una ayuda para la pantalla; la ruta vuelve a comprobar todo.
 - El detalle del comprobante agrega `reintentoDe?: { id, folio, estado }` y `reintentadoPor?: { id, folio, estado }`.
 - `GET /comprobantes` admite `reintentable=true`: egresos con la acción disponible. Sirve de bandeja de «notas por rehacer».
-- La revisión diaria agrega a su texto cuántas devoluciones tienen diferencia y cuántas son reintentables.
+- La revisión diaria agrega a su texto cuántas devoluciones tienen diferencia y cuántas son reintentables. Ese resumen va al principio, para que sobreviva al corte del detalle de la tarea a 500 caracteres.
 - La tarea automática **no cambia**: sigue sin tocar devoluciones con alguna fila `corrige`.
 
 ### Modelo de datos

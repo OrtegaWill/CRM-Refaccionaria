@@ -33,7 +33,8 @@ public sealed record LineaDeCompraDto(
 public sealed record CompraDto(
     Guid Id, string Folio, string Estado, ProveedorDto Proveedor, string DocumentoProveedor, string? FechaDocumento, Guid? AlmacenId, string? Observaciones, string Moneda, IReadOnlyList<LineaDeCompraDto> Lineas,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ImporteTotal, int Version, PersonaDto CreadoPor, DateTimeOffset CreadoEn,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RecepcionDto? Recepcion = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RecepcionDto? Recepcion = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DanadosDestino = null);
 
 internal sealed record CompraFila(
     Guid Id, string Folio, Guid ProveedorId, string DocumentoProveedor, DateOnly? FechaDocumento, Guid? AlmacenId, string Estado, decimal ImporteTotal, string Moneda, string? Observaciones, string Huella, int Version,
@@ -75,7 +76,7 @@ internal static class ConsultasDeCompra
 /// </summary>
 public sealed class AdministrarCompras(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, ITerceros terceros, IUsuarios usuarios, IPermisos permisos, FoliosDeCompras folios, RecibirCompras recibir,
-    IIntegracionOpcional<IAlmacenes> almacenesDeInv, RegistroDeCambios registro, IReloj reloj)
+    IIntegracionOpcional<IAlmacenes> almacenesDeInv, IParametros parametrosDeCore, RegistroDeCambios registro, IReloj reloj)
 {
     private const string MonedaDeE1 = "MXN";
 
@@ -137,7 +138,15 @@ public sealed class AdministrarCompras(
             return Resultado.Fallo<CompraDto>(ErroresCompras.PermisoDenegado());
         }
 
-        return await CargarAsync(sesion, id, ct);
+        var compra = await CargarAsync(sesion, id, ct);
+        if (!compra.EsCorrecto)
+        {
+            return compra;
+        }
+
+        // Solo el detalle: quien recibe necesita saber si lo dañado cuenta para el exceso (C-02, DEC-216) y no puede leer los parámetros. El mismo criterio que la recepción.
+        var danados = await parametrosDeCore.ObtenerAsync(ParametrosDeCompras.DanadosDestino, ct);
+        return Resultado.Correcto(compra.Valor with { DanadosDestino = danados.EsCorrecto && danados.Valor.Valor == "noVendible" ? "noVendible" : "soloDiferencia" });
     }
 
     private async Task<Resultado<CompraDto>> CargarAsync(SesionActual sesion, Guid id, CancellationToken ct)

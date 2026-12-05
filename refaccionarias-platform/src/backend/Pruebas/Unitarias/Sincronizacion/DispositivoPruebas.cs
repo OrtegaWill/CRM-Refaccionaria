@@ -143,7 +143,7 @@ public sealed class DispositivoPruebas
     public void SPEC_SYN_001_5_el_desafio_son_32_bytes_en_base64url_y_vive_60_segundos()
     {
         var texto = Desafio.GenerarTexto();
-        var desafio = Desafio.Crear(Guid.NewGuid(), Guid.NewGuid(), texto, Ahora);
+        var desafio = Desafio.Crear(Guid.NewGuid(), Guid.NewGuid(), texto, "192.0.2.1", Ahora);
 
         Assert.Equal(43, texto.Length);
         Assert.True(Desafio.TieneForma(texto));

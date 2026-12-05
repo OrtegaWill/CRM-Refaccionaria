@@ -47,6 +47,12 @@ export interface DatosDeLineaDeCredito {
 
 // ---- documentos por cobrar ----
 
+/** De dónde viene una partida de cartera (SPEC-FIN-001 §14.4): una venta o un saldo inicial del sistema anterior. */
+export interface OrigenDeCartera {
+  readonly origen?: 'venta' | 'saldoInicial';
+  readonly referenciaAnterior?: string | null;
+}
+
 export type EstadoDeDocumento = 'abierto' | 'saldado' | 'cancelado';
 
 export interface AplicacionDeDocumento {
@@ -58,10 +64,13 @@ export interface AplicacionDeDocumento {
   readonly compensaAId?: string | null;
 }
 
-export interface DocumentoPorCobrar {
+export interface DocumentoPorCobrar extends OrigenDeCartera {
   readonly id: string;
   readonly terceroId: string;
-  readonly documentoVentaId: string;
+  /** Nulo en un saldo inicial: no viene de ninguna venta y no hay venta a la que ir (§14.4). */
+  readonly documentoVentaId: string | null;
+  readonly cargaId?: string | null;
+  readonly partidaId?: string | null;
   readonly folio: string;
   readonly fechaDocumento: string;
   readonly importe: number;
@@ -90,6 +99,8 @@ export type TipoDeMovimiento =
   'cargo' | 'abono' | 'devolucion' | 'cancelacion' | 'reversa' | 'saldoFavor';
 
 export interface MovimientoDeCuenta {
+  /** Solo llega en lo que viene de un saldo inicial (§14.4). */
+  readonly origen?: 'saldoInicial';
   readonly fecha: string;
   readonly tipo: TipoDeMovimiento;
   readonly documento: { readonly id: string; readonly folio: string };
@@ -288,6 +299,8 @@ export interface SaldoFavor {
   readonly id: string;
   readonly terceroId: string;
   readonly origen: { readonly tipo: string; readonly id: string };
+  /** La referencia del sistema anterior, en un saldo a favor inicial (§14.4). */
+  readonly referenciaAnterior?: string | null;
   readonly importe: number;
   readonly aplicado: number;
   readonly saldo: number;

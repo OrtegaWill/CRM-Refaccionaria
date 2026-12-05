@@ -137,7 +137,7 @@ describe('Reglas de descuento (IT-033; SPEC-VEN-001 §6.1)', () => {
       nombre: 'Mayoreo',
       cantidadMinima: 10,
       porcentaje: 8,
-      vigenteDesde: '2026-12-01',
+      vigenteDesde: new Date(2026, 11, 1).toISOString(),
     });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
   });

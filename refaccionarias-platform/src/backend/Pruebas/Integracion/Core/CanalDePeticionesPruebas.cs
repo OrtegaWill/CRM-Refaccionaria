@@ -262,6 +262,32 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/core/sesiones/permisos", token)).Estado);
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_212_D_12_con_el_modulo_apagado_solo_pasa_el_GET_marcado_y_sigue_pidiendo_su_permiso()
+    {
+        using var e = await NuevoEscenarioAsync(s => s.AddScoped<IModulosHabilitados>(_ => new ModulosDeshabilitadosDePrueba("prueba")));
+        await e.CrearUsuarioConRolAsync("ana", [ModuloDeCanalPrueba.Leer, ModuloDeCanalPrueba.Escribir]);
+        var token = await e.TokenDeAsync("ana");
+        var (_, sinPermisos) = await e.UsuarioSinPermisosConSesionAsync();
+
+        // El GET marcado pasa, con la sucursal de la sesión; el de solo sesión marcado también.
+        var historial = await e.ObtenerAsync("/api/v1/prueba/historial", token);
+        Assert.Equal(HttpStatusCode.OK, historial.Estado);
+        Assert.Equal(EscenarioDeSesion.SucursalId.ToString(), historial.Propiedad("sucursal"));
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/prueba/historial-sesion", sinPermisos)).Estado);
+
+        // La marca no salta el permiso, ni la sesión, ni la terminal.
+        AssertError(await e.ObtenerAsync("/api/v1/prueba/historial", sinPermisos), HttpStatusCode.Forbidden, "acceso-denegado", "core.permiso.denegado");
+        AssertError(await e.ObtenerAsync("/api/v1/prueba/historial", token: null), HttpStatusCode.Unauthorized, "autenticacion", "core.sesion.no_valida");
+        Assert.Equal(HttpStatusCode.Forbidden, (await e.EnviarAsync(HttpMethod.Get, "/api/v1/prueba/historial", token, dispositivo: null)).Estado);
+
+        // Sin marca, el GET se niega; la escritura con el mismo permiso que la lectura marcada, también (H1).
+        AssertError(await e.ObtenerAsync(Cosa, token), HttpStatusCode.Forbidden, "acceso-denegado", "core.modulo.deshabilitado");
+        AssertError(await e.ObtenerAsync("/api/v1/prueba/solo-sesion", token), HttpStatusCode.Forbidden, "acceso-denegado", "core.modulo.deshabilitado");
+        AssertError(await e.PublicarAsync("/api/v1/prueba/historial", token), HttpStatusCode.Forbidden, "acceso-denegado", "core.modulo.deshabilitado");
+        AssertError(await e.PublicarAsync(Cosa, token), HttpStatusCode.Forbidden, "acceso-denegado", "core.modulo.deshabilitado");
+    }
+
     [Fact]
     public async Task AC_IT011_3_hasta_que_exista_la_habilitacion_por_modulo_todos_los_modulos_estan_habilitados()
     {

@@ -176,7 +176,7 @@ public sealed class ModulosDeNegocioPruebas
     [Theory]
     [InlineData("aut", new[] { "aut.catalogo.importar", "aut.compatibilidad.revisar" })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
-    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa" })]
+    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa" })]
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar" })]
     [InlineData("ven", new[]
     {
@@ -220,7 +220,7 @@ public sealed class ModulosDeNegocioPruebas
             ], Constantes(typeof(EventosDeCaja)));
         Assert.Equal([
                 "fin.linea_credito.actualizada", "fin.documento_cobrar.registrado", "fin.aplicacion.registrada", "fin.saldo_favor.movido", "fin.abono.registrado", "fin.abono.revertido",
-                "fin.credito.bloqueado",
+                "fin.credito.bloqueado", "fin.saldo_inicial.aplicado", "fin.saldo_inicial.revertido",
             ], Constantes(typeof(EventosDeFinanzas)));
         Assert.Equal([
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",

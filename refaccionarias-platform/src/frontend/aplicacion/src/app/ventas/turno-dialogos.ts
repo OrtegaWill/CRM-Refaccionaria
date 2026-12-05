@@ -20,6 +20,7 @@ import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { PosServicio } from '@nucleo/pos';
 import type {
   Corte,
+  DatosDeCorte,
   ErrorDeApi,
   MovimientoDeCaja,
   RespuestaDeCorte,
@@ -71,6 +72,9 @@ const diarioDeMovimientos = crearDiario<EntradaDeMovimiento>({
 const aEntrada = (e: EntradaDeMovimiento) => ({
   id: e.movimientoId,
   dueno: e.dueno,
+  clave: e.clave,
+  latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: { movimientoId: e.movimientoId, turnoId: e.turnoId },
 });
 /** ¿Esta persona tiene algún movimiento de caja sin confirmar, de cualquier pestaña? Con alguno no se cierra el turno. */
@@ -89,6 +93,8 @@ const SIN_DIARIO: ErrorDeApi = {
   mensaje: AVISO_SIN_DIARIO_DE_MOVIMIENTOS,
   recargar: false,
 };
+/** Páginas de 200 que se leen como máximo para encontrar un movimiento (10 000 movimientos en un turno). */
+const MAXIMO_DE_PAGINAS = 50;
 const SIN_SABER = {
   ok: false,
   error: { clase: 'servidor', mensaje: '', recargar: false },
@@ -106,9 +112,19 @@ const SIN_SABER = {
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (motivos.sinMotivos()) {
-        <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
+        <ui-aviso tono="advertencia" data-sin-motivos>
+          {{ sinMotivos }}
+          <button uiBoton type="button" data-reintentar-motivos (click)="motivos.recargar()">
+            Volver a consultar
+          </button>
+        </ui-aviso>
       } @else if (motivos.error(); as e) {
-        <ui-aviso tono="peligro">{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro">
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-motivos (click)="motivos.recargar()">
+            Reintentar
+          </button>
+        </ui-aviso>
       }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-movimiento>{{ e.mensaje }}</ui-aviso>
@@ -143,7 +159,9 @@ const SIN_SABER = {
             titulo="El movimiento no quedó registrado"
             data-no-registrada
           >
-            <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirlo</button>
+            @if (op.hayEnvio) {
+              <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirlo</button>
+            }
             <button uiBoton type="button" data-descartar (click)="capturarDeNuevo()">
               Capturar de nuevo
             </button>
@@ -242,6 +260,8 @@ export class MovimientoDialogo {
   >({
     usuarioId: () => this.sesion.usuario(),
     consulta: (d) => this.estaRegistrado(d),
+    // H8 (DEC-214): ante un 404 se sondea la ruta de movimientos del turno con la clave de la entrada.
+    sonda: (d, clave) => this.api.sondar({ tipo: 'movimiento', turnoId: d.turnoId }, clave),
     idDe: (d) => d.movimientoId,
     grupoDe: (d) => d.turnoId,
     claseDe: () => 'movimiento',
@@ -374,12 +394,24 @@ export class MovimientoDialogo {
       );
   }
 
-  /** ¿Está en la lista del turno? Si la lista no cabe en una página y no aparece, no se sabe: no se da por no registrado. */
+  /**
+   * ¿Está en la lista del turno? Se leen todas sus páginas (un turno puede pasar de 200 movimientos, IT-267). Si la lista
+   * cambia de tamaño a media lectura o no se termina de leer, no se sabe: no se da por no registrado.
+   */
   private async estaRegistrado(d: DatosDelMovimiento): Promise<ResultadoApi<unknown>> {
-    const r = await this.api.listarMovimientos(d.turnoId);
-    if (!r.ok) return r;
-    if (r.valor.datos.some((m) => m.id === d.movimientoId)) return r;
-    return r.valor.total > r.valor.datos.length ? SIN_SABER : NO_EXISTE;
+    let total: number | null = null;
+    let vistos = 0;
+    for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS; pagina++) {
+      const r = await this.api.listarMovimientos(d.turnoId, pagina);
+      if (!r.ok) return r;
+      if (r.valor.datos.some((m) => m.id === d.movimientoId)) return r;
+      if (total !== null && r.valor.total !== total) return SIN_SABER;
+      total = r.valor.total;
+      vistos += r.valor.datos.length;
+      if (vistos >= total) return NO_EXISTE;
+      if (r.valor.datos.length === 0) return SIN_SABER;
+    }
+    return SIN_SABER;
   }
 
   private async resolver(e: Awaited<ReturnType<MovimientoDialogo['op']['enviar']>>): Promise<void> {
@@ -414,7 +446,14 @@ export class MovimientoDialogo {
       }
       <app-declaracion [(textos)]="textos" [mostrarErrores]="intentado()" />
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(listo())">
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-cerrar-arqueo
+          [disabled]="guardando()"
+          (click)="ref.intentarCerrar()"
+        >
           {{ listo() ? 'Cerrar' : 'Cancelar' }}
         </button>
         <button
@@ -444,6 +483,15 @@ export class ArqueoDialogo {
   protected readonly listo = signal(false);
   private arqueoId = uuidV7();
   private readonly intento = new IntentoLogico();
+
+  constructor() {
+    guardarCierreDelPanel(this.ref, () =>
+      Object.values(this.textos()).some((t) => t.trim() !== ''),
+    );
+    // A media petición no se cierra: la respuesta del arqueo debe llegar aquí.
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () => !this.guardando() && (guardia ? guardia() : true);
+  }
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
@@ -475,6 +523,8 @@ export interface DatosDeCorteDialogo {
   readonly turno: Turno;
   /** El corte lo hace un supervisor sobre el turno de otra persona: el motivo es obligatorio (DEC-149). */
   readonly ajeno?: boolean;
+  /** No se sabe en qué quedó el turno (o ya estaba cortado): quien abrió el diálogo vuelve a leer al cerrarlo. */
+  readonly alQuedarEnDuda?: () => void;
 }
 
 const CODIGO_MOTIVO_REQUERIDO = 'pos.turno.motivo_requerido';
@@ -494,6 +544,11 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
   template: `
     @if (resultado(); as r) {
       <div class="formulario" data-corte-cerrado>
+        @if (yaEstaba()) {
+          <ui-aviso tono="informacion" data-corte-ya-estaba>
+            Ese corte ya estaba registrado: estos son los importes que quedaron guardados.
+          </ui-aviso>
+        }
         <ui-aviso tono="correcto" titulo="Turno cerrado">
           El corte quedó registrado. Esto es lo que había que tener y lo que contaste.
         </ui-aviso>
@@ -618,6 +673,7 @@ export class CorteDialogo {
   protected readonly guardando = signal(false);
   protected readonly pendienteDeAutorizar = signal(false);
   protected readonly resultado = signal<RespuestaDeCorte | null>(null);
+  protected readonly yaEstaba = signal(false);
   protected readonly importe = (n: number) => formatearImporte(n);
   private corteId = uuidV7();
   private readonly intento = new IntentoLogico();
@@ -669,11 +725,24 @@ export class CorteDialogo {
     const r = await this.intento.ejecutar(cuerpo, (k) =>
       this.api.hacerCorte(this.datos.turno.id, cuerpo, k),
     );
-    this.guardando.set(false);
     if (r.ok) {
+      this.guardando.set(false);
       this.resultado.set(r.valor);
       return;
     }
+    const dudoso =
+      r.error.clase === 'sin-red' ||
+      r.error.clase === 'servidor' ||
+      r.error.codigo === CODIGO_CORTE_REGISTRADO;
+    if (dudoso) {
+      this.datos.alQuedarEnDuda?.();
+      const quedo = await this.comoQuedo(cuerpo, r.error);
+      if (quedo) {
+        this.guardando.set(false);
+        return;
+      }
+    }
+    this.guardando.set(false);
     if (r.error.clase === 'autorizacion') this.pendienteDeAutorizar.set(true);
     else if (r.error.codigo === CODIGO_MOTIVO_REQUERIDO)
       this.error.set({ ...r.error, mensaje: 'Escribe el motivo del corte.' });
@@ -686,8 +755,41 @@ export class CorteDialogo {
     else if (r.error.codigo === CODIGO_CORTE_REGISTRADO)
       this.error.set({
         ...r.error,
-        mensaje: 'Ese corte ya estaba registrado. Actualiza la pantalla.',
+        mensaje: 'Ese corte ya estaba registrado. Cierra este diálogo para ver el turno.',
       });
     else this.error.set(r.error);
+  }
+
+  /**
+   * Tras una respuesta perdida o un corte repetido se pregunta cómo quedó el turno. Con el turno cerrado se muestra el corte
+   * guardado: el que trae el 409 o, si no, el que devuelve el mismo envío con la misma clave (no registra otro). `false`:
+   * sigue abierto o no se pudo saber, y se queda el error.
+   */
+  private async comoQuedo(cuerpo: DatosDeCorte, e: ErrorDeApi): Promise<boolean> {
+    const guardado = (x: ErrorDeApi) => x.cuerpo?.['corte'] as Corte | undefined;
+    let corte = guardado(e);
+    const t = await this.api.obtenerTurno(this.datos.turno.id);
+    if (!corte) {
+      if (!t.ok || t.valor.estado !== 'cerrado') return false;
+      const otra = await this.intento.ejecutar(cuerpo, (k) =>
+        this.api.hacerCorte(this.datos.turno.id, cuerpo, k),
+      );
+      if (otra.ok) {
+        this.resultado.set(otra.valor);
+        return true;
+      }
+      corte = guardado(otra.error);
+      if (!corte) {
+        this.error.set({
+          ...otra.error,
+          mensaje:
+            'El turno ya está cerrado, pero no se pudo leer el corte. Cierra este diálogo para ver el turno.',
+        });
+        return true;
+      }
+    }
+    this.yaEstaba.set(true);
+    this.resultado.set({ corte, turno: t.ok ? t.valor : this.datos.turno });
+    return true;
   }
 }

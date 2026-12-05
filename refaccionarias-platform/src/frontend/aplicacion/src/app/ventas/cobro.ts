@@ -1,10 +1,23 @@
 import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
-import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
+import { enviadoEnDe } from '@nucleo/comun/diario-de-envios';
+import {
+  AVISO_SIN_DIARIO,
+  AVISO_SIN_PESTANA,
+  AVISO_SIN_SESION,
+  pestanaDisponible,
+} from '@nucleo/comun/operacion-con-diario';
+import {
+  type ClaveEnviada,
+  type RutaDeSonda,
+  consultarConSonda,
+} from '@nucleo/comun/sonda-de-clave';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
+  cobroDeOtraPestanaDe,
+  cobroSinResolverDe,
   renovarLatido,
   resolverCobro,
   tomarCobro,
@@ -12,6 +25,7 @@ import {
   type CobroRegistrado,
   type EntradaDeDiario,
   type ErrorDeApi,
+  type PagoConsultado,
   type PagoRegistrado,
   type PosServicio,
   type VentaConCobro,
@@ -21,6 +35,7 @@ import type {
   AnticipoRecibido,
   AnticiposServicio,
   ConfirmarVentaPeticion,
+  DocumentoDetalle,
   RecibirAnticipoPeticion,
   VentaConfirmada,
   VentasServicio,
@@ -53,7 +68,12 @@ interface DatosDelEnvio {
   readonly abono?: boolean;
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
+  /** La ruta del envío (R5). `null` o ausente: no se sabe con certeza; no se sondea y un 404 queda «desconocido» (C4). */
+  readonly ruta?: RutaDeSonda | null;
 }
+
+/** Lo que devuelve la consulta de «¿quedó registrado?»: el documento, el pago o el anticipo (con su folio). */
+type Consultado = DocumentoDetalle | PagoConsultado | { readonly folio: string };
 
 type RespuestaDeEnvio = ResultadoApi<
   VentaConCobro | CobroRegistrado | VentaConfirmada | AnticipoRecibido
@@ -70,7 +90,91 @@ export interface CobroSinConfirmar {
   readonly modo: ModoDeCobro;
   readonly abono: boolean;
   readonly pagoIds: readonly string[];
+  readonly ruta?: RutaDeSonda | null;
+  /** La clave de la entrada y su primer envío (`enviadoEn`, N1): con ellos se sondea (H8, DEC-214). */
+  readonly clave?: ClaveEnviada;
 }
+
+/** Lo que se dice cuando un cobro anterior del mismo documento sigue sin saberse (H8, Pendientes). */
+export const MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER =
+  'Hay un cobro anterior de este documento del que todavía no se sabe si quedó registrado. No se cobró nada: vuelve a intentarlo en un momento para consultarlo de nuevo.';
+/** Lo que se dice cuando otra pestaña viva está cobrando el mismo documento. */
+export const MENSAJE_COBRO_EN_OTRA_PESTANA =
+  'Otra pestaña está cobrando este documento. No se cobró nada: espera a que termine.';
+
+/**
+ * La ruta a la que salió el cobro (R5 de la sonda, DEC-214): la venta con pagos a `/pos/ventas`; la que se deja pendiente o a
+ * crédito a `/ven/documentos`; el cobro de un documento, el abono y el anticipo a `/pos/cobros`.
+ */
+export function rutaDeCobro(modo: ModoDeCobro): RutaDeSonda {
+  if (modo === 'venta') return { tipo: 'venta' };
+  if (modo === 'pendiente' || modo === 'credito') return { tipo: 'documento' };
+  return { tipo: 'cobro' };
+}
+
+/**
+ * Qué era lo que quedó en el diario (IT-284): de eso dependen los textos al recuperarlo y si tiene comprobante. `incierta`:
+ * un `documento` sin ruta anotada, que pudo ser un cobro o la reversa de un abono.
+ */
+export type ClaseDeEntrada =
+  'venta' | 'pendiente' | 'credito' | 'cobro' | 'abono' | 'reversa' | 'incierta';
+
+export function claseDeEntrada(e: Pick<EntradaDeDiario, 'tipo' | 'ruta'>): ClaseDeEntrada {
+  if (e.tipo === 'venta' || e.tipo === 'pendiente' || e.tipo === 'credito') return e.tipo;
+  if (e.tipo === 'abono') return 'abono';
+  if (e.tipo === 'documento' && e.ruta === 'reembolso') return 'reversa';
+  if (e.tipo === 'documento' && e.ruta === 'cobro') return 'cobro';
+  return 'incierta';
+}
+
+interface TextosDeRecuperacion {
+  readonly consultando: string;
+  readonly si: (folio?: string) => string;
+  readonly no: string;
+}
+
+const conFolio = (folio?: string): string => (folio ? ` (folio ${folio})` : '');
+
+export const TEXTOS_DE_RECUPERACION: Readonly<Record<ClaseDeEntrada, TextosDeRecuperacion>> = {
+  venta: {
+    consultando: 'Había un cobro sin confirmar. Consultando si quedó registrado…',
+    si: (f) => `El cobro anterior sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
+    no: 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+  },
+  pendiente: {
+    consultando:
+      'Había una venta pendiente de cobro sin confirmar. Consultando si quedó registrada…',
+    si: (f) => `La venta que quedó pendiente de cobro sí se registró${conFolio(f)}. No se repitió.`,
+    no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Captura la venta de nuevo.',
+  },
+  credito: {
+    consultando: 'Había una venta a crédito sin confirmar. Consultando si quedó registrada…',
+    si: (f) => `La venta a crédito anterior sí quedó registrada${conFolio(f)}. No se repitió.`,
+    no: 'La venta a crédito anterior no quedó registrada. Captura la venta de nuevo.',
+  },
+  cobro: {
+    consultando: 'Había el cobro de un documento sin confirmar. Consultando si quedó registrado…',
+    si: (f) =>
+      `El cobro anterior de un documento sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
+    no: 'El cobro anterior de un documento no quedó registrado. Cóbralo de nuevo desde Pendientes.',
+  },
+  abono: {
+    consultando: 'Había un abono sin confirmar. Consultando si quedó registrado…',
+    si: () => 'El abono anterior sí quedó registrado. No se cobró de nuevo.',
+    no: 'El abono anterior no quedó registrado. Regístralo de nuevo en Crédito, Abonos.',
+  },
+  reversa: {
+    consultando: 'Había una reversa de abono sin confirmar. Consultando si quedó registrada…',
+    si: () =>
+      'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
+    no: 'La reversa de abono anterior no quedó registrada. Repítela en Crédito, Abonos.',
+  },
+  incierta: {
+    consultando: 'Había una operación de caja sin confirmar. Consultando si quedó registrada…',
+    si: () => 'La operación de caja anterior sí quedó registrada. No se repitió.',
+    no: 'La operación de caja anterior no quedó registrada. Revísala donde la capturaste antes de repetirla.',
+  },
+};
 
 /**
  * Los envíos de esta pestaña que siguen en el aire, aunque su controlador ya se haya descartado (IT-184): mientras no
@@ -101,9 +205,17 @@ export class ControladorDeCobro {
    */
   readonly sinConfirmar = signal<readonly CobroSinConfirmar[]>([]);
   private readonly latidosApartados = new Map<string, ReturnType<typeof setInterval>>();
+  private readonly clases = new Map<string, ClaseDeEntrada>();
+
+  /** Qué era la entrada recuperada de ese documento (IT-284), aunque ya se haya resuelto. */
+  claseRecuperada(documentoId: string): ClaseDeEntrada {
+    return this.clases.get(documentoId) ?? 'incierta';
+  }
 
   private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
   private ultimo: DatosDelEnvio | null = null;
+  /** La clave con la que salió (o con la que se anotó la entrada recuperada) y cuándo; sin ella no se sondea. */
+  private claveEnviada: ClaveEnviada | null = null;
   private latido: ReturnType<typeof setInterval> | null = null;
   /** Cambia al descartar: lo que responda de antes ya no toca la pantalla ni el diario. */
   private vuelta = 0;
@@ -186,9 +298,10 @@ export class ControladorDeCobro {
   }
 
   private async lanzar(
-    datos: DatosDelEnvio,
+    pedido: DatosDelEnvio,
     llamada: (clave: string) => Promise<RespuestaDeEnvio>,
   ): Promise<void> {
+    const datos: DatosDelEnvio = { ...pedido, ruta: this.rutaDelEnvio(pedido.modo) };
     if (this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
       return;
     // La misma operación que quedó sin confirmar tras recargar no sale otra vez hasta saber qué pasó con la primera.
@@ -196,8 +309,10 @@ export class ControladorDeCobro {
     this.error.set(null);
     this.fase.set('enviando');
     this.modo.set(datos.modo);
-    this.ultimo = datos;
     const vuelta = this.vuelta;
+    // Pendientes, otra pantalla o una pestaña muerta pudieron dejar un cobro de este documento sin resolver: primero se sabe.
+    if (!(await this.revisarAnterior(datos, vuelta))) return;
+    this.ultimo = datos;
     // Una vez que salió, las repeticiones no dependen de poder reescribir: la anotación ya está.
     let salio = false;
     const resuelto = await this.envio.enviar(datos, (clave) => {
@@ -209,6 +324,7 @@ export class ControladorDeCobro {
         return Promise.resolve({ ok: false as const, error });
       }
       salio = true;
+      this.claveEnviada = { clave, desde: Date.now() };
       this.iniciarLatido(datos.documentoId);
       return enVuelo(datos.documentoId, () => llamada(clave));
     });
@@ -238,16 +354,16 @@ export class ControladorDeCobro {
     const antes = this.fase() === 'no-registrado' ? 'no-registrado' : 'por-confirmar';
     this.fase.set('consultando');
     this.error.set(null);
-    const respuesta = await this.preguntar(datos);
+    const respuesta = await this.preguntar(datos, this.claveEnviada);
     // Descartado mientras se preguntaba: la entrada se queda en el diario y se consulta otra vez después.
     if (!respuesta) return;
-    const { existe, r } = respuesta;
+    const { existe, r, cerrada } = respuesta;
     if (r.ok) {
       const doc = 'folio' in r.valor ? r.valor : null;
       this.resuelto.set({
         documentoId: datos.documentoId,
         folio: doc?.folio ?? '',
-        ...(doc && 'total' in doc ? { total: doc.total } : {}),
+        ...(doc && 'total' in doc && typeof doc.total === 'number' ? { total: doc.total } : {}),
       });
     }
     if (existe === 'si') {
@@ -256,6 +372,13 @@ export class ControladorDeCobro {
       resolverCobro(datos.documentoId);
       this.fase.set('registrado');
     } else if (existe === 'no') {
+      // R3: la sonda cerró la clave; el envío congelado ya no puede confirmarse y no se ofrece repetirlo.
+      if (cerrada) {
+        this.detenerLatido();
+        this.envio.descartar();
+        this.claveEnviada = null;
+        resolverCobro(datos.documentoId);
+      }
       this.fase.set('no-registrado');
     } else {
       this.fase.set(antes);
@@ -267,6 +390,7 @@ export class ControladorDeCobro {
     this.detenerLatido();
     if (this.ultimo) resolverCobro(this.ultimo.documentoId);
     this.envio.descartar();
+    this.claveEnviada = null;
     this.error.set(null);
     this.fase.set('captura');
   }
@@ -281,14 +405,12 @@ export class ControladorDeCobro {
     if (e.usuarioId !== this.usuarioId()) return;
     // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
     if (!tomarCobro(e.documentoId)) return;
-    const datos: DatosDelEnvio = {
-      modo: e.tipo === 'venta' || e.tipo === 'anticipo' ? e.tipo : 'documento',
-      ...(e.tipo === 'abono' ? { abono: true } : {}),
-      documentoId: e.documentoId,
-      pagoIds: e.pagoIds,
-    };
+    const datos = datosDeEntrada(e);
     this.ultimo = datos;
-    if (datos.modo === 'anticipo') this.modo.set(datos.modo);
+    this.claveEnviada = claveDeEntrada(e);
+    this.clases.set(e.documentoId, claseDeEntrada(e));
+    // El modo es el de la entrada: lo que no es una venta no se anuncia ni vacía el ticket como si lo fuera (IT-284).
+    this.modo.set(datos.modo);
     const vuelta = this.vuelta;
     await this.consultar();
     if (vuelta !== this.vuelta) return;
@@ -298,6 +420,8 @@ export class ControladorDeCobro {
       // Sin respuesta definitiva y sin cuerpo que repetir: se aparta para consultarla después.
       this.fase.set('captura');
       this.ultimo = null;
+      const clave = this.claveEnviada;
+      this.claveEnviada = null;
       this.sinConfirmar.update((a) => [
         ...a.filter((x) => x.documentoId !== e.documentoId),
         {
@@ -305,6 +429,8 @@ export class ControladorDeCobro {
           modo: datos.modo,
           abono: e.tipo === 'abono',
           pagoIds: e.pagoIds,
+          ruta: datos.ruta ?? null,
+          ...(clave ? { clave } : {}),
         },
       ]);
       clearInterval(this.latidosApartados.get(e.documentoId));
@@ -319,7 +445,10 @@ export class ControladorDeCobro {
   async consultarSinConfirmar(documentoId: string): Promise<'si' | 'no' | 'desconocido'> {
     const x = this.sinConfirmar().find((y) => y.documentoId === documentoId);
     if (!x) return 'desconocido';
-    const respuesta = await this.preguntar({ modo: x.modo, documentoId, pagoIds: x.pagoIds });
+    const respuesta = await this.preguntar(
+      { modo: x.modo, documentoId, pagoIds: x.pagoIds, ruta: x.ruta ?? null },
+      x.clave ?? null,
+    );
     if (!respuesta) return 'desconocido';
     const { existe } = respuesta;
     if (existe !== 'desconocido') {
@@ -342,8 +471,10 @@ export class ControladorDeCobro {
     this.latidosApartados.forEach((t) => clearInterval(t));
     this.latidosApartados.clear();
     this.sinConfirmar.set([]);
+    this.clases.clear();
     this.envio.descartar();
     this.ultimo = null;
+    this.claveEnviada = null;
     this.error.set(null);
     this.resuelto.set(null);
     this.fase.set('captura');
@@ -383,19 +514,63 @@ export class ControladorDeCobro {
    * en el aire —antes de preguntar o al llegar la respuesta—, o con uno que salió durante la consulta, no dice que no
    * vaya a quedar registrado: es `desconocido`.
    */
-  private async preguntar(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
+  private preguntar(
+    d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds' | 'ruta'>,
+    clave: ClaveEnviada | null,
+  ) {
     const vuelta = this.vuelta;
-    const volaba = sigueEnElAire(d.documentoId);
     const antes = salidas.get(d.documentoId);
-    const r = await this.consultaCruda(d);
-    if (vuelta !== this.vuelta) return null;
-    const noEsta = !r.ok && r.error.clase === 'no-existe';
-    const existe: 'si' | 'no' | 'desconocido' = r.ok
-      ? 'si'
-      : noEsta && !volaba && !sigueEnElAire(d.documentoId) && salidas.get(d.documentoId) === antes
-        ? 'no'
-        : 'desconocido';
-    return { existe, r };
+    // El adaptador de crédito (abonos y reversas, fuera de IT-267) no trae sonda: ahí todo sigue como antes.
+    const pos = this.pos as Partial<Pick<PosServicio, 'sondar'>>;
+    const sondar = typeof pos.sondar === 'function' ? pos.sondar.bind(this.pos) : null;
+    // Con la ruta dudosa no se sondea (C4: otra ruta da un «no» falso) y un 404 no basta para decir «no»: `desconocido`.
+    const ruta = d.ruta ?? null;
+    return consultarConSonda<Consultado>({
+      consulta: () => this.consultaCruda(d) as Promise<ResultadoApi<Consultado>>,
+      sonda: !sondar ? null : ruta ? (k) => sondar(ruta, k) : sinRutaCierta,
+      clave,
+      enElAire: () => sigueEnElAire(d.documentoId) || salidas.get(d.documentoId) !== antes,
+      vigente: () => vuelta === this.vuelta,
+    });
+  }
+
+  /**
+   * Antes de cobrar un documento: si el diario tiene un cobro suyo sin resolver (Pendientes, otra pantalla, una pestaña muerta),
+   * se consulta y, ante un 404, se sondea con su clave. Solo un «no» deja salir el nuevo. Sin persona, sin la marca de la
+   * pestaña o con otra pestaña viva cobrándolo, no sale nada. `false`: no sale.
+   */
+  private async revisarAnterior(datos: DatosDelEnvio, vuelta: number): Promise<boolean> {
+    const parar = (mensaje: string): false => {
+      if (vuelta === this.vuelta) {
+        this.error.set({ clase: 'regla', mensaje, recargar: false });
+        this.fase.set('captura');
+      }
+      return false;
+    };
+    const usuario = this.usuarioId();
+    if (usuario === null) return parar(AVISO_SIN_SESION);
+    const hayPestana = await pestanaDisponible();
+    if (vuelta !== this.vuelta) return false;
+    if (!hayPestana) return parar(AVISO_SIN_PESTANA);
+    const doc = datos.documentoId;
+    if (cobroDeOtraPestanaDe(usuario, doc)) return parar(MENSAJE_COBRO_EN_OTRA_PESTANA);
+    const previa = cobroSinResolverDe(usuario, doc);
+    if (!previa) return true;
+    if (!tomarCobro(doc)) return parar(MENSAJE_COBRO_EN_OTRA_PESTANA);
+    const x = await this.preguntar(datosDeEntrada(previa), claveDeEntrada(previa));
+    if (!x || vuelta !== this.vuelta) return false;
+    if (x.existe === 'no') {
+      resolverCobro(doc);
+      return true;
+    }
+    if (x.existe === 'si') {
+      resolverCobro(doc);
+      const v = x.r.ok ? (x.r.valor as { folio?: unknown }) : null;
+      this.resuelto.set({ documentoId: doc, folio: typeof v?.folio === 'string' ? v.folio : '' });
+      this.fase.set('registrado');
+      return false;
+    }
+    return parar(MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER);
   }
 
   private iniciarLatido(documentoId: string): void {
@@ -412,13 +587,27 @@ export class ControladorDeCobro {
     const usuario = this.usuarioId();
     // Sin persona en sesión no se puede anotar: lo que mueve dinero no sale.
     if (usuario === null) return false;
+    const ruta = d.ruta?.tipo;
     return anotarCobro({
       usuarioId: usuario,
-      tipo: d.abono ? 'abono' : d.modo === 'anticipo' || d.modo === 'documento' ? d.modo : 'venta',
+      tipo: d.abono ? 'abono' : d.modo,
       clave,
       documentoId: d.documentoId,
       pagoIds: d.pagoIds,
+      ...(ruta === 'venta' || ruta === 'documento' || ruta === 'cobro' || ruta === 'reembolso'
+        ? { ruta }
+        : {}),
     });
+  }
+
+  /**
+   * A qué ruta sale este envío. El adaptador de crédito manda el «cobro de documento» a otra ruta (la reversa de un abono, a
+   * `/pos/reembolsos`) y dice cuál, o `null` si no la conoce (B1 de la revisión de IT-267).
+   */
+  private rutaDelEnvio(modo: ModoDeCobro): RutaDeSonda | null {
+    const pos = this.pos as { readonly rutaDelEnvio?: RutaDeSonda | null };
+    if ('rutaDelEnvio' in pos) return pos.rutaDelEnvio ?? null;
+    return rutaDeCobro(modo);
   }
 
   private aplicar(
@@ -459,6 +648,40 @@ export class ControladorDeCobro {
     this.fase.set('captura');
   }
 }
+
+/** Lo que se envió, según la entrada del diario (solo identificadores). */
+function datosDeEntrada(e: EntradaDeDiario): DatosDelEnvio {
+  return {
+    modo: e.tipo === 'abono' ? 'documento' : e.tipo,
+    ...(e.tipo === 'abono' ? { abono: true } : {}),
+    documentoId: e.documentoId,
+    pagoIds: e.pagoIds,
+    ruta: rutaDeEntrada(e),
+  };
+}
+
+/**
+ * La ruta del envío según la entrada (R5, C4). Si la anota, esa. Sin ella, un `documento` pudo ser la reversa de un abono
+ * (`/pos/reembolsos`) y una `venta` sin pagos, una venta pendiente (`/ven/documentos`): la ruta no se sabe, `null`. Los demás
+ * tipos solo salen a una ruta.
+ */
+export function rutaDeEntrada(
+  e: Pick<EntradaDeDiario, 'tipo' | 'pagoIds' | 'ruta'>,
+): RutaDeSonda | null {
+  if (e.ruta) return { tipo: e.ruta };
+  if (e.tipo === 'documento' || e.tipo === 'abono') return null;
+  if (e.tipo === 'venta' && e.pagoIds.length === 0) return null;
+  return rutaDeCobro(e.tipo);
+}
+
+/** Sonda de una ruta que no se sabe: no sale nada y la lectura es «desconocido» (C1), así un 404 no da «no». */
+const sinRutaCierta = (): Promise<ResultadoApi<unknown>> =>
+  Promise.resolve({ ok: false, error: { clase: 'servidor', mensaje: '', recargar: false } });
+
+const claveDeEntrada = (e: EntradaDeDiario): ClaveEnviada => ({
+  clave: e.clave,
+  desde: enviadoEnDe(e),
+});
 
 /**
  * El latido de lo que salió es del envío, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra

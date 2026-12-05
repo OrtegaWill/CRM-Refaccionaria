@@ -27,6 +27,8 @@ export interface LineaDeCompra {
   readonly productoProveedorId?: string | null;
 }
 
+export type DestinoDeDanados = 'soloDiferencia' | 'noVendible';
+
 export interface Compra {
   readonly id: string;
   readonly folio: string;
@@ -42,6 +44,8 @@ export interface Compra {
   readonly version: number;
   readonly creadoPor: Persona;
   readonly creadoEn: string;
+  /** Solo en el detalle: a dónde va lo dañado en esta sucursal (`com.danados_destino`; sin valor, `soloDiferencia`). */
+  readonly danadosDestino?: DestinoDeDanados;
 }
 
 export interface ConsultaDeCompras {

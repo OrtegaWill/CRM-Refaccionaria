@@ -38,6 +38,7 @@ import {
   MotivosDeVenta,
   OperacionDeDinero,
   consultaDeOperacion,
+  sondaDeOperacion,
 } from './operacion-de-dinero';
 import { RenglonDeReembolso, aPeticion, reembolsarTodo } from './reembolsos';
 
@@ -155,6 +156,17 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
           Las piezas regresan al inventario y el dinero cobrado se devuelve en la misma forma de
           pago.
         </p>
+        @if (leyendoPagos()) {
+          <p class="texto" role="status" data-leyendo-pagos>Leyendo los pagos de la venta…</p>
+        }
+        @if (errorDePagos(); as e) {
+          <ui-aviso tono="peligro" data-error-pagos>
+            No se pudieron leer los pagos; sin ellos no se puede cancelar. {{ e.mensaje }}
+            <button uiBoton type="button" data-reintentar-pagos (click)="leerPagos()">
+              Reintentar
+            </button>
+          </ui-aviso>
+        }
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
             <h4>Reembolso en caja</h4>
@@ -236,7 +248,7 @@ export class CancelacionPanel implements OnInit {
     // Lo recuperado trae sus pagos; lo demás es el resultado del último envío de este panel.
     const pagoIds =
       this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds ?? this.pagosEnviados;
-    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso', pagoIds);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolsoVenta', pagoIds);
   }
 
   protected readonly motivos = new MotivosDeVenta(
@@ -249,6 +261,7 @@ export class CancelacionPanel implements OnInit {
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
     consultaDeOperacion(this.ventas, this.api, this.porVer),
+    sondaDeOperacion(this.api),
   );
 
   protected readonly motivoId = signal<string | null>(null);
@@ -263,6 +276,8 @@ export class CancelacionPanel implements OnInit {
   protected readonly erroresDeReferencia = signal<Record<string, string>>({});
   private readonly pagos = signal<readonly PagoReembolsable[] | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);
+  protected readonly leyendoPagos = signal(false);
+  protected readonly errorDePagos = signal<ErrorDeApi | null>(null);
   private turno: { abierto: boolean; deDiaAnterior: boolean } | null = null;
 
   /** Estables mientras no se registre nada con ellos: un reintento nunca estrena identificadores. */
@@ -289,6 +304,24 @@ export class CancelacionPanel implements OnInit {
     () => !this.bloqueado() && this.pagos() !== null && !this.motivos.sinMotivos(),
   );
 
+  /** Se está enviando o consultando: cerrar ahora perdería el folio y lo reembolsado. */
+  ocupado(): boolean {
+    const fase = this.op.fase();
+    return fase === 'enviando' || fase === 'consultando';
+  }
+
+  /** Hay algo capturado o sin resolver que se perdería de la pantalla al cerrar. */
+  conCaptura(): boolean {
+    return (
+      this.resultado() === null &&
+      this.confirmada() === null &&
+      (this.op.fase() !== 'libre' ||
+        this.motivoId() !== null ||
+        Object.values(this.referencias()).some((v) => v.trim() !== '') ||
+        this.observaciones().trim() !== '')
+    );
+  }
+
   constructor() {
     capturaDeLaSesion(
       () => this.bloqueado(),
@@ -306,16 +339,20 @@ export class CancelacionPanel implements OnInit {
     if (r.some((x) => x.existe === 'si')) this.recargar.emit();
   }
 
-  private async leerPagos(): Promise<void> {
+  protected async leerPagos(): Promise<void> {
+    if (this.leyendoPagos()) return;
+    this.leyendoPagos.set(true);
+    this.errorDePagos.set(null);
     const [pagos, formas] = await Promise.all([
       this.api.pagosReembolsables(this.doc().id),
       this.pos.listarFormasDePago(),
     ]);
+    this.leyendoPagos.set(false);
     if (formas.ok) this.formas.set(formas.valor);
     if (pagos.ok) {
       this.pagos.set(pagos.valor.pagos);
       this.turno = pagos.valor.turnoActual;
-    } else this.error.set(pagos.error);
+    } else this.errorDePagos.set(pagos.error);
   }
 
   private idDePago(compensaAPagoId: string): string {

@@ -17,7 +17,7 @@ public static class TablasDeSincronizacion
         new("syn_codigo_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("syn_desafio", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_dispositivo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
-        new("syn_intento_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        new("syn_intento_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_tipo_dispositivo", OperacionesDeTabla.Leer, NoContrastable: true),
         new("syn_tipo_dispositivo_modulo", OperacionesDeTabla.Leer, NoContrastable: true),
     ]);
