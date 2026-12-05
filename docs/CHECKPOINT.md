@@ -1,5 +1,19 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-227, delegación hasta las 9:00 p.m.
+
+- Ver la decisión para el alcance. Siguiente decisión DEC-228.
+
+## 5 de diciembre: DEC-226 y SC-027 (enmiendas H-46 y H-39)
+
+- Aprobadas; se programan con el segundo y tercer programador (6 ramas o menos en espera), aplicando antes los documentos. Siguiente decisión DEC-227; siguiente iteración IT-356.
+
+## 5 de diciembre: DEC-225, Ola 1 escalonada en marcha
+
+- Programadores: IT-354 (prueba de usuarios y grupo «modulos») e IT-353 (H-48; después H-45 como IT-355). Un agente redacta la propuesta de enmiendas H-46 y H-39. Segundo y tercer programador con 6 ramas o menos en espera.
+- D-7: tope del MySQL de pruebas en 3 GB aplicado; reinicio pendiente de que termine la integración de IT-354; lista de worktrees por presentar.
+- Siguiente decisión DEC-226; siguiente iteración IT-356.
+
 ## 5 de diciembre: DEC-224 (hoja H-01 a H-26)
 
 - Hoja respondida; H-05, H-06, H-18, H-25 y H-26 con conducta provisional (faltan datos y opiniones). Sin lanzar: lo que requiera programar o enmendar (entre ellos H-03 B; revisar contra el código H-05, H-06, H-11, H-12, H-19, H-23 y H-26). Integración de la fila (PR 193 en adelante) sin autorizar. Siguiente decisión DEC-225.
