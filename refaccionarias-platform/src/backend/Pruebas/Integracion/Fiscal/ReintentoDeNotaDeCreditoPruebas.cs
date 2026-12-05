@@ -152,7 +152,7 @@ public sealed class ReintentoDeNotaDeCreditoPruebas(MySqlDesechable mysql) : Pru
     {
         var antes = await w.E.ConsultarEscalarAsync<string>($"SELECT CONCAT(estado, '|', version, '|', folio) FROM fis_comprobante WHERE id = UUID_TO_BIN('{c.Egreso}')");
         var folio = await w.E.ConsultarEscalarAsync<string>($"SELECT folio FROM ven_documento WHERE id = UUID_TO_BIN('{c.Documento}')");
-        Assert.Equal(folio + " devuelto 116.00 egresos 0.00; devoluciones con diferencia: 1, reintentables: 1", await RevisionAsync(w));
+        Assert.Equal("devoluciones con diferencia: 1, reintentables: 1; " + folio + " devuelto 116.00 egresos 0.00", await RevisionAsync(w));
         var nuevo = Guid.CreateVersion7();
 
         var r = await ReintentarAsync(w, c.Egreso, nuevo);

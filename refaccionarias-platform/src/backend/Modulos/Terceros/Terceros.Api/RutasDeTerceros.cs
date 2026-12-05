@@ -24,9 +24,9 @@ internal static class RutasDeTerceros
         const string Crear = PermisosDeTerceros.TerceroCrear;
         const string Editar = PermisosDeTerceros.TerceroEditar;
 
-        grupo.MapGet("/terceros", ListarAsync).ConPermiso(Consultar);
+        grupo.MapGet("/terceros", ListarAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/terceros/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarTerceros caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/terceros", CrearAsync).ConPermiso(Crear).Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             CuerpoConCampos(http, (PeticionDeTercero p, IReadOnlySet<string> campos) => caso.EditarAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
@@ -52,16 +52,16 @@ internal static class RutasDeTerceros
         MapearContactosYDirecciones(grupo, limite);
 
         grupo.MapGet("/terceros/{id:guid}/condiciones", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarCondiciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeTerceros.TerceroCondiciones);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeTerceros.TerceroCondiciones).LecturaHistorica();
         grupo.MapPut("/terceros/{id:guid}/condiciones", (Guid id, HttpContext http, IContextoOperacion c, AdministrarCondiciones caso, CancellationToken ct) =>
             Cuerpo(http, ((PeticionDeCondiciones p) => caso.ReemplazarAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(PermisosDeTerceros.TerceroCondiciones).Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/terceros/{id:guid}/historial", HistorialAsync).ConPermiso(Consultar);
+        grupo.MapGet("/terceros/{id:guid}/historial", HistorialAsync).ConPermiso(Consultar).LecturaHistorica();
 
         grupo.MapGet("/clasificaciones", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activa", out var activa)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarClasificacionesAsync(c.SesionRequerida, activa, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarClasificacionesAsync(c.SesionRequerida, activa, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/clasificaciones", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
         {
             var p = await RespuestasApi.LeerAsync<PeticionDeClasificacion>(http, ct);
@@ -85,7 +85,7 @@ internal static class RutasDeTerceros
         grupo.MapGet("/terceros/{id:guid}/contactos", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Respuesta(http, await caso.ListarContactosAsync(c.SesionRequerida, id, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Respuesta(http, await caso.ListarContactosAsync(c.SesionRequerida, id, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/terceros/{id:guid}/contactos", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             var p = await RespuestasApi.LeerAsync<PeticionDeContacto>(http, ct);
@@ -113,7 +113,7 @@ internal static class RutasDeTerceros
         grupo.MapGet("/terceros/{id:guid}/direcciones", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Respuesta(http, await caso.ListarDireccionesAsync(c.SesionRequerida, id, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Respuesta(http, await caso.ListarDireccionesAsync(c.SesionRequerida, id, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/terceros/{id:guid}/direcciones", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             var p = await RespuestasApi.LeerAsync<PeticionDeDireccion>(http, ct);
