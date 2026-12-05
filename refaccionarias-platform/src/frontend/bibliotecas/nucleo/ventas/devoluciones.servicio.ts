@@ -127,7 +127,7 @@ export class DevolucionesServicio {
     );
   }
 
-  /** 200: el pago negativo existe, **el dinero ya se devolvió** y no se devuelve de nuevo. 404: no se registró. */
+  /** 200: el pago negativo existe, **el dinero ya se devolvió**. 404 solo no basta para «no»: decide la sonda (SPEC-CORE-002 §5.1). */
   consultarPago(pagoId: string): Promise<ResultadoApi<{ readonly pagoId: string }>> {
     return this.llamar(this.http.get<{ pagoId: string }>(`${this.pos}/pagos/${seg(pagoId)}`));
   }

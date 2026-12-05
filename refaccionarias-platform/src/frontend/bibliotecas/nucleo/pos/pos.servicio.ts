@@ -229,7 +229,7 @@ export class PosServicio {
     return this.llamar(this.http.post<CobroRegistrado>(`${this.base}/cobros`, c, conClave(clave)));
   }
 
-  /** 200: el dinero ya está registrado (no se cobra de nuevo). 404: no se registró. */
+  /** 200: el dinero ya está registrado (no se cobra de nuevo). 404 solo no basta para «no»: decide la sonda (SPEC-CORE-002 §5.1). */
   consultarPago(pagoId: string): Promise<ResultadoApi<PagoConsultado>> {
     return this.llamar(this.http.get<PagoConsultado>(`${this.base}/pagos/${seg(pagoId)}`));
   }
