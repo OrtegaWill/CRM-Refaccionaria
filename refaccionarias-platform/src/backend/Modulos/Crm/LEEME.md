@@ -23,6 +23,7 @@ Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, 
 - Las pruebas que adelantan el reloj necesitan `VidaAccesoMinutos` y `VidaRenovacionMinutos` grandes.
 - Cierres de VEN sin función sobre la columna: convertida por `actualizado_en` en [Inicio, FinExcluido); vencida por `vigente_hasta` entre Desde-1 y Hasta-1; perdida = menor entre día de `actualizado_en` y `vigente_hasta`+1. No hay índice sobre `actualizado_en`: si el volumen lo pide, migración `ven/` nueva (fuera de la reserva).
 - Prueba de volumen: `PLATAFORMA_VOLUMEN_CRM=1` (no corre en la CI).
+- `sinResponsable=true` solo con `estado=abierta` (422 `core.datos_invalidos`, IT-310, H-7). La pantalla `P/crm/tareas.ts` aún permite marcarlo en «Cerradas»: pendiente, fuera de la reserva de IT-310.
 
 ## Lectura con el módulo apagado (IT-260, DEC-212)
 
