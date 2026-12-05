@@ -295,7 +295,7 @@ export class DocumentoDetalle {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', pagoIds);
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolsoVenta', pagoIds);
   }
 
   /** Ya consultado y quizá cerrado sin imprimir (IT-123, C7). */
@@ -308,7 +308,7 @@ export class DocumentoDetalle {
     const visto = this.porVer.de(d.id);
     const copia = visto?.abierto !== false;
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', visto?.pagoIds);
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolsoVenta', visto?.pagoIds);
   }
 
   /** El diario de dinero tiene un reembolso de este documento, de esta persona, sin resolver. */

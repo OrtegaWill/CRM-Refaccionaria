@@ -446,7 +446,7 @@ export class DevolucionPanel implements OnInit {
     // Lo recuperado trae sus pagos; lo demás es el resultado del último envío de este panel.
     const pagoIds =
       this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds ?? this.pagosEnviados;
-    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso', pagoIds);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolsoVenta', pagoIds);
   }
 
   protected readonly motivos = new MotivosDeVenta(
