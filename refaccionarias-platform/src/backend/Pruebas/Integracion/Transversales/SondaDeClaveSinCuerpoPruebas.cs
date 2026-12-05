@@ -406,4 +406,75 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
 
         Assert.Equal(seRevierte ? 0 : 1, await m.E.ContarAsync("pos_pago"));
     }
+
+    /// <summary>
+    /// IT-267: con el original retenido, la sonda no llega a la espera de candado de MySQL (50 s, 1205 → 409 «reintentable»): antes vence el tiempo
+    /// del comando (30 s por omisión del conector) y responde 500 sin guardar nada bajo la clave. Cuando el original confirma, la siguiente sonda dice
+    /// «cuerpo distinto». Para el cliente, 500 y 409 son «desconocido» (C1): no se borra la entrada y se vuelve a sondear.
+    /// </summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT_267_con_la_espera_del_candado_agotada_la_sonda_da_500_sin_guardar_y_despues_422()
+    {
+        var fallas = new Fallas();
+        using var m = await MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas);
+        var todo = await m.E.ConPermisosAsync("todo", PermisosDeTodo);
+        await m.TurnoAbiertoAsync(todo, m.Caja1);
+        var dentro = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var soltar = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        fallas.AntesDeLasSalidas = async () =>
+        {
+            fallas.AntesDeLasSalidas = null;
+            dentro.SetResult();
+            await soltar.Task.WaitAsync(TimeSpan.FromSeconds(240));
+        };
+
+        var original = m.VenderAsync(todo, EscenarioVentas.NuevoId(), 100m, [MarcoDeCobro.Pago("efectivo", 100m)], "agotada");
+        await dentro.Task.WaitAsync(TimeSpan.FromSeconds(60));
+        RespuestaHttp s;
+        try
+        {
+            s = await SondarAsync(m, todo, Ventas, "agotada").WaitAsync(TimeSpan.FromSeconds(220));
+        }
+        finally
+        {
+            soltar.TrySetResult();
+        }
+
+        Es(s, HttpStatusCode.InternalServerError);
+        Es(await original.WaitAsync(TimeSpan.FromSeconds(60)), HttpStatusCode.Created);
+        Assert.Equal(0, await m.E.ContarAsync("core_idempotencia", "clave = 'agotada' AND estado_http >= 400"));
+        await YaTeniaRespuestaAsync(m, todo, Ventas, "agotada");
+        Assert.Equal(1, await m.E.ContarAsync("pos_pago"));
+    }
+
+    /// <summary>IT-267: un turno con más de 200 movimientos. La sonda del último dice «cuerpo distinto» y la consulta lo encuentra al leer la página 2.</summary>
+    [Fact(Timeout = 300_000)]
+    public async Task IT_267_con_mas_de_200_movimientos_la_sonda_da_422_y_la_pagina_2_completa_la_lista()
+    {
+        using var m = await MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var e = m.E;
+        var todo = await e.ConPermisosAsync("todo", PermisosDeTodo);
+        var motivo = await EscenarioCaja.MotivoAsync(e, m.Admin);
+        var turno = await m.TurnoAbiertoAsync(todo, m.Caja1);
+        var movimientos = $"/api/v1/pos/turnos/{turno}/movimientos";
+        var ultimo = Guid.Empty;
+        for (var i = 0; i < 201; i++)
+        {
+            ultimo = Guid.CreateVersion7();
+            Es(await EnviarAsync(m, todo, movimientos, new { movimientoId = ultimo, tipo = "entrada", importe = 1.37m, motivoId = motivo }, $"mov-{i}"), HttpStatusCode.Created);
+        }
+
+        await YaTeniaRespuestaAsync(m, todo, movimientos, "mov-200");
+        var p1 = await e.ObtenerAsync(movimientos + "?pagina=1&tamano=200", todo);
+        var p2 = await e.ObtenerAsync(movimientos + "?pagina=2&tamano=200", todo);
+        Es(p1, HttpStatusCode.OK);
+        Es(p2, HttpStatusCode.OK);
+        Assert.Equal(201, p1.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(200, p1.Cuerpo.GetProperty("datos").GetArrayLength());
+        Assert.Equal(1, p2.Cuerpo.GetProperty("datos").GetArrayLength());
+        var ids = p1.Cuerpo.GetProperty("datos").EnumerateArray().Concat(p2.Cuerpo.GetProperty("datos").EnumerateArray())
+            .Select(x => x.GetProperty("id").GetGuid()).ToHashSet();
+        Assert.Equal(201, ids.Count);
+        Assert.Contains(ultimo, ids);
+    }
 }

@@ -1,4 +1,5 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import { anotarCobro } from '@nucleo/pos';
 import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
@@ -434,23 +435,23 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       expect(capa().textContent).toContain('A-000200');
     });
 
-    it('consultar: 200 es que ya está registrado (no se cobra de nuevo); 404 es que no, y se puede repetir o cancelar', async () => {
+    it('consultar: 200 es que ya está registrado (no se cobra de nuevo); con 404, la sonda de la clave decide (H8)', async () => {
       const { m, original } = await conRespuestaPerdida();
       (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
       await asentar(m.f);
       const g = m.ctl.expectOne(`${VEN}/documentos/${original.request.body.documentoId}`);
       g.flush({}, { status: 404, statusText: 'x' });
       await asentar(m.f);
-      expect(m.el.querySelector('[data-no-registrado]')).not.toBeNull();
-      (m.el.querySelector('[data-repetir]') as HTMLButtonElement).click();
-      await asentar(m.f);
-      const otra = m.ctl.expectOne(`${POS}/ventas`);
-      expect(otra.request.headers.get('Idempotency-Key')).toBe(
+      // H8 (DEC-214): el 404 solo no basta. La sonda sale con la misma clave y sin cuerpo; «cuerpo distinto» manda
+      // consultar otra vez, y ahí ya aparece (el servidor terminó después de que el cliente dejó de esperar).
+      const sonda = m.ctl.expectOne((r) => r.url === `${POS}/ventas` && r.body === null);
+      expect(sonda.request.headers.get('Idempotency-Key')).toBe(
         original.request.headers.get('Idempotency-Key'),
       );
-      otra.error(new ProgressEvent('error'));
-      await asentar(m.f);
-      (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
+      sonda.flush(
+        { codigo: 'core.idempotencia.cuerpo_distinto' },
+        { status: 422, statusText: 'Unprocessable Entity' },
+      );
       await asentar(m.f);
       m.ctl
         .expectOne(`${VEN}/documentos/${original.request.body.documentoId}`)
@@ -480,6 +481,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           clave: original.request.headers.get('Idempotency-Key'),
           documentoId,
           pagoIds: [expect.any(String)],
+          ruta: 'venta',
           dueno: expect.any(String),
           latido: expect.any(Number),
         },
@@ -512,10 +514,42 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         .expectOne(`${VEN}/documentos/${original.request.body.documentoId}`)
         .flush({}, { status: 404, statusText: 'x' });
       await asentar(f2);
+      // H8: recargar (antes o después del plazo) ya no da «no» con el 404 solo: la sonda con la clave de la entrada lo cierra.
+      const sonda = m.ctl.expectOne((r) => r.url === `${POS}/ventas` && r.body === null);
+      expect(sonda.request.headers.get('Idempotency-Key')).toBe(
+        original.request.headers.get('Idempotency-Key'),
+      );
+      sonda.flush(
+        { codigo: 'core.peticion_mal_formada' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+      await asentar(f2);
       expect(
         (f2.nativeElement as HTMLElement).querySelector('[data-recuperacion]')?.textContent,
       ).toContain('no quedó registrado');
       expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
+
+    it('B1 (C4): la reversa de un abono que quedó en el diario sin ruta no se sondea en /pos/cobros ni se borra con el 404', async () => {
+      // Lo que anota hoy `credito/reversa-abono.ts`: tipo `documento` (la operación) con los pagos del reembolso, sin ruta.
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'documento',
+        clave: 'k-reversa',
+        documentoId: 'op-reversa',
+        pagoIds: ['pg-reembolso'],
+      });
+      const m = await montar();
+      m.ctl.expectOne(`${POS}/pagos/pg-reembolso`).flush({}, { status: 404, statusText: 'x' });
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.body === null && r.method === 'POST');
+      expect(m.el.querySelector('[data-recuperacion]')?.textContent ?? '').not.toContain(
+        'no quedó registrado',
+      );
+      const diario = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as {
+        documentoId: string;
+      }[];
+      expect(diario.map((e) => e.documentoId)).toEqual(['op-reversa']);
     });
 
     it('IT-049 punto 5: al recargar sin red solo se puede consultar; no se congela la captura y se libera al saber (404)', async () => {
@@ -545,6 +579,10 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       m.ctl
         .expectOne(`${VEN}/documentos/${documentoId}`)
         .flush({}, { status: 404, statusText: 'x' });
+      await asentar(f2);
+      m.ctl
+        .expectOne((r) => r.url === `${POS}/ventas` && r.body === null)
+        .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
       await asentar(f2);
       expect(el.querySelector('[data-sin-confirmar]')).toBeNull();
       expect(el.querySelector('[data-recuperacion]')?.textContent).toContain('no quedó registrado');
