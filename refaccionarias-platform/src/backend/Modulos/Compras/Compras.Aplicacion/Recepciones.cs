@@ -172,21 +172,27 @@ public sealed class RecibirCompras(
         }
 
         // Lo recibido acumulado se lee con la compra ya bloqueada: dos recepciones a la vez se serializan aquí y la segunda ve lo de la primera.
-        var acumuladas = await AcumuladasAsync(sesion, [.. lineasDeCompra.Select(l => l.Id)], ct);
+        var (acumuladas, danadasAcumuladas) = await AcumuladasAsync(sesion, [.. lineasDeCompra.Select(l => l.Id)], ct);
         var porcentaje = await parametros.ObtenerAsync(ParametrosDeCompras.ToleranciaRecepcion, ct) is { EsCorrecto: true } pt ? pt.Valor.Numero : 0m;
         var calculo = lineas.Select(l =>
         {
             var previa = acumuladas.GetValueOrDefault(l.CompraLineaId);
-            var exceso = ReglasDeCompra.Exceso(l.DeCompra.Cantidad, previa, l.Recibida);
+            var danadaPrevia = danadasAcumuladas.GetValueOrDefault(l.CompraLineaId);
+            // C-02: lo dañado solo tiene tope cuando entra a inventario; como diferencia anotada no mueve existencia ni costo.
+            var exceso = danadosANoVendible
+                ? ReglasDeCompra.ExcesoConDanadosEnInventario(l.DeCompra.Cantidad, previa, danadaPrevia, l.Recibida, l.Danada)
+                : ReglasDeCompra.Exceso(l.DeCompra.Cantidad, previa, l.Recibida);
             var tolerancia = ReglasDeCompra.ToleranciaEnPiezas(l.DeCompra.Cantidad, porcentaje);
-            return (Linea: l, Previa: previa, Exceso: exceso, Tolerancia: tolerancia, Excedida: exceso > tolerancia);
+            return (Linea: l, Previa: previa, DanadaPrevia: danadaPrevia, Exceso: exceso, Tolerancia: tolerancia, Excedida: exceso > tolerancia);
         }).ToList();
 
         Guid? autorizacionId = null;
         var excedidas = calculo.Where(c => c.Excedida).ToList();
         if (excedidas.Count > 0)
         {
-            var huellaDeExcedidas = string.Join(';', excedidas.OrderBy(c => c.Linea.CompraLineaId).Select(c => $"{c.Linea.CompraLineaId}:{Utiles.Texto(c.Linea.Recibida)}:{Utiles.Texto(c.Exceso)}:{Utiles.Texto(c.Previa)}"));
+            var huellaDeExcedidas = string.Join(';', excedidas.OrderBy(c => c.Linea.CompraLineaId).Select(c =>
+                $"{c.Linea.CompraLineaId}:{Utiles.Texto(c.Linea.Recibida)}:{Utiles.Texto(c.Exceso)}:{Utiles.Texto(c.Previa)}"
+                + (danadosANoVendible ? $":{Utiles.Texto(c.Linea.Danada)}:{Utiles.Texto(c.DanadaPrevia)}:{(destinoDeDanados.TryGetValue(c.Linea.RecepcionLineaId, out var a) ? a : null)}" : string.Empty)));
             var documento = Utiles.IdentificadorDe("com.recepcion|" + recepcionId + "|" + huellaDeExcedidas);
             var detalles = await DetallesDeExcedente.ArmarAsync(conceptos, sesion.EmpresaId, compra.Folio, excedidas.Select(c => (c.Linea.DeCompra.ConceptoId, c.Exceso)), ct);
             var autorizada = await autorizaciones.ExigirAsync(
@@ -349,20 +355,20 @@ public sealed class RecibirCompras(
 
     /// <summary>Lo recibido en buen estado por línea de la compra, con las correcciones restadas. Con la compra bloqueada por quien llama.</summary>
     internal async Task<Dictionary<Guid, decimal>> AcumuladasDeCompraAsync(SesionActual sesion, Guid compraId, CancellationToken ct) =>
-        await AcumuladasAsync(sesion, [.. (await ConsultasDeCompra.LineasAsync(sql, sesion, compraId, ct)).Select(l => l.Id)], ct);
+        (await AcumuladasAsync(sesion, [.. (await ConsultasDeCompra.LineasAsync(sql, sesion, compraId, ct)).Select(l => l.Id)], ct)).Recibidas;
 
-    /// <summary>Lo recibido en buen estado por línea de compra, sumando recepciones y correcciones (estas guardan la diferencia en negativo).</summary>
-    private async Task<Dictionary<Guid, decimal>> AcumuladasAsync(SesionActual sesion, IReadOnlyList<Guid> lineaIds, CancellationToken ct)
+    /// <summary>Lo recibido en buen estado y lo dañado por línea de compra, sumando recepciones y correcciones (estas guardan la diferencia en negativo).</summary>
+    private async Task<(Dictionary<Guid, decimal> Recibidas, Dictionary<Guid, decimal> Danadas)> AcumuladasAsync(SesionActual sesion, IReadOnlyList<Guid> lineaIds, CancellationToken ct)
     {
         if (lineaIds.Count == 0)
         {
-            return [];
+            return ([], []);
         }
 
         var filas = await sql.ListarAsync(
-            "SELECT compra_linea_id, COALESCE(SUM(cantidad_recibida), 0) FROM com_recepcion_linea WHERE empresa_id = @e AND sucursal_id = @s AND compra_linea_id IN (" + Utiles.Parametros("@l", lineaIds.Count) + ") GROUP BY compra_linea_id",
-            l => (Linea: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. lineaIds.Select((id, i) => ("@l" + i, (object?)id))]);
-        return filas.ToDictionary(f => f.Linea, f => f.Suma);
+            "SELECT compra_linea_id, COALESCE(SUM(cantidad_recibida), 0), COALESCE(SUM(cantidad_danada), 0) FROM com_recepcion_linea WHERE empresa_id = @e AND sucursal_id = @s AND compra_linea_id IN (" + Utiles.Parametros("@l", lineaIds.Count) + ") GROUP BY compra_linea_id",
+            l => (Linea: l.GetGuid(0), Recibida: l.GetDecimal(1), Danada: l.GetDecimal(2)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. lineaIds.Select((id, i) => ("@l" + i, (object?)id))]);
+        return (filas.ToDictionary(f => f.Linea, f => f.Recibida), filas.ToDictionary(f => f.Linea, f => f.Danada));
     }
 
     // ---- lecturas ----

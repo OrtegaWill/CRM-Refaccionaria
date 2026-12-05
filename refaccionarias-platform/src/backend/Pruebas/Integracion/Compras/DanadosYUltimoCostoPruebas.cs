@@ -1,0 +1,152 @@
+using System.Net;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Compras;
+
+/// <summary>C-02 (tope de lo dañado que entra a inventario) y C-04 (último costo por sucursal), DEC-213; SPEC-COM-001. Datos ficticios.</summary>
+public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private Task<MarcoDeCompras> MarcoAsync() => MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+
+    private static async Task<string> DanadosAUnAlmacenAsync(MarcoDeCompras m)
+    {
+        var almacen = await m.E.AlmacenAsync(m.Admin, "DAN", "noVendible");
+        Assert.Equal(HttpStatusCode.OK, (await m.E.ReemplazarAsync("/api/v1/core/parametros/com.danados_destino", m.Admin, new { nivel = "sucursal", valor = "noVendible" })).Estado);
+        return almacen;
+    }
+
+    private static object Recepcion(Guid recepcion, Guid recepcionLinea, string compraLinea, decimal buenas, decimal danadas, string? destino, string? autorizacion = null) =>
+        new { recepcionId = recepcion, autorizacionId = autorizacion, lineas = new[] { new { recepcionLineaId = recepcionLinea, compraLineaId = compraLinea, cantidadRecibida = buenas, cantidadDanada = danadas, almacenDanadosId = destino } } };
+
+    private static Task<RespuestaHttp> RecibirAsync(MarcoDeCompras m, string compra, string linea, decimal buenas, decimal danadas, string? destino) =>
+        m.RecibirAsync(m.Admin, compra, Recepcion(Guid.CreateVersion7(), Guid.CreateVersion7(), linea, buenas, danadas, destino));
+
+    private static void PideAutorizacion(RespuestaHttp r, decimal piezas)
+    {
+        Assert.True(r.Estado == HttpStatusCode.PreconditionRequired, r.Texto);
+        Assert.Equal("com.recepcion.autorizar", r.Cuerpo.GetProperty("accion").GetString());
+        Assert.Equal(piezas, r.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_02_BR_COM_002_buenas_mas_danadas_no_pasan_de_lo_pendiente_sin_la_autorizacion_del_exceso()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var destino = await DanadosAUnAlmacenAsync(m);
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D1");
+
+        // El error de captura: 1000 dañadas en una compra de 10. No queda nada escrito.
+        PideAutorizacion(await RecibirAsync(m, compra, linea, 0m, 1000m, destino), 990m);
+        // Cada cantidad cabe por separado, la suma no.
+        PideAutorizacion(await RecibirAsync(m, compra, linea, 8m, 3m, destino), 1m);
+        Assert.Equal(0, await e.ContarAsync("com_recepcion"));
+        Assert.Equal(0, await e.ContarAsync("inv_movimiento"));
+
+        // La suma exacta pasa; lo dañado no baja lo pendiente y la reposición entra sin autorización.
+        var justa = await RecibirAsync(m, compra, linea, 8m, 2m, destino);
+        Assert.True(justa.Estado == HttpStatusCode.Created, justa.Texto);
+        var reposicion = await RecibirAsync(m, compra, linea, 2m, 0m, null);
+        Assert.True(reposicion.Estado == HttpStatusCode.Created, reposicion.Texto);
+        Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+        Assert.Equal(2m, await e.ExistenciaAsync(m.Producto, destino));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_02_BR_CORE_004_las_danadas_acumuladas_de_la_linea_no_pasan_de_lo_comprado_y_pasarse_queda_autorizado_y_en_bitacora()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var destino = await DanadosAUnAlmacenAsync(m);
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D2");
+        Assert.Equal(HttpStatusCode.Created, (await RecibirAsync(m, compra, linea, 0m, 4m, destino)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await RecibirAsync(m, compra, linea, 0m, 4m, destino)).Estado);
+
+        // Cuatro caben en lo pendiente (10), pero con las ocho anteriores son doce.
+        var (recepcion, recepcionLinea) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var pide = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 0m, 4m, destino));
+        PideAutorizacion(pide, 2m);
+        Assert.Equal(8m, await e.ExistenciaAsync(m.Producto, destino));
+        var solicitud = pide.Propiedad("solicitudId")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.Autoriza, new { motivo = "Llegaron golpeadas" })).Estado);
+
+        // La autorización vale para lo que autorizó, no para otra cantidad de dañadas.
+        var otraCantidad = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 0m, 9m, destino, solicitud));
+        Assert.Equal("core.autorizacion.no_valida", otraCantidad.Codigo);
+        var pasa = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 0m, 4m, destino, solicitud));
+        Assert.True(pasa.Estado == HttpStatusCode.Created, pasa.Texto);
+        Assert.Equal(2m, pasa.Cuerpo.GetProperty("lineas")[0].GetProperty("exceso").GetDecimal());
+        Assert.Equal(12m, await e.ExistenciaAsync(m.Producto, destino));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'com_recepcion' AND accion = 'registrar' AND autorizacion_id = UUID_TO_BIN('{solicitud}')"));
+
+        // Ya pasado el tope de dañadas, lo que llega bueno y cabe en lo pendiente no pide nada.
+        var buenas = await RecibirAsync(m, compra, linea, 10m, 0m, null);
+        Assert.True(buenas.Estado == HttpStatusCode.Created, buenas.Texto);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_02_dos_recepciones_de_danadas_a_la_vez_no_acumulan_de_mas()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var destino = await DanadosAUnAlmacenAsync(m);
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D3");
+
+        Task<RespuestaHttp>[] pendientes = [];
+        await m.RetenerLaCompraAsync(compra, async () =>
+        {
+            pendientes = [RecibirAsync(m, compra, linea, 0m, 6m, destino), RecibirAsync(m, compra, linea, 0m, 6m, destino)];
+            await Task.Delay(800);
+            Assert.All(pendientes, t => Assert.False(t.IsCompleted, "Las dos recepciones deben esperar el bloqueo de la compra."));
+        });
+        var rs = await Task.WhenAll(pendientes);
+
+        Assert.True(rs.Count(r => r.Estado == HttpStatusCode.Created) == 1, string.Join(" | ", rs.Select(r => r.Texto)));
+        PideAutorizacion(rs.Single(r => r.Estado != HttpStatusCode.Created), 2m);
+        Assert.Equal(6m, await e.ExistenciaAsync(m.Producto, destino));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_02_con_soloDiferencia_lo_danado_se_anota_sin_tope_porque_no_entra_a_inventario()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D4");
+        var r = await RecibirAsync(m, compra, linea, 10m, 1000m, null);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(0m, r.Cuerpo.GetProperty("lineas")[0].GetProperty("exceso").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_04_FR_COM_001_el_ultimo_costo_es_el_de_la_sucursal_de_la_sesion()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var alta = await e.PublicarAsync("/api/v1/com/productos-proveedor", m.Admin, new { proveedorId = m.Proveedor, conceptoId = m.Producto });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var id = alta.Propiedad("id")!;
+        _ = await m.RecibidaAsync(1m, 17.1234m, "FAC-U1");
+        var ajena = await m.RecibidaAsync(1m, 2417.63m, "FAC-U2");
+
+        // La más reciente pasa a ser de otra sucursal: su costo deja de salir.
+        await e.EjecutarAsync($"UPDATE com_costo_historial SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE recepcion_linea_id = UUID_TO_BIN('{ajena.RecepcionLinea}')");
+        var uno = await e.ObtenerAsync($"/api/v1/com/productos-proveedor/{id}", m.Admin);
+        Assert.Equal(17.1234m, uno.Cuerpo.GetProperty("ultimoCosto").GetDecimal());
+        var lista = await e.ObtenerAsync($"/api/v1/com/productos-proveedor?proveedorId={m.Proveedor}", m.Admin);
+        Assert.Equal(17.1234m, lista.Cuerpo.GetProperty("datos")[0].GetProperty("ultimoCosto").GetDecimal());
+        var cambio = await e.ReemplazarAsync($"/api/v1/com/productos-proveedor/{id}", m.Admin, new { codigoProveedor = "XYZ-77", version = 1 });
+        Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
+        Assert.Equal(17.1234m, cambio.Cuerpo.GetProperty("ultimoCosto").GetDecimal());
+
+        // Sin recepciones en la sucursal de la sesión no hay último costo: el campo se omite.
+        await e.EjecutarAsync($"UPDATE com_costo_historial SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')");
+        var sin = await e.ObtenerAsync($"/api/v1/com/productos-proveedor/{id}", m.Admin);
+        Assert.Equal(HttpStatusCode.OK, sin.Estado);
+        Assert.False(sin.Cuerpo.TryGetProperty("ultimoCosto", out _), sin.Texto);
+        Assert.DoesNotContain("2417.63", sin.Texto, StringComparison.Ordinal);
+    }
+}
