@@ -190,6 +190,66 @@ public sealed partial class ReportesExportacionPruebas
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_8_RP_1_si_falla_la_depuracion_de_las_que_sobran_la_recien_terminada_sigue_lista_y_se_descarga()
+    {
+        var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var escenario = c.E;
+        var ids = new List<Guid>();
+        for (var i = 1; i <= Exportacion.ListasMaximas; i++)
+        {
+            c.E.Reloj.Avanzar(TimeSpan.FromMinutes(1));
+            ids.Add(await EncolarAsync(c, c.Margen, periodo: $"desde=2026-06-{i:00}&hasta=2026-12-01"));
+            Assert.True(await ProcesarAsync(c));
+        }
+
+        c.E.Reloj.Avanzar(TimeSpan.FromMinutes(1));
+        var ultima = await EncolarAsync(c, c.Margen, periodo: "desde=2026-06-25&hasta=2026-12-01");
+        var falla = await Assert.ThrowsAsync<IOException>(() => c.E.EnOperacionAsync(
+            s => new ProcesarExportaciones(
+                s.GetServices<IEjecutorDeReporte>(), s.GetRequiredService<RepositorioDeExportaciones>(), s.GetRequiredService<GeneradorDeArchivoDeReporte>(),
+                new ArchivosQueFallanAlBorrarUnaVez(s.GetRequiredService<IArchivosGenerados>()),
+                s.GetRequiredService<IUsuarios>(), s.GetRequiredService<IModulosHabilitados>(), s.GetRequiredService<IAlcanceDeConsulta>(), s.GetRequiredService<IPeriodosDeReporte>(),
+                s.GetRequiredService<IParametros>(), s.GetRequiredService<IConexionOperacion>(), s.GetRequiredService<ComandosSql>(), s.GetRequiredService<RegistroDeExportaciones>(), s.GetRequiredService<IReloj>())
+                .ProcesarSiguienteAsync(CancellationToken.None)));
+        Assert.Equal("falla ficticia al depurar", falla.Message);
+
+        Assert.Equal("lista", await c.E.ConsultarEscalarAsync<string>(UnoDe("", ultima, "estado")));
+        var descarga = await DescargarAsync(c, c.Margen, ultima);
+        Assert.Equal(HttpStatusCode.OK, descarga.R.Estado);
+        Assert.NotEmpty(descarga.Bytes);
+
+        // La siguiente que termina vuelve a depurar todo lo que sobra.
+        c.E.Reloj.Avanzar(TimeSpan.FromMinutes(1));
+        _ = await EncolarAsync(c, c.Margen, periodo: "desde=2026-06-26&hasta=2026-12-01");
+        Assert.True(await ProcesarAsync(c));
+        Assert.Equal(20, await c.E.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM rep_exportacion WHERE estado = 'lista'"));
+        Assert.Equal("caducada", await c.E.ConsultarEscalarAsync<string>(UnoDe("", ids[0], "estado")));
+        Assert.Equal("caducada", await c.E.ConsultarEscalarAsync<string>(UnoDe("", ids[1], "estado")));
+    }
+
+    /// <summary>El primer borrado de contenido falla (disco ficticio); los siguientes pasan al almacén de verdad.</summary>
+    private sealed class ArchivosQueFallanAlBorrarUnaVez(IArchivosGenerados real) : IArchivosGenerados
+    {
+        private bool fallo;
+
+        public Task<Guid> GuardarAsync(Guid empresaId, Guid sucursalId, Guid usuarioId, Stream contenido, string nombre, string tipo, CancellationToken cancelacion) =>
+            real.GuardarAsync(empresaId, sucursalId, usuarioId, contenido, nombre, tipo, cancelacion);
+
+        public Task<Stream?> AbrirAsync(Guid empresaId, Guid archivoId, CancellationToken cancelacion) => real.AbrirAsync(empresaId, archivoId, cancelacion);
+
+        public Task BorrarContenidoAsync(Guid empresaId, Guid archivoId, CancellationToken cancelacion)
+        {
+            if (fallo)
+            {
+                return real.BorrarContenidoAsync(empresaId, archivoId, cancelacion);
+            }
+
+            fallo = true;
+            return Task.FromException(new IOException("falla ficticia al depurar"));
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_IT056_8_si_la_persona_se_da_de_baja_mientras_se_genera_el_archivo_no_se_guarda_y_queda_fallida()
     {
         var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
