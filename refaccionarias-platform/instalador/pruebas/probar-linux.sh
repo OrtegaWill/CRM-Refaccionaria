@@ -406,7 +406,7 @@ pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalac
 
 echo "== Volcado fallido al volver atrás (DEC-214)"
 # La migración de v8 deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
-variante "$T/v5/p" "$VER1-h" "$T/v8/p" "9010_prueba_base.sql=CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;" \
+variante "$T/v5/p" "$VER1-dec214" "$T/v214/p" "9010_prueba_base.sql=CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;" \
   "9011_prueba_vista.sql=CREATE VIEW core_prueba_vista_rota AS SELECT id FROM core_prueba_sin_volcado;" "9012_prueba_rompe.sql=DROP TABLE core_prueba_sin_volcado;" "9013_prueba_falla.sql=ESTO NO ES SQL;"
 detenido_dec214() {  # salida momento
   grep -qF "No se pudo volcar la base actual antes de $2" "$1" || { tail -30 "$1"; falla "DEC-214: no avisó que falló el volcado antes de $2"; }
@@ -419,14 +419,14 @@ detenido_dec214() {  # salida momento
   [ -s "$(sed -n 's/^RESPALDO=//p' "$CARPETA/actualizacion-en-curso")" ] || falla "DEC-214: se perdió el respaldo previo"
   [ "$(consulta "SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$BASE' AND table_name='core_prueba_vista_rota'")" = 1 ] || falla "DEC-214: se tocó la base sin haberla guardado"
 }
-if instalar "$T/v8/p" > "$T/sin-volcado.txt" 2>&1; then falla "DEC-214: la actualización con volcado fallido terminó bien"; fi
+if instalar "$T/v214/p" > "$T/sin-volcado.txt" 2>&1; then falla "DEC-214: la actualización con volcado fallido terminó bien"; fi
 detenido_dec214 "$T/sin-volcado.txt" "volver a la versión anterior"
-if instalar "$T/v8/p" > "$T/sin-volcado2.txt" 2>&1; then falla "DEC-214: la recuperación con volcado fallido terminó bien"; fi
+if instalar "$T/v214/p" > "$T/sin-volcado2.txt" 2>&1; then falla "DEC-214: la recuperación con volcado fallido terminó bien"; fi
 detenido_dec214 "$T/sin-volcado2.txt" "recuperar"
 pasa "DEC-214: si falla el volcado, al volver atrás o al recuperar, el servicio queda detenido, se avisa con el remedio y no se restaura"
 consulta "DROP VIEW $BASE.core_prueba_vista_rota" > /dev/null || falla "DEC-214: no se pudo corregir la causa"
 consulta "CREATE TABLE $BASE.core_prueba_capturado (marca VARCHAR(40)); INSERT INTO $BASE.core_prueba_capturado VALUES ('capturado-por-recapturar')" > /dev/null || falla "no se pudo escribir antes de recuperar"
-if instalar "$T/v8/p" > "$T/con-volcado.txt" 2>&1; then falla "DEC-214: la corrida de recuperación no avisó que recuperó"; fi
+if instalar "$T/v214/p" > "$T/con-volcado.txt" 2>&1; then falla "DEC-214: la corrida de recuperación no avisó que recuperó"; fi
 grep -q "Se recuperó la versión" "$T/con-volcado.txt" || { tail -30 "$T/con-volcado.txt"; falla "DEC-214: corregida la causa no recuperó"; }
 systemctl is-active --quiet "$SERVICIO" && systemctl is-enabled --quiet "$SERVICIO" || falla "DEC-214: tras recuperar el servicio no quedó arrancado y habilitado"
 CONSERVADA_214="$(sed -n 's/^La base actual se conservó antes de recuperar en: //p' "$T/con-volcado.txt" | tail -1)"
@@ -521,8 +521,8 @@ pasa "§5.1: la misma sucursal sigue solo con la confirmación, sin duplicar sus
 consulta "INSERT INTO core_prueba_buena VALUES (11)" || falla "N-01: no se pudo preparar el dato de la prueba"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
 echo "== Instalación nueva sobre una base con datos: respaldo antes de migrar (DEC-212, N-01)"
-variante "$T/v5/p" "$VER1-h" "$T/v8/p" "9006_prueba_n01_antes.sql=CREATE TABLE core_prueba_n01 (id INT PRIMARY KEY) ENGINE=InnoDB;" "9007_prueba_falla.sql=ESTO NO ES SQL;"
-if instalar "$T/v8/p" --confirmo-base-con-datos > "$T/n01.txt" 2>&1; then falla "N-01: la instalación con migración rota terminó bien"; fi
+variante "$T/v5/p" "$VER1-dec214" "$T/v214/p" "9006_prueba_n01_antes.sql=CREATE TABLE core_prueba_n01 (id INT PRIMARY KEY) ENGINE=InnoDB;" "9007_prueba_falla.sql=ESTO NO ES SQL;"
+if instalar "$T/v214/p" --confirmo-base-con-datos > "$T/n01.txt" 2>&1; then falla "N-01: la instalación con migración rota terminó bien"; fi
 grep -q "N-01: la base '$BASE' ya tiene datos; respaldo antes de migrar" "$T/n01.txt" && grep -q "Las migraciones fallaron; la base '$BASE' se devolvió" "$T/n01.txt" || { tail -20 "$T/n01.txt"; falla "N-01: no respaldó antes de migrar ni devolvió la base"; }
 RESPALDO_N01="$(sed -n "s/.*respaldo antes de migrar: //p" "$T/n01.txt" | head -1)"
 [ -s "$RESPALDO_N01" ] && gunzip -c "$RESPALDO_N01" | grep -c "core_prueba_buena" > /dev/null || falla "N-01: el respaldo previo no está o no tiene la base"
