@@ -25,3 +25,18 @@ Revisor, 2026-12-04, sobre b34b3e96 (4 commits desde daf6423e). Solo lectura del
 - No corrí pruebas: carga del servidor en 12-13 (`uptime`, regla 9) y encargo de solo lectura. La CI decide la regresión.
 
 Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 2 (último), commits 3f5bf96e y 1c9cb550
+
+**Veredicto: PASA** (los bloqueantes de ambas revisiones están cerrados), con un aviso al coordinador.
+
+- Padre nuevo posterior: cerrado. `CargaDePaquete.cs:759-774` resuelve el padre de los tipos propios después de crear los nuevos. `tiposParte` va siempre en un solo lote (`CargaEnSegundoPlano.cs:169`), así que reanudar no lo parte. Prueba `DEC_213_C_01_un_tipo_propio_puede_pasar_a_un_padre_nuevo…` (`VersionesPruebas.cs:586`): PASA.
+- Vínculos y alternos con otras mayúsculas o con el código secundario o de barras: cerrado. La llave usa el Id del concepto (`CargaDePaquete.cs:244-250`) y se rechaza al validar como `aut.paquete.fila_repetida`. Prueba `BR_AUT_005_el_mismo_concepto…` (`VersionesPruebas.cs:610`): PASA.
+- Paquetes que antes eran válidos: ahora se rechazan solo los que repiten concepto y parte (o concepto y alterno) con otro código del mismo concepto. Es la llave natural de BR-AUT-005, no un rechazo nuevo sin base.
+- Padres en ciclo: sin cambio en el validador (`:176-179` y la lógica previa). No se abrió nada nuevo.
+- §5.1: la duda de visibilidad queda como «pendiente de decisión del dueño», como pidió el ciclo 1.
+- Corrida: `dotnet test --filter Automotriz.VersionesPruebas` en Release contra el MySQL compartido: 18 de 18 PASA (1 min 38 s). Carga del servidor en 12: no corrí la batería completa. Sin mutaciones. La CI decide la regresión.
+
+**Aviso (viene del ciclo 1, no lo introduce este cambio):** las claves de marca, modelo, tipo o parte que solo difieren en mayúsculas siguen pasando la validación, porque la llave es el texto tal cual (`CargaDePaquete.cs:131,145,190`, HashSet ordinal), mientras que MySQL compara sin distinguir mayúsculas. En la prueba nueva, `tipo-prueba` y `TIPO-PRUEBA` (`VersionesPruebas.cs:597`) caen sobre la misma fila y generan dos pendientes de `tipoParte` con valores opuestos (nombre, y padre nulo contra TIPO-NUEVO). Cuál de los dos aplica el UPDATE multitabla de activar (`:952`) no está garantizado, y la aserción `TIPO-NUEVO` depende de ello. Puede fallar de forma intermitente. No lo pude comprobar dentro del límite de esta revisión. Lo decide el coordinador.
+
+Limpieza: sin procesos ni contenedores propios (servidor de compilación detenido; base desechable a cargo del accesorio de pruebas).
