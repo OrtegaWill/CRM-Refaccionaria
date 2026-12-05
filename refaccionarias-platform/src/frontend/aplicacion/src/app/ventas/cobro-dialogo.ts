@@ -62,6 +62,7 @@ export type ResultadoDeCobro = 'nueva';
   imports: [Aviso, Boton, Campo, EnvioSinRespuesta, EstadoFiscal],
   template: `
     <div class="cobro">
+      <p class="solo-lector" aria-live="polite" data-anuncio-cobro>{{ anuncio() }}</p>
       <p class="total-grande" data-total>
         <span>{{ datos.etiquetaTotal }}</span>
         <strong>{{ importe(datos.total) }}</strong>
@@ -80,7 +81,9 @@ export type ResultadoDeCobro = 'nueva';
         @if (resuelto()?.cambio !== undefined) {
           <dl class="resumen">
             <dt>Cambio</dt>
-            <dd class="cambio" data-cambio-registrado>{{ importe(resuelto()?.cambio ?? 0) }}</dd>
+            <dd class="cambio" id="cobro-cambio-registrado" data-cambio-registrado>
+              {{ importe(resuelto()?.cambio ?? 0) }}
+            </dd>
           </dl>
         }
         @if (datos.esVenta && resuelto()?.documentoId; as venta) {
@@ -100,6 +103,9 @@ export type ResultadoDeCobro = 'nueva';
             type="button"
             variante="primario"
             data-nueva-venta
+            [attr.aria-describedby]="
+              resuelto()?.cambio !== undefined ? 'cobro-cambio-registrado' : null
+            "
             (click)="ref.cerrar('nueva')"
           >
             {{ datos.textoDeCierre ?? (datos.parcial ? 'Listo' : 'Nueva venta') }}
@@ -199,6 +205,9 @@ export type ResultadoDeCobro = 'nueva';
       }
     </div>
   `,
+  styles: [
+    '.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
+  ],
   styleUrl: './estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -218,6 +227,15 @@ export class CobroDialogo {
   protected readonly diario = signal(diarioDisponible());
   protected readonly esMayor = esMayor;
   protected readonly importe = (n: number) => formatearImporte(n, this.datos.moneda);
+
+  /** Lo que oye el lector de pantalla al quedar registrado (diseno-interfaz.md §9). */
+  protected readonly anuncio = computed(() => {
+    if (this.fase() !== 'registrado') return '';
+    const r = this.resuelto();
+    const folio = r?.folio ? `, folio ${r.folio}` : '';
+    const cambio = r?.cambio !== undefined ? ` Cambio ${this.importe(r.cambio)}.` : '';
+    return `Cobro registrado${folio}.${cambio}`;
+  });
 
   private readonly importes = signal<Readonly<Record<string, string>>>({});
   private readonly referencias = signal<Readonly<Record<string, string>>>({});

@@ -51,6 +51,19 @@ const CORTE_AJENO = {
   advertencias: [],
 };
 
+/** IT-348 (diseno-interfaz.md §5): «Tarjeta» queda vacía; se nombra, nada sale antes de aceptar y se acepta. */
+async function aceptarTarjetaVacia(
+  m: { f: Parameters<typeof asentar>[0]; ctl: ReturnType<typeof configurar> },
+  url: string,
+) {
+  m.ctl.expectNone(url);
+  const aviso = document.querySelector('app-confirmacion [data-mensaje]')?.textContent ?? '';
+  expect(aviso).toContain('Tarjeta');
+  expect(aviso).not.toContain('Efectivo');
+  (document.querySelector('app-confirmacion button[type="submit"]') as HTMLButtonElement).click();
+  await asentar(m.f);
+}
+
 describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
   let restaurar: () => void;
   beforeEach(() => (restaurar = simularMedidasDeTabla()));
@@ -113,6 +126,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     escribir(campoPorEtiqueta(capa(), 'Motivo del corte'), 'El cajero no regresó');
     await asentar(m.f);
     await enviar(m);
+    await aceptarTarjetaVacia(m, `${POS}/turnos/t-7/corte`);
     const q = m.ctl.expectOne(`${POS}/turnos/t-7/corte`);
     expect(q.request.body).toMatchObject({ motivo: 'El cajero no regresó', version: 4 });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
@@ -132,6 +146,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     escribir(campoPorEtiqueta(capa(), 'Motivo del corte'), 'x');
     await asentar(m.f);
     await enviar(m);
+    await aceptarTarjetaVacia(m, `${POS}/turnos/t-7/corte`);
     m.ctl
       .expectOne(`${POS}/turnos/t-7/corte`)
       .flush({ codigo: 'pos.turno.motivo_requerido' }, { status: 422, statusText: 'x' });
@@ -147,6 +162,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     escribir(campoPorEtiqueta(capa(), 'Motivo del corte'), 'x');
     await asentar(m.f);
     await enviar(m);
+    await aceptarTarjetaVacia(m, `${POS}/turnos/t-7/corte`);
     m.ctl
       .expectOne(`${POS}/turnos/t-7/corte`)
       .flush({ codigo: 'core.recurso.no_encontrado' }, { status: 404, statusText: 'x' });
@@ -160,6 +176,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     escribir(campoPorEtiqueta(capa(), 'Motivo del corte'), 'Se fue la luz');
     await asentar(m.f);
     await enviar(m);
+    await aceptarTarjetaVacia(m, `${POS}/turnos/t-7/corte`);
     const q1 = m.ctl.expectOne(`${POS}/turnos/t-7/corte`);
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
@@ -167,6 +184,7 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     m.ctl.expectOne(`${POS}/turnos/t-7`).flush(AJENO);
     await asentar(m.f);
     await enviar(m);
+    await aceptarTarjetaVacia(m, `${POS}/turnos/t-7/corte`);
     const q2 = m.ctl.expectOne(`${POS}/turnos/t-7/corte`);
     expect(q2.request.body.corteId).toBe(q1.request.body.corteId);
     expect(q2.request.headers.get('Idempotency-Key')).toBe(

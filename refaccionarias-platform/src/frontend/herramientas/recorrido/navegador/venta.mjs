@@ -203,6 +203,9 @@ export async function recorrer({ navegador, siembra: s }) {
         .getByLabel(/^Contado en/)
         .first()
         .fill('796');
+      // Las formas sin importe se declaran en cero: vacías, el cierre pide confirmación (IT-348).
+      for (const c of await p.getByLabel(/^Contado en/).all())
+        if (!(await c.inputValue())) await c.fill('0');
       await foto(p, 'H1-corte');
       await p.locator('[data-cerrar-turno]').click();
       await p.locator('[data-reservada]').waitFor();
@@ -258,6 +261,9 @@ export async function recorrer({ navegador, siembra: s }) {
       .getByLabel(/^Contado en/)
       .first()
       .fill('200');
+    // Las formas sin importe se declaran en cero: vacías, el cierre pide confirmación (IT-348).
+    for (const c of await q.getByLabel(/^Contado en/).all())
+      if (!(await c.inputValue())) await c.fill('0');
     await foto(q, 'I2-corte-ajeno');
     await q.locator('[data-cerrar-turno]').click();
     await q.locator('[data-corte-cerrado]').waitFor();
