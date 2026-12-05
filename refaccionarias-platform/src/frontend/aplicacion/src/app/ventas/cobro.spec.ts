@@ -4,7 +4,14 @@ import { VIGENCIA_DEL_LATIDO_MS } from '@nucleo/comun/diario-de-envios';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import { adaptadorDePos } from '../credito/adaptador-de-pos';
-import { PosServicio, anotarCobro, cobrosPendientesDe, type EntradaDeDiario } from '@nucleo/pos';
+import {
+  PosServicio,
+  anotarCobro,
+  cobrosPendientesDe,
+  renovarLatido,
+  tomarCobro,
+  type EntradaDeDiario,
+} from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
@@ -470,6 +477,57 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     expect(await otra).toBe('desconocido');
     expect(documentos()).toEqual(['doc-1']);
     ctl.verify();
+    c.descartar();
+  });
+
+  it('N1: sin ruta, recuperada y con latido varias veces, sale de «desconocido» pasadas 24 h desde el envío y no antes', async () => {
+    const { ctl, c } = await montar();
+    const H = 3_600_000;
+    const t0 = Date.now();
+    const reloj = vi.spyOn(Date, 'now').mockReturnValue(t0);
+    anotada();
+    reloj.mockReturnValue(t0 + H);
+    const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await recuperando;
+    expect(documentos()).toEqual(['doc-1']);
+    // Cada vez que se abre Venta la entrada se toma de nuevo y su latido se renueva: el primer envío no cambia.
+    for (const h of [6, 12, 23.9]) {
+      reloj.mockReturnValue(t0 + h * H);
+      tomarCobro('doc-1', t0 + h * H);
+      renovarLatido('doc-1', t0 + h * H);
+      expect(cobrosPendientesDe('ana')[0]?.enviadoEn).toBe(t0);
+      const otra = c.consultarSinConfirmar('doc-1');
+      await esperar();
+      responder['no (404)'](ctl.expectOne(PAGO));
+      expect(await otra).toBe('desconocido');
+      expect(documentos()).toEqual(['doc-1']);
+    }
+    reloj.mockReturnValue(t0 + 24 * H + 1_000);
+    const vencida = c.consultarSinConfirmar('doc-1');
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    expect(await vencida).not.toBe('desconocido');
+    expect(documentos()).toEqual([]);
+    ctl.verify();
+    c.descartar();
+  });
+
+  it('N1: una entrada de antes, sin enviadoEn, lo fija una sola vez con el latido que traía', async () => {
+    const { c } = await montar();
+    const t0 = Date.now();
+    anotada();
+    const crudo = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as Record<string, unknown>[];
+    localStorage.setItem(
+      'pos.diario-de-cobros',
+      JSON.stringify(crudo.map(({ enviadoEn: _, ...x }) => ({ ...x, latido: t0 }))),
+    );
+    expect(cobrosPendientesDe('ana')[0]?.enviadoEn).toBeUndefined();
+    tomarCobro('doc-1', t0 + 60_000);
+    expect(cobrosPendientesDe('ana')[0]?.enviadoEn).toBe(t0);
+    renovarLatido('doc-1', t0 + 120_000);
+    expect(cobrosPendientesDe('ana')[0]).toMatchObject({ enviadoEn: t0, latido: t0 + 120_000 });
     c.descartar();
   });
 

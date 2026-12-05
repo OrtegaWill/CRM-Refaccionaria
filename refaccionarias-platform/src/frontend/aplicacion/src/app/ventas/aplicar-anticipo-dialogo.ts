@@ -436,5 +436,6 @@ const aEntrada = (e: EntradaDeAplicacion) => ({
   dueno: e.dueno,
   clave: e.clave,
   latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: { aplicacionId: e.aplicacionId, documentoId: e.documentoId, anticipoId: e.anticipoId },
 });

@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import { enviadoEnDe } from '@nucleo/comun/diario-de-envios';
 import {
   AVISO_SIN_DIARIO,
   AVISO_SIN_PESTANA,
@@ -90,7 +91,7 @@ export interface CobroSinConfirmar {
   readonly abono: boolean;
   readonly pagoIds: readonly string[];
   readonly ruta?: RutaDeSonda | null;
-  /** La clave de la entrada y su latido: con ellos se sondea (H8, DEC-214). */
+  /** La clave de la entrada y su primer envío (`enviadoEn`, N1): con ellos se sondea (H8, DEC-214). */
   readonly clave?: ClaveEnviada;
 }
 
@@ -604,7 +605,10 @@ export function rutaDeEntrada(
 const sinRutaCierta = (): Promise<ResultadoApi<unknown>> =>
   Promise.resolve({ ok: false, error: { clase: 'servidor', mensaje: '', recargar: false } });
 
-const claveDeEntrada = (e: EntradaDeDiario): ClaveEnviada => ({ clave: e.clave, desde: e.latido });
+const claveDeEntrada = (e: EntradaDeDiario): ClaveEnviada => ({
+  clave: e.clave,
+  desde: enviadoEnDe(e),
+});
 
 /**
  * El latido de lo que salió es del envío, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra

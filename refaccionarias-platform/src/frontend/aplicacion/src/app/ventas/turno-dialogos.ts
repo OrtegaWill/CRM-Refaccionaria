@@ -74,6 +74,7 @@ const aEntrada = (e: EntradaDeMovimiento) => ({
   dueno: e.dueno,
   clave: e.clave,
   latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: { movimientoId: e.movimientoId, turnoId: e.turnoId },
 });
 /** ¿Esta persona tiene algún movimiento de caja sin confirmar, de cualquier pestaña? Con alguno no se cierra el turno. */

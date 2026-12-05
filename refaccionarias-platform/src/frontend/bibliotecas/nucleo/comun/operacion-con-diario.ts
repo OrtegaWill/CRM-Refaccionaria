@@ -16,9 +16,12 @@ export interface EntradaConDatos<D> {
   readonly id: string;
   readonly dueno: string;
   readonly datos: D;
-  /** La `Idempotency-Key` con la que salió y el latido de la entrada: con ellos se sondea (H8, DEC-214). */
+  /** La `Idempotency-Key` con la que salió y su primer envío: con ellos se sondea (H8, DEC-214). */
   readonly clave?: string;
+  /** El latido de la entrada: solo cuenta si falta `enviadoEn` (entrada de antes). */
   readonly latido?: number;
+  /** El primer envío; la vigencia de la clave se cuenta desde aquí, no desde el latido (N1). */
+  readonly enviadoEn?: number;
 }
 
 /** Lo que el diario dejó sin resolver al recargar y qué dijo el servidor. */
@@ -158,7 +161,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       const id = this.diario.idDe(d);
       const k = this.clavesRecuperadas.get(id);
       const x = await this.consultarEntrada(
-        { id, dueno: '', datos: d, ...(k ? { clave: k.clave, latido: k.desde } : {}) },
+        { id, dueno: '', datos: d, ...(k ? { clave: k.clave, enviadoEn: k.desde } : {}) },
         vuelta,
       );
       if (!x) return 0;
@@ -336,7 +339,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     e: EntradaConDatos<D>,
     vuelta: number,
   ): Promise<OperacionRecuperada<D> | null> {
-    const clave = e.clave ? { clave: e.clave, desde: e.latido ?? Date.now() } : null;
+    const clave = e.clave ? { clave: e.clave, desde: e.enviadoEn ?? e.latido ?? Date.now() } : null;
     const x = await this.preguntar(e.datos, clave, vuelta);
     if (!x) return null;
     const existe = x.existe;

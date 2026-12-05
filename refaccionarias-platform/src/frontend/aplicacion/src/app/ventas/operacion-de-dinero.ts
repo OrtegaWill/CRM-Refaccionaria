@@ -129,6 +129,7 @@ const aEntrada = (e: EntradaDeDiarioDeDinero): EntradaConDatos<DatosDeOperacion>
   dueno: e.dueno,
   clave: e.clave,
   latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: {
     tipo: e.tipo,
     operacionId: e.operacionId,
