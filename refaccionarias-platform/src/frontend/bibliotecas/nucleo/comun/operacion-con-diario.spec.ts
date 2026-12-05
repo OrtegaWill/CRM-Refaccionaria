@@ -396,3 +396,122 @@ describe('OperacionConDiario: el latido de un envío en el aire (IT-182, revisi�
     });
   }
 });
+
+/** H8 (IT-267, DEC-214): el diario con sonda. Respuestas de la consulta y de la sonda en colas separadas. */
+type Resp = 'red' | 'si' | 'no' | 'mal-formada' | 'cuerpo-distinto' | 'servidor';
+function respuesta(r: Resp | undefined): ResultadoApi<unknown> {
+  if (r === 'si') return { ok: true, valor: {} };
+  if (r === 'no') return { ok: false, error: { clase: 'no-existe', mensaje: '', recargar: false } };
+  if (r === 'mal-formada')
+    return {
+      ok: false,
+      error: { clase: 'regla', codigo: 'core.peticion_mal_formada', mensaje: '', recargar: false },
+    } as never;
+  if (r === 'cuerpo-distinto')
+    return {
+      ok: false,
+      error: {
+        clase: 'regla',
+        codigo: 'core.idempotencia.cuerpo_distinto',
+        mensaje: '',
+        recargar: false,
+      },
+    } as never;
+  if (r === 'servidor')
+    return { ok: false, error: { clase: 'servidor', mensaje: '', recargar: false } } as never;
+  return { ok: false, error: { clase: 'sin-red', mensaje: '', recargar: false } };
+}
+
+function armarConSonda(consultas: Resp[], sondas: Resp[], clave: string | null = 'k-entrada-41') {
+  const entrada: D = { id: 'op-1', grupo: 'c-1', clase: 'devolucion' };
+  const resueltas: string[] = [];
+  const sondadas: string[] = [];
+  const adaptador: AdaptadorDeDiario<D> = {
+    usuarioId: () => 'ana',
+    consulta: async () => respuesta(consultas.shift()),
+    sonda: async (_d, k) => {
+      sondadas.push(k);
+      return respuesta(sondas.shift());
+    },
+    idDe: (d) => d.id,
+    grupoDe: (d) => d.grupo,
+    claseDe: (d) => d.clase,
+    anotar: () => undefined,
+    renovarLatido: () => undefined,
+    sinResolver: () => [
+      {
+        id: entrada.id,
+        dueno: 'esta',
+        datos: entrada,
+        ...(clave ? { clave, latido: Date.now() } : {}),
+      },
+    ],
+    deOtraPestana: () => [],
+    tomar: () => true,
+    resolver: (id) => void resueltas.push(id),
+    intervaloDelLatidoMs: 1000,
+  };
+  return { op: new OperacionConDiario<D, never>(adaptador), resueltas, sondadas };
+}
+
+describe('OperacionConDiario con sonda (H8, IT-267)', () => {
+  it('R1: recuperada con clave, el 404 solo no la resuelve; la sonda con la clave de la entrada y su 400 sí', async () => {
+    const { op, resueltas, sondadas } = armarConSonda(['no'], ['mal-formada']);
+    const r = await op.recuperar('c-1');
+    expect(sondadas).toEqual(['k-entrada-41']);
+    expect(r.map((x) => x.existe)).toEqual(['no']);
+    expect(resueltas).toEqual(['op-1']);
+  });
+
+  it('recuperada sin clave: el 404 queda desconocido, no se sondea ni se resuelve', async () => {
+    const { op, resueltas, sondadas } = armarConSonda(['no'], [], null);
+    const r = await op.recuperar('c-1');
+    expect(sondadas).toEqual([]);
+    expect(r.map((x) => x.existe)).toEqual(['desconocido']);
+    expect(resueltas).toEqual([]);
+  });
+
+  it('sonda sin respuesta definitiva no borra la entrada; consultarRecuperadas vuelve a sondear con la misma clave', async () => {
+    const { op, resueltas, sondadas } = armarConSonda(['no', 'no'], ['servidor', 'mal-formada']);
+    await op.recuperar('c-1');
+    expect(op.recuperadas()[0].existe).toBe('desconocido');
+    expect(resueltas).toEqual([]);
+    expect(await op.consultarRecuperadas()).toBe(0);
+    expect(sondadas).toEqual(['k-entrada-41', 'k-entrada-41']);
+    expect(op.recuperadas()[0].existe).toBe('no');
+    expect(resueltas).toEqual(['op-1']);
+  });
+
+  it('«cuerpo distinto»: se consulta otra vez y el 200 dice que sí quedó', async () => {
+    const { op, resueltas } = armarConSonda(['no', 'si'], ['cuerpo-distinto']);
+    const r = await op.recuperar('c-1');
+    expect(r.map((x) => x.existe)).toEqual(['si']);
+    expect(resueltas).toEqual(['op-1']);
+  });
+
+  it('R3: tras el «no» de la sonda se descarta el envío congelado y no se ofrece repetirlo', async () => {
+    const { op, resueltas, sondadas } = armarConSonda(['no'], ['mal-formada']);
+    let clave = '';
+    await op.enviar({ id: 'op-9', grupo: 'c-9', clase: 'recepcion' }, async (k) => {
+      clave = k;
+      return respuesta('red') as never;
+    });
+    expect(op.hayEnvio).toBe(true);
+    expect(await op.consultar()).toBe('no');
+    expect(sondadas).toEqual([clave]);
+    expect(op.hayEnvio).toBe(false);
+    expect(await op.reintentar()).toBeNull();
+    expect(resueltas).toEqual(['op-9']);
+    op.descartar();
+  });
+
+  it('un 404 con sonda «desconocido» deja el envío por confirmar y se puede repetir igual', async () => {
+    const { op, resueltas } = armarConSonda(['no'], ['servidor']);
+    await op.enviar({ id: 'op-8', grupo: 'c-8', clase: 'recepcion' }, async () => respuesta('red') as never);
+    expect(await op.consultar()).toBe('desconocido');
+    expect(op.hayEnvio).toBe(true);
+    expect(op.fase()).toBe('por-confirmar');
+    expect(resueltas).toEqual([]);
+    op.descartar();
+  });
+});
