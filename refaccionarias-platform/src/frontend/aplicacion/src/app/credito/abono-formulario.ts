@@ -67,45 +67,68 @@ const SOBRANTES = [
   selector: 'app-abono-formulario',
   imports: [Aviso, Boton, Campo, EnvioSinRespuesta, Segmentado, SelectorTercero],
   template: `
-    @if (registrado(); as a) {
+    @if (registrados().length > 0) {
       <div class="formulario" data-abono-registrado>
-        <ui-aviso tono="correcto" titulo="Abono registrado">
-          Folio <code>{{ a.folio }}</code>. Importe {{ importe(a.importe) }}.
-        </ui-aviso>
-        <table class="tabla-simple" aria-label="Aplicación del abono" data-aplicaciones>
-          <thead>
-            <tr>
-              <th scope="col">Documento</th>
-              <th scope="col" class="cifra">Aplicado</th>
-              <th scope="col" class="cifra">Saldo después</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (x of a.aplicaciones; track x.documentoPorCobrarId) {
-              <tr data-aplicacion>
-                <td>{{ x.folio ?? x.documentoPorCobrarId }}</td>
-                <td class="cifra">{{ importe(x.importe) }}</td>
-                <td class="cifra">
-                  {{ x.saldoDespues === undefined ? '' : importe(x.saldoDespues) }}
-                </td>
-              </tr>
+        @if (aviso(); as t) {
+          <ui-aviso tono="advertencia" data-aviso>{{ t }}</ui-aviso>
+        }
+        <app-envio-sin-respuesta
+          [controlador]="controlador"
+          (resuelta)="alResolverAnterior($event)"
+        />
+        @for (a of registrados(); track a.id) {
+          <div class="formulario" data-abono>
+            <ui-aviso tono="correcto" titulo="Abono registrado">
+              Folio <code>{{ a.folio }}</code>. Importe {{ importe(a.importe, a.moneda) }}.
+            </ui-aviso>
+            <table
+              class="tabla-simple"
+              [attr.aria-label]="'Aplicación del abono ' + a.folio"
+              data-aplicaciones
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Documento</th>
+                  <th scope="col" class="cifra">Aplicado</th>
+                  <th scope="col" class="cifra">Saldo después</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (x of a.aplicaciones; track x.documentoPorCobrarId) {
+                  <tr data-aplicacion>
+                    <td>{{ x.folio ?? x.documentoPorCobrarId }}</td>
+                    <td class="cifra">{{ importe(x.importe, a.moneda) }}</td>
+                    <td class="cifra">
+                      {{ x.saldoDespues === undefined ? '' : importe(x.saldoDespues, a.moneda) }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (a.saldoFavor) {
+              <p class="texto" data-saldo-favor>
+                El sobrante quedó como saldo a favor: {{ importe(a.saldoFavor.importe, a.moneda) }}.
+              </p>
             }
-          </tbody>
-        </table>
-        @if (a.saldoFavor) {
-          <p class="texto" data-saldo-favor>
-            El sobrante quedó como saldo a favor: {{ importe(a.saldoFavor.importe) }}.
-          </p>
+            <div class="acciones">
+              <button
+                uiBoton
+                type="button"
+                [attr.data-imprimir-abono]="a.id"
+                [attr.aria-label]="'Imprimir abono ' + a.folio"
+                (click)="imprimirComprobante(a.id)"
+              >
+                Imprimir
+              </button>
+              @if (errorComprobante() === a.id) {
+                <span class="texto" role="alert" data-error-comprobante>
+                  No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.
+                </span>
+              }
+            </div>
+          </div>
         }
         <div class="acciones">
-          <button uiBoton type="button" data-imprimir-abono (click)="imprimirComprobante(a.id)">
-            Imprimir
-          </button>
-          @if (errorComprobante()) {
-            <span class="texto" role="alert" data-error-comprobante>
-              No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.
-            </span>
-          }
           <button uiBoton type="button" variante="primario" data-listo (click)="ref.cerrar(true)">
             Listo
           </button>
@@ -121,6 +144,11 @@ const SOBRANTES = [
         }
         @if (aviso(); as t) {
           <ui-aviso tono="advertencia" data-aviso>{{ t }}</ui-aviso>
+        }
+        @if (lecturas() > 0) {
+          <ui-aviso tono="informacion" data-leyendo>
+            El abono quedó registrado. Leyendo cómo se aplicó…
+          </ui-aviso>
         }
         <app-envio-sin-respuesta
           [controlador]="controlador"
@@ -279,15 +307,24 @@ export class AbonoFormulario {
   protected readonly errorAplicar = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
-  protected readonly registrado = signal<Abono | null>(null);
+  /** Todos los abonos que se sabe que quedaron registrados en este panel (IT-230): ninguno se queda sin enseñar. */
+  protected readonly registrados = signal<readonly Abono[]>([]);
   /** IT-109: sin la marca de la pestaña no se cobra ni se toca el diario. */
   private readonly sinPestana = signal(false);
-  /** Un abono anterior sin confirmar bloquea «Cobrar abono» hasta saber si quedó registrado (sin cobrar dos veces). */
+  /** Lecturas en curso de abonos que ya se sabe que quedaron registrados. */
+  protected readonly lecturas = signal(0);
+  /**
+   * «Cobrar abono» se bloquea con un abono anterior sin confirmar, hasta saber si quedó registrado, y mientras se lee uno
+   * que sí quedó: un cobro capturado en ese lapso sería un segundo abono (sin cobrar dos veces).
+   */
   protected readonly bloqueado = computed(
-    () => this.sinPestana() || this.controlador.sinConfirmar().some((x) => x.abono),
+    () =>
+      this.sinPestana() ||
+      this.lecturas() > 0 ||
+      this.controlador.sinConfirmar().some((x) => x.abono),
   );
-  protected readonly importe = (n: number | null | undefined) =>
-    importeFin(n, this.registrado()?.moneda ?? MONEDA_DE_LA_EMPRESA);
+  protected readonly importe = (n: number | null | undefined, moneda?: string) =>
+    importeFin(n, moneda ?? MONEDA_DE_LA_EMPRESA);
   protected dias = diasVencidos;
   private numero = 0;
   /** Cambia al salir la sesión y al destruirse: lo que venga de antes ya no sigue (IT-185). */
@@ -295,7 +332,7 @@ export class AbonoFormulario {
 
   private readonly hayCaptura = () =>
     this.controlador.sinRespuesta ||
-    (this.registrado() === null &&
+    (this.registrados().length === 0 &&
       (this.importeTexto().trim() !== '' || this.clienteId() !== null));
 
   constructor() {
@@ -332,9 +369,10 @@ export class AbonoFormulario {
     this.errorAplicar.set(null);
     this.error.set(null);
     this.aviso.set(this.sinPestana() ? AVISO_SIN_PESTANA : null);
-    this.registrado.set(null);
-    this.errorComprobante.set(false);
-    this.yaSeImprimio = false;
+    this.registrados.set([]);
+    this.lecturas.set(0);
+    this.errorComprobante.set(null);
+    this.yaImpresos.clear();
     this.alResponder = async () => undefined;
   }
 
@@ -354,7 +392,7 @@ export class AbonoFormulario {
     const usuario = this.sesion.usuario();
     const enDuda = usuario ? cobrosSinResolver(usuario).filter((x) => x.tipo === 'abono') : [];
     if (enDuda.length === 0) return;
-    const registrados: string[] = [];
+    const hechos: string[] = [];
     let noQuedaron = 0;
     for (const e of enDuda) {
       this.aviso.set('Había un abono sin confirmar. Consultando si quedó registrado…');
@@ -363,23 +401,18 @@ export class AbonoFormulario {
       if (vigencia !== this.vigencia) return;
       const f = this.controlador.fase();
       if (f !== 'registrado' && f !== 'no-registrado') continue;
-      if (f === 'registrado') registrados.push(e.documentoId);
+      if (f === 'registrado') hechos.push(e.documentoId);
       else noQuedaron++;
       this.controlador.cancelarEnvio();
     }
-    const [registrado, ...otros] = registrados;
-    if (registrado === undefined) {
+    if (hechos.length === 0) {
       this.aviso.set(noQuedaron > 0 ? this.avisoDeNoRegistrado() : null);
       return;
     }
     this.aviso.set(null);
-    this.abonoId = registrado;
-    await this.terminar();
-    if (vigencia !== this.vigencia) return;
-    // La vista del abono registrado no enseña avisos: lo demás que se supo se notifica.
-    if (otros.length > 0)
-      this.notificaciones.mostrar('Otro abono sin confirmar también quedó registrado');
+    // La vista de lo registrado no es la captura: que otro no quedó se notifica.
     if (noQuedaron > 0) this.notificaciones.mostrar('Otro abono sin confirmar no quedó registrado');
+    await this.terminar(...hechos);
   }
 
   private avisoDeNoRegistrado(): string {
@@ -393,8 +426,7 @@ export class AbonoFormulario {
     existe: 'si' | 'no';
   }): Promise<void> {
     if (x.existe === 'si') {
-      this.abonoId = x.documentoId;
-      await this.terminar();
+      await this.terminar(x.documentoId);
     } else {
       this.abonoId = uuidV7();
       this.aviso.set(this.avisoDeNoRegistrado());
@@ -563,43 +595,46 @@ export class AbonoFormulario {
   /** Se reasigna en cada cobro: mira el error del cobro recién enviado. */
   private alResponder: () => Promise<void> = async () => undefined;
 
-  private async cargarRegistrado(): Promise<Abono | null> {
-    const r = await this.api.obtenerAbono(this.abonoId);
-    return r.ok ? r.valor : null;
-  }
-
-  /** El dinero ya está registrado: se lee el abono para mostrar cómo se aplicó, con lo que dice el servidor. */
-  private async terminar(): Promise<void> {
-    if (this.registrado()) return;
+  /**
+   * El dinero ya está registrado: se lee cada abono para mostrar cómo se aplicó, con lo que dice el servidor. Sin
+   * identificadores, el de la captura. El panel solo se cierra si no hay ninguno que enseñar.
+   */
+  private async terminar(...ids: string[]): Promise<void> {
     const vigencia = this.vigencia;
-    const a = await this.cargarRegistrado();
-    if (vigencia !== this.vigencia) return;
-    this.controlador.nuevaVenta();
-    if (a) {
-      this.registrado.set(a);
-      this.notificaciones.mostrar(`Abono ${a.folio} registrado`);
-    } else {
-      this.notificaciones.mostrar('El abono quedó registrado');
-      this.ref.cerrar(true);
+    const falta = (id: string) => !this.registrados().some((a) => a.id === id);
+    this.lecturas.update((n) => n + 1);
+    for (const id of ids.length > 0 ? ids : [this.abonoId]) {
+      if (!falta(id)) continue;
+      const r = await this.api.obtenerAbono(id);
+      if (vigencia !== this.vigencia) return;
+      if (!r.ok) this.notificaciones.mostrar('El abono quedó registrado');
+      else if (falta(id)) {
+        this.registrados.update((l) => [...l, r.valor]);
+        this.notificaciones.mostrar(`Abono ${r.valor.folio} registrado`);
+      }
     }
+    this.controlador.nuevaVenta();
+    // Nada que enseñar y ninguna otra lectura: se cierra sin soltar el bloqueo, el dinero ya está registrado.
+    if (this.registrados().length === 0 && this.lecturas() === 1) this.ref.cerrar(true);
+    else this.lecturas.update((n) => n - 1);
   }
 
   /** El comprobante sale del servidor (`GET /pos/comprobantes/{abonoId}`, DEC-145): nunca se arma con datos locales. */
-  protected readonly errorComprobante = signal(false);
-  private yaSeImprimio = false;
+  protected readonly errorComprobante = signal<string | null>(null);
+  private readonly yaImpresos = new Set<string>();
 
   protected async imprimirComprobante(abonoId: string): Promise<void> {
     const vigencia = this.vigencia;
     // La primera impresión no es copia; toda reimpresión sí y queda en bitácora (`pos.comprobante.reimpreso`).
-    const r = await this.pos.comprobante(abonoId, this.yaSeImprimio, '80');
+    const r = await this.pos.comprobante(abonoId, this.yaImpresos.has(abonoId), '80');
     // Destruida o con otra sesión mientras se leía: el comprobante de antes no se imprime ni se anuncia.
     if (vigencia !== this.vigencia) return;
     if (!r.ok) {
-      this.errorComprobante.set(true);
+      this.errorComprobante.set(abonoId);
       return;
     }
     const salio = this.impresion.imprimir(htmlDeImpresion(textoDeComprobante(r.valor, '80'), '80'));
-    this.errorComprobante.set(!salio);
-    if (salio) this.yaSeImprimio = true;
+    this.errorComprobante.set(salio ? null : abonoId);
+    if (salio) this.yaImpresos.add(abonoId);
   }
 }
