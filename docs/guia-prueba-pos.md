@@ -8,6 +8,8 @@ Datos: use solo datos de prueba (clientes, productos y claves ficticios). No cap
 
 Paquete a usar: artefacto `paquetes` de la corrida **47478050350** del flujo `instalador` (commit `f99e1f3d`, rama principal; Windows y Linux en verde; **vence el 7 de diciembre de 2026 por la noche**). En GitHub: pestaña **Actions** → corrida → **Artifacts** → `paquetes`. Incluye todo lo anterior y además las correcciones de las pantallas de caja y venta (IT-243 e IT-250), el margen y el costo ocultos en la bitácora y el respaldo previo al reinstalar sobre datos. **No incluye** todavía el límite de espera en cobros ni la pantalla de saldos iniciales: si el servidor se queda sin contestar y la pantalla sigue en «Cobrando…», recárguela y revise Venta o Pendientes antes de volver a cobrar.
 
+**Defecto conocido de este paquete:** la «Fecha:» del comprobante impreso sale en hora UTC (6 horas adelante en el centro de México; desde las 6 p.m. con la fecha del día siguiente). Las pantallas muestran la hora del equipo. Se está corrigiendo; no hace falta anotarlo como hallazgo.
+
 **Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
 
 **Antes de probar anticipos en una instalación que se actualiza:** agregue `ven.anticipo.autorizar` en **Administración → Roles** a las copias de Administrador, Gerente y Supervisor. Las copias existentes no lo reciben solas.
