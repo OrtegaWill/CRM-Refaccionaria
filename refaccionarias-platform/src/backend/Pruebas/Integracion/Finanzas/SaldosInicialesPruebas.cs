@@ -444,6 +444,36 @@ public sealed class SaldosInicialesPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task R9_el_428_de_la_reversa_liga_la_autorizacion_a_la_accion_al_documento_y_al_importe_vigente()
+    {
+        using var b = await BaseAsync();
+        var e = b.E;
+        var carga = await AplicarOkAsync(e, b.Admin, Correcto(), "2797.70", "55.55");
+        var id = carga.Propiedad("id")!;
+        var motivo = await MotivoAsync(e, b.Admin);
+        var ant1 = PartidaDe(carga, "cargo", "ANT-1");
+
+        async Task PideAsync(string ruta, string documentoTipo, string documentoId, decimal importe)
+        {
+            var pide = await e.PublicarAsync($"{Ruta}/{ruta}/revertir", b.Admin, new { operacionId = Guid.CreateVersion7(), motivoId = motivo, version = 1 });
+            Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+            Assert.Equal(("requiere-autorizacion", "fin.saldo_inicial.autorizar_reversa"), (pide.Tipo, pide.Propiedad("accion")));
+            Assert.Equal((importe, "importe", 0m), (pide.Cuerpo.GetProperty("valorSolicitado").GetDecimal(), pide.Propiedad("unidad"), pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal()));
+            Assert.True(pide.Cuerpo.GetProperty("motivoRequerido").GetBoolean(), pide.Texto);
+
+            // El 428 no repite el documento: se lee en la solicitud que quedó guardada, que es a lo que queda ligada la autorización.
+            var solicitud = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", b.Jefe);
+            Assert.True(solicitud.Estado == HttpStatusCode.OK, solicitud.Texto);
+            Assert.Equal(("fin.saldo_inicial.autorizar_reversa", documentoTipo, documentoId, importe),
+                (solicitud.Propiedad("accion"), solicitud.Propiedad("documentoTipo"), solicitud.Propiedad("documentoId"), solicitud.Cuerpo.GetProperty("valorSolicitado").GetDecimal()));
+        }
+
+        // La carga entera: lo que se cancela por cobrar (2797.70) más el saldo a favor que se retira (55.55). Una sola partida: solo lo suyo.
+        await PideAsync(id, "fin.saldo_inicial_carga", id, 2853.25m);
+        await PideAsync("partidas/" + ant1, "fin.saldo_inicial_partida", ant1, 2417.63m);
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task R9_R12_un_saldo_a_favor_usado_no_se_revierte_y_lo_de_otra_empresa_no_existe()
     {
         using var b = await BaseAsync();

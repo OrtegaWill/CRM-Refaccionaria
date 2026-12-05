@@ -13,8 +13,8 @@ using Plataforma.Ventas.Contratos;
 namespace Plataforma.Caja.Api;
 
 /// <summary>
-/// <c>POST /pos/reembolsos</c> (SPEC-POS-001 §5.1, SPEC-VEN-003 §5.1). Exige <c>pos.cobro.registrar</c> y, según el tipo, <c>ven.venta.cancelar</c> o <c>ven.devolucion.registrar</c>; las autorizaciones
-/// de la operación las pide VEN. Es dueña de la transacción: ante un interbloqueo o una carrera con el gemelo repite todo, sin SAVEPOINT.
+/// <c>POST /pos/reembolsos</c> (SPEC-POS-001 §5.1, SPEC-VEN-003 §5.1). Exige <c>pos.cobro.registrar</c> y, según el tipo, <c>ven.venta.cancelar</c>, <c>ven.devolucion.registrar</c>, <c>ven.anticipo.recibir</c> o
+/// <c>fin.abono.registrar</c>; las autorizaciones de la operación las piden VEN o FIN. Es dueña de la transacción: ante un interbloqueo o una carrera con el gemelo repite todo, sin SAVEPOINT.
 /// </summary>
 internal static class RutasDeReembolsos
 {
@@ -48,6 +48,7 @@ internal static class RutasDeReembolsos
             Reembolsar.TipoCancelacion => PermisosDeVentas.VentaCancelar,
             Reembolsar.TipoDevolucion => PermisosDeVentas.DevolucionRegistrar,
             Reembolsar.TipoAnticipo => PermisosDeVentas.AnticipoRecibir,
+            Reembolsar.TipoAbono => CobrarAbonos.PermisoDeAbonar,
             _ => null,
         };
         if (permiso is not null && !await permisos.TieneAsync(permiso, ct))

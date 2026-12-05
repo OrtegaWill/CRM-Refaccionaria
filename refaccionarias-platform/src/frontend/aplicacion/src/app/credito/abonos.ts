@@ -119,7 +119,8 @@ export class Abonos {
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (a) => importeFin(a.importe) },
     { clave: 'registro', encabezado: 'Registró', valor: (a) => a.registradoPor?.nombre ?? '' },
     { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
-    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+    // Dos botones (Reimprimir y Revertir): con peso 1, a 1280 px «Revertir» salía de su columna y no recibía el clic (IT-283).
+    { clave: 'acciones', encabezado: 'Acciones', peso: 2, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (a: Abono) => a.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
