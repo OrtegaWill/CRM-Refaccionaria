@@ -39,15 +39,16 @@ export class PaseACotizacion {
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
 
+  /** `pidio`: quién pulsó «Agregar», leído antes de cualquier espera de quien llama. */
   async agregar(
     parte: LineaDeEntrada,
     vehiculo: VehiculoDeConsulta | null,
     compatibilidad?: Compatibilidad,
+    pidio = this.sesion.usuario(),
   ): Promise<boolean> {
-    if (!this.activo()) return false;
-    const usuario = this.sesion.usuario();
-    // Si mientras se preguntaba salió la sesión o entró otra persona, la respuesta ya no vale.
-    const sigue = () => this.activo() && this.sesion.usuario() === usuario;
+    // Si mientras se esperaba o se preguntaba salió la sesión o entró otra persona, la respuesta ya no vale.
+    const sigue = () => this.activo() && this.sesion.usuario() === pidio;
+    if (!sigue()) return false;
     const contexto = vehiculo
       ? contextoDeVehiculo(vehiculo.configuracionId, vehiculo.descripcion)
       : null;
