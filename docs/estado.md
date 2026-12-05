@@ -19,8 +19,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 **IT-322 (pruebas literales de E1, 2026-12-05):** reserva `Pruebas/Integracion/Ventas/CriteriosLiteralesE1Pruebas.cs` (nuevo) y su ficha.
 
-**IT-323 (matriz de trazabilidad, 2026-12-05):** reserva `09-testing/matriz-trazabilidad.md` y su ficha.
-
 **2026-12-05:** IT-321 (`app/catalogo/importacion.*`; sobre IT-315).
 
 **2026-12-05:** IT-320 (`app/credito/` abono y abonos).
