@@ -48,18 +48,27 @@ public sealed class TareasProgramadas(IConexionOperacion operacion, ComandosSql 
 /// <summary>Última falla de una tarea programada cuya ejecución más reciente falló.</summary>
 public sealed record TareaFallidaDto(string Tarea, DateTimeOffset FalloEn, string? Detalle);
 
+/// <summary>Vencimiento del certificado con el que el servidor sirve HTTPS (DEC-212, N-04): <c>verde</c>, <c>amarillo</c> o <c>rojo</c> (vencido).</summary>
+public sealed record CertificadoDelServidorDto(DateTimeOffset VenceEn, int DiasRestantes, string Semaforo);
+
 public sealed record EstadoDeRespaldoDto(
-    DateTimeOffset? UltimoRespaldoEn, string Resultado, string Semaforo, double? DiscoUsoPorcentaje, IReadOnlyList<TareaFallidaDto> TareasFallidas);
+    DateTimeOffset? UltimoRespaldoEn, string Resultado, string Semaforo, double? DiscoUsoPorcentaje, IReadOnlyList<TareaFallidaDto> TareasFallidas,
+    CertificadoDelServidorDto? Certificado);
 
 /// <summary>
 /// Estado del respaldo (SPEC-CORE-002 §5.1 y §8): el semáforo está en rojo si el último respaldo falló, si nunca hubo uno o si tiene más de
 /// 26 horas (DEC-121, SC-012). Lo calcula el servidor; la interfaz no lo recalcula. Con él viajan las demás tareas programadas cuya última
-/// ejecución falló (§8, CP-CORE-56); una ejecución correcta posterior la quita de la lista y el registro queda en la tabla.
+/// ejecución falló (§8, CP-CORE-56); una ejecución correcta posterior la quita de la lista y el registro queda en la tabla. Viaja también el
+/// vencimiento del certificado del servidor (DEC-212, N-04), nulo sin certificado propio; no cambia el semáforo del respaldo.
 /// </summary>
-public sealed class ConsultarEstadoDeRespaldo(ComandosSql sql, IReloj reloj, IMedidorDeDisco disco, IOptions<OpcionesDeArchivos> archivos)
+public sealed class ConsultarEstadoDeRespaldo(
+    ComandosSql sql, IReloj reloj, IMedidorDeDisco disco, IOptions<OpcionesDeArchivos> archivos, IVigenciaDelCertificado vigencia)
 {
     public const string Tarea = "respaldo";
     public static readonly TimeSpan Antiguedad = TimeSpan.FromHours(26);
+
+    /// <summary>Con este plazo o menos el certificado está en amarillo: la ventana en la que volver a correr el instalador sí lo renueva (DEC-214).</summary>
+    public static readonly TimeSpan AvisoDelCertificado = TimeSpan.FromDays(30);
 
     public async Task<EstadoDeRespaldoDto> EjecutarAsync(CancellationToken cancelacion)
     {
@@ -75,14 +84,29 @@ public sealed class ConsultarEstadoDeRespaldo(ComandosSql sql, IReloj reloj, IMe
             ("@t", Tarea));
         var uso = disco.PorcentajeDeUso(archivos.Value.Ruta);
         var fallidas = await TareasFallidasAsync(cancelacion);
+        var certificado = EstadoDelCertificado();
         if (ultimas.Count == 0)
         {
-            return new EstadoDeRespaldoDto(null, "sin-respaldo", "rojo", uso, fallidas);
+            return new EstadoDeRespaldoDto(null, "sin-respaldo", "rojo", uso, fallidas, certificado);
         }
 
         var ultimo = ultimas[0];
         var rojo = ultimo.Resultado != "correcto" || reloj.Ahora - ultimo.Fin > Antiguedad;
-        return new EstadoDeRespaldoDto(correcto.Count > 0 ? correcto[0] : null, ultimo.Resultado == "correcto" ? "correcto" : "fallido", rojo ? "rojo" : "verde", uso, fallidas);
+        return new EstadoDeRespaldoDto(correcto.Count > 0 ? correcto[0] : null, ultimo.Resultado == "correcto" ? "correcto" : "fallido", rojo ? "rojo" : "verde", uso, fallidas, certificado);
+    }
+
+    // Los días se redondean hacia arriba mientras vale (30 días y un segundo son 31) y hacia abajo ya vencido (-1 desde el primer segundo).
+    private CertificadoDelServidorDto? EstadoDelCertificado()
+    {
+        if (vigencia.VenceEn is not { } vence)
+        {
+            return null;
+        }
+
+        var faltan = vence - reloj.Ahora;
+        var vencido = faltan < TimeSpan.Zero;
+        var dias = (int)(vencido ? Math.Floor(faltan.TotalDays) : Math.Ceiling(faltan.TotalDays));
+        return new CertificadoDelServidorDto(vence, dias, vencido ? "rojo" : faltan <= AvisoDelCertificado ? "amarillo" : "verde");
     }
 
     // El respaldo no se repite aquí: tiene su propio semáforo.

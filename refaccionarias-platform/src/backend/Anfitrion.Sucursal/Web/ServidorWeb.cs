@@ -2,6 +2,7 @@ using System.Security.Cryptography.X509Certificates;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.FileProviders;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
+using Plataforma.Compartido;
 
 namespace Plataforma.Anfitrion.Sucursal.Web;
 
@@ -20,6 +21,7 @@ public static class ServidorWeb
     /// Configura el certificado de los puntos HTTPS de Kestrel. Con <c>Plataforma:Https:Certificado</c> (ruta PFX) y
     /// <c>Plataforma:Https:Contrasena</c>, o con <c>Plataforma:Https:Huella</c> (almacén de certificados de la máquina), todo punto
     /// HTTPS lo usa. Sin ninguno, no cambia nada. Un certificado que no existe o no se puede abrir detiene el arranque.
+    /// Registra además <see cref="IVigenciaDelCertificado"/> con el vencimiento del certificado que Kestrel sirve, o nulo sin él (DEC-212, N-04).
     /// </summary>
     public static void ConfigurarHttps(WebApplicationBuilder constructor)
     {
@@ -29,6 +31,7 @@ public static class ServidorWeb
         var porHuella = !string.IsNullOrWhiteSpace(https.Huella);
         if (!porArchivo && !porHuella)
         {
+            constructor.Services.AddSingleton<IVigenciaDelCertificado>(new VigenciaDelCertificado(null));
             return;
         }
 
@@ -39,6 +42,8 @@ public static class ServidorWeb
 
         var certificado = porArchivo ? CargarArchivo(https) : CargarDelAlmacen(https.Huella!);
         constructor.WebHost.ConfigureKestrel(kestrel => kestrel.ConfigureHttpsDefaults(o => o.ServerCertificate = certificado));
+        // NotAfter llega en la hora local del equipo; se publica en hora universal.
+        constructor.Services.AddSingleton<IVigenciaDelCertificado>(new VigenciaDelCertificado(new DateTimeOffset(certificado.NotAfter).ToUniversalTime()));
     }
 
     /// <summary>Sirve la aplicación web, si la carpeta existe, con respaldo a <c>index.html</c>. Va antes del canal de peticiones.</summary>
@@ -120,4 +125,6 @@ public static class ServidorWeb
             ? encontrados[0]
             : throw new InvalidOperationException("Plataforma:Https:Huella: no hay un certificado con esa huella en el almacén de la máquina.");
     }
+
+    private sealed record VigenciaDelCertificado(DateTimeOffset? VenceEn) : IVigenciaDelCertificado;
 }
