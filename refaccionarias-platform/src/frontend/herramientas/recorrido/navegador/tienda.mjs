@@ -4,6 +4,7 @@ import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import {
   autorizarAqui,
   base,
+  deDonde,
   entrar,
   foto,
   irA,
@@ -50,7 +51,7 @@ async function primerAcceso(navegador, nombre, acceso, temporal) {
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text())
     )
-      observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
+      observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300), url: deDonde(m) });
   });
   p.on('pageerror', (e) =>
     observado.consola.push({ quien: nombre, texto: String(e).slice(0, 300) }),
