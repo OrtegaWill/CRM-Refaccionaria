@@ -528,7 +528,7 @@ if ($renovar) {
 Proteger-Ruta $pki @($SID_LOCALSERVICE) 'RX'
 $autoridad = Certificado-DePem $caCrt
 $huellaCa = Huella-Formato $autoridad
-$venceCert = (Certificado-DePem (Join-Path $pki 'servidor.crt')).NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
+$venceCert = (New-Object "$X.X509Certificate2" -ArgumentList $pfxServidor, $pfxClave).NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
 $venceCa = $autoridad.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
 
 # ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
