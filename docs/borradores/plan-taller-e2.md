@@ -16,7 +16,7 @@ registro de decisiones (DEC-182, 208, 209), SC-024, SC-025 y `docs/borradores/`.
 | OC-01 a OC-05 (K1 a K11) y K12 | En el código: `IReservasDesatendidas`, `ConsultarDeDocumentosAsync`, `ICalculoPorOrigen`, `IAnticipos`, `IDocumentosPorOrigen`, `ISaldoDeDocumentos`, `IArchivosVinculados` |
 | Módulo `tal` | No existen `Modulos/Taller`, `database/migrations/tal` ni `app/taller` |
 | SC-024 y SC-025 | Cerradas y aplicadas; T5 (teléfono) ya no detiene OC-22 |
-| Tipo «concepto» de CAT (OC-33) | El código lo rechaza a propósito; contrato en borrador, sin aprobar |
+| Tipo «concepto» de CAT (OC-33) | El código lo rechaza a propósito. Contrato aprobado (DEC-212, N-14); no se programa mientras siga DEC-182 |
 | `IConsultasTaller` (OC-30) | No existe |
 | Cuestionario del cliente | Sin respuestas |
 
@@ -89,7 +89,7 @@ del servidor de TAL ni dos que creen `tal/000N`.
 |---|---|---|---|
 | B1 | Todo el módulo `tal` | Decisión del dueño que levante DEC-182 | OC-06 |
 | B2 | El taller como trabajo para el cliente | Conciliar el alcance contractual (DP-01) | OC-06 |
-| B3 | OC-33 y OC-11 | Aprobar el contrato de OC-33 y su P1 | OC-33 |
+| B3 | OC-33 y OC-11 | Contrato aprobado (DEC-212, N-14); falta que se levante DEC-182 | OC-33 |
 | B4 | OC-06 y OC-33 por archivos | Integrar IT-233, IT-215 e IT-227 | OC-06, OC-33 |
 | B5 | OC-21 (citas) | Pregunta 6 del cliente; si no usa citas, no va en E2 | OC-21 |
 | B6 | Coherencia del expediente | `arquitectura-modular.md` §5 dice que TAL «escucha» el documento pagado; SPEC-TAL-001 §F no admite reaccionar a eventos en E2. Corregir también UC-TAL-09 RE1 y SPEC-VEN-003 §5.1 | OC-19 |
@@ -101,7 +101,7 @@ del servidor de TAL ni dos que creen `tal/000N`.
 **Al dueño del producto**
 1. ¿Levanta DEC-182? ¿Solo la Ola 1 o todo el plan?
 2. ¿Cómo queda el taller en el acuerdo con el cliente (DP-01)?
-3. ¿Aprueba el contrato de OC-33 con P2 a P5 como se recomiendan, y responde su P1?
+3. Contestada: contrato de OC-33 aprobado (DEC-212, N-14); no se programa mientras siga DEC-182.
 4. ¿Acepta el orden de la fila del servidor de §2?
 
 **Al coordinador**
