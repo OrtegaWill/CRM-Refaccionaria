@@ -3,6 +3,7 @@
 | | |
 |---|---|
 | **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §5.1 (D-23, con D-P1 a D-P6). Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
+| **Enmiendas DEC-212 (2026-12-04)** | N-01 (§5.1, respaldo antes de migrar), N-02 (§6, permisos de la carpeta raíz en Windows), N-03 (§2 y §4, autoridad con nombres limitados; con ADR-016 §10), N-04 (§2, aviso de vencimiento del instalador) y N-05 (§2, catálogos del SAT en la liberación). Programadas en IT-245 |
 | Módulo | Transversal (operación) |
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
@@ -27,6 +28,8 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
   - en operación normal, el servidor arranca en «solo verificar».
 - **Certificado local:**
   - una autoridad propia de la sucursal y un certificado del servidor con su nombre y su IP en la red local;
+  - **la autoridad solo admite los nombres de la sucursal (DEC-212, N-03):** lleva una restricción de nombres crítica con los nombres dados en `--direccion`, `localhost`, las IP de los rangos locales (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `127.0.0.0/8`, `::1`) y las IP dadas fuera de ellos. La lista se guarda junto a la autoridad. Si una dirección nueva no cabe, el instalador se niega sin cambiar nada; reemplazar la autoridad solo ocurre con `--renovar-autoridad`, y obliga a repetir la confianza en cada PC. Una autoridad creada antes de esta enmienda **no se reemplaza sola**: se conserva y el instalador avisa en cada corrida;
+  - **vencimiento (DEC-212, N-04, opción B):** el certificado del servidor dura 730 días y el instalador lo renueva cuando se vuelve a correr en los últimos 30; cada corrida termina mostrando su fecha de vencimiento y la de la autoridad, y el LEEME tiene el procedimiento. El aviso dentro de la aplicación antes del vencimiento es de otra iteración (`docs/borradores/plan-n04-n11.md`). Sin tarea programada de renovación;
   - Kestrel sirve por HTTPS;
   - la aplicación web se sirve desde el mismo servidor (mismo origen).
 - **Confianza en las PCs:** un guion por sistema operativo que instala la autoridad local en el almacén de confianza de la PC, y su instructivo.
@@ -36,6 +39,7 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
 - **Primera configuración:**
   - el instalador llama a `codigo-primera-pc` y muestra el código;
   - `desbloquear-usuario` queda documentado (DEC-101).
+- **Catálogos del SAT en la liberación (DEC-212, N-05, opción A):** el flujo de liberación arma los paquetes sin ellos; agregarlos con `empaquetar.sh --catalogos` es un paso manual escrito en `10-sdd/checklist-liberacion.md` (11.5). Un lugar fijo de donde los tome el flujo queda para cuando haya liberaciones frecuentes.
 - **Actualización:** con la misma versión no cambia nada (idempotente). Una versión nueva hace respaldo previo, migra y reinicia el servicio. Si la migración falla, restaura.
   - **Puerto y respaldo (DEC-209, R5):** al actualizar (también al reinstalar sobre una instalación o recuperar una actualización cortada) el puerto HTTPS y las opciones de respaldo que se omitan son los instalados (`configuracion/parametros-instalacion.env`); lo que se dé expresamente los cambia. Si no se pueden leer, el instalador se detiene sin cambiar nada y los pide. Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.
   - **Respaldos previos (DEC-209, R6):** al terminar bien una actualización se conservan los 3 últimos respaldos previos; el más reciente nunca se borra. Una actualización fallida no borra ninguno. El volcado `antes-de-recuperar` no es un respaldo previo y no se borra.
@@ -80,6 +84,7 @@ Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux 
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
 | `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Confirmación para instalar sobre datos de esta misma sucursal (§5.1) |
+| `--renovar-autoridad` · `-RenovarAutoridad` | Crea una autoridad local nueva con los nombres de `--direccion` (DEC-212, N-03); después hay que repetir la confianza en cada PC |
 | `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
 
 Los datos del negocio (organización, empresa, sucursal y administrador) **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor (DEC-117), que los crea. El asistente de primera configuración de SPEC-CORE-001 se entrega así.
@@ -112,6 +117,7 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - **No se puede determinar** (error de conexión, o una cuenta sin `SELECT`, `EXECUTE`, `EVENT` y `TRIGGER` sobre la base): se niega sin cambiar nada. En un MySQL existente se comprueba con la cuenta administradora o, si ya está en `secretos/`, con la de migrar.
 - **Configuración guardada:** `configuracion/parametros-instalacion.env` se escribe antes de migrar, así que repetir una instalación limpia que falló a medias, o reinstalar tras desinstalar con la misma base y sucursal, no pide confirmación.
 - Si la sucursal ya está en la base, se conserva su organización: no se crea una segunda aunque se dé otro nombre.
+- **Respaldo antes de migrar (DEC-212, N-01):** en una instalación nueva, si la base ya tiene algo (tablas, vistas, rutinas, eventos o disparadores; confirmada o repetida con la configuración guardada), el instalador la vuelca en `respaldos/` antes de migrar, igual que al actualizar. Si no puede respaldarla o comprobar si tiene datos, no migra. Si la migración falla, devuelve la base desde ese respaldo y termina con error, con la ruta del respaldo; el archivo no se borra solo. Una base vacía no se respalda.
 - La actualización y la reinstalación de una instalación existente (§2) no cambian.
 
 ## 6. Seguridad
@@ -120,6 +126,8 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - La llave de la autoridad local no sale del servidor; a las PCs solo va su certificado público.
 - No hay secretos en el paquete ni en el repositorio.
 - Los guiones no desactivan el cortafuegos: abren solo el puerto elegido.
+- **Permisos de la carpeta de instalación (DEC-212, N-02):** en Windows la carpeta raíz corta la herencia de la unidad y solo la abren SYSTEM y Administradores (control total) y la cuenta del servicio (lectura); programas, MySQL, base y registro la heredan, y solo `datos` y `archivos` suman la escritura de la cuenta del servicio. En Linux, `registro/` queda en 750 como lo demás sensible.
+- La autoridad local solo admite los nombres de la sucursal (§2, N-03).
 
 ## 7. Pruebas
 
@@ -129,6 +137,7 @@ Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene un
 - **Puerto, opciones de respaldo y retención (DEC-209):** actualizar omitiéndolos los conserva; sin poder leerlos se detiene sin cambios; quedan 3 respaldos previos y el recién hecho nunca se borra.
 - **Base con datos:** en Linux y en Windows, los cuatro casos de §5.1, el de no poder comprobar y los de repetición; en las negativas, las bases y las cuentas quedan sin cambios.
 - **Confianza:** una petición HTTPS con el certificado de la autoridad local responde sin advertencia.
+- **DEC-212:** en Linux y en Windows, la autoridad lleva la restricción crítica y un certificado para un sitio ajeno firmado por ella no valida; una dirección no admitida se niega sin cambios; una autoridad anterior sin restricción se conserva con aviso y `--renovar-autoridad` la reemplaza; la salida dice la fecha de vencimiento; una instalación nueva sobre una base con datos respalda antes de migrar y, si la migración falla, la base vuelve a como estaba. En Windows, la raíz no hereda permisos.
 
 ## 8. Plan técnico
 
