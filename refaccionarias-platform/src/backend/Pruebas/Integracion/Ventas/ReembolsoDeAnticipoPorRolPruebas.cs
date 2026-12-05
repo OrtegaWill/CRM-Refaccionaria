@@ -120,8 +120,11 @@ public sealed class ReembolsoDeAnticipoPorRolPruebas(MySqlDesechable mysql) : Pr
 
         var negada = await AprobarAsync(w, solicitud, otroCajero);
         Assert.True(negada.Estado == HttpStatusCode.Forbidden, negada.Texto);
+        Assert.Equal("core.permiso.denegado", negada.Codigo);
         var sinAprobar = await ReembolsarAsync(w, Reembolso(w, operacion, pago, [solicitud]));
-        Assert.True(sinAprobar.Estado != HttpStatusCode.Created, sinAprobar.Texto);
+        // La solicitud sigue pendiente: el reintento con ella es un rechazo de regla, no cualquier cosa distinta de 201 (ni un 500).
+        Assert.True(sinAprobar.Estado == HttpStatusCode.UnprocessableEntity, sinAprobar.Texto);
+        Assert.Equal("core.autorizacion.no_valida", sinAprobar.Codigo);
         Assert.Equal(1, await w.M.E.ContarAsync("core_autorizacion", "estado = 'pendiente'"));
         await SinDineroDevueltoAsync(w);
     }
