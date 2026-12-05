@@ -244,6 +244,37 @@ public sealed class AuditoriaDeComprasPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(4m, sin.GetProperty("lineasCambiadas")[0].GetProperty("cantidad").GetDecimal());
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_003_la_bitacora_del_cambio_de_compra_guarda_fecha_del_documento_y_observaciones()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var auditor = await EscenarioCatalogo.UsuarioAsync(e, "auditor", PermisosDeCore.BitacoraConsultar);
+        var compraId = Guid.CreateVersion7();
+        var creada = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new
+        {
+            compraId,
+            proveedorId = m.Proveedor,
+            documentoProveedor = "FAC-OBS",
+            fechaDocumento = "2026-01-05",
+            observaciones = "Nota ficticia anterior",
+            lineas = new[] { MarcoDeCompras.LineaDeCompra(Guid.CreateVersion7(), m.Producto, 1m, 10m) },
+        });
+        Assert.True(creada.Estado == HttpStatusCode.Created, creada.Texto);
+
+        var cambio = await e.ReemplazarAsync($"/api/v1/com/compras/{compraId}", m.Admin, new { fechaDocumento = "2026-02-14", observaciones = "Nota ficticia nueva", version = 1 });
+        Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
+        var ruta = $"/api/v1/core/bitacora?desde={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(-1).ToString("O"))}"
+            + $"&hasta={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(1).ToString("O"))}&entidad=com_compra&entidadId={compraId}&accion=actualizar";
+        var bitacora = await e.ObtenerAsync(ruta, auditor);
+
+        Assert.True(bitacora.Estado == HttpStatusCode.OK, bitacora.Texto);
+        var antes = bitacora.Cuerpo.GetProperty("datos")[0].GetProperty("valoresAnteriores");
+        var despues = bitacora.Cuerpo.GetProperty("datos")[0].GetProperty("valoresNuevos");
+        Assert.Equal(("2026-01-05", "Nota ficticia anterior"), (antes.GetProperty("fechaDocumento").GetString(), antes.GetProperty("observaciones").GetString()));
+        Assert.Equal(("2026-02-14", "Nota ficticia nueva"), (despues.GetProperty("fechaDocumento").GetString(), despues.GetProperty("observaciones").GetString()));
+    }
+
     private static object Compra(MarcoDeCompras m, Guid compraId, Guid lineaId, string documento, string almacen) =>
         new { compraId, proveedorId = m.Proveedor, documentoProveedor = documento, almacenId = almacen, lineas = new[] { MarcoDeCompras.LineaDeCompra(lineaId, m.Producto, 1m, 1m) } };
 
