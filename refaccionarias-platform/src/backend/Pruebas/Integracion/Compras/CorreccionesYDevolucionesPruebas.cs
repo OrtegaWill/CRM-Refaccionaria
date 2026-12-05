@@ -177,6 +177,15 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         var detalle = (await e.ObtenerAsync($"/api/v1/com/recepciones/{r.Recepcion}", m.Admin)).Cuerpo;
         Assert.Equal(1, detalle.GetProperty("correcciones").GetArrayLength());
         Assert.Equal(2, detalle.GetProperty("devoluciones").GetArrayLength());
+
+        // IT-298 H1 (SPEC-COM-001 §5.1): la lista de la compra trae lo mismo que el detalle; sin ello no se puede consultar una corrección con la respuesta perdida.
+        var lista = (await e.ObtenerAsync($"/api/v1/com/compras/{r.Compra}/recepciones", m.Admin)).Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+        var original = lista.Single(x => x.GetProperty("id").GetString() == r.Recepcion);
+        Assert.Equal(correctiva, original.GetProperty("correcciones")[0].GetProperty("id").GetString());
+        Assert.Equal(2, original.GetProperty("devoluciones").GetArrayLength());
+        var deLaCorrectiva = lista.Single(x => x.GetProperty("id").GetString() == correctiva);
+        Assert.Equal(0, deLaCorrectiva.GetProperty("correcciones").GetArrayLength());
+        Assert.Equal(0, deLaCorrectiva.GetProperty("devoluciones").GetArrayLength());
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/com/devoluciones", m.Autoriza)).Estado);
         await e.AssertSaldosIgualesALosMovimientosAsync();
 
@@ -189,6 +198,29 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.devoluciones", "com.folios.com_compra", "com.folios.com_recepcion", "com.folios.com_devolucion");
         await m.E.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; UPDATE com_devolucion_linea SET devolucion_id = UUID_TO_BIN(UUID()); SET FOREIGN_KEY_CHECKS = 1");
         await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.huerfanas.com_devolucion_linea.devolucion_id");
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_COM_003_al_corregir_lo_danado_por_debajo_de_lo_devuelto_el_tope_dice_las_cifras_de_lo_danado()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var dañados = await e.AlmacenAsync(m.Admin, "DAN", "noVendible");
+        Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync("/api/v1/core/parametros/com.danados_destino", m.Admin, new { nivel = "sucursal", valor = "noVendible" })).Estado);
+        var (compra, linea) = await m.CompraAsync(20m, 100m, "FAC-TD");
+        var recepcion = Guid.CreateVersion7();
+        var recepcionLinea = Guid.CreateVersion7();
+        var recibida = await m.RecibirAsync(m.Admin, compra, new { recepcionId = recepcion, lineas = new[] { new { recepcionLineaId = recepcionLinea, compraLineaId = linea, cantidadRecibida = 10m, cantidadDanada = 5m, almacenDanadosId = dañados } } });
+        Assert.True(recibida.Estado == HttpStatusCode.Created, recibida.Texto);
+        var devuelta = await m.DevolverAsync(m.Admin, MarcoDeCompras.CuerpoDeDevolucion(Guid.CreateVersion7(), recepcion.ToString(), recepcionLinea.ToString(), 3m, m.Motivo, "danada"));
+        Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
+
+        var bajo = await m.CorregirAsync(m.Admin, recepcion.ToString(), m.CuerpoDeCorreccion(Guid.CreateVersion7(), recepcionLinea.ToString(), 10m, 1m, await m.VersionDeCompraAsync(compra)));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, bajo.Estado);
+        Assert.Equal("BR-COM-003", bajo.Codigo);
+        var tope = bajo.Cuerpo.GetProperty("lineas")[0];
+        Assert.Equal((5m, 3m, 2m), (tope.GetProperty("recibida").GetDecimal(), tope.GetProperty("devuelta").GetDecimal(), tope.GetProperty("devolvible").GetDecimal()));
     }
 
     [Fact(Timeout = 240_000)]
@@ -511,13 +543,19 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync("/api/v1/core/parametros/com.danados_destino", m.Admin, new { nivel = "sucursal", valor = "noVendible" })).Estado);
         var vendible = await SinAlmacenAsync("FAC-A4", 3m, 2m, m.Almacen);
         Assert.Equal("com.almacen.no_valido", vendible.Codigo);
+        // IT-298 H5 (§5.1, efectos 4): sin destino ni parámetro, lo dañado va al único almacén no vendible activo.
         var sinDestino = await SinAlmacenAsync("FAC-A5", 3m, 2m);
-        Assert.Equal("com.almacen.no_definido", sinDestino.Codigo);
+        Assert.True(sinDestino.Estado == HttpStatusCode.Created, sinDestino.Texto);
+        Assert.Equal(2m, await e.ExistenciaAsync(m.Producto, dañados));
+        var otroNoVendible = await e.AlmacenAsync(m.Admin, "DAN2", "noVendible");
+        var dosNoVendibles = await SinAlmacenAsync("FAC-A7", 3m, 2m);
+        Assert.Equal("com.almacen.no_definido", dosNoVendibles.Codigo);
+        await e.EjecutarAsync($"UPDATE inv_almacen SET activo = 0 WHERE id = UUID_TO_BIN('{otroNoVendible}')");
         var ok = await SinAlmacenAsync("FAC-A6", 3m, 2m, dañados);
         Assert.Equal(HttpStatusCode.Created, ok.Estado);
         Assert.NotNull(ok.Cuerpo.GetProperty("lineas")[0].GetProperty("movimientoDanadosId").GetString());
-        Assert.Equal(2m, await e.ExistenciaAsync(m.Producto, dañados));
-        Assert.Equal(6m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+        Assert.Equal(4m, await e.ExistenciaAsync(m.Producto, dañados));
+        Assert.Equal(9m, await e.ExistenciaAsync(m.Producto, m.Almacen));
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 }

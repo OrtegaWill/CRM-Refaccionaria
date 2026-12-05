@@ -297,6 +297,34 @@ public sealed class ComprasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task SPEC_COM_001_un_importe_que_no_cabe_es_core_datos_invalidos_al_crear_y_al_cambiar()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        object Nueva(string documento, params (decimal Cantidad, decimal Costo)[] lineas) =>
+            new { compraId = Guid.CreateVersion7(), proveedorId = m.Proveedor, documentoProveedor = documento, lineas = lineas.Select(l => MarcoDeCompras.LineaDeCompra(Guid.CreateVersion7(), m.Producto, l.Cantidad, l.Costo)).ToArray() };
+        static void Invalido(RespuestaHttp r, string campo)
+        {
+            Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+            Assert.Equal("core.datos_invalidos", r.Codigo);
+            Assert.Equal(campo, r.Cuerpo.GetProperty("detalle")[0].GetProperty("campo").GetString());
+        }
+
+        // Cada cantidad y cada costo caben; el importe de la línea (DECIMAL(14,2)) o la suma de la compra, no.
+        Invalido(await e.PublicarAsync("/api/v1/com/compras", m.Admin, Nueva("FAC-G1", (1_000_000m, 1_000_000m))), "lineas[0]");
+        Invalido(await e.PublicarAsync("/api/v1/com/compras", m.Admin, Nueva("FAC-G2", (600_000m, 1_000_000m), (400_000m, 1_000_000m))), "lineas");
+        Assert.Equal(0, await e.ContarAsync("com_compra", "1 = 1"));
+
+        // El mayor importe que cabe se admite.
+        var compraId = Guid.CreateVersion7();
+        var tope = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new { compraId, proveedorId = m.Proveedor, documentoProveedor = "FAC-G3", lineas = new[] { MarcoDeCompras.LineaDeCompra(Guid.CreateVersion7(), m.Producto, 1m, 9_999_999_999.99m), MarcoDeCompras.LineaDeCompra(Guid.CreateVersion7(), m.Producto, 99m, 9_999_999_999.99m) } });
+        Assert.True(tope.Estado == HttpStatusCode.Created, tope.Texto);
+        Assert.Equal(999_999_999_999.00m, await e.ConsultarEscalarAsync<decimal>($"SELECT importe_total FROM com_compra WHERE id = UUID_TO_BIN('{compraId}')"));
+        Invalido(await e.ReemplazarAsync($"/api/v1/com/compras/{compraId}", m.Admin, new { lineas = new[] { MarcoDeCompras.LineaDeCompra(Guid.CreateVersion7(), m.Producto, 1_000_000m, 1_000_000m) }, version = 1 }), "lineas[0]");
+        Assert.Equal(999_999_999_999.00m, await e.ConsultarEscalarAsync<decimal>($"SELECT importe_total FROM com_compra WHERE id = UUID_TO_BIN('{compraId}')"));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task BR_COM_005_la_recepcion_conserva_el_costo_con_que_entro_aunque_cambie_la_linea_de_la_compra()
     {
         var m = await MarcoAsync();
