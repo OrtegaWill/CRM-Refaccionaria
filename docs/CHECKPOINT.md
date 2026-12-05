@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: control tras DEC-231
+
+- IT-359 entregada y en revisión (Opus). En curso: IT-343, IT-344 y tres agentes de documentos. PR 210 (IT-358) espera a PR 211 (IT-357).
+
 ## 5 de diciembre, 14:48: DEC-231, agentes de documentos en paralelo
 
 - Tres programadores (IT-343, 344, 359) y tres agentes sin compilación: cierre documental de E1 (`/root/wt/DOC-e1`), borrador de compras completas y cuentas por pagar, y preparación del taller (T1). Siguiente decisión DEC-232.
