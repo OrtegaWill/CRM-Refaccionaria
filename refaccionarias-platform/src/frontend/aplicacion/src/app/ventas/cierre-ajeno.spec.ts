@@ -163,6 +163,9 @@ describe('Corte de un turno ajeno por el supervisor (IT-049, DEC-149)', () => {
     const q1 = m.ctl.expectOne(`${POS}/turnos/t-7/corte`);
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
+    // IT-244 H3: se pregunta cómo quedó el turno; sigue abierto y se puede repetir.
+    m.ctl.expectOne(`${POS}/turnos/t-7`).flush(AJENO);
+    await asentar(m.f);
     await enviar(m);
     const q2 = m.ctl.expectOne(`${POS}/turnos/t-7/corte`);
     expect(q2.request.body.corteId).toBe(q1.request.body.corteId);
