@@ -5,11 +5,14 @@ import {
   DestroyRef,
   TemplateRef,
   computed,
+  effect,
   inject,
   signal,
+  untracked,
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
@@ -21,8 +24,9 @@ import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ControladorDeCobro } from './cobro';
-import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
+import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
 import { DatosDelSaldoFavor, SaldoFavorDialogo } from './saldo-favor-dialogo';
 
@@ -41,7 +45,7 @@ const DESCARTADA = {
  */
 @Component({
   selector: 'app-pendientes',
-  imports: [Aviso, Boton, Campo, ListaInv],
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, ListaInv],
   template: `
     <app-lista-inv
       titulo="Pendientes de cobro"
@@ -65,6 +69,22 @@ const DESCARTADA = {
           {{ o }}
         </ui-aviso>
       }
+      @if (!conexion.puedeCobrar()) {
+        <ui-aviso tono="peligro" data-sin-servidor>{{ sinServidor }}</ui-aviso>
+      }
+      @if (porResolver(); as p) {
+        <ui-aviso
+          tono="advertencia"
+          [titulo]="'El cobro de ' + p.folio + ' sigue sin resolverse'"
+          data-cobro-por-resolver
+        >
+          Resuélvelo aquí antes de cobrar otro documento.
+        </ui-aviso>
+        <app-envio-sin-respuesta [controlador]="controlador" />
+      }
+      @if (cobrado(); as c) {
+        <ui-aviso tono="correcto" data-cobro-resuelto>{{ c }}</ui-aviso>
+      }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-cobro-documento>{{ e.mensaje }}</ui-aviso>
       }
@@ -75,7 +95,7 @@ const DESCARTADA = {
         type="button"
         variante="primario"
         [attr.aria-label]="'Cobrar ' + d.folio"
-        [disabled]="ocupado()"
+        [disabled]="ocupado() || porResolver() !== null || !conexion.puedeCobrar()"
         (click)="cobrar(d)"
       >
         Cobrar
@@ -85,7 +105,7 @@ const DESCARTADA = {
           uiBoton
           type="button"
           [attr.aria-label]="'Aplicar saldo a favor a ' + d.folio"
-          [disabled]="ocupado()"
+          [disabled]="ocupado() || porResolver()?.documentoId === d.documentoId"
           data-saldo-favor
           (click)="aplicarSaldoFavor(d)"
         >
@@ -102,6 +122,8 @@ export class Pendientes {
   private readonly ventas = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly conexion = inject(ConexionServicio);
+  protected readonly sinServidor = AVISO_SIN_SERVIDOR;
   private readonly lista = viewChild(ListaInv);
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaAcciones');
@@ -112,6 +134,13 @@ export class Pendientes {
   protected readonly controlador = new ControladorDeCobro(this.api, this.ventas, () =>
     this.sesion.usuario(),
   );
+
+  /** El documento cuyo cobro salió y todavía no se sabe cómo terminó. El controlador solo habla de él. */
+  private readonly enviado = signal<PendienteDeCobro | null>(null);
+  private readonly dialogoAbierto = signal(false);
+  protected readonly cobrado = signal<string | null>(null);
+  /** Con el diálogo cerrado y el envío sin resolver, la página lo dice y no deja cobrar otro documento (IT-243, H1). */
+  protected readonly porResolver = computed(() => (this.dialogoAbierto() ? null : this.enviado()));
 
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
@@ -172,9 +201,29 @@ export class Pendientes {
         this.otraCaja.set(null);
         this.error.set(null);
         this.ocupado.set(false);
+        this.enviado.set(null);
+        this.cobrado.set(null);
       },
     );
+    // Lo que se resuelve desde la página (reintentar, consultar o cancelar) se dice con el folio del documento enviado.
+    effect(() => {
+      const d = this.porResolver();
+      const fase = this.controlador.fase();
+      if (!d || (fase !== 'registrado' && fase !== 'captura')) return;
+      untracked(() => this.alResolverDesdeLaPagina(d, fase === 'registrado'));
+    });
     inject(DestroyRef).onDestroy(() => this.cortar());
+  }
+
+  private alResolverDesdeLaPagina(d: PendienteDeCobro, registrado: boolean): void {
+    const e = this.controlador.error();
+    this.enviado.set(null);
+    if (registrado) {
+      this.cobrado.set(`El cobro de ${d.folio} quedó registrado. No se cobró de nuevo.`);
+      this.controlador.nuevaVenta();
+    } else if (e?.codigo && SIN_SALDO.has(e.codigo)) this.explicarOtraCaja(d, e);
+    else this.error.set(e);
+    this.lista()?.recargar();
   }
 
   /** El envío no pasa a otra persona: no lo ve ni lo reintenta, y su entrada se queda a nombre de quien lo envió. */
@@ -199,6 +248,7 @@ export class Pendientes {
 
   /** Con anticipos del cliente, primero se ofrecen; lo que quede es lo que se cobra (SPEC-VEN-003 §5.1, T7). */
   protected cobrar(d: PendienteDeCobro): void {
+    if (this.enviado() || !this.conexion.puedeCobrar()) return;
     if (this.puedeAnticipos() && d.cliente.id) void this.cobrarConAnticipos(d, d.cliente.id);
     else this.abrirCobro(d);
   }
@@ -244,8 +294,11 @@ export class Pendientes {
   }
 
   private abrirCobro(d: PendienteDeCobro): void {
+    // Con un envío sin resolver, un diálogo con otro título enseñaría el estado de ese envío.
+    if (this.enviado()) return;
     this.otraCaja.set(null);
     this.error.set(null);
+    this.cobrado.set(null);
     this.controlador.nuevaVenta();
     const vigencia = this.vigencia;
     const datos: DatosDelDialogoDeCobro = {
@@ -258,6 +311,7 @@ export class Pendientes {
       enviar: async (pagos) => {
         // Un diálogo que sobrevivió a su sesión no cobra con la de otra persona.
         if (vigencia !== this.vigencia) return ref.cerrar();
+        this.enviado.set(d);
         await this.controlador.cobrarDocumento({
           documentoTipo: 'ven.documento',
           documentoId: d.documentoId,
@@ -271,17 +325,30 @@ export class Pendientes {
           this.lista()?.recargar();
         }
       },
-      imprimir: (id) => abrirComprobante(this.superposicion, id, false),
+      imprimir: (id) => this.imprimir(id),
     };
     const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
       titulo: `Cobrar ${d.folio}`,
       datos,
       ancho: 'amplio',
     });
+    this.dialogoAbierto.set(true);
     ref.cerrado.subscribe(() => {
-      if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+      const fase = this.controlador.fase();
+      if (fase === 'registrado') this.controlador.nuevaVenta();
+      if (fase === 'registrado' || fase === 'captura') this.enviado.set(null);
+      this.dialogoAbierto.set(false);
       this.lista()?.recargar();
     });
+  }
+
+  private readonly impresos = new Set<string>();
+
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora (SPEC-POS-001 §5.1). */
+  private imprimir(documentoId: string): void {
+    const copia = this.impresos.has(documentoId);
+    this.impresos.add(documentoId);
+    abrirComprobante(this.superposicion, documentoId, copia);
   }
 
   /**

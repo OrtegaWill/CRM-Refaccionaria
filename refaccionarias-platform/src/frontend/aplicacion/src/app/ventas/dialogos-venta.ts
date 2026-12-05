@@ -340,6 +340,13 @@ export class DialogoDeFaltantes {
       }
       @if (cargando()) {
         <p class="texto">Cargando…</p>
+      } @else if (errorDeLista(); as e) {
+        <ui-aviso tono="peligro" data-error-lista-espera>
+          No se pudieron leer las ventas en espera. {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-espera (click)="cargar()">
+            Reintentar
+          </button>
+        </ui-aviso>
       } @else if (lista().length === 0) {
         <ui-estado-vacio
           variante="sin-datos"
@@ -385,18 +392,20 @@ export class DialogoDeEspera {
   protected readonly cargando = signal(true);
   protected readonly recuperando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly errorDeLista = signal<ErrorDeApi | null>(null);
   protected readonly fecha = mostrarFecha;
 
   constructor() {
     void this.cargar();
   }
 
-  private async cargar(): Promise<void> {
+  protected async cargar(): Promise<void> {
     this.cargando.set(true);
+    this.errorDeLista.set(null);
     const r = await this.api.listarEnEspera({ pagina: 1, tamano: 50 });
     this.cargando.set(false);
     if (r.ok) this.lista.set(r.valor.datos);
-    else this.error.set(r.error);
+    else this.errorDeLista.set(r.error);
   }
 
   protected async recuperar(v: VentaEnEspera): Promise<void> {
