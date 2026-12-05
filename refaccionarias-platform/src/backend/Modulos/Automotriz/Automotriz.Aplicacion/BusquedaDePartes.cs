@@ -188,6 +188,12 @@ public sealed class BuscarPartes(
             }
         }
 
+        // Por texto (SPEC-AUT-001 §5.1): nombre y descripción por el índice de texto completo de CAT; y, como hasta ahora, el fragmento de código o de nombre.
+        foreach (var id in await conceptos.BuscarIdsPorTextoAsync(sesion.EmpresaId, q, ConsultaDeNumeros.Tope, cancelacion))
+        {
+            Agregar(id, NivelTexto, "texto");
+        }
+
         foreach (var id in await conceptos.BuscarIdsAsync(sesion.EmpresaId, q, null, ConsultaDeNumeros.Tope, cancelacion))
         {
             Agregar(id, NivelTexto, "texto");

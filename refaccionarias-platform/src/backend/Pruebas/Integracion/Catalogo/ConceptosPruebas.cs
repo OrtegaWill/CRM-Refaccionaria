@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -182,6 +183,72 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal("cat.concepto.sustituto_no_valido", ciclo.Codigo);
         Assert.Equal("cat.concepto.sustituto_no_valido", ellaMisma.Codigo);
         Assert.Equal("V-2", lectura.Cuerpo.GetProperty("sustituto").GetProperty("codigo").GetString());
+    }
+
+    [Theory(Timeout = 180_000)]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task H8_SPEC_CAT_001_5_1_dos_ediciones_a_la_vez_no_forman_un_ciclo_de_sustitutos(bool conClave)
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var a = await e.ConceptoOkAsync(admin, unidad, "CIC-A");
+        var b = await e.ConceptoOkAsync(admin, unidad, "CIC-B");
+        var c = await e.ConceptoOkAsync(admin, unidad, "CIC-C");
+        var d = await e.ConceptoOkAsync(admin, unidad, "CIC-D");
+        Task<RespuestaHttp> SustituirAsync(string viejo, string nuevo) => e.EnviarAsync(
+            HttpMethod.Put, $"/api/v1/cat/conceptos/{viejo}", admin, new { estado = "sustituido", sustitutoId = nuevo, version = 1 },
+            cabeceras: conClave ? [("Idempotency-Key", Guid.NewGuid().ToString())] : []);
+        Assert.Equal(HttpStatusCode.OK, (await SustituirAsync(b, c)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await SustituirAsync(d, a)).Estado);
+
+        // Una conexión ajena retiene el primer eslabón de cada cadena (B y D). Se suelta cuando las dos ediciones ya bloquearon su propia fila (A y C): desde ahí cada una
+        // necesita la fila de la otra y la base siempre detecta el bloqueo mutuo, sin depender de cuál llega primero.
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        foreach (var id in new[] { b, d })
+        {
+            await using var retener = new MySqlCommand($"SELECT COUNT(*) FROM cat_concepto WHERE id = UUID_TO_BIN('{id}') FOR UPDATE", conexion, transaccion);
+            _ = await retener.ExecuteScalarAsync();
+        }
+
+        var primera = SustituirAsync(a, b);
+        var segunda = SustituirAsync(c, d);
+        await EsperarBloqueadaAsync(e, a);
+        await EsperarBloqueadaAsync(e, c);
+        await transaccion.CommitAsync();
+        var respuestas = await Task.WhenAll(primera, segunda).WaitAsync(TimeSpan.FromSeconds(90));
+
+        _ = Assert.Single(respuestas, r => r.Estado == HttpStatusCode.OK);
+        var perdedora = Assert.Single(respuestas, r => r.Estado != HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, perdedora.Estado);
+        Assert.Equal("cat.concepto.sustituto_no_valido", perdedora.Codigo);
+        Assert.Equal(3, await e.ContarAsync("cat_concepto", "sustituto_id IS NOT NULL"));
+    }
+
+    /// <summary>Espera a que otra transacción tenga bloqueada la fila del concepto.</summary>
+    private static async Task EsperarBloqueadaAsync(EscenarioDeSesion e, string id)
+    {
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        for (var intento = 0; intento < 300; intento++)
+        {
+            try
+            {
+                await using var probar = new MySqlCommand($"SELECT COUNT(*) FROM cat_concepto WHERE id = UUID_TO_BIN('{id}') FOR UPDATE NOWAIT", conexion);
+                _ = await probar.ExecuteScalarAsync();
+            }
+            catch (MySqlException)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail("La edición no llegó a bloquear su fila.");
     }
 
     [Fact(Timeout = 120_000)]

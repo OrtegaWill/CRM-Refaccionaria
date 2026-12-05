@@ -9,7 +9,7 @@ SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Ca
 - Importaciones: `GET|POST /importaciones`, `GET /importaciones/{id}|plantilla` (en segundo plano).
 
 ## Contratos que ofrece (en proceso; la empresa la pasa quien llama; lo ajeno no aparece)
-- `IConceptos`: por id, código, lote y búsqueda de ids; `ImpuestosAsync` (impuestos activos por concepto, con o sin precio; sin impuestos, lista vacía).
+- `IConceptos`: por id, código, lote y búsqueda de ids (`BuscarIdsAsync`: fragmento de código, código de barras o nombre, sin descripción; `BuscarIdsPorTextoAsync`: nombre y descripción por texto completo, para AUT); `ImpuestosAsync` (impuestos activos por concepto, con o sin precio; sin impuestos, lista vacía).
 - `IServicios.ObtenerVariosAsync`: precio mínimo y duración; solo conceptos de tipo servicio.
 - `ArchivosDeConceptos` (`IEntidadConArchivos` de CORE): imágenes de `cat_concepto`, alcance de empresa (DEC-212, N-11): se ven en todas las sucursales.
 - `IEquivalencias.SonEquivalentesAsync`: sustituir `conceptoId` por `equivalenteId`; la declarada por el primero, o una bidireccional al revés. Solo activas, sin transitividad.
@@ -21,7 +21,7 @@ No usa a otro módulo de negocio.
 `cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
 
 ## Orden de bloqueos
-La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final.
+La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
 
 ## Trampas
 - Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
