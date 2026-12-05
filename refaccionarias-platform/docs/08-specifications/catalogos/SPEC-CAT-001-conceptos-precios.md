@@ -203,7 +203,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 El costo de referencia y el margen exigen `cat.costo.consultar`; cambiar el margen mínimo, además, `cat.precio.administrar` con alcance de empresa (DEC-209). Los cambios de precio quedan en bitácora con valor anterior y nuevo.
 
-**Enmienda DEC-212 (N-09, IT-248).** La bitácora anota el margen mínimo en el campo `margenMinimo` y lo declara reservado: `GET /core/bitacora` entrega `"[oculto]"` en su lugar a quien no tiene `cat.costo.consultar`, en valores anteriores y nuevos. Deja sin efecto, solo para el margen, la precisión IT-158 de SPEC-CORE-002 §9.
+**Enmienda DEC-212 (N-09, IT-248).** La bitácora anota el margen mínimo en el campo `margenMinimo` y lo declara reservado: `GET /core/bitacora` entrega `"[oculto]"` en su lugar a quien no tiene `cat.costo.consultar`, en valores anteriores y nuevos. En los registros de margen anteriores se oculta igual el campo `porcentaje`, solo en esa entidad. Deja sin efecto, solo para el margen, la precisión IT-158 de SPEC-CORE-002 §9.
 
 ## 10. Pruebas
 
