@@ -6,6 +6,8 @@ export { VentasServicio } from './ventas.servicio';
 export { MENSAJES_VEN } from './ventas.mensajes';
 export { CotizacionesServicio } from './cotizaciones.servicio';
 export { MENSAJES_COTIZACION } from './cotizaciones.mensajes';
+export { EntradaDeTicket } from './entrada-de-ticket';
+export type { LineaDeEntrada } from './entrada-de-ticket';
 export { DevolucionesServicio } from './devoluciones.servicio';
 export { MENSAJES_DEVOLUCION } from './devoluciones.mensajes';
 export { AnticiposServicio } from './anticipos.servicio';

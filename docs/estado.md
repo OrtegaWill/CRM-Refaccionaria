@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 7:00 p.m.:** integrados PR 134 y 135. IT-231 (`fin/0003` y `Modulos/Finanzas`; sobre IT-224); IT-232 (`Modulos/Caja` y sus pruebas); IT-233 (`Modulos/Core` y `Modulos/Catalogo`, SPEC-CORE-002; sobre IT-227); IT-234, documentos.
+
 **2026-12-04, 6:05 p.m.:** IT-230, menores del POS (sobre IT-209, IT-208 e IT-228): `ventas/cobro.ts`, `venta-mostrador.ts`, `automotriz/`, `inventarios/captura-sesion.ts`, `nucleo/captura/` y la prueba de rol de reembolso.
 
 **2026-12-04, 6:05 p.m.:** IT-200 e IT-203 integradas (PR 131). IT-229, documentos (`permisos.md`, SPEC-CRM-001, SPEC-TER-001, SPEC-FIN-001, SC-024, SC-025).

@@ -6,6 +6,7 @@ import type {
   ErrorDeApi,
   MotorOfrecido,
   RespuestaDeBusqueda,
+  Resultado,
   TipoDeParte,
 } from '@nucleo/automotriz';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
@@ -14,6 +15,7 @@ import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { describirVehiculo } from './comun-aut';
 import { DatosDeFicha, FichaDeParte } from './ficha-parte';
+import { BarraDePase, PaseACotizacion } from './pase-a-cotizacion';
 import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
 import { PERMISOS_AUT } from './permisos';
 import { ResultadosDePartes } from './resultados-de-partes';
@@ -31,6 +33,7 @@ const TAMANO = 50;
   selector: 'app-navegacion-por-vehiculo',
   imports: [
     Aviso,
+    BarraDePase,
     Boton,
     EstadoVacio,
     Insignia,
@@ -49,6 +52,7 @@ const TAMANO = 50;
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
+        <app-barra-de-pase />
         <nav class="migas" aria-label="Dónde estás">
           <ol>
             <li>
@@ -184,6 +188,8 @@ const TAMANO = 50;
                   [filas]="respuesta()?.datos ?? []"
                   [cargando]="cargando()"
                   [conVehiculo]="true"
+                  [conPase]="pase.activo()"
+                  (agregar)="agregarACotizacion($event)"
                   tituloVacio="Ninguna parte aplica a este vehículo"
                   descripcionVacio="Prueba otro tipo de parte o busca por número."
                   (abrir)="abrirFicha($event.conceptoId)"
@@ -229,6 +235,9 @@ export class NavegacionPorVehiculo {
   private readonly sesion = inject(SesionServicio);
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly pase = inject(PaseACotizacion);
+  /** El vehículo de la consulta que trajo las partes que se ven. */
+  private vehiculoDeResultados: VehiculoElegido | null = null;
 
   protected readonly tamano = TAMANO;
   protected readonly describir = describirVehiculo;
@@ -380,6 +389,7 @@ export class NavegacionPorVehiculo {
     if (mia !== this.numeroPartes) return;
     this.cargando.set(false);
     if (r.ok) {
+      this.vehiculoDeResultados = v;
       this.respuesta.set(r.valor);
       return;
     }
@@ -404,14 +414,25 @@ export class NavegacionPorVehiculo {
     void this.cargarPartes();
   }
 
+  protected agregarACotizacion(r: Resultado): void {
+    const v = this.vehiculoDeResultados;
+    if (!v) return;
+    void this.pase.agregar(
+      r,
+      { configuracionId: v.configuracionId, descripcion: describirVehiculo(v) },
+      r.compatibilidad,
+    );
+  }
+
   protected abrirFicha(conceptoId: string): void {
+    const v = this.vehiculoDeResultados;
     this.superposicion.abrirPanel<void, DatosDeFicha>(FichaDeParte, {
       titulo: 'Ficha de la parte',
       datos: {
         conceptoId,
-        configuracionId: this.vehiculo()?.configuracionId ?? null,
+        configuracionId: v?.configuracionId ?? null,
         listaPrecioId: null,
-        vehiculo: this.vehiculo() ? describirVehiculo(this.vehiculo() as VehiculoElegido) : null,
+        vehiculo: v ? describirVehiculo(v) : null,
       },
       ancho: 'amplio',
     });

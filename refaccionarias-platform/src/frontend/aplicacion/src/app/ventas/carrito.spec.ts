@@ -127,3 +127,55 @@ describe('Ticket de venta (IT-033; SPEC-VEN-001 §6.1)', () => {
     ctl.expectNone(`${VEN}/precios/calcular`);
   });
 });
+
+describe('Contexto de la búsqueda en el ticket (IT-208; SPEC-VEN-002 §14.5)', () => {
+  const B = { conceptoId: 'c-2', codigo: 'COD-002', nombre: 'Dos' };
+  const X = { tipo: 'prueba.tipo', id: 'id-1', texto: 'Contexto de prueba' };
+
+  it('la entrada arma un ticket nuevo con cantidad 1 y las repetidas se suman', () => {
+    const { ctl, c } = nuevo();
+    c.agregar(B, 9);
+    c.cargarDeEntrada([A, B, A], X);
+    expect(c.lineas().map((l) => [l.conceptoId, l.cantidad])).toEqual([
+      ['c-1', 2],
+      ['c-2', 1],
+    ]);
+    expect(c.contexto()).toEqual(X);
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('se conserva mientras quede una línea con la que llegó; al quitar la última se descarta', () => {
+    const { ctl, c } = nuevo();
+    c.cargarDeEntrada([A, B], X);
+    c.agregar({ conceptoId: 'c-3', codigo: 'COD-003', nombre: 'Tres' });
+    const [uno, dos] = c.lineas().map((l) => l.lineaId);
+    c.quitar(uno!);
+    expect(c.contexto()).toEqual(X);
+    c.quitar(dos!);
+    expect(c.lineas()).toHaveLength(1);
+    expect(c.contexto()).toBeNull();
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('SPEC-VEN-002 §14.8-8: no viaja en el cálculo ni en la venta; sí al crear', async () => {
+    const { ctl, c } = nuevo();
+    c.cargarDeEntrada([A], X);
+    const q = ctl.expectOne(`${VEN}/precios/calcular`);
+    expect(JSON.stringify(q.request.body)).not.toContain('contexto');
+    q.flush(calculoDePrueba(q.request.body.lineas));
+    await tick();
+    expect(JSON.stringify(c.peticionDeVenta())).not.toContain('contexto');
+    expect(c.contextoAlCrear()).toEqual({ contextoDeBusqueda: X });
+  });
+
+  it('cambiar de cliente lo conserva; empezar otro ticket lo borra', () => {
+    const { ctl, c } = nuevo();
+    c.cargarDeEntrada([A], X);
+    c.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+    expect(c.contexto()).toEqual(X);
+    c.limpiar();
+    expect(c.contexto()).toBeNull();
+    expect(c.contextoAlCrear()).toEqual({});
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+});
