@@ -403,14 +403,14 @@ public sealed class Abonos(
         var usos = new List<object>();
         if (favorDelAbono is not null)
         {
-            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, identificadores, reloj, actor, favorDelAbono, destino, favorDelAbono.Importe, null, cancelacion);
+            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, registro, identificadores, reloj, actor, favorDelAbono, destino, favorDelAbono.Importe, null, "revertir_abono", cancelacion, autorizacionUsada);
             movimientos.Add(SaldosFavorInternos.CuerpoDeSaldo(nuevo));
             usos.Add(SaldosFavorInternos.CuerpoDeUso(uso));
         }
 
         foreach (var grupo in porCancelacion)
         {
-            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, identificadores, reloj, actor, favoresDeCancelacion[grupo.Key], destino, grupo.Sum(x => x.Importe), null, cancelacion);
+            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, registro, identificadores, reloj, actor, favoresDeCancelacion[grupo.Key], destino, grupo.Sum(x => x.Importe), null, "revertir_abono", cancelacion, autorizacionUsada);
             movimientos.Add(SaldosFavorInternos.CuerpoDeSaldo(nuevo));
             usos.Add(SaldosFavorInternos.CuerpoDeUso(uso));
         }
