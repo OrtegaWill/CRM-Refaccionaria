@@ -589,9 +589,9 @@ verificar_instalacion() {
   esperar_salud 60 || { journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true; return 1; }
   for h in "${HOSTS_VERIFICACION[@]}"; do
     curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || { echo "Salud no responde ok en $h (¿el certificado lleva ese nombre?)" >&2; return 1; }
-    curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/" | grep -qi '<html' || { echo "La aplicación web no responde en $h" >&2; return 1; }
+    curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/" | grep -ci '<html' > /dev/null || { echo "La aplicación web no responde en $h" >&2; return 1; }
   done
-  curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/una/ruta/de/la/aplicacion" | grep -qi '<html' || { echo "La aplicación web no cae a index.html" >&2; return 1; }
+  curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/una/ruta/de/la/aplicacion" | grep -ci '<html' > /dev/null || { echo "La aplicación web no cae a index.html" >&2; return 1; }
   systemctl is-enabled --quiet "$UNIDAD" || { echo "El servicio no está habilitado para arrancar con el sistema" >&2; return 1; }
   [ "$MYSQL_MODO" = existente ] || systemctl is-enabled --quiet "$UNIDAD_MYSQL" || { echo "MySQL no está habilitado para arrancar con el sistema" >&2; return 1; }
   return 0
