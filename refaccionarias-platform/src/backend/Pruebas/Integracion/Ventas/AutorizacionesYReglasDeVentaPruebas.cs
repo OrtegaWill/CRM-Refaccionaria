@@ -136,7 +136,7 @@ public sealed class AutorizacionesYReglasDeVentaPruebas(MySqlDesechable mysql) :
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_VEN_004_y_005_por_HTTP_gana_el_mayor_descuento_el_precio_a_mano_no_recibe_el_del_cliente_y_los_permisos_se_exigen()
+    public async Task CP_VEN_01_CP_VEN_02_BR_VEN_004_y_005_por_HTTP_gana_el_mayor_descuento_el_precio_a_mano_no_recibe_el_del_cliente_y_los_permisos_se_exigen()
     {
         using var e = await EscenarioAsync();
         var t = await e.TiendaAsync();
@@ -275,7 +275,7 @@ public sealed class AutorizacionesYReglasDeVentaPruebas(MySqlDesechable mysql) :
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_negativo_con_parametro_y_validaciones_antes_que_las_autorizaciones()
+    public async Task CP_VEN_07_BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_negativo_con_parametro_y_validaciones_antes_que_las_autorizaciones()
     {
         using var e = await EscenarioAsync();
         var t = await e.TiendaAsync();

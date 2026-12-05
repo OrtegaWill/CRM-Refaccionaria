@@ -214,7 +214,7 @@ Condiciones comerciales solo con `ter.tercero.condiciones`. Datos personales mar
 
 Integración: tercero con dos roles; duplicado por identificador fiscal; alta rápida; vista única con módulos habilitados, deshabilitados (sección en solo lectura) y ausentes (sin sección); cambio de propietario. Aceptación: AC-TER-01, 02.
 
-Importación: casos de §14.12 en `Pruebas/Integracion/Terceros/ImportacionDeTerceros*.cs`; el 19 (medición con 50,000 filas) sigue pendiente. Cobertura por caso en `09-testing/matriz-trazabilidad.md`.
+Importación: casos de §14.12 en `Pruebas/Integracion/Terceros/ImportacionDeTerceros*.cs`; el 19 (medición con 50,000 filas) se midió en IT-253 con `Pruebas/Integracion/Terceros/VolumenDeImportacionDeTercerosPruebas.cs` (solo con `PLATAFORMA_VOLUMEN_IMPORTACION=1`; no corre en la CI): pasa 1 de 1 en 4 min 44 s, con 40,000 creados y 10,000 actualizados; aplicación 273 s; memoria pico 704 MB. Se midió con el servidor cargado (carga 10.1 al iniciar y 6.1 al terminar). §14.9 no fija límite de tiempo: no se declara cumplido ninguno. Cobertura por caso en `09-testing/matriz-trazabilidad.md`.
 
 ## 11. Plan técnico
 
