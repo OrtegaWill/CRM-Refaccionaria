@@ -8,7 +8,12 @@
   <div class="tarjeta">
     <h2 id="titulo-cierre" class="titulo">¿Cerrar la sesión?</h2>
     <p id="texto-cierre" class="texto">
-      Hay información capturada que no se ha guardado. Si cierras la sesión se perderá.
+      @if (envioSinRespuesta) {
+        Hay un cambio enviado sin respuesta que pudo quedar aplicado. Si cierras la sesión, revisa
+        antes de repetirlo. Lo demás que no se haya guardado se perderá.
+      } @else {
+        Hay información capturada que no se ha guardado. Si cierras la sesión se perderá.
+      }
     </p>
     <div class="acciones">
       <button #cancelar uiBoton type="button" variante="primario" (click)="sesion.cancelarCierre()">

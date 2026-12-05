@@ -906,7 +906,7 @@ export class CompraDetalle {
       DevolucionFormulario,
       {
         titulo: `Devolver a proveedor de ${r.folio}`,
-        datos: { compra: c, recepcion: r },
+        datos: { compra: c, recepcion: conCorrecciones(r, this.recepciones()) },
         ancho: 'amplio',
       },
     );

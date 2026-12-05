@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IntentoLogico, formatearMoneda } from '@nucleo';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { CapturaServicio, IntentoLogico, formatearMoneda } from '@nucleo';
 import type {
   CambioMasivo,
   Clasificacion,
@@ -11,6 +18,7 @@ import type {
   TipoDeConcepto,
 } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
+import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import {
   Aviso,
   Boton,
@@ -18,8 +26,11 @@ import {
   DATOS_SUPERPOSICION,
   NotificacionServicio,
   RefSuperposicion,
+  SuperposicionServicio,
 } from '@ui';
 import { OpcionSegmentada, OpcionSelector, Segmentado, Selector } from '@ui/pesados';
+import { confirmar } from '../administracion/compartido/confirmacion';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { aDecimalConSigno, aFechaIso } from '../ter-cat/comun';
 
 export interface DatosDeCambioMasivo {
@@ -30,6 +41,16 @@ export interface DatosDeCambioMasivo {
 }
 
 type Redondeo = 'ninguno' | RedondeoMasivo;
+type Resultado = Awaited<ReturnType<CatalogoServicio['cambioMasivo']>>;
+
+const PREGUNTA_SIN_RESPUESTA = {
+  titulo: 'Cambio sin respuesta',
+  mensaje:
+    'El cambio masivo pudo haberse aplicado. Si cierras, revisa los precios antes de repetirlo: aplicarlo otra vez ' +
+    'sumaría el ajuste dos veces. ¿Cerrar?',
+  textoConfirmar: 'Cerrar sin confirmar',
+  destructiva: true,
+} as const;
 
 /**
  * Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CAT decisión 6): un ajuste por porcentaje o por
@@ -37,6 +58,9 @@ type Redondeo = 'ninguno' | RedondeoMasivo;
  * obligatoria**: «Aplicar» está apagado hasta que se simula con exactamente los mismos datos, y cualquier cambio
  * posterior de un dato vuelve a exigir la simulación. Aplicar es todo o nada: si el servidor rechaza algo, no
  * se cambia ningún precio. Un `vigenteDesde` futuro lo programa; no puede ser pasado.
+ * Con la aplicación en vuelo el panel no se cierra; sin respuesta queda congelada y solo se reintenta igual, con la
+ * misma clave: simular sobre los precios nuevos y aplicar sumaría el ajuste dos veces (IT-331, L27).
+ * Mientras tanto cuenta como captura: cerrar la sesión o recargar pregunta antes (IT-346, DEC-088 a).
  */
 @Component({
   selector: 'app-cambio-masivo',
@@ -46,78 +70,86 @@ type Redondeo = 'ninguno' | RedondeoMasivo;
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
       }
-      <ui-selector
-        etiqueta="Lista de precios"
-        [opciones]="opcionesListas"
-        [buscable]="true"
-        [valor]="listaPrecioId()"
-        (valorChange)="editar(listaPrecioId, $event)"
-        [error]="errores()['lista'] ?? null"
-      />
-      <fieldset class="seccion">
-        <legend class="titulo-seccion">Qué conceptos alcanza</legend>
+      @if (porConfirmar()) {
+        <ui-aviso tono="peligro" titulo="Sin respuesta" data-por-confirmar>
+          El cambio pudo haberse aplicado. «Reintentar» envía exactamente lo mismo y no lo aplica
+          dos veces.
+        </ui-aviso>
+      }
+      <fieldset class="congelable" [disabled]="ocupado() || porConfirmar()">
         <ui-selector
-          etiqueta="Categoría"
-          marcador="Cualquiera"
-          [opciones]="opcionesCategorias"
+          etiqueta="Lista de precios"
+          [opciones]="opcionesListas"
           [buscable]="true"
-          [valor]="categoriaId()"
-          (valorChange)="editar(categoriaId, $event)"
+          [valor]="listaPrecioId()"
+          (valorChange)="editar(listaPrecioId, $event)"
+          [error]="errores()['lista'] ?? null"
         />
-        <ui-selector
-          etiqueta="Marca"
-          marcador="Cualquiera"
-          [opciones]="opcionesMarcas"
-          [buscable]="true"
-          [valor]="marcaId()"
-          (valorChange)="editar(marcaId, $event)"
-        />
-        <ui-selector
-          etiqueta="Tipo"
-          marcador="Cualquiera"
-          [opciones]="opcionesTipo"
-          [valor]="tipoConcepto()"
-          (valorChange)="editar(tipoConcepto, $event)"
-          [error]="errores()['alcance'] ?? null"
-        />
-      </fieldset>
-      <fieldset class="seccion">
-        <legend class="titulo-seccion">Ajuste</legend>
-        <ui-segmentado
-          etiqueta="Tipo de ajuste"
-          [opciones]="tiposAjuste"
-          [valor]="tipoAjuste()"
-          (valorChange)="editar(tipoAjuste, $event ?? 'porcentaje')"
+        <fieldset class="seccion">
+          <legend class="titulo-seccion">Qué conceptos alcanza</legend>
+          <ui-selector
+            etiqueta="Categoría"
+            marcador="Cualquiera"
+            [opciones]="opcionesCategorias"
+            [buscable]="true"
+            [valor]="categoriaId()"
+            (valorChange)="editar(categoriaId, $event)"
+          />
+          <ui-selector
+            etiqueta="Marca"
+            marcador="Cualquiera"
+            [opciones]="opcionesMarcas"
+            [buscable]="true"
+            [valor]="marcaId()"
+            (valorChange)="editar(marcaId, $event)"
+          />
+          <ui-selector
+            etiqueta="Tipo"
+            marcador="Cualquiera"
+            [opciones]="opcionesTipo"
+            [valor]="tipoConcepto()"
+            (valorChange)="editar(tipoConcepto, $event)"
+            [error]="errores()['alcance'] ?? null"
+          />
+        </fieldset>
+        <fieldset class="seccion">
+          <legend class="titulo-seccion">Ajuste</legend>
+          <ui-segmentado
+            etiqueta="Tipo de ajuste"
+            [opciones]="tiposAjuste"
+            [valor]="tipoAjuste()"
+            (valorChange)="editar(tipoAjuste, $event ?? 'porcentaje')"
+          />
+          <ui-campo
+            [etiqueta]="
+              tipoAjuste() === 'porcentaje'
+                ? 'Porcentaje (negativo baja el precio)'
+                : 'Importe (negativo baja el precio)'
+            "
+            [valor]="valor()"
+            (valorChange)="editar(valor, $event)"
+            [error]="errores()['valor'] ?? null"
+          />
+          <ui-segmentado
+            etiqueta="Redondeo"
+            [opciones]="redondeos"
+            [valor]="redondeo()"
+            (valorChange)="editar(redondeo, $event ?? 'ninguno')"
+          />
+        </fieldset>
+        <ui-campo
+          etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
+          [valor]="vigenteDesde()"
+          (valorChange)="editar(vigenteDesde, $event)"
+          [error]="errores()['fecha'] ?? null"
         />
         <ui-campo
-          [etiqueta]="
-            tipoAjuste() === 'porcentaje'
-              ? 'Porcentaje (negativo baja el precio)'
-              : 'Importe (negativo baja el precio)'
-          "
-          [valor]="valor()"
-          (valorChange)="editar(valor, $event)"
-          [error]="errores()['valor'] ?? null"
-        />
-        <ui-segmentado
-          etiqueta="Redondeo"
-          [opciones]="redondeos"
-          [valor]="redondeo()"
-          (valorChange)="editar(redondeo, $event ?? 'ninguno')"
+          etiqueta="Motivo"
+          [valor]="motivo()"
+          (valorChange)="editar(motivo, $event)"
+          [error]="errores()['motivo'] ?? null"
         />
       </fieldset>
-      <ui-campo
-        etiqueta="Vigente desde (AAAA-MM-DD, vacío: desde ahora)"
-        [valor]="vigenteDesde()"
-        (valorChange)="editar(vigenteDesde, $event)"
-        [error]="errores()['fecha'] ?? null"
-      />
-      <ui-campo
-        etiqueta="Motivo"
-        [valor]="motivo()"
-        (valorChange)="editar(motivo, $event)"
-        [error]="errores()['motivo'] ?? null"
-      />
 
       @if (resultado(); as r) {
         <ui-aviso
@@ -163,11 +195,19 @@ type Redondeo = 'ninguno' | RedondeoMasivo;
       }
 
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(aplicado())">
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [disabled]="ocupado()"
+          (click)="ref.intentarCerrar(aplicado())"
+        >
           {{ aplicado() ? 'Cerrar' : 'Cancelar' }}
         </button>
         @if (!aplicado()) {
-          <button uiBoton type="submit" data-simular [disabled]="ocupado()">Simular</button>
+          <button uiBoton type="submit" data-simular [disabled]="ocupado() || porConfirmar()">
+            Simular
+          </button>
           <button
             uiBoton
             type="button"
@@ -176,7 +216,7 @@ type Redondeo = 'ninguno' | RedondeoMasivo;
             [disabled]="!puedeAplicar() || ocupado()"
             (click)="aplicar()"
           >
-            Aplicar
+            {{ porConfirmar() ? 'Reintentar' : 'Aplicar' }}
           </button>
         }
       </div>
@@ -188,6 +228,7 @@ type Redondeo = 'ninguno' | RedondeoMasivo;
     </form>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styles: '.congelable { display: contents; }',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CambioMasivoPanel {
@@ -196,7 +237,22 @@ export class CambioMasivoPanel {
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeCambioMasivo;
   private readonly intentoSimular = new IntentoLogico();
-  private readonly intentoAplicar = new IntentoLogico();
+  /** La aplicación sin respuesta: se reenvía tal cual, con su clave. */
+  private readonly envio = new EnvioCongelado<null, Resultado>();
+  protected readonly porConfirmar = this.envio.porConfirmar;
+  /** El primer envío de la aplicación va en el aire: todavía no está por confirmar, pero cerrar lo perdería igual. */
+  private aplicando = false;
+
+  constructor() {
+    const sinRespuesta = () => this.aplicando || this.porConfirmar();
+    capturaDeLaSesion(sinRespuesta, () => this.envio.descartar());
+    inject(DestroyRef).onDestroy(inject(CapturaServicio).registrarEnvioSinRespuesta(sinRespuesta));
+    const superposicion = inject(SuperposicionServicio);
+    this.ref.guardia = () => {
+      if (this.ocupado()) return false;
+      return this.porConfirmar() ? confirmar(superposicion, PREGUNTA_SIN_RESPUESTA) : true;
+    };
+  }
 
   protected readonly opcionesListas: OpcionSelector[] = this.datos.listas
     .filter((l) => l.activa)
@@ -302,7 +358,7 @@ export class CambioMasivoPanel {
 
   protected async simular(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.ocupado()) return;
+    if (this.ocupado() || this.porConfirmar()) return;
     this.error.set(null);
     const base = this.armar();
     if (!base) return;
@@ -321,19 +377,30 @@ export class CambioMasivoPanel {
   }
 
   protected async aplicar(): Promise<void> {
-    // La simulación previa es obligatoria: sin ella con estos mismos datos no se envía nada.
-    if (this.ocupado() || !this.puedeAplicar()) return;
+    if (this.ocupado()) return;
+    let envio: () => ReturnType<EnvioCongelado<null, Resultado>['enviar']>;
+    if (this.porConfirmar()) {
+      envio = () => this.envio.reintentar();
+    } else {
+      // La simulación previa es obligatoria: sin ella con estos mismos datos no se envía nada.
+      if (!this.puedeAplicar()) return;
+      const base = this.armar();
+      if (!base) return;
+      const cuerpo: CambioMasivo = {
+        ...base,
+        simular: false,
+        ...(this.huellaServidor ? { huella: this.huellaServidor } : {}),
+      };
+      envio = () => this.envio.enviar(null, (k) => this.api.cambioMasivo(cuerpo, k));
+    }
     this.error.set(null);
-    const base = this.armar();
-    if (!base) return;
-    const cuerpo: CambioMasivo = {
-      ...base,
-      simular: false,
-      ...(this.huellaServidor ? { huella: this.huellaServidor } : {}),
-    };
     this.ocupado.set(true);
-    const r = await this.intentoAplicar.ejecutar(cuerpo, (k) => this.api.cambioMasivo(cuerpo, k));
+    this.aplicando = true;
+    const resuelto = await envio();
+    this.aplicando = false;
     this.ocupado.set(false);
+    if (!resuelto) return;
+    const r = resuelto.resultado;
     if (!r.ok) {
       this.error.set(r.error);
       // Sin huella o con datos distintos a los simulados: hay que simular otra vez.

@@ -236,9 +236,10 @@ export class Pcs {
   protected async registrar(): Promise<void> {
     const ref = this.superposicion.abrirDialogo<Dispositivo>(PcNueva, { titulo: 'Registrar PC' });
     const pc = await firstValueFrom(ref.cerrado);
+    // Se vuelve a leer también si se cerró sin confirmar: el registro pudo quedar guardado (IT-339).
+    void this.cargar();
     if (!pc) return;
     this.notificaciones.mostrar(`PC ${pc.nombre} registrada. Genera su código para activarla.`);
-    void this.cargar();
   }
 
   protected async generarCodigo(pc: Dispositivo): Promise<void> {
