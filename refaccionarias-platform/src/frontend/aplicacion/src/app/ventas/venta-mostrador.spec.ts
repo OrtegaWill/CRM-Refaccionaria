@@ -779,6 +779,72 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(cobrar().disabled).toBe(false);
   });
 
+  describe('IT-243 A2, diseño §7: tras cada acción el foco vuelve a la búsqueda', () => {
+    const pulsarConFoco = async (m: M, boton_: HTMLButtonElement) => {
+      boton_.focus();
+      boton_.click();
+      await asentar(m.f);
+    };
+    const enLaBusqueda = (m: M) => expect(document.activeElement).toBe(campoDeBusqueda(m));
+    const en = (raiz: ParentNode, s: string) => raiz.querySelector(s) as HTMLButtonElement;
+
+    it('al entrar a la pantalla', async () => {
+      enLaBusqueda(await montar());
+    });
+
+    it('al quitar una línea', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-quitar]'));
+      enLaBusqueda(m);
+    });
+
+    it('al cerrar el cliente elegido con el botón y el ajuste de precio', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-cliente]'));
+      await pulsarConFoco(m, en(capa(), '[data-publico]'));
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+      await pulsarConFoco(m, en(m.el, '[data-ajuste]'));
+      escribir(campoPorEtiqueta(capa(), 'Descuento (%)') as HTMLInputElement, '5');
+      await asentar(m.f);
+      await pulsarConFoco(m, en(capa(), '[data-aplicar-ajuste]'));
+      expect(capa()?.querySelector('app-dialogo-ajuste') ?? null).toBeNull();
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+    });
+
+    it('al resolver los faltantes de un pendiente, y al dejarlo pendiente', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-pendiente]'));
+      const q = m.ctl.expectOne(`${VEN}/documentos`);
+      const lineaId = q.request.body.lineas[0].lineaId;
+      q.flush(
+        {
+          codigo: 'BR-VEN-003',
+          lineas: [{ lineaId, conceptoId: 'c-1', solicitada: 1, disponible: 0.5 }],
+        },
+        { status: 422, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(capa().contains(document.activeElement)).toBe(true);
+      en(capa(), 'input[type="radio"][value="venderDisponible"]').click();
+      await asentar(m.f);
+      await pulsarConFoco(m, en(capa(), '[data-aplicar-faltantes]'));
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+      await pulsarConFoco(m, en(m.el, '[data-pendiente]'));
+      m.ctl.expectOne(`${VEN}/documentos`).flush({ ...RESPUESTA_COBRO, saldoPorPagar: 1 });
+      await asentar(m.f);
+      enLaBusqueda(m);
+    });
+  });
+
   describe('criterio 9: una venta a medias no pasa a otra persona', () => {
     it('al salir la sesión se borra el ticket; si solo venció la de la misma persona, se conserva', async () => {
       const m = await montar();

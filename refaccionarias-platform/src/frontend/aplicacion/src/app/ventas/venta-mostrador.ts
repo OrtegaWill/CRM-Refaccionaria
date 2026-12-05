@@ -6,6 +6,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -285,7 +287,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                               type="button"
                               data-elegir-lectura
                               [attr.aria-label]="'Agregar ' + r.nombre"
-                              (click)="cola.elegir(l.id, r)"
+                              (click)="cola.elegir(l.id, r); volverABusqueda()"
                             >
                               {{ r.codigo }} · {{ r.nombre }}
                             </button>
@@ -297,7 +299,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             type="button"
                             data-reintentar-lectura
                             [attr.aria-label]="'Reintentar ' + l.codigo"
-                            (click)="cola.reintentar(l.id)"
+                            (click)="cola.reintentar(l.id); volverABusqueda()"
                           >
                             Reintentar
                           </button>
@@ -309,7 +311,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             variante="fantasma"
                             data-descartar-lectura
                             [attr.aria-label]="'Descartar ' + l.codigo"
-                            (click)="cola.descartar(l.id)"
+                            (click)="cola.descartar(l.id); volverABusqueda()"
                           >
                             Descartar
                           </button>
@@ -410,7 +412,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         data-quitar
                         [disabled]="carrito.congelado()"
                         [attr.aria-label]="'Quitar ' + l.nombre"
-                        (click)="carrito.quitar(l.lineaId)"
+                        (click)="quitar(l.lineaId)"
                       >
                         Quitar
                       </button>
@@ -633,6 +635,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 })
 export class VentaMostrador {
   private readonly sesion = inject(SesionServicio);
+  private readonly inyector = inject(Injector);
   protected readonly conexion = inject(ConexionServicio);
   protected readonly avisoSinServidor = AVISO_SIN_SERVIDOR;
   private readonly ventas = inject(VentasServicio);
@@ -925,7 +928,22 @@ export class VentaMostrador {
     });
     inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
 
+    // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
+    this.volverABusqueda();
     void this.iniciar();
+  }
+
+  /**
+   * Diseño §7: tras cada acción el foco vuelve a la búsqueda, o el Enter del lector volvería a pulsar el botón (IT-243, A2).
+   * Se espera a que la pantalla se pinte: hasta entonces el campo puede seguir deshabilitado.
+   */
+  protected volverABusqueda(): void {
+    afterNextRender(() => this.busqueda()?.enfocar(), { injector: this.inyector });
+  }
+
+  protected quitar(lineaId: string): void {
+    this.carrito.quitar(lineaId);
+    this.volverABusqueda();
   }
 
   private async iniciar(): Promise<void> {
@@ -1197,6 +1215,7 @@ export class VentaMostrador {
     });
     const r = await firstResult(ref.cerrado);
     if (r) this.carrito.fijarAjuste(l.lineaId, r);
+    this.volverABusqueda();
   }
 
   protected async elegirCliente(): Promise<void> {
@@ -1206,6 +1225,7 @@ export class VentaMostrador {
     });
     const r = await firstResult(ref.cerrado);
     if (r) this.carrito.fijarCliente(r.cliente);
+    this.volverABusqueda();
   }
 
   protected async cancelarVenta(): Promise<void> {
@@ -1482,10 +1502,8 @@ export class VentaMostrador {
       ancho: 'amplio',
     });
     const v = await firstResult(ref.cerrado);
-    if (v) {
-      this.cargarTicket(v);
-      this.busqueda()?.enfocar();
-    }
+    if (v) this.cargarTicket(v);
+    this.volverABusqueda();
   }
 
   private async recuperarDeEspera(id: string): Promise<void> {
@@ -1553,7 +1571,7 @@ export class VentaMostrador {
     if (!base) return;
     this.errorDeAccion.set(null);
     await this.controlador.dejarPendiente(base);
-    await this.atenderRechazo(base.totalEsperado, false);
+    await this.atenderYVolver(base.totalEsperado);
   }
 
   /**
@@ -1621,7 +1639,14 @@ export class VentaMostrador {
     this.enviadaACredito.set({ documentoId: base.documentoId, clienteId: base.clienteId });
     await this.controlador.venderACredito(base);
     if (this.controlador.fase() !== 'registrado') this.carrito.aCredito.set(false);
-    await this.atenderRechazo(base.totalEsperado, false);
+    await this.atenderYVolver(base.totalEsperado);
+  }
+
+  /** Lo enviado sin diálogo de cobro: con faltantes el foco es de ese diálogo; si no, vuelve a la búsqueda. */
+  private async atenderYVolver(totalQueSeVio: number): Promise<void> {
+    const faltantes = this.controlador.error()?.codigo === CODIGO_FALTANTE;
+    await this.atenderRechazo(totalQueSeVio, false);
+    if (!faltantes) this.volverABusqueda();
   }
 
   /**
@@ -1665,6 +1690,7 @@ export class VentaMostrador {
       { titulo: 'Productos sin existencia suficiente', datos, ancho: 'amplio' },
     );
     const decisiones = await firstResult(ref.cerrado);
+    this.volverABusqueda();
     if (!decisiones) return;
     this.erroresDeCantidad.set({});
     for (const l of lineas) {
