@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05, 03:30:** IT-290 (`app/credito/` reversa y abonos; `app/ventas/envio-sin-respuesta.ts` si hace falta).
+
 **2026-12-05, 02:45:** IT-289 (matriz de trazabilidad y SPEC-VEN-003).
 
 **2026-12-05, 02:00:** IT-287 (N-11: Core contratos y archivos, Catálogo y Terceros según el plan; sobre IT-286 e IT-268). IT-288 (migración `fin/0004`, `SaldosIniciales.cs` y sus pruebas, SPEC-FIN-001).
