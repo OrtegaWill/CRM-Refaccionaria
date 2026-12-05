@@ -1,5 +1,7 @@
 # Hoja de decisiones del dueño (2026-12-05, mañana)
 
+**Resuelta: DEC-219 (H-28 a H-48).**
+
 Continúa `docs/hoja-decisiones-2026-12-05.md` desde H-28 y no repite H-01 a H-27, que siguen abiertas. Fuentes: los
 hallazgos del 2026-12-05 en `docs/hallazgos/`, las fichas y revisiones IT-302, IT-304, IT-327, IT-328, IT-330 e IT-331
 (en sus ramas), SPEC-AUT-001 y, para H-39 a H-44, la cobertura de requisitos de E1. Elaborada por lectura de documentos, sin compilar. El estado de las ramas puede haber
