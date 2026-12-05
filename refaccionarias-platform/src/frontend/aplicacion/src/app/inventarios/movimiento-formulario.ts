@@ -10,13 +10,15 @@ import {
   DATOS_SUPERPOSICION,
   NotificacionServicio,
   RefSuperposicion,
+  SuperposicionServicio,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { esMayor } from '@nucleo/comun/decimal';
 import { aCantidad, aCosto, cantidad, errorDeCantidad, etiquetaDeMovimiento } from './comun-inv';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
-import { guardarCierreDelPanel } from './captura-sesion';
+import { confirmar } from '../administracion/compartido/confirmacion';
+import { PREGUNTA_DE_DESCARTE } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 /**
@@ -89,7 +91,13 @@ const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 's
       />
       <ui-campo etiqueta="Observaciones" [(valor)]="observaciones" />
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [disabled]="ocupado()"
+          (click)="ref.intentarCerrar(false)"
+        >
           Cancelar
         </button>
         <button
@@ -150,7 +158,12 @@ export class MovimientoFormulario {
   constructor() {
     void this.almacenes.asegurar();
     void this.motivos.asegurar();
-    guardarCierreDelPanel(this.ref, () => this.porConfirmar());
+    // Con el envío en vuelo no se cierra: se perdería la clave y reabrir registraría otro movimiento (IT-330, K2).
+    const superposicion = inject(SuperposicionServicio);
+    this.ref.guardia = () => {
+      if (this.ocupado()) return false;
+      return this.porConfirmar() ? confirmar(superposicion, PREGUNTA_DE_DESCARTE) : true;
+    };
   }
 
   protected async guardar(evento: Event): Promise<void> {
