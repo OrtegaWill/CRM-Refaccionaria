@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-313 (`venta-mostrador.ts`, `credito/estado-cuenta.ts`; sobre IT-294).
+
 **2026-12-05:** IT-312 (`app/inventarios/`).
 
 **2026-12-05:** IT-311 (matriz de trazabilidad).
