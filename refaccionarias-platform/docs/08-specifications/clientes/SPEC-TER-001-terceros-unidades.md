@@ -185,7 +185,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 ## 6. Flujos
 
-1. Alta: antes de guardar se buscan coincidencias por identificador fiscal exacto, teléfono exacto y nombre parecido; si hay, se muestran y el usuario elige usar la ficha existente (agregándole el rol) o confirmar que es otra. Cada rol que se agrega a la existente exige su permiso (§5.1); el rechazo del servidor se muestra en el formulario.
+1. Alta: antes de guardar se buscan coincidencias por identificador fiscal exacto, teléfono exacto y nombre parecido; si hay, se muestran y el usuario elige usar la ficha existente (agregándole el rol) o confirmar que es otra. Al usar la existente solo se envían los roles marcados que su permiso admite (§5.1); la pantalla avisa de los que no se agregarán. Un rechazo del servidor se muestra en el formulario.
 2. Alta rápida de mostrador: nombre y teléfono bastan; la ficha queda marcada como incompleta.
 3. Vista única: TER compone la respuesta pidiendo a cada módulo su sección por un contrato común (`ISeccionHistorialTercero`). Un módulo deshabilitado conserva su sección en solo lectura; un módulo ausente no aporta sección (D-12, DEC-204).
 4. Cambio de propietario: se cierra la vigencia del propietario actual y se abre la del nuevo; las órdenes anteriores conservan su cliente original.

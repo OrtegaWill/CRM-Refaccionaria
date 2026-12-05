@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { NotificacionServicio } from '@ui';
 import {
   API,
   asentar,
@@ -78,11 +79,31 @@ describe('Alta de tercero sobre una ficha existente (IT-366; DEC-219 H-28 A)', (
     expect(m.navegar).toHaveBeenCalledWith(['/clientes/terceros', 't-1']);
   });
 
-  it('si además se pidió otro rol sin permiso, el 403 del servidor se dice y no se navega', async () => {
+  it('DEC-219 H-28 A: con crear sin editar no envía los demás roles y lo avisa', async () => {
     const m = await usarFichaExistente(
       ['ter.tercero.consultar', 'ter.tercero.crear'],
       ['prospecto'],
     );
+    const rol = m.ctl.expectOne(`${LISTA}/t-1/roles`);
+    expect(rol.request.body).toEqual({ rol: 'cliente', version: 3 });
+    expect(panel().querySelector('[data-roles-sin-permiso]')?.textContent).toContain(
+      'Al usar una ficha existente no se agregará el rol prospecto: no tienes permiso.',
+    );
+    rol.flush({ ...PROVEEDOR, roles: ['cliente', 'proveedor'], version: 4 });
+    await asentar(m.f);
+    m.ctl.expectNone(`${LISTA}/t-1/roles`);
+    expect(TestBed.inject(NotificacionServicio).actual()?.texto).toBe(
+      'Tercero abierto sin el rol prospecto: no tienes permiso para agregarlo.',
+    );
+    expect(m.navegar).toHaveBeenCalledWith(['/clientes/terceros', 't-1']);
+  });
+
+  it('con editar envía todos los roles sin aviso, y un 403 del servidor se dice sin navegar', async () => {
+    const m = await usarFichaExistente(
+      ['ter.tercero.consultar', 'ter.tercero.crear', 'ter.tercero.editar'],
+      ['prospecto'],
+    );
+    expect(panel().querySelector('[data-roles-sin-permiso]')).toBeNull();
     m.ctl
       .expectOne(`${LISTA}/t-1/roles`)
       .flush({ ...PROVEEDOR, roles: ['cliente', 'proveedor'], version: 4 });
