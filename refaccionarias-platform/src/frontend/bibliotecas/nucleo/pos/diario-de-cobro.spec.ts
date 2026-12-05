@@ -7,10 +7,13 @@ import {
   cobrosSinResolver,
   diarioDisponible,
   duenoDeEstaPestana,
+  reclamarCobro,
   renovarLatido,
   resolverCobro,
   tomarCobro,
+  usarPestana,
 } from './diario-de-cobro';
+import { type CandadosLike, type Pestana, crearPestana } from '../comun/pestana';
 
 const ENTRADA = {
   usuarioId: 'u-1',
@@ -192,5 +195,147 @@ describe('Diario local de cobros (IT-033, criterio 3; SPEC-POS-001 §5.1)', () =
       renovarLatido('doc-1', AHORA + 5000);
       expect(guardado()[0]['latido']).toBe(AHORA);
     });
+  });
+});
+
+/** Web Locks de un navegador: lo que sostiene una pestaña se suelta al cerrarla. */
+function navegador() {
+  const tomados = new Map<string, object>();
+  const ventana = () => {
+    const candados: CandadosLike = {
+      async request(nombre, _o, cuando) {
+        await Promise.resolve();
+        if (tomados.has(nombre)) return cuando(null);
+        tomados.set(nombre, candados);
+        try {
+          return await cuando({ name: nombre });
+        } finally {
+          tomados.delete(nombre);
+        }
+      },
+      query: async () => ({ held: [...tomados.keys()].map((name) => ({ name })) }),
+    };
+    return {
+      candados,
+      cerrar: () => tomados.forEach((v, k) => v === candados && tomados.delete(k)),
+    };
+  };
+  return { ventana };
+}
+
+describe('Reclamar el cobro de otra pestaña (IT-329, H2; AC: nunca dos pestañas en el mismo cobro)', () => {
+  let anterior: Pestana | null = null;
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    if (anterior) usarPestana(anterior);
+    anterior = null;
+    Reflect.deleteProperty(navigator, 'locks');
+    localStorage.clear();
+  });
+
+  function abrir(candados: CandadosLike | null, id: string): Pestana {
+    const sesion = new Map<string, string>();
+    return crearPestana({
+      sesion: {
+        getItem: (k) => sesion.get(k) ?? null,
+        setItem: (k, v) => void sesion.set(k, v),
+        removeItem: (k) => void sesion.delete(k),
+      },
+      compartido: null,
+      candados,
+      ahora: () => AHORA,
+      nuevoId: () => id,
+      alDescargar: () => undefined,
+    });
+  }
+  /** Desde aquí «esta pestaña» es `p`, con sus candados. */
+  function estarEn(p: Pestana, candados: CandadosLike | null): void {
+    const previa = usarPestana(p);
+    anterior ??= previa;
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: candados ?? undefined });
+  }
+  /** A anota su cobro; B queda como «esta pestaña». */
+  async function dosPestanas() {
+    const n = navegador();
+    const a = n.ventana();
+    const b = n.ventana();
+    const pa = abrir(a.candados, 'pestana-a');
+    const pb = abrir(b.candados, 'pestana-b');
+    await pa.lista;
+    await pb.lista;
+    estarEn(pa, a.candados);
+    anotarCobro(ENTRADA, AHORA);
+    estarEn(pb, b.candados);
+    return { n, a, b, pa };
+  }
+
+  it('IT-329: con las dos pestañas vivas no se reclama, ni con el latido fresco ni vencido', async () => {
+    await dosPestanas();
+    for (const t of [AHORA + 1, AHORA + VIGENCIA_DEL_LATIDO_MS + 1]) {
+      expect(await reclamarCobro('u-1', 'doc-1', true, t)).toBeNull();
+    }
+    expect(guardado()[0]['dueno']).toBe('pestana-a');
+  });
+
+  it('IT-329: cerrada la pestaña dueña, se reclama de inmediato', async () => {
+    const { a } = await dosPestanas();
+    a.cerrar();
+    expect((await reclamarCobro('u-1', 'doc-1', true, AHORA + 1))?.clave).toBe('clave-1');
+    expect(guardado()[0]['dueno']).toBe('pestana-b');
+  });
+
+  it('IT-329: sin forma de sondear, la pestaña cerrada espera a que venza el latido', async () => {
+    const { a } = await dosPestanas();
+    a.cerrar();
+    expect(await reclamarCobro('u-1', 'doc-1', false, AHORA + 1)).toBeNull();
+    expect(
+      await reclamarCobro('u-1', 'doc-1', false, AHORA + VIGENCIA_DEL_LATIDO_MS),
+    ).not.toBeNull();
+  });
+
+  it('IT-329: sin Web Locks se conserva la espera de la vigencia del latido', async () => {
+    const pa = abrir(null, 'pestana-a');
+    const pb = abrir(null, 'pestana-b');
+    estarEn(pa, null);
+    anotarCobro(ENTRADA, AHORA);
+    estarEn(pb, null);
+    expect(
+      await reclamarCobro('u-1', 'doc-1', true, AHORA + VIGENCIA_DEL_LATIDO_MS - 1),
+    ).toBeNull();
+    expect(guardado()[0]['dueno']).toBe('pestana-a');
+    expect(
+      await reclamarCobro('u-1', 'doc-1', true, AHORA + VIGENCIA_DEL_LATIDO_MS),
+    ).not.toBeNull();
+  });
+
+  it('IT-329: una tercera pestaña que aún no ve la toma en el diario no la reclama también', async () => {
+    const { n, a } = await dosPestanas();
+    a.cerrar();
+    const deA = localStorage.getItem(CLAVE) as string;
+    expect(await reclamarCobro('u-1', 'doc-1', true, AHORA + 1)).not.toBeNull();
+    const c = n.ventana();
+    const pc = abrir(c.candados, 'pestana-c');
+    await pc.lista;
+    estarEn(pc, c.candados);
+    localStorage.setItem(CLAVE, deA); // C lee el diario de antes de la toma de B
+    expect(await reclamarCobro('u-1', 'doc-1', true, AHORA + 2)).toBeNull();
+    expect(guardado()[0]['dueno']).toBe('pestana-a');
+  });
+
+  it('IT-329: si la dueña volvió (recarga) después de preguntar si vivía, no se le quita', async () => {
+    const { b } = await dosPestanas();
+    // La consulta de candados contestó «muerta», pero el candado del dueño ya está tomado otra vez.
+    estarEn(
+      { dueno: () => 'pestana-b', lista: Promise.resolve(), vivaDe: async () => false },
+      b.candados,
+    );
+    expect(await reclamarCobro('u-1', 'doc-1', true, AHORA + 1)).toBeNull();
+    expect(guardado()[0]['dueno']).toBe('pestana-a');
+  });
+
+  it('IT-329: el cobro de otra persona no se reclama', async () => {
+    const { a } = await dosPestanas();
+    a.cerrar();
+    expect(await reclamarCobro('u-2', 'doc-1', true, AHORA + 1)).toBeNull();
   });
 });
