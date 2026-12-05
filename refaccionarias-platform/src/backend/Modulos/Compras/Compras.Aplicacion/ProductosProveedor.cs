@@ -24,7 +24,7 @@ public sealed record FiltroDeProductosProveedor(Guid? ProveedorId, Guid? Concept
 
 /// <summary>
 /// Productos por proveedor (SPEC-COM-001 §5.1, FR-COM-001): son de la empresa. Un solo proveedor principal por concepto: marcar uno desmarca al anterior en la misma transacción. Se desactivan,
-/// no se borran. El último costo es el de la sucursal de la sesión (C-04, DEC-213) y sale solo con <c>cat.costo.consultar</c> (se omite, no viaja en <c>null</c>).
+/// no se borran. El último costo es el de la sucursal de la sesión (C-04, DEC-213), salta las líneas corregidas a cero (H-19, DEC-224) y sale solo con <c>cat.costo.consultar</c> (se omite, no viaja en <c>null</c>).
 /// </summary>
 public sealed class AdministrarProductosProveedor(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, ITerceros terceros, IPermisos permisos, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
@@ -33,7 +33,11 @@ public sealed class AdministrarProductosProveedor(
 
     private const string Seleccion =
         "SELECT p.id, p.proveedor_id, p.concepto_id, p.codigo_proveedor, p.es_principal, p.activo, p.version, "
-        + "CASE WHEN @ver = 1 THEN (SELECT h.costo_unitario FROM com_costo_historial h WHERE h.empresa_id = p.empresa_id AND h.sucursal_id = @suc AND h.proveedor_id = p.proveedor_id AND h.concepto_id = p.concepto_id "
+        + "CASE WHEN @ver = 1 THEN (SELECT h.costo_unitario FROM com_costo_historial h JOIN com_recepcion_linea rl ON rl.id = h.recepcion_linea_id AND rl.empresa_id = h.empresa_id "
+        + "WHERE h.empresa_id = p.empresa_id AND h.sucursal_id = @suc AND h.proveedor_id = p.proveedor_id AND h.concepto_id = p.concepto_id "
+        // H-19 A (DEC-224): una línea corregida a cero no trajo mercancía con ese costo. Las correcciones guardan la diferencia en negativo.
+        + "AND (h.corregido = 0 OR rl.cantidad_recibida + (SELECT COALESCE(SUM(c.cantidad_recibida), 0) FROM com_recepcion_linea c "
+        + "WHERE c.recepcion_linea_origen_id = rl.id AND c.empresa_id = rl.empresa_id AND c.sucursal_id = rl.sucursal_id) > 0) "
         + "ORDER BY h.creado_en DESC, h.id DESC LIMIT 1) ELSE NULL END FROM com_producto_proveedor p ";
 
     private static Fila Mapa(DbDataReader l) => new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), Lectura.TextoONulo(l, 3), l.GetBoolean(4), l.GetBoolean(5), l.GetInt32(6), Lectura.DecimalONulo(l, 7));

@@ -256,4 +256,54 @@ public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.False(sin.Cuerpo.TryGetProperty("ultimoCosto", out _), sin.Texto);
         Assert.DoesNotContain("2417.63", sin.Texto, StringComparison.Ordinal);
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task H_19_DEC_224_FR_COM_001_el_ultimo_costo_salta_la_recepcion_corregida_a_cero()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var alta = await e.PublicarAsync("/api/v1/com/productos-proveedor", m.Admin, new { proveedorId = m.Proveedor, conceptoId = m.Producto });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var id = alta.Propiedad("id")!;
+        async Task<decimal?> UltimoAsync()
+        {
+            var uno = await e.ObtenerAsync($"/api/v1/com/productos-proveedor/{id}", m.Admin);
+            Assert.True(uno.Estado == HttpStatusCode.OK, uno.Texto);
+            decimal? detalle = uno.Cuerpo.TryGetProperty("ultimoCosto", out var d) ? d.GetDecimal() : null;
+            var lista = await e.ObtenerAsync($"/api/v1/com/productos-proveedor?proveedorId={m.Proveedor}", m.Admin);
+            Assert.True(lista.Estado == HttpStatusCode.OK, lista.Texto);
+            Assert.Equal(detalle, lista.Cuerpo.GetProperty("datos")[0].TryGetProperty("ultimoCosto", out var l) ? l.GetDecimal() : null);
+            return detalle;
+        }
+
+        async Task CorregirAsync(string recepcion, string linea, decimal buenas, decimal danadas)
+        {
+            var r = await m.CorregirAutorizadaAsync(recepcion, Guid.CreateVersion7(), linea, buenas, danadas);
+            Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        }
+
+        var primera = await m.RecibidaAsync(5m, 17.1234m, "FAC-Z1");
+        var segunda = await m.RecibidaAsync(4m, 23.4567m, "FAC-Z2");
+        // La tercera llega con 3 buenas y 2 dañadas que solo se anotan.
+        var (compra, compraLinea) = await m.CompraAsync(10m, 2417.63m, "FAC-Z3");
+        var (tercera, terceraLinea) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var recibida = await m.RecibirAsync(m.Admin, compra, Recepcion(tercera, terceraLinea, compraLinea, 3m, 2m, null));
+        Assert.True(recibida.Estado == HttpStatusCode.Created, recibida.Texto);
+        Assert.Equal(2417.63m, await UltimoAsync());
+
+        // Corregida pero con cantidad vigente: sigue siendo la última.
+        await CorregirAsync(tercera.ToString(), terceraLinea.ToString(), 1m, 2m);
+        Assert.Equal(2417.63m, await UltimoAsync());
+        // La suma de las correcciones la deja sin nada bueno recibido (lo dañado no escribe costo): se salta.
+        await CorregirAsync(tercera.ToString(), terceraLinea.ToString(), 0m, 2m);
+        Assert.Equal(23.4567m, await UltimoAsync());
+        await CorregirAsync(segunda.Recepcion, segunda.RecepcionLinea, 0m, 0m);
+        Assert.Equal(17.1234m, await UltimoAsync());
+        // Sin ninguna con cantidad vigente no hay último costo: el campo se omite.
+        await CorregirAsync(primera.Recepcion, primera.RecepcionLinea, 0m, 0m);
+        Assert.Null(await UltimoAsync());
+
+        // El historial no se reinterpreta: las tres filas siguen, marcadas.
+        Assert.Equal(3, await e.ContarAsync("com_costo_historial", "corregido = 1"));
+    }
 }
