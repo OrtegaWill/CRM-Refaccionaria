@@ -145,6 +145,11 @@ const SOBRANTES = [
         @if (aviso(); as t) {
           <ui-aviso tono="advertencia" data-aviso>{{ t }}</ui-aviso>
         }
+        @if (lecturas() > 0) {
+          <ui-aviso tono="informacion" data-leyendo>
+            El abono quedó registrado. Leyendo cómo se aplicó…
+          </ui-aviso>
+        }
         <app-envio-sin-respuesta
           [controlador]="controlador"
           (resuelta)="alResolverAnterior($event)"
@@ -306,9 +311,17 @@ export class AbonoFormulario {
   protected readonly registrados = signal<readonly Abono[]>([]);
   /** IT-109: sin la marca de la pestaña no se cobra ni se toca el diario. */
   private readonly sinPestana = signal(false);
-  /** Un abono anterior sin confirmar bloquea «Cobrar abono» hasta saber si quedó registrado (sin cobrar dos veces). */
+  /** Lecturas en curso de abonos que ya se sabe que quedaron registrados. */
+  protected readonly lecturas = signal(0);
+  /**
+   * «Cobrar abono» se bloquea con un abono anterior sin confirmar, hasta saber si quedó registrado, y mientras se lee uno
+   * que sí quedó: un cobro capturado en ese lapso sería un segundo abono (sin cobrar dos veces).
+   */
   protected readonly bloqueado = computed(
-    () => this.sinPestana() || this.controlador.sinConfirmar().some((x) => x.abono),
+    () =>
+      this.sinPestana() ||
+      this.lecturas() > 0 ||
+      this.controlador.sinConfirmar().some((x) => x.abono),
   );
   protected readonly importe = (n: number | null | undefined, moneda?: string) =>
     importeFin(n, moneda ?? MONEDA_DE_LA_EMPRESA);
@@ -357,6 +370,7 @@ export class AbonoFormulario {
     this.error.set(null);
     this.aviso.set(this.sinPestana() ? AVISO_SIN_PESTANA : null);
     this.registrados.set([]);
+    this.lecturas.set(0);
     this.errorComprobante.set(null);
     this.yaImpresos.clear();
     this.alResponder = async () => undefined;
@@ -588,6 +602,7 @@ export class AbonoFormulario {
   private async terminar(...ids: string[]): Promise<void> {
     const vigencia = this.vigencia;
     const falta = (id: string) => !this.registrados().some((a) => a.id === id);
+    this.lecturas.update((n) => n + 1);
     for (const id of ids.length > 0 ? ids : [this.abonoId]) {
       if (!falta(id)) continue;
       const r = await this.api.obtenerAbono(id);
@@ -599,7 +614,9 @@ export class AbonoFormulario {
       }
     }
     this.controlador.nuevaVenta();
-    if (this.registrados().length === 0) this.ref.cerrar(true);
+    // Nada que enseñar y ninguna otra lectura: se cierra sin soltar el bloqueo, el dinero ya está registrado.
+    if (this.registrados().length === 0 && this.lecturas() === 1) this.ref.cerrar(true);
+    else this.lecturas.update((n) => n - 1);
   }
 
   /** El comprobante sale del servidor (`GET /pos/comprobantes/{abonoId}`, DEC-145): nunca se arma con datos locales. */

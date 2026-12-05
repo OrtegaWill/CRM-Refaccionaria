@@ -308,6 +308,43 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     m.ctl.match(() => true);
   });
 
+  for (const via of ['al recargar', 'al consultarlo'] as const)
+    for (const lectura of ['responde', 'falla'] as const)
+      it(`SPEC-POS-001, IT-230: mientras se lee el abono recuperado ${via} no se puede cobrar otro, y la lectura ${lectura}`, async () => {
+        const m = await montar();
+        const cerrar = vi.spyOn(TestBed.inject(RefSuperposicion), 'cerrar');
+        anotarEnDuda();
+        await asentar(m.f);
+        const pago = m.ctl.expectOne(`${POS}/pagos/pg-1`);
+        if (via === 'al recargar') pago.flush({ pagoId: 'pg-1' });
+        else {
+          cortar(pago);
+          await asentar(m.f);
+          boton(m, '[data-consultar-anterior]')!.click();
+          await asentar(m.f);
+          m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+        }
+        await asentar(m.f);
+        const leyendo = m.ctl.expectOne(`${FIN}/abonos/ab-duda`);
+        expect(boton(m, '[data-cobrar]')!.disabled).toBe(true);
+        expect(boton(m, '[data-leyendo]')).not.toBeNull();
+        await abrirCobro(m, 't-2', '100');
+        expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
+        if (lectura === 'responde') {
+          leyendo.flush({ ...ABONO, id: 'ab-duda' });
+          await asentar(m.f);
+          expect(m.c.registrados()).toHaveLength(1);
+          expect(cerrar).not.toHaveBeenCalled();
+        } else {
+          cortar(leyendo);
+          await asentar(m.f);
+          expect(cerrar).toHaveBeenCalledWith(true);
+          expect(m.c.bloqueado()).toBe(true);
+        }
+        m.ctl.expectNone(`${POS}/cobros`);
+        m.ctl.match(() => true);
+      });
+
   for (const motivo of ['cambia la sesión', 'se destruye el panel'] as const) {
     it(`SPEC-POS-001, IT-192: si ${motivo} mientras se lee el comprobante, no se imprime ni se anuncia`, async () => {
       const m = await montar();
