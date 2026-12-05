@@ -604,7 +604,10 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         var inexistente = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, [R("efectivo", 10m, EscenarioVentas.NuevoId())]));
         Assert.Equal(HttpStatusCode.NotFound, inexistente.Estado);
         var abono = await PostAsync(w, new { tipo = "abono", operacionId = EscenarioVentas.NuevoId(), documentoId = EscenarioVentas.NuevoId(), version = 1, reembolsos = new[] { R("efectivo", 10m, EscenarioVentas.NuevoId()) } });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, abono.Estado);
+        // Desde IT-283 la caja sí revierte abonos: sin fin.abono.registrar es 403 (el recorrido completo está en ReversaDeAbonoPorCajaPruebas). Un tipo desconocido sigue siendo 422.
+        Assert.Equal(HttpStatusCode.Forbidden, abono.Estado);
+        var desconocido = await PostAsync(w, new { tipo = "otro", operacionId = EscenarioVentas.NuevoId(), documentoId = EscenarioVentas.NuevoId(), version = 1, reembolsos = new[] { R("efectivo", 10m, EscenarioVentas.NuevoId()) } });
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (desconocido.Estado, desconocido.Codigo));
         var vacio = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, []));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (vacio.Estado, vacio.Codigo));
         Assert.Equal(0, await NegativosAsync(w));
