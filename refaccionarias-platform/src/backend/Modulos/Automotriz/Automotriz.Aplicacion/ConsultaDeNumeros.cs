@@ -105,10 +105,14 @@ public sealed class ConsultaDeNumeros(ComandosSql sql)
         }
 
         var (lista, p) = EnLista("t", terminos);
+        return await sql.ListarAsync(SqlPorSinonimo(lista), l => l.GetGuid(0), cancelacion, [("@e", empresaId), .. p]);
+    }
+
+    /// <summary>La sentencia de <see cref="ConceptosPorSinonimoAsync"/>, con <paramref name="lista"/> como los parámetros de los términos. Pública para revisar su plan.</summary>
+    public static string SqlPorSinonimo(string lista)
+    {
         var origen = $"FROM aut_sinonimo s WHERE {SqlDeAutomotriz.Visible("s")} AND s.activo = 1 AND s.termino_normalizado IN ({lista})";
-        return await sql.ListarAsync(
-            $"SELECT v.concepto_id FROM aut_vinculo_concepto v JOIN aut_parte_referencia pr ON pr.id = v.parte_referencia_id AND {SqlDeAutomotriz.Visible("pr")} "
-            + $"WHERE v.empresa_id = @e AND v.activo = 1 AND (pr.id IN (SELECT s.parte_referencia_id {origen}) OR pr.tipo_parte_id IN (SELECT s.tipo_parte_id {origen})) LIMIT {Tope}",
-            l => l.GetGuid(0), cancelacion, [("@e", empresaId), .. p]);
+        return $"SELECT v.concepto_id FROM aut_vinculo_concepto v JOIN aut_parte_referencia pr ON pr.id = v.parte_referencia_id AND {SqlDeAutomotriz.Visible("pr")} "
+            + $"WHERE v.empresa_id = @e AND v.activo = 1 AND (pr.id IN (SELECT s.parte_referencia_id {origen}) OR pr.tipo_parte_id IN (SELECT s.tipo_parte_id {origen})) LIMIT {Tope}";
     }
 }
