@@ -297,7 +297,7 @@ public sealed class Reembolsar(
                         }, ct);
                     if (esAnticipo || esAbono)
                     {
-                        continue; // Un anticipo no es un documento de venta: VEN ya guardó lo reembolsado en su devolución.
+                        continue; // Ni un anticipo ni un abono son documentos de venta: VEN (devolución del anticipo) o FIN (reversa del abono) ya guardó lo reembolsado.
                     }
 
                     var anotado = await documentosPagados.RevertirAsync(documentoId, r.PagoId, r.Importe, ct);
@@ -363,10 +363,10 @@ public sealed class Reembolsar(
             errores.Add(new DetalleError("documentoId", "Es obligatorio."));
         }
 
-        // En el abono la versión es opcional: FIN la compara si viene y, sin ella, la reversa tampoco ocurre dos veces (IAbonos.RevertirAsync).
-        if (datos.Version is null && datos.Tipo != TipoAbono)
+        // También en el abono (SPEC-FIN-001 §5.1, IT-285): la versión del abono que se consultó; FIN la compara (409 core.version_obsoleta).
+        if (datos.Version is null)
         {
-            errores.Add(new DetalleError("version", "Es obligatoria: la del documento que se consultó."));
+            errores.Add(new DetalleError("version", datos.Tipo == TipoAbono ? "Es obligatoria: la del abono que se consultó." : "Es obligatoria: la del documento que se consultó."));
         }
 
         if (datos.Tipo == TipoDevolucion && (datos.Lineas is null || datos.Lineas.Count == 0))
