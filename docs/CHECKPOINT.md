@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-227, delegación hasta las 9:00 p.m.
+
+- Ver la decisión para el alcance. Siguiente decisión DEC-228.
+
 ## 5 de diciembre: DEC-226 y SC-027 (enmiendas H-46 y H-39)
 
 - Aprobadas; se programan con el segundo y tercer programador (6 ramas o menos en espera), aplicando antes los documentos. Siguiente decisión DEC-227; siguiente iteración IT-356.
