@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-229, programador de la fila
+
+- Integrado: tanda de servidor (PR 201). En CI: PR 203 (pantallas) y 204 (ventas). Un programador vacía la fila; IT-355 en curso. Siguiente decisión DEC-230.
+
 ## 5 de diciembre: DEC-228 (contrato de IT-355)
 
 - IT-355 reanudada con reserva ampliada. En revisión IT-353; tanda de pantallas (IT-354) en espera de turno de CI. Siguiente decisión DEC-229.
