@@ -1054,12 +1054,9 @@ public sealed class RevertirSaldosIniciales(
         }
 
         var carga = (await sql.PrimeroAsync(ConsultarSaldosIniciales.Seleccion + " AND id = @id FOR UPDATE", ConsultarSaldosIniciales.Mapa, ct, ("@e", empresa), ("@id", cargaId)))!;
-        var repetida = await sql.ListarAsync(
-            "SELECT carga_id FROM fin_saldo_inicial_partida WHERE empresa_id = @e AND reversa_operacion_id = @op LIMIT 1", l => l.GetGuid(0), ct, ("@e", empresa), ("@op", operacionId));
-        if (repetida.Count > 0)
+        if (await RepetidaAsync(sesion, empresa, operacionId, ct) is { } yaHecha)
         {
-            var registrada = await consultas.ObtenerAsync(sesion, repetida[0], new ParametrosDePagina(1, 50), ct);
-            return Resultado.Fallo<CargaDeSaldosDto>(ErroresFinanzas.OperacionDeSaldoRepetida(registrada.Valor));
+            return yaHecha;
         }
 
         var partidas = partidaPedida is { } una
@@ -1172,9 +1169,18 @@ public sealed class RevertirSaldosIniciales(
 
         if (partidaPedida is null)
         {
-            _ = await sql.EjecutarAsync(
-                "UPDATE fin_saldo_inicial_carga SET estado = 'revertida', reversa_motivo_id = @m, reversa_autorizacion_id = @a, revertida_en = @ahora, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
-                ct, Utiles.Origen(actor, reloj.Ahora).Con(("@m", motivoId), ("@a", autorizacion), ("@id", cargaId), ("@e", empresa)));
+            try
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE fin_saldo_inicial_carga SET estado = 'revertida', reversa_motivo_id = @m, reversa_autorizacion_id = @a, reversa_operacion_id = @op, revertida_en = @ahora, " + Utiles.AsignacionDeCambio
+                    + " WHERE id = @id AND empresa_id = @e",
+                    ct, Utiles.Origen(actor, reloj.Ahora).Con(("@m", motivoId), ("@a", autorizacion), ("@op", operacionId), ("@id", cargaId), ("@e", empresa)));
+            }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                // Otra reversa de carga confirmó esta operación después de la consulta de arriba: se responde con su registro y todo lo de aquí se revierte.
+                return (await RepetidaAsync(sesion, empresa, operacionId, ct))!;
+            }
         }
         else
         {
@@ -1200,5 +1206,21 @@ public sealed class RevertirSaldosIniciales(
             actor, EventosDeFinanzas.SaldoInicialRevertido,
             new { cargaId, partidaIds = vivas.Select(p => p.Id).ToList(), operacionId, motivoId, autorizacionId = autorizacion, importePorCobrar = porCobrar, importeAFavor = aFavor, creadoEn = ahora }, ct);
         return await consultas.ObtenerAsync(sesion, cargaId, new ParametrosDePagina(1, 50), ct);
+    }
+
+    /// <summary>La negativa con el registro si la operación ya revirtió algo: la guardan las partidas y, en la reversa de una carga entera, también la carga (puede no tener partidas vivas).</summary>
+    private async Task<Resultado<CargaDeSaldosDto>?> RepetidaAsync(SesionActual sesion, Guid empresa, Guid operacionId, CancellationToken ct)
+    {
+        var repetida = await sql.ListarAsync(
+            "SELECT id FROM fin_saldo_inicial_carga WHERE empresa_id = @e AND reversa_operacion_id = @op "
+            + "UNION ALL SELECT carga_id FROM fin_saldo_inicial_partida WHERE empresa_id = @e AND reversa_operacion_id = @op LIMIT 1",
+            l => l.GetGuid(0), ct, ("@e", empresa), ("@op", operacionId));
+        if (repetida.Count == 0)
+        {
+            return null;
+        }
+
+        var registrada = await consultas.ObtenerAsync(sesion, repetida[0], new ParametrosDePagina(1, 50), ct);
+        return Resultado.Fallo<CargaDeSaldosDto>(ErroresFinanzas.OperacionDeSaldoRepetida(registrada.Valor));
     }
 }

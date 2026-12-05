@@ -1640,6 +1640,14 @@ Restricciones: `importe > 0` y `cambio >= 0`; `origen_tipo` y `origen_id` van lo
 
 Restricciones: llave primaria empresa_id, tercero_id.
 
+**`fin_saldo_inicial_carga`** (columnas en SPEC-FIN-001 §14.3, `fin/0003`; aquí solo la de `fin/0004`, IT-288)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `reversa_operacion_id` | id | No | `operacionId` de la reversa de la carga entera; nulo si no se ha revertido entera o se revirtió antes de `fin/0004` |
+
+Restricciones: única (empresa_id, reversa_operacion_id).
+
 ### FIS
 
 **`fis_comprobante`** (solo la columna de `fis/0006`, IT-161, DEC-195)
