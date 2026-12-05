@@ -89,12 +89,13 @@ export class DialogoDeCliente {
   protected readonly buscado = signal(false);
   private numero = 0;
 
-  protected async buscar(q: string): Promise<void> {
+  /** Devuelve lo que pintó, o `null` si no pintó resultados (sin texto, falla o respuesta atrasada). */
+  protected async buscar(q: string): Promise<readonly Tercero[] | null> {
     const mio = ++this.numero;
     if (!q.trim()) {
       this.resultados.set([]);
       this.buscado.set(false);
-      return;
+      return null;
     }
     const r = await this.api.listarTerceros({
       pagina: 1,
@@ -103,20 +104,24 @@ export class DialogoDeCliente {
       rol: 'cliente',
       estado: 'activo',
     });
-    if (mio !== this.numero) return;
+    if (mio !== this.numero) return null;
     this.buscado.set(true);
     if (r.ok) {
       this.error.set(null);
       this.resultados.set(r.valor.datos);
-    } else {
-      this.resultados.set([]);
-      this.error.set(r.error);
+      return r.valor.datos;
     }
+    this.resultados.set([]);
+    this.error.set(r.error);
+    return null;
   }
 
   protected async elegirPrimero(): Promise<void> {
-    await this.buscar(this.texto());
-    const primero = this.resultados().find((c) => !c.bloqueadoVentas);
+    const q = this.texto();
+    const datos = await this.buscar(q);
+    // Si mientras tanto se siguió escribiendo, Enter ya no habla de lo que está en el campo.
+    if (this.texto() !== q) return;
+    const primero = datos?.find((c) => !c.bloqueadoVentas);
     if (primero) this.elegir(primero);
   }
 
