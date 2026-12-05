@@ -212,6 +212,8 @@ Sesión tmux `coordinador2`. Estado comprobado: PR 105 a 109 integrados, sin PR 
 
 **Horario aprobado por el dueño:** 10:45 a 11:20 sin tareas nuevas, solo revisiones y correcciones de lo en curso (máximo 2 a la vez); 11:20 todos guardan y se detienen; desde las 11:30, de 3 a 6 agentes: IT-267, guía y demo del POS, revisiones, C2-c de compras, aviso de compras, especificación del núcleo y matriz.
 
+**10:20 p.m., DEC-215:** el dueño no está hasta las 8:00 y delega las aprobaciones (límites en la decisión). Cada una se anota «bajo DEC-215» y se resume a las 8:00. Se mantiene el horario aprobado de las 10:45, 11:20 y 11:30.
+
 ## Relevo a sesión nueva del coordinador (2026-12-04, 1:00 p.m.)
 
 **Aprobación (1:03 p.m., DEC-200).** «Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint. Apruebo ejecutar en esta ventana el plan de docs/plan-pos-2026-12-04.md, dedicada solo al POS: primero IT-166, IT-169 y los documentos; utiliza todos los recursos que sean necesarios y productivos; IT-167a e IT-168 solo después de que confirme el restablecimiento de la semana.» Aplica: dedicada solo al POS; orden IT-166, IT-169 y documentos; usar los recursos necesarios y productivos (siguen la exclusividad y las dos filas de compilación; nada de relleno); **IT-167a e IT-168 no se lanzan hasta que Ortega confirme el restablecimiento de la semana**. El informe semanal de las 6:47 p.m. y el aviso de las 8:07 p.m. los programa la sesión nueva; la anterior canceló todos sus recordatorios.
