@@ -50,6 +50,17 @@ export interface OrigenDeCotizacion {
   readonly clienteId?: string;
 }
 
+/** La última línea que se quitó, con lo necesario para reponerla tal como estaba. */
+export interface LineaQuitada {
+  readonly linea: LineaCapturada;
+  readonly posicion: number;
+  /** El contexto de búsqueda que se descartó al quitarla, con las líneas de las que dependía. */
+  readonly contexto: {
+    readonly valor: ContextoDeBusqueda;
+    readonly lineas: ReadonlySet<string>;
+  } | null;
+}
+
 export interface ClienteElegido {
   readonly id: string;
   readonly nombre: string;
@@ -85,6 +96,9 @@ export class CarritoDeVenta {
   private lineasDelContexto: ReadonlySet<string> | null = null;
 
   private numero = 0;
+
+  /** Lo que se puede deshacer (diseño §5). Solo la última línea quitada y solo dentro del mismo ticket. */
+  readonly quitada = signal<LineaQuitada | null>(null);
 
   readonly hayCaptura = computed(() => this.lineas().length > 0);
   /** El cálculo corresponde a lo que hay en el ticket y no hubo error. */
@@ -135,11 +149,31 @@ export class CarritoDeVenta {
 
   quitar(lineaId: string): void {
     if (this.congelado()) return;
+    const posicion = this.lineas().findIndex((l) => l.lineaId === lineaId);
+    const linea = this.lineas()[posicion];
+    if (!linea) return;
     this.lineas.update((ls) => ls.filter((l) => l.lineaId !== lineaId));
+    let contexto: LineaQuitada['contexto'] = null;
     const llegadas = this.lineasDelContexto;
     if (llegadas && !this.lineas().some((l) => llegadas.has(l.lineaId))) {
+      const valor = this.contexto();
+      if (valor) contexto = { valor, lineas: llegadas };
       this.contexto.set(null);
       this.lineasDelContexto = null;
+    }
+    this.quitada.set({ linea, posicion, contexto });
+    void this.recalcular();
+  }
+
+  /** Deshace el último «Quitar»: la misma línea, con su cantidad y su ajuste, donde estaba. */
+  reponer(): void {
+    const q = this.quitada();
+    if (!q || this.congelado()) return;
+    this.quitada.set(null);
+    this.lineas.update((ls) => [...ls.slice(0, q.posicion), q.linea, ...ls.slice(q.posicion)]);
+    if (q.contexto) {
+      this.contexto.set(q.contexto.valor);
+      this.lineasDelContexto = q.contexto.lineas;
     }
     void this.recalcular();
   }
@@ -319,6 +353,7 @@ export class CarritoDeVenta {
   limpiar(): void {
     this.numero++;
     this.lineas.set([]);
+    this.quitada.set(null);
     this.cliente.set(null);
     this.unidadId.set(null);
     this.contexto.set(null);

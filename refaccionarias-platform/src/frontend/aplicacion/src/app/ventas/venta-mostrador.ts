@@ -455,6 +455,24 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 </dl>
               }
             }
+            <!-- Las dos regiones están siempre: un lector de pantalla solo anuncia cambios en una región ya presente. -->
+            <p class="solo-lector" aria-live="polite" data-total-anunciado>
+              {{ totalAnunciado() }}
+            </p>
+            <div class="fila-acciones" data-quitada>
+              <p class="texto" role="status">{{ avisoDeQuitada() }}</p>
+              @if (carrito.quitada()) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-deshacer
+                  [disabled]="carrito.congelado()"
+                  (click)="deshacerQuitar()"
+                >
+                  Deshacer
+                </button>
+              }
+            </div>
             @if (motivoDicho() !== null && motivoDicho() === motivoSinCobro()) {
               <ui-aviso tono="advertencia" data-motivo-sin-cobro>{{ motivoDicho() }}</ui-aviso>
             }
@@ -661,6 +679,16 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
     </section>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', './estilos.css'],
+  styles: `
+    .solo-lector {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VentaMostrador {
@@ -819,6 +847,16 @@ export class VentaMostrador {
   protected readonly totales = computed(() =>
     this.carrito.listoParaCobrar() ? (this.carrito.calculo()?.totales ?? null) : null,
   );
+
+  /** La frase que oye un lector de pantalla; vacía mientras no hay total del servidor. */
+  protected readonly totalAnunciado = computed(() => {
+    const t = this.totales();
+    return t ? `Total ${this.importe(t.total)}` : '';
+  });
+  protected readonly avisoDeQuitada = computed(() => {
+    const q = this.carrito.quitada();
+    return q ? `Se quitó ${q.linea.nombre || q.linea.codigo}.` : '';
+  });
 
   protected readonly errorDeTurno = signal<ErrorDeApi | null>(null);
   /** Por qué no se puede cobrar ahora mismo; `null` si se puede. */
@@ -1010,6 +1048,11 @@ export class VentaMostrador {
 
   protected quitar(lineaId: string): void {
     this.carrito.quitar(lineaId);
+    this.volverABusqueda();
+  }
+
+  protected deshacerQuitar(): void {
+    this.carrito.reponer();
     this.volverABusqueda();
   }
 
