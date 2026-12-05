@@ -59,6 +59,19 @@ describe('Rutas de FIN detrás de la bandera fin (IT-038)', () => {
     expect(con.el.textContent).toContain('Crédito de clientes');
   });
 
+  it('«Saldos iniciales» solo se ofrece, y se abre por la dirección, con fin.saldo_inicial.cargar (§14.5)', async () => {
+    const otros = [...CAJA, 'fin.credito.administrar', 'fin.saldo_inicial.autorizar_reversa'];
+    const sin = await ir('/credito', otros, true);
+    expect(sin.el.textContent).not.toContain('Saldos iniciales');
+    TestBed.resetTestingModule();
+    const dir = await ir('/credito/saldos-iniciales', otros, true);
+    expect(dir.url()).not.toBe('/credito/saldos-iniciales');
+    TestBed.resetTestingModule();
+    const con = await ir('/credito', ['fin.saldo_inicial.cargar'], true);
+    expect(con.url()).toBe('/credito/saldos-iniciales');
+    expect(con.el.querySelector('app-saldos-iniciales')).not.toBeNull();
+  });
+
   it('una PC cuyo tipo no admite fin no abre /credito y se le dice por qué', async () => {
     const r = await ir('/credito', CAJA, true, ['ven', 'cat']);
     expect(r.url()).toContain('/modulo-no-admitido');
