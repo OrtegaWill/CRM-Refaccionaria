@@ -101,8 +101,8 @@ public sealed class AdministrarClasificaciones(IConexionOperacion operacion, Com
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        $"UPDATE ter_clasificacion SET clave = @c, nombre = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @id",
-                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@c", clave), ("@n", nombre), ("@a", activa), ("@id", id)));
+                        $"UPDATE ter_clasificacion SET clave = @c, nombre = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e",
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@c", clave), ("@n", nombre), ("@a", activa), ("@id", id), ("@e", sesion.EmpresaId)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -213,8 +213,8 @@ public sealed class AdministrarClasificaciones(IConexionOperacion operacion, Com
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        $"UPDATE ter_tipo_unidad SET clave = @c, nombre = @n, medida_uso = @m, activo = @a, {Utiles.AsignacionDeCambio} WHERE id = @id",
-                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@c", clave), ("@n", nombre), ("@m", medida), ("@a", activo), ("@id", id)));
+                        $"UPDATE ter_tipo_unidad SET clave = @c, nombre = @n, medida_uso = @m, activo = @a, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e",
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@c", clave), ("@n", nombre), ("@m", medida), ("@a", activo), ("@id", id), ("@e", sesion.EmpresaId)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -312,8 +312,8 @@ public sealed class AdministrarUnidades(
         }
 
         return Resultado.Correcto(await sql.ListarAsync(
-            "SELECT p.tercero_id, t.nombre, p.desde, p.hasta FROM ter_unidad_propietario p JOIN ter_tercero t ON t.id = p.tercero_id WHERE p.unidad_id = @u ORDER BY p.desde DESC, p.creado_en DESC",
-            l => new PropietarioHistoricoDto(l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), ComandosSql.FechaONula(l, 3)), cancelacion, ("@u", id)));
+            "SELECT p.tercero_id, t.nombre, p.desde, p.hasta FROM ter_unidad_propietario p JOIN ter_tercero t ON t.id = p.tercero_id AND t.empresa_id = p.empresa_id WHERE p.unidad_id = @u AND p.empresa_id = @e ORDER BY p.desde DESC, p.creado_en DESC",
+            l => new PropietarioHistoricoDto(l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), ComandosSql.FechaONula(l, 3)), cancelacion, ("@u", id), ("@e", sesion.EmpresaId)));
     }
 
     public Task<Resultado<UnidadDto>> CrearAsync(SesionActual sesion, PeticionDeUnidad datos, CancellationToken cancelacion)
@@ -458,10 +458,10 @@ public sealed class AdministrarUnidades(
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        "UPDATE ter_unidad SET tipo_unidad_id = @t, identificador = @i, descripcion = @d, medida_uso = @m, lectura_uso = @l, estado = @s, " + Utiles.AsignacionDeCambio + " WHERE id = @id",
+                        "UPDATE ter_unidad SET tipo_unidad_id = @t, identificador = @i, descripcion = @d, medida_uso = @m, lectura_uso = @l, estado = @s, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
                         ct, Utiles.Origen(sesion, reloj.Ahora).Con(
                             ("@t", tipoId), ("@i", identificador), ("@d", descripcion), ("@m", datos.MedidaUso ?? actual.MedidaUso), ("@l", datos.LecturaUso ?? actual.LecturaUso),
-                            ("@s", datos.Estado ?? actual.Estado), ("@id", id)));
+                            ("@s", datos.Estado ?? actual.Estado), ("@id", id), ("@e", sesion.EmpresaId)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -525,10 +525,10 @@ public sealed class AdministrarUnidades(
                 var cierre = ahora < actual.PropietarioActual.Desde ? actual.PropietarioActual.Desde : ahora;
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE ter_unidad_propietario SET hasta = @cierre, {Utiles.AsignacionDeCambio} WHERE unidad_id = @un AND hasta IS NULL", ct, origen.Con(("@cierre", cierre), ("@un", id)));
+                    $"UPDATE ter_unidad_propietario SET hasta = @cierre, {Utiles.AsignacionDeCambio} WHERE unidad_id = @un AND hasta IS NULL AND empresa_id = @e", ct, origen.Con(("@cierre", cierre), ("@un", id), ("@e", sesion.EmpresaId)));
                 var motivo = string.IsNullOrWhiteSpace(datos.Motivo) ? null : datos.Motivo.Trim();
                 await AbrirVigenciaAsync(sesion, id, datos.NuevoPropietarioId.Value, motivo, origen, ct, cierre);
-                _ = await sql.EjecutarAsync($"UPDATE ter_unidad SET {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", id)));
+                _ = await sql.EjecutarAsync($"UPDATE ter_unidad SET {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", id), ("@e", sesion.EmpresaId)));
 
                 var nueva = (await UnoAsync(sesion.EmpresaId, id, false, ct))!;
                 await registro.BitacoraAsync(
