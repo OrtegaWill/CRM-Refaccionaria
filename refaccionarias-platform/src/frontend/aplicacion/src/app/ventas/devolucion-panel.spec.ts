@@ -233,6 +233,24 @@ describe('IT-166 BR-VEN-009 (C7): devolver con reembolso y cerrar sin imprimir',
   const detalle = (m: Awaited<ReturnType<typeof montar>>) =>
     m.ctl.expectOne((r) => r.url.startsWith(`${VEN}/devoluciones/`));
 
+  it('IT-348 U3 (diseno-interfaz §9): «Se devuelve» se anuncia en una región fija que cambia con cada cálculo', async () => {
+    const { ctl, f, el } = await montar('saldoFavor');
+    const region = el.querySelector('[data-anuncio-devolucion]')!;
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    expect(region.textContent).toMatch(/Se devuelve .*117\.50/);
+    escribir(el.querySelector('[data-devolver]'), '');
+    await asentar(f);
+    expect(el.querySelector('[data-anuncio-devolucion]')).toBe(region);
+    expect(region.textContent?.trim()).toBe('');
+    escribir(el.querySelector('[data-devolver]'), '0.5');
+    await asentar(f);
+    await esperarMs(300);
+    ctl.expectOne(CALCULAR).flush({ ...CALCULO, importeDevolucion: 58.75 });
+    await asentar(f);
+    expect(el.querySelector('[data-anuncio-devolucion]')).toBe(region);
+    expect(region.textContent).toMatch(/Se devuelve .*58\.75/);
+  });
+
   it('primer envío con éxito: al cerrar sin imprimir, Ventas ofrece el comprobante', async () => {
     const m = await montar();
     await m.enviar();

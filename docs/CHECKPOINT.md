@@ -1,5 +1,25 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-224 (hoja H-01 a H-26)
+
+- Hoja respondida; H-05, H-06, H-18, H-25 y H-26 con conducta provisional (faltan datos y opiniones). Sin lanzar: lo que requiera programar o enmendar (entre ellos H-03 B; revisar contra el código H-05, H-06, H-11, H-12, H-19, H-23 y H-26). Integración de la fila (PR 193 en adelante) sin autorizar. Siguiente decisión DEC-225.
+
+## 5 de diciembre: DEC-223 (H-07 y H-27)
+
+- Ola nocturna del POS aceptada y aprobada por Ortega; C1 a C8 siguen como trabajo pendiente. La prueba de equipo (H-07) la hace Ortega. Siguiente decisión DEC-224.
+
+## 5 de diciembre: DEC-222 (plan de terminación)
+
+- Aprobadas D-1 y D-3 a D-7; DEC-182 se levanta al cerrar la Ola 1. La Ola 1 **no** está ordenada.
+- Integrados PR 189 a 192. Abiertos 193 en adelante; la fila sigue subiendo. Integrarlos y repetir 193 y 196 espera aceptación. Hoja H-01 a H-27 (salvo H-04) sin responder.
+- Siguiente decisión DEC-223; siguiente iteración IT-354.
+
+## 5 de diciembre: plan de terminación y DEC-221
+
+- Plan en `docs/plan-terminacion.md`; estrategia agresiva en §10 (DEC-221). D-1 y D-3 a D-8 sin responder.
+- Integrados PR 189 y 190. Fila subiendo (PR 193 en adelante). Pendiente: 193 (grupo «modulos» cancelado a los 30 min), 194 (prueba de `usuarios` en Windows, repetida), 196 (instalador Linux, IT-093).
+- Siguiente decisión DEC-222; siguiente iteración IT-354.
+
 ## 5 de diciembre: DEC-220 registrada (bitácora entre sucursales)
 
 - Responde H-04. Falta programarla (sin lanzar) y precisar SPEC-CORE-002 §5.1. Precisado: las entradas sin sucursal siguen visibles con el permiso en alguna sucursal. Siguiente decisión DEC-221; siguiente iteración IT-354.

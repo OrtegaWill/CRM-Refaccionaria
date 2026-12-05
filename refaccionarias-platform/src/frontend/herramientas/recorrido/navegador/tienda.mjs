@@ -519,6 +519,9 @@ export async function recorrer({ navegador, siembra: s }) {
     // (la venta cancelada suma 348.00 y se reembolsan 348.00: no cambia nada)
     await p.getByLabel('Contado en Efectivo de mostrador').fill('632');
     await p.getByLabel('Contado en Tarjeta de terminal').fill('100');
+    // Las formas sin importe se declaran en cero: vacías, el cierre pide confirmación (IT-348).
+    for (const c of await p.getByLabel(/^Contado en/).all())
+      if (!(await c.inputValue())) await c.fill('0');
     await foto(p, 'L1-corte');
     await p.locator('[data-cerrar-turno]').click();
     await p.locator('[data-corte-cerrado]').waitFor();

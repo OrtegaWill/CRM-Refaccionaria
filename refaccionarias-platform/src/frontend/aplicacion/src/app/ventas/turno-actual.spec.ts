@@ -72,6 +72,16 @@ const formas = (m: M) => {
   m.ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([FORMA_EFECTIVO, FORMA_TARJETA], 200));
 };
 
+/** IT-348 (diseno-interfaz.md §5): «Tarjeta» queda vacía; se nombra, nada sale antes de aceptar y se acepta. */
+async function aceptarTarjetaVacia(m: M, url: string) {
+  m.ctl.expectNone(url);
+  const aviso = document.querySelector('app-confirmacion [data-mensaje]')?.textContent ?? '';
+  expect(aviso).toContain('Tarjeta');
+  expect(aviso).not.toContain('Efectivo');
+  (document.querySelector('app-confirmacion button[type="submit"]') as HTMLButtonElement).click();
+  await asentar(m.f);
+}
+
 describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-007)', () => {
   afterEach(() => {
     limpiar();
@@ -180,6 +190,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       await asentar(m.f);
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       expect(q.request.body).toMatchObject({
         declarado: [
@@ -233,6 +244,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       await asentar(m.f);
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       m.ctl.expectOne(`${POS}/turnos/t-1/corte`).flush({
         corte: {
           id: 'ct-1',
@@ -269,6 +281,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       await asentar(m.f);
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q1 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       q1.flush(
         {
@@ -286,6 +299,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       expect(capa().querySelector('[data-corte-pendiente]')).not.toBeNull();
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q2 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       expect(q2.request.body.corteId).toBe(q1.request.body.corteId);
       q2.flush({}, { status: 500, statusText: 'x' });

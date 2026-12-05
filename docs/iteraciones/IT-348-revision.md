@@ -25,3 +25,12 @@ Qué corregir (programador de IT-348):
 2. Recomendado: `turno-dialogos.ts:786-793`, restablecer `confirmando` en `finally` para que el formulario no quede bloqueado si `confirmar` falla.
 
 Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 2 (commit 20c80062): PASA
+
+- Prueba nueva de doble pulsación (`turno-dialogos.spec.ts`): una sola `app-confirmacion` y un solo `POST .../corte`. Filtradas `turno-dialogos`, `turno-actual` y `cierre-ajeno`: 39/39.
+- M2 (quitar `|| this.confirmando`, `turno-dialogos.ts:719`): ahora muere (1 prueba).
+- M4 (quitar `confirmando = false` del `finally`): muere (3 pruebas). El `finally` solo se ejecuta después de que `confirmar` responde; entre ese momento y `guardando.set(true)` solo hay microtareas, así que ninguna pulsación puede volver a enviar.
+- Fuera de lo revisado: `git merge origin/main` en la rama choca en `docs/iteraciones/IT-348.md`. Cancelé el merge; resolverlo le toca al coordinador.
+
+Limpieza: sin procesos ni contenedores propios.
