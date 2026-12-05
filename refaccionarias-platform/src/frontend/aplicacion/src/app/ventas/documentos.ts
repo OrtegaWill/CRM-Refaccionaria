@@ -20,7 +20,16 @@ import {
 } from '@nucleo/ventas';
 import type { DocumentoDetalle as Detalle, ElementoDeDocumento } from '@nucleo/ventas';
 import type { ErrorDeApi } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Esqueleto, RefSuperposicion, Insignia, SuperposicionServicio } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  Esqueleto,
+  RefSuperposicion,
+  Insignia,
+  SuperposicionServicio,
+} from '@ui';
 import { Segmentado } from '@ui/pesados';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
