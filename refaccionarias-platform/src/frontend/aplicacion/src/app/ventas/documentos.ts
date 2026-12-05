@@ -20,7 +20,7 @@ import {
 } from '@nucleo/ventas';
 import type { DocumentoDetalle as Detalle, ElementoDeDocumento } from '@nucleo/ventas';
 import type { ErrorDeApi } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion, Insignia, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Esqueleto, RefSuperposicion, Insignia, SuperposicionServicio } from '@ui';
 import { Segmentado } from '@ui/pesados';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -45,11 +45,18 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 @Component({
   selector: 'app-documento-detalle',
   providers: [ReembolsosPorVer],
-  imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
+  imports: [Esqueleto, Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
   template: `
     <div class="formulario">
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error-detalle>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error-detalle>
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-detalle (click)="cargar()">
+            Reintentar
+          </button>
+        </ui-aviso>
+      } @else if (!doc()) {
+        <ui-esqueleto tipo="lineas" [cantidad]="6" texto="Cargando el documento" />
       }
       @if (doc(); as d) {
         <p class="fila-acciones">
@@ -357,6 +364,7 @@ export class DocumentoDetalle {
   }
 
   protected async cargar(): Promise<void> {
+    this.error.set(null);
     const r = await this.api.obtenerDocumento(this.datos.id);
     if (r.ok) {
       this.anotarPendiente(r.valor.id);
