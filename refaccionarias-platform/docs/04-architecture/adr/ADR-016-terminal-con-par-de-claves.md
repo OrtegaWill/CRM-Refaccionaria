@@ -34,6 +34,8 @@ El dueño del producto describió otro proceso: la PC genera su propio par de cl
 9. **Primera PC.** Un comando en el servidor de la sucursal genera el código de activación de la primera PC, y sirve también para recuperarse si se revocan todas. Queda en bitácora. Funciona en Windows y en Linux, sin red.
 10. **Conexión segura.** WebCrypto solo funciona en un contexto seguro. El servidor de la sucursal sirve la aplicación por HTTPS con un certificado local, y cada PC debe confiar en ese certificado. El instalador lo resuelve para Windows y para Linux.
 
+   **Enmienda DEC-212 (N-03, 2026-12-04):** la confianza que se pide a cada PC se limita a la sucursal. La autoridad local lleva una restricción de nombres crítica: solo los nombres con que se abre la aplicación, `localhost`, las IP de los rangos locales y las IP dadas fuera de ellos (detalle en SPEC-INS-001 §2). Un certificado que esa autoridad emita para otro sitio no vale en las PCs. Cambiar de nombre exige una autoridad nueva y repetir la confianza en cada PC; por eso se aplica antes de la primera instalación real. Las autoridades ya creadas no se reemplazan solas: el instalador avisa y se reemplazan a mano con su opción.
+
 ## Alternativas consideradas
 
 | Alternativa | Por qué no |
@@ -50,6 +52,7 @@ El dueño del producto describió otro proceso: la PC genera su propio par de cl
 - **Reactivar por el navegador:** si se borran los datos del sitio, o se usa otro navegador, otro perfil o una ventana privada, la PC se activa de nuevo.
 - **Malware en la PC:** un malware con control total puede usar la clave mientras el navegador esté abierto, pero no puede extraerla.
 - **Requisito de instalación:** HTTPS en la red local con un certificado de confianza en cada PC.
+- **Confianza acotada (DEC-212, N-03):** las PCs confían en la autoridad local solo para los nombres y rangos locales de su sucursal. Efecto en instalaciones existentes: su autoridad sigue sin restricción hasta que se renueva con la opción del instalador, y renovarla obliga a correr otra vez `confiar-pc` en cada PC; hasta entonces esas PCs no abren la aplicación con confianza.
 - **Cambios en el código:**
   - la terminal de desarrollo de IT-005 y el encabezado `X-Dispositivo` se sustituyen por la prueba de posesión;
   - en desarrollo, una PC de prueba se activa con el comando del punto 9.
