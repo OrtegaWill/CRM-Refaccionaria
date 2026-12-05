@@ -11,6 +11,22 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-353 (autorización de crédito ligada al cliente):** reserva `Finanzas.Aplicacion/Credito.cs`, `Ventas.Aplicacion/ConfirmarVenta.cs` y sus pruebas.
+
+**IT-352 (devolución a proveedor, sobre IT-330):** reserva `compras/{devolucion-formulario,compra-detalle}.ts` y sus spec.
+
+**IT-350 (devolución en pantalla, sobre IT-348):** reserva `ventas/devolucion-panel.ts`, `bibliotecas/nucleo/ventas/devoluciones.mensajes.ts` y sus spec.
+
+**IT-351 (mostrador, sobre IT-328 e IT-325):** reserva `ventas/{venta-mostrador,carrito}.ts` y sus spec.
+
+**IT-349 (devolución, almacén contra destino):** reserva `Ventas.Aplicacion/DevolverVenta.cs` y sus pruebas.
+
+**IT-342 (convertir cotización, una sola lista):** reserva `Ventas.Aplicacion/CalcularPrecios.cs` y sus pruebas.
+
+**IT-348 (corte y avisos del POS, sobre IT-340):** reserva `ventas/{turno-dialogos,declaracion,cobro-dialogo,devolucion-panel,anticipo-detalle}.ts` y sus spec, `ventas/{turno-actual,cierre-ajeno}.spec.ts` y `herramientas/recorrido/navegador/{venta,devoluciones,anticipos,tienda}.mjs`.
+
+**IT-347 (sesión y dueño de envíos pendientes):** reserva `sesion.servicio.ts`, `sesion.interceptor.ts`, `comun/diario-de-envios.ts` y sus spec.
+
 **IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio`, `app/confirmar-cierre/` y sus spec.
 
 **IT-345 (mensajes de error):** reserva los `*.mensajes.ts` y `administracion.errores.ts` que nombra el hallazgo y sus spec.

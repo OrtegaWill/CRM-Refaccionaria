@@ -128,6 +128,28 @@ public sealed class TraspasosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task AC_INV_02_Cerrar_traspaso_recibido_completo_sin_motivo_cierra_sin_ajuste()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, _) = await AutorizadoAsync(m, 5m);
+        var envia = await e.PublicarAsync($"/api/v1/inv/traspasos/{id}/enviar", m.Solicita, new { version = 2 });
+        var lineaId = envia.Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString();
+        var recibe = await e.PublicarAsync($"/api/v1/inv/traspasos/{id}/recibir", m.Recibe, new { lineas = new[] { new { lineaId, cantidadRecibida = 5, cantidadDanada = 0 } }, version = 3 });
+        Assert.Equal("recibido", recibe.Propiedad("estado"));
+
+        var cierre = await e.PublicarAsync($"/api/v1/inv/traspasos/{id}/cerrar", m.Recibe, new { version = 4 });
+
+        Assert.Equal(HttpStatusCode.OK, cierre.Estado);
+        Assert.Equal("cerrado", cierre.Propiedad("estado"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, cierre.Cuerpo.GetProperty("ajusteId").ValueKind);
+        Assert.Equal(0, await e.ContarAsync("inv_ajuste"));
+        Assert.Equal(0m, (await e.ObtenerAsync($"/api/v1/inv/saldos?almacenId={m.Destino}&conceptoId={m.P}", m.Recibe)).Cuerpo.GetProperty("datos")[0].GetProperty("enTransito").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.traspaso.cerrado'"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task BR_INV_007_el_costo_promedio_de_la_sucursal_cuadra_con_el_calculo_independiente_a_traves_de_un_traspaso()
     {
         var m = await PrepararAsync();
