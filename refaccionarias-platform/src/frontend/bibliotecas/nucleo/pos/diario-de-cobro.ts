@@ -94,3 +94,18 @@ export const tomarCobro = (documentoId: string, ahora = Date.now()): boolean =>
 /** El cobro quedó resuelto (registrado o no registrado): se borra del diario, pero solo si es de esta pestaña. */
 export const resolverCobro = (documentoId: string, ahora = Date.now()): void =>
   diario.resolver(documentoId, ahora);
+
+/**
+ * El cobro del documento venció el plazo sin respuesta (IT-244): la marca queda en su entrada y sobrevive a recargar. Mientras
+ * esté, un 404 de la consulta no dice «no registrado». Solo una respuesta del servidor al mismo envío o un 200 la quitan.
+ */
+export const marcarCobroVencido = (documentoId: string, ahora = Date.now()): void =>
+  diario.marcarVencido(documentoId, ahora);
+
+/** El servidor contestó al mismo envío o la consulta dio 200: se quita la marca de vencido. */
+export const quitarCobroVencido = (documentoId: string, ahora = Date.now()): void =>
+  diario.quitarVencido(documentoId, ahora);
+
+/** ¿El cobro del documento tiene la marca de vencido en el diario? */
+export const cobroVencido = (documentoId: string, ahora = Date.now()): boolean =>
+  diario.vencido(documentoId, ahora);

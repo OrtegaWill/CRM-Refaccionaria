@@ -2,11 +2,14 @@ import {
   ANTIGUEDAD_MAXIMA_MS,
   VIGENCIA_DEL_LATIDO_MS,
   anotarCobro,
+  cobroVencido,
   cobrosDeOtraPestana,
   cobrosPendientesDe,
   cobrosSinResolver,
   diarioDisponible,
   duenoDeEstaPestana,
+  marcarCobroVencido,
+  quitarCobroVencido,
   renovarLatido,
   resolverCobro,
   tomarCobro,
@@ -192,5 +195,35 @@ describe('Diario local de cobros (IT-033, criterio 3; SPEC-POS-001 §5.1)', () =
       renovarLatido('doc-1', AHORA + 5000);
       expect(guardado()[0]['latido']).toBe(AHORA);
     });
+  });
+});
+
+describe('Diario de cobros: marca de vencido (IT-244, decisión tras el segundo fallo)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it('se guarda en la entrada, repetir el envío no la quita y solo `quitarCobroVencido` la borra', () => {
+    anotarCobro(ENTRADA, AHORA);
+    expect(cobroVencido('doc-1', AHORA)).toBe(false);
+    marcarCobroVencido('doc-1', AHORA + 1);
+    expect(guardado()[0]['vencidoEn']).toBe(AHORA + 1);
+    expect(cobroVencido('doc-1', AHORA)).toBe(true);
+    // La repetición vuelve a anotar (misma clave): la marca sigue.
+    anotarCobro(ENTRADA, AHORA + 2);
+    expect(guardado()[0]['vencidoEn']).toBe(AHORA + 1);
+    quitarCobroVencido('doc-1', AHORA + 3);
+    expect(cobroVencido('doc-1', AHORA + 3)).toBe(false);
+    expect('vencidoEn' in guardado()[0]).toBe(false);
+  });
+
+  it('una entrada antigua sin la marca sigue siendo válida y no cuenta como vencida', () => {
+    deOtra();
+    expect(cobrosPendientesDe('u-1', AHORA)).toHaveLength(1);
+    expect(cobroVencido('doc-1', AHORA)).toBe(false);
+  });
+
+  it('una marca dañada no se interpreta: la entrada se ignora como cualquier otra inválida', () => {
+    deOtra({ vencidoEn: 'ayer' });
+    expect(cobrosPendientesDe('u-1', AHORA)).toEqual([]);
   });
 });

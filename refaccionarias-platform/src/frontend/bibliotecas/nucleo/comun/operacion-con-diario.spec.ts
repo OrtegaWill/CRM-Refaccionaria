@@ -465,3 +465,130 @@ describe('OperacionConDiario: vencido y después 404 (IT-244, ciclo 2)', () => {
     expect(resueltas).toEqual([]);
   });
 });
+
+/**
+ * IT-244, decisión tras el segundo fallo: la marca de vencido vive en la entrada del diario. Recargar (aquí, olvidar la
+ * memoria de los módulos con `vi.resetModules`) no la borra: un 404 de la recuperada sigue siendo «desconocido».
+ */
+describe('OperacionConDiario: vencido, recarga y 404 (IT-244, marca en el diario)', () => {
+  interface E {
+    readonly usuarioId: string;
+    readonly clave: string;
+    readonly dueno: string;
+    readonly latido: number;
+    readonly operacionId: string;
+    readonly grupo: string;
+  }
+  const ALMACEN = 'prueba.diario-244';
+  const vencido: ResultadoApi<unknown> = {
+    ok: false,
+    error: { clase: 'sin-red', codigo: CODIGO_PLAZO_VENCIDO, mensaje: '', recargar: false },
+  };
+  const noEsta: ResultadoApi<unknown> = {
+    ok: false,
+    error: { clase: 'no-existe', mensaje: '', recargar: false },
+  };
+  const guardado = () =>
+    JSON.parse(localStorage.getItem(ALMACEN) ?? '[]') as Record<string, unknown>[];
+
+  afterEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  /** Carga los módulos (otra vez, tras `vi.resetModules`) y arma un adaptador sobre un diario real. */
+  async function cargar(consultas: ResultadoApi<unknown>[], dueno?: string) {
+    const env = await import('./diario-de-envios');
+    // La pestaña recargada conserva su dueño (la original ya no vive): sin esto se tomaría por un duplicado.
+    if (dueno)
+      env.usarPestana({ dueno: () => dueno, lista: Promise.resolve(), vivaDe: async () => null });
+    const { OperacionConDiario: Op } = await import('./operacion-con-diario');
+    const diario = env.crearDiario<E>({
+      claveDeAlmacen: ALMACEN,
+      idDe: (e) => e.operacionId,
+      validar: (x) => env.esTexto(x['operacionId'], 64) && env.esTexto(x['grupo'], 64),
+    });
+    const aDatos = (e: E) => ({
+      id: e.operacionId,
+      dueno: e.dueno,
+      datos: { id: e.operacionId, grupo: e.grupo, clase: 'devolucion' as const },
+    });
+    const adaptador: AdaptadorDeDiario<D> = {
+      usuarioId: () => 'ana',
+      consulta: () => Promise.resolve(consultas.shift() ?? noEsta),
+      idDe: (d) => d.id,
+      grupoDe: (d) => d.grupo,
+      claseDe: (d) => d.clase,
+      anotar: (u, d, clave) =>
+        diario.anotar({ usuarioId: u, clave, operacionId: d.id, grupo: d.grupo }),
+      renovarLatido: (id) => diario.renovarLatido(id),
+      sinResolver: (u, g) => diario.sinResolver(u, undefined, (e) => e.grupo === g).map(aDatos),
+      deOtraPestana: (u, g) => diario.deOtraPestana(u, undefined, (e) => e.grupo === g).map(aDatos),
+      tomar: (id, ahora, abandonada) => diario.tomar(id, ahora, abandonada),
+      resolver: (id) => diario.resolver(id),
+      intervaloDelLatidoMs: 1000,
+    };
+    return new Op<D, never>(adaptador);
+  }
+
+  it('vencido, recarga y 404: nada se habilita; repetir el mismo envío (misma clave y cuerpo) lo resuelve', async () => {
+    const datos: D = { id: 'op-244', grupo: 'c-244', clase: 'devolucion' };
+    const claves: string[] = [];
+    const cuerpos: unknown[] = [];
+    const respuestas: ResultadoApi<unknown>[] = [vencido, { ok: true, valor: {} }];
+    const antes = await cargar([]);
+    const llamada = (k: string) => {
+      claves.push(k);
+      cuerpos.push(datos);
+      return Promise.resolve(respuestas.shift() as never);
+    };
+    expect((await antes.enviar(datos, llamada))?.destino).toBe('por-confirmar');
+    expect(typeof guardado()[0]['vencidoEn']).toBe('number');
+    const dueno = String(guardado()[0]['dueno']);
+
+    // Recarga: la memoria de los módulos se pierde; el diario (localStorage) no.
+    vi.resetModules();
+    const despues = await cargar([noEsta, noEsta], dueno);
+    await despues.recuperar('c-244');
+    expect(despues.recuperadas()[0].existe).toBe('desconocido');
+    expect(guardado()).toHaveLength(1);
+    expect(despues.bloqueaA({ id: 'op-otra', grupo: 'c-244', clase: 'devolucion' })).toBe(true);
+    const otra = vi.fn();
+    expect(
+      await despues.enviar({ id: 'op-otra', grupo: 'c-244', clase: 'devolucion' }, otra),
+    ).toBeNull();
+    expect(otra).not.toHaveBeenCalled();
+    // Volver a consultar con 404 tampoco la libera.
+    expect(await despues.consultarRecuperadas()).toBe(1);
+    expect(guardado()[0]['vencidoEn']).toBeDefined();
+
+    // El mismo envío, con la misma clave y el mismo cuerpo: la respuesta del servidor lo resuelve y quita la marca.
+    expect((await antes.reintentar())?.destino).toBe('aplicado');
+    expect(claves).toHaveLength(2);
+    expect(claves[1]).toBe(claves[0]);
+    expect(cuerpos[1]).toEqual(cuerpos[0]);
+    expect(guardado()).toEqual([]);
+    expect(await despues.consultarRecuperadas()).toBe(0);
+  });
+
+  it('una entrada antigua, sin la marca: tras recargar, el 404 sigue siendo «no registrada»', async () => {
+    const op = await cargar([noEsta]);
+    const env = await import('./diario-de-envios');
+    localStorage.setItem(
+      ALMACEN,
+      JSON.stringify([
+        {
+          usuarioId: 'ana',
+          clave: 'k-vieja',
+          dueno: env.duenoDeEstaPestana(),
+          latido: Date.now(),
+          operacionId: 'op-vieja',
+          grupo: 'c-vieja',
+        },
+      ]),
+    );
+    await op.recuperar('c-vieja');
+    expect(op.recuperadas()[0].existe).toBe('no');
+    expect(guardado()).toEqual([]);
+  });
+});

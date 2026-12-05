@@ -1,5 +1,11 @@
 import { signal } from '@angular/core';
-import { pestanaLista, pestanaViva } from './diario-de-envios';
+import {
+  marcarVencido,
+  pestanaLista,
+  pestanaViva,
+  quitarVencido,
+  vencidoEnElDiario,
+} from './diario-de-envios';
 import { EnvioCongelado, EnvioResuelto, ResultadoEnviable } from './envio-congelado';
 import { esVencimiento, type ResultadoApi } from './llamar-api';
 
@@ -81,9 +87,19 @@ const sigueEnElAire = (id: string): boolean => [...enElAire].some((x) => x.id ==
 /**
  * Las operaciones de esta pestaña cuyo envío venció el plazo (IT-244, ciclo 2) y que el servidor no ha contestado después.
  * El servidor pudo seguir trabajando: un 404 de la consulta no dice «no registrada». Solo una respuesta del servidor al mismo
- * envío (misma clave y cuerpo) o un 200 de la consulta las saca de aquí. Al recargar se olvidan: queda la consulta normal.
+ * envío (misma clave y cuerpo) o un 200 de la consulta las saca de aquí. Al recargar, lo dice la entrada del diario.
  */
 const vencidas = new Set<string>();
+/** La marca también queda en la entrada del diario (IT-244, decisión tras el segundo fallo): sobrevive a recargar. */
+const estaVencida = (id: string): boolean => vencidas.has(id) || vencidoEnElDiario(id);
+const recordarVencida = (id: string): void => {
+  vencidas.add(id);
+  marcarVencido(id);
+};
+const olvidarVencida = (id: string): void => {
+  vencidas.delete(id);
+  quitarVencido(id);
+};
 
 export class OperacionConDiario<D, R extends ResultadoEnviable> {
   readonly fase = signal<FaseDeOperacion>('libre');
@@ -205,7 +221,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       );
       return llamada(clave)
         .then((r) => {
-          if (esVencimiento(r)) vencidas.add(vuelo.id);
+          if (esVencimiento(r)) recordarVencida(vuelo.id);
           return r;
         })
         .finally(() => {
@@ -256,11 +272,11 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       return 'si';
     }
     // Tras un vencimiento el 404 no dice nada: sigue por confirmar y solo se repite el mismo envío (IT-244, ciclo 2).
-    if (r.error.clase === 'no-existe' && !vencidas.has(this.diario.idDe(datos))) {
+    if (r.error.clase === 'no-existe' && !estaVencida(this.diario.idDe(datos))) {
       this.fase.set('no-registrada');
       return 'no';
     }
-    this.vencida.set(vencidas.has(this.diario.idDe(datos)));
+    this.vencida.set(estaVencida(this.diario.idDe(datos)));
     this.fase.set(antes);
     return 'desconocido';
   }
@@ -268,7 +284,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   /** Cancela un envío que el servidor confirmó que no registró: la captura vuelve a quedar disponible. */
   cancelarEnvio(): void {
     // Lo vencido no se cancela: el servidor pudo registrarlo (IT-244, ciclo 2).
-    if (this.ultimo && vencidas.has(this.diario.idDe(this.ultimo))) return;
+    if (this.ultimo && estaVencida(this.diario.idDe(this.ultimo))) return;
     if (this.ultimo) this.terminar(this.ultimo);
   }
 
@@ -337,9 +353,9 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     const r = await this.diario.consulta(e.datos);
     if (vuelta !== this.vuelta) return null;
     const noEsta = !r.ok && r.error.clase === 'no-existe';
-    const vencio = vencidas.has(e.id);
+    const vencio = estaVencida(e.id);
     const existe = r.ok ? 'si' : noEsta && !volaba && !vencio ? 'no' : 'desconocido';
-    if (r.ok) vencidas.delete(e.id);
+    if (r.ok) olvidarVencida(e.id);
     // Con «desconocido» (error de red, 5xx) no se sabe nada: la entrada queda sin resolver.
     if (existe !== 'desconocido') this.diario.resolver(e.id);
     return { ...e.datos, existe };
@@ -386,7 +402,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       return null;
     }
     if (r.destino === 'por-confirmar') {
-      this.vencida.set(vencidas.has(this.diario.idDe(r.datos)));
+      this.vencida.set(estaVencida(this.diario.idDe(r.datos)));
       this.fase.set('por-confirmar');
       return r;
     }
@@ -397,7 +413,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   private terminar(d: D): void {
     this.detenerLatido();
     this.diario.resolver(this.diario.idDe(d));
-    vencidas.delete(this.diario.idDe(d));
+    olvidarVencida(this.diario.idDe(d));
     this.vencida.set(false);
     this.envio.descartar();
     this.fase.set('libre');

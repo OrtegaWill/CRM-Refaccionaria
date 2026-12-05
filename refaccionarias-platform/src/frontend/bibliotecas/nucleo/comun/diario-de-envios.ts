@@ -27,6 +27,12 @@ export interface EntradaBase {
   readonly dueno: string;
   /** La última vez que su dueño lo dio por vivo (milisegundos). También es la antigüedad de la entrada. */
   readonly latido: number;
+  /**
+   * El envío venció el plazo del cliente sin respuesta (IT-244): el servidor pudo seguir trabajando, así que un 404 de la
+   * consulta no dice «no registrado», ni en esta pestaña ni después de recargar. Solo una respuesta del servidor al mismo
+   * envío o un 200 de la consulta la quitan (sin ventana de tiempo). Las entradas anteriores a la marca no la traen.
+   */
+  readonly vencidoEn?: number;
 }
 
 /**
@@ -125,7 +131,25 @@ export interface DiarioDeEnvios<E extends EntradaBase> {
   tomar(id: string, ahora?: number, abandonada?: boolean): boolean;
   /** Quedó resuelto (registrado o confirmado como no registrado): se borra, pero solo si es de esta pestaña. */
   resolver(id: string, ahora?: number): void;
+  /** El envío de `id` venció el plazo sin respuesta: se marca en su entrada (sobrevive a recargar). */
+  marcarVencido(id: string, ahora?: number): void;
+  /** El servidor contestó al mismo envío o la consulta dio 200: se quita la marca. */
+  quitarVencido(id: string, ahora?: number): void;
+  /** ¿La entrada de `id` tiene la marca de vencido? */
+  vencido(id: string, ahora?: number): boolean;
 }
+
+/** Los diarios creados en esta carga de la página: la marca de vencido se busca en todos por el identificador del envío. */
+const diarios: DiarioDeEnvios<EntradaBase>[] = [];
+/** Marca como vencido el envío `id` en el diario que lo tenga anotado (IT-244). */
+export const marcarVencido = (id: string, ahora = Date.now()): void =>
+  diarios.forEach((d) => d.marcarVencido(id, ahora));
+/** Quita la marca de vencido del envío `id`: el servidor contestó al mismo envío o la consulta dio 200 (IT-244). */
+export const quitarVencido = (id: string, ahora = Date.now()): void =>
+  diarios.forEach((d) => d.quitarVencido(id, ahora));
+/** ¿Algún diario tiene el envío `id` marcado como vencido? (IT-244). */
+export const vencidoEnElDiario = (id: string, ahora = Date.now()): boolean =>
+  diarios.some((d) => d.vencido(id, ahora));
 
 export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): DiarioDeEnvios<E> {
   /** Una entrada solo si cada campo es del tipo y del tamaño que debe: un diario dañado o manipulado no se interpreta. */
@@ -139,6 +163,8 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       esTexto(x['dueno'], 64) &&
       typeof x['latido'] === 'number' &&
       Number.isFinite(x['latido']) &&
+      (x['vencidoEn'] === undefined ||
+        (typeof x['vencidoEn'] === 'number' && Number.isFinite(x['vencidoEn']))) &&
       o.validar(x)
     );
   };
@@ -170,7 +196,7 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
   const deOtraViva = (e: E, ahora: number): boolean =>
     e.dueno !== duenoDeEstaPestana() && ahora - e.latido < VIGENCIA_DEL_LATIDO_MS;
 
-  return {
+  const diario: DiarioDeEnvios<E> = {
     disponible() {
       try {
         const a = almacen();
@@ -185,9 +211,16 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       }
     },
     anotar(e, ahora = Date.now()) {
-      const entrada = { ...e, dueno: duenoDeEstaPestana(), latido: ahora } as unknown as E;
-      const id = o.idDe(entrada);
+      const id = o.idDe(e as E);
       const todas = leer(ahora);
+      // Repetir el mismo envío no quita la marca de vencido: solo la quita una respuesta del servidor.
+      const vencidoEn = todas.find((x) => o.idDe(x) === id)?.vencidoEn;
+      const entrada = {
+        ...e,
+        ...(vencidoEn === undefined ? {} : { vencidoEn }),
+        dueno: duenoDeEstaPestana(),
+        latido: ahora,
+      } as unknown as E;
       // Lo que esta pestaña vuelve a anotar sobre un envío ajeno vivo no se pisa.
       if (todas.some((x) => o.idDe(x) === id && deOtraViva(x, ahora))) return false;
       return escribir([...todas.filter((x) => o.idDe(x) !== id), entrada]);
@@ -222,5 +255,31 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       const todas = leer(ahora);
       escribir(todas.filter((e) => o.idDe(e) !== id || e.dueno !== duenoDeEstaPestana()));
     },
+    marcarVencido(id, ahora = Date.now()) {
+      const todas = leer(ahora);
+      if (!todas.some((e) => o.idDe(e) === id && e.vencidoEn === undefined)) return;
+      escribir(
+        todas.map((e) =>
+          o.idDe(e) === id && e.vencidoEn === undefined ? { ...e, vencidoEn: ahora } : e,
+        ),
+      );
+    },
+    quitarVencido(id, ahora = Date.now()) {
+      const todas = leer(ahora);
+      if (!todas.some((e) => o.idDe(e) === id && e.vencidoEn !== undefined)) return;
+      escribir(
+        todas.map((e) => {
+          if (o.idDe(e) !== id || e.vencidoEn === undefined) return e;
+          const resto = { ...e } as Record<string, unknown>;
+          delete resto['vencidoEn'];
+          return resto as unknown as E;
+        }),
+      );
+    },
+    vencido(id, ahora = Date.now()) {
+      return leer(ahora).some((e) => o.idDe(e) === id && e.vencidoEn !== undefined);
+    },
   };
+  diarios.push(diario as unknown as DiarioDeEnvios<EntradaBase>);
+  return diario;
 }

@@ -23,6 +23,7 @@ import {
   type VentaConCobro,
   type VentaConCobroPeticion,
 } from '@nucleo/pos';
+import { cobroVencido, marcarCobroVencido, quitarCobroVencido } from '@nucleo/pos/diario-de-cobro';
 import type {
   AnticipoRecibido,
   AnticiposServicio,
@@ -90,9 +91,23 @@ const salidas = new Map<string, number>();
 /**
  * Los documentos de esta pestaña cuyo envío venció el plazo (IT-244, ciclo 2) sin que el servidor haya contestado después.
  * El servidor pudo seguir trabajando: un 404 de la consulta no dice «no registrado». Solo una respuesta del servidor al mismo
- * envío (misma clave y cuerpo) o un 200 de la consulta los saca de aquí. Al recargar se olvidan: queda la consulta normal.
+ * envío (misma clave y cuerpo) o un 200 de la consulta los saca de aquí. Al recargar, lo dice la entrada del diario.
  */
 const vencidos = new Set<string>();
+/**
+ * La marca también queda en la entrada del diario de cobros (IT-244, decisión tras el segundo fallo): así sobrevive a recargar
+ * o a cerrar la pestaña. El conjunto de arriba cubre lo que salió sin anotación (venta a crédito sin pagos).
+ */
+const estaVencido = (documentoId: string): boolean =>
+  vencidos.has(documentoId) || cobroVencido(documentoId);
+const recordarVencido = (documentoId: string): void => {
+  vencidos.add(documentoId);
+  marcarCobroVencido(documentoId);
+};
+const olvidarVencido = (documentoId: string): void => {
+  vencidos.delete(documentoId);
+  quitarCobroVencido(documentoId);
+};
 /** El cobro anterior del documento sí quedó registrado: no se envía otro. */
 export const MENSAJE_COBRO_ANTERIOR_REGISTRADO =
   'El cobro anterior de este documento sí quedó registrado. No se cobró de nuevo: actualiza la lista.';
@@ -206,7 +221,7 @@ export class ControladorDeCobro {
 
   /** El envío en curso venció el plazo y el servidor no ha contestado: solo se repite el mismo envío (IT-244, ciclo 2). */
   get vencido(): boolean {
-    return this.ultimo !== null && vencidos.has(this.ultimo.documentoId);
+    return this.ultimo !== null && estaVencido(this.ultimo.documentoId);
   }
 
   private async lanzar(
@@ -259,7 +274,11 @@ export class ControladorDeCobro {
       return false;
     }
     const usuario = this.usuarioId();
-    if (usuario === null) return true;
+    // Sin persona en sesión no se puede revisar el diario: no sale nada (IT-244, decisión tras el segundo fallo).
+    if (usuario === null) {
+      this.error.set({ clase: 'regla', mensaje: AVISO_SIN_SESION, recargar: false });
+      return false;
+    }
     const previa = cobrosPendientesDe(usuario).find((e) => e.documentoId === datos.documentoId);
     if (!previa) return true;
     const vuelta = this.vuelta;
@@ -319,13 +338,13 @@ export class ControladorDeCobro {
       this.detenerLatido();
       this.envio.descartar();
       resolverCobro(datos.documentoId);
-      vencidos.delete(datos.documentoId);
+      olvidarVencido(datos.documentoId);
       this.fase.set('registrado');
     } else if (existe === 'no') {
       this.fase.set('no-registrado');
     } else {
       // Tras un vencimiento, el 404 no resuelve nada: se dice qué hacer (IT-244, ciclo 2).
-      if (vencidos.has(datos.documentoId) && !r.ok && r.error.clase === 'no-existe')
+      if (estaVencido(datos.documentoId) && !r.ok && r.error.clase === 'no-existe')
         this.error.set({
           clase: 'sin-red',
           codigo: CODIGO_PLAZO_VENCIDO,
@@ -333,7 +352,7 @@ export class ControladorDeCobro {
           recargar: false,
         });
       this.fase.set(
-        antes === 'no-registrado' && vencidos.has(datos.documentoId) ? 'por-confirmar' : antes,
+        antes === 'no-registrado' && estaVencido(datos.documentoId) ? 'por-confirmar' : antes,
       );
     }
   }
@@ -401,7 +420,7 @@ export class ControladorDeCobro {
     if (!respuesta) return 'desconocido';
     const { existe } = respuesta;
     if (existe !== 'desconocido') {
-      vencidos.delete(documentoId);
+      olvidarVencido(documentoId);
       const t = this.latidosApartados.get(documentoId);
       if (t !== undefined) clearInterval(t);
       this.latidosApartados.delete(documentoId);
@@ -474,7 +493,7 @@ export class ControladorDeCobro {
       : noEsta &&
           !volaba &&
           !sigueEnElAire(d.documentoId) &&
-          !vencidos.has(d.documentoId) &&
+          !estaVencido(d.documentoId) &&
           salidas.get(d.documentoId) === antes
         ? 'no'
         : 'desconocido';
@@ -522,7 +541,7 @@ export class ControladorDeCobro {
     }
     this.detenerLatido();
     resolverCobro(d.documentoId);
-    vencidos.delete(d.documentoId);
+    olvidarVencido(d.documentoId);
     if (destino === 'aplicado' && r.ok) {
       this.resuelto.set(normalizar(r.valor, d));
       this.error.set(null);
@@ -555,7 +574,7 @@ function enVuelo<R>(documentoId: string, llamada: () => Promise<R>): Promise<R> 
   const latido = setInterval(() => renovarLatido(documentoId), INTERVALO_DEL_LATIDO_MS);
   return llamada()
     .then((r) => {
-      if (esVencimiento(r as { ok: boolean })) vencidos.add(documentoId);
+      if (esVencimiento(r as { ok: boolean })) recordarVencido(documentoId);
       return r;
     })
     .finally(() => {

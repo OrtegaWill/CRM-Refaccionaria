@@ -472,6 +472,64 @@ describe('Cobro: vencido y después 404; cobro anterior en el diario (IT-244, ci
     expect(b.fase()).toBe('registrado');
   });
 
+  it('IT-244 (marca en el diario): vencido, recarga y 404: nada se habilita; repetir el mismo envío lo resuelve', async () => {
+    const { pos, claves, cuerpos, nuevo } = armar([VENCIDO, COBRADO], [NO_ESTA, NO_ESTA]);
+    const a = nuevo();
+    const cuerpo = cobroPropio();
+    await a.cobrarDocumento(cuerpo);
+    expect(a.vencido).toBe(true);
+    const marcada = () =>
+      cobrosPendientesDe('ana-244').find((e) => e.documentoId === cuerpo.documentoId);
+    expect(marcada()?.vencidoEn).toBeDefined();
+    const dueno = marcada()?.dueno ?? '';
+
+    // Recarga: la memoria de los módulos se pierde; el diario (localStorage) no.
+    vi.resetModules();
+    const fresco = await import('./cobro');
+    const { cobrosPendientesDe: pendientes, usarPestana } = await import('@nucleo/pos');
+    // La pestaña recargada conserva su dueño (la original ya no vive): sin esto se tomaría por un duplicado.
+    usarPestana({ dueno: () => dueno, lista: Promise.resolve(), vivaDe: async () => null });
+    const b = new fresco.ControladorDeCobro(
+      pos as unknown as PosServicio,
+      {} as unknown as VentasServicio,
+      () => 'ana-244',
+    );
+    const entrada = pendientes('ana-244').find((e) => e.documentoId === cuerpo.documentoId);
+    await b.recuperar(entrada as EntradaDeDiario);
+    expect(b.fase()).not.toBe('no-registrado');
+    expect(b.sinConfirmar().map((x) => x.documentoId)).toContain(cuerpo.documentoId);
+    expect(marcada()).toBeDefined();
+    // No sale otro cobro del documento.
+    await b.cobrarDocumento({
+      ...cuerpo,
+      pagos: [{ pagoId: 'pg-otro', formaPagoId: 'EFE', importe: 100 }],
+    });
+    expect(pos.cobrarDocumento).toHaveBeenCalledTimes(1);
+    expect(b.error()?.mensaje).toBe(fresco.MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER);
+    expect(marcada()?.vencidoEn).toBeDefined();
+
+    // El mismo envío, con la misma clave y el mismo cuerpo: la respuesta del servidor lo resuelve.
+    await a.reintentar();
+    expect(claves).toHaveLength(2);
+    expect(claves[1]).toBe(claves[0]);
+    expect(cuerpos[1]).toEqual(cuerpos[0]);
+    expect(a.fase()).toBe('registrado');
+    expect(marcada()).toBeUndefined();
+  });
+
+  it('IT-244: sin persona en sesión no se envía ni la venta a crédito (no se puede revisar el diario)', async () => {
+    configurarVen();
+    const ventas = { confirmarPendiente: vi.fn() };
+    const c = new ControladorDeCobro(
+      {} as unknown as PosServicio,
+      ventas as unknown as VentasServicio,
+      () => null,
+    );
+    await c.venderACredito({ documentoId: uuidV7() } as never);
+    expect(ventas.confirmarPendiente).not.toHaveBeenCalled();
+    expect(c.error()?.mensaje).toBe(AVISO_SIN_SESION);
+  });
+
   it('IT-243 rev. 2: si el cobro anterior sí quedó registrado, no sale otro', async () => {
     const { pos, nuevo } = armar([CAIDA], [{ ok: true, valor: { folio: 'ZQ-000418' } }]);
     const a = nuevo();
