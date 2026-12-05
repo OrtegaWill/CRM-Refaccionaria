@@ -10,7 +10,7 @@ public static class PermisosDeCatalogo
     public const string PrecioConsultar = "cat.precio.consultar";
     public const string PrecioAdministrar = "cat.precio.administrar";
 
-    /// <summary>Ver y escribir el costo de referencia, el margen mínimo y los avisos que revelan el costo (SPEC-CAT-001 §9).</summary>
+    /// <summary>Ver y escribir el costo de referencia, ver el margen mínimo y los avisos que revelan el costo (SPEC-CAT-001 §9). Cambiar el margen exige además <see cref="PrecioAdministrar"/> (DEC-209).</summary>
     public const string CostoConsultar = "cat.costo.consultar";
 
     /// <summary>Resolver la autorización de un precio por debajo del costo (DEC-116 punto 3, BR-CORE-004).</summary>
@@ -52,7 +52,7 @@ public static class DeclaracionCatalogo
             new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa, Comprador]),
             new(PermisosDeCatalogo.PrecioConsultar, "Consultar listas de precios y precios", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
             new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
-            new(PermisosDeCatalogo.CostoConsultar, "Consultar y escribir el costo de referencia y el margen mínimo", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador, Administrativo, Direccion]),
+            new(PermisosDeCatalogo.CostoConsultar, "Consultar y escribir el costo de referencia y consultar el margen mínimo", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador, Administrativo, Direccion]),
             new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

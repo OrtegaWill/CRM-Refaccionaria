@@ -34,9 +34,12 @@ const DE_PRODUCTO = {
 };
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 
-async function montar(margenes: object[] = [DE_CATEGORIA, DE_PRODUCTO]) {
+async function montar(
+  margenes: object[] = [DE_CATEGORIA, DE_PRODUCTO],
+  concedidos = ['cat.costo.consultar', 'cat.precio.administrar'],
+) {
   const ctl = configurar();
-  await conSesion(ctl, permisos('cat.costo.consultar'));
+  await conSesion(ctl, permisos(...concedidos));
   const f = TestBed.createComponent(Margenes);
   f.detectChanges();
   ctl.expectOne(`${API}/cat/categorias?pagina=1&tamano=200`).flush(pagina([CAT]));
@@ -77,6 +80,45 @@ describe('Margen mínimo (IT-029 C6; SPEC-CAT-001 §5.1 y §9, FR-CAT-011)', () 
     expect(el.textContent).not.toContain('%');
     ctl.expectNone((r) => r.url.includes('margenes-minimos'));
     ctl.expectNone((r) => r.method !== 'GET' || r.url.includes('/cat/'));
+  });
+
+  it('DEC-209: sin cat.precio.administrar se consulta el margen y no se ofrece cambiarlo', async () => {
+    const m = await montar(undefined, ['cat.costo.consultar']);
+    expect(m.el.textContent).toContain('20 %');
+    expect(m.el.querySelector('[data-solo-consulta]')).not.toBeNull();
+    expect(boton(m.el, 'Fijar un margen')).toBeNull();
+    expect(boton(m.el, 'Cambiar el margen de Categoría de prueba')).toBeNull();
+    expect(m.el.textContent).not.toContain('Acciones');
+    // Enter sobre una fila tampoco abre el formulario.
+    const rejilla = m.el.querySelector('[role="grid"]') as HTMLElement;
+    for (const key of ['ArrowDown', 'Enter']) {
+      rejilla.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await asentar(m.f);
+    }
+    expect(panel()).toBeNull();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('DEC-209: sin cat.precio.administrar y sin márgenes, el estado vacío no ofrece fijar uno', async () => {
+    const m = await montar([], ['cat.costo.consultar']);
+    expect(boton(m.el, 'Fijar un margen')).toBeNull();
+    boton(m.el, 'Volver a cargar')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${M}?pagina=1&tamano=50`).flush(pagina([]));
+    await asentar(m.f);
+    expect(panel()).toBeNull();
+  });
+
+  it('DEC-209: cat.precio.administrar sin cat.costo.consultar no muestra ni pide el margen', async () => {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('cat.precio.administrar'));
+    const f = TestBed.createComponent(Margenes);
+    f.detectChanges();
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('No tienes permiso');
+    expect(boton(el, 'Fijar un margen')).toBeNull();
+    ctl.expectNone((r) => r.url.includes('margenes-minimos'));
   });
 
   it('fijar el de una categoría nueva: PUT con categoriaId y porcentaje, sin version', async () => {
