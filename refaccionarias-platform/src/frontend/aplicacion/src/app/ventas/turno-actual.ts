@@ -134,7 +134,14 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
             <a routerLink="../pendientes">Pendientes de cobro</a>
           </div>
           <h3 class="titulo-seccion">Movimientos de caja</h3>
-          @if (movimientos().length === 0) {
+          @if (errorDeMovimientos(); as e) {
+            <ui-aviso tono="peligro" data-error-movimientos>
+              No se pudieron leer los movimientos. {{ e.mensaje }}
+              <button uiBoton type="button" data-reintentar-movimientos (click)="cargar()">
+                Reintentar
+              </button>
+            </ui-aviso>
+          } @else if (movimientos().length === 0) {
             <p class="texto" data-sin-movimientos>No hay movimientos en este turno.</p>
           } @else {
             <ul class="lista" data-movimientos>
@@ -158,7 +165,14 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
           @if (errorDeAccion(); as e) {
             <ui-aviso tono="peligro" data-error-abrir>{{ e.mensaje }}</ui-aviso>
           }
-          @if (cajas().length === 0) {
+          @if (errorDeCajas(); as e) {
+            <ui-aviso tono="peligro" data-error-cajas>
+              No se pudieron leer las cajas. {{ e.mensaje }}
+              <button uiBoton type="button" data-reintentar-cajas (click)="cargar()">
+                Reintentar
+              </button>
+            </ui-aviso>
+          } @else if (cajas().length === 0) {
             <ui-aviso tono="advertencia" data-sin-cajas>
               Todavía no hay cajas configuradas. Pide al administrador que las dé de alta en Caja,
               Cajas. Sin una caja no se puede abrir un turno.
@@ -229,6 +243,8 @@ export class TurnoActual {
   protected readonly turno = signal<Turno | null>(null);
   protected readonly movimientos = signal<readonly MovimientoDeCaja[]>([]);
   protected readonly cajas = signal<readonly OpcionSelector[]>([]);
+  protected readonly errorDeMovimientos = signal<ErrorDeApi | null>(null);
+  protected readonly errorDeCajas = signal<ErrorDeApi | null>(null);
   protected readonly cajaId = signal<string | null>(null);
   protected readonly fondo = signal('');
   protected readonly errores = signal<Readonly<Record<string, string>>>({});
@@ -268,9 +284,11 @@ export class TurnoActual {
     if (r.valor) {
       const m = await this.api.listarMovimientos(r.valor.id);
       this.movimientos.set(m.ok ? m.valor.datos : []);
+      this.errorDeMovimientos.set(m.ok ? null : m.error);
     } else {
       this.movimientos.set([]);
       const c = await this.api.listarCajas({ pagina: 1, tamano: 200, activa: true });
+      this.errorDeCajas.set(c.ok ? null : c.error);
       this.cajas.set(
         c.ok
           ? c.valor.datos
@@ -305,6 +323,7 @@ export class TurnoActual {
     }
     this.turno.set(r.valor);
     this.movimientos.set([]);
+    this.errorDeMovimientos.set(null);
     this.notificaciones.mostrar('Turno abierto');
   }
 
