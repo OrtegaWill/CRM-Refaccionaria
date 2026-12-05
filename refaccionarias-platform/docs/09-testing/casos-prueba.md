@@ -106,7 +106,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
 | CP-TER-50 | Dado un tercero con dos contactos, cuando marco uno como principal, entonces solo uno queda como principal | US-TER-002 | FR-TER-003, FR-TER-004 | Integración |
 | CP-TER-51 | Dado un tercero con ventas, cuando intento eliminarlo, entonces solo puedo inactivarlo | US-TER-003 | FR-TER-006, FR-TER-007, FR-TER-011 | Integración |
-| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura (prevalece, DEC-204; pendiente de construir) | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
+| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura (prevalece, DEC-204; construido en IT-200 e IT-203) | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
 | CP-TER-53 | Dada una unidad con un identificador ya registrado, cuando la capturo de nuevo, entonces se me muestra la existente | US-TER-005 | FR-TER-012, FR-AUT-011 | Integración |
 | CP-CAT-50 | Dado un código interno existente, cuando lo repito, entonces se rechaza | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
 | CP-CAT-51 | Dado un servicio, entonces no admite existencias | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
@@ -141,7 +141,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-VEN-51 | Dada una cotización cuya vigencia terminó, cuando corre la tarea, entonces queda vencida | US-VEN-007 | FR-VEN-001, FR-VEN-003 | Integración |
 | CP-VEN-52 | Dada una devolución con saldo a favor, cuando el cliente compra de nuevo, entonces puede aplicarlo | US-VEN-010 | FR-VEN-010, FR-FIN-012 | Integración |
 | CP-VEN-53 | Dado un anticipo de 500.00 aplicado a un documento de 1,200.00, entonces queda por cobrar 700.00 y el saldo del anticipo es 0.00. Aplicar más que el saldo se rechaza | US-VEN-011 | FR-VEN-013, FR-FIN-011 | Integración |
-| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; DEC-207; servidor construido en IT-201, SPEC-VEN-002 §14: `CotizacionContextoPruebas`; pendiente la interfaz) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
+| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; DEC-207; servidor en IT-201, SPEC-VEN-002 §14: `CotizacionContextoPruebas`; interfaz en IT-208: `contexto-de-busqueda.spec.ts` y `pase-a-cotizacion.spec.ts`) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
 | CP-POS-50 | Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide | US-POS-001 | FR-POS-001 | Integración |
 | CP-POS-51 | Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76 | US-POS-002 | FR-POS-004, FR-POS-012 | Integración |
 | CP-POS-52 | Dada una reimpresión, entonces lleva la marca de copia | US-POS-003 | FR-POS-005, FR-POS-010 | Integración |
@@ -200,6 +200,10 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-TAL-71 | Dada una orden con piezas entregadas y no devueltas, entonces no se cancela hasta devolverlas o clasificarlas | US-TAL-026 | FR-TAL-014 | Integración |
 | CP-TAL-72 | Dado un cliente con dos unidades y cinco órdenes, cuando abro su ficha, entonces veo las órdenes agrupadas por unidad con fecha, trabajos y total | US-TAL-022 | FR-TAL-010, FR-TER-009 | Integración |
 
+### Importación de clientes y proveedores (SPEC-TER-001 §14.12)
+
+Sus 19 casos y los criterios IMP-1 a IMP-7 están en la especificación, con numeración local; no tienen identificador `CP-` y no entran en los totales de §4. El caso 15 es el alta del mismo identificador fiscal a media aplicación: la carga falla completa; confirmada antes de aplicar, se resuelve por la regla 2 de §14.5. El caso 19 (medición con 50,000 filas) está pendiente. Pruebas por caso: `matriz-trazabilidad.md`.
+
 ## 3. Cobertura de las reglas de negocio
 
 Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" = la cita una historia de E1 o E2 con casos propios. "Unitaria" = regla de E1 o E2 sin escenario ni caso propio: se cubre con una prueba unitaria de regla que debe definirse en la especificación antes de construir. "Posterior" = solo aplica a V1, V2 o módulos futuros.
@@ -245,7 +249,7 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 | BR-AUT-005 | Escenario | CP-AUT-04 |
 | BR-AUT-006 | Historia | US-AUT-005 |
 | BR-AUT-007 | Historia | US-AUT-002 |
-| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54: servidor en IT-201; pendiente la interfaz) |
+| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54: servidor en IT-201; interfaz en IT-208) |
 | BR-AUT-009 | Posterior | — |
 | BR-INV-001 | Escenario | CP-INV-01 |
 | BR-INV-002 | Escenario | CP-INV-02 |

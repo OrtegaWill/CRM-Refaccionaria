@@ -274,6 +274,9 @@ public sealed class Credito(
         }
 
         var (aplicacion, estado) = await libro.AplicarAsync(actor, documento, origen, "devolucion", reducido, null, cancelacion);
+        await registro.BitacoraAsync(
+            "fin_documento_cobrar", documento.Id, "devolucion", new Dictionary<string, object?> { ["saldo"] = documento.Saldo, ["estado"] = documento.Estado },
+            new Dictionary<string, object?> { ["saldo"] = estado.Saldo, ["estado"] = estado.Estado, ["importe"] = reducido, ["origen_tipo"] = origen.Tipo, ["origen_id"] = origen.Id }, cancelacion);
         await registro.EventoAsync(
             actor, EventosDeFinanzas.AplicacionRegistrada, new { terceroId = documento.TerceroId, origen, aplicaciones = new[] { aplicacion }, documentos = new[] { estado } }, cancelacion);
         return Resultado.Correcto(new SaldoReducido(reducido, estado.Saldo));

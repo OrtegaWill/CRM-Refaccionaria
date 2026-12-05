@@ -11,11 +11,17 @@ while [ $# -gt 0 ]; do
 done
 [ -f "$ARCHIVO" ] || { echo "Uso: sudo ./confiar-pc.sh autoridad-local.crt [--huella AA:BB:...]" >&2; exit 2; }
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: use sudo." >&2; exit 1; }
-openssl x509 -in "$ARCHIVO" -noout > /dev/null 2>&1 || { echo "ERROR: el archivo no es un certificado válido en formato PEM." >&2; exit 1; }
-openssl x509 -in "$ARCHIVO" -noout -text | grep -q 'CA:TRUE' || { echo "ERROR: el certificado no es una autoridad; no se instala." >&2; exit 1; }
-if grep -q 'PRIVATE KEY' "$ARCHIVO"; then echo "ERROR: el archivo contiene una llave privada. Copie solo el certificado público." >&2; exit 1; fi
-HUELLA="$(openssl x509 -in "$ARCHIVO" -noout -fingerprint -sha256 | cut -d= -f2)"
-SUJETO="$(openssl x509 -in "$ARCHIVO" -noout -subject | sed 's/^subject= *//')"
+# IN-3: se trabaja sobre una copia, y lo que se instala es solo el certificado leído y comprobado, nunca el archivo recibido.
+TEMPORAL="$(mktemp -d)"; trap 'rm -rf "$TEMPORAL"' EXIT
+DADO="$TEMPORAL/dado.pem"; CERTIFICADO="$TEMPORAL/autoridad.crt"
+cat -- "$ARCHIVO" > "$DADO"
+openssl x509 -in "$DADO" -out "$CERTIFICADO" 2> /dev/null || { echo "ERROR: el archivo no es un certificado válido en formato PEM." >&2; exit 1; }
+if grep -aq 'PRIVATE KEY' "$DADO"; then echo "ERROR: el archivo contiene una llave privada. Copie solo el certificado público." >&2; exit 1; fi
+CUANTOS="$({ grep -ao -- '-----BEGIN [A-Z0-9 ]*CERTIFICATE-----' "$DADO" || true; } | wc -l)"
+[ "$CUANTOS" -eq 1 ] || { echo "ERROR: IN-3: el archivo debe traer un solo certificado en formato PEM (trae $CUANTOS); no se instala." >&2; exit 1; }
+openssl x509 -in "$CERTIFICADO" -noout -text | grep -q 'CA:TRUE' || { echo "ERROR: el certificado no es una autoridad; no se instala." >&2; exit 1; }
+HUELLA="$(openssl x509 -in "$CERTIFICADO" -noout -fingerprint -sha256 | cut -d= -f2)"
+SUJETO="$(openssl x509 -in "$CERTIFICADO" -noout -subject | sed 's/^subject= *//')"
 echo "Autoridad: $SUJETO"; echo "Huella SHA-256: $HUELLA"
 if [ -n "$HUELLA_ESPERADA" ]; then
   esperada="$(printf '%s' "${HUELLA_ESPERADA#SHA256:}" | tr -d ' :' | tr 'a-f' 'A-F')"; real="$(printf '%s' "$HUELLA" | tr -d ':')"
@@ -26,9 +32,9 @@ elif [ "$SI" != 1 ]; then
 fi
 NOMBRE="plataforma-$(printf '%s' "$HUELLA" | tr -d ':' | cut -c1-12 | tr 'A-F' 'a-f')"
 if [ -d /usr/local/share/ca-certificates ] && command -v update-ca-certificates > /dev/null; then
-  install -m 644 "$ARCHIVO" "/usr/local/share/ca-certificates/$NOMBRE.crt"; update-ca-certificates > /dev/null
+  DESTINO="/usr/local/share/ca-certificates/$NOMBRE.crt"; install -m 644 "$CERTIFICADO" "$DESTINO"; update-ca-certificates > /dev/null
 elif [ -d /etc/pki/ca-trust/source/anchors ] && command -v update-ca-trust > /dev/null; then
-  install -m 644 "$ARCHIVO" "/etc/pki/ca-trust/source/anchors/$NOMBRE.crt"; update-ca-trust extract
+  DESTINO="/etc/pki/ca-trust/source/anchors/$NOMBRE.crt"; install -m 644 "$CERTIFICADO" "$DESTINO"; update-ca-trust extract
 else
   echo "ERROR: no se reconoce el almacén de confianza del sistema (se esperaba update-ca-certificates o update-ca-trust)." >&2; exit 1
 fi
@@ -37,7 +43,7 @@ echo "Listo: el sistema confía en la autoridad ($NOMBRE)."
 if command -v certutil > /dev/null && [ -n "${SUDO_USER:-}" ]; then
   casa="$(getent passwd "$SUDO_USER" | cut -d: -f6)"
   if [ -d "$casa/.pki/nssdb" ]; then
-    runuser -u "$SUDO_USER" -- certutil -d "sql:$casa/.pki/nssdb" -A -t "C,," -n "$NOMBRE" -i "$ARCHIVO" && echo "Agregada también a la base de navegadores de $SUDO_USER."
+    runuser -u "$SUDO_USER" -- certutil -d "sql:$casa/.pki/nssdb" -A -t "C,," -n "$NOMBRE" -i "$DESTINO" && echo "Agregada también a la base de navegadores de $SUDO_USER."
   fi
 fi
 echo "Firefox usa su propio almacén: ver LEEME.md, apartado Confianza en las PCs."
