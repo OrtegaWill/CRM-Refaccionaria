@@ -106,6 +106,17 @@ internal static class RutasDeCobros
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        return RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, documentoId, copia ?? false, ParametrosDeConsulta.Texto(http, "formato"), ct));
+        var reembolsos = new List<Guid>();
+        foreach (var texto in http.Request.Query["reembolso"])
+        {
+            if (!Guid.TryParse(texto, out var pagoId))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            reembolsos.Add(pagoId);
+        }
+
+        return RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, documentoId, copia ?? false, ParametrosDeConsulta.Texto(http, "formato"), reembolsos, ct));
     }
 }

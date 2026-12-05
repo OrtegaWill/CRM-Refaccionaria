@@ -115,20 +115,37 @@ function pagosDe(c: Comprobante, n: number, filas: string[], importe: (x: number
   }
 }
 
-/** El dinero devuelto, un renglón por reembolso y con el signo que mandó el servidor: la pantalla no suma. */
+/**
+ * El dinero devuelto, un renglón por reembolso y con el signo que mandó el servidor: la pantalla no suma. Si el servidor
+ * marcó cuáles son de la operación, van primero y los demás aparte, bajo la marca de copia: no son una entrega nueva.
+ */
 function reembolsosDe(
   c: Comprobante,
   n: number,
   filas: string[],
   importe: (x: number) => string,
 ): void {
-  if (!c.reembolsos?.length) return;
+  const todos = c.reembolsos;
+  if (!todos?.length) return;
+  const renglones = (lista: typeof todos) => {
+    for (const r of lista) {
+      filas.push(derecha(r.descripcion, importe(r.importe), n));
+      if (r.referencia) filas.push(cortar(`  Ref: ${r.referencia}`, n));
+    }
+  };
   filas.push('-'.repeat(n));
-  filas.push('Reembolsos en caja');
-  for (const r of c.reembolsos) {
-    filas.push(derecha(r.descripcion, importe(r.importe), n));
-    if (r.referencia) filas.push(cortar(`  Ref: ${r.referencia}`, n));
+  if (todos.every((r) => r.deEstaOperacion === undefined)) {
+    filas.push('Reembolsos en caja');
+    renglones(todos);
+    return;
   }
+  filas.push('Reembolsos de esta operación');
+  renglones(todos.filter((r) => r.deEstaOperacion === true));
+  const otros = todos.filter((r) => r.deEstaOperacion !== true);
+  if (otros.length === 0) return;
+  filas.push(centrar('*** COPIA ***', n));
+  filas.push('Otros reembolsos (COPIA)');
+  renglones(otros);
 }
 
 /**

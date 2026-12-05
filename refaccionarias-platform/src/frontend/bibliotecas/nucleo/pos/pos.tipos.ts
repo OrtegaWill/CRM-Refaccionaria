@@ -395,6 +395,8 @@ export interface Comprobante {
     readonly descripcion: string;
     readonly importe: number;
     readonly referencia?: string | null;
+    /** Solo si se pidió `reembolso`: `false` es dinero de otra operación del mismo documento. */
+    readonly deEstaOperacion?: boolean;
   }[];
   readonly cajero?: PersonaRef | null;
   readonly caja?: { readonly clave?: string; readonly nombre?: string } | null;

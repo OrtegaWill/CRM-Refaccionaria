@@ -421,6 +421,8 @@ export class DevolucionPanel implements OnInit {
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly porVer = inject(ReembolsosPorVer);
+  /** Los `pagoId` del último envío con caja de este panel: el comprobante de su resultado marca solo esos. */
+  private pagosEnviados: readonly string[] | undefined;
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
@@ -430,7 +432,10 @@ export class DevolucionPanel implements OnInit {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
     this.porVer.marcarAbierto(this.doc().id);
-    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
+    // Lo recuperado trae sus pagos; lo demás es el resultado del último envío de este panel.
+    const pagoIds =
+      this.op.recuperadas().find((r) => r.operacionId === operacion)?.pagoIds ?? this.pagosEnviados;
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso', pagoIds);
   }
 
   protected readonly motivos = new MotivosDeVenta(
@@ -786,6 +791,7 @@ export class DevolucionPanel implements OnInit {
         reembolsos,
       };
       this.enviadaConCaja = true;
+      this.pagosEnviados = datos.pagoIds;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
@@ -856,7 +862,8 @@ export class DevolucionPanel implements OnInit {
     if (!e || e.destino === 'por-confirmar') return;
     const r = e.resultado;
     // Con dinero de caja ya confirmado, su comprobante queda por ver aunque se cierre sin imprimir (IT-166, C7).
-    if (e.datos.pagoIds.length > 0 && yaRegistrada(r)) this.porVer.recordar(e.datos.documentoId);
+    if (e.datos.pagoIds.length > 0 && yaRegistrada(r))
+      this.porVer.recordar(e.datos.documentoId, e.datos.pagoIds);
     if (r.ok) {
       const v = r.valor;
       this.resultado.set(
