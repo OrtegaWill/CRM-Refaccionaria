@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 9:35 a.m.: relevo «refac»
+
+- Continuar desde `docs/relevo-refac.md` (pendientes completos). Orden vigente: no lanzar tareas.
+
 ## 5 de diciembre, 8:25 a.m.: límite de uso alcanzado, sesión detenida
 
 - Sin agentes en curso. La fila `fila.sh` quedó detenida; faltan por subir las ramas desde IT-350 en su arreglo, más IT-342 (ya revisada, PASA, agregada a la fila).
