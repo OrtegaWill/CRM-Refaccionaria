@@ -1,0 +1,15 @@
+/* IT-319: «Alternativas y sustitutos» cabe en el panel amplio a 1280×720 sin desplazarlo de lado. */
+.tabla-alternativas th,
+.tabla-alternativas td {
+  padding-inline: var(--space-2);
+}
+
+.tabla-alternativas td:first-child {
+  overflow-wrap: anywhere;
+}
+
+.acciones-alternativa {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}

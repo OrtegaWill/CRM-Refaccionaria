@@ -379,6 +379,9 @@ internal sealed class CreditoDePrueba(ComandosSql sql, IConexionOperacion operac
     public Task<Resultado<SaldoReducido>> ReducirSaldoDeDocumentoAsync(Guid documentoVentaId, decimal importeMaximo, OrigenDeOperacion origen, CancellationToken cancelacion) =>
         throw new NotSupportedException("Fuera de IT-040.");
 
+    public Task<Resultado<AbonosDeclarados>> DeclararAbonosASaldoFavorAsync(Guid documentoVentaId, decimal importe, OrigenDeOperacion origen, CancellationToken cancelacion) =>
+        throw new NotSupportedException("Fuera de IT-040.");
+
     public Task<Resultado<DocumentoPorCobrarCancelado>> CancelarDocumentoPorCobrarAsync(Guid documentoVentaId, OrigenDeOperacion origen, CancellationToken cancelacion) =>
         throw new NotSupportedException("Fuera de IT-040.");
 }

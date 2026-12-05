@@ -1,6 +1,8 @@
 /** Textos de los errores de INV por código (SPEC-INV-001 §5.1 y SPEC-INV-002 §5.1). */
 export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.almacen.clave_repetida': 'Ya existe un almacén con esa clave en esta sucursal.',
+  'inv.almacen.con_negativos_pendientes':
+    'El almacén tiene existencias negativas por regularizar. Regularízalas antes de desactivarlo.',
   'inv.almacen.con_existencia':
     'No se puede desactivar: el almacén tiene existencia, reservas o mercancía en tránsito.',
   'inv.ubicacion.clave_repetida':

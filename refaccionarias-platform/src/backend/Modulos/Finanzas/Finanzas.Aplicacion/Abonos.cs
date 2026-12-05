@@ -338,6 +338,21 @@ public sealed class Abonos(
         var porCancelacion = originales.Where(f => compensadasPor.ContainsKey(f.Id)).GroupBy(f => f.DocumentoCobrarId).ToList();
 
         // Lo que impide la reversa se decide antes de escribir nada.
+        // Si una devolución convirtió en saldo a favor lo abonado a alguno de sus documentos, revertir volvería a cobrar mercancía devuelta (DEC-219, H-45 A). Con varios abonos
+        // en el documento no se distingue cuál se convirtió: se bloquean todos (DEC-228).
+        if (documentosTomados.Count > 0)
+        {
+            var devuelto = Convert.ToDecimal(
+                await sql.EscalarAsync(
+                    "SELECT COALESCE(SUM(importe), 0) FROM fin_devolucion_de_abono WHERE empresa_id = @e AND documento_cobrar_id IN (" + Utiles.Lista("@d", documentosTomados.Count) + ")", cancelacion,
+                    [("@e", actor.EmpresaId), .. documentosTomados.Select((d, i) => ($"@d{i}", (object?)d.Id))]),
+                System.Globalization.CultureInfo.InvariantCulture);
+            if (devuelto > 0m)
+            {
+                return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.AbonoDevueltoASaldoFavorPor(devuelto));
+            }
+        }
+
         // Los saldos a favor que la reversa toca se bloquean juntos, por identificador y en una sola lectura (después de la línea y de los documentos).
         var idsDeFavor = new List<Guid>();
         if (abono.SaldoFavorId is { } sf)

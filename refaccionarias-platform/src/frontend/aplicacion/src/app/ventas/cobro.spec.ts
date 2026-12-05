@@ -1,8 +1,9 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
-import { VIGENCIA_DEL_LATIDO_MS } from '@nucleo/comun/diario-de-envios';
+import { VIGENCIA_DEL_LATIDO_MS, usarPestana } from '@nucleo/comun/diario-de-envios';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
+import type { CandadosLike, Pestana } from '@nucleo/comun/pestana';
 import { adaptadorDePos } from '../credito/adaptador-de-pos';
 import {
   PosServicio,
@@ -16,7 +17,12 @@ import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { POS, VEN, configurarVen } from '../../pruebas/ven';
-import { ControladorDeCobro, MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER, rutaDeCobro } from './cobro';
+import {
+  ControladorDeCobro,
+  MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER,
+  MENSAJE_COBRO_EN_OTRA_PESTANA,
+  rutaDeCobro,
+} from './cobro';
 
 const CUERPO = {
   documentoTipo: 'ven.documento' as const,
@@ -627,5 +633,188 @@ describe('H8 (IT-267): ruta de la sonda del cobro (R5, C4)', () => {
     expect(rutaDeCobro('venta')).toEqual({ tipo: 'venta' });
     expect(rutaDeCobro('documento')).toEqual({ tipo: 'cobro' });
     expect(rutaDeCobro('anticipo')).toEqual({ tipo: 'cobro' });
+  });
+});
+
+describe('IT-329 (H2): cobro de una pestaña cerrada, sin esperar la vigencia del latido', () => {
+  const DIARIO = 'pos.diario-de-cobros';
+  let anterior: Pestana | null = null;
+  afterEach(() => {
+    if (anterior) usarPestana(anterior);
+    anterior = null;
+    Reflect.deleteProperty(navigator, 'locks');
+    limpiar();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  /** «Esta pestaña» y lo que dicen los candados de la dueña (`null`: sin Web Locks). */
+  function conPestana(duenaViva: boolean | null): void {
+    anterior = usarPestana({
+      dueno: () => 'esta',
+      lista: Promise.resolve(),
+      vivaDe: async () => duenaViva,
+    });
+    if (duenaViva === null) return;
+    const locks: CandadosLike = {
+      request: async (nombre, _o, cuando) =>
+        cuando(duenaViva && nombre === 'pos-pestana-otra' ? null : { name: nombre }),
+      query: async () => ({ held: [] }),
+    };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+  }
+
+  function deOtra(documentoId: string, antiguedadMs = 1000): EntradaDeDiario {
+    const e: EntradaDeDiario = {
+      usuarioId: 'ana',
+      tipo: 'documento',
+      ruta: 'cobro',
+      clave: 'k-otra',
+      documentoId,
+      pagoIds: ['pg-1'],
+      dueno: 'otra',
+      latido: Date.now() - antiguedadMs,
+    };
+    localStorage.setItem(DIARIO, JSON.stringify([e]));
+    return e;
+  }
+  const duenoGuardado = () =>
+    (JSON.parse(localStorage.getItem(DIARIO) ?? '[]') as EntradaDeDiario[])[0]?.dueno;
+  const noExiste = { status: 404, statusText: 'Not Found' };
+  const cerrada = { status: 400, statusText: 'Bad Request' };
+
+  async function montar(adaptar: (p: PosServicio) => PosServicio = (p) => p) {
+    const ctl = configurarVen();
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const c = new ControladorDeCobro(
+      adaptar(TestBed.inject(PosServicio)),
+      TestBed.inject(VentasServicio),
+      () => 'ana',
+    );
+    return { ctl, c };
+  }
+
+  it('IT-329: dueña cerrada y latido fresco: consulta, sondea y deja cobrar', async () => {
+    conPestana(false);
+    const { ctl, c } = await montar();
+    const cuerpo = cobroPropio();
+    deOtra(cuerpo.documentoId);
+    void c.cobrarDocumento(cuerpo);
+    await esperar();
+    ctl.expectOne(PAGO).flush({}, noExiste);
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe('k-otra');
+    sonda.flush({ codigo: 'core.peticion_mal_formada' }, cerrada);
+    await esperar();
+    const nuevo = ctl.expectOne(`${POS}/cobros`);
+    expect(nuevo.request.headers.get('Idempotency-Key')).not.toBe('k-otra');
+    nuevo.error(new ProgressEvent('error'), { status: 0 });
+    await esperar();
+    c.descartar();
+  });
+
+  it('IT-329: dueña cerrada y la sonda no sabe (el original sigue): no sale otro cobro', async () => {
+    conPestana(false);
+    const { ctl, c } = await montar();
+    const cuerpo = cobroPropio();
+    deOtra(cuerpo.documentoId);
+    void c.cobrarDocumento(cuerpo);
+    await esperar();
+    ctl.expectOne(PAGO).flush({}, noExiste);
+    await esperar();
+    ctl.expectOne(esSonda(`${POS}/cobros`)).error(new ProgressEvent('error'), { status: 0 });
+    await esperar();
+    ctl.expectNone(() => true);
+    expect(c.error()?.mensaje).toBe(MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER);
+    c.descartar();
+  });
+
+  for (const [caso, viva, antiguedad] of [
+    ['dos pestañas vivas', true, 1000],
+    ['dueña viva con el latido vencido (segundo plano)', true, 400_000],
+    ['sin Web Locks y latido fresco', null, 1000],
+  ] as const) {
+    it(`IT-329: ${caso}: ni cobra ni consulta ni toma la entrada`, async () => {
+      conPestana(viva);
+      const { ctl, c } = await montar();
+      const cuerpo = cobroPropio();
+      const e = deOtra(cuerpo.documentoId, antiguedad);
+      await c.cobrarDocumento(cuerpo);
+      expect(c.error()?.mensaje).toBe(MENSAJE_COBRO_EN_OTRA_PESTANA);
+      await c.recuperar(e);
+      ctl.expectNone(() => true);
+      expect(c.fase()).toBe('captura');
+      expect(duenoGuardado()).toBe('otra');
+    });
+  }
+
+  it('IT-329: sin Web Locks, vencido el latido se recupera como antes', async () => {
+    conPestana(null);
+    const { ctl, c } = await montar();
+    const e = deOtra('doc-vencido', VIGENCIA_DEL_LATIDO_MS);
+    const recuperando = c.recuperar(e);
+    await esperar();
+    ctl.expectOne(PAGO).flush({ folio: 'AB-000001' });
+    await recuperando;
+    expect(c.fase()).toBe('registrado');
+  });
+
+  it('IT-329: recuperar la entrada de una pestaña cerrada la consulta de inmediato', async () => {
+    conPestana(false);
+    const { ctl, c } = await montar();
+    const recuperando = c.recuperar(deOtra('doc-cerrada'));
+    await esperar();
+    ctl.expectOne(PAGO).flush({ folio: 'AB-000001' });
+    await recuperando;
+    expect(c.fase()).toBe('registrado');
+  });
+
+  it('IT-329: un cobro que sale mientras se pregunta a los candados no queda pisado', async () => {
+    let contestar: (viva: boolean) => void = () => undefined;
+    conPestana(false);
+    usarPestana({
+      dueno: () => 'esta',
+      lista: Promise.resolve(),
+      vivaDe: () => new Promise<boolean>((r) => (contestar = r)),
+    });
+    const { ctl, c } = await montar();
+    const recuperando = c.recuperar(deOtra('doc-cerrada'));
+    const cuerpo = {
+      ...cobroPropio(),
+      pagos: [{ pagoId: 'pg-2', formaPagoId: 'EFE', importe: 1 }],
+    };
+    void c.cobrarDocumento(cuerpo);
+    await esperar();
+    const envio = ctl.expectOne(`${POS}/cobros`);
+    const clave = envio.request.headers.get('Idempotency-Key');
+    contestar(false);
+    await esperar();
+    // Sin la guarda saldría aquí la consulta de la entrada recuperada: falla limpio, sin colgarse.
+    ctl.expectNone(() => true);
+    await recuperando;
+    expect(c.fase()).toBe('enviando');
+    envio.error(new ProgressEvent('error'), { status: 0 });
+    await esperar();
+    const consulta = c.consultar();
+    await esperar();
+    ctl.expectOne(`${POS}/pagos/pg-2`).flush({}, noExiste);
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(clave);
+    sonda.flush({ codigo: 'core.peticion_mal_formada' }, cerrada);
+    await consulta;
+    c.descartar();
+  });
+
+  it('IT-329: sin sonda (adaptador de crédito sin ruta) un 404 inmediato no basta: se espera', async () => {
+    conPestana(false);
+    const { ctl, c } = await montar((p) =>
+      adaptadorDePos(p, () => Promise.reject(new Error('no se envía'))),
+    );
+    const e = deOtra('doc-sin-sonda');
+    await c.recuperar(e);
+    ctl.expectNone(() => true);
+    expect(duenoGuardado()).toBe('otra');
   });
 });

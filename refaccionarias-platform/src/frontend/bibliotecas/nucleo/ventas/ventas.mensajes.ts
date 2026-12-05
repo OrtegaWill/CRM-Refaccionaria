@@ -29,6 +29,8 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
   'fin.credito.bloqueado':
     'El cliente tiene documentos vencidos y no puede comprar a crédito hasta ponerse al corriente.',
   'ven.regla.referencia_no_valida': 'El producto o la categoría no existe o está inactivo.',
+  'ven.regla.vigencia_en_uso':
+    'La regla ya se usó en ventas: la nueva vigencia debe seguir cubriendo esas fechas.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',

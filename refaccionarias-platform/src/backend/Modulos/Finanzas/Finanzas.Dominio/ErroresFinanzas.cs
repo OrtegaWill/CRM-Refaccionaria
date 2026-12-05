@@ -29,6 +29,7 @@ public static class ErroresFinanzas
     public const string AbonoCambioExcedeEfectivo = "fin.abono.cambio_excede_efectivo";
     public const string AbonoYaRevertido = "fin.abono.ya_revertido";
     public const string AbonoSaldoFavorUsado = "fin.abono.saldo_favor_usado";
+    public const string AbonoDevueltoASaldoFavor = "fin.abono.devuelto_a_saldo_favor";
 
     public const string SaldoInicialTransicionInvalida = "fin.saldo_inicial.transicion_invalida";
     public const string SaldoInicialOperacionRepetida = "fin.saldo_inicial.operacion_repetida";
@@ -157,6 +158,12 @@ public static class ErroresFinanzas
 
     public static ErrorRegla AbonoRevertidoYa(Guid abonoId) =>
         new(AbonoYaRevertido, "El abono ya fue revertido.") { Datos = new Dictionary<string, object?> { ["abonoId"] = abonoId } };
+
+    public static ErrorRegla AbonoDevueltoASaldoFavorPor(decimal importe) =>
+        new(AbonoDevueltoASaldoFavor, "No se puede revertir este abono: una devolución ya convirtió en saldo a favor dinero abonado a uno de sus documentos, y revertirlo volvería a cobrar mercancía devuelta (BR-FIN-003).")
+        {
+            Datos = new Dictionary<string, object?> { ["importe"] = importe },
+        };
 
     public static ErrorRegla SaldoFavorDelAbonoUsado(decimal usado) =>
         new(AbonoSaldoFavorUsado, "El saldo a favor que generó este abono ya se usó: primero hay que deshacer la venta o aplicación que lo consumió.")

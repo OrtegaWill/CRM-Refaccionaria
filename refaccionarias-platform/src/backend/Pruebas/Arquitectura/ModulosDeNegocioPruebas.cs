@@ -247,7 +247,7 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void Los_contratos_de_finanzas_tienen_las_firmas_de_spec_fin_001()
     {
-        Assert.Equal(["ConsultarDisponibleAsync", "ValidarYCrearDocumentoAsync", "FijarFolioAsync", "SaldoDeDocumentoAsync", "ReducirSaldoDeDocumentoAsync", "CancelarDocumentoPorCobrarAsync"], Metodos(typeof(ICredito)));
+        Assert.Equal(["ConsultarDisponibleAsync", "ValidarYCrearDocumentoAsync", "FijarFolioAsync", "SaldoDeDocumentoAsync", "ReducirSaldoDeDocumentoAsync", "DeclararAbonosASaldoFavorAsync", "CancelarDocumentoPorCobrarAsync"], Metodos(typeof(ICredito)));
         Assert.Equal(["RegistrarAsync", "AplicarAsync", "RevertirAplicacionAsync", "ConsultarAsync"], Metodos(typeof(ISaldosFavor)));
         Assert.Equal(["RegistrarAsync", "RevertirAsync"], Metodos(typeof(IAbonos)));
         Assert.Equal(
