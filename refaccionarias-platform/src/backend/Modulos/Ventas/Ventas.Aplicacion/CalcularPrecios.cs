@@ -256,9 +256,14 @@ public sealed class CalcularPrecios(
         }
 
         // BR-CAT-007: una sola forma de precio por documento. El encabezado la copia y FIS la aplica a todas las líneas; la lista cotizada pudo cambiar de forma desde que se cotizó.
-        var otraForma = Enumerable.Range(0, lineas.Count)
-            .Where(i => copiaDe[i].Precio.ImpuestoIncluido != copiaDe[0].Precio.ImpuestoIncluido)
-            .Select(i => new DetalleError($"lineas[{i}]", "BR-CAT-007: la línea expresa el precio (con impuesto incluido o desglosado) distinto que la primera; un documento usa una sola forma."))
+        // Solo cuentan las líneas cuya forma viene de una lista o de una copia. El precio convenido sin precio en la lista toma la de la empresa (SPEC-TAL-002 §6.1) y queda fuera
+        // hasta que el dueño decida qué forma le toca; su copia se reconoce porque no tiene precio de catálogo.
+        var conForma = Enumerable.Range(0, lineas.Count)
+            .Where(i => !(lineas[i].Firme is null && lineas[i].PrecioConvenido is not null && copiaDe[i].Precio.PrecioId == Guid.Empty))
+            .ToList();
+        var otraForma = conForma
+            .Where(i => copiaDe[i].Precio.ImpuestoIncluido != copiaDe[conForma[0]].Precio.ImpuestoIncluido)
+            .Select(i => new DetalleError($"lineas[{i}]", "BR-CAT-007: la línea expresa el precio (con impuesto incluido o desglosado) distinto que las demás; un documento usa una sola forma."))
             .ToList();
         if (otraForma.Count > 0)
         {

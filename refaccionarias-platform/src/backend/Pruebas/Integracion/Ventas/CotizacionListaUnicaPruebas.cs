@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
@@ -111,5 +112,35 @@ public sealed class CotizacionListaUnicaPruebas(MySqlDesechable mysql) : PruebaD
             var r = await e.EnProcesoAsync(t.Admin, s => s.GetRequiredService<ICalculoPorOrigen>().CalcularAsync(new CalcularPorOrigenPeticion(Guid.Parse(cliente), lineas, false), CancellationToken.None));
             Assert.Equal("core.datos_invalidos", r.Error?.Codigo);
         }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_002_por_origen_la_mano_de_obra_convenida_sin_precio_en_lista_no_bloquea_una_refaccion_de_la_otra_forma()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        // Lista desglosada y empresa con su omisión (impuesto incluido).
+        var t = await e.TiendaAsync(impuestoIncluido: false);
+        var refaccion = await e.ProductoAsync(t, "LUN-3", 100m, existencia: 5m);
+        var alta = await e.PublicarAsync("/api/v1/cat/conceptos", t.Admin, new { tipo = "servicio", codigo = "LUN-MO", nombre = "Mano de obra ficticia", unidadMedidaId = t.Unidad, impuestoIds = new[] { t.Iva } });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var cliente = await e.ClienteAsync(t, "Cliente Ficticio de Taller");
+        LineaPorCalcularDeOrigen ManoDeObra() => new(Guid.CreateVersion7(), Guid.Parse(alta.Propiedad("id")!), 1m, null, null, 232m, null);
+        LineaPorCalcularDeOrigen Refaccion(CopiaFirme? firme = null) => new(Guid.CreateVersion7(), Guid.Parse(refaccion), 1m, null, null, null, firme);
+        Task<Resultado<CalculoDePrecios>> Calcular(params LineaPorCalcularDeOrigen[] lineas) =>
+            e.EnProcesoAsync(t.Admin, s => s.GetRequiredService<ICalculoPorOrigen>().CalcularAsync(new CalcularPorOrigenPeticion(Guid.Parse(cliente), lineas, false), CancellationToken.None));
+
+        var r = await Calcular(Refaccion(), ManoDeObra());
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        Assert.False(r.Valor.PreciosConImpuesto);
+        Assert.Equal((100m, 100m), (r.Valor.Lineas[0].Importe, r.Valor.Lineas[0].Base));
+        Assert.Equal(232m, r.Valor.Lineas[1].Importe);
+        Assert.Equal(200m, r.Valor.Lineas[1].Base);
+        Assert.Equal(348m, r.Valor.Totales.Total);
+
+        // En el otro orden también se acepta; la mano de obra no sirve de referencia para rechazar ni para dejar pasar las demás.
+        var alReves = await Calcular(ManoDeObra(), Refaccion());
+        Assert.True(alReves.EsCorrecto, alReves.Error?.Mensaje);
+        var incluida = new CopiaFirme(Guid.Parse(t.Lista), 116m, null, "ninguno", 0m, true, [new ImpuestoFirme("IVA16", "IVA 16 %", 16m)]);
+        Assert.Equal("core.datos_invalidos", (await Calcular(ManoDeObra(), Refaccion(), Refaccion(incluida))).Error?.Codigo);
     }
 }
