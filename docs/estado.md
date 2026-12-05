@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-312 (`app/inventarios/`).
+
 **2026-12-05:** IT-311 (matriz de trazabilidad).
 
 **2026-12-05:** en cola IT-308 (pantallas REP), IT-309 (REP servidor), IT-310 (CRM).
