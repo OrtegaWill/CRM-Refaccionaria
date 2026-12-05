@@ -540,7 +540,7 @@ try {
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen tras desinstalar con la marca y reinstalar'
 
     Write-Host '== Volcado fallido al volver atrás (DEC-214)'
-    # La migración de v8 deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
+    # La migración de esta variante deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
     Variante (Join-Path $T 'v5') "$ver1-dec214" (Join-Path $T 'v214') @{ '9010_prueba_base.sql' = 'CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;'
         '9011_prueba_vista.sql' = 'CREATE VIEW core_prueba_vista_rota AS SELECT id FROM core_prueba_sin_volcado;'; '9012_prueba_rompe.sql' = 'DROP TABLE core_prueba_sin_volcado;'; '9013_prueba_falla.sql' = 'ESTO NO ES SQL;' }
     function Afirmar-Detenido($r, [string]$Momento) {
