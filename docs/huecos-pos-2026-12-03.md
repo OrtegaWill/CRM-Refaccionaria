@@ -2,55 +2,74 @@
 
 Nada se compiló ni ejecutó.
 
-| Hueco | Dónde queda |
-|---|---|
-| Comprobante de anticipo | IT-100 |
-| Recibir, consultar y devolver anticipos en pantalla | IT-101 |
-| Comprobante de reembolso en pantalla | IT-101, encargo 2 |
-| Aplicar anticipo al cobrar; historial del tercero; anticipos al cancelar o devolver | IT-102 |
-| `anticiposAAplicar` y documentos por origen; cobro de taller (FR-POS-011) | IT-086 |
-| Reimprimir o consultar abonos anteriores (FR-POS-005) | sin iteración |
-| Atajos de cotizar, facturar y consultar precio (FR-POS-009) | sin iteración; pregunta 6 |
-| `Pos.Contratos.ITurnos` (SPEC-POS-001 §11) no existe y nadie lo usa | precisión |
-| Casos CP-POS-50 a 55 y AC-POS-01/03 sin rastro por identificador | verificar en el cierre |
-| Leyendas y datos del encabezado del comprobante (N10) | espera dato del negocio |
-| Cajón e impresora directa (DEC-136) | espera el equipo |
+| Hueco | Dónde queda | Cotejo |
+|---|---|---|
+| Comprobante de anticipo | IT-100 | **Resuelto (cotejo del 2026-12-04):** IT-100, integrada (PR 88) |
+| Recibir, consultar y devolver anticipos en pantalla | IT-101 | **Resuelto (cotejo del 2026-12-04):** IT-101, integrada (PR 90); bandera `anticipos` encendida por IT-171 (PR 112; DEC-204, D-05) |
+| Comprobante de reembolso en pantalla | IT-101, encargo 2 | **Resuelto (cotejo del 2026-12-04):** IT-101 (PR 90); tras recargar, IT-111 (PR 96) |
+| Aplicar anticipo al cobrar; historial del tercero; anticipos al cancelar o devolver | IT-102 | **Resuelto (cotejo del 2026-12-04):** IT-102, integrada (PR 93) |
+| `anticiposAAplicar` y documentos por origen; cobro de taller (FR-POS-011) | IT-086 | **Resuelto (cotejo del 2026-12-04):** IT-086, integrada (PR 91), para su alcance de E1. El cobro de órdenes de servicio es E2 (matriz, FR-POS-011) y no está autorizado a programarse (DEC-182) |
+| Reimprimir o consultar abonos anteriores (FR-POS-005) | sin iteración | **Resuelto (cotejo del 2026-12-04):** IT-106, integrada (PR 92): «Reimprimir» como copia en `credito/abonos.ts` |
+| Atajos de cotizar, facturar y consultar precio (FR-POS-009) | sin iteración; pregunta 6 | **Resuelto (cotejo del 2026-12-04):** F4 (DEC-194; IT-164) y `Alt+G` / `Alt+U` (DEC-201; IT-166). Falta probarlos en las cajas reales (NFR-COM-02) |
+| `Pos.Contratos.ITurnos` (SPEC-POS-001 §11) no existe y nadie lo usa | precisión | **Resuelto (cotejo del 2026-12-04):** se construye cuando tenga consumidor (DEC-194, D-33, SC-018); anotado en SPEC-POS-001 §11 |
+| Casos CP-POS-50 a 55 y AC-POS-01/03 sin rastro por identificador | verificar en el cierre | **Resuelto (cotejo del 2026-12-04):** `docs/09-testing/matriz-trazabilidad.md`, condición C1 del acta de POS: cada uno tiene una prueba con su identificador (por nombre; que pase lo dice la CI) |
+| Leyendas y datos del encabezado del comprobante (N10) | espera dato del negocio | **Del dueño (cotejo del 2026-12-04):** D-A |
+| Cajón e impresora directa (DEC-136) | espera el equipo | **Del dueño (cotejo del 2026-12-04):** D-B |
 
 ## Preguntas para el dueño (recomendación; ningún valor fijado)
 
-1. ¿Quien cobra puede recibir y aplicar anticipos? Recomendación: sí.
-2. ¿Quién autoriza devolver un anticipo? Hoy solo el Administrador de empresa; recomendación: también supervisor y gerente.
-3. ¿Retención por desistimiento? Recomendación: no; lo no devuelto queda como saldo.
-4. Motivos, formas de pago reales y tolerancia de caja: los da el negocio.
-5. Nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante.
+1. ¿Quien cobra puede recibir y aplicar anticipos? Recomendación: sí. **Resuelto (cotejo del 2026-12-04):** DEC-159 y DEC-163; `permisos.md`: `ven.anticipo.recibir` (cubre aplicar) para gerente, supervisor y cajero.
+2. ¿Quién autoriza devolver un anticipo? Hoy solo el Administrador de empresa; recomendación: también supervisor y gerente. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-04): también gerente y supervisor; IT-171 (PR 112). Las copias de rol ya hechas por la empresa no reciben el permiso solas.
+3. ¿Retención por desistimiento? Recomendación: no; lo no devuelto queda como saldo. **Resuelto (cotejo del 2026-12-04):** DEC-133 (SPEC-VEN-003, N7): solo se devuelve, sin retención.
+4. Motivos, formas de pago reales y tolerancia de caja: los da el negocio. **Del dueño (cotejo del 2026-12-04):** D-C.
+5. Nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante. **Del dueño (cotejo del 2026-12-04):** D-A.
 6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas. **Respondida (2026-12-04, D-16): sí a la recomendación, DEC-194.**
-7. Modelos y conexión de impresora, lector y cajón.
-8. Aviso de la factura global por plazo: usa el mismo parámetro que las horas sin timbrar de la cola (`fis.alerta_cola_horas`). Recomendación: dejarlo así en la primera entrega y separarlo cuando el contador fije el plazo.
+7. Modelos y conexión de impresora, lector y cajón. **Del dueño (cotejo del 2026-12-04):** D-B. La impresora ya está respondida (DEC-136, DEC-142: USB, 80 mm).
+8. Aviso de la factura global por plazo: usa el mismo parámetro que las horas sin timbrar de la cola (`fis.alerta_cola_horas`). Recomendación: dejarlo así en la primera entrega y separarlo cuando el contador fije el plazo. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-22): mismo parámetro en E1 y se separa cuando el contador fije el plazo; SPEC-FIS-001, SC-023.
 9. Navegador sin espacio para el diario de cobros: hoy avisa y permite cobrar (si se pierde la respuesta, al recargar no se sabrá si quedó registrado). ¿Se deja así o se bloquea el cobro? Recomendación: bloquear efectivo y dinero hasta liberar espacio, porque es un caso raro y el riesgo es cobrar dos veces. **Respondida (2026-12-04): D-03: se bloquea el cobro en efectivo y dinero cuando el navegador no tenga espacio, DEC-195.**
-10. La pantalla de anticipos y la facturación vienen apagadas en el paquete de producción. Recomendación: encender `anticipos` después de la demostración de cierre, y `fis` hasta tener PAC.
+10. La pantalla de anticipos y la facturación vienen apagadas en el paquete de producción. Recomendación: encender `anticipos` después de la demostración de cierre, y `fis` hasta tener PAC. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-05): `anticipos` encendida (IT-171; `app/entorno.ts`) y `fis` apagada (DEC-167, DEC-189).
 11. `Pos.Contratos.ITurnos` está en SPEC-POS-001 §11 pero no existe: nadie lo consume todavía y la especificación no fija sus métodos. Recomendación: construirlo cuando un módulo lo necesite y anotarlo así en la especificación. **Respondida (2026-12-04, D-33): sí a la recomendación, DEC-194.**
 12. `AC-POS-03` significa cosas distintas en `historias-usuario.md` (cambio de 185.76) y en `criterios-aceptacion.md` (pago sin referencia). Recomendación: dejar el de criterios de aceptación y renombrar el otro. **Respondida (2026-12-04, D-28): sí a la recomendación, DEC-194.**
 13. Certificado fiscal por vencer: la especificación dice avisar a 30, 15 y 7 días; hoy avisa de forma continua desde el umbral (cubre esas fechas). Recomendación: dejarlo continuo y ajustar el texto de la especificación. **Respondida (2026-12-04, D-29): sí a la recomendación, DEC-194.**
 14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir. **Respondida (2026-12-04, D-34): sí a la recomendación, DEC-194.**
-15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global.
+15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global. **Del dueño (cotejo del 2026-12-04):** D-D.
 16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación. **Respondida (2026-12-04, D-34): sí a la recomendación, DEC-194.**
-17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar.
-18. Ficha del cliente con un módulo deshabilitado: CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 (líneas 111 y 162) dice que «no aporta sección», y así está programado. ¿Cuál vale? (Recomendación: la lectura histórica permanece, como en la arquitectura modular.)
+17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar. **Resuelto (cotejo del 2026-12-04):** confirmado por DEC-204 (D-21); SPEC-FIS-001 §5.1 y SC-023.
+18. Ficha del cliente con un módulo deshabilitado: CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 (líneas 111 y 162) dice que «no aporta sección», y así está programado. ¿Cuál vale? (Recomendación: la lectura histórica permanece, como en la arquitectura modular.) **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-12) y DEC-207: la lectura histórica permanece y prevalece CP-TER-52. La ficha quedó en IT-200 e IT-203 (integradas). El resto de rutas va en la pregunta 21.
 19. Facturación: `verificar` exige la versión del comprobante (la especificación no la pide). Aprobado por delegación; confirmar. **Respondida (2026-12-04, D-30): sí a la recomendación, DEC-194.**
-20. Parámetros: un administrador con alcance de empresa puede cambiar valores a nivel organización, que afectan a otras empresas sin valor propio. SPEC-CORE-002 admite el nivel. ¿Debe exigirse alcance de organización? (Recomendación: sí.)
-21. `arquitectura-modular.md` §3 dice que TER depende solo de CORE; desde DEC-115 exige CAT. Además, un módulo apagado niega también las lecturas, y el mismo documento dice que la lectura histórica permanece (ver 18).
+20. Parámetros: un administrador con alcance de empresa puede cambiar valores a nivel organización, que afectan a otras empresas sin valor propio. SPEC-CORE-002 admite el nivel. ¿Debe exigirse alcance de organización? (Recomendación: sí.) **Resuelto (cotejo del 2026-12-04):** DEC-204 y DEC-207 (D-20): exige alcance de organización; IT-202 (servidor) e IT-213 (pantalla), integradas.
+21. `arquitectura-modular.md` §3 dice que TER depende solo de CORE; desde DEC-115 exige CAT. Además, un módulo apagado niega también las lecturas, y el mismo documento dice que la lectura histórica permanece (ver 18). **Abierto técnico (cotejo del 2026-12-04):** la dependencia TER → CAT ya está en `arquitectura-modular.md` (DEC-115). De la lectura con módulo apagado (DEC-212, N-13) está integrada C2-a (IT-252, PR 149); T-A. Las pantallas (C2-e) piden aprobación aparte: D-E.
 22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.) **Respondida (2026-12-04, D-31): sí a la recomendación, DEC-194.**
-23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo?
-24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila.
-25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
+23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo? **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-13) y DEC-207 (SPEC-VEN-002 §14): IT-201 (PR 126) e IT-208 (PR 135); CP-VEN-54 en la matriz.
+24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila. **Resuelto (cotejo del 2026-12-04):** IT-136, integrada: sección «Facturas» en el historial del cliente.
+25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-19), SC-021: BR-VEN-012, BR-VEN-013 y BR-COM-003 figuran CONFIRMADO en `reglas-negocio.md`.
 26. Corregir a la baja una recepción puede llevarse piezas reservadas para un cliente. Recomendación: rechazarlo si deja la reserva sin respaldo, salvo autorización registrada. **Respondida (2026-12-04): D-01: se rechaza; para seguir se liberan primero las reservas, DEC-195.**
 27. Dos conteos ya cerrados del mismo producto aplican la diferencia dos veces al autorizarse. Recomendación: no permitir cerrar un conteo de un producto que tenga otro cerrado sin autorizar. **Respondida (2026-12-04): D-02: no se abre otro conteo con uno pendiente de autorizar y se rechaza autorizar si otro ya lo ajustó, DEC-195.**
-28. Importar clientes y proveedores: borrador en `docs/borradores/importacion-de-terceros.md`, con 16 preguntas y recomendación. Hace falta tu aprobación.
-29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica.
-Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna implementación. En fila: IT-143.
+28. Importar clientes y proveedores: borrador en `docs/borradores/importacion-de-terceros.md`, con 16 preguntas y recomendación. Hace falta tu aprobación. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-11) y DEC-207 (SPEC-TER-001 §14): IT-200, IT-203 e IT-228, integradas.
+29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica. **Resuelto (cotejo del 2026-12-04):** IT-143, integrada: `IdentificadoresGenericosDeFiscal` (DEC-115, punto 8). La lista la confirma el contador (CO-34).
+Verificado el 2026-12-03 (antes de IT-143): `IIdentificadoresGenericos` (Terceros.Contratos) no tenía ninguna implementación. En fila: IT-143.
 30. Una nota de crédito rechazada o descartada no tiene forma de volver a solicitarse (SPEC-FIS-001 §6.1 punto 13 contra §8). Recomendación: una ruta de reintento con permiso, no la repetición automática. **Respondida (2026-12-04): D-14: ruta de reintento con permiso, sin repetición automática, DEC-195.**
 31. BR-CORE-007 pide fecha y hora local y versión del esquema; la bandeja de salida guarda el instante en UTC y la versión del contrato del evento. Recomendación: precisar la regla (instante UTC más zona de la sucursal bastan) antes de construir el central. **Respondida (2026-12-04, D-32): sí a la recomendación, DEC-194.**
 32. La bitácora muestra costos a quien no tiene permiso de consultar costo. Recomendación: ocultarlos igual que en el historial del concepto. **Respondida (2026-12-04): se ocultan los costos a quien no tenga permiso de consultarlos, DEC-195.**
-33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1.
-34. CP-TER-52 pide que la sección de un módulo deshabilitado quede de solo lectura; SPEC-TER-001 y el código la omiten. Recomendación: corregir el caso de prueba para que siga a la especificación.
-35. El cliente «público en general» creado sin sesión (comandos del servidor) queda en bitácora pero sin evento. Recomendación: aceptarlo como excepción anotada, porque las rutas con sesión sí lo publican.
+33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1. **Abierto técnico (cotejo del 2026-12-04):** decidido por DEC-212 (N-11): el archivo es de la entidad y se ve en toda la empresa, antes de la segunda sucursal. Sin programar: `Archivos.cs` aún filtra por sucursal. T-B.
+34. CP-TER-52 pide que la sección de un módulo deshabilitado quede de solo lectura; SPEC-TER-001 y el código la omiten. Recomendación: corregir el caso de prueba para que siga a la especificación. **Resuelto (cotejo del 2026-12-04):** DEC-204 (D-12), en sentido contrario a la recomendación: prevalece CP-TER-52 (`casos-prueba.md`); IT-200 e IT-203.
+35. El cliente «público en general» creado sin sesión (comandos del servidor) queda en bitácora pero sin evento. Recomendación: aceptarlo como excepción anotada, porque las rutas con sesión sí lo publican. **Del dueño (cotejo del 2026-12-04):** D-F. El código ya publica el evento cuando hay sesión; sin sesión deja solo bitácora (`Terceros.cs`, `PublicoEnGeneral`). No hay decisión registrada sobre la excepción.
+
+## Cotejo del 2026-12-04 (IT-276)
+
+Por lectura del registro de decisiones, las fichas, `origin/main` (`5bfc7de0`) y el código. Nada se compiló ni ejecutó. Se cotejaron 32 puntos sin marca (11 huecos de la tabla y 21 preguntas): 23 resueltos (9 huecos y 14 preguntas), 2 abiertos técnicos y 7 del dueño o de terceros (2 huecos y 5 preguntas).
+
+### Abierto técnico (propuesta; no reserva ni autoriza, DEC-032)
+
+- **T-A. Integrar la lectura con módulo apagado (pregunta 21).** IT-260 (POS, FIN, CRM), IT-261 (FIS, TER, CAT), IT-262 (INV) e IT-271 (parte COM) tienen ficha «lista para revisión» y revisiones en PASA en sus ramas, y no están en `main` en `5bfc7de0`. Propuesta: integrarlas en una tanda; no hace falta iteración nueva.
+- **T-B. Archivo visible en toda la empresa (pregunta 33; DEC-212, N-11).** Propuesta: iteración compleja según `docs/borradores/plan-n04-n11.md`, con `Modulos/Core`, `Modulos/Catalogo` y `Modulos/Terceros` libres, antes de abrir V1 con la segunda sucursal.
+- **T-C. Medición pendiente de la pregunta 16 (ya respondida, D-34).** La parte de la ficha del cliente se hizo (IT-172, IT-173); no se halló medición con volumen de la revisión diaria de devoluciones (`fis.notaDeCredito.revision`). Propuesta: iteración de solo pruebas en `Pruebas/Integracion/Fiscal/`, antes de encender `fis`.
+
+### Preguntas para el dueño
+
+- **D-A (hueco N10; pregunta 5; CL-10).** ¿Puede entregar, fuera del repositorio, nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante antes de imprimir a clientes?
+- **D-B (cajón e impresora; pregunta 7; D-08 y CL-11).** ¿Qué día probamos impresora, lector y cajón en la PC con Windows, y qué modelo y conexión tienen el lector y el cajón? Recomendación: impresora por USB y cajón conectado a ella; la apertura del cajón se diseña después de esa prueba (DEC-136).
+- **D-C (pregunta 4; CL-03).** ¿Puede entregar, fuera del repositorio, motivos, formas de pago reales (y cuáles piden referencia), tolerancia de caja y tope de retiro antes de la primera prueba?
+- **D-D (pregunta 15; contador, CO-20 y CO-21).** ¿Confirma el contador para la nota de crédito relación 01, uso G02 y la forma de pago de la factura, y que la devolución de una venta en la global genere un egreso relacionado con la global? Sin respuesta expresa no se emite (DEC-098).
+- **D-E (pregunta 21; C2-e).** ¿Aprueba que se haga el inventario de pantallas con módulo apagado y su propuesta, sin programar todavía? Recomendación: sí, después de integrar C2-a a C2-d.
+- **D-F (pregunta 35).** ¿Acepta como excepción anotada que el «público en general» creado sin sesión (comandos del servidor) quede en bitácora sin evento? Recomendación: sí; las rutas con sesión sí lo publican.

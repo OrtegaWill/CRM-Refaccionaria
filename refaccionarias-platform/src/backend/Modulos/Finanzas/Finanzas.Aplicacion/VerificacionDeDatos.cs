@@ -17,6 +17,9 @@ public sealed class VerificacionDeDatosDeFinanzas(IConexionOperacion operacion, 
         new("fin_abono_aplicacion", "compensa_a_id", "fin_abono_aplicacion"),
         new("fin_saldo_favor_aplicacion", "saldo_favor_id", "fin_saldo_favor"),
         new("fin_saldo_favor_aplicacion", "compensa_a_id", "fin_saldo_favor_aplicacion"),
+        new("fin_saldo_inicial_partida", "carga_id", "fin_saldo_inicial_carga"),
+        new("fin_saldo_inicial_partida", "documento_cobrar_id", "fin_documento_cobrar"),
+        new("fin_saldo_inicial_partida", "saldo_favor_id", "fin_saldo_favor"),
     ];
 
     public string Modulo => "fin";

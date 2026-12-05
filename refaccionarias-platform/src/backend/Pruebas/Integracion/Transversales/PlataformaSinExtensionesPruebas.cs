@@ -123,5 +123,8 @@ public sealed class PlataformaSinExtensionesPruebas(MySqlDesechable mysql) : Pru
         {
             Assert.True(await e.ExigirRutasNegadasAsync(ana.Token, modulo) > 0, modulo);
         }
+
+        // Las lecturas históricas de VEN siguen sin el módulo (DEC-212): el canal ya no las niega por módulo.
+        Assert.NotEqual("core.modulo.deshabilitado", (await e.ObtenerAsync("/api/v1/ven/documentos", ana.Token)).Codigo);
     }
 }
