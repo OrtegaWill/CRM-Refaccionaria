@@ -32,6 +32,8 @@ export const MENSAJES_AUT: Readonly<Record<string, string>> = {
   'aut.version.en_proceso': 'La versión todavía se está cargando. Espera a que termine.',
   'aut.version.transicion_invalida': 'Esta acción no es válida en el estado actual de la versión.',
   'aut.version.motivo_requerido': 'Escribe el motivo del descarte.',
+  'aut.version.pendiente':
+    'Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.',
   'aut.unidad.configuracion_no_valida': 'El vehículo elegido ya no existe. Elige otro.',
   'aut.unidad.numero_serie_repetido': 'Ese número de serie ya pertenece a otra unidad.',
   'aut.unidad.unidad_en_baja': 'La unidad está de baja: reactívala antes de cambiar su vehículo.',
