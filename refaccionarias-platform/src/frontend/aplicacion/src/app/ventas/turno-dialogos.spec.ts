@@ -9,8 +9,14 @@ import {
   limpiar,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { FORMA_EFECTIVO, FORMAS_URL, PERMISOS_DE_CAJA, POS } from '../../pruebas/ven';
-import { ArqueoDialogo } from './turno-dialogos';
+import {
+  FORMA_EFECTIVO,
+  FORMA_TARJETA,
+  FORMAS_URL,
+  PERMISOS_DE_CAJA,
+  POS,
+} from '../../pruebas/ven';
+import { ArqueoDialogo, CorteDialogo } from './turno-dialogos';
 
 /** IT-296, D1 (SPEC-POS-001, FR-POS-007): el arqueo se puede repetir aunque se haya perdido una respuesta. */
 const ARQUEO = `${POS}/turnos/t-1/arqueo`;
@@ -77,5 +83,71 @@ describe('IT-296 D1: arqueo corregido tras una respuesta perdida', () => {
     await esperar();
     expect(capa().querySelector('[data-arqueo-registrado]')).not.toBeNull();
     expect(capa().querySelector('[data-error-arqueo]')).toBeNull();
+  });
+});
+
+/** IT-348, U1 (BR-POS-003, FR-POS-007; diseno-interfaz §5): Enter no cierra el turno ni registra el arqueo. */
+describe('IT-348 U1: Enter pasa de campo y solo envía el botón', () => {
+  afterEach(() => limpiar());
+
+  const CORTE = `${POS}/turnos/t-1/corte`;
+  async function abrir(cual: 'corte' | 'arqueo') {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos(...PERMISOS_DE_CAJA));
+    const sup = TestBed.inject(SuperposicionServicio);
+    if (cual === 'corte')
+      sup.abrirDialogo(CorteDialogo, {
+        titulo: 'Corte',
+        datos: { turno: { id: 't-1', version: 1, cajero: { id: 'u-1', nombre: 'Cajera' } } },
+      });
+    else sup.abrirDialogo(ArqueoDialogo, { titulo: 'Arqueo', datos: { turnoId: 't-1' } });
+    await esperar();
+    ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([FORMA_EFECTIVO, FORMA_TARJETA], 200));
+    await esperar();
+    return ctl;
+  }
+  const campo = (etiqueta: string) => campoPorEtiqueta(capa(), etiqueta) as HTMLInputElement;
+  const enter = async (c: HTMLInputElement, shiftKey = false) => {
+    const e = new KeyboardEvent('keydown', {
+      key: 'Enter',
+      shiftKey,
+      bubbles: true,
+      cancelable: true,
+    });
+    c.focus();
+    c.dispatchEvent(e);
+    await esperar();
+    return e;
+  };
+  const pulsarCerrar = async () => {
+    (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+    await esperar();
+  };
+
+  for (const [cual, url] of [
+    ['corte', CORTE],
+    ['arqueo', ARQUEO],
+  ] as const) {
+    it(`FR-POS-007: en el ${cual}, Enter no envía y pasa al campo siguiente`, async () => {
+      const ctl = await abrir(cual);
+      const primero = campo('Contado en Efectivo');
+      escribir(primero, '10');
+      await esperar();
+      const e = await enter(primero);
+      expect(e.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(campo('Contado en Tarjeta'));
+      expect((await enter(campo('Contado en Tarjeta'), true)).defaultPrevented).toBe(true);
+      ctl.expectNone(url);
+    });
+  }
+
+  it('BR-POS-003: con todas las formas escritas el botón envía sin preguntar', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    escribir(campo('Contado en Tarjeta'), '0');
+    await esperar();
+    await pulsarCerrar();
+    expect(document.querySelector('app-confirmacion')).toBeNull();
+    ctl.expectOne(CORTE);
   });
 });

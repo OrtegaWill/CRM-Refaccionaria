@@ -37,7 +37,7 @@ import {
 } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { FormasDePago, MENSAJE_SIN_MOTIVOS_DE_CAJA, MotivosDeCaja } from './catalogos-pos';
-import { Declaracion, declaradoDe } from './declaracion';
+import { Declaracion, declaradoDe, enterPasaAlSiguiente } from './declaracion';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { confirmar } from '../administracion/compartido/confirmacion';
 
@@ -438,7 +438,7 @@ const MENSAJE_ARQUEO_REGISTRADO =
   selector: 'app-arqueo-dialogo',
   imports: [Aviso, Boton, Declaracion],
   template: `
-    <form class="formulario" novalidate (submit)="guardar($event)">
+    <form class="formulario" novalidate (keydown)="enter($event)" (submit)="guardar($event)">
       <ui-aviso tono="informacion">
         El arqueo es a ciegas: cuenta lo que hay y escríbelo. No verás cuánto debería haber hasta
         cerrar el turno.
@@ -486,6 +486,7 @@ export class ArqueoDialogo {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly guardando = signal(false);
   protected readonly listo = signal(false);
+  protected readonly enter = enterPasaAlSiguiente;
   private arqueoId = uuidV7();
   private readonly intento = new IntentoLogico();
 
@@ -616,7 +617,7 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
         </div>
       </div>
     } @else {
-      <form class="formulario" novalidate (submit)="cerrar($event)">
+      <form class="formulario" novalidate (keydown)="enter($event)" (submit)="cerrar($event)">
         <ui-aviso tono="advertencia">
           Al cerrar el turno ya no podrás cobrar con él. Cuenta lo que hay por forma de pago y
           escríbelo: no verás cuánto debería haber hasta que cierres.
@@ -685,6 +686,7 @@ export class CorteDialogo {
   protected readonly resultado = signal<RespuestaDeCorte | null>(null);
   protected readonly yaEstaba = signal(false);
   protected readonly importe = (n: number) => formatearImporte(n);
+  protected readonly enter = enterPasaAlSiguiente;
   private corteId = uuidV7();
   private readonly intento = new IntentoLogico();
 
