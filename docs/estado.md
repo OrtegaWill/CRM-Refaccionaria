@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-338 (409 reintentable ante interbloqueo):** reserva `ManejoErroresMiddleware.cs`, un archivo nuevo de pruebas de integración y la sección de errores de `catalogo-api.md`.
+
 **IT-337 (una sola pestaña toma la operación abandonada):** reserva `bibliotecas/nucleo/comun/operacion-con-diario.ts` y su spec.
 
 **IT-336 (prueba literal de AC-AUT-04):** solo el archivo nuevo `CriteriosLiteralesE1AutomotrizPruebas.cs` y su ficha.
