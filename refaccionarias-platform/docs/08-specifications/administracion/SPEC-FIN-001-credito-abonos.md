@@ -348,6 +348,8 @@ Prefijo `/api/v1/fin`; convenciones de `catalogo-api.md` §1 y de §5.1 (listas,
 | `POST` | `/saldos-iniciales/{id}/revertir` | `fin.saldo_inicial.cargar` y autorización | Sí |
 | `POST` | `/saldos-iniciales/partidas/{partidaId}/revertir` | `fin.saldo_inicial.cargar` y autorización | Sí |
 
+**Con el módulo apagado (DEC-224, H-23 A; IT-362).** Los tres `GET` de la tabla (`/saldos-iniciales/plantilla`, `/saldos-iniciales` y `/saldos-iniciales/{id}`) son lectura histórica y se agregan a las rutas de FIN de DEC-212: responden con FIN apagado, con el mismo permiso `fin.saldo_inicial.cargar` y el mismo aislamiento por empresa; el tipo de PC y la sesión se exigen igual. La plantilla solo trae encabezados y entra porque la decisión cubre los `GET /saldos-iniciales*`, aunque el criterio general de DEC-212 deja fuera las plantillas. La carga (simular y aplicar) y las dos reversas siguen en 403 `core.modulo.deshabilitado`, aunque `acciones` de una carga consultada traiga `revertir`.
+
 **Plantilla y archivo.** CSV con la lectura de CAT e INV: UTF-8 con o sin BOM o Windows-1252; coma o punto y coma; RFC 4180. La plantilla trae BOM y solo encabezados. `.xlsx` se rechaza con el mensaje de guardarlo como CSV (DEC-128). Columna desconocida o faltante: rechazo del archivo completo. Tope por archivo: 5,000 filas y 5 MB, en la misma petición, sin segundo plano (P-SI-2); con más, varios archivos.
 
 | Columna | Obligatoria | Regla |
