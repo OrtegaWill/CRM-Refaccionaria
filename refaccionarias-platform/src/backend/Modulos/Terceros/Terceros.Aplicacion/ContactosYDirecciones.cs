@@ -214,10 +214,10 @@ public sealed class AdministrarContactosYDirecciones(
                 var consentimientoEn = consentimiento != actual.ConsentimientoComunicaciones ? Utiles.Truncar(ahora) : actual.ConsentimientoEn;
                 _ = await sql.EjecutarAsync(
                     "UPDATE ter_contacto SET nombre = @n, puesto = @pu, telefono = @te, telefono_alterno = @ta, correo = @co, preferencia_contacto = @pr, es_principal = @pri, "
-                    + "consentimiento_comunicaciones = @cc, consentimiento_en = @ce, " + Utiles.AsignacionDeCambio + " WHERE id = @id",
+                    + "consentimiento_comunicaciones = @cc, consentimiento_en = @ce, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
                     ct, origen.Con(
                         ("@n", nombre), ("@pu", puesto), ("@te", telefono), ("@ta", alterno), ("@co", correo), ("@pr", preferencia), ("@pri", principal), ("@cc", consentimiento),
-                        ("@ce", consentimientoEn), ("@id", id)));
+                        ("@ce", consentimientoEn), ("@id", id), ("@e", sesion.EmpresaId)));
                 var cambiado = (await sql.ListarAsync(SeleccionDeContacto + " AND id = @i", MapaContacto, ct, ("@e", sesion.EmpresaId), ("@t", terceroId), ("@i", id)))[0];
                 var (antes, despues) = RegistroDeCambios.Diferencia(FotoContacto(actual, terceroId), FotoContacto(cambiado, terceroId));
                 await registro.BitacoraAsync("ter_contacto", id, "cambio", antes, despues, ct);
@@ -256,7 +256,7 @@ public sealed class AdministrarContactosYDirecciones(
 
                 var ahora = reloj.Ahora;
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE ter_contacto SET activo = 0, es_principal = 0, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, Utiles.Origen(sesion, ahora).Con(("@id", id)));
+                    $"UPDATE ter_contacto SET activo = 0, es_principal = 0, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, Utiles.Origen(sesion, ahora).Con(("@id", id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
                     "ter_contacto", id, "baja", new Dictionary<string, object?> { ["activo"] = true, ["terceroId"] = terceroId }, new Dictionary<string, object?> { ["activo"] = false }, ct);
                 await AdministrarTerceros.AvisarCambioAsync(sql, registro, sesion, terceroId, ahora, ct);
@@ -268,10 +268,10 @@ public sealed class AdministrarContactosYDirecciones(
     private async Task QuitarPrincipalAsync(SesionActual sesion, Guid terceroId, Guid? salvo, (string, object?)[] origen, CancellationToken ct)
     {
         var anteriores = await sql.ListarAsync(
-            "SELECT id FROM ter_contacto WHERE tercero_id = @t AND es_principal = 1 AND activo = 1 AND (@s IS NULL OR id <> @s)", l => l.GetGuid(0), ct, ("@t", terceroId), ("@s", salvo));
+            "SELECT id FROM ter_contacto WHERE tercero_id = @t AND es_principal = 1 AND activo = 1 AND (@s IS NULL OR id <> @s) AND empresa_id = @e", l => l.GetGuid(0), ct, ("@t", terceroId), ("@s", salvo), ("@e", sesion.EmpresaId));
         foreach (var anterior in anteriores)
         {
-            _ = await sql.EjecutarAsync($"UPDATE ter_contacto SET es_principal = 0, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", anterior)));
+            _ = await sql.EjecutarAsync($"UPDATE ter_contacto SET es_principal = 0, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", anterior), ("@e", sesion.EmpresaId)));
             await registro.BitacoraAsync(
                 "ter_contacto", anterior, "cambio", new Dictionary<string, object?> { ["esPrincipal"] = true, ["terceroId"] = terceroId }, new Dictionary<string, object?> { ["esPrincipal"] = false }, ct);
         }
@@ -394,8 +394,8 @@ public sealed class AdministrarContactosYDirecciones(
                 var ahora = reloj.Ahora;
                 _ = await sql.EjecutarAsync(
                     "UPDATE ter_direccion SET tipo = @tipo, calle = @ca, numero_exterior = @ne, numero_interior = @ni, colonia = @co, municipio = @mu, estado = @es, codigo_postal = @cp, pais = @pa, "
-                    + "referencias = @re, " + Utiles.AsignacionDeCambio + " WHERE id = @id",
-                    ct, Utiles.Origen(sesion, ahora).Con(("@tipo", datos.Tipo ?? actual.Tipo), ("@id", id)).Con(campos));
+                    + "referencias = @re, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
+                    ct, Utiles.Origen(sesion, ahora).Con(("@tipo", datos.Tipo ?? actual.Tipo), ("@id", id), ("@e", sesion.EmpresaId)).Con(campos));
                 var cambiada = (await sql.ListarAsync(SeleccionDeDireccion + " AND id = @i", MapaDireccion, ct, ("@e", sesion.EmpresaId), ("@t", terceroId), ("@i", id)))[0];
                 var (antes, despues) = RegistroDeCambios.Diferencia(FotoDireccion(actual, terceroId), FotoDireccion(cambiada, terceroId));
                 await registro.BitacoraAsync("ter_direccion", id, "cambio", antes, despues, ct);
@@ -433,7 +433,7 @@ public sealed class AdministrarContactosYDirecciones(
                 }
 
                 var ahora = reloj.Ahora;
-                _ = await sql.EjecutarAsync($"UPDATE ter_direccion SET activo = 0, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, Utiles.Origen(sesion, ahora).Con(("@id", id)));
+                _ = await sql.EjecutarAsync($"UPDATE ter_direccion SET activo = 0, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, Utiles.Origen(sesion, ahora).Con(("@id", id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
                     "ter_direccion", id, "baja", new Dictionary<string, object?> { ["activo"] = true, ["terceroId"] = terceroId }, new Dictionary<string, object?> { ["activo"] = false }, ct);
                 await AdministrarTerceros.AvisarCambioAsync(sql, registro, sesion, terceroId, ahora, ct);

@@ -17,8 +17,11 @@ public sealed class CatalogoModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
 
-        // Los costos que CAT anota en la bitácora solo se entregan con el permiso de costos, como en el historial del concepto (IT-158; DEC-195).
-        servicios.AddSingleton(new CamposReservadosDeBitacora(PermisosDeCatalogo.CostoConsultar, ["costoReferencia"]));
+        // Los costos y el margen mínimo que CAT anota en la bitácora solo se entregan con el permiso de costos (IT-158; DEC-195; DEC-212, N-09).
+        // CORE los reconoce por el nombre del campo en toda la bitácora: por eso el margen no se anota como «porcentaje», que usan otros módulos.
+        servicios.AddSingleton(new CamposReservadosDeBitacora(PermisosDeCatalogo.CostoConsultar, ["costoReferencia", "margenMinimo"]));
+        // Los registros de margen anteriores lo guardan como «porcentaje»: se oculta solo en esa entidad.
+        servicios.AddSingleton(new CamposReservadosDeBitacora(PermisosDeCatalogo.CostoConsultar, ["porcentaje"], "cat_margen_minimo"));
         servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeListaDePrecio>();
         servicios.AddScoped<ActorDeProceso>();
         servicios.AddScoped<PermisosDelActor>();
