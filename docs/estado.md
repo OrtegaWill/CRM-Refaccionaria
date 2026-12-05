@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-301 (documentos de TAL del expediente).
+
 **2026-12-05:** IT-300 (`instalador/`).
 
 **2026-12-05:** IT-298 (módulo COM servidor), IT-299 (`app/compras/` salvo `compra-formulario.*`).
