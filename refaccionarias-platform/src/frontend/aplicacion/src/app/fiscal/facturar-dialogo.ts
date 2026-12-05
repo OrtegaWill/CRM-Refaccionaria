@@ -613,6 +613,11 @@ export class FacturarDialogo {
         return;
       }
     }
+    // El servidor manda: si dice que no hay datos válidos, una fila guardada no cuenta (la del «público en general», DEC-209).
+    if (r.valor.impedimentos.some((i) => i.codigo === 'BR-FIS-001')) {
+      this.receptor.set(null);
+      return;
+    }
     this.revision.set(r.valor);
     const lista: string[] = [];
     for (const i of r.valor.impedimentos) {

@@ -178,9 +178,11 @@ public sealed partial class SolicitarComprobante(
         }
 
         var receptorTerceroId = elegido.Valor;
-        var receptor = Utiles.Primero(await sql.ListarAsync(
-            "SELECT rfc, nombre, regimen_fiscal, codigo_postal, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
-            l => new ReceptorLeido(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetInt32(4)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
+        var receptor = await EsPublicoEnGeneralAsync(sesion.EmpresaId, receptorTerceroId, ct)
+            ? null
+            : Utiles.Primero(await sql.ListarAsync(
+                "SELECT rfc, nombre, regimen_fiscal, codigo_postal, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
+                l => new ReceptorLeido(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetInt32(4)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
         if (receptor is null)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ReceptorSinDatos());
@@ -414,6 +416,10 @@ public sealed partial class SolicitarComprobante(
             ? Resultado.Correcto(otro)
             : Resultado.Fallo<Guid>(ErroresFiscales.NoExiste("Tercero"));
     }
+
+    /// <summary>El «público en general» nunca tiene datos fiscales, aunque quede una fila suya en <c>fis_receptor</c> de antes (A-P3, DEC-209; BR-FIS-001).</summary>
+    private async Task<bool> EsPublicoEnGeneralAsync(Guid empresaId, Guid terceroId, CancellationToken ct) =>
+        await terceros.ObtenerAsync(empresaId, terceroId, ct) is { EsPublicoGeneral: true };
 
     private static ErrorRegla? ValidarDocumento(DocumentoVentaDetalle doc)
     {
