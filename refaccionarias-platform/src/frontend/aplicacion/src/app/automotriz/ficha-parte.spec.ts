@@ -38,6 +38,17 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
     expect(await violacionesAxe(m.panel())).toEqual([]);
   });
 
+  it('IT-319: los botones de «Alternativas y sustitutos» bajan de renglón en lugar de ensanchar el panel', async () => {
+    const m = await abrir(FICHA_A, { listaPrecioId: 'l-1' });
+    const tabla = m
+      .panel()
+      .querySelector<HTMLElement>('table[aria-label="Alternativas y sustitutos"]')!;
+    expect(tabla.classList.contains('tabla-alternativas')).toBe(true);
+    const grupo = tabla.querySelector('button')!.parentElement!;
+    expect(grupo.classList.contains('acciones-alternativa')).toBe(true);
+    expect(getComputedStyle(grupo).flexWrap).toBe('wrap');
+  });
+
   it('criterio 3: sin existencia no hay precio ni promesa, aunque el servidor lo mande; la acción es cotizar', async () => {
     const m = await abrir({
       ...FICHA_A,

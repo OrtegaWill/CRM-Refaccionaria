@@ -32,3 +32,13 @@ describe('MENSAJES_DEVOLUCION: errores de reembolsos y devoluciones (IT-054)', (
     expect(MENSAJES_DEVOLUCION['ven.devolucion.abonos_a_saldo_favor']).toContain('Saldo a favor');
   });
 });
+
+describe('IT-350 SPEC-VEN-003 §5.1: ven.devolucion.destino_no_valido', () => {
+  it('cubre el servicio u origen y el almacén que no corresponde al destino', () => {
+    const t = MENSAJES_DEVOLUCION['ven.devolucion.destino_no_valido'];
+    expect(t).toContain('servicio');
+    expect(t).toContain('otro módulo');
+    expect(t).toContain('el almacén de regreso debe corresponder al destino');
+    expect(t).toContain('otro almacén');
+  });
+});

@@ -1,5 +1,13 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 13:10: control
+
+- IT-355 PASA (sube con turno); IT-356 entregada y en revisión; lanzada IT-357 (CORE: H-39 y DEC-220). PR 194 integrado; en CI 205, 206 y 207. Siguiente iteración IT-358.
+
+## 5 de diciembre, 12:50: control
+
+- Integradas las tandas de servidor (PR 201), pantallas (203) y ventas (204). En CI: 205 (F), 206 (G), H y 194. En curso: IT-356; IT-355 con una línea pendiente y después revisión.
+
 ## 5 de diciembre, 12:30: DEC-230, control cada 20 minutos y tercer programador
 
 - Programadores: IT-355, fila (DEC-229) e IT-356 (H-46 servidor). Siguiente decisión DEC-231; siguiente iteración IT-357.

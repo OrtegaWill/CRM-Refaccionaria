@@ -8,6 +8,8 @@ export const MENSAJES_REP: Readonly<Record<string, string>> = {
     'La consulta tardó demasiado. Acota el periodo o exporta el reporte.',
   'rep.moneda.mezclada': 'El filtro contiene más de una moneda y no se suman monedas.',
   'rep.alcance.no_permitido': 'No tienes asignación de empresa para consultar varias sucursales.',
+  'rep.alcance.demasiadas_filas':
+    'Con todas las sucursales el reporte tiene demasiadas filas. Acorta el periodo o el filtro, o consulta una sucursal.',
   'rep.ventas.turnos_abiertos':
     'Hay un turno abierto en el periodo: este desglose se consulta después del corte.',
   'rep.exportacion.demasiadas_filas':

@@ -179,3 +179,53 @@ describe('Contexto de la búsqueda en el ticket (IT-208; SPEC-VEN-002 §14.5)', 
     ctl.match(`${VEN}/precios/calcular`);
   });
 });
+
+describe('IT-351 U5, diseño §5: una línea quitada se puede reponer', () => {
+  const tres = () => {
+    const x = nuevo();
+    x.c.agregar(A, 2);
+    x.c.agregar({ conceptoId: 'c-2', codigo: 'COD-002', nombre: 'Dos' });
+    x.c.agregar({ conceptoId: 'c-3', codigo: 'COD-003', nombre: 'Tres' });
+    return x;
+  };
+
+  it('vuelve completa, en su posición, y pide un cálculo nuevo', () => {
+    const { ctl, c } = tres();
+    c.fijarAjuste(c.lineas()[1].lineaId, { descuentoManual: 10 });
+    const antes = c.lineas();
+    c.quitar(antes[1].lineaId);
+    expect(c.quitada()?.linea).toEqual(antes[1]);
+    ctl.match(`${VEN}/precios/calcular`);
+    c.reponer();
+    expect(c.lineas()).toEqual(antes);
+    expect(c.quitada()).toBeNull();
+    expect(ctl.match(`${VEN}/precios/calcular`)).toHaveLength(1);
+  });
+
+  it('congelado no repone; un ticket nuevo ya no ofrece la línea', () => {
+    const { ctl, c } = tres();
+    c.quitar(c.lineas()[0].lineaId);
+    c.congelado.set(true);
+    c.reponer();
+    expect(c.lineas()).toHaveLength(2);
+    c.congelado.set(false);
+    c.limpiar();
+    expect(c.quitada()).toBeNull();
+    c.reponer();
+    expect(c.lineas()).toHaveLength(0);
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('SPEC-VEN-002 §14.5: reponer la última línea llegada devuelve el contexto descartado', () => {
+    const { ctl, c } = nuevo();
+    const contexto = { tipo: 'texto', texto: 'balatas' } as never;
+    c.cargarDeEntrada([A], contexto);
+    c.quitar(c.lineas()[0].lineaId);
+    expect(c.contexto()).toBeNull();
+    c.reponer();
+    expect(c.contexto()).toEqual(contexto);
+    c.quitar(c.lineas()[0].lineaId);
+    expect(c.contexto()).toBeNull();
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+});

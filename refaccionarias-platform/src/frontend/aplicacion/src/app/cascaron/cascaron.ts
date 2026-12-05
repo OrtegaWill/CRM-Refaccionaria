@@ -171,12 +171,13 @@ export class Cascaron {
   );
   private readonly pendientesCrm = inject(PendientesCrmServicio);
   /**
-   * IT-061: el sondeo de pendientes de CRM corre solo con la bandera, la sesión activa, el permiso y el módulo admitido en
-   * esta PC. La clave incluye al usuario: al cambiar de usuario se detiene y vuelve a empezar.
+   * IT-061: el sondeo de pendientes de CRM corre solo con la bandera, la sesión activa, sin cambio de contraseña pendiente (el
+   * servidor lo niega), con el permiso y el módulo admitido en esta PC. La clave incluye al usuario: al cambiar de usuario se detiene y vuelve a empezar.
    */
   private readonly claveDePendientes = computed(() =>
     this.entorno.banderas?.crm === true &&
     this.sesion.estado() === 'activa' &&
+    !this.sesion.debeCambiarContrasena() &&
     this.sesion.permisosListos() &&
     puedeLeerCrm(this.sesion.permisos()) &&
     moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm')

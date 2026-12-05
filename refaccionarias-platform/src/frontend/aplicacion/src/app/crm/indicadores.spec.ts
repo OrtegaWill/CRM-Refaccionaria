@@ -1,10 +1,13 @@
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   conSesion,
   limpiar,
+  respuestaDeInicio,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { CRM, PENDIENTES, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
@@ -87,6 +90,37 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     ctl.expectOne(`${CRM}/pendientes`).flush({}, { status: 500, statusText: 'x' });
     await asentar(f);
     ctl.expectOne(URL_PC).flush(DATOS);
+  });
+
+  it('IT-326, BR-CORE-003: con el cambio de contraseña obligatorio no pide pendientes ni indicadores; al cambiarla, sí', async () => {
+    const ctl = configurarCrm();
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'provisional');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+      permisos: permisosCrm(REGISTRAR, TODAS),
+    });
+    const f = TestBed.createComponent(Indicadores);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone(`${CRM}/pendientes`);
+    ctl.expectNone((r) => r.url === `${CRM}/indicadores`);
+    const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+    ctl
+      .expectOne(`${API}/core/sesiones/contrasena`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await cambio;
+    await asentar(f);
+    ctl.expectOne(`${CRM}/pendientes`).flush({ ...PENDIENTES, fecha: '2028-02-10' });
+    await asentar(f);
+    ctl.expectOne(URL1).flush(DATOS);
+    await asentar(f);
+    expect(
+      (f.nativeElement as HTMLElement).querySelector('[data-tarjeta-vencidas]'),
+    ).not.toBeNull();
   });
 
   it('conversion null es «Sin cierres», no un cero', async () => {
