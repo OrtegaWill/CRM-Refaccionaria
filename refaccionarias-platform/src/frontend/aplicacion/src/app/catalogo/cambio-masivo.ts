@@ -1,5 +1,12 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IntentoLogico, formatearMoneda } from '@nucleo';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
+import { CapturaServicio, IntentoLogico, formatearMoneda } from '@nucleo';
 import type {
   CambioMasivo,
   Clasificacion,
@@ -237,10 +244,9 @@ export class CambioMasivoPanel {
   private aplicando = false;
 
   constructor() {
-    capturaDeLaSesion(
-      () => this.aplicando || this.porConfirmar(),
-      () => this.envio.descartar(),
-    );
+    const sinRespuesta = () => this.aplicando || this.porConfirmar();
+    capturaDeLaSesion(sinRespuesta, () => this.envio.descartar());
+    inject(DestroyRef).onDestroy(inject(CapturaServicio).registrarEnvioSinRespuesta(sinRespuesta));
     const superposicion = inject(SuperposicionServicio);
     this.ref.guardia = () => {
       if (this.ocupado()) return false;

@@ -302,6 +302,7 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
 
     it('con la aplicación en vuelo, el cierre de sesión pregunta y no cierra solo', async () => {
       const m = await enviando();
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(true);
       m.sesion.solicitarCierre();
       expect(m.sesion.cierrePendiente()).toBe(true);
       m.ctl.expectNone(SESIONES);
@@ -315,6 +316,7 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
       m.envio.flush(null, { status: 503, statusText: 'x' });
       await asentar(m.f);
       expect(recargaPregunta()).toBe(true);
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(true);
       m.sesion.solicitarCierre();
       expect(m.sesion.cierrePendiente()).toBe(true);
       m.ctl.expectNone(SESIONES);
@@ -322,6 +324,7 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
       m.ctl.expectOne(SESIONES).flush(null, { status: 204, statusText: 'x' });
       await asentar(m.f);
       expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(false);
     });
 
     it('ya aplicado no queda nada por lo que preguntar', async () => {

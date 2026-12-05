@@ -11,7 +11,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio` y sus spec.
+**IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio`, `app/confirmar-cierre/` y sus spec.
 
 **IT-345 (mensajes de error):** reserva los `*.mensajes.ts` y `administracion.errores.ts` que nombra el hallazgo y sus spec.
 
