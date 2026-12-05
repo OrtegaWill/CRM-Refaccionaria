@@ -79,6 +79,72 @@ describe('Texto del comprobante (IT-033; DEC-136: térmica de 80 mm, impresión 
   });
 });
 
+describe('CP_POS_57: reembolsos de la operación y de las anteriores en el ticket', () => {
+  const renglon = (descripcion: string, importe: number, deEstaOperacion?: boolean) => ({
+    formaPagoId: descripcion,
+    descripcion,
+    importe,
+    referencia: `REF-${descripcion}`,
+    ...(deEstaOperacion === undefined ? {} : { deEstaOperacion }),
+  });
+  const con = (...reembolsos: object[]) => ({ ...COMPROBANTE, reembolsos }) as never;
+  const bloque = (t: string) => {
+    const filas = t.split('\n');
+    const desde = filas.findIndex((l) => /^Reembolsos/.test(l));
+    return filas.slice(desde).map((l) => l.trim().replace(/\s+/g, ' '));
+  };
+
+  for (const [formato, columnas] of [
+    ['58', 32],
+    ['80', 48],
+  ] as const) {
+    it(`${formato} mm: lo de la operación va primero y lo anterior bajo la marca de copia`, () => {
+      const t = textoDeComprobante(
+        con(
+          renglon('Anterior', -11.11, false),
+          renglon('Nueva con una descripción muy larga que se corta', -22.22, true),
+        ),
+        formato,
+      );
+      const filas = bloque(t);
+      expect(filas[0]).toBe('Reembolsos de esta operación');
+      expect(filas[1]).toMatch(/^Nueva .*-\$22\.22$/);
+      expect(filas[2]).toMatch(/^Ref: REF-Nueva/);
+      expect(filas.slice(3)).toEqual([
+        '*** COPIA ***',
+        'Otros reembolsos (COPIA)',
+        'Anterior -$11.11',
+        'Ref: REF-Anterior',
+      ]);
+      expect(Math.max(...t.split('\n').map((l) => l.length))).toBeLessThanOrEqual(columnas);
+    });
+  }
+
+  it('sin reembolsos de otra operación no hay bloque de copia; en una reimpresión sigue la del encabezado', () => {
+    const solo = con(renglon('Nueva', -22.22, true));
+    expect(textoDeComprobante(solo, '80')).not.toContain('COPIA');
+    const copia = textoDeComprobante({ ...(solo as object), esCopia: true } as never, '80');
+    expect(copia.match(/COPIA/g)).toHaveLength(1);
+    const dos = textoDeComprobante(
+      { ...COMPROBANTE, esCopia: true, reembolsos: [renglon('Vieja', -1, false)] } as never,
+      '80',
+    );
+    expect(dos.match(/\*\*\* COPIA \*\*\*/g)).toHaveLength(2);
+  });
+
+  it('sin la marca del servidor la plantilla no cambia', () => {
+    const t = textoDeComprobante(con(renglon('Una', -11.11), renglon('Otra', -22.22)), '80');
+    expect(bloque(t)).toEqual([
+      'Reembolsos en caja',
+      'Una -$11.11',
+      'Ref: REF-Una',
+      'Otra -$22.22',
+      'Ref: REF-Otra',
+    ]);
+    expect(t).not.toContain('COPIA');
+  });
+});
+
 describe('Diálogo del comprobante (IT-033; SPEC-POS-001 §5.1)', () => {
   afterEach(limpiar);
 

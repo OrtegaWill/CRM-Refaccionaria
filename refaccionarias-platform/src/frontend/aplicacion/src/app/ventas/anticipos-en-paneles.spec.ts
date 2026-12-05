@@ -134,7 +134,16 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     return { ...m, ctl, montar };
   }
 
-  /** Imprime desde el resultado, dice si se pidió como copia y cierra. */
+  let enviados: string[] = [];
+  const idsDe = (cuerpo: unknown) =>
+    (cuerpo as { reembolsos: { pagoId: string }[] }).reembolsos.map((r) => r.pagoId);
+  const envioDeReembolso = (ctl: ReturnType<typeof configurar>) => {
+    const q = ctl.expectOne(REEMBOLSOS);
+    enviados = idsDe(q.request.body);
+    return q;
+  };
+
+  /** Imprime desde el resultado, comprueba que pide los pagos de su operación, dice si se pidió como copia y cierra. */
   async function imprimir(m: {
     f: ComponentFixture<unknown>;
     el: HTMLElement;
@@ -142,6 +151,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
   }) {
     await clic(m.f, '[data-imprimir-reembolso]', m.el);
     const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+    expect(q.request.params.getAll('reembolso')).toEqual(enviados);
     q.flush({}, { status: 404, statusText: 'x' });
     await asentar(m.f);
     await clic(m.f, '[data-cerrar]', capa());
@@ -167,7 +177,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
 
   it('cancelar con reembolso: la primera impresión no es copia, la siguiente sí, y al reabrir no hay original', async () => {
     const m = await cancelacion([EFECTIVO]);
-    m.ctl.expectOne(REEMBOLSOS).flush({
+    envioDeReembolso(m.ctl).flush({
       resultado: { ...CANCELADA, reembolsado: 206.24, anticiposRegresados: 100 },
     });
     await asentar(m.f);
@@ -188,7 +198,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     el: HTMLElement;
     ctl: ReturnType<typeof configurar>;
   }) {
-    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const envio = envioDeReembolso(m.ctl);
     const pagoId = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0]
       .pagoId;
     envio.error(new ProgressEvent('error'), sinRespuesta);
@@ -209,7 +219,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
   for (const codigo of ['pos.pago.ya_registrado', 'ven.cancelacion.ya_registrada'])
     it(`IT-110: cancelación con ${codigo} ofrece imprimir el reembolso, sin repetirlo`, async () => {
       const m = await cancelacion([EFECTIVO]);
-      m.ctl.expectOne(REEMBOLSOS).flush({ codigo }, { status: 409, statusText: 'x' });
+      envioDeReembolso(m.ctl).flush({ codigo }, { status: 409, statusText: 'x' });
       await asentar(m.f);
       expect(await imprimir(m)).toBe('false');
       m.ctl.expectNone(REEMBOLSOS);
@@ -217,7 +227,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
 
   it('IT-110: la cancelación recuperada tras recargar ofrece el reembolso: original y después copia', async () => {
     const m = await cancelacion([EFECTIVO]);
-    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const envio = envioDeReembolso(m.ctl);
     const pagoId = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0]
       .pagoId;
     envio.error(new ProgressEvent('error'), sinRespuesta);
@@ -230,6 +240,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     const imprimirRecuperado = async () => {
       await clic(otro.f, '[data-imprimir-recuperado]', otro.el);
       const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+      expect(q.request.params.getAll('reembolso')).toEqual(enviados);
       q.flush({}, { status: 404, statusText: 'x' });
       await asentar(nuevo.f);
       await clic(otro.f, '[data-cerrar]', capa());
@@ -303,7 +314,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     const m = await devolucion();
     const { f, el, ctl } = m;
     const desglose = { ...CALCULO.desglose, aPagosDeCaja: 77.5, aAnticipos: 40 };
-    ctl.expectOne(REEMBOLSOS).flush({
+    envioDeReembolso(ctl).flush({
       resultado: {
         id: 'de-1',
         folio: 'D-000001',

@@ -7,7 +7,10 @@ using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Aplicacion;
 
-public sealed record PagoDeComprobanteDto(string FormaPagoId, string Descripcion, decimal Importe, decimal Cambio, string? Referencia);
+/// <summary><c>deEstaOperacion</c> solo va en <c>reembolsos</c> y solo cuando se pidió <c>reembolso</c>.</summary>
+public sealed record PagoDeComprobanteDto(
+    string FormaPagoId, string Descripcion, decimal Importe, decimal Cambio, string? Referencia,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? DeEstaOperacion = null);
 
 public sealed record LineaDeComprobanteDto(string Codigo, string Descripcion, decimal Cantidad, decimal PrecioAplicado, decimal Importe);
 
@@ -36,7 +39,7 @@ public sealed record ComprobanteDto(
 
 /// <summary>
 /// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1): una venta, un abono o un anticipo. Todo sale de las copias guardadas y de los pagos (BR-VEN-007), nunca del catálogo vivo, y no trae costo
-/// ni margen. Cada reimpresión (<c>copia=true</c>) queda en bitácora.
+/// ni margen. Cada reimpresión (<c>copia=true</c>) queda en bitácora. Con <c>reembolso</c> (los pagos de una operación) cada reembolso dice si es de ella.
 /// </summary>
 public sealed class ConsultarComprobantes(
     IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, AbonosCobrados abonosCobrados, AnticiposCobrados anticiposCobrados, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro,
@@ -44,11 +47,14 @@ public sealed class ConsultarComprobantes(
 {
     public const string Reimpreso = "pos.comprobante.reimpreso";
 
+    private const int MaximoDeReembolsosPedidos = 20;
+
     private static readonly string[] Formatos = ["58", "80"];
 
-    public Task<Resultado<ComprobanteDto>> ObtenerAsync(SesionActual sesion, Guid documentoId, bool copia, string? formato, CancellationToken cancelacion)
+    public Task<Resultado<ComprobanteDto>> ObtenerAsync(SesionActual sesion, Guid documentoId, bool copia, string? formato, IReadOnlyList<Guid> pedidos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(pedidos);
         var elegido = string.IsNullOrWhiteSpace(formato) ? "80" : formato.Trim();
         if (!Formatos.Contains(elegido))
         {
@@ -78,14 +84,40 @@ public sealed class ConsultarComprobantes(
 
                 // Los reembolsos del documento (pagos negativos) y la persona y la caja que los hicieron: el comprobante de un reembolso.
                 var devueltos = await sql.ListarAsync(
-                    "SELECT forma_pago_id, importe, referencia FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id",
-                    l => (Forma: l.GetString(0), Importe: l.GetDecimal(1), Referencia: Lectura.TextoONulo(l, 2)), ct,
+                    "SELECT forma_pago_id, importe, referencia, id, turno_id, creado_en FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id",
+                    l => (Forma: l.GetString(0), Importe: l.GetDecimal(1), Referencia: Lectura.TextoONulo(l, 2), Id: l.GetGuid(3), Turno: l.GetGuid(4), CreadoEn: l.GetDateTime(5)), ct,
                     ("@t", tipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                // Se valida antes de la bitácora: un 422 no deja rastro de reimpresión.
+                var marcados = pedidos.ToHashSet();
+                if (pedidos.Count > 0)
+                {
+                    if (pedidos.Count > MaximoDeReembolsosPedidos)
+                    {
+                        return Mal($"Se admiten hasta {MaximoDeReembolsosPedidos} reembolsos.");
+                    }
+
+                    if (marcados.Count != pedidos.Count)
+                    {
+                        return Mal("No repita reembolsos.");
+                    }
+
+                    var hallados = devueltos.Where(d => marcados.Contains(d.Id)).ToList();
+                    if (hallados.Count != marcados.Count)
+                    {
+                        return Mal("Algún valor no es un reembolso de este documento.");
+                    }
+
+                    if (hallados.Select(d => (d.Turno, d.CreadoEn)).Distinct().Count() > 1)
+                    {
+                        return Mal("Los reembolsos pedidos no son de una misma operación.");
+                    }
+                }
+
                 var reembolsos = new List<PagoDeComprobanteDto>(devueltos.Count);
                 foreach (var d in devueltos)
                 {
                     var forma = await formas.ObtenerAsync(sesion.EmpresaId, d.Forma, ct);
-                    reembolsos.Add(new PagoDeComprobanteDto(d.Forma, forma?.Descripcion ?? d.Forma, d.Importe, 0m, d.Referencia));
+                    reembolsos.Add(new PagoDeComprobanteDto(d.Forma, forma?.Descripcion ?? d.Forma, d.Importe, 0m, d.Referencia, pedidos.Count > 0 ? marcados.Contains(d.Id) : null));
                 }
 
                 PersonaDto? cajero = null;
@@ -121,5 +153,7 @@ public sealed class ConsultarComprobantes(
                         renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono, reembolsos.Count > 0 ? reembolsos : null, anticipo));
             },
             cancelacion);
+
+        static Resultado<ComprobanteDto> Mal(string mensaje) => Resultado.Fallo<ComprobanteDto>(ErroresCaja.DatoInvalido("reembolso", mensaje));
     }
 }

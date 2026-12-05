@@ -131,6 +131,20 @@ describe('PosServicio: rutas y cuerpos de SPEC-POS-001 §5.1 (IT-033)', () => {
     q.flush({});
   });
 
+  it('CP_POS_57: el comprobante manda un reembolso por pago pedido, y ninguno sin lista o con lista vacía', () => {
+    void api.comprobante('doc-1', false, '80', ['pago-a', 'pago-b']);
+    const con = ctl.expectOne((r) => r.url === `${BASE}/comprobantes/doc-1`);
+    expect(con.request.params.getAll('reembolso')).toEqual(['pago-a', 'pago-b']);
+    expect(con.request.urlWithParams).toContain('reembolso=pago-a&reembolso=pago-b');
+    con.flush({});
+    for (const lista of [undefined, []]) {
+      void api.comprobante('doc-1', true, '80', lista);
+      const sin = ctl.expectOne((r) => r.url === `${BASE}/comprobantes/doc-1`);
+      expect(sin.request.params.has('reembolso')).toBe(false);
+      sin.flush({});
+    }
+  });
+
   it('formas de pago y motivos: del catálogo de CORE; los inactivos y los de otro tipo no entran', async () => {
     const f = api.listarFormasDePago();
     ctl

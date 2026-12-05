@@ -95,7 +95,7 @@ const SE_RELEE = new Set([
                   uiBoton
                   type="button"
                   data-imprimir-recuperado
-                  (click)="imprimirRecuperado(r.operacionId)"
+                  (click)="imprimirRecuperado(r.operacionId, r.pagoIds)"
                 >
                   Imprimir comprobante de reembolso
                 </button>
@@ -291,6 +291,7 @@ export class AnticipoDetalle {
   /** El reembolso recién registrado aquí: su primera impresión no es copia. */
   protected readonly reembolsoNuevo = signal(false);
   private reembolsoImpreso = false;
+  private pagosDelReembolsoNuevo: readonly string[] = [];
   protected readonly huboReembolso = computed(
     () => this.anticipo()?.aplicaciones.some((m) => esMayor(m.reembolsado, 0)) === true,
   );
@@ -302,16 +303,18 @@ export class AnticipoDetalle {
   protected imprimirReembolso(): void {
     const copia = !this.reembolsoNuevo() || this.reembolsoImpreso;
     this.reembolsoImpreso = true;
-    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
+    // De un reembolso anterior no se conocen sus pagos: va entero como copia.
+    const pagoIds = this.reembolsoNuevo() ? this.pagosDelReembolsoNuevo : undefined;
+    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso', pagoIds);
   }
 
   private readonly recuperadosImpresos = new Set<string>();
 
   /** Lo recuperado tras recargar nunca se pudo imprimir: la primera impresión no es copia. */
-  protected imprimirRecuperado(operacion: string): void {
+  protected imprimirRecuperado(operacion: string, pagoIds: readonly string[]): void {
     const copia = this.recuperadosImpresos.has(operacion);
     this.recuperadosImpresos.add(operacion);
-    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
+    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso', pagoIds);
   }
 
   /** Se genera una vez y sobrevive a los rechazos definitivos: nada se registró con él. */
@@ -509,6 +512,7 @@ export class AnticipoDetalle {
     if (r.ok) {
       const v = 'resultado' in r.valor ? r.valor.resultado : r.valor;
       this.reembolsoImpreso = false;
+      this.pagosDelReembolsoNuevo = e.datos.pagoIds;
       this.reembolsoNuevo.set(this.puedeCaja() && esMayor(v.reembolsado, 0));
       await this.registrada(
         v.reembolsado > 0
