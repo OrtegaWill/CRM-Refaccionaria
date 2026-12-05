@@ -293,6 +293,67 @@ public sealed class Credito(
         return Resultado.Correcto(new SaldoReducido(reducido, estado.Saldo));
     }
 
+    public async Task<Resultado<AbonosDeclarados>> DeclararAbonosASaldoFavorAsync(Guid documentoVentaId, decimal importe, OrigenDeOperacion origen, CancellationToken cancelacion)
+    {
+        ExigirTransaccion();
+        var actor = Actor.De(contexto.SesionRequerida);
+        var errores = new List<DetalleError>();
+        if (importe <= 0 || !ReglasDeFinanzas.EsImporteValido(importe))
+        {
+            errores.Add(new DetalleError("importe", "Debe ser mayor que cero y de dos decimales como máximo."));
+        }
+
+        if (origen is null || string.IsNullOrWhiteSpace(origen.Tipo) || origen.Tipo.Length > 60 || origen.Id == Guid.Empty)
+        {
+            errores.Add(new DetalleError("origen", "Es obligatorio: tipo (60 caracteres como máximo) e identificador."));
+        }
+
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo<AbonosDeclarados>(ErroresFinanzas.DatosInvalidos(errores));
+        }
+
+        var previo = await libro.LeerPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion);
+        if (previo is null)
+        {
+            return Resultado.Fallo<AbonosDeclarados>(ErroresFinanzas.DocumentoPorCobrarNoExiste());
+        }
+
+        // El mismo candado que toma la reversa de un abono: una de las dos espera y ve lo que dejó la otra.
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        var documento = await libro.BloquearPorVentaAsync(cliente, documentoVentaId, cancelacion) ?? previo;
+        var declarada = await sql.PrimeroAsync(
+            "SELECT documento_cobrar_id, importe FROM fin_devolucion_de_abono WHERE empresa_id = @e AND origen_tipo = @ot AND origen_id = @oi",
+            l => new AbonosDeclarados(l.GetGuid(0), l.GetDecimal(1)), cancelacion, ("@e", actor.EmpresaId), ("@ot", origen!.Tipo), ("@oi", origen.Id));
+        if (declarada is not null)
+        {
+            return declarada.DocumentoPorCobrarId == documento.Id && declarada.Importe == importe
+                ? Resultado.Correcto(declarada)
+                : Resultado.Fallo<AbonosDeclarados>(ErroresFinanzas.DatoInvalido("origen", "Ese origen ya declaró otro documento u otro importe."));
+        }
+
+        var abonado = (await libro.AplicacionesDeAsync(actor.EmpresaId, documento.Id, cancelacion)).ToList();
+        var compensadas = abonado.Where(f => f.CompensaAId is not null).Select(f => f.CompensaAId!.Value).ToHashSet();
+        var vigente = abonado.Where(f => f.Tipo == "abono" && !compensadas.Contains(f.Id)).Sum(f => f.Importe);
+        var yaDeclarado = Convert.ToDecimal(
+            await sql.EscalarAsync(
+                "SELECT COALESCE(SUM(importe), 0) FROM fin_devolucion_de_abono WHERE empresa_id = @e AND documento_cobrar_id = @d", cancelacion, ("@e", actor.EmpresaId), ("@d", documento.Id)),
+            System.Globalization.CultureInfo.InvariantCulture);
+        if (documento.Saldo != 0m || importe > vigente - yaDeclarado)
+        {
+            // VEN calculó lo abonado con una lectura sin candado y otro movimiento lo cambió: no se declara ni se ajusta en silencio.
+            throw new OperacionGanadaPorOtraException("Los abonos del documento por cobrar cambiaron durante la devolución; se repite completa.");
+        }
+
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO fin_devolucion_de_abono (empresa_id, origen_tipo, origen_id, sucursal_id, documento_cobrar_id, importe, " + Utiles.ColumnasDeCreacion + ") VALUES (@e, @ot, @oi, @s, @d, @imp, " + Utiles.ValoresDeCreacion + ")",
+            cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@e", actor.EmpresaId), ("@ot", origen.Tipo), ("@oi", origen.Id), ("@s", actor.SucursalId), ("@d", documento.Id), ("@imp", importe)));
+        await registro.BitacoraAsync(
+            "fin_documento_cobrar", documento.Id, "abonos_a_saldo_favor", null,
+            new Dictionary<string, object?> { ["importe"] = importe, ["origen_tipo"] = origen.Tipo, ["origen_id"] = origen.Id }, cancelacion);
+        return Resultado.Correcto(new AbonosDeclarados(documento.Id, importe));
+    }
+
     public async Task<Resultado<DocumentoPorCobrarCancelado>> CancelarDocumentoPorCobrarAsync(Guid documentoVentaId, OrigenDeOperacion origen, CancellationToken cancelacion)
     {
         ExigirTransaccion();

@@ -15,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Finanzas;
 /// </summary>
 public sealed class CandadoDelClientePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private sealed class Retencion : IAsyncDisposable
+    internal sealed class Retencion : IAsyncDisposable
     {
         private readonly MySqlConnection _conexion;
         private MySqlTransaction? _transaccion;
@@ -56,7 +56,7 @@ public sealed class CandadoDelClientePruebas(MySqlDesechable mysql) : PruebaDeIn
         }
     }
 
-    private static async Task EsperarBloqueadasAsync(EscenarioDeSesion e, int esperas)
+    internal static async Task EsperarBloqueadasAsync(EscenarioDeSesion e, int esperas)
     {
         var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
         for (var i = 0; i < 300; i++)

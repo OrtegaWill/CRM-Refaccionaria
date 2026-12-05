@@ -14,6 +14,7 @@ public static class TablasDeFinanzas
         new("fin_abono", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_abono_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fin_cliente_candado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("fin_devolucion_de_abono", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fin_documento_cobrar", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_linea_credito", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_saldo_favor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),

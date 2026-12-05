@@ -8,12 +8,12 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 - `GET /por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}`, `/saldos-favor`: consultas con sesión.
 
 ## Contratos
-- Ofrece (`Finanzas.Contratos`): `ICredito` (validar y crear documento, folio, saldo, devolución, cancelación), `ISaldosFavor` (registrar, aplicar, revertir, consultar), `IAbonos` (registrar, revertir). Se llaman dentro de la transacción de VEN o POS.
+- Ofrece (`Finanzas.Contratos`): `ICredito` (validar y crear documento, folio, saldo, devolución, declarar abonos pasados a saldo a favor, cancelación), `ISaldosFavor` (registrar, aplicar, revertir, consultar), `IAbonos` (registrar, revertir). Se llaman dentro de la transacción de VEN o POS.
 - Usa: TER (`ITerceros`), CORE (parámetros, autorizaciones, motivos, folios, bitácora, eventos).
 - Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
 ## Tablas
-`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`. Migraciones `fin/0001` a `fin/0005` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
+`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`, `fin_devolucion_de_abono`. Migraciones `fin/0001` a `fin/0006` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
 
 ## Orden de bloqueos (único, sin ramas)
 1. `LibroDeCobranza.BloquearClienteAsync`: fila de `fin_cliente_candado` (un solo `INSERT … ON DUPLICATE KEY UPDATE`), siempre, con o sin línea. Devuelve `ClienteBloqueado` (con la línea ya leída bloqueada).
@@ -21,6 +21,8 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie bloquea la línea por su cuenta. Lo toman: venta a crédito, alta y cambio de línea, folio, abono, reversa, cancelación, devolución, registrar/aplicar/revertir saldo a favor y el aviso diario.
 
 ## Trampas
+- Un abono no se revierte si alguno de sus documentos tiene fila en `fin_devolucion_de_abono` (422 `fin.abono.devuelto_a_saldo_favor`; DEC-219, H-45 A; DEC-228). La fila la declara VEN en la devolución (`DeclararAbonosASaldoFavorAsync`): FIN no puede deducirlo solo. La comprobación de las dos partes va bajo el candado del cliente. Las devoluciones anteriores a `fin/0006` no están declaradas.
+- La autorización de crédito excedido (`fin.credito.autorizar_excedente`) no se liga al identificador de la venta sino a una huella: primeros 16 bytes de SHA-256 de `acción|documentoVentaId|terceroId` (`Credito.DocumentoDeAutorizacion`; DEC-219, H-48 A, IT-353). Cambiar de venta o de cliente exige otra autorización; no busques la solicitud por el identificador de la venta.
 - Saldos iniciales: la carga toma el candado de todos sus clientes en orden de cliente y después, en la reversa, la carga, las partidas, documentos y saldos. La carga `fallida` se escribe en una operación propia (`FabricaDeOperaciones`) porque la de la petición se revierte.
 - Un saldo inicial es un documento por cobrar sin `documento_venta_id` (`origen_tipo = 'fin.saldo_inicial'`): nunca supongas que hay venta.
 - El `operacionId` de una reversa de saldos iniciales queda en las partidas que revierte y, si es de carga entera, en `fin_saldo_inicial_carga.reversa_operacion_id` (`fin/0004`, único por empresa). La repetición se busca en las dos tablas. Entre reversas simultáneas de cargas distintas la unicidad la da la llave primaria de `fin_saldo_inicial_reversa_operacion` (`fin/0005`): se inserta tras la autorización y antes de cualquier efecto; la que pierde responde `operacion_repetida` y revierte todo.
