@@ -191,7 +191,7 @@ const TAMANO_APLICACIONES = 20;
           @if (f.alternativas.length === 0) {
             <p class="texto" data-sin-alternativas>No hay alternativas registradas.</p>
           } @else {
-            <table class="tabla-simple" aria-label="Alternativas y sustitutos">
+            <table class="tabla-simple tabla-alternativas" aria-label="Alternativas y sustitutos">
               <thead>
                 <tr>
                   <th scope="col">Pieza</th>
@@ -219,28 +219,30 @@ const TAMANO_APLICACIONES = 20;
                       </td>
                     }
                     <td>
-                      <button
-                        uiBoton
-                        type="button"
-                        variante="fantasma"
-                        [attr.aria-label]="'Ver la ficha de ' + a.codigo"
-                        (click)="irA(a.conceptoId)"
-                      >
-                        Ficha
-                      </button>
-                      @if (pase.activo()) {
+                      <div class="acciones-alternativa">
                         <button
                           uiBoton
                           type="button"
                           variante="fantasma"
-                          data-agregar-alternativa
-                          [disabled]="agregando()"
-                          [attr.aria-label]="'Agregar ' + a.codigo + ' a la cotización'"
-                          (click)="agregarAlternativa(a)"
+                          [attr.aria-label]="'Ver la ficha de ' + a.codigo"
+                          (click)="irA(a.conceptoId)"
                         >
-                          Agregar a la cotización
+                          Ficha
                         </button>
-                      }
+                        @if (pase.activo()) {
+                          <button
+                            uiBoton
+                            type="button"
+                            variante="fantasma"
+                            data-agregar-alternativa
+                            [disabled]="agregando()"
+                            [attr.aria-label]="'Agregar ' + a.codigo + ' a la cotización'"
+                            (click)="agregarAlternativa(a)"
+                          >
+                            Agregar a la cotización
+                          </button>
+                        }
+                      </div>
                     </td>
                   </tr>
                 }
@@ -304,7 +306,11 @@ const TAMANO_APLICACIONES = 20;
       </div>
     }
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    './ficha-parte.css',
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FichaDeParte {

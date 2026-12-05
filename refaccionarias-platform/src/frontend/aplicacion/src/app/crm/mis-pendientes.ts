@@ -109,7 +109,9 @@ export class MisPendientes {
 
   constructor() {
     effect(() => {
-      if (this.puedeVer()) untracked(() => void this.cargar());
+      // Con el cambio de contraseña obligatorio pendiente el servidor niega la consulta (IT-319): se espera a que termine.
+      if (this.puedeVer() && !this.sesion.debeCambiarContrasena())
+        untracked(() => void this.cargar());
     });
   }
 
