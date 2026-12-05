@@ -23,6 +23,8 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 ## Trampas
 - Saldos iniciales: la carga toma el candado de todos sus clientes en orden de cliente y después, en la reversa, la carga, las partidas, documentos y saldos. La carga `fallida` se escribe en una operación propia (`FabricaDeOperaciones`) porque la de la petición se revierte.
 - Un saldo inicial es un documento por cobrar sin `documento_venta_id` (`origen_tipo = 'fin.saldo_inicial'`): nunca supongas que hay venta.
+- El `operacionId` de una reversa de saldos iniciales solo se guarda en las partidas que revierte. Revertir una carga sin partidas vivas no lo guarda: repetirla con otra clave responde `transicion_invalida` y no `operacion_repetida`. Corregirlo exige una columna en `fin_saldo_inicial_carga` (IT-281).
+- El cuerpo del 428 no trae `documentoTipo` ni `documentoId` (middleware común): se leen en `GET /core/autorizaciones/{solicitudId}`.
 - La reversa de saldos iniciales llama a `UsarAsync` con `anotar: false`: anota una sola entrada de bitácora por reversa (R14).
 - Una línea que nace en medio ya no abre otro camino: el candado es el mismo antes y después. No volver a bloquear `fin_linea_credito` directamente.
 - `INSERT IGNORE` toma candado compartido y se interbloquea; se usa `ON DUPLICATE KEY UPDATE`.
