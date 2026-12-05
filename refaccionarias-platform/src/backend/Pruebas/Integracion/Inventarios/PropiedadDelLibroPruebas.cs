@@ -104,7 +104,12 @@ public sealed class PropiedadDelLibroPruebas(MySqlDesechable mysql) : PruebaDeIn
                             var comp = await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original.Id, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, null, CancellationToken.None));
                             if (!comp.EsCorrecto)
                             {
-                                resultados.Add(comp.Error!.Codigo);
+                                // R26-1 (BR-INV-004): solo la compensación de una entrada, que es una salida, puede rechazarse por reservas; en la de una salida sigue siendo una falla.
+                                var porReservas = original.Sentido > 0 && comp.Error!.Codigo == "inv.compensacion.afecta_reservas";
+                                if (!porReservas)
+                                {
+                                    resultados.Add(comp.Error!.Codigo);
+                                }
                             }
                         }
 
