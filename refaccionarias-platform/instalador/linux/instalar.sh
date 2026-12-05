@@ -339,9 +339,18 @@ character-set-server=utf8mb4"
   escribir_si_cambia "$mdir/my.cnf" 644 root:root "$cnf" || true
   touch "$err"; chown "$DB_SISTEMA" "$err"; chmod 640 "$err"
   chown root:"$DB_SISTEMA" "$CARPETA/datos"; chmod 750 "$CARPETA/datos"
-  local nuevo=0
+  # IN-4: la marca existe desde antes de inicializar hasta que la cuenta administradora queda protegida. Mientras existe, la base de la
+  # plataforma no se ha creado: si una corrida se cortó en ese tramo, la carpeta de datos (a medias o sin proteger) se rehace.
+  local nuevo=0 pendiente="$CARPETA/datos/mysql-sin-proteger"
+  if [ -e "$pendiente" ]; then
+    info "IN-4: una corrida anterior no terminó de inicializar MySQL; se rehace su carpeta de datos, que aún no tiene datos."
+    systemctl stop "$UNIDAD_MYSQL" > /dev/null 2>&1 || true
+    ! systemctl is-active --quiet "$UNIDAD_MYSQL" || die "IN-4: no se pudo detener MySQL para rehacer su carpeta de datos."
+    rm -rf "$ddir"
+  fi
   if [ ! -d "$ddir/mysql" ]; then
     info "Inicializando la base de datos de MySQL"
+    : > "$pendiente"; sync "$pendiente" "$CARPETA/datos" 2> /dev/null || true
     rm -rf "$ddir"; mkdir -p "$ddir"; chown "$DB_SISTEMA" "$ddir"; chmod 750 "$ddir"
     runuser -u "$DB_SISTEMA" -- "$mdir/bin/mysqld" --defaults-file="$mdir/my.cnf" --initialize-insecure --user="$DB_SISTEMA" \
       || { tail -20 "$err" >&2; die "No se pudo inicializar MySQL."; }
@@ -373,6 +382,7 @@ WantedBy=multi-user.target"
     || { tail -20 "$err" >&2; die "MySQL no arrancó."; }
   if [ "$nuevo" = 1 ]; then
     "$CLIENTE_MYSQL" --socket="$sock" -uroot <<< "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
+    rm -f "$pendiente" || die "IN-4: no se pudo quitar la marca $pendiente."
   fi
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
 }

@@ -331,9 +331,23 @@ function Instalar-MysqlLocal {
     }
     $cnf = "[mysqld]`nbasedir=$($mdir.Replace('\','/'))`ndatadir=$($ddir.Replace('\','/'))`nport=$MysqlPuerto`nbind-address=127.0.0.1`nmysqlx=OFF`ncharacter-set-server=utf8mb4`nlog-error=$((Join-Path $Carpeta 'datos\mysql-error.log').Replace('\','/'))`n"
     [void](Escribir-SiCambia (Join-Path $mdir 'my.ini') $cnf)
+    # IN-4: la marca existe desde antes de inicializar hasta que la cuenta administradora queda protegida. Mientras existe, la base de la
+    # plataforma no se ha creado: si una corrida se cortó en ese tramo, la carpeta de datos (a medias o sin proteger) se rehace.
     $nuevo = $false
+    $pendiente = Join-Path $Carpeta 'datos\mysql-sin-proteger'
+    if (Test-Path -LiteralPath $pendiente) {
+        Info 'IN-4: una corrida anterior no terminó de inicializar MySQL; se rehace su carpeta de datos, que aún no tiene datos.'
+        $s = Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue
+        if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $servicioMysql -Force }
+        # El proceso puede tardar en soltar sus archivos después de que el servicio se da por detenido.
+        for ($i = 1; (Test-Path -LiteralPath $ddir); $i++) {
+            try { Remove-Item -Recurse -Force -LiteralPath $ddir }
+            catch { if ($i -ge 30) { Fallar "IN-4: no se pudo rehacer la carpeta de datos de MySQL: $($_.Exception.Message)" }; Start-Sleep -Seconds 1 }
+        }
+    }
     if (-not (Test-Path (Join-Path $ddir 'mysql'))) {
         Info 'Inicializando la base de datos de MySQL'
+        [IO.File]::WriteAllText($pendiente, "1`n")
         if (Test-Path $ddir) { Remove-Item -Recurse -Force $ddir }
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @("--defaults-file=$(Join-Path $mdir 'my.ini')", '--initialize-insecure', '--console')
         if ($r.Codigo -ne 0) { Fallar "No se pudo inicializar MySQL: $($r.Salida)" }
@@ -362,6 +376,7 @@ function Instalar-MysqlLocal {
         Escribir-Cnf $cnfRootVacio '127.0.0.1' $MysqlPuerto 'root' ''
         $r = Invoke-Sql $cnfRootVacio "ALTER USER 'root'@'localhost' IDENTIFIED BY '$claveRoot';" ''
         if ($r.Codigo -ne 0) { Fallar "No se pudo proteger la cuenta administradora de MySQL: $($r.Salida)" }
+        Remove-Item -LiteralPath $pendiente -Force -ErrorAction Stop
     }
     Escribir-Cnf $cnfAdmin '127.0.0.1' $MysqlPuerto 'root' $claveRoot
 }

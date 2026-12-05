@@ -144,6 +144,7 @@ curl -fsS --max-time 10 "https://localhost:$PUERTO/api/v1/core/salud" | grep -q 
 cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
 "$V1/confiar-pc.sh" "$T/llave.pem" --si > /dev/null 2>&1 && falla "confiar-pc.sh aceptó una llave"; pasa "confiar-pc.sh rechaza un archivo con llave privada"
 "$(dirname "${BASH_SOURCE[0]}")/probar-confiar-pc-linux.sh" "$V1/confiar-pc.sh" || falla "pruebas de confiar-pc.sh (IN-3)"
+"$(dirname "${BASH_SOURCE[0]}")/probar-inicializacion-linux.sh" "$V1" || falla "inicialización de MySQL cortada (IN-4)"
 
 echo "== Secretos (AC3)"
 if tar -tzf "$PAQUETE_TGZ" | grep -Eqi '\.(pfx|key|pem|env)$|appsettings\.'; then falla "el paquete lleva archivos de secretos"; fi

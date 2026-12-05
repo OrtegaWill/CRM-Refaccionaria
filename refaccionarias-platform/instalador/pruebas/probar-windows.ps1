@@ -219,6 +219,9 @@ try {
     $fallo = $false; try { [void](Conservar-Previos $r6 (Join-Path $r6 '20260109-000000-v9.sql.gz')) } catch { $fallo = $true }
     Afirmar ($fallo -and @(Get-ChildItem -LiteralPath $r6).Count -eq 4) 'R6: si el recién hecho no está, no borra nada'
 
+    Write-Host '== Inicialización de MySQL cortada (IN-4)'
+    & (Join-Path $PSScriptRoot 'probar-inicializacion-windows.ps1') -Instalador (Join-Path $V1 'instalar.ps1')
+
     Write-Host "== Instalación limpia"
     Instalar $V1
     Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
