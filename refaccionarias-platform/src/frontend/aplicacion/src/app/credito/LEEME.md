@@ -23,4 +23,5 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - La marca se pide con `marcaDeSaldoInicial(x, folio)`; los documentos abiertos del estado de cuenta no traen `origen`.
 - En la reversa de partida viaja la versión de la partida, no la de la carga.
 - Un abono con respuesta perdida no se vuelve a cobrar: se repite el mismo envío o se consulta.
+- Reversa de abono (IT-283): pagos con `GET /pos/reembolsos/pagos-reembolsables?documentoTipo=fin.abono`; envío a `POST /pos/reembolsos` con `tipo: 'abono'`. En Abonos la columna de acciones lleva `peso: 2` (Reimprimir y Revertir); con 1, a 1280 px «Revertir» no recibía el clic.
 - Pruebas: `datos-de-prueba.ts` (todo inventado); `ng test --include 'app/credito/**/*.spec.ts'`.
