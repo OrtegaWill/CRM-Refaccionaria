@@ -62,7 +62,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 **Orden de bloqueo.** Es el de INV-001 y VEN-003 §5.1: 1) la fila de la compra (`FOR UPDATE`); 2) INV: `inv_costo` y luego `inv_saldo`, por identificador; 3) el folio; 4) inserciones, historial de costo, bitácora y eventos. **Dos recepciones de la misma compra, o una recepción y una devolución, se serializan en la compra**; la segunda recalcula lo pendiente ya con el bloqueo. Una recepción y una venta de la misma pieza se serializan en INV.
 
 **Productos por proveedor** (`com.compra.registrar`; FR-COM-001)
-- **Objeto:** `{ id, proveedorId, proveedor: { id, nombre }, conceptoId, codigo, nombre, codigoProveedor, esPrincipal, activo, ultimoCosto*, version }`. `codigo` y `nombre` son los del concepto de CAT, en la misma consulta. `ultimoCosto` es el de la última recepción de ese proveedor **en la sucursal de la sesión** (con `cat.costo.consultar`; C-04, DEC-213); sin recepciones en ella se omite.
+- **Objeto:** `{ id, proveedorId, proveedor: { id, nombre }, conceptoId, codigo, nombre, codigoProveedor, esPrincipal, activo, ultimoCosto*, version }`. `codigo` y `nombre` son los del concepto de CAT, en la misma consulta. `ultimoCosto` es el de la última recepción de ese proveedor **en la sucursal de la sesión** (con `cat.costo.consultar`; C-04, DEC-213); sin recepciones en ella se omite. Una recepción corregida a cero no cuenta (ver «Precisión: último costo y recepciones corregidas a cero», H-19, DEC-224).
 - **Rutas:** `GET /com/productos-proveedor?proveedorId&conceptoId&q&activo&pagina&tamano`, `GET /{id}`, `POST` `{ proveedorId, conceptoId, codigoProveedor?, esPrincipal? }` (201 con `Location`) y `PUT /{id}` `{ codigoProveedor?, esPrincipal?, activo?, version }`. Se desactiva con `activo: false`; no se borra.
 - **Reglas:** el proveedor debe tener rol de proveedor y estar activo (TER); el concepto es un producto activo que maneja existencias; una sola fila por `(proveedorId, conceptoId)` y un `codigoProveedor` único por proveedor. **Un solo proveedor principal por concepto:** marcar uno como principal desmarca al anterior en la misma transacción (los demás son alternos).
 - **Errores:** 422 `com.proveedor.no_valido` (sin rol, inactivo o de otra empresa); 422 `com.producto_proveedor.repetido`; 422 `com.producto_proveedor.codigo_repetido`; 422 `BR-CAT-005` (el concepto no maneja existencias); 422 `com.concepto.inactivo`.
@@ -270,3 +270,9 @@ Con COM deshabilitado siguen respondiendo 9 lecturas: productos por proveedor (l
 
 `ultimoCosto` de los productos por proveedor sale solo de `com_costo_historial` de la empresa y la sucursal de la sesión, igual que `GET /com/costos-historial`. Los productos por proveedor siguen siendo de la empresa.
 
+## Precisión: último costo y recepciones corregidas a cero (H-19 A, DEC-224, IT-361)
+
+- `ultimoCosto` sale de la línea recibida más reciente de ese proveedor y concepto en la sucursal que **conserve cantidad vigente**: su `cantidadRecibida` original más las diferencias (en negativo) de todas sus correcciones, mayor que cero. Si ninguna la conserva, el campo se omite.
+- Se decide por línea de recepción. Una corrección parcial no la salta. Lo dañado no cuenta, igual que una recepción solo de dañadas no escribe historial (una fila por línea recibida). Las devoluciones a proveedor no cambian esta regla.
+- No se reescribe nada: `GET /com/costos-historial` sigue mostrando la fila con `corregido: true`.
+- **Ejemplo:** se recibe a 17.00 y después a 23.00; si una corrección deja la segunda en 0, `ultimoCosto` vuelve a 17.00.

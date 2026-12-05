@@ -1,5 +1,23 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 17:10: control
+
+- PR 216 (IT-343) con una prueba de ventas en rojo (BR-CAT-007); en corrección, reserva ampliada a `CotizacionListaUnicaPruebas.cs`. PR 217 (IT-362) en CI; IT-363 espera turno. IT-364 e IT-365 en revisión.
+- Servidor con poca memoria (unos 650 MB disponibles; MySQL de pruebas en 2.7 de 3 GB): no se lanzan programadores nuevos.
+
+## 5 de diciembre, 16:50: control
+
+- En CI: 216 (IT-343). IT-362 terminada, espera paquete con IT-363. Lanzadas IT-364 (P-23) e IT-365 (P-18). Siguiente iteración IT-366.
+
+## 5 de diciembre: IT-344 integrada; IT-343 PASA
+
+- PR 215 integrado. PR 216 (IT-343) en CI. IT-362 e IT-363 en curso. Siguiente iteración IT-364.
+
+## 5 de diciembre, 16:30: IT-361 integrada
+
+- PR 214 integrado (unión: compilación y arquitectura). En CI: 215 (IT-344). IT-343 en revisión ciclo 2; IT-362 falta integración final y mutación; IT-363 en curso.
+- Lección: una espera con `pgrep -f "dotnet test"` se detecta a sí misma y no termina; usar `pgrep -f "^dotnet test"`.
+
 ## 5 de diciembre, 16:10: control
 
 - Integrada IT-360 (PR 213). En CI: 214 (IT-361) y 215 (IT-344). IT-343 en corrección. Lanzadas IT-362 (H-23) e IT-363 (C3). Siguiente iteración IT-364.

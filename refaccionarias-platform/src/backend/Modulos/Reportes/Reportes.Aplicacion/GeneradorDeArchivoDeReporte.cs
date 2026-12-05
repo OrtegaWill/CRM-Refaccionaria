@@ -12,7 +12,7 @@ public sealed record ArchivoGenerado(int Filas, string Nombre, string TipoDeCont
 /// petición en línea y la tarea en segundo plano, sin leer la sesión. Se escribe por partes de <see cref="FilasPorParte"/> filas.
 /// </summary>
 public sealed class GeneradorDeArchivoDeReporte(
-    EjecucionDeReportes ejecucion, IUsuarios usuarios, ISucursales sucursales, IDatosDelComprobante comprobante, IEnumerable<IFuenteDeOpciones> fuentes, IReloj reloj)
+    EjecucionDeReportes ejecucion, IUsuarios usuarios, ISucursales sucursales, IDatosDelComprobante comprobante, IEnumerable<IFuenteDeOpciones> fuentes, IPeriodosDeReporte periodos, IReloj reloj)
 {
     /// <summary>Cada parte de un reporte que pagina en el módulo dueño salta filas y recalcula los totales: pocas partes grandes (IT-079, 200,000 filas: de 134 s a 18 s con +219 MB retenidos).</summary>
     public const int FilasPorParte = 20_000;
@@ -28,11 +28,13 @@ public sealed class GeneradorDeArchivoDeReporte(
         var sucursal = await sucursales.ConsultarAsync(sesion.EmpresaId, sesion.SucursalId, cancelacion);
         var codigo = sucursal?.Codigo ?? "S";
         var periodo = p.Contexto.Periodo;
-        var zona = periodo?.Zona ?? "UTC";
         var solicitante = (await usuarios.ObtenerAsync([solicitanteId], cancelacion)).GetValueOrDefault(solicitanteId)?.Nombre ?? string.Empty;
         var filtros = await FiltrosEnPalabrasAsync(p, cancelacion);
         var negocio = await comprobante.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, cancelacion);
         var ahora = reloj.Ahora;
+        // Un reporte «al momento» no lleva periodo: la zona se resuelve con la empresa y la sucursal de la ejecución (también en segundo plano). La fecha solo sirve para pedirla.
+        var dia = DateOnly.FromDateTime(ahora.UtcDateTime);
+        var zona = (periodo ?? await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, dia, dia, cancelacion)).Zona;
 
         await using IEscritorDeArchivo escritor = formato == "pdf" ? new EscritorDePdf(destino) : new EscritorDeHoja(destino);
         ErrorRegla? error = null;
@@ -74,7 +76,7 @@ public sealed class GeneradorDeArchivoDeReporte(
 
         escritor.Terminar(totales, avisos);
         var nombre = periodo is null
-            ? $"{d.Clave}_{codigo}_{ahora.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.{escritor.Extension}"
+            ? $"{d.Clave}_{codigo}_{ValoresDeArchivo.Fecha(ahora, zona, false)!.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.{escritor.Extension}"
             : $"{d.Clave}_{codigo}_{periodo.Desde:yyyy-MM-dd}_{periodo.Hasta:yyyy-MM-dd}.{escritor.Extension}";
         return Resultado.Correcto(new ArchivoGenerado(filas, nombre, escritor.TipoDeContenido));
     }
