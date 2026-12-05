@@ -3,6 +3,7 @@ import {
   API,
   asentar,
   boton,
+  campoPorEtiqueta,
   conSesion,
   configurar,
   escribir,
@@ -99,4 +100,65 @@ describe('IT-280: fechas del estado de cuenta (SPEC-FIN-001 §5.1, FR-FIN-005)',
     expect(abierto.slice(1, 3)).toEqual(['2026-11-03', '2026-11-25']);
     limpiar();
   });
+});
+
+describe('IT-313 (E1): el estado de cuenta es de lo que dicen los filtros (SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
+  const OTRO = { ...CLIENTE, id: 't-2', nombre: 'Cliente de prueba dos' };
+  const URL = `${FIN}/por-cobrar/estado-cuenta/t-1`;
+
+  async function conClienteElegido() {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('fin.abono.registrar'));
+    const f = TestBed.createComponent(EstadoDeCuenta);
+    const esperar = () => asentar(f);
+    f.detectChanges();
+    await esperar();
+    const el = f.nativeElement as HTMLElement;
+    escribir(el.querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
+    await new Promise((r) => setTimeout(r, 400));
+    await esperar();
+    ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE, OTRO], 20));
+    await esperar();
+    await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba');
+    boton(el, 'Consultar')?.click();
+    await esperar();
+    return { ctl, el, esperar };
+  }
+  const sinEstado = (el: HTMLElement) => {
+    expect(el.querySelector('[data-resumen]')).toBeNull();
+    expect(el.querySelector('[data-imprimir]')).toBeNull();
+    expect(el.textContent).not.toContain('Cargando estado de cuenta');
+  };
+
+  afterEach(() => limpiar());
+
+  it('la respuesta atrasada del cliente anterior no se pinta ni se imprime', async () => {
+    const { ctl, el, esperar } = await conClienteElegido();
+    const q = ctl.expectOne((r) => r.url === URL);
+    await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba dos');
+    sinEstado(el);
+    q.flush(ESTADO);
+    await esperar();
+    sinEstado(el);
+  });
+
+  it('al cambiar de cliente se quita lo que ya estaba pintado', async () => {
+    const { ctl, el, esperar } = await conClienteElegido();
+    ctl.expectOne((r) => r.url === URL).flush(ESTADO);
+    await esperar();
+    expect(el.querySelector('[data-resumen]')).not.toBeNull();
+    await elegirOpcion(esperar, el, 'Cliente', 'Cliente de prueba dos');
+    sinEstado(el);
+  });
+
+  for (const etiqueta of ['Desde (AAAA-MM-DD, opcional)', 'Hasta (AAAA-MM-DD, opcional)'])
+    it(`cambiar «${etiqueta}» descarta lo pintado y lo que venía en camino`, async () => {
+      const { ctl, el, esperar } = await conClienteElegido();
+      const q = ctl.expectOne((r) => r.url === URL);
+      escribir(campoPorEtiqueta(el, etiqueta), '2026-11-01');
+      await esperar();
+      q.flush(ESTADO);
+      await esperar();
+      sinEstado(el);
+    });
 });

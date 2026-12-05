@@ -12,4 +12,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
         "0002_candado_de_cliente:69f268c01a64",
         "0003_saldos_iniciales:550650108894",
         "0004_operacion_de_reversa_de_la_carga:1243a80f5403",
+        "0005_operaciones_de_reversa_de_saldos_iniciales:0abc75e8dc79",
     ]);

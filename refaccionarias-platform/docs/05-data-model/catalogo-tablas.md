@@ -170,6 +170,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `fin_cuenta`, `fin_movimiento_cuenta` | Tesorería | E | V1 | planeado |
 | `fin_gestion_cobranza` | Gestiones y compromisos | E | V1 | planeado |
 | `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida` | Carga de saldos iniciales de cartera y sus partidas | S | E1 | construida (`fin/0003`, `fin/0004`) |
+| `fin_saldo_inicial_reversa_operacion` | Operación de cada reversa de saldos iniciales, para que confirme una sola vez | S | E1 | construida (`fin/0005`) |
 | `fin_cliente_candado` | Candado único por cliente: toda operación sobre su dinero lo toma primero (orden de bloqueos) | E | E1 | construida (`fin/0002`) |
 | `fin_verificacion` | Verificación diaria de saldos contra su libro; detecta y reporta, nunca corrige | E | E1 | construida (`fin/0001`) |
 

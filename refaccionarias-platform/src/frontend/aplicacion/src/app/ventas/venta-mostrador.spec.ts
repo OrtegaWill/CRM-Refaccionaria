@@ -303,6 +303,97 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       m.f.destroy();
       expect(visibles().map((a) => a.tecla)).not.toContain('Alt G');
     });
+
+    describe('IT-313: la cotización solo se da por guardada si lo está', () => {
+      const GUARDADA = { id: 'cot-9', folio: 'C-000009' };
+      const guardar = async (m: M) => {
+        pulsar('g', campoDeBusqueda(m), { altKey: true });
+        await asentar(m.f);
+      };
+      const lineas = (m: M) => m.el.querySelectorAll('[data-linea]');
+      const botonDe = (m: M, marca: string) =>
+        m.el.querySelector(`[${marca}]`) as HTMLButtonElement;
+
+      it('SPEC-VEN-002 (A1): respuesta perdida, cambio de línea y 409 `ven.cotizacion.ya_creada`: el ticket se conserva y no dice «guardada»', async () => {
+        const m = await conTicket(COTIZAR);
+        await guardar(m);
+        const primera = m.ctl.expectOne(COT_URL);
+        const cotizacionId = primera.request.body.cotizacionId;
+        primera.error(new ProgressEvent('error'), { status: 0 });
+        await asentar(m.f);
+        await escanear(m, 'COD-002');
+        await guardar(m);
+        const segunda = m.ctl.expectOne(COT_URL);
+        expect(segunda.request.body.cotizacionId).toBe(cotizacionId);
+        segunda.flush(
+          { codigo: 'ven.cotizacion.ya_creada', cotizacionId: 'cot-9', folio: 'C-000009' },
+          { status: 409, statusText: 'x' },
+        );
+        await asentar(m.f);
+        expect(lineas(m)).toHaveLength(2);
+        expect(m.el.querySelector('[data-cotizacion-guardada]')).toBeNull();
+        expect(document.body.textContent).not.toContain('Cotización guardada');
+        const aviso = m.el.querySelector('[data-error-accion]')?.textContent;
+        expect(aviso).toContain('C-000009');
+        expect(aviso).toContain('contenido anterior');
+        expect(botonDe(m, 'data-guardar-cotizacion').disabled).toBe(false);
+      });
+
+      it('regla dura 11 (A2): mientras responde no hay segundo envío, ni se agrega ni se cobra', async () => {
+        const m = await conTicket(COTIZAR);
+        await guardar(m);
+        const q = m.ctl.expectOne(COT_URL);
+        await guardar(m);
+        botonDe(m, 'data-guardar-cotizacion').click();
+        await asentar(m.f);
+        m.ctl.expectNone(COT_URL);
+        for (const marca of [
+          'data-guardar-cotizacion',
+          'data-cobrar',
+          'data-pendiente',
+          'data-cliente',
+          'data-quitar',
+          'data-espera',
+          'data-cancelar-venta',
+        ])
+          expect(botonDe(m, marca).disabled, marca).toBe(true);
+        pulsar('F9');
+        await asentar(m.f);
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        expect(m.el.querySelector('[data-motivo-sin-cobro]')?.textContent).toContain(
+          'guardando la cotización',
+        );
+        // El lector sigue teniendo a dónde escribir, y lo que no entra se dice.
+        const campo = campoDeBusqueda(m);
+        expect(campo.disabled).toBe(false);
+        escribir(campo, 'COD-002');
+        pulsar('Enter', campo);
+        await asentar(m.f);
+        expect(campo.value).toBe('');
+        expect(lineas(m)).toHaveLength(1);
+        q.flush({ ...GUARDADA }, { status: 201, statusText: 'x' });
+        await asentar(m.f);
+        expect(lineas(m)).toHaveLength(0);
+        expect(m.el.querySelector('[data-no-agregados]')?.textContent).toContain('COD-002');
+        await escanear(m, 'COD-002');
+        expect(lineas(m)).toHaveLength(1);
+        expect(m.el.querySelector('[data-no-agregados]')).toBeNull();
+      });
+
+      it('A2: si el envío falla, el ticket vuelve a editarse y se puede repetir', async () => {
+        const m = await conTicket(COTIZAR);
+        await guardar(m);
+        const q = m.ctl.expectOne(COT_URL);
+        const clave = q.request.headers.get('Idempotency-Key');
+        q.error(new ProgressEvent('error'), { status: 0 });
+        await asentar(m.f);
+        expect(lineas(m)).toHaveLength(1);
+        expect(botonDe(m, 'data-quitar').disabled).toBe(false);
+        expect(botonDe(m, 'data-cobrar').disabled).toBe(false);
+        await guardar(m);
+        expect(m.ctl.expectOne(COT_URL).request.headers.get('Idempotency-Key')).toBe(clave);
+      });
+    });
   });
 
   it('F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio (F8, UC-VEN-01 FA1)', async () => {
@@ -386,7 +477,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         { status: 422, statusText: 'x' },
       );
       await asentar(m.f);
-      expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
       expect(m.el.querySelector('[data-diferencia]')?.textContent).toContain('$116.00');
       expect(m.el.querySelector('[data-diferencia]')?.textContent).toContain('$139.20');
       expect(m.el.querySelector('[data-total-venta]')?.textContent).toContain('139.20');
@@ -466,7 +557,7 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       const { m } = await conRespuestaPerdida();
       (boton(capa(), 'Cerrar') as HTMLButtonElement).click();
       await asentar(m.f);
-      expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
       expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
       expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
     });
@@ -1031,6 +1122,75 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       m.ctl.expectOne(`${VEN}/documentos`).flush({ ...RESPUESTA_COBRO, saldoPorPagar: 1 });
       await asentar(m.f);
       enLaBusqueda(m);
+    });
+  });
+
+  describe('IT-328 T1, diseño §7 y FR-POS-009: el Enter del campo «Cantidad» devuelve el foco', () => {
+    async function enCantidad(texto: string) {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+      campo.focus();
+      escribir(campo, texto);
+      await asentar(m.f);
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      return { m, campo };
+    }
+
+    it('cantidad válida: el foco vuelve a la búsqueda y la lectura siguiente entra como código', async () => {
+      const { m, campo } = await enCantidad('3');
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+      await escanear(m, 'COD-002');
+      expect(campo.value).toBe('3');
+      const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+      expect(carrito.lineas().map((l) => [l.codigo, l.cantidad])).toEqual([
+        ['COD-001', 3],
+        ['COD-002', 1],
+      ]);
+    });
+
+    it('cantidad inválida: el foco se queda y el texto queda seleccionado para sobrescribirlo', async () => {
+      const { campo } = await enCantidad('1,5');
+      expect(document.activeElement).toBe(campo);
+      expect([campo.selectionStart, campo.selectionEnd]).toEqual([0, 3]);
+    });
+  });
+
+  describe('IT-328 T5, diseño §7: responder «no» a una confirmación devuelve el foco a la búsqueda', () => {
+    const responderQueNo = async (m: M) => {
+      expect(capa().contains(document.activeElement)).toBe(true);
+      pulsar('Escape', document.activeElement as HTMLElement);
+      await asentar(m.f);
+    };
+
+    it('«Cancelar venta» y Esc', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const b = boton(m.el, 'Cancelar venta') as HTMLButtonElement;
+      b.focus();
+      b.click();
+      await asentar(m.f);
+      await responderQueNo(m);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+    });
+
+    it('«Dejar en espera sin el contexto» y Esc', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+      carrito.contexto.set({ texto: 'unidad ficticia' } as never);
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      (document.activeElement as HTMLElement).blur();
+      pulsar('F8');
+      await asentar(m.f);
+      await responderQueNo(m);
+      m.ctl.expectNone(`${POS}/ventas-espera`);
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
     });
   });
 

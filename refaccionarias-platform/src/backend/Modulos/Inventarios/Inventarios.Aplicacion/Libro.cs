@@ -140,6 +140,11 @@ public sealed class UnidadDeLibro(
     {
         ArgumentNullException.ThrowIfNull(claves);
         var pares = claves.Distinct().OrderBy(p => p.ConceptoId, Comparer<Guid>.Create(Utiles.Comparar)).ThenBy(p => p.AlmacenId, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
+        if (pares.Count == 0)
+        {
+            return Resultado.Correcto();
+        }
+
         var productos = pares.Select(p => p.ConceptoId).Distinct().ToList();
         foreach (var id in productos.Where(i => !_conceptos.ContainsKey(i)))
         {
@@ -241,10 +246,11 @@ public sealed class UnidadDeLibro(
     }
 
     /// <summary>El movimiento que esa línea de origen ya produjo con ese tipo, si lo hay (BR-INV-009).</summary>
-    public async Task<ResultadoMovimiento?> BuscarRegistradoAsync(OrigenDocumento origen, string tipo, CancellationToken cancelacion) =>
-        await BuscarExistenteAsync(origen, tipo, cancelacion) is { } e
-            ? new ResultadoMovimiento(e.Id, tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true, e.CostoPromedioResultante)
-            : null;
+    public async Task<Resultado<MovimientoAplicado>?> BuscarRegistradoAsync(SolicitudDeMovimiento solicitud, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(solicitud);
+        return await BuscarExistenteAsync(solicitud.Origen, solicitud.Tipo, cancelacion) is { } e ? Existe(e, solicitud) : null;
+    }
 
     private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante, Guid? CompensaAId);
 
