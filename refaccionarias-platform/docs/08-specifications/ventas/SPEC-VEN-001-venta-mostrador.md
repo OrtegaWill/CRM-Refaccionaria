@@ -169,6 +169,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 **Reglas de descuento** (`cat.precio.administrar`; alcance de empresa)
 - **Objeto:** `{ id, tipo: "producto"|"categoria"|"volumen"|"promocion", nombre, conceptoId?, categoriaId?, cantidadMinima?, porcentaje, vigenteDesde, vigenteHasta?, activa, version }`.
 - **Rutas:** `GET /ven/reglas-descuento?tipo&activa&conceptoId&categoriaId&vigenteEn&pagina&tamano`, `GET /{id}`, `POST` (201) y `PUT /{id}` con `version`. Se desactiva con `activa: false`; no se borra, y una regla no se edita hacia atrás en vigencia si ya se usó en un documento: lo vendido tiene su copia.
+- **Vigencia capturada por día (precisión, DEC-218):** `vigenteDesde` y `vigenteHasta` son instantes con zona. Cuando se capturan como día D, `vigenteDesde` es D 00:00:00.000 y `vigenteHasta` es D 23:59:59.999 con el desfase del equipo: «hasta D» incluye todo D. La pantalla carga y compara por el día del equipo.
 - **Errores:** 422 `core.datos_invalidos` (porcentaje fuera de 0 a 100, `vigenteHasta` anterior a `vigenteDesde`, `cantidadMinima` en un tipo que no es volumen, producto o categoría ausente según el tipo); 422 `ven.regla.referencia_no_valida` (concepto o categoría inexistente o inactivo).
 - **Alcance de E1:** FR-VEN-019 dice que en E1 solo hay descuento de cliente y manual, y AC-VEN-01, reescrito para E1, prueba cliente contra manual (DEC-204, SC-021). El contrato construye la tabla, el algoritmo y estas rutas completos; qué tipos se usan en la operación lo decide el negocio (duda N12).
 
