@@ -27,7 +27,7 @@ const DANADA = {
   lineas: [{ ...RECEPCION.lineas[0], cantidadRecibida: 6, cantidadDanada: 2 }],
 };
 
-async function montar(con428 = false, p = PERMISOS_COM_TODOS) {
+async function montar(con428 = false, p = PERMISOS_COM_TODOS, recepciones: object[] = [DANADA]) {
   const ctl = configurarInv(con428);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(Compras);
@@ -38,7 +38,7 @@ async function montar(con428 = false, p = PERMISOS_COM_TODOS) {
   boton(f.nativeElement, 'Ver compra CP-0001')?.click();
   await esperar();
   ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
-  ctl.expectOne(RECEPCIONES).flush(pagina([DANADA], 200));
+  ctl.expectOne(RECEPCIONES).flush(pagina(recepciones, 200));
   await esperar();
   return { f, ctl, esperar };
 }
@@ -218,6 +218,103 @@ describe('Corregir una recepción (IT-038; SPEC-COM-001 §5.1 y §8)', () => {
     expect(q2.request.headers.get('Idempotency-Key')).toBe(
       q1.request.headers.get('Idempotency-Key'),
     );
+  });
+
+  /** Lo que se relee al cerrar el panel de corrección o devolución. */
+  async function releer(m: Awaited<ReturnType<typeof montar>>, version = 3) {
+    m.ctl.expectOne(`${COM}/compras/cp-1`).flush({ ...PARCIAL, version });
+    m.ctl.expectOne(RECEPCIONES).flush(pagina([{ ...DANADA, version }], 200));
+    await m.esperar();
+  }
+
+  it('H1: consultar una corrección con respuesta perdida la pide como recepción por su correccionId; 200 es que sí quedó', async () => {
+    const m = await montar();
+    await abrir(m, 'corregir', 'correccionRecepcion');
+    escribir(panel().querySelector('[data-recibida-correcta]'), '5');
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/recepciones/rc-1/corregir`);
+    const { correccionId } = q.request.body as { correccionId: string };
+    q.error(new ProgressEvent('error'));
+    await m.esperar();
+    boton(panel(), 'Consultar si ya se registró')?.click();
+    await m.esperar();
+    const hecha = { ...RECEPCION, id: correccionId, tipo: 'correccion' };
+    m.ctl.expectOne(`${COM}/recepciones/${correccionId}`).flush(hecha);
+    await m.esperar();
+    // La operación confirma su resultado y el panel se cierra.
+    m.ctl.match(`${COM}/recepciones/${correccionId}`).forEach((r) => r.flush(hecha));
+    await m.esperar();
+    await releer(m, 4);
+    expect(
+      document.querySelector('[data-corregir-formulario], [data-recibida-correcta]'),
+    ).toBeNull();
+    m.ctl.expectNone(`${COM}/recepciones/rc-1/corregir`);
+  });
+
+  it('H3: lo «capturado» resta las correcciones anteriores, y contra eso se valida «solo hacia menos»', async () => {
+    const previa = {
+      ...RECEPCION,
+      id: 'rc-2',
+      folio: 'RC-0002',
+      tipo: 'correccion',
+      lineas: [
+        {
+          ...RECEPCION.lineas[0],
+          recepcionLineaId: 'rl-9',
+          recepcionLineaOrigenId: 'rl-1',
+          cantidadRecibida: -2,
+          cantidadDanada: -1,
+        },
+      ],
+    };
+    const m = await montar(false, PERMISOS_COM_TODOS, [DANADA, previa]);
+    await abrir(m, 'corregir', 'correccionRecepcion');
+    const recibida = panel().querySelector('[data-recibida-correcta]') as HTMLInputElement;
+    expect(recibida.value).toBe('4');
+    expect((panel().querySelector('[data-danada-correcta]') as HTMLInputElement).value).toBe('1');
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    escribir(recibida, '5');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('recepción nueva');
+    m.ctl.expectNone(`${COM}/recepciones/rc-1/corregir`);
+    escribir(recibida, '3');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/recepciones/rc-1/corregir`);
+    expect((q.request.body as { lineas: object[] }).lineas).toEqual([
+      { recepcionLineaId: 'rl-1', cantidadRecibidaCorrecta: 3, cantidadDanadaCorrecta: 1 },
+    ]);
+  });
+
+  it('H4: tras un 409, cancelar y reabrir la corrección parte de la versión vigente', async () => {
+    const m = await montar();
+    await abrir(m, 'corregir', 'correccionRecepcion');
+    escribir(panel().querySelector('[data-recibida-correcta]'), '5');
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${COM}/recepciones/rc-1/corregir`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await m.esperar();
+    boton(
+      document.querySelector('[role="alertdialog"]') as HTMLElement,
+      'Salir y descartar',
+    )?.click();
+    await m.esperar();
+    await releer(m, 7);
+    await abrir(m, 'corregir', 'correccionRecepcion');
+    escribir(panel().querySelector('[data-recibida-correcta]'), '5');
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/recepciones/rc-1/corregir`);
+    expect((q.request.body as { version: number }).version).toBe(7);
   });
 
   it('axe: el panel de corrección', async () => {
