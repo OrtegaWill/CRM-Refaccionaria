@@ -366,7 +366,9 @@ export class AbonoFormulario {
 
   private readonly hayCaptura = () =>
     this.controlador.sinRespuesta ||
-    (this.registrados().length === 0 &&
+    // Leyendo un abono ya registrado, lo capturado no está pendiente (IT-340).
+    (this.lecturas() === 0 &&
+      this.registrados().length === 0 &&
       (this.importeTexto().trim() !== '' || this.clienteId() !== null));
 
   constructor() {
