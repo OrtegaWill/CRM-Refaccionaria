@@ -113,6 +113,70 @@ export function rutaDeCobro(modo: ModoDeCobro): RutaDeSonda {
 }
 
 /**
+ * Qué era lo que quedó en el diario (IT-284): de eso dependen los textos al recuperarlo y si tiene comprobante. `incierta`:
+ * un `documento` sin ruta anotada, que pudo ser un cobro o la reversa de un abono.
+ */
+export type ClaseDeEntrada =
+  'venta' | 'pendiente' | 'credito' | 'cobro' | 'abono' | 'reversa' | 'incierta';
+
+export function claseDeEntrada(e: Pick<EntradaDeDiario, 'tipo' | 'ruta'>): ClaseDeEntrada {
+  if (e.tipo === 'venta' || e.tipo === 'pendiente' || e.tipo === 'credito') return e.tipo;
+  if (e.tipo === 'abono') return 'abono';
+  if (e.tipo === 'documento' && e.ruta === 'reembolso') return 'reversa';
+  if (e.tipo === 'documento' && e.ruta === 'cobro') return 'cobro';
+  return 'incierta';
+}
+
+interface TextosDeRecuperacion {
+  readonly consultando: string;
+  readonly si: (folio?: string) => string;
+  readonly no: string;
+}
+
+const conFolio = (folio?: string): string => (folio ? ` (folio ${folio})` : '');
+
+export const TEXTOS_DE_RECUPERACION: Readonly<Record<ClaseDeEntrada, TextosDeRecuperacion>> = {
+  venta: {
+    consultando: 'Había un cobro sin confirmar. Consultando si quedó registrado…',
+    si: (f) => `El cobro anterior sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
+    no: 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+  },
+  pendiente: {
+    consultando:
+      'Había una venta pendiente de cobro sin confirmar. Consultando si quedó registrada…',
+    si: (f) => `La venta que quedó pendiente de cobro sí se registró${conFolio(f)}. No se repitió.`,
+    no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Captura la venta de nuevo.',
+  },
+  credito: {
+    consultando: 'Había una venta a crédito sin confirmar. Consultando si quedó registrada…',
+    si: (f) => `La venta a crédito anterior sí quedó registrada${conFolio(f)}. No se repitió.`,
+    no: 'La venta a crédito anterior no quedó registrada. Captura la venta de nuevo.',
+  },
+  cobro: {
+    consultando: 'Había el cobro de un documento sin confirmar. Consultando si quedó registrado…',
+    si: (f) =>
+      `El cobro anterior de un documento sí quedó registrado${conFolio(f)}. No se cobró de nuevo.`,
+    no: 'El cobro anterior de un documento no quedó registrado. Cóbralo de nuevo desde Pendientes.',
+  },
+  abono: {
+    consultando: 'Había un abono sin confirmar. Consultando si quedó registrado…',
+    si: () => 'El abono anterior sí quedó registrado. No se cobró de nuevo.',
+    no: 'El abono anterior no quedó registrado. Regístralo de nuevo en Crédito, Abonos.',
+  },
+  reversa: {
+    consultando: 'Había una reversa de abono sin confirmar. Consultando si quedó registrada…',
+    si: () =>
+      'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
+    no: 'La reversa de abono anterior no quedó registrada. Repítela en Crédito, Abonos.',
+  },
+  incierta: {
+    consultando: 'Había una operación de caja sin confirmar. Consultando si quedó registrada…',
+    si: () => 'La operación de caja anterior sí quedó registrada. No se repitió.',
+    no: 'La operación de caja anterior no quedó registrada. Revísala donde la capturaste antes de repetirla.',
+  },
+};
+
+/**
  * Los envíos de esta pestaña que siguen en el aire, aunque su controlador ya se haya descartado (IT-184): mientras no
  * responden, un 404 de la consulta no dice que no vayan a quedar registrados, así que su entrada del diario no se borra.
  */
@@ -141,6 +205,12 @@ export class ControladorDeCobro {
    */
   readonly sinConfirmar = signal<readonly CobroSinConfirmar[]>([]);
   private readonly latidosApartados = new Map<string, ReturnType<typeof setInterval>>();
+  private readonly clases = new Map<string, ClaseDeEntrada>();
+
+  /** Qué era la entrada recuperada de ese documento (IT-284), aunque ya se haya resuelto. */
+  claseRecuperada(documentoId: string): ClaseDeEntrada {
+    return this.clases.get(documentoId) ?? 'incierta';
+  }
 
   private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
   private ultimo: DatosDelEnvio | null = null;
@@ -338,7 +408,9 @@ export class ControladorDeCobro {
     const datos = datosDeEntrada(e);
     this.ultimo = datos;
     this.claveEnviada = claveDeEntrada(e);
-    if (datos.modo === 'anticipo') this.modo.set(datos.modo);
+    this.clases.set(e.documentoId, claseDeEntrada(e));
+    // El modo es el de la entrada: lo que no es una venta no se anuncia ni vacía el ticket como si lo fuera (IT-284).
+    this.modo.set(datos.modo);
     const vuelta = this.vuelta;
     await this.consultar();
     if (vuelta !== this.vuelta) return;
@@ -399,6 +471,7 @@ export class ControladorDeCobro {
     this.latidosApartados.forEach((t) => clearInterval(t));
     this.latidosApartados.clear();
     this.sinConfirmar.set([]);
+    this.clases.clear();
     this.envio.descartar();
     this.ultimo = null;
     this.claveEnviada = null;

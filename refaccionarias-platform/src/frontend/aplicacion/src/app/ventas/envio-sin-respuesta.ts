@@ -1,6 +1,39 @@
 import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { Aviso, Boton } from '@ui';
-import type { CobroSinConfirmar, ControladorDeCobro } from './cobro';
+import type { ClaseDeEntrada, CobroSinConfirmar, ControladorDeCobro } from './cobro';
+
+interface TextosDeAnterior {
+  readonly titulo: string;
+  /** Lo que no hay que volver a hacer. */
+  readonly repetir: string;
+}
+
+const DE_ANTICIPO: TextosDeAnterior = {
+  titulo: 'Un anticipo anterior sin confirmar',
+  repetir: 'recibir ese anticipo',
+};
+
+const DE_ANTERIOR: Readonly<Record<ClaseDeEntrada, TextosDeAnterior>> = {
+  venta: { titulo: 'Un cobro anterior sin confirmar', repetir: 'cobrar esa misma venta' },
+  pendiente: {
+    titulo: 'Una venta pendiente de cobro anterior sin confirmar',
+    repetir: 'dejar pendiente esa misma venta',
+  },
+  credito: {
+    titulo: 'Una venta a crédito anterior sin confirmar',
+    repetir: 'vender a crédito esa misma venta',
+  },
+  cobro: { titulo: 'Un cobro anterior sin confirmar', repetir: 'cobrar ese mismo documento' },
+  abono: { titulo: 'Un abono anterior sin confirmar', repetir: 'cobrar ese abono' },
+  reversa: {
+    titulo: 'Una reversa de abono anterior sin confirmar',
+    repetir: 'revertir ese mismo abono',
+  },
+  incierta: {
+    titulo: 'Una operación de caja anterior sin confirmar',
+    repetir: 'repetir esa operación',
+  },
+};
 
 /**
  * El cobro del que no se sabe si quedó registrado (IT-033, criterio 3). Lo único que ofrece es repetir **ese mismo** envío
@@ -76,13 +109,9 @@ import type { CobroSinConfirmar, ControladorDeCobro } from './cobro';
       }
     }
     @for (x of controlador().sinConfirmar(); track x.documentoId) {
-      <ui-aviso
-        tono="advertencia"
-        [titulo]="'Un ' + anterior(x) + ' anterior sin confirmar'"
-        data-sin-confirmar
-      >
+      <ui-aviso tono="advertencia" [titulo]="textos(x).titulo" data-sin-confirmar>
         No se pudo saber si quedó registrado y esta pantalla ya no tiene sus datos: solo se puede
-        consultar. No vuelvas a {{ repetir(x) }} hasta saberlo.
+        consultar. No vuelvas a {{ textos(x).repetir }} hasta saberlo.
         @if (sigueSinSaber()) {
           <span data-sigue-sin-saber>
             Sigue sin respuesta del servidor (¿sin red?). Puedes seguir con otra operación distinta
@@ -122,12 +151,10 @@ export class EnvioSinRespuesta {
   protected cosa(): string {
     return this.controlador().modo() === 'anticipo' ? 'anticipo' : 'cobro';
   }
-  protected anterior(x: CobroSinConfirmar): string {
-    return x.modo === 'anticipo' ? 'anticipo' : x.abono ? 'abono' : 'cobro';
-  }
-  protected repetir(x: CobroSinConfirmar): string {
-    if (x.modo === 'anticipo') return 'recibir ese anticipo';
-    return x.abono ? 'cobrar ese abono' : 'cobrar esa misma venta';
+  /** El aviso de lo apartado dice qué era (IT-284). El anticipo lo dice su modo: su pantalla es otra. */
+  protected textos(x: CobroSinConfirmar): TextosDeAnterior {
+    if (x.modo === 'anticipo') return DE_ANTICIPO;
+    return DE_ANTERIOR[this.controlador().claseRecuperada(x.documentoId)];
   }
 
   protected reintentar(): void {
