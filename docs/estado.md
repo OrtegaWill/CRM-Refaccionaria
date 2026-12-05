@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-327 (pruebas literales de E1, segunda parte):** solo archivos nuevos `CriteriosLiteralesE1*.cs` en las pruebas de integración de Ventas (volumen), Compras, Terceros y Sincronización, y su ficha.
+
 **IT-324 (inventario en pantalla, sobre IT-312):** `conteo-detalle.ts`, ajuste y traspaso de `app/inventario/` y sus spec.
 
 **IT-325 (texto de cotizaciones, sobre IT-313):** `cotizaciones.mensajes.ts` y su spec.
