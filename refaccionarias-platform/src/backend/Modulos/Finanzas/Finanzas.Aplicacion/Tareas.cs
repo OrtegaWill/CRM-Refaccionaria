@@ -103,8 +103,39 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
             + "LEFT JOIN (SELECT saldo_favor_id, SUM(CASE WHEN compensa_a_id IS NOT NULL THEN -importe ELSE importe END) AS suma FROM fin_saldo_favor_aplicacion WHERE empresa_id = @e GROUP BY saldo_favor_id) a "
             + "ON a.saldo_favor_id = f.id WHERE f.empresa_id = @e AND f.saldo <> f.importe - COALESCE(a.suma, 0) LIMIT 100",
             l => new DiferenciaDeCobranza("saldo_favor", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
-        var diferencias = documentos.Concat(favores).ToList();
+        var diferencias = documentos.Concat(favores).Concat(await CompararSaldosInicialesAsync(empresa, ct)).ToList();
         return (revisados, diferencias);
+    }
+
+    /// <summary>
+    /// Saldos iniciales (SPEC-FIN-001 §14.8, caso 19): la suma de las partidas de cada carga aplicada o revertida es igual a sus totales, y cada partida concuerda con su
+    /// documento o su saldo a favor (origen, cliente, importe y, si está revertida, sin saldo). En una diferencia, el primer importe es el guardado y el segundo el esperado.
+    /// </summary>
+    private async Task<IReadOnlyList<DiferenciaDeCobranza>> CompararSaldosInicialesAsync(Guid empresa, CancellationToken ct)
+    {
+        var cargas = await sql.ListarAsync(
+            "SELECT c.id, c.importe_por_cobrar + c.importe_a_favor, COALESCE(SUM(p.importe), 0) FROM fin_saldo_inicial_carga c "
+            + "LEFT JOIN fin_saldo_inicial_partida p ON p.carga_id = c.id AND p.empresa_id = c.empresa_id WHERE c.empresa_id = @e AND c.estado IN ('aplicada', 'revertida') "
+            + "GROUP BY c.id, c.importe_por_cobrar, c.importe_a_favor, c.partidas_cargo, c.partidas_favor "
+            + "HAVING c.importe_por_cobrar <> COALESCE(SUM(CASE WHEN p.tipo = 'cargo' THEN p.importe ELSE 0 END), 0) OR c.importe_a_favor <> COALESCE(SUM(CASE WHEN p.tipo = 'favor' THEN p.importe ELSE 0 END), 0) "
+            + "OR c.partidas_cargo <> COALESCE(SUM(p.tipo = 'cargo'), 0) OR c.partidas_favor <> COALESCE(SUM(p.tipo = 'favor'), 0) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_inicial_carga", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var documentos = await sql.ListarAsync(
+            "SELECT p.id, d.saldo, p.importe FROM fin_saldo_inicial_partida p JOIN fin_documento_cobrar d ON d.id = p.documento_cobrar_id AND d.empresa_id = p.empresa_id "
+            + "WHERE p.empresa_id = @e AND (d.origen_tipo <> 'fin.saldo_inicial' OR d.documento_venta_id IS NOT NULL OR d.tercero_id <> p.tercero_id OR d.importe <> p.importe "
+            + "OR (p.revertida = 1 AND (d.saldo <> 0 OR d.estado <> 'cancelado'))) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_inicial_partida", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var favores = await sql.ListarAsync(
+            "SELECT p.id, f.saldo, p.importe FROM fin_saldo_inicial_partida p JOIN fin_saldo_favor f ON f.id = p.saldo_favor_id AND f.empresa_id = p.empresa_id "
+            + "WHERE p.empresa_id = @e AND (f.origen_tipo <> 'fin.saldo_inicial' OR f.origen_id <> p.id OR f.tercero_id <> p.tercero_id OR f.importe <> p.importe OR (p.revertida = 1 AND f.saldo <> 0)) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_inicial_partida", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var sinPartida = await sql.ListarAsync(
+            "SELECT d.id, d.saldo, d.importe FROM fin_documento_cobrar d WHERE d.empresa_id = @e AND d.origen_tipo = 'fin.saldo_inicial' "
+            + "AND NOT EXISTS (SELECT 1 FROM fin_saldo_inicial_partida p WHERE p.documento_cobrar_id = d.id AND p.empresa_id = d.empresa_id) "
+            + "UNION ALL SELECT f.id, f.saldo, f.importe FROM fin_saldo_favor f WHERE f.empresa_id = @e AND f.origen_tipo = 'fin.saldo_inicial' "
+            + "AND NOT EXISTS (SELECT 1 FROM fin_saldo_inicial_partida p WHERE p.saldo_favor_id = f.id AND p.empresa_id = f.empresa_id) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_inicial_sin_partida", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        return [.. cargas, .. documentos, .. favores, .. sinPartida];
     }
 
     /// <summary>
