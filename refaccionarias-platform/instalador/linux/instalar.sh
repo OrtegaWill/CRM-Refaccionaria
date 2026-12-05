@@ -412,8 +412,14 @@ preparar_base() {
       *) die "IT-093: no se pudo comprobar si la cuenta '$cuenta' ya existe; no se cambió nada en MySQL." ;;
     esac
   done
+  local en_permisos trasladar=""
+  en_permisos="$(base_en_permisos "$MY_ADMIN" "$CLIENTE_MYSQL" "$BASE")" || die "IN-5: no se pudo leer partial_revokes de este MySQL; no se cambió nada."
+  # IN-5: una cuenta de operar que ya existía (instalación de una sola cuenta) pasa lo que tiene al nombre escapado; una cuenta nueva no tiene nada.
+  if [ "$en_permisos" != "$BASE" ] && mysql_app -e "SELECT 1" > /dev/null 2>&1; then
+    trasladar="$(permisos_sin_escapar "$MY_APP" "$CLIENTE_MYSQL" "$BASE")" || die "IN-5: no se pudieron leer los privilegios de la cuenta de operar; no se cambió nada."
+  fi
   info "Creando la base '$BASE' y las cuentas '$APP_USUARIO' (operar) y '$MIG_USUARIO' (migrar)"
-  local sql; sql="$(sql_cuentas "$BASE" "$anfitrion_usuario" "$APP_USUARIO" "$APP_CLAVE" "$MIG_USUARIO" "$MIG_CLAVE")"
+  local sql; sql="$(sql_cuentas "$BASE" "$anfitrion_usuario" "$APP_USUARIO" "$APP_CLAVE" "$MIG_USUARIO" "$MIG_CLAVE" "$en_permisos" "$trasladar")"
   mysql_admin <<< "$sql" || die "No se pudo crear la base ni las cuentas de la aplicación."
   mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "La cuenta de migrar no puede conectarse a '$BASE'."
   # La cuenta de operar no recibe nada aquí: el comando "migrar" le concede sus privilegios tabla por tabla al terminar de migrar (IT-055).
@@ -601,8 +607,9 @@ restaurar_base() {  # ruta del respaldo
 #  - si ya era de dos, no se le da más: se converge con la versión restaurada (su comando "migrar" concede y quita según sus propias declaraciones).
 # Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
 devolver_cuenta_unica() {
-  local h sql="" anfitrion_usuario="${MYSQL_HOST_USU:-localhost 127.0.0.1}"
-  for h in $anfitrion_usuario; do sql="$sql GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"; done
+  local h sql="" en_permisos anfitrion_usuario="${MYSQL_HOST_USU:-localhost 127.0.0.1}"
+  en_permisos="$(base_en_permisos "$MY_MIG" "$CLIENTE_MYSQL" "$BASE")" || die "Se restauró la versión $INSTALADO_VERSION pero no se pudo leer partial_revokes para devolver sus privilegios a la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación."
+  for h in $anfitrion_usuario; do sql="$sql GRANT ALL PRIVILEGES ON \`$en_permisos\`.* TO '$APP_USUARIO'@'$h';"; done
   mysql_mig <<< "$sql" || die "Se restauró la versión $INSTALADO_VERSION pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación."
 }
 converger_cuentas_restauradas() {

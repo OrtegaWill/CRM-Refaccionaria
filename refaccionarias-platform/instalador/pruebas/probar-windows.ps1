@@ -89,7 +89,8 @@ function Verificar-Limitada([string]$Cuando) {
     Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -ne 0) "${Cuando}: DELETE en la bitácora negado"
     Afirmar ((ConsultaApp 'UPDATE inv_movimiento SET id = id WHERE 1 = 0').Codigo -ne 0) "${Cuando}: UPDATE en movimientos negado"
     Afirmar ((ConsultaApp 'CREATE TABLE tabla_ajena (id INT)').Codigo -ne 0) "${Cuando}: CREATE TABLE negado"
-    $g = (ConsultaApp 'SHOW GRANTS').Salida -split "`r?`n" | Where-Object { $_ -match ('ON `' + $base + '`\.\*') -and $_ -notmatch '^GRANT LOCK TABLES ON' }
+    # IN-5: el nombre va escapado; se compara sin las barras.
+    $g = (ConsultaApp 'SHOW GRANTS').Salida -split "`r?`n" | ForEach-Object { $_.Replace('\', '') } | Where-Object { $_ -match ('ON `' + $base + '`\.\*') -and $_ -notmatch '^GRANT LOCK TABLES ON' }
     Afirmar (-not $g) "${Cuando}: sin privilegios a nivel de base salvo LOCK TABLES"
 }
 function Salud { try { return ((Obtener-Https 'localhost' $Puerto '/api/v1/core/salud' $ca) -match '"estado":"ok"') } catch { return $false } }
@@ -278,10 +279,16 @@ try {
 
     Write-Host '== Dos cuentas de base de datos (IT-055)'
     Verificar-Limitada 'tras instalar'
+    # IN-5: las dos cuentas reciben la base con el guion bajo escapado (como comodín alcanzaría a las bases parecidas).
+    $basePermisos = $base.Replace('_', '\_')
+    foreach ($g in @((ConsultaApp 'SHOW GRANTS').Salida, "$(Consulta 'SHOW GRANTS')")) {
+        Afirmar ($g -match ('ON `' + ($base -replace '_', '\\+_') + '`\.\*')) 'IN-5: la base va con el guion bajo escapado'
+        Afirmar (-not $g.Contains('ON `' + $base + '`.*')) 'IN-5: la base no va con el guion bajo sin escapar'
+    }
     # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla.
     $cuentaApp = (ConsultaApp 'SELECT CURRENT_USER()').Salida.Trim()
     $cuentaSql = $cuentaApp -replace '^(.*)@(.*)$', "'`$1'@'`$2'"
-    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $basePermisos + '`.* TO ' + $cuentaSql))
     $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
     Afirmar ($m.Codigo -eq 0) 'migrar convierte una cuenta con todo a nivel de base'
     Verificar-Limitada 'tras convertir desde una sola cuenta'
@@ -346,7 +353,7 @@ try {
 
     Write-Host '== Restauración desde una instalación de una sola cuenta (IT-055)'
     # Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado.
-    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $basePermisos + '`.* TO ' + $cuentaSql))
     Move-Item (Join-Path $Carpeta 'secretos\migrar.env') (Join-Path $T 'migrar.env.guardado') -Force
     $fallo = $false; try { Instalar (Join-Path $T 'v3') } catch { $fallo = $true; Write-Host "$_" }
     Afirmar $fallo 'desde una sola cuenta, la actualización con migración rota termina con error'

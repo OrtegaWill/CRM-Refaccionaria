@@ -393,6 +393,14 @@ function Preparar-Base {
     $v = Invoke-Sql $cnfAdmin 'SELECT VERSION()' ''
     if ($v.Codigo -ne 0) { Fallar "No se pudo conectar a MySQL como administrador: $($v.Salida)" }
     if ($v.Salida -notmatch '^8\.4\.') { Fallar "Se necesita MySQL 8.4; el servidor responde $($v.Salida)." }
+    $enPermisos = Base-EnPermisos $cnfAdmin $clienteMysql $BaseDatos $tmpMysql
+    if (-not $enPermisos) { Fallar 'IN-5: no se pudo leer partial_revokes de este MySQL; no se cambió nada.' }
+    # IN-5: una cuenta de operar que ya existía (instalación de una sola cuenta) pasa lo que tiene al nombre escapado; una cuenta nueva no tiene nada.
+    $trasladar = ''
+    if ($enPermisos -cne $BaseDatos -and (Invoke-Sql $cnfApp 'SELECT 1' '').Codigo -eq 0) {
+        $trasladar = Permisos-SinEscapar $cnfApp $clienteMysql $BaseDatos $tmpMysql
+        if ($null -eq $trasladar) { Fallar 'IN-5: no se pudieron leer los privilegios de la cuenta de operar; no se cambió nada.' }
+    }
     Info "Creando la base '$BaseDatos' y las cuentas '$appUsuario' (operar) y '$migUsuario' (migrar)"
     $sql = "CREATE DATABASE IF NOT EXISTS ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`n"
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
@@ -406,10 +414,17 @@ function Preparar-Base {
             if ($e.Codigo -ne 0) { Fallar "IT-093: la cuenta '$($par[0])' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base. Ver LEEME, Recuperación." }
         }
     }
+    # Lo de la cuenta de operar va antes que la de migrar: si algo falla, la de migrar aún no sirve y al repetir se vuelve a pasar por aquí.
     foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
+        if ($trasladar) {
+            $sql += "GRANT $trasladar ON ``$enPermisos``.* TO '$appUsuario'@'$h';`n"
+            $sql += "REVOKE IF EXISTS ALL PRIVILEGES ON ``$BaseDatos``.* FROM '$appUsuario'@'$h';`n"
+        }
+    }
+    foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$migUsuario'@'$h' IDENTIFIED BY '$migClave';`n"
-        $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
+        $sql += "GRANT ALL PRIVILEGES ON ``$enPermisos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
     }
     $r = Invoke-Sql $cnfAdmin $sql ''
     if ($r.Codigo -ne 0) { Fallar "No se pudo crear la base ni las cuentas de la aplicación: $($r.Salida)" }
@@ -642,7 +657,9 @@ function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfMig $clienteMysql
 # Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
 function Devolver-CuentaUnica {
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
-    $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n" }
+    $enPermisos = Base-EnPermisos $cnfMig $clienteMysql $BaseDatos $tmpMysql
+    if (-not $enPermisos) { Fallar "Se restauró la versión $versionInstalada pero no se pudo leer partial_revokes para devolver sus privilegios a la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación." }
+    $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$enPermisos``.* TO '$appUsuario'@'$h';`n" }
     $r = Invoke-Sql $cnfMig $sql $BaseDatos
     if ($r.Codigo -ne 0) { Fallar "Se restauró la versión $versionInstalada pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación." }
 }

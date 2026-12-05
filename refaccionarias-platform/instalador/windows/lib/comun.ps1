@@ -356,6 +356,19 @@ function Consultar-Sql([string]$Cnf, [string]$Mysql, [string]$Sql, [string]$Temp
     try { return (Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-N', '-B', '-e', ('source ' + $archivo.Replace('\', '/')))) }
     finally { Remove-Item -LiteralPath $archivo -Force -ErrorAction SilentlyContinue }
 }
+# IN-5: en GRANT y REVOKE ... ON `base`.*, "_" es un comodín (daría también las bases parecidas) salvo que se escape. Con partial_revokes=ON el
+# nombre ya es literal y escaparlo nombraría otra base. Devuelve el nombre tal como va en esas sentencias, o $null si no se puede saber.
+function Base-EnPermisos([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Temporal) {
+    $r = Consultar-Sql $Cnf $Mysql 'SELECT @@GLOBAL.partial_revokes;' $Temporal
+    if ($r.Codigo -ne 0) { return $null }
+    switch ("$($r.Salida)".Trim()) { '0' { return $Base.Replace('_', '\_') } '1' { return $Base } default { return $null } }
+}
+# Lo que la cuenta de $Cnf (que ve sus propios privilegios) tiene concedido sobre el nombre sin escapar, separado por comas; '' si no tiene y $null si no se puede saber.
+function Permisos-SinEscapar([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Temporal) {
+    $r = Consultar-Sql $Cnf $Mysql "SELECT IFNULL(GROUP_CONCAT(DISTINCT PRIVILEGE_TYPE SEPARATOR ', '), '') FROM information_schema.schema_privileges WHERE TABLE_SCHEMA = $(Texto-Sql $Base);" $Temporal
+    if ($r.Codigo -ne 0) { return $null }
+    return "$($r.Salida)".Trim()
+}
 # La condición SQL de «la misma sucursal» (D-P4): mismo código Y mismo identificador fiscal, sin distinguir mayúsculas.
 function Condicion-MismaSucursal([string]$Codigo, [string]$Fiscal) {
     return "s.codigo COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Codigo) AND e.identificador_fiscal COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Fiscal)"

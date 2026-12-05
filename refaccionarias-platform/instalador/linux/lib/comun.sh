@@ -188,12 +188,38 @@ cuenta_utilizable() {
   [ "$n" -eq 0 ] && return 0
   "$2" --defaults-extra-file="$4" -e "SELECT 1" > /dev/null 2>&1 || return 1
 }
-# sql_cuentas BASE "H1 H2" CUENTA_APP CLAVE_APP CUENTA_MIG CLAVE_MIG: la base y las dos cuentas. A una cuenta que ya existe nunca se le cambia la contraseña.
+# IN-5: en GRANT y REVOKE ... ON `base`.*, "_" es un comodín (daría también las bases parecidas) salvo que se escape. Con partial_revokes=ON el
+# nombre ya es literal y escaparlo nombraría otra base.
+# base_en_permisos CNF MYSQL BASE: imprime el nombre tal como va en esas sentencias. Devuelve distinto de cero si no se puede saber.
+base_en_permisos() {
+  local p
+  p="$("$2" "--defaults-extra-file=$1" -N -B -e 'SELECT @@GLOBAL.partial_revokes' 2> /dev/null)" || return 1
+  case "$p" in
+    0) printf '%s\n' "${3//_/\\_}" ;;
+    1) printf '%s\n' "$3" ;;
+    *) return 1 ;;
+  esac
+}
+# permisos_sin_escapar CNF_DE_LA_CUENTA MYSQL BASE: lo que la cuenta (que ve sus propios privilegios) tiene concedido sobre el nombre sin escapar, en
+# una lista separada por comas; nada si no tiene.
+permisos_sin_escapar() {
+  "$2" "--defaults-extra-file=$1" -N -B -e "SELECT IFNULL(GROUP_CONCAT(DISTINCT PRIVILEGE_TYPE SEPARATOR ', '), '') FROM information_schema.schema_privileges WHERE TABLE_SCHEMA = $(sql_cadena "$3")" 2> /dev/null
+}
+# sql_cuentas BASE "H1 H2" CUENTA_APP CLAVE_APP CUENTA_MIG CLAVE_MIG BASE_EN_PERMISOS [PRIVILEGIOS_A_TRASLADAR]: la base y las dos cuentas. A una cuenta
+# que ya existe nunca se le cambia la contraseña. El último dato es lo que la cuenta de operar ya tiene sobre el nombre sin escapar (instalación de una
+# sola cuenta): pasa al nombre escapado, porque la cuenta de migrar que se crea aquí no podría retirarlo. Va antes de la de migrar: si algo falla, la
+# cuenta de migrar aún no sirve y al repetir se vuelve a pasar por aquí.
 sql_cuentas() {
   local h sql="CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
   for h in $2; do
-    sql="$sql CREATE USER IF NOT EXISTS '$3'@'$h' IDENTIFIED BY '$4'; CREATE USER IF NOT EXISTS '$5'@'$h' IDENTIFIED BY '$6';
-         GRANT ALL PRIVILEGES ON \`$1\`.* TO '$5'@'$h' WITH GRANT OPTION;"
+    sql="$sql CREATE USER IF NOT EXISTS '$3'@'$h' IDENTIFIED BY '$4';"
+    if [ -n "${8:-}" ] && [ "$7" != "$1" ]; then
+      sql="$sql GRANT $8 ON \`$7\`.* TO '$3'@'$h'; REVOKE IF EXISTS ALL PRIVILEGES ON \`$1\`.* FROM '$3'@'$h';"
+    fi
+  done
+  for h in $2; do
+    sql="$sql CREATE USER IF NOT EXISTS '$5'@'$h' IDENTIFIED BY '$6';
+         GRANT ALL PRIVILEGES ON \`$7\`.* TO '$5'@'$h' WITH GRANT OPTION;"
   done
   printf '%s\n' "$sql"
 }

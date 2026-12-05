@@ -43,6 +43,32 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
             migrar, operar, new MySqlConnectionStringBuilder(admin).Database, declaraciones ?? CuentasDeBaseDeDatos.Declaraciones, Modulos, CancellationToken.None);
     }
 
+    private static string Escapada(string baseDatos) => baseDatos.Replace("_", "\\_", StringComparison.Ordinal);
+
+    private static async Task EjecutarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand(sql, conexion);
+        _ = await comando.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Los privilegios a nivel de base de la cuenta de operar, con el nombre tal como quedó guardado.</summary>
+    private static async Task<List<string>> ANivelDeBaseAsync(string cadenaOperar)
+    {
+        await using var conexion = new MySqlConnection(new MySqlConnectionStringBuilder(cadenaOperar) { Database = string.Empty, Pooling = false }.ConnectionString);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand("SELECT table_schema, privilege_type FROM information_schema.schema_privileges ORDER BY 1, 2", conexion);
+        await using var lector = await comando.ExecuteReaderAsync();
+        var filas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            filas.Add($"{lector.GetString(0)}: {lector.GetString(1)}");
+        }
+
+        return filas;
+    }
+
     private static async Task<MySqlErrorCode?> CodigoAsync(string cadena, string sql)
     {
         // Sin grupo de conexiones: una conexión reutilizada conserva los privilegios de base con que entró (MySQL los refresca con el siguiente USE).
@@ -99,7 +125,8 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
             while (await lector.ReadAsync())
             {
                 var linea = lector.GetString(0);
-                if (linea.Contains($"`{baseDatos}`.*", StringComparison.Ordinal))
+                // IN-5: a nivel de base el nombre va con el guion bajo escapado.
+                if (linea.Contains($"`{Escapada(baseDatos)}`.*", StringComparison.Ordinal))
                 {
                     aNivelDeBase.Add(linea[..linea.IndexOf(" ON ", StringComparison.Ordinal)]);
                 }
@@ -261,6 +288,64 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
         Assert.NotNull(await CodigoAsync(cuentas.Operar, "CREATE TABLE ajena (id INT)"));
         Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT COUNT(*) FROM inv_almacen"));
         Assert.Equal(0, (await ConcederAsync(admin, cuentas)).Concedidos);
+    }
+
+    [Fact]
+    public async Task IN5_la_concesion_a_nivel_de_base_escapa_el_guion_bajo_y_no_alcanza_a_una_base_parecida()
+    {
+        var (admin, cuentas) = await BaseMigradaAsync();
+        var baseDatos = new MySqlConnectionStringBuilder(admin).Database;
+        Assert.Contains('_', baseDatos);
+
+        Assert.Equal([$"{Escapada(baseDatos)}: LOCK TABLES"], await ANivelDeBaseAsync(cuentas.Operar));
+    }
+
+    [Theory]
+    [InlineData("LOCK TABLES")]
+    [InlineData("ALL PRIVILEGES")]
+    public async Task IN5_una_instalacion_con_el_permiso_sin_escapar_queda_escapada_sin_perder_el_FOR_UPDATE(string anterior)
+    {
+        var (admin, cuentas) = await BaseMigradaAsync(conceder: false);
+        var baseDatos = new MySqlConnectionStringBuilder(admin).Database;
+        await EjecutarAsync(admin, $"GRANT {anterior} ON `{baseDatos}`.* TO '{cuentas.Usuario}'@'%'");
+
+        _ = await ConcederAsync(admin, cuentas);
+
+        Assert.Equal([$"{Escapada(baseDatos)}: LOCK TABLES"], await ANivelDeBaseAsync(cuentas.Operar));
+        Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT id FROM com_recepcion WHERE 1 = 0 FOR UPDATE"));
+        Assert.Equal(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "DELETE FROM inv_movimiento WHERE 1 = 0"));
+        var segunda = await ConcederAsync(admin, cuentas);
+        Assert.Equal((0, 0), (segunda.Concedidos, segunda.Quitados));
+    }
+
+    [Fact]
+    public async Task IN5_lo_devuelto_a_una_cuenta_con_el_nombre_escapado_tambien_converge()
+    {
+        var (admin, cuentas) = await BaseMigradaAsync();
+        var baseDatos = new MySqlConnectionStringBuilder(admin).Database;
+        // Lo que hace el instalador al restaurar una versión de una sola cuenta.
+        await EjecutarAsync(admin, $"GRANT ALL PRIVILEGES ON `{Escapada(baseDatos)}`.* TO '{cuentas.Usuario}'@'%'");
+        Assert.Null(await CodigoAsync(cuentas.Operar, "DELETE FROM inv_movimiento WHERE 1 = 0"));
+
+        _ = await ConcederAsync(admin, cuentas);
+
+        Assert.Equal([$"{Escapada(baseDatos)}: LOCK TABLES"], await ANivelDeBaseAsync(cuentas.Operar));
+        Assert.Equal(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "DELETE FROM inv_movimiento WHERE 1 = 0"));
+    }
+
+    [Fact]
+    public async Task IN5_una_instalacion_nueva_con_la_cuenta_de_migrar_escapada_migra_y_concede()
+    {
+        var (admin, cuentas) = await BaseMigradaAsync(conceder: false);
+        var baseDatos = new MySqlConnectionStringBuilder(admin).Database;
+        var migrar = new MySqlConnectionStringBuilder(cuentas.Migrar).UserID;
+        // Como deja las cuentas el instalador: la de migrar con la base escapada y nada más.
+        await EjecutarAsync(admin, $"GRANT ALL PRIVILEGES ON `{Escapada(baseDatos)}`.* TO '{migrar}'@'%' WITH GRANT OPTION; REVOKE ALL PRIVILEGES ON `{baseDatos}`.* FROM '{migrar}'@'%'; REVOKE GRANT OPTION ON `{baseDatos}`.* FROM '{migrar}'@'%'");
+
+        _ = await ConcederAsync(admin, cuentas);
+
+        Assert.Equal([$"{Escapada(baseDatos)}: LOCK TABLES"], await ANivelDeBaseAsync(cuentas.Operar));
+        Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT id FROM com_recepcion WHERE 1 = 0 FOR UPDATE"));
     }
 
     /// <summary>Módulo de prueba: una ruta que intenta lo que la cuenta de operar no puede (borrar un movimiento).</summary>

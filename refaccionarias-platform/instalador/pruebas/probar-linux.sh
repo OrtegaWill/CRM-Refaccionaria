@@ -180,9 +180,17 @@ consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "la c
 consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "la cuenta de operar pudo editar movimientos"
 consulta_app "CREATE TABLE tabla_ajena (id INT)" 2> /dev/null && falla "la cuenta de operar pudo crear una tabla"
 pasa "AC1 y AC2 (IT-055): la cuenta de operar lee la bitácora y no edita movimientos ni altera la estructura"
+# IN-5: las dos cuentas reciben la base con el guion bajo escapado (como comodín alcanzaría a las bases parecidas).
+BASE_PERMISOS="${BASE//_/\\_}"
+for c in consulta consulta_app; do
+  g="$("$c" "SHOW GRANTS")" || falla "IN-5: no se pudieron leer los privilegios ($c)"
+  grep -qE "ON \`${BASE//_/\\\\+_}\`\.\*" <<< "$g" || falla "IN-5: $c no tiene la base con el guion bajo escapado: $g"
+  ! grep -qF "ON \`$BASE\`.*" <<< "$g" || falla "IN-5: $c tiene la base con el guion bajo sin escapar"
+done
+pasa "IN-5: las dos cuentas tienen la base con el guion bajo escapado"
 # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla, y repetirlo no cambia nada.
 cuenta_app="$(consulta_app "SELECT CURRENT_USER()")"
-consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE_PERMISOS\`.* TO $(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
 "$CARPETA/comando.sh" migrar > "$T/migrar-una-cuenta.txt" 2>&1 || falla "migrar no convirtió la cuenta única: $(tail -3 "$T/migrar-una-cuenta.txt")"
 consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "tras migrar la cuenta de operar sigue pudiendo borrar de la bitácora"
 consulta_app "SELECT COUNT(*) FROM core_usuario" > /dev/null || falla "tras migrar la cuenta de operar perdió la lectura"
@@ -190,6 +198,7 @@ pasa "AC5 (IT-055): una cuenta con todo a nivel de base queda tabla por tabla tr
 # Privilegios limitados de la cuenta de operar: a nivel de base solo LOCK TABLES, sin escribir en la bitácora ni en movimientos.
 verificar_limitada() {  # mensaje
   local g; g="$(consulta_app "SHOW GRANTS")" || falla "$1: la cuenta de operar no pudo leer sus privilegios"
+  g="${g//\\/}"  # IN-5: el nombre va escapado; se compara sin las barras
   if grep -E "ON \`$BASE\`\.\*" <<< "$g" | grep -qv "^GRANT LOCK TABLES ON"; then falla "$1: la cuenta de operar tiene privilegios a nivel de base: $(grep -E "ON \`$BASE\`\.\*" <<< "$g" | head -3)"; fi
   consulta_app "SELECT COUNT(*) FROM core_bitacora" > /dev/null || falla "$1: la cuenta de operar perdió la lectura"
   consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "$1: la cuenta de operar pudo editar movimientos"
@@ -273,7 +282,7 @@ pasa "AC5 (IT-055): tras la restauración la cuenta de operar sigue limitada (SH
 echo "== Restauración desde una instalación de una sola cuenta (IT-055)"
 # Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado, porque esa versión lo espera.
 cuenta_sql="$(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
-consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $cuenta_sql"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE_PERMISOS\`.* TO $cuenta_sql"
 mv "$CARPETA/secretos/migrar.env" "$T/migrar.env.guardado"
 if instalar "$T/v3/p" > "$T/salida4.txt" 2>&1; then falla "la actualización con migración rota (desde una sola cuenta) terminó bien"; fi
 grep -q "restaur" "$T/salida4.txt" || falla "desde una sola cuenta no dijo que restauró"
