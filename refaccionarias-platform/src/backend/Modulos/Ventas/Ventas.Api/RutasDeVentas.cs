@@ -43,8 +43,8 @@ internal static class RutasDeVentas
         // Calcular lo usa quien vende y quien cotiza: la ruta pide sesión y el permiso se comprueba aquí (uno de los dos).
         grupo.MapPost("/precios/calcular", CalcularAsync).ConSesion().WithMetadata(limite);
         grupo.MapPost("/documentos", ConfirmarAsync).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/documentos", ListarAsync).ConSesion();
-        grupo.MapGet("/documentos/{id:guid}", ObtenerAsync).ConSesion();
+        grupo.MapGet("/documentos", ListarAsync).ConSesion().LecturaHistorica();
+        grupo.MapGet("/documentos/{id:guid}", ObtenerAsync).ConSesion().LecturaHistorica();
     }
 
     private static IResult SinPermiso(HttpContext http, string permiso) =>

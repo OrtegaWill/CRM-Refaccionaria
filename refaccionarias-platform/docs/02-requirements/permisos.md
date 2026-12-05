@@ -9,7 +9,7 @@ Fase 2 — 2026-11-29 — Estado: PROPUESTO
 - **Asignación**: usuario + rol + **alcance**. El alcance es una organización, una empresa o una sucursal. Un usuario puede tener asignaciones distintas en sucursales distintas.
 - **Límite**: algunos permisos llevan un valor (porcentaje máximo de descuento, monto máximo de autorización de compra). El límite se define en el rol.
 - **Permiso de autorizar**: los permisos `*.autorizar` permiten aprobar la excepción que otro usuario solicitó (FR-CORE-009).
-- **Módulo desactivado**: sus permisos de escritura dejan de tener efecto; los de consulta se conservan (BR-CORE-008).
+- **Módulo desactivado**: sus permisos de escritura dejan de autorizar escrituras; los de consulta se conservan (BR-CORE-008). Las rutas de lectura histórica aprobadas (DEC-212) siguen pidiendo el permiso que declaran, aunque ese permiso también sirva para escribir.
 - **Terminal**: además del permiso del usuario, el tipo de terminal debe admitir el módulo (BR-SYN-003).
 
 Evaluación de una petición: módulo activo en la empresa y sucursal → terminal autorizada para el módulo → el usuario tiene el permiso en el alcance de la sucursal del token → se respeta el límite, o existe una autorización registrada.
