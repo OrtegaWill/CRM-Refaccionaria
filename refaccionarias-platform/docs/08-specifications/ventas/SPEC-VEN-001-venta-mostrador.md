@@ -140,7 +140,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 | Descuento manual sobre el límite del rol | `ven.descuento.autorizar` | `ven.documento_linea` / `lineaId` | el porcentaje manual, `porcentaje` | el límite del usuario en `ven.descuento.manual` |
 | Precio manual distinto de la lista | `ven.precio.autorizar` | `ven.documento_linea` / `lineaId` | la diferencia contra la lista en valor absoluto, `porcentaje` | el límite del usuario en `ven.precio.modificar` |
 | Precio bajo el margen mínimo | `ven.margen.autorizar` (DEC-148) | `ven.documento_linea` / `lineaId` | el precio unitario sin impuesto, `importe` | 0 (no se da el mínimo: revelaría el costo, duda T9) |
-| Crédito: sin disponible o con saldo vencido | `fin.credito.autorizar_excedente` | `ven.documento` / `documentoId` | el importe a crédito, `importe` | el crédito disponible (0 si hay vencido) |
+| Crédito: sin disponible o con saldo vencido | `fin.credito.autorizar_excedente` | `ven.documento` / huella de `documentoId` y del cliente (DEC-219) | el importe a crédito, `importe` | el crédito disponible (0 si hay vencido) |
 | Salida sin existencia | `inv.negativo.autorizar` | `ven.documento_linea` / `lineaId` | la cantidad faltante, `cantidad` | 0 |
 
 En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_linea` (SPEC-VEN-002 §5.1). Todos los 428 llevan `motivoRequerido: true`. Quien solicita no se autoriza a sí mismo salvo el parámetro de CORE (BR-CORE-011). Cada autorización se guarda en la línea con su autorizador (BR-VEN-007).
