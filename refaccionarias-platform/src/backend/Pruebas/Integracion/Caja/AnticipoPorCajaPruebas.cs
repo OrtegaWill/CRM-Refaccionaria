@@ -286,6 +286,8 @@ public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.False(visto.Cuerpo.TryGetProperty("documento", out _));
         Assert.False(visto.Cuerpo.TryGetProperty("abono", out _));
         Assert.False(visto.Cuerpo.TryGetProperty("reembolsos", out _));
+        // CP-POS-58 (H-06 provisional, DEC-224).
+        Assert.Equal(["DOCUMENTO DE PRUEBA"], visto.Cuerpo.GetProperty("leyendas").EnumerateArray().Select(x => x.GetString()));
         Assert.DoesNotContain("costo", visto.Texto, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_anticipo_cobrado'"));

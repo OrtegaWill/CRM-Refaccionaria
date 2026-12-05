@@ -94,6 +94,8 @@ public sealed class AbonoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(1, comprobante.Cuerpo.GetProperty("abono").GetProperty("aplicaciones").GetArrayLength());
         Assert.Equal(200m, comprobante.Cuerpo.GetProperty("pagos")[0].GetProperty("importe").GetDecimal());
         Assert.False(comprobante.Cuerpo.TryGetProperty("documento", out _));
+        // CP-POS-58 (H-06 provisional, DEC-224).
+        Assert.Equal(["DOCUMENTO DE PRUEBA"], comprobante.Cuerpo.GetProperty("leyendas").EnumerateArray().Select(x => x.GetString()));
 
         // La moneda sale de la misma fuente que la de un documento de venta y se copia al abonar, en el cobro y en el comprobante.
         var monedaDeLaVenta = await e.ConsultarEscalarAsync<string>("SELECT moneda FROM ven_documento LIMIT 1");
