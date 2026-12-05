@@ -5,7 +5,7 @@ import { formatearImporte } from '@nucleo/comun/importe';
 import { ResultadoApi, conClave, llamarApi, parametros } from '@nucleo/comun/llamar-api';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { MENSAJES_FIN } from '@nucleo/finanzas';
-import type { EstadoDeDocumento, TipoDeMovimiento } from '@nucleo/finanzas';
+import type { EstadoDeDocumento, OrigenDeCartera, TipoDeMovimiento } from '@nucleo/finanzas';
 
 /** Utilidades de las pantallas de crédito (IT-038). Los importes se muestran como los dice el servidor: no se recalculan. */
 
@@ -42,7 +42,7 @@ export const MENSAJE_SIN_MOTIVOS =
   'Todavía no hay motivos de reversa configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
 
 // ---- saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14) ----
-// El contrato vive aquí y no en `@nucleo/finanzas` porque esos archivos no estaban reservados en IT-225.
+// Las cargas y su servicio viven aquí (IT-225); la marca de origen de la cartera es de `@nucleo/finanzas` (IT-263).
 
 export const MARCA_DE_SALDO_INICIAL = 'Saldo inicial';
 /** Tipo de motivo del catálogo `motivos` (§14.3). Sin semilla: los motivos los da el negocio (P-SI-7). */
@@ -50,17 +50,10 @@ export const TIPO_DE_MOTIVO_REVERSA_SALDO = 'reversaSaldoInicial';
 export const MENSAJE_SOLO_CSV =
   'Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».';
 
-/** Los campos que §14.4 agrega a documentos por cobrar y a movimientos del estado de cuenta. */
-export interface OrigenDeCartera {
-  readonly origen?: 'venta' | 'saldoInicial';
-  readonly referenciaAnterior?: string | null;
-}
-
 /** «Saldo inicial · REF» si la partida viene del sistema anterior; vacío en lo demás. */
-export function marcaDeSaldoInicial(x: object, referencia?: string | null): string {
-  const o = x as OrigenDeCartera;
-  if (o.origen !== 'saldoInicial') return '';
-  const r = o.referenciaAnterior ?? referencia;
+export function marcaDeSaldoInicial(x: OrigenDeCartera, referencia?: string | null): string {
+  if (x.origen !== 'saldoInicial') return '';
+  const r = x.referenciaAnterior ?? referencia;
   return r ? `${MARCA_DE_SALDO_INICIAL} · ${r}` : MARCA_DE_SALDO_INICIAL;
 }
 

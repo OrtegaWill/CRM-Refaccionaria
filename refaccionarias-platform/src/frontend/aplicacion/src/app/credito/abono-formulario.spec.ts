@@ -17,7 +17,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, FORMA_EFECTIVO, POS, configurarVen } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
 import { AbonoFormulario } from './abono-formulario';
-import { ABONO, FIN } from './datos-de-prueba';
+import { ABONO, DOC_2, DOC_SI, FIN } from './datos-de-prueba';
 
 const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
 const DIARIO = 'pos.diario-de-cobros';
@@ -400,6 +400,65 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     lectura.flush(ABONO);
     await asentar(m.f);
     expect(m.c.registrados()).toHaveLength(0);
+    m.ctl.match(() => true);
+  });
+});
+
+describe('Abono sobre un saldo inicial (IT-263; SPEC-FIN-001 §5.1 y §14.4)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  async function conDocumentos() {
+    const m = await montar();
+    await asentar(m.f);
+    const interno = m.f.componentInstance as unknown as {
+      modoElegido: { set(v: string): void };
+    };
+    m.c.clienteId.set('t-1');
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === `${FIN}/por-cobrar`)
+      .flush(pagina([{ ...DOC_SI, saldo: 417.63 }, DOC_2], 200));
+    await asentar(m.f);
+    return { m, interno, el: m.f.nativeElement as HTMLElement };
+  }
+
+  it('lo lista con su marca y su saldo, sin enlace a ninguna venta; el documento de una venta no lleva marca', async () => {
+    const { el } = await conDocumentos();
+    const filas = [...el.querySelectorAll('[data-documento]')];
+    expect(filas).toHaveLength(2);
+    expect(filas[0].textContent).toContain('Saldo inicial · ANT-0001');
+    expect(filas[0].textContent).toContain('$417.63');
+    expect(filas[0].textContent).not.toContain('null');
+    expect(filas[1].querySelector('[data-marca-saldo-inicial]')).toBeNull();
+    expect(el.querySelector('[data-documentos] a')).toBeNull();
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('se le puede abonar eligiéndolo: viaja su identificador de documento por cobrar y nada de una venta', async () => {
+    const { m, interno, el } = await conDocumentos();
+    interno.modoElegido.set('elegir');
+    await asentar(m.f);
+    const entrada = el.querySelector<HTMLInputElement>('[data-aplicar]')!;
+    entrada.value = '417.63';
+    entrada.dispatchEvent(new Event('input'));
+    m.c.importeTexto.set('417.63');
+    await asentar(m.f);
+    m.c.cobrar(new Event('submit'));
+    await asentar(m.f);
+    formas(m.ctl);
+    await asentar(m.f);
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect((q.request.body as Cuerpo).abono).toEqual({
+      terceroId: 't-1',
+      aplicaciones: [{ documentoPorCobrarId: 'dc-9', importe: 417.63 }],
+    });
+    cortar(q);
+    await asentar(m.f);
     m.ctl.match(() => true);
   });
 });
