@@ -2,6 +2,7 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import { anotarCobro } from '@nucleo/pos';
 import type { Pestana } from '@nucleo/comun/pestana';
 import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
 import { DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
@@ -18,6 +19,7 @@ import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
 import { ABONO } from './datos-de-prueba';
 import {
+  AVISO_REVERSA_EN_OTRA_PESTANA,
   AVISO_REVERSA_NO_QUEDO,
   AVISO_REVERSA_SIN_RESOLVER,
   ReversaAbono,
@@ -25,6 +27,17 @@ import {
 } from './reversa-abono';
 
 const MIA: Pestana = { dueno: () => 'mia', lista: Promise.resolve(), vivaDe: async () => null };
+const OTRA: Pestana = { dueno: () => 'otra', lista: Promise.resolve(), vivaDe: async () => true };
+/** La reversa del abono `ab-1` de `ana`, a nombre de la pestaña en uso. */
+const anotarEnOtraPestana = () =>
+  anotarCobro({
+    usuarioId: 'ana',
+    tipo: 'documento',
+    clave: 'k-otra',
+    documentoId: entradaDeReversa('ab-1', 'ana'),
+    pagoIds: ['pg-otra'],
+    ruta: 'reembolso',
+  });
 
 describe('Reversa de abono sin espacio (SPEC-POS-001, DEC-196)', () => {
   let anterior: Pestana;
@@ -289,7 +302,75 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     const nueva = m.ctl.expectOne(esEnvio);
     expect(nueva.request.headers.get('Idempotency-Key')).not.toBe(clave);
     expect((nueva.request.body as { version: number }).version).toBe(7);
+    // El envío termina: uno en el aire quedaría vivo en el módulo y las pruebas siguientes no sondearían ese abono.
+    nueva.error(new ProgressEvent('error'));
+    await asentar(r.f);
     m.ctl.match(() => true);
+  });
+
+  it('IT-290, C1 (BR-FIN-003): con la reversa sin respuesta, el panel habla de la reversa y nunca de cobrar', async () => {
+    const m = await enviada();
+    const pagoId = (m.q.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0].pagoId;
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    const el = m.f.nativeElement as HTMLElement;
+    const texto = (s: string) => (el.querySelector(s)?.textContent ?? '').replace(/\s+/g, ' ');
+    const sinSaber = texto('app-envio-sin-respuesta');
+    expect(sinSaber).toContain('No sabemos si la reversa quedó registrada');
+    expect(sinSaber).toContain('No vuelvas a revertir');
+    expect(sinSaber).not.toMatch(/cobr/i);
+    (el.querySelector('[data-consultar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(esSonda(`${POS}/reembolsos`))
+      .flush(
+        { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+        { status: 400, statusText: 'Bad Request' },
+      );
+    await asentar(m.f);
+    const no = texto('app-envio-sin-respuesta');
+    expect(no).toContain('La reversa no quedó registrada');
+    expect(no).toContain('El servidor confirmó que no recibió esa reversa.');
+    expect(no).not.toMatch(/cobr/i);
+  });
+
+  it('IT-290 (IT-285-revision, M1): si otra pestaña viva tiene la reversa de ese abono, al abrir lo avisa, bloquea y no consulta', async () => {
+    const m = await enviada();
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    m.f.destroy();
+    localStorage.clear();
+    usarPestana(OTRA);
+    anotarEnOtraPestana();
+    usarPestana(MIA);
+    const r = await reabierta(m);
+    expect(r.aviso()).toBe(AVISO_REVERSA_EN_OTRA_PESTANA);
+    expect(r.c.bloqueado()).toBe(true);
+    expect((r.el.querySelector('[data-revertir]') as HTMLButtonElement).disabled).toBe(true);
+    m.ctl.expectNone(`${POS}/pagos/pg-otra`);
+    m.ctl.expectNone(esEnvio);
+  });
+
+  it('IT-290, C1: si otra pestaña toma la reversa con el panel ya abierto, al enviar no sale y el aviso no habla de un cobro', async () => {
+    const ctl = configurar([], { banderas: { venPos: true, fin: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { abono: ABONO } },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const r = await reabierta({ ctl });
+    expect(r.c.bloqueado()).toBe(false);
+    usarPestana(OTRA);
+    anotarEnOtraPestana();
+    usarPestana(MIA);
+    r.c.motivoId.set('mo-1');
+    await r.c.revertir(new Event('submit'));
+    await asentar(r.f);
+    ctl.expectNone(esEnvio);
+    expect(r.el.querySelector('[data-error]')?.textContent?.trim()).toBe(
+      AVISO_REVERSA_EN_OTRA_PESTANA,
+    );
   });
 
   it('IT-285: sin saber si la anterior quedó (sin red), no deja mandar otra; al consultar y saber que sí, la da por hecha sin devolver dos veces', async () => {
@@ -303,6 +384,10 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     await asentar(r.f);
     expect(r.aviso()).toBe(AVISO_REVERSA_SIN_RESOLVER);
     expect(r.c.bloqueado()).toBe(true);
+    // IT-290, C1: lo apartado habla de la reversa, en femenino.
+    expect(r.el.querySelector('[data-sin-confirmar]')?.textContent).toContain(
+      'No se pudo saber si quedó registrada',
+    );
     r.c.motivoId.set('mo-1');
     void r.c.revertir(new Event('submit'));
     await asentar(r.f);
