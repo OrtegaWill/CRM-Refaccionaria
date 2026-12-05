@@ -5,8 +5,11 @@ migra y reinicia, y si la migración falla restaura el respaldo. Corre desde la 
 
 .DESCRIPTION
 Equivale al instalar.sh de Linux; los parámetros se llaman igual con la forma de PowerShell (-SucursalNombre en lugar de --sucursal-nombre).
-La carpeta de instalación no puede llevar espacios. La contraseña del administrador de un MySQL existente va en la variable de entorno
+La carpeta de instalación no puede llevar espacios.
+Al reinstalar o actualizar, el puerto y las opciones de respaldo que se omitan son los instalados (DEC-209); si no se pueden leer, se piden. La contraseña del administrador de un MySQL existente va en la variable de entorno
 PLATAFORMA_MYSQL_ADMIN_CONTRASENA, nunca como argumento.
+Base elegida en una instalación nueva (SPEC-INS-001 §5.1): vacía, sigue; con datos de otra aplicación o de otra sucursal, se niega sin cambiar nada;
+con datos de esta misma sucursal (mismo código e identificador fiscal), avisa y solo sigue con -ConfirmoBaseConDatos, que no salta las negativas.
 
 .EXAMPLE
 .\instalar.ps1 -SucursalNombre "Matriz" -SucursalCodigo S1 -Direccion "servidor,192.168.1.10" -Organizacion "..." -RazonSocial "..." `
@@ -39,6 +42,8 @@ param(
     [string]$MysqlHostUsuario = '',
     [string]$PaqueteMysql = '',
     [switch]$EmitirCodigo,
+    # SPEC-INS-001 §5.1: la base ya tiene datos de esta misma sucursal y se quiere instalar sobre ellos.
+    [switch]$ConfirmoBaseConDatos,
     # Respaldo programado (SPEC-INS-001 §2.1): destino en OTRA unidad o recurso de red; sin él no se programa respaldo.
     [string]$RespaldoDestino = '',
     [string]$RespaldoHora = '02:00',
@@ -138,6 +143,12 @@ if ($modo -ne 'nueva' -and (Test-Path -LiteralPath $parametrosGuardados)) {
         if ($g -and $g -ne $c[2]) { Fallar "$($c[1]) vale '$($c[2])' (dado u omitido) pero esta instalación usa '$g' ($parametrosGuardados). Repita con $($c[1]) $g; no se cambió nada." }
     }
 }
+# DEC-209 (R5): al reinstalar, actualizar o recuperar se conservan el puerto y las opciones de respaldo instalados; antes de cambiar nada.
+if ($modo -ne 'nueva') {
+    $instaladas = Conservar-Opciones $parametrosGuardados $PSBoundParameters @{ Puerto = $Puerto; Destino = $RespaldoDestino; Hora = $RespaldoHora; Dias = $RespaldoDias }
+    if ($instaladas.Faltan) { Fallar "DEC-209 (R5): no se pueden leer las opciones instaladas ($parametrosGuardados). Repita dando: $($instaladas.Faltan)$($instaladas.Nota). No se cambió nada." }
+    $Puerto = $instaladas.Puerto; $RespaldoDestino = $instaladas.Destino.TrimEnd('\'); $RespaldoHora = $instaladas.Hora; $RespaldoDias = $instaladas.Dias
+}
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -159,18 +170,80 @@ if ($modo -eq 'actualizar') {
 if ($modo -eq 'nueva' -and -not $RestaurarBase -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
 
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
+# Un destino conservado (omitido al actualizar) que hoy no cumple no detiene la actualización ni la recuperación: se conserva y se avisa; el respaldo
+# diario lo rechaza mientras siga así.
+function Rechazar-Destino([string]$Mensaje) {
+    if ($modo -eq 'nueva' -or $parametrosDados.ContainsKey('RespaldoDestino')) { Fallar $Mensaje }
+    Write-Warning "$Mensaje Se conserva el destino instalado; corríjalo, porque el respaldo programado fallará."
+}
+$parametrosDados = $PSBoundParameters
 if ($RespaldoDestino) {
-    if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Fallar "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
-    $prueba = Join-Path $RespaldoDestino ('.escritura-' + [Guid]::NewGuid().ToString('N'))
-    try { [IO.File]::WriteAllText($prueba, 'x'); Remove-Item -LiteralPath $prueba -Force } catch { Fallar "-RespaldoDestino: no se puede escribir en $RespaldoDestino." }
-    if (Mismo-Volumen $RespaldoDestino $Carpeta) {
-        Fallar "-RespaldoDestino: $RespaldoDestino está en el mismo volumen que los datos ($Carpeta). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+    if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Rechazar-Destino "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
+    else {
+        $prueba = Join-Path $RespaldoDestino ('.escritura-' + [Guid]::NewGuid().ToString('N'))
+        $escribible = $true
+        try { [IO.File]::WriteAllText($prueba, 'x'); Remove-Item -LiteralPath $prueba -Force } catch { $escribible = $false }
+        if (-not $escribible) { Rechazar-Destino "-RespaldoDestino: no se puede escribir en $RespaldoDestino." }
+        elseif (Mismo-Volumen $RespaldoDestino $Carpeta) {
+            Rechazar-Destino "-RespaldoDestino: $RespaldoDestino está en el mismo volumen que los datos ($Carpeta). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+        }
     }
 }
 
 $servicioActual = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
 if ((Puerto-Ocupado $Puerto) -and -not ($servicioActual -and $servicioActual.Status -eq 'Running')) {
     Fallar "El puerto $Puerto está ocupado por otro programa. Elija otro con -Puerto."
+}
+
+# ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
+# Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
+$comprobarBase = $false; $destinoConocido = $false
+if ($modo -eq 'nueva' -and -not $RestaurarBase) {
+    $comprobarBase = $true
+    $g = Leer-Guardados $parametrosGuardados
+    if (Destino-Guardado $g $BaseDatos $Mysql $MysqlAnfitrion $MysqlPuerto) {
+        $destinoConocido = $true
+        if (Sucursal-Guardada $g $SucursalCodigo $IdentificadorFiscal) { $comprobarBase = $false }
+    }
+}
+function Comprobar-BaseElegida([string]$Cnf, [string]$Cliente, [string]$Temporal) {  # sigue o termina con la negativa; no cambia nada
+    $sinCambios = 'No se cambió nada en la base ni en sus cuentas.'
+    $estado = Clasificar-Base $Cnf $Cliente $BaseDatos $SucursalCodigo $IdentificadorFiscal $Temporal
+    # Estructura sin sucursales: solo es propia si es el resto de una instalación de esta carpeta sobre esta base que falló a medias.
+    if ($estado -eq 'sin_sucursal') { if ($destinoConocido) { $estado = 'vacia' } else { $estado = 'otra_sucursal' } }
+    switch ($estado) {
+        'vacia' { }
+        'ajena' { Fallar "SPEC-INS-001 §5.1: la base '$BaseDatos' tiene datos de otra aplicación; no se instala sobre ella. $sinCambios Elija una base vacía con -BaseDatos." }
+        'otra_sucursal' { Fallar "SPEC-INS-001 §5.1: la base '$BaseDatos' tiene datos de otra sucursal (no coinciden el código '$SucursalCodigo' y el identificador fiscal); no se instala sobre ella. $sinCambios Elija una base vacía con -BaseDatos." }
+        'misma_sucursal' {
+            if (-not $ConfirmoBaseConDatos) { Fallar "SPEC-INS-001 §5.1: la base '$BaseDatos' ya tiene datos de esta sucursal (código '$SucursalCodigo' y mismo identificador fiscal). $sinCambios Si es la base correcta, repita con -ConfirmoBaseConDatos." }
+            Info "AVISO: la base '$BaseDatos' ya tiene datos de esta sucursal; se instala sobre ellos porque se dio -ConfirmoBaseConDatos."
+        }
+        default { Fallar "SPEC-INS-001 §5.1: no se pudo comprobar qué tiene la base '$BaseDatos' (error de conexión o una cuenta sin permiso para ver todo su contenido). $sinCambios Use una cuenta administradora: -MysqlAdminUsuario y PLATAFORMA_MYSQL_ADMIN_CONTRASENA." }
+    }
+}
+function Buscar-Mysql([string]$Programa) {
+    if ($MysqlBin) { $r = Join-Path $MysqlBin $Programa; if (Test-Path $r) { return $r } }
+    $c = Get-Command $Programa -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+    return $null
+}
+# En un MySQL existente se comprueba aquí, antes de crear nada. El que instala este guion se comprueba al arrancarlo, antes de preparar la base.
+if ($comprobarBase -and $Mysql -eq 'existente') {
+    $cliente = Buscar-Mysql 'mysql.exe'
+    if (-not $cliente) { Fallar 'Faltan mysql.exe y mysqldump.exe (cliente de MySQL 8.4): agréguelos al PATH o use -MysqlBin.' }
+    $migGuardada = Join-Path $sec 'mysql-migracion.clave.dpapi'
+    if ($MysqlAdminUsuario -and $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) { $usuarioClase = $MysqlAdminUsuario; $claveClase = $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA }
+    elseif (Test-Path -LiteralPath $migGuardada) { $usuarioClase = $migUsuario; $claveClase = Leer-Protegido $migGuardada }
+    else { Fallar "SPEC-INS-001 §5.1: para comprobar qué tiene la base '$BaseDatos' antes de instalar use -MysqlAdminUsuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA (no se guarda). No se cambió nada." }
+    $tmpClase = Join-Path ([IO.Path]::GetTempPath()) ("plataforma-" + [Guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $tmpClase | Out-Null
+    try {
+        Proteger-Ruta $tmpClase @() 'F'
+        $cnfClase = Join-Path $tmpClase 'clase.cnf'
+        [IO.File]::WriteAllText($cnfClase, "[client]`nhost=$MysqlAnfitrion`nport=$MysqlPuerto`nuser=$usuarioClase`npassword=$claveClase`n")
+        Comprobar-BaseElegida $cnfClase $cliente $tmpClase
+    } finally { Remove-Item -Recurse -Force -LiteralPath $tmpClase -ErrorAction SilentlyContinue }
 }
 
 foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'), (Join-Path $Carpeta 'archivos'))) {
@@ -211,12 +284,6 @@ function Escribir-Cnf([string]$Ruta, [string]$Anfitrion, [int]$PuertoMysql, [str
 Escribir-Cnf $cnfApp $MysqlAnfitrion $MysqlPuerto $appUsuario $appClave
 Escribir-Cnf $cnfMig $MysqlAnfitrion $MysqlPuerto $migUsuario $migClave
 
-function Buscar-Mysql([string]$Programa) {
-    if ($MysqlBin) { $r = Join-Path $MysqlBin $Programa; if (Test-Path $r) { return $r } }
-    $c = Get-Command $Programa -ErrorAction SilentlyContinue
-    if ($c) { return $c.Source }
-    return $null
-}
 # Ejecuta SQL (de un archivo temporal UTF-8 sin BOM) con el cliente: devuelve Codigo y Salida. $Cnf es el archivo de credenciales.
 function Invoke-Sql([string]$Cnf, [string]$Sql, [string]$Base) {
     $archivo = Join-Path $tmpMysql ("q" + [Guid]::NewGuid().ToString('N') + '.sql')
@@ -340,6 +407,7 @@ try {
 if ($Mysql -eq 'instalar') {
     if ((Puerto-Ocupado $MysqlPuerto) -and -not (Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue)) { Fallar "El puerto $MysqlPuerto (MySQL) está ocupado. Use -MysqlPuerto." }
     Instalar-MysqlLocal
+    if ($comprobarBase) { Comprobar-BaseElegida $cnfAdmin $clienteMysql $tmpMysql }
 } else {
     $clienteMysql = Buscar-Mysql 'mysql.exe'; $dumpMysql = Buscar-Mysql 'mysqldump.exe'
     if (-not $clienteMysql -or -not $dumpMysql) { Fallar 'Faltan mysql.exe y mysqldump.exe (cliente de MySQL 8.4): agréguelos al PATH o use -MysqlBin.' }
@@ -645,7 +713,11 @@ function Cargar-Catalogos {
     Write-Warning "No se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: $Carpeta\comando.ps1 cargar-catalogos-fiscales $destino"
 }
 function Configurar-PrimeraVez {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
-    $a = @('primera-configuracion', '--organizacion', $Organizacion, '--empresa', $RazonSocial, '--rfc', $IdentificadorFiscal, '--sucursal-codigo', $SucursalCodigo,
+    # §5.1: si la sucursal ya está en la base, se conserva su organización; con otro nombre el comando crearía una segunda organización y sucursal.
+    $organizacionFinal = Organizacion-DeLaSucursal $cnfMig $clienteMysql $BaseDatos $SucursalCodigo $IdentificadorFiscal $tmpMysql
+    if ($null -eq $organizacionFinal) { Fallar 'No se pudo comprobar si la sucursal ya está en la base; no se creó la configuración inicial.' }
+    if ($organizacionFinal -and $organizacionFinal -cne $Organizacion) { Info 'La sucursal ya está en la base: se conserva su organización registrada.' } else { $organizacionFinal = $Organizacion }
+    $a = @('primera-configuracion', '--organizacion', $organizacionFinal, '--empresa', $RazonSocial, '--rfc', $IdentificadorFiscal, '--sucursal-codigo', $SucursalCodigo,
            '--sucursal-nombre', $SucursalNombre, '--zona', $ZonaHoraria, '--admin-nombre-acceso', $AdminNombreAcceso, '--admin-nombre', $AdminNombre,
            '--precios-con-impuesto', $preciosTxt)
     if ($Moneda) { $a += @('--moneda', $Moneda) }
@@ -735,6 +807,8 @@ switch ($modo) {
             if ($rcCarga -eq 2) { Fallar "No se pudo comprobar si la base '$BaseDatos' está vacía; no se tocó." }
             if ($rcCarga -ne 0) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
         }
+        # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
+        if (-not $RestaurarBase) { Guardar-Parametros }
         if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         if (-not $RestaurarBase) { Configurar-PrimeraVez }
         if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
@@ -770,6 +844,8 @@ switch ($modo) {
             Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
             Remove-Item -LiteralPath $marcaActualizacion -Force -ErrorAction SilentlyContinue
             Info "Actualización a $version terminada."
+            # DEC-209 (R6): solo con la actualización terminada. No poder depurar no la deshace.
+            try { [void](Conservar-Previos $resp $respaldo) } catch { Write-Warning "No se pudieron depurar los respaldos previos de ${resp}: $_" }
         } else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."

@@ -44,6 +44,7 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<IListasPrecio>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<IMargenesMinimos>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<ICategorias>(p => p.GetRequiredService<PreciosEnProceso>());
+        servicios.AddScoped<IListasPrecioPorClave, ListasPorClave>();
         servicios.AddScoped<IConsultasCatalogo, ConsultasCatalogoParaReportes>();
     }
 

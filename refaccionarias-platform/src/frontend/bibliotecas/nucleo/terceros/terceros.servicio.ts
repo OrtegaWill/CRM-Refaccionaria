@@ -24,7 +24,9 @@ import type {
   DatosDeTerceroNuevo,
   DatosDeUnidadNueva,
   Direccion,
+  EnvioDeImportacion,
   Historial,
+  ImportacionDeTerceros,
   RolDeTercero,
   Tercero,
   TipoDeUnidad,
@@ -386,6 +388,47 @@ export class TercerosServicio {
   ): Promise<ResultadoApi<TipoDeUnidad>> {
     return this.llamar(
       this.http.put<TipoDeUnidad>(`${this.base}/tipos-unidad/${seg(id)}`, c, conClave(clave)),
+    );
+  }
+
+  // ---- importación de clientes y proveedores (IT-203; SPEC-TER-001 §14.2) ----
+
+  /** `POST /ter/importaciones`, multiparte: `archivo`, `simular` y, si vienen, `huella` e `id`. */
+  importarTerceros(
+    e: EnvioDeImportacion,
+    clave: string,
+  ): Promise<ResultadoApi<ImportacionDeTerceros>> {
+    const datos = new FormData();
+    datos.append('archivo', e.archivo, e.archivo.name);
+    datos.append('simular', String(e.simular));
+    if (e.huella) datos.append('huella', e.huella);
+    if (e.id) datos.append('id', e.id);
+    return this.llamar(
+      this.http.post<ImportacionDeTerceros>(`${this.base}/importaciones`, datos, conClave(clave)),
+    );
+  }
+
+  /** `GET /ter/importaciones/plantilla`: CSV en UTF-8 con BOM, solo con los encabezados. */
+  descargarPlantillaDeImportacion(): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http.get(`${this.base}/importaciones/plantilla`, { responseType: 'blob' }),
+    );
+  }
+
+  listarImportaciones(p: Paginacion): Promise<ResultadoApi<Pagina<ImportacionDeTerceros>>> {
+    return this.llamar(
+      this.http.get<Pagina<ImportacionDeTerceros>>(`${this.base}/importaciones`, {
+        params: parametros(p),
+      }),
+    );
+  }
+
+  /** `pagina` y `tamano` aplican a las listas de errores y advertencias. */
+  obtenerImportacion(id: string, p: Paginacion): Promise<ResultadoApi<ImportacionDeTerceros>> {
+    return this.llamar(
+      this.http.get<ImportacionDeTerceros>(`${this.base}/importaciones/${seg(id)}`, {
+        params: parametros(p),
+      }),
     );
   }
 }

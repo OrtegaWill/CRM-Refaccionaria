@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   TemplateRef,
   computed,
   effect,
@@ -19,6 +22,8 @@ import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio, Tecla } fro
 import { Busqueda, ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
+import { ImportacionDeTercerosPantalla } from './importacion-terceros';
+import { PERMISO_IMPORTAR_TERCEROS } from './permisos-importacion';
 import { ResultadoDeTerceroNuevo, TerceroFormulario } from './tercero-formulario';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -27,117 +32,137 @@ type FiltroDeRol = 'todos' | RolDeTercero;
 /**
  * Terceros (IT-024; SPEC-TER-001 §5.1): lista paginada con búsqueda en el servidor (nombre, nombre comercial,
  * identificador fiscal y teléfono de los contactos), filtro por rol y por incompletos, alta con búsqueda de
- * duplicados y acceso a la ficha. Se lee con `ter.tercero.consultar`; dar de alta pide `ter.tercero.crear`.
+ * duplicados, acceso a la ficha e importación (IT-203; §14.10, con `ter.tercero.importar`). Se lee con `ter.tercero.consultar`; dar de alta pide `ter.tercero.crear`.
  */
 @Component({
   selector: 'app-terceros',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla, Tecla],
+  imports: [
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    ImportacionDeTercerosPantalla,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+    Tecla,
+  ],
   template: `
-    <section class="pagina" aria-labelledby="titulo-terceros">
-      <header class="encabezado">
-        <h2 id="titulo-terceros">Terceros</h2>
-        @if (puedeCrear()) {
-          <button uiBoton type="button" variante="primario" data-nuevo (click)="nuevo()">
-            Nuevo tercero <kbd uiTecla>Alt N</kbd>
-          </button>
-        }
-      </header>
+    @if (importando()) {
+      <app-importacion-de-terceros (volver)="cerrarImportacion()" />
+    } @else {
+      <section class="pagina" aria-labelledby="titulo-terceros">
+        <header class="encabezado">
+          <h2 id="titulo-terceros">Terceros</h2>
+          @if (puedeImportar()) {
+            <button uiBoton type="button" data-importar (click)="importando.set(true)">
+              Importar clientes y proveedores
+            </button>
+          }
+          @if (puedeCrear()) {
+            <button uiBoton type="button" variante="primario" data-nuevo (click)="nuevo()">
+              Nuevo tercero <kbd uiTecla>Alt N</kbd>
+            </button>
+          }
+        </header>
 
-      @if (sinPermiso()) {
-        <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar terceros">
-          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
-        </ui-estado-vacio>
-      } @else {
-        <div class="herramientas">
-          <ui-busqueda
-            etiqueta="Buscar tercero"
-            marcador="Nombre, identificador fiscal o teléfono"
-            atajo="Alt B"
-            [(valor)]="texto"
-            (buscar)="buscar()"
-            (accion)="buscar()"
-          />
-          <ui-segmentado
-            etiqueta="Filtrar por rol"
-            [opciones]="opcionesRol"
-            [valor]="rol()"
-            (valorChange)="cambiarRol($event)"
-          />
-          <label class="casilla-fila">
-            <input
-              class="casilla"
-              type="checkbox"
-              data-incompletos
-              [checked]="soloIncompletos()"
-              (change)="cambiarIncompletos($any($event.target).checked)"
-            />
-            Solo incompletos
-          </label>
-        </div>
-
-        @if (error(); as e) {
-          <ui-aviso tono="peligro" data-error>
-            {{ e.mensaje }}
-            <button uiBoton type="button" (click)="cargar()">Reintentar</button>
-          </ui-aviso>
+        @if (sinPermiso()) {
+          <ui-estado-vacio variante="error" titulo="No tienes permiso para consultar terceros">
+            <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+          </ui-estado-vacio>
         } @else {
-          <div class="contenedor-tabla">
-            <ui-tabla
-              etiqueta="Terceros"
-              [columnas]="columnas()"
-              [filas]="datos()"
-              [claveFila]="claveFila"
-              [cargando]="cargando()"
-              [tituloVacio]="hayFiltro() ? 'Ningún tercero coincide' : 'Todavía no hay terceros'"
-              [descripcionVacio]="
-                hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
-              "
-              [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
-              [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo tercero'"
-              (accionVacioElegida)="accionVacia()"
-              (activar)="abrir($event)"
+          <div class="herramientas">
+            <ui-busqueda
+              etiqueta="Buscar tercero"
+              marcador="Nombre, identificador fiscal o teléfono"
+              atajo="Alt B"
+              [(valor)]="texto"
+              (buscar)="buscar()"
+              (accion)="buscar()"
             />
+            <ui-segmentado
+              etiqueta="Filtrar por rol"
+              [opciones]="opcionesRol"
+              [valor]="rol()"
+              (valorChange)="cambiarRol($event)"
+            />
+            <label class="casilla-fila">
+              <input
+                class="casilla"
+                type="checkbox"
+                data-incompletos
+                [checked]="soloIncompletos()"
+                (change)="cambiarIncompletos($any($event.target).checked)"
+              />
+              Solo incompletos
+            </label>
           </div>
-          <app-pie-paginacion
-            [pagina]="pagina()"
-            [total]="total()"
-            [tamano]="tamano"
-            [cargando]="cargando()"
-            elementos="terceros"
-            (ir)="irA($event)"
-          />
+
+          @if (error(); as e) {
+            <ui-aviso tono="peligro" data-error>
+              {{ e.mensaje }}
+              <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+            </ui-aviso>
+          } @else {
+            <div class="contenedor-tabla">
+              <ui-tabla
+                etiqueta="Terceros"
+                [columnas]="columnas()"
+                [filas]="datos()"
+                [claveFila]="claveFila"
+                [cargando]="cargando()"
+                [tituloVacio]="hayFiltro() ? 'Ningún tercero coincide' : 'Todavía no hay terceros'"
+                [descripcionVacio]="
+                  hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
+                "
+                [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+                [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo tercero'"
+                (accionVacioElegida)="accionVacia()"
+                (activar)="abrir($event)"
+              />
+            </div>
+            <app-pie-paginacion
+              [pagina]="pagina()"
+              [total]="total()"
+              [tamano]="tamano"
+              [cargando]="cargando()"
+              elementos="terceros"
+              (ir)="irA($event)"
+            />
+          }
         }
-      }
-      <ng-template #celdaEstado let-t>
-        <span class="insignias">
-          @if (t.estado === 'inactivo') {
-            <ui-insignia tono="neutra" texto="Inactivo" />
-          }
-          @if (t.bloqueadoVentas || t.bloqueadoCompras) {
-            <ui-insignia tono="peligro" texto="Bloqueado" />
-          }
-          @if (t.incompleto) {
-            <ui-insignia tono="advertencia" texto="Incompleto" />
-          }
-          @if (
-            t.estado === 'activo' && !t.bloqueadoVentas && !t.bloqueadoCompras && !t.incompleto
-          ) {
-            <ui-insignia tono="correcto" texto="Activo" />
-          }
-        </span>
-      </ng-template>
-      <ng-template #celdaAbrir let-t>
-        <button
-          uiBoton
-          type="button"
-          variante="fantasma"
-          [attr.aria-label]="'Abrir la ficha de ' + t.nombre"
-          (click)="abrir(t)"
-        >
-          Abrir
-        </button>
-      </ng-template>
-    </section>
+        <ng-template #celdaEstado let-t>
+          <span class="insignias">
+            @if (t.estado === 'inactivo') {
+              <ui-insignia tono="neutra" texto="Inactivo" />
+            }
+            @if (t.bloqueadoVentas || t.bloqueadoCompras) {
+              <ui-insignia tono="peligro" texto="Bloqueado" />
+            }
+            @if (t.incompleto) {
+              <ui-insignia tono="advertencia" texto="Incompleto" />
+            }
+            @if (
+              t.estado === 'activo' && !t.bloqueadoVentas && !t.bloqueadoCompras && !t.incompleto
+            ) {
+              <ui-insignia tono="correcto" texto="Activo" />
+            }
+          </span>
+        </ng-template>
+        <ng-template #celdaAbrir let-t>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            [attr.aria-label]="'Abrir la ficha de ' + t.nombre"
+            (click)="abrir(t)"
+          >
+            Abrir
+          </button>
+        </ng-template>
+      </section>
+    }
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -157,6 +182,13 @@ export class Terceros {
   protected readonly puedeCrear = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.crear),
   );
+
+  protected readonly puedeImportar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISO_IMPORTAR_TERCEROS),
+  );
+  protected readonly importando = signal(false);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
 
   protected readonly datos = signal<readonly Tercero[]>([]);
   protected readonly cargando = signal(false);
@@ -286,8 +318,18 @@ export class Terceros {
     this.buscar();
   }
 
+  /** Vuelve de la importación: se relee la lista y el foco regresa a la entrada. */
+  protected cerrarImportacion(): void {
+    this.importando.set(false);
+    void this.cargar();
+    afterNextRender(
+      () => this.anfitrion.nativeElement.querySelector<HTMLElement>('[data-importar]')?.focus(),
+      { injector: this.inyector },
+    );
+  }
+
   protected async nuevo(): Promise<void> {
-    if (!this.puedeCrear()) return;
+    if (!this.puedeCrear() || this.importando()) return;
     if (this.clasificaciones.length === 0) {
       const c = await this.api.listarClasificaciones();
       if (c.ok) this.clasificaciones = c.valor.datos;

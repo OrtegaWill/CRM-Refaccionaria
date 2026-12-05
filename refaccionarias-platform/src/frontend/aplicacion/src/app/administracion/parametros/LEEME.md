@@ -6,3 +6,4 @@
 - **Buscador (IT-076):** por código o descripción, sin acentos ni mayúsculas. La ruta no tiene filtro de texto: al empezar a buscar se leen todas las páginas (de 200) del módulo elegido y se filtra en el cliente; al borrar vuelve la lista paginada.
 - **Teclado:** Alt+B enfoca el buscador, Enter abre la coincidencia si es una sola y Escape borra.
 - **Trampa:** el buscador escucha `valorChange`, no `buscar`: el texto también se borra desde fuera y `buscar` no repite el último emitido.
+- **Nivel organización (D-20, CP-CORE-60):** solo se muestra; no hay campo, guardar ni quitar. La sesión no expone el alcance de los permisos y desde la aplicación nadie lo tiene (DEC-207, opción 1). Si algún día alguien lo tiene, la sesión debe decirlo antes de volver a ofrecerlo (`seOfrece`).
