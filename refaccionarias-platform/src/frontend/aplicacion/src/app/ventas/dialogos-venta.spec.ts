@@ -1,8 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { SuperposicionServicio } from '@ui';
-import { capa, conSesion, configurar, escribir, limpiar } from '../../pruebas/aplicacion';
+import { boton, capa, conSesion, configurar, escribir, limpiar } from '../../pruebas/aplicacion';
 import { ANA, pagina, permisos } from '../../pruebas/ter-cat';
-import { DialogoDeCliente } from './dialogos-venta';
+import { DialogoDeCliente, DialogoDeEspera } from './dialogos-venta';
 
 /** IT-296, B1 (diseno-interfaz §5 y §7): Enter en «Buscar cliente» actúa solo sobre lo que se buscó. */
 const URL = '/api/v1/ter/terceros';
@@ -82,5 +82,48 @@ describe('IT-296 B1: Enter en «Buscar cliente»', () => {
     pedidos()[0]!.flush(pagina([JUAN]));
     await esperar();
     expect(cierres).toEqual([]);
+  });
+});
+
+describe('IT-328 T2, diseño §4 y §8: recuperar una venta en espera no se interrumpe', () => {
+  afterEach(() => limpiar());
+  const LISTA = '/api/v1/pos/ventas-espera';
+  const VENTA = {
+    id: 've-1',
+    etiqueta: 'Don Prueba',
+    lineas: [{}],
+    cliente: null,
+    creadaPor: { id: 'u', nombre: 'Vendedora de prueba' },
+    creadaEn: '2026-12-02T09:00:00-06:00',
+  };
+
+  it('con la recuperación en vuelo, ni Esc ni la X ni «Cerrar» cierran; al responder se entrega la venta', async () => {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos('ven.venta.crear'));
+    const ref = TestBed.inject(SuperposicionServicio).abrirDialogo(DialogoDeEspera, {
+      titulo: 'Ventas en espera',
+    });
+    const cierres: unknown[] = [];
+    ref.cerrado.subscribe((r) => cierres.push(r));
+    await esperar();
+    ctl.expectOne((r) => r.url === LISTA).flush(pagina([VENTA]));
+    await esperar();
+    boton(capa(), 'Recuperar Don Prueba')!.click();
+    await esperar();
+    const pedido = ctl.expectOne(`${LISTA}/ve-1`);
+    capa()
+      .querySelector('.ui-dialogo')!
+      .dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    (capa().querySelector('button[aria-label="Cerrar"]') as HTMLButtonElement).click();
+    const cerrar = Array.from(capa().querySelectorAll('button')).find(
+      (b) => b.textContent?.trim() === 'Cerrar',
+    )!;
+    expect(cerrar.disabled).toBe(true);
+    cerrar.click();
+    await esperar();
+    expect(cierres).toEqual([]);
+    pedido.flush(VENTA);
+    await esperar();
+    expect(cierres).toEqual([VENTA]);
   });
 });

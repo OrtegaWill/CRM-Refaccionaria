@@ -1,5 +1,23 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-219 registrada (H-28 a H-48)
+
+- Nada nuevo lanzado (orden de no lanzar tareas). Programable cuando Ortega lo pida: H-28, H-29, H-31, H-32, H-37, H-39, H-40, H-45, H-46, H-48 y H-47 (antes del taller); documentos: H-30, H-33 a H-36, H-41 a H-44. Siguiente decisión DEC-220; siguiente iteración IT-354.
+
+## 5 de diciembre, 8:05 a.m.: Ortega pide no lanzar más tareas y terminar las que están
+
+- Controles de capacidad cancelados. No se lanzan iteraciones ni auditorías nuevas; IT-343 e IT-344 quedan en cola sin lanzar.
+- **Por terminar:** IT-342 (ciclo 2), IT-353, revisión de IT-349, auditorías de terceros y de cifras de reportes; fila `fila.sh` e integración de PR en verde.
+
+## Mañana del 5 de diciembre, corte 7:50 a.m. (sesión coordinador)
+
+- **Órdenes vigentes:** DEC-215 vence a las 8:00; desde entonces las aprobaciones se le preguntan a Ortega. Máxima capacidad en paralelo hasta las 8:45. Siguiente iteración IT-352; siguiente decisión DEC-219.
+- **Integrado:** PR 144 a 185. **En CI:** 186 (IT-328), 187 (IT-347), 188 (IT-302). **En fila:** scratchpad `fila.sh`.
+- **En revisión:** IT-342, IT-351. **En curso:** IT-349, IT-350. **En cola:** IT-343 (sobre IT-334), IT-344 (sobre IT-309). **Auditoría en curso:** pantallas de compras.
+- **Resumen entregado a Ortega a las 7:47.** Pendiente de respuesta: texto de la bitácora y las dos hojas de decisiones (H-01 a H-27 y H-28 a H-46).
+- **Aprobado bajo DEC-215 después del corte de `docs/aprobaciones-dec-215.md` (7:14):** lanzadas IT-342 y IT-345 a IT-351; reservas ampliadas de IT-346 (`confirmar-cierre`) e IT-348 (pruebas y recorridos del corte). Se revierte con `git revert -m 1` del PR de cada una cuando se integre; hoy IT-347 es el PR 187 y el resto no está integrado.
+- **Por precisar (IT-342):** SPEC-VEN-002 §5.1 (la línea nueva usa la lista cotizada) y `Modulos/Ventas/LEEME.md`; precio convenido sin precio en lista puede dar 422 al mezclarse formas.
+
 ## Mañana del 5 de diciembre, corte 7:42 a.m. (sesión coordinador)
 
 - **Órdenes vigentes:** DEC-215 hasta las 8:00; orden de Ortega de máxima capacidad hasta las 8:45. Siguiente iteración IT-350; siguiente decisión DEC-219.
