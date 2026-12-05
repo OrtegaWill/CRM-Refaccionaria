@@ -67,6 +67,8 @@ interface DatosDelEnvio {
   readonly abono?: boolean;
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
+  /** La ruta del envío (R5). `null` o ausente: no se sabe con certeza; no se sondea y un 404 queda «desconocido» (C4). */
+  readonly ruta?: RutaDeSonda | null;
 }
 
 /** Lo que devuelve la consulta de «¿quedó registrado?»: el documento, el pago o el anticipo (con su folio). */
@@ -87,6 +89,7 @@ export interface CobroSinConfirmar {
   readonly modo: ModoDeCobro;
   readonly abono: boolean;
   readonly pagoIds: readonly string[];
+  readonly ruta?: RutaDeSonda | null;
   /** La clave de la entrada y su latido: con ellos se sondea (H8, DEC-214). */
   readonly clave?: ClaveEnviada;
 }
@@ -224,9 +227,10 @@ export class ControladorDeCobro {
   }
 
   private async lanzar(
-    datos: DatosDelEnvio,
+    pedido: DatosDelEnvio,
     llamada: (clave: string) => Promise<RespuestaDeEnvio>,
   ): Promise<void> {
+    const datos: DatosDelEnvio = { ...pedido, ruta: this.rutaDelEnvio(pedido.modo) };
     if (this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
       return;
     // La misma operación que quedó sin confirmar tras recargar no sale otra vez hasta saber qué pasó con la primera.
@@ -352,6 +356,7 @@ export class ControladorDeCobro {
           modo: datos.modo,
           abono: e.tipo === 'abono',
           pagoIds: e.pagoIds,
+          ruta: datos.ruta ?? null,
           ...(clave ? { clave } : {}),
         },
       ]);
@@ -368,7 +373,7 @@ export class ControladorDeCobro {
     const x = this.sinConfirmar().find((y) => y.documentoId === documentoId);
     if (!x) return 'desconocido';
     const respuesta = await this.preguntar(
-      { modo: x.modo, documentoId, pagoIds: x.pagoIds },
+      { modo: x.modo, documentoId, pagoIds: x.pagoIds, ruta: x.ruta ?? null },
       x.clave ?? null,
     );
     if (!respuesta) return 'desconocido';
@@ -436,7 +441,7 @@ export class ControladorDeCobro {
    * vaya a quedar registrado: es `desconocido`.
    */
   private preguntar(
-    d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>,
+    d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds' | 'ruta'>,
     clave: ClaveEnviada | null,
   ) {
     const vuelta = this.vuelta;
@@ -444,12 +449,11 @@ export class ControladorDeCobro {
     // El adaptador de crédito (abonos y reversas, fuera de IT-267) no trae sonda: ahí todo sigue como antes.
     const pos = this.pos as Partial<Pick<PosServicio, 'sondar'>>;
     const sondar = typeof pos.sondar === 'function' ? pos.sondar.bind(this.pos) : null;
-    // Una `venta` sin pagos solo la anotaba así el cliente de antes de IT-267, y pudo salir a `/ven/documentos`: con la ruta
-    // dudosa no se sondea (C4: otra ruta da un «no» falso) y queda la consulta como antes.
-    const ambigua = d.modo === 'venta' && d.pagoIds.length === 0;
+    // Con la ruta dudosa no se sondea (C4: otra ruta da un «no» falso) y un 404 no basta para decir «no»: `desconocido`.
+    const ruta = d.ruta ?? null;
     return consultarConSonda<Consultado>({
       consulta: () => this.consultaCruda(d) as Promise<ResultadoApi<Consultado>>,
-      sonda: sondar && !ambigua ? (k) => sondar(rutaDeCobro(d.modo), k) : null,
+      sonda: !sondar ? null : ruta ? (k) => sondar(ruta, k) : sinRutaCierta,
       clave,
       enElAire: () => sigueEnElAire(d.documentoId) || salidas.get(d.documentoId) !== antes,
       vigente: () => vuelta === this.vuelta,
@@ -509,13 +513,27 @@ export class ControladorDeCobro {
     const usuario = this.usuarioId();
     // Sin persona en sesión no se puede anotar: lo que mueve dinero no sale.
     if (usuario === null) return false;
+    const ruta = d.ruta?.tipo;
     return anotarCobro({
       usuarioId: usuario,
       tipo: d.abono ? 'abono' : d.modo,
       clave,
       documentoId: d.documentoId,
       pagoIds: d.pagoIds,
+      ...(ruta === 'venta' || ruta === 'documento' || ruta === 'cobro' || ruta === 'reembolso'
+        ? { ruta }
+        : {}),
     });
+  }
+
+  /**
+   * A qué ruta sale este envío. El adaptador de crédito manda el «cobro de documento» a otra ruta (la reversa de un abono, a
+   * `/pos/reembolsos`) y dice cuál, o `null` si no la conoce (B1 de la revisión de IT-267).
+   */
+  private rutaDelEnvio(modo: ModoDeCobro): RutaDeSonda | null {
+    const pos = this.pos as { readonly rutaDelEnvio?: RutaDeSonda | null };
+    if ('rutaDelEnvio' in pos) return pos.rutaDelEnvio ?? null;
+    return rutaDeCobro(modo);
   }
 
   private aplicar(
@@ -564,8 +582,27 @@ function datosDeEntrada(e: EntradaDeDiario): DatosDelEnvio {
     ...(e.tipo === 'abono' ? { abono: true } : {}),
     documentoId: e.documentoId,
     pagoIds: e.pagoIds,
+    ruta: rutaDeEntrada(e),
   };
 }
+
+/**
+ * La ruta del envío según la entrada (R5, C4). Si la anota, esa. Sin ella, un `documento` pudo ser la reversa de un abono
+ * (`/pos/reembolsos`) y una `venta` sin pagos, una venta pendiente (`/ven/documentos`): la ruta no se sabe, `null`. Los demás
+ * tipos solo salen a una ruta.
+ */
+export function rutaDeEntrada(
+  e: Pick<EntradaDeDiario, 'tipo' | 'pagoIds' | 'ruta'>,
+): RutaDeSonda | null {
+  if (e.ruta) return { tipo: e.ruta };
+  if (e.tipo === 'documento' || e.tipo === 'abono') return null;
+  if (e.tipo === 'venta' && e.pagoIds.length === 0) return null;
+  return rutaDeCobro(e.tipo);
+}
+
+/** Sonda de una ruta que no se sabe: no sale nada y la lectura es «desconocido» (C1), así un 404 no da «no». */
+const sinRutaCierta = (): Promise<ResultadoApi<unknown>> =>
+  Promise.resolve({ ok: false, error: { clase: 'servidor', mensaje: '', recargar: false } });
 
 const claveDeEntrada = (e: EntradaDeDiario): ClaveEnviada => ({ clave: e.clave, desde: e.latido });
 

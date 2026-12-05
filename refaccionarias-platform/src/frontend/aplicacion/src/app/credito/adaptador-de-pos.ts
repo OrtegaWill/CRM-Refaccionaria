@@ -12,6 +12,8 @@ import type { PosServicio } from '@nucleo/pos';
  * Sonda de la clave (H8, DEC-214): solo con `ruta`, la del envío original (C4: otra ruta da un «no» falso). El controlador
  * sondearía `/pos/cobros` para todo lo que no es venta ni documento; aquí se ignora esa ruta y se usa la fija del
  * adaptador: abono `{ tipo: 'cobro' }`, reversa `{ tipo: 'reembolso' }`. Sin `ruta` no hay sonda y todo sigue como antes.
+ * `rutaDelEnvio` le dice al controlador qué anotar en el diario: sin `ruta` es `null` y otra pantalla (el mostrador) no
+ * sondea esa entrada (B1 de la revisión: la reversa anotada como `documento` se sondeaba en `/pos/cobros`).
  */
 export function adaptadorDePos(
   pos: PosServicio,
@@ -21,6 +23,7 @@ export function adaptadorDePos(
   const base = {
     cobrarDocumento: (cuerpo: unknown, clave: string) => enviar(cuerpo, clave),
     consultarPago: (id: string) => pos.consultarPago(id),
+    rutaDelEnvio: ruta ?? null,
   };
   if (!ruta) return base as unknown as PosServicio;
   return {

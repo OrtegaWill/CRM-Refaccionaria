@@ -3,6 +3,7 @@ import { SesionServicio } from '@nucleo';
 import { VIGENCIA_DEL_LATIDO_MS } from '@nucleo/comun/diario-de-envios';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
+import { adaptadorDePos } from '../credito/adaptador-de-pos';
 import { PosServicio, anotarCobro, cobrosPendientesDe, type EntradaDeDiario } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
@@ -431,7 +432,7 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     c.descartar();
   });
 
-  it('H8: una «venta» sin pagos anotada por el cliente anterior no se sondea (ruta dudosa): queda la consulta', async () => {
+  it('H8 (C4): una «venta» sin pagos anotada por el cliente anterior no se sondea (ruta dudosa) y el 404 queda «desconocido»', async () => {
     const { ctl, c } = await montar();
     anotarCobro({
       usuarioId: 'ana',
@@ -444,8 +445,90 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await esperar();
     responder['no (404)'](ctl.expectOne(`${VEN}/documentos/doc-v`));
     await recuperando;
-    expect(c.fase()).toBe('no-registrado');
+    expect(c.fase()).toBe('captura');
+    expect(c.sinConfirmar().map((x) => x.documentoId)).toEqual(['doc-v']);
+    expect(documentos()).toEqual(['doc-v']);
     ctl.verify();
+    c.descartar();
+  });
+
+  it('B1 (C4): un «documento» guardado sin ruta (pudo ser la reversa de un abono) no se sondea: el 404 queda «desconocido»', async () => {
+    const { ctl, c } = await montar();
+    const recuperando = c.recuperar(anotada());
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await recuperando;
+    ctl.expectNone(esSonda(`${POS}/cobros`));
+    ctl.expectNone(esSonda(`${POS}/reembolsos`));
+    expect(c.fase()).toBe('captura');
+    expect(c.sinConfirmar().map((x) => x.documentoId)).toEqual(['doc-1']);
+    expect(documentos()).toEqual(['doc-1']);
+    // Consultar de nuevo tampoco lo da por «no».
+    const otra = c.consultarSinConfirmar('doc-1');
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    expect(await otra).toBe('desconocido');
+    expect(documentos()).toEqual(['doc-1']);
+    ctl.verify();
+    c.descartar();
+  });
+
+  it('B1 (C4): un «documento» con su ruta anotada se sondea en esa ruta (la reversa, en /pos/reembolsos)', async () => {
+    const { ctl, c } = await montar();
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'documento',
+      clave: 'k-r',
+      documentoId: 'op-1',
+      pagoIds: ['pg-1'],
+      ruta: 'reembolso',
+    });
+    const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/reembolsos`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe('k-r');
+    sondaNo(sonda);
+    await recuperando;
+    ctl.expectNone(esSonda(`${POS}/cobros`));
+    expect(c.fase()).toBe('no-registrado');
+    expect(documentos()).toEqual([]);
+    ctl.verify();
+    c.descartar();
+  });
+
+  for (const [caso, ruta, anotada] of [
+    ['sin ruta (reversa de hoy)', undefined, undefined],
+    ['con ruta de reembolso', { tipo: 'reembolso' } as const, 'reembolso'],
+  ] as const) {
+    it(`B1: el cobro que sale por el adaptador de crédito ${caso} anota esa ruta, no la de /pos/cobros`, async () => {
+      const { c } = await montar();
+      const sinRed = {
+        ok: false as const,
+        error: { clase: 'sin-red' as const, mensaje: '', recargar: false },
+      };
+      const credito = new ControladorDeCobro(
+        adaptadorDePos(TestBed.inject(PosServicio), () => Promise.resolve(sinRed), ruta),
+        TestBed.inject(VentasServicio),
+        () => 'ana',
+      );
+      await credito.cobrarDocumento(CUERPO);
+      expect(enDiario()).toHaveLength(1);
+      expect(enDiario()[0]?.tipo).toBe('documento');
+      expect(enDiario()[0]?.ruta).toBe(anotada);
+      credito.descartar();
+      c.descartar();
+    });
+  }
+
+  it('B1: el cobro de un documento desde el mostrador anota la ruta /pos/cobros', async () => {
+    const { ctl, c } = await montar();
+    const envio = c.cobrarDocumento(CUERPO);
+    await esperar();
+    expect(enDiario()[0]?.ruta).toBe('cobro');
+    cortar(ctl.expectOne(`${POS}/cobros`));
+    await envio;
     c.descartar();
   });
 

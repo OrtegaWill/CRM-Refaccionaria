@@ -27,7 +27,17 @@ export interface EntradaDeDiario extends EntradaBase {
   readonly tipo: 'venta' | 'documento' | 'abono' | 'anticipo' | 'pendiente' | 'credito';
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
+  /**
+   * La ruta a la que salió el envío (R5, C4), cuando quien lo anotó la sabe con certeza. Sin ella (entradas de antes de la
+   * corrección de IT-267, o la reversa de un abono, que sale a `/pos/reembolsos` con tipo `documento`) un `documento` no se
+   * sondea: su ruta no se sabe y un 404 queda «desconocido».
+   */
+  readonly ruta?: RutaDelCobro;
 }
+
+/** Las rutas de sonda de un cobro (subconjunto de `RutaDeSonda` sin identificadores). */
+export type RutaDelCobro = 'venta' | 'documento' | 'cobro' | 'reembolso';
+const RUTAS_DEL_COBRO: readonly unknown[] = ['venta', 'documento', 'cobro', 'reembolso'];
 
 export {
   ANTIGUEDAD_MAXIMA_MS,
@@ -52,7 +62,8 @@ const diario = crearDiario<EntradaDeDiario>({
     esTexto(x['documentoId'], 64) &&
     Array.isArray(x['pagoIds']) &&
     x['pagoIds'].length <= 20 &&
-    x['pagoIds'].every((p) => esTexto(p, 64)),
+    x['pagoIds'].every((p) => esTexto(p, 64)) &&
+    (x['ruta'] === undefined || RUTAS_DEL_COBRO.includes(x['ruta'])),
 });
 
 /** ¿Se puede escribir el diario? Se pregunta ANTES de cobrar: sin diario, una respuesta perdida no se recupera al recargar. */
