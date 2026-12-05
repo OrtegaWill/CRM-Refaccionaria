@@ -343,7 +343,9 @@ export class DialogoDeFaltantes {
       } @else if (errorDeLista(); as e) {
         <ui-aviso tono="peligro" data-error-lista-espera>
           No se pudieron leer las ventas en espera. {{ e.mensaje }}
-          <button uiBoton type="button" data-reintentar-espera (click)="cargar()">Reintentar</button>
+          <button uiBoton type="button" data-reintentar-espera (click)="cargar()">
+            Reintentar
+          </button>
         </ui-aviso>
       } @else if (lista().length === 0) {
         <ui-estado-vacio

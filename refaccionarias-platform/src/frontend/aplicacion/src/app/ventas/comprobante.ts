@@ -88,7 +88,8 @@ const FORMATOS = [
           @if (datos.clase === 'abono') {
             No se pudo imprimir. El abono sigue registrado: reintenta o reimprime desde Abonos.
           } @else if (datos.clase === 'reembolsoVenta') {
-            No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde Ventas.
+            No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde
+            Ventas.
           } @else if (datos.clase) {
             No se pudo imprimir. El anticipo ya está registrado: reintenta o reimprime desde
             Anticipos.

@@ -311,7 +311,8 @@ export class CancelacionPanel implements OnInit {
   /** Hay algo capturado o sin resolver que se perdería de la pantalla al cerrar. */
   conCaptura(): boolean {
     return (
-      this.resultado() === null && this.confirmada() === null &&
+      this.resultado() === null &&
+      this.confirmada() === null &&
       (this.op.fase() !== 'libre' ||
         this.motivoId() !== null ||
         Object.values(this.referencias()).some((v) => v.trim() !== '') ||
