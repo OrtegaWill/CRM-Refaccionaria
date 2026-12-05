@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: lanzadas IT-360 e IT-361
+
+- IT-343 entregada; cierra pendientes antes de revisarse con IT-344. Lanzadas IT-360 (retiros con autorización y comprobante de prueba) e IT-361 (último costo). Siguiente iteración IT-362.
+
 ## 5 de diciembre: IT-357 e IT-358 integradas
 
 - PR 211 (unión local con main: arquitectura y 60/60) y PR 210. En CI: 212 (IT-359). IT-344 entregada, espera a IT-343 para revisarse en paquete. Siguiente iteración IT-360.
