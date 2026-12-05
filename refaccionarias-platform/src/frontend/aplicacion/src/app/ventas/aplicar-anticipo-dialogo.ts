@@ -140,7 +140,9 @@ export async function abrirAplicarAnticipo(
             titulo="La aplicación no quedó registrada"
             data-no-registrada
           >
-            <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirla</button>
+            @if (op.hayEnvio) {
+              <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirla</button>
+            }
             <button uiBoton type="button" data-descartar (click)="op.cancelarEnvio()">
               Capturar de nuevo
             </button>
@@ -250,6 +252,9 @@ export class AplicarAnticipoDialogo {
   protected readonly op = new OperacionConDiario<DatosDelEnvio, ResultadoApi<AnticipoAplicado>>({
     usuarioId: () => this.sesion.usuario(),
     consulta: (d) => this.estaAplicada(d),
+    // H8 (DEC-214): ante un 404 se sondea `/ven/anticipos/{id}/aplicar` con la clave de la entrada.
+    sonda: (d, clave) =>
+      this.api.sondar({ tipo: 'aplicar-anticipo', anticipoId: d.anticipoId }, clave),
     idDe: (d) => d.aplicacionId,
     grupoDe: (d) => d.documentoId,
     claseDe: () => 'aplicacion',
@@ -429,5 +434,8 @@ export class AplicarAnticipoDialogo {
 const aEntrada = (e: EntradaDeAplicacion) => ({
   id: e.aplicacionId,
   dueno: e.dueno,
+  clave: e.clave,
+  latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: { aplicacionId: e.aplicacionId, documentoId: e.documentoId, anticipoId: e.anticipoId },
 });

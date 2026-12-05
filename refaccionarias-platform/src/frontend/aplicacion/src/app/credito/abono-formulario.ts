@@ -41,7 +41,7 @@ import { CobroDialogo, DatosDelDialogoDeCobro } from '../ventas/cobro-dialogo';
 import { EnvioSinRespuesta } from '../ventas/envio-sin-respuesta';
 import { htmlDeImpresion, ImpresionServicio, textoDeComprobante } from '../ventas/impresion';
 import { adaptadorDePos } from './adaptador-de-pos';
-import { MONEDA_DE_LA_EMPRESA, diasVencidos, importeFin } from './comun-fin';
+import { MONEDA_DE_LA_EMPRESA, diasVencidos, importeFin, marcaDeSaldoInicial } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
 type Modo = 'antiguedad' | 'elegir';
@@ -195,7 +195,12 @@ const SOBRANTES = [
               <tbody>
                 @for (d of documentos(); track d.id) {
                   <tr data-documento>
-                    <td>{{ d.folio }}</td>
+                    <td>
+                      {{ d.folio }}
+                      @if (marca(d); as m) {
+                        <span class="ayuda" data-marca-saldo-inicial>{{ m }}</span>
+                      }
+                    </td>
                     <td>{{ d.vence.slice(0, 10) }}</td>
                     <td class="cifra">{{ importe(d.saldo) }}</td>
                     <td class="cifra">{{ dias(d.diasVencido) }}</td>
@@ -278,7 +283,12 @@ export class AbonoFormulario {
 
   /** El cobro de un abono es un cobro de caja: envío congelado, diario y consulta de «¿ya se registró el dinero?». */
   protected readonly controlador = new ControladorDeCobro(
-    adaptadorDePos(this.pos, (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k)),
+    adaptadorDePos(
+      this.pos,
+      (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k),
+      // H8 (DEC-214, C4): `cobrarAbono` sale a `POST /pos/cobros`; la sonda va a esa misma ruta.
+      { tipo: 'cobro' },
+    ),
     inject(VentasServicio),
     () => this.sesion.usuario(),
   );
@@ -326,6 +336,8 @@ export class AbonoFormulario {
   protected readonly importe = (n: number | null | undefined, moneda?: string) =>
     importeFin(n, moneda ?? MONEDA_DE_LA_EMPRESA);
   protected dias = diasVencidos;
+  /** Un saldo inicial se paga como cualquier documento, pero se dice que no viene de una venta de este sistema (§14.4). */
+  protected readonly marca = (d: DocumentoPorCobrar) => marcaDeSaldoInicial(d, d.folio);
   private numero = 0;
   /** Cambia al salir la sesión y al destruirse: lo que venga de antes ya no sigue (IT-185). */
   private vigencia = 0;

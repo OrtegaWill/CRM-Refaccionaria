@@ -37,7 +37,12 @@ import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { abrirComprobante } from './comprobante';
-import { DatosDeOperacion, MotivosDeVenta, OperacionDeDinero } from './operacion-de-dinero';
+import {
+  DatosDeOperacion,
+  MotivosDeVenta,
+  OperacionDeDinero,
+  sondaDeOperacion,
+} from './operacion-de-dinero';
 import { PERMISOS_VEN } from './permisos';
 import { aPeticion, repartirReembolso } from './reembolsos';
 
@@ -123,13 +128,23 @@ const SE_RELEE = new Set([
           "
           data-por-confirmar
         >
-          No la captures de nuevo: repite con los mismos datos o consulta.
-          <button uiBoton type="button" variante="primario" data-reintentar (click)="reintentar()">
-            Reintentar con los mismos datos
-          </button>
-          <button uiBoton type="button" data-consultar (click)="consultar()">
-            Consultar si ya se registró
-          </button>
+          @if (op.hayEnvio) {
+            No la captures de nuevo: repite con los mismos datos o consulta.
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-reintentar
+              (click)="reintentar()"
+            >
+              Reintentar con los mismos datos
+            </button>
+            <button uiBoton type="button" data-consultar (click)="consultar()">
+              Consultar si ya se registró
+            </button>
+          } @else {
+            El servidor confirmó que no la recibió: puedes capturarla de nuevo.
+          }
           @if (op.fase() === 'no-registrada') {
             <button uiBoton type="button" data-cancelar-envio (click)="op.cancelarEnvio()">
               Cancelar el envío
@@ -264,6 +279,7 @@ export class AnticipoDetalle {
   protected readonly op = new OperacionDeDinero<Respuesta>(
     () => this.sesion.usuario(),
     (d) => this.consultaDeRegistro(d),
+    sondaDeOperacion(inject(DevolucionesServicio)),
   );
   protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly motivos = new MotivosDeVenta((t) => this.dev.listarMotivos(t), TIPO_DE_MOTIVO);

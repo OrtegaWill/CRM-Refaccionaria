@@ -234,6 +234,11 @@ describe('Diario: recarga de la misma pestaña, duplicada y pestaña en segundo 
     const m = await montar();
     m.ctl.expectOne(`${VEN}/documentos/doc-x`).flush({}, { status: 404, statusText: 'x' });
     await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl
+      .expectOne((r) => r.url === `${POS}/ventas` && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(m.f);
     expect(m.el.querySelector('[data-otra-pestana]')).toBeNull();
     expect(localStorage.getItem(CLAVE)).toBeNull();
   });
@@ -261,6 +266,11 @@ describe('Diario: recarga de la misma pestaña, duplicada y pestaña en segundo 
     entrada('original', 400_000);
     const m = await montar();
     m.ctl.expectOne(`${VEN}/documentos/doc-x`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl
+      .expectOne((r) => r.url === `${POS}/ventas` && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
     await asentar(m.f);
     expect(localStorage.getItem(CLAVE)).toBeNull();
   });

@@ -28,6 +28,9 @@ public sealed class Desafio
 
     public DateTimeOffset? ConsumidoEn { get; private set; }
 
+    /// <summary>Dirección de red que lo pidió, mientras no se conteste con una firma válida; después queda nula (DEC-212, N-06).</summary>
+    public string? Origen { get; private set; }
+
     public static string GenerarTexto() => System.Buffers.Text.Base64Url.EncodeToString(RandomNumberGenerator.GetBytes(Bytes));
 
     public static byte[] Resumir(string texto) => SHA256.HashData(Encoding.UTF8.GetBytes(texto));
@@ -36,6 +39,6 @@ public sealed class Desafio
     public static bool TieneForma(string? texto) =>
         texto is { Length: 43 } && texto.All(c => char.IsAsciiLetterOrDigit(c) || c is '-' or '_');
 
-    public static Desafio Crear(Guid id, Guid pcId, string texto, DateTimeOffset ahora) =>
-        new() { Id = id, PcId = pcId, Resumen = Resumir(texto), CreadoEn = ahora, VenceEn = ahora + Vida };
+    public static Desafio Crear(Guid id, Guid pcId, string texto, string origen, DateTimeOffset ahora) =>
+        new() { Id = id, PcId = pcId, Resumen = Resumir(texto), Origen = origen, CreadoEn = ahora, VenceEn = ahora + Vida };
 }

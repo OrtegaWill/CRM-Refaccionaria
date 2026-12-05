@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, httpConPlazo, llamarApi, parametros } from '../comun/llamar-api';
+import { type RutaDeSonda, sondarClave } from '../comun/sonda-de-clave';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_POS } from '../pos/pos.mensajes';
 import { MENSAJES_ANTICIPO } from './anticipos.mensajes';
@@ -30,7 +31,7 @@ const MENSAJES = { ...MENSAJES_POS, ...MENSAJES_DEVOLUCION, ...MENSAJES_ANTICIPO
  */
 @Injectable({ providedIn: 'root' })
 export class AnticiposServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get ven(): string {
@@ -42,6 +43,11 @@ export class AnticiposServicio {
 
   private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
     return llamarApi(p, MENSAJES);
+  }
+
+  /** Sonda de la clave (H8, DEC-214): la misma ruta y la misma clave, sin cuerpo. Ver `comun/sonda-de-clave.ts`. */
+  sondar(ruta: RutaDeSonda, clave: string): Promise<ResultadoApi<unknown>> {
+    return sondarClave(this.http, this.entorno.urlApi, ruta, clave);
   }
 
   listar(c: ConsultaDeAnticipos): Promise<ResultadoApi<Pagina<Anticipo>>> {
