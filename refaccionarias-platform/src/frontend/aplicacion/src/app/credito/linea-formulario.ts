@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { FinanzasServicio } from '@nucleo/finanzas';
 import type { DatosDeLineaDeCredito, ErrorDeApi, LineaDeCredito } from '@nucleo/finanzas';
 import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
@@ -10,9 +17,11 @@ import {
   DATOS_SUPERPOSICION,
   NotificacionServicio,
   RefSuperposicion,
+  SuperposicionServicio,
 } from '@ui';
 import { Segmentado } from '@ui/pesados';
-import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { confirmar } from '../administracion/compartido/confirmacion';
+import { capturaDeLaSesion, PREGUNTA_DE_DESCARTE } from '../inventarios/captura-sesion';
 import { conMensajeDeConflicto } from '../inventarios/comun-inv';
 
 type Estado = 'activa' | 'cancelada';
@@ -27,7 +36,17 @@ export interface DatosDelFormularioDeLinea {
   readonly nombre: string;
   /** La línea vigente; `null` si el cliente aún no tiene crédito. */
   readonly linea: LineaDeCredito | null;
+  /** La respuesta llegó cuando el panel ya se había cerrado sin esperarla: la ficha se vuelve a leer. */
+  readonly alResponderTarde?: () => void;
 }
+
+const PREGUNTA_SIN_RESPUESTA = {
+  titulo: 'Cambio de crédito sin respuesta',
+  mensaje:
+    'El cambio puede haber quedado aplicado, o no. Si cierras ahora, revisa la ficha del cliente antes de darlo por hecho. ¿Cerrar de todos modos?',
+  textoConfirmar: 'Cerrar sin confirmar',
+  destructiva: true,
+} as const;
 
 /**
  * Asignar o cambiar el crédito de un cliente (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-001). **Ni el límite ni el plazo
@@ -130,8 +149,15 @@ export class LineaFormulario {
     () => this.estado() === 'cancelada' && this.datos.linea?.estado !== 'cancelada',
   );
 
+  private destruido = false;
+  /** La persona cerró sin esperar la respuesta. */
+  private soltado = false;
+
   private readonly hayCaptura = () =>
+    this.ocupado() ||
     this.porConfirmar() ||
+    this.estado() !== (this.datos.linea?.estado ?? 'activa') ||
+    this.motivo().trim() !== '' ||
     this.limite() !== (this.datos.linea ? this.datos.linea.limite.toFixed(2) : '') ||
     this.plazo() !== (this.datos.linea ? String(this.datos.linea.diasPlazo) : '');
 
@@ -139,9 +165,26 @@ export class LineaFormulario {
     capturaDeLaSesion(this.hayCaptura, () => {
       this.limite.set('');
       this.plazo.set('');
+      this.motivo.set('');
       this.congelado.descartar();
     });
-    guardarCierreDelPanel(this.ref, this.hayCaptura);
+    this.guardarCierre();
+  }
+
+  /** Con el envío en vuelo o sin respuesta (IT-335, F4) solo se cierra tras confirmar que pudo quedar aplicado. */
+  private guardarCierre(): void {
+    const superposicion = inject(SuperposicionServicio);
+    inject(DestroyRef).onDestroy(() => (this.destruido = true));
+    this.ref.guardia = async () => {
+      if (!this.ocupado() && !this.porConfirmar())
+        return this.hayCaptura() ? confirmar(superposicion, PREGUNTA_DE_DESCARTE) : true;
+      // Si la respuesta llegó mientras se preguntaba, el panel ya se cerró con ella.
+      if ((await confirmar(superposicion, PREGUNTA_SIN_RESPUESTA)) && !this.destruido) {
+        this.soltado = true;
+        this.ref.cerrar(false);
+      }
+      return false;
+    };
   }
 
   protected async guardar(evento: Event): Promise<void> {
@@ -192,6 +235,15 @@ export class LineaFormulario {
     this.ocupado.set(false);
     if (!e || e.destino === 'por-confirmar') return;
     const r = e.resultado;
+    if (this.soltado) {
+      this.notificaciones.mostrar(
+        r.ok
+          ? `Crédito de ${this.datos.nombre} guardado`
+          : `El crédito de ${this.datos.nombre} no se guardó: ${r.error.mensaje}`,
+      );
+      this.datos.alResponderTarde?.();
+      return;
+    }
     if (!r.ok) {
       // Otra persona cambió la línea: nada se reenvía solo.
       this.error.set(

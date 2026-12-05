@@ -176,10 +176,28 @@ export class LineaCredito {
         terceroId: id,
         nombre: this.linea()?.tercero.nombre ?? this.nombre,
         linea: this.linea(),
+        alResponderTarde: () => void this.releer(),
       },
       ancho: 'amplio',
     });
+    // Se cierre como se cierre se vuelve a leer: el cambio pudo quedar aplicado.
     if ((await firstValueFrom(ref.cerrado)) === true) await this.cargar();
+    else await this.releer();
+  }
+
+  /** Vuelve a leer sin vaciar la ficha mientras tanto: el foco se queda en el botón que abrió el panel. */
+  private async releer(): Promise<void> {
+    const id = this.clienteId();
+    if (!id || !this.puede()) return;
+    const mia = ++this.numero;
+    const r = await this.api.obtenerCredito(id);
+    if (mia !== this.numero) return;
+    this.cargando.set(false);
+    if (r.ok) {
+      this.linea.set(r.valor);
+      this.cargado.set(true);
+      this.error.set(null);
+    } else this.error.set(r.error);
   }
 
   protected irAlInicio(): void {
