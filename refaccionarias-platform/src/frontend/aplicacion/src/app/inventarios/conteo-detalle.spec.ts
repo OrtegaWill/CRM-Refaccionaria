@@ -73,8 +73,8 @@ const cerrado = {
       cantidadContada: null,
       noContado: true,
       existenciaFoto: 5,
-      movimientosDurante: 0,
-      diferencia: 0,
+      movimientosDurante: null,
+      diferencia: null,
     },
     {
       ...L1,
@@ -176,6 +176,79 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
       c.textContent?.trim(),
     );
     expect(celdas).toEqual(['4', 'Sin contar']);
+  });
+
+  it('AC-INV-10, CP-INV-69 (H-46): cerrado rotula «Movimientos hasta la captura» y la línea sin contar no muestra movimientos ni diferencia', async () => {
+    const m = await montar(cerrado);
+    const encabezados = Array.from(m.el.querySelectorAll('[data-lineas] th')).map((t) =>
+      t.textContent?.trim(),
+    );
+    expect(encabezados).toContain('Movimientos hasta la captura');
+    expect(m.el.textContent).not.toContain('Movimientos durante');
+    const filas = Array.from(m.el.querySelectorAll('[data-linea]'));
+    expect(filas[0].querySelector('[data-movimientos]')?.textContent?.trim()).toBe('0');
+    expect(filas[1].querySelector('[data-movimientos]')?.textContent?.trim()).toBe('—');
+    expect(filas[1].querySelector('[data-diferencia]')?.textContent?.trim()).toBe('—');
+  });
+
+  it('H-46: un conteo cancelado con una captura sin corte ni diferencia muestra guiones, no ceros', async () => {
+    const m = await montar({
+      ...cerrado,
+      estado: 'cancelado',
+      lineas: [{ ...L1, cantidadContada: 8, existenciaFoto: 10 }],
+    });
+    expect(m.el.querySelector('[data-movimientos]')?.textContent?.trim()).toBe('—');
+    expect(m.el.querySelector('[data-diferencia]')?.textContent?.trim()).toBe('—');
+  });
+
+  it('H-46, DEC-226 C1 y C2: la captura pide contar y guardar cada producto de una vez', async () => {
+    const m = await montar();
+    expect(m.el.querySelector('[data-ayuda-captura]')?.textContent).toContain(
+      'Cuenta cada producto completo y guárdalo de una vez',
+    );
+  });
+
+  it('CP-INV-76 (H-46): 422 recaptura_requerida nombra las líneas, no cierra, lleva al lector y permite recapturar y cerrar', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 8 }, L2] });
+    boton(m.el, 'Cerrar conteo')?.click();
+    await asentar(m.f);
+    expect(capa()?.textContent).toContain('entre la apertura y la captura de cada línea');
+    boton(capa() as HTMLElement, 'Cerrar conteo')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/conteos/ct-1/cerrar`).flush(
+      {
+        codigo: 'inv.conteo.recaptura_requerida',
+        lineas: [{ lineaId: 'l-1', conceptoId: 'c-1', codigo: 'COD-001' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    await new Promise((r) => setTimeout(r));
+    const aviso = m.el.querySelector('[data-error-accion]') as HTMLElement;
+    expect(aviso.textContent).toContain('El conteo no se cerró');
+    expect(aviso.querySelector('[data-recaptura]')?.textContent).toContain('COD-001');
+    expect(aviso.textContent).toContain('escribe la cantidad total contada');
+    expect(aviso.textContent).toContain('cancela el conteo');
+    expect(m.el.querySelector('[data-captura]')).not.toBeNull();
+    expect(document.activeElement).toBe(campoPorEtiqueta(m.el, 'Código de barras'));
+    expect((await violacionesAxe(m.el)).length).toBe(0);
+    await capturar(m, 'COD-001', '8');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 8 }], version: 3 });
+    q.flush(base);
+    await asentar(m.f);
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 8 }, L2] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-recaptura]')).toBeNull();
+    boton(m.el, 'Cerrar conteo')?.click();
+    await asentar(m.f);
+    boton(capa() as HTMLElement, 'Cerrar conteo')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/conteos/ct-1/cerrar`).request.body).toEqual({ version: 4 });
   });
 
   it('un cero contado de verdad se escribe y se envía como 0; una cantidad mal escrita no se acepta', async () => {
