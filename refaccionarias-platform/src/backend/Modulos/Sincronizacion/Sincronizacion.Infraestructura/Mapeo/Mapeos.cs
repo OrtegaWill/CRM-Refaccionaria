@@ -180,7 +180,10 @@ internal sealed class MapeoDeIntento : IEntityTypeConfiguration<IntentoDeActivac
         e.Property(x => x.Id).HasColumnName("id").HasColumnType("binary(16)").ValueGeneratedNever();
         e.Property(x => x.Origen).HasColumnName("origen").HasMaxLength(64).IsRequired().UseCollation("utf8mb4_bin");
         e.Property(x => x.OcurridoEn).HasColumnName("ocurrido_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
+        e.Property(x => x.ResumenCodigo).HasColumnName("resumen_codigo").HasColumnType("binary(32)");
         e.HasIndex(x => new { x.Origen, x.OcurridoEn }).HasDatabaseName("ix_syn_intento_activacion_origen_ocurrido_en");
+        e.HasIndex(x => new { x.ResumenCodigo, x.OcurridoEn }).HasDatabaseName("ix_syn_intento_activacion_resumen_codigo_ocurrido_en");
+        e.HasIndex(x => x.OcurridoEn).HasDatabaseName("ix_syn_intento_activacion_ocurrido_en");
         e.ToTable(t => t.HasCheckConstraint("ck_syn_intento_activacion_origen", "CHAR_LENGTH(origen) > 0"));
     }
 }
@@ -197,6 +200,9 @@ internal sealed class MapeoDeDesafio : IEntityTypeConfiguration<Desafio>
         e.Property(x => x.CreadoEn).HasColumnName("creado_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
         e.Property(x => x.VenceEn).HasColumnName("vence_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
         e.Property(x => x.ConsumidoEn).HasColumnName("consumido_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
+        e.Property(x => x.Origen).HasColumnName("origen").HasMaxLength(64).UseCollation("utf8mb4_bin");
+        e.HasIndex(x => new { x.Origen, x.CreadoEn }).HasDatabaseName("ix_syn_desafio_origen_creado_en");
+        e.ToTable(t => t.HasCheckConstraint("ck_syn_desafio_origen", "origen IS NULL OR CHAR_LENGTH(origen) > 0"));
         e.HasIndex(x => x.Resumen).IsUnique().HasDatabaseName("uq_syn_desafio_resumen");
         e.HasIndex(x => new { x.PcId, x.CreadoEn }).HasDatabaseName("ix_syn_desafio_pc_id_creado_en");
         e.HasIndex(x => x.VenceEn).HasDatabaseName("ix_syn_desafio_vence_en");

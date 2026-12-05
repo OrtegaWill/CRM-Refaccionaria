@@ -201,6 +201,8 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 3. Idempotencia: al inicio de una escritura se busca la clave; si existe con el mismo resumen del cuerpo, se devuelve la respuesta guardada; si el cuerpo difiere, 422.
 4. Habilitar módulo: se valida el grafo de dependencias. Deshabilitar: se valida que ningún módulo habilitado lo requiera y que no tenga procesos abiertos; cada módulo expone la consulta de sus procesos abiertos.
 
+   **Nota (DEC-212, N-08, IT-247):** en INV son procesos abiertos los traspasos sin cerrar (uno `recibido` sin cerrar cuenta), los conteos sin autorizar ni cancelar, las reservas activas, los ajustes `solicitado` (incluido el de un traspaso cerrado con diferencia) y las existencias negativas pendientes de regularizar.
+
 ## 7. Validaciones
 
 - El autorizador tiene el permiso y el límite suficiente, y no es el solicitante ni una persona que el módulo excluyó al pedir (salvo parámetro, cuando la exclusión lo admite; una exclusión sin parámetro no la salva nada). La lista de pendientes no muestra la solicitud al excluido que no podría aprobarla.

@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -28,7 +29,7 @@ public sealed record PeticionDeUbicacion(Guid? AlmacenId, Guid? PadreId, string?
 /// Almacenes y ubicaciones de la sucursal (SPEC-INV-001 §5.1, FR-INV-001). Se desactivan, nunca se borran. Los almacenes reales y sus claves son valor del negocio
 /// pendiente (duda N5): no hay ninguno de origen.
 /// </summary>
-public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IPermisos permisos)
+public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IPermisos permisos, IConceptos conceptos)
 {
     private static readonly string[] Niveles = ["zona", "pasillo", "anaquel", "nivel", "posicion"];
 
@@ -183,6 +184,12 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                     return Resultado.Fallo<AlmacenDto>(ErroresInventarios.AlmacenConExistencia());
                 }
 
+                // C-03 (DEC-213): con la fila del almacén bloqueada, ningún movimiento puede dejar un negativo nuevo antes de confirmar (Libro la lee FOR SHARE).
+                if (actual.Activo && !activo && await NegativosPendientesAsync(sesion, id, ct) is { Count: > 0 } negativos)
+                {
+                    return Resultado.Fallo<AlmacenDto>(ErroresInventarios.AlmacenConNegativos(negativos));
+                }
+
                 var nuevo = actual with { Nombre = nombre ?? actual.Nombre, Tipo = tipo ?? actual.Tipo, Activo = activo, Version = actual.Version + 1 };
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 _ = await sql.EjecutarAsync(
@@ -193,6 +200,27 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                 return Resultado.Correcto(nuevo);
             },
             cancelacion);
+    }
+
+    /// <summary>Lo que falta regularizar por artículo en ese almacén de la sucursal, ordenado por código.</summary>
+    private async Task<IReadOnlyList<NegativoPorRegularizar>> NegativosPendientesAsync(SesionActual sesion, Guid almacenId, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT concepto_id, SUM(cantidad - cantidad_regularizada) FROM inv_negativo_pendiente "
+            + "WHERE empresa_id = @e AND sucursal_id = @s AND almacen_id = @a AND estado = 'pendiente' GROUP BY concepto_id",
+            l => (ConceptoId: l.GetGuid(0), Pendiente: l.GetDecimal(1)), ct,
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", almacenId));
+        if (filas.Count == 0)
+        {
+            return [];
+        }
+
+        var datos = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, [.. filas.Select(f => f.ConceptoId)], ct);
+        return [.. filas
+            .Select(f => datos.TryGetValue(f.ConceptoId, out var c)
+                ? new NegativoPorRegularizar(f.ConceptoId, c.Codigo, c.Nombre, f.Pendiente)
+                : new NegativoPorRegularizar(f.ConceptoId, "sin código", "artículo sin datos", f.Pendiente))
+            .OrderBy(n => n.Codigo, StringComparer.Ordinal).ThenBy(n => n.ConceptoId)];
     }
 
     // ---- ubicaciones ----
