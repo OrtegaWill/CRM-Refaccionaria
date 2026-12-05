@@ -1,4 +1,5 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import { anotarCobro } from '@nucleo/pos';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -19,6 +20,7 @@ import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { ImpresionServicio } from '../ventas/impresion';
 import { Abonos } from './abonos';
 import { ABONO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
+import { entradaDeReversa } from './reversa-abono';
 
 /**
  * Lo mismo que `atender428` de `pruebas/inv`, con una espera de hasta 5 s para el diálogo: con el servidor cargado, el
@@ -129,6 +131,39 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(t).toContain('$600.00');
     expect(t).toContain('Vigente');
     expect(m.el.querySelector('[data-revertir]')).not.toBeNull();
+    expect(m.el.querySelector('[data-en-duda]')).toBeNull();
+  });
+
+  it('IT-285: al volver a la lista avisa del abono y de la reversa de quien atiende que quedaron sin confirmar', async () => {
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'abono',
+      clave: 'k-ab-9',
+      documentoId: 'ab-9',
+      pagoIds: ['pg-ab-9'],
+      ruta: 'cobro',
+    });
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'documento',
+      clave: 'k-rev-9',
+      documentoId: entradaDeReversa('ab-1', 'ana'),
+      pagoIds: ['pg-rev-9'],
+      ruta: 'reembolso',
+    });
+    // De otra persona: no se le enseña a quien atiende.
+    anotarCobro({
+      usuarioId: 'beto',
+      tipo: 'abono',
+      clave: 'k-ab-8',
+      documentoId: 'ab-8',
+      pagoIds: ['pg-ab-8'],
+      ruta: 'cobro',
+    });
+    const m = await montar();
+    expect(m.el.querySelector('[data-abono-en-duda]')).not.toBeNull();
+    expect(m.el.querySelector('[data-reversa-en-duda]')).not.toBeNull();
+    expect(m.el.querySelector('[data-en-duda]')?.textContent).toContain('Registrar abono');
   });
 
   it('IT-283: la columna de acciones cabe Reimprimir y Revertir (peso 2), así «Revertir» recibe el clic a 1280 px', async () => {

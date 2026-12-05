@@ -11,6 +11,7 @@ import {
 import { SesionServicio } from '@nucleo';
 import { esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
+import { AVISO_SIN_PESTANA, pestanaDisponible } from '@nucleo/comun/operacion-con-diario';
 import { FinanzasServicio } from '@nucleo/finanzas';
 import type {
   Abono,
@@ -21,7 +22,7 @@ import type {
   ReversaDeAbonoPeticion,
   ReversaDeAbonoRegistrada,
 } from '@nucleo/finanzas';
-import { PosServicio } from '@nucleo/pos';
+import { PosServicio, cobroDeOtraPestanaDe, cobroSinResolverDe } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
 import {
   Aviso,
@@ -41,12 +42,46 @@ import { importeFin, MENSAJE_SIN_MOTIVOS, TIPO_DE_MOTIVO_REVERSA } from './comun
 /** H8 (DEC-214, C4): `revertirAbono` sale a `POST /pos/reembolsos`; la sonda va a esa misma ruta, no a `/pos/cobros`. */
 const REVERSA_SALE_A_REEMBOLSOS = { tipo: 'reembolso' } as const;
 
+/** Prefijo de la entrada del diario de una reversa de abono (IT-285): distinto del cobro del propio abono, que usa su `id`. */
+const PREFIJO_DE_REVERSA = 'rev:';
+
+/**
+ * La entrada del diario de cobros de la reversa de un abono, **una por abono y persona** (IT-285). Así, al reabrir la reversa
+ * de ese abono se encuentra el envío anterior sin resolver y no sale otro hasta saber qué pasó con él. La persona va como
+ * resumen corto (FNV-1a de 32 bits) para no pasar del tamaño que admite el diario (64): la reversa de otra persona no pisa
+ * la anotación de quien envió primero (IT-192).
+ */
+export function entradaDeReversa(abonoId: string, usuarioId: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < usuarioId.length; i++) {
+    h ^= usuarioId.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return `${PREFIJO_DE_REVERSA}${abonoId}:${h.toString(16).padStart(8, '0')}`;
+}
+
+/** ¿La entrada del diario es la reversa de un abono? Las de antes de IT-285 se reconocen por su ruta (`/pos/reembolsos`). */
+export const esEntradaDeReversa = (e: { documentoId: string; ruta?: string }): boolean =>
+  e.documentoId.startsWith(PREFIJO_DE_REVERSA) || e.ruta === 'reembolso';
+
+export const AVISO_REVERSA_CONSULTANDO =
+  'Había una reversa de este abono sin confirmar. Consultando si quedó registrada…';
+export const AVISO_REVERSA_SIN_RESOLVER =
+  'Hay una reversa anterior de este abono de la que no se sabe si quedó registrada. No la repitas: consulta primero si ya se registró.';
+export const AVISO_REVERSA_EN_OTRA_PESTANA =
+  'La reversa de este abono está en curso en otra pestaña. Termínala allí antes de revertir aquí.';
+export const AVISO_REVERSA_NO_QUEDO =
+  'La reversa anterior no quedó registrada: no se devolvió dinero. Puedes revertir el abono.';
+
 /**
  * Reversa de un abono registrado por error (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-003 §5.1, `tipo: "abono"`). **Es
  * total**: se revierte el abono entero; uno por una cantidad equivocada se revierte y se vuelve a capturar. Devuelve el dinero
  * por caja, en la misma forma de pago en que entró y en el turno de quien atiende; cada pago se devuelve hasta lo que el
  * servidor dice que es reembolsable. Exige la autorización de la reversa (428, que atiende el interceptor). Con la respuesta
  * perdida no se devuelve otra vez: se repite el mismo envío o se consulta si el dinero ya salió.
+ *
+ * Al abrirla (IT-285): si quedó una reversa de ese abono sin resolver (recarga, salir y volver), se avisa, se consulta y, ante un
+ * 404, se sondea `/pos/reembolsos` con su clave (DEC-214). Mientras no se sepa, «Revertir abono» queda bloqueado.
  */
 @Component({
   selector: 'app-reversa-abono',
@@ -85,7 +120,13 @@ const REVERSA_SALE_A_REEMBOLSOS = { tipo: 'reembolso' } as const;
             }
           </ui-aviso>
         }
-        <app-envio-sin-respuesta [controlador]="controlador" />
+        @if (aviso(); as t) {
+          <ui-aviso tono="advertencia" data-aviso-anterior role="status">{{ t }}</ui-aviso>
+        }
+        <app-envio-sin-respuesta
+          [controlador]="controlador"
+          (resuelta)="alResolverAnterior($event)"
+        />
         @if (pagos(); as p) {
           @if (!p.turnoActual.abierto) {
             <ui-aviso tono="advertencia" data-sin-turno>
@@ -218,7 +259,18 @@ export class ReversaAbono {
   protected readonly hecho = signal<{
     reabiertos: readonly { documentoPorCobrarId: string; saldo: number }[];
   } | null>(null);
-  protected readonly bloqueado = computed(() => this.controlador.fase() !== 'captura');
+  /** Lo que se dice de una reversa anterior de este abono (IT-285). */
+  protected readonly aviso = signal<string | null>(null);
+  private readonly revisando = signal(false);
+  private readonly enOtraPestana = signal(false);
+  /** Bloqueado con un envío en curso y con una reversa anterior de este abono sin resolver (IT-285). */
+  protected readonly bloqueado = computed(
+    () =>
+      this.controlador.fase() !== 'captura' ||
+      this.revisando() ||
+      this.enOtraPestana() ||
+      this.controlador.sinConfirmar().length > 0,
+  );
   protected importe = importeFin;
 
   private readonly hayCaptura = () =>
@@ -237,13 +289,70 @@ export class ReversaAbono {
       this.error.set(null);
       this.reembolsable.set(null);
       this.hecho.set(null);
+      this.aviso.set(null);
+      this.revisando.set(false);
+      this.enOtraPestana.set(false);
       this.cortar();
       // Identificadores nuevos: con los de antes, la reversa de la persona siguiente reescribiría la anotación de la anterior.
       this.operacionId = uuidV7();
       this.pagoIds.clear();
+      // La persona que entra puede tener su propia reversa de este abono sin resolver.
+      void this.revisarAnterior();
     });
     guardarCierreDelPanel(this.ref, this.hayCaptura);
     inject(DestroyRef).onDestroy(() => this.cortar());
+    void this.revisarAnterior();
+  }
+
+  /** La entrada del diario de esta reversa para quien atiende; sin persona no se anota nada (el controlador no deja salir). */
+  private entrada(): string {
+    return entradaDeReversa(this.datos.abono.id, this.sesion.usuario() ?? '');
+  }
+
+  /**
+   * Al abrir (o al entrar otra persona): una reversa anterior de este abono que quedó sin respuesta se consulta y, con 404, se
+   * sondea con su clave (DEC-214, R4). «Sí»: ya se revirtió y no se repite. «No»: se puede revertir. Lo demás queda apartado y
+   * bloquea hasta consultarlo. La que tiene en curso otra pestaña viva no se toca.
+   */
+  private async revisarAnterior(): Promise<void> {
+    const vigencia = this.vigencia;
+    const usuario = this.sesion.usuario();
+    if (!usuario) return;
+    const disponible = await pestanaDisponible();
+    if (vigencia !== this.vigencia) return;
+    if (!disponible) {
+      this.aviso.set(AVISO_SIN_PESTANA);
+      return;
+    }
+    const id = entradaDeReversa(this.datos.abono.id, usuario);
+    if (cobroDeOtraPestanaDe(usuario, id)) {
+      this.enOtraPestana.set(true);
+      this.aviso.set(AVISO_REVERSA_EN_OTRA_PESTANA);
+      return;
+    }
+    const previa = cobroSinResolverDe(usuario, id);
+    if (!previa) return;
+    this.revisando.set(true);
+    this.aviso.set(AVISO_REVERSA_CONSULTANDO);
+    await this.controlador.recuperar(previa);
+    if (vigencia !== this.vigencia) return;
+    this.revisando.set(false);
+    const f = this.controlador.fase();
+    if (f === 'registrado') {
+      this.aviso.set(null);
+    } else if (f === 'no-registrado') {
+      this.controlador.cancelarEnvio();
+      this.aviso.set(AVISO_REVERSA_NO_QUEDO);
+    } else {
+      this.aviso.set(this.controlador.sinConfirmar().length > 0 ? AVISO_REVERSA_SIN_RESOLVER : null);
+    }
+  }
+
+  protected alResolverAnterior(x: { existe: 'si' | 'no' }): void {
+    if (x.existe === 'si') {
+      this.aviso.set(null);
+      void this.terminar();
+    } else this.aviso.set(AVISO_REVERSA_NO_QUEDO);
   }
 
   private cortar(): void {
@@ -268,6 +377,16 @@ export class ReversaAbono {
     evento.preventDefault();
     const p = this.pagos();
     if (!p || this.bloqueado()) return;
+    // SPEC-FIN-001 §5.1 (IT-285): la reversa lleva la versión del abono que se consultó; sin ella no se envía.
+    const version = this.datos.abono.version;
+    if (version === undefined) {
+      this.error.set({
+        clase: 'regla',
+        mensaje: 'No se pudo leer la versión del abono. Cierra y vuelve a abrir la lista de abonos.',
+        recargar: false,
+      });
+      return;
+    }
     this.error.set(null);
     this.reembolsable.set(null);
     this.errorMotivo.set(this.motivoId() ? null : 'Elige el motivo.');
@@ -308,14 +427,16 @@ export class ReversaAbono {
       motivoId,
       ...(observaciones ? { observaciones } : {}),
       reembolsos,
-      ...(this.datos.abono.version !== undefined ? { version: this.datos.abono.version } : {}),
+      version,
     };
     this.controlador.nuevaVenta();
     this.cuerpo = cuerpo;
-    // El «documento» del controlador es la operación; sus pagos, los reembolsos: así el diario y la consulta usan `GET /pos/pagos`.
+    // El «documento» del controlador es la entrada de esta reversa (abono y persona, IT-285); sus pagos, los reembolsos: así el
+    // diario y la consulta usan `GET /pos/pagos`, y al reabrir se encuentra lo que quedó sin resolver de este abono.
+    this.aviso.set(null);
     await this.controlador.cobrarDocumento({
       documentoTipo: 'ven.documento',
-      documentoId: this.operacionId,
+      documentoId: this.entrada(),
       pagos: reembolsos.map((r) => ({
         pagoId: r.pagoId,
         formaPagoId: r.formaPagoId,
