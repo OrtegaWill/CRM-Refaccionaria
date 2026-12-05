@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-332 (sonda con autorización pendiente):** reserva `bibliotecas/nucleo/autorizacion/autorizacion.interceptor.ts` y `app/autorizacion/interceptor.spec.ts`.
+
 **IT-330 (teclado en inventario y compras, sobre IT-324):** reserva `app/inventarios/{ajuste-formulario,movimiento-formulario,traspaso-detalle,traspaso-formulario}.ts`, `app/compras/{compra-detalle,compra-formulario}.ts` y sus spec.
 
 **IT-331 (diálogos en precios y terceros):** reserva `app/catalogo/{cambio-masivo,precios}.ts`, `app/terceros/{contacto-formulario,direccion-formulario}.ts` y sus spec.
