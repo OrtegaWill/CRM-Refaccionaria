@@ -22,10 +22,10 @@ internal static class RutasDeTurnos
         grupo.MapPost("/turnos", AbrirAsync).ConPermiso(PermisosDeCaja.TurnoAbrir).Idempotente().WithMetadata(limite);
         grupo.MapGet("/turnos/actual", ActualAsync).ConSesion();
         grupo.MapGet("/turnos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTurnos caso, CancellationToken ct) =>
-            RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
-        grupo.MapGet("/turnos", ListarAsync).ConSesion();
+            RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
+        grupo.MapGet("/turnos", ListarAsync).ConSesion().LecturaHistorica();
         grupo.MapPost("/turnos/{id:guid}/movimientos", RegistrarMovimientoAsync).ConPermiso(PermisosDeCaja.MovimientoRegistrar).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/turnos/{id:guid}/movimientos", ListarMovimientosAsync).ConSesion();
+        grupo.MapGet("/turnos/{id:guid}/movimientos", ListarMovimientosAsync).ConSesion().LecturaHistorica();
         grupo.MapPost("/turnos/{id:guid}/arqueo", ArqueoAsync).ConPermiso(PermisosDeCaja.CorteRealizar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/turnos/{id:guid}/corte", CorteAsync).ConPermiso(PermisosDeCaja.CorteRealizar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/turnos/{id:guid}/reabrir", ReabrirAsync).ConPermiso(PermisosDeCaja.TurnoReabrir).Idempotente().WithMetadata(limite);

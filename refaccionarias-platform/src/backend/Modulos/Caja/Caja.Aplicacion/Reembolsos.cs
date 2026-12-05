@@ -3,6 +3,7 @@ using Plataforma.Caja.Dominio;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Aplicacion;
@@ -16,7 +17,7 @@ public sealed record RenglonDeReembolsoPeticion(Guid? PagoId, Guid? CompensaAPag
 /// <summary>Cuerpo de <c>POST /pos/reembolsos</c> (SPEC-VEN-003 §5.1). Ni empresa, ni sucursal, ni turno, ni cajero: salen de la sesión.</summary>
 public sealed record ReembolsoPeticion(
     string? Tipo, Guid? OperacionId, Guid? DocumentoId, Guid? MotivoId, string? Observaciones, IReadOnlyList<LineaDeReembolsoPeticion>? Lineas, int? Version,
-    IReadOnlyList<RenglonDeReembolsoPeticion>? Reembolsos, IReadOnlyList<Guid>? AutorizacionIds, Guid? AnticipoId = null);
+    IReadOnlyList<RenglonDeReembolsoPeticion>? Reembolsos, IReadOnlyList<Guid>? AutorizacionIds, Guid? AnticipoId = null, Guid? AbonoId = null);
 
 public sealed record ReembolsoDto(Guid PagoId, Guid CompensaAPagoId, string FormaPagoId, decimal Importe, string? Referencia);
 
@@ -33,13 +34,16 @@ public sealed record ReembolsoRegistradoDto(
 /// </summary>
 public sealed class Reembolsar(
     IConexionOperacion operacion, ComandosSql sql, RegistroDePagos pagos, AccesoATurnos acceso, IFormasDePago formas, ICancelacionDeVentas cancelaciones, IDevolucionDeVentas devoluciones,
-    IPagosDeDocumento documentosPagados, RegistroDeCambios registro, IReloj reloj, IAnticipos anticipos)
+    IPagosDeDocumento documentosPagados, RegistroDeCambios registro, IReloj reloj, IAnticipos anticipos, IIntegracionOpcional<IAbonos> fin, AbonosCobrados copiasDeAbono)
 {
     public const string TipoCancelacion = "cancelacion";
     public const string TipoDevolucion = "devolucion";
 
     /// <summary>Devolver en dinero un anticipo del que el cliente desiste (SPEC-VEN-003 §5.1, «Devolver»): <c>anticipoId</c> en lugar de <c>documentoId</c>; los pagos son los del anticipo.</summary>
     public const string TipoAnticipo = "anticipo";
+
+    /// <summary>Reversa de un abono (SPEC-FIN-001 §5.1, BR-FIN-003): <c>abonoId</c> en lugar de <c>documentoId</c>; es total y FIN exige la autorización <c>fin.abono.autorizar_reversa</c>.</summary>
+    public const string TipoAbono = "abono";
     private const int MaximoDeReembolsos = 20;
 
     private sealed record Original(Guid Id, Guid TurnoId, string FormaPagoId, decimal Importe, decimal Cambio, DateTime Cobro);
@@ -61,8 +65,9 @@ public sealed class Reembolsar(
 
                 var renglones = validado.Valor;
                 var esAnticipo = datos.Tipo == TipoAnticipo;
-                var documentoId = esAnticipo ? datos.AnticipoId!.Value : datos.DocumentoId!.Value;
-                var pagadoTipo = esAnticipo ? CobrarAnticipos.DocumentoDeAnticipo : RegistroDePagos.DocumentoDeVenta;
+                var esAbono = datos.Tipo == TipoAbono;
+                var documentoId = esAnticipo ? datos.AnticipoId!.Value : esAbono ? datos.AbonoId!.Value : datos.DocumentoId!.Value;
+                var pagadoTipo = esAnticipo ? CobrarAnticipos.DocumentoDeAnticipo : esAbono ? CobrarAbonos.DocumentoDeAbono : RegistroDePagos.DocumentoDeVenta;
                 var operacionId = datos.OperacionId!.Value;
                 var total = renglones.Sum(r => r.Importe);
 
@@ -96,7 +101,45 @@ public sealed class Reembolsar(
                 // 2 a 5) VEN bloquea el documento y hace todo lo suyo (INV, FIN, folio, autorizaciones). Si lo reembolsado no es lo que calculó, falla y se revierte todo.
                 string folio;
                 object resultado;
-                if (esCancelacion)
+                decimal? importeDelAbono = null;
+                if (esAbono)
+                {
+                    // El abono es de esta sucursal solo si su copia lo es (FIN no distingue sucursal): uno ajeno es 404 antes de pedir nada a FIN.
+                    var copia = await copiasDeAbono.ObtenerAsync(sesion, documentoId, ct);
+                    if (copia is null)
+                    {
+                        return Resultado.Fallo<ReembolsoRegistradoDto>(ErroresCaja.NoExiste());
+                    }
+
+                    var abonos = await fin.ObtenerAsync(ct);
+                    if (abonos is null)
+                    {
+                        return Resultado.Fallo<ReembolsoRegistradoDto>(ErroresCaja.ReversaDeAbonoNoDisponible());
+                    }
+
+                    // FIN bloquea el abono y sus documentos, exige y consume la autorización y revierte todo (o responde fin.abono.ya_revertido).
+                    var revertido = await abonos.RevertirAsync(
+                        documentoId, datos.MotivoId ?? Guid.Empty, datos.AutorizacionIds?.Count > 0 ? datos.AutorizacionIds[0] : null, new OrigenDeOperacion(CobrarAbonos.DocumentoDeAbono, operacionId),
+                        reloj.Ahora, ct, datos.Version);
+                    if (!revertido.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ReembolsoRegistradoDto>(revertido.Error!);
+                    }
+
+                    // La misma reversa repetida con otros pagoId: FIN no vuelve a revertir y el dinero ya salió.
+                    var previos = await sql.ListarAsync(
+                        "SELECT id FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id LIMIT 1", l => l.GetGuid(0), ct,
+                        ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    if (previos.Count > 0)
+                    {
+                        return Resultado.Fallo<ReembolsoRegistradoDto>(ErroresCaja.PagoYaRegistrado(previos[0], documentoId, copia.Folio));
+                    }
+
+                    folio = copia.Folio;
+                    resultado = revertido.Valor;
+                    importeDelAbono = revertido.Valor.ImporteRevertido;
+                }
+                else if (esCancelacion)
                 {
                     var cancelada = await cancelaciones.CancelarAsync(
                         new CancelarVentaComando(documentoId, operacionId, datos.MotivoId ?? Guid.Empty, datos.Observaciones, datos.AutorizacionIds?.Count > 0 ? datos.AutorizacionIds[0] : null, datos.Version!.Value, total, turno.Valor.Id), ct);
@@ -154,6 +197,12 @@ public sealed class Reembolsar(
                     l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", pagadoTipo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
                     .ToDictionary(x => x.Pago, x => x.Suma);
                 var reembolsables = originales.Select(o => new PagoReembolsable(o.Id, o.Importe - o.Cambio - yaDevuelto.GetValueOrDefault(o.Id), o.Cobro)).ToList();
+
+                // La reversa de un abono es total (SPEC-FIN-001 §5.1): se devuelve todo lo que entró por caja, que es el importe que FIN revirtió.
+                if (importeDelAbono is { } delAbono && (total != delAbono || total != reembolsables.Sum(x => x.Reembolsable)))
+                {
+                    return Resultado.Fallo<ReembolsoRegistradoDto>(ErroresCaja.DatoInvalido("reembolsos", $"La reversa de un abono es total: los reembolsos deben sumar {delAbono:0.00}."));
+                }
                 for (var i = 0; i < renglones.Count; i++)
                 {
                     var r = renglones[i];
@@ -246,7 +295,7 @@ public sealed class Reembolsar(
                             compensaAId = (Guid?)r.Compensa,
                             creadoEn = ahora,
                         }, ct);
-                    if (esAnticipo)
+                    if (esAnticipo || esAbono)
                     {
                         continue; // Un anticipo no es un documento de venta: VEN ya guardó lo reembolsado en su devolución.
                     }
@@ -275,9 +324,9 @@ public sealed class Reembolsar(
     private async Task<Resultado<IReadOnlyList<Renglon>>> ValidarAsync(SesionActual sesion, ReembolsoPeticion datos, CancellationToken ct)
     {
         var errores = new List<DetalleError>();
-        if (datos.Tipo is not (TipoCancelacion or TipoDevolucion or TipoAnticipo))
+        if (datos.Tipo is not (TipoCancelacion or TipoDevolucion or TipoAnticipo or TipoAbono))
         {
-            errores.Add(new DetalleError("tipo", "Debe ser cancelacion, devolucion o anticipo."));
+            errores.Add(new DetalleError("tipo", "Debe ser cancelacion, devolucion, anticipo o abono."));
         }
 
         if (datos.OperacionId is not { } op || op == Guid.Empty)
@@ -297,12 +346,25 @@ public sealed class Reembolsar(
                 errores.Add(new DetalleError("documentoId", "La devolución de un anticipo no lleva documento ni líneas."));
             }
         }
+        else if (datos.Tipo == TipoAbono)
+        {
+            if (datos.AbonoId is not { } ab || ab == Guid.Empty)
+            {
+                errores.Add(new DetalleError("abonoId", "Es obligatorio."));
+            }
+
+            if (datos.DocumentoId is not null || datos.AnticipoId is not null || datos.Lineas is { Count: > 0 })
+            {
+                errores.Add(new DetalleError("documentoId", "La reversa de un abono no lleva documento, anticipo ni líneas."));
+            }
+        }
         else if (datos.DocumentoId is not { } doc || doc == Guid.Empty)
         {
             errores.Add(new DetalleError("documentoId", "Es obligatorio."));
         }
 
-        if (datos.Version is null)
+        // En el abono la versión es opcional: FIN la compara si viene y, sin ella, la reversa tampoco ocurre dos veces (IAbonos.RevertirAsync).
+        if (datos.Version is null && datos.Tipo != TipoAbono)
         {
             errores.Add(new DetalleError("version", "Es obligatoria: la del documento que se consultó."));
         }

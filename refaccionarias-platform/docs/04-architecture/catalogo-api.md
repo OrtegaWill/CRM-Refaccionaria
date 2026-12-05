@@ -797,7 +797,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | GET | `/pagos/{pagoId}` | `pos.cobro.registrar` | No |
 | GET | `/pendientes-cobro` | `pos.cobro.registrar` | No |
 | GET | `/comprobantes/{documentoId}` | `pos.cobro.registrar` | No |
-| GET | `/reembolsos/pagos-reembolsables` | `pos.cobro.registrar` | No |
+| GET | `/reembolsos/pagos-reembolsables` (`documentoTipo`: `ven.documento`, `ven.anticipo` o `fin.abono`; IT-283) | `pos.cobro.registrar` | No |
 | POST | `/reembolsos` | `pos.cobro.registrar` | Sí |
 | POST | `/turnos` | `pos.turno.abrir` | Sí |
 | GET | `/turnos/actual` | sesión | No |
