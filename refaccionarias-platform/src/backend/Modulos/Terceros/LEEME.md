@@ -36,3 +36,7 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - `DeclaracionTerceros.cs` lo reserva otra iteración.
 - Las unidades las crea el propietario; editar o dar de baja también publica (antes no).
 - Pruebas: `Pruebas/Integracion/Terceros` (`EventosDeTercerosPruebas`).
+
+## Lectura con el módulo apagado (IT-261, DEC-212)
+
+Con `ter` deshabilitado responden solo 11 `GET` marcados `.LecturaHistorica()`: terceros (lista, ficha, condiciones, historial, contactos y direcciones), clasificaciones, unidades (lista, una y propietarios) y tipos de unidad; piden su permiso de siempre. Duplicados, importaciones y toda escritura, 403 `core.modulo.deshabilitado`. Una ruta nueva nace sin marca (DEC-212). Prueba: `Pruebas/Integracion/Terceros/LecturaHistoricaTercerosPruebas`.

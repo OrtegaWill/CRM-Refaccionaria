@@ -30,3 +30,7 @@ La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abi
 - Los registros de `cat_margen_minimo` escritos antes de IT-248 guardan el margen como `porcentaje` (la bitácora no se edita): se declara reservado solo para esa entidad (tercer argumento de `CamposReservadosDeBitacora`).
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
 - Pruebas: `Pruebas/Integracion/Catalogo`.
+
+## Lectura con el módulo apagado (IT-261, DEC-212)
+
+Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: categorías, marcas, unidades e impuestos (lista y uno), conceptos (lista, uno, historial y equivalencias), importaciones (lista y una), listas de precio (lista y una) y precios; piden su permiso de siempre. Márgenes mínimos, la plantilla y toda escritura, 403 `core.modulo.deshabilitado`. Una ruta nueva nace sin marca (DEC-212). Prueba: `Pruebas/Integracion/Catalogo/LecturaHistoricaCatalogoPruebas`.

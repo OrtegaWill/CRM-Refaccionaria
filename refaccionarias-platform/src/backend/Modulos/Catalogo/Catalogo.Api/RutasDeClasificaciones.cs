@@ -22,9 +22,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/categorias", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryGuid(http, "padreId", out var padre) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarCategoriasAsync(c.SesionRequerida, padre, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarCategoriasAsync(c.SesionRequerida, padre, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/categorias/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerCategoriaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerCategoriaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/categorias", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             await Crear(http, "categorias", d => caso.CrearCategoriaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/categorias/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
@@ -33,9 +33,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/marcas", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarMarcasAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarMarcasAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/marcas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerMarcaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerMarcaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/marcas", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             await Crear(http, "marcas", d => caso.CrearMarcaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/marcas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
@@ -44,9 +44,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/unidades", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarUnidadesAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarUnidadesAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/unidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerUnidadAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerUnidadAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/unidades", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             await Crear(http, "unidades", d => caso.CrearUnidadAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/unidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
@@ -55,9 +55,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/impuestos", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
                 ? RespuestasApi.PeticionMalFormada(http)
-                : RespuestasApi.Json(await caso.ListarImpuestosAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar);
+                : RespuestasApi.Json(await caso.ListarImpuestosAsync(c.SesionRequerida, activo, p, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/impuestos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerImpuestoAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerImpuestoAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/impuestos", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             await Crear(http, "impuestos", d => caso.CrearImpuestoAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/impuestos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>

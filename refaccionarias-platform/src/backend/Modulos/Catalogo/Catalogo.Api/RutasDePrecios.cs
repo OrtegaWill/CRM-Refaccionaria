@@ -22,13 +22,13 @@ internal static class RutasDePrecios
         const string Consultar = PermisosDeCatalogo.PrecioConsultar;
         const string Administrar = PermisosDeCatalogo.PrecioAdministrar;
 
-        grupo.MapGet("/listas-precio", ListarListasAsync).ConPermiso(Consultar);
+        grupo.MapGet("/listas-precio", ListarListasAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/listas-precio/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarListas caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/listas-precio", CrearListaAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/listas-precio/{id:guid}", EditarListaAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/precios", ListarPreciosAsync).ConPermiso(Consultar);
+        grupo.MapGet("/precios", ListarPreciosAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/precios", DefinirAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/precios/cambio-masivo", CambiarMasivoAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/precios/{id:guid}/cancelar", CancelarAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
