@@ -9,7 +9,7 @@ import {
 import { SesionServicio } from '@nucleo';
 import { INTERVALO_DEL_LATIDO_MS, crearDiario, esTexto } from '@nucleo/comun/diario-de-envios';
 import type { EntradaBase } from '@nucleo/comun/diario-de-envios';
-import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import { MENSAJE_VENCIDO_SIN_ENCONTRAR, type ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
   AVISO_SIN_PESTANA_AL_COMPROBAR,
   OperacionConDiario,
@@ -134,6 +134,9 @@ const SIN_SABER = {
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se registró" data-por-confirmar>
             No se recibió respuesta. No lo captures de nuevo.
+            @if (op.vencida()) {
+              <p data-vencido>{{ mensajeVencido }}</p>
+            }
             <button
               uiBoton
               type="button"
@@ -230,6 +233,8 @@ export class MovimientoDialogo {
   protected readonly motivos = inject(MotivosDeCaja);
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS_DE_CAJA;
   protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
+  /** IT-244, ciclo 2: tras un vencimiento solo se repite el mismo envío. */
+  protected readonly mensajeVencido = MENSAJE_VENCIDO_SIN_ENCONTRAR;
   protected readonly tipos = TIPOS;
   protected readonly tipo = signal<TipoDeMovimiento>('retiro');
   protected readonly importe = signal('');

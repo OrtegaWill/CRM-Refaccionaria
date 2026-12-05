@@ -1,3 +1,4 @@
+import { MENSAJE_VENCIDO_SIN_ENCONTRAR } from '@nucleo/comun/llamar-api';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -145,6 +146,9 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         }
         @if (op.sinPestana()) {
           <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
+        @if (op.vencida() && op.fase() === 'por-confirmar') {
+          <ui-aviso tono="advertencia" data-vencido>{{ mensajeVencido }}</ui-aviso>
         }
         <app-aviso-operacion
           que="devolución"
@@ -601,6 +605,8 @@ export class DevolucionPanel implements OnInit {
     this.motivos.lista().map((m) => ({ valor: m.id, etiqueta: m.descripcion || m.clave })),
   );
 
+  /** IT-244, ciclo 2: tras un vencimiento solo se repite el mismo envío. */
+  protected readonly mensajeVencido = MENSAJE_VENCIDO_SIN_ENCONTRAR;
   protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
 

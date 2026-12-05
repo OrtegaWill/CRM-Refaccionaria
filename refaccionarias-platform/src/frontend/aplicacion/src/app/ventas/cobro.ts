@@ -1,10 +1,16 @@
 import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import {
+  CODIGO_PLAZO_VENCIDO,
+  MENSAJE_VENCIDO_SIN_ENCONTRAR,
+  esVencimiento,
+  type ResultadoApi,
+} from '@nucleo/comun/llamar-api';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
+  cobrosPendientesDe,
   renovarLatido,
   resolverCobro,
   tomarCobro,
@@ -81,6 +87,19 @@ const sigueEnElAire = (documentoId: string): boolean =>
   [...enElAire].some((x) => x.documentoId === documentoId);
 /** Cuántos envíos han salido de cada documento: ve el que sale **y termina** mientras se consulta (IT-230). */
 const salidas = new Map<string, number>();
+/**
+ * Los documentos de esta pestaña cuyo envío venció el plazo (IT-244, ciclo 2) sin que el servidor haya contestado después.
+ * El servidor pudo seguir trabajando: un 404 de la consulta no dice «no registrado». Solo una respuesta del servidor al mismo
+ * envío (misma clave y cuerpo) o un 200 de la consulta los saca de aquí. Al recargar se olvidan: queda la consulta normal.
+ */
+const vencidos = new Set<string>();
+/** El cobro anterior del documento sí quedó registrado: no se envía otro. */
+export const MENSAJE_COBRO_ANTERIOR_REGISTRADO =
+  'El cobro anterior de este documento sí quedó registrado. No se cobró de nuevo: actualiza la lista.';
+
+/** Lo que se dice cuando el documento ya tiene un cobro sin resolver de antes (IT-244, ciclo 2; IT-243, revisión 2). */
+export const MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER =
+  'Este documento tiene un cobro anterior sin confirmar. No se envía otro: consulta si quedó registrado antes de volver a cobrar.';
 
 /**
  * El cobro de una venta nueva, de un documento ya confirmado o de un documento que se deja pendiente de cobro. Envuelve el
@@ -185,14 +204,20 @@ export class ControladorDeCobro {
     );
   }
 
+  /** El envío en curso venció el plazo y el servidor no ha contestado: solo se repite el mismo envío (IT-244, ciclo 2). */
+  get vencido(): boolean {
+    return this.ultimo !== null && vencidos.has(this.ultimo.documentoId);
+  }
+
   private async lanzar(
     datos: DatosDelEnvio,
     llamada: (clave: string) => Promise<RespuestaDeEnvio>,
   ): Promise<void> {
     if (this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
       return;
-    // La misma operación que quedó sin confirmar tras recargar no sale otra vez hasta saber qué pasó con la primera.
-    if (this.sinConfirmar().some((x) => x.documentoId === datos.documentoId)) return;
+    // La misma operación que quedó sin confirmar (tras recargar o en otra pantalla) no sale otra vez hasta saber qué pasó
+    // con la primera.
+    if (!(await this.sinAnteriorDe(datos))) return;
     this.error.set(null);
     this.fase.set('enviando');
     this.modo.set(datos.modo);
@@ -214,6 +239,46 @@ export class ControladorDeCobro {
     });
     if (resuelto && vuelta === this.vuelta)
       this.aplicar(resuelto.destino, resuelto.resultado, datos);
+  }
+
+  /**
+   * ¿Puede salir un envío nuevo de este documento? Si el diario tiene uno sin resolver del mismo documento (de otra pantalla
+   * que se dejó, o de otra pestaña), no sale otro con otra clave: se consulta ese primero (IT-243, revisión 2). Solo si el
+   * servidor dice que no existe (y no venció ni sigue en el aire) queda libre.
+   */
+  private async sinAnteriorDe(datos: DatosDelEnvio): Promise<boolean> {
+    if (this.sinConfirmar().some((x) => x.documentoId === datos.documentoId)) {
+      // Cada intento vuelve a preguntar: es la salida cuando el servidor por fin sabe (nunca sale otro a ciegas).
+      const vuelta = this.vuelta;
+      const existe = await this.consultarSinConfirmar(datos.documentoId);
+      if (vuelta !== this.vuelta) return false;
+      if (existe === 'no') return true;
+      const mensaje =
+        existe === 'si' ? MENSAJE_COBRO_ANTERIOR_REGISTRADO : MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER;
+      this.error.set({ clase: 'regla', mensaje, recargar: false });
+      return false;
+    }
+    const usuario = this.usuarioId();
+    if (usuario === null) return true;
+    const previa = cobrosPendientesDe(usuario).find((e) => e.documentoId === datos.documentoId);
+    if (!previa) return true;
+    const vuelta = this.vuelta;
+    const otraPestana = !tomarCobro(previa.documentoId);
+    if (!otraPestana) await this.recuperar(previa);
+    if (vuelta !== this.vuelta) return false;
+    if (!otraPestana && this.fase() === 'no-registrado') {
+      // El servidor confirmó que no existe: se libera y sale el envío nuevo.
+      this.ultimo = null;
+      this.fase.set('captura');
+      return true;
+    }
+    if (this.fase() !== 'registrado')
+      this.error.set({
+        clase: 'regla',
+        mensaje: MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER,
+        recargar: false,
+      });
+    return false;
   }
 
   /** Repite el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. Nunca calcula nada. */
@@ -254,16 +319,29 @@ export class ControladorDeCobro {
       this.detenerLatido();
       this.envio.descartar();
       resolverCobro(datos.documentoId);
+      vencidos.delete(datos.documentoId);
       this.fase.set('registrado');
     } else if (existe === 'no') {
       this.fase.set('no-registrado');
     } else {
-      this.fase.set(antes);
+      // Tras un vencimiento, el 404 no resuelve nada: se dice qué hacer (IT-244, ciclo 2).
+      if (vencidos.has(datos.documentoId) && !r.ok && r.error.clase === 'no-existe')
+        this.error.set({
+          clase: 'sin-red',
+          codigo: CODIGO_PLAZO_VENCIDO,
+          mensaje: MENSAJE_VENCIDO_SIN_ENCONTRAR,
+          recargar: false,
+        });
+      this.fase.set(
+        antes === 'no-registrado' && vencidos.has(datos.documentoId) ? 'por-confirmar' : antes,
+      );
     }
   }
 
   /** Cancela un cobro que el servidor confirmó que no registró: la venta vuelve a capturarse. */
   cancelarEnvio(): void {
+    // Lo vencido no se cancela: el servidor pudo registrarlo (IT-244, ciclo 2).
+    if (this.envio.porConfirmar() && this.vencido) return;
     this.detenerLatido();
     if (this.ultimo) resolverCobro(this.ultimo.documentoId);
     this.envio.descartar();
@@ -323,6 +401,7 @@ export class ControladorDeCobro {
     if (!respuesta) return 'desconocido';
     const { existe } = respuesta;
     if (existe !== 'desconocido') {
+      vencidos.delete(documentoId);
       const t = this.latidosApartados.get(documentoId);
       if (t !== undefined) clearInterval(t);
       this.latidosApartados.delete(documentoId);
@@ -392,7 +471,11 @@ export class ControladorDeCobro {
     const noEsta = !r.ok && r.error.clase === 'no-existe';
     const existe: 'si' | 'no' | 'desconocido' = r.ok
       ? 'si'
-      : noEsta && !volaba && !sigueEnElAire(d.documentoId) && salidas.get(d.documentoId) === antes
+      : noEsta &&
+          !volaba &&
+          !sigueEnElAire(d.documentoId) &&
+          !vencidos.has(d.documentoId) &&
+          salidas.get(d.documentoId) === antes
         ? 'no'
         : 'desconocido';
     return { existe, r };
@@ -439,6 +522,7 @@ export class ControladorDeCobro {
     }
     this.detenerLatido();
     resolverCobro(d.documentoId);
+    vencidos.delete(d.documentoId);
     if (destino === 'aplicado' && r.ok) {
       this.resuelto.set(normalizar(r.valor, d));
       this.error.set(null);
@@ -469,10 +553,15 @@ function enVuelo<R>(documentoId: string, llamada: () => Promise<R>): Promise<R> 
   enElAire.add(vuelo);
   salidas.set(documentoId, (salidas.get(documentoId) ?? 0) + 1);
   const latido = setInterval(() => renovarLatido(documentoId), INTERVALO_DEL_LATIDO_MS);
-  return llamada().finally(() => {
-    clearInterval(latido);
-    enElAire.delete(vuelo);
-  });
+  return llamada()
+    .then((r) => {
+      if (esVencimiento(r as { ok: boolean })) vencidos.add(documentoId);
+      return r;
+    })
+    .finally(() => {
+      clearInterval(latido);
+      enElAire.delete(vuelo);
+    });
 }
 
 function normalizar(

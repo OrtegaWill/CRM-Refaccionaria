@@ -287,6 +287,35 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     expect(localStorage.getItem(DIARIO)).toBeNull();
   });
 
+  it('IT-244 ciclo 2: reembolso vencido y después 404 no habilita cancelar ni capturar otro; solo repetir el mismo', async () => {
+    const m = await cancelacion([EFECTIVO]);
+    await m.cancelar();
+    const q1 = m.ctl.expectOne(REEMBOLSOS);
+    const { reembolsos } = q1.request.body as { reembolsos: { pagoId: string }[] };
+    // El plazo del cliente venció: el servidor pudo seguir trabajando.
+    q1.error(
+      Object.defineProperty(new ProgressEvent('timeout'), 'name', { value: 'TimeoutError' }),
+    );
+    await asentar(m.f);
+    boton(m.el, 'Consultar si ya se registró')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-no-registrada]')).toBeNull();
+    expect(m.el.querySelector('[data-vencido]')?.textContent).toContain('Repite el mismo envío');
+    expect(localStorage.getItem(DIARIO)).not.toBeNull();
+    // Lo único que sale es el mismo envío con la misma clave.
+    boton(m.el, 'Reintentar con los mismos datos')?.click();
+    await asentar(m.f);
+    const q2 = m.ctl.expectOne(REEMBOLSOS);
+    expect(q2.request.body).toEqual(q1.request.body);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
+  });
+
   describe('después de recargar (diario común, clave propia)', () => {
     async function montarRecargada(dueno: string, pestana?: Pestana) {
       localStorage.setItem(DIARIO, JSON.stringify([entrada(dueno, 'can-perdida')]));

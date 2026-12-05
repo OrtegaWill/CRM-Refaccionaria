@@ -14,6 +14,7 @@ import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
+import { MENSAJE_VENCIDO_SIN_ENCONTRAR } from '@nucleo/comun/llamar-api';
 import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
@@ -111,6 +112,9 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         }
         @if (op.sinPestana()) {
           <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
+        @if (op.vencida() && op.fase() === 'por-confirmar') {
+          <ui-aviso tono="advertencia" data-vencido>{{ mensajeVencido }}</ui-aviso>
         }
         <app-aviso-operacion
           que="cancelación"
@@ -256,6 +260,8 @@ export class CancelacionPanel implements OnInit {
   );
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
+  /** IT-244, ciclo 2: tras un vencimiento solo se repite el mismo envío. */
+  protected readonly mensajeVencido = MENSAJE_VENCIDO_SIN_ENCONTRAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
