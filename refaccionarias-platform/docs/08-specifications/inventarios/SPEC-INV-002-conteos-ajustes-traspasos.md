@@ -26,7 +26,7 @@ No incluye: Traspasos entre sucursales y existencia en red (V1); pronóstico por
 | Reglas | BR-INV-001, 005, 007 |
 | Historias | US-INV-007 a 010 |
 | Casos de uso | UC-INV-04, 05 |
-| Criterios de aceptación | AC-INV-01, 07, 08; CP-INV-53 |
+| Criterios de aceptación | AC-INV-01, 07, 08, 10; CP-INV-53, 69 a 76 |
 
 ## 4. Entidades y modelo de datos
 
@@ -73,10 +73,11 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`GET /inv/conteos?almacenId&estado&desde&hasta&pagina&tamano`** y **`GET /inv/conteos/{id}?pagina&tamano`** (las líneas se paginan).
 - **`POST /inv/conteos/{id}/capturar`:** `{ lineas: [ { conceptoId, cantidad, ubicacionId? } ], version }`; 200 con el conteo.
   - Una captura nueva de un mismo concepto **reemplaza** la anterior y deja la anterior en bitácora (duda T3).
-  - Un concepto que no está en la foto (se encontró algo no esperado) se agrega con `existenciaFoto: 0`.
+  - Cada captura fija el **corte** de las líneas que incluye: en la misma transacción, `movimientosDurante` queda como la suma con signo de los movimientos del concepto en el almacén registrados desde la apertura y confirmados antes de esa captura. Una recaptura mueve el corte. Las líneas que no van en la petición conservan el suyo. El corte es el momento en que el servidor guarda la captura, no el que declare la terminal. Mientras el conteo está `abierto`, el valor se sigue omitiendo (conteo ciego).
+  - Un concepto que no está en la foto (se encontró algo no esperado) se agrega en su primera captura. Su `existenciaFoto` es la existencia que el sistema tenía de ese concepto en el almacén **al abrir el conteo** (la existencia al capturar menos la suma con signo de sus movimientos desde la apertura); es cero si no tenía. Desde ahí se trata como cualquier otra línea.
   - Errores: 409 `inv.conteo.transicion_invalida` (no está `abierto`); 422 `core.datos_invalidos` (cantidad negativa; se permite cero); 422 `BR-CAT-005`.
-- **`POST /inv/conteos/{id}/cerrar`:** `{ version }`; 200. Calcula por línea `diferencia = cantidadContada − (existenciaFoto + movimientosDurante)`, donde `movimientosDurante` es la suma con signo de los movimientos del concepto en el almacén entre la apertura y el cierre (§6.1, §8). Una línea sin captura queda `noContado: true` y **no genera diferencia** (duda N2).
-  - Errores: 409 `inv.conteo.transicion_invalida`; 422 `inv.conteo.sin_capturas`.
+- **`POST /inv/conteos/{id}/cerrar`:** `{ version }`; 200. Calcula por línea `diferencia = cantidadContada − (existenciaFoto + movimientosDurante)`, donde `movimientosDurante` es la suma con signo de los movimientos del concepto en el almacén **entre la apertura y la captura vigente de esa línea** (§6.1, §8). Los movimientos posteriores a la captura no entran en la diferencia. Una línea sin captura queda `noContado: true`, sin `movimientosDurante` y **sin diferencia** (duda N2). Si alguna línea capturada no tiene corte (capturada antes de este cambio), responde 422 `inv.conteo.recaptura_requerida` con `lineas: [ { lineaId, conceptoId, codigo } ]` y no cierra: se vuelven a capturar esas líneas o se cancela el conteo.
+  - Errores: 409 `inv.conteo.transicion_invalida`; 422 `inv.conteo.sin_capturas`; 422 `inv.conteo.recaptura_requerida`.
 - **`POST /inv/conteos/{id}/autorizar`:** `{ lineaIds?, motivo?, autorizacionId?, version }`. Sin `lineaIds`, autoriza todas las líneas con diferencia distinta de cero; con ellos, solo esas, y las demás se descartan sin ajuste.
   - **Efecto (BR-INV-005, AC-INV-07):** genera **un ajuste** con folio y referencia al conteo (`ajusteId`), con una línea por diferencia, y por cada línea un movimiento `ajuste_conteo` (origen `inv.ajuste_linea`). El conteo pasa a `autorizado`.
   - Responde 200 con el conteo y `ajuste: { id, folio }`.
@@ -145,7 +146,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 ## 6. Flujos
 
-1. Conteo: al abrir se toma una foto de la existencia por producto; la captura es ciega; al cerrar se calcula la diferencia contra la foto ajustada por los movimientos ocurridos durante el conteo; la autorización genera los ajustes con folio.
+1. Conteo: al abrir se toma una foto de la existencia por producto; la captura es ciega; al cerrar se calcula la diferencia contra la foto ajustada, línea por línea, por los movimientos ocurridos entre la apertura y la captura de esa línea; la autorización genera los ajustes con folio.
 2. Ajuste o merma: solicitud con motivo; autorización; movimiento con origen en el ajuste.
 3. Traspaso: estados de `03-business-processes/procesos-inventario.md` §4. Enviar genera la salida en el origen y suma en tránsito en el destino; recibir genera la entrada y resta del tránsito.
 4. Resurtido: para cada producto con disponible menor o igual al punto de reorden, cantidad sugerida = máximo − disponible − en tránsito. INV no consulta a compras (COM depende de INV, no al revés): cuando COM está habilitado, es COM quien toma esta lista, descuenta lo pendiente de recibir y presenta la sugerencia de compra (FR-COM-009).
@@ -159,7 +160,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 ## 8. Excepciones y recuperación
 
-- Movimientos durante el conteo: se informan y se descuentan del cálculo.
+- Movimientos durante el conteo: los ocurridos entre la apertura y la captura de la línea se informan y se descuentan del cálculo; los posteriores a la captura no cambian la diferencia, porque el ajuste se aplica como delta sobre la existencia vigente.
 - Recepción de traspaso con faltante o daño: la diferencia queda registrada; el traspaso se cierra con diferencia y genera un ajuste por autorizar.
 - Conteo abandonado: se cancela sin efecto.
 
@@ -212,7 +213,7 @@ La regla «un producto no puede estar en dos conteos **abiertos** del mismo alma
 
 **R27-3.** No se agrega la regla «no cerrar si hay otro cerrado» que proponía la pregunta 27: con R27-1 ese estado ya no puede nacer, y para los anteriores al cambio R27-2 detiene el daño en el único paso que mueve inventario, sin desperdiciar un conteo que ya se hizo.
 
-**R27-4.** No cambia: lo no contado no se ajusta (DEC-127 punto 1); `diferencia = contado − (foto + movimientos durante)`; movimientos de venta o compra entre el cierre y la autorización no afectan la diferencia (es un delta).
+**R27-4.** No cambia: lo no contado no se ajusta (DEC-127 punto 1); `diferencia = contado − (foto + movimientos durante)`; movimientos de venta o compra entre el cierre y la autorización no afectan la diferencia (es un delta). «Movimientos durante» son los ocurridos entre la apertura y la captura vigente de cada línea (enmienda H-46).
 
 ### Contrato afectado
 
@@ -270,3 +271,22 @@ Aprobada por el dueño del producto. Completa §5.1 y §6; prevalece donde difie
 | N08-1 | Ajuste `solicitado` | No se deshabilita; autorizado o rechazado, ya no cuenta |
 | N08-2 | Negativo pendiente, aun regularizado en parte | No se deshabilita; regularizado por completo, ya no cuenta |
 | N10-1 | Almacén inactivo con producto bajo el punto de reorden | Fuera de la lista, del total y del contrato; vuelve al reactivarlo |
+
+## Enmienda aprobada: corte de movimientos en la captura de cada línea (H-46, DEC-226, SC-027, 2026-12-05)
+
+**Aprobada** por el dueño del producto. Ya está aplicada en §5.1, §6, §8 y R27-4. Sin migración, sin rutas, permisos ni eventos nuevos. Los conteos `cerrado`, `autorizado` o `cancelado` no se recalculan.
+
+**Conducta provisional de operación** (DEC-226): cada producto se cuenta y se guarda de una vez (dudas C1 y C2); los conteos cerrados sin autorizar se cancelan y se vuelven a contar (C4). El sistema no cancela nada por sí solo. Las demás dudas quedan abiertas.
+
+| # | Preparación y acción | Pasa si |
+|---|---|---|
+| CP-INV-69 | Foto 10; capturar 10; salida de 2; cerrar | `movimientosDurante` 0, diferencia 0, existencia 8 |
+| CP-INV-70 | Foto 10; capturar 10; entrada de 5; cerrar | Diferencia 0 (sin faltante falso), existencia 15 |
+| CP-INV-71 | Foto 10; salida de 2; capturar 7; cerrar; autorizar | `movimientosDurante` −2, diferencia −1, existencia 7 |
+| CP-INV-72 | Capturar 10; salida de 2; recapturar 8; cerrar | `movimientosDurante` −2, diferencia 0; la captura anterior queda en bitácora |
+| CP-INV-73 | Dos líneas capturadas antes y después de una salida de cada producto; capturar la segunda no reenvía la primera | Cada línea usa su propio corte |
+| CP-INV-74 | Producto fuera del alcance, con 6 al abrir; salida de 1; capturar 5; salida de 2; cerrar. Y otro sin existencia, capturado con 3 | El primero: foto 6, movimientos −1, diferencia 0. El segundo: foto 0, diferencia +3 |
+| CP-INV-75 | Salida y captura del mismo producto a la vez, repetido | La salida queda toda antes o toda después del corte; en ambos órdenes la diferencia es coherente con `movimientosDurante`; sin error 500 |
+| CP-INV-76 | Línea con captura y sin corte (insertada por la prueba); cerrar; recapturar; cerrar | Primero 422 `recaptura_requerida` y el conteo sigue `abierto`; después cierra |
+
+**Mutaciones que deben morir:** calcular el corte al cerrar; no actualizar el corte al recapturar; mover el corte de líneas que no van en la petición; dejar en cero la foto del producto agregado; leer el saldo sin bloqueo en la captura.

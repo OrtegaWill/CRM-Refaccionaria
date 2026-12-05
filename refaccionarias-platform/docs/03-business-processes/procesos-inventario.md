@@ -43,7 +43,7 @@ Orígenes de reserva: apartado, pedido, línea autorizada de una orden de servic
 4. Una persona distinta de quien contó autoriza.
 5. Se generan ajustes con folio, referidos al conteo.
 
-Si hubo movimientos del producto durante el conteo, el sistema lo señala y recalcula la diferencia.
+Si hubo movimientos del producto entre la apertura y la captura de su línea, el sistema los señala y los descuenta de la diferencia.
 
 ## 4. Traspaso
 
