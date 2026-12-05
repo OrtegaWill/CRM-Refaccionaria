@@ -276,17 +276,90 @@ public sealed class FacturarAQuienLaPidePruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal($"{elegido}|{RfcElegido}", await ReceptorGuardadoAsync(m, egreso));
     }
 
-    /// <summary>
-    /// A-P3 (hallazgo, sin decisión): TER no impide capturar datos fiscales en el propio «público en general». Esta prueba deja constancia de lo que pasa hoy; si se decide prohibirlo, cambia aquí.
-    /// </summary>
+    private const string RfcDeFilaVieja = "EEE010101EEA";
+
+    private static object DatosDeReceptor() => new { rfc = RfcElegido, nombre = "Nombre Inventado", regimenFiscal = "601", codigoPostal = "06000" };
+
+    /// <summary>La fila que pudo quedar guardada en el «público en general» antes de la corrección: solo se puede sembrar directo en la base.</summary>
+    private static Task FilaViejaEnElPublicoAsync(MundoDeTimbrado m, string publico) =>
+        m.E.EjecutarAsync(
+            "INSERT INTO fis_receptor (id, empresa_id, tercero_id, rfc, nombre, regimen_fiscal, codigo_postal, creado_en, version) "
+            + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{publico}'), '{RfcDeFilaVieja}', 'FILA VIEJA FICTICIA', '601', '06000', UTC_TIMESTAMP(3), 5)");
+
     [Fact(Timeout = 300_000)]
-    public async Task A_P3_hoy_se_pueden_guardar_datos_fiscales_en_el_publico_en_general()
+    public async Task A_P3_guardar_datos_fiscales_en_el_publico_en_general_es_422_y_no_escribe_ni_deja_bitacora()
     {
         using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var publico = await PublicoAsync(m);
+        var filas = await m.E.ContarAsync("fis_receptor");
+        var bitacora = await m.E.ContarAsync("fis_bitacora");
 
-        var r = await m.E.ReemplazarAsync($"/api/v1/fis/receptores/{publico}", m.F.Admin, new { rfc = RfcElegido, nombre = "Nombre Inventado", regimenFiscal = "601", codigoPostal = "06000" });
+        var alta = await m.E.ReemplazarAsync($"/api/v1/fis/receptores/{publico}", m.F.Admin, DatosDeReceptor());
 
-        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.True(alta.Estado == HttpStatusCode.UnprocessableEntity, alta.Texto);
+        Assert.Equal("fis.receptor.publico_en_general", alta.Codigo);
+        Assert.Contains("BR-FIS-001", alta.Texto, StringComparison.Ordinal);
+        Assert.Equal(filas, await m.E.ContarAsync("fis_receptor"));
+        Assert.Equal(bitacora, await m.E.ContarAsync("fis_bitacora"));
+
+        await FilaViejaEnElPublicoAsync(m, publico);
+        var cambio = await m.E.ReemplazarAsync($"/api/v1/fis/receptores/{publico}", m.F.Admin, new { rfc = RfcElegido, nombre = "Nombre Inventado", regimenFiscal = "601", codigoPostal = "06000", version = 5 });
+
+        Assert.True(cambio.Estado == HttpStatusCode.UnprocessableEntity, cambio.Texto);
+        Assert.Equal("fis.receptor.publico_en_general", cambio.Codigo);
+        Assert.Equal($"{RfcDeFilaVieja}|5", await m.E.ConsultarEscalarAsync<string>($"SELECT CONCAT(rfc, '|', version) FROM fis_receptor WHERE tercero_id = UUID_TO_BIN('{publico}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task A_P3_BR_FIS_001_una_fila_vieja_del_publico_cuenta_como_sin_datos_al_revisar_facturar_y_sustituir_y_se_puede_buscar_sin_borrarla()
+    {
+        using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var e = m.E;
+        var publico = await PublicoAsync(m);
+        await FilaViejaEnElPublicoAsync(m, publico);
+        var elegido = await ReceptorAsync(m, "Receptor Elegido Ficticio", RfcElegido, version: 1);
+        var quien = await EscenarioFiscal.UsuarioAsync(e, "cancela", "fis.factura.cancelar", "fis.comprobante.consultar");
+        var venta = await VentaAlPublicoAsync(m);
+
+        // Revisar: sin elegir y nombrando al propio público.
+        foreach (var pedido in new[] { null, publico })
+        {
+            var revision = await RevisarAsync(m, venta, pedido);
+            Assert.True(revision.Estado == HttpStatusCode.OK, revision.Texto);
+            Assert.False(revision.Cuerpo.GetProperty("puedeFacturar").GetBoolean());
+            Assert.Contains("BR-FIS-001", Impedimentos(revision));
+            Assert.Equal(System.Text.Json.JsonValueKind.Null, revision.Cuerpo.GetProperty("receptor").ValueKind);
+            Assert.DoesNotContain(RfcDeFilaVieja, revision.Texto, StringComparison.Ordinal);
+
+            var facturar = await FacturarAsync(m, venta, pedido, 5);
+            Assert.True(facturar.Estado == HttpStatusCode.UnprocessableEntity, facturar.Texto);
+            Assert.Equal("BR-FIS-001", facturar.Codigo);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("fis_comprobante"));
+
+        // Un comprobante que quedó a nombre del público (anterior a la corrección): sustituirlo sin elegir receptor tampoco usa la fila.
+        var original = Guid.CreateVersion7();
+        var r = await FacturarAsync(m, venta, elegido, 1, original);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+        await e.EjecutarAsync($"UPDATE fis_comprobante SET receptor_tercero_id = UUID_TO_BIN('{publico}') WHERE id = UUID_TO_BIN('{original}')");
+        var version = await e.ConsultarEscalarAsync<int>($"SELECT version FROM fis_comprobante WHERE id = UUID_TO_BIN('{original}')");
+        var sustituto = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Comprobantes}/{original}/sustituir", quien, new { comprobanteId = Guid.CreateVersion7(), usoCfdi = "G03", formaPago = "01", observaciones = "Corrección ficticia", version },
+            Guid.NewGuid().ToString());
+        Assert.True(sustituto.Estado == HttpStatusCode.UnprocessableEntity, sustituto.Texto);
+        Assert.Equal("BR-FIS-001", sustituto.Codigo);
+        Assert.Equal(1, await e.ContarAsync("fis_comprobante"));
+
+        // Buscar sin borrar: la fila sigue, se lee por la ruta de siempre y sus comprobantes salen por tercero.
+        var fila = await e.ObtenerAsync($"/api/v1/fis/receptores/{publico}", m.F.Admin);
+        Assert.True(fila.Estado == HttpStatusCode.OK, fila.Texto);
+        Assert.Equal(RfcDeFilaVieja, fila.Cuerpo.GetProperty("rfc").GetString());
+        Assert.Equal(5, fila.Cuerpo.GetProperty("version").GetInt32());
+        var suyos = await e.ObtenerAsync($"{Comprobantes}?terceroId={publico}", quien);
+        Assert.True(suyos.Estado == HttpStatusCode.OK, suyos.Texto);
+        Assert.Equal(original, Assert.Single(suyos.Cuerpo.GetProperty("datos").EnumerateArray()).GetProperty("id").GetGuid());
+        Assert.Equal(1, await e.ContarAsync("fis_receptor", $"tercero_id = UUID_TO_BIN('{publico}')"));
     }
 }

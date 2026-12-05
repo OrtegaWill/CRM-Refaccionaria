@@ -82,6 +82,7 @@ public static class ErroresFiscales
     public const string CodigoProveedorNoConfigurado = "fis.proveedor.no_configurado";
     public const string CodigoComprobanteYaRegistrado = "fis.comprobante.ya_registrado";
     public const string CodigoReceptorNoEsElCliente = "fis.receptor.no_es_el_cliente";
+    public const string CodigoReceptorPublicoEnGeneral = "fis.receptor.publico_en_general";
     public const string CodigoDocumentoCancelado = "fis.documento.cancelado";
     public const string CodigoDevueltoPorCompleto = "fis.documento.devuelto_por_completo";
     public const string CodigoPendienteDeCobro = "fis.documento.pendiente_de_cobro";
@@ -98,6 +99,9 @@ public static class ErroresFiscales
 
     public static ErrorRegla ReceptorSinDatos() =>
         new(CodigoReceptorSinDatos, "El cliente no tiene datos fiscales válidos: la venta no se bloquea e irá a la factura global (BR-FIS-001).");
+
+    public static ErrorRegla ReceptorPublicoEnGeneral() =>
+        new(CodigoReceptorPublicoEnGeneral, "El «público en general» no lleva datos fiscales: sin quien pida la factura, la venta va a la factura global (BR-FIS-001, BR-TER-005).");
 
     public static ErrorRegla ReceptorNoEsElCliente() => new(CodigoReceptorNoEsElCliente, "El receptor no es el cliente del documento (SPEC-FIS-001 §6.1 punto 6, F15).");
 
