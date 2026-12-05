@@ -10,6 +10,10 @@ Al reinstalar o actualizar, el puerto y las opciones de respaldo que se omitan s
 PLATAFORMA_MYSQL_ADMIN_CONTRASENA, nunca como argumento.
 Base elegida en una instalación nueva (SPEC-INS-001 §5.1): vacía, sigue; con datos de otra aplicación o de otra sucursal, se niega sin cambiar nada;
 con datos de esta misma sucursal (mismo código e identificador fiscal), avisa y solo sigue con -ConfirmoBaseConDatos, que no salta las negativas.
+Si la base ya tiene datos, se respalda en <carpeta>\respaldos antes de migrar; si la migración falla, se devuelve ese respaldo (DEC-212, N-01).
+Autoridad local (DEC-212, N-03): solo admite los nombres de -Direccion, localhost y las IP locales (10/8, 127/8, 172.16/12, 192.168/16) o dadas.
+-RenovarAutoridad crea una autoridad nueva (con otros nombres, o para limitar una creada antes de DEC-212); después hay que volver a correr
+confiar-pc.ps1 en CADA PC: la autoridad anterior deja de servir.
 
 .EXAMPLE
 .\instalar.ps1 -SucursalNombre "Matriz" -SucursalCodigo S1 -Direccion "servidor,192.168.1.10" -Organizacion "..." -RazonSocial "..." `
@@ -44,6 +48,8 @@ param(
     [switch]$EmitirCodigo,
     # SPEC-INS-001 §5.1: la base ya tiene datos de esta misma sucursal y se quiere instalar sobre ellos.
     [switch]$ConfirmoBaseConDatos,
+    # DEC-212 (N-03): reemplazar la autoridad local (las PC tienen que volver a correr confiar-pc.ps1).
+    [switch]$RenovarAutoridad,
     # Respaldo programado (SPEC-INS-001 §2.1): destino en OTRA unidad o recurso de red; sin él no se programa respaldo.
     [string]$RespaldoDestino = '',
     [string]$RespaldoHora = '02:00',
@@ -195,6 +201,15 @@ if ((Puerto-Ocupado $Puerto) -and -not ($servicioActual -and $servicioActual.Sta
     Fallar "El puerto $Puerto está ocupado por otro programa. Elija otro con -Puerto."
 }
 
+# Autoridad local (DEC-212, N-03): si ya existe y no admite alguna dirección dada, se niega antes de cambiar nada. Nunca se reemplaza sola.
+$nombresCa = Join-Path $pki 'autoridad-local.nombres'
+if (-not $RenovarAutoridad -and (Test-Path -LiteralPath $caCrt) -and (Test-Path -LiteralPath $nombresCa)) {
+    $faltanCa = @(Autoridad-NoAdmite $nombresCa @($hostsVerificacion))
+    if ($faltanCa.Count -gt 0) {
+        Fallar "N-03 (DEC-212): la autoridad local de esta instalación no admite $($faltanCa -join ' ') (admite: $(([IO.File]::ReadAllLines($nombresCa)) -join ' ')). No se cambió nada. Use las direcciones de siempre o repita con -RenovarAutoridad; con él hay que volver a correr confiar-pc.ps1 en cada PC (ver LEEME, «Autoridad local y sus nombres»)."
+    }
+}
+
 # ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
 # Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
 $comprobarBase = $false; $destinoConocido = $false
@@ -249,6 +264,10 @@ if ($comprobarBase -and $Mysql -eq 'existente') {
 foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'), (Join-Path $Carpeta 'archivos'))) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
 }
+# DEC-212 (N-02): la carpeta raíz corta la herencia de permisos de la unidad (que puede dar escritura a todos los usuarios): solo SYSTEM y
+# Administradores con control total y la cuenta del servicio con lectura. Programas, base y registro la heredan; secretos y respaldos se
+# protegen aparte, y datos y archivos agregan la escritura de la cuenta del servicio.
+Proteger-Ruta $Carpeta @($SID_LOCALSERVICE) 'RX'
 $script:ArchivoRegistro = Join-Path $Carpeta 'registro\instalacion.log'
 Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreServicio)"
 Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
@@ -331,9 +350,25 @@ function Instalar-MysqlLocal {
     }
     $cnf = "[mysqld]`nbasedir=$($mdir.Replace('\','/'))`ndatadir=$($ddir.Replace('\','/'))`nport=$MysqlPuerto`nbind-address=127.0.0.1`nmysqlx=OFF`ncharacter-set-server=utf8mb4`nlog-error=$((Join-Path $Carpeta 'datos\mysql-error.log').Replace('\','/'))`n"
     [void](Escribir-SiCambia (Join-Path $mdir 'my.ini') $cnf)
+    # IN-4: la marca existe desde antes de inicializar hasta que la cuenta administradora queda protegida. Mientras existe, la base de la
+    # plataforma no se ha creado: si una corrida se cortó en ese tramo, la carpeta de datos (a medias o sin proteger) se rehace.
     $nuevo = $false
+    $pendiente = Join-Path $Carpeta 'datos\mysql-sin-proteger'
+    if (Test-Path -LiteralPath $pendiente) {
+        # Revisión de IT-242: con la marca, la base de la plataforma aún no se creó. Si su carpeta ya existe, la marca no es de confiar: no se borra nada.
+        if (Test-Path -LiteralPath (Join-Path $ddir $BaseDatos)) { Fallar "IN-4: está la marca $pendiente pero MySQL ya tiene la base '$BaseDatos' ($ddir\$BaseDatos); no se rehace su carpeta de datos ni se borra nada. Ver LEEME, Recuperación." }
+        Info 'IN-4: una corrida anterior no terminó de inicializar MySQL; se rehace su carpeta de datos, que aún no tiene datos.'
+        $s = Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue
+        if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $servicioMysql -Force }
+        # El proceso puede tardar en soltar sus archivos después de que el servicio se da por detenido.
+        for ($i = 1; (Test-Path -LiteralPath $ddir); $i++) {
+            try { Remove-Item -Recurse -Force -LiteralPath $ddir }
+            catch { if ($i -ge 30) { Fallar "IN-4: no se pudo rehacer la carpeta de datos de MySQL: $($_.Exception.Message)" }; Start-Sleep -Seconds 1 }
+        }
+    }
     if (-not (Test-Path (Join-Path $ddir 'mysql'))) {
         Info 'Inicializando la base de datos de MySQL'
+        [IO.File]::WriteAllText($pendiente, "1`n")
         if (Test-Path $ddir) { Remove-Item -Recurse -Force $ddir }
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @("--defaults-file=$(Join-Path $mdir 'my.ini')", '--initialize-insecure', '--console')
         if ($r.Codigo -ne 0) { Fallar "No se pudo inicializar MySQL: $($r.Salida)" }
@@ -362,6 +397,7 @@ function Instalar-MysqlLocal {
         Escribir-Cnf $cnfRootVacio '127.0.0.1' $MysqlPuerto 'root' ''
         $r = Invoke-Sql $cnfRootVacio "ALTER USER 'root'@'localhost' IDENTIFIED BY '$claveRoot';" ''
         if ($r.Codigo -ne 0) { Fallar "No se pudo proteger la cuenta administradora de MySQL: $($r.Salida)" }
+        Remove-Item -LiteralPath $pendiente -Force -ErrorAction Stop
     }
     Escribir-Cnf $cnfAdmin '127.0.0.1' $MysqlPuerto 'root' $claveRoot
 }
@@ -378,6 +414,14 @@ function Preparar-Base {
     $v = Invoke-Sql $cnfAdmin 'SELECT VERSION()' ''
     if ($v.Codigo -ne 0) { Fallar "No se pudo conectar a MySQL como administrador: $($v.Salida)" }
     if ($v.Salida -notmatch '^8\.4\.') { Fallar "Se necesita MySQL 8.4; el servidor responde $($v.Salida)." }
+    $enPermisos = Base-EnPermisos $cnfAdmin $clienteMysql $BaseDatos $tmpMysql
+    if (-not $enPermisos) { Fallar 'IN-5: no se pudo leer partial_revokes de este MySQL; no se cambió nada.' }
+    # IN-5: una cuenta de operar que ya existía (instalación de una sola cuenta) pasa lo que tiene al nombre escapado; una cuenta nueva no tiene nada.
+    $trasladar = ''
+    if ($enPermisos -cne $BaseDatos -and (Invoke-Sql $cnfApp 'SELECT 1' '').Codigo -eq 0) {
+        $trasladar = Permisos-SinEscapar $cnfApp $clienteMysql $BaseDatos $tmpMysql
+        if ($null -eq $trasladar) { Fallar 'IN-5: no se pudieron leer los privilegios de la cuenta de operar; no se cambió nada.' }
+    }
     Info "Creando la base '$BaseDatos' y las cuentas '$appUsuario' (operar) y '$migUsuario' (migrar)"
     $sql = "CREATE DATABASE IF NOT EXISTS ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`n"
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
@@ -391,10 +435,17 @@ function Preparar-Base {
             if ($e.Codigo -ne 0) { Fallar "IT-093: la cuenta '$($par[0])' ya existe en este MySQL y su contraseña no es la de esta instalación. No se cambió ni la cuenta ni la base. Ver LEEME, Recuperación." }
         }
     }
+    # Lo de la cuenta de operar va antes que la de migrar: si algo falla, la de migrar aún no sirve y al repetir se vuelve a pasar por aquí.
     foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
+        if ($trasladar) {
+            $sql += "GRANT $trasladar ON ``$enPermisos``.* TO '$appUsuario'@'$h';`n"
+            $sql += "REVOKE IF EXISTS ALL PRIVILEGES ON ``$BaseDatos``.* FROM '$appUsuario'@'$h';`n"
+        }
+    }
+    foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$migUsuario'@'$h' IDENTIFIED BY '$migClave';`n"
-        $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
+        $sql += "GRANT ALL PRIVILEGES ON ``$enPermisos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
     }
     $r = Invoke-Sql $cnfAdmin $sql ''
     if ($r.Codigo -ne 0) { Fallar "No se pudo crear la base ni las cuentas de la aplicación: $($r.Salida)" }
@@ -417,23 +468,33 @@ Preparar-Base
 # ---------------------------------------------------------------- certificado local (ADR-016 §10)
 Add-Type -AssemblyName System.Security
 $X = 'System.Security.Cryptography.X509Certificates'
-$certCambio = $false
+$certCambio = $false; $autoridadSinLimite = $false; $autoridadRenovada = $false
 $caPfx = Join-Path $sec 'autoridad-local.pfx'; $caClave = Obtener-Secreto $sec 'autoridad-local.clave' 32
+# DEC-212 (N-03): la autoridad solo admite los nombres y rangos locales de la sucursal (nameConstraints crítica). Se crea si falta o si se pide
+# con -RenovarAutoridad; una autoridad creada antes (sin la lista de nombres) se conserva y se avisa: reemplazarla obliga a repetir confiar-pc.
+if ($RenovarAutoridad -and (Test-Path $caCrt)) {
+    Info 'N-03: se reemplaza la autoridad local por -RenovarAutoridad. Las PC dejan de confiar en el servidor hasta volver a correr confiar-pc.ps1.'
+    foreach ($f in @($caPfx, $caCrt, $nombresCa)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
+    $autoridadRenovada = $true
+}
 function Cargar-Autoridad {
     return (New-Object "$X.X509Certificate2" -ArgumentList $caPfx, $caClave, ([Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable))
 }
 if (-not (Test-Path $caPfx) -or -not (Test-Path $caCrt)) {
-    Info 'Creando la autoridad local de la sucursal (la llave no sale de este servidor)'
+    $restricciones = @(Nombres-Autoridad @($hostsVerificacion))
+    Info "Creando la autoridad local de la sucursal (la llave no sale de este servidor; solo admite: $($restricciones -join ' '))"
     $rsa = [Security.Cryptography.RSA]::Create(3072)
     $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=Autoridad local - $SucursalNombre", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
     $req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $true, $true, 0, $true))
     $req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'KeyCertSign, CrlSign'), $true))
     $req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
+    $req.CertificateExtensions.Add((Extension-NombresAutoridad $restricciones))
     $ca = $req.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddYears(10))
     [IO.File]::WriteAllBytes($caPfx, $ca.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $caClave))
     [IO.File]::WriteAllText($caCrt, (Certificado-APem $ca))
+    [IO.File]::WriteAllText($nombresCa, (($restricciones -join "`n") + "`n"))
     if (Test-Path (Join-Path $pki 'servidor.pfx')) { Remove-Item (Join-Path $pki 'servidor.pfx') -Force }
-}
+} elseif (-not (Test-Path -LiteralPath $nombresCa)) { $autoridadSinLimite = $true }
 $pfxServidor = Join-Path $pki 'servidor.pfx'; $sanArchivo = Join-Path $pki 'servidor.san'
 $renovar = $false
 if (-not (Test-Path $pfxServidor)) { $renovar = $true }
@@ -467,6 +528,8 @@ if ($renovar) {
 Proteger-Ruta $pki @($SID_LOCALSERVICE) 'RX'
 $autoridad = Certificado-DePem $caCrt
 $huellaCa = Huella-Formato $autoridad
+$venceCert = (New-Object "$X.X509Certificate2" -ArgumentList $pfxServidor, $pfxClave).NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
+$venceCa = $autoridad.NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
 
 # ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
 $reglaFw = "$NombreServicio HTTPS $Puerto"
@@ -627,7 +690,9 @@ function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfMig $clienteMysql
 # Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
 function Devolver-CuentaUnica {
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
-    $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n" }
+    $enPermisos = Base-EnPermisos $cnfMig $clienteMysql $BaseDatos $tmpMysql
+    if (-not $enPermisos) { Fallar "Se restauró la versión $versionInstalada pero no se pudo leer partial_revokes para devolver sus privilegios a la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación." }
+    $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$enPermisos``.* TO '$appUsuario'@'$h';`n" }
     $r = Invoke-Sql $cnfMig $sql $BaseDatos
     if ($r.Codigo -ne 0) { Fallar "Se restauró la versión $versionInstalada pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación." }
 }
@@ -711,6 +776,28 @@ function Cargar-Catalogos {
     Write-Host $r.Salida
     Escribir-Registro 'catálogos del SAT: no se cargaron'
     Write-Warning "No se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: $Carpeta\comando.ps1 cargar-catalogos-fiscales $destino"
+}
+# DEC-212 (N-01): una instalación nueva sobre una base que ya tiene datos la respalda antes de migrar, como la actualización; si la migración
+# falla, se devuelve ese respaldo y la base queda como estaba. Deja la ruta en $script:respaldoInstalacion ($null si la base no tenía nada).
+$script:respaldoInstalacion = $null
+function Respaldar-AntesDeMigrar {
+    $rc = Base-Vacia $cnfMig $clienteMysql $BaseDatos
+    if ($rc -eq 0) { return }
+    if ($rc -ne 1) { Fallar "N-01 (DEC-212): no se pudo comprobar si la base '$BaseDatos' tiene datos; no se migró nada." }
+    $destino = Join-Path $resp ("{0}-{1}-antes-de-instalar.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID)
+    $bien = $false
+    try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
+    if (-not $bien) { Fallar "N-01 (DEC-212): la base '$BaseDatos' ya tiene datos y no se pudo respaldar antes de migrar; no se migró nada." }
+    $script:respaldoInstalacion = $destino
+    Info "N-01: la base '$BaseDatos' ya tiene datos; respaldo antes de migrar: $destino"
+}
+function Migrar-InstalacionNueva {
+    if (Migrar-Base) { return }
+    $r = $script:respaldoInstalacion
+    if (-not $r) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
+    if (-not (Restaurar-Base $r)) { Fallar "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $r; ver LEEME, sección Recuperación." }
+    Escribir-Registro "N-01: base devuelta desde $r"
+    Fallar "Las migraciones fallaron; la base '$BaseDatos' se devolvió a como estaba antes de migrar (respaldo: $r). Corrija la causa y vuelva a correr el instalador (es repetible)."
 }
 function Configurar-PrimeraVez {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
     # §5.1: si la sucursal ya está en la base, se conserva su organización; con otro nombre el comando crearía una segunda organización y sucursal.
@@ -809,7 +896,8 @@ switch ($modo) {
         }
         # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
         if (-not $RestaurarBase) { Guardar-Parametros }
-        if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
+        if (-not $RestaurarBase) { Respaldar-AntesDeMigrar }
+        Migrar-InstalacionNueva
         if (-not $RestaurarBase) { Configurar-PrimeraVez }
         if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         Anotar-Version
@@ -890,6 +978,10 @@ Info "Instalación terminada. Versión $version, servicio $NombreServicio, https
 Write-Host "Autoridad local (copie a las PCs el archivo, nunca la llave): $caCrt"
 Write-Host "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $huellaCa"
 Write-Host 'Siguiente paso en cada PC: confiar-pc.ps1 (ver LEEME.md).'
+# DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
+Write-Host "Certificado del servidor vigente hasta el $venceCert (autoridad local: hasta el $venceCa). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
+if ($autoridadRenovada) { Write-Warning 'N-03: la autoridad local es NUEVA. Corra confiar-pc.ps1 en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza.' }
+if ($autoridadSinLimite) { Write-Warning 'DEC-212, N-03: la autoridad local de esta instalación se creó sin límite de nombres; las PC confían en ella para cualquier sitio. No se cambia sola: repita con -RenovarAutoridad cuando pueda volver a correr confiar-pc.ps1 en cada PC (LEEME, «Autoridad local y sus nombres»).' }
 if ($primerRespaldoFallo) { Write-Warning "El primer respaldo falló (ver arriba). Corrija el destino y pruebe con: powershell -File $Carpeta\respaldo.ps1" }
 if ($script:claveRecuperacionNueva) {
     Write-Host ''

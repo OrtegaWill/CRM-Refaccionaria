@@ -45,7 +45,7 @@ public sealed class AdministrarCondiciones(
             return Resultado.Fallo<CondicionesDto>(ErroresTerceros.NoExiste("Tercero"));
         }
 
-        return Resultado.Correcto(await LeerAsync(terceroId, roles, cancelacion));
+        return Resultado.Correcto(await LeerAsync(sesion.EmpresaId, terceroId, roles, cancelacion));
     }
 
     public Task<Resultado<CondicionesDto>> ReemplazarAsync(SesionActual sesion, Guid terceroId, PeticionDeCondiciones datos, CancellationToken cancelacion)
@@ -71,7 +71,7 @@ public sealed class AdministrarCondiciones(
                 }
 
                 var roles = (await RolesAsync(sesion.EmpresaId, terceroId, ct))!;
-                var antes = await LeerAsync(terceroId, roles, ct);
+                var antes = await LeerAsync(sesion.EmpresaId, terceroId, roles, ct);
                 var motivo = string.IsNullOrWhiteSpace(datos.Motivo) ? null : datos.Motivo.Trim();
                 var ahora = reloj.Ahora;
                 if (datos.Cliente is { } cliente)
@@ -158,7 +158,7 @@ public sealed class AdministrarCondiciones(
                     }
                 }
 
-                var despues = await LeerAsync(terceroId, roles, ct);
+                var despues = await LeerAsync(sesion.EmpresaId, terceroId, roles, ct);
                 var (a, d) = RegistroDeCambios.Diferencia(Foto(antes), Foto(despues));
                 if (motivo is not null)
                 {
@@ -218,26 +218,26 @@ public sealed class AdministrarCondiciones(
             return null;
         }
 
-        return [.. await sql.ListarAsync("SELECT rol FROM ter_tercero_rol WHERE tercero_id = @t", l => l.GetString(0), ct, ("@t", terceroId))];
+        return [.. await sql.ListarAsync("SELECT rol FROM ter_tercero_rol WHERE tercero_id = @t AND empresa_id = @e", l => l.GetString(0), ct, ("@t", terceroId), ("@e", empresaId))];
     }
 
-    private async Task<CondicionesDto> LeerAsync(Guid terceroId, List<string> roles, CancellationToken ct)
+    private async Task<CondicionesDto> LeerAsync(Guid empresaId, Guid terceroId, List<string> roles, CancellationToken ct)
     {
         CondicionDeClienteDto? cliente = null;
         if (roles.Contains("cliente"))
         {
             cliente = await sql.PrimeroAsync(
-                "SELECT lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, version FROM ter_condicion_cliente WHERE tercero_id = @t",
+                "SELECT lista_precio_id, descuento_porcentaje, descuento_desde, descuento_hasta, descuento_tope, vendedor_id, version FROM ter_condicion_cliente WHERE tercero_id = @t AND empresa_id = @e",
                 l => new CondicionDeClienteDto(Lectura.GuidONulo(l, 0), Lectura.DecimalONulo(l, 1), ComandosSql.FechaONula(l, 2), ComandosSql.FechaONula(l, 3), Lectura.DecimalONulo(l, 4), Lectura.GuidONulo(l, 5), l.GetInt32(6)),
-                ct, ("@t", terceroId)) ?? new CondicionDeClienteDto(null, null, null, null, null, null, 0);
+                ct, ("@t", terceroId), ("@e", empresaId)) ?? new CondicionDeClienteDto(null, null, null, null, null, null, 0);
         }
 
         CondicionDeProveedorDto? proveedorDto = null;
         if (roles.Contains("proveedor"))
         {
             proveedorDto = await sql.PrimeroAsync(
-                "SELECT condiciones_pago, plazo_entrega_dias, moneda_id, version FROM ter_condicion_proveedor WHERE tercero_id = @t",
-                l => new CondicionDeProveedorDto(Lectura.TextoONulo(l, 0), Lectura.EnteroONulo(l, 1), Lectura.GuidONulo(l, 2), l.GetInt32(3)), ct, ("@t", terceroId))
+                "SELECT condiciones_pago, plazo_entrega_dias, moneda_id, version FROM ter_condicion_proveedor WHERE tercero_id = @t AND empresa_id = @e",
+                l => new CondicionDeProveedorDto(Lectura.TextoONulo(l, 0), Lectura.EnteroONulo(l, 1), Lectura.GuidONulo(l, 2), l.GetInt32(3)), ct, ("@t", terceroId), ("@e", empresaId))
                 ?? new CondicionDeProveedorDto(null, null, null, 0);
         }
 
