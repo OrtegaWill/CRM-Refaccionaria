@@ -183,12 +183,20 @@ Las condiciones de devolución siguen en H-26 (DP-20).
 - **Si no se decide:** la fila sigue como «a medias» aunque la especificación aprobada describa los dos pasos.
 - Origen: cobertura E1, fila FR-VEN-010; SPEC-VEN-003, «Resolución».
 
+### H-45. Revertir un abono después de devolver toda la venta (dinero, defecto alto)
+
+- **Qué pasa:** venta a crédito, abono de 500, devolución total que deja saldo a favor y luego reversa de ese abono: el cliente queda debiendo 500 y además con 500 a favor.
+- **Opciones:** A) rechazar la reversa mientras exista una devolución que convirtió ese abono en saldo a favor, y decir por qué. B) permitirla y compensar automáticamente el saldo a favor; si ya se usó o se reembolsó, rechazarla.
+- **Recomendación (mía, sin fuente en la especificación):** A, es la más conservadora.
+- **Si no se decide:** el defecto sigue y no se programa. Debe corregirse antes de operar con dinero real.
+- Origen: `docs/hallazgos/2026-12-05-anticipos.md`, A1.
+
 ## Texto de aceptación (para copiar)
 
-Cubre solo H-28 a H-44; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
+Cubre solo H-28 a H-45; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
 enviar. Si prefiere dejar los técnicos al coordinador, borre H-34 a H-38.
 
 > Decido sobre la hoja de decisiones del 2026-12-05, mañana (`docs/hoja-decisiones-2026-12-05-manana.md`): H-28 A,
 > H-29 A, H-30 B, H-31 B, H-32 B, H-33 A (para E1), H-34 A, H-35 A, H-36 A (B si algún rol sembrado tiene la consulta
-> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A y H-44 A. Regístralo como
+> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A y H-45 A. Regístralo como
 > decisión. No acepto con esto ningún otro punto.
