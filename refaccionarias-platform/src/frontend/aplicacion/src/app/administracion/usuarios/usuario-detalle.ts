@@ -37,6 +37,7 @@ import {
   ETIQUETA_ESTADO_USUARIO,
   TONO_ESTADO_USUARIO,
 } from '../compartido/etiquetas';
+import { UsuarioAccesos } from './usuario-accesos';
 
 interface DescripcionDeAccion {
   readonly etiqueta: string;
@@ -95,12 +96,12 @@ const MAXIMO_DE_PAGINAS_DE_CATALOGO = 25;
 
 /**
  * Ficha de un usuario en un panel lateral (IT-016, alcance 2): edición del nombre con la versión,
- * cambios de estado, asignaciones de rol y restablecer contraseña. Todo cambio se confirma antes de
+ * cambios de estado, asignaciones de rol, historial de accesos y restablecer contraseña. Todo cambio se confirma antes de
  * llamar al servidor. Un 409 de versión no reenvía nada: ofrece recargar y la persona decide.
  */
 @Component({
   selector: 'app-usuario-detalle',
-  imports: [Aviso, Boton, Campo, Insignia, Segmentado, Selector],
+  imports: [Aviso, Boton, Campo, Insignia, Segmentado, Selector, UsuarioAccesos],
   templateUrl: './usuario-detalle.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -392,6 +392,14 @@ internal sealed class RepositorioSesiones(CoreContexto contexto) : IRepositorioS
     public async Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion) =>
         await contexto.Sesiones.Where(s => s.UsuarioId == usuarioId && s.Estado == EstadoDeSesion.Activa).ToListAsync(cancelacion);
 
-    public async Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion) =>
-        await contexto.Sesiones.AsNoTracking().Where(s => s.UsuarioId == usuarioId).OrderByDescending(s => s.CreadoEn).Take(limite).ToListAsync(cancelacion);
+    public async Task<PaginaDeDatos<Sesion>> ListarDeUsuarioEnEmpresaAsync(
+        Guid empresaId, Guid usuarioId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        var consulta = contexto.Sesiones.AsNoTracking()
+            .Where(s => s.UsuarioId == usuarioId && contexto.Sucursales.Any(x => x.Id == s.SucursalId && x.EmpresaId == empresaId));
+        var total = await consulta.CountAsync(cancelacion);
+        var datos = await consulta.OrderByDescending(s => s.CreadoEn).ThenByDescending(s => s.Id)
+            .Skip(pagina.Saltar).Take(pagina.Tamano).ToListAsync(cancelacion);
+        return new PaginaDeDatos<Sesion>(datos, pagina.Pagina, pagina.Tamano, total);
+    }
 }
