@@ -26,7 +26,8 @@ public sealed record TerceroDto(
     IReadOnlyList<string> Roles,
     ContactoPrincipalDto? ContactoPrincipal,
     int Version,
-    DateTimeOffset CreadoEn);
+    DateTimeOffset CreadoEn,
+    string? ClaveExterna);
 
 /// <summary>Cuerpo del alta y del cambio. Alta rápida: basta <c>nombre</c> y <c>telefono</c>. En el cambio, un campo ausente no cambia.</summary>
 public sealed record PeticionDeTercero(
@@ -61,15 +62,15 @@ public sealed record FiltroDeTerceros(string? Texto, string? Rol, string? Estado
 internal sealed class LectorDeTerceros(ComandosSql sql)
 {
     public const string Columnas =
-        "t.id, t.tipo_persona, t.nombre, t.nombre_comercial, t.identificador_fiscal, t.clasificacion_id, t.estado, t.bloqueado_ventas, t.bloqueado_compras, t.es_publico_general, t.incompleto, t.version, t.creado_en";
+        "t.id, t.tipo_persona, t.nombre, t.nombre_comercial, t.identificador_fiscal, t.clasificacion_id, t.estado, t.bloqueado_ventas, t.bloqueado_compras, t.es_publico_general, t.incompleto, t.version, t.creado_en, t.clave_externa";
 
     private sealed record Fila(
         Guid Id, string Tipo, string Nombre, string? Comercial, string? Identificador, Guid? Clasificacion, string Estado, bool BloqueoVentas, bool BloqueoCompras, bool Publico,
-        bool Incompleto, int Version, DateTimeOffset CreadoEn);
+        bool Incompleto, int Version, DateTimeOffset CreadoEn, string? ClaveExterna);
 
     private static Fila Mapa(DbDataReader l) => new(
         l.GetGuid(0), l.GetString(1), l.GetString(2), Lectura.TextoONulo(l, 3), Lectura.TextoONulo(l, 4), Lectura.GuidONulo(l, 5), l.GetString(6), l.GetBoolean(7), l.GetBoolean(8),
-        l.GetBoolean(9), l.GetBoolean(10), l.GetInt32(11), ComandosSql.Fecha(l, 12));
+        l.GetBoolean(9), l.GetBoolean(10), l.GetInt32(11), ComandosSql.Fecha(l, 12), Lectura.TextoONulo(l, 13));
 
     public async Task<IReadOnlyList<TerceroDto>> CargarAsync(Guid empresaId, IReadOnlyList<Guid> ids, CancellationToken ct)
     {
@@ -96,7 +97,7 @@ internal sealed class LectorDeTerceros(ComandosSql sql)
             {
                 resultado.Add(new TerceroDto(
                     f.Id, f.Tipo, f.Nombre, f.Comercial, f.Identificador, f.Clasificacion, f.Estado, f.BloqueoVentas, f.BloqueoCompras, f.Publico, f.Incompleto, [.. roles[id]],
-                    principales.GetValueOrDefault(id), f.Version, f.CreadoEn));
+                    principales.GetValueOrDefault(id), f.Version, f.CreadoEn, f.ClaveExterna));
             }
         }
 
@@ -640,6 +641,7 @@ public sealed class AdministrarTerceros(
         ["bloqueadoCompras"] = t.BloqueadoCompras,
         ["incompleto"] = t.Incompleto,
         ["roles"] = string.Join(",", t.Roles),
+        ["claveExterna"] = t.ClaveExterna,
     };
 
     /// <summary>Registra un cambio de un tercero hecho desde otro caso de uso del módulo (contactos, direcciones, condiciones): bitácora propia y el evento.</summary>
@@ -788,6 +790,34 @@ public sealed class TercerosEnProceso(ComandosSql sql, PublicoEnGeneral publico)
         }
 
         return nombres;
+    }
+
+    public async Task<IReadOnlyDictionary<string, TerceroResumen>> BuscarPorClavesExternasAsync(Guid empresaId, IReadOnlyCollection<string> claves, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(claves);
+        var pedidas = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var clave in claves.Where(c => !string.IsNullOrWhiteSpace(c)))
+        {
+            _ = pedidas.TryAdd(clave.Trim().Normalize(), clave);
+        }
+
+        var resultado = new Dictionary<string, TerceroResumen>(StringComparer.OrdinalIgnoreCase);
+        foreach (var lote in pedidas.Keys.Chunk(500))
+        {
+            var encontradas = await sql.ListarAsync(
+                $"SELECT clave_externa, id FROM ter_tercero WHERE empresa_id = @e AND clave_externa IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Clave: l.GetString(0), Id: l.GetGuid(1)), cancelacion, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]);
+            var terceros = (await _lector.CargarAsync(empresaId, [.. encontradas.Select(x => x.Id)], cancelacion)).ToDictionary(t => t.Id);
+            foreach (var (clave, id) in encontradas)
+            {
+                if (pedidas.TryGetValue(clave.Normalize(), out var pedida))
+                {
+                    resultado[pedida] = Resumen(terceros[id]);
+                }
+            }
+        }
+
+        return resultado;
     }
 
     public async Task<CondicionesDeCliente?> CondicionesDeClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
