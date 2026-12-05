@@ -84,32 +84,39 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
             }
           </dd>
         </dl>
-        <ui-campo
-          etiqueta="Importe a aplicar"
-          [valor]="texto()"
-          [error]="errorDeImporte()"
-          [deshabilitado]="fase() !== 'libre'"
-          (valorChange)="cambiar($event)"
-        />
-        <p class="texto">
-          No se genera cambio: solo se aplica hasta lo que falta por cobrar. El resto se cobra
-          después en caja.
-        </p>
-        <div class="acciones">
-          <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
-            Cancelar
-          </button>
-          <button
-            uiBoton
-            type="button"
-            variante="primario"
-            data-aplicar
-            [disabled]="fase() !== 'libre' || importeValido() === null"
-            (click)="aplicar()"
-          >
-            Aplicar saldo a favor
-          </button>
-        </div>
+        <form class="formulario" novalidate (submit)="alEnviar($event)">
+          <ui-campo
+            etiqueta="Importe a aplicar"
+            [valor]="texto()"
+            [error]="errorDeImporte()"
+            [deshabilitado]="fase() !== 'libre'"
+            (valorChange)="cambiar($event)"
+          />
+          <p class="texto">
+            No se genera cambio: solo se aplica hasta lo que falta por cobrar. El resto se cobra
+            después en caja.
+          </p>
+          <div class="acciones">
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              [disabled]="fase() !== 'libre'"
+              (click)="ref.cerrar(false)"
+            >
+              Cancelar
+            </button>
+            <button
+              uiBoton
+              type="submit"
+              variante="primario"
+              data-aplicar
+              [disabled]="fase() !== 'libre' || importeValido() === null"
+            >
+              Aplicar saldo a favor
+            </button>
+          </div>
+        </form>
       } @else if (!error()) {
         <p class="texto" role="status">Leyendo el documento…</p>
       }
@@ -169,6 +176,8 @@ export class SaldoFavorDialogo {
   });
 
   constructor() {
+    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: cerrar permitiría capturarla otra vez (regla dura 11).
+    this.ref.guardia = () => this.fase() === 'libre';
     void this.leer();
   }
 
@@ -204,6 +213,11 @@ export class SaldoFavorDialogo {
         mensaje: 'El documento ya no tiene saldo por cobrar.',
         recargar: false,
       });
+  }
+
+  protected alEnviar(evento: Event): void {
+    evento.preventDefault();
+    void this.aplicar();
   }
 
   protected async aplicar(): Promise<void> {
