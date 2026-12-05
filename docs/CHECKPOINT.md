@@ -1,5 +1,23 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-220 registrada (bitácora entre sucursales)
+
+- Responde H-04. Falta programarla (sin lanzar) y precisar SPEC-CORE-002 §5.1. Precisado: las entradas sin sucursal siguen visibles con el permiso en alguna sucursal. Siguiente decisión DEC-221; siguiente iteración IT-354.
+
+## 5 de diciembre, 9:35 a.m.: relevo «refac»
+
+- Continuar desde `docs/relevo-refac.md` (pendientes completos). Orden vigente: no lanzar tareas.
+
+## 5 de diciembre, 8:25 a.m.: límite de uso alcanzado, sesión detenida
+
+- Sin agentes en curso. La fila `fila.sh` quedó detenida; faltan por subir las ramas desde IT-350 en su arreglo, más IT-342 (ya revisada, PASA, agregada a la fila).
+- Integrado hasta PR 188. Abiertos: 189 a 192, sin integrar. **PR 190 falla** en «Frontend (windows-latest)» (iter/IT-340-releer-al-cerrar: IT-340: corte, reversa y abono releen la pantalla al cerrar): revisar antes de integrar.
+- Sin lanzar: IT-343, IT-344 y lo programable de DEC-219. IT-353 detenida hasta que se pida (H-48 A ya decidida).
+
+## 5 de diciembre: DEC-219 registrada (H-28 a H-48)
+
+- Nada nuevo lanzado (orden de no lanzar tareas). Programable cuando Ortega lo pida: H-28, H-29, H-31, H-32, H-37, H-39, H-40, H-45, H-46, H-48 y H-47 (antes del taller); documentos: H-30, H-33 a H-36, H-41 a H-44. Siguiente decisión DEC-220; siguiente iteración IT-354.
+
 ## 5 de diciembre, 8:05 a.m.: Ortega pide no lanzar más tareas y terminar las que están
 
 - Controles de capacidad cancelados. No se lanzan iteraciones ni auditorías nuevas; IT-343 e IT-344 quedan en cola sin lanzar.
