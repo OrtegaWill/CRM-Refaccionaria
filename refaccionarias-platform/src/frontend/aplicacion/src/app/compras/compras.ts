@@ -163,7 +163,9 @@ export class Compras {
       titulo: 'Registrar compra',
       ancho: 'amplio',
     });
-    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+    // Se relee aunque cierre sin compra: «ya estaba registrada» o una consulta pueden cerrar así con la compra ya guardada.
+    await firstValueFrom(ref.cerrado);
+    this.lista()?.recargar();
   }
 
   protected async ver(c: Compra): Promise<void> {
