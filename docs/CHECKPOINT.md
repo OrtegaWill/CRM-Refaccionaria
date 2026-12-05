@@ -1,5 +1,26 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-232, enmienda H-40 aprobada
+
+- SC-028. Lanzada IT-371 (servidor). IT-372 queda como ficha de V4, sin autorizar. Siguiente decisión DEC-233; siguiente iteración IT-373.
+
+## 5 de diciembre, 17:50: control
+
+- En CI: 216, 218, 219; IT-364 espera turno. IT-366 e IT-367 en revisión. Lanzadas IT-369 (C5), IT-370 (controles) y la propuesta de enmienda H-40 para aprobación de Ortega. Siguiente iteración IT-371.
+
+## 5 de diciembre, 17:47: IT-362 integrada
+
+- PR 217 integrado. En CI: 216, 218, 219. IT-367 entregada; IT-366 ampliada a `terceros.spec.ts`. IT-368 en espera de autorización de Ortega (comando denegado; verificación incompleta).
+
+## 5 de diciembre, 17:30: control
+
+- En CI: 216, 217, 218 y 219; IT-364 espera turno. Servidor ocioso: se reinició el MySQL de pruebas (estaba en 2.7 de 3 GB; ahora 0.8) y se lanzaron IT-366 (H-28), IT-367 (H-31) e IT-368 (ayudas de prueba). Siguiente iteración IT-369.
+
+## 5 de diciembre, 17:10: control
+
+- PR 216 (IT-343) con una prueba de ventas en rojo (BR-CAT-007); en corrección, reserva ampliada a `CotizacionListaUnicaPruebas.cs`. PR 217 (IT-362) en CI; IT-363 espera turno. IT-364 e IT-365 en revisión.
+- Servidor con poca memoria (unos 650 MB disponibles; MySQL de pruebas en 2.7 de 3 GB): no se lanzan programadores nuevos.
+
 ## 5 de diciembre, 16:50: control
 
 - En CI: 216 (IT-343). IT-362 terminada, espera paquete con IT-363. Lanzadas IT-364 (P-23) e IT-365 (P-18). Siguiente iteración IT-366.
