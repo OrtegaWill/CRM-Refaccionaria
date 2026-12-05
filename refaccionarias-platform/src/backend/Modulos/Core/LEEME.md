@@ -32,4 +32,12 @@ Poner, cambiar o quitar un valor de nivel `organizacion` exige `core.parametro.e
 
 ## Costos en la bitácora (IT-158, DEC-195; revisado en IT-233)
 
-`GET /core/bitacora` (única ruta de lectura; no hay detalle ni exportación) entrega `"[oculto]"` en los campos que cada módulo declara con un `CamposReservadosDeBitacora(permiso, campos)` registrado como singleton, en cualquier nivel y sin distinguir mayúsculas. CORE no nombra permisos ajenos. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora lo declara su módulo. Hoy solo CAT (`costoReferencia`); INV, COM y VEN no anotan costos.
+`GET /core/bitacora` (única ruta de lectura; no hay detalle ni exportación; los reservados se abren con el permiso en la sucursal de cada registro, y en los registros sin sucursal con la de la sesión) entrega `"[oculto]"` en los campos que cada módulo declara con un `CamposReservadosDeBitacora(permiso, campos)` registrado como singleton, en cualquier nivel y sin distinguir mayúsculas. CORE no nombra permisos ajenos. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora lo declara su módulo. Hoy solo CAT (`costoReferencia`); INV, COM y VEN no anotan costos.
+
+## Alcance de la bitácora entre sucursales (DEC-220, IT-357)
+
+Solo salen las sucursales de la empresa (también las de baja) donde la persona tiene `core.bitacora.consultar`, más las entradas sin sucursal. **Trampa:** ese permiso exige alcance de empresa (DEC-099), así que hoy quien lo tiene ve todas; el filtro solo se nota si esa exigencia cambia (las pruebas la sustituyen). No uses `IAlcanceDeConsulta` aquí: omite las sucursales de baja.
+
+## Historial de accesos (FR-CORE-006, DEC-226, IT-357)
+
+`GET /core/usuarios/{id}/accesos?pagina&tamano` (`core.usuario.administrar`), `Cache-Control: no-store`, solo lectura. Usuario visible para la empresa (404 si no) y solo filas de `core_sesion` con sucursal de la empresa; las filas sin sucursal no salen (provisional, duda A2). No se purga ningún acceso (A3 provisional). Pantalla pendiente (CP-CORE-66).

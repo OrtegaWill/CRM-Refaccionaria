@@ -36,6 +36,24 @@ export interface Asignacion {
 /** Cambios de estado de un usuario: cada uno es `POST /core/usuarios/{id}/<accion>`. */
 export type AccionDeUsuario = 'bloquear' | 'desbloquear' | 'desactivar' | 'reactivar';
 
+export type EstadoDeAcceso = 'activa' | 'cerrada' | 'rechazada';
+
+/**
+ * Una fila de `GET /core/usuarios/{id}/accesos` (SPEC-CORE-001 §5.1): una sesión o un intento rechazado. `estado` es el
+ * guardado: `activa` no indica que alguien esté conectado.
+ */
+export interface Acceso {
+  readonly id: string;
+  readonly usuarioId: string;
+  readonly sucursalId: string | null;
+  readonly estado: EstadoDeAcceso;
+  readonly motivo: string | null;
+  /** La del inicio o del intento. */
+  readonly fecha: string;
+  readonly cerradaEn: string | null;
+  readonly dispositivoId: string | null;
+}
+
 /** Alta de usuario; `contrasena` solo viaja cuando el administrador la captura (sin IT-015). */
 export interface DatosDeUsuarioNuevo {
   readonly nombreAcceso: string;

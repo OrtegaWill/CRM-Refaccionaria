@@ -89,6 +89,9 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
  *   capturado** con una `Idempotency-Key` estable: un reintento tras un corte usa la misma clave.
  * - **Sin contar nunca es cero (criterio 5):** lo que no se capturó se ve como «Sin contar», no se envía y no genera
  *   diferencia (DEC-127). Un cero real se escribe y se envía como 0.
+ * - **Corte por línea (H-46, DEC-226):** los movimientos se cuentan de la apertura a la captura vigente de cada línea; una
+ *   línea sin contar no tiene movimientos ni diferencia. Si cerrar responde `inv.conteo.recaptura_requerida`, se nombran
+ *   las líneas, que se vuelven a capturar (o se cancela el conteo).
  * - Cerrar calcula diferencias; autorizar (otra persona, no quien contó) genera un ajuste con sus movimientos; cancelar
  *   no tiene efecto. Todo con `version`.
  */
@@ -136,6 +139,20 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                   e.cuerpo?.['estado'] === 'cerrado' ? 'Autorice o cancele primero' : 'Revise'
                 }}
                 el conteo {{ e.cuerpo?.['conteoId'] }}.</span
+              >
+            }
+            @if (sinCorte().length) {
+              <ul data-recaptura>
+                @for (l of sinCorte(); track l.lineaId) {
+                  <li>
+                    <code>{{ l.codigo || 'Producto sin código' }}</code>: falta volver a capturarlo.
+                  </li>
+                }
+              </ul>
+              <span
+                >Vuelve a contar esos productos: de cada uno escribe la cantidad total contada (no
+                sumes lecturas a lo anterior), guarda la captura y cierra otra vez. Si no se pueden
+                volver a contar, cancela el conteo.</span
               >
             }
             @if (ajustadasDespues().length) {
@@ -200,7 +217,9 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
             />
             <p class="ayuda" data-ayuda-captura>
               Cada lectura del lector suma una pieza al total del producto. Si escribes una
-              cantidad, reemplaza ese total. Lo que se guarda reemplaza lo contado antes.
+              cantidad, reemplaza ese total. Lo que se guarda reemplaza lo contado antes. Cuenta
+              cada producto completo y guárdalo de una vez: sus movimientos se descuentan solo hasta
+              el momento en que guardas.
             </p>
             <div class="acciones">
               <button uiBoton type="submit" variante="primario" data-agregar-captura>
@@ -357,7 +376,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                     <th scope="col" class="cifra">Contado</th>
                     @if (!ciego()) {
                       <th scope="col" class="cifra">Existencia al abrir</th>
-                      <th scope="col" class="cifra">Movimientos durante</th>
+                      <th scope="col" class="cifra">Movimientos hasta la captura</th>
                       <th scope="col" class="cifra">Diferencia</th>
                     }
                   </tr>
@@ -392,7 +411,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                       </td>
                       @if (!ciego()) {
                         <td class="cifra">{{ cant(l.existenciaFoto) }}</td>
-                        <td class="cifra">{{ cant(l.movimientosDurante) }}</td>
+                        <td class="cifra" data-movimientos>{{ movimientos(l) }}</td>
                         <td class="cifra" data-diferencia>
                           @if (sinContar(l)) {
                             <span>—</span>
@@ -518,6 +537,12 @@ export class ConteoDetalle {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorAccion = signal<ErrorDeApi | null>(null);
+  /** H-46: las líneas capturadas sin corte de movimientos, que impiden cerrar. */
+  protected readonly sinCorte = computed(() => {
+    const e = this.errorAccion();
+    const lineas = e?.codigo === 'inv.conteo.recaptura_requerida' ? e.cuerpo?.['lineas'] : null;
+    return Array.isArray(lineas) ? (lineas as { lineaId: string; codigo: string }[]) : [];
+  });
   /** R27-2: las líneas que otro conteo ya ajustó. */
   protected readonly ajustadasDespues = computed(() => {
     const e = this.errorAccion();
@@ -609,8 +634,14 @@ export class ConteoDetalle {
     return !this.sinContar(l) && !esIgual(l.diferencia ?? 0, 0);
   }
 
-  protected conSigno(n: number | undefined): string {
-    if (n === undefined) return '';
+  /** Sin contar, o sin corte, no hay movimientos que decir: un guion, nunca un cero. */
+  protected movimientos(l: LineaDeConteo): string {
+    const n = l.movimientosDurante ?? null;
+    return this.sinContar(l) || n === null ? '—' : cantidad(n);
+  }
+
+  protected conSigno(n: number | null | undefined): string {
+    if (n === undefined || n === null) return '—';
     return esMayor(n, 0) ? `+${cantidad(n)}` : cantidad(n);
   }
 
@@ -733,7 +764,7 @@ export class ConteoDetalle {
             y.codigo.toLowerCase() === minus ||
             y.codigos.some((k) => k.codigo.toLowerCase() === minus),
         ) ?? (c.valor.datos.length === 1 ? c.valor.datos[0] : undefined);
-      // Un producto que no estaba en la foto se agrega con existencia 0: no hay captura previa.
+      // Un producto que no estaba en el conteo no tiene captura previa; su existencia al abrir la calcula el servidor.
       if (x) return { conceptoId: x.id, codigo: x.codigo, nombre: x.nombre, base: 0 };
     }
     return { motivo: 'No se encontró ese código. Revisa el código o escanéalo de nuevo.' };
@@ -979,7 +1010,7 @@ export class ConteoDetalle {
     const si = await confirmar(this.superposicion, {
       titulo: 'Cerrar conteo',
       mensaje:
-        'Al cerrar se calculan las diferencias contra la existencia al abrir, ajustada por los movimientos ocurridos durante el conteo. Lo que no se contó queda «Sin contar» y no genera diferencia.',
+        'Al cerrar se calculan las diferencias contra la existencia al abrir, ajustada, línea por línea, por los movimientos ocurridos entre la apertura y la captura de cada línea. Lo vendido o recibido después de capturar no cambia la diferencia. Lo que no se contó queda «Sin contar» y no genera diferencia.',
       textoConfirmar: 'Cerrar conteo',
     });
     if (!si) return;
@@ -1112,6 +1143,8 @@ export class ConteoDetalle {
     this.ocupado.set(false);
     if (!r.ok) {
       this.errorAccion.set(r.error);
+      // H-46: lo siguiente es volver a contar; el lector queda listo.
+      if (r.error.codigo === 'inv.conteo.recaptura_requerida') this.enfocar(this.campoCodigo());
       return;
     }
     this.notificaciones.mostrar(exito);

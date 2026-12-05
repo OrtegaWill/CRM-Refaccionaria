@@ -49,8 +49,8 @@ internal sealed class RepositorioDeSesionesConChoque(IRepositorioSesiones intern
     public Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion) =>
         interno.ListarActivasParaModificarAsync(usuarioId, cancelacion);
 
-    public Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion) =>
-        interno.ListarDeUsuarioAsync(usuarioId, limite, cancelacion);
+    public Task<PaginaDeDatos<Sesion>> ListarDeUsuarioEnEmpresaAsync(Guid empresaId, Guid usuarioId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        interno.ListarDeUsuarioEnEmpresaAsync(empresaId, usuarioId, pagina, cancelacion);
 
     public async Task GuardarAsync(CancellationToken cancelacion)
     {

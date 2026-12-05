@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-360 (caja, DEC-224):** reserva `Modulos/Caja/`, `ventas/turno*` y `comprobante*`, SPEC-POS-001, `permisos.md`, casos y criterios. **IT-361 (H-19):** reserva `Modulos/Compras/` y SPEC-COM-001. **IT-343** amplía a `ErroresCatalogo.cs`, LEEME y mensajes de catálogo.
+
 **IT-359 (H-03 B):** reserva `app/credito/abono-formulario.{ts,spec.ts}`, su LEEME y SPEC-FIN-001. **IT-343 e IT-344 lanzadas** con las reservas de sus fichas, sobre `main`.
 
 **IT-358 (pantallas H-46, H-39, mensaje H-45):** reserva `conteo-detalle`, `inventarios.mensajes.ts`, `administracion/usuarios/`, `nucleo/administracion/` y mensajes de abonos.

@@ -43,6 +43,8 @@ internal static class RutasDeUsuarios
         grupo.MapPost("/usuarios/{id:guid}/restablecer-contrasena", RestablecerContrasenaAsync).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
 
+        grupo.MapGet("/usuarios/{id:guid}/accesos", ListarAccesosAsync).ConPermiso(Permiso);
+
         grupo.MapGet("/usuarios/{id:guid}/asignaciones", ListarAsignacionesAsync).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/asignaciones", AsignarAsync).ConPermiso(Permiso).WithMetadata(limite);
         grupo.MapDelete("/usuarios/{id:guid}/asignaciones/{asignacionId:guid}", QuitarAsync).ConPermiso(Permiso);
@@ -143,6 +145,20 @@ internal static class RutasDeUsuarios
         }
 
         return RutasComunes.Respuesta(http, resultado);
+    }
+
+    /// <summary>Historial de accesos (SPEC-CORE-001 §5.1): solo lectura y sin almacenar la respuesta.</summary>
+    private static async Task<IResult> ListarAccesosAsync(
+        Guid id, HttpContext http, IContextoOperacion contexto, ConsultarHistorialDeAccesos caso, CancellationToken cancelacion)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (!RutasComunes.TryLeerPagina(http, out var pagina))
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var sesion = contexto.SesionRequerida;
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, pagina, cancelacion));
     }
 
     private static async Task<IResult> ListarAsignacionesAsync(
