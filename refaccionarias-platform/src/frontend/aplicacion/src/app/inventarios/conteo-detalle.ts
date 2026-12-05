@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -60,6 +61,17 @@ interface Pendiente {
   readonly base: number;
   /** Lo que otra persona dejó en este producto cuando el modo es «reemplazar» y cambió; pide confirmar. */
   readonly conflicto: number | null;
+}
+
+/** Un producto hallado para una lectura, con lo contado que se vio en el servidor. */
+type Producto = Pick<Pendiente, 'conceptoId' | 'codigo' | 'nombre' | 'base'>;
+
+/** Una lectura que no entró a la captura: queda a la vista, con su código, hasta reintentarla o descartarla. */
+interface NoAgregada {
+  readonly id: number;
+  readonly codigo: string;
+  readonly reemplazo: number | undefined;
+  readonly motivo: string;
 }
 
 type ResultadoDeCaptura = Awaited<ReturnType<InventariosServicio['capturarConteo']>>;
@@ -191,20 +203,45 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               cantidad, reemplaza ese total. Lo que se guarda reemplaza lo contado antes.
             </p>
             <div class="acciones">
-              <button
-                uiBoton
-                type="submit"
-                variante="primario"
-                data-agregar-captura
-                [disabled]="buscando()"
-              >
+              <button uiBoton type="submit" variante="primario" data-agregar-captura>
                 Agregar a la captura
               </button>
             </div>
+            @if (leyendo() > 0) {
+              <p class="ayuda" role="status" data-leyendo>Buscando lecturas: {{ leyendo() }}.</p>
+            }
             @if (aviso()) {
               <p class="ayuda" role="status" data-aviso-captura>{{ aviso() }}</p>
             }
           </form>
+          @for (n of noAgregadas(); track n.id) {
+            <ui-aviso tono="peligro" data-no-agregada>
+              El código {{ n.codigo }}
+              @if (n.reemplazo !== undefined) {
+                <span>(cantidad {{ cant(n.reemplazo) }})</span>
+              }
+              no se agregó. {{ n.motivo }}
+              <button
+                uiBoton
+                type="button"
+                data-reintentar-lectura
+                [attr.aria-label]="'Reintentar el código ' + n.codigo"
+                (click)="reintentarLectura(n)"
+              >
+                Reintentar
+              </button>
+              <button
+                uiBoton
+                type="button"
+                variante="fantasma"
+                data-descartar-lectura
+                [attr.aria-label]="'Descartar el código ' + n.codigo"
+                (click)="descartarLectura(n.id)"
+              >
+                Descartar
+              </button>
+            </ui-aviso>
+          }
           @if (pendientes().length) {
             <section class="seccion" aria-labelledby="titulo-pendientes">
               <h3 id="titulo-pendientes">Por guardar</h3>
@@ -281,7 +318,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                   type="button"
                   variante="primario"
                   data-guardar
-                  [disabled]="ocupado() || hayConflicto() || porConfirmar()"
+                  [disabled]="ocupado() || hayConflicto() || porConfirmar() || leyendo() > 0"
                   (click)="guardarCaptura()"
                 >
                   Guardar captura
@@ -336,7 +373,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                               type="checkbox"
                               data-autorizar-linea
                               [attr.aria-label]="'Autorizar la diferencia de ' + l.nombre"
-                              [checked]="seleccionadas().has(l.id)"
+                              [checked]="!desmarcadas().has(l.id)"
                               (change)="alternarLinea(l.id, $any($event.target).checked)"
                             />
                           }
@@ -386,7 +423,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               uiBoton
               type="button"
               data-cerrar
-              [disabled]="ocupado() || pendientes().length > 0 || porConfirmar()"
+              [disabled]="ocupado() || pendientes().length > 0 || porConfirmar() || sinTerminar()"
               (click)="cerrar()"
             >
               Cerrar conteo
@@ -398,7 +435,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               type="button"
               variante="destructivo"
               data-cancelar
-              [disabled]="ocupado() || porConfirmar()"
+              [disabled]="ocupado() || porConfirmar() || preparando()"
               (click)="cancelar()"
             >
               Cancelar conteo
@@ -410,13 +447,19 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               type="button"
               variante="primario"
               data-autorizar
-              [disabled]="ocupado() || porConfirmar() || seleccionadas().size === 0"
+              [disabled]="ocupado() || porConfirmar() || nadaMarcado()"
+              [attr.aria-busy]="preparando()"
               (click)="autorizar()"
             >
               Autorizar diferencias
             </button>
           }
         </div>
+        @if (preparando()) {
+          <p class="ayuda" role="status" data-preparando>
+            Revisando las diferencias de todo el conteo…
+          </p>
+        }
         @if (pendientes().length > 0 && c.estado === 'abierto') {
           <p class="ayuda" data-ayuda-cerrar>Guarda la captura antes de cerrar el conteo.</p>
         }
@@ -498,12 +541,35 @@ export class ConteoDetalle {
   protected readonly errorCodigo = signal<string | null>(null);
   protected readonly errorCantidad = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
-  protected readonly buscando = signal(false);
+  /** Lecturas del lector que todavía se están buscando. */
+  protected readonly leyendo = signal(0);
+  protected readonly noAgregadas = signal<readonly NoAgregada[]>([]);
+  protected readonly sinTerminar = computed(
+    () => this.leyendo() > 0 || this.noAgregadas().length > 0,
+  );
+  /** Las lecturas se aplican una tras otra, en el orden en que se leyeron. */
+  private cola: Promise<void> = Promise.resolve();
+  /** Cambia cuando la captura se desecha: lo que seguía en vuelo ya no entra. */
+  private epoca = 0;
+  private numeroDeLectura = 0;
+  /** La consulta de líneas más reciente: la respuesta de una anterior no se aplica. */
+  private consulta = 0;
+  private destruida = false;
   private readonly campoCodigo = viewChild('campoCodigo', { read: ElementRef });
   private readonly campoCantidad = viewChild('campoCantidad', { read: ElementRef });
 
   // autorización
-  protected readonly seleccionadas = signal<ReadonlySet<string>>(new Set());
+  /** Las diferencias desmarcadas, por id de línea: se conservan al paginar y al buscar. */
+  protected readonly desmarcadas = signal<ReadonlySet<string>>(new Set());
+  /** Se está leyendo el conteo completo antes de pedir la confirmación. */
+  protected readonly preparando = signal(false);
+  /** Con todo el conteo a la vista y ninguna diferencia marcada no hay nada que autorizar. */
+  protected readonly nadaMarcado = computed(
+    () =>
+      !this.qTabla() &&
+      this.total() <= TAMANO_DE_LINEAS &&
+      !this.lineas().some((l) => this.hayDiferencia(l) && !this.desmarcadas().has(l.id)),
+  );
 
   protected etiqueta = (e: Conteo['estado']) => ETIQUETA_DE_CONTEO[e];
   protected tono = (e: Conteo['estado']) => TONO_DE_CONTEO[e];
@@ -513,9 +579,13 @@ export class ConteoDetalle {
 
   constructor() {
     void this.almacenes.asegurar();
+    inject(DestroyRef).onDestroy(() => (this.destruida = true));
     capturaDeLaSesion(
-      () => this.pendientes().length > 0 || this.porConfirmar(),
+      () => this.pendientes().length > 0 || this.porConfirmar() || this.sinTerminar(),
       () => {
+        this.desecharLecturas();
+        this.consulta++;
+        this.desmarcadas.set(new Set());
         this.envio.descartar();
         this.pendientes.set([]);
         this.codigo.set('');
@@ -545,6 +615,7 @@ export class ConteoDetalle {
   }
 
   protected async cargar(): Promise<void> {
+    const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
     const r = await this.api.obtenerConteo(this.id, {
@@ -552,6 +623,7 @@ export class ConteoDetalle {
       tamano: TAMANO_DE_LINEAS,
       q: this.qTabla() || undefined,
     });
+    if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (!r.ok) {
       this.error.set(r.error);
@@ -565,7 +637,6 @@ export class ConteoDetalle {
     const lineas = c.lineas ?? [];
     this.lineas.set(lineas);
     this.total.set(c.totalLineas);
-    this.seleccionadas.set(new Set(lineas.filter((l) => this.hayDiferencia(l)).map((l) => l.id)));
     this.reconciliar(lineas);
   }
 
@@ -630,13 +701,14 @@ export class ConteoDetalle {
 
   protected enviarCaptura(evento: Event): void {
     evento.preventDefault();
-    void this.resolverCodigo();
+    this.resolverCodigo();
   }
 
-  /** El producto del código: primero lo que ya se ve, luego el conteo mismo (`q`) y al final el catálogo, si hay permiso. */
-  private async buscarProducto(
-    t: string,
-  ): Promise<{ conceptoId: string; codigo: string; nombre: string; base: number } | null> {
+  /**
+   * El producto del código: primero lo que ya se ve, luego el conteo mismo (`q`) y al final el catálogo, si hay permiso.
+   * Una consulta que falla no es «no existe»: se devuelve su motivo.
+   */
+  private async buscarProducto(t: string): Promise<Producto | { readonly motivo: string }> {
     const minus = t.toLowerCase();
     const deLinea = (l: LineaDeConteo) => ({
       conceptoId: l.conceptoId,
@@ -646,39 +718,32 @@ export class ConteoDetalle {
     });
     const enPantalla = this.lineas().find((l) => l.codigo.toLowerCase() === minus);
     if (enPantalla) return deLinea(enPantalla);
-    this.buscando.set(true);
-    try {
-      const r = await this.api.obtenerConteo(this.id, { pagina: 1, tamano: 5, q: t });
-      if (r.ok) {
-        const l = r.valor.lineas ?? [];
-        const hallada =
-          l.find((x) => x.codigo.toLowerCase() === minus) ?? (l.length === 1 ? l[0] : undefined);
-        if (hallada) return deLinea(hallada);
-      }
-      if (this.puedeBuscarConceptos()) {
-        const c = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: t });
-        if (c.ok) {
-          const x =
-            c.valor.datos.find(
-              (y) =>
-                y.codigo.toLowerCase() === minus ||
-                y.codigos.some((k) => k.codigo.toLowerCase() === minus),
-            ) ?? (c.valor.datos.length === 1 ? c.valor.datos[0] : undefined);
-          // Un producto que no estaba en la foto se agrega con existencia 0: no hay captura previa.
-          if (x) return { conceptoId: x.id, codigo: x.codigo, nombre: x.nombre, base: 0 };
-        }
-      }
-      return null;
-    } finally {
-      this.buscando.set(false);
+    const r = await this.api.obtenerConteo(this.id, { pagina: 1, tamano: 5, q: t });
+    if (!r.ok) return { motivo: r.error.mensaje };
+    const l = r.valor.lineas ?? [];
+    const hallada =
+      l.find((x) => x.codigo.toLowerCase() === minus) ?? (l.length === 1 ? l[0] : undefined);
+    if (hallada) return deLinea(hallada);
+    if (this.puedeBuscarConceptos()) {
+      const c = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: t });
+      if (!c.ok) return { motivo: c.error.mensaje };
+      const x =
+        c.valor.datos.find(
+          (y) =>
+            y.codigo.toLowerCase() === minus ||
+            y.codigos.some((k) => k.codigo.toLowerCase() === minus),
+        ) ?? (c.valor.datos.length === 1 ? c.valor.datos[0] : undefined);
+      // Un producto que no estaba en la foto se agrega con existencia 0: no hay captura previa.
+      if (x) return { conceptoId: x.id, codigo: x.codigo, nombre: x.nombre, base: 0 };
     }
+    return { motivo: 'No se encontró ese código. Revisa el código o escanéalo de nuevo.' };
   }
 
   /**
-   * Cada lectura suma una pieza al total del producto en pantalla; escribir una cantidad la reemplaza (DEC-129, punto 10).
-   * Al servidor viaja el total, que reemplaza lo contado antes: por eso el total por guardar se ve siempre.
+   * Toma lo escrito y vacía los campos antes de buscar: el lector puede teclear el siguiente código sin esperar. Cada
+   * lectura entra a la cola y agrega lo suyo (L29).
    */
-  private async resolverCodigo(): Promise<void> {
+  private resolverCodigo(): void {
     const t = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     const escrita = textoDelCampo(this.campoCantidad(), this.cantidadTexto()).trim();
     this.aviso.set(null);
@@ -695,12 +760,55 @@ export class ConteoDetalle {
       return;
     }
     this.errorCodigo.set(null);
-    const p = await this.buscarProducto(t);
-    if (!p) {
-      this.errorCodigo.set('No se encontró ese código. Revisa el código o escanéalo de nuevo.');
-      this.enfocar(this.campoCodigo());
-      return;
-    }
+    vaciarCampo(this.campoCodigo());
+    vaciarCampo(this.campoCantidad());
+    this.codigo.set('');
+    this.cantidadTexto.set('');
+    this.enfocar(this.campoCodigo());
+    this.encolar(t, reemplazo);
+  }
+
+  private encolar(codigo: string, reemplazo: number | undefined): void {
+    const epoca = this.epoca;
+    this.leyendo.update((n) => n + 1);
+    this.cola = this.cola.then(async () => {
+      if (epoca !== this.epoca) return;
+      const p = await this.buscarProducto(codigo).catch(() => ({ motivo: 'No se pudo buscar.' }));
+      if (epoca !== this.epoca) return;
+      if ('motivo' in p) {
+        const id = ++this.numeroDeLectura;
+        this.noAgregadas.update((l) => [...l, { id, codigo, reemplazo, motivo: p.motivo }]);
+      } else {
+        this.agregarLectura(p, reemplazo);
+      }
+      this.leyendo.update((n) => n - 1);
+    });
+  }
+
+  protected reintentarLectura(n: NoAgregada): void {
+    this.descartarLectura(n.id);
+    this.encolar(n.codigo, n.reemplazo);
+    this.enfocar(this.campoCodigo());
+  }
+
+  protected descartarLectura(id: number): void {
+    this.noAgregadas.update((l) => l.filter((x) => x.id !== id));
+    this.enfocar(this.campoCodigo());
+  }
+
+  /** La captura se desecha: lo que seguía en la cola ya no entra y la cola empieza de nuevo. */
+  private desecharLecturas(): void {
+    this.epoca++;
+    this.cola = Promise.resolve();
+    this.leyendo.set(0);
+    this.noAgregadas.set([]);
+  }
+
+  /**
+   * Cada lectura suma una pieza al total del producto en pantalla; escribir una cantidad la reemplaza (DEC-129, punto 10).
+   * Al servidor viaja el total, que reemplaza lo contado antes: por eso el total por guardar se ve siempre.
+   */
+  private agregarLectura(p: Producto, reemplazo: number | undefined): void {
     const previa = this.pendientes().find((x) => x.conceptoId === p.conceptoId);
     let nuevo: Pendiente;
     if (reemplazo !== undefined) {
@@ -737,11 +845,6 @@ export class ConteoDetalle {
         ? `${p.nombre}: el total a guardar es ${cantidad(totalDe(nuevo))} (reemplaza lo anterior).`
         : `${p.nombre}: total a guardar ${cantidad(totalDe(nuevo))}.`,
     );
-    vaciarCampo(this.campoCodigo());
-    vaciarCampo(this.campoCantidad());
-    this.codigo.set('');
-    this.cantidadTexto.set('');
-    this.enfocar(this.campoCodigo());
   }
 
   /** Escribir un total en la tabla reemplaza el de ese producto. */
@@ -773,7 +876,7 @@ export class ConteoDetalle {
   protected async guardarCaptura(): Promise<void> {
     const c = this.conteo();
     if (!c || this.pendientes().length === 0 || this.ocupado() || this.hayConflicto()) return;
-    if (this.porConfirmar()) return;
+    if (this.porConfirmar() || this.leyendo() > 0) return;
     const congeladas = this.pendientes();
     const lineas: CapturaDeConteo[] = congeladas.map((p) => ({
       conceptoId: p.conceptoId,
@@ -861,7 +964,7 @@ export class ConteoDetalle {
 
   protected async cerrar(): Promise<void> {
     const c = this.conteo();
-    if (!c || this.ocupado() || this.pendientes().length > 0) return;
+    if (!c || this.ocupado() || this.pendientes().length > 0 || this.sinTerminar()) return;
     const si = await confirmar(this.superposicion, {
       titulo: 'Cerrar conteo',
       mensaje:
@@ -879,26 +982,50 @@ export class ConteoDetalle {
   }
 
   protected alternarLinea(id: string, marcada: boolean): void {
-    this.seleccionadas.update((s) => {
+    this.desmarcadas.update((s) => {
       const n = new Set(s);
-      if (marcada) n.add(id);
-      else n.delete(id);
+      if (marcada) n.delete(id);
+      else n.add(id);
       return n;
     });
   }
 
-  /** Sin `lineaIds` se autorizan todas las diferencias; con ellos, solo esas y las demás se descartan sin ajuste. */
+  /**
+   * Sin `lineaIds` se autorizan todas las diferencias; con ellos, solo esas y las demás se descartan sin ajuste. Por eso
+   * se calcula sobre el conteo completo, no sobre la página o la búsqueda a la vista, y `lineaIds` solo se omite si no
+   * hay ninguna diferencia desmarcada.
+   */
   protected async autorizar(): Promise<void> {
     const c = this.conteo();
-    if (!c || this.ocupado() || this.seleccionadas().size === 0) return;
-    const conDiferencia = this.lineas()
-      .filter((l) => this.hayDiferencia(l))
-      .map((l) => l.id);
-    const elegidas = conDiferencia.filter((id) => this.seleccionadas().has(id));
-    const todas = elegidas.length === conDiferencia.length;
+    if (!c || this.ocupado() || this.preparando() || this.nadaMarcado()) return;
+    this.errorAccion.set(null);
+    this.preparando.set(true);
+    const leidas = await this.leerTodasLasLineas(c.version);
+    this.preparando.set(false);
+    // La pantalla se cerró o la persona cambió mientras se leía: no se pregunta nada.
+    if (this.destruida || !this.conteo()) return;
+    if (!leidas.ok) {
+      this.errorAccion.set(leidas.error);
+      if (leidas.error.codigo === 'core.version_obsoleta') await this.cargar();
+      return;
+    }
+    const diferencias = leidas.lineas.filter((l) => this.hayDiferencia(l)).map((l) => l.id);
+    const elegidas = diferencias.filter((id) => !this.desmarcadas().has(id));
+    if (elegidas.length === 0) {
+      this.errorAccion.set({
+        clase: 'regla',
+        mensaje: 'No hay ninguna diferencia marcada para autorizar en todo el conteo.',
+        recargar: false,
+      });
+      return;
+    }
+    const descartadas = diferencias.length - elegidas.length;
+    const todas = descartadas === 0;
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Autorizar diferencias',
       mensaje:
+        `Contando todas las páginas del conteo, se autorizan ${elegidas.length} de ${diferencias.length} diferencias` +
+        (todas ? '. ' : ` y ${descartadas} que desmarcaste se descartan sin ajuste. `) +
         'Se genera un ajuste con un movimiento por cada diferencia autorizada. Las diferencias que no marcaste se descartan sin ajuste. Quien contó no puede autorizar.',
       textoConfirmar: 'Autorizar diferencias',
       obligatorio: false,
@@ -916,9 +1043,37 @@ export class ConteoDetalle {
     );
   }
 
+  /** Todas las líneas del conteo, sin búsqueda, y de la misma versión que se está autorizando. */
+  private async leerTodasLasLineas(
+    version: number,
+  ): Promise<
+    | { readonly ok: true; readonly lineas: readonly LineaDeConteo[] }
+    | { readonly ok: false; readonly error: ErrorDeApi }
+  > {
+    const lineas: LineaDeConteo[] = [];
+    for (let pagina = 1; ; pagina++) {
+      const r = await this.api.obtenerConteo(this.id, { pagina, tamano: TAMANO_DE_LINEAS });
+      if (!r.ok) return r;
+      if (r.valor.version !== version) {
+        return {
+          ok: false,
+          error: {
+            clase: 'conflicto',
+            codigo: 'core.version_obsoleta',
+            mensaje:
+              'El conteo cambió mientras lo revisabas. Ya se volvió a leer: revisa las diferencias y autoriza de nuevo.',
+            recargar: false,
+          },
+        };
+      }
+      lineas.push(...(r.valor.lineas ?? []));
+      if (pagina * TAMANO_DE_LINEAS >= r.valor.totalLineas) return { ok: true, lineas };
+    }
+  }
+
   protected async cancelar(): Promise<void> {
     const c = this.conteo();
-    if (!c || this.ocupado()) return;
+    if (!c || this.ocupado() || this.preparando()) return;
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Cancelar conteo',
       mensaje: 'Un conteo cancelado no tiene ningún efecto sobre el inventario.',
@@ -951,6 +1106,7 @@ export class ConteoDetalle {
     this.notificaciones.mostrar(exito);
     this.ajuste.set(r.valor.ajuste ?? null);
     this.pendientes.set([]);
+    this.desecharLecturas();
     await this.cargar();
   }
 }
