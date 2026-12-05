@@ -155,3 +155,7 @@ Desde IT-149 también contrasta los folios de `fis_comprobante` con su serie de 
 - **Orden de bloqueos:** egreso fallido `FOR UPDATE`; escribe el nuevo; la llave de la relación pide la factura base en compartido y después se relee (`FOR SHARE`) ella y su sustituto. Si cambió, se revierte.
 - **Pantalla:** `app/fiscal/reintentar-nota.ts` (con su servicio `ReintentoDeNotaServicio`: la ruta y la lista «Notas por rehacer» viven ahí porque `@nucleo/fiscal` no estaba reservado; pendiente de moverse).
 - **Trampas:** confirmar con el contador el reintento de un egreso `cancelado` (P3) antes de encender facturación. Pendiente de IT-152: bloquear primero el original en verificar y resolver.
+
+## Lectura con el módulo apagado (IT-261, DEC-212)
+
+Con `fis` deshabilitado responden solo 6 `GET` marcados `.LecturaHistorica()`: `/comprobantes`, `/comprobantes/{id}`, su `/xml` y `/pdf`, `/documentos/{documentoId}` y `/globales`; piden su permiso de siempre. Cola, preparación, configuración y toda escritura, 403 `core.modulo.deshabilitado`. Una ruta nueva nace sin marca (DEC-212). Prueba: `Pruebas/Integracion/Fiscal/LecturaHistoricaFiscalPruebas`.

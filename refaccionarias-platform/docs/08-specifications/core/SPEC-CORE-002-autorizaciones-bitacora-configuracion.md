@@ -130,7 +130,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.modulo.requerido_por`, con `detalle`;
   - 422 `core.modulo.procesos_abiertos`;
   - 422 `core.modulo.obligatorio`.
-- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). **Pendiente de construir:** desde IT-011 el canal niega también las lecturas.
+- El canal responde 403 `core.modulo.deshabilitado` a las rutas de escritura de un módulo deshabilitado; sus rutas de lectura histórica permanecen (`04-architecture/arquitectura-modular.md` §6; D-12, DEC-204). Construido por la marca de lectura histórica (DEC-212); ver la enmienda D-12.
 
 **Archivos**
 - **`POST /core/archivos`,** en multiparte: `archivo`, `entidad`, `entidadId`. Responde 201 `{ id, nombre, tipo, tamano, creadoEn }`.
@@ -259,7 +259,7 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 ## Enmienda redactada: parámetros de nivel organización y lectura de un módulo deshabilitado (DEC-204, SC-022)
 
-**Estado:** aprobada (DEC-204, DEC-207). **D-20 construido en IT-202.** La lectura histórica de un módulo deshabilitado (D-12) se construye por partes: la composición de la ficha del tercero en IT-200; la lista de rutas de lectura sigue pendiente.
+**Estado:** aprobada (DEC-204, DEC-207). **D-20 construido en IT-202.** La lectura histórica de un módulo deshabilitado (D-12) se construyó por partes: la composición de la ficha del tercero en IT-200 y las rutas de lectura en las partes C2 (DEC-212).
 
 ### Parámetros de nivel organización (D-20)
 

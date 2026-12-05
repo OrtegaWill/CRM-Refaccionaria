@@ -64,7 +64,7 @@ public sealed class LecturaHistoricaCatalogoPruebas(MySqlDesechable mysql) : Pru
         await e.EjecutarAsync(
             "INSERT INTO cat_importacion (id, empresa_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, errores, creado_en) "
             + $"VALUES (UUID_TO_BIN('{importacion}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'carga-{marca}.csv', 'simulada', 1, 1, 1, 0, JSON_ARRAY(), UTC_TIMESTAMP(3))");
-        return new Registros(categoria, fabricante, unidad, impuesto, concepto, equivalente, equivalencia, lista, precio.Propiedad("id")!, importacion);
+        return new Registros(categoria, fabricante, unidad, impuesto, concepto, equivalente, equivalencia, lista, precio.Cuerpo.GetProperty("precio").GetProperty("id").GetString()!, importacion);
     }
 
     private static async Task MoverAAOtraEmpresaAsync(EscenarioDeSesion e, Registros r)
@@ -110,7 +110,7 @@ public sealed class LecturaHistoricaCatalogoPruebas(MySqlDesechable mysql) : Pru
             ("/api/v1/cat/conceptos", propios.Concepto, ajenos.Concepto),
             ("/api/v1/cat/importaciones", propios.Importacion, ajenos.Importacion),
             ("/api/v1/cat/listas-precio", propios.Lista, ajenos.Lista),
-            ("/api/v1/cat/precios", propios.Precio, ajenos.Precio),
+            ($"/api/v1/cat/precios?conceptoId={propios.Concepto}", propios.Precio, ajenos.Precio),
         };
         await ExigirLecturasAsync(e, [.. listas.Select(l => l.Ruta), .. Detalles(propios)], lector, sinPermisos);
         foreach (var (ruta, propio, ajeno) in listas)
@@ -120,6 +120,12 @@ public sealed class LecturaHistoricaCatalogoPruebas(MySqlDesechable mysql) : Pru
 
         await ExigirListaAsync(e, $"/api/v1/cat/conceptos/{propios.Concepto}/equivalencias", lector, propios.Equivalente, ajenos.Equivalente);
         await ExigirNoExisteAsync(e, lector, Detalles(ajenos));
+
+        // Pedir los precios de un concepto o de una lista de otra empresa no trae nada de ellos.
+        foreach (var filtro in new[] { $"conceptoId={ajenos.Concepto}", $"listaPrecioId={ajenos.Lista}" })
+        {
+            Assert.DoesNotContain(ajenos.Precio, (await e.ObtenerAsync("/api/v1/cat/precios?" + filtro, lector)).Texto, StringComparison.OrdinalIgnoreCase);
+        }
 
         // Todo lo demás de CAT (escrituras, márgenes mínimos y la plantilla) sigue negado, aunque comparta permiso con una lectura (H1).
         Assert.Equal(23, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "cat"));
