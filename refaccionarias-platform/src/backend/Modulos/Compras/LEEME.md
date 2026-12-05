@@ -43,6 +43,8 @@ Corregir y devolver: la compra de la recepción (se lee sin bloqueo solo qué co
 
 ## Idempotencia
 Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro contenido, 409 `com.*.ya_registrada` con `id`. La respuesta guardada por clave la maneja CORE. Recibir de más: una autorización por recepción (`autorizacionId` en la raíz), ligada al `recepcionId` y a la huella de las líneas excedidas; la consume COM.
+Con `com.danados_destino = noVendible` (C-02, DEC-213) el exceso también cuenta lo dañado: `ReglasDeCompra.ExcesoConDanadosEnInventario` (buenas más dañadas contra lo pendiente; dañadas acumuladas contra lo comprado). Con `soloDiferencia` no hay tope de dañadas.
+`ultimoCosto` de productos por proveedor es el de la sucursal de la sesión (C-04): toda consulta con `Seleccion` necesita `@suc`.
 
 ## Almacén, líneas y bitácora de la compra (IT-241)
 - `almacenId` de la compra: al crear, y al cambiarlo, debe ser un almacén activo de la sucursal (`IAlmacenes`): 422 `com.almacen.no_valido`. Uno ya guardado que se desactivó después no impide editar lo demás; sin INV no se comprueba.
@@ -59,7 +61,7 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
 
 ## Pruebas
-- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `DanadosYUltimoCostoPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
 - `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
 
 ## Pantallas
