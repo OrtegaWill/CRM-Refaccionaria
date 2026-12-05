@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, llamarApi, parametros, httpConPlazo } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_FIN } from './finanzas.mensajes';
 import type {
@@ -42,7 +42,8 @@ export interface MotivoDeFinanzas {
  */
 @Injectable({ providedIn: 'root' })
 export class FinanzasServicio {
-  private readonly http = inject(HttpClient);
+  /** Abonos y su reversa mueven dinero de caja: mismo plazo y misma regla que caja y venta (IT-244, ciclo 2). */
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get base(): string {

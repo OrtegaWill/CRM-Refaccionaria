@@ -2,7 +2,7 @@ import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OperacionConDiario } from './operacion-con-diario';
 import type { AdaptadorDeDiario } from './operacion-con-diario';
-import type { ResultadoApi } from './llamar-api';
+import { CODIGO_PLAZO_VENCIDO, MENSAJE_SIN_CONTESTACION, type ResultadoApi } from './llamar-api';
 
 interface D {
   readonly id: string;
@@ -395,4 +395,73 @@ describe('OperacionConDiario: el latido de un envío en el aire (IT-182, revisi�
       expect(vi.getTimerCount()).toBe(0);
     });
   }
+});
+
+/** IT-244 ciclo 2: tras un vencimiento, un 404 no dice «no registrada»; solo se repite el mismo envío. */
+describe('OperacionConDiario: vencido y después 404 (IT-244, ciclo 2)', () => {
+  const vencido: ResultadoApi<unknown> = {
+    ok: false as const,
+    error: {
+      clase: 'sin-red',
+      codigo: CODIGO_PLAZO_VENCIDO,
+      mensaje: MENSAJE_SIN_CONTESTACION,
+      recargar: false,
+    },
+  };
+  const caida: ResultadoApi<unknown> = {
+    ok: false,
+    error: { clase: 'sin-red', mensaje: '', recargar: false },
+  };
+
+  it('vencido y después 404 no habilita cancelar ni capturar otra; solo repetir con la misma clave', async () => {
+    const { op, resueltas } = armar(['no', 'no']);
+    const claves: string[] = [];
+    const respuestas: ResultadoApi<unknown>[] = [vencido, { ok: true, valor: {} }];
+    const datos: D = { id: 'op-9', grupo: 'c-9', clase: 'devolucion' };
+    const llamada = (k: string) => {
+      claves.push(k);
+      return Promise.resolve(respuestas.shift() as never);
+    };
+    expect((await op.enviar(datos, llamada))?.destino).toBe('por-confirmar');
+    expect(op.vencida()).toBe(true);
+    expect(await op.consultar()).toBe('desconocido');
+    expect(op.fase()).toBe('por-confirmar');
+    expect(op.vencida()).toBe(true);
+    // Ni cancelar ni capturar otra.
+    op.cancelarEnvio();
+    expect(op.fase()).toBe('por-confirmar');
+    expect(op.hayEnvio).toBe(true);
+    const otra = vi.fn();
+    expect(await op.enviar({ id: 'op-10', grupo: 'c-9', clase: 'devolucion' }, otra)).toBeNull();
+    expect(otra).not.toHaveBeenCalled();
+    expect(resueltas).toEqual([]);
+    // Lo único que sale es el mismo envío, con la misma clave; su respuesta lo resuelve.
+    expect((await op.reintentar())?.destino).toBe('aplicado');
+    expect(claves).toHaveLength(2);
+    expect(claves[1]).toBe(claves[0]);
+    expect(op.fase()).toBe('libre');
+    expect(op.vencida()).toBe(false);
+    expect(resueltas).toEqual(['op-9']);
+  });
+
+  it('una caída de red (sin vencimiento) y después 404 sigue siendo «no registrada»', async () => {
+    const { op } = armar(['no']);
+    const datos: D = { id: 'op-11', grupo: 'c-11', clase: 'devolucion' };
+    await op.enviar(datos, () => Promise.resolve(caida as never));
+    expect(await op.consultar()).toBe('no');
+    expect(op.fase()).toBe('no-registrada');
+  });
+
+  it('vencida y descartada: al volver a abrir, el 404 de la recuperada queda «desconocido» y bloquea', async () => {
+    const { op, resueltas } = armar(['no']);
+    const datos: D = { id: 'op-1', grupo: 'c-1', clase: 'devolucion' };
+    await op.enviar(datos, () => Promise.resolve(vencido as never));
+    op.descartar();
+    const otra = armar(['no']);
+    await otra.op.recuperar('c-1');
+    expect(otra.op.recuperadas()[0].existe).toBe('desconocido');
+    expect(otra.resueltas).toEqual([]);
+    expect(otra.op.bloqueaA({ id: 'op-2', grupo: 'c-1', clase: 'devolucion' })).toBe(true);
+    expect(resueltas).toEqual([]);
+  });
 });

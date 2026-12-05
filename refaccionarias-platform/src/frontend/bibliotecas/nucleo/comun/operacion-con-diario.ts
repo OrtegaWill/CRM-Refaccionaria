@@ -1,7 +1,7 @@
 import { signal } from '@angular/core';
 import { pestanaLista, pestanaViva } from './diario-de-envios';
 import { EnvioCongelado, EnvioResuelto, ResultadoEnviable } from './envio-congelado';
-import type { ResultadoApi } from './llamar-api';
+import { esVencimiento, type ResultadoApi } from './llamar-api';
 
 /**
  * `enviando` y `consultando` bloquean la pantalla; `por-confirmar` y `no-registrada` solo dejan repetir ese envío o consultarlo;
@@ -78,6 +78,12 @@ export const pestanaDisponible = (): Promise<boolean> =>
  */
 const enElAire = new Set<{ readonly id: string }>();
 const sigueEnElAire = (id: string): boolean => [...enElAire].some((x) => x.id === id);
+/**
+ * Las operaciones de esta pestaña cuyo envío venció el plazo (IT-244, ciclo 2) y que el servidor no ha contestado después.
+ * El servidor pudo seguir trabajando: un 404 de la consulta no dice «no registrada». Solo una respuesta del servidor al mismo
+ * envío (misma clave y cuerpo) o un 200 de la consulta las saca de aquí. Al recargar se olvidan: queda la consulta normal.
+ */
+const vencidas = new Set<string>();
 
 export class OperacionConDiario<D, R extends ResultadoEnviable> {
   readonly fase = signal<FaseDeOperacion>('libre');
@@ -86,6 +92,12 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
 
   /** No se pudo consultar por falta de la marca de la pestaña: la pantalla muestra `AVISO_SIN_PESTANA_AL_COMPROBAR`. */
   readonly sinPestana = signal(false);
+
+  /**
+   * El envío en curso venció el plazo y el servidor no ha contestado (IT-244, ciclo 2): un 404 no lo resuelve y no se puede
+   * cancelar ni capturar de nuevo; solo repetir el mismo envío. La pantalla muestra `MENSAJE_VENCIDO_SIN_ENCONTRAR`.
+   */
+  readonly vencida = signal(false);
 
   private readonly envio = new EnvioCongelado<D, R>();
   private ultimo: D | null = null;
@@ -191,10 +203,15 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
         () => this.diario.renovarLatido(vuelo.id),
         this.diario.intervaloDelLatidoMs,
       );
-      return llamada(clave).finally(() => {
-        clearInterval(latidoDelVuelo);
-        enElAire.delete(vuelo);
-      });
+      return llamada(clave)
+        .then((r) => {
+          if (esVencimiento(r)) vencidas.add(vuelo.id);
+          return r;
+        })
+        .finally(() => {
+          clearInterval(latidoDelVuelo);
+          enElAire.delete(vuelo);
+        });
     });
     return vuelta === this.vuelta ? this.cerrar(resuelto) : null;
   }
@@ -238,16 +255,20 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       this.terminar(datos);
       return 'si';
     }
-    if (r.error.clase === 'no-existe') {
+    // Tras un vencimiento el 404 no dice nada: sigue por confirmar y solo se repite el mismo envío (IT-244, ciclo 2).
+    if (r.error.clase === 'no-existe' && !vencidas.has(this.diario.idDe(datos))) {
       this.fase.set('no-registrada');
       return 'no';
     }
+    this.vencida.set(vencidas.has(this.diario.idDe(datos)));
     this.fase.set(antes);
     return 'desconocido';
   }
 
   /** Cancela un envío que el servidor confirmó que no registró: la captura vuelve a quedar disponible. */
   cancelarEnvio(): void {
+    // Lo vencido no se cancela: el servidor pudo registrarlo (IT-244, ciclo 2).
+    if (this.ultimo && vencidas.has(this.diario.idDe(this.ultimo))) return;
     if (this.ultimo) this.terminar(this.ultimo);
   }
 
@@ -297,6 +318,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     this.grupoAjeno = null;
     this.recuperadas.set([]);
     this.sinPestana.set(false);
+    this.vencida.set(false);
     this.fase.set('libre');
   }
 
@@ -315,7 +337,9 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     const r = await this.diario.consulta(e.datos);
     if (vuelta !== this.vuelta) return null;
     const noEsta = !r.ok && r.error.clase === 'no-existe';
-    const existe = r.ok ? 'si' : noEsta && !volaba ? 'no' : 'desconocido';
+    const vencio = vencidas.has(e.id);
+    const existe = r.ok ? 'si' : noEsta && !volaba && !vencio ? 'no' : 'desconocido';
+    if (r.ok) vencidas.delete(e.id);
     // Con «desconocido» (error de red, 5xx) no se sabe nada: la entrada queda sin resolver.
     if (existe !== 'desconocido') this.diario.resolver(e.id);
     return { ...e.datos, existe };
@@ -362,6 +386,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       return null;
     }
     if (r.destino === 'por-confirmar') {
+      this.vencida.set(vencidas.has(this.diario.idDe(r.datos)));
       this.fase.set('por-confirmar');
       return r;
     }
@@ -372,6 +397,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   private terminar(d: D): void {
     this.detenerLatido();
     this.diario.resolver(this.diario.idDe(d));
+    vencidas.delete(this.diario.idDe(d));
+    this.vencida.set(false);
     this.envio.descartar();
     this.fase.set('libre');
   }

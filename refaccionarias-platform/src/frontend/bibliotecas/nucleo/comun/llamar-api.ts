@@ -20,7 +20,21 @@ export type ResultadoApi<T> =
 /** Plazo de las peticiones de caja y venta (IT-244, H8). */
 export const ESPERA_CAJA_Y_VENTA_MS = 30_000;
 export const MENSAJE_SIN_CONTESTACION =
-  'El servidor de la sucursal no contestó a tiempo. No sabemos si la operación quedó registrada.';
+  'El servidor de la sucursal no contestó a tiempo. No sabemos si la operación quedó registrada: repite el mismo envío hasta que el servidor conteste. No la captures de nuevo.';
+/**
+ * Código propio del cliente para un plazo vencido (IT-244, ciclo 2). El servidor pudo seguir trabajando: tras él, un 404 en
+ * la consulta por identificador **no** dice «no registrado». Solo lo resuelve una respuesta del servidor al mismo envío.
+ */
+export const CODIGO_PLAZO_VENCIDO = 'cliente.plazo_vencido';
+/** Lo que se dice cuando, tras un vencimiento, la consulta todavía no encuentra la operación. */
+export const MENSAJE_VENCIDO_SIN_ENCONTRAR =
+  'El servidor no contestó a tiempo y la consulta todavía no encuentra la operación: eso no quiere decir que no se registró. Repite el mismo envío (mismos datos) hasta que el servidor conteste. No la captures de nuevo ni la canceles.';
+
+/** ¿Este resultado es un plazo vencido (y no una respuesta del servidor)? */
+export const esVencimiento = (r: {
+  readonly ok: boolean;
+  readonly error?: { readonly codigo?: string };
+}): boolean => !r.ok && r.error?.codigo === CODIGO_PLAZO_VENCIDO;
 
 /**
  * Un `HttpClient` cuyas peticiones llevan plazo (solo lo usan los servicios de caja y venta). El plazo va **en cada
@@ -47,7 +61,12 @@ export async function llamarApi<T>(
     if (vencio(e)) {
       return {
         ok: false,
-        error: { clase: 'sin-red', mensaje: MENSAJE_SIN_CONTESTACION, recargar: false },
+        error: {
+          clase: 'sin-red',
+          codigo: CODIGO_PLAZO_VENCIDO,
+          mensaje: MENSAJE_SIN_CONTESTACION,
+          recargar: false,
+        },
       };
     }
     const base = errorUi(e);
