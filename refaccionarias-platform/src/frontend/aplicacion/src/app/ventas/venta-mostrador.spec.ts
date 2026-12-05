@@ -1194,6 +1194,76 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     });
   });
 
+  describe('IT-351 U3, diseño §9: el total se anuncia en una región fija', () => {
+    const region = (m: M) => m.el.querySelector('[data-total-anunciado]') as HTMLElement;
+
+    it('existe antes de calcular, vacía mientras calcula, y el mismo nodo recibe cada total', async () => {
+      const m = await montar();
+      const nodo = region(m);
+      expect(nodo.getAttribute('aria-live')).toBe('polite');
+      expect(nodo.textContent?.trim()).toBe('');
+      await escanear(m, 'COD-001');
+      expect(region(m)).toBe(nodo);
+      const primero = nodo.textContent?.trim();
+      const total = m.el.querySelector('[data-total-venta]')?.textContent?.trim();
+      expect(primero).toBe(`Total ${total}`);
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-002');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      expect(nodo.textContent?.trim()).toBe('');
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      expect(region(m)).toBe(nodo);
+      expect(nodo.textContent?.trim()).toMatch(/^Total /);
+      expect(nodo.textContent?.trim()).not.toBe(primero);
+    });
+  });
+
+  describe('IT-351 U5, diseño §5: «Quitar» se deshace desde el aviso', () => {
+    const deshacer = (m: M) => m.el.querySelector('[data-deshacer]') as HTMLButtonElement | null;
+    const aviso = (m: M) => m.el.querySelector('[data-quitada] [role="status"]') as HTMLElement;
+    const quitarPrimera = async (m: M) => {
+      (m.el.querySelector('[data-quitar]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+    };
+    const orden = (m: M) =>
+      [...m.el.querySelectorAll('[data-linea]')].map((l) => l.getAttribute('data-linea'));
+
+    it('nombra lo quitado y repone la línea en su lugar, con cálculo nuevo y foco en la búsqueda', async () => {
+      const m = await montar();
+      const nodo = aviso(m);
+      expect(nodo.textContent?.trim()).toBe('');
+      await escanear(m, 'COD-001');
+      await escanear(m, 'COD-002');
+      const antes = orden(m);
+      const nombre = m.el.querySelector('[data-linea] .nombre')?.textContent?.trim();
+      await quitarPrimera(m);
+      expect(aviso(m)).toBe(nodo);
+      expect(nodo.textContent?.trim()).toBe(`Se quitó ${nombre}.`);
+      deshacer(m)!.focus();
+      deshacer(m)!.click();
+      await asentar(m.f);
+      expect(responderCalculos(m.ctl)).toHaveLength(1);
+      await asentar(m.f);
+      expect(orden(m)).toEqual(antes);
+      expect(deshacer(m)).toBeNull();
+      expect(nodo.textContent?.trim()).toBe('');
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+    });
+
+    it('con el ticket vacío sigue ofreciendo «Deshacer» y pasa axe', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await quitarPrimera(m);
+      expect(orden(m)).toHaveLength(0);
+      expect(deshacer(m)).not.toBeNull();
+      expect(await violacionesAxe(m.el)).toEqual([]);
+    });
+  });
+
   describe('IT-243 A4, NFR-USA-04: la pantalla dice por qué no se cobra', () => {
     const motivo = (m: M) => m.el.querySelector('[data-motivo-sin-cobro]')?.textContent ?? '';
 
