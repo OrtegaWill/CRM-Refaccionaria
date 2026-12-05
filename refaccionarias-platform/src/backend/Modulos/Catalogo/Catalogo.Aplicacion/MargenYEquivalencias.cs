@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Catalogo.Dominio;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -12,10 +13,12 @@ public sealed record MargenDto(Guid Id, Guid? ConceptoId, Guid? CategoriaId, dec
 public sealed record PeticionDeMargen(Guid? ConceptoId, Guid? CategoriaId, decimal? Porcentaje, int? Version);
 
 /// <summary>
-/// Margen mínimo por concepto o por categoría (FR-CAT-011). Leerlo y escribirlo exige <c>cat.costo.consultar</c> (§9). Un precio bajo el margen
-/// solo genera una advertencia (DEC-116 punto 3); el margen se mide sobre el precio: <c>(precio − costo) / precio</c>.
+/// Margen mínimo por concepto o por categoría (FR-CAT-011). Leerlo exige <c>cat.costo.consultar</c> (§9); escribirlo, además,
+/// <c>cat.precio.administrar</c> con alcance de empresa (DEC-209), que exige la ruta. Un precio bajo el margen solo genera una advertencia
+/// (DEC-116 punto 3); el margen se mide sobre el precio: <c>(precio − costo) / precio</c>.
 /// </summary>
-public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class AdministrarMargenes(
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, PermisosDelActor permisos)
 {
     private const string Seleccion = "SELECT id, concepto_id, categoria_id, porcentaje, version FROM cat_margen_minimo WHERE empresa_id = @e";
 
@@ -39,6 +42,11 @@ public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSq
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct))
+                {
+                    return Resultado.Fallo<MargenDto>(ErroresCatalogo.PermisoDenegado());
+                }
+
                 if ((datos.ConceptoId is null) == (datos.CategoriaId is null))
                 {
                     return Resultado.Fallo<MargenDto>(ErroresCatalogo.MargenAlcance());
@@ -77,7 +85,7 @@ public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSq
 
                     await registro.BitacoraAsync(
                         "cat_margen_minimo", id, "alta", null,
-                        new Dictionary<string, object?> { ["conceptoId"] = datos.ConceptoId, ["categoriaId"] = datos.CategoriaId, ["porcentaje"] = porcentaje }, ct);
+                        new Dictionary<string, object?> { ["conceptoId"] = datos.ConceptoId, ["categoriaId"] = datos.CategoriaId, ["margenMinimo"] = porcentaje }, ct);
                     return Resultado.Correcto(new MargenDto(id, datos.ConceptoId, datos.CategoriaId, porcentaje, 1));
                 }
 
@@ -92,9 +100,9 @@ public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSq
                 }
 
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_margen_minimo SET porcentaje = @p, {Utiles.AsignacionDeCambio} WHERE id = @i", ct, origen.Con(("@p", porcentaje), ("@i", actual.Id)));
+                    $"UPDATE cat_margen_minimo SET porcentaje = @p, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e", ct, origen.Con(("@p", porcentaje), ("@i", actual.Id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
-                    "cat_margen_minimo", actual.Id, "cambio", new Dictionary<string, object?> { ["porcentaje"] = actual.Porcentaje }, new Dictionary<string, object?> { ["porcentaje"] = porcentaje }, ct);
+                    "cat_margen_minimo", actual.Id, "cambio", new Dictionary<string, object?> { ["margenMinimo"] = actual.Porcentaje }, new Dictionary<string, object?> { ["margenMinimo"] = porcentaje }, ct);
                 return Resultado.Correcto(actual with { Porcentaje = porcentaje, Version = actual.Version + 1 });
             },
             cancelacion);
@@ -238,8 +246,8 @@ public sealed class AdministrarEquivalencias(IConexionOperacion operacion, Coman
                 var direccion = datos.Direccion ?? actual.Direccion;
                 var activa = datos.Activa ?? actual.Activa;
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_equivalencia SET direccion = @d, nota = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @i",
-                    ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@d", direccion), ("@n", nota), ("@a", activa), ("@i", id)));
+                    $"UPDATE cat_equivalencia SET direccion = @d, nota = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e",
+                    ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@d", direccion), ("@n", nota), ("@a", activa), ("@i", id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
                     "cat_concepto", conceptoId, "equivalencia_cambio",
                     new Dictionary<string, object?> { ["equivalenciaId"] = id, ["direccion"] = actual.Direccion, ["nota"] = actual.Nota, ["activa"] = actual.Activa },

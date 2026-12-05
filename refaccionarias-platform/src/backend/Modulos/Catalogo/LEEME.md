@@ -23,6 +23,10 @@ No usa a otro módulo de negocio.
 La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final.
 
 ## Trampas
+- Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
+- Cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 - El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
+- Un costo o margen nuevo que se anote en la bitácora se agrega a `CamposReservadosDeBitacora` en `CatalogoModulo` (hoy `costoReferencia`, CP-CORE-59, y `margenMinimo`, DEC-212 N-09). CORE compara solo el nombre del campo, en toda la bitácora: usa un nombre que ningún módulo emplee para otra cosa.
+- Los registros de `cat_margen_minimo` escritos antes de IT-248 guardan el margen como `porcentaje` (la bitácora no se edita): se declara reservado solo para esa entidad (tercer argumento de `CamposReservadosDeBitacora`).
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
 - Pruebas: `Pruebas/Integracion/Catalogo`.

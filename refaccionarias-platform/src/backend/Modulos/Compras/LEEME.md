@@ -44,6 +44,12 @@ Corregir y devolver: la compra de la recepción (se lee sin bloqueo solo qué co
 ## Idempotencia
 Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro contenido, 409 `com.*.ya_registrada` con `id`. La respuesta guardada por clave la maneja CORE. Recibir de más: una autorización por recepción (`autorizacionId` en la raíz), ligada al `recepcionId` y a la huella de las líneas excedidas; la consume COM.
 
+## Almacén, líneas y bitácora de la compra (IT-241)
+- `almacenId` de la compra: al crear, y al cambiarlo, debe ser un almacén activo de la sucursal (`IAlmacenes`): 422 `com.almacen.no_valido`. Uno ya guardado que se desactivó después no impide editar lo demás; sin INV no se comprueba.
+- `PUT` que cambia el proveedor sin `lineas`: se revalida el `productoProveedorId` de las conservadas (422 `core.datos_invalidos`, `lineas.productoProveedorId`).
+- Identificador de línea ya usado (compra, recepción o devolución): 422 `core.datos_invalidos` en `lineas[i].…LineaId`; se revierte todo.
+- Bitácora `com_compra` / `actualizar`: `importeTotalDeCompra` y `lineasCambiadas` (con `costoUnitarioDeCompra` e `importeDeCompra`). CORE oculta por nombre de campo en todas las entidades: un costo nuevo en la bitácora usa `CamposDeCostoEnBitacora`.
+
 ## Trampas
 - `.ya_registrada` ya es 409 en `RespuestasApi`.
 - La unidad sale de `IConceptos.ObtenerVariosAsync` (`UnidadClave` y `UnidadNombre`, una consulta por lote). El promedio de cada fila del historial y de cada línea de recepción es `ResultadoMovimiento.CostoPromedioResultante` de su entrada (INV lo guarda por movimiento; la repetición idempotente devuelve el mismo). Dos líneas del mismo producto: cada una su promedio.

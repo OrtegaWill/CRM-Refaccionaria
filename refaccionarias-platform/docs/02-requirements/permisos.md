@@ -86,7 +86,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `inv.negativo.autorizar` | A | A | | | | | | | | | | |
 | `inv.reserva.liberar` | | S | S | | | S | | | | | | |
 
-`cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exigencia en el servidor es IT-215, que no estaba en `main` al escribir esta nota (`742dacf6`).
+`cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exige el servidor (IT-215).
 
 ### 3.3 Compras, ventas, caja y finanzas
 

@@ -135,7 +135,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/cat/categorias`, `/marcas`, `/unidades`, `/impuestos` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
 | `/cat/listas-precio` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.consultar`; escritura `cat.precio.administrar` |
 | `/cat/precios` | `GET`, `POST`; `POST /cambio-masivo`; `POST /{id}/cancelar` (no hay `PUT`: un precio no se edita, se cancela y se crea otro) | `cat.precio.consultar`; escritura `cat.precio.administrar` |
-| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar` |
+| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar`; `PUT` exige además `cat.precio.administrar` con alcance de empresa (DEC-209, IT-215) |
 | `/cat/importaciones` | `POST` (archivo, `simular`); `GET`; `GET /{id}`; `GET /plantilla` | `cat.producto.administrar` |
 | `/aut/vehiculos/marcas`, `/modelos`, `/configuraciones` | `GET` en cascada | `cat.producto.consultar` |
 | `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
@@ -172,6 +172,11 @@ INV y COM: rutas construidas (§10).
 | `/com/devoluciones` | `POST`, `GET`; `GET /{id}` | `com.devolucion.registrar` |
 | `/com/costos-historial` | `GET ?proveedorId&conceptoId&desde&hasta` | `cat.costo.consultar` |
 | `/com/sugerencia-compra` | `GET ?almacenId&categoriaId` (resurtido de INV menos lo pendiente de recibir) | `com.compra.registrar` |
+
+**Compras (IT-241).** Sin rutas ni códigos nuevos; casos nuevos, todos 422:
+
+- `POST /com/compras` y `PUT /com/compras/{id}`: un `almacenId` (al crear, o distinto del guardado al cambiar) que no existe, no es de la sucursal o está inactivo: 422 `com.almacen.no_valido`. Cambiar `proveedorId` sin `lineas` cuando alguna conservada trae `productoProveedorId` de otro proveedor: 422 `core.datos_invalidos`.
+- `lineaId`, `recepcionLineaId` o `devolucionLineaId` ya usado en otro registro: 422 `core.datos_invalidos` en `lineas[i].…`; no se guarda nada.
 
 **Reservas y conteos (DEC-195 y DEC-196, IT-160).** Sin rutas nuevas; errores nuevos, todos 422:
 
@@ -620,7 +625,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/conceptos/{id}/equivalencias` | `cat.producto.administrar` | Sí |
 | PUT | `/conceptos/{id}/equivalencias/{equivalenciaId}` | `cat.producto.administrar` | Sí |
 | GET | `/margenes-minimos` | `cat.costo.consultar` | No |
-| PUT | `/margenes-minimos` | `cat.costo.consultar` | Sí |
+| PUT | `/margenes-minimos` | `cat.costo.consultar` y `cat.precio.administrar` (empresa) | Sí |
 | POST | `/importaciones` | `cat.producto.administrar` | Sí |
 | GET | `/importaciones/plantilla` | `cat.producto.administrar` | No |
 | GET | `/importaciones` | `cat.producto.administrar` | No |

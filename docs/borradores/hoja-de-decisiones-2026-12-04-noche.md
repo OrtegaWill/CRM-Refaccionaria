@@ -1,6 +1,10 @@
 # Hoja de decisiones pendientes del dueño (2026-12-04, noche)
 
-Borrador de IT-237. **No decide nada** ni autoriza a programar (DEC-032).
+Borrador de IT-237. **Decidida por DEC-212 (2026-12-04):** N-01 a N-14 con la
+opción del texto del §5 (N-04 B; las demás A). N-15 y el §4 siguen abiertos;
+no levanta DEC-182 ni aprueba SPEC-FIS-002. Planes: C2 en
+`plan-c2-modulo-apagado.md`; N-04 y N-11 en `plan-n04-n11.md` (IT-249). Las
+enmiendas se escriben en la iteración que las programa.
 Reúne lo que al cierre del 4 de diciembre espera una respuesta del dueño del
 producto. Cada punto dice qué pasa, las opciones, la recomendación y qué
 bloquea. Al final hay un texto para copiar que acepta por identificador.
