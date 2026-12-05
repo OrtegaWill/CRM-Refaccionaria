@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AutomotrizServicio } from '@nucleo/automotriz';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import type { AlternativaDeFicha, Compatibilidad, ErrorDeApi, Ficha } from '@nucleo/automotriz';
 import { Aviso, Boton, DATOS_SUPERPOSICION, Esqueleto, Insignia } from '@ui';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
@@ -308,6 +309,7 @@ const TAMANO_APLICACIONES = 20;
 })
 export class FichaDeParte {
   private readonly api = inject(AutomotrizServicio);
+  private readonly sesion = inject(SesionServicio);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFicha;
   protected readonly pase = inject(PaseACotizacion);
   protected readonly agregando = signal(false);
@@ -376,6 +378,7 @@ export class FichaDeParte {
     if (this.agregando()) return;
     this.errorAlAgregar.set(null);
     const vehiculo = this.vehiculoDeLaFicha();
+    const pidio = this.sesion.usuario();
     this.agregando.set(true);
     try {
       let compatibilidad: Compatibilidad | undefined;
@@ -392,7 +395,7 @@ export class FichaDeParte {
         }
         compatibilidad = r.valor.compatibilidad?.estado;
       }
-      await this.pase.agregar(a, vehiculo, compatibilidad);
+      await this.pase.agregar(a, vehiculo, compatibilidad, pidio);
     } finally {
       this.agregando.set(false);
     }

@@ -538,7 +538,7 @@ Ninguna prueba lleva `CP-FIN` en su nombre (búsqueda sin resultados en `Pruebas
 
 | Caso | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
-| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `CP_FIN_01_AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` y `CP_FIN_01_AC_FIN_01_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso`; `Finanzas/CreditoExcedidoPorCajaPruebas.cs`: `CP_FIN_01_AC_FIN_01_BR_FIN_002_la_venta_a_credito_de_1000_se_detiene_y_se_puede_pagar_de_contado` y `..._detenida_pasa_con_autorizacion` | Cubierto en el servidor | Sin comprobar la opción de pago de contado en pantalla |
+| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `CP_FIN_01_AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` y `CP_FIN_01_AC_FIN_01_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso`; `Finanzas/CreditoExcedidoPorCajaPruebas.cs`: `CP_FIN_01_AC_FIN_01_BR_FIN_002_la_venta_a_credito_de_1000_se_detiene_y_se_puede_pagar_de_contado` y `..._detenida_pasa_con_autorizacion` | Cubierto en servidor y en interfaz (`ventas/venta-credito.spec.ts`, IT-236) | Interfaz con servidor simulado |
 | CP-FIN-02 | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra` (10,000, 6,000 y disponible 4,000) | Cubierto | — |
 | CP-FIN-03 | `Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto` y `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200`; `aplicacion/src/app/credito/abonos.spec.ts` (`AC-FIN-03`) | Cubierto | — |
 
@@ -579,7 +579,7 @@ Lo que nombra la condición C1 del acta de la ola de POS está en la matriz: FR-
 | AC-VEN-08 | `Integracion/Ventas/CorreccionesPruebas.cs`: `Criterios_1_y_5_cancelar_regresa_la_pieza_…`; `Integracion/Caja/ReembolsosPruebas.cs`: `AC_VEN003_una_cancelacion_reembolsa_cada_pago_en_su_forma_en_el_turno_de_quien_atiende_…` | Cubierto entre las dos | Ninguna lleva `AC-VEN-08` por la cancelación ni junta las 2 piezas pagadas en efectivo |
 | AC-VEN-10 | `Integracion/Ventas/CobroDeLineaSurtidaPorOrigenPruebas.cs`: `CP_VEN_10_AC_VEN_10_…` | Cubierto con origen opaco | Módulo de origen real (E2) |
 | AC-POS-02 | `Integracion/Caja/CajaPruebas.cs`: `CP_POS_02_AC_POS_02_BR_POS_003_con_5000_esperados_y_4950_declarados_…` | Cubierto | — |
-| AC-FIN-01 | `Integracion/Finanzas/CreditoExcedidoPorCajaPruebas.cs` (`CP_FIN_01_AC_FIN_01_…`, límite 10,000 y saldo 9,500) | Cubierto en el servidor | La oferta de pago de contado en pantalla |
+| AC-FIN-01 | `Integracion/Finanzas/CreditoExcedidoPorCajaPruebas.cs` (`CP_FIN_01_AC_FIN_01_…`, límite 10,000 y saldo 9,500) | Cubierto en servidor y en interfaz (`ventas/venta-credito.spec.ts`, IT-236) | — |
 | AC-FIN-02 | `Integracion/Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_…` | Cubierto | — |
 | AC-FIN-03 | `Integracion/Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200` | Cubierto | — |
 
@@ -603,7 +603,6 @@ IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. I
 | Ejemplo literal de AC-VEN-01 (reescrito), de CP-VEN-09 (4 vendidas, 3 devueltas, devolver 2) y de CP-VEN-04 con tres líneas | VEN |
 | CP-VEN-54 (vehículo en la cotización): sin construir en `main` | VEN, AUT |
 | Prueba con identificador de FR-FIN-011 | FIN |
-| Oferta de pago de contado en pantalla al exceder el crédito (CP-FIN-01) | FIN |
 | CP-POS-55 contra servidor real en navegador; CP-POS-56 en servidor (el caso es de interfaz) | POS |
 | Marca de copia en los reembolsos anteriores (C7; IT-209 sin integrar) | POS |
 | CP-TAL-10 y AC-TAL-10 (cobro del documento de una orden de servicio) y origen real de FR-VEN-014 y 015 | E2 |

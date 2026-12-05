@@ -31,3 +31,7 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra su libro, huérfanas entre tablas `fin_` y folios de abono. Una tabla o relación nueva se agrega a su lista.
+
+## Procesos abiertos para deshabilitar FIN (IT-224)
+
+`ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: documentos por cobrar no cancelados con saldo y saldos a favor con saldo, de todas las sucursales de la empresa.

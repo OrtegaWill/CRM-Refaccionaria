@@ -91,6 +91,8 @@ import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+/** La acción del 428 de crédito sin disponible o con vencido (SPEC-FIN-001 §5.1). */
+const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 
 /**
  * Venta de mostrador (IT-033; SPEC-VEN-001 §6.1 y SPEC-POS-001 §5.1; diseno-interfaz §6 y §7): una sola pantalla con lector y
@@ -429,7 +431,50 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                 </dl>
               }
             }
-            @if (errorDeAccion(); as e) {
+            @if (creditoDetenido()) {
+              <ui-aviso
+                tono="advertencia"
+                titulo="La venta a crédito se detuvo"
+                data-credito-detenido
+              >
+                El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No
+                se registró. Pide la autorización o cobra la venta de contado.
+                <span class="fila-acciones">
+                  <button
+                    uiBoton
+                    type="button"
+                    data-pedir-autorizacion
+                    [disabled]="!puedeVenderACredito() || sinPestana()"
+                    (click)="venderACredito()"
+                  >
+                    Pedir autorización
+                  </button>
+                  @if (puedeCobrar()) {
+                    <button
+                      uiBoton
+                      type="button"
+                      variante="primario"
+                      data-pagar-contado
+                      [disabled]="!cobrable() || sinPestana()"
+                      (click)="cobrar()"
+                    >
+                      Cobrar de contado
+                    </button>
+                  } @else {
+                    <button
+                      uiBoton
+                      type="button"
+                      variante="primario"
+                      data-contado-pendiente
+                      [disabled]="!cobrable()"
+                      (click)="dejarPendiente()"
+                    >
+                      Dejar de contado, pendiente de cobro
+                    </button>
+                  }
+                </span>
+              </ui-aviso>
+            } @else if (errorDeAccion(); as e) {
               <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
             }
             @if (creditoEncendido() && puedeVender()) {
@@ -633,6 +678,29 @@ export class VentaMostrador {
       this.credito.estado() !== 'sin-linea' &&
       this.credito.estado() !== 'cargando',
   );
+  /** El ticket y el cliente de la última venta a crédito enviada: solo a ellos se les ofrece el contado. */
+  private readonly enviadaACredito = signal<{ documentoId: string; clienteId?: string } | null>(
+    null,
+  );
+  /**
+   * AC-FIN-01: el servidor detuvo la venta a crédito por límite o vencido y nadie la autorizó ahí mismo. El rechazo puede
+   * llegar al enviar o al reintentar una respuesta perdida (entonces solo lo tiene el controlador).
+   */
+  protected readonly creditoDetenido = computed(() => {
+    const enviada = this.enviadaACredito();
+    const rechazos = [
+      this.errorDeAccion(),
+      this.controlador.modo() === 'credito' && this.controlador.fase() === 'captura'
+        ? this.controlador.error()
+        : null,
+    ];
+    return (
+      rechazos.some((e) => e?.cuerpo?.['accion'] === ACCION_EXCEDENTE_DE_CREDITO) &&
+      this.carrito.hayCaptura() &&
+      enviada?.documentoId === this.carrito.documentoId() &&
+      enviada?.clienteId === this.carrito.cliente()?.id
+    );
+  });
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
   );
@@ -1408,6 +1476,8 @@ export class VentaMostrador {
     if (total === null) return;
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
+    // El rechazo de un envío anterior (p. ej. el del crédito excedido) no se enseña en este cobro.
+    if (this.controlador.fase() === 'captura') this.controlador.nuevaVenta();
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total,
@@ -1506,6 +1576,7 @@ export class VentaMostrador {
     const base = this.carrito.peticionDeVenta();
     if (!base) return;
     this.errorDeAccion.set(null);
+    this.enviadaACredito.set({ documentoId: base.documentoId, clienteId: base.clienteId });
     await this.controlador.venderACredito(base);
     if (this.controlador.fase() !== 'registrado') this.carrito.aCredito.set(false);
     await this.atenderRechazo(base.totalEsperado, false);

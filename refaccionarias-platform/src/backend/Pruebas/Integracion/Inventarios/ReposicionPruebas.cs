@@ -45,6 +45,10 @@ public sealed class ReposicionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(System.Text.Json.JsonValueKind.Null, cambia.Cuerpo.GetProperty("maximo").ValueKind);
         Assert.Equal(2, cambia.Cuerpo.GetProperty("version").GetInt32());
 
+        // RP-1: el alta y el cambio quedan en la bitácora bajo la misma entidad, la fila de umbrales (no el producto).
+        Assert.Equal(2, await e.ContarAsync("core_bitacora", "entidad = 'inv_producto_almacen' AND accion = 'fijar_umbrales' AND entidad_id = (SELECT id FROM inv_producto_almacen)"));
+        Assert.Equal(2, await e.ContarAsync("core_bitacora", "accion = 'fijar_umbrales'"));
+
         Assert.Equal("inv.producto_almacen.rango_invalido", (await e.ReemplazarAsync("/api/v1/inv/productos-almacen", admin, new { conceptoId = p, almacenId = almacen, minimo = 9, version = 2 })).Codigo);
         Assert.Equal("core.datos_invalidos", (await e.ReemplazarAsync("/api/v1/inv/productos-almacen", admin, new { conceptoId = p, almacenId = almacen, minimo = -1, version = 2 })).Codigo);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ReemplazarAsync("/api/v1/inv/productos-almacen", admin, new { conceptoId = p, almacenId = Guid.NewGuid(), minimo = 1 })).Estado);
