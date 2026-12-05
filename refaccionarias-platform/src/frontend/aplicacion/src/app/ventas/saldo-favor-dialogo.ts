@@ -12,7 +12,15 @@ import type {
   ResultadoApi,
   SaldoFavorAplicado,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { PERMISOS_VEN } from './permisos';
 
 export interface DatosDelSaldoFavor {
@@ -24,6 +32,14 @@ export interface DatosDelSaldoFavor {
 /** Códigos con los que el servidor dice que lo que la pantalla tenía ya no vale: se vuelve a leer, no se reenvía a ciegas. */
 const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
 
+const PREGUNTA_SIN_RESPUESTA = {
+  titulo: 'Cerrar sin saber si se aplicó',
+  mensaje:
+    'No se sabe si el saldo a favor quedó aplicado. Antes de repetirlo, revisa lo que falta por cobrar del documento y el saldo a favor del cliente. ¿Cerrar de todos modos?',
+  textoConfirmar: 'Cerrar sin saberlo',
+  destructiva: true,
+} as const;
+
 /**
  * Aplicar el saldo a favor de un cliente a un documento por cobrar (IT-042; SPEC-VEN-003 §5.1 `aplicar-saldo-favor`,
  * SPEC-FIN-001 §5.1). **Lo disponible y lo aplicado los dice el servidor**; la pantalla solo impide pedir más de lo que el
@@ -31,7 +47,8 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
  *
  * Respuesta perdida: el envío queda congelado y solo se repite ese mismo (misma clave, mismo `aplicacionId`, misma
  * versión). Al volver a abrir el diálogo el documento se lee de nuevo, con su `saldoPorPagar` y su versión actuales: una
- * aplicación que sí se hizo se ve ahí, y una nueva no puede repetirla porque la versión vieja ya no vale.
+ * aplicación que sí se hizo se ve ahí, y una nueva no puede repetirla porque la versión vieja ya no vale. Con el envío en
+ * vuelo o sin respuesta solo se cierra tras confirmar. Quien puede consultar el saldo no aplica sin haberlo leído.
  */
 @Component({
   selector: 'app-saldo-favor-dialogo',
@@ -84,6 +101,12 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
             }
           </dd>
         </dl>
+        @if (saldoSinLeer()) {
+          <ui-aviso tono="advertencia" data-saldo-sin-leer>
+            No se pudo leer el saldo a favor del cliente: no se puede aplicar sin verlo.
+            <button uiBoton type="button" data-releer (click)="releer()">Volver a leer</button>
+          </ui-aviso>
+        }
         <form class="formulario" novalidate (submit)="alEnviar($event)">
           <ui-campo
             etiqueta="Importe a aplicar"
@@ -97,13 +120,7 @@ const SE_RELEE = new Set(['core.version_obsoleta', 'ven.documento.sin_saldo']);
             después en caja.
           </p>
           <div class="acciones">
-            <button
-              uiBoton
-              type="button"
-              variante="fantasma"
-              [disabled]="fase() !== 'libre'"
-              (click)="ref.cerrar(false)"
-            >
+            <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
               Cancelar
             </button>
             <button
@@ -138,6 +155,7 @@ export class SaldoFavorDialogo {
 
   protected readonly doc = signal<DocumentoDetalle | null>(null);
   protected readonly disponible = signal<number | null>(null);
+  protected readonly saldoSinLeer = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly resultado = signal<SaldoFavorAplicado | null>(null);
   protected readonly fase = signal<'libre' | 'enviando' | 'por-confirmar'>('libre');
@@ -155,7 +173,7 @@ export class SaldoFavorDialogo {
   protected readonly importeValido = computed<number | null>(() => {
     const d = this.doc();
     const n = leerImporte(this.texto());
-    if (!d || n === null || !esMayor(n, 0)) return null;
+    if (!d || this.saldoSinLeer() || n === null || !esMayor(n, 0)) return null;
     if (esMayor(n, d.saldoPorPagar)) return null;
     const disp = this.disponible();
     if (disp !== null && esMayor(n, disp)) return null;
@@ -176,8 +194,10 @@ export class SaldoFavorDialogo {
   });
 
   constructor() {
-    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: cerrar permitiría capturarla otra vez (regla dura 11).
-    this.ref.guardia = () => this.fase() === 'libre';
+    // En vuelo o sin respuesta, la clave y `aplicacionId` viven aquí: no se pierden sin avisar (regla dura 11).
+    const superposicion = inject(SuperposicionServicio);
+    this.ref.guardia = () =>
+      this.fase() === 'libre' || confirmar(superposicion, PREGUNTA_SIN_RESPUESTA);
     void this.leer();
   }
 
@@ -187,6 +207,11 @@ export class SaldoFavorDialogo {
 
   protected cambiar(t: string): void {
     if (this.fase() === 'libre') this.texto.set(t);
+  }
+
+  protected releer(): void {
+    this.error.set(null);
+    void this.leer();
   }
 
   private async leer(): Promise<void> {
@@ -207,6 +232,7 @@ export class SaldoFavorDialogo {
     }
     this.doc.set(d.valor);
     this.disponible.set(s?.ok ? s.valor.saldoTotal : null);
+    this.saldoSinLeer.set(s !== null && !s.ok);
     if (d.valor.estado !== 'confirmado' || d.valor.saldoPorPagar <= 0)
       this.error.set({
         clase: 'regla',
