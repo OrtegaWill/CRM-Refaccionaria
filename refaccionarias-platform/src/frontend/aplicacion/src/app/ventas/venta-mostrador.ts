@@ -34,6 +34,7 @@ import { abrirAplicarAnticipo } from './aplicar-anticipo-dialogo';
 import {
   BUSCADOR_DE_MOSTRADOR,
   CotizacionesServicio,
+  EntradaDeTicket,
   MENSAJES_COTIZACION,
   VentasServicio,
 } from '@nucleo/ventas';
@@ -191,6 +192,11 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             } @else {
               Al guardar, todo se recalcula a los precios de hoy.
             }
+          </ui-aviso>
+        }
+        @if (carrito.contexto(); as x) {
+          <ui-aviso tono="informacion" data-contexto-de-busqueda>
+            Contexto de la búsqueda: {{ x.texto }}
           </ui-aviso>
         }
         @if (cotizacionGuardada(); as c) {
@@ -579,6 +585,7 @@ export class VentaMostrador {
   private readonly sesion = inject(SesionServicio);
   private readonly ventas = inject(VentasServicio);
   private readonly cotizaciones = inject(CotizacionesServicio);
+  private readonly entrada = inject(EntradaDeTicket);
   private readonly documento = inject(DOCUMENT);
   private readonly pos = inject(PosServicio);
   private readonly atajos = inject(AtajosServicio);
@@ -889,6 +896,26 @@ export class VentaMostrador {
       else if (convertir) await this.convertirCotizacion(convertir);
       else if (corregir) await this.corregirCotizacion(corregir);
     }
+    if (!recuperar && !convertir && !corregir) this.tomarEntrada();
+  }
+
+  /**
+   * Lo que reunió otra pantalla entra como ticket nuevo (SPEC-VEN-002 §14.5). Si ahora no se puede cargar, la entrada se
+   * conserva para la siguiente vez que se abra la venta.
+   */
+  private tomarEntrada(): void {
+    if (!this.cotizacionesEncendidas || !this.puedeCotizar() || !this.entrada.hay()) return;
+    if (this.carrito.hayCaptura() || this.cola.ocupada() || this.controlador.fase() !== 'captura') {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje:
+          'Hay una venta en curso: lo que juntaste para cotizar sigue guardado. Termina o cancela esta venta y vuelve a abrir Venta.',
+        recargar: false,
+      });
+      return;
+    }
+    this.carrito.cargarDeEntrada(this.entrada.lineas(), this.entrada.contexto());
+    this.entrada.vaciar();
   }
 
   /** Una operación anterior que había quedado sin confirmar ya se supo: si quedó hecha, su folio queda a la vista. */
@@ -1205,6 +1232,7 @@ export class VentaMostrador {
         ? await this.guardarCorreccion(origen.cotizacionId, {
             ...(cliente.id !== origen.clienteId ? { clienteId: cliente.id } : {}),
             ...(unidadId !== (origen.unidadId ?? null) ? { unidadId } : {}),
+            ...this.carrito.contextoAlCorregir(),
             lineas,
             totalEsperado: total,
             version: origen.version ?? 0,
@@ -1213,6 +1241,7 @@ export class VentaMostrador {
             cotizacionId: this.carrito.cotizacionNuevaId(),
             clienteId: cliente.id,
             ...(unidadId ? { unidadId } : {}),
+            ...this.carrito.contextoAlCrear(),
             lineas,
             totalEsperado: total,
           });
@@ -1294,6 +1323,16 @@ export class VentaMostrador {
 
   private async guardarEnEsperaYa(): Promise<void> {
     if (!this.carrito.hayCaptura()) return;
+    const contexto = this.carrito.contexto();
+    if (contexto) {
+      const ticket = this.carrito.documentoId();
+      const ok = await confirmar(this.superposicion, {
+        titulo: 'Dejar en espera sin el contexto',
+        mensaje: `La venta en espera no guarda el contexto de la búsqueda («${contexto.texto}»). Al recuperarla ya no estará. ¿Dejarla en espera?`,
+        textoConfirmar: 'Dejar en espera',
+      });
+      if (!ok || ticket !== this.carrito.documentoId() || this.carrito.congelado()) return;
+    }
     const cliente = this.carrito.cliente();
     const cuerpo: DatosDeVentaEnEspera = {
       id: this.esperaId,
