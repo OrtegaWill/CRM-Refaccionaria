@@ -38,6 +38,9 @@ import { EnvioSinRespuesta } from '../ventas/envio-sin-respuesta';
 import { adaptadorDePos } from './adaptador-de-pos';
 import { importeFin, MENSAJE_SIN_MOTIVOS, TIPO_DE_MOTIVO_REVERSA } from './comun-fin';
 
+/** H8 (DEC-214, C4): `revertirAbono` sale a `POST /pos/reembolsos`; la sonda va a esa misma ruta, no a `/pos/cobros`. */
+const REVERSA_SALE_A_REEMBOLSOS = { tipo: 'reembolso' } as const;
+
 /**
  * Reversa de un abono registrado por error (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-003 §5.1, `tipo: "abono"`). **Es
  * total**: se revierte el abono entero; uno por una cantidad equivocada se revierte y se vuelve a capturar. Devuelve el dinero
@@ -179,14 +182,18 @@ export class ReversaAbono {
 
   /** El dinero que sale de caja se envía como un cobro: congelado, con diario y consulta por el pago negativo. */
   protected readonly controlador = new ControladorDeCobro(
-    adaptadorDePos(inject(PosServicio), async (_cuerpoDelCobro, k) => {
-      // El controlador solo necesita saber el documento y los pagos para su diario; lo que viaja es la reversa congelada.
-      const vigencia = this.vigencia;
-      const r = await this.api.revertirAbono(this.cuerpo as ReversaDeAbonoPeticion, k);
-      // Descartada mientras volaba: los documentos reabiertos no se le enseñan a quien venga después.
-      if (r.ok && vigencia === this.vigencia) this.respuesta = r.valor;
-      return r;
-    }),
+    adaptadorDePos(
+      inject(PosServicio),
+      async (_cuerpoDelCobro, k) => {
+        // El controlador solo necesita saber el documento y los pagos para su diario; lo que viaja es la reversa congelada.
+        const vigencia = this.vigencia;
+        const r = await this.api.revertirAbono(this.cuerpo as ReversaDeAbonoPeticion, k);
+        // Descartada mientras volaba: los documentos reabiertos no se le enseñan a quien venga después.
+        if (r.ok && vigencia === this.vigencia) this.respuesta = r.valor;
+        return r;
+      },
+      REVERSA_SALE_A_REEMBOLSOS,
+    ),
     inject(VentasServicio),
     () => this.sesion.usuario(),
   );

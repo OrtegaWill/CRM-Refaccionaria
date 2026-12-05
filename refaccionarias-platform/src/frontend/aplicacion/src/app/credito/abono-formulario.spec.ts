@@ -166,17 +166,30 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
         clave: `clave-${n}`,
         documentoId: `ab-${n}`,
         pagoIds: [`pg-${n}`],
+        ruta: 'cobro',
       });
   }
-  const noEsta = (q: { flush(c: object, o: { status: number; statusText: string }): void }) =>
-    q.flush({}, { status: 404, statusText: 'x' });
+  /** La sonda de la clave (H8, DEC-214): POST sin cuerpo a la ruta del envío original. */
+  const esSonda = (url: string) => (r: { url: string; method: string; body: unknown }) =>
+    r.url === url && r.method === 'POST' && r.body === null;
+  /** 404 en la consulta del pago y, con la ruta anotada, la sonda en `/pos/cobros` con la clave de la entrada: 400, «no». */
+  async function noEsta(m: M, n: string) {
+    m.ctl.expectOne(`${POS}/pagos/pg-${n}`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    const sonda = m.ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(`clave-${n}`);
+    sonda.flush(
+      { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+  }
   const enDiario = () => localStorage.getItem(DIARIO) ?? '';
 
   it('SPEC-POS-001, IT-192: con dos abonos en duda se consultan los dos y no se cobra mientras falte uno', async () => {
     const m = await montar();
     anotarDos();
     await asentar(m.f);
-    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-1`));
+    await noEsta(m, '1');
     await asentar(m.f);
     cortar(m.ctl.expectOne(`${POS}/pagos/pg-2`));
     await asentar(m.f);
@@ -187,13 +200,58 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     m.ctl.match(() => true);
   });
 
+  it('DEC-214 R5: un abono en duda con su ruta no se da por no registrado con el 404 solo: decide la sonda en /pos/cobros', async () => {
+    const m = await montar();
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'abono',
+      clave: 'clave-7',
+      documentoId: 'ab-7',
+      pagoIds: ['pg-7'],
+      ruta: 'cobro',
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-7`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    // Sin respuesta de la sonda, la entrada no se borra.
+    const sonda = m.ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe('clave-7');
+    expect(enDiario()).toContain('ab-7');
+    sonda.flush(
+      { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await asentar(m.f);
+    expect(m.c.bloqueado()).toBe(false);
+    expect(enDiario()).not.toContain('ab-7');
+    m.ctl.match(() => true);
+  });
+
+  it('DEC-214 C4: un abono anotado antes, sin ruta, no se sondea y con el 404 sigue «desconocido»', async () => {
+    const m = await montar();
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'abono',
+      clave: 'clave-8',
+      documentoId: 'ab-8',
+      pagoIds: ['pg-8'],
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-8`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.method === 'POST');
+    expect(m.c.bloqueado()).toBe(true);
+    expect(enDiario()).toContain('ab-8');
+    m.ctl.match(() => true);
+  });
+
   it('SPEC-POS-001, IT-192: si el primero quedó registrado, el segundo también se consulta', async () => {
     const m = await montar();
     anotarDos();
     await asentar(m.f);
     m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
     await asentar(m.f);
-    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await noEsta(m, '2');
     await asentar(m.f);
     m.ctl.expectOne(`${FIN}/abonos/ab-1`).flush(ABONO);
     await asentar(m.f);
@@ -283,7 +341,7 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
     await asentar(m.f);
     boton(m, '[data-consultar-anterior]')!.click();
     await asentar(m.f);
-    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await noEsta(m, '2');
     await asentar(m.f);
     expect((m.f.nativeElement as HTMLElement).querySelector('[data-aviso]')?.textContent).toContain(
       'El abono anterior no quedó registrado',
