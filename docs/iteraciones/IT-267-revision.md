@@ -32,3 +32,23 @@ Commits 7bb3d0a9..39fd7d98 y 6cde54a5..563027eb. Solo lectura: sin compilar, sin
 Pruebas, build, lint, .NET y resultado de las mutaciones (solo el reporte del programador). La revisión de dinero la hace otra sesión.
 
 Limpieza: sin procesos ni contenedores propios.
+
+---
+
+# Ciclo 2 (último), 2026-12-04 23:01 — commits e3453ae2, 0d045567, da5a34cf
+
+Solo lectura; sin correr pruebas.
+
+## Veredicto: NO PASA (escala al coordinador)
+
+- **B1 cerrado (PASA).** La reversa sale por el adaptador sin `ruta` → `rutaDelEnvio: null` (`credito/adaptador-de-pos.ts:26`), la entrada `documento` sin ruta da `rutaDeEntrada` = `null` (`ventas/cobro.ts:594-600`) y se usa `sinRutaCierta` (`cobro.ts:456`): ya no se sondea `/pos/cobros` ni sale un «no» falso.
+- **O2 cerrado (PASA).** `aplicarSaldoFavor` usa `HttpClient` sin plazo (`nucleo/ventas/devoluciones.servicio.ts:141`); prueba en `cotizaciones-devoluciones.servicio.spec.ts:215`.
+- **SPEC-POS-001 punto 2 y 3 (PASA):** el texto coincide con el código (404 no basta, sonda en la ruta del envío, sin ruta cierta queda «desconocido»).
+- **Nuevo bloqueante N1: una entrada sin ruta cierta queda «desconocido» indefinidamente y bloquea el corte.**
+  - Su única salida es la clave vencida (`nucleo/comun/sonda-de-clave.ts:135`), pero la edad se mide desde `desde = e.latido` (`ventas/cobro.ts:607`), no desde el envío. El latido se renueva cada 5 s mientras la entrada está apartada (`cobro.ts:366`) y `tomar` lo reinicia al recuperarla (`comun/diario-de-envios.ts:218`). Cada vez que se abre Venta, el reloj de 24 h vuelve a empezar. La purga de 7 días (`diario-de-envios.ts:152`) también se mide por latido.
+  - `turno-actual.ts:360-367` bloquea el corte mientras exista cualquier cobro pendiente, y la entrada recuperada no tiene cuerpo para repetirla.
+  - Reproducir: revertir un abono en efectivo, perder la respuesta de `/pos/reembolsos`, abrir Venta (404 → desconocido) e intentar el corte: queda bloqueado mientras la caja se use a diario. Lo mismo pasa con las entradas `documento` o «venta sin pagos» anotadas antes de esta corrección.
+  - El cobro de otras ventas no se bloquea (la entrada queda apartada).
+  - Para cerrarlo hace falta medir la vigencia desde el envío (no desde el latido), anotar la ruta real de la reversa (`reembolso`, O1, archivo fuera de reserva) o definir una salida autorizada. Esto es decisión del coordinador.
+
+Limpieza: sin procesos ni contenedores propios.
