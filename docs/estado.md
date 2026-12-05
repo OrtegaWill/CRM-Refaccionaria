@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-304 (módulo INV servidor).
+
 **2026-12-05:** IT-301 (documentos de TAL del expediente).
 
 **2026-12-05:** IT-300 (`instalador/`).
