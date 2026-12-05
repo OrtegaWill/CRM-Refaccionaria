@@ -33,3 +33,13 @@ Sin bloqueantes. No verificado: pruebas, `npm run verificar`, axe y las mutacion
 - SPEC-FIN-001 §14 sigue rotulada «Propuesta» pese a DEC-207 (coordinador).
 
 Limpieza: sin procesos ni contenedores propios.
+
+## Veredicto del commit 1645f0bd (ajustes tras la revisión, revisión acotada)
+
+**PASA**, con observaciones (no bloquean).
+
+- Los 4 ajustes están hechos: 1) partida con version propia y reversa de partida que la envía (comun-fin.ts, saldo-inicial-detalle.ts y spec; §14.3 la tiene); 2) 422 con_aplicaciones muestra pendientes (describir, data-pendiente); 3) marca Saldo inicial y referenciaAnterior en saldos-favor.ts (prueba en consultas-fin.spec.ts); 4) nombres conservados entre paginas y sin identificadores (CLIENTE_SIN_NOMBRE, prueba de la pagina 2).
+- Reserva: todos los archivos del commit estan en la reserva ampliada de la ficha (linea 16). Observacion: la seccion Archivos reservados (lineas 12-15) no se actualizo; saldos-favor.ts solo consta en la nota de ampliacion.
+- Trazabilidad: pendientes y el shape de calculado/esperado no estan en SPEC-FIN-001 §14.6 (solo dice trae la lista). La ficha los fija como contrato, pero falta llevarlos a la especificacion antes de FIN-SI-1 (decision del coordinador, regla 1).
+- Sin compilar ni correr pruebas (instruccion de la revision). Lo que consta en la ficha (111 y 2575/1307 en verde) no lo verifique yo: queda sin verificar.
+- Limpieza: sin procesos ni contenedores propios.
