@@ -53,7 +53,13 @@ export const TIPOS_DE_DIRECCION: OpcionSelector<TipoDeDireccion>[] = [
       <ui-campo etiqueta="País" [(valor)]="pais" />
       <ui-campo etiqueta="Referencias" [(valor)]="referencias" />
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [disabled]="ocupado()"
+          (click)="ref.intentarCerrar(false)"
+        >
           Cancelar
         </button>
         <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">
@@ -87,6 +93,11 @@ export class DireccionFormulario {
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
+
+  constructor() {
+    // Con el envío en vuelo no se cierra: la clave del intento vive en el panel y volver a capturar duplicaría.
+    this.ref.guardia = () => !this.ocupado();
+  }
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();

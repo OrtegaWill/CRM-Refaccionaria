@@ -60,6 +60,14 @@ async function elegirCliente(m: Awaited<ReturnType<typeof montar>>) {
   await elegirOpcion(m.esperar, capa(), 'Cliente', 'Ana Pérez');
 }
 
+/** Los cierres de quien descarta. */
+const esc = () =>
+  (capa().querySelector('.cdk-overlay-pane') as HTMLElement).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
+
 describe('Nueva tarea (IT-061, parte 2; SPEC-CRM-001 §6.1, punto 10; FR-CRM-002)', () => {
   let restaurar: () => void;
   beforeEach(() => (restaurar = simularMedidasDeTabla()));
@@ -158,5 +166,27 @@ describe('Nueva tarea (IT-061, parte 2; SPEC-CRM-001 §6.1, punto 10; FR-CRM-002
     await m.esperar();
     expect(capa().querySelector('[data-error]')).not.toBeNull();
     expect(campoPorEtiqueta(capa(), 'Asunto de la tarea')?.value).toBe('Texto que debe quedarse');
+  });
+
+  it('regla 11 (IT-335, F1): en vuelo no cierra sin confirmar; confirmado, la lista se vuelve a pedir', async () => {
+    const m = await montar();
+    await abrir(m);
+    await elegirCliente(m);
+    escribir(campoPorEtiqueta(capa(), 'Asunto de la tarea'), 'Llamar');
+    escribir(campoPorEtiqueta(capa(), 'Fecha de compromiso'), '2026-12-07');
+    boton(capa(), 'Guardar')?.click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${CRM}/tareas`);
+    esc();
+    await m.esperar();
+    expect(alerta()?.textContent).toContain('puede haber quedado guardado');
+    responder('Cerrar sin confirmar');
+    await m.esperar();
+    expect(campoPorEtiqueta(capa(), 'Asunto de la tarea')).toBeNull();
+    m.ctl.expectOne(LISTA).flush(pag([TAREA]));
+    // La respuesta que llega tarde solo se avisa.
+    q.flush({ ...TAREA, id: 'ta-2' });
+    await m.esperar();
+    m.ctl.match(`${CRM}/pendientes`).forEach((p) => p.flush(PENDIENTES));
   });
 });

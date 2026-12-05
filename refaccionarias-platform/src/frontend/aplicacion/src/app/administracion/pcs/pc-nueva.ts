@@ -6,8 +6,17 @@ import {
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
 } from '@nucleo/dispositivo';
-import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
+import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
+import { guardarCierreConEnvio } from '../usuarios/usuario-nuevo';
+
+const PREGUNTA_REGISTRO_EN_VUELO = {
+  titulo: 'Registro sin respuesta',
+  mensaje:
+    'La PC puede quedar registrada. Antes de registrarla otra vez, vuelve a abrir la lista y revisa. ¿Cerrar de todos modos?',
+  textoConfirmar: 'Cerrar sin confirmar',
+  destructiva: true,
+} as const;
 
 /**
  * Registrar PC (IT-017, alcance 4; `POST /syn/dispositivos`): nombre y tipo. La PC queda `pendiente`
@@ -32,7 +41,9 @@ import { OpcionSelector, Selector } from '@ui/pesados';
         Después de registrarla, genera su código y escríbelo en esa computadora para activarla.
       </p>
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
+          Cancelar
+        </button>
         <button uiBoton type="submit" variante="primario" [disabled]="enviando()">
           Registrar PC
         </button>
@@ -54,6 +65,11 @@ export class PcNueva {
   protected readonly error = signal<string | null>(null);
   protected readonly errorNombre = signal<string | null>(null);
   protected readonly errorTipo = signal<string | null>(null);
+  private readonly notificaciones = inject(NotificacionServicio);
+  private readonly soltado = guardarCierreConEnvio(this.ref, {
+    enVuelo: () => this.enviando(),
+    pregunta: PREGUNTA_REGISTRO_EN_VUELO,
+  });
 
   protected async registrar(evento: Event): Promise<void> {
     evento.preventDefault();
@@ -65,8 +81,17 @@ export class PcNueva {
     if (this.errorNombre() || !tipo) return;
 
     this.enviando.set(true);
-    const r = await this.api.registrar({ nombre: this.nombre().trim(), tipo });
+    const nombre = this.nombre().trim();
+    const r = await this.api.registrar({ nombre, tipo });
     this.enviando.set(false);
+    if (this.soltado()) {
+      this.notificaciones.mostrar(
+        r.ok
+          ? `La PC ${nombre} sí quedó registrada. Genera su código para activarla.`
+          : `No hay confirmación de que se registrara la PC ${nombre}: ${r.error.mensaje}`,
+      );
+      return;
+    }
     if (!r.ok) {
       this.error.set(r.error.mensaje);
       return;

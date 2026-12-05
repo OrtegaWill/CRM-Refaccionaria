@@ -9,7 +9,7 @@ import {
   inject,
   viewChild,
 } from '@angular/core';
-import { SesionServicio } from '@nucleo';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { Boton } from '@ui';
 
 /**
@@ -26,6 +26,8 @@ import { Boton } from '@ui';
 })
 export class ConfirmarCierre implements AfterViewInit {
   protected readonly sesion = inject(SesionServicio);
+  /** Se lee al preguntar: si la respuesta llega con el diálogo abierto, revisar antes de repetir sigue valiendo. */
+  protected readonly envioSinRespuesta = inject(CapturaServicio).hayEnvioSinRespuesta();
   private readonly documento = inject(DOCUMENT);
   private readonly cancelar = viewChild.required('cancelar', { read: ElementRef });
   private readonly previo = this.documento.activeElement as HTMLElement | null;

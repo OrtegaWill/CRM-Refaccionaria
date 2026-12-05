@@ -55,6 +55,15 @@ async function escribirYGuardar(m: Awaited<ReturnType<typeof montar>>, texto = '
   await asentar(m.f);
 }
 
+/** Los cierres de quien descarta. */
+const esc = () =>
+  (capa().querySelector('.cdk-overlay-pane') as HTMLElement).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const equis = () => capa().querySelector<HTMLButtonElement>('button[aria-label^="Cerrar"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
+
 describe('Panel de registro y pestaña «Seguimiento» (IT-061; SPEC-CRM-001 §6.1, rutas 1 y 2; P20)', () => {
   afterEach(() => limpiar());
 
@@ -200,5 +209,40 @@ describe('Panel de registro y pestaña «Seguimiento» (IT-061; SPEC-CRM-001 §6
     const m = await montar();
     await abrirPanel(m);
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('regla 11 (IT-335, F1): con el envío en vuelo, Esc, la X y «Cancelar» no cierran sin confirmar', async () => {
+    const m = await montar();
+    await abrirPanel(m);
+    await escribirYGuardar(m, 'texto en vuelo');
+    const q = m.ctl.expectOne(`${CRM}/interacciones`);
+    for (const cerrar of [esc, () => equis()?.click(), () => boton(capa(), 'Cancelar')?.click()]) {
+      cerrar();
+      await asentar(m.f);
+      expect(alerta()?.textContent).toContain('puede haber quedado guardado');
+      responder('Cancelar');
+      await asentar(m.f);
+      expect(capa().querySelector('textarea')).not.toBeNull();
+    }
+    q.flush({ interaccion: INTERACCION, tarea: null });
+    await asentar(m.f);
+    expect(capa().querySelector('textarea')).toBeNull();
+    m.ctl.match(`${CRM}/pendientes`).forEach((p) => p.flush({}));
+    m.ctl.expectOne(INTERACCIONES).flush(pag([INTERACCION]));
+  });
+
+  it('regla 11 (IT-335, F1): sin respuesta y cierre confirmado, la lista se vuelve a pedir', async () => {
+    const m = await montar();
+    await abrirPanel(m);
+    await escribirYGuardar(m, 'texto sin respuesta');
+    m.ctl.expectOne(`${CRM}/interacciones`).error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    esc();
+    await asentar(m.f);
+    expect(alerta()?.textContent).toContain('puede haber quedado guardado');
+    responder('Cerrar sin confirmar');
+    await asentar(m.f);
+    expect(capa().querySelector('textarea')).toBeNull();
+    m.ctl.expectOne(INTERACCIONES).flush(pag([INTERACCION]));
   });
 });
