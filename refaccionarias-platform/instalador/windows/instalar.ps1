@@ -702,18 +702,19 @@ function Converger-CuentasRestauradas {
 }
 function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
 # IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
-# detenido. Si no se puede, no se restaura nada. Devuelve la ruta del volcado. IT-255 (IN-6): también antes de volver atrás tras una
+# detenido. Si no se puede, no se restaura nada y el servicio queda detenido y sin arranque automático (DEC-214, punto 4). Devuelve la ruta del volcado. IT-255 (IN-6): también antes de volver atrás tras una
 # actualización fallida, porque entre el arranque de la versión nueva y la restauración las PC pudieron capturar.
 function Conservar-BaseActual([ValidateSet('recuperar', 'volver-atras')][string]$Momento = 'recuperar') {
     $texto = if ($Momento -eq 'recuperar') { 'recuperar' } else { 'volver a la versión anterior' }
-    $activo = Servicio-Ejecutando
     try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; Fallar 'No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación.' }
     $destino = Join-Path $resp ("{0}-{1}-antes-de-{2}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID, $Momento)
     $bien = $false
     try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
     if (-not $bien) {
-        if ($activo) { try { Iniciar-Servicio | Out-Null } catch { Write-Host "$_" } }
-        Fallar "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $marcaActualizacion sigue. Ver LEEME, sección Recuperación."
+        # DEC-214 (4): no se vuelve a arrancar (sería la versión sin terminar), tampoco al reiniciar el equipo. La recuperación lo deja en automático.
+        $aviso = ''
+        try { Set-Service -Name $NombreServicio -StartupType Manual } catch { Write-Host "$_"; $aviso = ' AVISO: no se pudo quitar su arranque automático: no reinicie el equipo antes de recuperar.' }
+        Fallar "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $marcaActualizacion sigue. El servicio quedó DETENIDO y no arranca solo (DEC-214).$aviso Remedio: corrija la causa (espacio en disco, MySQL en marcha, el error de arriba) y vuelva a correr el instalador: repite el volcado y devuelve la versión anterior. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
     }
     Info "La base actual se conservó antes de $texto en: $destino"
     return $destino
@@ -880,7 +881,7 @@ $cfgCambio = Escribir-Servicio
 Escribir-Comando
 # IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
 function Arrancar-Y-Verificar {
-    try { Iniciar-Servicio } catch { Write-Host "El servicio no arrancó: $_"; return $false }
+    try { Set-Service -Name $NombreServicio -StartupType Automatic; Iniciar-Servicio } catch { Write-Host "El servicio no arrancó: $_"; return $false }
     try { return (Verificar-Instalacion) } catch { Write-Host "$_"; return $false }
 }
 
@@ -909,6 +910,7 @@ switch ($modo) {
     'igual' {
         Info "Misma versión ($version): no se cambian archivos ni datos."
         $cambios = ([bool]$certCambio) -or $cfgCambio
+        Set-Service -Name $NombreServicio -StartupType Automatic
         if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
         if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
         Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue

@@ -404,6 +404,38 @@ instalar "$T/v5/p" > "$T/reinstalada2.txt" 2>&1 || { tail -30 "$T/reinstalada2.t
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras reinstalar el servicio no responde"
 pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalación y no borra respaldos"
 
+echo "== Volcado fallido al volver atrás (DEC-214)"
+# La migración de v8 deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
+variante "$T/v5/p" "$VER1-h" "$T/v8/p" "9010_prueba_base.sql=CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;" \
+  "9011_prueba_vista.sql=CREATE VIEW core_prueba_vista_rota AS SELECT id FROM core_prueba_sin_volcado;" "9012_prueba_rompe.sql=DROP TABLE core_prueba_sin_volcado;" "9013_prueba_falla.sql=ESTO NO ES SQL;"
+detenido_dec214() {  # salida momento
+  grep -qF "No se pudo volcar la base actual antes de $2" "$1" || { tail -30 "$1"; falla "DEC-214: no avisó que falló el volcado antes de $2"; }
+  grep -q "quedó DETENIDO" "$1" && grep -q "Remedio:.*vuelva a correr el instalador" "$1" || { tail -10 "$1"; falla "DEC-214: el aviso no dice que el servicio quedó detenido ni el remedio"; }
+  sleep 6   # más que la espera de reinicio del servicio: no debe levantarse solo
+  systemctl is-active --quiet "$SERVICIO" && falla "DEC-214: el servicio quedó arrancado tras el volcado fallido (antes de $2)"
+  systemctl is-enabled --quiet "$SERVICIO" && falla "DEC-214: el servicio arrancaría solo al reiniciar el equipo (antes de $2)"
+  if curl -fsS --max-time 5 --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" > /dev/null 2>&1; then falla "DEC-214: algo sigue respondiendo tras el volcado fallido"; fi
+  [ -e "$CARPETA/actualizacion-en-curso" ] && [ -d "$CARPETA/previa" ] || falla "DEC-214: se perdió la marca o los archivos anteriores"
+  [ -s "$(sed -n 's/^RESPALDO=//p' "$CARPETA/actualizacion-en-curso")" ] || falla "DEC-214: se perdió el respaldo previo"
+  [ "$(consulta "SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$BASE' AND table_name='core_prueba_vista_rota'")" = 1 ] || falla "DEC-214: se tocó la base sin haberla guardado"
+}
+if instalar "$T/v8/p" > "$T/sin-volcado.txt" 2>&1; then falla "DEC-214: la actualización con volcado fallido terminó bien"; fi
+detenido_dec214 "$T/sin-volcado.txt" "volver a la versión anterior"
+if instalar "$T/v8/p" > "$T/sin-volcado2.txt" 2>&1; then falla "DEC-214: la recuperación con volcado fallido terminó bien"; fi
+detenido_dec214 "$T/sin-volcado2.txt" "recuperar"
+pasa "DEC-214: si falla el volcado, al volver atrás o al recuperar, el servicio queda detenido, se avisa con el remedio y no se restaura"
+consulta "DROP VIEW $BASE.core_prueba_vista_rota" > /dev/null || falla "DEC-214: no se pudo corregir la causa"
+consulta "CREATE TABLE $BASE.core_prueba_capturado (marca VARCHAR(40)); INSERT INTO $BASE.core_prueba_capturado VALUES ('capturado-por-recapturar')" > /dev/null || falla "no se pudo escribir antes de recuperar"
+if instalar "$T/v8/p" > "$T/con-volcado.txt" 2>&1; then falla "DEC-214: la corrida de recuperación no avisó que recuperó"; fi
+grep -q "Se recuperó la versión" "$T/con-volcado.txt" || { tail -30 "$T/con-volcado.txt"; falla "DEC-214: corregida la causa no recuperó"; }
+systemctl is-active --quiet "$SERVICIO" && systemctl is-enabled --quiet "$SERVICIO" || falla "DEC-214: tras recuperar el servicio no quedó arrancado y habilitado"
+CONSERVADA_214="$(sed -n 's/^La base actual se conservó antes de recuperar en: //p' "$T/con-volcado.txt" | tail -1)"
+[ -s "$CONSERVADA_214" ] && gunzip -c "$CONSERVADA_214" | grep -c 'capturado-por-recapturar' > /dev/null || falla "DEC-214: el volcado conservado no tiene lo capturado"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_capturado'")" = 0 ] || falla "DEC-214: lo capturado se mezcló con la base restaurada"
+instalar "$T/v5/p" > "$T/tras-214.txt" 2>&1 || { tail -30 "$T/tras-214.txt"; falla "DEC-214: tras recuperar, el instalador no volvió a correr"; }
+[ -s "$CONSERVADA_214" ] && [ -s "$CONSERVADA_IN6" ] || falla "DEC-214: se borró un volcado conservado"
+pasa "DEC-214: corregida la causa se recupera; lo capturado queda en el volcado conservado, sin mezclar, y no se borra"
+
 echo "== Borrar todo en una carpeta que no es una instalación (IT-255, IN-8)"
 mkdir -p "$CARPETA-in8/algo"; echo dato > "$CARPETA-in8/algo/archivo.txt"
 if "$V1/desinstalar.sh" --carpeta "$CARPETA-in8" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > "$T/in8.txt" 2>&1; then falla "IN-8: --borrar-todo aceptó una carpeta sin señales de instalación"; fi

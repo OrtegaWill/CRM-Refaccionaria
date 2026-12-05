@@ -539,6 +539,38 @@ try {
     Afirmar (Salud) 'tras recuperar, el instalador vuelve a correr y el servicio responde'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen tras desinstalar con la marca y reinstalar'
 
+    Write-Host '== Volcado fallido al volver atrás (DEC-214)'
+    # La migración de v8 deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9010_prueba_base.sql' = 'CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;'
+        '9011_prueba_vista.sql' = 'CREATE VIEW core_prueba_vista_rota AS SELECT id FROM core_prueba_sin_volcado;'; '9012_prueba_rompe.sql' = 'DROP TABLE core_prueba_sin_volcado;'; '9013_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    function Afirmar-Detenido($r, [string]$Momento) {
+        Afirmar ($r.Mensaje.Contains("No se pudo volcar la base actual antes de $Momento")) "DEC-214: avisa que falló el volcado antes de $Momento ($($r.Mensaje))"
+        Afirmar ($r.Mensaje -match 'quedó DETENIDO' -and $r.Mensaje -match 'Remedio:.*vuelva a correr el instalador') 'DEC-214: el aviso dice que el servicio quedó detenido y el remedio'
+        Start-Sleep -Seconds 6
+        $s = Get-Service -Name $Servicio
+        Afirmar ($s.Status -eq 'Stopped') "DEC-214: el servicio queda detenido tras el volcado fallido antes de $Momento ($($s.Status))"
+        Afirmar ($s.StartType -eq 'Manual') "DEC-214: el servicio no arranca solo al reiniciar ($($s.StartType))"
+        Afirmar (-not (Salud)) 'DEC-214: nada responde tras el volcado fallido'
+        Afirmar ((Test-Path -LiteralPath $marcaCorte) -and (Test-Path -LiteralPath (Join-Path $Carpeta 'previa'))) 'DEC-214: siguen la marca y los archivos anteriores'
+        $previo = [regex]::Match([IO.File]::ReadAllText($marcaCorte), '(?m)^RESPALDO=(.+?)\r?$').Groups[1].Value
+        Afirmar ($previo -and (Test-Path -LiteralPath $previo)) 'DEC-214: sigue el respaldo previo'
+        Afirmar ("$(Consulta "SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$base' AND table_name='core_prueba_vista_rota'")".Trim() -eq '1') 'DEC-214: no se tocó la base sin haberla guardado'
+    }
+    Afirmar-Detenido (Instalar-QueRecupera (Join-Path $T 'v8')) 'volver a la versión anterior'
+    Afirmar-Detenido (Instalar-QueRecupera (Join-Path $T 'v8')) 'recuperar'
+    [void](Consulta 'DROP VIEW core_prueba_vista_rota')
+    [void](Consulta "CREATE TABLE core_prueba_capturado (marca VARCHAR(40)); INSERT INTO core_prueba_capturado VALUES ('capturado-por-recapturar')")
+    $r = Instalar-QueRecupera (Join-Path $T 'v8')
+    Afirmar ($r.Mensaje -match 'Se recuperó la versión') "DEC-214: corregida la causa se recupera ($($r.Mensaje))"
+    $s = Get-Service -Name $Servicio
+    Afirmar ($s.Status -eq 'Running' -and $s.StartType -eq 'Automatic') 'DEC-214: tras recuperar el servicio queda arrancado y en inicio automático'
+    $conservada214 = [regex]::Match($r.Salida, 'La base actual se conservó antes de recuperar en: (\S+-antes-de-recuperar\.sql\.gz)').Groups[1].Value
+    Afirmar ($conservada214 -and (Leer-Gz $conservada214).Contains('capturado-por-recapturar')) 'DEC-214: el volcado conservado tiene lo capturado'
+    Afirmar ((Existe-Tabla 'core_prueba_capturado') -eq '0') 'DEC-214: lo capturado no se mezcla con la base restaurada'
+    Instalar (Join-Path $T 'v5')
+    Afirmar ((Test-Path -LiteralPath $conservada214) -and (Test-Path -LiteralPath $conservadaIn6)) 'DEC-214: los volcados conservados no se borran'
+    Afirmar (Salud) 'DEC-214: tras recuperar, el instalador vuelve a correr y el servicio responde'
+
     Write-Host '== Borrar todo en una carpeta que no es una instalación (IT-255, IN-8)'
     $carpetaIn8 = "$Carpeta-in8"
     New-Item -ItemType Directory -Force -Path (Join-Path $carpetaIn8 'algo') | Out-Null
