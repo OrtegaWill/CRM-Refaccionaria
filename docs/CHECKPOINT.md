@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 17:47: IT-362 integrada
+
+- PR 217 integrado. En CI: 216, 218, 219. IT-367 entregada; IT-366 ampliada a `terceros.spec.ts`. IT-368 en espera de autorización de Ortega (comando denegado; verificación incompleta).
+
 ## 5 de diciembre, 17:30: control
 
 - En CI: 216, 217, 218 y 219; IT-364 espera turno. Servidor ocioso: se reinició el MySQL de pruebas (estaba en 2.7 de 3 GB; ahora 0.8) y se lanzaron IT-366 (H-28), IT-367 (H-31) e IT-368 (ayudas de prueba). Siguiente iteración IT-369.
