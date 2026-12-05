@@ -308,7 +308,9 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
       (capa().querySelector('[data-imprimir]') as HTMLButtonElement).click();
       await asentar(m.f);
       const q = m.ctl.expectOne((r) => r.url.includes('/comprobantes/doc-1'));
-      copias.push(new globalThis.URL(q.request.urlWithParams, 'http://x').searchParams.get('copia') ?? '');
+      copias.push(
+        new globalThis.URL(q.request.urlWithParams, 'http://x').searchParams.get('copia') ?? '',
+      );
       q.flush({ codigo: 'x' }, { status: 500, statusText: 'x' });
       await asentar(m.f);
       const abiertos = document.querySelectorAll('app-comprobante [data-cerrar]');
