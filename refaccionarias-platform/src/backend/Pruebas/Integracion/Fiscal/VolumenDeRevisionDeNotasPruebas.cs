@@ -74,8 +74,8 @@ public sealed class VolumenDeRevisionDeNotasPruebas(MySqlDesechable mysql, ITest
 
         var partes = texto.Split("; ");
         Assert.Equal(sinEgreso + 1, partes.Length);
-        Assert.Equal($"devoluciones con diferencia: {sinEgreso}, reintentables: {reintentables}", partes[^1]);
-        Assert.All(partes[..^1], p => Assert.EndsWith(" egresos 0.00", p, StringComparison.Ordinal));
+        Assert.Equal($"devoluciones con diferencia: {sinEgreso}, reintentables: {reintentables}", partes[0]);
+        Assert.All(partes[1..], p => Assert.EndsWith(" egresos 0.00", p, StringComparison.Ordinal));
 
         // Como la corre el producto: el texto queda en la bitácora de tareas; se escribe cuánto de él se conserva.
         Assert.True(await e.EnOperacionAsync(s => s.GetRequiredService<ITareasProgramadas>().EjecutarAsync(
@@ -85,8 +85,8 @@ public sealed class VolumenDeRevisionDeNotasPruebas(MySqlDesechable mysql, ITest
         var detalle = await e.ConsultarEscalarAsync<string>(
             "SELECT detalle FROM core_tarea_ejecucion WHERE tarea = 'fis.notaDeCredito.revision' AND resultado = 'correcto' ORDER BY inicio_en DESC, id DESC LIMIT 1");
         var completas = detalle.Split("; ").Count(p => p.EndsWith(" egresos 0.00", StringComparison.Ordinal));
-        var conResumen = detalle.Contains("devoluciones con diferencia:", StringComparison.Ordinal);
-        salida.WriteLine($"Bitácora de tareas: {detalle.Length} de {texto.Length} caracteres, {completas} de {sinEgreso} documentos con diferencia completos, resumen final {(conResumen ? "presente" : "perdido")}");
+        Assert.StartsWith(partes[0] + "; ", detalle, StringComparison.Ordinal);
+        salida.WriteLine($"Bitácora de tareas: {detalle.Length} de {texto.Length} caracteres, {completas} de {sinEgreso} documentos con diferencia completos, resumen al principio conservado");
     }
 
     private sealed record Plantilla(string Documento, string Devolucion, string DevolucionLinea, string Factura, string Egreso);
