@@ -161,6 +161,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         @if (puedeCobrar() && !conexion.puedeCobrar()) {
           <ui-aviso tono="peligro" data-sin-servidor>{{ avisoSinServidor }}</ui-aviso>
         }
+        @if (puedeCobrar() && errorDeTurno(); as e) {
+          <ui-aviso tono="advertencia" data-error-turno>
+            No se pudo comprobar tu turno de caja. {{ e.mensaje }}
+            <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
+          </ui-aviso>
+        }
         @if (avisoDeRecuperacion(); as a) {
           <ui-aviso tono="informacion" data-recuperacion>{{ a }}</ui-aviso>
         }
@@ -437,6 +443,9 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   <dd class="gran-total" data-total-venta>{{ importe(t.total) }}</dd>
                 </dl>
               }
+            }
+            @if (motivoDicho() !== null && motivoDicho() === motivoSinCobro()) {
+              <ui-aviso tono="advertencia" data-motivo-sin-cobro>{{ motivoDicho() }}</ui-aviso>
             }
             @if (creditoDetenido()) {
               <ui-aviso
@@ -784,6 +793,28 @@ export class VentaMostrador {
     this.carrito.listoParaCobrar() ? (this.carrito.calculo()?.totales ?? null) : null,
   );
 
+  protected readonly errorDeTurno = signal<ErrorDeApi | null>(null);
+  /** Por qué no se puede cobrar ahora mismo; `null` si se puede. */
+  protected readonly motivoSinCobro = computed(() => {
+    if (!this.puedeCobrar()) return 'No tienes permiso para cobrar.';
+    if (!this.conexion.puedeCobrar()) return AVISO_SIN_SERVIDOR;
+    if (this.controlador.fase() !== 'captura')
+      return 'Hay un cobro sin resolver: resuélvelo antes de cobrar otra vez.';
+    if (!this.puedeVender()) return 'No tienes permiso para vender.';
+    if (this.carrito.lineas().length === 0)
+      return 'El ticket está vacío: agrega un producto antes de cobrar.';
+    if (this.hayCantidadInvalida()) return CORRIGE_LAS_CANTIDADES;
+    if (this.carrito.calculando())
+      return 'El total todavía se está calculando. Vuelve a cobrar en un momento.';
+    if (!this.carrito.listoParaCobrar())
+      return 'Todavía no hay un total del servidor para este ticket: no se puede cobrar.';
+    if (this.carrito.origen()?.modo === 'edicion')
+      return 'Estás corrigiendo una cotización: guárdala o cancélala antes de cobrar.';
+    return this.avisoDeTurno();
+  });
+  /** Lo que se contestó al último intento de cobrar; deja de verse en cuanto ya no es cierto. */
+  protected readonly motivoDicho = signal<string | null>(null);
+
   protected readonly avisoDeTurno = computed(() => {
     const t = this.turno();
     if (!this.puedeCobrar() || t === 'desconocido') return null;
@@ -1042,6 +1073,7 @@ export class VentaMostrador {
   protected async revisarTurno(): Promise<void> {
     const r = await this.pos.turnoActual();
     this.turno.set(r.ok ? r.valor : 'desconocido');
+    this.errorDeTurno.set(r.ok ? null : r.error);
   }
 
   protected revisarDiario(): void {
@@ -1106,6 +1138,7 @@ export class VentaMostrador {
   private alAgregar(r: ResultadoDeMostrador): void {
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.errorDeAccion.set(null);
+    this.motivoDicho.set(null);
     this.diferenciaDeTotal.set(null);
     this.ultima.set(null);
   }
@@ -1254,6 +1287,7 @@ export class VentaMostrador {
     this.carrito.limpiar();
     this.cola.vaciar();
     this.erroresDeCantidad.set({});
+    this.motivoDicho.set(null);
   }
 
   /** Carga una venta recuperada como ticket nuevo: lo que había en vuelo no entra a ella. */
@@ -1521,6 +1555,7 @@ export class VentaMostrador {
   // ---- cobro ----
 
   protected cobrar(): void {
+    this.motivoDicho.set(null);
     if (this.cola.ocupada()) {
       this.errorDeAccion.set({
         clase: 'regla',
@@ -1529,8 +1564,14 @@ export class VentaMostrador {
       });
       return;
     }
-    if (this.sinPestana() || !this.puedeCobrar() || !this.cobrable()) return;
-    if (!this.conexion.puedeCobrar()) return;
+    // Sin pestaña ya lo dice su propio aviso.
+    if (this.sinPestana()) return;
+    const motivo = this.motivoSinCobro();
+    if (motivo !== null) {
+      this.motivoDicho.set(motivo);
+      return;
+    }
+    if (!this.cobrable()) return;
     const total = this.carrito.total();
     if (total === null) return;
     this.errorDeAccion.set(null);

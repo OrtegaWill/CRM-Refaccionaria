@@ -845,6 +845,45 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     });
   });
 
+  describe('IT-243 A4, NFR-USA-04: la pantalla dice por qué no se cobra', () => {
+    const motivo = (m: M) => m.el.querySelector('[data-motivo-sin-cobro]')?.textContent ?? '';
+
+    it('si falla la lectura del turno lo avisa y deja volver a revisar', async () => {
+      const ctl = configurarVen();
+      await conSesion(ctl, permisos(...PERMISOS_DE_VENTA));
+      const f = TestBed.createComponent(VentaMostrador);
+      f.detectChanges();
+      ctl.expectOne(`${POS}/turnos/actual`).flush({}, { status: 500, statusText: 'x' });
+      await asentar(f);
+      const aviso = (f.nativeElement as HTMLElement).querySelector('[data-error-turno]');
+      expect(aviso?.textContent).toContain('No se pudo comprobar tu turno');
+      (aviso?.querySelector('button') as HTMLButtonElement).click();
+      await asentar(f);
+      ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+      await asentar(f);
+      expect((f.nativeElement as HTMLElement).querySelector('[data-error-turno]')).toBeNull();
+    });
+
+    it('F9 con el ticket vacío o calculando lo dice; el aviso se va cuando deja de ser cierto', async () => {
+      const m = await montar();
+      pulsar('F9');
+      await asentar(m.f);
+      expect(motivo(m)).toContain('El ticket está vacío');
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      expect(motivo(m)).toBe('');
+      pulsar('F9');
+      await asentar(m.f);
+      expect(motivo(m)).toContain('se está calculando');
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      expect(motivo(m)).toBe('');
+    });
+  });
+
   describe('criterio 9: una venta a medias no pasa a otra persona', () => {
     it('al salir la sesión se borra el ticket; si solo venció la de la misma persona, se conserva', async () => {
       const m = await montar();
