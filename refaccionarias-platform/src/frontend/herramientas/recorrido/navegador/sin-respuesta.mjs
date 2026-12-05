@@ -110,6 +110,16 @@ export async function recorrer({ navegador, siembra: s }) {
     await acceder(p, quien);
   }
 
+  /** Escribe en el buscador de cliente y espera la respuesta del servidor (con la máquina cargada, una pausa fija no basta). */
+  async function buscarCliente(q, campo) {
+    const respuesta = q.waitForResponse(
+      (r) => r.request().method() === 'GET' && r.url().includes('Fletes'),
+    );
+    await campo.fill('Fletes');
+    await respuesta;
+    await q.waitForTimeout(500);
+  }
+
   async function aAbonos(q) {
     // Se sale y se vuelve: la lista se lee de nuevo.
     await irA(q, 'Caja', 'Mi turno');
@@ -117,8 +127,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await q.locator('[data-nuevo]').waitFor();
   }
   async function filtrarCliente(q) {
-    await q.getByPlaceholder('Nombre, teléfono o identificador').first().fill('Fletes');
-    await q.waitForTimeout(1200);
+    await buscarCliente(q, q.getByPlaceholder('Nombre, teléfono o identificador').first());
     await q
       .locator('app-selector-tercero ui-selector')
       .first()
@@ -134,9 +143,10 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-nuevo]').click();
   }
   async function capturarAbono(importe) {
-    await p.getByPlaceholder('Nombre, teléfono o identificador').last().fill('Fletes');
-    await p.waitForTimeout(1200);
-    await p.locator('ui-selector').last().locator('button, [role=combobox]').first().click();
+    // Dentro del panel: la lista de atrás tiene un buscador de cliente igual y el panel puede tardar en pintarse.
+    const panel = p.locator('app-abono-formulario app-selector-tercero');
+    await buscarCliente(p, panel.getByPlaceholder('Nombre, teléfono o identificador'));
+    await panel.locator('ui-selector button, ui-selector [role=combobox]').first().click();
     await p.getByRole('option', { name: /Fletes/ }).click();
     await p.waitForTimeout(1000);
     await p.getByLabel('Importe del abono (pesos, con punto decimal)').fill(String(importe));
@@ -194,7 +204,7 @@ export async function recorrer({ navegador, siembra: s }) {
       );
       await x.quitar();
       await p.locator('.cobro [data-cancelar-envio]').click();
-      await enviarCobro();
+      await p.locator('.cobro [data-cobrar]').click();
       await p.locator('.cobro [data-registrado]').waitFor();
       caso('B: la captura nueva se registra', true);
       await terminarAbono();
