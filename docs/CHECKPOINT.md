@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: IT-359 integrada
+
+- PR 212 integrado. En CI: 213 (IT-360), 214 (IT-361) y 215 (IT-344). IT-343 FALLA ciclo 1; relevo corrigiendo.
+
 ## 5 de diciembre, 15:48: control
 
 - IT-360 (marca H-06) PASA, PR 213 en CI. Retiros con autorización detenidos: esperan decisión de Ortega (siguiente DEC-232). IT-361 FALLA ciclo 1 (mutación sin cubrir), en corrección. IT-343 e IT-344 en revisión. PR 212 en CI.
