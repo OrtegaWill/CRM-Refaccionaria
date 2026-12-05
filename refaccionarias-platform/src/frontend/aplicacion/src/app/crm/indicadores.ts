@@ -146,7 +146,9 @@ export class Indicadores {
 
   constructor() {
     effect(() => {
-      if (this.puedeVer()) untracked(() => void this.iniciar());
+      // Con el cambio de contraseña obligatorio pendiente el servidor niega las consultas (IT-319, IT-326): se espera.
+      if (this.puedeVer() && !this.sesion.debeCambiarContrasena())
+        untracked(() => void this.iniciar());
     });
   }
 
