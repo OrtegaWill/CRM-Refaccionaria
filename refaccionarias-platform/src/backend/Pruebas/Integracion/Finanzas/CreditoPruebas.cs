@@ -118,6 +118,39 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar"));
     }
 
+    [Theory(Timeout = 120_000, Skip = "IT-353: defecto confirmado (A-1); la corrección espera la precisión del contrato, ver la ficha.")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task BR_CORE_004_IT_353_la_autorizacion_aprobada_para_un_cliente_no_se_consume_para_otro(bool conIdentificador)
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioFinAsync("admin");
+        var supervisor = await e.UsuarioFinAsync("supervisor", "fin.credito.autorizar_excedente");
+        var clienteA = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente Ficticio A"), 1_000m, 15);
+        var clienteB = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente Ficticio B"), 1_000m, 15);
+        var documento = Guid.CreateVersion7();
+
+        var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(clienteA), documento, 1_500m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+        Assert.NotNull(pide.Solicitud);
+        await e.AprobarAsync(supervisor, pide.Solicitud!.SolicitudId);
+
+        // Mismo documento de venta e importe, otro cliente (la venta quedó sin guardar y se le cambió el cliente).
+        var otro = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
+            Guid.Parse(clienteB), documento, 1_500m, DateTimeOffset.UtcNow, conIdentificador ? pide.Solicitud.SolicitudId : null, CancellationToken.None));
+
+        if (conIdentificador)
+        {
+            Assert.Equal("core.autorizacion.no_valida", otro.Resultado?.Error?.Codigo);
+        }
+        else
+        {
+            Assert.NotNull(otro.Solicitud);
+            Assert.NotEqual(pide.Solicitud.SolicitudId, otro.Solicitud!.SolicitudId);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("fin_documento_cobrar"));
+    }
+
     [Fact(Timeout = 120_000)]
     public async Task AC_FIN_07_repetir_el_mismo_documento_devuelve_lo_mismo_y_con_otros_datos_es_conflicto()
     {
