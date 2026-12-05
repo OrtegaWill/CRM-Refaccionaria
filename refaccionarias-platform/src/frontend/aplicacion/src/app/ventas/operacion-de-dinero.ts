@@ -46,7 +46,7 @@ export function consultaDeOperacion(
   return async (d) => {
     if (d.pagoIds[0]) {
       const pago = await dev.consultarPago(d.pagoIds[0]);
-      if (pago.ok) porVer.recordar(d.documentoId);
+      if (pago.ok) porVer.recordar(d.documentoId, d.pagoIds);
       return pago;
     }
     if (d.tipo === 'devolucion') return dev.obtenerDevolucion(d.operacionId);

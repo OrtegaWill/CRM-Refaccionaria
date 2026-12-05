@@ -315,6 +315,43 @@ public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task CP_POS_57_el_comprobante_del_anticipo_marca_los_reembolsos_de_la_devolucion_pedida()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 80m)], 80m);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var pEf = PagoDe(cobrado, "efectivo");
+        var ids = new List<string>();
+        foreach (var importe in new[] { 12.50m, 7.25m })
+        {
+            e.Reloj.Avanzar(TimeSpan.FromSeconds(5));
+            var version = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+            var operacion = EscenarioVentas.NuevoId();
+            object[] parte = [R("efectivo", importe, pEf)];
+            var autorizacion = await AutorizarAsync(w, Reembolso(w, anticipo, operacion, version, parte));
+            var hecho = await PostAsync(w, Reembolso(w, anticipo, operacion, version, parte, [autorizacion]));
+            Assert.True(hecho.Estado == HttpStatusCode.Created, hecho.Texto);
+            ids.Add(hecho.Cuerpo.GetProperty("reembolsos")[0].GetProperty("pagoId").GetString()!);
+        }
+
+        var url = $"/api/v1/pos/comprobantes/{anticipo}";
+        foreach (var (pedido, marcas) in new[] { (ids[1], new[] { false, true }), (ids[0], new[] { true, false }) })
+        {
+            var visto = await e.ObtenerAsync($"{url}?reembolso={pedido}", w.Atiende);
+            Assert.True(visto.Estado == HttpStatusCode.OK, visto.Texto);
+            Assert.Equal(marcas, visto.Cuerpo.GetProperty("reembolsos").EnumerateArray().Select(x => x.GetProperty("deEstaOperacion").GetBoolean()));
+        }
+
+        var mezcla = await e.ObtenerAsync($"{url}?copia=true&reembolso={ids[0]}&reembolso={ids[1]}", w.Atiende);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (mezcla.Estado, mezcla.Codigo));
+        Assert.DoesNotContain("deEstaOperacion", (await e.ObtenerAsync(url, w.Atiende)).Texto, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_CORE_002_el_comprobante_de_un_anticipo_de_otra_sucursal_o_empresa_es_404()
     {
         var w = await PrepararAsync();

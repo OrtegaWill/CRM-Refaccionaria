@@ -301,6 +301,115 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(1, await e.ContarAsync("ven_devolucion"));
     }
 
+    private static async Task<string[]> DevolverUnaPiezaAsync(Mundo w, string doc, params object[] reembolsos)
+    {
+        var version = await w.M.E.ConsultarEscalarAsync<int>($"SELECT version FROM ven_documento WHERE id = UUID_TO_BIN('{doc}')");
+        var operacion = EscenarioVentas.NuevoId();
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, reembolsos, operacion));
+        var r = await PostAsync(w, Devolucion(w, doc, version, 1m, reembolsos, operacion, [autorizacion]));
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return [.. r.Cuerpo.GetProperty("reembolsos").EnumerateArray().Select(x => x.GetProperty("pagoId").GetString()!)];
+    }
+
+    private static Task<RespuestaHttp> ComprobanteDeAsync(Mundo w, string doc, IEnumerable<string> pedidos, string copia = "false") =>
+        w.M.E.ObtenerAsync($"/api/v1/pos/comprobantes/{doc}?copia={copia}" + string.Concat(pedidos.Select(p => "&reembolso=" + p)), w.Atiende);
+
+    private static (decimal Importe, bool DeEsta)[] Marcas(RespuestaHttp r)
+    {
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        return [.. r.Cuerpo.GetProperty("reembolsos").EnumerateArray().Select(x => (x.GetProperty("importe").GetDecimal(), x.GetProperty("deEstaOperacion").GetBoolean()))];
+    }
+
+    private static void Rechazado(RespuestaHttp r)
+    {
+        Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+        Assert.Equal(("core.datos_invalidos", "reembolso"), (r.Codigo, r.Cuerpo.GetProperty("detalle")[0].GetProperty("campo").GetString()));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_POS_57_el_comprobante_marca_solo_los_reembolsos_de_la_operacion_pedida_y_conserva_la_lista()
+    {
+        var w = await PrepararAsync(500m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 50.25m), MarcoDeCobro.Pago("tarjeta", 149.75m, "APR-9"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var primera = await DevolverUnaPiezaAsync(w, doc, R("efectivo", 50.25m, pEf), R("tarjeta", 49.75m, pTar, "R-9"));
+        e.Reloj.Avanzar(TimeSpan.FromSeconds(5));
+        var segunda = await DevolverUnaPiezaAsync(w, doc, R("tarjeta", 100m, pTar, "R-10"));
+
+        var deLaSegunda = Marcas(await ComprobanteDeAsync(w, doc, segunda));
+        Assert.Equal([false, false, true], deLaSegunda.Select(x => x.DeEsta));
+        Assert.Equal(-100m, deLaSegunda[2].Importe);
+        var deLaPrimera = await ComprobanteDeAsync(w, doc, primera);
+        Assert.Equal([true, true, false], Marcas(deLaPrimera).Select(x => x.DeEsta));
+        Assert.All(deLaPrimera.Cuerpo.GetProperty("pagos").EnumerateArray(), p => Assert.False(p.TryGetProperty("deEstaOperacion", out _)));
+        // Un solo renglón de la operación basta para pedirla: el otro queda como ajeno a lo pedido.
+        Assert.Equal(1, Marcas(await ComprobanteDeAsync(w, doc, [primera[0]])).Count(x => x.DeEsta));
+
+        var sin = await ComprobanteDeAsync(w, doc, []);
+        Assert.Equal(3, sin.Cuerpo.GetProperty("reembolsos").GetArrayLength());
+        Assert.DoesNotContain("deEstaOperacion", sin.Texto, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+
+        // Rechazos, todos con copia=true: ninguno deja bitácora.
+        var (otroDoc, otraVenta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        e.Reloj.Avanzar(TimeSpan.FromSeconds(5));
+        var delOtro = await DevolverUnaPiezaAsync(w, otroDoc, R("efectivo", 100m, PagoDe(otraVenta, "efectivo")));
+        Rechazado(await ComprobanteDeAsync(w, doc, [pTar], "true"));
+        Rechazado(await ComprobanteDeAsync(w, doc, delOtro, "true"));
+        Rechazado(await ComprobanteDeAsync(w, doc, [Guid.CreateVersion7().ToString()], "true"));
+        Rechazado(await ComprobanteDeAsync(w, doc, [primera[0], segunda[0]], "true"));
+        Rechazado(await ComprobanteDeAsync(w, doc, [segunda[0], segunda[0]], "true"));
+        foreach (var (empresa, sucursal) in new[] { (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId), (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId) })
+        {
+            var ajeno = EscenarioVentas.NuevoId();
+            await CopiarPagoAsync(w, segunda[0], ajeno, $"UUID_TO_BIN('{empresa}')", $"UUID_TO_BIN('{sucursal}')", "turno_id");
+            Rechazado(await ComprobanteDeAsync(w, doc, [ajeno], "true"));
+        }
+
+        var mal = await ComprobanteDeAsync(w, doc, [segunda[0], "no-es-uuid"], "true");
+        Assert.Equal((HttpStatusCode.BadRequest, "core.peticion_mal_formada"), (mal.Estado, mal.Codigo));
+        var inexistente = await ComprobanteDeAsync(w, EscenarioVentas.NuevoId(), [segunda[0], segunda[0]], "true");
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (inexistente.Estado, inexistente.Codigo));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+
+        var copia = await ComprobanteDeAsync(w, doc, segunda, "true");
+        Assert.Equal([false, false, true], Marcas(copia).Select(x => x.DeEsta));
+        Assert.True(copia.Cuerpo.GetProperty("esCopia").GetBoolean());
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_comprobante'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_POS_57_se_admiten_veinte_reembolsos_de_una_operacion_y_no_se_mezclan_turnos()
+    {
+        var w = await PrepararAsync(500m);
+        using var marco = w.M;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var ids = (await DevolverUnaPiezaAsync(w, doc, R("efectivo", 100m, PagoDe(venta, "efectivo")))).ToList();
+        for (var i = 0; i < 20; i++)
+        {
+            var nuevo = EscenarioVentas.NuevoId();
+            await CopiarPagoAsync(w, ids[0], nuevo, "empresa_id", "sucursal_id", "turno_id");
+            ids.Add(nuevo);
+        }
+
+        Assert.Equal(20, Marcas(await ComprobanteDeAsync(w, doc, ids.Take(20))).Count(x => x.DeEsta));
+        Rechazado(await ComprobanteDeAsync(w, doc, ids));
+
+        // Mismo momento pero otro turno: no es la misma operación.
+        var deOtroTurno = EscenarioVentas.NuevoId();
+        await CopiarPagoAsync(w, ids[0], deOtroTurno, "empresa_id", "sucursal_id", $"UUID_TO_BIN('{w.Turno1}')");
+        Rechazado(await ComprobanteDeAsync(w, doc, [ids[0], deOtroTurno]));
+    }
+
+    /// <summary>Un renglón de reembolso igual a otro, con la empresa, la sucursal o el turno que se pidan: solo para armar casos de lectura.</summary>
+    private static Task CopiarPagoAsync(Mundo w, string origen, string nuevo, string empresa, string sucursal, string turno) =>
+        w.M.E.EjecutarAsync(
+            "INSERT INTO pos_pago (id, empresa_id, sucursal_id, turno_id, forma_pago_id, importe, cambio, referencia, estado, pagado_tipo, pagado_id, compensa_a_id, creado_en, creado_por, dispositivo_id) "
+            + $"SELECT UUID_TO_BIN('{nuevo}'), {empresa}, {sucursal}, {turno}, forma_pago_id, importe, cambio, referencia, estado, pagado_tipo, pagado_id, compensa_a_id, creado_en, creado_por, dispositivo_id FROM pos_pago WHERE id = UUID_TO_BIN('{origen}')");
+
     [Fact(Timeout = 300_000)]
     public async Task AC_VEN003_una_venta_con_cambio_se_reembolsa_lo_que_quedo_en_caja_y_no_lo_entregado()
     {

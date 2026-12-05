@@ -203,6 +203,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         await asentar(m.f);
         const c = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
         expect(c.request.method).toBe('GET');
+        expect(c.request.params.getAll('reembolso')).toEqual(['pg-perdido']);
         m.ctl.expectNone((r) => r.method !== 'GET');
       });
     }
@@ -234,12 +235,14 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
         await asentar(m.f);
         const c = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
         expect(c.request.method).toBe('GET');
+        expect(c.request.params.getAll('reembolso')).toEqual(['pg-perdido']);
         expect(c.request.params.get('copia')).toBe(copia);
         m.ctl.expectNone((r) => r.method !== 'GET');
       }
       // Solo identificadores y solo en memoria de la sesión (IT-012).
       expect(porVer().de('doc-1')).toEqual({
         documentoId: 'doc-1',
+        pagoIds: ['pg-perdido'],
         abierto: true,
       });
       expect(localStorage.getItem('ven.reembolsos-por-ver')).toBeNull();
@@ -283,7 +286,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     it('IT-166: confirmado con el detalle ya abierto (panel cerrado mientras enviaba), el botón aparece solo', async () => {
       const m = await abrirCerrada({ estado: 'cancelado' }, false);
       expect(capa().querySelector('[data-ver-comprobante-reembolso]')).toBeNull();
-      porVer().recordar('doc-1');
+      porVer().recordar('doc-1', ['pago-1']);
       await m.f.whenStable();
       expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
     });

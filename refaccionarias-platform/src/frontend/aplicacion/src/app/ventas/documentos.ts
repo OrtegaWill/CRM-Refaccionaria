@@ -161,7 +161,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
                       uiBoton
                       type="button"
                       data-imprimir-recuperado
-                      (click)="imprimirReembolso(d, r.operacionId)"
+                      (click)="imprimirReembolso(d, r.operacionId, r.pagoIds)"
                     >
                       Imprimir comprobante de reembolso
                     </button>
@@ -278,11 +278,11 @@ export class DocumentoDetalle {
     await this.op.consultar();
   }
 
-  protected imprimirReembolso(d: Detalle, operacion: string): void {
+  protected imprimirReembolso(d: Detalle, operacion: string, pagoIds: readonly string[]): void {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso');
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', pagoIds);
   }
 
   /** Ya consultado y quizá cerrado sin imprimir (IT-123, C7). */
@@ -292,9 +292,10 @@ export class DocumentoDetalle {
 
   /** Solo lee el comprobante. */
   protected verComprobanteDeReembolso(d: Detalle): void {
-    const copia = this.porVer.de(d.id)?.abierto !== false;
+    const visto = this.porVer.de(d.id);
+    const copia = visto?.abierto !== false;
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso');
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', visto?.pagoIds);
   }
 
   /** El diario de dinero tiene un reembolso de este documento, de esta persona, sin resolver. */

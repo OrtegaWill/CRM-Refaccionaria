@@ -235,16 +235,20 @@ export class PosServicio {
     );
   }
 
-  /** Datos para imprimir. `copia=true` queda en bitácora como reimpresión: solo para reimprimir. */
+  /**
+   * Datos para imprimir. `copia=true` queda en bitácora como reimpresión: solo para reimprimir. `reembolsoPagoIds` son los
+   * pagos de reembolso de **una** operación: el servidor marca cuáles son de ella (SPEC-POS-001 §5.1).
+   */
   comprobante(
     documentoId: string,
     copia: boolean,
     formato: FormatoDeComprobante,
+    reembolsoPagoIds: readonly string[] = [],
   ): Promise<ResultadoApi<Comprobante>> {
+    let params = new HttpParams().set('copia', copia).set('formato', formato);
+    for (const id of reembolsoPagoIds) params = params.append('reembolso', id);
     return this.llamar(
-      this.http.get<Comprobante>(`${this.base}/comprobantes/${seg(documentoId)}`, {
-        params: new HttpParams().set('copia', copia).set('formato', formato),
-      }),
+      this.http.get<Comprobante>(`${this.base}/comprobantes/${seg(documentoId)}`, { params }),
     );
   }
 

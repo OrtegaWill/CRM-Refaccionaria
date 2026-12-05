@@ -1,11 +1,14 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
 import type { Comprobante } from '@nucleo/pos';
-import { SuperposicionServicio } from '@ui';
+import { anotarOperacionDeDinero } from '@nucleo/ventas';
+import { DATOS_SUPERPOSICION, RefSuperposicion, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, capa, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
-import { permisos } from '../../pruebas/ter-cat';
-import { POS } from '../../pruebas/ven';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
+import { AnticipoDetalle } from './anticipo-detalle';
 import { abrirComprobante } from './comprobante';
 import { textoDeComprobante } from './impresion';
 
@@ -67,6 +70,25 @@ describe('Comprobante del anticipo y de su reembolso (IT-101; SPEC-POS-001 §5.1
     expect(t).toMatch(/Efectivo\s+-\$150\.50/);
   });
 
+  it('CP_POS_57: en el de un anticipo, lo devuelto antes va aparte y marcado como copia', () => {
+    const [r] = CON_REEMBOLSO.reembolsos;
+    const t = textoDeComprobante(
+      {
+        ...CON_REEMBOLSO,
+        reembolsos: [
+          { ...r, importe: -33.33, deEstaOperacion: false },
+          { ...r, deEstaOperacion: true },
+        ],
+      },
+      '58',
+      true,
+    );
+    const marca = t.indexOf('*** COPIA ***');
+    expect(t.indexOf('-$150.50')).toBeGreaterThan(t.indexOf('Reembolsos de esta operación'));
+    expect(t.indexOf('-$150.50')).toBeLessThan(marca);
+    expect(t.indexOf('-$33.33')).toBeGreaterThan(marca);
+  });
+
   describe('en el diálogo', () => {
     afterEach(limpiar);
 
@@ -101,5 +123,105 @@ describe('Comprobante del anticipo y de su reembolso (IT-101; SPEC-POS-001 §5.1
       expect(capa().querySelector('[data-papel]')).toBeNull();
       m.ref.cerrar();
     });
+  });
+});
+
+describe('CP_POS_57: qué reembolsos pide cada impresión desde el anticipo', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  async function montar(perdidos?: string[]) {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { anticipoId: 'an-1' } },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    if (perdidos) {
+      anotarOperacionDeDinero({
+        usuarioId: TestBed.inject(SesionServicio).usuario()!,
+        tipo: 'devolucionAnticipo',
+        clave: 'k-1',
+        operacionId: 'dv-perdida',
+        documentoId: 'an-1',
+        pagoIds: perdidos,
+      });
+    }
+    const f = TestBed.createComponent(AnticipoDetalle);
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === MOTIVOS_URL)
+      .flush(pagina([{ id: 'mo-1', clave: 'M1', descripcion: 'Motivo de prueba' }]));
+    if (perdidos) {
+      await asentar(f);
+      ctl.expectOne(`${POS}/pagos/${perdidos[0]}`).flush({ pagoId: perdidos[0] });
+    }
+    const leer = async () => {
+      await asentar(f);
+      ctl.expectOne(`${VEN}/anticipos/an-1`).flush({
+        id: 'an-1',
+        folio: 'AN-000001',
+        cliente: { id: 'cl-1', nombre: 'Cliente de prueba' },
+        importe: 500,
+        aplicado: 0,
+        devuelto: 150.5,
+        saldo: 349.5,
+        estado: 'vigente',
+        moneda: 'MXN',
+        version: 3,
+        creadoEn: '2026-12-03T10:00:00-06:00',
+        aplicaciones: [{ aplicacionId: 'dv-1', reembolsado: 150.5 }],
+      });
+      await asentar(f);
+      ctl
+        .expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`)
+        .flush({
+          pagos: [{ pagoId: 'pg-1', formaPagoId: 'f-1', importe: 500, reembolsable: 349.5 }],
+          turnoActual: { abierto: true, deDiaAnterior: false },
+        });
+      ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([{ id: 'f-1', clave: 'EFE' }]));
+      await asentar(f);
+    };
+    await leer();
+    const imprimir = async (selector: string) => {
+      (f.nativeElement.querySelector(selector) as HTMLButtonElement).click();
+      await asentar(f);
+      const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/an-1`);
+      return [q.request.params.get('copia'), q.request.params.getAll('reembolso')];
+    };
+    return { ctl, f, leer, imprimir };
+  }
+
+  it('de un reembolso anterior no se conocen los pagos: se pide entero y como copia', async () => {
+    const m = await montar();
+    expect(await m.imprimir('[data-reimprimir-reembolso]')).toEqual(['true', null]);
+  });
+
+  it('el recién registrado pide los pagos de su envío', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as {
+      texto: { set(v: string): void };
+      motivoId: { set(v: string): void };
+    };
+    c.texto.set('20.25');
+    c.motivoId.set('mo-1');
+    await asentar(m.f);
+    (m.f.nativeElement.querySelector('[data-devolver]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const envio = m.ctl.expectOne(`${POS}/reembolsos`);
+    const ids = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos.map(
+      (r) => r.pagoId,
+    );
+    envio.flush({ resultado: { reembolsado: 20.25, saldoFavorGenerado: 0 } });
+    await m.leer();
+    expect(await m.imprimir('[data-imprimir-reembolso]')).toEqual(['false', ids]);
+    expect(await m.imprimir('[data-imprimir-reembolso]')).toEqual(['true', ids]);
+  });
+
+  it('el recuperado tras recargar pide todos los pagos anotados en el diario', async () => {
+    const m = await montar(['pg-a', 'pg-b']);
+    expect(await m.imprimir('[data-imprimir-recuperado]')).toEqual(['false', ['pg-a', 'pg-b']]);
   });
 });
