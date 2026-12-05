@@ -21,7 +21,13 @@ import type {
   ErrorDeApi,
   Excedente,
 } from '@nucleo/finanzas';
-import { PosServicio, cobrosSinResolver } from '@nucleo/pos';
+import {
+  PosServicio,
+  cobrosDeOtraPestana,
+  cobrosPendientesDe,
+  cobrosSinResolver,
+  duenoDeEstaPestana,
+} from '@nucleo/pos';
 import { AVISO_SIN_PESTANA, pestanaDisponible } from '@nucleo/comun/operacion-con-diario';
 import type { PagoPeticion } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
@@ -55,6 +61,9 @@ const SOBRANTES = [
   { valor: 'saldoFavor' as Sobrante, etiqueta: 'Saldo a favor' },
   { valor: 'cambio' as Sobrante, etiqueta: 'Cambio' },
 ];
+
+export const AVISO_ABONO_EN_OTRA_PESTANA =
+  'Hay un abono sin confirmar en otra pestaña. Antes de cobrar otro, confirma allá si quedó registrado: si es el mismo, se cobraría dos veces. Si esa pestaña ya se cerró, vuelve a abrir «Registrar abono» en unos minutos para consultarlo.';
 
 /**
  * Abono de un cliente (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03; DEC-132, punto 1). Aquí **se prepara**: el cliente, el
@@ -149,6 +158,9 @@ const SOBRANTES = [
           <ui-aviso tono="informacion" data-leyendo>
             El abono quedó registrado. Leyendo cómo se aplicó…
           </ui-aviso>
+        }
+        @if (abonosDeOtraPestana().length > 0) {
+          <ui-aviso tono="advertencia" data-otra-pestana>{{ avisoOtraPestana }}</ui-aviso>
         }
         <app-envio-sin-respuesta
           [controlador]="controlador"
@@ -271,6 +283,8 @@ const SOBRANTES = [
     '../compras/estilos.css',
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  // El navegador lo dispara cuando OTRA pestaña escribe el diario: con el formulario ya abierto también se avisa.
+  host: { '(window:storage)': 'revisarOtraPestana()' },
 })
 export class AbonoFormulario {
   private readonly api = inject(FinanzasServicio);
@@ -319,6 +333,14 @@ export class AbonoFormulario {
   protected readonly aviso = signal<string | null>(null);
   /** Todos los abonos que se sabe que quedaron registrados en este panel (IT-230): ninguno se queda sin enseñar. */
   protected readonly registrados = signal<readonly Abono[]>([]);
+  protected readonly avisoOtraPestana = AVISO_ABONO_EN_OTRA_PESTANA;
+  /**
+   * IT-320: abonos de quien atiende sin confirmar en otra pestaña (el diario no guarda el cliente). Solo avisa: no bloquea,
+   * no se consultan ni se toman.
+   */
+  protected readonly abonosDeOtraPestana = signal<readonly string[]>([]);
+  /** Hasta saber cuál es el dueño de esta pestaña no se distingue lo propio de lo ajeno. */
+  private pestanaConocida = false;
   /** IT-109: sin la marca de la pestaña no se cobra ni se toca el diario. */
   private readonly sinPestana = signal(false);
   /** Lecturas en curso de abonos que ya se sabe que quedaron registrados. */
@@ -382,6 +404,7 @@ export class AbonoFormulario {
     this.error.set(null);
     this.aviso.set(this.sinPestana() ? AVISO_SIN_PESTANA : null);
     this.registrados.set([]);
+    this.abonosDeOtraPestana.set([]);
     this.lecturas.set(0);
     this.errorComprobante.set(null);
     this.yaImpresos.clear();
@@ -401,6 +424,8 @@ export class AbonoFormulario {
     }
     // Destruida o con otra sesión: ya no se toma nada del diario ni se arrancan latidos.
     if (!disponible || vigencia !== this.vigencia) return;
+    this.pestanaConocida = true;
+    this.revisarOtraPestana();
     const usuario = this.sesion.usuario();
     const enDuda = usuario ? cobrosSinResolver(usuario).filter((x) => x.tipo === 'abono') : [];
     if (enDuda.length === 0) return;
@@ -425,6 +450,27 @@ export class AbonoFormulario {
     // La vista de lo registrado no es la captura: que otro no quedó se notifica.
     if (noQuedaron > 0) this.notificaciones.mostrar('Otro abono sin confirmar no quedó registrado');
     await this.terminar(...hechos);
+  }
+
+  /**
+   * Entra el abono de una pestaña que da señales; ya avisado, sigue mientras su entrada siga en el diario a nombre de otra:
+   * que deje de latir no dice si quedó registrado.
+   */
+  protected revisarOtraPestana(): void {
+    const usuario = this.sesion.usuario();
+    if (!this.pestanaConocida || !usuario) return this.abonosDeOtraPestana.set([]);
+    const vivos = new Set(cobrosDeOtraPestana(usuario).map((e) => e.documentoId));
+    const avisados = new Set(this.abonosDeOtraPestana());
+    this.abonosDeOtraPestana.set(
+      cobrosPendientesDe(usuario)
+        .filter(
+          (e) =>
+            e.tipo === 'abono' &&
+            e.dueno !== duenoDeEstaPestana() &&
+            (vivos.has(e.documentoId) || avisados.has(e.documentoId)),
+        )
+        .map((e) => e.documentoId),
+    );
   }
 
   private avisoDeNoRegistrado(): string {

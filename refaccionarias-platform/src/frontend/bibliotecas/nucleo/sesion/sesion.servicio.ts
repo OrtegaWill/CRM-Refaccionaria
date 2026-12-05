@@ -68,6 +68,16 @@ export const ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS = 60_000;
 /** `setTimeout` desborda con más de 2^31 - 1 ms. */
 const ESPERA_MAXIMA_MS = 2_147_483_000;
 
+/** Quién tiene la sesión: el texto que tecleó y el identificador que devolvió el servidor. No es un dato secreto. */
+export interface PersonaDeLaSesion {
+  readonly nombreAcceso: string;
+  readonly usuarioId: string;
+}
+
+/** Solo en memoria. Lo leen los diarios de envíos, que no tienen inyección de dependencias (IT-347). */
+let persona: PersonaDeLaSesion | null = null;
+export const personaDeLaSesion = (): PersonaDeLaSesion | null => persona;
+
 interface Tokens {
   readonly acceso: string;
   readonly accesoVenceEn: number;
@@ -147,6 +157,10 @@ export class SesionServicio {
   /** El servidor exigió el cambio de contraseña con la pantalla bloqueada o por reautenticar. */
   private cambioPendiente = false;
 
+  constructor() {
+    persona = null;
+  }
+
   readonly estado = this._estado.asReadonly();
   /** Nombre de acceso con el que se abrió la sesión (no es un dato secreto). */
   readonly usuario = this._usuario.asReadonly();
@@ -173,6 +187,11 @@ export class SesionServicio {
   /** Token de acceso vigente, para el interceptor. `null` sin sesión. */
   tokenDeAcceso(): string | null {
     return this.tokens?.acceso ?? null;
+  }
+
+  /** Cambia al cerrar o revocar la sesión, no al renovar ni reautenticar: lo enviado antes ya no se repite. */
+  generacion(): number {
+    return this.epoca;
   }
 
   async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
@@ -209,6 +228,7 @@ export class SesionServicio {
       }
       this.guardar(r.tokens, respuesta);
       this._usuario.set(nombreAcceso);
+      persona = r.usuarioId ? { nombreAcceso, usuarioId: r.usuarioId } : null;
       this._debeCambiarContrasena.set(r.debeCambiarContrasena || this.cambioPendiente);
       this.cambioPendiente = false;
       this._motivoCierre.set(null);
@@ -435,6 +455,7 @@ export class SesionServicio {
     this.tokens = null;
     this._cierrePendiente.set(false);
     this._usuario.set(null);
+    persona = null;
     this._debeCambiarContrasena.set(false);
     this.cambioPendiente = false;
     this._permisos.set([]);
