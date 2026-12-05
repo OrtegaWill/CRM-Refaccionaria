@@ -13,6 +13,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { CONCEPTO_A, INV, elegirOpcion, responderAlmacenes } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
+import { ConceptosDeInv } from './conceptos.servicio';
 import { Traspasos } from './traspasos';
 
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
@@ -27,7 +28,7 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
     restaurar();
   });
 
-  async function enviado(clics = 1) {
+  async function preparar(clics = 1, fallaEtiqueta = false) {
     const ctl = configurar();
     await conSesion(
       ctl,
@@ -55,19 +56,38 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
       'COD-001',
     );
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+    if (fallaEtiqueta) {
+      // IT-324: la búsqueda del producto falla y no debe dejar la línea bloqueada.
+      vi.spyOn(TestBed.inject(ConceptosDeInv), 'etiqueta').mockRejectedValueOnce(
+        new Error('falla'),
+      );
+    }
     for (let i = 0; i < clics; i++) boton(panel(), 'Agregar producto')?.click();
     await esperar();
     if (clics > 1) {
       // C1: mientras entra la línea no se puede solicitar sin ella.
       expect(enviar().disabled).toBe(true);
     }
+    if (fallaEtiqueta) return { ctl, esperar };
     ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
     await esperar();
-    enviar().click();
-    await esperar();
-    const q = ctl.expectOne(`${INV}/traspasos`);
-    return { ctl, esperar, q };
+    return { ctl, esperar };
   }
+
+  async function enviado(clics = 1) {
+    const m = await preparar(clics);
+    enviar().click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos`);
+    return { ctl: m.ctl, esperar: m.esperar, q };
+  }
+
+  it('IT-324: si buscar el producto falla, la línea no queda bloqueada y se dice el error', async () => {
+    await preparar(1, true);
+    expect(panel().querySelector('[aria-busy="true"]')).toBeNull();
+    expect(boton(panel(), 'Agregar producto')?.hasAttribute('disabled') ?? false).toBe(false);
+    expect(panel().textContent).toContain('No se pudo agregar el producto');
+  });
 
   it('el envío queda congelado: reintentar repite el mismo cuerpo y la misma clave, aunque se edite', async () => {
     const m = await enviado();

@@ -232,8 +232,15 @@ export class AjusteFormulario {
       costo = c;
     }
     this.agregando.set(true);
-    const texto = await this.conceptos.etiqueta(id);
-    this.agregando.set(false);
+    let texto: string;
+    try {
+      texto = await this.conceptos.etiqueta(id);
+    } catch {
+      this.errorLinea.set('No se pudo agregar el producto. Inténtalo de nuevo.');
+      return;
+    } finally {
+      this.agregando.set(false);
+    }
     this.lineas.update((l) => [
       ...l,
       {
