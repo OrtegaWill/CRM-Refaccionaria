@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 9:45 p.m.:** en curso IT-257 (AUT), IT-259 (`Modulos/Compras`; sobre IT-256), IT-260 (C2-b: Caja, Finanzas, Crm; sobre IT-252 e IT-231) e IT-261 (C2-d: Fiscal, Terceros, Catalogo, SPEC-CORE-002; sobre IT-252).
+
 **2026-12-04, 9:55 p.m.:** IT-231 revisada (PASA doble), en fila tras IT-225. En cola, menores de IT-231: prueba del cuerpo del 428 de la reversa; `documentoVentaId` admite nulo en `finanzas.tipos.ts` (revisar pantallas de cartera y abono antes de usar saldos iniciales); §14 aún dice «Propuesta»; SPEC-FIN-001 §5.1 «una vez por llamada» en `aplicacion.registrada`; REP sin saldo de saldos iniciales.
 
 **2026-12-04, 9:35 p.m. (DEC-213):** IT-257 (`Modulos/Automotriz`, `aut/`, SPEC-AUT-001; sobre IT-248); IT-258 (`Modulos/Inventarios`, SPEC-INV-001; sobre IT-247); IT-259 en cola (`Modulos/Compras`; sobre IT-256).
