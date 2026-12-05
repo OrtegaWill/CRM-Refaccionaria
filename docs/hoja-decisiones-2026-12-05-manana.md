@@ -191,12 +191,28 @@ Las condiciones de devolución siguen en H-26 (DP-20).
 - **Si no se decide:** el defecto sigue y no se programa. Debe corregirse antes de operar con dinero real.
 - Origen: `docs/hallazgos/2026-12-05-anticipos.md`, A1.
 
+### H-46. Conteo físico: una venta después de contar sale como sobrante (inventario, defecto alto)
+
+- **Qué pasa:** hay 10; a las 9 se cuentan 10; a las 10 se venden 2; a las 11 se cierra. El sistema calcula +2 y al autorizar queda en 10 con 8 en el anaquel. Con una entrada sale un faltante falso. El programa cumple la especificación: lo que está mal es la regla.
+- **Opciones:** A) cambiar SPEC-INV-002 para contar solo los movimientos entre la apertura y la captura de cada línea (y precisar el caso del producto agregado durante la captura). B) dejar la regla y exigir en el procedimiento que no se venda lo que se está contando.
+- **Recomendación (mía):** A.
+- **Si no se decide:** el defecto sigue; un conteo con la tienda abierta puede dejar existencias equivocadas.
+- Origen: `docs/hallazgos/2026-12-05-conteos.md`, C-1.
+
+### H-47. Precio convenido sin precio en lista: ¿con o sin impuesto? (antes del taller)
+
+- **Qué pasa:** una línea con precio convenido (por ejemplo, mano de obra) que no tiene precio en lista toma la forma de la empresa, aunque el resto del documento use la otra. IT-342 deja esas líneas fuera de su rechazo; hoy ningún módulo las envía.
+- **Opciones:** A) el precio convenido toma la forma de la lista del documento. B) toma siempre la forma de la empresa y se rechaza el documento mezclado. C) quien envía el precio convenido declara su forma.
+- **Recomendación (mía):** C, porque el importe no cambia de significado sin que nadie lo diga.
+- **Si no se decide:** nada se bloquea en la primera entrega; debe resolverse antes de programar el taller.
+- Origen: `docs/iteraciones/IT-342-revision.md` (rama de IT-342).
+
 ## Texto de aceptación (para copiar)
 
-Cubre solo H-28 a H-45; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
+Cubre solo H-28 a H-47; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
 enviar. Si prefiere dejar los técnicos al coordinador, borre H-34 a H-38.
 
 > Decido sobre la hoja de decisiones del 2026-12-05, mañana (`docs/hoja-decisiones-2026-12-05-manana.md`): H-28 A,
 > H-29 A, H-30 B, H-31 B, H-32 B, H-33 A (para E1), H-34 A, H-35 A, H-36 A (B si algún rol sembrado tiene la consulta
-> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A y H-45 A. Regístralo como
+> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A, H-45 A, H-46 A y H-47 C. Regístralo como
 > decisión. No acepto con esto ningún otro punto.

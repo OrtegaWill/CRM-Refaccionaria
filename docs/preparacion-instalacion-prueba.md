@@ -107,3 +107,7 @@ Si todo pasa, siga con los pasos de [guia-prueba-pos.md](guia-prueba-pos.md).
 - Qué ocurre si no queda ninguna forma de pago de tipo efectivo activa.
 - Si un producto sin impuesto marcado se rechaza o se vende sin impuesto.
 - Impresora, lector y cajón: dependen del equipo.
+
+## Nota de la auditoría de arranque (5 de diciembre)
+
+Por lectura no se halló paso sin pantalla ni permiso que nadie tenga (`docs/hallazgos/2026-12-05-arranque.md`; no prueba que los 15 pasos se completen). La comprobación con Cajero necesita una PC de tipo `caja` o `administracion`, y solo el administrador sembrado crea cajas.

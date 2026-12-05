@@ -1,0 +1,126 @@
+// Guion «solo con teclado» (IT-305; CP-POS-55). Una venta de contado de tres líneas, desde el inicio de sesión hasta el comprobante
+// registrado y la venta nueva, SIN un solo clic: todo es `keyboard.press`/`keyboard.type`. La página cuenta los eventos de ratón
+// (`mousedown`, `pointerdown`) y deben ser cero. Si una tecla falta, el paso falla y se dice dónde quedó el foco.
+import { base, foto, limpio, observado, paso, registrar } from './lib.mjs';
+
+const foco = (p) =>
+  p.evaluate(() => {
+    const e = document.activeElement;
+    return `${e?.tagName?.toLowerCase()} «${(e?.getAttribute('aria-label') || e?.textContent || e?.getAttribute('placeholder') || '').trim().slice(0, 60)}»`;
+  });
+
+/** Tabula hasta que el elemento enfocado sea el enlace con ese texto. `false`: no se alcanza con Tab. */
+async function tabHastaEnlace(p, nombre, maximo = 80) {
+  for (let i = 0; i < maximo; i++) {
+    await p.keyboard.press('Tab');
+    const es = await p.evaluate(
+      (n) =>
+        document.activeElement?.tagName === 'A' && document.activeElement.textContent.trim() === n,
+      nombre,
+    );
+    if (es) return true;
+  }
+  return false;
+}
+
+export async function recorrer({ navegador, siembra: s }) {
+  const R = (observado.datos = {});
+  const ctx = await navegador.newContext({
+    viewport: { width: 1280, height: 720 },
+    locale: 'es-MX',
+  });
+  await ctx.addInitScript(() => {
+    window.__raton = 0;
+    for (const t of ['mousedown', 'pointerdown'])
+      window.addEventListener(t, () => window.__raton++, true);
+  });
+  const p = await ctx.newPage();
+  registrar('cajero-teclado', p);
+  p.on('console', (m) => {
+    if (m.type() === 'error' && !/\b404 \(Not Found\)/.test(m.text()))
+      observado.consola.push({ quien: 'cajero-teclado', texto: m.text().slice(0, 300) });
+  });
+  p.on('response', (r) => {
+    if (r.status() >= 500) observado.http5xx.push({ estado: r.status(), url: r.url() });
+    if (r.status() === 404 && !/\/pos\/turnos\/actual$/.test(r.url()))
+      observado.respuestas404.push({ url: r.url().replace(base, '') });
+  });
+
+  await paso('A. Entrar solo con el teclado', async () => {
+    await p.goto(base + '/');
+    const usuario = p.getByLabel('Usuario');
+    await usuario.waitFor();
+    for (let i = 0; i < 10; i++) {
+      if (await usuario.evaluate((e) => e === document.activeElement)) break;
+      await p.keyboard.press('Tab');
+    }
+    await p.keyboard.type(s.cajeroTeclado.acceso);
+    await p.keyboard.press('Tab');
+    await p.keyboard.type(s.cajeroTeclado.contrasena);
+    await p.keyboard.press('Enter');
+    await p.getByText('Elige una sección del menú').waitFor();
+  });
+
+  await paso('B. Ir a «Venta» con Tab y Enter', async () => {
+    R.llegoAVenta = await tabHastaEnlace(p, 'Venta');
+    if (!R.llegoAVenta)
+      throw new Error('Con Tab no se llega al enlace «Venta»: ' + (await foco(p)));
+    await p.keyboard.press('Enter');
+    await p.getByRole('heading', { name: 'Venta de mostrador' }).waitFor();
+    // Al entrar, lo que lea el escáner ya tiene a dónde llegar (diseño §7).
+    await p.waitForFunction(() =>
+      document.activeElement?.getAttribute('placeholder')?.startsWith('Código de barras'),
+    );
+  });
+
+  await paso('C. Tres líneas como las lee el escáner: código y Enter', async () => {
+    let n = 0;
+    for (const x of s.productosTeclado) {
+      await p.keyboard.type(x.codigo, { delay: 10 });
+      await p.keyboard.press('Enter');
+      n++;
+      await p.waitForFunction((k) => document.querySelectorAll('[data-linea]').length === k, n);
+    }
+    await p.waitForFunction(
+      (t) => document.querySelector('[data-total-venta]')?.textContent.includes(t),
+      '$' + s.totalTeclado,
+    );
+    R.lineas = await p.locator('[data-linea]').count();
+    R.total = limpio(await p.locator('[data-total-venta]').innerText());
+    await foto(p, 'T1-tres-lineas');
+  });
+
+  await paso('D. F9, importe recibido y Enter', async () => {
+    await p.keyboard.press('F9');
+    await p.waitForFunction(() => document.activeElement?.closest('[data-forma="efectivo"]'));
+    // El campo llega con lo que falta ya seleccionado: escribir encima lo cambia.
+    await p.keyboard.type(s.recibidoTeclado);
+    await p.locator('[data-cambio]').waitFor();
+    await foto(p, 'T2-cobro');
+    await p.keyboard.press('Enter');
+    await p.locator('.cobro [data-registrado]').waitFor();
+    R.cambio = limpio(await p.locator('[data-cambio-registrado]').innerText());
+    await foto(p, 'T3-registrado');
+  });
+
+  await paso('E. «Venta nueva» con Enter y el foco de vuelta en la búsqueda', async () => {
+    await p.waitForFunction(() => document.activeElement?.hasAttribute('data-nueva-venta'));
+    await p.keyboard.press('Enter');
+    await p.locator('.cobro').waitFor({ state: 'detached' });
+    await p.locator('[data-ticket-vacio]').waitFor();
+    R.ticketVacio = true;
+    R.focoEnBusqueda = await p
+      .waitForFunction(
+        () => document.activeElement?.getAttribute('placeholder')?.startsWith('Código de barras'),
+        null,
+        { timeout: 5000 },
+      )
+      .then(
+        () => true,
+        () => false,
+      );
+    R.foco = await foco(p);
+    R.eventosDeRaton = await p.evaluate(() => window.__raton);
+    await foto(p, 'T4-venta-nueva');
+  });
+}
