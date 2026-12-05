@@ -28,8 +28,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_serie_folio` | Serie y siguiente número por sucursal y tipo de documento | S | E1 | construida (`core/0005`) |
 | `core_modulo` | Módulos instalados y sus dependencias | P | E1 | construida (`core/0005`) |
 | `core_modulo_habilitado` | Habilitación por empresa o sucursal | E/S | E1 | construida (`core/0005`) |
-| `core_archivo` | Metadatos de un archivo guardado | S | E1 | construida (`core/0005`) |
-| `core_archivo_vinculo` | Relación del archivo con una entidad (genérica) | S | E1 | construida (`core/0005`) |
+| `core_archivo` | Metadatos de un archivo guardado | E (se ve según la entidad, DEC-212; `sucursal_id` = sucursal que lo subió) | E1 | construida (`core/0005`) |
+| `core_archivo_vinculo` | Relación del archivo con una entidad (genérica) | E (igual que `core_archivo`) | E1 | construida (`core/0005`) |
 | `core_aviso` | Avisos a usuarios o roles | S | E2 | planeado |
 | `core_tarea_ejecucion` | Resultado de cada ejecución de una tarea programada | S | E1 | construida (`core/0005`) |
 | `core_idempotencia` | Clave de idempotencia y resultado guardado | S | E1 | construida (`core/0005`) |

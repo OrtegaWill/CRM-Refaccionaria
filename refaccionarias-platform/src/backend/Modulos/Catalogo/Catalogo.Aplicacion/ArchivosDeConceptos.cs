@@ -14,6 +14,9 @@ public sealed class ArchivosDeConceptos(ComandosSql sql) : IEntidadConArchivos
 
     public string Entidad => NombreDeEntidad;
 
+    /// <summary><c>cat_concepto</c> es de nivel empresa (catalogo-tablas.md): su imagen se ve en todas las sucursales (DEC-212, N-11).</summary>
+    public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Empresa;
+
     public string PermisoDeCarga => PermisosDeCatalogo.ProductoAdministrar;
 
     public string PermisoDeLectura => PermisosDeCatalogo.ProductoConsultar;

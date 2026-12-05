@@ -219,20 +219,27 @@ public sealed class AdministrarArchivos(
     {
         var sesion = contexto.SesionRequerida;
         var filas = await sql.ListarAsync(
-            "SELECT a.nombre, a.tipo, v.entidad, v.entidad_id FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s",
-            l => (Nombre: l.GetString(0), Tipo: l.GetString(1), Entidad: l.GetString(2), EntidadId: l.GetGuid(3)),
+            "SELECT a.nombre, a.tipo, v.entidad, v.entidad_id, a.sucursal_id FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e",
+            l => (Nombre: l.GetString(0), Tipo: l.GetString(1), Entidad: l.GetString(2), EntidadId: l.GetGuid(3), SucursalId: l.GetGuid(4)),
             cancelacion,
-            ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        if (filas.Count == 0)
+            ("@id", id), ("@e", sesion.EmpresaId));
+
+        // DEC-212, N-11: el vínculo a una entidad de empresa se ve desde cualquier sucursal de la empresa; el de una entidad de sucursal (o
+        // de una que nadie declara), solo en la sucursal que subió el archivo. Lo que no se ve aquí responde 404, como si no existiera.
+        var visibles = filas
+            .Select(f => (Fila: f, Declarada: entidades.FirstOrDefault(e => e.Entidad == f.Entidad)))
+            .Where(v => v.Fila.SucursalId == sesion.SucursalId || v.Declarada?.Alcance == AlcanceDeArchivos.Empresa)
+            .ToList();
+        if (visibles.Count == 0)
         {
             return Resultado.Fallo<ArchivoParaLeer>(ErroresCore.NoExiste("Archivo"));
         }
 
         var permitido = false;
         var existe = false;
-        foreach (var vinculo in filas)
+        foreach (var (vinculo, declarada) in visibles)
         {
-            if (entidades.FirstOrDefault(e => e.Entidad == vinculo.Entidad) is { } e && await permisos.TieneAsync(e.PermisoDeLectura, cancelacion))
+            if (declarada is { } e && await permisos.TieneAsync(e.PermisoDeLectura, cancelacion))
             {
                 permitido = true;
                 if (await e.ExisteAsync(sesion.EmpresaId, vinculo.EntidadId, cancelacion))
@@ -281,9 +288,11 @@ public sealed class AdministrarArchivos(
             return Resultado.Fallo<IReadOnlyList<ArchivoDto>>(ErroresCore.NoExiste("Entidad"));
         }
 
+        // DEC-212, N-11: la sucursal filtra solo si la entidad es de sucursal; la empresa filtra siempre (BR-CORE-001).
+        var deSucursal = declarada.Alcance == AlcanceDeArchivos.Empresa ? string.Empty : "AND a.sucursal_id = @s ";
         var filas = await sql.ListarAsync(
             "SELECT a.id, a.nombre, a.tipo, a.tamano, a.creado_en FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id "
-            + "WHERE a.empresa_id = @e AND a.sucursal_id = @s AND v.entidad = @en AND v.entidad_id = @ei ORDER BY a.creado_en DESC, a.id DESC",
+            + "WHERE a.empresa_id = @e " + deSucursal + "AND v.entidad = @en AND v.entidad_id = @ei ORDER BY a.creado_en DESC, a.id DESC",
             l => new ArchivoDto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetInt64(3), ComandosSql.Fecha(l, 4)),
             cancelacion,
             ("@e", contexto.SesionRequerida.EmpresaId), ("@s", contexto.SesionRequerida.SucursalId), ("@en", entidad), ("@ei", entidadId));

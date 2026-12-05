@@ -11,6 +11,7 @@ SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Ca
 ## Contratos que ofrece (en proceso; la empresa la pasa quien llama; lo ajeno no aparece)
 - `IConceptos`: por id, código, lote y búsqueda de ids; `ImpuestosAsync` (impuestos activos por concepto, con o sin precio; sin impuestos, lista vacía).
 - `IServicios.ObtenerVariosAsync`: precio mínimo y duración; solo conceptos de tipo servicio.
+- `ArchivosDeConceptos` (`IEntidadConArchivos` de CORE): imágenes de `cat_concepto`, alcance de empresa (DEC-212, N-11): se ven en todas las sucursales.
 - `IEquivalencias.SonEquivalentesAsync`: sustituir `conceptoId` por `equivalenteId`; la declarada por el primero, o una bidireccional al revés. Solo activas, sin transitividad.
 - `IPrecios` (vigente y copia de lo vendido), `IListasPrecio`, `IMargenesMinimos`, `ICategorias`, `IConsultasCatalogo` (REP).
 - Puntos de extensión que otros implementan: `IFuenteBusqueda`, `IOperacionesDeConcepto`.

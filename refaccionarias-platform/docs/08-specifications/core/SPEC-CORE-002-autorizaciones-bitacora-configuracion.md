@@ -141,6 +141,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.archivo.demasiado_grande`;
   - 422 `core.archivo.disco_lleno`, con el disco al 95 % o más (§8).
 - **`GET /core/archivos/{id}`** devuelve el contenido con su `Content-Type`. `GET /core/archivos?entidad&entidadId` lista los metadatos.
+- Un archivo pertenece a la entidad a la que se vincula (DEC-212, N-11). Si la entidad es de empresa, el archivo se ve y se descarga desde cualquier sucursal de la empresa; si es de sucursal, solo desde la suya. El alcance lo declara el módulo dueño de la entidad. Se conserva la sucursal que lo subió. El permiso sigue siendo el de la entidad vinculada y nunca se ve un archivo de otra empresa (BR-CORE-001). Construido en IT-287: `IEntidadConArchivos.Alcance`; `cat_concepto` y `ter_tercero` son de empresa (catálogo de tablas). Que el archivo llegue a las otras sucursales es de la sincronización (SPEC-SYN-002, V1).
 - **Permiso:** el de la entidad vinculada. No hay sobrescritura (CP-CORE-55).
 
 **Avisos (V1; DEC-209, D17)**
@@ -148,7 +149,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`POST /core/avisos/{id}/leer`:** responde 204.
 
 **Respaldo**
-- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje }`. El semáforo está en rojo si el respaldo falló o tiene más de 26 horas (§8, SC-012).
+- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje, certificado }`. El semáforo está en rojo si el respaldo falló o tiene más de 26 horas (§8, SC-012). `certificado` (DEC-212, N-04; DEC-214) es `null` si el servidor no usa certificado propio; si lo usa, `{ venceEn, diasRestantes, semaforo: "verde"|"amarillo"|"rojo" }`: rojo si ya venció, amarillo si faltan 30 días o menos, verde en otro caso. `diasRestantes` se redondea hacia arriba mientras el certificado vale y hacia abajo una vez vencido (negativo). Lo calcula el servidor; la interfaz no lo recalcula. No cambia el semáforo del respaldo.
 - **Permiso:** `core.respaldo.consultar`, con alcance de empresa.
 
 **Permisos nuevos de CORE** (se declaran por módulo, como en IT-018):

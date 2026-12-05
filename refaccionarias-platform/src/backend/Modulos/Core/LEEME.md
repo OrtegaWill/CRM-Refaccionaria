@@ -8,6 +8,7 @@
 - **Trampas:** hay varios roles semilla; toda consulta `WHERE es_semilla = 1` debe filtrar por nombre.
 - **Forma que recibe el fondo (`IFormasDePago.ClaveDeEfectivoAsync`, IT-062):** la de efectivo **activa** de clave menor. Con **dos activas**, el fondo, las entradas, las salidas y los retiros van solo a la de clave menor; la otra suma únicamente sus pagos. Si no queda ninguna activa, la inactiva de clave menor, para que el dinero de un turno abierto no desaparezca. Cambiar cuál está activa con un turno abierto mueve el fondo de renglón en el esperado (los cortes ya guardados no cambian).
 - **Archivos para otros módulos:** `IArchivosVinculados.ObtenerAsync` (K12, IT-087) devuelve, de los identificadores pedidos, los vinculados a esa entidad y de la empresa y sucursal de la sesión, con `Resumen` (SHA-256 en hexadecimal, minúsculas). No comprueba permiso ni existencia de la entidad: lo hace quien llama. `IArchivosGenerados` guarda sin vínculo, así que sus archivos nunca salen por aquí.
+- **Alcance del archivo (DEC-212, N-11, IT-287):** cada `IEntidadConArchivos` declara `Alcance` (`Empresa` o `Sucursal`, sin valor por omisión). `GET /core/archivos` y `/{id}` filtran siempre por empresa y por sucursal solo si la entidad es de sucursal; un vínculo a una entidad no declarada cuenta como de sucursal. `core_archivo.sucursal_id` sigue guardando quien lo subió. `IArchivosVinculados` (K12) no cambió: sigue filtrando por sucursal.
 
 ## Verificación tras migrar o restaurar (IT-127)
 
@@ -16,6 +17,10 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 ## Fallas de tareas programadas (IT-147)
 
 `GET /core/respaldos/estado` (`core.respaldo.consultar`) trae además `tareasFallidas` (`tarea`, `falloEn`, `detalle`): las tareas cuya última ejecución en `core_tarea_ejecucion` falló, sin contar `respaldo`. La tabla es de la instalación (sin empresa). **Trampa:** solo se ve lo que corre por `ITareasProgramadas`; una `OperationCanceledException` se propaga solo si la pidió el token del llamador.
+
+## Vigencia del certificado del servidor (IT-268, N-04)
+
+`GET /core/respaldos/estado` trae `certificado` (`venceEn`, `diasRestantes`, `semaforo`), nulo sin certificado propio: rojo vencido, amarillo con 30 días o menos (DEC-214), verde en otro caso; no cambia el semáforo del respaldo. La fecha la da el anfitrión por `IVigenciaDelCertificado` (Compartido), registrada en `ServidorWeb.ConfigurarHttps`. **Trampa:** se lee al arrancar; tras renovar, vale al reiniciar el servicio (el instalador lo reinicia).
 
 ## Parámetros de nivel organización (D-20, IT-202)
 

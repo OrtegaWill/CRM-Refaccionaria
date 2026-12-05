@@ -117,6 +117,22 @@ internal sealed class ModuloTransversalesPrueba : IModulo
     {
         public string Entidad => "pruebat-documento";
 
+        public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Sucursal;
+
+        public string PermisoDeCarga => CargarArchivo;
+
+        public string PermisoDeLectura => LeerArchivo;
+
+        public Task<bool> ExisteAsync(Guid empresaId, Guid entidadId, CancellationToken cancelacion) => Task.FromResult(true);
+    }
+
+    /// <summary>Entidad de prueba de nivel empresa (DEC-212, N-11): su archivo se ve desde cualquier sucursal de la empresa.</summary>
+    internal sealed class EntidadDeEmpresaDePrueba : IEntidadConArchivos
+    {
+        public string Entidad => "pruebat-ficha";
+
+        public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Empresa;
+
         public string PermisoDeCarga => CargarArchivo;
 
         public string PermisoDeLectura => LeerArchivo;
@@ -170,6 +186,7 @@ internal static class EscenarioTransversal
             s =>
             {
                 s.AddSingleton<IEntidadConArchivos>(new ModuloTransversalesPrueba.EntidadDePrueba());
+                s.AddSingleton<IEntidadConArchivos>(new ModuloTransversalesPrueba.EntidadDeEmpresaDePrueba());
                 servicios?.Invoke(s);
             });
 
