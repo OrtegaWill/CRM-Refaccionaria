@@ -13,7 +13,7 @@ Para la sesión que continúe como coordinador. Complementa `docs/CHECKPOINT.md`
 ## Estado
 
 - Integrado en `main` hasta el PR 188. Sin agentes en curso. La fila de subida está detenida.
-- Siguiente decisión: **DEC-220**. Siguiente iteración: **IT-354**.
+- Siguiente decisión: **DEC-221**. Siguiente iteración: **IT-354**.
 - Las ramas sin subir existen **solo en este servidor** (`/root/wt/IT-nnn`).
 
 ## 1. PR abiertos
@@ -108,7 +108,7 @@ Para la sesión que continúe como coordinador. Complementa `docs/CHECKPOINT.md`
 
 ## 8. Solo Ortega
 
-- Sin responder: texto de la bitácora (en el resumen de las 7:47 y abajo) y hoja `docs/hoja-decisiones-2026-12-05.md` (H-01 a H-27; H-02 ratifica DEC-216 a 218).
+- Bitácora: respondida (DEC-220, H-04). Sin responder: hoja `docs/hoja-decisiones-2026-12-05.md` (resto de H-01 a H-27; H-02 ratifica DEC-216 a 218).
 - Aceptación de olas y del cliente, equipo real, PAC y SPEC-FIS-002, DEC-182, datos del negocio, autorizar PowerShell local, `/feedback`.
 - Registro de lo aprobado bajo DEC-215 y cómo revertirlo: `docs/aprobaciones-dec-215.md`.
 

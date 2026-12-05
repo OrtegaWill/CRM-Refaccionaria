@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-220 registrada (bitácora entre sucursales)
+
+- Responde H-04. Falta programarla (sin lanzar) y precisar SPEC-CORE-002 §5.1. Por precisar: si las entradas sin sucursal siguen visibles. Siguiente decisión DEC-221; siguiente iteración IT-354.
+
 ## 5 de diciembre, 9:35 a.m.: relevo «refac»
 
 - Continuar desde `docs/relevo-refac.md` (pendientes completos). Orden vigente: no lanzar tareas.
