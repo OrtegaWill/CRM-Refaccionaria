@@ -49,6 +49,9 @@ public static class ErroresCompras
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
 
+    /// <summary>La base impide repetir el identificador de una línea (SPEC-COM-001 §5.1, idempotencia): es un dato que no cumple, no una falla.</summary>
+    public static ErrorRegla LineaYaUsada(string campo) => DatoInvalido(campo, "Ese identificador de línea ya se usó en otro registro.");
+
     public static ErrorRegla NoExiste() => new(CodigoNoExiste, "El recurso no existe en esta sucursal.");
 
     public static ErrorRegla VersionObsoleta() => new(CodigoVersionObsoleta, "El registro cambió desde que lo leyó: vuelva a consultarlo.");
