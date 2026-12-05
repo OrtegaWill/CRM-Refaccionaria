@@ -1,6 +1,7 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -713,6 +714,174 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     );
     expect(m.el.querySelector('[data-ultima-venta]')?.textContent).toContain('A-000500');
     expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+  });
+
+  describe('IT-243 A1, SPEC-VEN-001 §6.1: con una cantidad inválida en un campo nada sale del ticket', () => {
+    const boton_ = (m: M, s: string) => m.el.querySelector(s) as HTMLButtonElement;
+    for (const texto of ['2,5', '0', '']) {
+      it(`con «${texto}» escrito no se cobra, ni queda pendiente, en espera o cotizado`, async () => {
+        const m = await montar([...PERMISOS_DE_VENTA, 'ven.cotizacion.crear']);
+        await escanear(m, 'COD-001');
+        const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+        escribir(campo, '2');
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        escribir(campo, texto);
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+        expect(boton_(m, '[data-cobrar]').disabled).toBe(true);
+        expect(boton_(m, '[data-pendiente]').disabled).toBe(true);
+        for (const tecla of ['F9', 'F8']) pulsar(tecla);
+        pulsar('g', document.body, { altKey: true });
+        await asentar(m.f);
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        m.ctl.expectNone((r) => r.method === 'POST' && !r.url.includes('calcul'));
+        // Corregido el campo, vuelve a poderse.
+        escribir(campo, '3');
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+        expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
+      });
+    }
+
+    it('si la línea cambia de cantidad (otra lectura), el campo ya muestra la nueva y no queda bloqueada', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      escribir(campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement, '0');
+      await asentar(m.f);
+      await escanear(m, 'COD-001');
+      expect((campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement).value).toBe('2');
+      expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
+    });
+  });
+
+  it('IT-243 A3, diseño §8: sin servidor de sucursal ni el botón ni F9 abren el cobro; lo capturado se conserva', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    const servidor = async (hay: boolean) => {
+      void TestBed.inject(ConexionServicio).verificar();
+      const q = m.ctl.expectOne(`${API}/core/salud`);
+      if (hay) q.flush({ estado: 'ok', servidor: 's', baseDatos: 'ok' });
+      else q.error(new ProgressEvent('error'));
+      await asentar(m.f);
+    };
+    const cobrar = () => m.el.querySelector('[data-cobrar]') as HTMLButtonElement;
+    await servidor(false);
+    expect(m.el.querySelector('[data-sin-servidor]')?.textContent).toContain('no se puede cobrar');
+    expect(cobrar().disabled).toBe(true);
+    pulsar('F9');
+    await asentar(m.f);
+    expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+    expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+    await servidor(true);
+    expect(cobrar().disabled).toBe(false);
+  });
+
+  describe('IT-243 A2, diseño §7: tras cada acción el foco vuelve a la búsqueda', () => {
+    const pulsarConFoco = async (m: M, boton_: HTMLButtonElement) => {
+      boton_.focus();
+      boton_.click();
+      await asentar(m.f);
+    };
+    const enLaBusqueda = (m: M) => expect(document.activeElement).toBe(campoDeBusqueda(m));
+    const en = (raiz: ParentNode, s: string) => raiz.querySelector(s) as HTMLButtonElement;
+
+    it('al entrar a la pantalla', async () => {
+      enLaBusqueda(await montar());
+    });
+
+    it('al quitar una línea', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-quitar]'));
+      enLaBusqueda(m);
+    });
+
+    it('al cerrar el cliente elegido con el botón y el ajuste de precio', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-cliente]'));
+      await pulsarConFoco(m, en(capa(), '[data-publico]'));
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+      await pulsarConFoco(m, en(m.el, '[data-ajuste]'));
+      escribir(campoPorEtiqueta(capa(), 'Descuento (%)') as HTMLInputElement, '5');
+      await asentar(m.f);
+      await pulsarConFoco(m, en(capa(), '[data-aplicar-ajuste]'));
+      expect(capa()?.querySelector('app-dialogo-ajuste') ?? null).toBeNull();
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+    });
+
+    it('al resolver los faltantes de un pendiente, y al dejarlo pendiente', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await pulsarConFoco(m, en(m.el, '[data-pendiente]'));
+      const q = m.ctl.expectOne(`${VEN}/documentos`);
+      const lineaId = q.request.body.lineas[0].lineaId;
+      q.flush(
+        {
+          codigo: 'BR-VEN-003',
+          lineas: [{ lineaId, conceptoId: 'c-1', solicitada: 1, disponible: 0.5 }],
+        },
+        { status: 422, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(capa().contains(document.activeElement)).toBe(true);
+      en(capa(), 'input[type="radio"][value="venderDisponible"]').click();
+      await asentar(m.f);
+      await pulsarConFoco(m, en(capa(), '[data-aplicar-faltantes]'));
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      enLaBusqueda(m);
+      await pulsarConFoco(m, en(m.el, '[data-pendiente]'));
+      m.ctl.expectOne(`${VEN}/documentos`).flush({ ...RESPUESTA_COBRO, saldoPorPagar: 1 });
+      await asentar(m.f);
+      enLaBusqueda(m);
+    });
+  });
+
+  describe('IT-243 A4, NFR-USA-04: la pantalla dice por qué no se cobra', () => {
+    const motivo = (m: M) => m.el.querySelector('[data-motivo-sin-cobro]')?.textContent ?? '';
+
+    it('si falla la lectura del turno lo avisa y deja volver a revisar', async () => {
+      const ctl = configurarVen();
+      await conSesion(ctl, permisos(...PERMISOS_DE_VENTA));
+      const f = TestBed.createComponent(VentaMostrador);
+      f.detectChanges();
+      ctl.expectOne(`${POS}/turnos/actual`).flush({}, { status: 500, statusText: 'x' });
+      await asentar(f);
+      const aviso = (f.nativeElement as HTMLElement).querySelector('[data-error-turno]');
+      expect(aviso?.textContent).toContain('No se pudo comprobar tu turno');
+      (aviso?.querySelector('button') as HTMLButtonElement).click();
+      await asentar(f);
+      ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+      await asentar(f);
+      expect((f.nativeElement as HTMLElement).querySelector('[data-error-turno]')).toBeNull();
+    });
+
+    it('F9 con el ticket vacío o calculando lo dice; el aviso se va cuando deja de ser cierto', async () => {
+      const m = await montar();
+      pulsar('F9');
+      await asentar(m.f);
+      expect(motivo(m)).toContain('El ticket está vacío');
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      expect(motivo(m)).toBe('');
+      pulsar('F9');
+      await asentar(m.f);
+      expect(motivo(m)).toContain('se está calculando');
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      expect(motivo(m)).toBe('');
+    });
   });
 
   describe('criterio 9: una venta a medias no pasa a otra persona', () => {

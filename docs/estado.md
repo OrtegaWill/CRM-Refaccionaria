@@ -11,6 +11,22 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 10:16 p.m.:** IT-271 (`app/compras`; sobre IT-259).
+
+**2026-12-04, 10:03 p.m. (DEC-214):** IT-267 (H8: `nucleo/comun`, `pos`, `ventas`, `app/ventas`, `app/caja`, SPEC-POS-001), IT-268 (N-04: `Anfitrion.Sucursal`, `Core` respaldo, `cascaron`, `nucleo/control`), IT-269 (SC-026, documentos), IT-270 (`instalador/`, sobre IT-255). Pendiente del coordinador: SPEC-CORE-002 §5.1 (sonda y campo `certificado`) cuando IT-261 entregue.
+
+**2026-12-04, 9:55 p.m. (máximo paralelismo hasta las 10:44):** además IT-262 (rutas de `Inventarios`), IT-263 (`nucleo/finanzas` y `app/credito`, SPEC-FIN-001), IT-264 (`docs/borradores/taller-ola0-*`), IT-265 (SPEC-TER-001, matriz) e IT-266 (aprobación POS).
+
+**2026-12-04, 9:45 p.m.:** en curso IT-257 (AUT), IT-259 (`Modulos/Compras`; sobre IT-256), IT-260 (C2-b: Caja, Finanzas, Crm; sobre IT-252 e IT-231) e IT-261 (C2-d: Fiscal, Terceros, Catalogo, SPEC-CORE-002; sobre IT-252).
+
+**2026-12-04, 9:55 p.m.:** IT-231 revisada (PASA doble), en fila tras IT-225. En cola, menores de IT-231: prueba del cuerpo del 428 de la reversa; `documentoVentaId` admite nulo en `finanzas.tipos.ts` (revisar pantallas de cartera y abono antes de usar saldos iniciales); §14 aún dice «Propuesta»; SPEC-FIN-001 §5.1 «una vez por llamada» en `aplicacion.registrada`; REP sin saldo de saldos iniciales.
+
+**2026-12-04, 9:35 p.m. (DEC-213):** IT-257 (`Modulos/Automotriz`, `aut/`, SPEC-AUT-001; sobre IT-248); IT-258 (`Modulos/Inventarios`, SPEC-INV-001; sobre IT-247); IT-259 en cola (`Modulos/Compras`; sobre IT-256).
+
+**2026-12-04, 9:20 p.m.:** IT-255 (`instalador/`; sobre IT-245); IT-256 (`Modulos/Reportes` y `Modulos/Compras`; sobre IT-241). Requieren decisión (próxima hoja): AU-2, RC-1, FI-5 de IT-254 y el negativo pendiente al desactivar almacén (revisión 2 de IT-247).
+
+**2026-12-04, 9:10 p.m.:** IT-251, solo una prueba nueva en `Pruebas/Integracion/Transversales/`.
+
 **2026-12-04, 9:05 p.m.:** IT-252 (C2-a: canal, arranque, `AccesoPorRuta`, rutas de VEN, SPEC-CORE-002; sobre IT-248, IT-247 e IT-212); IT-253 (pruebas de volumen de VEN y TER); IT-254, auditoría de lo que quedó sin revisar, solo lectura.
 
 **2026-12-04, 9:00 p.m.:** IT-244 se cierra sin integrar (H8, el plazo de 30 s, no pasó tres revisiones). IT-250 lleva H3-H6 y H9-H12 (sobre IT-243). IT-251 (H8 y el cobro repetido por documento) empieza por diseño: `docs/borradores/diseno-h8-plazo.md`.

@@ -57,11 +57,67 @@ grep -q "IT-093: la cuenta '$UA' ya existe" "$T/negativa/salida.txt" || { cat "$
 "$MY" --defaults-extra-file="$T/otra-app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: la negativa cambió la contraseña de la cuenta existente"
 pasa "IT-093: instalar.sh se niega ante una cuenta ajena y no crea la base ni cuentas"
 
-sql_cuentas "$B" "$HOSTS" "$UA" "$CLAVE_PROPIA" "$UM" "$CLAVE_PROPIA" | admin
+sql_cuentas "$B" "$HOSTS" "$UA" "$CLAVE_PROPIA" "$UM" "$CLAVE_PROPIA" "$(base_en_permisos "$T/admin.cnf" "$MY" "$B")" | admin
 "$MY" --defaults-extra-file="$T/otra-app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: cambió la contraseña de una cuenta que ya existía"
 ! "$MY" --defaults-extra-file="$T/app.cnf" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: la cuenta existente aceptó la contraseña nueva"
 "$MY" --defaults-extra-file="$T/mig.cnf" "$B" -e 'SELECT 1' > /dev/null 2>&1 || falla "IT-093: la cuenta nueva no quedó creada"
 pasa "IT-093: crear la base y las cuentas no cambia la contraseña de la que ya existía"
+
+# ---- IN-5: el guion bajo del nombre de la base va escapado en los permisos; como comodín alcanzaría a las bases parecidas.
+N="in5_x_$SUF"; VECINA="${N//_/a}"; NA="in5a_$SUF"; NM="in5m_$SUF"
+limpiar_in5() {
+  local h sql="DROP DATABASE IF EXISTS \`$N\`; DROP DATABASE IF EXISTS \`$VECINA\`;"
+  for h in $HOSTS; do sql="$sql DROP USER IF EXISTS '$NA'@'$h', '$NM'@'$h';"; done
+  admin -e "$sql" > /dev/null 2>&1; limpiar
+}
+trap limpiar_in5 EXIT
+printf '#!/bin/sh\necho 1\n' > "$T/parciales"; chmod 700 "$T/parciales"
+[ "$(base_en_permisos x "$T/parciales" a_b_c)" = a_b_c ] || falla "IN-5: con partial_revokes=ON el nombre no se escapa"
+printf '#!/bin/sh\necho 0\n' > "$T/parciales"
+[ "$(base_en_permisos x "$T/parciales" a_b_c)" = 'a\_b\_c' ] || falla "IN-5: sin partial_revokes cada guion bajo se escapa"
+printf '#!/bin/sh\nexit 1\n' > "$T/parciales"
+! base_en_permisos x "$T/parciales" a_b > /dev/null || falla "IN-5: sin poder leer partial_revokes no se sigue"
+[ "$(admin -e 'SELECT @@GLOBAL.partial_revokes')" = 0 ] || falla "IN-5: esta prueba necesita un MySQL con partial_revokes=OFF"
+cnf "$T/na.cnf" "$NA" "$CLAVE_PROPIA"; cnf "$T/nm.cnf" "$NM" "$CLAVE_PROPIA"
+como() { "$MY" "--defaults-extra-file=$T/$1.cnf" -N "${@:2}" > /dev/null 2>&1; }
+sin_vecina() {  # cuenta mensaje
+  ! como "$1" -e "CREATE TABLE \`$VECINA\`.intrusa_$1 (id INT)" || falla "IN-5, $2: la cuenta alcanzó una base parecida"
+}
+funcion() { sed -n "/^$1() {\$/,/^}\$/p" "$INSTALADOR/linux/instalar.sh"; }
+preparar() {  # la función preparar_base de instalar.sh, sobre la base y las cuentas de esta sección
+  mkdir -p "$T/in5"
+  LIB="$LIB" FUNCION="$(funcion preparar_base)" CLIENTE_MYSQL="$MY" BASE="$N" SEC="$T/in5" TMP_MYSQL="$T/in5" MY_ADMIN="$T/in5/admin.cnf" \
+    MY_APP="$T/na.cnf" MY_MIG="$T/nm.cnf" APP_USUARIO="$NA" MIG_USUARIO="$NM" APP_CLAVE="$CLAVE_PROPIA" MIG_CLAVE="$CLAVE_PROPIA" \
+    MYSQL_MODO=existente MYSQL_ANF="$ANF" MYSQL_PUERTO="$PTO" MYSQL_ADMIN_USU="$PRUEBA_MYSQL_ADMIN_USUARIO" MYSQL_HOST_USU="$HOSTS" \
+    bash -c 'set -euo pipefail; . "$LIB"; eval "$FUNCION"
+      mysql_app() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" "$@"; }; mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" "$@"; }
+      mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" "$@"; }
+      preparar_base' > "$T/in5/salida.txt" 2>&1 || { cat "$T/in5/salida.txt" >&2; falla "IN-5: preparar_base falló"; }
+}
+admin -e "CREATE DATABASE \`$VECINA\`"
+preparar
+como nm "$N" -e "CREATE TABLE t (id INT)" || falla "IN-5, instalación nueva: la cuenta de migrar no puede con su base"
+sin_vecina nm "instalación nueva"
+[ -z "$(permisos_sin_escapar "$T/na.cnf" "$MY" "$N")" ] || falla "IN-5, instalación nueva: la cuenta de operar no debía recibir nada"
+pasa "IN-5: en una instalación nueva la cuenta de migrar solo alcanza su base"
+# Instalación de una sola cuenta anterior: la de operar lo tiene todo sin escapar y la de migrar no existe todavía.
+for h in $HOSTS; do admin -e "DROP USER '$NM'@'$h'; GRANT ALL PRIVILEGES ON \`$N\`.* TO '$NA'@'$h'"; done
+como na -e "CREATE TABLE \`$VECINA\`.antes (id INT)" || falla "IN-5: el caso de partida no reproduce el permiso demasiado amplio"
+preparar
+como na "$N" -e "INSERT INTO t VALUES (1)" || falla "IN-5, una sola cuenta: la cuenta de operar se quedó sin sus privilegios"
+sin_vecina na "una sola cuenta"; sin_vecina nm "una sola cuenta"
+[ -z "$(permisos_sin_escapar "$T/na.cnf" "$MY" "$N")" ] || falla "IN-5, una sola cuenta: quedó el permiso sin escapar"
+# Lo que hace después "migrar": la cuenta de migrar, que solo tiene el nombre escapado, limita a la de operar.
+E="${N//_/\\_}"
+for h in $HOSTS; do como nm -e "GRANT LOCK TABLES ON \`$E\`.* TO '$NA'@'$h'; REVOKE SELECT, INSERT, UPDATE, DELETE, CREATE ON \`$E\`.* FROM '$NA'@'$h'" || falla "IN-5: la cuenta de migrar no pudo limitar a la de operar"; done
+! como na "$N" -e "INSERT INTO t VALUES (2)" || falla "IN-5: la cuenta de operar no quedó limitada"
+# La restauración de una versión de una sola cuenta: devolver_cuenta_unica, tomada tal cual del guion.
+LIB="$LIB" FUNCION="$(funcion devolver_cuenta_unica)" CLIENTE_MYSQL="$MY" BASE="$N" MY_MIG="$T/nm.cnf" APP_USUARIO="$NA" MYSQL_HOST_USU="$HOSTS" INSTALADO_VERSION=0 \
+  bash -c 'set -euo pipefail; . "$LIB"; eval "$FUNCION"; mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" "$@"; }; devolver_cuenta_unica' \
+  || falla "IN-5: devolver_cuenta_unica falló"
+como na "$N" -e "INSERT INTO t VALUES (3)" || falla "IN-5, restauración: la cuenta de operar no recuperó sus privilegios"
+sin_vecina na "restauración"
+pasa "IN-5: una instalación de una sola cuenta pasa al nombre escapado sin perder privilegios, y la restauración los devuelve escapados"
 
 # Señales: un proceso con las mismas trampas que instalar.sh, con una restauración a medias, recibe la señal.
 cat "$T/admin.cnf" > "$T/mig-senal.cnf"
@@ -119,7 +175,7 @@ MIGRACION="$INSTALADOR/../database/migrations/core/0001_organizacion_empresa_suc
 BD="d23_$SUF"; US="d23s_$SUF"
 for h in $HOSTS; do admin -e "CREATE USER '$US'@'$h' IDENTIFIED BY '$CLAVE_OTRA'"; done
 cnf "$T/limitada.cnf" "$US" "$CLAVE_OTRA"
-limpiar_d23() { local h; admin -e "DROP DATABASE IF EXISTS \`$BD\`" > /dev/null 2>&1; for h in $HOSTS; do admin -e "DROP USER IF EXISTS '$US'@'$h'" > /dev/null 2>&1; done; limpiar; }
+limpiar_d23() { local h; admin -e "DROP DATABASE IF EXISTS \`$BD\`" > /dev/null 2>&1; for h in $HOSTS; do admin -e "DROP USER IF EXISTS '$US'@'$h'" > /dev/null 2>&1; done; limpiar_in5; }
 trap limpiar_d23 EXIT
 clase() { clasificar_base "${3:-$T/admin.cnf}" "$MY" "$BD" "${1:-S1}" "${2:-XAXX010101000}"; }
 espera() { local real; real="$(clase "${@:3}")"; [ "$real" = "$1" ] || falla "SPEC-INS-001 §5.1, $2: se esperaba '$1' y salió '$real'"; }

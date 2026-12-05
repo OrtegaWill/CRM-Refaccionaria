@@ -225,12 +225,19 @@ public sealed class DevolverAProveedores(
             var m = salida.Valor[i];
             var importe = ReglasDeCompra.ImporteDeLinea(p.Cantidad, p.Linea.Costo);
             importeTotal += importe;
-            _ = await sql.EjecutarAsync(
-                "INSERT INTO com_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, recepcion_linea_id, origen, cantidad, almacen_id, movimiento_id, costo_unitario, costo_recepcion, creado_en) "
-                + "VALUES (@id, @e, @s, @d, @rl, @o, @c, @a, @m, @k, @kr, @ahora)",
-                ct,
-                ("@id", p.DevolucionLineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", devolucionId), ("@rl", p.Linea.Id), ("@o", p.Danada ? "danada" : "vendible"), ("@c", p.Cantidad),
-                ("@a", p.AlmacenId), ("@m", m.MovimientoId), ("@k", m.CostoUnitario), ("@kr", p.Linea.Costo), ("@ahora", ahora));
+            try
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO com_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, recepcion_linea_id, origen, cantidad, almacen_id, movimiento_id, costo_unitario, costo_recepcion, creado_en) "
+                    + "VALUES (@id, @e, @s, @d, @rl, @o, @c, @a, @m, @k, @kr, @ahora)",
+                    ct,
+                    ("@id", p.DevolucionLineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", devolucionId), ("@rl", p.Linea.Id), ("@o", p.Danada ? "danada" : "vendible"), ("@c", p.Cantidad),
+                    ("@a", p.AlmacenId), ("@m", m.MovimientoId), ("@k", m.CostoUnitario), ("@kr", p.Linea.Costo), ("@ahora", ahora));
+            }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                return Resultado.Fallo<DevolucionDto>(ErroresCompras.LineaYaUsada($"lineas[{i}].devolucionLineaId"));
+            }
             lineasDelEvento.Add(new
             {
                 devolucionLineaId = p.DevolucionLineaId,
