@@ -13,7 +13,7 @@ import {
 import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ImpresionServicio } from '../ventas/impresion';
-import { CLIENTE, DOC_1, DOC_2, FIN, LINEA } from './datos-de-prueba';
+import { CLIENTE, DOC_1, DOC_2, DOC_SI, FIN, LINEA, SALDO_FAVOR_SI } from './datos-de-prueba';
 import { EstadoDeCuenta, htmlDeEstadoDeCuenta } from './estado-cuenta';
 import { PorCobrar } from './por-cobrar';
 import { SaldosFavor } from './saldos-favor';
@@ -87,6 +87,15 @@ describe('Por cobrar (IT-038; SPEC-FIN-001 §5.1, FR-FIN-003)', () => {
       .flush({}, { status: 500, statusText: 'x' });
     await b.esperar();
     expect(b.el.querySelector('[data-error]')).not.toBeNull();
+  });
+
+  it('marca «Saldo inicial» con la referencia anterior solo en lo que viene del sistema anterior (§14.4)', async () => {
+    const m = await montar(['fin.credito.administrar']);
+    m.ctl.expectOne(`${FIN}/por-cobrar?pagina=1&tamano=50`).flush(pagina([DOC_SI, DOC_2]));
+    await m.esperar();
+    const t = m.el.textContent ?? '';
+    expect(t).toContain('Saldo inicial · ANT-0001');
+    expect(t.match(/Saldo inicial/g)?.length).toBe(1);
   });
 
   it('vacío con filtro: lo dice', async () => {
@@ -165,6 +174,15 @@ describe('Saldos a favor (IT-038; SPEC-FIN-001 §5.1, FR-FIN-012)', () => {
     return { f, ctl, elegir, total, pedido };
   }
   const saldos = (saldoTotal: number) => ({ ...pagina([]), saldoTotal });
+
+  it('un saldo a favor inicial lleva la marca y la referencia anterior, no el código (§14.4)', async () => {
+    const m = await conCliente('t-a');
+    m.pedido('t-a').flush({ ...pagina([SALDO_FAVOR_SI]), saldoTotal: 50.2 });
+    await asentar(m.f);
+    const t = (m.f.nativeElement as HTMLElement).textContent ?? '';
+    expect(t).toContain('Saldo inicial · ANT-0002');
+    expect(t).not.toContain('fin.saldo_inicial');
+  });
 
   it('H3: la respuesta tardía de otro cliente no pisa el total del cliente elegido', async () => {
     const m = await conCliente('t-a');
@@ -288,6 +306,29 @@ describe('Estado de cuenta (IT-038; SPEC-FIN-001 §5.1, FR-FIN-005)', () => {
     expect(m.el.querySelector('[data-vencido]')?.textContent).toContain('$333.33');
     expect(m.el.querySelectorAll('[data-abierto]')).toHaveLength(1);
     expect(m.el.textContent).not.toContain('$300.00');
+  });
+
+  it('el cargo de un saldo inicial lleva su marca y referencia, en pantalla y al imprimir; su cancelación se distingue (§14.4)', async () => {
+    const cargo = {
+      fecha: '2026-10-01T00:00:00-06:00',
+      tipo: 'cargo',
+      documento: { id: 'dc-9', folio: 'ANT-0001' },
+      origen: 'saldoInicial',
+      cargo: 500.1,
+      abono: 0,
+      saldo: 500.1,
+    };
+    const estado = {
+      ...ESTADO,
+      movimientos: [cargo, { ...cargo, tipo: 'cancelacion', cargo: 0, abono: 500.1, saldo: 0 }],
+    };
+    const m = await montar();
+    await consultar(m, estado);
+    const filas = [...m.el.querySelectorAll('[data-movimiento]')].map((f) => f.textContent ?? '');
+    expect(filas[0]).toContain('Saldo inicial · ANT-0001');
+    expect(filas[0]).not.toContain('Venta a crédito');
+    expect(filas[1]).toContain('Cancelación (saldo inicial)');
+    expect(htmlDeEstadoDeCuenta(estado as never)).toContain('Saldo inicial · ANT-0001');
   });
 
   it('sin fechas no manda filtros; con fechas válidas manda desde y hasta; una fecha mala no consulta', async () => {
