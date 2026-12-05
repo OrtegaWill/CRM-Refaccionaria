@@ -1,5 +1,11 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-222 (plan de terminación)
+
+- Aprobadas D-1 y D-3 a D-7; DEC-182 se levanta al cerrar la Ola 1. La Ola 1 **no** está ordenada.
+- Integrados PR 189 a 192. Abiertos 193 en adelante; la fila sigue subiendo. Integrarlos y repetir 193 y 196 espera aceptación. Hoja H-01 a H-27 (salvo H-04) sin responder.
+- Siguiente decisión DEC-223; siguiente iteración IT-354.
+
 ## 5 de diciembre: plan de terminación y DEC-221
 
 - Plan en `docs/plan-terminacion.md`; estrategia agresiva en §10 (DEC-221). D-1 y D-3 a D-8 sin responder.

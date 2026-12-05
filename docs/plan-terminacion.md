@@ -448,6 +448,8 @@ tome los archivos compartidos.
 
 ## 10. Estrategia agresiva (DEC-221)
 
+Después se aprobaron D-1 y D-3 a D-7 (DEC-222); D-8 sigue sin respuesta.
+
 Aceptada por Ortega el 2026-12-05. Donde difiera de §5, §7 u 8.2 (D-2 proponía tandas de tres a cinco), vale esta
 sección. No decide D-1 ni D-3 a D-8. Ningún control de calidad de §6 ni de CLAUDE.md se relaja.
 
