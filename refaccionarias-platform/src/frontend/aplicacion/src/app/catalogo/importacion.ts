@@ -136,6 +136,7 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
             type="file"
             data-archivo
             accept=".csv,text/csv"
+            [disabled]="ocupado()"
             [attr.aria-describedby]="rechazo() ? 'rechazo-archivo' : null"
             [attr.aria-invalid]="rechazo() ? 'true' : null"
             (change)="elegir($any($event.target).files)"
@@ -181,7 +182,18 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
         @if (resultado(); as r) {
           @if (r.estado === 'procesando') {
             <ui-aviso tono="informacion" titulo="Procesando en segundo plano" data-procesando>
-              Avance: {{ r.avance ?? 0 }} %. Puedes quedarte en esta pantalla; se actualiza sola.
+              Avance: {{ r.avance ?? 0 }} %.
+              @if (errorDeAvance(); as f) {
+                <span class="ayuda" role="alert" data-error-avance>
+                  No se pudo consultar el avance: {{ f.mensaje }}
+                  {{ f.reintenta ? 'Se vuelve a intentar sola.' : '' }}
+                </span>
+              } @else {
+                Puedes quedarte en esta pantalla; se actualiza sola.
+              }
+              <button uiBoton type="button" data-consultar-avance (click)="vigilar(r.id, true)">
+                Consultar avance
+              </button>
             </ui-aviso>
           }
           <ui-aviso
@@ -266,6 +278,7 @@ export class Importacion {
   protected readonly ocupado = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly resultado = signal<DatosDeImportacion | null>(null);
+  protected readonly errorDeAvance = signal<{ mensaje: string; reintenta: boolean } | null>(null);
   protected readonly anteriores = signal<readonly DatosDeImportacion[]>([]);
   /** El archivo (nombre, tamaño y fecha) que se simuló sin errores. */
   private readonly simulado = signal<string | null>(null);
@@ -273,6 +286,8 @@ export class Importacion {
   private huellaServidor: string | null = null;
   private readonly intervalo = inject(INTERVALO_AVANCE_MS);
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  /** Cambia al dejar de seguir una importación: la consulta que ya iba en camino no se aplica. */
+  private seguimiento = 0;
   /** Cuántas filas se están aplicando ahora (0 si no se aplica nada): la respuesta llega al terminar (IT-035, H7). */
   protected readonly aplicando = computed(() =>
     this.ocupado() && this.enviandoReal() ? (this.resultado()?.totalFilas ?? 0) : 0,
@@ -334,24 +349,39 @@ export class Importacion {
   }
 
   private detenerAvance(): void {
+    this.seguimiento++;
+    this.errorDeAvance.set(null);
     if (this.temporizador !== null) clearTimeout(this.temporizador);
     this.temporizador = null;
   }
 
   /** Una importación de más de 5,000 filas responde 202: se consulta su estado hasta que termine. */
-  private vigilar(id: string): void {
-    this.detenerAvance();
-    this.temporizador = setTimeout(async () => {
-      this.temporizador = null;
-      const r = await this.api.obtenerImportacion(id, { pagina: 1, tamano: 100 });
-      if (!r.ok) {
-        this.error.set(r.error);
-        return;
-      }
-      this.resultado.set(r.valor);
-      if (r.valor.estado === 'procesando') this.vigilar(id);
-      else this.terminar(r.valor);
-    }, this.intervalo);
+  protected vigilar(id: string, ya = false): void {
+    if (this.temporizador !== null) clearTimeout(this.temporizador);
+    const mio = ++this.seguimiento;
+    this.temporizador = setTimeout(
+      () => {
+        this.temporizador = null;
+        void this.consultarAvance(id, mio);
+      },
+      ya ? 0 : this.intervalo,
+    );
+  }
+
+  private async consultarAvance(id: string, mio: number): Promise<void> {
+    const r = await this.api.obtenerImportacion(id, { pagina: 1, tamano: 100 });
+    if (mio !== this.seguimiento) return;
+    if (!r.ok) {
+      // Un corte no termina la importación: se vuelve a preguntar. Otro error espera a que la persona lo pida.
+      const reintenta = r.error.clase === 'sin-red' || r.error.clase === 'servidor';
+      this.errorDeAvance.set({ mensaje: r.error.mensaje, reintenta });
+      if (reintenta) this.vigilar(id);
+      return;
+    }
+    this.errorDeAvance.set(null);
+    this.resultado.set(r.valor);
+    if (r.valor.estado === 'procesando') this.vigilar(id);
+    else this.terminar(r.valor);
   }
 
   private terminar(i: DatosDeImportacion): void {
@@ -381,6 +411,8 @@ export class Importacion {
     );
     this.ocupado.set(false);
     this.enviandoReal.set(false);
+    // Si mientras tanto se eligió otro archivo, esta respuesta ya no es de lo que se ve.
+    if (this.archivo() !== a) return;
     if (!r.ok) {
       this.error.set(r.error);
       // Sin huella o con datos distintos a los simulados: hay que simular otra vez.
