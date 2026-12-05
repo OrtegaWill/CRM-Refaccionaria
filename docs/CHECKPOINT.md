@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 8:05 a.m.: Ortega pide no lanzar más tareas y terminar las que están
+
+- Controles de capacidad cancelados. No se lanzan iteraciones ni auditorías nuevas; IT-343 e IT-344 quedan en cola sin lanzar.
+- **Por terminar:** IT-342 (ciclo 2), IT-353, revisión de IT-349, auditorías de terceros y de cifras de reportes; fila `fila.sh` e integración de PR en verde.
+
 ## Mañana del 5 de diciembre, corte 7:50 a.m. (sesión coordinador)
 
 - **Órdenes vigentes:** DEC-215 vence a las 8:00; desde entonces las aprobaciones se le preguntan a Ortega. Máxima capacidad en paralelo hasta las 8:45. Siguiente iteración IT-352; siguiente decisión DEC-219.
