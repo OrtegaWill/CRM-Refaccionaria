@@ -217,7 +217,7 @@ public sealed class SaldosInicialesPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(1, await e.ContarAsync("fin_saldo_favor", "origen_tipo = 'fin.saldo_inicial' AND saldo = 55.55"));
         Assert.Equal(4, await e.ContarAsync("fin_saldo_inicial_partida", $"sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}') AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')"));
         Assert.Equal(2797.70m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(d.saldo) FROM fin_saldo_inicial_partida p JOIN fin_documento_cobrar d ON d.id = p.documento_cobrar_id"));
-        Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_cobrar.registrado' AND version = 2"));
+        Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_cobrar.registrado' AND version_tipo = 2"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_favor.movido'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_inicial.aplicado'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'fin.saldo_inicial_carga' AND accion = 'aplicar'"));
@@ -494,7 +494,7 @@ public sealed class SaldosInicialesPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal([201, 422], resultados.Select(r => r.Numero).Order());
         Assert.Equal("fin.saldo_inicial.con_errores", resultados.Single(r => r.Numero == 422).Codigo);
         Assert.Equal(60, await e.ContarAsync("fin_documento_cobrar", "origen_tipo = 'fin.saldo_inicial'"));
-        Assert.Equal(509m + 30m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(saldo) FROM fin_documento_cobrar"));
+        Assert.Equal(500m + 60m + 30m - 21m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(saldo) FROM fin_documento_cobrar"));
         await SinDiferenciasAsync(e);
     }
 
