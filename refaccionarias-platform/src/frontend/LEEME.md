@@ -156,6 +156,17 @@ Los otros recorridos usan copias de roles de origen donde alcanzan (`usuarioConO
 La autorización del descuento se hace en el diálogo «Autorizar aquí», que a 1280×720 mide más que la ventana: su cuerpo se desplaza y
 los botones quedan pegados al borde de abajo (`dialogo-autorizacion.ts`, con su prueba).
 
+### Recorridos del mostrador: solo teclado y «sin respuesta» (IT-305)
+
+`node herramientas/recorrido/recorrido.mjs teclado sin-respuesta`. Cada uno siembra lo suyo (cajero, caja y datos inventados).
+
+`teclado` (CP-POS-55, FR-POS-009): entra, va a «Venta», captura tres líneas como las lee el escáner, cobra con F9 y Enter y empieza
+otra venta, sin un solo evento de ratón.
+
+`sin-respuesta` (DEC-214, B1 y C1 a C4): pierde en el navegador la respuesta de un cobro de abono (A a E) y de una reversa de abono
+(F a K): registrada o no, plazo de 30 s, recarga, clave de más de 24 h, otra pestaña, otra persona y un 403 simulado. Las sondas son
+los `POST` sin cuerpo a `/pos/cobros` y `/pos/reembolsos`; se cuentan una por una y al final se revisan abonos y estados en el servidor.
+
 ## Inventarios en la interfaz (IT-030)
 
 Todo detrás de la bandera `inv` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de IT-031 esté

@@ -317,6 +317,19 @@ export async function recorrer({ navegador, siembra: s }) {
     await autorizarAqui(p, s.supervisor, 'Abono capturado por error (recorrido)');
     await p.locator('[data-autorizar]').click();
   }
+  /**
+   * La reversa que no llegó dejó su autorización aprobada y sin usar: la siguiente, sin `autorizacionId`, la usa el servidor
+   * (SPEC-CORE-002 §5.1, DEC-125). Se revierte sin volver a pedirla.
+   */
+  async function revertidoConLaAprobada(nombre) {
+    const revertido = p.locator('app-reversa-abono [data-revertido]');
+    await revertido.or(p.getByLabel('Acceso del autorizador')).first().waitFor();
+    caso(
+      `${nombre}: usa la autorización aprobada y sin usar, sin pedirla otra vez`,
+      (await revertido.count()) === 1,
+    );
+    await revertido.waitFor();
+  }
   async function listo() {
     await p.locator('app-reversa-abono [data-listo]').click();
     await p.locator('app-reversa-abono').waitFor({ state: 'detached' });
@@ -368,9 +381,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await x.quitar();
     await p.locator('app-reversa-abono [data-cancelar-envio]').click();
     await p.locator('app-reversa-abono [data-revertir]').click();
-    await autorizar();
-    await p.locator('app-reversa-abono [data-revertido]').waitFor();
-    caso('G: tras el «no» se revierte con un envío nuevo', true);
+    await revertidoConLaAprobada('G: envío nuevo tras el «no»');
     await listo();
   });
 
@@ -397,8 +408,7 @@ export async function recorrer({ navegador, siembra: s }) {
     );
     await abrirReversa(p, r3);
     await enviarReversa();
-    await autorizar();
-    await p.locator('app-reversa-abono [data-revertido]').waitFor();
+    await revertidoConLaAprobada('H: envío nuevo');
     await listo();
   });
 
@@ -465,8 +475,7 @@ export async function recorrer({ navegador, siembra: s }) {
       .waitFor();
     unaSonda('J: de vuelta quien envió', n, REEMBOLSOS, x.clave);
     await enviarReversa();
-    await autorizar();
-    await p.locator('app-reversa-abono [data-revertido]').waitFor();
+    await revertidoConLaAprobada('J: envío nuevo');
     await listo();
   });
 
@@ -479,6 +488,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await autorizar();
       await p.locator('app-reversa-abono [data-por-confirmar]').waitFor();
       await x.quitar();
+      // Se recarga con el 403 ya puesto: al reabrir, la sonda sale sola, sin cuerpo.
       simular403 = true;
       const patron = `**/api/v1${REEMBOLSOS}`;
       await ctx.route(patron, (route) =>
@@ -490,13 +500,16 @@ export async function recorrer({ navegador, siembra: s }) {
               body: '{"error":{"codigo":"core.sin_permiso","mensaje":"Sin permiso (simulado)"}}',
             }),
       );
+      await recargar(s.cajeroSr);
       let n = sondas.length;
-      await p.locator('app-reversa-abono [data-consultar]').click();
-      await p.waitForTimeout(2000);
+      await abrirReversa(p, r6);
+      await p.locator('app-reversa-abono [data-consultar-anterior]').waitFor();
+      await foto(p, 'SR-K1-desconocido');
       caso(
-        'K (C1): sigue «sin respuesta»',
-        (await p.locator('app-reversa-abono [data-por-confirmar]').count()) === 1 &&
-          (await p.locator('app-reversa-abono [data-no-registrado]').count()) === 0,
+        'K (C1): sigue «sin respuesta» y no se puede repetir',
+        (await p.locator('app-reversa-abono [data-no-registrado]').count()) === 0 &&
+          (await p.locator('app-reversa-abono [data-revertir]').isDisabled()),
+        await avisoDe(p),
       );
       unaSonda('K (C1)', n, REEMBOLSOS, x.clave, 403);
       const quedan = await p.evaluate(
@@ -507,13 +520,14 @@ export async function recorrer({ navegador, siembra: s }) {
       await ctx.unroute(patron);
       simular403 = false;
       n = sondas.length;
-      await p.locator('app-reversa-abono [data-consultar]').click();
-      await p.locator('app-reversa-abono [data-no-registrado]').waitFor();
+      await p.locator('app-reversa-abono [data-consultar-anterior]').click();
+      await p
+        .locator('app-reversa-abono [data-aviso-anterior]')
+        .filter({ hasText: 'no quedó registrada' })
+        .waitFor();
       unaSonda('K: se puede volver a sondear', n, REEMBOLSOS, x.clave);
-      await p.locator('app-reversa-abono [data-cancelar-envio]').click();
-      await p.locator('app-reversa-abono [data-revertir]').click();
-      await autorizar();
-      await p.locator('app-reversa-abono [data-revertido]').waitFor();
+      await enviarReversa();
+      await revertidoConLaAprobada('K: envío nuevo');
       await listo();
     },
   );
