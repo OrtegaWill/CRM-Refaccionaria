@@ -73,6 +73,9 @@ fallar() {  # motivo: lo registra, lo informa al servidor y termina con error si
   exit 1
 }
 
+# H3 (IT-300): con una actualización sin resolver la base puede estar a medias: no se vuelca, no cuenta como correcto y no se depura nada.
+[ ! -e "$CARPETA/actualizacion-en-curso" ] || fallar "H3: hay una actualización sin resolver ($CARPETA/actualizacion-en-curso); no se respalda ni se borra ningún respaldo. Vuelva a correr el instalador (ver LEEME, sección Recuperación)."
+
 # ---------------------------------------------------------------- destino
 [ -d "$DESTINO" ] || fallar "El destino del respaldo no está disponible (¿se desconectó el disco o el recurso de red?)."
 [ -w "$DESTINO" ] || fallar "No se puede escribir en el destino del respaldo."
