@@ -333,6 +333,17 @@ describe('Reclamar el cobro de otra pestaña (IT-329, H2; AC: nunca dos pestaña
     expect(guardado()[0]['dueno']).toBe('pestana-a');
   });
 
+  it('IT-329: si los candados no pueden contestar, se conserva la espera', async () => {
+    const { a, b } = await dosPestanas();
+    a.cerrar();
+    estarEn(
+      { dueno: () => 'pestana-b', lista: Promise.resolve(), vivaDe: async () => null },
+      b.candados,
+    );
+    expect(await reclamarCobro('u-1', 'doc-1', true, AHORA + 1)).toBeNull();
+    expect(guardado()[0]['dueno']).toBe('pestana-a');
+  });
+
   it('IT-329: el cobro de otra persona no se reclama', async () => {
     const { a } = await dosPestanas();
     a.cerrar();
