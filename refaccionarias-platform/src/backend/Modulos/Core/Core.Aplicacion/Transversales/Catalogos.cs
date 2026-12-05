@@ -302,10 +302,13 @@ public sealed class AdministrarCatalogos(
         await sql.ContarAsync(
             $"SELECT COUNT(*) FROM {c.Tabla} WHERE clave = @c AND (empresa_id IS NULL OR empresa_id = @e) AND (@x IS NULL OR id <> @x)", ct, ("@c", clave), ("@e", empresaId), ("@x", excepto)) > 0;
 
-    /// <summary>En uso: lo declara algún módulo, o (monedas) alguna empresa la usa como su moneda.</summary>
+    /// <summary>En uso: lo declara algún módulo, o (monedas) la usa como moneda la empresa de la sesión, o cualquiera si la moneda es de la plataforma.</summary>
     private async Task<bool> EstaEnUsoAsync(Catalogo c, ElementoDeCatalogoDto e, CancellationToken ct)
     {
-        if (c.Nombre == "monedas" && await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa WHERE moneda = @m", ct, ("@m", e.Clave)) > 0)
+        // BR-CORE-001: una moneda propia solo la usa su empresa; otra puede tener una propia con la misma clave.
+        if (c.Nombre == "monedas" && await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_empresa WHERE moneda = @m AND (id = @e OR EXISTS (SELECT 1 FROM core_moneda WHERE id = @id AND empresa_id IS NULL))",
+            ct, ("@m", e.Clave), ("@e", contexto.SesionRequerida.EmpresaId), ("@id", e.Id)) > 0)
         {
             return true;
         }
