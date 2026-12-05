@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-223 (H-07 y H-27)
+
+- Ola nocturna del POS aceptada y aprobada por Ortega; C1 a C8 siguen como trabajo pendiente. La prueba de equipo (H-07) la hace Ortega. Siguiente decisión DEC-224.
+
 ## 5 de diciembre: DEC-222 (plan de terminación)
 
 - Aprobadas D-1 y D-3 a D-7; DEC-182 se levanta al cerrar la Ola 1. La Ola 1 **no** está ordenada.
