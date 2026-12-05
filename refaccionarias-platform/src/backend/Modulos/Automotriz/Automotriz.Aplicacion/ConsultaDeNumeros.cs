@@ -108,11 +108,19 @@ public sealed class ConsultaDeNumeros(ComandosSql sql)
         return await sql.ListarAsync(SqlPorSinonimo(lista), l => l.GetGuid(0), cancelacion, [("@e", empresaId), .. p]);
     }
 
-    /// <summary>La sentencia de <see cref="ConceptosPorSinonimoAsync"/>, con <paramref name="lista"/> como los parámetros de los términos. Pública para revisar su plan.</summary>
+    /// <summary>
+    /// La sentencia de <see cref="ConceptosPorSinonimoAsync"/>, con <paramref name="lista"/> como los parámetros de los términos. Pública para revisar su plan.
+    /// Dos ramas, una por destino del sinónimo, cada una parte del índice del término y llega a los vínculos por el de la parte (IT-363): un <c>OR</c> entre dos
+    /// subconsultas obligaba a recorrer todos los vínculos de la empresa. El <c>UNION</c> sobre el identificador del vínculo deja cada vínculo una sola vez; el
+    /// <c>DISTINCT</c> de cada rama evita que dos sinónimos hacia lo mismo gasten el tope.
+    /// </summary>
     public static string SqlPorSinonimo(string lista)
     {
-        var origen = $"FROM aut_sinonimo s WHERE {SqlDeAutomotriz.Visible("s")} AND s.activo = 1 AND s.termino_normalizado IN ({lista})";
-        return $"SELECT v.concepto_id FROM aut_vinculo_concepto v JOIN aut_parte_referencia pr ON pr.id = v.parte_referencia_id AND {SqlDeAutomotriz.Visible("pr")} "
-            + $"WHERE v.empresa_id = @e AND v.activo = 1 AND (pr.id IN (SELECT s.parte_referencia_id {origen}) OR pr.tipo_parte_id IN (SELECT s.tipo_parte_id {origen})) LIMIT {Tope}";
+        string Rama(string union) =>
+            $"(SELECT DISTINCT v.id, v.concepto_id FROM aut_sinonimo s JOIN aut_parte_referencia pr ON {union} AND {SqlDeAutomotriz.Visible("pr")} "
+            + "JOIN aut_vinculo_concepto v ON v.parte_referencia_id = pr.id AND v.empresa_id = @e AND v.activo = 1 "
+            + $"WHERE {SqlDeAutomotriz.Visible("s")} AND s.activo = 1 AND s.termino_normalizado IN ({lista}) LIMIT {Tope})";
+
+        return $"SELECT u.concepto_id FROM ({Rama("pr.id = s.parte_referencia_id")} UNION {Rama("pr.tipo_parte_id = s.tipo_parte_id")}) u LIMIT {Tope}";
     }
 }

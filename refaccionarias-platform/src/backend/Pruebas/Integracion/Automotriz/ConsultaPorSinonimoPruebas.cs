@@ -92,15 +92,17 @@ public sealed class ConsultaPorSinonimoPruebas(MySqlDesechable mysql, ITestOutpu
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
         var unidad = await e.UnidadAsync(await e.AdminAutAsync());
-        var tipo = await e.TipoParteAsync("tt", "tipo", false);
-        await SembrarVolumenAsync(e, unidad, partes: 1_500, tipos: [tipo]);
-        var una = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM aut_parte_referencia WHERE numero_normalizado = 'VOL000001'");
-        await SinonimoAsync(e, "UNO", "UNO", Empresa, tipo: tipo);
-        await SinonimoAsync(e, "DOS", "DOS", Empresa, tipo: tipo);
-        await SinonimoAsync(e, "DOS", "DOS", Empresa, parte: Guid.Parse(una!));
+        var tipoX = await e.TipoParteAsync("tx", "tipo", false);
+        var tipoY = await e.TipoParteAsync("ty", "tipo", false);
+        await SembrarVolumenAsync(e, unidad, partes: 1_400, tipos: [tipoX, tipoY]); // 700 de cada tipo.
+        var una = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM aut_parte_referencia WHERE numero_normalizado = 'VOL000002'");
+        await SinonimoAsync(e, "AAA", "AAA", Empresa, tipo: tipoX);
+        await SinonimoAsync(e, "BBB", "BBB", Empresa, tipo: tipoX); // El mismo destino que AAA: sus filas repetidas no deben gastar el tope.
+        await SinonimoAsync(e, "CCC", "CCC", Empresa, tipo: tipoY);
+        await SinonimoAsync(e, "DDD", "DDD", Empresa, parte: Guid.Parse(una!)); // Alcanzada también por su tipo: las dos ramas la cuentan una vez.
 
         // Cada vínculo tiene su concepto: mil filas son mil conceptos distintos.
-        var hallados = await PorSinonimoAsync(e, "uno dos");
+        var hallados = await PorSinonimoAsync(e, "aaa bbb ccc ddd");
 
         Assert.Equal(1000, hallados.Count);
         Assert.Equal(1000, hallados.Distinct().Count());
