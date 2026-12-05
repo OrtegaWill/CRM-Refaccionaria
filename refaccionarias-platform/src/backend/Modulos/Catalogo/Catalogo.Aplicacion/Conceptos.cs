@@ -640,8 +640,8 @@ public sealed class AdministrarConceptos(
             else
             {
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_servicio_detalle SET precio_minimo = @pm, duracion_estimada_minutos = @du, {Utiles.AsignacionDeCambio} WHERE concepto_id = @c",
-                    ct, origen.Con(("@pm", servicio!.PrecioMinimo ?? actual.Servicio.PrecioMinimo), ("@du", servicio.DuracionEstimada ?? actual.Servicio.DuracionEstimada), ("@c", id)));
+                    $"UPDATE cat_servicio_detalle SET precio_minimo = @pm, duracion_estimada_minutos = @du, {Utiles.AsignacionDeCambio} WHERE concepto_id = @c AND empresa_id = @e",
+                    ct, origen.Con(("@pm", servicio!.PrecioMinimo ?? actual.Servicio.PrecioMinimo), ("@du", servicio.DuracionEstimada ?? actual.Servicio.DuracionEstimada), ("@c", id), ("@e", sesion.EmpresaId)));
             }
         }
 

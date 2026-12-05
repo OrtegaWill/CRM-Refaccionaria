@@ -179,8 +179,8 @@ public sealed class BuscadorDeDuplicados(ComandosSql sql, IEnumerable<IIdentific
             $"SELECT id, nombre, identificador_fiscal, estado FROM ter_tercero WHERE empresa_id = @e AND id IN ({Utiles.ListaDeParametros("@i", criterios.Count)})",
             l => (Id: l.GetGuid(0), Nombre: l.GetString(1), Identificador: Lectura.TextoONulo(l, 2), Estado: l.GetString(3)), ct, [("@e", empresaId), .. Utiles.Parametros("@i", criterios.Keys)]);
         var roles = (await sql.ListarAsync(
-            $"SELECT tercero_id, rol FROM ter_tercero_rol WHERE tercero_id IN ({Utiles.ListaDeParametros("@r", criterios.Count)}) ORDER BY rol", l => (Tercero: l.GetGuid(0), Rol: l.GetString(1)), ct,
-            Utiles.Parametros("@r", criterios.Keys))).ToLookup(x => x.Tercero, x => x.Rol);
+            $"SELECT tercero_id, rol FROM ter_tercero_rol WHERE empresa_id = @e AND tercero_id IN ({Utiles.ListaDeParametros("@r", criterios.Count)}) ORDER BY rol", l => (Tercero: l.GetGuid(0), Rol: l.GetString(1)), ct,
+            [("@e", empresaId), .. Utiles.Parametros("@r", criterios.Keys)])).ToLookup(x => x.Tercero, x => x.Rol);
         return [.. detalle.OrderBy(d => d.Nombre, StringComparer.Ordinal).Select(d => new CoincidenciaDto(new TerceroDeCoincidencia(d.Id, d.Nombre, d.Identificador, [.. roles[d.Id]], d.Estado), criterios[d.Id]))];
     }
 }
