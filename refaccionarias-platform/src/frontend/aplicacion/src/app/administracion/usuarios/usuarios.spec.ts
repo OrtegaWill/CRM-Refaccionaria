@@ -131,6 +131,14 @@ const ficha = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 const dialogo = () => document.querySelector('.ui-dialogo') as HTMLElement | null;
 const filas = (el: HTMLElement) => Array.from(el.querySelectorAll('.cuerpo [role="row"]'));
 
+/**
+ * Los archivos de prueba comparten el navegador simulado (el constructor de Angular corre Vitest sin aislarlos).
+ * Si uno anterior usó un diario de envíos, la identidad de pestaña sigue viva y cada 5 s reescribe su marca
+ * `pestana.viva.*`, también entre una limpieza y una aserción de almacenamiento vacío (IT-354). `pagehide` es
+ * su propia despedida: detiene ese reloj y borra la marca.
+ */
+const apagarLatidoDeOtrasPruebas = () => window.dispatchEvent(new Event('pagehide'));
+
 /** Los cierres de quien descarta. */
 const esc = () =>
   (document.querySelector('.ui-dialogo') as HTMLElement).dispatchEvent(
@@ -345,6 +353,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
     });
 
     it('criterio 3: la temporal se muestra una sola vez y, cerrado el diálogo, no queda en el DOM, en el estado ni en ningún almacenamiento', async () => {
+      apagarLatidoDeOtrasPruebas();
       const { f, ctl } = await abrirAlta({ contrasenaInicialGeneradaPorServidor: true });
       const d = dialogo() as HTMLElement;
       escribir(campoPorEtiqueta(d, 'Nombre'), 'Dora Luna');
