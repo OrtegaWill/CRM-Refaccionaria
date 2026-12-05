@@ -301,6 +301,36 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     otra.descartar();
   });
 
+  it('CP-POS-56: un envío que sale y termina sin respuesta durante la consulta tampoco deja darlo por no registrado (IT-230)', async () => {
+    const { ctl, c, nuevo } = await montar();
+    const cuerpo = cobroPropio();
+    const id = cuerpo.documentoId;
+    const primero = c.cobrarDocumento(cuerpo);
+    await esperar();
+    cortar(ctl.expectOne(`${POS}/cobros`));
+    await primero;
+    const consulta = c.consultar();
+    await esperar();
+    const p = ctl.expectOne(PAGO);
+    const otra = nuevo();
+    const envio = otra.cobrarDocumento(cuerpo);
+    await esperar();
+    cortar(ctl.expectOne(`${POS}/cobros`));
+    await envio;
+    responder['no (404)'](p);
+    await consulta;
+    expect(c.fase()).toBe('por-confirmar');
+    expect(documentos()).toEqual([id]);
+    // Ya sin nada que haya salido durante la pregunta, un 404 sí es «no quedó registrado».
+    const segunda = c.consultar();
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await segunda;
+    expect(c.fase()).toBe('no-registrado');
+    c.descartar();
+    otra.descartar();
+  });
+
   for (const caso of ['envío', 'reintento'] as const) {
     it(`CP-POS-56: ${caso} descartado sigue latiendo pasada la vigencia y para cuando responde`, async () => {
       const { ctl, c } = await montar();
