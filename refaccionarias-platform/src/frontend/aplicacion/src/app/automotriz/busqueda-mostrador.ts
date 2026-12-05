@@ -22,6 +22,7 @@ import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { describirVehiculo, textoDeLista } from './comun-aut';
 import { DialogoDeVehiculo } from './dialogo-de-vehiculo';
 import { DatosDeFicha, FichaDeParte } from './ficha-parte';
+import { BarraDePase, PaseACotizacion } from './pase-a-cotizacion';
 import { VehiculoElegido } from './pasos-de-vehiculo';
 import { PERMISOS_AUT } from './permisos';
 import { ResultadosDePartes } from './resultados-de-partes';
@@ -58,6 +59,7 @@ interface Criterio {
   selector: 'app-busqueda-mostrador',
   imports: [
     Aviso,
+    BarraDePase,
     Boton,
     Busqueda,
     EstadoVacio,
@@ -90,6 +92,7 @@ interface Criterio {
             (accion)="alPulsarEnter($event)"
           />
         </div>
+        <app-barra-de-pase />
         <div class="herramientas" data-contexto>
           @if (vehiculo(); as v) {
             <ui-insignia tono="informacion" [texto]="'Vehículo: ' + describir(v)" />
@@ -220,6 +223,8 @@ interface Criterio {
             [cargando]="cargando()"
             [conVehiculo]="vehiculo() !== null"
             [conPrecio]="puedePrecio()"
+            [conPase]="pase.activo()"
+            (agregar)="agregarACotizacion($event)"
             (abrir)="abrirFicha($event.conceptoId)"
             (abrirConcepto)="abrirFicha($event)"
             (actualizar)="repetir()"
@@ -249,6 +254,7 @@ export class BusquedaMostrador {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly busqueda = viewChild(Busqueda);
+  protected readonly pase = inject(PaseACotizacion);
 
   protected readonly tamano = TAMANO_DE_BUSQUEDA;
   protected readonly describir = (v: VehiculoElegido) => describirVehiculo(v);
@@ -274,6 +280,8 @@ export class BusquedaMostrador {
   protected readonly pagina = signal(1);
 
   protected readonly respuesta = signal<RespuestaDeBusqueda | null>(null);
+  /** El vehículo de la consulta que trajo lo que se ve: mientras llega otra respuesta, la pantalla ya puede tener otro. */
+  private vehiculoDeResultados: VehiculoElegido | null = null;
   protected readonly datos = computed<readonly Resultado[]>(() => this.respuesta()?.datos ?? []);
   protected readonly total = computed(() => this.respuesta()?.total ?? 0);
   protected readonly cargando = signal(false);
@@ -345,6 +353,7 @@ export class BusquedaMostrador {
     this.amplia.set(false);
     this.pagina.set(1);
     this.respuesta.set(null);
+    this.vehiculoDeResultados = null;
     this.error.set(null);
     this.motoresOfrecidos.set([]);
     this.cargando.set(false);
@@ -441,12 +450,23 @@ export class BusquedaMostrador {
     void this.consultar(false);
   }
 
+  protected agregarACotizacion(r: Resultado): void {
+    const v = this.vehiculoDeResultados;
+    void this.pase.agregar(
+      r,
+      v ? { configuracionId: v.configuracionId, descripcion: describirVehiculo(v) } : null,
+      r.compatibilidad,
+    );
+  }
+
+  /** La ficha se abre con el vehículo de los resultados de donde sale. */
   protected abrirFicha(conceptoId: string): void {
+    const v = this.vehiculoDeResultados;
     const datos: DatosDeFicha = {
       conceptoId,
-      configuracionId: this.vehiculo()?.configuracionId ?? null,
+      configuracionId: v?.configuracionId ?? null,
       listaPrecioId: this.puedePrecio() ? this.lista() : null,
-      vehiculo: this.vehiculo() ? describirVehiculo(this.vehiculo() as VehiculoElegido) : null,
+      vehiculo: v ? describirVehiculo(v) : null,
     };
     this.superposicion.abrirPanel<void, DatosDeFicha>(FichaDeParte, {
       titulo: 'Ficha de la parte',
@@ -503,6 +523,7 @@ export class BusquedaMostrador {
       this.error.set(r.error);
       return;
     }
+    this.vehiculoDeResultados = c.vehiculo;
     this.respuesta.set(r.valor);
     const primero = r.valor.datos[0];
     if (abrirPrimero && primero && !r.valor.desambiguar) this.abrirFicha(primero.conceptoId);
