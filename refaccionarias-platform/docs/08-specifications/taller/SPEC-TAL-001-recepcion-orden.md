@@ -257,7 +257,7 @@ Orden único de las cuatro especificaciones; sustituye a las tablas de iteracion
 | OC-32 | Lado REP de US-REP-005 y panel | REP e interfaz | OC-30 | — | Sí |
 | OC-33 | Habilitar el tipo «concepto» de CAT (US-CAT-006; DEC-209, D20) | CAT | — | — | Sí. Antes de OC-11 |
 
-**«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. Las especificaciones están aprobadas (DEC-182; SPEC-TAL-005, DEC-209) y C1 a C3 están resueltas (DEC-169); la condición pendiente para programar el módulo `tal` es DEC-182.
+**«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. Las especificaciones están aprobadas (DEC-182; SPEC-TAL-005, DEC-209) y C1 a C3 están resueltas (DEC-169). Las demás dudas del dueño del producto conservan la recomendación escrita y se le confirman antes de la iteración que las use (DEC-182). La condición pendiente para programar el módulo `tal` es DEC-182.
 
 **En paralelo**
 - **Primer bloque, cuatro a la vez:** OC-01 (INV), OC-02 (CAT y TER), OC-03 (VEN y POS) y OC-06 (TAL, CORE y SYN). No comparten módulo ni carpeta de migraciones.

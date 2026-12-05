@@ -122,4 +122,4 @@ Columnas (una por estado abierto): Recibidas, En diagnóstico, Presupuestadas po
 
 ## 6. Preguntas abiertas que cambian el proceso
 
-De las diez de `01-discovery/analisis-taller.md` §9 (DEC-041), lo contestado está en DEC-169 y DEC-209; lo pendiente, en `docs/cuestionario-taller.md`.
+Las diez de `01-discovery/analisis-taller.md` §9 siguen sin respuesta del cliente (DEC-041); las preguntas al cliente están en `docs/cuestionario-taller.md`. DEC-169 y DEC-209 contestan otras dudas, del dueño del producto (C1 a C3 y D4 a D22). Las que alteran el flujo y no solo los datos: si se cobra el diagnóstico rechazado; si se piden anticipos; si las refacciones del taller salen del almacén de mostrador o de uno propio; y quién revisa antes de entregar.
