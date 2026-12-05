@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 16:10: control
+
+- Integrada IT-360 (PR 213). En CI: 214 (IT-361) y 215 (IT-344). IT-343 en corrección. Lanzadas IT-362 (H-23) e IT-363 (C3). Siguiente iteración IT-364.
+
 ## 5 de diciembre: IT-359 integrada
 
 - PR 212 integrado. En CI: 213 (IT-360), 214 (IT-361) y 215 (IT-344). IT-343 FALLA ciclo 1; relevo corrigiendo.
