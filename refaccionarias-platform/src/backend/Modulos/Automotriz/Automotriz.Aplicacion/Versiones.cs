@@ -147,7 +147,7 @@ public sealed class AdministrarVersiones(
                 else
                 {
                     var resumen = await new AplicadorDePaquete(sql, identificadores, carga, conceptos).AplicarAsync(secciones, ct);
-                    _ = await sql.EjecutarAsync("UPDATE aut_version_catalogo SET resumen = @r WHERE id = @id", ct, ("@r", JsonSerializer.Serialize(resumen)), ("@id", id));
+                    _ = await sql.EjecutarAsync("UPDATE aut_version_catalogo SET resumen = @r WHERE id = @id AND empresa_id = @e", ct, ("@r", JsonSerializer.Serialize(resumen)), ("@id", id), ("@e", sesion.EmpresaId));
                 }
 
                 var creada = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), ct))!;
@@ -176,7 +176,7 @@ public sealed class AdministrarVersiones(
         var lista = new List<VersionDto>();
         foreach (var f in filas)
         {
-            lista.Add(await CompletarAsync(f, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), cancelacion));
+            lista.Add(await CompletarAsync(sesion.EmpresaId, f, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), cancelacion));
         }
 
         return Resultado.Correcto(new PaginaDeDatos<VersionDto>(lista, pagina.Pagina, pagina.Tamano, total));
@@ -234,10 +234,10 @@ public sealed class AdministrarVersiones(
                 var anterior = (await sql.ListarAsync("SELECT id, numero FROM aut_version_catalogo WHERE empresa_id = @e AND estado = 'activa'", l => (l.GetGuid(0), l.GetInt32(1)), ct, ("@e", sesion.EmpresaId))).Primero();
                 if (anterior != default)
                 {
-                    _ = await sql.EjecutarAsync($"UPDATE aut_version_catalogo SET estado = 'reemplazada', {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", anterior.Item1)));
+                    _ = await sql.EjecutarAsync($"UPDATE aut_version_catalogo SET estado = 'reemplazada', {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", anterior.Item1), ("@e", sesion.EmpresaId)));
                 }
 
-                _ = await sql.EjecutarAsync($"UPDATE aut_version_catalogo SET estado = 'activa', activada_en = @ahora, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", id)));
+                _ = await sql.EjecutarAsync($"UPDATE aut_version_catalogo SET estado = 'activa', activada_en = @ahora, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", id), ("@e", sesion.EmpresaId)));
                 await AplicadorDePaquete.AplicarCambiosDeContenidoAsync(sql, id, origen, ct);
                 var activada = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, 1), ct, propia: true))!;
                 await registro.BitacoraAsync(
@@ -290,7 +290,7 @@ public sealed class AdministrarVersiones(
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
                 await AplicadorDePaquete.DeshacerAsync(sql, id, origen, ct);
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE aut_version_catalogo SET estado = 'descartada', descartada_en = @ahora, motivo_descarte = @mo, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", id), ("@mo", motivo)));
+                    $"UPDATE aut_version_catalogo SET estado = 'descartada', descartada_en = @ahora, motivo_descarte = @mo, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", id), ("@mo", motivo), ("@e", sesion.EmpresaId)));
                 var descartada = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, 1), ct, propia: true))!;
                 await registro.BitacoraAsync(
                     "aut_version_catalogo", id, "descartar", new Dictionary<string, object?> { ["estado"] = v.Estado }, new Dictionary<string, object?> { ["estado"] = "descartada", ["motivo"] = motivo }, ct);
@@ -321,19 +321,23 @@ public sealed class AdministrarVersiones(
             $"SELECT r.marca_parte, r.tipo_regla FROM aut_regla_normalizacion r WHERE {SqlDeAutomotriz.Visible("r")} AND r.activa = 1 ORDER BY r.marca_parte, r.id",
             l => new ReglaDeMarca(l.GetString(0), l.GetString(1) == "quitarCerosIzquierda"), ct, ("@e", empresaId));
 
+    // La tabla de errores no tiene empresa: se llega a ella por su versión, de la empresa de la sesión o de la plataforma.
+    private static readonly string ErroresDeVersionVisible =
+        $"version_catalogo_id = @v AND EXISTS (SELECT 1 FROM aut_version_catalogo c WHERE c.id = aut_version_error.version_catalogo_id AND {SqlDeAutomotriz.Visible("c")})";
+
     private async Task<VersionDto?> ObtenerInternoAsync(Guid empresaId, Guid id, ParametrosDePagina pagina, CancellationToken ct, bool propia = false)
     {
         var donde = propia ? "v.empresa_id = @e" : SqlDeAutomotriz.Visible("v");
         var v = await sql.PrimeroAsync($"SELECT {Columnas} FROM aut_version_catalogo v WHERE v.id = @id AND {donde}", Mapa, ct, ("@id", id), ("@e", empresaId));
-        return v is null ? null : await CompletarAsync(v, pagina, ct);
+        return v is null ? null : await CompletarAsync(empresaId, v, pagina, ct);
     }
 
-    private async Task<VersionDto> CompletarAsync(VersionDto v, ParametrosDePagina pagina, CancellationToken ct)
+    private async Task<VersionDto> CompletarAsync(Guid empresaId, VersionDto v, ParametrosDePagina pagina, CancellationToken ct)
     {
-        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM aut_version_error WHERE version_catalogo_id = @v", ct, ("@v", v.Id));
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM aut_version_error WHERE " + ErroresDeVersionVisible, ct, ("@v", v.Id), ("@e", empresaId));
         var errores = await sql.ListarAsync(
-            "SELECT seccion, fila, columna, codigo, mensaje FROM aut_version_error WHERE version_catalogo_id = @v ORDER BY seccion, fila, codigo, id LIMIT @t OFFSET @s",
-            l => new ErrorDeFilaDto(l.GetString(0), l.GetInt32(1), Lectura.TextoONulo(l, 2), l.GetString(3), l.GetString(4)), ct, ("@v", v.Id), ("@t", pagina.Tamano), ("@s", pagina.Saltar));
+            "SELECT seccion, fila, columna, codigo, mensaje FROM aut_version_error WHERE " + ErroresDeVersionVisible + " ORDER BY seccion, fila, codigo, id LIMIT @t OFFSET @s",
+            l => new ErrorDeFilaDto(l.GetString(0), l.GetInt32(1), Lectura.TextoONulo(l, 2), l.GetString(3), l.GetString(4)), ct, ("@v", v.Id), ("@e", empresaId), ("@t", pagina.Tamano), ("@s", pagina.Saltar));
         UsuarioDeVersionDto? creador = null;
         if (v.CreadoPor is { } c)
         {

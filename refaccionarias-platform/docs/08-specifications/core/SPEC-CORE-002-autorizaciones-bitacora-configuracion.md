@@ -201,6 +201,8 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 3. Idempotencia: al inicio de una escritura se busca la clave; si existe con el mismo resumen del cuerpo, se devuelve la respuesta guardada; si el cuerpo difiere, 422.
 4. Habilitar módulo: se valida el grafo de dependencias. Deshabilitar: se valida que ningún módulo habilitado lo requiera y que no tenga procesos abiertos; cada módulo expone la consulta de sus procesos abiertos.
 
+   **Nota (DEC-212, N-08, IT-247):** en INV son procesos abiertos los traspasos sin cerrar (uno `recibido` sin cerrar cuenta), los conteos sin autorizar ni cancelar, las reservas activas, los ajustes `solicitado` (incluido el de un traspaso cerrado con diferencia) y las existencias negativas pendientes de regularizar.
+
 ## 7. Validaciones
 
 - El autorizador tiene el permiso y el límite suficiente, y no es el solicitante ni una persona que el módulo excluyó al pedir (salvo parámetro, cuando la exclusión lo admite; una exclusión sin parámetro no la salva nada). La lista de pendientes no muestra la solicitud al excluido que no podría aprobarla.
@@ -220,7 +222,7 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 
 La bitácora no tiene operaciones de cambio ni borrado. Los valores registrados excluyen contraseñas y secretos. La autoautorización, cuando el parámetro la permite, queda marcada y aparece en un reporte.
 
-**Precisión IT-158 (DEC-195, pregunta 32).** `GET /core/bitacora` no entrega costos a quien no tiene `cat.costo.consultar`. Cada módulo declara por contrato sus campos reservados y el permiso que los abre (CAT: `costoReferencia`); sin ese permiso el servidor entrega `"[oculto]"` en su lugar, en valores anteriores y nuevos y en cualquier nivel, aunque el valor fuera nulo. El registro y los demás campos se conservan, y la pantalla lo muestra como «Oculto (requiere permiso)». El nombre del campo se compara sin distinguir mayúsculas. Hoy el único campo declarado es `costoReferencia`; el margen mínimo no se oculta. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora debe declararlo su módulo.
+**Precisión IT-158 (DEC-195, pregunta 32).** `GET /core/bitacora` no entrega costos a quien no tiene `cat.costo.consultar`. Cada módulo declara por contrato sus campos reservados y el permiso que los abre (CAT: `costoReferencia`); sin ese permiso el servidor entrega `"[oculto]"` en su lugar, en valores anteriores y nuevos y en cualquier nivel, aunque el valor fuera nulo. El registro y los demás campos se conservan, y la pantalla lo muestra como «Oculto (requiere permiso)». El nombre del campo se compara sin distinguir mayúsculas. CAT declara `costoReferencia` y, desde IT-248 (DEC-212, N-09), el margen mínimo (`margenMinimo`, y `porcentaje` en los registros anteriores, solo para la entidad `cat_margen_minimo`). Una declaración puede acotarse a una entidad. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora debe declararlo su módulo.
 
 **CP-CORE-59.** Dado un concepto con costo dado de alta y con el costo cambiado: quien consulta la bitácora sin `cat.costo.consultar` recibe `"[oculto]"` y ninguno de los dos importes; con el permiso recibe ambos.
 

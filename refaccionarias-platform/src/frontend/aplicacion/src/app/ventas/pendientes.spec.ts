@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -49,6 +50,14 @@ async function abrirCobro(m: M) {
   boton(m.el, 'Cobrar A-000777')?.click();
   await asentar(m.f);
   responderFormas(m.ctl);
+  await asentar(m.f);
+}
+/** Lo que ve la terminal al consultar la salud del servidor de sucursal. */
+async function servidor(m: M, hay: boolean) {
+  void TestBed.inject(ConexionServicio).verificar();
+  const q = m.ctl.expectOne(`${API}/core/salud`);
+  if (hay) q.flush({ estado: 'ok', servidor: 's', baseDatos: 'ok' });
+  else q.error(new ProgressEvent('error'));
   await asentar(m.f);
 }
 const enviar = async (m: M) => {
@@ -191,8 +200,155 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(capa().textContent).toContain('Cobro registrado');
   });
 
+  const DOS = { ...DOC, documentoId: 'doc-2', folio: 'A-000778' };
+  async function montarDos() {
+    const ctl = configurarVen();
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const f = TestBed.createComponent(Pendientes);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([DOC, DOS]));
+    await asentar(f);
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+  async function perderYCerrar(m: M) {
+    await abrirCobro(m);
+    await enviar(m);
+    const original = m.ctl.expectOne(`${POS}/cobros`);
+    original.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    (capa().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOC, DOS]));
+    await asentar(m.f);
+    return original;
+  }
+  const deshabilitado = (m: M, nombre: string) =>
+    (boton(m.el, nombre) as HTMLButtonElement).disabled;
+  const pulsarEn = async (m: M, selector: string) => {
+    (m.el.querySelector(selector) as HTMLButtonElement).click();
+    await asentar(m.f);
+  };
+
+  it('IT-243 H1, SPEC-POS-001 §5.1: con un cobro sin respuesta la página lo dice y no deja cobrar otro documento', async () => {
+    const m = await montarDos();
+    await perderYCerrar(m);
+    expect(m.el.querySelector('[data-cobro-por-resolver]')?.textContent).toContain('A-000777');
+    expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+    expect(deshabilitado(m, 'Cobrar A-000778')).toBe(true);
+    expect(deshabilitado(m, 'Cobrar A-000777')).toBe(true);
+    (m.f.componentInstance as unknown as { cobrar(d: unknown): void }).cobrar(DOS);
+    await asentar(m.f);
+    expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
+  });
+
+  it('IT-243 H1: consultado desde la página, dice el folio del documento enviado y libera los demás', async () => {
+    const m = await montarDos();
+    const original = await perderYCerrar(m);
+    await pulsarEn(m, '[data-consultar]');
+    const pagoId = original.request.body.pagos[0].pagoId;
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({ pagoId, documentoId: 'doc-1' });
+    await asentar(m.f);
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOS]));
+    await asentar(m.f);
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(m.el.querySelector('[data-cobro-resuelto]')?.textContent).toContain('A-000777');
+    expect(m.el.querySelector('[data-cobro-por-resolver]')).toBeNull();
+    expect(deshabilitado(m, 'Cobrar A-000778')).toBe(false);
+  });
+
+  it('IT-243 H1: «no quedó registrado» sin cancelar sigue a la vista; cancelado, el siguiente cobro sí sale', async () => {
+    const m = await montarDos();
+    await abrirCobro(m);
+    await enviar(m);
+    const original = m.ctl.expectOne(`${POS}/cobros`);
+    original.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    (capa().querySelector('[data-consultar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${POS}/pagos/${original.request.body.pagos[0].pagoId}`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    (capa().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOC, DOS]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-no-registrado]')).not.toBeNull();
+    expect(deshabilitado(m, 'Cobrar A-000778')).toBe(true);
+    await pulsarEn(m, '[data-cancelar-envio]');
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOC, DOS]));
+    await asentar(m.f);
+    boton(m.el, 'Cobrar A-000778')?.click();
+    await asentar(m.f);
+    for (const q of m.ctl.match((x) => x.url === FORMAS_URL))
+      q.flush(pagina([FORMA_EFECTIVO], 200));
+    await asentar(m.f);
+    await enviar(m);
+    expect(m.ctl.expectOne(`${POS}/cobros`).request.body.documentoId).toBe('doc-2');
+  });
+
+  it('IT-243 H2, SPEC-POS-001 §5.1: solo la primera impresión es original; la siguiente va como copia', async () => {
+    const m = await montar();
+    await abrirCobro(m);
+    await enviar(m);
+    m.ctl.expectOne(`${POS}/cobros`).flush({
+      documentoTipo: 'ven.documento',
+      documentoId: 'doc-1',
+      folio: 'A-000777',
+      aplicado: 500,
+      cambio: 0,
+      saldoPorPagar: 0,
+      pagado: true,
+      pagos: [],
+      turnoId: 't-1',
+    });
+    await asentar(m.f);
+    const copias: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      (capa().querySelector('[data-imprimir]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne((r) => r.url.includes('/comprobantes/doc-1'));
+      copias.push(
+        new globalThis.URL(q.request.urlWithParams, 'http://x').searchParams.get('copia') ?? '',
+      );
+      q.flush({ codigo: 'x' }, { status: 500, statusText: 'x' });
+      await asentar(m.f);
+      const abiertos = document.querySelectorAll('app-comprobante [data-cerrar]');
+      (abiertos[abiertos.length - 1] as HTMLButtonElement).click();
+      await asentar(m.f);
+    }
+    expect(copias).toEqual(['false', 'true']);
+    m.ctl.match(() => true);
+  });
+
+  it('IT-243 H7, diseño §8: sin servidor de sucursal no se abre ni se envía un cobro; al volver, sí', async () => {
+    const m = await montar();
+    await abrirCobro(m);
+    await servidor(m, false);
+    expect(capa().querySelector('[data-sin-servidor]')).not.toBeNull();
+    expect((capa().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+    await enviar(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    (capa().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOC]));
+    await asentar(m.f);
+    expect((boton(m.el, 'Cobrar A-000777') as HTMLButtonElement).disabled).toBe(true);
+    (m.f.componentInstance as unknown as { cobrar(d: unknown): void }).cobrar(DOC);
+    await asentar(m.f);
+    expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
+    await servidor(m, true);
+    expect((boton(m.el, 'Cobrar A-000777') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('axe', async () => {
     const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('axe con un cobro sin resolver a la vista', async () => {
+    const m = await montarDos();
+    await perderYCerrar(m);
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 });

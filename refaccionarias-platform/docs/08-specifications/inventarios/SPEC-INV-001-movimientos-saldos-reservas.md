@@ -71,7 +71,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 **Almacenes** (`core.sucursal.administrar`, §6; la lectura para terminales, duda T3)
 - **Objeto:** `{ id, clave, nombre, tipo, activo, version }`. `tipo`: `vendible` o `noVendible`; el segundo es la propuesta de §13.3 y queda **pendiente de confirmar** (duda N3). Los almacenes reales del negocio y sus claves son valor del negocio pendiente: la migración no siembra ninguno.
 - **Rutas:** `GET /inv/almacenes?activo&tipo&pagina&tamano`, `GET /inv/almacenes/{id}`, `POST` (201 con `Location`), `PUT /{id}` `{ nombre?, tipo?, activo?, version }`. La `clave` no se edita. Se desactiva con `activo: false`; nunca se borra.
-- **Errores:** 422 `inv.almacen.clave_repetida` (única en la sucursal); 422 `inv.almacen.con_existencia` al desactivar con existencia, reservado o en tránsito distintos de cero.
+- **Errores:** 422 `inv.almacen.clave_repetida` (única en la sucursal); 422 `inv.almacen.con_existencia` al desactivar con existencia, reservado o en tránsito distintos de cero; 422 `inv.almacen.con_negativos_pendientes` al desactivar con negativos pendientes de regularizar (enmienda C-03, DEC-213).
 
 **Ubicaciones** (mismo permiso)
 - **Objeto:** `{ id, almacenId, padreId, nivel: "zona"|"pasillo"|"anaquel"|"nivel"|"posicion", clave, nombre, activo, version }` (FR-INV-001). La jerarquía se arma con `padreId`.
@@ -347,3 +347,11 @@ Hoy solo COM usa una **salida compensatoria** (`Compras.Aplicacion/Correcciones.
 **Mutaciones que deben morir:** comparar contra existencia en lugar de existencia − reservado; leer el saldo sin bloqueo; aplicar la regla a compensaciones que son entradas.
 
 La traducción en COM (R26-3) falta anotarla en SPEC-COM-001, y los códigos en `catalogo-api.md`.
+
+## Enmienda aprobada: no se desactiva un almacén con negativos pendientes (C-03, DEC-213, 2026-12-04)
+
+Un almacén con existencia en cero puede conservar un negativo sin regularizar (BR-INV-006). Desactivado, ese negativo impide deshabilitar el módulo y solo se resuelve reactivándolo.
+
+- **R-C03-1.** `PUT /inv/almacenes/{id}` con `activo: false` responde 422 `inv.almacen.con_negativos_pendientes` si el almacén tiene algún negativo `pendiente`, de la empresa y la sucursal de la sesión. No escribe nada. Se revisa después de `inv.almacen.con_existencia`, con la fila del almacén bloqueada.
+- **R-C03-2.** El mensaje dice cuáles faltan: código, nombre y cantidad sin regularizar (hasta 10 artículos y «y N más»). Al nivel del error van `total` (artículos) y `negativos: [ { conceptoId, codigo, nombre, pendiente } ]` (hasta 20, por código). Sin costos.
+- **R-C03-3.** Se resuelve como siempre: una entrada regulariza el negativo; después se deja la existencia en cero y se desactiva.

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, model } from '@angular/core';
 import { MENSAJE_COMA, leerImporte } from '@nucleo/comun/importe';
 import type { ImporteDeForma } from '@nucleo/pos';
-import { Aviso, Campo } from '@ui';
+import { Aviso, Boton, Campo } from '@ui';
 import { FormasDePago, MENSAJE_SIN_FORMAS_DE_PAGO } from './catalogos-pos';
 
 /**
@@ -11,12 +11,22 @@ import { FormasDePago, MENSAJE_SIN_FORMAS_DE_PAGO } from './catalogos-pos';
  */
 @Component({
   selector: 'app-declaracion',
-  imports: [Aviso, Campo],
+  imports: [Aviso, Boton, Campo],
   template: `
     @if (formas.error(); as e) {
-      <ui-aviso tono="peligro" data-error-formas>{{ e.mensaje }}</ui-aviso>
+      <ui-aviso tono="peligro" data-error-formas>
+        {{ e.mensaje }}
+        <button uiBoton type="button" data-reintentar-formas (click)="formas.recargar()">
+          Reintentar
+        </button>
+      </ui-aviso>
     } @else if (formas.sinFormas()) {
-      <ui-aviso tono="advertencia" data-sin-formas>{{ sinFormas }}</ui-aviso>
+      <ui-aviso tono="advertencia" data-sin-formas>
+        {{ sinFormas }}
+        <button uiBoton type="button" data-reintentar-formas (click)="formas.recargar()">
+          Volver a consultar
+        </button>
+      </ui-aviso>
     } @else {
       <div class="renglones" data-declaracion>
         @for (f of formas.lista(); track f.clave) {

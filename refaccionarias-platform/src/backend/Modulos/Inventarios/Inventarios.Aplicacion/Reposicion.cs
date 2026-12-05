@@ -216,7 +216,7 @@ public sealed class AdministrarReposicion(
 
         return await sql.ListarAsync(
             "SELECT pa.concepto_id, pa.almacen_id, COALESCE(s.existencia, 0), COALESCE(s.reservado, 0), COALESCE(s.en_transito, 0), pa.minimo, pa.maximo, pa.punto_reorden "
-            + "FROM inv_producto_almacen pa LEFT JOIN inv_saldo s ON s.sucursal_id = pa.sucursal_id AND s.almacen_id = pa.almacen_id AND s.concepto_id = pa.concepto_id WHERE " + condicion
+            + "FROM inv_producto_almacen pa JOIN inv_almacen al ON al.id = pa.almacen_id AND al.empresa_id = pa.empresa_id AND al.sucursal_id = pa.sucursal_id AND al.activo = 1 LEFT JOIN inv_saldo s ON s.sucursal_id = pa.sucursal_id AND s.almacen_id = pa.almacen_id AND s.concepto_id = pa.concepto_id WHERE " + condicion
             + " ORDER BY pa.almacen_id, pa.concepto_id" + (tomar is null ? string.Empty : " LIMIT @n OFFSET @o"),
             l => new FilaDeResurtido(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2), l.GetDecimal(3), l.GetDecimal(4), Lectura.DecimalONulo(l, 5), Lectura.DecimalONulo(l, 6), l.GetDecimal(7)),
             ct, [.. p, ("@n", tomar ?? 0), ("@o", saltar)]);
