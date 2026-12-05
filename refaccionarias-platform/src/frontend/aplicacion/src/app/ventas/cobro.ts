@@ -16,8 +16,8 @@ import {
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
-  cobroDeOtraPestanaDe,
-  cobroSinResolverDe,
+  cobrosPendientesDe,
+  duenoDeEstaPestana,
   renovarLatido,
   resolverCobro,
   tomarCobro,
@@ -31,6 +31,7 @@ import {
   type VentaConCobro,
   type VentaConCobroPeticion,
 } from '@nucleo/pos';
+import { reclamarCobro } from '@nucleo/pos/diario-de-cobro';
 import type {
   AnticipoRecibido,
   AnticiposServicio,
@@ -404,7 +405,19 @@ export class ControladorDeCobro {
     // La pantalla pudo leer la lista antes de que cambiara la sesión: lo de otra persona no se toma ni se enseña.
     if (e.usuarioId !== this.usuarioId()) return;
     // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
-    if (!tomarCobro(e.documentoId)) return;
+    const mia = cobrosPendientesDe(e.usuarioId).some(
+      (x) => x.documentoId === e.documentoId && x.dueno === duenoDeEstaPestana(),
+    );
+    if (mia) {
+      if (!tomarCobro(e.documentoId)) return;
+    } else {
+      const antes = this.vuelta;
+      const tomada = await this.reclamar(e.usuarioId, e.documentoId);
+      if (!tomada || antes !== this.vuelta || e.usuarioId !== this.usuarioId()) return;
+      // Mientras se preguntaba pudo salir otro envío desde aquí: no se pisa. La entrada queda a nombre de esta pestaña.
+      if (this.envio.porConfirmar() || ['enviando', 'consultando'].includes(this.fase())) return;
+      e = tomada;
+    }
     const datos = datosDeEntrada(e);
     this.ultimo = datos;
     this.claveEnviada = claveDeEntrada(e);
@@ -553,10 +566,10 @@ export class ControladorDeCobro {
     if (vuelta !== this.vuelta) return false;
     if (!hayPestana) return parar(AVISO_SIN_PESTANA);
     const doc = datos.documentoId;
-    if (cobroDeOtraPestanaDe(usuario, doc)) return parar(MENSAJE_COBRO_EN_OTRA_PESTANA);
-    const previa = cobroSinResolverDe(usuario, doc);
-    if (!previa) return true;
-    if (!tomarCobro(doc)) return parar(MENSAJE_COBRO_EN_OTRA_PESTANA);
+    if (!cobrosPendientesDe(usuario).some((x) => x.documentoId === doc)) return true;
+    const previa = await this.reclamar(usuario, doc);
+    if (vuelta !== this.vuelta) return false;
+    if (!previa) return parar(MENSAJE_COBRO_EN_OTRA_PESTANA);
     const x = await this.preguntar(datosDeEntrada(previa), claveDeEntrada(previa));
     if (!x || vuelta !== this.vuelta) return false;
     if (x.existe === 'no') {
@@ -571,6 +584,15 @@ export class ControladorDeCobro {
       return false;
     }
     return parar(MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER);
+  }
+
+  /**
+   * La entrada de ese documento, si esta pestaña puede hacerse cargo. A una pestaña cerrada se le toma sin esperar solo si hay
+   * sonda: sin ella un 404 recién cerrada diría «no» con su envío quizá todavía en camino (IT-329).
+   */
+  private reclamar(usuarioId: string, documentoId: string): Promise<EntradaDeDiario | null> {
+    const pos = this.pos as Partial<Pick<PosServicio, 'sondar'>>;
+    return reclamarCobro(usuarioId, documentoId, typeof pos.sondar === 'function');
   }
 
   private iniciarLatido(documentoId: string): void {
