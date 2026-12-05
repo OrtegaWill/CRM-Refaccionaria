@@ -257,18 +257,20 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-REP-001 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
-| FR-REP-002 | E1 | BR-REP-001 | US-REP-002 | SPEC-REP-001 | CP-REP-51 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
-| FR-REP-003 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
-| FR-REP-004 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
-| FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
-| FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-001 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-002 | E1 | BR-REP-001 | US-REP-002 | SPEC-REP-001 | CP-REP-51 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-003 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-004 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 | FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001, SPEC-TAL-005 | CP-REP-54 | planeado (E2): sin código en `main` | |
 | FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | — | — | | |
 | FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
 | FR-REP-010 | FUT | — | — | — | — | | |
 | FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
-| FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+
+IT-323 (2026-12-05): las partes 3 y 4 de IT-056 (márgenes y exportación) están en `main`: `Modulos/Reportes/Reportes.Aplicacion/ReportesDeMargenes.cs` y `ExportarReportes.cs`; pruebas bajo `src/backend/Pruebas/Integracion/`: `Reportes/ReportesDeMargenesPruebas.cs`: `AC_IT056_3_margenes_por_producto_marca_y_categoria_…`; `Reportes/ReportesExportacionPruebas.cs`: `AC_IT056_4_sin_cat_costo_consultar_no_hay_costo_…`; `Reportes/ReportesExportacionPruebas.cs`: `AC_IT056_8_mas_filas_que_el_maximo_es_422_…`. Halladas por nombre, sin correrlas.
 
 ## TAL
 
@@ -467,7 +469,7 @@ Contra `main` (`4f3186d8`). Se abrieron las pruebas citadas, sin correrlas. Ruta
 | AC-CORE-06 | `Transversales/FoliosEventosEIdempotenciaPruebas.cs`: `AC_IT021_3_cincuenta_documentos_desde_cinco_conexiones_reciben_folios_consecutivos_…` | Cubierto con documento de prueba | No son ventas |
 | AC-CORE-07 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_no_se_deshabilita_un_modulo_que_otro_habilitado_requiere_ni_se_habilita_uno_sin_sus_dependencias` | Cubierto (con `pos` sin `ven`) | El ejemplo con taller es E2 |
 | AC-CORE-08 | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_el_canal_niega_las_rutas_de_un_modulo_deshabilitado_y_conserva_los_datos` | Parcial | Que lo anterior siga visible en la ficha del cliente (taller, E2) |
-| AC-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_70_…`, `T8_…`; en el PR 103 (IT-135): `Fiscal/ClienteSinDatosFiscalesPruebas.cs`: `AC_FIS_02_…` | Cubierto con simulador en el PR 103; parcial en `main` | PAC real (ver CP-FIS-02) |
+| AC-FIS-02 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_70_…`, `T8_…`; en el PR 103 (IT-135): `Fiscal/ClienteSinDatosFiscalesPruebas.cs`: `AC_FIS_02_…` | Cubierto con simulador (el PR 103 ya está en `main`; IT-323) | PAC real (ver CP-FIS-02) |
 | AC-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_sin_red_veinte_facturas_salen_en_orden_al_volver_…` | Cubierto con simulador | PAC real |
 | AC-INV-01 | `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_…`, `BR_INV_001_compensar_crea_un_movimiento_contrario_que_referencia_al_original_…` | Cubierto | — |
 | AC-INV-02 | `Inventarios/PropiedadDelLibroConTraspasosPruebas.cs` (IT-135, leída en `d513f84a`): `AC_INV_02_despues_de_una_corrida_al_azar_con_traspasos_cada_saldo_es_la_suma_de_sus_movimientos` (entradas, salidas, reservas y traspasos, con verificación de saldos); `Inventarios/PropiedadDelLibroPruebas.cs`: `BR_INV_002_despues_de_operaciones_al_azar_concurrentes_…`; `Inventarios/TareasPruebas.cs`: `BR_INV_002_la_verificacion_detecta_un_saldo_que_no_suma_…` | Cubierto | — |
@@ -506,7 +508,7 @@ Contra `main` (`5144e910`, con el PR 103), por la condición C2 del acta `docs/a
 | CP-VEN-01 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente 8 % y promoción 12 %: gana la promoción, sin sumarse); `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_004_un_solo_descuento_por_linea_el_mayor_y_nunca_se_suman`; `Ventas/EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_01_AC_VEN_01_BR_VEN_004_cliente_8_manual_12_queda_el_manual_y_manual_5_queda_el_del_cliente_sin_sumarse` | Cubierto | Ejemplo literal de AC-VEN-01 (IT-235): cliente 8 %, manual 12 % gana el manual; manual 5 % gana el del cliente |
 | CP-VEN-02 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…`; `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | Cubierto | — |
 | CP-VEN-03 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_…` | Cubierto en la regla | Cifras distintas de las del criterio |
-| CP-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…` | Cubierto | Se prueba con una línea, no con tres |
+| CP-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…`; `Ventas/EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_04_AC_VEN_04_BR_VEN_008_venta_de_tres_lineas_…` | Cubierto | Ejemplo literal de tres líneas (IT-235); los dos puntos de falla se prueban por separado |
 | CP-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` | Cubierto | — |
 | CP-VEN-06 | `Ventas/CotizacionDeCuatroLineasPruebas.cs`: `CP_VEN_06_AC_VEN_06_la_venta_tiene_las_4_lineas_con_sus_precios_y_descuentos_y_la_cotizacion_queda_convertida_con_referencia` (IT-151); además `Ventas/CotizacionesPruebas.cs`: `AC_VEN_06_convertir_no_cambia_nada_…` | Cubierto | — |
 | CP-VEN-07 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («faltantes (BR-VEN-003): …») | Cubierto | — |
@@ -602,7 +604,7 @@ IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. I
 | Qué falta | Dónde |
 |---|---|
 | Cifras literales de CP-VEN-02 y CP-VEN-03: no hay cifras propias que cubrir. `casos-prueba.md` remite a AC-VEN-02 y AC-VEN-03, cubiertos; las pruebas con su identificador son `Ventas/AutorizacionesYReglasDeVentaPruebas.cs` (`CP_VEN_01_CP_VEN_02_…`) y `Ventas/ConfirmacionDeVentaPruebas.cs` (`CP_VEN_03_…`) (IT-311) | VEN |
-| Prueba con identificador de FR-FIN-011 | FIN |
+| Prueba con identificador de FR-FIN-011 (requisito E2: no es hueco de E1; IT-323) | FIN |
 | CP-POS-55 contra servidor real en navegador; CP-POS-56 en servidor (el caso es de interfaz) | POS |
 | Marca de copia en los reembolsos anteriores (C7; IT-209 sin integrar) | POS |
 | CP-TAL-10 y AC-TAL-10 (cobro del documento de una orden de servicio) y origen real de FR-VEN-014 y 015 | E2 |
@@ -686,6 +688,71 @@ Contra `origin/main` en `05dc89b3`. Puesta al día a mano, solo con búsqueda y 
 **Sin fila de prueba:** IT-249, IT-254, IT-264, IT-266, IT-269, IT-275 e IT-276 son documentos; IT-253 e IT-265 ya constan en «Verificación de la importación de terceros» y IT-274 en «Verificación de SC-026».
 
 **Estado en `main` (revisado en IT-295, solo con evidencia literal):** IT-257 está en `main` desde el PR 165; su prueba es `Automotriz/VersionesPruebas.cs`: `DEC_213_C_01_lo_no_versionado_se_aplica_solo_al_activar_descartar_no_deja_rastro_y_un_campo_vacio_no_borra`. IT-285 está desde el PR 162 (`Caja/ReversaDeAbonoPorCajaPruebas.cs`: `IT_285_la_reversa_de_abono_exige_la_version_del_abono_y_una_vieja_no_revierte`). IT-268 está desde el PR 164 (sección «Vigencia del certificado del servidor» de `Modulos/Core/LEEME.md`); el aviso dentro de la aplicación no está en `main`. IT-290 está desde el PR 166 (`credito/abonos.spec.ts`: «IT-290, C2: la reversa sin confirmar se resuelve desde el aviso»). IT-288 está desde el PR 163 y IT-287 desde el PR 164; esta matriz no les tiene fila propia. IT-291 solo tiene ficha y reserva en `main` (`5575a4f9`). Ninguna de estas filas se marca como probada más allá de lo listado.
+
+## Criterios de aceptación de E1: tabla única (IT-323, 2026-12-05)
+
+Los 52 criterios de `criterios-aceptacion.md` fuera de taller (E2). Contra `main` en `35d01c01`: se comprobó que cada prueba citada existe en su archivo; **no se compiló, no se corrió ninguna y no se consultó la integración continua**. Esta tabla vale sobre las secciones anteriores. Rutas bajo `src/backend/Pruebas/Integracion/` salvo `Unitarias/`.
+
+- **Cubierto** (29): cotejo de contenido de una sección anterior o de `docs/hallazgos/2026-12-05-e1-sin-prueba.md`, o escenario y cifras en el nombre. No significa aceptado.
+- **Cubierto con simulador** (3): fiscal sin PAC elegido.
+- **Cubierto, con defecto abierto** (2): hay prueba, y un hallazgo sin integrar rompe la regla en otro camino.
+- **Parcial** (9): parte del criterio sin prueba hallada. P2 a P7 remiten al hallazgo citado.
+- **Prueba hallada** (9): localizada por nombre; falta cotejar el contenido contra el criterio. No se declara cumplido.
+
+| Criterio | Estado | Prueba (archivo: nombre) | Falta u observación |
+|---|---|---|---|
+| AC-CORE-01 | Cubierto | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_10_un_documento_de_otra_empresa_o_de_otra_sucursal_responde_404_…` | — |
+| AC-CORE-02 | Parcial | `Core/CanalDePeticionesPruebas.cs`: `BR_CORE_002_la_sucursal_sale_de_la_sesion_…`; `Core/AislamientoPruebas.cs`: `AC_IT011_5_BR_CORE_002_crear_…` | Ninguna envía otra sucursal en el cuerpo de una venta (P2) |
+| AC-CORE-03 | Parcial | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_una_operacion_fuera_de_politica_responde_428_y_la_aprueba_un_tercero_…` | Con módulo de prueba; falta el ejemplo literal sobre una venta (P4) |
+| AC-CORE-04 | Cubierto | `Transversales/AutorizacionesPruebas.cs`: `AC_IT021_5_nadie_autoriza_lo_que_solicito_salvo_que_el_parametro_…` | — |
+| AC-CORE-05 | Cubierto | `Core/BitacoraDelCambioDePrecioPruebas.cs`: `AC_CORE_05_el_cambio_de_precio_deja_usuario_terminal_fecha_entidad_y_valores_anterior_y_nuevo` | — |
+| AC-CORE-06 | Parcial | `Transversales/FoliosEventosEIdempotenciaPruebas.cs`: `AC_IT021_3_cincuenta_documentos_desde_cinco_conexiones_reciben_folios_consecutivos_…` | Documentos de prueba, no ventas desde 5 terminales (P5) |
+| AC-CORE-07 | Cubierto | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_no_se_deshabilita_un_modulo_que_otro_habilitado_requiere_ni_se_habilita_uno_sin_sus_dependencias` | Con `pos` sin `ven`; el ejemplo con taller es E2 |
+| AC-CORE-08 | Parcial | `Transversales/ModulosPruebas.cs`: `AC_IT021_3_el_canal_niega_las_rutas_de_un_modulo_deshabilitado_y_conserva_los_datos` | Ver lo anterior en la ficha del cliente con taller (E2) |
+| AC-SYN-01 | Parcial | `Sincronizacion/PosesionYCanalPruebas.cs`: `AC_SYN_01_sin_encabezado_con_un_identificador_desconocido_o_con_una_PC_pendiente_da_403` | Se prueba el canal; ninguna pide una venta desde el equipo sin enrolar (P6) |
+| AC-SYN-02 | Cubierto | `Sincronizacion/ActivacionPruebas.cs`: `AC_SYN_01_un_codigo_vencido_un_codigo_usado_y_uno_inexistente_dan_el_mismo_422`; `Sincronizacion/ActivacionPruebas.cs`: `AC_SYN_01_un_codigo_ya_usado_no_sirve_…` | El nombre dice `AC_SYN_01` |
+| AC-SYN-03 | Cubierto | `Sincronizacion/ActivacionSinInternetPruebas.cs`: `AC_SYN_03_sin_internet_el_administrador_genera_el_codigo_y_la_terminal_queda_activa` | — |
+| AC-TER-01 | Parcial | `Terceros/TercerosPruebas.cs`: `AC_TER_01_un_tercero_con_dos_roles_es_una_sola_ficha`; `Terceros/TercerosPruebas.cs`: `BR_TER_001_el_identificador_fiscal_repetido_siempre_es_409_con_la_ficha_existente` | Ejemplo literal: alta de cliente sobre un proveedor y agregar el rol (P6) |
+| AC-TER-02 | Parcial | `Terceros/UnidadesPruebas.cs`: `AC_TER_02_el_cambio_de_propietario_cierra_una_vigencia_abre_otra_y_el_anterior_deja_de_ver_la_unidad` | Órdenes de servicio en el expediente de la unidad (E2) |
+| AC-CAT-01 | Cubierto | `Ventas/CambioDePrecioSobreLoEmitidoPruebas.cs`: `CP_CAT_01_AC_CAT_01_el_cambio_de_precio_no_altera_la_cotizacion_vigente_ni_la_venta_de_ayer_y_la_venta_nueva_toma_120` | — |
+| AC-CAT-02 | Cubierto | `Catalogo/ImportacionDeCienProductosPruebas.cs`: `CP_CAT_02_AC_CAT_02_100_productos_con_2_codigos_repetidos_no_crea_ninguno_y_el_reporte_indica_las_2_filas` | — |
+| AC-AUT-01 | Prueba hallada | `Automotriz/BusquedaPruebas.cs`: `AC_AUT_01_y_BR_AUT_003_el_numero_se_busca_igual_escrito_de_cualquier_forma_…`; `Unitarias/Automotriz/NormalizadorNumeroParteTests.cs`: `AC_AUT_01_tres_formas_de_escribir_el_mismo_numero_dan_el_mismo_valor` | Cifras del criterio no cotejadas aquí |
+| AC-AUT-02 | Cubierto | `Automotriz/BusquedaPruebas.cs`: `BR_AUT_001_la_compatibilidad_sale_solo_de_la_tabla_de_aplicaciones_y_nunca_de_la_descripcion` | Con datos de prueba distintos de los del criterio |
+| AC-AUT-03 | Cubierto, con defecto abierto | `Automotriz/BusquedaPruebas.cs`: `BR_AUT_002_un_tipo_que_depende_del_motor_sin_motor_es_422_…` | H1 de `2026-12-05-catalogo.md` (carga de paquete); IT-303 en curso, sin integrar |
+| AC-AUT-04 | Prueba hallada | `Automotriz/VersionesPruebas.cs`: `BR_AUT_005_una_falla_a_media_carga_no_deja_nada`; `Automotriz/VersionesPruebas.cs`: `BR_AUT_005_el_mismo_paquete_no_duplica_…`; `Automotriz/VersionesPruebas.cs`: `AC_AUT_04_cargar_no_cambia_lo_que_se_ve_activar_si_…` | Escenario literal (versiones 3 y 4) no cotejado aquí |
+| AC-INV-01 | Cubierto | `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_…` | — |
+| AC-INV-02 | Cubierto, con defecto abierto | `Inventarios/PropiedadDelLibroConTraspasosPruebas.cs`: `AC_INV_02_despues_de_una_corrida_al_azar_con_traspasos_cada_saldo_es_la_suma_de_sus_movimientos` | H-1 de `2026-12-05-inventario.md` (cierre de traspaso); IT-304 en curso, sin integrar |
+| AC-INV-03 | Cubierto | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_004_una_reserva_no_es_una_salida_…` | — |
+| AC-INV-04 | Cubierto | `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_4_treinta_ventas_a_la_vez_por_la_ultima_pieza_pasa_una_…` | — |
+| AC-INV-05 | Cubierto | `Ventas/ConfirmacionSimultaneaDeVentaPruebas.cs`: `BR_VEN_008_diez_documentos_enviados_dos_veces_a_la_vez_…`; `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_009_repetir_la_linea_de_origen_…` | — |
+| AC-INV-06 | Prueba hallada | `Inventarios/ReservasYNegativosPruebas.cs`: `BR_INV_006_con_el_parametro_apagado_una_salida_sin_disponible_es_422_y_no_ofrece_autorizacion` | Ninguna lleva `AC_INV_06`; escenario de venta no cotejado aquí |
+| AC-INV-07 | Prueba hallada | `Inventarios/ConteosPruebas.cs`: `AC_INV_07_el_conteo_a_ciegas_se_cierra_con_los_movimientos_durante_…` | Cifras del criterio no cotejadas aquí |
+| AC-INV-08 | Cubierto | `Inventarios/TraspasosPruebas.cs`: `BR_INV_007_el_traspaso_completo_…` | — |
+| AC-INV-09 | Prueba hallada | `Compras/ComprasPruebas.cs`: `AC_COM_01_la_recepcion_entra_al_inventario_con_su_costo_una_sola_vez_y_el_promedio_es_el_de_AC_INV_09`; `Compras/CorreccionesYDevolucionesPruebas.cs`: `AC_INV_09_el_costo_promedio_coincide_con_un_calculo_independiente_…` | Cifras del criterio no cotejadas aquí |
+| AC-COM-01 | Parcial | `Compras/ComprasPruebas.cs`: `AC_COM_01_la_recepcion_entra_al_inventario_con_su_costo_una_sola_vez_…` | Ejemplo literal 20, 12 y 9 (P6) |
+| AC-VEN-01 | Cubierto | `Ventas/EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_01_AC_VEN_01_BR_VEN_004_cliente_8_manual_12_…` | — |
+| AC-VEN-02 | Cubierto | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `CP_VEN_01_CP_VEN_02_…`; `Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | — |
+| AC-VEN-03 | Cubierto | `Ventas/ConfirmacionDeVentaPruebas.cs`: `CP_VEN_03_…` | — |
+| AC-VEN-04 | Cubierto | `Ventas/EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_04_AC_VEN_04_BR_VEN_008_venta_de_tres_lineas_…` | El orden del criterio no existe; los dos puntos de falla se prueban por separado |
+| AC-VEN-05 | Cubierto | `Caja/CobroPruebas.cs`: `CP_VEN_05_AC_VEN_05_BR_VEN_007_renombrar_el_producto_…` | — |
+| AC-VEN-06 | Cubierto | `Ventas/CotizacionDeCuatroLineasPruebas.cs`: `CP_VEN_06_AC_VEN_06_la_venta_tiene_las_4_lineas_…` | — |
+| AC-VEN-07 | Cubierto | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `CP_VEN_07_BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…` | «Traspaso o anticipo» de FR-VEN-006: pendiente de decisión (P7) |
+| AC-VEN-08 | Parcial | `Ventas/CorreccionesPruebas.cs`: `CP_VEN_08_Criterios_1_y_5_…`; `Caja/ReembolsosPruebas.cs`: `AC_VEN003_una_cancelacion_reembolsa_cada_pago_…` | Repartido entre dos pruebas; falta el caso literal junto (P3) |
+| AC-VEN-09 | Cubierto | `Ventas/EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_09_AC_VEN_09_BR_VEN_013_de_4_vendidas_…` | — |
+| AC-VEN-10 | Cubierto | `Ventas/CobroDeLineaSurtidaPorOrigenPruebas.cs`: `CP_VEN_10_AC_VEN_10_…` | Origen opaco; módulo de origen real en E2 |
+| AC-POS-01 | Cubierto | `Caja/CobroPruebas.cs`: `CP_POS_01_AC_POS_01_BR_POS_001_…` | — |
+| AC-POS-02 | Cubierto | `Caja/CajaPruebas.cs`: `CP_POS_02_AC_POS_02_BR_POS_003_con_5000_esperados_y_4950_declarados_…` | — |
+| AC-POS-03 | Prueba hallada | `Caja/CobroPruebas.cs`: `CP_POS_03_AC_POS_04_AC_POS_03_…` | Aserciones no cotejadas aquí |
+| AC-POS-04 | Cubierto | `Caja/CobroPruebas.cs`: `CP_POS_51_AC_POS_04_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio` | — |
+| AC-FIN-01 | Cubierto | `Finanzas/CreditoExcedidoPorCajaPruebas.cs`: `CP_FIN_01_AC_FIN_01_BR_FIN_002_la_venta_a_credito_de_1000_se_detiene_…` | Interfaz con servidor simulado |
+| AC-FIN-02 | Cubierto | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_BR_FIN_001_…` | — |
+| AC-FIN-03 | Cubierto | `Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_…` | — |
+| AC-FIS-01 | Cubierto con simulador | `Fiscal/FacturarAQuienLaPidePruebas.cs`: `F15_la_venta_a_publico_en_general_se_factura_a_quien_la_pide_…` | La aserción está comentada `AC-FIS-01` en esa prueba; PAC real |
+| AC-FIS-02 | Cubierto con simulador | `Fiscal/ClienteSinDatosFiscalesPruebas.cs`: `AC_FIS_02_la_venta_a_un_cliente_sin_datos_fiscales_se_confirma_y_queda_en_la_factura_global` | PAC real |
+| AC-FIS-03 | Cubierto con simulador | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_sin_red_veinte_facturas_salen_en_orden_al_volver_…` | PAC real |
+| AC-CRM-01 | Prueba hallada | `Crm/TareasPruebas.cs`: `P1_AC_CRM_01_sin_fecha_o_sin_asunto_422_…` | Aserciones no cotejadas aquí |
+| AC-CRM-02 | Prueba hallada | `Crm/SeguimientoPruebas.cs`: `P2_AC_CRM_02_CP_CRM_02_la_cotizacion_que_vence_manana_…` | Aserciones no cotejadas aquí |
+| AC-CRM-03 | Prueba hallada | `Transversales/PlataformaSinExtensionesPruebas.cs`: `PI_PLA_03_AC_CRM_03_…`; `Crm/TareasPruebas.cs`: `P3_AC_CRM_03_con_solo_ter_y_crm_habilitados_…` | Aserciones no cotejadas aquí |
 
 ## Pruebas automatizadas de lo construido (por clase)
 
