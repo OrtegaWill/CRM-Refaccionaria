@@ -306,3 +306,48 @@ conservar_previos() {
   done
   printf '%s\n' "$borrados"
 }
+
+# ---- Autoridad local con nombres limitados (DEC-212, N-03; ADR-016 §10). Las PC confían en ella solo para los nombres dados en --direccion,
+# localhost, las IP de los rangos locales y las IP dadas fuera de ellos. La lista se guarda junto a la autoridad (pki/autoridad-local.nombres) con
+# el mismo formato en Linux y en Windows: «DNS:nombre» o «IP:dirección/prefijo», una por línea y ordenadas.
+RANGOS_LOCALES=(10.0.0.0/8 127.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128)
+MASCARA_IPV6=ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+# ipv4_local IP: 0 si la IPv4 está en un rango local (10/8, 127/8, 172.16/12, 192.168/16).
+ipv4_local() {
+  local a b c d; IFS=. read -r a b c d <<< "$1"
+  [ "$a" = 10 ] || [ "$a" = 127 ] || { [ "$a" = 172 ] && [ "$b" -ge 16 ] && [ "$b" -le 31 ]; } || { [ "$a" = 192 ] && [ "$b" = 168 ]; }
+}
+# nombres_autoridad DIRECCIÓN...: las restricciones que necesita una autoridad para esas direcciones (y siempre localhost y los rangos locales).
+nombres_autoridad() {
+  local d
+  { printf 'IP:%s\n' "${RANGOS_LOCALES[@]}"; printf 'DNS:localhost\n'
+    for d in "$@"; do
+      d="$(printf '%s' "$d" | tr '[:upper:]' '[:lower:]')"
+      if [[ "$d" == *:* ]]; then [ "$d" = ::1 ] || printf 'IP:%s/128\n' "$d"
+      elif [[ "$d" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then ipv4_local "$d" || printf 'IP:%s/32\n' "$d"
+      else printf 'DNS:%s\n' "$d"; fi
+    done; } | LC_ALL=C sort -u
+}
+# autoridad_admite ARCHIVO DIRECCIÓN...: 0 si la autoridad de ARCHIVO admite todas; si no, imprime las que faltan y devuelve 1.
+autoridad_admite() {
+  local faltan
+  faltan="$(nombres_autoridad "${@:2}" | grep -vxF -f "$1" || true)"
+  [ -z "$faltan" ] || { printf '%s\n' "$faltan"; return 1; }
+}
+# restriccion_openssl < LISTA: la extensión nameConstraints (crítica) para openssl, con las máscaras que pide su formato.
+restriccion_openssl() {
+  local linea texto="critical" ip prefijo m i
+  while IFS= read -r linea; do
+    case "$linea" in
+      DNS:*) texto="$texto,permitted;$linea" ;;
+      IP:*:*) texto="$texto,permitted;${linea%/*}/$MASCARA_IPV6" ;;
+      IP:*)
+        ip="${linea#IP:}"; prefijo="${ip#*/}"; ip="${ip%/*}"; m=""
+        for i in 0 1 2 3; do
+          if [ "$prefijo" -ge 8 ]; then m="$m.255"; prefijo=$((prefijo - 8)); else m="$m.$(( (256 - (1 << (8 - prefijo))) % 256 ))"; prefijo=0; fi
+        done
+        texto="$texto,permitted;IP:$ip/${m#.}" ;;
+    esac
+  done
+  printf '%s\n' "$texto"
+}

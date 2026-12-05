@@ -470,3 +470,54 @@ function Conservar-Previos([string]$Directorio, [string]$Recien) {
     for ($i = 0; $i -lt $otros.Count - ($script:RespaldosPrevios - 1); $i++) { Remove-Item -LiteralPath $otros[$i].FullName -Force; $borrados++ }
     return $borrados
 }
+
+# ---- Autoridad local con nombres limitados (DEC-212, N-03; ADR-016 §10). Las PC confían en ella solo para los nombres dados en -Direccion,
+# localhost, las IP de los rangos locales y las IP dadas fuera de ellos. La lista se guarda junto a la autoridad (pki\autoridad-local.nombres) con
+# el mismo formato que en Linux: «DNS:nombre» o «IP:dirección/prefijo», una por línea y ordenadas (orden ordinal).
+$script:RangosLocales = @('10.0.0.0/8', '127.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '::1/128')
+function Ipv4-Local([string]$Ip) {
+    $b = ([Net.IPAddress]::Parse($Ip)).GetAddressBytes()
+    return ($b[0] -eq 10 -or $b[0] -eq 127 -or ($b[0] -eq 172 -and $b[1] -ge 16 -and $b[1] -le 31) -or ($b[0] -eq 192 -and $b[1] -eq 168))
+}
+# Las restricciones que necesita una autoridad para esas direcciones (y siempre localhost y los rangos locales).
+function Nombres-Autoridad([string[]]$Direcciones) {
+    $l = New-Object System.Collections.Generic.List[string]
+    foreach ($r in $script:RangosLocales) { $l.Add("IP:$r") }
+    $l.Add('DNS:localhost')
+    foreach ($d in $Direcciones) {
+        $d = $d.ToLowerInvariant()
+        if ($d.Contains(':')) { if ($d -ne '::1') { $l.Add("IP:$d/128") } }
+        elseif ($d -match '^(\d{1,3}\.){3}\d{1,3}$') { if (-not (Ipv4-Local $d)) { $l.Add("IP:$d/32") } }
+        else { $l.Add("DNS:$d") }
+    }
+    $u = [string[]]@($l | Select-Object -Unique)
+    [Array]::Sort($u, [StringComparer]::Ordinal)
+    return $u
+}
+# Las direcciones que la autoridad de $Archivo NO admite (vacío si las admite todas).
+function Autoridad-NoAdmite([string]$Archivo, [string[]]$Direcciones) {
+    $tiene = @([IO.File]::ReadAllLines($Archivo) | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    return @(Nombres-Autoridad $Direcciones | Where-Object { $tiene -cnotcontains $_ })
+}
+# Extensión nameConstraints (2.5.29.30, crítica) con esas restricciones como subárboles permitidos, codificada en DER a mano: .NET no la construye.
+function Der-Tlv([int]$Etiqueta, [byte[]]$Valor) {
+    $n = $Valor.Length; $largo = New-Object System.Collections.Generic.List[byte]
+    if ($n -lt 128) { $largo.Add([byte]$n) }
+    else { $partes = @(); while ($n -gt 0) { $partes = @([byte]($n -band 0xFF)) + $partes; $n = $n -shr 8 }; $largo.Add([byte](0x80 -bor $partes.Count)); foreach ($p in $partes) { $largo.Add($p) } }
+    return [byte[]](@([byte]$Etiqueta) + $largo.ToArray() + $Valor)
+}
+function Extension-NombresAutoridad([string[]]$Restricciones) {
+    $subarboles = New-Object System.Collections.Generic.List[byte]
+    foreach ($r in $Restricciones) {
+        if ($r.StartsWith('DNS:')) { $nombre = Der-Tlv 0x82 ([Text.Encoding]::ASCII.GetBytes($r.Substring(4))) }
+        else {
+            $partes = $r.Substring(3).Split('/'); $ip = ([Net.IPAddress]::Parse($partes[0])).GetAddressBytes(); $prefijo = [int]$partes[1]
+            $mascara = New-Object byte[] $ip.Length
+            for ($i = 0; $i -lt $ip.Length; $i++) { $bits = [Math]::Max(0, [Math]::Min(8, $prefijo - 8 * $i)); $mascara[$i] = [byte]((0xFF -shl (8 - $bits)) -band 0xFF) }
+            $nombre = Der-Tlv 0x87 ([byte[]]($ip + $mascara))
+        }
+        $subarboles.AddRange([byte[]](Der-Tlv 0x30 $nombre))
+    }
+    $valor = Der-Tlv 0x30 (Der-Tlv 0xA0 $subarboles.ToArray())
+    return (New-Object System.Security.Cryptography.X509Certificates.X509Extension -ArgumentList '2.5.29.30', ([byte[]]$valor), $true)
+}

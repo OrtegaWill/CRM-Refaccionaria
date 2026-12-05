@@ -32,6 +32,10 @@ Primera PC (el instalador la registra y muestra su código de activación):
 Base elegida en una instalación nueva (SPEC-INS-001 §5.1): vacía, sigue; con datos de otra aplicación o de otra sucursal, se niega sin cambiar nada;
 con datos de esta misma sucursal (mismo código e identificador fiscal), avisa y solo sigue con:
   --confirmo-base-con-datos     (no salta las negativas)
+Si la base ya tiene datos, se respalda en <carpeta>/respaldos antes de migrar; si la migración falla, se devuelve ese respaldo (DEC-212, N-01).
+Autoridad local (DEC-212, N-03): solo admite los nombres de --direccion, localhost y las IP locales (10/8, 127/8, 172.16/12, 192.168/16) o dadas.
+  --renovar-autoridad    crea una autoridad nueva (con otros nombres, o para limitar una creada antes de DEC-212). Después hay que volver a
+                         correr confiar-pc en CADA PC: la autoridad anterior deja de servir
 Otras opciones:
   --nombre-servicio S    nombre del servicio de systemd (plataforma-sucursal)
   --base-datos B         nombre de la base (plataforma)
@@ -53,13 +57,14 @@ AYUDA
 CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-sucursal; BASE=plataforma
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
-RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0
+RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0; RENOVAR_AUTORIDAD=0
 PUERTO_DADO=0; RESP_DESTINO_DADO=0; RESP_HORA_DADA=0; RESP_DIAS_DADO=0   # DEC-209 (R5): lo omitido al actualizar se toma de lo instalado
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
     --emitir-codigo) EMITIR=1; shift; continue;;
     --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
+    --renovar-autoridad) RENOVAR_AUTORIDAD=1; shift; continue;;
   esac
   [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
   case "$1" in
@@ -219,6 +224,12 @@ if puerto_ocupado "$PUERTO" && ! { systemctl is-active --quiet "$UNIDAD" 2>/dev/
   die "El puerto $PUERTO está ocupado por otro programa. Elija otro con --puerto."
 fi
 
+# Autoridad local (DEC-212, N-03): si ya existe y no admite alguna dirección dada, se niega antes de cambiar nada. Nunca se reemplaza sola.
+NOMBRES_CA="$PKI/autoridad-local.nombres"
+if [ "$RENOVAR_AUTORIDAD" = 0 ] && [ -s "$CA_CRT" ] && [ -s "$NOMBRES_CA" ] && ! faltan_ca="$(autoridad_admite "$NOMBRES_CA" "${HOSTS_VERIFICACION[@]}")"; then
+  die "N-03 (DEC-212): la autoridad local de esta instalación no admite $(printf '%s' "$faltan_ca" | tr '\n' ' ')(admite: $(tr '\n' ' ' < "$NOMBRES_CA")). No se cambió nada. Use las direcciones de siempre o repita con --renovar-autoridad; con ella hay que volver a correr confiar-pc en cada PC (ver LEEME, «Autoridad local y sus nombres»)."
+fi
+
 # ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
 # Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
 COMPROBAR_BASE=0; DESTINO_CONOCIDO=0
@@ -259,6 +270,7 @@ fi
 mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
 mkdir -p "$SEC" "$PKI" "$CONF" "$RESP" "$CARPETA/registro" "$CARPETA/datos" "$CARPETA/archivos"
 chmod 700 "$SEC" "$CONF" "$RESP"
+chmod 750 "$CARPETA/registro"   # DEC-212 (N-02, paridad con Windows): el registro de instalación solo lo lee el administrador
 ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
 info "Instalación $MODO de la versión $VERSION en $CARPETA (servicio $SERVICIO)"
 
@@ -343,6 +355,8 @@ character-set-server=utf8mb4"
   # plataforma no se ha creado: si una corrida se cortó en ese tramo, la carpeta de datos (a medias o sin proteger) se rehace.
   local nuevo=0 pendiente="$CARPETA/datos/mysql-sin-proteger"
   if [ -e "$pendiente" ]; then
+    # Revisión de IT-242: con la marca, la base de la plataforma aún no se creó. Si su carpeta ya existe, la marca no es de confiar: no se borra nada.
+    [ ! -e "$ddir/$BASE" ] || die "IN-4: está la marca $pendiente pero MySQL ya tiene la base '$BASE' ($ddir/$BASE); no se rehace su carpeta de datos ni se borra nada. Ver LEEME, Recuperación."
     info "IN-4: una corrida anterior no terminó de inicializar MySQL; se rehace su carpeta de datos, que aún no tiene datos."
     systemctl stop "$UNIDAD_MYSQL" > /dev/null 2>&1 || true
     ! systemctl is-active --quiet "$UNIDAD_MYSQL" || die "IN-4: no se pudo detener MySQL para rehacer su carpeta de datos."
@@ -383,6 +397,7 @@ WantedBy=multi-user.target"
   if [ "$nuevo" = 1 ]; then
     "$CLIENTE_MYSQL" --socket="$sock" -uroot <<< "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
     rm -f "$pendiente" || die "IN-4: no se pudo quitar la marca $pendiente."
+    sync "$CARPETA/datos" 2> /dev/null || true   # revisión de IT-242: el retiro de la marca también se baja al disco
   fi
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
 }
@@ -456,14 +471,24 @@ emitir_certificado_servidor() {
   chown root:"$SERVICIO" "$PKI/servidor.pfx"; chmod 640 "$PKI/servidor.pfx"; chmod 644 "$PKI/servidor.crt"
   CERT_CAMBIO=1
 }
-CERT_CAMBIO=0
+CERT_CAMBIO=0; AUTORIDAD_SIN_LIMITE=0; AUTORIDAD_RENOVADA=0
+# DEC-212 (N-03): la autoridad solo admite los nombres y rangos locales de la sucursal (nameConstraints crítica). Se crea si falta o si se pide
+# con --renovar-autoridad; una autoridad creada antes (sin la lista de nombres) se conserva y se avisa: reemplazarla obliga a repetir confiar-pc.
+if [ "$RENOVAR_AUTORIDAD" = 1 ] && [ -s "$CA_CRT" ]; then
+  info "N-03: se reemplaza la autoridad local por --renovar-autoridad. Las PC dejan de confiar en el servidor hasta volver a correr confiar-pc."
+  rm -f "$SEC/autoridad-local.key" "$SEC/autoridad-local.srl" "$CA_CRT" "$NOMBRES_CA"; AUTORIDAD_RENOVADA=1
+fi
 if [ ! -s "$SEC/autoridad-local.key" ] || [ ! -s "$CA_CRT" ]; then
-  info "Creando la autoridad local de la sucursal (la llave no sale de este servidor)"
+  info "Creando la autoridad local de la sucursal (la llave no sale de este servidor; solo admite: $(nombres_autoridad "${HOSTS_VERIFICACION[@]}" | tr '\n' ' '))"
+  nombres_autoridad "${HOSTS_VERIFICACION[@]}" > "$PKI/.autoridad.nombres"
   ( umask 077
     openssl genrsa -out "$SEC/autoridad-local.key" 3072 2> /dev/null
     openssl req -x509 -new -key "$SEC/autoridad-local.key" -sha256 -days 3650 -out "$CA_CRT" -subj "/CN=Autoridad local - $SUC_NOMBRE" \
-      -addext "basicConstraints=critical,CA:true,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash" )
-  chmod 644 "$CA_CRT"; rm -f "$PKI/servidor.pfx" "$PKI/servidor.crt"
+      -addext "basicConstraints=critical,CA:true,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash" \
+      -addext "nameConstraints=$(restriccion_openssl < "$PKI/.autoridad.nombres")" ) || die "No se pudo crear la autoridad local."
+  mv -f "$PKI/.autoridad.nombres" "$NOMBRES_CA"; chmod 644 "$CA_CRT" "$NOMBRES_CA"; rm -f "$PKI/servidor.pfx" "$PKI/servidor.crt"
+elif [ ! -s "$NOMBRES_CA" ]; then
+  AUTORIDAD_SIN_LIMITE=1
 fi
 renovar=0
 [ -s "$PKI/servidor.pfx" ] || renovar=1
@@ -471,6 +496,8 @@ renovar=0
 if [ "$renovar" = 0 ] && ! openssl x509 -in "$PKI/servidor.crt" -noout -checkend $((30*86400)) > /dev/null; then renovar=1; fi
 if [ "$renovar" = 1 ]; then info "Emitiendo el certificado del servidor para: $SAN_TEXTO"; emitir_certificado_servidor; fi
 HUELLA_CA="$(openssl x509 -in "$CA_CRT" -noout -fingerprint -sha256 | cut -d= -f2)"
+VENCE_CERT="$(date -u -d "$(openssl x509 -in "$PKI/servidor.crt" -noout -enddate | cut -d= -f2)" +%F)"
+VENCE_CA="$(date -u -d "$(openssl x509 -in "$CA_CRT" -noout -enddate | cut -d= -f2)" +%F)"
 
 # ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
 abrir_puerto() {
@@ -676,6 +703,31 @@ cargar_catalogos() {
     echo "AVISO: no se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: sudo $CARPETA/comando.sh cargar-catalogos-fiscales $destino" >&2
   fi
 }
+# DEC-212 (N-01): una instalación nueva sobre una base que ya tiene datos la respalda antes de migrar, como la actualización; si la migración
+# falla, se devuelve ese respaldo y la base queda como estaba. Deja la ruta en RESPALDO_INSTALACION (vacía si la base no tenía nada).
+RESPALDO_INSTALACION=""
+respaldar_antes_de_migrar() {
+  local rc=0
+  base_vacia "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" || rc=$?
+  case "$rc" in
+    0) return 0 ;;
+    1) ;;
+    *) die "N-01 (DEC-212): no se pudo comprobar si la base '$BASE' tiene datos; no se migró nada." ;;
+  esac
+  RESPALDO_INSTALACION="$RESP/$(date -u +%Y%m%d-%H%M%S)-$$-antes-de-instalar.sql.gz"
+  volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$RESPALDO_INSTALACION" \
+    || die "N-01 (DEC-212): la base '$BASE' ya tiene datos y no se pudo respaldar antes de migrar; no se migró nada."
+  sync "$RESPALDO_INSTALACION" "$RESP" 2> /dev/null || true
+  info "N-01: la base '$BASE' ya tiene datos; respaldo antes de migrar: $RESPALDO_INSTALACION"
+}
+migrar_instalacion_nueva() {
+  migrar_base && return 0
+  [ -n "$RESPALDO_INSTALACION" ] || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+  restaurar_base "$RESPALDO_INSTALACION" \
+    || die "Las migraciones fallaron y no se pudo devolver la base a como estaba. Su respaldo está en $RESPALDO_INSTALACION; ver LEEME, sección Recuperación."
+  registrar "N-01: base devuelta desde $RESPALDO_INSTALACION"
+  die "Las migraciones fallaron; la base '$BASE' se devolvió a como estaba antes de migrar (respaldo: $RESPALDO_INSTALACION). Corrija la causa y vuelva a correr el instalador (es repetible)."
+}
 configurar_primera_vez() {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
   # §5.1: si la sucursal ya está en la base, se conserva su organización; con otro nombre el comando crearía una segunda organización y sucursal.
   local organizacion
@@ -790,7 +842,8 @@ case "$MODO" in
     fi
     # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
     [ -n "$RESTAURAR_BASE" ] || guardar_parametros
-    migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+    [ -n "$RESTAURAR_BASE" ] || respaldar_antes_de_migrar
+    migrar_instalacion_nueva
     [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez
     arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
     anotar_version
@@ -859,6 +912,14 @@ info "Instalación terminada. Versión $VERSION, servicio $SERVICIO, https://${H
 echo "Autoridad local (copie a las PCs el archivo, nunca la llave): $CA_CRT"
 echo "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $HUELLA_CA"
 echo "Siguiente paso en cada PC: confiar-pc (ver LEEME.md)."
+# DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
+echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
+if [ "$AUTORIDAD_RENOVADA" = 1 ]; then
+  echo "AVISO (N-03): la autoridad local es NUEVA. Corra confiar-pc en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza." >&2
+fi
+if [ "$AUTORIDAD_SIN_LIMITE" = 1 ]; then
+  echo "AVISO (DEC-212, N-03): la autoridad local de esta instalación se creó sin límite de nombres; las PC confían en ella para cualquier sitio. No se cambia sola: repita con --renovar-autoridad cuando pueda volver a correr confiar-pc en cada PC (LEEME, «Autoridad local y sus nombres»)." >&2
+fi
 if [ "$PRIMER_RESPALDO_FALLO" = 1 ]; then
   echo "ADVERTENCIA: el primer respaldo falló (ver arriba). Corrija el destino y pruebe con: sudo $CARPETA/respaldo.sh" >&2
 fi
