@@ -933,19 +933,18 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
     {
         var p = origen.Con(("@v", versionId), ("@e", empresa));
         const string Cambio = "x.actualizado_en = @ahora, x.actualizado_por = @u, x.version = x.version + 1";
-        static string Union(string tabla, string pendiente, string llave = "p.fila_id = x.id") =>
-            $"UPDATE {tabla} x JOIN aut_version_pendiente p ON p.version_catalogo_id = @v AND p.tabla = '{pendiente}' AND {llave} SET ";
+        static string Union(string pendiente, string llave = "p.fila_id = x.id") => $" x JOIN aut_version_pendiente p ON p.version_catalogo_id = @v AND p.tabla = '{pendiente}' AND {llave} SET ";
 
-        _ = await sql.EjecutarAsync(Union("aut_marca_vehiculo", "marca") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
-        _ = await sql.EjecutarAsync(Union("aut_modelo_vehiculo", "modelo") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_marca_vehiculo" + Union("marca") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_modelo_vehiculo" + Union("modelo") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
         _ = await sql.EjecutarAsync(
-            Union("aut_tipo_parte", "tipoParte")
+            "UPDATE aut_tipo_parte" + Union("tipoParte")
             + $"x.nombre = IFNULL(p.texto, x.nombre), x.nivel = IFNULL(p.nivel, x.nivel), x.depende_de_motor = IFNULL(p.depende_de_motor, x.depende_de_motor), x.padre_id = IFNULL(p.padre_id, x.padre_id), {Cambio} WHERE x.empresa_id = @e",
             ct, p);
-        _ = await sql.EjecutarAsync(Union("aut_parte_referencia", "parte") + $"x.descripcion = IFNULL(p.texto, x.descripcion), {Cambio} WHERE x.empresa_id = @e", ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_parte_referencia" + Union("parte") + $"x.descripcion = IFNULL(p.texto, x.descripcion), {Cambio} WHERE x.empresa_id = @e", ct, p);
 
         _ = await sql.EjecutarAsync(
-            Union("aut_vinculo_concepto", "vinculo", "p.concepto_id = x.concepto_id AND p.parte_referencia_id = x.parte_referencia_id")
+            "UPDATE aut_vinculo_concepto" + Union("vinculo", "p.concepto_id = x.concepto_id AND p.parte_referencia_id = x.parte_referencia_id")
             + $"x.activo = 1, x.tipo_opcion = p.tipo_opcion, {Cambio} WHERE x.empresa_id = @e AND (x.activo = 0 OR x.tipo_opcion <> p.tipo_opcion)", ct, p);
         _ = await sql.EjecutarAsync(
             $"INSERT INTO aut_vinculo_concepto (id, empresa_id, concepto_id, parte_referencia_id, tipo_opcion, activo, {Utiles.ColumnasDeCreacion}) "
@@ -953,14 +952,14 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
             + "AND NOT EXISTS (SELECT 1 FROM aut_vinculo_concepto x WHERE x.empresa_id = @e AND x.concepto_id = p.concepto_id AND x.parte_referencia_id = p.parte_referencia_id)", ct, p);
 
         _ = await sql.EjecutarAsync(
-            Union("aut_numero_alterno", "alterno", "p.concepto_id = x.concepto_id AND p.normalizado = x.numero_normalizado") + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
+            "UPDATE aut_numero_alterno" + Union("alterno", "p.concepto_id = x.concepto_id AND p.normalizado = x.numero_normalizado") + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
         _ = await sql.EjecutarAsync(
             $"INSERT INTO aut_numero_alterno (id, empresa_id, concepto_id, numero, numero_normalizado, activo, {Utiles.ColumnasDeCreacion}) "
             + $"SELECT p.fila_id, @e, p.concepto_id, p.texto, p.normalizado, 1, {Utiles.ValoresDeCreacion} FROM aut_version_pendiente p WHERE p.version_catalogo_id = @v AND p.tabla = 'alterno' "
             + "AND NOT EXISTS (SELECT 1 FROM aut_numero_alterno x WHERE x.empresa_id = @e AND x.concepto_id = p.concepto_id AND x.numero_normalizado = p.normalizado)", ct, p);
 
         const string Sinonimo = "p.normalizado = x.termino_normalizado AND IFNULL(p.tipo_parte_id, p.parte_referencia_id) = x.destino_clave";
-        _ = await sql.EjecutarAsync(Union("aut_sinonimo", "sinonimo", Sinonimo) + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_sinonimo" + Union("sinonimo", Sinonimo) + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
         _ = await sql.EjecutarAsync(
             $"INSERT INTO aut_sinonimo (id, empresa_id, termino, termino_normalizado, tipo_parte_id, parte_referencia_id, activo, {Utiles.ColumnasDeCreacion}) "
             + $"SELECT p.fila_id, @e, p.texto, p.normalizado, p.tipo_parte_id, p.parte_referencia_id, 1, {Utiles.ValoresDeCreacion} FROM aut_version_pendiente p WHERE p.version_catalogo_id = @v AND p.tabla = 'sinonimo' "
