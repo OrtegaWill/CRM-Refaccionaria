@@ -72,3 +72,17 @@ entrada; ruta equivocada para pendiente o crédito; no descartar el envío conge
 La sonda pasa a ser un contrato: «la misma clave sin cuerpo cierra la clave» (enmienda a SPEC-CORE-002
 §5.1). Es dinero: se pide aprobación al dueño del producto antes de programar el cliente. Las pruebas
 del servidor que verifican los supuestos no cambian producto y pueden hacerse ya.
+
+## Resultado de IT-251 (pruebas en el servidor, commit 75b3408e)
+
+Los tres supuestos se cumplen: la sonda sin cuerpo guarda un 400 y el original que llegue después
+recibe 422; tras un éxito la sonda recibe 422 (saldo a favor, sin probar); con el original en curso,
+la sonda espera (422 si confirma, 400 si revierte). Condiciones que salen de las pruebas:
+
+- C1. Sin el permiso de la ruta, la sonda guarda un 403 en la clave: la entrada queda «desconocido».
+- C2. La clave dura 24 h y el diario 7 días: siempre se consulta antes de sondear (R4); pasadas
+  las 24 h no se sondea y manda la consulta.
+- C3. No se sondea mientras se espera una autorización (428).
+- C4. La sonda va solo a la misma ruta y con la misma persona; otra ruta u otra persona dan un «no»
+  falso.
+- Sin cubrir: espera agotada del candado, más de 200 movimientos, crédito sin consulta posterior.
