@@ -140,7 +140,8 @@ public sealed class LecturaHistoricaFinanzasPruebas(MySqlDesechable mysql) : Pru
             Assert.True(negada.Estado == HttpStatusCode.Forbidden && negada.Codigo == "core.permiso.denegado", $"{ruta} sin permiso: {negada.Numero} {negada.Texto}");
         }
 
-        var lista = await e.ObtenerAsync(Ruta, cartera);
+        // Cada simulación deja su propio registro: la lista se acota a las aplicadas, una propia y la otra de la otra empresa.
+        var lista = await e.ObtenerAsync(Ruta + "?estado=aplicada", cartera);
         Assert.Equal(1, lista.Cuerpo.GetProperty("total").GetInt32());
         Assert.Contains(propia, lista.Texto, StringComparison.Ordinal);
         Assert.DoesNotContain(ajena, lista.Texto, StringComparison.Ordinal);
