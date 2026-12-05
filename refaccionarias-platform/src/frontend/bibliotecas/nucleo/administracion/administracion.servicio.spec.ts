@@ -50,6 +50,16 @@ describe('AdministracionServicio: contrato exacto con el servidor (IT-016, crite
       await sin;
     });
 
+    it('CP-CORE-65: historial de accesos, GET con ?pagina y ?tamano y nada más (SPEC-CORE-001 §5.1)', async () => {
+      const { api, ctl } = preparar();
+      const p = api.listarAccesos(ID, { pagina: 2, tamano: 20 });
+      const q = ctl.expectOne(`${BASE}/usuarios/${ID}/accesos?pagina=2&tamano=20`);
+      expect(q.request.method).toBe('GET');
+      q.flush({ datos: [], pagina: 2, tamano: 20, total: 20 });
+      const r = await p;
+      expect(r.ok && r.valor.total).toBe(20);
+    });
+
     it('alta: POST con nombreAcceso, nombre y la contraseña solo si se captura; nunca empresa ni sucursal', async () => {
       const { api, ctl } = preparar();
       const p = api.crearUsuario({ nombreAcceso: 'ana', nombre: 'Ana', contrasena: 'abc12345' });

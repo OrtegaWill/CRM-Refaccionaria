@@ -80,6 +80,9 @@ async function abrirFicha(
   boton(el, `Abrir a ${usuario.nombre}`)?.click();
   await asentar(f);
   ctl.expectOne(`${LISTA}/${usuario.id}/asignaciones`).flush(asignaciones);
+  ctl
+    .expectOne(`${LISTA}/${usuario.id}/accesos?pagina=1&tamano=20`)
+    .flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
   await asentar(f);
   // Con los permisos de roles y sucursales la ficha trae los catálogos para asignar.
   ctl.expectOne(`${API}/core/roles?pagina=1&tamano=200`).flush({
@@ -438,6 +441,11 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       // La fila activa pasó de la primera (al enfocar) a la segunda (flecha abajo).
       expect(ficha()?.textContent).toContain('beto');
       ctl.expectOne(`${LISTA}/u-2/asignaciones`).flush([]);
+      // CP-CORE-66: al abrir el detalle con el teclado se ve la sección y pide su primera página.
+      expect(ficha()?.textContent).toContain('Historial de accesos');
+      ctl
+        .expectOne(`${LISTA}/u-2/accesos?pagina=1&tamano=20`)
+        .flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
     });
 
     it('guardar el nombre manda PUT con la versión vigente y la siguiente edición usa la nueva', async () => {
@@ -687,6 +695,9 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       boton(f.nativeElement, 'Abrir a Ana Pérez')?.click();
       await asentar(f);
       ctl.expectOne(`${LISTA}/u-1/asignaciones`).flush([]);
+      ctl
+        .expectOne(`${LISTA}/u-1/accesos?pagina=1&tamano=20`)
+        .flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
       await asentar(f);
       ctl.expectNone((r) => r.url.includes('/core/roles') || r.url.includes('/core/sucursales'));
       expect(ficha().querySelector('[data-sin-permiso-asignar]')).not.toBeNull();

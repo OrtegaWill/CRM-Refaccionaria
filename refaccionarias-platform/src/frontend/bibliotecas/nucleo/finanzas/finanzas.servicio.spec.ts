@@ -143,6 +143,27 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     q.flush({});
   });
 
+  it('DEC-228 (H-45): la reversa rechazada por una devolución a saldo a favor lo explica en español', async () => {
+    const p = api.revertirAbono(
+      {
+        tipo: 'abono',
+        abonoId: 'ab-1',
+        operacionId: 'rv-1',
+        motivoId: 'mo-1',
+        reembolsos: [],
+        version: 4,
+      },
+      K,
+    );
+    ctl
+      .expectOne(`${POS}/reembolsos`)
+      .flush({ codigo: 'fin.abono.devuelto_a_saldo_favor' }, { status: 422, statusText: 'x' });
+    const r = await p;
+    expect(!r.ok && r.error.mensaje).toBe(
+      'No se puede revertir este abono: una devolución ya pasó a saldo a favor dinero abonado a uno de sus documentos. Mientras sea así, no se revierte ningún abono de ese documento.',
+    );
+  });
+
   it('saldos a favor: terceroId y conSaldo', () => {
     void api.listarSaldosFavor({ pagina: 1, tamano: 50, terceroId: 't-1', conSaldo: true });
     const q = ctl.expectOne((r) => r.url === `${BASE}/saldos-favor`);

@@ -36,6 +36,8 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
     'Un producto ya está en otro conteo abierto de este almacén.',
   'inv.conteo.transicion_invalida': 'Esta acción no es válida en el estado actual del conteo.',
   'inv.conteo.sin_capturas': 'No se puede cerrar un conteo sin ninguna captura.',
+  'inv.conteo.recaptura_requerida':
+    'El conteo no se cerró: hay productos capturados sin registro de hasta qué movimientos se contaron. Vuelve a capturarlos o cancela el conteo.',
   'inv.conteo.autorizacion_del_contador':
     'Quien contó no puede autorizar las diferencias de su propio conteo.',
   'inv.conteo.motivo_requerido': 'Escribe el motivo.',
