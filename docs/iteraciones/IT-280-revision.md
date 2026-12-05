@@ -34,3 +34,32 @@ Commit revisado: `862a00bf`. **Veredicto: PASA.**
 **Aparte, no verificado.** El descuento de cliente parece tener el mismo patrón (`terceros/ficha-condiciones.ts:194` y `225`; `CalcularPrecios.cs:507`, `fecha > hasta`). Conviene revisarlo en otra iteración.
 
 Limpieza: sin procesos ni contenedores propios. Quedan sin borrar, por instrucción, `/tmp/claude-0/rev280` y el scratchpad de la sesión.
+
+---
+
+# IT-280 — Revisión acotada, ciclo 2 de 2 (dinero: descuentos, DEC-170)
+
+Commits revisados: `724c9863` y `a1c4f0d2`, contra DEC-218 y la ampliación de la ficha. Copia propia actualizada con `origin/main` (fusión limpia; la rama va 42 commits detrás). **Veredicto: PASA.**
+
+## Comprobaciones
+- **Reserva:** `ventas/regla-formulario.ts` y spec (reserva original); `terceros/ficha-condiciones.ts` y spec (ampliación 00:01, defecto real: `CalcularPrecios.cs:507`, `DateTimeOffset` en `Condiciones.cs`); `ventas/administracion-caja.spec.ts` (ampliación 00:08); SPEC-VEN-001 (precisión pedida); la ficha. Nada fuera.
+- **Desde y hasta:** `regla-formulario.ts:26-31` arma D 00:00:00.000 y D 23:59:59.999 con `new Date(a, m-1, d, …)` en la hora del equipo; `ficha-condiciones.ts:31-37` igual para «hasta» (`aFechaIso` ya daba 00:00 local en «desde»). Cambio de horario comprobado con `TZ=America/Tijuana`: 2026-03-08 va de `08:00Z` a `06:59:59.999Z` del 9 y 2026-11-01 de `07:00Z` a `07:59:59.999Z` del 2. Las columnas son `DATETIME(3)` (`ven/0001…sql:212-213`, `ter/0001…sql:190-191`): el .999 no redondea al día siguiente.
+- **Editar y guardar:** reglas cargan y comparan con `diaDelEquipo` (`:24`, `:294-296`); sin tocar fechas no se mandan. Cliente: `soloFecha` carga el día del equipo y reguardar no corre el día (prueba «volver a guardar»).
+- **Validaciones:** reglas comparan `AAAA-MM-DD` contra `AAAA-MM-DD` (`:241`); cliente compara dos `toISOString()` (`ficha-condiciones.ts:227`). Servidor: `ReglasDeDescuento.cs:224` acepta «desde D hasta D».
+- **Vigencias ya guardadas:** reglas a las 00:00 conservan lo que tienen y se muestran en su día (DEC-218: se recapturan). Cliente: al guardar, «hasta» pasa a 23:59:59.999 de su día; solo extiende.
+- **Pruebas:** `regla-formulario`, `ficha-condiciones`, `administracion-caja`, `reglas*` y `terceros/*`: 103/103 con `TZ=UTC` y con `TZ=America/Tijuana`. Prettier y ESLint de lo tocado: limpios.
+- **Mutaciones (3/3 mueren):** M1 «hasta» de reglas a 00:00: mueren 2. M2 cargar cortando el texto UTC: muere 1 («carga el día del equipo»). M3 «hasta» de cliente a 00:00 (`TZ=America/Tijuana`): mueren 2.
+- **SPEC-VEN-001 §5:** la precisión dice instantes con zona, D 00:00:00.000 a D 23:59:59.999 del equipo y carga por día. Correcta y dentro de DEC-218.
+
+## Menores (no bloquean)
+- Recapturar una regla guardada a las 00:00 exige cambiar «hasta», guardar y regresarlo (comparar sin cambio no lo reenvía). Conforme a DEC-218; conviene decirlo en la ayuda o corregirlo en otra iteración.
+- En el descuento de cliente, reguardar reescribe una hora puesta por la API (antes ya pasaba con «desde»).
+
+## Otras pantallas con el mismo patrón (solo señalar)
+- `ventas/cotizacion-flujo.ts:79`: `vigenteHasta.slice(0, 10) < hoy` compara el día UTC del texto, no el del equipo.
+- `inventarios/kardex.ts:201`: filtro «hasta» con `23:59`; deja fuera el último minuto.
+- Los demás campos «Hasta (AAAA-MM-DD)» son filtros de consulta, no vigencias; `catalogo/precio-formulario.ts:128` y `cambio-masivo.ts:281` solo capturan «desde» (00:00 local, correcto).
+
+**No verificado:** CI (sin pull request revisado aquí); pruebas de integración .NET (el cambio es solo de pantalla y documento).
+
+Limpieza: sin procesos ni contenedores propios. Por instrucción no borré nada: quedan `/tmp/claude-0/rev280` y `/tmp/claude-0/rev280c` (worktree de revisión).
