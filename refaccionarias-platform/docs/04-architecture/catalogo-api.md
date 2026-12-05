@@ -175,6 +175,11 @@ INV y COM: rutas construidas (§10).
 | `/com/costos-historial` | `GET ?proveedorId&conceptoId&desde&hasta` | `cat.costo.consultar` |
 | `/com/sugerencia-compra` | `GET ?almacenId&categoriaId` (resurtido de INV menos lo pendiente de recibir) | `com.compra.registrar` |
 
+**Compras (IT-241).** Sin rutas ni códigos nuevos; casos nuevos, todos 422:
+
+- `POST /com/compras` y `PUT /com/compras/{id}`: un `almacenId` (al crear, o distinto del guardado al cambiar) que no existe, no es de la sucursal o está inactivo: 422 `com.almacen.no_valido`. Cambiar `proveedorId` sin `lineas` cuando alguna conservada trae `productoProveedorId` de otro proveedor: 422 `core.datos_invalidos`.
+- `lineaId`, `recepcionLineaId` o `devolucionLineaId` ya usado en otro registro: 422 `core.datos_invalidos` en `lineas[i].…`; no se guarda nada.
+
 **Reservas y conteos (DEC-195 y DEC-196, IT-160).** Sin rutas nuevas; errores nuevos, todos 422:
 
 - `POST /com/recepciones/{id}/corregir`: si la corrección dejaría la existencia por debajo de lo reservado, `com.recepcion.correccion_afecta_reservas`, con `existencia`, `reservado`, `disponible`, `faltante`, `reservas` (`reservaId`, `origen` { `tipo`, `id`, `lineaId` }, `pendiente`) y `recepcionLineaId`. Primero se liberan o reducen las reservas. El contrato interno de compensación de INV responde `inv.compensacion.afecta_reservas`, que COM traduce al código anterior.

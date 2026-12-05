@@ -19,7 +19,17 @@ public sealed record Actor(Guid EmpresaId, Guid SucursalId, Guid UsuarioId, Guid
     }
 }
 
-/// <summary>La bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos dentro de la transacción de la operación (regla dura 11). Ningún valor que se anota lleva costos.</summary>
+/// <summary>
+/// Los campos de costo que COM anota en la bitácora. CORE oculta por nombre de campo en todas las entidades, por eso son propios de COM y no chocan con importes de venta o de caja.
+/// </summary>
+public static class CamposDeCostoEnBitacora
+{
+    public const string ImporteTotal = "importeTotalDeCompra";
+    public const string CostoUnitario = "costoUnitarioDeCompra";
+    public const string Importe = "importeDeCompra";
+}
+
+/// <summary>La bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos dentro de la transacción de la operación (regla dura 11). Un costo solo se anota con los nombres de <see cref="CamposDeCostoEnBitacora"/>.</summary>
 public sealed class RegistroDeCambios(IBitacora bitacora, IEventos eventos, IReloj reloj)
 {
     public const int VersionDeEvento = 1;

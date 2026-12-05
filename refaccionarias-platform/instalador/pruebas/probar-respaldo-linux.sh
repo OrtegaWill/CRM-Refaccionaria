@@ -121,7 +121,7 @@ echo "== Instalación sin respaldo y luego se agrega (instalación existente)"
 instalar "$V1" > "$T/salida1.txt" 2>&1 || { cat "$T/salida1.txt"; falla "la instalación falló"; }
 CONTRASENA_ADMIN="$(grep -E 'Contraseña temporal: ' "$T/salida1.txt" | head -1 | sed 's/.*Contraseña temporal: //' | tr -d '[:space:]')"
 [ -n "$CONTRASENA_ADMIN" ] || falla "no se obtuvo la contraseña temporal del administrador"
-! systemctl list-unit-files "$SERVICIO-respaldo.timer" 2> /dev/null | grep -q "$SERVICIO-respaldo" || falla "una instalación sin --respaldo-destino programó respaldo"
+! systemctl list-unit-files "$SERVICIO-respaldo.timer" 2> /dev/null | grep -c "$SERVICIO-respaldo" > /dev/null || falla "una instalación sin --respaldo-destino programó respaldo"
 consulta "CREATE TABLE core_prueba_respaldo (id INT PRIMARY KEY, texto VARCHAR(40)); INSERT INTO core_prueba_respaldo VALUES (1, 'dato del mostrador')" || falla "no se pudo crear la tabla de prueba"
 mkdir -p "$CARPETA/archivos/adjuntos"; head -c 200000 /dev/urandom > "$CARPETA/archivos/adjuntos/factura.bin"
 SUMA_ADJUNTO="$(sha256sum "$CARPETA/archivos/adjuntos/factura.bin" | cut -d' ' -f1)"
@@ -156,7 +156,7 @@ echo "== Cifrado y clave (criterio 2)"
 # Los patrones van en archivos (-f): un secreto como argumento de grep se vería en la lista de procesos que esta misma prueba observa.
 ( umask 077; printf '%s\n' "$CLAVE_MOSTRADA" > "$T/patron-clave.txt" )
 ! grep -rqiF -f "$T/patron-clave.txt" "$D1" "$CARPETA/registro" || falla "la clave de recuperación aparece en el destino o en los registros"
-journalctl --no-pager 2> /dev/null | grep -qiF -f "$T/patron-clave.txt" && falla "la clave de recuperación aparece en el registro del sistema"
+journalctl --no-pager 2> /dev/null | grep -ciF -f "$T/patron-clave.txt" > /dev/null && falla "la clave de recuperación aparece en el registro del sistema"
 ! grep -aqE 'CREATE TABLE|plataforma_mig|BEGIN (RSA |)PRIVATE|core_sucursal' "$PRIMER_RESPALDO" || falla "el respaldo contiene texto legible"
 pasa "la clave no queda en el destino ni en los registros y el respaldo no es legible"
 CLAVE_OTRA="$(openssl rand -hex 32)"
@@ -332,7 +332,7 @@ cp "$T/comando.real.sh" "$CARPETA/comando.sh"; chmod 700 "$CARPETA/comando.sh"
 DESPUES_CONSULTA="$ANTES_USUARIOS"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1 || falla "no se pudo borrar la instalación para restaurar en limpio"
 borrar_mysql_existente
-[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "el equipo no quedó limpio"
+[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -c "^$SERVICIO" > /dev/null || falla "el equipo no quedó limpio"
 pasa "equipo limpio: sin carpeta, sin servicios, sin temporizador, sin base"
 # Clave equivocada: no se restaura y no deja nada.
 if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_OTRA" "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" > "$T/mala-clave.txt" 2>&1; then falla "se restauró con otra clave"; fi
@@ -382,7 +382,7 @@ PID_OCUPANTE=$!; sleep 1
 if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" > "$T/a-medias.txt" 2>&1; then falla "la restauración con el puerto ocupado terminó bien"; fi
 kill "$PID_OCUPANTE" 2> /dev/null; PID_OCUPANTE=0
 grep -q 'ocupado' "$T/a-medias.txt" || falla "la falla no fue por el puerto ocupado: $(tail -3 "$T/a-medias.txt")"
-[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "la restauración fallida dejó rastros (carpeta o servicios)"
+[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -c "^$SERVICIO" > /dev/null || falla "la restauración fallida dejó rastros (carpeta o servicios)"
 pasa "una restauración que falla a la mitad limpia lo que creó; se repite en seguida"
 
 # Una falla DESPUÉS de cargar la base (una migración rota): la base queda vacía, la carpeta limpia y la restauración se repite con éxito.
@@ -397,7 +397,7 @@ VER_RESPALDO="$(cat "$V1/VERSION")"
 variante_roto "$T/paquete-roto" "$VER_RESPALDO-c" "9003_prueba_falla.sql=ESTO NO ES SQL;"
 if restaurar_con "$T/paquete-roto" > "$T/tras-carga.txt" 2>&1; then falla "la restauración con una migración rota terminó bien"; fi
 grep -q 'Cargando la base de datos del respaldo' "$T/tras-carga.txt" || falla "la falla no ocurrió después de cargar la base: $(tail -3 "$T/tras-carga.txt")"
-[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "la restauración fallida tras cargar la base dejó rastros"
+[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -c "^$SERVICIO" > /dev/null || falla "la restauración fallida tras cargar la base dejó rastros"
 if [ "$MODO" = existente ]; then [ "$(cuenta_objetos_base)" = 0 ] || falla "la base quedó con datos tras fallar la restauración (debía quedar vacía)"; fi
 pasa "una falla después de cargar la base la deja vacía (en MySQL existente se comprueba en el servidor), limpia la carpeta y deja repetir"
 # Falla en la comprobación final: el mensaje dice qué quedó en la base y cómo seguir; seguirlo funciona.

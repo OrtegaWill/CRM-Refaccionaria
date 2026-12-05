@@ -106,12 +106,12 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
             ("@accion", string.IsNullOrWhiteSpace(consulta.Accion) ? null : consulta.Accion),
         };
 
-        var ocultos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var sinPermiso = new List<CamposReservadosDeBitacora>();
         foreach (var reservado in reservados)
         {
             if (!await permisos.TieneAsync(reservado.Permiso, cancelacion))
             {
-                ocultos.UnionWith(reservado.Campos);
+                sinPermiso.Add(reservado);
             }
         }
 
@@ -127,14 +127,20 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
                 l.GetString(5),
                 l.GetGuid(6),
                 l.GetString(7),
-                Json(l, 8, ocultos),
-                Json(l, 9, ocultos),
+                Json(l, 8, Ocultos(sinPermiso, l.GetString(5))),
+                Json(l, 9, Ocultos(sinPermiso, l.GetString(5))),
                 ComandosSql.GuidONulo(l, 10),
                 l.GetString(11)),
             cancelacion,
             [.. parametros, ("@tamano", consulta.Pagina.Tamano), ("@saltar", consulta.Pagina.Saltar)]);
         return Resultado.Correcto(new PaginaDeDatos<RegistroDeBitacoraDto>(filas, consulta.Pagina.Pagina, consulta.Pagina.Tamano, total));
     }
+
+    /// <summary>Los campos que no se entregan en un registro de <paramref name="entidad"/>.</summary>
+    private static HashSet<string> Ocultos(IEnumerable<CamposReservadosDeBitacora> sinPermiso, string entidad) => sinPermiso
+        .Where(r => r.Entidad is null || string.Equals(r.Entidad, entidad, StringComparison.OrdinalIgnoreCase))
+        .SelectMany(r => r.Campos)
+        .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
     private static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i, HashSet<string> ocultos)
     {

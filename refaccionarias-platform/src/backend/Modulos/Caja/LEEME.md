@@ -11,7 +11,7 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 
 ## Contratos
 - Implementa `IPagosRecibidosDeDocumento` (VEN, IT-067; `ConsultarPagosRecibidos`): sin sesión, un renglón por pago positivo de `ven.documento`, importe menos cambio; sin reembolsos.
-- Ofrece: ninguno en proceso (nadie depende de POS); eventos `pos.*` (ver `EventosDeCaja`).
+- Ofrece: `ITurnosConEfectivoAbiertos` (CORE) e `IProcesosAbiertos` (`ProcesosDeCajaAbiertos`, IT-232: con turnos abiertos en cualquier sucursal de la empresa no se deshabilita POS; 422 `core.modulo.procesos_abiertos`; lectura sin bloqueo; las ventas en espera no cuentan); nadie depende de POS; eventos `pos.*` (ver `EventosDeCaja`).
 - Usa: `IConfirmacionVentas`, `IConsultaDeDocumentos`, `IPagosDeDocumento`, `IAnticipos` (VEN), `IFormasDePago`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IZonaDeLaSucursal` (CORE). FIN es opcional.
 
 ## Tablas (migraciones `database/migrations/pos/`)
