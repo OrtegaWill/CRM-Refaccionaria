@@ -342,6 +342,101 @@ describe('Devolver a proveedor (IT-038; SPEC-COM-001 §5.1, BR-COM-003, CP-COM-5
     await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
   }
 
+  async function perderYReabrir(m: Awaited<ReturnType<typeof montar>>) {
+    await abrir(m, 'devolver', 'devolucionProveedor');
+    await llenar(m);
+    (panel().querySelector('[data-devolver]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/devoluciones`);
+    const { devolucionId } = q.request.body as { devolucionId: string };
+    q.error(new ProgressEvent('error'));
+    await m.esperar();
+    (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await m.esperar();
+    boton(
+      document.querySelector('[role="alertdialog"]') as HTMLElement,
+      'Salir y descartar',
+    )?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
+    m.ctl.expectOne(RECEPCIONES).flush(pagina([DANADA], 200));
+    await m.esperar();
+    await abrir(m, 'devolver', 'devolucionProveedor');
+    return `${COM}/devoluciones/${devolucionId}`;
+  }
+
+  const enviar = () => panel().querySelector('[data-devolver]') as HTMLButtonElement;
+
+  it('CP-1: al reabrir tras una respuesta perdida consulta ese envío antes de dejar enviar; sin red no sale otra salida', async () => {
+    const m = await montar();
+    const consulta = await perderYReabrir(m);
+    const q = m.ctl.expectOne(consulta);
+    await llenar(m);
+    expect(enviar().disabled).toBe(true);
+    q.error(new ProgressEvent('error'));
+    await m.esperar();
+    expect(enviar().disabled).toBe(true);
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('No se pudo saber');
+    panel().querySelector('form')?.dispatchEvent(new Event('submit'));
+    await m.esperar();
+    m.ctl.expectNone(`${COM}/devoluciones`);
+    expect(localStorage.getItem('com.diario-de-operaciones')).not.toBeNull();
+    (panel().querySelector('[data-consultar-anterior]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectOne(consulta).flush({ folio: 'DV-0002' });
+    await m.esperar();
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain(
+      'sí quedó registrado',
+    );
+    m.ctl.expectNone(`${COM}/devoluciones`);
+  });
+
+  it('CP-1: al reabrir, si la devolución anterior sí quedó, se avisa', async () => {
+    const m = await montar();
+    const consulta = await perderYReabrir(m);
+    m.ctl.expectOne(consulta).flush({ folio: 'DV-0002' });
+    await m.esperar();
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain(
+      'la devolución) sí quedó registrado',
+    );
+    expect(localStorage.getItem('com.diario-de-operaciones')).toBeNull();
+    expect(await violacionesAxe(capa())).toEqual([]);
+    m.ctl.expectNone(`${COM}/devoluciones`);
+  });
+
+  it('CP-1: si el servidor no la recibió (404), se avisa y se puede capturar de nuevo', async () => {
+    const m = await montar();
+    const consulta = await perderYReabrir(m);
+    m.ctl.expectOne(consulta).flush({}, { status: 404, statusText: 'x' });
+    await m.esperar();
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('no llegó');
+    expect(enviar().disabled).toBe(false);
+  });
+
+  it('CP-2: la devolución muestra la recepción con sus correcciones', async () => {
+    const correctiva = {
+      ...DANADA,
+      id: 'rc-2',
+      folio: 'RC-0002',
+      tipo: 'correccion',
+      lineas: [
+        {
+          ...DANADA.lineas[0],
+          recepcionLineaId: 'rl-9',
+          recepcionLineaOrigenId: 'rl-1',
+          cantidadRecibida: -2,
+          cantidadDanada: -1,
+        },
+      ],
+    };
+    const m = await montar(false, PERMISOS_COM_TODOS, [DANADA, correctiva]);
+    await abrir(m, 'devolver', 'devolucionProveedor');
+    const cifras = [...panel().querySelectorAll('[data-linea] td.cifra')].map((c) =>
+      c.textContent?.trim(),
+    );
+    expect([cifras[0], cifras[2]]).toEqual(['4', '1']);
+  });
+
   it('cuerpo exacto: una línea por origen, con identificadores propios y el motivo del catálogo', async () => {
     const m = await montar();
     await abrir(m, 'devolver', 'devolucionProveedor');

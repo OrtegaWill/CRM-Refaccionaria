@@ -389,6 +389,12 @@ export class Importacion {
       this.notificaciones.mostrar('Importación aplicada');
       void this.cargarAnteriores();
     }
+    // IT-321: una simulación que terminó en segundo plano sin errores habilita Aplicar con su huella.
+    const a = this.archivo();
+    if (i.estado === 'simulada' && i.filasConError === 0 && a) {
+      this.simulado.set(Importacion.huella(a));
+      this.huellaServidor = i.huella ?? null;
+    }
   }
 
   private async cargarAnteriores(): Promise<void> {

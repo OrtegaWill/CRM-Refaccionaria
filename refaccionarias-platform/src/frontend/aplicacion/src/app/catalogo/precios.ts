@@ -320,7 +320,9 @@ export class Precios {
       ancho: 'amplio',
       cerrarConFondo: false,
     });
-    if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
+    // Se relee siempre: el cambio pudo aplicarse aunque se cierre con Esc, la X o sin respuesta.
+    await firstValueFrom(ref.cerrado);
+    void this.cargar();
   }
 
   /** Cancela un precio programado (aún no vigente); queda en bitácora con el motivo. */

@@ -16,6 +16,15 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
+import { guardarCierreConEnvio } from '../usuarios/usuario-nuevo';
+
+const PREGUNTA_ROL_EN_VUELO = {
+  titulo: 'Cambio de rol sin respuesta',
+  mensaje:
+    'El rol puede haber quedado guardado o copiado. Si cierras ahora, revisa la lista antes de repetirlo. ¿Cerrar de todos modos?',
+  textoConfirmar: 'Cerrar sin confirmar',
+  destructiva: true,
+} as const;
 
 /** `null`: rol nuevo. Con un rol: editarlo, o solo verlo si es semilla (plantilla de la plataforma). */
 export type DatosDeRolFormulario = Rol | null;
@@ -55,6 +64,15 @@ export class RolFormulario implements OnInit {
   protected readonly errorCopia = signal<string | null>(null);
   protected readonly errorLimites = signal<string | null>(null);
   protected readonly ocupado = signal(false);
+  /** Hay un guardado o una copia en vuelo (releer el rol no cuenta). */
+  private readonly enviando = signal(false);
+  private readonly soltado = guardarCierreConEnvio(this.ref, {
+    enVuelo: () => this.enviando(),
+    pregunta: PREGUNTA_ROL_EN_VUELO,
+    hay: () => this.hayCaptura(),
+    // La lista se vuelve a leer: el rol pudo quedar guardado.
+    alSoltar: true,
+  });
 
   protected readonly nuevo = this.inicial === null;
   protected readonly soloLectura = computed(() => this.rol()?.esSemilla === true);
@@ -65,6 +83,22 @@ export class RolFormulario implements OnInit {
     }
     return [...porModulo].map(([modulo, permisos]) => ({ modulo, permisos }));
   });
+
+  /** Lo escrito o marcado difiere del rol leído. */
+  private hayCaptura(): boolean {
+    const leido = this.rol();
+    const nombre = leido?.nombre ?? this.inicial?.nombre ?? '';
+    const permisos = new Map(
+      (leido?.permisos ?? []).map((p) => [p.permiso, p.limite === null ? '' : String(p.limite)]),
+    );
+    const elegidos = this.elegidos();
+    return (
+      this.nombre() !== nombre ||
+      this.nombreCopia().trim() !== '' ||
+      elegidos.size !== permisos.size ||
+      [...elegidos].some(([codigo, limite]) => permisos.get(codigo) !== limite)
+    );
+  }
 
   async ngOnInit(): Promise<void> {
     const [permisos, rol] = await Promise.all([
@@ -148,12 +182,20 @@ export class RolFormulario implements OnInit {
     );
     if (this.errorNombre() || !permisos) return;
     this.ocupado.set(true);
+    this.enviando.set(true);
     const datos = { nombre: this.nombre().trim(), permisos };
     const actual = this.rol();
     const r = actual
       ? await this.api.editarRol(actual.id, datos, actual.version)
       : await this.api.crearRol(datos);
     this.ocupado.set(false);
+    this.enviando.set(false);
+    if (this.soltado()) {
+      this.notificaciones.mostrar(
+        r.ok ? `Rol «${datos.nombre}» guardado` : `El rol no se guardó: ${r.error.mensaje}`,
+      );
+      return;
+    }
     if (r.ok) {
       this.notificaciones.mostrar(actual ? 'Rol guardado' : 'Rol creado');
       this.ref.cerrar(true);
@@ -169,9 +211,17 @@ export class RolFormulario implements OnInit {
     this.errorCopia.set(this.nombreCopia().trim() ? null : 'Escribe el nombre de la copia.');
     if (this.errorCopia()) return;
     this.ocupado.set(true);
+    this.enviando.set(true);
     this.error.set(null);
     const r = await this.api.copiarRol(actual.id, this.nombreCopia().trim());
     this.ocupado.set(false);
+    this.enviando.set(false);
+    if (this.soltado()) {
+      this.notificaciones.mostrar(
+        r.ok ? `Rol «${r.valor.nombre}» creado` : `La copia no se creó: ${r.error.mensaje}`,
+      );
+      return;
+    }
     if (r.ok) {
       this.notificaciones.mostrar(`Rol «${r.valor.nombre}» creado`);
       this.ref.cerrar(true);

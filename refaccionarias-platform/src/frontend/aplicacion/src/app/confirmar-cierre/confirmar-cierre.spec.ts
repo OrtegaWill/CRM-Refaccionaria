@@ -4,11 +4,12 @@ import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, boton, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { ConfirmarCierre } from './confirmar-cierre';
 
-async function montar() {
+async function montar(sinRespuesta = false) {
   const ctl = configurar();
   await conSesion(ctl, []);
   const sesion = TestBed.inject(SesionServicio);
   TestBed.inject(CapturaServicio).registrar(() => true);
+  if (sinRespuesta) TestBed.inject(CapturaServicio).registrarEnvioSinRespuesta(() => true);
   const previo = document.createElement('button');
   document.body.appendChild(previo);
   previo.focus();
@@ -33,6 +34,20 @@ describe('Confirmar cierre de sesión (IT-150; SPEC-CORE-001, DEC-088 a)', () =>
       'no se ha guardado',
     );
     expect(document.activeElement).toBe(boton(el, 'Seguir trabajando'));
+  });
+
+  it('IT-346: sin envíos pendientes no habla de cambios aplicados', async () => {
+    const { el } = await montar();
+    expect(el.textContent).not.toContain('pudo quedar aplicado');
+  });
+
+  it('IT-346: con un cambio sin respuesta dice que pudo quedar aplicado y que se revise antes de repetirlo', async () => {
+    const { el } = await montar(true);
+    const d = el.querySelector('[role="alertdialog"]')!;
+    const texto = el.querySelector(`#${d.getAttribute('aria-describedby')}`)?.textContent;
+    expect(texto).toContain('pudo quedar aplicado');
+    expect(texto).toContain('revisa antes de repetirlo');
+    expect(await violacionesAxe(el)).toEqual([]);
   });
 
   it('«Seguir trabajando» cancela sin cerrar y al quitarse devuelve el foco', async () => {

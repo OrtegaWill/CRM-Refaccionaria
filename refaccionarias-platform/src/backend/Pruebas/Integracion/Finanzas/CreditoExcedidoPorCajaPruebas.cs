@@ -97,4 +97,28 @@ public sealed class CreditoExcedidoPorCajaPruebas(MySqlDesechable mysql) : Prueb
         Assert.Equal(2, await e.ContarAsync("fin_documento_cobrar"));
         Assert.Equal(10_500m, await SaldoDelClienteAsync(e));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_004_IT_353_cambiar_el_cliente_despues_de_aprobar_el_excedente_exige_otra_autorizacion()
+    {
+        var c = await VentaDetenidaAsync();
+        using var marco = c.M;
+        var e = c.M.E;
+        var fin = await e.UsuarioFinAsync("finanzas_otro");
+        var otro = await e.LineaOkAsync(fin, await e.ClienteAsync(fin, "Otro Cliente Ficticio"), 500m, 30);
+        await e.AprobarAsync(c.M.T, c.Solicitud);
+
+        // Misma venta e importe, otro cliente: ni con el identificador de la aprobación ni sin él.
+        var conIdentificador = await VenderAsync(c.M, c.Documento, otro, aCredito: true, c.Solicitud);
+        Assert.True(conIdentificador.Estado == HttpStatusCode.UnprocessableEntity, conIdentificador.Texto);
+        Assert.Equal("core.autorizacion.no_valida", conIdentificador.Codigo);
+
+        var sinIdentificador = await VenderAsync(c.M, c.Documento, otro, aCredito: true);
+        Assert.True(sinIdentificador.Estado == HttpStatusCode.PreconditionRequired, sinIdentificador.Texto);
+        Assert.NotEqual(c.Solicitud, sinIdentificador.Propiedad("solicitudId"));
+        Assert.Equal(0, await e.ContarAsync("ven_documento"));
+        Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
+        Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{c.Solicitud}') AND estado = 'aprobada'"));
+    }
 }
