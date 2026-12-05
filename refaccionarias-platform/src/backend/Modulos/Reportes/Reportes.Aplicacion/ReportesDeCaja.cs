@@ -145,7 +145,8 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
     }
 }
 
-/// <summary><c>cartera</c> (§2.4): al momento, por cliente con adeudo. Límite y saldo a favor son informativos y no se restan del saldo.</summary>
+/// <summary><c>cartera</c> (§2.4): al momento, por cliente con adeudo. Límite y saldo a favor son informativos y no se restan del saldo.
+/// El saldo incluye los saldos iniciales y <c>saldoDeSaldosIniciales</c> dice cuánto es de ellos (SPEC-FIN-001 T-SI-4).</summary>
 public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursal zona, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeCajaDefinidos.Cartera;
@@ -162,6 +163,7 @@ public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursa
             ["cliente"] = f.Cliente,
             ["documentos"] = f.Documentos,
             ["saldo"] = f.Saldo,
+            ["saldoDeSaldosIniciales"] = f.SaldoDeSaldosIniciales,
             ["porVencer"] = f.PorVencer,
             ["vencido"] = f.Vencido,
             ["diasMaximo"] = f.DiasMaximo,
@@ -174,6 +176,7 @@ public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursa
             ["clientes"] = filas.Count,
             ["documentos"] = filas.Sum(f => f.Documentos),
             ["saldo"] = filas.Sum(f => f.Saldo),
+            ["saldoDeSaldosIniciales"] = filas.Sum(f => f.SaldoDeSaldosIniciales),
             ["porVencer"] = filas.Sum(f => f.PorVencer),
             ["vencido"] = filas.Sum(f => f.Vencido),
             ["saldoAFavor"] = filas.Sum(f => f.SaldoAFavor),

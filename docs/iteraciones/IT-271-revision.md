@@ -1,0 +1,12 @@
+# IT-271 — Revisión (DEC-170, inventario y permisos; cubre la acotada)
+
+- **Veredicto: PASA** (lectura del diff, sin compilar ni correr; la batería la confirma la CI).
+- **Alcance revisado:** commits 28c0d49d, c7801f86 y 1f48c6b8 (el merge 3f7652f6 solo trae `estado.md` e IT-272 de main).
+- **Reserva: PASA.** Los 12 archivos tocados caen en la reserva ampliada (DEC-216): `Compras.Api/RutasDeCompras.cs`, `Compras.Aplicacion/Compras.cs`, `Modulos/Compras/LEEME.md`, `Pruebas/Integracion/Compras/` (2), `catalogo-api.md`, SPEC-COM-001, `bibliotecas/nucleo/compras/compras.tipos.ts`, `app/compras/compra-detalle.ts` y `.spec.ts`, la ficha.
+- **9 rutas de COM: PASA.** `RutasDeCompras.cs:25-54` marca `.LecturaHistorica()` exactamente las 9 «Sí» de `docs/borradores/rutas-lectura-modulo-apagado.md:105-114`; `/sugerencia-compra` (`:51`) y todas las escrituras sin marca. Permisos de ruta sin cambio. Los `ObtenerAsync`/`Listar*` marcados no escriben ni registran (solo SELECT y lectura de parámetro). Prueba `LecturaHistoricaComprasPruebas.cs:25-33` (literal de 9 igual a lo marcado, `:160`), 200 con permiso y 403 sin él (`:106-109`), nada de otra sucursal ni empresa (`:115-142`) y 10 negadas (`:146`).
+- **danadosDestino: PASA.** `Compras.cs:146-149` lo agrega solo en el detalle, tras el permiso existente (compra o recepción), con `IParametros.ObtenerAsync(codigo, ct)`, que resuelve la sucursal de la sesión (`Core.Contratos/Transversales.cs:49-50`); mismo criterio que `Recepciones.cs:139-140`. Solo sale el valor normalizado (`noVendible`/`soloDiferencia`), no abre otros parámetros ni pide `core.parametro.*`. COM → CORE por contrato: frontera correcta. Prueba `DanadosYUltimoCostoPruebas.cs:34-51` (almacenista, sin valor y `noVendible`).
+- **Aviso igual al servidor: PASA.** `compra-detalle.ts:551-566` reproduce `ReglasDeCompra.ExcesoConDanadosEnInventario` (`ReglasDeCompra.cs:25-28`): sin dañadas o sin `noVendible`, solo buenas; con ellas, el mayor de (recibida+buenas+dañadas−cantidad) y (dañada+dañadas−cantidad), con suma decimal. Pruebas `compra-detalle.spec.ts:303-357` (ambos destinos y sin valor).
+- **Observación (no bloquea):** si lo dañado capturado no es número, el aviso de buenas se oculta (`:115`); solo informa, decide el servidor.
+- **Mutaciones:** no corridas (instrucción de solo lectura); el programador reporta muertas las 2 de la ficha y la marca en `/sugerencia-compra`. Pendiente confirmar con la CI.
+- **Secretos o datos reales:** ninguno.
+- Limpieza: sin procesos ni contenedores propios.
