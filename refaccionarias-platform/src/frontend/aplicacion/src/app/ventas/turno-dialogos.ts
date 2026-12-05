@@ -72,6 +72,9 @@ const diarioDeMovimientos = crearDiario<EntradaDeMovimiento>({
 const aEntrada = (e: EntradaDeMovimiento) => ({
   id: e.movimientoId,
   dueno: e.dueno,
+  clave: e.clave,
+  latido: e.latido,
+  enviadoEn: e.enviadoEn,
   datos: { movimientoId: e.movimientoId, turnoId: e.turnoId },
 });
 /** ¿Esta persona tiene algún movimiento de caja sin confirmar, de cualquier pestaña? Con alguno no se cierra el turno. */
@@ -90,6 +93,8 @@ const SIN_DIARIO: ErrorDeApi = {
   mensaje: AVISO_SIN_DIARIO_DE_MOVIMIENTOS,
   recargar: false,
 };
+/** Páginas de 200 que se leen como máximo para encontrar un movimiento (10 000 movimientos en un turno). */
+const MAXIMO_DE_PAGINAS = 50;
 const SIN_SABER = {
   ok: false,
   error: { clase: 'servidor', mensaje: '', recargar: false },
@@ -154,7 +159,9 @@ const SIN_SABER = {
             titulo="El movimiento no quedó registrado"
             data-no-registrada
           >
-            <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirlo</button>
+            @if (op.hayEnvio) {
+              <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirlo</button>
+            }
             <button uiBoton type="button" data-descartar (click)="capturarDeNuevo()">
               Capturar de nuevo
             </button>
@@ -253,6 +260,8 @@ export class MovimientoDialogo {
   >({
     usuarioId: () => this.sesion.usuario(),
     consulta: (d) => this.estaRegistrado(d),
+    // H8 (DEC-214): ante un 404 se sondea la ruta de movimientos del turno con la clave de la entrada.
+    sonda: (d, clave) => this.api.sondar({ tipo: 'movimiento', turnoId: d.turnoId }, clave),
     idDe: (d) => d.movimientoId,
     grupoDe: (d) => d.turnoId,
     claseDe: () => 'movimiento',
@@ -385,12 +394,24 @@ export class MovimientoDialogo {
       );
   }
 
-  /** ¿Está en la lista del turno? Si la lista no cabe en una página y no aparece, no se sabe: no se da por no registrado. */
+  /**
+   * ¿Está en la lista del turno? Se leen todas sus páginas (un turno puede pasar de 200 movimientos, IT-267). Si la lista
+   * cambia de tamaño a media lectura o no se termina de leer, no se sabe: no se da por no registrado.
+   */
   private async estaRegistrado(d: DatosDelMovimiento): Promise<ResultadoApi<unknown>> {
-    const r = await this.api.listarMovimientos(d.turnoId);
-    if (!r.ok) return r;
-    if (r.valor.datos.some((m) => m.id === d.movimientoId)) return r;
-    return r.valor.total > r.valor.datos.length ? SIN_SABER : NO_EXISTE;
+    let total: number | null = null;
+    let vistos = 0;
+    for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS; pagina++) {
+      const r = await this.api.listarMovimientos(d.turnoId, pagina);
+      if (!r.ok) return r;
+      if (r.valor.datos.some((m) => m.id === d.movimientoId)) return r;
+      if (total !== null && r.valor.total !== total) return SIN_SABER;
+      total = r.valor.total;
+      vistos += r.valor.datos.length;
+      if (vistos >= total) return NO_EXISTE;
+      if (r.valor.datos.length === 0) return SIN_SABER;
+    }
+    return SIN_SABER;
   }
 
   private async resolver(e: Awaited<ReturnType<MovimientoDialogo['op']['enviar']>>): Promise<void> {

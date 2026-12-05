@@ -157,8 +157,8 @@ public sealed class Credito(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO fin_documento_cobrar (id, empresa_id, sucursal_id, tercero_id, documento_venta_id, fecha_documento, importe, saldo, vence, estado, " + Utiles.ColumnasDeCreacion + ") "
-                + "VALUES (@id, @e, @s, @t, @v, @f, @imp, @imp, @vence, 'abierto', " + Utiles.ValoresDeCreacion + ")",
+                "INSERT INTO fin_documento_cobrar (id, empresa_id, sucursal_id, tercero_id, documento_venta_id, origen_tipo, fecha_documento, importe, saldo, vence, estado, " + Utiles.ColumnasDeCreacion + ") "
+                + "VALUES (@id, @e, @s, @t, @v, 'ven.documento', @f, @imp, @imp, @vence, 'abierto', " + Utiles.ValoresDeCreacion + ")",
                 cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(
                     ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@t", terceroId), ("@v", documentoVentaId), ("@f", fechaDocumento), ("@imp", importe), ("@vence", vence)));
         }
@@ -220,8 +220,10 @@ public sealed class Credito(
                 vence = documento.Vence,
                 estado = "abierto",
                 creadoEn = Utiles.Truncar(reloj.Ahora),
+                origenTipo = documento.OrigenTipo,
+                referenciaAnterior = (string?)null,
             },
-            cancelacion);
+            cancelacion, RegistroDeCambios.VersionDeDocumentoRegistrado);
     }
 
     public async Task<SaldoDeDocumento?> SaldoDeDocumentoAsync(Guid documentoVentaId, CancellationToken cancelacion)

@@ -38,6 +38,7 @@ import {
   MotivosDeVenta,
   OperacionDeDinero,
   consultaDeOperacion,
+  sondaDeOperacion,
 } from './operacion-de-dinero';
 import { RenglonDeReembolso, aPeticion, reembolsarTodo } from './reembolsos';
 
@@ -260,6 +261,7 @@ export class CancelacionPanel implements OnInit {
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
     consultaDeOperacion(this.ventas, this.api, this.porVer),
+    sondaDeOperacion(this.api),
   );
 
   protected readonly motivoId = signal<string | null>(null);

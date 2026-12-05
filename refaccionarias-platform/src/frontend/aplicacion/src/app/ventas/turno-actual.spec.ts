@@ -412,6 +412,8 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
         turnoId: 't-1',
         dueno: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
         latido: expect.any(Number),
+        // Primer envío (N1): lo fija la primera renovación del latido.
+        enviadoEn: expect.any(Number),
       },
     ]);
   });
@@ -463,6 +465,73 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     expect(localStorage.getItem('pos.diario-de-movimientos')).toBeNull();
   });
 
+  // IT-267: un turno con más de 200 movimientos; la consulta lee todas las páginas antes de sondear.
+  const otros = (n: number) =>
+    Array.from({ length: n }, (_, i) => ({ id: `mv-otro-${i}`, tipo: 'retiro', importe: 7 }));
+  const paginaDe = (datos: object[], numero: number, total: number) => ({
+    datos,
+    pagina: numero,
+    tamano: 200,
+    total,
+  });
+
+  async function reabrirConPagina1(m: M, total: number) {
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOV && r.method === 'GET');
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl.match((r) => r.url === MOTIVOS_URL);
+    const q1 = m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET');
+    expect(q1.request.params.get('pagina')).toBe('1');
+    q1.flush(paginaDe(otros(200), 1, total));
+    await asentar(m.f);
+  }
+
+  it('IT-267: con más de 200 movimientos, la página 2 trae el anterior: quedó registrado y no se sondea', async () => {
+    const m = await montar();
+    const primero = await enviarRetiro(m);
+    await reabrirConPagina1(m, 201);
+    const q2 = m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET');
+    expect(q2.request.params.get('pagina')).toBe('2');
+    q2.flush(paginaDe([{ id: primero.cuerpo.movimientoId, tipo: 'retiro', importe: 500 }], 2, 201));
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url === MOV && r.method === 'POST');
+    expect(capa().querySelector('[data-ya-registrado]')).not.toBeNull();
+    expect(localStorage.getItem('pos.diario-de-movimientos')).toBeNull();
+  });
+
+  it('IT-267: con más de 200 movimientos y sin el anterior en ninguna página, se sondea con su clave', async () => {
+    const m = await montar();
+    const primero = await enviarRetiro(m);
+    await reabrirConPagina1(m, 201);
+    m.ctl
+      .expectOne((r) => r.url === MOV && r.method === 'GET' && r.params.get('pagina') === '2')
+      .flush(paginaDe(otros(1), 2, 201));
+    await asentar(m.f);
+    const sonda = m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST' && r.body === null);
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(primero.clave);
+    sonda.flush(
+      { codigo: 'core.peticion_mal_formada' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await asentar(m.f);
+    expect(capa().querySelector('[data-anterior-no-registrado]')).not.toBeNull();
+  });
+
+  it('IT-267: si el total cambia entre páginas no se sabe: ni se sondea ni se da por no registrado', async () => {
+    const m = await montar();
+    await enviarRetiro(m);
+    await reabrirConPagina1(m, 201);
+    m.ctl
+      .expectOne((r) => r.url === MOV && r.method === 'GET' && r.params.get('pagina') === '2')
+      .flush(paginaDe(otros(2), 2, 202));
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.url === MOV && r.method === 'POST');
+    expect(capa().querySelector('[data-anterior-no-registrado]')).toBeNull();
+    expect(localStorage.getItem('pos.diario-de-movimientos')).not.toBeNull();
+  });
+
   it('H1: mientras se envía, «Cancelar» no cierra el diálogo', async () => {
     const m = await montar();
     boton(m.el, 'Registrar movimiento')?.click();
@@ -508,6 +577,11 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     await asentar(m.f);
     m.ctl.match((r) => r.url === MOTIVOS_URL);
     m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET').flush(pagina([]));
+    await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl
+      .expectOne((r) => r.url === MOV && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
     await asentar(m.f);
     expect(capa().querySelector('[data-anterior-no-registrado]')).not.toBeNull();
     const registrar = () => capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement;

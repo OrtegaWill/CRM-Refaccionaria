@@ -72,7 +72,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | TER | CAT | Obligatoria, solo por contrato (DEC-115) | Validar la lista de precios de las condiciones del tercero; CAT nunca consulta a TER | Id de lista de precios | No aplica: CAT es base |
 | CRM | TER | Obligatoria | Toda interacción es sobre un tercero | Tercero, contactos | No aplica: TER es base |
 | CRM | VEN | Opcional (eventos) | Seguimiento de cotizaciones | Cotización creada, convertida, vencida, perdida | El CRM funciona sin lista de cotizaciones |
-| CRM | TAL | Opcional (eventos) | Seguimiento de presupuestos y recomendaciones | Presupuesto rechazado, recomendación registrada, orden entregada | Sin esos disparadores |
+| CRM | TAL | Opcional (eventos) | Seguimiento de presupuestos y recomendaciones | Presupuesto rechazado, recomendación registrada, orden entregada (tareas automáticas: V1, DEC-209 D19; en E2, la lista de seguimiento de SPEC-TAL-005; SC-026) | Sin esos disparadores |
 | CRM | INV | Ninguna | D-15 exige que el CRM funcione sin inventarios | — | — |
 | VEN | TER | Obligatoria | Todo documento tiene cliente | Cliente, condiciones comerciales | No aplica |
 | VEN | CAT | Obligatoria | Las líneas son conceptos del catálogo | Concepto, precio, impuestos | No aplica |
@@ -94,7 +94,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | TAL | VEN | Obligatoria | Presupuesto con reglas de precio; documento comercial; anticipos | Cálculo de precio y descuento; creación del documento | No aplica: sin ventas no se habilita el taller |
 | TAL | INV | Opcional por empresa | Reserva, consumo y devolución | Reservas y movimientos referidos a la línea de la orden | El taller no controla refacciones del almacén |
 | TAL | AUT | Opcional | Datos de vehículo y búsqueda por compatibilidad | Configuración vehicular de la unidad | La unidad se describe con datos generales |
-| TAL | CRM | Opcional (eventos) | Seguimiento | Eventos de la orden | Sin tareas automáticas |
+| TAL | CRM | Opcional (eventos) | Seguimiento | Eventos de la orden (tareas automáticas: V1, DEC-209 D19; en E2, la lista de seguimiento de SPEC-TAL-005; SC-026) | Sin tareas automáticas |
 | TAL | FIS | Ninguna directa | La factura se emite sobre el documento de venta | — | — |
 | REP | Todos | Opcional (lectura) | Consultas publicadas por cada módulo | Vistas de lectura | El reporte de ese módulo no está disponible |
 | SYN | Todos | Opcional (eventos) | Lee la bandeja de salida común | Eventos | Sin sincronización |
@@ -107,7 +107,7 @@ Las diez dependencias que D-15 §3.3 pide analizar están en la matriz: CRM → 
 - **Inventarios no conoce al taller ni a ventas.** El movimiento y la reserva tienen `documento_tipo`, `documento_id` y `linea_id` genéricos. INV ofrece operaciones; quien las llama es dueño del significado.
 - **El taller llama a ambos** a través de sus contratos: reserva y consumo en INV; creación del documento en VEN.
 - **Ventas tampoco conoce a la caja.** La venta de mostrador con cobro la orquesta POS, que depende de VEN: confirma el documento por el contrato de VEN y registra el pago en la misma transacción.
-- **El aviso de regreso es un evento.** Cuando VEN registra el pago, publica "documento pagado". TAL lo escucha para permitir la entrega. VEN no sabe quién escucha.
+- **El regreso no depende de un evento.** VEN publica "documento pagado" y no sabe quién escucha. En E2 TAL no lo escucha: al entregar pregunta a VEN el saldo del documento, con el documento bloqueado (SPEC-TAL-004 §6.1; SPEC-TAL-001 §F; SC-026).
 
 ## 6. Habilitación de módulos
 
@@ -130,15 +130,15 @@ Un evento describe un hecho ocurrido. Se publica dentro de la transacción que l
 |---|---|---|
 | Tercero creado, actualizado, fusionado | TER | CRM, FIS |
 | Precio cambiado | CAT | — (sincronización) |
-| Movimiento registrado; saldo bajo mínimo; reserva liberada | INV | COM (resurtido), TAL (línea en espera) |
+| Movimiento registrado; saldo bajo mínimo; reserva liberada | INV | COM (resurtido), TAL (línea en espera; en E2 TAL no escucha: usa la tarea de reservas, SPEC-TAL-003; SC-026) |
 | Recepción registrada | COM | FIN (por pagar), TAL (compra dirigida, V1) |
 | Cotización creada, convertida, vencida, perdida | VEN | CRM |
 | Documento de venta confirmado, cancelado, devuelto | VEN | FIN, FIS, REP |
-| Documento pagado | VEN (al recibir de POS el importe aplicado) | TAL, FIN |
+| Documento pagado | VEN (al recibir de POS el importe aplicado) | FIN; TAL no en E2 (pregunta el saldo al entregar; SC-026) |
 | Turno cerrado | POS | FIN (tesorería, V1) |
 | Comprobante timbrado, cancelado | FIS | — |
-| Orden abierta, presupuestada, autorizada, rechazada, terminada, entregada, cancelada | TAL | CRM, REP |
-| Recomendación registrada | TAL | CRM |
+| Orden abierta, presupuestada, autorizada, rechazada, terminada, entregada, cancelada | TAL | CRM (tareas automáticas: V1, DEC-209 D19; en E2, la lista de seguimiento de SPEC-TAL-005; SC-026), REP |
+| Recomendación registrada | TAL | CRM (tareas automáticas: V1, DEC-209 D19; en E2, la lista de seguimiento de SPEC-TAL-005; SC-026) |
 
 Regla: un evento nunca es el único medio para un efecto que debe ser atómico. La salida de inventario de una venta se hace por llamada directa dentro de la transacción, no por evento.
 

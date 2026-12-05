@@ -18,6 +18,17 @@ import { Busqueda, Segmentado, Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
 import { esFecha } from '../inventarios/comun-inv';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { mostrarFecha } from '../ter-cat/comun';
+
+/** La vigencia se captura por día del equipo y viaja como instante (SPEC-VEN-001 §5, DEC-218): el día completo. */
+const diaDelEquipo = (instante: string | null | undefined) => mostrarFecha(instante).slice(0, 10);
+
+function instanteDelDia(dia: string, ...hora: [number, number, number, number]): string {
+  const [a, m, d] = dia.split('-').map(Number);
+  return new Date(a, m - 1, d, ...hora).toISOString();
+}
+const inicioDelDia = (dia: string) => instanteDelDia(dia, 0, 0, 0, 0);
+const finDelDia = (dia: string) => instanteDelDia(dia, 23, 59, 59, 999);
 
 export interface DatosDeReglaFormulario {
   readonly regla?: ReglaDeDescuento;
@@ -161,8 +172,8 @@ export class ReglaFormulario {
   protected readonly tipo = signal<TipoDeRegla>(this.regla?.tipo ?? 'promocion');
   protected readonly nombre = signal(this.regla?.nombre ?? '');
   protected readonly porcentaje = signal(this.regla ? String(this.regla.porcentaje) : '');
-  protected readonly desde = signal(this.regla?.vigenteDesde.slice(0, 10) ?? '');
-  protected readonly hasta = signal(this.regla?.vigenteHasta?.slice(0, 10) ?? '');
+  protected readonly desde = signal(diaDelEquipo(this.regla?.vigenteDesde));
+  protected readonly hasta = signal(diaDelEquipo(this.regla?.vigenteHasta));
   protected readonly cantidadMinima = signal(
     this.regla?.cantidadMinima != null ? String(this.regla.cantidadMinima) : '',
   );
@@ -269,8 +280,8 @@ export class ReglaFormulario {
         : {}),
       ...(t === 'volumen' ? { cantidadMinima: leerDecimal(this.cantidadMinima()) as number } : {}),
       porcentaje,
-      vigenteDesde: this.desde().trim(),
-      ...(hasta ? { vigenteHasta: hasta } : {}),
+      vigenteDesde: inicioDelDia(this.desde().trim()),
+      ...(hasta ? { vigenteHasta: finDelDia(hasta) } : {}),
     };
     return this.intento.ejecutar(cuerpo, (k) => this.api.crearRegla(cuerpo, k));
   }
@@ -280,10 +291,9 @@ export class ReglaFormulario {
     const c: Record<string, unknown> = {};
     if (this.nombre().trim() !== r.nombre) c['nombre'] = this.nombre().trim();
     if (!esIgual(porcentaje, r.porcentaje)) c['porcentaje'] = porcentaje;
-    if (this.desde().trim() !== r.vigenteDesde.slice(0, 10))
-      c['vigenteDesde'] = this.desde().trim();
-    if ((hasta || null) !== (r.vigenteHasta?.slice(0, 10) ?? null))
-      c['vigenteHasta'] = hasta || null;
+    if (this.desde().trim() !== diaDelEquipo(r.vigenteDesde))
+      c['vigenteDesde'] = inicioDelDia(this.desde().trim());
+    if (hasta !== diaDelEquipo(r.vigenteHasta)) c['vigenteHasta'] = hasta ? finDelDia(hasta) : null;
     if (this.activa() !== r.activa) c['activa'] = this.activa();
     if (r.tipo === 'volumen') {
       const n = leerDecimal(this.cantidadMinima()) as number;

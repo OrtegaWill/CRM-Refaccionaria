@@ -30,6 +30,8 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
     private const int Escritas = 20_000;
     private const int Sueltas = 500;
     private const int Rondas = 3;
+    private const int TamanoDeLote = 50_000;
+    private const int PlazoDeCargaEnSegundos = 300;
 
     /// <summary>La meta propuesta de «listas y sección del historial» (SPEC-CRM-001 §13). Solo referencia: no es de esta sección.</summary>
     private const double ReferenciaMs = 500;
@@ -127,8 +129,8 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         }
 
         // 2) ANTES: sin el índice, la consulta anterior. Mismo total y misma página que el producto en cada caso.
-        await e.EjecutarAsync($"DROP INDEX {Indice} ON ven_documento");
-        await e.EjecutarAsync("ANALYZE TABLE ven_documento");
+        await LargaAsync(e, $"DROP INDEX {Indice} ON ven_documento");
+        await LargaAsync(e, "ANALYZE TABLE ven_documento");
         foreach (var c in medidos)
         {
             var (cuenta, lista) = SqlAnterior(empresa, sucursal, c);
@@ -150,9 +152,9 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         var sin = await EscribirAsync(e, empresa, sucursal);
         var bytesSin = await TamanoDeIndicesAsync(e);
         var creacion = Stopwatch.StartNew();
-        await e.EjecutarAsync(await File.ReadAllTextAsync(Path.Combine(RutaDeMigracionesDelProducto, "ven", "0012_indice_del_historial_del_cliente.sql")));
+        await LargaAsync(e, await File.ReadAllTextAsync(Path.Combine(RutaDeMigracionesDelProducto, "ven", "0012_indice_del_historial_del_cliente.sql")));
         var segundosDeCreacion = creacion.Elapsed.TotalSeconds;
-        await e.EjecutarAsync("ANALYZE TABLE ven_documento");
+        await LargaAsync(e, "ANALYZE TABLE ven_documento");
         var bytesCon = await TamanoDeIndicesAsync(e);
         var con = await EscribirAsync(e, empresa, sucursal);
         salida.WriteLine(FormattableString.Invariant($"ESCRITURA crear el indice sobre 1,000,000: {segundosDeCreacion:F1} s; indices de ven_documento {bytesSin / 1048576.0:F0} MB sin, {bytesCon / 1048576.0:F0} MB con"));
@@ -179,17 +181,17 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         for (var ronda = 0; ronda < Rondas; ronda++)
         {
             var reloj = Stopwatch.StartNew();
-            await e.EjecutarAsync("SET foreign_key_checks = 0; " + Insertar($"n.i <= {Escritas}"));
+            await LargaAsync(e, "SET foreign_key_checks = 0; " + Insertar($"n.i <= {Escritas}"));
             lotes.Add(reloj.Elapsed.TotalMilliseconds);
-            await e.EjecutarAsync(string.Format(CultureInfo.InvariantCulture, Borrar, empresa, sucursal));
+            await LargaAsync(e, string.Format(CultureInfo.InvariantCulture, Borrar, empresa, sucursal));
             reloj.Restart();
             for (var i = 1; i <= Sueltas; i++)
             {
-                await e.EjecutarAsync("SET foreign_key_checks = 0; " + Insertar(FormattableString.Invariant($"n.i = {i * 37}")));
+                await LargaAsync(e, "SET foreign_key_checks = 0; " + Insertar(FormattableString.Invariant($"n.i = {i * 37}")));
             }
 
             sueltas.Add(reloj.Elapsed.TotalMilliseconds / Sueltas);
-            await e.EjecutarAsync(string.Format(CultureInfo.InvariantCulture, Borrar, empresa, sucursal));
+            await LargaAsync(e, string.Format(CultureInfo.InvariantCulture, Borrar, empresa, sucursal));
         }
 
         lotes.Sort();
@@ -204,8 +206,8 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
     /// <summary>Carga en lotes. De cada 2,000 documentos: 800 de público en general, 100 del grande, 10 del frecuente, 1 del típico y el resto entre mil clientes sin ficha.</summary>
     private static async Task CargarAsync(EscenarioDeSesion e, MundoDeCorrecciones m, string[] clientes, string empresa, string sucursal)
     {
-        await e.EjecutarAsync("CREATE TABLE numeros_prueba (i INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL)");
-        await e.EjecutarAsync(
+        await LargaAsync(e, "CREATE TABLE numeros_prueba (i INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL)");
+        await LargaAsync(e,
             "INSERT INTO numeros_prueba (i, id) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "
             + "SELECT a.i + (b.i - 1) * 1000, UUID_TO_BIN(UUID(), 1) FROM n a CROSS JOIN n b");
         var cliente = $"CASE WHEN n.i MOD 2000 < 800 THEN UUID_TO_BIN('{clientes[0]}') WHEN n.i MOD 2000 < 900 THEN UUID_TO_BIN('{clientes[1]}') "
@@ -213,10 +215,10 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         // Una de cada diez ventas es del cajero: es lo que ve quien solo tiene alcance propio.
         const string Vendedor = "(SELECT id FROM core_usuario WHERE nombre_acceso = IF(CRC32(CONCAT('v', n.i)) MOD 10 = 0, 'cajero', 'admin'))";
         const string Fecha = "DATE_SUB(UTC_TIMESTAMP(3), INTERVAL (1000000 - n.i) * 63 SECOND)";
-        for (var desde = 1; desde <= Documentos; desde += 100_000)
+        for (var desde = 1; desde <= Documentos; desde += TamanoDeLote)
         {
-            var rango = $"n.i BETWEEN {desde} AND {desde + 99_999}";
-            await e.EjecutarAsync(
+            var rango = $"n.i BETWEEN {desde} AND {desde + TamanoDeLote - 1}";
+            await LargaAsync(e,
                 "SET unique_checks = 0; SET foreign_key_checks = 0; "
                 + "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, "
                 + "total, importe_pagado, saldo_por_pagar, fecha_local, huella, creado_en) "
@@ -225,12 +227,21 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         }
 
         // Devoluciones: una de cada cincuenta ventas, repartidas por todos los clientes.
-        await e.EjecutarAsync(
+        await LargaAsync(e,
             "SET unique_checks = 0; SET foreign_key_checks = 0; "
             + "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, creado_en) "
             + $"SELECT UUID_TO_BIN(UUID(), 1), {empresa}, {sucursal}, n.id, 'VDV-', n.i, CONCAT('VDV-', LPAD(n.i, 7, '0')), 'saldoFavor', UUID_TO_BIN('{m.MotivoDevolver}'), 116, 116, "
             + $"{Fecha} + INTERVAL 1 SECOND FROM numeros_prueba n WHERE CRC32(CONCAT('d', n.i)) MOD 50 = 0");
-        await e.EjecutarAsync("ANALYZE TABLE ven_documento, ven_devolucion");
+        await LargaAsync(e, "ANALYZE TABLE ven_documento, ven_devolucion");
+    }
+
+    /// <summary>Las sentencias de preparación (carga, índice, estadísticas) pasan del plazo por omisión de 30 s cuando el servidor va cargado: plazo propio, solo de la prueba.</summary>
+    private static async Task LargaAsync(EscenarioDeSesion e, string sql)
+    {
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var orden = new MySqlCommand(sql, conexion) { CommandTimeout = PlazoDeCargaEnSegundos };
+        await orden.ExecuteNonQueryAsync();
     }
 
     private static string FiltroVentas(string empresa, string sucursal, Caso c) =>

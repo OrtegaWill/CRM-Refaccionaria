@@ -548,6 +548,14 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       await m.esperar();
       m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({}, { status: 404, statusText: 'x' });
       await m.esperar();
+      // H8 (DEC-214, R5): el abono se anotó con su ruta; el 404 solo no basta y decide la sonda en /pos/cobros.
+      m.ctl
+        .expectOne((r) => r.url === `${POS}/cobros` && r.method === 'POST' && r.body === null)
+        .flush(
+          { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+          { status: 400, statusText: 'Bad Request' },
+        );
+      await m.esperar();
       expect(panel().querySelector('[data-sin-confirmar]')).toBeNull();
       expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(false);
       expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();

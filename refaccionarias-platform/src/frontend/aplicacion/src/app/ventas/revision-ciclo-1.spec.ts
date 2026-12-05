@@ -373,6 +373,11 @@ describe('Dos pestañas y el cierre del turno con un cobro por confirmar (IT-033
     await asentar(f);
     ctl.expectOne(`${VEN}/documentos/doc-ajeno`).flush({}, { status: 404, statusText: 'x' });
     await asentar(f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    ctl
+      .expectOne((r) => r.url === `${POS}/ventas` && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(f);
     expect(localStorage.getItem(CLAVE)).toBeNull();
   });
 

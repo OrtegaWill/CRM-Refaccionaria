@@ -1,5 +1,7 @@
 # Taller (E2), ola 0: borrador de solicitud de cambio para B6
 
+**Registrada como SC-026** (`refaccionarias-platform/docs/00-governance/cambios/SC-026.md`), aprobada por DEC-214 y aplicada con IT-269. Lo que sigue es el borrador original.
+
 IT-264, 2026-12-04. **Borrador.** No modifica ningún documento aprobado ni autoriza programar (DEC-182 vigente; DEC-208 y DEC-209 permiten documentar). El número SC-nnn se asigna al registrarla en `00-governance/cambios/` (la última hoy es SC-025). Formato: `10-sdd/plantillas.md` §5.
 
 ## SC-nnn — Taller: el pago no se escucha y el cierre no deja documento a medias

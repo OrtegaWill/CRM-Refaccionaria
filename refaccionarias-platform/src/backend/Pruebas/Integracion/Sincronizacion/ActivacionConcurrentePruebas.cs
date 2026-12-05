@@ -23,7 +23,9 @@ public sealed class ActivacionConcurrentePruebas(MySqlDesechable mysql) : Prueba
             var respuestas = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => Task.Run(() => e.ActivarAsync("00000000", pc))));
 
             Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado));
-            Assert.Equal(5 * (ronda + 1), await e.ContarAsync("syn_intento_activacion"));
+            // Solo cinco de la ronda; los de rondas de más de 30 minutos ya se purgaron (DEC-212, N-07).
+            var hora = e.Reloj.Ahora.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+            Assert.Equal(5, await e.ContarAsync("syn_intento_activacion", $"ocurrido_en = '{hora}'"));
             e.Reloj.Avanzar(TimeSpan.FromMinutes(16));
         }
     }

@@ -10,7 +10,7 @@ using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
 
-/// <summary>Hallazgos CO-1 a CO-4 de la auditoría de cobertura (IT-241; SPEC-COM-001 §5.1). Datos ficticios; los costos distintivos no aparecen en ningún otro lado.</summary>
+/// <summary>Hallazgos CO-1 a CO-4 (IT-241) y CO-6 (IT-256) de las auditorías de cobertura (SPEC-COM-001 §5.1). Datos ficticios; los costos distintivos no aparecen en ningún otro lado.</summary>
 public sealed class AuditoriaDeComprasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private Task<MarcoDeCompras> MarcoAsync() => MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -118,6 +118,73 @@ public sealed class AuditoriaDeComprasPruebas(MySqlDesechable mysql) : PruebaDeI
         AssertLineaUsada(segunda, "lineas[0].devolucionLineaId");
         Assert.Equal(1, await e.ContarAsync("com_devolucion"));
         Assert.Equal(4m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task SPEC_COM_001_CO_6_una_linea_ya_usada_despues_de_una_buena_revierte_toda_la_recepcion_y_la_devolucion()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var usada = await m.RecibidaAsync(5m, 3m, "FAC-U1");
+        var devolucionUsada = Guid.CreateVersion7();
+        var previa = await m.DevolverAsync(m.Admin, MarcoDeCompras.CuerpoDeDevolucion(Guid.CreateVersion7(), usada.Recepcion, usada.RecepcionLinea, 1m, m.Motivo, devolucionLinea: devolucionUsada));
+        Assert.True(previa.Estado == HttpStatusCode.Created, previa.Texto);
+
+        var compraId = Guid.CreateVersion7();
+        var (una, otra) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var creada = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new
+        {
+            compraId,
+            proveedorId = m.Proveedor,
+            documentoProveedor = "FAC-U2",
+            almacenId = m.Almacen,
+            lineas = new[] { MarcoDeCompras.LineaDeCompra(una, m.Producto, 2m, 3m), MarcoDeCompras.LineaDeCompra(otra, m.Producto, 2m, 3m) },
+        });
+        Assert.True(creada.Estado == HttpStatusCode.Created, creada.Texto);
+        var bitacoraDeRecepciones = await e.ContarAsync("core_bitacora", "entidad = 'com_recepcion'");
+
+        var recepcionId = Guid.CreateVersion7();
+        var buena = Guid.CreateVersion7();
+        object Recepcion(Guid segunda) => new
+        {
+            recepcionId,
+            lineas = new[]
+            {
+                new { recepcionLineaId = buena, compraLineaId = una, cantidadRecibida = 2m, cantidadDanada = 0m },
+                new { recepcionLineaId = segunda, compraLineaId = otra, cantidadRecibida = 2m, cantidadDanada = 0m },
+            },
+        };
+
+        AssertLineaUsada(await m.RecibirAsync(m.Admin, compraId.ToString(), Recepcion(Guid.Parse(usada.RecepcionLinea))), "lineas[1].recepcionLineaId");
+        Assert.Equal(1, await e.ContarAsync("com_recepcion"));
+        Assert.Equal(1, await e.ContarAsync("com_recepcion_linea"));
+        Assert.Equal(1, await e.ContarAsync("com_costo_historial"));
+        Assert.Equal(bitacoraDeRecepciones, await e.ContarAsync("core_bitacora", "entidad = 'com_recepcion'"));
+        Assert.Equal(1, await e.ContarAsync("com_compra", $"id = UUID_TO_BIN('{compraId}') AND version = 1"));
+        Assert.Equal(4m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+
+        // Con un identificador nuevo, la misma recepción entra: la rechazada no dejó nada ocupado.
+        var buenaSegunda = Guid.CreateVersion7();
+        var corregida = await m.RecibirAsync(m.Admin, compraId.ToString(), Recepcion(buenaSegunda));
+        Assert.True(corregida.Estado == HttpStatusCode.Created, corregida.Texto);
+
+        var devolucion = await m.DevolverAsync(m.Admin, new
+        {
+            devolucionId = Guid.CreateVersion7(),
+            recepcionId,
+            motivoId = m.Motivo,
+            lineas = new[]
+            {
+                new { devolucionLineaId = Guid.CreateVersion7(), recepcionLineaId = buena, cantidad = 1m, origen = "vendible" },
+                new { devolucionLineaId = devolucionUsada, recepcionLineaId = buenaSegunda, cantidad = 1m, origen = "vendible" },
+            },
+        });
+        AssertLineaUsada(devolucion, "lineas[1].devolucionLineaId");
+        Assert.Equal(1, await e.ContarAsync("com_devolucion"));
+        Assert.Equal(1, await e.ContarAsync("com_devolucion_linea"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'com_devolucion'"));
+        Assert.Equal(8m, await e.ExistenciaAsync(m.Producto, m.Almacen));
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 

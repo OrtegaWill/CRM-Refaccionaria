@@ -193,4 +193,45 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     ]);
     m.ctl.match(() => true);
   });
+
+  /** La sonda de la clave (H8, DEC-214): POST sin cuerpo a la ruta del envío original. */
+  const esSonda = (url: string) => (r: { url: string; method: string; body: unknown }) =>
+    r.url === url && r.method === 'POST' && r.body === null;
+
+  it('DEC-214 C4, SPEC-CORE-002 §5.1: la reversa con la respuesta perdida queda anotada con la ruta de /pos/reembolsos', async () => {
+    const m = await enviada();
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    const diario = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as {
+      ruta?: string;
+    }[];
+    expect(diario.map((e) => e.ruta)).toEqual(['reembolso']);
+    m.ctl.match(() => true);
+  });
+
+  it('DEC-214 R5 y C4: tras un 404 de la consulta, la sonda va a /pos/reembolsos (no a /pos/cobros) con la misma clave', async () => {
+    const m = await enviada();
+    const clave = m.q.request.headers.get('Idempotency-Key');
+    const pagoId = (m.q.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0].pagoId;
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    const ctlCobro = (m.c as unknown as { controlador: { consultar(): Promise<void> } })
+      .controlador;
+    const consulta = ctlCobro.consultar();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl.expectNone(esSonda(`${POS}/cobros`));
+    const sonda = m.ctl.expectOne(esSonda(`${POS}/reembolsos`));
+    expect(clave).toBeTruthy();
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(clave);
+    sonda.flush(
+      { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+      { status: 400, statusText: 'Bad Request' },
+    );
+    await consulta;
+    await asentar(m.f);
+    expect(localStorage.getItem('pos.diario-de-cobros') ?? '[]').toBe('[]');
+    m.ctl.match(() => true);
+  });
 });

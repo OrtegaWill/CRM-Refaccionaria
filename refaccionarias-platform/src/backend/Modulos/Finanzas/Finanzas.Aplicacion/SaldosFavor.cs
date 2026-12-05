@@ -83,10 +83,10 @@ internal static class SaldosFavorInternos
         return Resultado.Correcto(new SaldoFavorRegistrado(id));
     }
 
-    /// <summary>Inserta una fila de uso (o su reversa), recalcula el saldo del saldo a favor con el libro completo y anota en bitácora ese saldo con su valor anterior y el nuevo (BR-CORE-003).</summary>
+    /// <summary>Inserta una fila de uso (o su reversa), recalcula el saldo del saldo a favor con el libro completo y anota en bitácora ese saldo con su valor anterior y el nuevo (BR-CORE-003); la reversa de saldos iniciales anota una sola entrada suya (SPEC-FIN-001 §14 R14).</summary>
     public static async Task<(UsoDeSaldoFavor Uso, SaldoFavorFila Saldo)> UsarAsync(
         ComandosSql sql, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj, Actor actor, SaldoFavorFila saldo, OrigenDeOperacion destino, decimal importe, Guid? compensaAId, string accion,
-        CancellationToken cancelacion, Guid? autorizacionId = null)
+        CancellationToken cancelacion, Guid? autorizacionId = null, bool anotar = true)
     {
         var id = identificadores.Nuevo();
         _ = await sql.EjecutarAsync(
@@ -101,9 +101,12 @@ internal static class SaldosFavorInternos
         _ = await sql.EjecutarAsync(
             "UPDATE fin_saldo_favor SET saldo = @s, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e", cancelacion,
             Utiles.Origen(actor, reloj.Ahora).Con(("@s", nuevo), ("@id", saldo.Id), ("@e", actor.EmpresaId)));
-        await registro.BitacoraAsync(
-            "fin_saldo_favor", saldo.Id, accion, new Dictionary<string, object?> { ["saldo"] = saldo.Saldo },
-            new Dictionary<string, object?> { ["saldo"] = nuevo, ["tercero_id"] = saldo.TerceroId, ["destino_tipo"] = destino.Tipo, ["destino_id"] = destino.Id, ["importe"] = importe }, cancelacion, autorizacionId);
+        if (anotar)
+        {
+            await registro.BitacoraAsync(
+                "fin_saldo_favor", saldo.Id, accion, new Dictionary<string, object?> { ["saldo"] = saldo.Saldo },
+                new Dictionary<string, object?> { ["saldo"] = nuevo, ["tercero_id"] = saldo.TerceroId, ["destino_tipo"] = destino.Tipo, ["destino_id"] = destino.Id, ["importe"] = importe }, cancelacion, autorizacionId);
+        }
         return (new UsoDeSaldoFavor(id, saldo.Id, destino.Tipo, destino.Id, importe, compensaAId, Utiles.Truncar(reloj.Ahora)), saldo with { Saldo = nuevo });
     }
 }

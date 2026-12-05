@@ -2,13 +2,36 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { FinanzasServicio } from '@nucleo/finanzas';
-import type { ErrorDeApi, EstadoDeCuenta as DatosDeEstadoDeCuenta } from '@nucleo/finanzas';
+import type {
+  ErrorDeApi,
+  EstadoDeCuenta as DatosDeEstadoDeCuenta,
+  MovimientoDeCuenta,
+} from '@nucleo/finanzas';
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { esFecha } from '../inventarios/comun-inv';
+import { mostrarFecha } from '../ter-cat/comun';
 import { escaparHtml, ImpresionServicio } from '../ventas/impresion';
-import { ETIQUETA_DE_MOVIMIENTO, diasVencidos, importeFin, MENSAJE_SIN_CREDITO } from './comun-fin';
+import {
+  ETIQUETA_DE_MOVIMIENTO,
+  MARCA_DE_SALDO_INICIAL,
+  diasVencidos,
+  importeFin,
+  marcaDeSaldoInicial,
+  MENSAJE_SIN_CREDITO,
+} from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
+
+/** El `cargo` de un saldo inicial no es una venta a crédito: lleva su marca con la referencia anterior (§14.4). */
+export function etiquetaDeMovimiento(x: MovimientoDeCuenta): string {
+  const base = ETIQUETA_DE_MOVIMIENTO[x.tipo] ?? x.tipo;
+  const marca = marcaDeSaldoInicial(x, x.documento.folio);
+  if (!marca) return base;
+  return x.tipo === 'cargo' ? marca : `${base} (${MARCA_DE_SALDO_INICIAL.toLowerCase()})`;
+}
+
+/** `fecha` de un movimiento es un instante en UTC: se dice el día del equipo. `vence` y `fechaDocumento` ya son solo fecha. */
+const diaDelEquipo = (instante: string) => mostrarFecha(instante).slice(0, 10);
 
 /** La página que se imprime: todo escapado y sin estilos externos. Los importes son los que dijo el servidor. */
 export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
@@ -16,7 +39,7 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
   const filas = e.movimientos
     .map(
       (x) =>
-        `<tr><td>${escaparHtml(x.fecha.slice(0, 10))}</td><td>${escaparHtml(ETIQUETA_DE_MOVIMIENTO[x.tipo] ?? x.tipo)}</td><td>${escaparHtml(x.documento.folio)}</td><td class="c">${x.cargo ? m(x.cargo) : ''}</td><td class="c">${x.abono ? m(x.abono) : ''}</td><td class="c">${m(x.saldo)}</td></tr>`,
+        `<tr><td>${escaparHtml(diaDelEquipo(x.fecha))}</td><td>${escaparHtml(etiquetaDeMovimiento(x))}</td><td>${escaparHtml(x.documento.folio)}</td><td class="c">${x.cargo ? m(x.cargo) : ''}</td><td class="c">${x.abono ? m(x.abono) : ''}</td><td class="c">${m(x.saldo)}</td></tr>`,
     )
     .join('');
   const abiertos = e.documentosAbiertos
@@ -125,8 +148,8 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
             <tbody>
               @for (x of e.movimientos; track $index) {
                 <tr data-movimiento>
-                  <td>{{ x.fecha.slice(0, 10) }}</td>
-                  <td>{{ tipo(x.tipo) }}</td>
+                  <td>{{ dia(x.fecha) }}</td>
+                  <td>{{ tipo(x) }}</td>
                   <td>{{ x.documento.folio }}</td>
                   <td>{{ x.referencia ?? '' }}</td>
                   <td class="cifra">{{ x.cargo ? importe(x.cargo, e.moneda) : '' }}</td>
@@ -199,7 +222,8 @@ export class EstadoDeCuenta {
   protected readonly sinCredito = MENSAJE_SIN_CREDITO;
   protected importe = importeFin;
   protected dias = diasVencidos;
-  protected tipo = (t: keyof typeof ETIQUETA_DE_MOVIMIENTO) => ETIQUETA_DE_MOVIMIENTO[t] ?? t;
+  protected dia = diaDelEquipo;
+  protected tipo = etiquetaDeMovimiento;
   private numero = 0;
 
   protected async consultar(): Promise<void> {

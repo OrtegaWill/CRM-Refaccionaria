@@ -50,7 +50,8 @@ public sealed class ProcesarExportaciones(
             return true;
         }
 
-        Guid? guardado = null;
+        Guid? guardado = null;   // archivo guardado que todavía no está publicado: si algo falla, sobra
+        var publicada = false;
         var temporal = Path.Combine(Path.GetTempPath(), $"rep-{tomada.Id:N}-{Guid.NewGuid():N}.tmp");
         try
         {
@@ -104,11 +105,8 @@ public sealed class ProcesarExportaciones(
             }
             else
             {
-                // Como máximo ListasMaximas por persona: al terminar la siguiente, caduca la más vieja por el mismo camino que la vigencia.
-                foreach (var sobra in await repositorio.ListasExcedentesAsync(tomada.EmpresaId, tomada.SolicitoId, Exportacion.ListasMaximas, cancelacion))
-                {
-                    await CaducarAsync(sobra, cancelacion);
-                }
+                publicada = true;
+                guardado = null;   // confirmada como «lista»: el archivo ya es suyo y nada posterior lo borra (RP-1)
             }
         }
 #pragma warning disable CA1031 // Un fallo inesperado se reintenta (hasta tres veces) y después queda «fallida» sin trazas.
@@ -130,6 +128,12 @@ public sealed class ProcesarExportaciones(
             }
         }
 
+        // La depuración va fuera del manejo de la generación: si falla, la exportación sigue «lista», la falla sube al servicio (que la registra) y la siguiente que termine vuelve a depurar.
+        if (publicada)
+        {
+            await CaducarExcedentesAsync(tomada, cancelacion);
+        }
+
         return true;
     }
 
@@ -143,6 +147,15 @@ public sealed class ProcesarExportaciones(
         }
 
         return vencidas.Count;
+    }
+
+    /// <summary>Como máximo <see cref="Exportacion.ListasMaximas"/> por persona: al terminar la siguiente, caduca la más vieja por el mismo camino que la vigencia.</summary>
+    private async Task CaducarExcedentesAsync(Exportacion e, CancellationToken cancelacion)
+    {
+        foreach (var sobra in await repositorio.ListasExcedentesAsync(e.EmpresaId, e.SolicitoId, Exportacion.ListasMaximas, cancelacion))
+        {
+            await CaducarAsync(sobra, cancelacion);
+        }
     }
 
     private async Task CaducarAsync(Exportacion e, CancellationToken cancelacion)
