@@ -9,7 +9,7 @@ namespace Plataforma.Pruebas.Integracion.Fiscal;
 
 /// <summary>
 /// SPEC-FIS-001 §6.1 y SPEC-TER-001 (vista única): la sección «Facturas» del historial del cliente. Solo sus comprobantes, de la empresa y la sucursal de la sesión (BR-CORE-001),
-/// con <c>fis.comprobante.consultar</c>, paginada; con FIS deshabilitado no aporta. Rutas y nombres escritos aquí (L4).
+/// con <c>fis.comprobante.consultar</c>, paginada; con FIS deshabilitado va en solo lectura (D-12). Rutas y nombres escritos aquí (L4).
 /// </summary>
 public sealed class HistorialDelClientePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
@@ -24,7 +24,7 @@ public sealed class HistorialDelClientePruebas(MySqlDesechable mysql) : PruebaDe
     private static List<Guid> Ids(JsonElement seccion) => [.. seccion.GetProperty("elementos").EnumerateArray().Select(x => x.GetProperty("id").GetGuid())];
 
     [Fact(Timeout = 280_000)]
-    public async Task BR_CORE_001_la_seccion_Facturas_da_solo_los_comprobantes_del_cliente_en_la_sucursal_con_permiso_paginada_y_sin_FIS_no_aparece()
+    public async Task BR_CORE_001_la_seccion_Facturas_da_solo_los_comprobantes_del_cliente_en_la_sucursal_con_permiso_paginada_y_sin_FIS_en_solo_lectura()
     {
         using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var primero = await m.ComprobanteAsync();
@@ -75,6 +75,8 @@ public sealed class HistorialDelClientePruebas(MySqlDesechable mysql) : PruebaDe
 
         await m.E.EjecutarAsync(
             $"INSERT INTO core_modulo_habilitado (id, empresa_id, modulo, habilitado, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'fis', 0, UTC_TIMESTAMP(3)) ON DUPLICATE KEY UPDATE habilitado = 0");
-        Assert.Empty(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente), quien)));
+        var apagado = Assert.Single(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente), quien)));
+        Assert.True(apagado.GetProperty("soloLectura").GetBoolean());
+        Assert.Equal([segundo], Ids(apagado));
     }
 }

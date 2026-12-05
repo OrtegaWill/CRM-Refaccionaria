@@ -660,14 +660,15 @@ public sealed record SeccionDeHistorial(
     int Pagina,
     int Tamano,
     IReadOnlyList<ElementoDeHistorial> Elementos,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Error,
+    bool SoloLectura);
 
 public sealed record VistaUnica(TerceroDeHistorial Tercero, IReadOnlyList<SeccionDeHistorial> Secciones);
 
 /// <summary>
-/// Vista única de un tercero (FR-TER-009, §6.3): TER pide a cada módulo habilitado su sección por <see cref="ISeccionHistorialTercero"/>. Un módulo
-/// ausente o deshabilitado no aporta sección; una sección cuyo permiso no tiene el usuario se omite sin 403; si un módulo falla, su sección lleva
-/// <c>error: "no-disponible"</c> y las demás se entregan.
+/// Vista única de un tercero (FR-TER-009, §6.3): TER pide su sección a cada módulo instalado por <see cref="ISeccionHistorialTercero"/>. Con el módulo
+/// deshabilitado la lectura histórica permanece (D-12, DEC-204): la sección se entrega con <c>soloLectura</c>. Un módulo ausente no aporta sección; una
+/// sección cuyo permiso no tiene el usuario se omite sin 403; si un módulo falla, su sección lleva <c>error: "no-disponible"</c> y las demás se entregan.
 /// </summary>
 public sealed class ConsultarHistorialDeTercero(
     ComandosSql sql, IEnumerable<ISeccionHistorialTercero> secciones, IModulosHabilitados habilitados, IPermisos permisos)
@@ -686,21 +687,23 @@ public sealed class ConsultarHistorialDeTercero(
         var resultado = new List<SeccionDeHistorial>();
         foreach (var seccion in secciones.Where(s => modulo is null || s.Modulo == modulo))
         {
-            if (!await habilitados.EstaHabilitadoAsync(seccion.Modulo, sesion, cancelacion) || !await permisos.TieneAsync(seccion.PermisoRequerido, cancelacion))
+            if (!await permisos.TieneAsync(seccion.PermisoRequerido, cancelacion))
             {
                 continue;
             }
 
+            var soloLectura = !await habilitados.EstaHabilitadoAsync(seccion.Modulo, sesion, cancelacion);
+
             try
             {
                 var pedida = await seccion.ObtenerAsync(sesion.EmpresaId, terceroId, desde, hasta, pagina.Pagina, pagina.Tamano, cancelacion);
-                resultado.Add(new SeccionDeHistorial(seccion.Modulo, seccion.Titulo, pedida.Total, pagina.Pagina, pagina.Tamano, pedida.Elementos, null));
+                resultado.Add(new SeccionDeHistorial(seccion.Modulo, seccion.Titulo, pedida.Total, pagina.Pagina, pagina.Tamano, pedida.Elementos, null, soloLectura));
             }
 #pragma warning disable CA1031 // Una sección que falla no tumba la vista: su error se informa y las demás se entregan (§5.1).
             catch (Exception ex) when (ex is not OperationCanceledException)
 #pragma warning restore CA1031
             {
-                resultado.Add(new SeccionDeHistorial(seccion.Modulo, seccion.Titulo, 0, pagina.Pagina, pagina.Tamano, [], "no-disponible"));
+                resultado.Add(new SeccionDeHistorial(seccion.Modulo, seccion.Titulo, 0, pagina.Pagina, pagina.Tamano, [], "no-disponible", soloLectura));
             }
         }
 

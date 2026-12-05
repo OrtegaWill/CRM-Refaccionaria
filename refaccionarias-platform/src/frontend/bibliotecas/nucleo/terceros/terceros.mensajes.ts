@@ -32,5 +32,14 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
     'El propietario no existe, está inactivo o no tiene el rol de cliente.',
   'ter.unidad.mismo_propietario': 'Ese cliente ya es el propietario.',
   'ter.unidad.en_baja': 'La unidad está dada de baja.',
+  'ter.importacion.archivo_no_valido':
+    'El archivo no es válido: revisa que tenga datos, sea CSV y use las columnas de la plantilla.',
+  'ter.importacion.archivo_demasiado_grande':
+    'El archivo supera el máximo de 50,000 filas o 5 MB. Divídelo en varias cargas.',
+  'ter.importacion.simulacion_requerida':
+    'Antes de aplicar hay que simular este archivo. Simula de nuevo.',
+  'ter.importacion.simulacion_obsoleta':
+    'El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.',
+  'ter.importacion.con_errores': 'El archivo tiene errores: no se aplicó nada.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
 };
