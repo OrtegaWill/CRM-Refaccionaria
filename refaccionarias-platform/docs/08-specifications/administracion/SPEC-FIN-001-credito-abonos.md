@@ -171,6 +171,13 @@ Plazo y sonda (DEC-214, IT-285): el abono y su reversa esperan lo mismo que caja
 5. **Aplicación de saldo a favor** a una venta: la de VEN-003 §5.1.
 6. Un abono, una reversa o una venta a crédito **nunca quedan a medias**: el pago, el abono, sus aplicaciones y el saldo de los documentos están todos o ninguno.
 
+**Un solo abono sin respuesta por cliente en el navegador** (precisión DEC-224, H-03 B; IT-359; aprobada bajo DEC-227):
+- a) Mientras el diario local de quien atiende tenga un abono de un cliente sin respuesta definitiva, de cualquier pestaña, la pantalla no envía otro abono de ese cliente. Se comprueba al capturar y otra vez justo antes de enviar, con el envío propio ya anotado. Repetir **ese mismo** envío (misma clave) y consultarlo se permiten siempre.
+- b) El diario de cobros no guarda el cliente. La pantalla anota, antes de enviar, en un diario propio (el diario común, `fin.abonos-por-cliente`), el `abonoId` y un resumen del identificador del cliente: ni el identificador ni otro dato suyo. Si de un abono sin respuesta falta esa nota (anotado antes de esta regla, o la nota no se pudo escribir), no se envía ningún abono hasta resolverlo.
+- c) Un abono de otro cliente se permite, con aviso. No cambia que un abono recuperado del que ni la consulta ni la sonda dicen nada bloquea en su pestaña cualquier abono hasta saberlo.
+- d) Cómo se resuelve, y así lo dice la pantalla: con la pestaña dueña abierta, allá («Consultar si ya se registró» o «Reintentar con los mismos datos»; si cerró el panel, volviendo a abrir «Registrar abono»); cerrada, con «Consultar si quedó registrado» o al reabrir «Registrar abono». Con Web Locks una pestaña cerrada se recupera al instante; sin ellos, cuando vence su latido (hasta 3 minutos). Solo una respuesta definitiva (consulta y, con 404, sonda) quita el bloqueo.
+- e) Límites: solo el mismo navegador y la misma persona (el diario es por persona); no cubre otro equipo, otro navegador ni otra persona. A los 7 días la anotación caduca. El mostrador (venta) sigue solo con aviso.
+
 **Permisos y parámetros.** Permisos de FIN (los declara el módulo, como en IT-018; de `permisos.md`): `fin.credito.administrar`, `fin.credito.autorizar_excedente`, `fin.abono.registrar`; más `pos.cobro.registrar` y `ven.venta.crear` ya existentes. Propuesto, que no está en `permisos.md` (duda T4): `fin.abono.autorizar_reversa`. Parámetro propuesto (el código no está en el expediente): `fin.dias_gracia`. No hay semilla de límites ni de plazos.
 
 **Pendientes del contrato**
