@@ -32,6 +32,7 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<ConsultarFinanzas>();
         servicios.AddScoped<TareasDeFinanzas>();
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeFinanzas>();
+        servicios.AddScoped<IProcesosAbiertos, ProcesosDeFinanzasAbiertos>();
         servicios.AddHostedService<TareasPeriodicasDeFinanzas>();
         servicios.AddScoped<ISeccionHistorialTercero, HistorialDeTercero>();
 
