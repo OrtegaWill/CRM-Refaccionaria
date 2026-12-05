@@ -91,10 +91,33 @@ internal static class Documentos
     public static Guid IdentificadorDe(string texto) => new(SHA256.HashData(Encoding.UTF8.GetBytes(texto))[..16]);
 }
 
+/// <summary>
+/// El costo de referencia es sin impuesto: el costo y el margen mínimo se comparan contra el precio sin impuesto (DEC-116 punto 3, BR-CORE-004),
+/// como en la venta (DEC-204). En una lista con impuesto incluido se le quitan las tasas activas del concepto.
+/// </summary>
+internal static class PrecioNeto
+{
+    /// <summary>Suma de las tasas activas del concepto <c>c</c> de la consulta que la incluye; cero si no tiene.</summary>
+    public const string SumaDeTasas =
+        "(SELECT COALESCE(SUM(i.tasa), 0) FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id "
+        + "WHERE ci.concepto_id = c.id AND ci.empresa_id = c.empresa_id AND i.activo = 1)";
+
+    public static decimal De(decimal importe, bool impuestoIncluido, decimal tasas) => impuestoIncluido ? importe * 100m / (100m + tasas) : importe;
+}
+
 /// <summary>Listas de precios (FR-CAT-007). Nunca se borran: se desactivan con <c>activa: false</c>.</summary>
 public sealed class AdministrarListas(
     IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IConfiguracionDeEmpresa empresa)
 {
+    /// <summary>
+    /// La lista con precios no cambia de forma: <c>cat_precio</c> no la guarda y cambiarla reinterpretaría también los precios pasados
+    /// (SPEC-CAT-001 §6.1, BR-CAT-007). Para la otra forma se crea otra lista.
+    /// </summary>
+    public const string CodigoImpuestoNoModificable = "cat.lista.impuesto_no_modificable";
+
+    private static ErrorRegla ImpuestoNoModificable() => new(
+        CodigoImpuestoNoModificable, "La lista ya tiene precios: no cambia si incluyen impuesto (BR-CAT-007). Cree otra lista.", [new DetalleError("impuestoIncluido", "No se puede cambiar.")]);
+
     private const string Seleccion = "SELECT id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, version FROM cat_lista_precio WHERE empresa_id = @e";
 
     private static ListaDto Mapa(DbDataReader l) =>
@@ -190,6 +213,13 @@ public sealed class AdministrarListas(
                 if ((datos.MonedaId ?? actual.MonedaId) != MonedasDeCatalogo.Mxn)
                 {
                     return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaMonedaNoValida());
+                }
+
+                // La fila de la lista está bloqueada y quien define un precio la toma compartida: no entra un precio entre esta cuenta y el cambio.
+                if (datos.ImpuestoIncluido is { } forma && forma != actual.ImpuestoIncluido
+                    && await sql.ContarAsync("SELECT EXISTS (SELECT 1 FROM cat_precio WHERE empresa_id = @e AND lista_precio_id = @id)", ct, ("@e", sesion.EmpresaId), ("@id", id)) > 0)
+                {
+                    return Resultado.Fallo<ListaDto>(ImpuestoNoModificable());
                 }
 
                 try
@@ -325,7 +355,8 @@ public sealed class AdministrarPrecios(
                     return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioVigenciaPasado());
                 }
 
-                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct);
+                // Compartida hasta confirmar: si la lista está cambiando de forma, se espera y el precio se juzga con la que quede.
+                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct, compartida: true);
                 if (lista is null)
                 {
                     return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.NoExiste("Lista de precios"));
@@ -359,7 +390,8 @@ public sealed class AdministrarPrecios(
                 var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
                 var advertencias = new List<AdvertenciaDto>();
                 Guid? autorizacionUsada = null;
-                if (concepto.Value.Costo is { } costo && importe < costo)
+                var neto = PrecioNeto.De(importe, lista.Value.IncluyeImpuesto, concepto.Value.Tasas);
+                if (concepto.Value.Costo is { } costo && neto < costo)
                 {
                     // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
                     var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
@@ -385,8 +417,8 @@ public sealed class AdministrarPrecios(
                     }
                 }
 
-                if (verCosto && concepto.Value.Costo is { } c2 && importe >= c2 && await MargenMinimoAsync(sesion.EmpresaId, datos.ConceptoId.Value, concepto.Value.CategoriaId, ct) is { } minimo
-                    && importe > 0m && (importe - c2) / importe * 100m < minimo)
+                if (verCosto && concepto.Value.Costo is { } c2 && neto >= c2 && await MargenMinimoAsync(sesion.EmpresaId, datos.ConceptoId.Value, concepto.Value.CategoriaId, ct) is { } minimo
+                    && neto > 0m && (neto - c2) / neto * 100m < minimo)
                 {
                     advertencias.Add(new AdvertenciaDto("cat.precio.bajo_el_margen_minimo", "El margen sobre el precio queda por debajo del margen mínimo."));
                 }
@@ -471,7 +503,7 @@ public sealed class AdministrarPrecios(
 
     // ---------- cambio masivo ----------
 
-    private sealed record Candidato(Guid ConceptoId, string Codigo, decimal? Costo, Guid? CategoriaId, Guid? PrecioId, decimal? Importe, DateTimeOffset? Desde);
+    private sealed record Candidato(Guid ConceptoId, string Codigo, decimal? Costo, Guid? CategoriaId, Guid? PrecioId, decimal? Importe, DateTimeOffset? Desde, decimal Tasas);
 
     public Task<Resultado<ResultadoDeCambioMasivo>> CambiarMasivoAsync(SesionActual sesion, PeticionDeCambioMasivo datos, CancellationToken cancelacion)
     {
@@ -587,7 +619,8 @@ public sealed class AdministrarPrecios(
 
                     if (c.Costo is { } costo)
                     {
-                        if (nuevo < costo)
+                        var neto = PrecioNeto.De(nuevo, lista.Value.IncluyeImpuesto, c.Tasas);
+                        if (neto < costo)
                         {
                             bajoElCosto.Add(c.ConceptoId);
                             if (verCosto)
@@ -595,7 +628,7 @@ public sealed class AdministrarPrecios(
                                 advertencias.Add(new AdvertenciaDeConcepto(c.ConceptoId, c.Codigo, "El importe queda por debajo del costo de referencia."));
                             }
                         }
-                        else if (verCosto && nuevo > 0m && await MargenMinimoAsync(sesion.EmpresaId, c.ConceptoId, c.CategoriaId, ct) is { } minimo && (nuevo - costo) / nuevo * 100m < minimo)
+                        else if (verCosto && neto > 0m && await MargenMinimoAsync(sesion.EmpresaId, c.ConceptoId, c.CategoriaId, ct) is { } minimo && (neto - costo) / neto * 100m < minimo)
                         {
                             advertencias.Add(new AdvertenciaDeConcepto(c.ConceptoId, c.Codigo, "El margen queda por debajo del margen mínimo."));
                         }
@@ -694,9 +727,9 @@ public sealed class AdministrarPrecios(
         }
 
         return await sql.ListarAsync(
-            "SELECT c.id, c.codigo, c.costo_referencia, c.categoria_id, p.id, p.importe, p.vigente_desde FROM cat_concepto c "
+            "SELECT c.id, c.codigo, c.costo_referencia, c.categoria_id, p.id, p.importe, p.vigente_desde, " + PrecioNeto.SumaDeTasas + " FROM cat_concepto c "
             + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.empresa_id = c.empresa_id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
-            l => new Candidato(l.GetGuid(0), l.GetString(1), Lectura.DecimalONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), Lectura.DecimalONulo(l, 5), ComandosSql.FechaONula(l, 6)),
+            l => new Candidato(l.GetGuid(0), l.GetString(1), Lectura.DecimalONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), Lectura.DecimalONulo(l, 5), ComandosSql.FechaONula(l, 6), l.GetDecimal(7)),
             ct, [.. parametros]);
     }
 
@@ -757,18 +790,19 @@ public sealed class AdministrarPrecios(
 
     // ---------- lecturas internas ----------
 
-    private async Task<(bool Activa, bool IncluyeImpuesto, string Nombre)?> ListaAsync(Guid empresaId, Guid listaId, CancellationToken ct)
+    private async Task<(bool Activa, bool IncluyeImpuesto, string Nombre)?> ListaAsync(Guid empresaId, Guid listaId, CancellationToken ct, bool compartida = false)
     {
         var filas = await sql.ListarAsync(
-            "SELECT activa, incluye_impuesto, nombre FROM cat_lista_precio WHERE id = @i AND empresa_id = @e", l => (l.GetBoolean(0), l.GetBoolean(1), l.GetString(2)), ct, ("@i", listaId), ("@e", empresaId));
+            "SELECT activa, incluye_impuesto, nombre FROM cat_lista_precio WHERE id = @i AND empresa_id = @e" + (compartida ? " FOR SHARE" : string.Empty),
+            l => (l.GetBoolean(0), l.GetBoolean(1), l.GetString(2)), ct, ("@i", listaId), ("@e", empresaId));
         return filas.Count > 0 ? filas[0] : null;
     }
 
-    private async Task<(string Estado, decimal? Costo, Guid? CategoriaId, string Codigo, string Nombre)?> ConceptoAsync(Guid empresaId, Guid conceptoId, CancellationToken ct)
+    private async Task<(string Estado, decimal? Costo, Guid? CategoriaId, string Codigo, string Nombre, decimal Tasas)?> ConceptoAsync(Guid empresaId, Guid conceptoId, CancellationToken ct)
     {
         var filas = await sql.ListarAsync(
-            "SELECT estado, costo_referencia, categoria_id, codigo, nombre FROM cat_concepto WHERE id = @i AND empresa_id = @e",
-            l => (l.GetString(0), Lectura.DecimalONulo(l, 1), Lectura.GuidONulo(l, 2), l.GetString(3), l.GetString(4)), ct,
+            "SELECT c.estado, c.costo_referencia, c.categoria_id, c.codigo, c.nombre, " + PrecioNeto.SumaDeTasas + " FROM cat_concepto c WHERE c.id = @i AND c.empresa_id = @e",
+            l => (l.GetString(0), Lectura.DecimalONulo(l, 1), Lectura.GuidONulo(l, 2), l.GetString(3), l.GetString(4), l.GetDecimal(5)), ct,
             ("@i", conceptoId), ("@e", empresaId));
         return filas.Count > 0 ? filas[0] : null;
     }

@@ -388,16 +388,16 @@ public sealed class ImportarConceptos(
         var categorias = await Claves("cat_categoria", empresaId, ct);
         var marcas = await Claves("cat_marca", empresaId, ct);
         var listas = (await sql.ListarAsync(
-            "SELECT clave, id, activa FROM cat_lista_precio WHERE empresa_id = @e", l => (Clave: l.GetString(0), Id: l.GetGuid(1), Activa: l.GetBoolean(2)), ct, ("@e", empresaId)))
-            .ToDictionary(x => x.Clave, x => (x.Id, x.Activa), StringComparer.Ordinal);
-        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo, string Estado)>(StringComparer.OrdinalIgnoreCase);
+            "SELECT clave, id, activa, incluye_impuesto FROM cat_lista_precio WHERE empresa_id = @e", l => (Clave: l.GetString(0), Id: l.GetGuid(1), Activa: l.GetBoolean(2), ConImpuesto: l.GetBoolean(3)), ct, ("@e", empresaId)))
+            .ToDictionary(x => x.Clave, x => (x.Id, x.Activa, x.ConImpuesto), StringComparer.Ordinal);
+        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo, string Estado, decimal Tasas)>(StringComparer.OrdinalIgnoreCase);
         foreach (var lote in filas.Select(f => f.Codigo).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
         {
             foreach (var x in await sql.ListarAsync(
-                $"SELECT codigo, id, version, tipo, costo_referencia, estado FROM cat_concepto WHERE empresa_id = @e AND codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
-                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4), Estado: l.GetString(5)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
+                $"SELECT c.codigo, c.id, c.version, c.tipo, c.costo_referencia, c.estado, {PrecioNeto.SumaDeTasas} FROM cat_concepto c WHERE c.empresa_id = @e AND c.codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4), Estado: l.GetString(5), Tasas: l.GetDecimal(6)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
             {
-                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo, x.Estado);
+                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo, x.Estado, x.Tasas);
             }
         }
 
@@ -539,6 +539,7 @@ public sealed class ImportarConceptos(
             }
 
             Guid? listaId = null;
+            var conImpuesto = false;
             decimal? precio = null;
             if (f.Precio is not null || f.Lista is not null)
             {
@@ -555,6 +556,7 @@ public sealed class ImportarConceptos(
                     else
                     {
                         listaId = lista.Id;
+                        conImpuesto = lista.ConImpuesto;
                     }
 
                     if (!decimal.TryParse(f.Precio, EstiloDeImporte, CultureInfo.InvariantCulture, out var p) || Math.Round(p, 2) != p || p > PrecioMaximo)
@@ -573,7 +575,7 @@ public sealed class ImportarConceptos(
                     {
                         Error("precio", ErroresCatalogo.CodigoPrecioNegativo, "Un precio no puede ser negativo.");
                     }
-                    else if ((costo ?? (existe ? actual.Costo : null)) is { } costoVigente && p < costoVigente)
+                    else if ((costo ?? (existe ? actual.Costo : null)) is { } costoVigente && PrecioNeto.De(p, conImpuesto, existe ? actual.Tasas : 0m) < costoVigente)
                     {
                         // Un precio bajo el costo exige autorización (DEC-116 punto 3) y una importación no la puede llevar.
                         Error("precio", CodigoPrecioBajoCosto, "El precio queda por debajo del costo: se captura aparte, con autorización.");
