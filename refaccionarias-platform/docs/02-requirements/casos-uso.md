@@ -135,7 +135,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 - **Flujo principal**: 1) El técnico o el asesor solicita el surtido. 2) El almacenista ve la solicitud con las reservas. 3) Entrega las piezas y lo registra con el técnico que recibe. 4) El sistema genera la salida por consumo referida a la línea y consume la reserva.
 - **FA1 Entrega parcial**: el resto sigue reservado.
 - **FA2 Devolución de sobrante**: el técnico devuelve; el almacenista o el jefe de taller registra la entrada referida a la salida (DEC-209, D12).
-- **FA3 Sustitución**: se devuelve la original si ya salió, se cambia la línea y, si cuesta más o no es equivalente registrada, se pide nueva autorización al cliente (una equivalente registrada que cuesta igual o menos hereda la autorización; DEC-209, D13).
+- **FA3 Sustitución**: se sustituye lo pendiente (lo ya entregado se devuelve antes o se queda y se cobra; SPEC-TAL-003 §6.3, DEC-182), se cambia la línea y, si cuesta más o no es equivalente registrada, se pide nueva autorización al cliente (una equivalente registrada que cuesta igual o menos hereda la autorización; DEC-209, D13).
 - **EX1 Sin existencia**: la orden pasa a En espera de refacción; al llegar la pieza se reserva y regresa a En proceso.
 - **EX2 Intento de entregar más de lo autorizado**: se rechaza (BR-TAL-008).
 - **EX3 Se registra dos veces la misma entrega**: el sistema reconoce la clave y no duplica.
@@ -159,7 +159,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 
 ### UC-TAL-09 Cerrar técnicamente y generar el documento comercial
 
-- **Actores**: jefe de taller o asesor; sistema. **Requisitos**: FR-TAL-040, 041; FR-VEN-014, 015.
+- **Actores**: jefe de taller, asesor o gerente (DEC-209, D15); sistema. **Requisitos**: FR-TAL-040, 041; FR-VEN-014, 015.
 - **Flujo principal**: 1) El usuario solicita el cierre técnico. 2) El sistema verifica las condiciones (BR-TAL-011). 3) El sistema genera el documento de venta: mano de obra realizada, refacciones consumidas netas marcadas como surtidas por taller y conceptos; aplica anticipos. 4) En la misma transacción la orden pasa a Terminada y a Lista para entrega. 5) La orden aparece así en el tablero (en E2, sin aviso al asesor; SC-026).
 - **FA1 Consumo sin cobro**: cada línea consumida y no cobrada se clasifica como garantía, cortesía o cargo interno.
 - **FA2 Orden rechazada**: el documento contiene solo el cargo por diagnóstico, si aplica; si no hay nada que cobrar, no se genera documento.
@@ -186,7 +186,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 ### UC-TAL-12 Cancelar una orden
 
 - **Actores**: asesor, jefe de taller. **Requisitos**: FR-TAL-014.
-- **Flujo principal**: 1) Se solicita la cancelación con motivo. 2) El sistema libera reservas. 3) Si hubo consumo, exige devolver las piezas o declararlas con su clasificación. 4) Si hubo anticipo, se devuelve o se aplica. 5) La orden pasa a Cancelada.
+- **Flujo principal**: 1) Se solicita la cancelación con motivo; el jefe de taller cancela y quien atiende lo hace con autorización (DEC-209, D5). 2) El sistema libera reservas. 3) Si hubo consumo, exige devolver las piezas o declararlas con su clasificación. 4) Si hay anticipo con saldo, primero se devuelve en caja; hasta entonces la orden no se cancela (DEC-209, D6). 5) La orden pasa a Cancelada.
 - **EX1 Trabajo ya ejecutado**: no se cancela; se cierra y se cobra lo realizado.
 
 ## 3. Casos de uso en forma tabular

@@ -85,7 +85,7 @@ Salida: identificador y folio del documento, total y saldo por pagar. VEN aplica
 
 ### 6.1 Contrato detallado para construir
 
-Precisa el alcance de §2. Usa el «Modelo común de la orden» de SPEC-TAL-001 (en adelante **MC**) y las reglas comunes de SPEC-TAL-003 §6.1, punto 1, sin repetirlas. **Donde difiera de §4, §5, §6.2 a §6.4, §7, §8 u §11, prevalece esta sección.** VEN declara `IDocumentosPorOrigen` e `IAnticipos` en `Correcciones.cs` pero **no los implementa, y las tablas de anticipos no existen**: se construyen antes (OC-03 y OC-05 de MC §H). Dudas al final: N de negocio, T técnica.
+Precisa el alcance de §2. Usa el «Modelo común de la orden» de SPEC-TAL-001 (en adelante **MC**) y las reglas comunes de SPEC-TAL-003 §6.1, punto 1, sin repetirlas. **Donde difiera de §4, §5, §6.2 a §6.4, §7, §8 u §11, prevalece esta sección.** VEN declara `IDocumentosPorOrigen` e `IAnticipos` en `Correcciones.cs` pero **no los implementa, y las tablas de anticipos no existen**: se construyen antes (OC-03 y OC-05 de MC §H). **Estado al 2026-12-04:** ya están integrados (`docs/borradores/plan-taller-e2.md` §1). Dudas al final: N de negocio, T técnica.
 
 #### 1. Reglas comunes
 - **El cierre crea el documento; nadie más.** Ni la autorización, ni la calidad, ni la caja, ni la entrega. Hay un documento `principal` vigente por orden (BR-TAL-012), y como máximo uno `complementario` (T3).
