@@ -21,3 +21,19 @@ Revisor, 2026-12-04. Base 90475dfa..eecc6edf. Solo lectura; sin correr el instal
 - Si falla `systemctl stop` / `Detener-Servicio` (`linux/instalar.sh:664-665`, `windows/instalar.ps1:709`) se termina sin deshabilitar. Ya existía; el volcado no llegó a correr.
 
 Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 2 (dc1d3fe6), revisor, 2026-12-04
+
+**Veredicto: PASA.** Solo lectura; sin correr el instalador.
+
+- Exclusividad: PASA. 6 archivos, todos en la reserva (`instalador/`, SPEC-INS-001, ficha).
+- Hueco cerrado, Linux: PASA. `linux/instalar.sh:667` deshabilita antes de `stop` (`:668`) y de `volcar_base` (`:672`); un corte a medio volcado deja la unidad deshabilitada. Nada entre `escribir_unidad` (`:827`) y el `case` la habilita; la unidad de respaldo solo tiene `After=`; la salida (`lib/comun.sh:252`) no arranca nada.
+- Hueco cerrado, Windows: PASA. `windows/instalar.ps1:712` deja `Manual` antes de `Detener-Servicio` y de `Volcar-Base`; `Asegurar-Servicio` (`:581`) solo crea en `Automatic` si no existe, antes de `Conservar-BaseActual`.
+- Éxito: PASA. `volver_a_la_previa` -> `arrancar_y_verificar` (`linux/instalar.sh:831`) y `Volver-ALaPrevia` -> `Arrancar-Y-Verificar` (`windows/instalar.ps1:733`, `:887`) devuelven el arranque automático antes de quitar la marca.
+- Error tras volcar (restaurar archivos, base o privilegios): queda detenido, sin arranque automático y con la marca; la siguiente corrida es `recuperar` y lo rehabilita. No queda habilitada la versión fallida.
+- `igual`: PASA. Rehabilita (`linux/instalar.sh:863`, `windows/instalar.ps1:916`); no se alcanza con la marca (ciclo 1).
+- Prueba: `pruebas/probar-linux.sh:415-418` exige `ActiveState=inactive` y no habilitado; Windows conserva `probar-windows.ps1:552` (`Manual`). No verificadas localmente: CI `instalador.yml`.
+
+Observaciones (no bloquean): (a) si falla `systemctl disable`/`Set-Service`, termina antes de volcar con el servicio detenido pero habilitado y lo avisa («no reinicie»); (b) si, ya quitado el arranque, falla la parada, en `recuperar` una versión anterior sana podría seguir corriendo sin arranque automático; la marca sigue y la siguiente corrida lo rehabilita.
+
+Limpieza: sin procesos ni contenedores propios.
