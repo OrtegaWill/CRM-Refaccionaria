@@ -41,6 +41,9 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
         return (reloj.ElapsedMilliseconds, r);
     }
 
+    private static int TotalDeSeccion(RespuestaHttp r, string modulo) =>
+        r.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("modulo").GetString() == modulo).GetProperty("total").GetInt32();
+
     [Fact(Timeout = 3_000_000)]
     public async Task NFR_CRM_volumen_pendientes_listas_historial_e_indicadores_dentro_de_sus_metas_y_sin_recorrer_tablas_completas()
     {
@@ -90,6 +93,30 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
         var historial = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial", supervisor.Token);
         var indicadores = await MedirAsync(e, $"/api/v1/crm/indicadores?desde={e.Dia(-29)}&hasta={e.Dia(0)}", supervisor.Token);
 
+        // IT-318: el historial completo suma sus secciones; se mide además la segunda llamada (sin arranque en frío) y cada sección por separado con ?modulo= (la meta es por sección).
+        var segunda = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial", supervisor.Token);
+        var seccionCrm = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial?modulo=crm", supervisor.Token);
+        var seccionVen = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial?modulo=ven", supervisor.Token);
+        Assert.Equal(10_000, TotalDeSeccion(seccionCrm.R, "crm"));
+
+        // Las mismas condiciones que HistorialDeSeguimiento (sin rango de fechas): conteo por tabla y primera página de cada rama.
+        var delCliente = $"empresa_id = {empresa} AND sucursal_id = {sucursal} AND tercero_id = {cliente}";
+        var delHistorial = new (string Tabla, string Indice, string Consulta)[]
+        {
+            ("crm_interaccion", "ix_crm_interaccion_tercero", $"SELECT COUNT(*) FROM crm_interaccion WHERE {delCliente}"),
+            ("crm_tarea", "ix_crm_tarea_tercero", $"SELECT COUNT(*) FROM crm_tarea WHERE {delCliente}"),
+            ("crm_interaccion", "ix_crm_interaccion_tercero", $"SELECT id, resumen FROM crm_interaccion WHERE {delCliente} ORDER BY momento DESC, id DESC LIMIT 20"),
+            ("crm_tarea", "ix_crm_tarea_tercero", $"SELECT id, asunto FROM crm_tarea WHERE {delCliente} ORDER BY creado_en DESC, id DESC LIMIT 20"),
+        };
+        var planes = new List<(string Tabla, string Indice, string[] Fila)>();
+        foreach (var (tabla, indice, consulta) in delHistorial)
+        {
+            var plan = await ExplainAsync(e.Cadena, consulta);
+            salida.WriteLine("EXPLAIN historial: " + string.Join(" | ", plan) + " <- " + consulta[..40]);
+            salida.WriteLine("ANALYZE historial: " + await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + consulta));
+            planes.Add((tabla, indice, plan.Single().Split(':')));
+        }
+
         var hoy = e.Dia(0);
         var consultas = new[]
         {
@@ -107,6 +134,12 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
 
         // El cierre de convertidas no tiene índice por actualizado_en: se deja escrito lo que cuesta.
         salida.WriteLine("ANALYZE: " + await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + consultas[^1]));
+
+        // IT-318: primero lo que demuestra el índice (cada sección, segunda llamada y plan); después, las metas originales sin cambios.
+        Assert.True(segunda.Ms <= 500, $"historial, segunda llamada {segunda.Ms} ms");
+        Assert.True(seccionCrm.Ms <= 500, $"sección crm del historial {seccionCrm.Ms} ms");
+        Assert.True(seccionVen.Ms <= 500, $"sección ven del historial {seccionVen.Ms} ms");
+        Assert.All(planes, p => Assert.Equal((p.Tabla, p.Indice), (p.Fila[0], p.Fila[2])));
 
         Assert.True(pendientes.Ms <= 300, $"pendientes {pendientes.Ms} ms");
         Assert.True(seguimiento.Ms <= 500, $"seguimiento {seguimiento.Ms} ms");
