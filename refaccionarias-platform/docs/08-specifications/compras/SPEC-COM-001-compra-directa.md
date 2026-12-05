@@ -257,6 +257,10 @@ Se suma a «Recibir de más (BR-COM-002)» de §5.1. Aplica solo con `com.danado
 - Lo dañado sigue sin reducir lo pendiente (duda N2). La corrección solo va hacia menos y no cambia.
 - (DEC-216, IT-271) `GET /com/compras/{id}` manda `danadosDestino` (`soloDiferencia`, también sin valor, o `noVendible`, de la sucursal de la sesión); la pantalla avisa el exceso con la misma regla antes de enviar. El aviso solo informa: decide el servidor.
 
+## Precisión: lectura con el módulo apagado (DEC-212, IT-271)
+
+Con COM deshabilitado siguen respondiendo 9 lecturas: productos por proveedor (lista y detalle), compras (lista y detalle), recepciones de una compra, recepción, devoluciones (lista y detalle) e historial de costos. Piden el permiso y el aislamiento de siempre. La sugerencia de compra y toda escritura responden 403 `core.modulo.deshabilitado` (SPEC-CORE-002, D-12).
+
 ## Precisión: último costo por sucursal (C-04, DEC-213, IT-259)
 
 `ultimoCosto` de los productos por proveedor sale solo de `com_costo_historial` de la empresa y la sucursal de la sesión, igual que `GET /com/costos-historial`. Los productos por proveedor siguen siendo de la empresa.

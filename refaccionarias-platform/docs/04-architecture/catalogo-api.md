@@ -185,6 +185,7 @@ INV y COM: rutas construidas (§10).
 - Recepciones con `com.danados_destino = noVendible`: buenas más dañadas por encima de lo pendiente, o dañadas acumuladas por encima de lo comprado, piden la misma autorización que recibir de más (428 `com.recepcion.autorizar`, con la tolerancia); `exceso` de la línea incluye ese sobrante.
 - `GET`, `POST` y `PUT /com/productos-proveedor`: `ultimoCosto` es el de la sucursal de la sesión; sin recepciones en ella se omite.
 - `GET /com/compras/{id}` (DEC-216, IT-271): agrega `danadosDestino`, `soloDiferencia` (también sin valor) o `noVendible`, el de `com.danados_destino` en la sucursal de la sesión, para el aviso previo de exceso. La lista y las demás respuestas no lo mandan.
+- Con COM apagado (DEC-212, IT-271) responden, con su permiso de siempre, los `GET` de `/com/productos-proveedor`, `/com/compras`, `/com/compras/{id}/recepciones`, `/com/recepciones/{id}`, `/com/devoluciones` (lista y detalle donde aplica) y `/com/costos-historial`; la sugerencia de compra y las escrituras, 403 `core.modulo.deshabilitado`.
 
 **Reservas y conteos (DEC-195 y DEC-196, IT-160).** Sin rutas nuevas; errores nuevos, todos 422:
 

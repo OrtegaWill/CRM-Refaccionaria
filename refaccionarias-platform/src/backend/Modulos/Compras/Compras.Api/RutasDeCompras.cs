@@ -13,7 +13,7 @@ namespace Plataforma.Compras.Api;
 
 /// <summary>
 /// Productos por proveedor, compras y recepciones (SPEC-COM-001 §5.1). Una recepción no se edita ni se borra: no hay <c>PUT</c>, <c>PATCH</c> ni <c>DELETE</c> y esas rutas responden 405. Un identificador
-/// ya registrado con otro contenido (<c>com.compra.ya_registrada</c>, <c>com.recepcion.ya_registrada</c>) responde 409 con el <c>id</c> al nivel del error (DEC-145 punto 4).
+/// ya registrado con otro contenido (<c>com.compra.ya_registrada</c>, <c>com.recepcion.ya_registrada</c>) responde 409 con el <c>id</c> al nivel del error (DEC-145 punto 4). Con COM apagado siguen respondiendo solo las lecturas marcadas como históricas (DEC-212); la sugerencia de compra no.
 /// </summary>
 internal static class RutasDeCompras
 {
@@ -22,36 +22,36 @@ internal static class RutasDeCompras
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         var limiteDeLineas = new RequestSizeLimitAttribute(1024 * 1024);
 
-        grupo.MapGet("/productos-proveedor", ListarProductosAsync).ConPermiso(PermisosDeCompras.CompraRegistrar);
+        grupo.MapGet("/productos-proveedor", ListarProductosAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).LecturaHistorica();
         grupo.MapGet("/productos-proveedor/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarProductosProveedor caso, CancellationToken ct) =>
-            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.CompraRegistrar);
+            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.CompraRegistrar).LecturaHistorica();
         grupo.MapPost("/productos-proveedor", CrearProductoAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/productos-proveedor/{id:guid}", CambiarProductoAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limite);
 
         // Leer una compra lo pide quien la captura o quien recibe contra ella (el almacenista recibe sin ver costos): el caso de uso decide.
-        grupo.MapGet("/compras", ListarComprasAsync).ConSesion();
+        grupo.MapGet("/compras", ListarComprasAsync).ConSesion().LecturaHistorica();
         grupo.MapGet("/compras/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarCompras caso, CancellationToken ct) =>
-            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
         grupo.MapPost("/compras", CrearCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limiteDeLineas);
         grupo.MapPut("/compras/{id:guid}", CambiarCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limiteDeLineas);
         grupo.MapPost("/compras/{id:guid}/cancelar", CancelarCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/compras/{id:guid}/cerrar", CerrarCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar).Idempotente().WithMetadata(limite);
 
         grupo.MapPost("/compras/{id:guid}/recepciones", RecibirAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar).Idempotente().WithMetadata(limiteDeLineas);
-        grupo.MapGet("/compras/{id:guid}/recepciones", ListarRecepcionesAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar);
+        grupo.MapGet("/compras/{id:guid}/recepciones", ListarRecepcionesAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar).LecturaHistorica();
         grupo.MapGet("/recepciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, RecibirCompras caso, CancellationToken ct) =>
-            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.RecepcionRegistrar);
+            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.RecepcionRegistrar).LecturaHistorica();
         grupo.MapPost("/recepciones/{id:guid}/corregir", CorregirAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar).Idempotente().WithMetadata(limiteDeLineas);
 
         grupo.MapPost("/devoluciones", DevolverAsync).ConPermiso(PermisosDeCompras.DevolucionRegistrar).Idempotente().WithMetadata(limiteDeLineas);
-        grupo.MapGet("/devoluciones", ListarDevolucionesAsync).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
+        grupo.MapGet("/devoluciones", ListarDevolucionesAsync).ConPermiso(PermisosDeCompras.DevolucionRegistrar).LecturaHistorica();
         grupo.MapGet("/devoluciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct) =>
-            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
+            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.DevolucionRegistrar).LecturaHistorica();
 
         grupo.MapGet("/sugerencia-compra", SugerirCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar);
 
         // cat.costo.consultar es de CAT: el caso de uso lo comprueba (403) en lugar de declararlo como permiso de la ruta.
-        grupo.MapGet("/costos-historial", ListarCostosAsync).ConSesion();
+        grupo.MapGet("/costos-historial", ListarCostosAsync).ConSesion().LecturaHistorica();
     }
 
     private static IResult Respuesta<T>(HttpContext http, Resultado<T> r)

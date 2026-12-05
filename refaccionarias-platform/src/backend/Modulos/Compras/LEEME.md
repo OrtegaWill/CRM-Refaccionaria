@@ -12,6 +12,8 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 - `GET /sugerencia-compra?almacenId&categoriaId` (`com.compra.registrar`, solo lectura, FR-COM-009): `IResurtido` de INV menos lo pendiente de compras `registrada` o `parcial`, por almacén de la compra (nulo: el único vendible; si no es uno, `pendienteSinAlmacen`, sin descontar). `Compras.Aplicacion/Sugerencia.cs`. Pagina en memoria sobre la lista completa de INV.
 - Escribir un costo exige `cat.costo.consultar`; sin él ningún costo sale (el campo se omite, no va en `null`).
 
+- Con COM apagado (DEC-212, IT-271) responden las 9 lecturas marcadas `.LecturaHistorica()` (productos por proveedor, compras, recepciones, devoluciones e historial de costos, lista y detalle) con su permiso de siempre; la sugerencia y las escrituras, 403 `core.modulo.deshabilitado`. El detalle de compra sigue mandando `danadosDestino`.
+
 ## Permisos (`DeclaracionCompras.cs`; depende de `ter` e `inv`)
 | Permiso | Rutas | Roles semilla |
 |---|---|---|
