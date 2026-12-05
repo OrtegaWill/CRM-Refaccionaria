@@ -300,3 +300,80 @@ describe('Ningún renglón del comprobante se parte (IT-105; SPEC-POS-001 §5.1)
     ref.cerrar();
   });
 });
+
+describe('Hora del comprobante impreso en la zona del equipo (IT-278, BR-VEN-007)', () => {
+  // La hora esperada es un literal y el instante se arma desde la hora local: vale en cualquier zona del ejecutor.
+  const instante = new Date(2026, 11, 2, 20, 15);
+  const utc = instante.toISOString().replace(/\.\d{3}Z$/, '+00:00');
+  // Desfase ajeno al del equipo (tres horas más): cortar el texto falla aunque el ejecutor esté en UTC.
+  const minutos = -instante.getTimezoneOffset() + 180;
+  const dos = (n: number) => String(n).padStart(2, '0');
+  const ajena =
+    new Date(instante.getTime() + minutos * 60000).toISOString().slice(0, 19) +
+    `${minutos < 0 ? '-' : '+'}${dos(Math.floor(Math.abs(minutos) / 60))}:${dos(Math.abs(minutos) % 60)}`;
+
+  const base = { ...COMPROBANTE, documento: undefined };
+  const CASOS = [
+    [
+      'venta',
+      'Fecha',
+      false,
+      (f: string) => ({ ...COMPROBANTE, documento: { ...COMPROBANTE.documento, creadoEn: f } }),
+    ],
+    [
+      'abono',
+      'Fecha',
+      false,
+      (f: string) => ({
+        ...base,
+        abono: {
+          folio: 'AB-000001',
+          creadoEn: f,
+          terceroNombre: 'Cliente de prueba',
+          importe: 10,
+          saldoRestanteDelCliente: 0,
+          aplicaciones: [],
+        },
+      }),
+    ],
+    [
+      'anticipo',
+      'Recibido',
+      false,
+      (f: string) => ({
+        ...base,
+        anticipo: {
+          folio: 'AN-000001',
+          creadoEn: f,
+          clienteNombre: 'Cliente de prueba',
+          moneda: 'MXN',
+          importe: 10,
+        },
+      }),
+    ],
+    [
+      'reembolso',
+      'Recibido',
+      true,
+      (f: string) => ({
+        ...base,
+        anticipo: {
+          folio: 'AN-000001',
+          creadoEn: f,
+          clienteNombre: 'Cliente de prueba',
+          moneda: 'MXN',
+          importe: 10,
+        },
+      }),
+    ],
+  ] as const;
+
+  for (const [nombre, rotulo, deReembolso, con] of CASOS) {
+    it(`${nombre}: una fecha +00:00 o de otro desfase se imprime en la hora local`, () => {
+      for (const f of [utc, ajena]) {
+        const t = textoDeComprobante(con(f) as never, '80', deReembolso);
+        expect(t.split('\n'), f).toContain(`${rotulo}: 2026-12-02 20:15`);
+      }
+    });
+  }
+});

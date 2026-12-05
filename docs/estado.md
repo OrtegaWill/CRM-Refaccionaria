@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05, 00:25:** IT-283 (Caja, contrato de FIN para reversa de abono, `app/credito/abonos.ts` y `reversa-abono.ts`; sobre IT-281 con IT-273 por integrar).
+
 **2026-12-05, 00:15:** IT-282 (`app/ventas/cotizacion-flujo.ts`, `app/inventarios/kardex.ts` y specs).
 
 **2026-12-04, 11:58 p.m.:** IT-281 (`SaldosIniciales.cs` y sus pruebas, SPEC-FIN-001, `nucleo/finanzas/finanzas.tipos.ts`; sobre IT-260).
