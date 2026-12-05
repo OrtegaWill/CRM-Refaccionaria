@@ -314,6 +314,39 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
   const AVANCE = `${I}/i-1?pagina=1&tamano=100`;
   const esperar = () => new Promise((r) => setTimeout(r, 30));
 
+  it('IT-321: una simulación de fondo sin errores habilita Aplicar y manda la huella del servidor', async () => {
+    const m = await enSegundoPlano();
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+    await esperar();
+    m.ctl
+      .expectOne(AVANCE)
+      .flush({ ...BASE, huella: 'h-6000', totalFilas: 6000, filasCorrectas: 6000 });
+    await asentar(m.f);
+    const aplicar = m.el.querySelector('[data-aplicar]') as HTMLButtonElement;
+    expect(aplicar.disabled).toBe(false);
+    aplicar.click();
+    await asentar(m.f);
+    const real = m.ctl.expectOne(I);
+    expect((real.request.body as FormData).get('simular')).toBe('false');
+    expect((real.request.body as FormData).get('huella')).toBe('h-6000');
+    real.flush(
+      { ...BASE, estado: 'aplicada', simular: false },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    m.ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
+  });
+
+  it('IT-321: una simulación de fondo que terminó con errores no habilita Aplicar', async () => {
+    const m = await enSegundoPlano();
+    await esperar();
+    m.ctl
+      .expectOne(AVANCE)
+      .flush({ ...BASE, totalFilas: 6000, filasCorrectas: 5999, filasConError: 1, errores: [] });
+    await asentar(m.f);
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('IT-315 E1: un corte al consultar el avance se dice y se vuelve a consultar solo', async () => {
     const m = await enSegundoPlano();
     await esperar();
