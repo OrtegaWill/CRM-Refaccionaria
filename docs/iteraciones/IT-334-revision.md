@@ -14,3 +14,11 @@
 - Menor: el pendiente de H4 sigue abierto. El `LIKE '%q%'` de `BuscarIdsAsync` todavía corre en cada búsqueda, sin medirlo con volumen.
 - No verificado: la batería completa en la CI (no hay PR).
 - Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 2 (39b3b499): PASA
+- Exclusividad: PASA (Conceptos.cs, ConceptosPruebas.cs, LEEME de CAT y ficha, todos reservados).
+- Repetición sin duplicados: PASA. `EditarAsync` (`Conceptos.cs:272`) envuelve la transacción entera en `ReintentoDeOperacion`: bitácora y evento (`:393`) viven dentro y `ConexionOperacion.cs:132` revierte antes de repetir; con clave no repite (`ReintentoDeOperacion.cs`, transacción ajena) y repite el filtro de idempotencia. Edición de sustituto no escribe historial.
+- Determinismo: PASA por diseño (`ConceptosPruebas.cs:213-222`). Retiene B y D y suelta con A y C ya bloqueados (`FOR UPDATE NOWAIT`), así que el bloqueo mutuo ocurre siempre; aserta 422 y `cat.concepto.sustituto_no_valido` sin clave y con clave (`:188-190`, `:226-228`).
+- Build Release -warnaserror: rc=0. `Catalogo.ConceptosPruebas` con el MySQL compartido y candados: Failed: 0, Passed: 22, Skipped: 0, Total: 22. H8 repetida 2 veces: Failed: 0, Passed: 2;Failed: 0, Passed: 2. Fallas: ninguna
+- No verificado: la CI (no hay PR). La carga del servidor estaba arriba de 11, solo se corrió lo filtrado.
+- Limpieza: sin procesos ni contenedores propios.
