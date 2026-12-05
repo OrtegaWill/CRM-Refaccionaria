@@ -23,6 +23,8 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.',
   'fin.abono.saldo_favor_usado':
     'El saldo a favor que generó este abono ya se usó. Deshaz primero esa aplicación y vuelve a intentar.',
+  'fin.abono.devuelto_a_saldo_favor':
+    'No se puede revertir este abono: una devolución ya pasó a saldo a favor dinero abonado a uno de sus documentos. Mientras sea así, no se revierte ningún abono de ese documento.',
   'fin.saldo_favor.insuficiente': 'El saldo a favor no alcanza.',
   'pos.reembolso.excede_pagado': 'Se intenta devolver más de lo que se pagó en ese pago.',
   'pos.reembolso.forma_no_permitida':

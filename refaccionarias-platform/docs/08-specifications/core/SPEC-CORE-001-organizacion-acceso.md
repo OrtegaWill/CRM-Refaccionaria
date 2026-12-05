@@ -14,7 +14,7 @@ Que cada persona entre solo a lo que le corresponde, en su sucursal, y que el re
 
 ## 2. Alcance
 
-Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos; bloqueo de pantalla manual (sin bloqueo por inactividad, DEC-092); roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración, que se entrega como el comando `primera-configuracion` del servidor (DEC-117).
+Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos; consulta del historial de accesos de un usuario; bloqueo de pantalla manual (sin bloqueo por inactividad, DEC-092); roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración, que se entrega como el comando `primera-configuracion` del servidor (DEC-117).
 
 No incluye: Terminales (SPEC-SYN-001); autorizaciones, bitácora y parámetros (SPEC-CORE-002); licenciamiento y consola central (V1).
 
@@ -26,7 +26,7 @@ No incluye: Terminales (SPEC-SYN-001); autorizaciones, bitácora y parámetros (
 | Reglas | BR-CORE-001, 002, 010, 013 |
 | Historias | US-CORE-001 a 004 |
 | Casos de uso | UC-CORE-01, 02, 03 |
-| Criterios de aceptación | AC-CORE-01, 02; CP-CORE-50 a 53 |
+| Criterios de aceptación | AC-CORE-01, 02, 09; CP-CORE-50 a 53, 61 a 66 |
 
 ## 4. Entidades y modelo de datos
 
@@ -43,6 +43,19 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Usuarios | `GET`, `POST`, `PUT /core/usuarios`; `POST /{id}/bloquear`, `/asignaciones` | `core.usuario.administrar` |
 | Roles y permisos | `GET`, `POST`, `PUT /core/roles`; `GET /core/permisos` | `core.rol.administrar` |
 | Mis permisos | `GET /core/sesiones/permisos` | Sesión |
+| Historial de accesos de un usuario | `GET /core/usuarios/{id}/accesos?pagina&tamano` | `core.usuario.administrar` |
+
+### 5.1 Historial de accesos (FR-CORE-006; DEC-226, SC-027)
+
+- **Quién lo ve:** quien tiene `core.usuario.administrar` con alcance de toda la empresa, igual que el resto de `/core/usuarios` (DEC-099). No hay permiso nuevo.
+- **De quién:** de un usuario visible para la empresa de la sesión (DEC-091). Otro usuario, de otra empresa u organización, responde 404 `core.no_existe`, igual que uno inexistente.
+- **Qué filas:** solo las de sucursales de la empresa de la sesión (BR-CORE-001). Los accesos del mismo usuario en sucursales de otra empresa no se devuelven ni se cuentan. **Provisional (duda A2):** las filas sin sucursal no se devuelven.
+- **Respuesta:** `{ datos, pagina, tamano, total }`, tamaño máximo 200, del más reciente al más antiguo.
+- **Elemento:** `{ id, usuarioId, sucursalId, estado: "activa"|"cerrada"|"rechazada", motivo, fecha, cerradaEn, dispositivoId }`. `fecha` es la del inicio o del intento. Una sesión vencida que nadie cerró se sigue informando como `activa`: el estado es el guardado, no indica que alguien esté conectado. Las renovaciones no agregan filas.
+- **Nunca se devuelve** contraseña, token, resumen de token ni dato de la prueba de posesión. La respuesta lleva `Cache-Control: no-store`.
+- **Solo lectura:** no crea, cambia ni borra filas; no cierra sesiones (H-30 B).
+- **Errores:** 400 `core.peticion_mal_formada` (paginación); 401; 403 `core.permiso.denegado`; 404 `core.no_existe`.
+- **Conservación (duda A3, provisional por DEC-226):** no se purga ningún acceso hasta decidir el plazo.
 
 ## 6. Flujos
 
@@ -68,7 +81,7 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 
 ## 9. Seguridad
 
-Contraseñas con derivación resistente y sal. Tokens de renovación guardados solo como resumen. Los permisos no viajan en el token. Toda ruta declara su permiso; una ruta sin permiso declarado hace fallar el arranque.
+Contraseñas con derivación resistente y sal. Tokens de renovación guardados solo como resumen. Los permisos no viajan en el token. Toda ruta declara su permiso; una ruta sin permiso declarado hace fallar el arranque. El motivo real de un rechazo solo se muestra en el historial de accesos, a quien puede administrar usuarios; la respuesta al inicio de sesión sigue sin revelarlo.
 
 ## 10. Pruebas
 
@@ -80,11 +93,11 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 |---|---|
 | Entidades | `Organizacion`, `Empresa`, `Sucursal`, `Usuario`, `Rol`, `Permiso`, `AsignacionRol`, `Sesion` |
 | Contratos | `Core.Contratos.IContextoOperacion`, `IPermisos` |
-| Casos de uso | `IniciarSesion`, `RenovarSesion`, `CerrarSesion`, `CrearEmpresa`, `CrearSucursal`, `SuspenderSucursal`, `CrearUsuario`, `BloquearUsuario`, `AsignarRol`, `DefinirRol`, `ConfigurarPrimeraVez` |
+| Casos de uso | `IniciarSesion`, `RenovarSesion`, `CerrarSesion`, `CrearEmpresa`, `CrearSucursal`, `SuspenderSucursal`, `CrearUsuario`, `BloquearUsuario`, `AsignarRol`, `DefinirRol`, `ConfigurarPrimeraVez`, `ConsultarHistorialDeAccesos` |
 | Infraestructura | Canal de peticiones; filtro de aislamiento en la capa de datos; registro de permisos declarados por los módulos |
 | Rutas (DEC-067) | grupo `Sesiones`, grupo `Empresas`, grupo `Sucursales`, grupo `Usuarios`, grupo `Roles` |
 | Migraciones | Las nueve tablas; permisos y roles semilla |
-| Interfaz | Cascarón de la aplicación: inicio de sesión, menú por módulos habilitados y permisos, bloqueo de pantalla; administración de usuarios, roles y sucursales; asistente inicial |
+| Interfaz | Cascarón de la aplicación: inicio de sesión, menú por módulos habilitados y permisos, bloqueo de pantalla; administración de usuarios, roles y sucursales; asistente inicial. En el detalle del usuario, sección «Historial de accesos»: fecha y hora, resultado, motivo en español, sucursal y terminal, con paginación y operable con teclado |
 | Orden | 1) estructura de la solución y pruebas de arquitectura; 2) organización, empresa, sucursal; 3) usuarios y sesión; 4) permisos y canal; 5) aislamiento; 6) roles semilla; 7) cascarón; 8) asistente inicial |
 
 ## 12. Preguntas abiertas

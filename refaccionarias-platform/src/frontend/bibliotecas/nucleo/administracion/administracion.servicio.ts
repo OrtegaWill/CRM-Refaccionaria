@@ -4,6 +4,7 @@ import { Observable, firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
 import { ErrorUi, errorUi } from './administracion.errores';
 import type {
+  Acceso,
   AccionDeSucursal,
   AccionDeUsuario,
   Asignacion,
@@ -77,6 +78,14 @@ export class AdministracionServicio {
 
   obtenerUsuario(id: string): Promise<Resultado<Usuario>> {
     return this.llamar(this.http.get<Usuario>(`${this.base}/usuarios/${id}`));
+  }
+
+  /** Historial de accesos (FR-CORE-006): solo lectura, del más reciente al más antiguo. */
+  listarAccesos(usuarioId: string, consulta: ConsultaDeLista): Promise<Resultado<Pagina<Acceso>>> {
+    const params = this.paginar(consulta);
+    return this.llamar(
+      this.http.get<Pagina<Acceso>>(`${this.base}/usuarios/${usuarioId}/accesos`, { params }),
+    );
   }
 
   crearUsuario(datos: DatosDeUsuarioNuevo): Promise<Resultado<UsuarioCreado>> {

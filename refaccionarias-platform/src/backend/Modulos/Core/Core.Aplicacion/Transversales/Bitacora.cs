@@ -49,8 +49,18 @@ public sealed record RegistroDeBitacoraDto(
 public sealed record ConsultaDeBitacora(
     DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? UsuarioId, string? Entidad, Guid? EntidadId, string? Accion, ParametrosDePagina Pagina);
 
-/// <summary>Consulta de la bitácora de la empresa de la sesión, de lo más reciente a lo más antiguo. No hay operación de cambio ni de borrado.</summary>
-public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contexto, IPermisos permisos, IEnumerable<CamposReservadosDeBitacora> reservados)
+/// <summary>
+/// Consulta de la bitácora de la empresa de la sesión, de lo más reciente a lo más antiguo. No hay operación de cambio ni de borrado.
+/// Solo entrega las sucursales donde la persona tiene <c>core.bitacora.consultar</c>, más las entradas sin sucursal, y abre los campos
+/// reservados con el permiso que tiene en la sucursal de cada registro (DEC-220; BR-CORE-001, BR-CORE-003).
+/// </summary>
+public sealed class ConsultarBitacora(
+    ComandosSql sql,
+    IContextoOperacion contexto,
+    IPermisos permisos,
+    IRepositorioAsignaciones asignaciones,
+    IPermisosDeAdministracion administracion,
+    IEnumerable<CamposReservadosDeBitacora> reservados)
 {
     /// <summary>Lo que se entrega en lugar de un valor que el usuario no puede consultar.</summary>
     public const string Oculto = "[oculto]";
@@ -91,12 +101,22 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
         }
 
         var sesion = contexto.SesionRequerida;
-        const string Filtro =
+        var porSucursal = await PermisosPorSucursalAsync(sesion, cancelacion);
+        var visibles = porSucursal.Where(s => s.Value.Tiene(PermisosDeCore.BitacoraConsultar)).Select(s => s.Key).ToList();
+        if (visibles.Count == 0)
+        {
+            // Las entradas sin sucursal son de quien tiene el permiso en alguna (precisión de DEC-220).
+            return Resultado.Correcto(new PaginaDeDatos<RegistroDeBitacoraDto>([], consulta.Pagina.Pagina, consulta.Pagina.Tamano, 0));
+        }
+
+        var nombres = visibles.Select((_, i) => "@sucursal" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        var filtro =
             " FROM core_bitacora b LEFT JOIN core_usuario u ON u.id = b.usuario_id WHERE b.empresa_id = @empresa AND b.creado_en >= @desde AND b.creado_en <= @hasta"
+            + " AND (b.sucursal_id IS NULL OR b.sucursal_id IN (" + string.Join(", ", nombres) + "))"
             + " AND (@usuario IS NULL OR b.usuario_id = @usuario) AND (@entidad IS NULL OR b.entidad = @entidad)"
             + " AND (@entidadId IS NULL OR b.entidad_id = @entidadId) AND (@accion IS NULL OR b.accion = @accion)";
-        var parametros = new (string, object?)[]
-        {
+        (string, object?)[] parametros =
+        [
             ("@empresa", sesion.EmpresaId),
             ("@desde", consulta.Desde),
             ("@hasta", consulta.Hasta),
@@ -104,37 +124,54 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
             ("@entidad", string.IsNullOrWhiteSpace(consulta.Entidad) ? null : consulta.Entidad),
             ("@entidadId", consulta.EntidadId),
             ("@accion", string.IsNullOrWhiteSpace(consulta.Accion) ? null : consulta.Accion),
-        };
+            .. visibles.Select((id, i) => (nombres[i], (object?)id)),
+        ];
 
-        var sinPermiso = new List<CamposReservadosDeBitacora>();
-        foreach (var reservado in reservados)
-        {
-            if (!await permisos.TieneAsync(reservado.Permiso, cancelacion))
-            {
-                sinPermiso.Add(reservado);
-            }
-        }
+        // Una entrada sin sucursal se sigue evaluando con los permisos de la sucursal de la sesión.
+        var deLaSesion = Cerrados(await permisos.DeLaSesionAsync(cancelacion));
+        var cerradosPorSucursal = visibles.ToDictionary(id => id, id => Cerrados(porSucursal[id]));
 
-        var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + Filtro, cancelacion, parametros);
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + filtro, cancelacion, parametros);
         var filas = await sql.ListarAsync(
-            "SELECT b.id, b.creado_en, b.usuario_id, u.nombre, b.dispositivo_id, b.entidad, b.entidad_id, b.accion, b.valores_anteriores, b.valores_nuevos, b.autorizacion_id, b.correlacion"
-            + Filtro + " ORDER BY b.creado_en DESC, b.id DESC LIMIT @tamano OFFSET @saltar",
-            l => new RegistroDeBitacoraDto(
-                l.GetGuid(0),
-                ComandosSql.Fecha(l, 1),
-                l.IsDBNull(2) ? Sistema : new PersonaDto(l.GetGuid(2), l.IsDBNull(3) ? "Usuario" : l.GetString(3)),
-                ComandosSql.GuidONulo(l, 4),
-                l.GetString(5),
-                l.GetGuid(6),
-                l.GetString(7),
-                Json(l, 8, Ocultos(sinPermiso, l.GetString(5))),
-                Json(l, 9, Ocultos(sinPermiso, l.GetString(5))),
-                ComandosSql.GuidONulo(l, 10),
-                l.GetString(11)),
+            "SELECT b.id, b.creado_en, b.usuario_id, u.nombre, b.dispositivo_id, b.entidad, b.entidad_id, b.accion, b.valores_anteriores, b.valores_nuevos, b.autorizacion_id, b.correlacion, b.sucursal_id"
+            + filtro + " ORDER BY b.creado_en DESC, b.id DESC LIMIT @tamano OFFSET @saltar",
+            l =>
+            {
+                var cerrados = ComandosSql.GuidONulo(l, 12) is { } sucursal ? cerradosPorSucursal[sucursal] : deLaSesion;
+                return new RegistroDeBitacoraDto(
+                    l.GetGuid(0),
+                    ComandosSql.Fecha(l, 1),
+                    l.IsDBNull(2) ? Sistema : new PersonaDto(l.GetGuid(2), l.IsDBNull(3) ? "Usuario" : l.GetString(3)),
+                    ComandosSql.GuidONulo(l, 4),
+                    l.GetString(5),
+                    l.GetGuid(6),
+                    l.GetString(7),
+                    Json(l, 8, Ocultos(cerrados, l.GetString(5))),
+                    Json(l, 9, Ocultos(cerrados, l.GetString(5))),
+                    ComandosSql.GuidONulo(l, 10),
+                    l.GetString(11));
+            },
             cancelacion,
             [.. parametros, ("@tamano", consulta.Pagina.Tamano), ("@saltar", consulta.Pagina.Saltar)]);
         return Resultado.Correcto(new PaginaDeDatos<RegistroDeBitacoraDto>(filas, consulta.Pagina.Pagina, consulta.Pagina.Tamano, total));
     }
+
+    /// <summary>
+    /// Lo que la persona puede en cada sucursal de la empresa de la sesión. Incluye las dadas de baja: su historia no desaparece.
+    /// </summary>
+    private async Task<IReadOnlyDictionary<Guid, ConjuntoDePermisos>> PermisosPorSucursalAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        var sucursales = await sql.ListarAsync(
+            "SELECT id FROM core_sucursal WHERE empresa_id = @empresa ORDER BY id", l => l.GetGuid(0), cancelacion, ("@empresa", sesion.EmpresaId));
+        var evaluables = await asignaciones.EvaluablesDelUsuarioAsync(sesion.UsuarioId, cancelacion);
+        return sucursales.ToDictionary(
+            id => id,
+            id => EvaluadorDePermisos.Evaluar(
+                new UbicacionEvaluable(id, sesion.EmpresaId, sesion.OrganizacionId), evaluables, administracion.ExigeAlcanceDeEmpresa));
+    }
+
+    /// <summary>Las declaraciones de campos reservados que estos permisos no abren.</summary>
+    private List<CamposReservadosDeBitacora> Cerrados(ConjuntoDePermisos concedidos) => [.. reservados.Where(r => !concedidos.Tiene(r.Permiso))];
 
     /// <summary>Los campos que no se entregan en un registro de <paramref name="entidad"/>.</summary>
     private static HashSet<string> Ocultos(IEnumerable<CamposReservadosDeBitacora> sinPermiso, string entidad) => sinPermiso

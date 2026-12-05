@@ -383,6 +383,10 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((true, "58"), (copia.Cuerpo.GetProperty("esCopia").GetBoolean(), copia.Propiedad("formato")));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));
         Assert.Equal("core.datos_invalidos", (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?formato=99", m.Cajero)).Codigo);
+
+        // CP-POS-58 (H-06 provisional, DEC-224): el original y la copia llevan la marca. Literal propio de la prueba (contrato, L4).
+        Assert.Equal(["DOCUMENTO DE PRUEBA"], c.Cuerpo.GetProperty("leyendas").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(["DOCUMENTO DE PRUEBA"], copia.Cuerpo.GetProperty("leyendas").EnumerateArray().Select(x => x.GetString()));
     }
 
     [Fact(Timeout = 300_000)]

@@ -1,5 +1,43 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 16:30: IT-361 integrada
+
+- PR 214 integrado (unión: compilación y arquitectura). En CI: 215 (IT-344). IT-343 en revisión ciclo 2; IT-362 falta integración final y mutación; IT-363 en curso.
+- Lección: una espera con `pgrep -f "dotnet test"` se detecta a sí misma y no termina; usar `pgrep -f "^dotnet test"`.
+
+## 5 de diciembre, 16:10: control
+
+- Integrada IT-360 (PR 213). En CI: 214 (IT-361) y 215 (IT-344). IT-343 en corrección. Lanzadas IT-362 (H-23) e IT-363 (C3). Siguiente iteración IT-364.
+
+## 5 de diciembre: IT-359 integrada
+
+- PR 212 integrado. En CI: 213 (IT-360), 214 (IT-361) y 215 (IT-344). IT-343 FALLA ciclo 1; relevo corrigiendo.
+
+## 5 de diciembre, 15:48: control
+
+- IT-360 (marca H-06) PASA, PR 213 en CI. Retiros con autorización detenidos: esperan decisión de Ortega (siguiente DEC-232). IT-361 FALLA ciclo 1 (mutación sin cubrir), en corrección. IT-343 e IT-344 en revisión. PR 212 en CI.
+
+## 5 de diciembre, 15:30: control
+
+- main en verde tras IT-357. IT-361 entregada (espera paquete con IT-360). En revisión IT-343 e IT-344; PR 212 actualizado con main, en CI. Quedan sin borrar por permiso denegado: node_modules de IT-343 y /tmp/claude-0/pruebas-IT-343.
+
+## 5 de diciembre: lanzadas IT-360 e IT-361
+
+- IT-343 entregada; cierra pendientes antes de revisarse con IT-344. Lanzadas IT-360 (retiros con autorización y comprobante de prueba) e IT-361 (último costo). Siguiente iteración IT-362.
+
+## 5 de diciembre: IT-357 e IT-358 integradas
+
+- PR 211 (unión local con main: arquitectura y 60/60) y PR 210. En CI: 212 (IT-359). IT-344 entregada, espera a IT-343 para revisarse en paquete. Siguiente iteración IT-360.
+- Documentos de cierre de E1 y propuestas V1-b y T1 (sin vigencia) en main. Sin programar: P-10 (retiros con autorización y marca de prueba, DEC-224).
+
+## 5 de diciembre: control tras DEC-231
+
+- IT-359 entregada y en revisión (Opus). En curso: IT-343, IT-344 y tres agentes de documentos. PR 210 (IT-358) espera a PR 211 (IT-357).
+
+## 5 de diciembre, 14:48: DEC-231, agentes de documentos en paralelo
+
+- Tres programadores (IT-343, 344, 359) y tres agentes sin compilación: cierre documental de E1 (`/root/wt/DOC-e1`), borrador de compras completas y cuentas por pagar, y preparación del taller (T1). Siguiente decisión DEC-232.
+
 ## 5 de diciembre, 14:40: control
 
 - Integradas H (PR 207) e IT-356 (209). En CI: 210 (IT-358) y 211 (IT-357). Lanzadas IT-343, IT-344 e IT-359. Siguiente iteración IT-360.
