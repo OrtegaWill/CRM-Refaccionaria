@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SuperposicionServicio } from '@ui';
+import { MENSAJES_FIS } from '@nucleo/fiscal';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -355,6 +356,29 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     expect(boton(capa(), 'Capturar datos fiscales')).not.toBeNull();
     expect(boton(capa(), 'Facturar')).toBeNull();
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('BR-FIS-001 (DEC-209): una fila guardada que el servidor no cuenta deja la venta sin datos y capturar explica por qué no se guarda', async () => {
+    const m = await montar();
+    estado(m);
+    await m.ver();
+    boton(m.el, 'Facturar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    previa(m, {
+      ...REVISION,
+      puedeFacturar: false,
+      impedimentos: [{ codigo: 'BR-FIS-001', mensaje: 'Sin datos fiscales válidos.' }],
+    });
+    await m.ver();
+    expect(texto('[data-sin-datos]')).toContain('factura global');
+    expect(capa().querySelector('[data-receptor]')).toBeNull();
+    expect(boton(capa(), 'Facturar')).toBeNull();
+    expect(MENSAJES_FIS['fis.receptor.publico_en_general']).toContain('público en general');
   });
 
   it('falta preparación: dice qué falta y quién lo resuelve', async () => {
