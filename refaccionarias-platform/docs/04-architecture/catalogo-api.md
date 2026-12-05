@@ -135,7 +135,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/cat/categorias`, `/marcas`, `/unidades`, `/impuestos` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
 | `/cat/listas-precio` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.consultar`; escritura `cat.precio.administrar` |
 | `/cat/precios` | `GET`, `POST`; `POST /cambio-masivo`; `POST /{id}/cancelar` (no hay `PUT`: un precio no se edita, se cancela y se crea otro) | `cat.precio.consultar`; escritura `cat.precio.administrar` |
-| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar` |
+| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar`; `PUT` exige además `cat.precio.administrar` con alcance de empresa (DEC-209, IT-215) |
 | `/cat/importaciones` | `POST` (archivo, `simular`); `GET`; `GET /{id}`; `GET /plantilla` | `cat.producto.administrar` |
 | `/aut/vehiculos/marcas`, `/modelos`, `/configuraciones` | `GET` en cascada | `cat.producto.consultar` |
 | `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
@@ -625,7 +625,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/conceptos/{id}/equivalencias` | `cat.producto.administrar` | Sí |
 | PUT | `/conceptos/{id}/equivalencias/{equivalenciaId}` | `cat.producto.administrar` | Sí |
 | GET | `/margenes-minimos` | `cat.costo.consultar` | No |
-| PUT | `/margenes-minimos` | `cat.costo.consultar` | Sí |
+| PUT | `/margenes-minimos` | `cat.costo.consultar` y `cat.precio.administrar` (empresa) | Sí |
 | POST | `/importaciones` | `cat.producto.administrar` | Sí |
 | GET | `/importaciones/plantilla` | `cat.producto.administrar` | No |
 | GET | `/importaciones` | `cat.producto.administrar` | No |
