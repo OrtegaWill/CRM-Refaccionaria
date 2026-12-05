@@ -26,5 +26,6 @@ La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abi
 - Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
 - Cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 - El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
+- Un costo nuevo que se anote en la bitácora se agrega a `CamposReservadosDeBitacora` en `CatalogoModulo` (hoy `costoReferencia`; CP-CORE-59). El margen mínimo no se oculta ahí (SPEC-CORE-002 §9).
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
 - Pruebas: `Pruebas/Integracion/Catalogo`.
