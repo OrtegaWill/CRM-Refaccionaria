@@ -1,7 +1,7 @@
 /** Textos de los errores de cotizaciones por código (SPEC-VEN-002 §5.1). Ninguno revela el costo ni datos internos. */
 export const MENSAJES_COTIZACION: Readonly<Record<string, string>> = {
   'ven.cotizacion.ya_creada':
-    'Esa cotización ya existe con otro contenido: lo que enviaste no quedó guardado. Revisa lo que tiene guardada desde Cotizaciones.',
+    'Esa cotización ya existe con otro contenido: lo que enviaste no quedó guardado. Revisa desde Cotizaciones lo que quedó guardado.',
   'ven.cotizacion.vigencia_no_configurada':
     'No hay días de vigencia configurados para las cotizaciones. Avisa al administrador: no se puede cotizar hasta que los defina.',
   'ven.cotizacion.publico_general_no_permitido':
