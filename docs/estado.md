@@ -15,7 +15,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 **Fila de integración (DEC-229):** un programador tiene las ramas revisadas sin integrar, sus worktrees y las tandas; no toca IT-355.
 
-**IT-355 (H-45, sobre IT-353):** reserva `Modulos/Finanzas/`, sus pruebas y SPEC-FIN-001; ampliada (DEC-228) a `Ventas.Aplicacion/DevolverVenta.cs` y sus pruebas, `database/migrations/fin/0006_*`, `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`, las pruebas que cuentan migraciones, `catalogo-api.md` y SPEC-VEN-003.
+**IT-355 (H-45, sobre IT-353):** reserva `Modulos/Finanzas/`, sus pruebas y SPEC-FIN-001; ampliada (DEC-228) a `Ventas.Aplicacion/DevolverVenta.cs` y sus pruebas, `database/migrations/fin/0006_*`, `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`, las pruebas que cuentan migraciones, `catalogo-api.md`, SPEC-VEN-003 y `ModulosDeNegocioPruebas.cs` (una línea, bajo DEC-227).
 
 **Ola 1 (DEC-225):** IT-353 reanudada; reserva ampliada a `Pruebas/Integracion/Finanzas/CreditoPruebas.cs`, SPEC-FIN-001 y SPEC-VEN-001 (solo la precisión de H-48 A).
 
