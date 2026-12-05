@@ -582,4 +582,50 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         (await AccionAsync(e, admin, Id(v4), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
         Assert.Equal(Despues, await NoVersionadoAsync(e));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_213_C_01_un_tipo_propio_puede_pasar_a_un_padre_nuevo_que_viene_despues_en_el_archivo()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var v1 = await CargarAsync(e, admin, 1, PaqueteC01("Marca de prueba", "Modelo de prueba", "Tipo de prueba", "true", "Parte uno", "Parte dos"));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+
+        // TIPO-PRUEBA ya existe y va antes que TIPO-NUEVO, su padre, que se crea en esta misma carga.
+        var v2 = await CargarAsync(e, admin, 2, Zip([
+            Csv("marcas.csv", "clave,nombre\nMARCA-PRUEBA,Marca de prueba\nmarca-prueba,Otra marca de prueba\n"),
+            Csv("modelos.csv", "marca,clave,nombre\nMARCA-PRUEBA,MODELO-PRUEBA,Modelo de prueba\n"),
+            Csv("configuraciones.csv", "marca,modelo,anio,motor,region\nMARCA-PRUEBA,MODELO-PRUEBA,2020,Motor de prueba A,MX\n"),
+            Csv("tiposParte.csv", "clave,nombre,nivel,padre,dependeDeMotor\ntipo-prueba,Otro tipo de prueba,tipo,,true\nTIPO-PRUEBA,Tipo de prueba,tipo,TIPO-NUEVO,true\nTIPO-NUEVO,Tipo nuevo de prueba,categoria,,true\n"),
+            Csv("partes.csv", "numero,tipoParte,marcaParte,descripcion\nPRB-0001,TIPO-PRUEBA,,Parte uno\nPRB-0002,TIPO-PRUEBA,,Parte dos\n"),
+            Csv("aplicaciones.csv", Cabecera + Fila("PRB-0001")),
+            Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\nPRB-0001,PRB-0002,equivalente,Fuente de prueba,\n")]));
+        Assert.Equal("validada", v2.Propiedad("estado"));
+        const string Padre = "SELECT IFNULL(p.clave, '-') FROM aut_tipo_parte t LEFT JOIN aut_tipo_parte p ON p.id = t.padre_id WHERE t.clave = 'TIPO-PRUEBA'";
+        Assert.Equal("-", await e.ConsultarEscalarAsync<string>(Padre));
+        (await AccionAsync(e, admin, Id(v2), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        Assert.Equal("TIPO-NUEVO", await e.ConsultarEscalarAsync<string>(Padre));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_005_el_mismo_concepto_con_otras_mayusculas_o_con_otro_de_sus_codigos_es_una_fila_repetida()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var unidad = await e.UnidadAsync(admin);
+        (await e.ConceptoAsync(admin, unidad, "CON-1", extra: new { codigoSecundario = "SEC-PRUEBA", codigoBarras = "BAR-PRUEBA" })).Es(HttpStatusCode.Created);
+
+        var r = await CargarAsync(e, admin, 1, Paquete(
+            Fila("PRB-0001"), extras:
+            [
+                Csv("vinculos.csv", "codigoConcepto,numeroParte,tipoOpcion\nCON-1,PRB-0001,original\ncon-1,PRB-0001,original\nSEC-PRUEBA,PRB-0001,generica\nBAR-PRUEBA,PRB-0001,equivalente\n"),
+                Csv("numerosAlternos.csv", "codigoConcepto,numero\nCON-1,ALT-0001\ncon-1,alt 0001\nSEC-PRUEBA,ALT0001\nBAR-PRUEBA,Alt-0001\n"),
+            ]));
+
+        Assert.Equal("conErrores", r.Propiedad("estado"));
+        var errores = r.Cuerpo.GetProperty("errores").EnumerateArray().Select(x => (x.GetProperty("seccion").GetString(), x.GetProperty("codigo").GetString())).ToList();
+        Assert.Equal(3, errores.Count(x => x is ("vinculos", "aut.paquete.fila_repetida")));
+        Assert.Equal(3, errores.Count(x => x is ("numerosAlternos", "aut.paquete.fila_repetida")));
+        Assert.Equal(6, errores.Count);
+    }
 }

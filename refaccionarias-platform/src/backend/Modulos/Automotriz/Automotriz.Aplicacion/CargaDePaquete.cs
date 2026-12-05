@@ -229,7 +229,10 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
         }
     }
 
-    /// <summary>El código de CAT del concepto de la fila, si existe, está activo y es un producto (<c>aut.paquete.concepto_no_existe</c>).</summary>
+    /// <summary>
+    /// El concepto de la fila, si existe, está activo y es un producto (<c>aut.paquete.concepto_no_existe</c>). Devuelve su identificador para la llave de repetidos:
+    /// CAT admite el mismo concepto con otras mayúsculas, por su código secundario o por el de barras (BR-AUT-005).
+    /// </summary>
     private async Task<string?> ConceptoAsync(string seccion, FilaDePaquete f, CancellationToken ct)
     {
         var codigo = Texto(seccion, f, "codigoConcepto", 100, true);
@@ -238,13 +241,13 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
             return null;
         }
 
-        if (await conceptos.BuscarPorCodigoAsync(empresa, codigo, ct) is not { Estado: not "inactivo", Tipo: "producto" })
+        if (await conceptos.BuscarPorCodigoAsync(empresa, codigo, ct) is not { Estado: not "inactivo", Tipo: "producto" } concepto)
         {
             Error(seccion, f, "codigoConcepto", ErroresAutomotriz.PaqueteConceptoNoExiste, "CAT no tiene un producto activo con ese código.");
             return null;
         }
 
-        return codigo;
+        return concepto.Id.ToString();
     }
 
     /// <summary>La parte de referencia (número normalizado y marca de la parte) existe en el paquete o en el catálogo visible.</summary>
@@ -723,10 +726,9 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
     private async Task TiposAsync(SeccionDePaquete s, CancellationToken ct)
     {
         var creados = new List<FilaDePaquete>();
+        var propios = new List<(FilaDePaquete Fila, Guid Id, string Nombre, string Nivel, bool Depende, Guid? Padre)>();
         foreach (var f in s.Filas)
         {
-            var depende = ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor"));
-            var vacio = f.Valor("dependeDeMotor").Length == 0;
             var actual = (await sql.ListarAsync(
                 $"SELECT x.id, x.nombre, x.nivel, x.depende_de_motor, x.empresa_id, x.padre_id FROM aut_tipo_parte x WHERE {SqlDeAutomotriz.Visible("x")} AND x.clave = @k ORDER BY (x.empresa_id IS NULL) LIMIT 1",
                 l => (Id: l.GetGuid(0), Nombre: l.GetString(1), Nivel: l.GetString(2), Depende: l.GetInt32(3) != 0, Propia: !l.IsDBNull(4), Padre: Lectura.GuidONulo(l, 5)), ct, ("@e", Empresa), ("@k", f.Valor("clave")))).Primero();
@@ -734,22 +736,13 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
             {
                 _ = await sql.EjecutarAsync(
                     $"INSERT INTO aut_tipo_parte (id, empresa_id, clave, nombre, nivel, depende_de_motor, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @k, @nm, @nv, @d, {Utiles.ValoresDeCreacion})", ct,
-                    origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@k", f.Valor("clave")), ("@nm", f.Valor("nombre")), ("@nv", f.Valor("nivel")), ("@d", depende ?? true)));
+                    origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@k", f.Valor("clave")), ("@nm", f.Valor("nombre")), ("@nv", f.Valor("nivel")), ("@d", ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor")) ?? true)));
                 Contar(s.Nombre, "creados");
                 creados.Add(f);
             }
             else if (actual.Propia)
             {
-                var padre = f.Valor("padre").Length == 0 ? (Guid?)null : await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("padre")));
-                if (actual.Nombre != f.Valor("nombre") || actual.Nivel != f.Valor("nivel") || (!vacio && actual.Depende != depende) || (padre is not null && padre != actual.Padre))
-                {
-                    _ = await PendienteAsync("tipoParte", actual.Id, ct, padre: padre, texto: f.Valor("nombre"), nivel: f.Valor("nivel"), depende: vacio ? null : depende);
-                    Contar(s.Nombre, "actualizados");
-                }
-                else
-                {
-                    Contar(s.Nombre, "sinCambio");
-                }
+                propios.Add((f, actual.Id, actual.Nombre, actual.Nivel, actual.Depende, actual.Padre));
             }
             else
             {
@@ -761,6 +754,23 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         {
             var padre = await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("padre")));
             _ = await sql.EjecutarAsync("UPDATE aut_tipo_parte SET padre_id = @p WHERE empresa_id = @e AND clave = @k", ct, ("@p", padre), ("@e", Empresa), ("@k", f.Valor("clave")));
+        }
+
+        // Los propios van al final: su padre puede ser un tipo nuevo que viene más abajo en el archivo.
+        foreach (var (f, id, nombre, nivel, dependeActual, padreActual) in propios)
+        {
+            var depende = ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor"));
+            var vacio = f.Valor("dependeDeMotor").Length == 0;
+            var padre = f.Valor("padre").Length == 0 ? (Guid?)null : await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("padre")));
+            if (nombre != f.Valor("nombre") || nivel != f.Valor("nivel") || (!vacio && dependeActual != depende) || (padre is not null && padre != padreActual))
+            {
+                _ = await PendienteAsync("tipoParte", id, ct, padre: padre, texto: f.Valor("nombre"), nivel: f.Valor("nivel"), depende: vacio ? null : depende);
+                Contar(s.Nombre, "actualizados");
+            }
+            else
+            {
+                Contar(s.Nombre, "sinCambio");
+            }
         }
     }
 
