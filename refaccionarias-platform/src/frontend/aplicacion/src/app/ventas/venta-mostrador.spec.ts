@@ -552,6 +552,147 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       expect(diario.map((e) => e.documentoId)).toEqual(['op-reversa']);
     });
 
+    describe('IT-284: lo recuperado se anuncia como lo que es', () => {
+      type Anotada = Parameters<typeof anotarCobro>[0];
+      const anotada = (tipo: Anotada['tipo'], ruta?: Anotada['ruta'], conPago = true): Anotada => ({
+        usuarioId: 'ana',
+        tipo,
+        clave: 'k-284',
+        documentoId: 'doc-284',
+        pagoIds: conPago ? ['pg-284'] : [],
+        ...(ruta ? { ruta } : {}),
+      });
+      const texto = (m: M, selector: string) =>
+        (m.el.querySelector(selector)?.textContent ?? '').replace(/\s+/g, ' ').trim();
+      const sinSonda = { status: 400, statusText: 'Bad Request' };
+
+      const CASOS = [
+        {
+          nombre: 'venta',
+          entrada: anotada('venta', 'venta'),
+          consulta: `${VEN}/documentos/doc-284`,
+          sonda: `${POS}/ventas`,
+          si: 'El cobro anterior sí quedó registrado (folio A-000284). No se cobró de nuevo.',
+          no: 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+          ultima: 'Última venta: folio A-000284',
+        },
+        {
+          nombre: 'pendiente',
+          entrada: anotada('pendiente', 'documento', false),
+          consulta: `${VEN}/documentos/doc-284`,
+          sonda: `${VEN}/documentos`,
+          si: 'La venta que quedó pendiente de cobro sí se registró (folio A-000284). No se repitió.',
+          no: 'La venta que se iba a dejar pendiente de cobro no quedó registrada. Captura la venta de nuevo.',
+          ultima: 'Documento pendiente de cobro: folio A-000284',
+        },
+        {
+          nombre: 'venta a crédito',
+          entrada: anotada('credito', 'documento', false),
+          consulta: `${VEN}/documentos/doc-284`,
+          sonda: `${VEN}/documentos`,
+          si: 'La venta a crédito anterior sí quedó registrada (folio A-000284). No se repitió.',
+          no: 'La venta a crédito anterior no quedó registrada. Captura la venta de nuevo.',
+          ultima: 'Venta a crédito: folio A-000284',
+        },
+        {
+          nombre: 'cobro de un documento',
+          entrada: anotada('documento', 'cobro'),
+          consulta: `${POS}/pagos/pg-284`,
+          sonda: `${POS}/cobros`,
+          si: 'El cobro anterior de un documento sí quedó registrado. No se cobró de nuevo.',
+          no: 'El cobro anterior de un documento no quedó registrado. Cóbralo de nuevo desde Pendientes.',
+          ultima: 'Cobro de un documento registrado.',
+        },
+        {
+          nombre: 'reversa de abono (reembolso)',
+          entrada: anotada('documento', 'reembolso'),
+          consulta: `${POS}/pagos/pg-284`,
+          sonda: `${POS}/reembolsos`,
+          si: 'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
+          no: 'La reversa de abono anterior no quedó registrada. Repítela en Crédito, Abonos.',
+          ultima: null,
+        },
+      ];
+
+      for (const c of CASOS) {
+        const responder = (p: { flush: (cuerpo: object) => void }) =>
+          p.flush(
+            c.consulta.includes('/pagos/')
+              ? { pagoId: 'pg-284', documentoId: 'doc-284', importe: -25 }
+              : { id: 'doc-284', folio: 'A-000284', total: 116 },
+          );
+
+        it(`${c.nombre} que sí llegó: su aviso, y comprobante solo si lo hay`, async () => {
+          anotarCobro(c.entrada);
+          const m = await montar();
+          responder(m.ctl.expectOne(c.consulta));
+          await asentar(m.f);
+          expect(texto(m, '[data-recuperacion]')).toBe(c.si);
+          if (c.ultima === null) {
+            expect(m.el.querySelector('[data-ultima-venta]')).toBeNull();
+            expect(m.el.querySelector('[data-reimprimir]')).toBeNull();
+          } else {
+            expect(texto(m, '[data-ultima-venta]')).toContain(c.ultima);
+            expect(texto(m, '[data-reimprimir]')).toBe('Imprimir comprobante');
+          }
+          expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
+          expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+          m.ctl.verify();
+        });
+
+        it(`${c.nombre} que no llegó: dice qué repetir y dónde`, async () => {
+          anotarCobro(c.entrada);
+          const m = await montar();
+          m.ctl.expectOne(c.consulta).flush({}, { status: 404, statusText: 'x' });
+          await asentar(m.f);
+          m.ctl
+            .expectOne((r) => r.url === c.sonda && r.body === null)
+            .flush({ codigo: 'core.peticion_mal_formada' }, sinSonda);
+          await asentar(m.f);
+          expect(texto(m, '[data-recuperacion]')).toBe(c.no);
+          expect(m.el.querySelector('[data-ultima-venta]')).toBeNull();
+          expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+        });
+      }
+
+      it('de ruta desconocida y que sí llegó: no la llama venta ni ofrece comprobante', async () => {
+        anotarCobro(anotada('documento'));
+        const m = await montar();
+        m.ctl.expectOne(`${POS}/pagos/pg-284`).flush({ pagoId: 'pg-284' });
+        await asentar(m.f);
+        expect(texto(m, '[data-recuperacion]')).toBe(
+          'La operación de caja anterior sí quedó registrada. No se repitió.',
+        );
+        expect(m.el.querySelector('[data-reimprimir]')).toBeNull();
+      });
+
+      it('reversa apartada sin red y consultada después: el aviso sigue siendo de la reversa', async () => {
+        anotarCobro(anotada('documento', 'reembolso'));
+        const m = await montar();
+        expect(texto(m, '[data-recuperacion]')).toBe(
+          'Había una reversa de abono sin confirmar. Consultando si quedó registrada…',
+        );
+        m.ctl.expectOne(`${POS}/pagos/pg-284`).error(new ProgressEvent('error'));
+        await asentar(m.f);
+        (m.el.querySelector('[data-consultar-anterior]') as HTMLButtonElement).click();
+        await asentar(m.f);
+        m.ctl.expectOne(`${POS}/pagos/pg-284`).flush({ pagoId: 'pg-284' });
+        await asentar(m.f);
+        expect(texto(m, '[data-recuperacion]')).toBe(
+          'La reversa de abono anterior sí quedó registrada. No se devolvió el dinero otra vez.',
+        );
+        expect(m.el.querySelector('[data-ultima-venta]')).toBeNull();
+      });
+
+      it('el abono no se recupera en Venta: ni consulta ni avisa', async () => {
+        anotarCobro(anotada('abono', 'cobro'));
+        const m = await montar();
+        m.ctl.expectNone(`${POS}/pagos/pg-284`);
+        expect(m.el.querySelector('[data-recuperacion]')).toBeNull();
+        expect(localStorage.getItem('pos.diario-de-cobros')).not.toBeNull();
+      });
+    });
+
     it('IT-049 punto 5: al recargar sin red solo se puede consultar; no se congela la captura y se libera al saber (404)', async () => {
       const { m, original } = await conRespuestaPerdida();
       const documentoId = original.request.body.documentoId;
