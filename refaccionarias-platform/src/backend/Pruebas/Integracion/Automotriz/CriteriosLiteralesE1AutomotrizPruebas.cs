@@ -284,20 +284,43 @@ public sealed class CriteriosLiteralesE1AutomotrizPruebas(MySqlDesechable mysql)
         await LaCuatroQuedaCompletaAlActivarlaAsync(e, admin, nueva.Cuerpo.GetProperty("id").GetString()!);
     }
 
-    [Fact(Timeout = 480_000, Skip = "Defecto abierto (IT-336): reenviar el archivo de una versión incompleta no la reanuda, la devuelve como está (SPEC-AUT-001 §5.1). Quitar al corregirlo.")]
+    [Fact(Timeout = 480_000)]
     public async Task AC_AUT_04_reenviar_el_archivo_de_una_version_4_incompleta_la_reanuda_sin_duplicar()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
         var (admin, tres) = await ConLaVersionTresActivaAsync(e);
         var id = await ConLaCuatroIncompletaAsync(e, admin);
+        var antes = (await e.ObtenerAsync($"{Ruta}/{id}", admin)).Cuerpo.GetProperty("version").GetInt32();
 
-        // SPEC-AUT-001 §5.1: «si estaba incompleta continúa donde quedó (reanudar)».
+        // SPEC-AUT-001 §5.1: «si estaba incompleta continúa donde quedó (reanudar)»; más de 5,000 filas responde 202 «cargando».
         var reenvio = await CargarAsync(e, admin, 4, ArchivoDeLaCuatro);
+        reenvio.Es(HttpStatusCode.Accepted);
         Assert.Equal(id, reenvio.Cuerpo.GetProperty("id").GetString());
-        _ = await CorrerAsync(e);
+        Assert.Equal("cargando", reenvio.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(FilasALaMitad, reenvio.Cuerpo.GetProperty("filasProcesadas").GetInt32());
+        Assert.Equal(antes + 1, reenvio.Cuerpo.GetProperty("version").GetInt32());
+        Assert.Equal(3001, await e.ContarAsync("aut_aplicacion"));
+        Assert.Equal(2, await e.ContarAsync("aut_version_catalogo"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad_id = UUID_TO_BIN('{id}') AND accion = 'reanudar'"));
+        await LaTresSigueActivaYCompletaAsync(e, admin, tres);
+
+        // Un segundo reenvío ya la encuentra «cargando»: responde como siempre y no vuelve a reanudar.
+        (await CargarAsync(e, admin, 4, ArchivoDeLaCuatro)).Es(HttpStatusCode.OK);
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad_id = UUID_TO_BIN('{id}') AND accion = 'reanudar'"));
+
+        Assert.True(await CorrerAsync(e));
         var lista = await e.ObtenerAsync($"{Ruta}/{id}", admin);
         Assert.Equal("validada", lista.Cuerpo.GetProperty("estado").GetString());
+        // Lo ya cargado no se vuelve a aplicar: el resumen y las marcas son los de una sola pasada.
+        var resumen = lista.Cuerpo.GetProperty("resumen").GetProperty("aplicaciones");
+        Assert.Equal(5498, resumen.GetProperty("creados").GetInt32());
+        Assert.Equal(1, resumen.GetProperty("actualizados").GetInt32());
+        Assert.Equal(1, resumen.GetProperty("sinCambio").GetInt32());
+        Assert.Equal(1, resumen.GetProperty("retirados").GetInt32());
+        Assert.Equal(5498, await e.ContarAsync("aut_version_marca", $"version_catalogo_id = UUID_TO_BIN('{id}') AND accion = 'creada' AND tabla = 'aplicacion'"));
         await SinDuplicadosAsync(e);
         await LaTresSigueActivaYCompletaAsync(e, admin, tres);
+
+        await LaCuatroQuedaCompletaAlActivarlaAsync(e, admin, id);
     }
 }

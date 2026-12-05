@@ -84,12 +84,17 @@ public sealed class AdministrarVersiones(
                 await TomarCerrojoAsync(sesion, ct);
                 await Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Sustitucion, ct);
                 var existente = (await sql.ListarAsync(
-                    "SELECT id, hash FROM aut_version_catalogo WHERE empresa_id = @e AND numero = @n AND estado <> 'descartada'", l => (l.GetGuid(0), l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@n", numero))).Primero();
+                    "SELECT id, hash, estado FROM aut_version_catalogo WHERE empresa_id = @e AND numero = @n AND estado <> 'descartada'", l => (l.GetGuid(0), l.GetString(1), l.GetString(2)), ct, ("@e", sesion.EmpresaId), ("@n", numero))).Primero();
                 if (existente != default)
                 {
                     if (existente.Item2 != hash)
                     {
                         return Resultado.Fallo<ResultadoDeCarga>(ErroresAutomotriz.NumeroDeVersionConOtroContenido(numero));
+                    }
+
+                    if (existente.Item3 == "incompleta")
+                    {
+                        return Resultado.Correcto(new ResultadoDeCarga(await ReanudarAsync(sesion, existente.Item1, numero, contenido, ct), false, true));
                     }
 
                     var igual = (await ObtenerInternoAsync(sesion.EmpresaId, existente.Item1, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), ct))!;
@@ -157,6 +162,22 @@ public sealed class AdministrarVersiones(
                 return Resultado.Correcto(new ResultadoDeCarga(creada, true));
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// Reanuda una versión «incompleta» con el mismo archivo (SPEC-AUT-001 §5.1): vuelve a «cargando» y a la cola. <c>filas_procesadas</c> y el resumen no se tocan,
+    /// así que el procesador sigue en el lote que falta. Corre dentro de la transacción de la carga, bajo el cerrojo de versión.
+    /// </summary>
+    private async Task<VersionDto> ReanudarAsync(SesionActual sesion, Guid id, int numero, byte[] contenido, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            $"UPDATE aut_version_catalogo SET estado = 'cargando', contenido = @c, intentos = 0, detalle = NULL, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e AND estado = 'incompleta'",
+            ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", contenido)));
+        var reanudada = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), ct, propia: true))!;
+        await registro.BitacoraAsync(
+            "aut_version_catalogo", id, "reanudar", new Dictionary<string, object?> { ["estado"] = "incompleta" },
+            new Dictionary<string, object?> { ["estado"] = "cargando", ["numero"] = numero, ["filasProcesadas"] = reanudada.FilasProcesadas }, ct);
+        return reanudada;
     }
 
     public async Task<Resultado<PaginaDeDatos<VersionDto>>> ListarAsync(SesionActual sesion, string? estado, ParametrosDePagina pagina, CancellationToken cancelacion)
