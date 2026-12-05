@@ -48,10 +48,10 @@ internal static class RutasDeCrm
             }
 
             return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeInteracciones(tercero.Value, ParametrosDeConsulta.Texto(http, "tipo"), relacionado, desde, hasta), pagina, ct));
-        }).ConSesion();
+        }).ConSesion().LecturaHistorica();
 
         grupo.MapGet("/interacciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarInteracciones caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
 
         grupo.MapPost("/tareas", async (HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
         {
@@ -75,10 +75,10 @@ internal static class RutasDeCrm
 
             var filtro = new FiltroDeTareas(ParametrosDeConsulta.Texto(http, "alcance"), responsable, sin, ParametrosDeConsulta.Texto(http, "estado"), ParametrosDeConsulta.Texto(http, "vencimiento"), tercero);
             return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, filtro, pagina, ct));
-        }).ConSesion();
+        }).ConSesion().LecturaHistorica();
 
         grupo.MapGet("/tareas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
 
         grupo.MapPut("/tareas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
         {
@@ -115,7 +115,7 @@ internal static class RutasDeCrm
 
             var filtro = new FiltroDeSeguimientoCrm(ParametrosDeConsulta.Texto(http, "tipo"), ParametrosDeConsulta.Texto(http, "vista"), responsable, tercero);
             return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, filtro, pagina, ct));
-        }).ConSesion();
+        }).ConSesion().LecturaHistorica();
 
         grupo.MapGet("/indicadores", async (HttpContext http, IContextoOperacion c, ConsultarIndicadores caso, CancellationToken ct) =>
         {
