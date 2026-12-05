@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Aplicacion;
 using Plataforma.Compras.Contratos;
@@ -24,6 +25,10 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeCompras>();
 
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCompras>();
+
+        // Los costos que COM anota en la bitácora solo se entregan con el permiso de costos (BR-CORE-003; mecanismo de IT-158).
+        servicios.AddSingleton(new CamposReservadosDeBitacora(
+            PermisosDeCatalogo.CostoConsultar, [CamposDeCostoEnBitacora.ImporteTotal, CamposDeCostoEnBitacora.CostoUnitario, CamposDeCostoEnBitacora.Importe]));
 
         // INV es obligatorio para productos, pero un módulo deshabilitado para la empresa responde com.inventarios.modulo_no_disponible y no un 500.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
