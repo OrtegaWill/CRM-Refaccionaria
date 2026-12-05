@@ -155,4 +155,41 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     const metodos = Object.getOwnPropertyNames(FinanzasServicio.prototype);
     expect(metodos.some((m) => /editar|borrar|eliminar|ajustarSaldo/i.test(m))).toBe(false);
   });
+
+  it('DEC-214 (IT-285): el abono y su reversa llevan el plazo de caja (30 s); las lecturas de FIN, no', () => {
+    void api.cobrarAbono(
+      {
+        documentoTipo: 'fin.abono',
+        documentoId: 'ab-9',
+        pagos: [{ pagoId: 'pg-9', formaPagoId: 'efectivo', importe: 12.34 }],
+        abono: { terceroId: 't-9' },
+      },
+      K,
+    );
+    const cobro = ctl.expectOne(`${POS}/cobros`);
+    expect(cobro.request.timeout).toBe(30_000);
+    cobro.flush({});
+    void api.revertirAbono(
+      {
+        tipo: 'abono',
+        abonoId: 'ab-9',
+        operacionId: 'rv-9',
+        motivoId: 'mo-9',
+        reembolsos: [],
+        version: 3,
+      },
+      K,
+    );
+    const reversa = ctl.expectOne(`${POS}/reembolsos`);
+    expect(reversa.request.timeout).toBe(30_000);
+    reversa.flush({});
+    void api.obtenerAbono('ab-9');
+    const lectura = ctl.expectOne(`${BASE}/abonos/ab-9`);
+    expect(lectura.request.timeout).toBeUndefined();
+    lectura.flush({});
+    void api.guardarCredito('t-9', { limite: 10, diasPlazo: 5, version: 1 }, K);
+    const credito = ctl.expectOne(`${BASE}/creditos/t-9`);
+    expect(credito.request.timeout).toBeUndefined();
+    credito.flush({});
+  });
 });

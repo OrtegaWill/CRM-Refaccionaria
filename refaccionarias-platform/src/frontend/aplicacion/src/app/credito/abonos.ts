@@ -10,8 +10,9 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { FinanzasServicio } from '@nucleo/finanzas';
+import { cobrosPendientesDe } from '@nucleo/pos';
 import type { Abono } from '@nucleo/finanzas';
-import { Boton, Insignia, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, Insignia, SuperposicionServicio } from '@ui';
 import { ColumnaTabla } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -20,17 +21,20 @@ import { abrirComprobante } from '../ventas/comprobante';
 import { AbonoFormulario } from './abono-formulario';
 import { importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
-import { ReversaAbono } from './reversa-abono';
+import { ReversaAbono, esEntradaDeReversa } from './reversa-abono';
 
 /**
  * Abonos (IT-038; SPEC-FIN-001 §5.1, FR-FIN-004, BR-FIN-003). Se registra un abono (el dinero entra por caja) y se revierte
  * uno registrado por error, con autorización. Un abono no se edita ni se borra: se revierte completo y se vuelve a capturar.
  * Registrar y revertir mueven dinero de caja, así que piden también `pos.cobro.registrar`. Reimprimir un comprobante anterior
  * (IT-106; FR-POS-005) lo pide también, con la caja encendida (`venPos`): siempre sale como copia.
+ *
+ * Al volver a la lista (IT-285) se avisa si quien atiende dejó un abono o una reversa sin confirmar: se resuelve abriendo
+ * «Registrar abono» o «Revertir» de ese abono, que consultan antes de dejar mandar otro.
  */
 @Component({
   selector: 'app-abonos',
-  imports: [Boton, Insignia, ListaInv, SelectorTercero],
+  imports: [Aviso, Boton, Insignia, ListaInv, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Abonos"
@@ -50,6 +54,22 @@ import { ReversaAbono } from './reversa-abono';
         <button encabezado uiBoton type="button" variante="primario" data-nuevo (click)="nuevo()">
           Registrar abono
         </button>
+      }
+      @if (puedeCobrar() && enDuda(); as d) {
+        <ui-aviso filtros tono="advertencia" titulo="Envío sin confirmar" data-en-duda>
+          @if (d.abonos > 0) {
+            <span data-abono-en-duda>
+              Hay un abono del que no se sabe si quedó registrado. Abre «Registrar abono» para
+              consultarlo antes de cobrar otro.
+            </span>
+          }
+          @if (d.reversas > 0) {
+            <span data-reversa-en-duda>
+              Hay una reversa de abono de la que no se sabe si quedó registrada. Abre «Revertir» en
+              ese abono para consultarla antes de repetirla.
+            </span>
+          }
+        </ui-aviso>
       }
       <div filtros class="herramientas">
         <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
@@ -109,6 +129,17 @@ export class Abonos {
   private readonly cajaEncendida = inject(ENTORNO).banderas?.venPos === true;
   protected readonly puedeReimprimir = computed(() => this.cajaEncendida && this.puedeCobrar());
   protected readonly clienteId = signal<string | null>(null);
+  /** Cambia al cerrar un panel: el diario se vuelve a leer. */
+  private readonly lecturaDelDiario = signal(0);
+  /** Abonos y reversas de quien atiende que quedaron sin confirmar en el diario de cobros (IT-285). */
+  protected readonly enDuda = computed(() => {
+    this.lecturaDelDiario();
+    const usuario = this.sesion.usuario();
+    const l = usuario ? cobrosPendientesDe(usuario) : [];
+    const abonos = l.filter((e) => e.tipo === 'abono').length;
+    const reversas = l.filter((e) => e.tipo !== 'abono' && esEntradaDeReversa(e)).length;
+    return abonos + reversas > 0 ? { abonos, reversas } : null;
+  });
 
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Abono }>>('celdaEstado');
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Abono }>>('celdaAcciones');
@@ -132,7 +163,9 @@ export class Abonos {
       titulo: 'Registrar abono',
       ancho: 'amplio',
     });
-    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+    const listo = await firstValueFrom(ref.cerrado);
+    this.lecturaDelDiario.update((n) => n + 1);
+    if (listo) this.lista()?.recargar();
   }
 
   /** Toda impresión desde la lista es una reimpresión: copia, y queda en bitácora. */
@@ -148,6 +181,8 @@ export class Abonos {
       datos: { abono: a },
       ancho: 'amplio',
     });
-    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+    const listo = await firstValueFrom(ref.cerrado);
+    this.lecturaDelDiario.update((n) => n + 1);
+    if (listo) this.lista()?.recargar();
   }
 }

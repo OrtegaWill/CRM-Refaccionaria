@@ -224,7 +224,7 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/pos/pendientes-cobro` | `GET` | `pos.cobro.registrar` |
 | `/pos/ventas` | `POST` venta de mostrador con cobro; POS orquesta la confirmación de VEN y el pago en una transacción | `ven.venta.crear` y `pos.cobro.registrar` |
 | `/pos/cobros` | `POST` cobro de un documento ya confirmado: `documentoTipo` `ven.documento`, `fin.abono` (abono) o `ven.anticipo` | `pos.cobro.registrar`; abono, además `fin.abono.registrar`; anticipo, además `ven.anticipo.recibir` |
-| `/pos/reembolsos` | `POST` con `tipo` `cancelacion`, `devolucion`, `anticipo` o `abono`; `GET /pagos-reembolsables`. POS orquesta a VEN o a FIN | `pos.cobro.registrar`, el permiso de la operación (`ven.venta.cancelar`, `ven.devolucion.registrar`, `ven.anticipo.recibir`, `fin.abono.registrar`) y su autorización (`fin.abono.autorizar_reversa` para el abono) |
+| `/pos/reembolsos` | `POST` con `tipo` `cancelacion`, `devolucion`, `anticipo` o `abono`; `GET /pagos-reembolsables`. POS orquesta a VEN o a FIN | `pos.cobro.registrar`, el permiso de la operación (`ven.venta.cancelar`, `ven.devolucion.registrar`, `ven.anticipo.recibir`, `fin.abono.registrar`) y su autorización (`fin.abono.autorizar_reversa` para el abono). `version` es obligatoria en todos los tipos, también en el abono (la del abono; IT-285) |
 | `/pos/pagos/{pagoId}` | `GET` (recuperar una respuesta perdida; solo pagos del propio turno) | `pos.cobro.registrar` |
 | `/pos/comprobantes/{documentoId}` | `GET ?copia&formato` | `pos.cobro.registrar` |
 | `/fin/creditos/{terceroId}` | `GET`, `PUT` (la primera vez crea) | `fin.credito.administrar` |

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, httpConPlazo, llamarApi, parametros } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_FIN } from './finanzas.mensajes';
 import type {
@@ -39,10 +39,16 @@ export interface MotivoDeFinanzas {
  * sesión. **El abono no entra por `/fin/abonos`** (esa ruta responde 405): entra por `POST /pos/cobros` con
  * `documentoTipo: "fin.abono"`, y su reversa devuelve el dinero por `POST /pos/reembolsos`. No hay `PUT`, `PATCH` ni `DELETE`
  * de documentos, abonos, aplicaciones ni saldos: se corrigen con una reversa. Ninguna petición lleva un saldo.
+ *
+ * Plazo (H8, DEC-214; IT-285): el abono y su reversa son dinero de caja y llevan el mismo límite de espera que caja (30 s; vencido
+ * es «sin respuesta», nunca «no»). Solo ellos: sus pantallas ya anotan la ruta de la sonda (O1 de IT-267, IT-273), así que un 404
+ * al consultar no basta para decir «no». Las lecturas de FIN siguen sin plazo.
  */
 @Injectable({ providedIn: 'root' })
 export class FinanzasServicio {
   private readonly http = inject(HttpClient);
+  /** Solo para el abono y su reversa (`/pos/cobros` y `/pos/reembolsos`). */
+  private readonly caja = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get base(): string {
@@ -128,7 +134,7 @@ export class FinanzasServicio {
   /** El cobro del abono: un pago en el turno de quien atiende, que POS orquesta. */
   cobrarAbono(c: CobroDeAbonoPeticion, clave: string): Promise<ResultadoApi<AbonoRegistrado>> {
     return this.llamar(
-      this.http.post<AbonoRegistrado>(`${this.entorno.urlApi}/pos/cobros`, c, conClave(clave)),
+      this.caja.post<AbonoRegistrado>(`${this.entorno.urlApi}/pos/cobros`, c, conClave(clave)),
     );
   }
 
@@ -150,7 +156,7 @@ export class FinanzasServicio {
     clave: string,
   ): Promise<ResultadoApi<ReversaDeAbonoRegistrada>> {
     return this.llamar(
-      this.http.post<ReversaDeAbonoRegistrada>(
+      this.caja.post<ReversaDeAbonoRegistrada>(
         `${this.entorno.urlApi}/pos/reembolsos`,
         d,
         conClave(clave),
