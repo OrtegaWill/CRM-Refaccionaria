@@ -11,6 +11,20 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-324 (inventario en pantalla, sobre IT-312):** `conteo-detalle.ts`, ajuste y traspaso de `app/inventario/` y sus spec.
+
+**IT-325 (texto de cotizaciones, sobre IT-313):** `cotizaciones.mensajes.ts` y su spec.
+
+**IT-326 (indicadores de CRM, sobre IT-319):** `app/crm/indicadores.ts` y su spec.
+
+**IT-322 (pruebas literales de E1, 2026-12-05):** reserva `Pruebas/Integracion/Ventas/CriteriosLiteralesE1Pruebas.cs` (nuevo) y su ficha.
+
+**IT-323 (matriz de trazabilidad, 2026-12-05):** reserva `09-testing/matriz-trazabilidad.md` y su ficha.
+
+**2026-12-05:** IT-321 (`app/catalogo/importacion.*`; sobre IT-315).
+
+**2026-12-05:** IT-320 (`app/credito/` abono y abonos).
+
 **2026-12-05:** IT-319 (`app/cascaron/`, `crm/mis-pendientes`, `automotriz/ficha-parte`), IT-305 en curso sobre IT-316.
 
 **2026-12-05:** en cola IT-318 (CRM e índices, tras IT-310).

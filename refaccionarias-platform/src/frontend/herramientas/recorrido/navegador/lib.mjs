@@ -21,6 +21,9 @@ export const observado = {
 /** El 404 de `GET /pos/turnos/actual` («sin turno abierto») es esperado: no es un error (SPEC-POS-001 §5.1). */
 const esperado404 = (url) => /\/pos\/turnos\/actual$/.test(url);
 
+/** La dirección del recurso de un mensaje de consola, sin el origen: dice qué petición dio el 4xx. */
+export const deDonde = (m) => (m.location()?.url ?? '').replace(base, '').slice(0, 160);
+
 export async function lanzar() {
   return chromium.launch({ args: ['--no-sandbox'] });
 }
@@ -40,7 +43,7 @@ export async function entrar(b, nombre, usuario) {
       !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text())) &&
       !(observado.esperadoConsola && observado.esperadoConsola.test(m.text()))
     )
-      observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
+      observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300), url: deDonde(m) });
   });
   p.on('pageerror', (e) =>
     observado.consola.push({ quien: nombre, texto: 'pageerror: ' + String(e).slice(0, 300) }),
@@ -85,10 +88,16 @@ export async function sinDesbordeHorizontal(p, donde) {
           (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
         );
       })
-      .map(
-        (e) =>
-          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`,
-      ),
+      .map((e) => {
+        const nombra = (x) => `${x.tagName.toLowerCase()}.${String(x.className).slice(0, 40)}`;
+        // Los primeros descendientes que se salen por la derecha: son los que ensanchan el panel.
+        const borde = e.getBoundingClientRect().left + e.clientWidth;
+        const anchos = [...e.querySelectorAll('*')]
+          .filter((x) => x.getBoundingClientRect().right > borde + 1)
+          .slice(0, 6)
+          .map((x) => `${nombra(x)}=${Math.round(x.getBoundingClientRect().width)}`);
+        return `${nombra(e)} ${e.scrollWidth}>${e.clientWidth} [${anchos.join(', ')}]`;
+      }),
   );
   if (lateral.length)
     observado.desbordes.push({ donde: `${donde}: desplazamiento lateral en un panel`, lateral });
