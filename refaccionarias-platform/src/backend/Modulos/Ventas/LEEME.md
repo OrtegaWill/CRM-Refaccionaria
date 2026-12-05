@@ -103,3 +103,7 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 ## Verificacion de datos (IT-137)
 
 `Ventas.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.
+
+## Lectura con el módulo apagado (IT-252, DEC-212)
+
+Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden aunque el módulo esté apagado; permiso y tipo de PC siguen aplicando. La lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.
