@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05, 04:40:** IT-291 (`app/ventas/regla-formulario.ts` y su spec).
+
 **2026-12-05, 03:30:** IT-290 (`app/credito/` reversa y abonos; `app/ventas/envio-sin-respuesta.ts` si hace falta).
 
 **2026-12-05, 02:45:** IT-289 (matriz de trazabilidad y SPEC-VEN-003).
