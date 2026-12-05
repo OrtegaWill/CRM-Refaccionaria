@@ -71,6 +71,20 @@ export class Declaracion {
   }
 }
 
+/**
+ * En el formulario de una declaración, Enter no envía (diseno-interfaz.md §5): pasa al campo siguiente y solo envía el
+ * botón. Un envío implícito declararía en cero lo que todavía no se ha contado.
+ */
+export function enterPasaAlSiguiente(evento: KeyboardEvent): void {
+  const campo = evento.target;
+  if (evento.key !== 'Enter' || !(campo instanceof HTMLInputElement)) return;
+  evento.preventDefault();
+  const campos = [
+    ...(campo.form?.querySelectorAll<HTMLInputElement>('input:not(:disabled)') ?? []),
+  ];
+  campos[campos.indexOf(campo) + 1]?.focus();
+}
+
 /** ¿Está bien lo escrito? `null` si alguna forma tiene un importe mal escrito. Vacío es cero. */
 export function declaradoDe(
   formas: readonly { clave: string }[],

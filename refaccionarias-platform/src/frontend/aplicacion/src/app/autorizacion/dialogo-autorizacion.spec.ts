@@ -303,6 +303,22 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     expect((await resultado).ok).toBe(true);
   });
 
+  it('IT-328 T4, diseño §4 y §5: con la aprobación en vuelo, ni la X ni Esc fuera del contenido cierran', async () => {
+    const { d, ctl, resultado } = await montar();
+    await capturar(d);
+    boton(d, 'Autorizar')?.click();
+    await esperar();
+    const x = d.querySelector('button[aria-label="Cerrar"]') as HTMLButtonElement;
+    x.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    x.click();
+    await esperar();
+    expect(document.querySelector('.ui-dialogo')).not.toBeNull();
+    ctl.expectOne(APROBAR).flush(RESUELTA);
+    await esperar();
+    ctl.expectOne(RUTA).flush({ listo: true });
+    expect((await resultado).ok).toBe(true);
+  });
+
   it('Cancelar y Esc cierran sin reenviar y sin credenciales a la vista', async () => {
     const { d, ctl, resultado } = await montar();
     await capturar(d);

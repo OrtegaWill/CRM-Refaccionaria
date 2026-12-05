@@ -267,9 +267,10 @@ export class Abonos {
       titulo: 'Registrar abono',
       ancho: 'amplio',
     });
-    const listo = await firstValueFrom(ref.cerrado);
+    await firstValueFrom(ref.cerrado);
     this.lecturaDelDiario.update((n) => n + 1);
-    if (listo) this.lista()?.recargar();
+    // Con Esc o la X no hay resultado aunque haya quedado registrado: se relee siempre (IT-340).
+    this.lista()?.recargar();
   }
 
   /** Toda impresión desde la lista es una reimpresión: copia, y queda en bitácora. */
@@ -286,8 +287,9 @@ export class Abonos {
       datos: { abono: a },
       ancho: 'amplio',
     });
-    const listo = await firstValueFrom(ref.cerrado);
+    await firstValueFrom(ref.cerrado);
     this.lecturaDelDiario.update((n) => n + 1);
-    if (listo) this.lista()?.recargar();
+    // Con Esc o la X no hay resultado aunque haya quedado registrado: se relee siempre (IT-340).
+    this.lista()?.recargar();
   }
 }

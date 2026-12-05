@@ -383,7 +383,15 @@ export class DialogoDeFaltantes {
         </ul>
       }
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cerrar</button>
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [disabled]="recuperando()"
+          (click)="ref.cerrar()"
+        >
+          Cerrar
+        </button>
       </div>
     </div>
   `,
@@ -401,6 +409,8 @@ export class DialogoDeEspera {
   protected readonly fecha = mostrarFecha;
 
   constructor() {
+    // Recuperar borra la venta en el servidor: si el diálogo se cierra con la respuesta en vuelo, el carrito se pierde.
+    this.ref.guardia = () => !this.recuperando();
     void this.cargar();
   }
 
