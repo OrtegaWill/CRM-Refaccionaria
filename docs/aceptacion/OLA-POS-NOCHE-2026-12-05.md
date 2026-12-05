@@ -1,6 +1,7 @@
 # Ola nocturna del POS (PR 144 a 162, 4 al 5 de diciembre) — Reporte del aprobador
 
 - **Fecha:** 2026-12-05, 03:04 a 03:30 (CST). **Versión:** `origin/main` en `0249d814`, worktree `/root/wt/demo-noche`, sin cambios ni commits.
+- **Posterior al reporte:** el dueño del producto aceptó y aprobó la ola el 2026-12-05 (DEC-223). La aceptación del cliente de validación sigue pendiente.
 - **Veredicto interno: APROBADA POR TRAZABILIDAD, CON CONDICIONES.** **No es aceptación:** la aceptación final sigue pendiente de Ortega y del representante del cliente de validación. Este reporte no firma por ninguno.
 - **Método:** fichas y revisiones (`docs/iteraciones/`), matriz (`09-testing/matriz-trazabilidad.md`, «Verificación de IT-243 a IT-286»), actas `OLA-POS-2-2026-12-04.md`, `OLA-POS-2-demo-2026-12-04.md` y `POS-H8-vivo-2026-12-05.md`, y la CI de los 19 PR (todos con sus comprobaciones en verde, Linux y Windows). Una demo corta con datos ficticios solo de lo que no se había visto en vivo.
 

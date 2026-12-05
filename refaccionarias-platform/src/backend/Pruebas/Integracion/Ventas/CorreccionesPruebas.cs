@@ -284,6 +284,49 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task CP_VEN_08_el_almacen_de_regreso_debe_ser_del_tipo_que_pide_el_destino_tambien_si_el_parametro_apunta_mal()
+    {
+        using var m0 = Mundo(await MundoAsync());
+        var m = m0.M;
+        var danado = await m.E.AlmacenAsync(m.T.Admin, "DANADO", "noVendible");
+        var otraVenta = await m.E.AlmacenAsync(m.T.Admin, "VENTA2");
+        var p = await m.E.ProductoAsync(m.T, "TIP-1", 100m, existencia: 10m, costo: 47.31m);
+        var doc = await m.VenderAsync([new(p, 3m)]);
+        var l = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas").EnumerateArray().Single().GetProperty("id").GetString()!;
+        var movimientos = await m.E.ContarAsync("inv_movimiento");
+
+        // Cruzadas con el almacén escrito en la línea (SPEC-VEN-003 §5.1).
+        await AssertRechazadaAsync(EscenarioCorrecciones.Linea(l, 1m, "noVendible", m.T.Almacen));
+        await AssertRechazadaAsync(EscenarioCorrecciones.Linea(l, 1m, "noVendible", otraVenta));
+        await AssertRechazadaAsync(EscenarioCorrecciones.Linea(l, 1m, "vendible", danado));
+
+        // El parámetro apunta a un almacén que ya no es no vendible: tampoco se usa.
+        var puesto = await m.E.ReemplazarAsync("/api/v1/core/parametros/ven.almacen_no_vendible", m.T.Admin, new { nivel = "sucursal", valor = danado });
+        Assert.True(puesto.Estado == HttpStatusCode.OK, puesto.Texto);
+        await m.E.EjecutarAsync($"UPDATE inv_almacen SET tipo = 'vendible' WHERE id = UUID_TO_BIN('{danado}')");
+        await AssertRechazadaAsync(EscenarioCorrecciones.Linea(l, 1m, "noVendible"));
+
+        // El tipo correcto sigue admitido: otro almacén vendible distinto al de la salida.
+        var bien = await m.CalcularDevolucionAsync(doc, [EscenarioCorrecciones.Linea(l, 1m, "vendible", otraVenta)]);
+        Assert.True(bien.Estado == HttpStatusCode.OK, bien.Texto);
+
+        async Task AssertRechazadaAsync(object linea)
+        {
+            var calculo = await m.CalcularDevolucionAsync(doc, [linea]);
+            var registro = await m.DevolverAutorizadaAsync(doc, [linea], "reembolso");
+            foreach (var r in new[] { calculo, registro })
+            {
+                Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+                Assert.Equal("ven.devolucion.destino_no_valido", r.Codigo);
+                Assert.Contains("lineas[0].almacenId", r.Texto, StringComparison.Ordinal);
+            }
+
+            Assert.Equal(0, await m.E.ContarAsync("ven_devolucion"));
+            Assert.Equal(movimientos, await m.E.ContarAsync("inv_movimiento"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task AC_VEN003_sin_parametro_el_destino_no_vendible_va_al_unico_almacen_no_vendible_activo_y_con_cero_o_varios_se_pide_uno()
     {
         using var m0 = Mundo(await MundoAsync());
