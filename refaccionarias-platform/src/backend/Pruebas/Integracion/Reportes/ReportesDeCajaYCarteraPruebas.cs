@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Caja;
@@ -213,5 +214,110 @@ public sealed class ReportesDeCarteraPruebas(MySqlDesechable mysql) : PruebaDeIn
         var deUno = await e.ObtenerAsync($"/api/v1/rep/cartera?clienteId={c1}", lector);
         Assert.Equal(510.40m, D(deUno.Cuerpo.GetProperty("totales"), "saldo"));
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/rep/cartera/opciones/clienteId", ajeno)).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_REP_001_T_SI_4_la_cartera_suma_los_saldos_iniciales_y_dice_cuanto_de_cada_cliente_es_de_ellos()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var e = m.E;
+        var p = await e.ProductoAsync(m.T, "CAR-SI", 127.60m, existencia: 100m, costo: 5m);
+        var c1 = await ClienteConClaveAsync(e, m.T, "Cliente Uno", "CL-1");
+        var c2 = await ClienteConClaveAsync(e, m.T, "Cliente Dos", "CL-2");
+        _ = await ClienteConClaveAsync(e, m.T, "Cliente Tres", "CL-3");
+        _ = await e.LineaOkAsync(m.AdminFin, c1, 5000m, 30);
+        _ = await e.LineaOkAsync(m.AdminFin, c2, 900.10m, 30);
+        var lector = await EscenarioCatalogo.UsuarioAsync(e, "repcartera", "rep.caja.consultar");
+        var carga = await e.UsuarioFinAsync("cargasi", "fin.saldo_inicial.cargar");
+        e.Reloj.Ahora = new DateTimeOffset(2026, 12, 20, 18, 0, 0, TimeSpan.Zero);
+        _ = await m.VenderAsync([new LineaDePrueba(p, 3)], c1, aCredito: true);     // 382.80, vence 19 ene
+        _ = await m.VenderAsync([new LineaDePrueba(p, 1)], c2, aCredito: true);     // 127.60, vence 19 ene
+        e.Reloj.Ahora = new DateTimeOffset(2027, 1, 5, 18, 0, 0, TimeSpan.Zero);
+        var archivo = Encoding.UTF8.GetBytes("cliente,tipo,referencia,fecha_documento,vence,saldo,observaciones\r\n"
+            + "CL-1,cargo,ANT-1,2026-09-01,2026-10-01,2417.63,\r\nCL-3,cargo,ANT-3,2026-11-25,2027-02-01,300.07,\r\nCL-1,favor,ANT-9,,,55.55,\r\n");
+        var simulada = await CargarAsync(e, carga, archivo, null);
+        Assert.True(simulada.Estado == HttpStatusCode.OK, simulada.Texto);
+        var aplicada = await CargarAsync(e, carga, archivo, simulada.Propiedad("huella"));
+        Assert.True(aplicada.Estado == HttpStatusCode.Created, aplicada.Texto);
+
+        var r = await e.ObtenerAsync("/api/v1/rep/cartera", lector);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var columna = r.Cuerpo.GetProperty("columnas").EnumerateArray().Single(c => c.GetProperty("clave").GetString() == "saldoDeSaldosIniciales");
+        Assert.Equal(("De saldos iniciales", "importe"), (columna.GetProperty("titulo").GetString(), columna.GetProperty("tipo").GetString()));
+        var filas = r.Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(f => f.GetProperty("cliente").GetString()!);
+        (decimal, decimal, decimal, decimal) De(string c) => (D(filas[c], "saldo"), D(filas[c], "saldoDeSaldosIniciales"), D(filas[c], "vencido"), D(filas[c], "porVencer"));
+        Assert.Equal((2800.43m, 2417.63m, 2417.63m, 382.80m), De("Cliente Uno"));
+        Assert.Equal((127.60m, 0m, 0m, 127.60m), De("Cliente Dos"));
+        Assert.Equal((300.07m, 300.07m, 0m, 300.07m), De("Cliente Tres"));
+        var t = r.Cuerpo.GetProperty("totales");
+        Assert.Equal((3228.10m, 2717.70m, 2417.63m), (D(t, "saldo"), D(t, "saldoDeSaldosIniciales"), D(t, "vencido")));
+        var vencidos = await e.ObtenerAsync("/api/v1/rep/cartera?soloVencidos=true", lector);
+        Assert.Equal(2417.63m, D(vencidos.Cuerpo.GetProperty("totales"), "saldoDeSaldosIniciales"));
+
+        // La hoja y el PDF traen la columna nueva y dicen lo mismo que la pantalla.
+        var pantalla = await e.ObtenerAsync("/api/v1/rep/cartera?tamano=200", lector);
+        var definicion = (await e.ObtenerAsync("/api/v1/rep", lector)).Cuerpo.GetProperty("datos").EnumerateArray().Single(x => x.GetProperty("reporte").GetString() == "cartera");
+        var totales = definicion.GetProperty("totales").EnumerateArray().ToDictionary(x => x.GetProperty("clave").GetString()!, x => (x.GetProperty("titulo").GetString()!, x.GetProperty("tipo").GetString()!));
+        var hoja = await e.ObtenerAsync("/api/v1/rep/cartera?formato=xlsx", lector);
+        Assert.True(hoja.Estado == HttpStatusCode.OK, hoja.Texto);
+        var xlsx = await hoja.Original.Content.ReadAsByteArrayAsync();
+        ArchivosDeReporte.AssertHojaIgualAlJson(xlsx, pantalla.Cuerpo, totales, "cartera");
+        Assert.Contains("De saldos iniciales", ArchivosDeReporte.TodoElTexto(xlsx), StringComparison.Ordinal);
+        Assert.Contains("2717.7", ArchivosDeReporte.TodoElTexto(xlsx), StringComparison.Ordinal);
+        var pdf = await e.ObtenerAsync("/api/v1/rep/cartera?formato=pdf", lector);
+        Assert.True(pdf.Estado == HttpStatusCode.OK, pdf.Texto);
+        var bytes = await pdf.Original.Content.ReadAsByteArrayAsync();
+        ArchivosDeReporte.AssertPdfDiceLoDelJson(bytes, pantalla.Cuerpo, totales, definicion.GetProperty("titulo").GetString()!);
+        Assert.True(ArchivosDeReporte.PdfContiene(ArchivosDeReporte.TextoDelPdf(bytes), "2,717.70"));
+
+        // Revertida la carga (R9), sus saldos desaparecen del reporte: queda solo lo vendido a crédito.
+        var reversor = await e.UsuarioFinAsync("revierte", [.. EscenarioFinanzas.Todos, "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa"]);
+        var jefe = await e.UsuarioFinAsync("jefesi", [.. EscenarioFinanzas.Todos, "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa"]);
+        var alta = await e.PublicarAsync("/api/v1/core/catalogos/motivos", reversor, new { clave = "RSI", descripcion = "Motivo de prueba", tipo = "reversaSaldoInicial" });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var ruta = $"/api/v1/fin/saldos-iniciales/{aplicada.Propiedad("id")}/revertir";
+        var operacion = Guid.CreateVersion7();
+        var pide = await e.PublicarAsync(ruta, reversor, new { operacionId = operacion, motivoId = alta.Propiedad("id"), version = 1 });
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        await e.AprobarAsync(jefe, Guid.Parse(pide.Propiedad("solicitudId")!));
+        var revertida = await e.PublicarAsync(ruta, reversor, new { operacionId = operacion, motivoId = alta.Propiedad("id"), version = 1, autorizacionId = pide.Propiedad("solicitudId") });
+        Assert.True(revertida.Estado == HttpStatusCode.OK, revertida.Texto);
+
+        var despues = await e.ObtenerAsync("/api/v1/rep/cartera", lector);
+        Assert.True(despues.Estado == HttpStatusCode.OK, despues.Texto);
+        filas = despues.Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(f => f.GetProperty("cliente").GetString()!);
+        Assert.Equal(["Cliente Dos", "Cliente Uno"], filas.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal((382.80m, 0m, 0m, 382.80m), De("Cliente Uno"));
+        t = despues.Cuerpo.GetProperty("totales");
+        Assert.Equal((510.40m, 0m, 0m), (D(t, "saldo"), D(t, "saldoDeSaldosIniciales"), D(t, "vencido")));
+        Assert.DoesNotContain("2417.63", despues.Texto, StringComparison.Ordinal);
+    }
+
+    private static async Task<string> ClienteConClaveAsync(EscenarioDeSesion e, Tienda token, string nombre, string clave)
+    {
+        var id = await e.ClienteAsync(token, nombre);
+        await e.EjecutarAsync($"UPDATE ter_tercero SET clave_externa = '{clave}' WHERE id = UUID_TO_BIN('{id}')");
+        return id;
+    }
+
+    /// <summary>Simula (sin huella) o aplica (con ella) el archivo de saldos iniciales, con corte 30 nov y los totales del archivo.</summary>
+    private static async Task<RespuestaHttp> CargarAsync(EscenarioDeSesion e, string token, byte[] archivo, string? huella)
+    {
+        using var contenido = new MultipartFormDataContent { { new ByteArrayContent(archivo), "archivo", "saldos.csv" }, { new StringContent(huella is null ? "true" : "false"), "simular" }, { new StringContent("2026-11-30"), "fechaCorte" } };
+        if (huella is not null)
+        {
+            contenido.Add(new StringContent(huella), "huella");
+            contenido.Add(new StringContent("2717.70"), "totalPorCobrarEsperado");
+            contenido.Add(new StringContent("55.55"), "totalAFavorEsperado");
+        }
+
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/fin/saldos-iniciales") { Content = contenido };
+        peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
+        peticion.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
+        peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+        var respuesta = await e.Cliente.SendAsync(peticion);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        return new RespuestaHttp(respuesta.StatusCode, texto, texto.StartsWith('{') ? JsonElement.Parse(texto) : null, respuesta);
     }
 }

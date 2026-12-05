@@ -543,11 +543,26 @@ export class CompraDetalle {
     s.update((m) => ({ ...m, [id]: v }));
   }
 
-  /** Lo que ya se pasa de lo comprado con lo recibido de esta vez; solo informa: la autorización la pide el servidor. */
+  /**
+   * Lo que ya se pasa de lo comprado con lo de esta vez; solo informa: la autorización la pide el servidor. La misma regla que él
+   * (C-02): si lo dañado entra a inventario (`noVendible`) y hay dañadas ahora, es el mayor de buenas más dañadas sobre lo
+   * comprado y de las dañadas acumuladas sobre lo comprado; si no, solo cuentan las buenas.
+   */
   protected exceso(l: LineaDeCompra): number | null {
-    const r = aCantidad(this.recibida()[l.id] ?? '');
+    const rt = (this.recibida()[l.id] ?? '').trim();
+    const r = rt === '' ? 0 : aCantidad(rt);
     if (r === null) return null;
-    const x = restar(sumar(l.recibida, r), l.cantidad);
+    let x = restar(sumar(l.recibida, r), l.cantidad);
+    if (this.compra()?.danadosDestino === 'noVendible') {
+      const dt = (this.danada()[l.id] ?? '').trim();
+      const d = dt === '' ? 0 : aCantidad(dt);
+      if (d === null) return null;
+      if (esMayor(d, 0)) {
+        x = restar(sumar(sumar(l.recibida, r), d), l.cantidad);
+        const deDanadas = restar(sumar(l.danada, d), l.cantidad);
+        if (esMayor(deDanadas, x)) x = deDanadas;
+      }
+    }
     return esMayor(x, 0) ? x : null;
   }
 
