@@ -1,12 +1,14 @@
 # Guía de prueba: caja (POS) en una PC con Windows
 
-Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimientos, arqueo, corte, reapertura, reembolso, comprobante, impresión y anticipos. Cada paso sale de SPEC-POS-001 (aprobada el 2026-12-02) y de las pantallas de `src/frontend`. Lo que no se encontró en el expediente ni en el código va marcado **sin verificar**: no se da por bueno hasta confirmarlo en pantalla.
+Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimientos, arqueo, corte, reapertura, reembolso, comprobante, impresión y anticipos. Cada paso sale de SPEC-POS-001 (aprobada el 2026-12-02) y de las pantallas de `src/frontend`. Los textos entre «» que traen archivo entre paréntesis se leyeron en el código del commit `f99e1f3d` (rutas desde `refaccionarias-platform/src/frontend/aplicacion/src/app/`, salvo que digan otra); **leídos, no probados en pantalla**. Lo que depende del equipo o de una decisión del negocio sigue **sin verificar**.
 
 Datos: use solo datos de prueba (clientes, productos y claves ficticios). No capture datos reales de clientes, tarjetas ni montos del negocio.
 
 ## Qué versión se necesita (revisado el 2026-12-04)
 
 Paquete a usar: artefacto `paquetes` de la corrida **47478050350** del flujo `instalador` (commit `f99e1f3d`, rama principal; Windows y Linux en verde; **vence el 7 de diciembre de 2026 por la noche**). En GitHub: pestaña **Actions** → corrida → **Artifacts** → `paquetes`. Incluye todo lo anterior y además las correcciones de las pantallas de caja y venta (IT-243 e IT-250), el margen y el costo ocultos en la bitácora y el respaldo previo al reinstalar sobre datos. **No incluye** todavía el límite de espera en cobros ni la pantalla de saldos iniciales: si el servidor se queda sin contestar y la pantalla sigue en «Cobrando…», recárguela y revise Venta o Pendientes antes de volver a cobrar.
+
+**Defecto conocido de este paquete:** la «Fecha:» del comprobante impreso sale en hora UTC (6 horas adelante en el centro de México; desde las 6 p.m. con la fecha del día siguiente). Las pantallas muestran la hora del equipo. Se está corrigiendo; no hace falta anotarlo como hallazgo.
 
 **Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
 
@@ -18,10 +20,10 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 
 ## Antes de empezar
 
-- Sucursal con su servidor encendido y la PC con navegador apuntando a la plataforma. Navegador: **sin verificar** cuál es el recomendado.
+- Sucursal con su servidor encendido y la PC con navegador apuntando a la plataforma. Navegador: Edge o Chrome (`docs/guia-instalacion-windows.md`).
 - Caja creada en **Cajas** (sección Caja). Clave de prueba `C1`. Campo «PC asignada» opcional. Sin cajas, la pantalla dice «Da de alta la primera caja de la sucursal para poder abrir turnos».
 - Un usuario **Cajero** y un **Administrador** (o gerente) para reabrir.
-- Formas de pago: las reales del negocio aún no están dadas (SPEC-POS-001, N2). Use las que existan en el catálogo de formas de pago y anote sus nombres. Efectivo y electrónica deben estar marcadas como tales: **sin verificar** cómo se marca cada una en pantalla.
+- Formas de pago: las reales del negocio aún no están dadas (SPEC-POS-001, N2). Use las que existan en el catálogo de formas de pago y anote sus nombres. Se dan de alta en **Administración → Catálogos → Formas de pago**: en «Tipo de forma de pago» elija «Efectivo» o «Electrónico (tarjeta, transferencia)»; la casilla «Pide el folio de aprobación de la terminal» activa el folio (`administracion/catalogos/catalogo-elemento.ts`).
 - Equipo: impresora térmica de 58 o 80 mm, lector de códigos y, si lo hay, cajón. Modelos **sin verificar** (N13).
 
 ## Pasos
@@ -37,14 +39,15 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 - Resultado esperado: «Cobro registrado», folio y **Cambio** (solo sale del efectivo). Pulse **Nueva venta**.
 
 **3. Cobro mixto** (Venta, F9)
-- Reparta el total en dos formas: efectivo y una electrónica (tarjeta, transferencia u otra). Cada forma que no es efectivo pide «Folio de aprobación (forma)».
+- Reparta el total en dos formas: efectivo y una electrónica (tarjeta, transferencia u otra). Las formas con la casilla del folio marcada piden «Folio de aprobación (forma)» (`ventas/cobro-dialogo.ts`).
 - Resultado esperado: un pago electrónico no puede ser mayor que lo que falta («Un pago con tarjeta, transferencia u otra forma… no puede ser mayor que lo que falta por cobrar.»). Sin folio, aparece «Escribe el folio de aprobación de la terminal.»
 - Resultado esperado: el cambio sale solo del efectivo y el electrónico nunca genera cambio.
 
 **4. Venta a crédito** (Venta)
 - Sin cliente, «Vender a crédito» está apagado. Con F3 elija un cliente con crédito asignado y pulse **Vender a crédito** (Alt+C).
 - Resultado esperado: «Venta a crédito» con folio. No se abre el cobro y no entra dinero a la caja.
-- Si el total pasa del crédito disponible, el sistema lo rechaza. El texto exacto **sin verificar**.
+- Si el total pasa del crédito disponible no se rechaza de entrada: avisa «El total pasa del crédito disponible: vender a crédito necesita la autorización de otra persona.» (`ventas/venta-mostrador.ts`; el aviso sale si el usuario puede ver la línea de crédito).
+- Al pulsar **Vender a crédito** se abre «Se necesita autorización», con la acción «Venta a crédito por encima del crédito disponible» (`autorizacion/presentador.carga.ts`; `src/backend/Modulos/Finanzas/Finanzas.Aplicacion/Credito.cs`). Si no se autoriza: «La venta a crédito se detuvo» y «El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No se registró. Pide la autorización o cobra la venta de contado."
 
 **5. Pendientes de cobro** (Caja → Pendientes de cobro)
 - Deje una venta sin cobrar (botón **Dejar pendiente de cobro** en Venta) y búsquela por folio o cliente («Folio o cliente»).
@@ -53,43 +56,45 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 
 **6. Abono a crédito y reimpresión** (Crédito → Abonos)
 - Permisos: `fin.abono.registrar`; registrar, revertir y reimprimir piden además `pos.cobro.registrar`.
-- Registre un abono. Resultado esperado: el saldo del cliente baja en el importe abonado. **Sin verificar** en pantalla.
+- Con turno abierto, pulse **Registrar abono**, capture y pulse **Cobrar abono**; se cobra en el diálogo «Cobrar abono». Resultado esperado: «Abono registrado», folio, importe y una tabla «Documento / Aplicado / Saldo después»; el saldo del cliente baja en lo abonado (`credito/abono-formulario.ts`).
 - Reimpresión: en la lista, botón **Reimprimir** del abono. Resultado esperado: se abre «Reimprimir comprobante del abono», con 80 mm por omisión. Toda impresión desde la lista es copia y queda en bitácora.
 - Si la impresión falla, el abono sigue registrado.
-- Cobrar un abono desde las pantallas de Caja: **sin verificar**.
+- En las pantallas de Caja no hay botón para abonar: el abono se cobra desde **Crédito → Abonos** (`credito/abonos.ts`, `ventas/rutas.ts`).
 
 **7. Movimiento de caja** (Mi turno → Registrar movimiento)
-- Elija tipo (entrada, salida o retiro), motivo de la lista e importe mayor que cero. Observaciones opcionales.
+- Elija tipo (entrada, salida o retiro; viene en «Retiro»), motivo de la lista e importe mayor que cero. Observaciones opcionales. Pulse **Registrar**.
 - Resultado esperado: «Movimiento registrado.» y el movimiento en «Movimientos de caja».
-- Una salida o retiro mayor que el efectivo esperado se rechaza sin mostrar cuánto hay. Texto **sin verificar**. Los motivos del negocio **sin verificar** (N7).
+- Una salida o retiro mayor que el efectivo esperado se rechaza sin mostrar cuánto hay: «Esa salida es mayor que el efectivo disponible en la caja.» (`src/frontend/bibliotecas/nucleo/pos/pos.mensajes.ts`). Los motivos del negocio **sin verificar** (N7).
 
 **8. Arqueo a ciegas** (Mi turno → Arqueo)
 - Declare lo contado por forma de pago. Puede hacerlo varias veces.
 - Resultado esperado: el cajero **no** ve el esperado ni lo cobrado por forma. El turno sigue abierto.
 
 **9. Corte** (Mi turno → Cerrar turno (corte))
-- Declare por forma de pago y confirme. El corte es obligatorio solo si el turno es de otro cajero (campo «Motivo del corte»).
+- Declare por forma de pago y pulse **Cerrar turno**. Para cortar el turno de otro cajero (Caja → Turnos → **Cerrar turno**) es obligatorio el campo «Motivo del corte (obligatorio)» (`ventas/turnos.ts`, `ventas/turno-dialogos.ts`).
 - Resultado esperado: el turno queda cerrado. Ahora sí se ven el esperado y la diferencia.
-- Diferencia distinta de cero: la tolerancia no tiene valor sembrado (N1), así que toda diferencia pide autorización de quien tiene el permiso. Texto y flujo de autorización **sin verificar**.
+- Diferencia distinta de cero: la tolerancia no tiene valor sembrado (N1), así que toda diferencia pide autorización, salvo que quien corta tenga `pos.corte.autorizar_diferencia` con límite suficiente (`src/backend/Modulos/Caja/Caja.Aplicacion/Cortes.cs`).
+- Un cajero sin ese permiso ve «Se necesita autorización»: «Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.» Pulse **Esperar a otra persona**; el corte muestra «Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los mismos datos.» (`autorizacion/dialogo-autorizacion.ts`, `ventas/turno-dialogos.ts`).
+- La otra persona entra en **Administración → Autorizaciones**, abre la solicitud, escribe el motivo y pulsa **Aprobar** (`administracion/autorizaciones/autorizacion-detalle.ts`). El cajero vuelve a pulsar **Cerrar turno** sin cambiar lo declarado.
 - Pendientes de cobro del mismo cajero dan una advertencia, no bloquean.
 - Si hay un cobro sin confirmar: «Hay un cobro sin confirmar» y no se cierra el turno.
 
 **10. Reapertura** (Caja → Turnos, solo Administrador o gerente)
-- En un turno cerrado, pulse **Reabrir turno**, escriba el motivo y confirme.
+- En un turno cerrado, pulse **Reabrir**, escriba el motivo y confirme con **Reabrir turno** (`ventas/turnos.ts`).
 - Resultado esperado: «Turno reabierto». El corte anterior queda anulado (no se borra); al terminar hay que hacer un corte nuevo. Solo el último turno cerrado de la caja.
 - Un cajero sin permiso no ve la acción.
 
-**11. Reembolso** (devolución de una venta, sección «Reembolso en caja»)
-- Haga una devolución de una venta cobrada y elija «Reembolso en caja».
-- Resultado esperado: el reembolso sale como pago negativo del turno de quien atiende. Un reembolso en efectivo no puede exceder el efectivo esperado. Requiere autorización.
+**11. Reembolso** (Ventas → Documentos → abrir la venta → **Devolver**)
+- Capture la cantidad y el destino de la pieza, en «Qué se hace con el dinero» elija «Reembolso», escoja el motivo y pulse **Registrar la devolución**. La sección «Reembolso en caja» aparece sola y dice «El dinero se devuelve en la misma forma de pago con la que se cobró.» (`ventas/devolucion-panel.ts`).
+- Resultado esperado: el reembolso sale como pago negativo del turno de quien atiende. Un reembolso en efectivo no puede exceder el efectivo esperado: «No hay efectivo suficiente en tu caja para este reembolso. Pide a un supervisor que registre una entrada de caja y repite.» (`src/frontend/bibliotecas/nucleo/ventas/devoluciones.mensajes.ts`).
+- Requiere autorización: antes de registrar se lee «Antes de registrar se pedirá» y «Otra persona debe autorizar la devolución de (importe).»; después se abre «Se necesita autorización». Al terminar: «Devolución registrada» (`ventas/devolucion-panel.ts`).
 - Después, en el detalle de la venta: **Ver comprobante de reembolso**; si quedó una operación anterior por recuperar, **Ver el reembolso anterior**. Una segunda devolución imprime los reembolsos anteriores sin marca de copia (pendiente conocido).
-- Detalle del flujo y textos **sin verificar**.
-- Sin espacio en el navegador no se envía el cobro ni la devolución de dinero (aviso «No se envió nada…»).
+- Sin espacio en el navegador no se envía el cobro ni la devolución de dinero (el aviso empieza con «No se envió nada:»; `src/frontend/bibliotecas/nucleo/comun/operacion-con-diario.ts`).
 
 **12. Comprobante, 58 y 80 mm** (tras cobrar: Imprimir comprobante; o Reimprimir comprobante)
 - «Ancho del papel» viene en **80 mm**; 58 mm queda como opción. Botones **Imprimir** y **Cerrar**.
 - Resultado esperado: vista previa con el ancho elegido, folio, líneas, pagos, cambio, cajero y caja. No aparece costo ni margen.
-- Reimpresión: lleva marca de copia (texto de la marca **sin verificar**) y queda en bitácora.
+- Reimpresión: lleva la marca «*** COPIA ***» (`ventas/impresion.ts`) y queda en bitácora.
 - Si la impresión falla, la venta ya está registrada y no se revierte.
 
 **13. Impresora de tickets**
@@ -103,7 +108,7 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 - Modelo, modo del lector (teclado) y configuración **sin verificar**.
 
 **15. Cajón de dinero**
-- **Sin verificar.** No hay integración en el código; el cajón queda fuera hasta conocer el equipo (N13). No se prueba en E1 salvo que el coordinador lo indique.
+- **Sin verificar** (depende del equipo). El programa no manda nada al cajón (`ventas/impresion.ts`): queda fuera hasta conocer el equipo (N13). No se prueba en E1 salvo que el coordinador lo indique.
 
 ## Anticipos
 
@@ -135,7 +140,7 @@ Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devol
 
 **A5. Devolver** (Ventas → Anticipos → **Ver**, con saldo mayor que cero)
 - «Cómo se devuelve»: **En dinero** (solo con `pos.cobro.registrar`) o **A saldo a favor**. Escriba «Importe a devolver», elija «Motivo de la devolución» y, si lo pide, la referencia del reembolso. Pulse **Devolver**.
-- El servidor pide la autorización; textos de esa ventana **sin verificar**. Si no hay motivos dados de alta, la pantalla lo avisa y no deja devolver.
+- Se abre «Se necesita autorización», con la acción «Devolver un anticipo en dinero» o «Devolver un anticipo como saldo a favor», los datos Anticipo, Cliente e Importe, y los campos «Acceso del autorizador», «Contraseña del autorizador» y «Motivo (obligatorio)»; botones **Autorizar**, **Esperar a otra persona** y **Cancelar** (`autorizacion/dialogo-autorizacion.ts`; `src/backend/Modulos/Ventas/Ventas.Aplicacion/Anticipos.cs`). Si no hay motivos dados de alta, la pantalla lo avisa y no deja devolver.
 - Resultado esperado: «Devolución registrada» y baja el saldo. Con dinero, **Imprimir comprobante de reembolso**; después, **Reimprimir comprobante de reembolso** (lista todos los reembolsos del anticipo).
 - En dinero no se puede devolver más de lo pagado en caja por ese anticipo, ni con un turno de un día anterior.
 
