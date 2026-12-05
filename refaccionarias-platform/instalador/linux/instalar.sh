@@ -685,7 +685,16 @@ volver_a_la_previa() {  # mensaje final
   restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
   restaurar_privilegios
   # Con habilitar: tras desinstalar con la marca, la unidad se vuelve a escribir sin habilitar.
-  arrancar_y_verificar || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
+  if ! arrancar_y_verificar; then
+    # H2 (IT-300): con la marca puesta la próxima corrida reemplaza la base; no puede quedar un servicio en el que las PC sigan capturando.
+    local sin_quitar=0
+    systemctl disable "$UNIDAD" > /dev/null 2>&1 || sin_quitar=1
+    systemctl stop "$UNIDAD" 2> /dev/null || true
+    if [ "$sin_quitar" = 1 ] || systemctl is-active --quiet "$UNIDAD"; then
+      die "H2: se restauró, pero la versión anterior no responde, y NO se pudo dejar el servicio detenido y sin arranque automático: hágalo a mano antes de que alguien capture. La marca $MARCA_ACTUALIZACION sigue. Ver LEEME, sección Recuperación."
+    fi
+    die "H2: se restauró, pero la versión anterior no responde. El servicio quedó DETENIDO y sin arranque automático, y la marca $MARCA_ACTUALIZACION sigue. Corrija la causa y vuelva a correr el instalador. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
+  fi
   rm -f "$MARCA_ACTUALIZACION"
   die "$1"
 }
