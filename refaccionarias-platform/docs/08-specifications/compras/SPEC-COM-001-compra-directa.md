@@ -255,6 +255,7 @@ Se suma a «Recibir de más (BR-COM-002)» de §5.1. Aplica solo con `com.danado
 - Pasarse exige la misma autorización que el exceso: `com.recepcion.autorizar`, con la misma tolerancia, una por recepción (DEC-145 punto 1), ligada además a las dañadas, las dañadas previas y el almacén de dañados de las líneas excedidas. Queda en la línea (`exceso`, `autorizacionId`), la bitácora y el evento (BR-CORE-004).
 - **Ejemplo:** compra de 10; 8 buenas y 3 dañadas piden autorizar 1; 8 y 2 pasan, y las 2 buenas que faltan entran sin autorización. Tras dos recepciones de 4 dañadas, otras 4 piden autorizar 2.
 - Lo dañado sigue sin reducir lo pendiente (duda N2). La corrección solo va hacia menos y no cambia.
+- (DEC-216, IT-271) `GET /com/compras/{id}` manda `danadosDestino` (`soloDiferencia`, también sin valor, o `noVendible`, de la sucursal de la sesión); la pantalla avisa el exceso con la misma regla antes de enviar. El aviso solo informa: decide el servidor.
 
 ## Precisión: último costo por sucursal (C-04, DEC-213, IT-259)
 

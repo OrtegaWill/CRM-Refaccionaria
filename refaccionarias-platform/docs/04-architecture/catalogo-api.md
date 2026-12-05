@@ -180,10 +180,11 @@ INV y COM: rutas construidas (§10).
 - `POST /com/compras` y `PUT /com/compras/{id}`: un `almacenId` (al crear, o distinto del guardado al cambiar) que no existe, no es de la sucursal o está inactivo: 422 `com.almacen.no_valido`. Cambiar `proveedorId` sin `lineas` cuando alguna conservada trae `productoProveedorId` de otro proveedor: 422 `core.datos_invalidos`.
 - `lineaId`, `recepcionLineaId` o `devolucionLineaId` ya usado en otro registro: 422 `core.datos_invalidos` en `lineas[i].…`; no se guarda nada.
 
-**Compras: lo dañado y el último costo (C-02 y C-04, DEC-213, IT-259).** Sin rutas, campos ni códigos nuevos.
+**Compras: lo dañado y el último costo (C-02 y C-04, DEC-213, IT-259).** Sin rutas ni códigos nuevos.
 
 - Recepciones con `com.danados_destino = noVendible`: buenas más dañadas por encima de lo pendiente, o dañadas acumuladas por encima de lo comprado, piden la misma autorización que recibir de más (428 `com.recepcion.autorizar`, con la tolerancia); `exceso` de la línea incluye ese sobrante.
 - `GET`, `POST` y `PUT /com/productos-proveedor`: `ultimoCosto` es el de la sucursal de la sesión; sin recepciones en ella se omite.
+- `GET /com/compras/{id}` (DEC-216, IT-271): agrega `danadosDestino`, `soloDiferencia` (también sin valor) o `noVendible`, el de `com.danados_destino` en la sucursal de la sesión, para el aviso previo de exceso. La lista y las demás respuestas no lo mandan.
 
 **Reservas y conteos (DEC-195 y DEC-196, IT-160).** Sin rutas nuevas; errores nuevos, todos 422:
 

@@ -32,6 +32,25 @@ public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task C_02_DEC_216_el_detalle_de_la_compra_dice_a_donde_va_lo_danado_en_la_sucursal_aun_a_quien_solo_recibe()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var (compra, _) = await m.CompraAsync(10m, 5m, "FAC-D0");
+        async Task<string?> DestinoAsync()
+        {
+            var r = await e.ObtenerAsync($"/api/v1/com/compras/{compra}", m.Almacenista);
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+            return r.Propiedad("danadosDestino");
+        }
+
+        // Sin valor en el parámetro, lo dañado es solo una diferencia.
+        Assert.Equal("soloDiferencia", await DestinoAsync());
+        _ = await DanadosAUnAlmacenAsync(m);
+        Assert.Equal("noVendible", await DestinoAsync());
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task C_02_BR_COM_002_buenas_mas_danadas_no_pasan_de_lo_pendiente_sin_la_autorizacion_del_exceso()
     {
         var m = await MarcoAsync();
