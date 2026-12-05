@@ -92,7 +92,9 @@ public sealed class ConsultarFicha(
         var compatibilidad = filtro.ConfiguracionId is { } c2 ? await CompatibilidadAsync(sesion.EmpresaId, conceptoId, c2, cancelacion) : null;
 
         // Alternativas: mismas partes, equivalencias en los dos sentidos y sustitutos solo en el sentido permitido (BR-AUT-004).
-        var misNumeros = partes.Select(p => p.Normalizado).Concat(alternos.Select(a => a.Normalizado)).Distinct(StringComparer.Ordinal).ToList();
+        // Una regla de marca puede haber quitado ceros al número guardado; las referencias cruzadas no tienen marca y los conservan (BR-AUT-003).
+        var misNumeros = partes.SelectMany(p => new[] { p.Normalizado, NormalizadorNumeroParte.Normalizar(p.Dto.Numero) })
+            .Concat(alternos.SelectMany(a => new[] { a.Normalizado, NormalizadorNumeroParte.Normalizar(a.Numero) })).Distinct(StringComparer.Ordinal).ToList();
         var cruces = await numeros.CrucesAsync(sesion.EmpresaId, misNumeros, cancelacion);
         var permitidos = cruces.Where(c => c.Relacion != RelacionesDeCruce.SustituidoPor).ToList();
         var relaciones = new Dictionary<Guid, string>();
@@ -147,7 +149,7 @@ public sealed class ConsultarFicha(
 
         // Sustituto vigente: el que dice CAT o, si no, el destino de una sustitución direccional que parte de sus números.
         SustitutoVigenteDto? sustituto = null;
-        if (concepto.Estado == "sustituido" && concepto.SustitutoId is { } s && info.TryGetValue(s, out var rs))
+        if (concepto.Estado == "sustituido" && concepto.SustitutoId is { } s && info.TryGetValue(s, out var rs) && rs.Estado != "inactivo")
         {
             sustituto = new SustitutoVigenteDto(rs.Id, rs.Codigo, rs.Nombre);
         }

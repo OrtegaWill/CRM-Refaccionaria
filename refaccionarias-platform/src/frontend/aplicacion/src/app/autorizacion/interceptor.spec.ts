@@ -16,6 +16,7 @@ import {
 } from '@nucleo/autorizacion/autorizaciones-recordadas';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
+import { leerSonda, sondarClave } from '@nucleo/comun/sonda-de-clave';
 import { NotificacionServicio } from '@ui';
 import { API, configurar, limpiar } from '../../pruebas/aplicacion';
 
@@ -430,5 +431,109 @@ describe('Autorización recordada por clave de idempotencia (IT-052; SPEC-CORE-0
     expect((await reintento).status).toBe(422);
     expect(h.memoria.cantidad).toBe(0);
     h.ctl.expectNone(RUTA);
+  });
+
+  const REEMBOLSOS = `${API}/pos/reembolsos`;
+  async function reembolso(ctl: HttpTestingController) {
+    for (let i = 0; i < 50; i++) {
+      const m = ctl.match(REEMBOLSOS);
+      if (m.length) return m[0];
+      await espera();
+    }
+    throw new Error('no llegó la petición');
+  }
+
+  /** Un reembolso autorizado cuyo reenvío se pierde: la autorización queda recordada bajo `K-S`. */
+  async function reembolsoSinRespuesta(h: ReturnType<typeof montarConSesion>) {
+    const r = firstValueFrom(
+      h.http.post(REEMBOLSOS, { importe: '10.00' }, { headers: { 'Idempotency-Key': 'K-S' } }),
+    ).catch((e) => e);
+    (await reembolso(h.ctl)).flush(SOLICITUD, R428);
+    (await reembolso(h.ctl)).error(new ProgressEvent('error'), CORTE);
+    expect((await r).status).toBe(0);
+  }
+
+  const reenviar = (h: ReturnType<typeof montarConSesion>) =>
+    firstValueFrom(
+      h.http.post(REEMBOLSOS, { importe: '10.00' }, { headers: { 'Idempotency-Key': 'K-S' } }),
+    );
+
+  it('IT-332, BR-CORE-004: la sonda de una operación autorizada sin respuesta sale SIN cuerpo, dice «no» y el reenvío conserva la autorización', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    await reembolsoSinRespuesta(h);
+    const sonda = sondarClave(h.http, API, { tipo: 'reembolso' }, 'K-S');
+    const q = await reembolso(h.ctl);
+    expect(q.request.body).toBeNull();
+    expect(q.request.headers.get('Idempotency-Key')).toBe('K-S');
+    q.flush(
+      { tipo: 'regla-negocio', codigo: 'core.peticion_mal_formada' },
+      { status: 400, statusText: 'x' },
+    );
+    expect(leerSonda(await sonda)).toBe('no');
+    expect(h.memoria.cantidad).toBe(1);
+    const real = reenviar(h);
+    const q2 = await reembolso(h.ctl);
+    expect(q2.request.body).toEqual({ importe: '10.00', autorizacionId: 'aut-9' });
+    q2.flush({ ok: true });
+    await real;
+    expect(h.abiertas).toHaveLength(1);
+  });
+
+  for (const [titulo, estado] of [
+    ['428', 428],
+    ['2xx', 200],
+  ] as const)
+    it(`IT-332, BR-CORE-004: una sonda respondida con ${titulo} no abre diálogo ni toca la autorización recordada`, async () => {
+      const h = montarConSesion([
+        { decision: 'autorizada', autorizacionId: 'aut-9' },
+        { decision: 'autorizada', autorizacionId: 'aut-10' },
+      ]);
+      await reembolsoSinRespuesta(h);
+      const sonda = sondarClave(h.http, API, { tipo: 'reembolso' }, 'K-S');
+      (await reembolso(h.ctl)).flush(estado === 428 ? SOLICITUD : {}, {
+        status: estado,
+        statusText: 'x',
+      });
+      expect(leerSonda(await sonda)).toBe('desconocido');
+      expect(h.abiertas).toHaveLength(1);
+      const real = reenviar(h);
+      const q = await reembolso(h.ctl);
+      expect(q.request.body).toEqual({ importe: '10.00', autorizacionId: 'aut-9' });
+      q.flush({ ok: true });
+      await real;
+    });
+
+  it('IT-332, BR-CORE-004: tras el «no» de la sonda, otra operación (clave nueva) no hereda la autorización', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    await reembolsoSinRespuesta(h);
+    const sonda = sondarClave(h.http, API, { tipo: 'reembolso' }, 'K-S');
+    (await reembolso(h.ctl)).flush(
+      { tipo: 'regla-negocio', codigo: 'core.peticion_mal_formada' },
+      { status: 400, statusText: 'x' },
+    );
+    await sonda;
+    const otra = firstValueFrom(
+      h.http.post(REEMBOLSOS, { importe: '10.00' }, { headers: { 'Idempotency-Key': 'K-NUEVA' } }),
+    );
+    const q = await reembolso(h.ctl);
+    expect(q.request.body).toEqual({ importe: '10.00' });
+    q.flush({ ok: true });
+    await otra;
+  });
+
+  it('IT-332, BR-CORE-004: una operación que de por sí no lleva cuerpo sí repite su autorización al reintentar', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    const enviar = () =>
+      firstValueFrom(h.http.post(RUTA, null, { headers: { 'Idempotency-Key': 'K-V' } }));
+    const r = enviar().catch((e) => e);
+    (await siguiente(h.ctl)).flush(SOLICITUD, R428);
+    (await siguiente(h.ctl)).error(new ProgressEvent('error'), CORTE);
+    await r;
+    const reintento = enviar();
+    const q = await siguiente(h.ctl);
+    expect(q.request.body).toEqual({ autorizacionId: 'aut-9' });
+    q.flush({ ok: true });
+    await reintento;
+    expect(h.memoria.cantidad).toBe(0);
   });
 });

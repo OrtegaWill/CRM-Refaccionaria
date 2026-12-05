@@ -179,6 +179,11 @@ public sealed class AdministrarTareas(
             errores.Add(new DetalleError("vencimiento", "Solo aplica a tareas abiertas."));
         }
 
+        if (filtro.SinResponsable == true && estado != ReglasDeSeguimiento.Abierta)
+        {
+            errores.Add(new DetalleError("sinResponsable", "Solo aplica a tareas abiertas."));
+        }
+
         if (alcance == "mias" && (filtro.ResponsableId is not null || filtro.SinResponsable == true))
         {
             errores.Add(new DetalleError("alcance", "responsableId y sinResponsable solo aplican con alcance equipo."));

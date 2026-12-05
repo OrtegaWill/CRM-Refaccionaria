@@ -104,6 +104,11 @@ async function cobrar(m: M) {
   await m.esperar();
 }
 
+const escapar = () =>
+  (document.activeElement ?? document.body).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+  );
+
 /** IT-109: una pestaña cuya primera marca no se pudo escribir. */
 function pestanaRota() {
   const lista = Promise.reject(new Error('QuotaExceededError'));
@@ -309,6 +314,31 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(filas).toHaveLength(2);
     expect(filas[1].textContent).toContain('$200.00');
   });
+
+  for (const leido of [true, false]) {
+    it(`IT-340 F2 (SPEC-FIN-001): abono ya registrado ${leido ? 'y leído' : 'aún leyéndose'}, Esc cierra sin preguntar y relee la lista`, async () => {
+      const m = await montar();
+      await abrirAbono(m);
+      escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+      await cobrar(m);
+      const q = m.ctl.expectOne(`${POS}/cobros`);
+      q.flush({
+        ...RESPUESTA_DE_COBRO,
+        documentoId: (q.request.body as { documentoId: string }).documentoId,
+      });
+      await m.esperar();
+      boton(capa(), 'Listo')?.click();
+      await m.esperar();
+      const lectura = m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`));
+      if (leido) lectura.flush(ABONO);
+      await m.esperar();
+      escapar();
+      await m.esperar();
+      expect(document.body.textContent).not.toContain('Captura sin guardar');
+      expect(panel()).toBeNull();
+      m.ctl.expectOne(LISTA);
+    });
+  }
 
   it('AC-FIN-03: eligiendo documentos manda exactamente lo indicado, y el sobrante como saldo a favor', async () => {
     const m = await montar();
@@ -814,6 +844,27 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
     });
     await m.esperar();
     expect(panel().querySelector('[data-revertido]')?.textContent).toContain('$500.00');
+  });
+
+  it('IT-340 F2 (BR-FIN-003): con la reversa registrada, Esc cierra sin preguntar y relee la lista', async () => {
+    const m = await montar();
+    await abrirReversa(m);
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    escribir(campoPorEtiqueta(panel(), 'Folio de aprobación de la devolución'), 'DEV-9');
+    await m.esperar();
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectOne(`${POS}/reembolsos`).flush({
+      tipo: 'abono',
+      resultado: { abonoId: 'ab-1', estado: 'revertido', documentosReabiertos: [] },
+    });
+    await m.esperar();
+    expect(panel().querySelector('[data-revertido]')).not.toBeNull();
+    escapar();
+    await m.esperar();
+    expect(document.body.textContent).not.toContain('Captura sin guardar');
+    expect(panel()).toBeNull();
+    m.ctl.expectOne(LISTA);
   });
 
   it('la reversa pide autorización (428) y reenvía con la misma clave', async () => {

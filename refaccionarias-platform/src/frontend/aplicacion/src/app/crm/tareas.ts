@@ -94,16 +94,19 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
                 (valorChange)="cambiarResponsable($event)"
               />
             }
-            <label class="casilla-fila">
-              <input
-                class="casilla"
-                type="checkbox"
-                data-sin-responsable
-                [checked]="sinResponsable()"
-                (change)="cambiarSinResponsable($any($event.target).checked)"
-              />
-              Sin responsable activo
-            </label>
+            <!-- SPEC-CRM-001 §6.1 punto 5 (H-7): «sinResponsable» solo aplica a tareas abiertas. -->
+            @if (estado() === 'abierta') {
+              <label class="casilla-fila">
+                <input
+                  class="casilla"
+                  type="checkbox"
+                  data-sin-responsable
+                  [checked]="sinResponsable()"
+                  (change)="cambiarSinResponsable($any($event.target).checked)"
+                />
+                Sin responsable activo
+              </label>
+            }
           }
         </div>
 
@@ -295,6 +298,7 @@ export class Tareas {
   protected cambiarEstado(v: Estado | null): void {
     if (!v || v === this.estado()) return;
     this.estado.set(v);
+    if (v === 'cerrada') this.sinResponsable.set(false);
     this.recargar();
   }
 
