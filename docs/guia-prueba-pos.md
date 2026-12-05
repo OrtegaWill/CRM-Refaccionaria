@@ -10,6 +10,8 @@ Paquete a usar: artefacto `paquetes` de la corrida **47478050350** del flujo `in
 
 **Defecto conocido de este paquete:** la «Fecha:» del comprobante impreso sale en hora UTC (6 horas adelante en el centro de México; desde las 6 p.m. con la fecha del día siguiente). Las pantallas muestran la hora del equipo. Se está corrigiendo; no hace falta anotarlo como hallazgo.
 
+**Otro defecto conocido:** «Revertir abono» no se puede completar desde la pantalla (el servidor rechaza la consulta de los pagos del abono). No lo pruebes en este paquete; se está corrigiendo.
+
 **Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
 
 **Antes de probar anticipos en una instalación que se actualiza:** agregue `ven.anticipo.autorizar` en **Administración → Roles** a las copias de Administrador, Gerente y Supervisor. Las copias existentes no lo reciben solas.
