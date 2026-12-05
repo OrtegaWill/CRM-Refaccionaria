@@ -596,16 +596,17 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoMotivoRequerido());
                 }
 
-                var unidad = libro.Nueva(actor);
-                var bloqueo = await unidad.BloquearAsync(conDiferencia.Select(l => (l.ConceptoId, t.Destino)), false, ct);
-                if (!bloqueo.EsCorrecto)
-                {
-                    return Resultado.Fallo<TraspasoDto>(bloqueo.Error!);
-                }
-
+                // Con todo recibido no hay saldos que tocar ni ajuste: se cierra sin más.
                 Guid? ajusteId = null;
                 if (conDiferencia.Count > 0)
                 {
+                    var unidad = libro.Nueva(actor);
+                    var bloqueo = await unidad.BloquearAsync(conDiferencia.Select(l => (l.ConceptoId, t.Destino)), false, ct);
+                    if (!bloqueo.EsCorrecto)
+                    {
+                        return Resultado.Fallo<TraspasoDto>(bloqueo.Error!);
+                    }
+
                     var folio = await folios.SiguienteAsync(sesion.SucursalId, "inv.ajuste", ct);
                     if (!folio.EsCorrecto)
                     {

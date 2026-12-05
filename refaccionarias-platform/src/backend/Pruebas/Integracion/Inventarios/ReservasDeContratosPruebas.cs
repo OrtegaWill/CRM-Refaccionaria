@@ -128,6 +128,42 @@ public sealed class ReservasDeContratosPruebas(MySqlDesechable mysql) : PruebaDe
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task BR_INV_009_Reducir_reserva_a_lo_consumido_publica_reserva_consumida()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e, 5m);
+        var linea = new OrigenDocumento(TipoLinea, Guid.NewGuid(), Guid.NewGuid());
+        Assert.True((await ReservarAsync(e, admin, linea, producto, almacen, 5m, false)).EsCorrecto);
+        Assert.True((await ConsumirAsync(e, admin, linea, 3m)).EsCorrecto);
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.reserva.consumida'"));
+
+        var reducida = await ReservarAsync(e, admin, linea, producto, almacen, 3m, false);
+
+        Assert.True(reducida.EsCorrecto, reducida.Error?.Mensaje);
+        Assert.Equal("consumida", reducida.Valor.Estado);
+        Assert.Equal(0m, await e.ReservadoAsync(producto, almacen));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.reserva.consumida'"));
+        var cuerpo = await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'inv.reserva.consumida'");
+        using var json = System.Text.Json.JsonDocument.Parse(cuerpo!);
+        var datos = Buscar(json.RootElement, "pendiente");
+        Assert.Equal(0m, datos.GetProperty("pendiente").GetDecimal());
+        Assert.Equal(3m, datos.GetProperty("cantidad").GetDecimal());
+        Assert.Equal(3m, datos.GetProperty("cantidadConsumida").GetDecimal());
+        Assert.Equal("consumida", datos.GetProperty("estado").GetString());
+
+        // Repetir la reducción no cambia nada ni vuelve a publicar.
+        Assert.True((await ReservarAsync(e, admin, linea, producto, almacen, 3m, false)).EsCorrecto);
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.reserva.consumida'"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    /// <summary>El objeto del cuerpo del evento que tiene la propiedad pedida, esté o no dentro de un sobre.</summary>
+    private static System.Text.Json.JsonElement Buscar(System.Text.Json.JsonElement raiz, string propiedad) =>
+        raiz.TryGetProperty(propiedad, out _)
+            ? raiz
+            : raiz.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Object).Select(p => Buscar(p.Value, propiedad)).First();
+
     [Fact(Timeout = 180_000)]
     public async Task K2_las_reservas_de_muchos_documentos_salen_por_linea_en_una_llamada_solo_de_la_sucursal_y_del_tipo_pedidos()
     {

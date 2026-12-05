@@ -75,6 +75,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
           type="button"
           data-agregar-linea
           [disabled]="solicitud.op.fase() !== 'libre'"
+          [attr.aria-busy]="agregando()"
           (click)="agregarLinea()"
         >
           Agregar línea
@@ -133,7 +134,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
           uiBoton
           type="submit"
           variante="primario"
-          [disabled]="solicitud.bloqueada() || motivos.sinMotivos()"
+          [disabled]="solicitud.bloqueada() || motivos.sinMotivos() || agregando()"
         >
           Solicitar ajuste
         </button>
@@ -176,6 +177,8 @@ export class AjusteFormulario {
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly errorLinea = signal<string | null>(null);
   protected readonly errorLineas = signal<string | null>(null);
+  /** Se está agregando una línea: hasta que entre no se agrega otra ni se solicita sin ella. */
+  protected readonly agregando = signal(false);
   /** Sin respuesta, la solicitud queda congelada y se consulta por su identificador (IT-174, H2; L27). */
   protected readonly solicitud = new SolicitudSinRespuesta<Ajuste>(
     'ajuste',
@@ -198,6 +201,7 @@ export class AjusteFormulario {
   }
 
   protected async agregarLinea(): Promise<void> {
+    if (this.agregando()) return;
     this.errorLinea.set(null);
     this.errorLineas.set(null);
     const id = this.concepto();
@@ -227,7 +231,9 @@ export class AjusteFormulario {
       }
       costo = c;
     }
+    this.agregando.set(true);
     const texto = await this.conceptos.etiqueta(id);
+    this.agregando.set(false);
     this.lineas.update((l) => [
       ...l,
       {
@@ -249,7 +255,7 @@ export class AjusteFormulario {
 
   protected async solicitar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.solicitud.bloqueada()) return;
+    if (this.solicitud.bloqueada() || this.agregando()) return;
     this.solicitud.error.set(null);
     const clase = this.clase();
     const almacenId = this.almacen();

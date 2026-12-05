@@ -86,8 +86,17 @@ describe('Historial de costos (IT-038; SPEC-COM-001 §5.1, FR-COM-010)', () => {
     escribir(campos[campos.length - 2], '2026-12-01');
     await asentar(m.f);
     const q = m.ctl.expectOne((r) => r.url === `${COM}/costos-historial`);
-    expect(q.request.params.get('desde')).toBe('2026-12-01');
+    expect(q.request.params.get('desde')).toBe(new Date(2026, 11, 1).toISOString());
     q.flush(pagina([]));
+    await asentar(m.f);
+    escribir(campos[campos.length - 1], '2026-12-01');
+    await asentar(m.f);
+    // H6: «Hasta» incluye todo ese día del equipo.
+    const h = m.ctl.expectOne((r) => r.url === `${COM}/costos-historial`);
+    expect(h.request.params.get('hasta')).toBe(
+      new Date(2026, 11, 1, 23, 59, 59, 999).toISOString(),
+    );
+    h.flush(pagina([]));
     expect(API).toBe('/api/v1');
   });
 

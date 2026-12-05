@@ -220,6 +220,18 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysql)
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task H7_SPEC_CRM_001_6_1_punto5_sin_responsable_solo_aplica_a_tareas_abiertas_cerrada_es_422()
+    {
+        using var e = await EscenarioAsync();
+        var gerente = await e.GerenteAsync("gerente");
+
+        var cerradas = await e.ObtenerAsync("/api/v1/crm/tareas?alcance=equipo&sinResponsable=true&estado=cerrada", gerente.Token);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, cerradas.Estado);
+        Assert.Equal("core.datos_invalidos", cerradas.Codigo);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task P10_FR_CRM_003_la_tarea_programada_avisa_una_vez_por_fecha_compromiso_no_repite_y_no_sube_la_version()
     {
         using var e = await EscenarioAsync();

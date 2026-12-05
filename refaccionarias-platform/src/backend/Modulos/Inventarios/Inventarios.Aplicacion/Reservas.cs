@@ -163,6 +163,11 @@ public sealed class Reservas(
         {
             await PublicarAsync(actor, EventosDeInventarios.ReservaCreada, fila.Id, conceptoId, almacenId, nuevaCantidad, fila.Consumida, estado, origen, cancelacion);
         }
+        else if (estado == EstadosDeReserva.Consumida)
+        {
+            // Reducida hasta lo consumido: es un cambio de estado y se publica (SPEC-INV-001 §5).
+            await PublicarAsync(actor, EventosDeInventarios.ReservaConsumida, fila.Id, conceptoId, almacenId, nuevaCantidad, fila.Consumida, estado, origen, cancelacion);
+        }
 
         return Resultado.Correcto(new ResultadoReserva(fila.Id, nuevaCantidad, objetivo - nuevaCantidad, estado));
     }
@@ -206,10 +211,22 @@ public sealed class Reservas(
             return Resultado.Fallo<ResultadoMovimiento>(bloqueo.Error!);
         }
 
-        // Repetir el consumo devuelve el movimiento que ya produjo y no vuelve a sumar lo consumido (BR-INV-009).
-        if (await unidad.BuscarRegistradoAsync(origenMovimiento, tipo, cancelacion) is { } ya)
+        var solicitud = new SolicitudDeMovimiento
         {
-            return Resultado.Correcto(ya);
+            Origen = origenMovimiento,
+            Tipo = tipo,
+            Sentido = -1,
+            ConceptoId = sinBloqueo.ConceptoId,
+            AlmacenId = sinBloqueo.AlmacenId,
+            Cantidad = q,
+            ValidaExistencia = true,
+            LiberaReservado = q,
+        };
+
+        // Repetir el consumo devuelve el movimiento que ya produjo y no vuelve a sumar lo consumido (BR-INV-009). Con otro producto, almacén o cantidad no es la misma operación.
+        if (await unidad.BuscarRegistradoAsync(solicitud, cancelacion) is { } ya)
+        {
+            return ya.EsCorrecto ? Resultado.Correcto(ya.Valor.Resultado) : Resultado.Fallo<ResultadoMovimiento>(ya.Error!);
         }
 
         var fila = (await PorOrigenAsync(actor, origenReserva, true, cancelacion))!;
@@ -223,19 +240,7 @@ public sealed class Reservas(
             return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.ReservaExcedePendiente());
         }
 
-        var aplicado = await unidad.AplicarAsync(
-            new SolicitudDeMovimiento
-            {
-                Origen = origenMovimiento,
-                Tipo = tipo,
-                Sentido = -1,
-                ConceptoId = fila.ConceptoId,
-                AlmacenId = fila.AlmacenId,
-                Cantidad = q,
-                ValidaExistencia = true,
-                LiberaReservado = q,
-            },
-            cancelacion);
+        var aplicado = await unidad.AplicarAsync(solicitud, cancelacion);
         if (!aplicado.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoMovimiento>(aplicado.Error!);
