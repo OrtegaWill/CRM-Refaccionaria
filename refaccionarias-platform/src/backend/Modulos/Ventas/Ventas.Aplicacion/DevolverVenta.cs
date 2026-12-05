@@ -245,6 +245,17 @@ public sealed class DevolverVenta(
             }
         }
 
+        // FIN guarda cuánto de lo abonado pasa a saldo a favor: con eso rechaza revertir esos abonos (DEC-219, H-45 A; DEC-228).
+        if (p.PorAbonos > 0m)
+        {
+            var finanzas = (await credito.ObtenerAsync(cancelacion))!;
+            var declarado = await finanzas.DeclararAbonosASaldoFavorAsync(documento.Id, p.PorAbonos, new OrigenDeOperacion(Correcciones.OrigenDeDevolucion, comando.DevolucionId), cancelacion);
+            if (!declarado.EsCorrecto)
+            {
+                return Resultado.Fallo<DevolucionRegistrada>(declarado.Error!);
+            }
+        }
+
         var aSaldoFavor = (comando.Resolucion == ResolucionDeDevolucion.SaldoFavor ? reparto.Caja : 0m) + reparto.SaldoFavorAplicado;
         SaldoFavorDeDevolucion? saldoFavor = null;
         if (aSaldoFavor > 0)
