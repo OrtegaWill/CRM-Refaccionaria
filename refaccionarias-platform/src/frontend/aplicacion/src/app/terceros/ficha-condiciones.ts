@@ -27,6 +27,15 @@ import { pedirMotivo } from '../ter-cat/motivo';
 /** Fecha de una condición escrita como AAAA-MM-DD (hora local). */
 const soloFecha = (iso: string | null): string => (iso ? mostrarFecha(iso).slice(0, 10) : '');
 
+/** «Hasta D» incluye todo el día D del equipo (DEC-218). Una hora escrita a propósito se respeta. */
+function finDeVigencia(texto: string): string | null {
+  const iso = aFechaIso(texto);
+  if (!iso || texto.trim().length > 10) return iso;
+  const f = new Date(iso);
+  f.setHours(23, 59, 59, 999);
+  return f.toISOString();
+}
+
 /**
  * Condiciones comerciales del tercero (IT-024; SPEC-TER-001 §5.1 y §9): el bloque de cliente (lista de
  * precios, descuento, vigencia, tope en porcentaje y vendedor) y el de proveedor (condiciones de pago, plazo de
@@ -212,7 +221,7 @@ export class FichaCondiciones {
       if (this.tope().trim() !== '' && (tope === null || tope <= 0))
         e['tope'] = 'El tope debe ser un porcentaje positivo.';
       const d = this.desde().trim() === '' ? null : aFechaIso(this.desde());
-      const h = this.hasta().trim() === '' ? null : aFechaIso(this.hasta());
+      const h = this.hasta().trim() === '' ? null : finDeVigencia(this.hasta());
       if (this.desde().trim() !== '' && !d) e['desde'] = 'Usa AAAA-MM-DD.';
       if (this.hasta().trim() !== '' && !h) e['hasta'] = 'Usa AAAA-MM-DD.';
       if (d && h && h < d) e['hasta'] = 'La fecha final no puede ser anterior a la inicial.';
