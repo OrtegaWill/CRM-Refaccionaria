@@ -1,5 +1,14 @@
 # Punto de control del proyecto
 
+## Mañana del 5 de diciembre, corte 7:42 a.m. (sesión coordinador)
+
+- **Órdenes vigentes:** DEC-215 hasta las 8:00; orden de Ortega de máxima capacidad hasta las 8:45. Siguiente iteración IT-350; siguiente decisión DEC-219.
+- **Integrado:** PR 144 a 183. **En CI:** 184 (IT-305), 185 (IT-293), 186 (IT-328), 187 (IT-347), 188 (IT-302).
+- **En fila:** scratchpad `fila.sh` (20 ramas revisadas). **En curso:** IT-342, IT-348 (ciclo 2), IT-349.
+- **En cola:** IT-343 (sobre IT-334), IT-344 (sobre IT-309).
+- **Para Ortega:** `docs/aprobaciones-dec-215.md`, `docs/hallazgos/2026-12-05-resumen-abiertos.md`, hojas `docs/hoja-decisiones-2026-12-05.md` (H-01 a H-27) y `-manana.md` (H-28 a H-45), `docs/guia-prueba-pos.md`, `docs/preparacion-instalacion-prueba.md`.
+- **Altos sin programar:** anticipos A1 (H-45), consultas-pos C1, pruebas-fragiles F-1.
+
 ## Noche del 4 al 5 de diciembre, corte 6:25 a.m. (sesión coordinador)
 
 - **Órdenes vigentes:** DEC-215 hasta las 8:00 del 5; orden de Ortega de máxima capacidad en paralelo hasta las 8:45 (después, nada nuevo por esa orden). Resumen de la mañana a las 7:47. Siguiente iteración IT-332; siguiente decisión DEC-219.
