@@ -16,6 +16,7 @@ export type FuenteDeCaptura = () => boolean;
 export class CapturaServicio {
   private readonly fuentes = new Set<FuenteDeCaptura>();
   private readonly dePantalla = new Set<FuenteDeCaptura>();
+  private readonly sinRespuesta = new Set<FuenteDeCaptura>();
 
   /** Registra una fuente; devuelve la función que la quita (llamarla al destruir la pantalla). */
   registrar(fuente: FuenteDeCaptura): () => void {
@@ -31,6 +32,20 @@ export class CapturaServicio {
       this.dePantalla.delete(fuente);
       quitar();
     };
+  }
+
+  /**
+   * Quien envió un cambio del que no hay respuesta lo dice aquí, para que el cierre avise que pudo aplicarse (IT-346).
+   * No cuenta como captura: para que además pregunte, se registra con `registrar` o `registrarDePantalla`.
+   */
+  registrarEnvioSinRespuesta(fuente: FuenteDeCaptura): () => void {
+    this.sinRespuesta.add(fuente);
+    return () => void this.sinRespuesta.delete(fuente);
+  }
+
+  /** `true` si hay un cambio enviado que pudo quedar aplicado. */
+  hayEnvioSinRespuesta(): boolean {
+    return alguna(this.sinRespuesta);
   }
 
   /** `true` si alguna fuente registrada dice que tiene captura. */

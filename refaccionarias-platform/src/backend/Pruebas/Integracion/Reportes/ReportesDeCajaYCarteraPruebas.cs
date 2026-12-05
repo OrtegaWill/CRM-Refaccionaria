@@ -152,6 +152,20 @@ public sealed class ReportesDeCajaPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(380.15m, D(filas.Single(f => f.GetProperty("formaPago").GetString()!.Contains("fect", StringComparison.OrdinalIgnoreCase)), "cobradoNeto"));
         Assert.Equal(40.25m, D(filas.Last(), "cobradoNeto"));                       // «Sin movimiento de caja» = 600.00 - 559.75
         Assert.Equal(600m, filas.Sum(f => D(f, "cobradoNeto")));
+
+        // El orden pedido se respeta (por importe o por nombre) y «Sin movimiento de caja» sigue al final.
+        async Task<List<(string Forma, decimal Neto)>> OrdenadoAsync(string orden)
+        {
+            var r = await w.VerAsync("ventas", w.Auditor, $"&agrupar=formaPago&orden={orden}");
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+            return [.. r.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => (f.GetProperty("formaPago").GetString()!, D(f, "cobradoNeto")))];
+        }
+
+        var porOmision = filas.Select(f => D(f, "cobradoNeto")).ToList();
+        Assert.Equal([porOmision[1], porOmision[0], 40.25m], (await OrdenadoAsync("cobradoNeto")).Select(f => f.Neto));
+        var porNombre = filas.Take(2).Select(f => f.GetProperty("formaPago").GetString()!).Order(StringComparer.OrdinalIgnoreCase).ToList();
+        Assert.Equal([porNombre[0], porNombre[1], "Sin movimiento de caja"], (await OrdenadoAsync("formaPago")).Select(f => f.Forma));
+        Assert.Equal([porNombre[1], porNombre[0], "Sin movimiento de caja"], (await OrdenadoAsync("-formaPago")).Select(f => f.Forma));
     }
 }
 

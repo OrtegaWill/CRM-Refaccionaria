@@ -18,7 +18,7 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
     'Hay dinero que devolver en caja: la operación se hace con el reembolso.',
   'ven.devolucion.sin_lineas': 'Elige al menos una línea y la cantidad que se devuelve.',
   'ven.devolucion.destino_no_valido':
-    'Esa línea no admite ese destino. Una pieza surtida por otro módulo o un servicio solo «no reingresa».',
+    'Esa línea no admite ese destino. Una pieza surtida por otro módulo o un servicio solo «no reingresa», y el almacén de regreso debe corresponder al destino: elige en la línea otro almacén o avisa al administrador.',
   'ven.devolucion.cliente_no_identificado':
     'Para dejar saldo a favor hace falta un cliente identificado, no el público en general.',
   'ven.devolucion.reembolso_distinto':

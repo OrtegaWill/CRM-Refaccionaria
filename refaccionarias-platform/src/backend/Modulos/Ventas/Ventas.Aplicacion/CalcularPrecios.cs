@@ -208,9 +208,11 @@ public sealed class CalcularPrecios(
             lineas = [.. lineas.Select(l => l.FirmeDeOrigen is { } f ? l with { Firme = DeOrigen(f, resumenes[l.ConceptoId]) } : l)];
         }
 
-        // Lista: la del cliente y, si no tiene, la de la empresa (parámetro). Sin ninguna, un 422 claro: nunca se elige una lista al azar. Sin líneas de lista (todo convenido o firme) no hace falta.
+        // Lista: al convertir una cotización, la cotizada también para las líneas nuevas (BR-CAT-007: un documento usa una sola lista). Si no, la del cliente y, si no tiene, la de la
+        // empresa (parámetro). Sin ninguna, un 422 claro: nunca se elige una lista al azar. Sin líneas de lista (todo convenido o firme) no hace falta.
         var condiciones = await terceros.CondicionesDeClienteAsync(sesion.EmpresaId, cliente.Id, cancelacion);
-        var lista = condiciones?.ListaPrecioId ?? await ParametroGuidAsync(ParametrosDeVentas.ListaPorOmision, cancelacion);
+        var cotizada = lineas.Select(l => l.Firme).FirstOrDefault(f => f is not null && f.CotizacionLineaId != Guid.Empty)?.ListaPrecioId;
+        var lista = cotizada ?? condiciones?.ListaPrecioId ?? await ParametroGuidAsync(ParametrosDeVentas.ListaPorOmision, cancelacion);
         if (lista is null && lineas.Any(l => l.Firme is null && l.PrecioConvenido is null))
         {
             return Resultado.Fallo<VentaPreparada>(ErroresVentas.SinListaDePrecios());
@@ -251,6 +253,21 @@ public sealed class CalcularPrecios(
             copiaDe[i] = lineas[i].Firme is { } firme
                 ? await CopiaFirmeAsync(sesion.EmpresaId, lineas[i].ConceptoId, firme, lista ?? firme.ListaPrecioId, resumenes[lineas[i].ConceptoId], fecha, cancelacion)
                 : lineas[i].PrecioConvenido is not null ? convenidas[lineas[i].ConceptoId] : copias[lineas[i].ConceptoId];
+        }
+
+        // BR-CAT-007: una sola forma de precio por documento. El encabezado la copia y FIS la aplica a todas las líneas; la lista cotizada pudo cambiar de forma desde que se cotizó.
+        // Solo cuentan las líneas cuya forma viene de una lista o de una copia. El precio convenido sin precio en la lista toma la de la empresa (SPEC-TAL-002 §6.1) y queda fuera
+        // hasta que el dueño decida qué forma le toca; su copia se reconoce porque no tiene precio de catálogo.
+        var conForma = Enumerable.Range(0, lineas.Count)
+            .Where(i => !(lineas[i].Firme is null && lineas[i].PrecioConvenido is not null && copiaDe[i].Precio.PrecioId == Guid.Empty))
+            .ToList();
+        var otraForma = conForma
+            .Where(i => copiaDe[i].Precio.ImpuestoIncluido != copiaDe[conForma[0]].Precio.ImpuestoIncluido)
+            .Select(i => new DetalleError($"lineas[{i}]", "BR-CAT-007: la línea expresa el precio (con impuesto incluido o desglosado) distinto que las demás; un documento usa una sola forma."))
+            .ToList();
+        if (otraForma.Count > 0)
+        {
+            return Resultado.Fallo<VentaPreparada>(ErroresVentas.DatosInvalidos(otraForma));
         }
 
         // Existencia y costo promedio, solo con INV habilitado y para lo que maneja existencias (BR-CAT-005).

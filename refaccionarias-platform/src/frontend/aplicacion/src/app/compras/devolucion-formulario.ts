@@ -11,6 +11,7 @@ import type {
 } from '@nucleo/compras';
 import { esIgual } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 import { Selector } from '@ui/pesados';
@@ -23,6 +24,7 @@ import { PERMISOS_COM } from './permisos';
 import {
   DatosDeOperacion,
   OperacionDeCompras,
+  OperacionRecuperada,
   consultaDeRegistroDe,
   esYaRegistrada,
 } from './operacion';
@@ -81,6 +83,35 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
               }
             </ul>
           }
+        }
+        @if (op.sinPestana()) {
+          <ui-aviso tono="advertencia" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
+        @for (r of op.recuperadas(); track r.operacionId) {
+          <ui-aviso [tono]="r.existe === 'si' ? 'correcto' : 'advertencia'" data-recuperada>
+            @switch (r.existe) {
+              @case ('si') {
+                Lo que enviaste antes ({{ nombreDe(r.tipo) }}) sí quedó registrado. No se envía de
+                nuevo: revisa las cantidades antes de devolver otra vez.
+              }
+              @case ('no') {
+                Lo que enviaste antes ({{ nombreDe(r.tipo) }}) no llegó al servidor. Puedes
+                capturarlo de nuevo.
+              }
+              @default {
+                No se pudo saber si lo que enviaste antes ({{ nombreDe(r.tipo) }}) quedó registrado.
+                Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo.
+                <button
+                  uiBoton
+                  type="button"
+                  data-consultar-anterior
+                  (click)="consultarAnteriores()"
+                >
+                  Consultar si ya se registró
+                </button>
+              }
+            }
+          </ui-aviso>
         }
         <app-aviso-operacion
           que="devolución"
@@ -160,7 +191,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
             type="button"
             variante="fantasma"
             data-cancelar
-            (click)="ref.intentarCerrar(false)"
+            (click)="ref.intentarCerrar(huboRegistro())"
           >
             Cancelar
           </button>
@@ -169,7 +200,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
             type="submit"
             variante="primario"
             data-devolver
-            [disabled]="bloqueado() || motivos.sinMotivos()"
+            [disabled]="bloqueado() || sinResolver() || motivos.sinMotivos()"
           >
             Devolver al proveedor
           </button>
@@ -217,11 +248,29 @@ export class DevolucionFormulario {
   protected readonly disponible = signal<number | null>(null);
   protected readonly resultado = signal<Devolucion | null>(null);
   protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
+  /** Mientras se pregunta por lo que quedó sin respuesta, o si no se pudo saber de una devolución, no sale otra. */
+  private readonly comprobando = signal(true);
+  protected readonly sinResolver = computed(
+    () =>
+      this.comprobando() ||
+      this.op.recuperadas().some((r) => r.tipo === 'devolucion' && r.existe === 'desconocido'),
+  );
+  protected readonly huboRegistro = computed(() =>
+    this.op.recuperadas().some((r) => r.existe === 'si'),
+  );
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
+  protected nombreDe = (t: OperacionRecuperada['tipo']) =>
+    ({
+      compra: 'la compra',
+      recepcion: 'la recepción',
+      correccion: 'la corrección',
+      devolucion: 'la devolución',
+    })[t];
   protected cant = cantidad;
   protected importe = (n: number) => importe(n, 'MXN');
 
   private readonly hayCaptura = () =>
-    this.op.fase() !== 'libre' ||
+    (this.op.fase() !== 'libre' && this.op.fase() !== 'otra-pestana') ||
     [this.vendible(), this.danada()].some((m) => Object.values(m).some((v) => v.trim() !== ''));
 
   constructor() {
@@ -231,6 +280,17 @@ export class DevolucionFormulario {
       this.op.descartar();
     });
     guardarCierreDelPanel(this.ref, () => this.resultado() === null && this.hayCaptura());
+    void this.recuperar();
+  }
+
+  /** Un panel anterior pudo dejar un envío sin respuesta (CP-1): se consulta por su identificador antes de dejar enviar. */
+  private async recuperar(): Promise<void> {
+    await this.op.recuperar(this.datos.compra.id);
+    this.comprobando.set(false);
+  }
+
+  protected async consultarAnteriores(): Promise<void> {
+    await this.op.consultarRecuperadas();
   }
 
   protected nombre(recepcionLineaId: string): string {
@@ -256,7 +316,7 @@ export class DevolucionFormulario {
 
   protected async devolver(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.bloqueado()) return;
+    if (this.bloqueado() || this.sinResolver()) return;
     this.error.set(null);
     this.topes.set([]);
     this.disponible.set(null);
