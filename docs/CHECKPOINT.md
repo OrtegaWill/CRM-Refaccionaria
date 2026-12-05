@@ -1,5 +1,13 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 15:48: control
+
+- IT-360 (marca H-06) PASA, PR 213 en CI. Retiros con autorización detenidos: esperan decisión de Ortega (siguiente DEC-232). IT-361 FALLA ciclo 1 (mutación sin cubrir), en corrección. IT-343 e IT-344 en revisión. PR 212 en CI.
+
+## 5 de diciembre, 15:30: control
+
+- main en verde tras IT-357. IT-361 entregada (espera paquete con IT-360). En revisión IT-343 e IT-344; PR 212 actualizado con main, en CI. Quedan sin borrar por permiso denegado: node_modules de IT-343 y /tmp/claude-0/pruebas-IT-343.
+
 ## 5 de diciembre: lanzadas IT-360 e IT-361
 
 - IT-343 entregada; cierra pendientes antes de revisarse con IT-344. Lanzadas IT-360 (retiros con autorización y comprobante de prueba) e IT-361 (último costo). Siguiente iteración IT-362.
