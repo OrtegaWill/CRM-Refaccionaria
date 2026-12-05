@@ -498,6 +498,33 @@ public sealed class SaldosInicialesPruebas(MySqlDesechable mysql) : PruebaDeInte
         await SinDiferenciasAsync(e);
     }
 
+    /// <summary>El cuerpo de §5.1 lleva un solo <c>terceroId</c>: en la carga y en su reversa sale un evento por cliente, con todas sus filas, y cada fila viaja en uno solo (R15).</summary>
+    [Fact(Timeout = 180_000)]
+    public async Task R15_los_eventos_de_saldo_a_favor_y_de_cancelacion_van_uno_por_cliente()
+    {
+        using var b = await BaseAsync();
+        var e = b.E;
+        var carga = await AplicarOkAsync(e, b.Admin, Csv(
+            "CL-1,favor,F-1,,,1.01,", "CL-1,favor,F-2,,,2.02,", "CL-2,favor,F-3,,,3.03,",
+            "CL-1,cargo,C-1,2026-09-01,2026-10-01,4.04,", "CL-1,cargo,C-2,2026-09-01,2026-10-01,5.05,", "CL-2,cargo,C-3,2026-09-01,2026-10-01,6.06,"), "15.15", "6.06");
+
+        Task<long> Eventos(string tipo, string cliente, string lista, int filas) => e.ContarAsync(
+            "syn_bandeja_salida", $"tipo = '{tipo}' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.terceroId')) = '{cliente}' AND JSON_LENGTH(cuerpo, '$.{lista}') = {filas}");
+
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_favor.movido'"));
+        Assert.Equal(1, await Eventos("fin.saldo_favor.movido", b.C1, "saldos", 2));
+        Assert.Equal(1, await Eventos("fin.saldo_favor.movido", b.C2, "saldos", 1));
+
+        var r = await RevertirAsync(b, carga.Propiedad("id")!, await MotivoAsync(e, b.Admin), 1);
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Equal(4, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.saldo_favor.movido'"));
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.aplicacion.registrada'"));
+        Assert.Equal(1, await Eventos("fin.aplicacion.registrada", b.C1, "aplicaciones", 2));
+        Assert.Equal(1, await Eventos("fin.aplicacion.registrada", b.C2, "aplicaciones", 1));
+        await SinDiferenciasAsync(e);
+    }
+
     /// <summary>Caso 20: cinco mil filas en la misma petición. El tope de la prueba es holgado; el tiempo medido se anota en la ficha.</summary>
     [Fact(Timeout = 300_000)]
     public async Task P_SI_2_cinco_mil_filas_se_aplican_en_una_peticion()
