@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-232, enmienda H-40 aprobada
+
+- SC-028. Lanzada IT-371 (servidor). IT-372 queda como ficha de V4, sin autorizar. Siguiente decisión DEC-233; siguiente iteración IT-373.
+
 ## 5 de diciembre, 17:50: control
 
 - En CI: 216, 218, 219; IT-364 espera turno. IT-366 e IT-367 en revisión. Lanzadas IT-369 (C5), IT-370 (controles) y la propuesta de enmienda H-40 para aprobación de Ortega. Siguiente iteración IT-371.
