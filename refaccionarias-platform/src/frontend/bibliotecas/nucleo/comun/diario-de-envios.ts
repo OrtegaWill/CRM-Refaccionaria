@@ -1,3 +1,4 @@
+import { personaDeLaSesion } from '../sesion/sesion.servicio';
 import { uuidV7 } from './identificadores';
 import { CandadosLike, Pestana, crearPestana } from './pestana';
 
@@ -10,7 +11,10 @@ import { CandadosLike, Pestana, crearPestana } from './pestana';
  *
  * Es la única excepción de `herramientas/almacenamiento.mjs` además del tema y la identidad de la PC: cada módulo (cobros,
  * compras y lo que venga) usa `crearDiario` con su propia clave de almacenamiento y no toca el navegador por su cuenta.
- * Las entradas son de quien las escribió (`usuarioId`): otra persona no las ve ni las usa.
+ * Las entradas son de quien las escribió: otra persona no las ve ni las usa. Quien llama nombra al dueño con el texto de
+ * su sesión (`usuarioId`); el diario guarda aparte (`<clave de almacén>.duenos`, por `Idempotency-Key`) el identificador
+ * que devolvió el servidor, y este manda. La entrada guardada no cambia de forma, y las anteriores, sin identificador, se
+ * reconocen por el texto sin distinguir mayúsculas, como el servidor (IT-347).
  *
  * **Varias pestañas.** Cada pestaña tiene un `dueno` que **sobrevive a recargarla** (ver `pestana.ts`) y refresca el `latido`
  * de lo que tiene en curso. Una entrada con dueño distinto y latido reciente es de otra pestaña viva: esta no la consulta,
@@ -137,6 +141,25 @@ export interface DiarioDeEnvios<E extends EntradaBase> {
   resolver(id: string, ahora?: number): void;
 }
 
+/** La entrada y, si se anotó con sesión, quién es su dueño para el servidor. Quien consulta no lo ve. */
+type Guardada<E> = E & { readonly duenoId?: string };
+
+/** El servidor no distingue mayúsculas en el nombre de acceso. */
+const mismoNombre = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
+
+/** El identificador del servidor de quien se nombra, si es la persona de la sesión. */
+function idDelServidor(usuarioId: string): string | undefined {
+  const p = personaDeLaSesion();
+  return p && mismoNombre(p.nombreAcceso, usuarioId) ? p.usuarioId : undefined;
+}
+
+/** La entrada tal como se guarda y se entrega: sin el identificador del dueño. */
+function sinDueno<E>(guardada: Guardada<E>): E {
+  const e = { ...guardada };
+  delete (e as { duenoId?: string }).duenoId;
+  return e;
+}
+
 export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): DiarioDeEnvios<E> {
   /** Una entrada solo si cada campo es del tipo y del tamaño que debe: un diario dañado o manipulado no se interpreta. */
   const esValida = (e: unknown): e is E => {
@@ -155,32 +178,80 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
     );
   };
 
-  function leer(ahora: number): E[] {
+  const claveDeDuenos = `${o.claveDeAlmacen}.duenos`;
+
+  /** `Idempotency-Key` → identificador del dueño. Si está dañado se ignora: queda el reconocimiento por texto. */
+  function leerDuenos(): Map<string, string> {
+    try {
+      const v: unknown = JSON.parse(almacen()?.getItem(claveDeDuenos) ?? '{}');
+      return new Map(
+        Object.entries((v ?? {}) as Record<string, unknown>).filter(
+          (par): par is [string, string] => esTexto(par[1], 100),
+        ),
+      );
+    } catch {
+      return new Map();
+    }
+  }
+
+  function leer(ahora: number): Guardada<E>[] {
     try {
       const crudo = almacen()?.getItem(o.claveDeAlmacen);
       const v: unknown = crudo ? JSON.parse(crudo) : [];
       if (!Array.isArray(v)) return [];
       // Lo inválido se ignora y lo viejo (de cualquier persona) se descarta por antigüedad.
-      return v.filter(esValida).filter((e) => ahora - enviadoEnDe(e) <= ANTIGUEDAD_MAXIMA_MS);
+      const duenos = leerDuenos();
+      return v
+        .filter(esValida)
+        .filter((e) => ahora - enviadoEnDe(e) <= ANTIGUEDAD_MAXIMA_MS)
+        .map((e) => {
+          const duenoId = duenos.get(e.clave);
+          return duenoId ? { ...e, duenoId } : e;
+        });
     } catch {
       return [];
     }
   }
 
-  function escribir(entradas: readonly E[]): boolean {
+  function escribir(entradas: readonly Guardada<E>[]): boolean {
     try {
       const a = almacen();
       if (!a) return false;
       if (entradas.length === 0) a.removeItem(o.claveDeAlmacen);
-      else a.setItem(o.claveDeAlmacen, JSON.stringify(entradas));
+      else a.setItem(o.claveDeAlmacen, JSON.stringify(entradas.map(sinDueno)));
+      escribirDuenos(entradas);
       return true;
     } catch {
       return false;
     }
   }
 
+  /** Solo quedan los dueños de lo que sigue en el diario. Si no cabe, la entrada ya está escrita y vale el texto. */
+  function escribirDuenos(entradas: readonly Guardada<E>[]): void {
+    try {
+      const pares = entradas.flatMap((e) => (e.duenoId ? [[e.clave, e.duenoId]] : []));
+      if (pares.length === 0) almacen()?.removeItem(claveDeDuenos);
+      else almacen()?.setItem(claveDeDuenos, JSON.stringify(Object.fromEntries(pares)));
+    } catch {
+      // Sin sitio o sin almacén: no impide el envío.
+    }
+  }
+
   const deOtraViva = (e: E, ahora: number): boolean =>
     e.dueno !== duenoDeEstaPestana() && ahora - e.latido < VIGENCIA_DEL_LATIDO_MS;
+
+  /** Lo que es de `usuarioId`, devuelto con el texto con que se le nombra: así quien llama puede compararlo. */
+  function delDueno(usuarioId: string, ahora: number, donde: (e: E) => boolean): E[] {
+    const id = idDelServidor(usuarioId);
+    return leer(ahora)
+      .filter((e) =>
+        id !== undefined && e.duenoId !== undefined
+          ? e.duenoId === id
+          : mismoNombre(e.usuarioId, usuarioId),
+      )
+      .map((e) => ({ ...sinDueno(e), usuarioId }))
+      .filter(donde);
+  }
 
   return {
     disponible() {
@@ -202,13 +273,16 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       const previa = todas.find(
         (x) => o.idDe(x) === o.idDe(e as unknown as E) && x.clave === e.clave,
       );
+      // Con la sesión ya cerrada, volver a anotar el mismo envío conserva su dueño.
+      const duenoId = previa?.duenoId ?? idDelServidor(e.usuarioId);
       // Una entrada nueva no lo lleva: su latido es su envío hasta la primera renovación, que lo fija.
       const entrada = {
         ...e,
+        ...(duenoId ? { duenoId } : {}),
         ...(previa ? { enviadoEn: enviadoEnDe(previa) } : {}),
         dueno: duenoDeEstaPestana(),
         latido: ahora,
-      } as unknown as E;
+      } as unknown as Guardada<E>;
       const id = o.idDe(entrada);
       // Lo que esta pestaña vuelve a anotar sobre un envío ajeno vivo no se pisa.
       if (todas.some((x) => o.idDe(x) === id && deOtraViva(x, ahora))) return false;
@@ -224,17 +298,13 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       );
     },
     sinResolver(usuarioId, ahora = Date.now(), donde = () => true) {
-      return leer(ahora).filter(
-        (e) => e.usuarioId === usuarioId && !deOtraViva(e, ahora) && donde(e),
-      );
+      return delDueno(usuarioId, ahora, donde).filter((e) => !deOtraViva(e, ahora));
     },
     deOtraPestana(usuarioId, ahora = Date.now(), donde = () => true) {
-      return leer(ahora).filter(
-        (e) => e.usuarioId === usuarioId && deOtraViva(e, ahora) && donde(e),
-      );
+      return delDueno(usuarioId, ahora, donde).filter((e) => deOtraViva(e, ahora));
     },
     pendientesDe(usuarioId, ahora = Date.now(), donde = () => true) {
-      return leer(ahora).filter((e) => e.usuarioId === usuarioId && donde(e));
+      return delDueno(usuarioId, ahora, donde);
     },
     tomar(id, ahora = Date.now(), abandonada = false) {
       const todas = leer(ahora);
