@@ -89,6 +89,10 @@ function Fallar-Respaldo([string]$Motivo) {
 }
 
 try {
+    # H3 (IT-300): con una actualización sin resolver la base puede estar a medias: no se vuelca, no cuenta como correcto y no se depura nada.
+    $marca = Join-Path $Carpeta 'actualizacion-en-curso'
+    if (Test-Path -LiteralPath $marca) { Fallar-Respaldo "H3: hay una actualización sin resolver ($marca); no se respalda ni se borra ningún respaldo. Vuelva a correr el instalador (ver LEEME, sección Recuperación)." }
+
     # ------------------------------------------------------------ destino
     if (-not (Test-Path -LiteralPath $destino -PathType Container)) { Fallar-Respaldo 'El destino del respaldo no está disponible (¿se desconectó el disco o el recurso de red?).' }
     $prueba = Join-Path $destino ('.escritura-' + [Guid]::NewGuid().ToString('N'))

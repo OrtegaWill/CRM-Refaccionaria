@@ -442,3 +442,31 @@ Solo datos sintéticos. Iteración **compleja** (DEC-104), con integración.
 Actualizar §3, §4, §5, §7 y §10 de esta especificación; diccionario de datos, modelo físico y catálogo de tablas (`clave_externa`, `ter_importacion`); migración de TER; `catalogo-api.md`; `permisos.md`; requisitos, historias, criterios, casos de prueba y trazabilidad.
 
 Estado (IT-229, 2026-12-04): aplicados §3, §4, §5, §7 y §10, la migración (IT-200), `catalogo-api.md`, `permisos.md`, casos de prueba y trazabilidad de pruebas. Pendientes: diccionario de datos, modelo físico, catálogo de tablas, requisitos, historias y criterios.
+
+## 15. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. Describe lo que se verificó leyendo `origin/main` (`7327850a`): código, migraciones, nombres de pruebas, la matriz de trazabilidad y las auditorías de `docs/hallazgos/2026-12-05-*.md`. No se compiló, no se corrieron pruebas ni se consultó la CI. Los defectos de las auditorías se hallaron por lectura, sin reproducirlos.
+
+**Construido**
+- Rutas de `/api/v1/ter` (`src/backend/Modulos/Terceros/Terceros.Api/`): terceros, roles, inactivar, reactivar, bloquear, duplicados, condiciones, historial, contactos, direcciones y clasificaciones (`RutasDeTerceros.cs`); unidades, propietarios, cambio de propietario y tipos de unidad (`RutasDeUnidades.cs`); importación de §14 (`RutasDeImportaciones.cs`, `ProcesadorDeImportacionesDeTerceros.cs`).
+- Tablas en `database/migrations/ter/0001` y `0002` (`clave_externa`, `ter_importacion`).
+- Contratos `ITerceros`, `IUnidades` e `ISeccionHistorialTercero` (`Terceros.Contratos/Contratos.cs`). La sección del historial la implementan además clases de Ventas, Caja, Finanzas y CRM.
+- Eventos: `ter.tercero.creado`, `.actualizado`, `ter.unidad.creada`, `.actualizada` y `.propietario_cambiado`.
+- Pantallas en `src/frontend/aplicacion/src/app/terceros/` (incluye `importacion-terceros.ts`), rutas en `ter-cat/rutas.ts`, bandera `terCat` encendida en `app/entorno.ts`.
+
+**Diferencias entre §5.1 y el código** (búsqueda de texto)
+- `ter.contacto.principal_repetido` no existe: por DEC-116 punto 16 (§13), marcar un principal quita la marca al anterior (`TercerosPruebas.cs`, `DEC_116_16_…`). Las líneas de §5.1 y §12 que lo piden quedaron atrás.
+- `ter.unidad.transicion_invalida` no existe: por DEC-116 punto 13, una unidad en baja se puede reactivar (`Terceros.Aplicacion/Unidades.cs`, acción `reactivar`).
+
+**Pruebas (según la matriz, «Verificación de CAT, TER y VEN»)**
+- `CP-TER-01`, `CP-TER-50`, `CP-TER-51` y `CP-TER-53`: cubiertos. `CP-TER-02`: parcial (faltan las órdenes de servicio, E2). `CP-TER-52`: parcial en esa tabla; el módulo apagado tiene además `Terceros/HistorialConModuloApagadoPruebas.cs`.
+- Importación: `ImportacionDeTercerosPruebas.cs` y `ImportacionDeTercerosFallasPruebas.cs`; el volumen, en §10.
+- `2026-12-05-e1-sin-prueba.md`, P6: el ejemplo literal de `AC-TER-01` (alta de cliente sobre un proveedor) no está; hay cobertura en el sentido inverso.
+
+**Defectos abiertos al redactar**
+- `2026-12-05-pantallas-2.md`, F1 (baja): un error de carga o de versión en la pestaña de condiciones no tiene salida (`terceros/ficha-condiciones.ts`). No se encontró ficha `IT-3xx` que nombre el archivo.
+- `2026-12-05-aislamiento.md` no demostró defecto en TER.
+
+**Pendiente o no verificado**
+- §14.13: el diccionario de datos y los demás documentos de datos de `05-data-model/` no mencionan `ter_importacion` (búsqueda de texto).
+- Importación con archivos reales del cliente de validación: no verificada.
