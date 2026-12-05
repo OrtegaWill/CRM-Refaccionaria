@@ -72,7 +72,7 @@ import {
 import { CarritoDeVenta, LineaCapturada } from './carrito';
 import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from './cotizacion-flujo';
 import { ColaDeLectura } from './cola-de-lectura';
-import { ControladorDeCobro } from './cobro';
+import { ControladorDeCobro, TEXTOS_DE_RECUPERACION, claseDeEntrada } from './cobro';
 import { CreditoDelCliente } from './credito-venta';
 import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
@@ -224,18 +224,22 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
         }
         @if (ultima(); as u) {
           <ui-aviso tono="correcto" data-ultima-venta>
-            {{
-              u.credito
-                ? 'Venta a crédito'
-                : u.pendiente
-                  ? 'Documento pendiente de cobro'
-                  : 'Última venta'
-            }}: folio
-            <code>{{ u.folio }}</code>
-            @if (u.cambio !== undefined && esMayor(u.cambio, 0)) {
-              · cambio {{ importe(u.cambio) }}
+            @if (u.cobro) {
+              Cobro de un documento registrado<span>.</span>
+            } @else {
+              {{
+                u.credito
+                  ? 'Venta a crédito'
+                  : u.pendiente
+                    ? 'Documento pendiente de cobro'
+                    : 'Última venta'
+              }}: folio
+              <code>{{ u.folio }}</code>
+              @if (u.cambio !== undefined && esMayor(u.cambio, 0)) {
+                · cambio {{ importe(u.cambio) }}
+              }
+              <span>.</span>
             }
-            <span>.</span>
             <button uiBoton type="button" data-reimprimir (click)="imprimirUltima()">
               {{ yaImpreso(u.documentoId) ? 'Reimprimir comprobante' : 'Imprimir comprobante' }}
             </button>
@@ -775,6 +779,8 @@ export class VentaMostrador {
     cambio?: number;
     pendiente: boolean;
     credito?: boolean;
+    /** El cobro recuperado de un documento (IT-284): tiene comprobante, pero la consulta del pago no trae folio. */
+    cobro?: boolean;
   } | null>(null);
 
   private numeroDeBusqueda = 0;
@@ -998,22 +1004,27 @@ export class VentaMostrador {
     }
     this.cobroEnOtraPestana.set(otraViva);
     if (pendiente) {
-      this.avisoDeRecuperacion.set(
-        'Había un cobro sin confirmar. Consultando si quedó registrado…',
-      );
+      const clase = claseDeEntrada(pendiente);
+      const textos = TEXTOS_DE_RECUPERACION[clase];
+      this.avisoDeRecuperacion.set(textos.consultando);
       await this.controlador.recuperar(pendiente);
       const f = this.controlador.fase();
-      const folio = this.controlador.resuelto()?.folio;
       if (f === 'registrado') {
-        this.avisoDeRecuperacion.set(
-          `El cobro anterior sí quedó registrado${folio ? ` (folio ${folio})` : ''}. No se cobró de nuevo.`,
-        );
         const r = this.controlador.resuelto();
-        if (r) this.ultima.set({ folio: r.folio, documentoId: r.documentoId, pendiente: false });
+        this.avisoDeRecuperacion.set(textos.si(r?.folio));
+        // Solo lo que tiene un documento de venta detrás ofrece su comprobante: una reversa o un abono, no (IT-284).
+        if (r && (clase === 'venta' || clase === 'cobro')) {
+          this.ultima.set({
+            folio: r.folio,
+            documentoId: r.documentoId,
+            pendiente: false,
+            ...(clase === 'cobro' ? { cobro: true } : {}),
+          });
+        }
+        // Lo que no es una venta no pasa por el cierre del ticket: se suelta aquí.
+        if (this.controlador.modo() === 'documento') this.controlador.nuevaVenta();
       } else if (f === 'no-registrado') {
-        this.avisoDeRecuperacion.set(
-          'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
-        );
+        this.avisoDeRecuperacion.set(textos.no);
         this.controlador.cancelarEnvio();
       } else {
         this.avisoDeRecuperacion.set(null);
@@ -1063,11 +1074,8 @@ export class VentaMostrador {
 
   /** Una operación anterior que había quedado sin confirmar ya se supo: si quedó hecha, su folio queda a la vista. */
   protected alResolverAnterior(x: { documentoId: string; existe: 'si' | 'no' }): void {
-    this.avisoDeRecuperacion.set(
-      x.existe === 'si'
-        ? 'El cobro anterior sí quedó registrado. No se cobró de nuevo.'
-        : 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
-    );
+    const textos = TEXTOS_DE_RECUPERACION[this.controlador.claseRecuperada(x.documentoId)];
+    this.avisoDeRecuperacion.set(x.existe === 'si' ? textos.si() : textos.no);
   }
 
   protected async revisarTurno(): Promise<void> {
