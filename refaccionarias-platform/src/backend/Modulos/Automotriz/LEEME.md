@@ -30,6 +30,7 @@ Ofrece: `ICompatibilidad` (parte 3), permisos y eventos de `DeclaracionAutomotri
 `aut_marca_vehiculo`, `aut_modelo_vehiculo`, `aut_configuracion`, `aut_tipo_parte`, `aut_parte_referencia`, `aut_aplicacion`, `aut_vinculo_concepto`, `aut_numero_alterno`, `aut_referencia_cruzada`, `aut_regla_normalizacion`, `aut_sinonimo`, `aut_version_catalogo`, `aut_version_error`, `aut_unidad_vehiculo`, `aut_cerrojo`. Semillas vacías (marcas, motores, ceros por marca y sinónimos son del cliente). Índices pensados para 1,000,000 de aplicaciones y 500,000 referencias: `(configuracion_id, tipo_parte_id, version_desde)`, `(parte_referencia_id, configuracion_id)`, un índice por extremo de la referencia, `(numero_normalizado, marca_parte_clave)` y `(empresa_id, numero_normalizado)` en alternos.
 
 ## Trampas
+- `aut_version_error` y `aut_version_marca` no tienen `empresa_id`: se llega a ellas por su versión (`ErroresDeVersionVisible`, IT-227). Las sentencias por identificador de versión llevan la empresa.
 - Los parámetros de origen de `Utiles.Origen` ocupan `@ahora`, `@u` (usuario) y `@dsp`: no reutilizar `@u` para otra cosa.
 - Las rutas de navegación y de unidad usan permisos de CAT y TER; la regla (e) de arquitectura exige que el módulo los declare (ver el reporte de IT-048).
 - Pruebas de datos: marcas y números inventados (`Marca de prueba`, `PRB-0001`); los normalizados se escriben a mano.

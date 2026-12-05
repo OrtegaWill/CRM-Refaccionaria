@@ -85,7 +85,7 @@ public sealed class AdministrarMargenes(
 
                     await registro.BitacoraAsync(
                         "cat_margen_minimo", id, "alta", null,
-                        new Dictionary<string, object?> { ["conceptoId"] = datos.ConceptoId, ["categoriaId"] = datos.CategoriaId, ["porcentaje"] = porcentaje }, ct);
+                        new Dictionary<string, object?> { ["conceptoId"] = datos.ConceptoId, ["categoriaId"] = datos.CategoriaId, ["margenMinimo"] = porcentaje }, ct);
                     return Resultado.Correcto(new MargenDto(id, datos.ConceptoId, datos.CategoriaId, porcentaje, 1));
                 }
 
@@ -100,9 +100,9 @@ public sealed class AdministrarMargenes(
                 }
 
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_margen_minimo SET porcentaje = @p, {Utiles.AsignacionDeCambio} WHERE id = @i", ct, origen.Con(("@p", porcentaje), ("@i", actual.Id)));
+                    $"UPDATE cat_margen_minimo SET porcentaje = @p, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e", ct, origen.Con(("@p", porcentaje), ("@i", actual.Id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
-                    "cat_margen_minimo", actual.Id, "cambio", new Dictionary<string, object?> { ["porcentaje"] = actual.Porcentaje }, new Dictionary<string, object?> { ["porcentaje"] = porcentaje }, ct);
+                    "cat_margen_minimo", actual.Id, "cambio", new Dictionary<string, object?> { ["margenMinimo"] = actual.Porcentaje }, new Dictionary<string, object?> { ["margenMinimo"] = porcentaje }, ct);
                 return Resultado.Correcto(actual with { Porcentaje = porcentaje, Version = actual.Version + 1 });
             },
             cancelacion);
@@ -246,8 +246,8 @@ public sealed class AdministrarEquivalencias(IConexionOperacion operacion, Coman
                 var direccion = datos.Direccion ?? actual.Direccion;
                 var activa = datos.Activa ?? actual.Activa;
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_equivalencia SET direccion = @d, nota = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @i",
-                    ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@d", direccion), ("@n", nota), ("@a", activa), ("@i", id)));
+                    $"UPDATE cat_equivalencia SET direccion = @d, nota = @n, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e",
+                    ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@d", direccion), ("@n", nota), ("@a", activa), ("@i", id), ("@e", sesion.EmpresaId)));
                 await registro.BitacoraAsync(
                     "cat_concepto", conceptoId, "equivalencia_cambio",
                     new Dictionary<string, object?> { ["equivalenciaId"] = id, ["direccion"] = actual.Direccion, ["nota"] = actual.Nota, ["activa"] = actual.Activa },

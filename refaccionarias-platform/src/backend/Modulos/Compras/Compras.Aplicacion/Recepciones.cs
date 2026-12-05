@@ -258,14 +258,21 @@ public sealed class RecibirCompras(
         {
             var l = c.Linea;
             var acumulada = c.Previa + l.Recibida;
-            _ = await sql.EjecutarAsync(
-                "INSERT INTO com_recepcion_linea (id, empresa_id, sucursal_id, recepcion_id, compra_linea_id, cantidad_recibida, cantidad_danada, costo_unitario, movimiento_id, movimiento_danados_id, almacen_danados_id, exceso, "
-                + "acumulada_resultante, costo_promedio_resultante, autorizacion_id, creado_en) VALUES (@id, @e, @s, @r, @cl, @rec, @dan, @k, @m, @md, @ad, @x, @acu, @prom, @aut, @ahora)",
-                ct,
-                ("@id", l.RecepcionLineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@r", recepcionId), ("@cl", l.CompraLineaId), ("@rec", l.Recibida), ("@dan", l.Danada), ("@k", l.DeCompra.Costo),
-                ("@m", movimientosPorLinea.TryGetValue((l.RecepcionLineaId, false), out var m) ? m : null), ("@md", movimientosPorLinea.TryGetValue((l.RecepcionLineaId, true), out var md) ? md : null),
-                ("@ad", destinoDeDanados.TryGetValue(l.RecepcionLineaId, out var ad) ? ad : null), ("@x", c.Exceso), ("@acu", acumulada), ("@prom", promedios.GetValueOrDefault(l.RecepcionLineaId)),
-                ("@aut", c.Excedida ? autorizacionId : null), ("@ahora", ahora));
+            try
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO com_recepcion_linea (id, empresa_id, sucursal_id, recepcion_id, compra_linea_id, cantidad_recibida, cantidad_danada, costo_unitario, movimiento_id, movimiento_danados_id, almacen_danados_id, exceso, "
+                    + "acumulada_resultante, costo_promedio_resultante, autorizacion_id, creado_en) VALUES (@id, @e, @s, @r, @cl, @rec, @dan, @k, @m, @md, @ad, @x, @acu, @prom, @aut, @ahora)",
+                    ct,
+                    ("@id", l.RecepcionLineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@r", recepcionId), ("@cl", l.CompraLineaId), ("@rec", l.Recibida), ("@dan", l.Danada), ("@k", l.DeCompra.Costo),
+                    ("@m", movimientosPorLinea.TryGetValue((l.RecepcionLineaId, false), out var m) ? m : null), ("@md", movimientosPorLinea.TryGetValue((l.RecepcionLineaId, true), out var md) ? md : null),
+                    ("@ad", destinoDeDanados.TryGetValue(l.RecepcionLineaId, out var ad) ? ad : null), ("@x", c.Exceso), ("@acu", acumulada), ("@prom", promedios.GetValueOrDefault(l.RecepcionLineaId)),
+                    ("@aut", c.Excedida ? autorizacionId : null), ("@ahora", ahora));
+            }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                return Resultado.Fallo<RecepcionDto>(ErroresCompras.LineaYaUsada($"lineas[{lineas.IndexOf(l)}].recepcionLineaId"));
+            }
             if (l.Recibida > 0m)
             {
                 var historialId = identificadores.Nuevo();
