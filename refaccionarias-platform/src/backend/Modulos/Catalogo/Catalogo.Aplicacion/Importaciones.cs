@@ -160,6 +160,11 @@ public sealed class ImportarConceptos(
     public const int BytesMaximos = 5 * 1024 * 1024;
     public const int ErroresEnLaRespuesta = 100;
     private const int ErroresGuardados = 10_000;
+    private const decimal CostoMaximo = 9_999_999_999.9999m;
+    private const decimal PrecioMaximo = 999_999_999_999.99m;
+
+    /// <summary>Punto decimal y sin separador de miles: «12,50» es un error de la fila, nunca 1250 (BR-CAT-006).</summary>
+    private const NumberStyles EstiloDeImporte = NumberStyles.Number & ~NumberStyles.AllowThousands;
 
     private sealed record Fila(
         int Numero, string Codigo, string? Nombre, string? Tipo, string? Unidad, string? Categoria, string? Marca, string? Descripcion, string? Costo, string? CodigoBarras, string? Lista, string? Precio);
@@ -385,17 +390,22 @@ public sealed class ImportarConceptos(
         var listas = (await sql.ListarAsync(
             "SELECT clave, id, activa FROM cat_lista_precio WHERE empresa_id = @e", l => (Clave: l.GetString(0), Id: l.GetGuid(1), Activa: l.GetBoolean(2)), ct, ("@e", empresaId)))
             .ToDictionary(x => x.Clave, x => (x.Id, x.Activa), StringComparer.Ordinal);
-        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo)>(StringComparer.OrdinalIgnoreCase);
+        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo, string Estado)>(StringComparer.OrdinalIgnoreCase);
         foreach (var lote in filas.Select(f => f.Codigo).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
         {
             foreach (var x in await sql.ListarAsync(
-                $"SELECT codigo, id, version, tipo, costo_referencia FROM cat_concepto WHERE empresa_id = @e AND codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
-                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
+                $"SELECT codigo, id, version, tipo, costo_referencia, estado FROM cat_concepto WHERE empresa_id = @e AND codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4), Estado: l.GetString(5)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
             {
-                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo);
+                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo, x.Estado);
             }
         }
 
+        // Precios abiertos que ya empiezan ahora o después: uno nuevo desde ahora se traslaparía (la misma regla con la que se define un precio).
+        var programados = (await sql.ListarAsync(
+            "SELECT concepto_id, lista_precio_id FROM cat_precio WHERE empresa_id = @e AND abierto = 1 AND vigente_desde >= @ahora",
+            l => (Concepto: l.GetGuid(0), Lista: l.GetGuid(1)), ct, ("@e", empresaId), ("@ahora", Utiles.Truncar(reloj.Ahora))))
+            .ToHashSet();
         var resultado = new Dictionary<int, Resolucion>();
         var codigosVistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var barrasVistos = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -409,9 +419,26 @@ public sealed class ImportarConceptos(
                 continue;
             }
 
-            if (f.Codigo.Length > 50)
+            // Las mismas reglas de forma que aplica el alta o la edición: la simulación no aprueba lo que después se rechaza.
+            void Forma(string columna, string valor, int maximo)
             {
-                Error("codigo", ErroresCatalogo.CodigoDatosInvalidos, "El código no puede pasar de 50 caracteres.");
+                var detalle = new List<DetalleError>();
+                _ = Validacion.Texto(columna, valor, maximo, detalle);
+                foreach (var d in detalle)
+                {
+                    Error(columna, ErroresCatalogo.CodigoDatosInvalidos, $"La columna «{columna}» no es válida. {d.Mensaje}");
+                }
+            }
+
+            Forma("codigo", f.Codigo, 50);
+            if (f.Nombre is not null)
+            {
+                Forma("nombre", f.Nombre, 200);
+            }
+
+            if (f.Descripcion is not null)
+            {
+                Forma("descripcion", f.Descripcion, 5000);
             }
 
             if (!codigosVistos.Add(f.Codigo))
@@ -482,19 +509,24 @@ public sealed class ImportarConceptos(
             decimal? costo = null;
             if (f.Costo is not null)
             {
-                if (decimal.TryParse(f.Costo, NumberStyles.Number, CultureInfo.InvariantCulture, out var c) && c >= 0m && Math.Round(c, 4) == c)
+                if (decimal.TryParse(f.Costo, EstiloDeImporte, CultureInfo.InvariantCulture, out var c) && c >= 0m && Math.Round(c, 4) == c && c <= CostoMaximo)
                 {
                     costo = c;
                 }
                 else
                 {
-                    Error("costo_referencia", ErroresCatalogo.CodigoDatosInvalidos, "El costo no es un número válido (cuatro decimales como máximo, sin negativos).");
+                    Error("costo_referencia", ErroresCatalogo.CodigoDatosInvalidos, "El costo no es un número válido (punto decimal, sin separador de miles, cuatro decimales como máximo, sin negativos).");
                 }
             }
 
             if (f.CodigoBarras is not null)
             {
-                if (!barrasVistos.Add(f.CodigoBarras))
+                Forma("codigo_barras", f.CodigoBarras, 50);
+                if (string.Equals(f.CodigoBarras, f.Codigo, StringComparison.OrdinalIgnoreCase))
+                {
+                    Error("codigo_barras", ErroresCatalogo.CodigoCodigoRepetido, "El código de barras no puede ser igual al código del concepto.");
+                }
+                else if (!barrasVistos.Add(f.CodigoBarras))
                 {
                     Error("codigo_barras", ErroresCatalogo.CodigoCodigoRepetido, "El código de barras ya viene en otra fila del archivo.");
                 }
@@ -525,9 +557,17 @@ public sealed class ImportarConceptos(
                         listaId = lista.Id;
                     }
 
-                    if (!decimal.TryParse(f.Precio, NumberStyles.Number, CultureInfo.InvariantCulture, out var p) || Math.Round(p, 2) != p)
+                    if (!decimal.TryParse(f.Precio, EstiloDeImporte, CultureInfo.InvariantCulture, out var p) || Math.Round(p, 2) != p || p > PrecioMaximo)
                     {
-                        Error("precio", ErroresCatalogo.CodigoDatosInvalidos, "El precio no es un importe válido (dos decimales como máximo).");
+                        Error("precio", ErroresCatalogo.CodigoDatosInvalidos, "El precio no es un importe válido (punto decimal, sin separador de miles, dos decimales como máximo).");
+                    }
+                    else if (existe && actual.Estado == "inactivo")
+                    {
+                        Error("precio", ErroresCatalogo.CodigoPrecioConceptoNoValido, "El concepto está inactivo y no admite precio.");
+                    }
+                    else if (existe && listaId is { } abierta && programados.Contains((actual.Id, abierta)))
+                    {
+                        Error("precio", ErroresCatalogo.CodigoPrecioVigenciaTraslape, "El concepto ya tiene en esa lista un precio programado con el que este se traslaparía.");
                     }
                     else if (p < 0m)
                     {
@@ -590,11 +630,12 @@ public sealed class ImportarConceptos(
             else
             {
                 conceptoId = r.ConceptoId.Value;
+                var codigos = f.CodigoBarras is null ? null : await CodigosConElDeBarrasAsync(sesion.EmpresaId, conceptoId, f.CodigoBarras, ct);
                 var cambio = await conceptos.EditarAsync(
                     sesion, conceptoId,
                     new PeticionDeConcepto(
                         null, null, f.Nombre, f.Descripcion, r.CategoriaId, r.MarcaId, r.UnidadId, null, r.Costo,
-                        f.CodigoBarras is null ? null : [new CodigoNuevo(f.CodigoBarras, "barras")], null, null, null, null, r.Version),
+                        codigos, null, null, null, null, r.Version),
                     ct);
                 if (!cambio.EsCorrecto)
                 {
@@ -613,6 +654,18 @@ public sealed class ImportarConceptos(
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// La edición reemplaza el conjunto de códigos: la fila importada agrega el suyo a los que el concepto ya tiene (FR-CAT-003). Nulo si ya lo tiene,
+    /// y entonces no se tocan.
+    /// </summary>
+    private async Task<IReadOnlyList<CodigoNuevo>?> CodigosConElDeBarrasAsync(Guid empresaId, Guid conceptoId, string barras, CancellationToken ct)
+    {
+        var actuales = await sql.ListarAsync(
+            "SELECT valor, tipo, valor = @v FROM cat_codigo WHERE empresa_id = @e AND concepto_id = @c ORDER BY valor",
+            l => (Codigo: new CodigoNuevo(l.GetString(0), l.GetString(1)), EsElMismo: l.GetBoolean(2)), ct, ("@e", empresaId), ("@c", conceptoId), ("@v", barras));
+        return actuales.Any(a => a.EsElMismo) ? null : [.. actuales.Select(a => a.Codigo), new CodigoNuevo(barras, "barras")];
     }
 
     private async Task<ImportacionDto> EncolarAsync(SesionActual sesion, Guid id, string nombre, byte[] contenido, string huella, int filas, CancellationToken ct)

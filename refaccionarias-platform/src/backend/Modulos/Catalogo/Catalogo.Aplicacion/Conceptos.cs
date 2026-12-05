@@ -692,6 +692,7 @@ public sealed partial class ConsultarConceptos(
     IUsuarios usuarios)
 {
     private const int TopeDeTexto = 1000;
+    private const int BloqueDeHistorial = 500;
     private readonly LectorDeConceptos _lector = new(sql);
 
     [GeneratedRegex(@"[^\p{L}\p{N}]")]
@@ -814,20 +815,38 @@ public sealed partial class ConsultarConceptos(
         }
 
         var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, cancelacion);
-        var (registros, total) = await historial.ListarAsync(sesion.EmpresaId, "cat_concepto", id, desde, hasta, pagina.Saltar, pagina.Tamano, cancelacion);
+        // Se filtra antes de paginar y de contar. Sin filtro que aplicar, la bitácora pagina; con él, se recorre toda la del concepto.
+        IReadOnlyList<RegistroDeHistorial> registros;
+        int total;
+        if (tipo is null && verCosto)
+        {
+            (registros, total) = await historial.ListarAsync(sesion.EmpresaId, "cat_concepto", id, desde, hasta, pagina.Saltar, pagina.Tamano, cancelacion);
+        }
+        else
+        {
+            var visibles = new List<RegistroDeHistorial>();
+            var vistos = new HashSet<Guid>();
+            IReadOnlyList<RegistroDeHistorial> bloque;
+            var saltar = 0;
+            do
+            {
+                (bloque, _) = await historial.ListarAsync(sesion.EmpresaId, "cat_concepto", id, desde, hasta, saltar, BloqueDeHistorial, cancelacion);
+                visibles.AddRange(bloque.Where(r => vistos.Add(r.Id) && (tipo is null || tipo == ClaseDe(r.Accion)) && (verCosto || ClaseDe(r.Accion) != "costo")));
+                saltar += BloqueDeHistorial;
+            }
+            while (bloque.Count == BloqueDeHistorial);
+
+            total = visibles.Count;
+            registros = [.. visibles.Skip(pagina.Saltar).Take(pagina.Tamano)];
+        }
+
         var nombres = await usuarios.ObtenerAsync(registros.Where(r => r.UsuarioId is not null).Select(r => r.UsuarioId!.Value), cancelacion);
         var renglones = new List<RenglonDeHistorial>();
         foreach (var r in registros)
         {
             var persona = r.UsuarioId is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema");
-            var esPrecio = r.Accion.StartsWith("precio", StringComparison.Ordinal);
-            var esCosto = r.Accion == "costo";
-            var clase = esPrecio ? "precio" : esCosto ? "costo" : "concepto";
-            if ((tipo is not null && tipo != clase) || (esCosto && !verCosto))
-            {
-                continue;
-            }
-
+            var clase = ClaseDe(r.Accion);
+            var esPrecio = clase == "precio";
             var motivo = r.ValoresNuevos is { ValueKind: JsonValueKind.Object } vn && vn.TryGetProperty("motivo", out var m) && m.ValueKind == JsonValueKind.String ? m.GetString() : null;
             Guid? lista = r.ValoresNuevos is { ValueKind: JsonValueKind.Object } vl && vl.TryGetProperty("listaPrecioId", out var lp) && lp.TryGetGuid(out var g) ? g : null;
             var campos = (r.ValoresNuevos is { ValueKind: JsonValueKind.Object } nuevos ? nuevos.EnumerateObject().Select(p => p.Name) : [])
@@ -842,6 +861,9 @@ public sealed partial class ConsultarConceptos(
 
         return Resultado.Correcto(new PaginaDeDatos<RenglonDeHistorial>(renglones, pagina.Pagina, pagina.Tamano, total));
     }
+
+    private static string ClaseDe(string accion) =>
+        accion.StartsWith("precio", StringComparison.Ordinal) ? "precio" : accion == "costo" ? "costo" : "concepto";
 
     private static string? Valor(JsonElement? json, string campo) =>
         json is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty(campo, out var v) && v.ValueKind != JsonValueKind.Null

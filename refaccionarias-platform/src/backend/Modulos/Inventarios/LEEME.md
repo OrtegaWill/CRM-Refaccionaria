@@ -62,3 +62,9 @@ No se desactiva con existencia, reservado o tránsito (`inv.almacen.con_existenc
 ## Lectura histórica con INV apagado (IT-262, DEC-212)
 
 Llevan `.LecturaHistorica()` 15 `GET`: `/almacenes[/{id}]`, `/ubicaciones`, `/saldos`, `/movimientos[/{id}]`, `/reservas[/{id}]`, `/valuacion`, `/conteos[/{id}]`, `/ajustes[/{id}]` y `/traspasos[/{id}]`. Siguen pidiendo su permiso, aunque sirva también para escribir. Sin marca: `/aperturas/plantilla`, `/negativos`, `/productos-almacen`, `/resurtido`, `/sin-movimiento`. Una ruta nueva nace sin marca; cambiar la lista requiere aprobación. Prueba: `LecturaHistoricaInventariosPruebas`.
+
+## Cierre de traspaso y reservas (IT-304)
+
+- Cerrar un traspaso recibido completo no bloquea saldos ni crea ajuste; `BloquearAsync` sin pares no hace nada.
+- Reducir una reserva hasta lo consumido la deja `consumida` y publica `inv.reserva.consumida` con `pendiente` cero.
+- `ConsumirReservaAsync` repetido con otro producto, almacén o cantidad es `inv.movimiento.origen_con_datos_distintos`. El movimiento no guarda la reserva: otra reserva del mismo producto, almacén y cantidad no se distingue.

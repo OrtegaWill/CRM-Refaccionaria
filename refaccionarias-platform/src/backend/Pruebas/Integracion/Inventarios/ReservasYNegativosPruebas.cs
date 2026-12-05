@@ -154,6 +154,36 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task BR_INV_009_Consumir_reserva_repetida_con_otra_reserva_o_cantidad_es_origen_con_datos_distintos()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e, 10m);
+        var otro = await e.ProductoAsync(admin, await e.UnidadAsync(admin, "CJA"), "RES-2");
+        Assert.True((await e.EntradaAsync(admin, otro, almacen, 10m, 10m)).EsCorrecto);
+        var ordenA = new OrigenDocumento("doc.linea", Guid.NewGuid(), Guid.NewGuid());
+        var ordenB = new OrigenDocumento("doc.linea", Guid.NewGuid(), Guid.NewGuid());
+        Assert.True((await ReservarAsync(e, admin, ordenA, producto, almacen, 5m)).EsCorrecto);
+        Assert.True((await ReservarAsync(e, admin, ordenB, otro, almacen, 5m)).EsCorrecto);
+        var entrega = new OrigenDocumento("doc.entrega", Guid.NewGuid(), Guid.NewGuid());
+        Task<Plataforma.Compartido.Resultado<ResultadoMovimiento>> Consumir(OrigenDocumento reserva, decimal cantidad) =>
+            e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ConsumirReservaAsync(reserva, entrega, "salida_consumo_orden", cantidad, CancellationToken.None));
+        Assert.True((await Consumir(ordenA, 2m)).EsCorrecto);
+
+        var otraReserva = await Consumir(ordenB, 2m);
+        var otraCantidad = await Consumir(ordenA, 3m);
+
+        Assert.False(otraReserva.EsCorrecto);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", otraReserva.Error!.Codigo);
+        Assert.False(otraCantidad.EsCorrecto);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", otraCantidad.Error!.Codigo);
+        Assert.True((await Consumir(ordenA, 2m)).Valor.YaExistia);
+        Assert.Equal(8m, await e.ExistenciaAsync(producto, almacen));
+        Assert.Equal(10m, await e.ExistenciaAsync(otro, almacen));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task BR_INV_012_liberar_libera_lo_pendiente_publica_el_evento_y_una_liberada_se_reactiva_con_el_total_objetivo()
     {
         using var e = await EscenarioAsync();
