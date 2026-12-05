@@ -1,4 +1,15 @@
-# IT-329 — Revisión (dinero, DEC-170; cubre la acotada). Ciclo 1 de 2
+# IT-329 — Revisión (dinero, DEC-170; cubre la acotada)
+
+## Ciclo 2 de 2 (d210b0f6): **PASA**
+
+- **Cambio:** `cobro.spec.ts` (prueba «un cobro que sale mientras se pregunta a los candados no queda pisado») y la ficha. Los dos archivos están reservados.
+- **Pruebas filtradas** (`cobro.spec` y `diario-de-cobro.spec`, con `flock angular.lock`): pasan 72 de 72.
+- **Mutación mC** (borrar la guarda de `cobro.ts:418`): **muere** por el motivo correcto. `expectNone` encuentra la consulta de la entrada recuperada que sale con el envío en vuelo, la prueba falla limpio y no se cuelga. Además, la prueba comprueba que la sonda usa la clave del envío en vuelo.
+- Los menores del ciclo 1 (puntos 4, 5 y 8) quedan como observaciones. El 8 (`recuperarAbandonadas`) va a una iteración propia.
+
+Limpieza ciclo 2: sin procesos ni contenedores propios.
+
+## Ciclo 1 de 2
 
 **Veredicto: FALLA** por una guarda de dinero que ninguna prueba cubre. No encontré ninguna secuencia que cobre dos veces. HEAD b6752e5e, base `origin/main` 46f51e65 (actualizada).
 
