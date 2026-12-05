@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-228 (contrato de IT-355)
+
+- IT-355 reanudada con reserva ampliada. En revisión IT-353; tanda de pantallas (IT-354) en espera de turno de CI. Siguiente decisión DEC-229.
+
 ## 5 de diciembre: DEC-227, delegación hasta las 9:00 p.m.
 
 - Ver la decisión para el alcance. Siguiente decisión DEC-228.
