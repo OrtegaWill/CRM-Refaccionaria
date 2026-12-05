@@ -43,7 +43,7 @@ correr() {  # corte
     set -euo pipefail; . "$LIB"
     export CARPETA CORTE PID_INSTALADOR=$$
     SEC="$CARPETA/sec"; TMP_MYSQL="$CARPETA/tmp"; MY_ADMIN="$TMP_MYSQL/admin.cnf"; PAQUETE="$CARPETA"; PAQUETE_MYSQL=""
-    MYSQL_PUERTO=3399; DB_SISTEMA=nadie; SERVICIO=prueba; UNIDAD_MYSQL=prueba-mysql.service
+    MYSQL_PUERTO=3399; DB_SISTEMA=nadie; BASE=plataforma; SERVICIO=prueba; UNIDAD_MYSQL=prueba-mysql.service
     eval "$FUNCIONES"
     eval "original_$(declare -f escribir_si_cambia)"
     escribir_si_cambia() { case "$1" in /etc/*) return 1;; *) original_escribir_si_cambia "$@";; esac; }
@@ -75,3 +75,8 @@ n="$(wc -l < "$C/inicializaciones")"
 correr "" || falla "IN-4: repetir una instalación completa falló"
 [ -e "$C/datos/mysql/dato-de-la-sucursal" ] && [ "$(wc -l < "$C/inicializaciones")" = "$n" ] || falla "IN-4: repetir una instalación completa rehízo la carpeta de datos"
 pasa "IN-4: repetir una inicialización terminada no toca la carpeta de datos"
+# Revisión de IT-242: si queda la marca pero MySQL ya tiene la base de la plataforma, no se rehace ni se borra nada.
+mkdir -p "$C/datos/mysql/plataforma"; : > "$C/datos/mysql-sin-proteger"
+if correr ""; then falla "IN-4: con la marca y la base ya creada, la repetición siguió"; fi
+grep -q "IN-4: está la marca" "$T/salida.txt" && [ -e "$C/datos/mysql/dato-de-la-sucursal" ] && [ -d "$C/datos/mysql/plataforma" ] || falla "IN-4: con la base ya creada, la marca hizo borrar la carpeta de datos"
+pasa "IN-4: una marca junto a una base ya creada no borra nada: el instalador se detiene"

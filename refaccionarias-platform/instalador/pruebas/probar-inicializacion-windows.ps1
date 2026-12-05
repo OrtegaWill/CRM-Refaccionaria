@@ -60,7 +60,7 @@ try {
         $script:ddir = Join-Path $script:Carpeta 'datos\mysql'
         $script:servicio = $null; $script:inicializaciones = 0
     }
-    $MysqlPuerto = 3399; $servicioMysql = 'PruebaMySQL'; $PaqueteMysql = ''; $Paquete = $T
+    $MysqlPuerto = 3399; $BaseDatos = 'plataforma'; $servicioMysql = 'PruebaMySQL'; $PaqueteMysql = ''; $Paquete = $T
     foreach ($c in @('inicializando', 'antes-de-proteger', 'despues-de-proteger')) {
         Preparar $c
         $script:corte = $c; $cortado = $false
@@ -77,6 +77,12 @@ try {
     Instalar-MysqlLocal
     Afirmar ((Test-Path -LiteralPath (Join-Path $ddir 'dato-de-la-sucursal')) -and $script:inicializaciones -eq $n) 'IN-4: repetir una instalación completa rehízo la carpeta de datos'
     Write-Host 'PASA   IN-4: repetir una inicialización terminada no toca la carpeta de datos'
+    # Revisión de IT-242: si queda la marca pero MySQL ya tiene la base de la plataforma, no se rehace ni se borra nada.
+    New-Item -ItemType Directory -Force -Path (Join-Path $ddir 'plataforma') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $Carpeta 'datos\mysql-sin-proteger'), "1`n")
+    $mensaje = ''; try { Instalar-MysqlLocal } catch { $mensaje = "$_" }
+    Afirmar ($mensaje -match 'IN-4: está la marca' -and (Test-Path -LiteralPath (Join-Path $ddir 'dato-de-la-sucursal'))) "IN-4: con la base ya creada, la marca no debe borrar la carpeta de datos ($mensaje)"
+    Write-Host 'PASA   IN-4: una marca junto a una base ya creada no borra nada: el instalador se detiene'
 } finally {
     $env:SystemRoot = $raizDelSistema
     Remove-Item -Recurse -Force -LiteralPath $T -ErrorAction SilentlyContinue
