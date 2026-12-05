@@ -15,6 +15,8 @@ export {
   cobrosDeOtraPestana,
   cobrosPendientesDe,
   cobrosSinResolver,
+  cobroDeOtraPestanaDe,
+  cobroSinResolverDe,
   diarioDisponible,
   duenoDeEstaPestana,
   pestanaLista,
@@ -25,7 +27,7 @@ export {
   resolverCobro,
   tomarCobro,
 } from './diario-de-cobro';
-export type { EntradaDeDiario } from './diario-de-cobro';
+export type { EntradaDeDiario, RutaDelCobro } from './diario-de-cobro';
 export type * from './pos.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
 export { crearPestana } from '../comun/pestana';

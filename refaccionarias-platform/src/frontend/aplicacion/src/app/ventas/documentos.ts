@@ -38,7 +38,7 @@ import { mostrarFecha } from '../ter-cat/comun';
 import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
 import { DevolucionPanel, TEXTO_OTRA_PESTANA } from './devolucion-panel';
-import { OperacionDeDinero, consultaDeOperacion } from './operacion-de-dinero';
+import { OperacionDeDinero, consultaDeOperacion, sondaDeOperacion } from './operacion-de-dinero';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
@@ -254,6 +254,7 @@ export class DocumentoDetalle {
   >(
     () => this.sesion.usuario(),
     consultaDeOperacion(inject(VentasServicio), inject(DevolucionesServicio), this.porVer),
+    sondaDeOperacion(inject(DevolucionesServicio)),
   );
   protected readonly hayReembolsoPorRecuperar = signal(false);
   protected readonly comprobando = signal(false);

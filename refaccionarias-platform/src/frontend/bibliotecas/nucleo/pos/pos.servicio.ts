@@ -1,7 +1,8 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, httpConPlazo, llamarApi, parametros } from '../comun/llamar-api';
+import { type RutaDeSonda, sondarClave } from '../comun/sonda-de-clave';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_VEN } from '../ventas/ventas.mensajes';
 import { MENSAJES_POS } from './pos.mensajes';
@@ -63,7 +64,7 @@ export function soloLoDeclarado(a: Arqueo): Arqueo {
  */
 @Injectable({ providedIn: 'root' })
 export class PosServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get base(): string {
@@ -157,10 +158,10 @@ export class PosServicio {
     return r.ok ? { ok: true, valor: sinEsperadoSiAbierto(r.valor) } : r;
   }
 
-  listarMovimientos(turnoId: string): Promise<ResultadoApi<Pagina<MovimientoDeCaja>>> {
+  listarMovimientos(turnoId: string, pagina = 1): Promise<ResultadoApi<Pagina<MovimientoDeCaja>>> {
     return this.llamar(
       this.http.get<Pagina<MovimientoDeCaja>>(`${this.base}/turnos/${seg(turnoId)}/movimientos`, {
-        params: new HttpParams().set('pagina', 1).set('tamano', 200),
+        params: new HttpParams().set('pagina', pagina).set('tamano', 200),
       }),
     );
   }
@@ -211,6 +212,11 @@ export class PosServicio {
     );
   }
 
+  /** Sonda de la clave (H8, DEC-214): la misma ruta y la misma clave, sin cuerpo. Ver `comun/sonda-de-clave.ts`. */
+  sondar(ruta: RutaDeSonda, clave: string): Promise<ResultadoApi<unknown>> {
+    return sondarClave(this.http, this.entorno.urlApi, ruta, clave);
+  }
+
   // ---- cobro ----
 
   /** Venta de mostrador con cobro: confirmar y cobrar en una sola transacción. */
@@ -223,7 +229,7 @@ export class PosServicio {
     return this.llamar(this.http.post<CobroRegistrado>(`${this.base}/cobros`, c, conClave(clave)));
   }
 
-  /** 200: el dinero ya está registrado (no se cobra de nuevo). 404: no se registró. */
+  /** 200: el dinero ya está registrado (no se cobra de nuevo). 404 solo no basta para «no»: decide la sonda (SPEC-CORE-002 §5.1). */
   consultarPago(pagoId: string): Promise<ResultadoApi<PagoConsultado>> {
     return this.llamar(this.http.get<PagoConsultado>(`${this.base}/pagos/${seg(pagoId)}`));
   }
