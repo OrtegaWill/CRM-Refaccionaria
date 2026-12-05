@@ -1,5 +1,14 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-219 registrada (H-28 a H-48)
+
+- Nada nuevo lanzado (orden de no lanzar tareas). Programable cuando Ortega lo pida: H-28, H-29, H-31, H-32, H-37, H-39, H-40, H-45, H-46, H-48 y H-47 (antes del taller); documentos: H-30, H-33 a H-36, H-41 a H-44. Siguiente decisión DEC-220; siguiente iteración IT-354.
+
+## 5 de diciembre, 8:05 a.m.: Ortega pide no lanzar más tareas y terminar las que están
+
+- Controles de capacidad cancelados. No se lanzan iteraciones ni auditorías nuevas; IT-343 e IT-344 quedan en cola sin lanzar.
+- **Por terminar:** IT-342 (ciclo 2), IT-353, revisión de IT-349, auditorías de terceros y de cifras de reportes; fila `fila.sh` e integración de PR en verde.
+
 ## Mañana del 5 de diciembre, corte 7:50 a.m. (sesión coordinador)
 
 - **Órdenes vigentes:** DEC-215 vence a las 8:00; desde entonces las aprobaciones se le preguntan a Ortega. Máxima capacidad en paralelo hasta las 8:45. Siguiente iteración IT-352; siguiente decisión DEC-219.
