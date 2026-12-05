@@ -85,4 +85,4 @@ la sonda espera (422 si confirma, 400 si revierte). Condiciones que salen de las
 - C3. No se sondea mientras se espera una autorización (428).
 - C4. La sonda va solo a la misma ruta y con la misma persona; otra ruta u otra persona dan un «no»
   falso.
-- Sin cubrir: espera agotada del candado, más de 200 movimientos, crédito sin consulta posterior.
+- Sin cubrir: espera agotada del candado y más de 200 movimientos. Ciclo 2 (commit 7309d0a8, revisado: PASA): cancelación, anticipos, pagos negativos y venta a crédito, la consulta ve lo confirmado.
