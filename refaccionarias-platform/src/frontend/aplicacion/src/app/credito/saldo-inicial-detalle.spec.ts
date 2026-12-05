@@ -154,16 +154,45 @@ describe('Detalle de una carga de saldos iniciales y sus reversas (IT-225; SPEC-
     await releer(m, APLICADA);
   });
 
+  it('la reversa de partida envía la versión de la partida, y tras un 409 la nueva (§14.3)', async () => {
+    const m = await montar();
+    await abrirReversa(m, '[data-revertir-partida]');
+    expect(el(m, '[data-reversa]').textContent).toContain('de Cliente de prueba');
+    await pulsar(m, '[data-confirmar-reversa]');
+    const r = m.ctl.expectOne(`${SI}/partidas/pa-1/revertir`);
+    expect(r.request.body.version).toBe(11);
+    r.flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    await releer(m, { ...APLICADA, partidas: [{ ...PARTIDA_CARGO, version: 13 }] });
+    await abrirReversa(m, '[data-revertir-partida]');
+    await pulsar(m, '[data-confirmar-reversa]');
+    expect(m.ctl.expectOne(`${SI}/partidas/pa-1/revertir`).request.body.version).toBe(13);
+  });
+
   it('con aplicaciones vigentes lo explica y vuelve a leer, sin reenviar', async () => {
     const m = await montar();
     await abrirReversa(m);
     await pulsar(m, '[data-confirmar-reversa]');
-    m.ctl
-      .expectOne(`${SI}/ca-1/revertir`)
-      .flush({ codigo: 'fin.saldo_inicial.con_aplicaciones' }, { status: 422, statusText: 'x' });
+    m.ctl.expectOne(`${SI}/ca-1/revertir`).flush(
+      {
+        codigo: 'fin.saldo_inicial.con_aplicaciones',
+        pendientes: [
+          {
+            partidaId: 'pa-1',
+            origen: { tipo: 'fin.abono', id: 'ab-7' },
+            folio: 'AB-000007',
+            importe: 120.45,
+          },
+        ],
+      },
+      { status: 422, statusText: 'x' },
+    );
     await asentar(m.f);
     await releer(m, { ...APLICADA, acciones: [] });
     expect(el(m, '[data-error]').textContent).toContain('Primero revierte');
+    expect(el(m, '[data-pendiente]').textContent?.trim()).toBe(
+      'Abono AB-000007, $120.45 (partida ANT-0001)',
+    );
     expect(el(m, '[data-reversa]')).toBeNull();
     m.ctl.expectNone((r) => r.method === 'POST');
   });
@@ -213,6 +242,22 @@ describe('Detalle de una carga de saldos iniciales y sus reversas (IT-225; SPEC-
     expect(el(m, '[data-siguiente]').disabled).toBe(true);
     await pulsar(m, '[data-anterior]');
     await releer(m, APLICADA);
+  });
+
+  it('desde la página 2 conserva los nombres leídos y nunca muestra identificadores', async () => {
+    const llena = Array.from({ length: 50 }, (_, i) => ({ ...PARTIDA_CARGO, id: `pa-${i}` }));
+    const m = await montar({ ...APLICADA, partidas: llena });
+    await pulsar(m, '[data-siguiente]');
+    m.ctl.expectOne(`${SI}/ca-1?pagina=2&tamano=50`).flush({
+      ...APLICADA,
+      resumenPorCliente: [],
+      partidas: [PARTIDA_CARGO, { ...PARTIDA_CARGO, id: 'pa-77', terceroId: 't-oculto' }],
+    });
+    await asentar(m.f);
+    const filas = [...m.el.querySelectorAll('[data-partida]')].map((x) => x.textContent ?? '');
+    expect(filas[0]).toContain('Cliente de prueba');
+    expect(filas[1]).toContain('Cliente no incluido en las páginas leídas');
+    expect(m.el.textContent).not.toContain('t-oculto');
   });
 
   it('una carga que no existe se dice como error y se puede reintentar', async () => {

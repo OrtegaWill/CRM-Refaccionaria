@@ -13,7 +13,7 @@ import {
 import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ImpresionServicio } from '../ventas/impresion';
-import { CLIENTE, DOC_1, DOC_2, DOC_SI, FIN, LINEA } from './datos-de-prueba';
+import { CLIENTE, DOC_1, DOC_2, DOC_SI, FIN, LINEA, SALDO_FAVOR_SI } from './datos-de-prueba';
 import { EstadoDeCuenta, htmlDeEstadoDeCuenta } from './estado-cuenta';
 import { PorCobrar } from './por-cobrar';
 import { SaldosFavor } from './saldos-favor';
@@ -174,6 +174,15 @@ describe('Saldos a favor (IT-038; SPEC-FIN-001 §5.1, FR-FIN-012)', () => {
     return { f, ctl, elegir, total, pedido };
   }
   const saldos = (saldoTotal: number) => ({ ...pagina([]), saldoTotal });
+
+  it('un saldo a favor inicial lleva la marca y la referencia anterior, no el código (§14.4)', async () => {
+    const m = await conCliente('t-a');
+    m.pedido('t-a').flush({ ...pagina([SALDO_FAVOR_SI]), saldoTotal: 50.2 });
+    await asentar(m.f);
+    const t = (m.f.nativeElement as HTMLElement).textContent ?? '';
+    expect(t).toContain('Saldo inicial · ANT-0002');
+    expect(t).not.toContain('fin.saldo_inicial');
+  });
 
   it('H3: la respuesta tardía de otro cliente no pisa el total del cliente elegido', async () => {
     const m = await conCliente('t-a');

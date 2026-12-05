@@ -114,6 +114,7 @@ export const PARTIDA_CARGO = {
   saldoActual: 500.1,
   revertida: false,
   documentoPorCobrarId: 'dc-9',
+  version: 11,
 };
 export const PARTIDA_FAVOR = {
   id: 'pa-2',
@@ -125,6 +126,20 @@ export const PARTIDA_FAVOR = {
   saldoActual: 0,
   revertida: true,
   saldoFavorId: 'sf-9',
+  version: 12,
+};
+
+/** Un saldo a favor que viene de un saldo inicial (§14.4). */
+export const SALDO_FAVOR_SI = {
+  id: 'sf-9',
+  terceroId: 't-1',
+  origen: { tipo: 'fin.saldo_inicial', id: 'pa-2' },
+  referenciaAnterior: 'ANT-0002',
+  importe: 50.2,
+  aplicado: 0,
+  saldo: 50.2,
+  estado: 'vigente',
+  creadoEn: '2026-12-02T10:00:00-06:00',
 };
 
 /** Una carga con importes inventados. */

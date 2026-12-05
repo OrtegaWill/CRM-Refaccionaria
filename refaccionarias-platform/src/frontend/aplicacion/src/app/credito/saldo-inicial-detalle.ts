@@ -29,9 +29,11 @@ import {
   CargaDeSaldos,
   ETIQUETA_DE_ADVERTENCIA,
   ETIQUETA_DE_CARGA,
+  ETIQUETA_DE_PENDIENTE,
   EstadoDeCarga,
   MENSAJE_SIN_MOTIVOS,
   PartidaDeSaldoInicial,
+  PendienteDeReversa,
   SaldosInicialesServicio,
   TIPO_DE_MOTIVO_REVERSA_SALDO,
   importeFin,
@@ -39,6 +41,13 @@ import {
 import { PERMISOS_FIN } from './permisos';
 
 export const TAMANO_DE_DETALLE = 50;
+/** Si el nombre no ha venido en ninguna página leída: nunca se muestra el identificador interno. */
+export const CLIENTE_SIN_NOMBRE = 'Cliente no incluido en las páginas leídas';
+
+export interface PartidaPorRevertir {
+  readonly partida: PartidaDeSaldoInicial;
+  readonly cliente: string | null;
+}
 
 export const TONO_DE_CARGA = {
   simulada: 'informacion',
@@ -197,7 +206,7 @@ let siguiente = 0;
                       type="button"
                       data-revertir-partida
                       [attr.aria-label]="'Revertir la partida ' + p.referencia"
-                      (click)="revertirPartida.emit(p)"
+                      (click)="pedirReversa(p)"
                     >
                       Revertir
                     </button>
@@ -246,7 +255,7 @@ export class VistaDeCarga {
   readonly revision = input(0);
   readonly puedeRevertir = input(false);
   readonly leida = output<CargaDeSaldos>();
-  readonly revertirPartida = output<PartidaDeSaldoInicial>();
+  readonly revertirPartida = output<PartidaPorRevertir>();
 
   protected readonly numero = ++siguiente;
   protected readonly carga = signal<CargaDeSaldos | null>(null);
@@ -260,6 +269,8 @@ export class VistaDeCarga {
       (l) => (l?.length ?? 0) >= TAMANO_DE_DETALLE,
     );
   });
+  /** Nombres ya leídos en esta carga: las partidas de una página pueden ser de clientes del resumen de otra. */
+  private readonly nombres = signal<ReadonlyMap<string, string>>(new Map());
   private consulta = 0;
   private mostrada: string | null = null;
 
@@ -276,6 +287,7 @@ export class VistaDeCarga {
         if (id !== this.mostrada) {
           this.mostrada = id;
           this.carga.set(null);
+          this.nombres.set(new Map());
           this.pagina.set(1);
         }
         void this.leer();
@@ -288,11 +300,12 @@ export class VistaDeCarga {
     return [...codigos, ...lista].map((c) => ETIQUETA_DE_ADVERTENCIA[c] ?? c).join(', ');
   }
 
-  /** El nombre, si el cliente viene en esta página del resumen; si no, su identificador: no se inventa ninguno. */
   protected nombre(terceroId: string): string {
-    return (
-      this.carga()?.resumenPorCliente?.find((r) => r.terceroId === terceroId)?.nombre ?? terceroId
-    );
+    return this.nombres().get(terceroId) ?? CLIENTE_SIN_NOMBRE;
+  }
+
+  protected pedirReversa(partida: PartidaDeSaldoInicial): void {
+    this.revertirPartida.emit({ partida, cliente: this.nombres().get(partida.terceroId) ?? null });
   }
 
   protected irA(p: number): void {
@@ -313,6 +326,13 @@ export class VistaDeCarga {
       this.error.set(r.error);
       return;
     }
+    this.nombres.update(
+      (m) =>
+        new Map([
+          ...m,
+          ...(r.valor.resumenPorCliente ?? []).map((c) => [c.terceroId, c.nombre] as const),
+        ]),
+    );
     this.carga.set(r.valor);
     this.leida.emit(r.valor);
   }
@@ -362,7 +382,17 @@ const OBLIGA_A_RELEER = new Set([
         </ui-aviso>
       }
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error>
+          {{ e.mensaje }}
+          @if (pendientes().length) {
+            <p>Revierte antes:</p>
+            <ul data-pendientes>
+              @for (p of pendientes(); track $index) {
+                <li data-pendiente>{{ describir(p) }}</li>
+              }
+            </ul>
+          }
+        </ui-aviso>
       }
       @if (reversa(); as r) {
         <section class="formulario" aria-labelledby="titulo-reversa-saldo" data-reversa>
@@ -457,6 +487,9 @@ export class SaldoInicialDetalle {
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
+  protected readonly pendientes = computed(
+    () => (this.error()?.cuerpo?.['pendientes'] ?? []) as readonly PendienteDeReversa[],
+  );
   protected readonly bloqueado = computed(() => this.ocupado() || this.porConfirmar());
   protected readonly opciones = computed(() =>
     (this.motivos() ?? []).map((m) => ({ valor: m.id, etiqueta: m.descripcion || m.clave })),
@@ -487,15 +520,21 @@ export class SaldoInicialDetalle {
     this.pedir({ cargaId: c.id }, 'Revertir toda la carga', c.version);
   }
 
-  protected pedirDePartida(p: PartidaDeSaldoInicial): void {
-    const c = this.carga();
-    if (!c || !this.tienePermisoPropio()) return;
-    // §14.4 no da versión por partida: viaja la de la carga, que es la que trae el objeto.
+  protected pedirDePartida({ partida: p, cliente }: PartidaPorRevertir): void {
+    if (!this.tienePermisoPropio()) return;
+    const de = cliente ? ` de ${cliente}` : '';
     this.pedir(
       { partidaId: p.id },
-      `Revertir la partida ${p.referencia} (${importeFin(p.saldoActual)})`,
-      c.version,
+      `Revertir la partida ${p.referencia}${de} (${importeFin(p.saldoActual)})`,
+      p.version,
     );
+  }
+
+  /** La referencia de la partida afectada solo se dice si está a la vista; su identificador no. */
+  protected describir(p: PendienteDeReversa): string {
+    const que = `${ETIQUETA_DE_PENDIENTE[p.origen.tipo] ?? p.origen.tipo} ${p.folio}, ${importeFin(p.importe)}`;
+    const partida = this.carga()?.partidas?.find((x) => x.id === p.partidaId);
+    return partida ? `${que} (partida ${partida.referencia})` : que;
   }
 
   private pedir(destino: Reversa['destino'], titulo: string, version: number): void {

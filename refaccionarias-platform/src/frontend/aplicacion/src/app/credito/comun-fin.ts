@@ -111,7 +111,27 @@ export interface PartidaDeSaldoInicial {
   readonly importe: number;
   readonly saldoActual: number;
   readonly revertida: boolean;
+  /** La versión propia de la partida (§14.3): es la que viaja en su reversa. */
+  readonly version: number;
 }
+
+/** Lo que hay que revertir antes (`pendientes` del 422 `con_aplicaciones`; R9 y §14.6). */
+export interface PendienteDeReversa {
+  readonly partidaId: string;
+  readonly origen: { readonly tipo: string; readonly id: string };
+  readonly folio: string;
+  readonly importe: number;
+}
+
+/** Cómo se dice qué se aplicó; un origen que no esté aquí se muestra como lo mande el servidor. */
+export const ETIQUETA_DE_PENDIENTE: Readonly<Record<string, string>> = {
+  'fin.abono': 'Abono',
+  'ven.devolucion': 'Devolución',
+  'ven.documento': 'Venta',
+};
+
+/** El `origen.tipo` de un saldo a favor que viene de un saldo inicial (§14.3, §14.4). */
+export const ORIGEN_SALDO_INICIAL = 'fin.saldo_inicial';
 
 /** El objeto carga de §14.4. La lista no trae `resumenPorCliente`, `partidas`, `errores` ni `advertencias`. */
 export interface CargaDeSaldos {
