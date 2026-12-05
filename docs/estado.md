@@ -11,6 +11,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-350 (devolución en pantalla, sobre IT-348):** reserva `ventas/devolucion-panel.ts` y su spec.
+
+**IT-351 (mostrador, sobre IT-328 e IT-325):** reserva `ventas/{venta-mostrador,carrito}.ts` y sus spec.
+
+**IT-349 (devolución, almacén contra destino):** reserva `Ventas.Aplicacion/DevolverVenta.cs` y sus pruebas.
+
 **IT-342 (convertir cotización, una sola lista):** reserva `Ventas.Aplicacion/CalcularPrecios.cs` y sus pruebas.
 
 **IT-348 (corte y avisos del POS, sobre IT-340):** reserva `ventas/{turno-dialogos,declaracion,cobro-dialogo,devolucion-panel,anticipo-detalle}.ts` y sus spec, `ventas/{turno-actual,cierre-ajeno}.spec.ts` y `herramientas/recorrido/navegador/{venta,devoluciones,anticipos,tienda}.mjs`.
