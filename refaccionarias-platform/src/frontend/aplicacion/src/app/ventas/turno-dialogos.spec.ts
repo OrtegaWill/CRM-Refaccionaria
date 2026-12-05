@@ -87,7 +87,7 @@ describe('IT-296 D1: arqueo corregido tras una respuesta perdida', () => {
 });
 
 /** IT-348, U1 (BR-POS-003, FR-POS-007; diseno-interfaz §5): Enter no cierra el turno ni registra el arqueo. */
-describe('IT-348 U1: Enter pasa de campo y solo envía el botón', () => {
+describe('IT-348 U1: Enter pasa de campo y cerrar turno con formas vacías se confirma', () => {
   afterEach(() => limpiar());
 
   const CORTE = `${POS}/turnos/t-1/corte`;
@@ -140,6 +140,28 @@ describe('IT-348 U1: Enter pasa de campo y solo envía el botón', () => {
       ctl.expectNone(url);
     });
   }
+
+  it('BR-POS-003: con una forma vacía se nombra y no sale la petición hasta aceptar', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    await esperar();
+    expect((await enter(campo('Observaciones (opcional)'))).defaultPrevented).toBe(true);
+    await pulsarCerrar();
+    ctl.expectNone(CORTE);
+    const aviso = document.querySelector('app-confirmacion [data-mensaje]')?.textContent ?? '';
+    expect(aviso).toContain('Tarjeta');
+    expect(aviso).not.toContain('Efectivo');
+    (document.querySelector('app-confirmacion button[type="button"]') as HTMLButtonElement).click();
+    await esperar();
+    ctl.expectNone(CORTE);
+    await pulsarCerrar();
+    (document.querySelector('app-confirmacion button[type="submit"]') as HTMLButtonElement).click();
+    await esperar();
+    expect(ctl.expectOne(CORTE).request.body.declarado).toEqual([
+      { formaPagoId: 'EFE', importe: 10 },
+      { formaPagoId: 'TAR', importe: 0 },
+    ]);
+  });
 
   it('BR-POS-003: con todas las formas escritas el botón envía sin preguntar', async () => {
     const ctl = await abrir('corte');
