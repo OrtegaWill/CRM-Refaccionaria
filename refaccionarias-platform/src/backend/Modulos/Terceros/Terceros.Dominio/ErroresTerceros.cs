@@ -42,6 +42,38 @@ public static class ErroresTerceros
     public const string CodigoUnidadMismoPropietario = "ter.unidad.mismo_propietario";
     public const string CodigoUnidadEnBaja = "ter.unidad.en_baja";
 
+    public const string CodigoImportacionArchivoNoValido = "ter.importacion.archivo_no_valido";
+    public const string CodigoImportacionArchivoGrande = "ter.importacion.archivo_demasiado_grande";
+    public const string CodigoImportacionSimulacionRequerida = "ter.importacion.simulacion_requerida";
+    public const string CodigoImportacionSimulacionObsoleta = "ter.importacion.simulacion_obsoleta";
+    public const string CodigoImportacionConErrores = "ter.importacion.con_errores";
+    public const string CodigoImportacionFilaRepetida = "ter.importacion.fila_repetida";
+    public const string CodigoImportacionAmbigua = "ter.importacion.coincidencia_ambigua";
+    public const string CodigoImportacionPosibleDuplicado = "ter.importacion.posible_duplicado";
+    public const string CodigoImportacionFichaIncompleta = "ter.importacion.ficha_incompleta";
+    public const string CodigoImportacionTerceroInactivo = "ter.importacion.tercero_inactivo";
+    public const string CodigoPermisoDenegado = "core.permiso.denegado";
+
+    public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para esta importación (SPEC-TER-001 §14.3).");
+
+    public static ErrorRegla ImportacionArchivoNoValido(string mensaje) =>
+        new(CodigoImportacionArchivoNoValido, "El archivo no es una plantilla de importación válida (SPEC-TER-001 §14.6).", [new DetalleError("archivo", mensaje)]);
+
+    public static ErrorRegla ImportacionArchivoGrande(int filas) =>
+        new(CodigoImportacionArchivoGrande, $"El archivo pasa del máximo: {filas} filas de datos y 5 MB (SPEC-TER-001 §14.4).", [new DetalleError("archivo", "Es demasiado grande.")]);
+
+    public static ErrorRegla ImportacionSimulacionRequerida() =>
+        new(CodigoImportacionSimulacionRequerida, "Simule el archivo antes de aplicarlo y envíe su huella (SPEC-TER-001 §14.6).", [new DetalleError("huella", "Falta la de una simulación.")]);
+
+    public static ErrorRegla ImportacionSimulacionObsoleta() =>
+        new(CodigoImportacionSimulacionObsoleta, "El archivo no es el que se simuló: simúlelo otra vez (SPEC-TER-001 §14.6).", [new DetalleError("huella", "Es de otro archivo.")]);
+
+    public static ErrorRegla ImportacionConErrores(Guid importacionId, IReadOnlyList<DetalleError> primeros) =>
+        new(CodigoImportacionConErrores, "El archivo tiene errores: no se aplicó nada (SPEC-TER-001 §14.6).", primeros)
+        {
+            Datos = new Dictionary<string, object?> { ["importacionId"] = importacionId },
+        };
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-TER-001 §7).", detalle);
 
