@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 6:05 p.m.:** IT-230, menores del POS (sobre IT-209, IT-208 e IT-228): `ventas/cobro.ts`, `venta-mostrador.ts`, `automotriz/`, `inventarios/captura-sesion.ts`, `nucleo/captura/` y la prueba de rol de reembolso.
+
+**2026-12-04, 6:05 p.m.:** IT-200 e IT-203 integradas (PR 131). IT-229, documentos (`permisos.md`, SPEC-CRM-001, SPEC-TER-001, SPEC-FIN-001, SC-024, SC-025).
+
 **2026-12-04 (DEC-211):** al integrar IT-215, después del PR 131, aclarar en `permisos.md` que la «L» del Gerente en `cat.precio.administrar` no incluye cambiar el margen mínimo (solo Administrador de empresa).
 
 **2026-12-04, 5:45 p.m.:** IT-216 e IT-213 integradas (PR 128 y 130). IT-227 (H6 en TER, CAT y AUT; sobre IT-200 e IT-215); IT-228 (ruta de importación en `app/ter-cat/` y `app/terceros/`; sobre IT-200).
