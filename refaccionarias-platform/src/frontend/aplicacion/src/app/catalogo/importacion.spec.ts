@@ -299,6 +299,76 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     }
   });
 
+  async function enSegundoPlano() {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(I)
+      .flush({ ...BASE, estado: 'procesando', avance: 10 }, { status: 202, statusText: 'x' });
+    await asentar(m.f);
+    return m;
+  }
+  const AVANCE = `${I}/i-1?pagina=1&tamano=100`;
+  const esperar = () => new Promise((r) => setTimeout(r, 30));
+
+  it('IT-315 E1: un corte al consultar el avance se dice y se vuelve a consultar solo', async () => {
+    const m = await enSegundoPlano();
+    await esperar();
+    m.ctl.expectOne(AVANCE).error(new ProgressEvent('error'));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-avance]')?.textContent).toContain(
+      'Se vuelve a intentar',
+    );
+    await esperar();
+    m.ctl.expectOne(AVANCE).flush({ ...BASE, totalFilas: 6000 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-procesando]')).toBeNull();
+    expect(m.el.querySelector('[data-resumen]')?.textContent).toContain('6000 filas');
+  });
+
+  it('IT-315 E1: otro error no se repite solo; «Consultar avance» vuelve a preguntar', async () => {
+    const m = await enSegundoPlano();
+    await esperar();
+    m.ctl.expectOne(AVANCE).flush({}, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    await esperar();
+    m.ctl.expectNone(AVANCE);
+    expect(m.el.querySelector('[data-error-avance]')).not.toBeNull();
+    (m.el.querySelector('[data-consultar-avance]') as HTMLElement).click();
+    await esperar();
+    m.ctl.expectOne(AVANCE).flush(BASE);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-procesando]')).toBeNull();
+  });
+
+  it('IT-315 E1: la consulta que iba en camino no pisa lo del archivo nuevo', async () => {
+    const m = await enSegundoPlano();
+    await esperar();
+    const vieja = m.ctl.expectOne(AVANCE);
+    elegirArchivo(m, 'otra.csv');
+    vieja.flush(BASE);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-resultado]')).toBeNull();
+  });
+
+  it('IT-315 E2: durante el envío no se cambia de archivo y el resultado del anterior no se muestra', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    expect((m.el.querySelector('[data-archivo]') as HTMLInputElement).disabled).toBe(true);
+    const q = m.ctl.expectOne(I);
+    elegirArchivo(m, 'otra.csv');
+    q.flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-resultado]')).toBeNull();
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('axe', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);

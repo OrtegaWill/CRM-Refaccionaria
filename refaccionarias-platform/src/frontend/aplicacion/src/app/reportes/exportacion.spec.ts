@@ -82,6 +82,26 @@ describe('Exportación de reportes (IT-057, SPEC-REP-001 §6.1 punto 4)', () => 
     return m;
   }
 
+  it('H-2 (SPEC-REP-001 §6.1 punto 4): el archivo lleva el orden de la pantalla, sin página ni tamaño', async () => {
+    const bajadas = espiarDescarga();
+    const m = await montar(`/reportes/ventas?${PERIODO}&orden=-ventaNeta`, [
+      'rep.ventas.consultar',
+    ]);
+    m.ctl.match((r) => r.url === `${REP}/ventas`).forEach((q) => q.flush(VENTAS_POR_DIA));
+    await asentar(m.f);
+    (m.el.querySelector('[data-exportar="xlsx"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = exportar(m.ctl);
+    expect(q.request.params.get('orden')).toBe('-ventaNeta');
+    expect(q.request.params.has('pagina')).toBe(false);
+    expect(q.request.params.has('tamano')).toBe(false);
+    q.flush(new Blob(['x']), {
+      headers: { 'Content-Disposition': 'attachment; filename="ventas_S1.xlsx"' },
+    });
+    await asentar(m.f);
+    expect(bajadas).toEqual(['ventas_S1.xlsx']);
+  });
+
   it('camino inmediato: 200 baja el archivo con el nombre del servidor, sin página ni tamaño', async () => {
     const bajadas = espiarDescarga();
     const { ctl, el, f } = await conVentas();
