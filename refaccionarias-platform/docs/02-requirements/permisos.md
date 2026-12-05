@@ -55,6 +55,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.editar` | S | S | S | L | | | L | S | L | | | |
 | `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
+| `ter.tercero.importar` (solo alcance de empresa; DEC-207) | S |  |  |  |  |  |  |  |  |  |  |  |
 | `ter.tercero.fusionar` | S | | | | | | | S | | | | |
 | `ter.unidad.administrar` | S | S | S | S | | | | | S | S | | |
 

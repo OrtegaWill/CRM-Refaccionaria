@@ -172,6 +172,10 @@ import { ROLES } from './tercero-formulario';
               <dl class="region-pestana datos" data-datos>
                 <dt>Tipo de persona</dt>
                 <dd>{{ t.tipoPersona === 'fisica' ? 'Persona física' : 'Persona moral' }}</dd>
+                @if (t.claveExterna) {
+                  <dt>Clave externa</dt>
+                  <dd data-clave-externa>{{ t.claveExterna }}</dd>
+                }
                 <dt>Nombre comercial</dt>
                 <dd>{{ t.nombreComercial || '—' }}</dd>
                 <dt>Identificador fiscal</dt>
