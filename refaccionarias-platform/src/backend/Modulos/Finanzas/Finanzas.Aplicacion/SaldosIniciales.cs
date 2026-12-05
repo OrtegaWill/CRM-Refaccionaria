@@ -458,8 +458,14 @@ public sealed class CargarSaldosIniciales(
 
     private static Dictionary<string, object?> Resumen(DateOnly corte, byte[] huella, Analisis a) => new()
     {
-        ["fecha_corte"] = corte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), ["huella"] = Convert.ToHexStringLower(huella), ["total_filas"] = a.Filas.Count, ["filas_con_error"] = a.ConError,
-        ["partidas_cargo"] = a.Cargos, ["importe_por_cobrar"] = a.PorCobrar, ["partidas_favor"] = a.Favores, ["importe_a_favor"] = a.AFavor,
+        ["fecha_corte"] = corte.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        ["huella"] = Convert.ToHexStringLower(huella),
+        ["total_filas"] = a.Filas.Count,
+        ["filas_con_error"] = a.ConError,
+        ["partidas_cargo"] = a.Cargos,
+        ["importe_por_cobrar"] = a.PorCobrar,
+        ["partidas_favor"] = a.Favores,
+        ["importe_a_favor"] = a.AFavor,
     };
 
     /// <summary>Las reglas de cada columna (SPEC-FIN-001 §14.4 y R3). El mensaje nunca repite lo que trae la celda.</summary>
@@ -752,13 +758,13 @@ public sealed class CargarSaldosIniciales(
         var cargos = nuevas.Where(n => n.Fila.Tipo == "cargo").ToList();
         var favores = nuevas.Where(n => n.Fila.Tipo == "favor").ToList();
         await InsertarAsync(
-            actor, "fin_documento_cobrar (id, empresa_id, sucursal_id, tercero_id, documento_venta_id, origen_tipo, folio, fecha_documento, importe, saldo, vence, estado, ",
+            actor, "INSERT INTO fin_documento_cobrar (id, empresa_id, sucursal_id, tercero_id, documento_venta_id, origen_tipo, folio, fecha_documento, importe, saldo, vence, estado, ",
             cargos, n => [n.Destino, actor.EmpresaId, actor.SucursalId, n.Fila.Cliente!.Id, null, SaldosIniciales.Origen, n.Fila.Referencia, n.Fila.FechaDocumento, n.Fila.Saldo, n.Fila.Saldo, n.Fila.Vence, "abierto"], ct);
         await InsertarAsync(
-            actor, "fin_saldo_favor (id, empresa_id, tercero_id, origen_tipo, origen_id, importe, saldo, ",
+            actor, "INSERT INTO fin_saldo_favor (id, empresa_id, tercero_id, origen_tipo, origen_id, importe, saldo, ",
             favores, n => [n.Destino, actor.EmpresaId, n.Fila.Cliente!.Id, SaldosIniciales.Origen, n.Partida, n.Fila.Saldo, n.Fila.Saldo], ct);
         await InsertarAsync(
-            actor, "fin_saldo_inicial_partida (id, empresa_id, sucursal_id, carga_id, tercero_id, tipo, referencia_anterior, fila, importe, documento_cobrar_id, saldo_favor_id, observaciones, ",
+            actor, "INSERT INTO fin_saldo_inicial_partida (id, empresa_id, sucursal_id, carga_id, tercero_id, tipo, referencia_anterior, fila, importe, documento_cobrar_id, saldo_favor_id, observaciones, ",
             nuevas, n => [n.Partida, actor.EmpresaId, actor.SucursalId, cargaId, n.Fila.Cliente!.Id, n.Fila.Tipo, n.Fila.Referencia, n.Fila.Numero, n.Fila.Saldo,
                 n.Fila.Tipo == "cargo" ? n.Destino : null, n.Fila.Tipo == "favor" ? n.Destino : null, n.Fila.Observaciones], ct);
 
@@ -768,9 +774,20 @@ public sealed class CargarSaldosIniciales(
                 actor, EventosDeFinanzas.DocumentoCobrarRegistrado,
                 new
                 {
-                    documentoPorCobrarId = n.Destino, terceroId = n.Fila.Cliente!.Id, documentoVentaId = (Guid?)null, folio = n.Fila.Referencia, folioSerie = (string?)null, folioNumero = (long?)null,
-                    fechaDocumento = n.Fila.FechaDocumento, importe = n.Fila.Saldo, saldo = n.Fila.Saldo, vence = n.Fila.Vence, estado = "abierto", creadoEn = ahora,
-                    origenTipo = SaldosIniciales.Origen, referenciaAnterior = n.Fila.Referencia,
+                    documentoPorCobrarId = n.Destino,
+                    terceroId = n.Fila.Cliente!.Id,
+                    documentoVentaId = (Guid?)null,
+                    folio = n.Fila.Referencia,
+                    folioSerie = (string?)null,
+                    folioNumero = (long?)null,
+                    fechaDocumento = n.Fila.FechaDocumento,
+                    importe = n.Fila.Saldo,
+                    saldo = n.Fila.Saldo,
+                    vence = n.Fila.Vence,
+                    estado = "abierto",
+                    creadoEn = ahora,
+                    origenTipo = SaldosIniciales.Origen,
+                    referenciaAnterior = n.Fila.Referencia,
                 },
                 ct, RegistroDeCambios.VersionDeDocumentoRegistrado);
         }
@@ -793,13 +810,19 @@ public sealed class CargarSaldosIniciales(
             actor, EventosDeFinanzas.SaldoInicialAplicado,
             new
             {
-                cargaId, fechaCorte = corte, partidasCargo = analisis.Cargos, importePorCobrar = analisis.PorCobrar, partidasFavor = analisis.Favores, importeAFavor = analisis.AFavor,
-                clientes = analisis.Resumen.Count, creadoEn = ahora,
+                cargaId,
+                fechaCorte = corte,
+                partidasCargo = analisis.Cargos,
+                importePorCobrar = analisis.PorCobrar,
+                partidasFavor = analisis.Favores,
+                importeAFavor = analisis.AFavor,
+                clientes = analisis.Resumen.Count,
+                creadoEn = ahora,
             },
             ct);
     }
 
-    private async Task InsertarAsync<T>(Actor actor, string tablaYColumnas, IReadOnlyList<T> elementos, Func<T, object?[]> valores, CancellationToken ct)
+    private async Task InsertarAsync<T>(Actor actor, string insercion, IReadOnlyList<T> elementos, Func<T, object?[]> valores, CancellationToken ct)
     {
         foreach (var lote in elementos.Chunk(Lote))
         {
@@ -813,7 +836,7 @@ public sealed class CargarSaldosIniciales(
                 renglones.Add("(" + string.Join(", ", nombres) + ", " + Utiles.ValoresDeCreacion + ")");
             }
 
-            _ = await sql.EjecutarAsync("INSERT INTO " + tablaYColumnas + Utiles.ColumnasDeCreacion + ") VALUES " + string.Join(", ", renglones), ct, [.. parametros]);
+            _ = await sql.EjecutarAsync(insercion + Utiles.ColumnasDeCreacion + ") VALUES " + string.Join(", ", renglones), ct, [.. parametros]);
         }
     }
 }
@@ -1164,7 +1187,13 @@ public sealed class RevertirSaldosIniciales(
             documentoTipo, documentoId, "revertir", new Dictionary<string, object?> { ["estado"] = partidaPedida is null ? "aplicada" : "viva" },
             new Dictionary<string, object?>
             {
-                ["estado"] = "revertida", ["carga_id"] = cargaId, ["operacion_id"] = operacionId, ["motivo_id"] = motivoId, ["importe"] = porCobrar + aFavor, ["importe_por_cobrar"] = porCobrar, ["importe_a_favor"] = aFavor,
+                ["estado"] = "revertida",
+                ["carga_id"] = cargaId,
+                ["operacion_id"] = operacionId,
+                ["motivo_id"] = motivoId,
+                ["importe"] = porCobrar + aFavor,
+                ["importe_por_cobrar"] = porCobrar,
+                ["importe_a_favor"] = aFavor,
             },
             ct, autorizacion);
         await registro.EventoAsync(
