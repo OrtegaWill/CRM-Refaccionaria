@@ -33,3 +33,14 @@ Revisados `f644c169` y `9c96ebdd` sobre `55dae107` (incluye IT-245, `6d663307`).
 - IN-6 (quitar la llamada): **no verificada**; exige instalar. Por lectura la matarían las aserciones nuevas.
 
 Limpieza: sin procesos ni contenedores propios (quedan archivos de trabajo en el scratchpad, por la orden de no borrar).
+
+## Ciclo 2 (`dfe4d94d`, con `aa6db25b` de IT-245)
+
+**Veredicto: PASA** (IT-255 y la corrección de IT-245; de punta a punta queda para la CI).
+
+- Producción (`linux/instalar.sh` `verificar_instalacion`, `linux/confiar-pc.sh:22`): solo cambia `grep -q`/`-qi` por `grep -c`/`-ci … > /dev/null`; mismo código (0 si coincide, 1 si no) y sin salida nueva. Comprobado con GNU grep 3.7 y `pipefail`; la versión de la CI no se probó aquí.
+- Bloqueante 1 (R6): resuelto. `previos()` y `Previos` usan el patrón de `conservar_previos`/`Conservar-Previos`; con nombres simulados cuenta 2 de 4 (excluye los «antes-de-…»). `.ps1` sin ejecutar (sin `pwsh`).
+- Bloqueante 2 (SIGPIPE en IN-6 y N-01): resuelto; ambas líneas leen con `grep -c`. `bash -n` correcto.
+- Menor: quedan `| grep -q` con salidas cortas (salud por `curl`, `ufw`, `ldd`), sin cambio.
+
+Limpieza: sin procesos ni contenedores propios.
