@@ -7,6 +7,7 @@ import {
   asentar,
   boton,
   campoPorEtiqueta,
+  capa,
   conSesion,
   configurar,
   escribir,
@@ -73,6 +74,14 @@ async function abrir(
   if (rol) m.ctl.expectOne(`${LISTA}/${rol.id}`).flush({ ...rol, permisos });
   await asentar(m.f);
 }
+
+/** Los cierres de quien descarta. */
+const esc = () =>
+  panel().dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
 
 describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
   let restaurar: () => void;
@@ -253,5 +262,35 @@ describe('Roles (IT-016, alcance 3; SPEC-CORE-001 §11)', () => {
     expect(panel()?.textContent).toContain('Crear rol');
     expect(await violacionesAxe(panel())).toEqual([]);
     void dialogo;
+  });
+
+  it('IT-335, F5: sin cambios Esc cierra; con un permiso marcado pregunta; en vuelo avisa y relee la lista', async () => {
+    const m = await conLista();
+    await abrir(m, PROPIO);
+    esc();
+    await asentar(m.f);
+    expect(panel()).toBeNull();
+    await abrir(m, PROPIO);
+    panel().querySelector<HTMLInputElement>('input[type="checkbox"]')?.click();
+    await asentar(m.f);
+    esc();
+    await asentar(m.f);
+    expect(alerta()?.textContent).toContain('captura sin guardar');
+    responder('Cancelar');
+    await asentar(m.f);
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${LISTA}/r-2`);
+    esc();
+    await asentar(m.f);
+    expect(alerta()?.textContent).toContain('puede haber quedado guardado');
+    responder('Cerrar sin confirmar');
+    await asentar(m.f);
+    expect(panel()).toBeNull();
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50`)
+      .flush({ datos: [PROPIO], pagina: 1, tamano: 50, total: 1 });
+    q.flush({ ...PROPIO, permisos: [] });
+    await asentar(m.f);
   });
 });

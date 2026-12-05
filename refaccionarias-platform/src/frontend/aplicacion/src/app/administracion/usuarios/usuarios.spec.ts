@@ -131,6 +131,22 @@ const ficha = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 const dialogo = () => document.querySelector('.ui-dialogo') as HTMLElement | null;
 const filas = (el: HTMLElement) => Array.from(el.querySelectorAll('.cuerpo [role="row"]'));
 
+/**
+ * Los archivos de prueba comparten el navegador simulado (el constructor de Angular corre Vitest sin aislarlos).
+ * Si uno anterior usó un diario de envíos, la identidad de pestaña sigue viva y cada 5 s reescribe su marca
+ * `pestana.viva.*`, también entre una limpieza y una aserción de almacenamiento vacío (IT-354). `pagehide` es
+ * su propia despedida: detiene ese reloj y borra la marca.
+ */
+const apagarLatidoDeOtrasPruebas = () => window.dispatchEvent(new Event('pagehide'));
+
+/** Los cierres de quien descarta. */
+const esc = () =>
+  (document.querySelector('.ui-dialogo') as HTMLElement).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
+
 describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
   let restaurar: () => void;
   beforeEach(() => {
@@ -337,6 +353,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
     });
 
     it('criterio 3: la temporal se muestra una sola vez y, cerrado el diálogo, no queda en el DOM, en el estado ni en ningún almacenamiento', async () => {
+      apagarLatidoDeOtrasPruebas();
       const { f, ctl } = await abrirAlta({ contrasenaInicialGeneradaPorServidor: true });
       const d = dialogo() as HTMLElement;
       escribir(campoPorEtiqueta(d, 'Nombre'), 'Dora Luna');
@@ -904,5 +921,56 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       await asentar(m.f);
       expect(ficha().querySelector('[data-error], ui-aviso')?.textContent).toContain('problema');
     });
+  });
+
+  it('IT-335, F3: con el alta en vuelo, Esc y «Cancelar» no cierran sin confirmar; al responder sale la temporal', async () => {
+    const m = await conLista({ contrasenaInicialGeneradaPorServidor: true });
+    boton(m.el, 'Nuevo usuario')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre'), 'Persona Ficticia');
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de acceso'), 'ficticia');
+    boton(dialogo() as HTMLElement, 'Crear usuario')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(LISTA);
+    for (const cerrar of [esc, () => boton(capa(), 'Cancelar')?.click()]) {
+      cerrar();
+      await asentar(m.f);
+      expect(alerta()?.textContent).toContain('contraseña temporal no se mostrará');
+      responder('Cancelar');
+      await asentar(m.f);
+      expect(capa().querySelector('app-usuario-nuevo')).not.toBeNull();
+    }
+    q.flush({
+      ...ANA,
+      id: 'u-9',
+      nombreAcceso: 'ficticia',
+      contrasenaTemporal: 'T'.repeat(12),
+      venceEn: '2026-12-06T10:00:00-06:00',
+    });
+    await asentar(m.f);
+    expect(capa().textContent).toContain('Contraseña temporal de ficticia');
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA]));
+  });
+
+  it('IT-339: el alta en vuelo cerrada sin confirmar vuelve a leer la lista', async () => {
+    const m = await conLista({ contrasenaInicialGeneradaPorServidor: true });
+    boton(m.el, 'Nuevo usuario')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre'), 'Persona Ficticia');
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de acceso'), 'ficticia');
+    boton(dialogo() as HTMLElement, 'Crear usuario')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(LISTA);
+    esc();
+    await asentar(m.f);
+    responder('Cerrar sin confirmar');
+    await asentar(m.f);
+    expect(capa().querySelector('app-usuario-nuevo')).toBeNull();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA]));
+    q.flush(
+      { ...ANA, id: 'u-9', nombreAcceso: 'ficticia' },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
   });
 });

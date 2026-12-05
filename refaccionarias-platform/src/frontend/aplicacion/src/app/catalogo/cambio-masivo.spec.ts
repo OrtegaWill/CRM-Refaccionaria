@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -193,6 +194,147 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
       expect((panel().querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
     },
   );
+
+  describe('K3: no se cierra con la aplicación en vuelo o sin respuesta (regla dura 11, L27)', () => {
+    const escapar = () =>
+      document.body.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+      );
+    const cancelar = () => boton(panel(), 'Cancelar') as HTMLButtonElement;
+    const equis = () => boton(panel(), 'Cerrar') as HTMLButtonElement;
+
+    async function aplicando() {
+      const m = await montar();
+      (panel().querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      (panel().querySelector('[data-aplicar]') as HTMLElement).click();
+      await asentar(m.f);
+      return { ...m, envio: m.ctl.expectOne(MASIVO) };
+    }
+
+    it('con la aplicación pendiente no cierra por Esc, la X ni «Cancelar»', async () => {
+      const m = await aplicando();
+      expect(cancelar().disabled).toBe(true);
+      escapar();
+      equis().click();
+      cancelar().click();
+      await asentar(m.f);
+      expect(panel()).not.toBeNull();
+      m.envio.flush(RESULTADO);
+      await asentar(m.f);
+    });
+
+    it('sin respuesta: pregunta antes de cerrar, no deja simular y «Reintentar» repite cuerpo y clave', async () => {
+      const m = await aplicando();
+      m.envio.flush(null, { status: 503, statusText: 'x' });
+      await asentar(m.f);
+      expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain(
+        'pudo haberse aplicado',
+      );
+      expect((panel().querySelector('[data-simular]') as HTMLButtonElement).disabled).toBe(true);
+      expect((panel().querySelector('fieldset.congelable') as HTMLFieldSetElement).disabled).toBe(
+        true,
+      );
+      escapar();
+      await asentar(m.f);
+      expect(capa().textContent).toContain('Cambio sin respuesta');
+      boton(capa().querySelector('.ui-dialogo') as HTMLElement, 'Cancelar')?.click();
+      await asentar(m.f);
+      expect(panel()).not.toBeNull();
+      const reintentar = panel().querySelector('[data-aplicar]') as HTMLButtonElement;
+      expect(reintentar.textContent).toContain('Reintentar');
+      reintentar.click();
+      await asentar(m.f);
+      const otra = m.ctl.expectOne(MASIVO);
+      expect(otra.request.body).toEqual(m.envio.request.body);
+      expect(otra.request.headers.get('Idempotency-Key')).toBe(
+        m.envio.request.headers.get('Idempotency-Key'),
+      );
+      otra.flush(RESULTADO);
+      await asentar(m.f);
+      expect(panel().textContent).toContain('Cambio aplicado');
+      expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
+    });
+
+    it('tras aplicar, cerrar con Esc vuelve a pedir la tabla de precios', async () => {
+      const m = await montar();
+      const pantalla = m.f.componentInstance as unknown as { cambiarLista(v: string): void };
+      pantalla.cambiarLista('l-1');
+      await asentar(m.f);
+      const lista = `${P}?pagina=1&tamano=50&listaPrecioId=l-1`;
+      m.ctl.expectOne(lista).flush(pagina([]));
+      (panel().querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      (panel().querySelector('[data-aplicar]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      escapar();
+      await asentar(m.f);
+      expect(panel()).toBeNull();
+      m.ctl.expectOne(lista).flush(pagina([]));
+    });
+  });
+
+  describe('IT-346: cerrar sesión con un cambio masivo sin respuesta pregunta antes (DEC-088 a, L27)', () => {
+    const SESIONES = `${API}/core/sesiones`;
+
+    async function enviando() {
+      const m = await montar();
+      (panel().querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      (panel().querySelector('[data-aplicar]') as HTMLElement).click();
+      await asentar(m.f);
+      return { ...m, envio: m.ctl.expectOne(MASIVO), sesion: TestBed.inject(SesionServicio) };
+    }
+
+    function recargaPregunta(): boolean {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    }
+
+    it('con la aplicación en vuelo, el cierre de sesión pregunta y no cierra solo', async () => {
+      const m = await enviando();
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(true);
+      m.sesion.solicitarCierre();
+      expect(m.sesion.cierrePendiente()).toBe(true);
+      m.ctl.expectNone(SESIONES);
+      m.sesion.cancelarCierre();
+      m.envio.flush(RESULTADO);
+      await asentar(m.f);
+    });
+
+    it('sin respuesta: pregunta (también al recargar) y, confirmado el cierre, el envío no sobrevive', async () => {
+      const m = await enviando();
+      m.envio.flush(null, { status: 503, statusText: 'x' });
+      await asentar(m.f);
+      expect(recargaPregunta()).toBe(true);
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(true);
+      m.sesion.solicitarCierre();
+      expect(m.sesion.cierrePendiente()).toBe(true);
+      m.ctl.expectNone(SESIONES);
+      void m.sesion.confirmarCierre();
+      m.ctl.expectOne(SESIONES).flush(null, { status: 204, statusText: 'x' });
+      await asentar(m.f);
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+      expect(TestBed.inject(CapturaServicio).hayEnvioSinRespuesta()).toBe(false);
+    });
+
+    it('ya aplicado no queda nada por lo que preguntar', async () => {
+      const m = await enviando();
+      m.envio.flush(RESULTADO);
+      await asentar(m.f);
+      expect(recargaPregunta()).toBe(false);
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    });
+  });
 
   it('axe: el panel del cambio masivo con su resultado', async () => {
     const m = await montar();
