@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 10:47 p.m.:** IT-272 (`PropiedadDelLibroPruebas.cs`), corrección de CI.
+
 **2026-12-04, 10:31 p.m.:** IT-271 ampliada a `Modulos/Compras` y `nucleo/compras` (aviso de dañados y C2-c parte COM).
 
 **2026-12-04, 10:16 p.m.:** IT-271 (`app/compras`; sobre IT-259).
