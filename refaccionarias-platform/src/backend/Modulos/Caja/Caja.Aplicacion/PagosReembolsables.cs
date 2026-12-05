@@ -15,7 +15,7 @@ public sealed record TurnoActualDto(bool Abierto, bool DeDiaAnterior);
 public sealed record PagosReembolsablesDto(IReadOnlyList<PagoReembolsableDto> Pagos, TurnoActualDto TurnoActual);
 
 /// <summary>
-/// <c>GET /pos/reembolsos/pagos-reembolsables?documentoTipo&amp;documentoId</c> (SPEC-VEN-003 §5.1): lo que la terminal muestra para armar <c>reembolsos</c>. Solo lectura, de la empresa y la
+/// <c>GET /pos/reembolsos/pagos-reembolsables?documentoTipo&amp;documentoId</c> (SPEC-VEN-003 §5.1; <c>fin.abono</c> para la reversa de un abono, SPEC-FIN-001 §5.1): lo que la terminal muestra para armar <c>reembolsos</c>. Solo lectura, de la empresa y la
 /// sucursal de la sesión (un documento ajeno es 404), sin el efectivo esperado ni montos del corte (corte ciego).
 /// </summary>
 public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, AccesoATurnos acceso, IFormasDePago formas)
@@ -24,9 +24,9 @@ public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, Co
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var errores = new List<DetalleError>();
-        if (documentoTipo != RegistroDePagos.DocumentoDeVenta && documentoTipo != CobrarAnticipos.DocumentoDeAnticipo)
+        if (documentoTipo is not (RegistroDePagos.DocumentoDeVenta or CobrarAnticipos.DocumentoDeAnticipo or CobrarAbonos.DocumentoDeAbono))
         {
-            errores.Add(new DetalleError("documentoTipo", "Debe ser ven.documento o ven.anticipo."));
+            errores.Add(new DetalleError("documentoTipo", "Debe ser ven.documento, ven.anticipo o fin.abono."));
         }
 
         if (documentoId is null || documentoId == Guid.Empty)
@@ -43,7 +43,8 @@ public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, Co
             async ct =>
             {
                 var id = documentoId!.Value;
-                var esAnticipo = documentoTipo == CobrarAnticipos.DocumentoDeAnticipo;
+                // Un anticipo y un abono solo nacen con sus pagos en caja (POS es quien los recibe): sin pagos en esta empresa y sucursal, aquí no existen (IT-283).
+                var esAnticipo = documentoTipo is CobrarAnticipos.DocumentoDeAnticipo or CobrarAbonos.DocumentoDeAbono;
                 if (!esAnticipo && await documentos.ObtenerAsync(id, ct) is null)
                 {
                     return Resultado.Fallo<PagosReembolsablesDto>(ErroresCaja.NoExiste());
@@ -51,7 +52,6 @@ public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, Co
 
                 var originales = await pagos.DeDocumentoAsync(sesion, documentoTipo!, id, ct);
 
-                // Un anticipo solo nace con sus pagos en caja (POS es quien lo recibe): sin pagos en esta empresa y sucursal, aquí no existe.
                 if (esAnticipo && originales.Count == 0)
                 {
                     return Resultado.Fallo<PagosReembolsablesDto>(ErroresCaja.NoExiste());

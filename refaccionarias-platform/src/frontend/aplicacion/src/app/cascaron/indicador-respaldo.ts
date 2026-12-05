@@ -8,7 +8,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { ENTORNO, SesionServicio, formatearFechaHora, tienePermiso } from '@nucleo';
+import { ENTORNO, SesionServicio, formatearFecha, formatearFechaHora, tienePermiso } from '@nucleo';
 import { ControlServicio, EstadoDeRespaldo } from '@nucleo/control';
 import { Insignia, TonoInsignia } from '@ui';
 import { PERMISO_RESPALDO } from '../administracion/compartido/permisos';
@@ -72,12 +72,27 @@ export function presentarTareas(e: EstadoDeRespaldo | null): PresentacionDeTarea
   };
 }
 
+/** Aviso del certificado del servidor, solo en amarillo o rojo (DEC-212, N-04); el semáforo lo decide el servidor. */
+export function presentarCertificado(e: EstadoDeRespaldo | null): Presentacion | null {
+  const c = e?.certificado;
+  if (!c || c.semaforo === 'verde') return null;
+  const vencido = c.semaforo === 'rojo';
+  return {
+    tono: vencido ? 'peligro' : 'advertencia',
+    texto: vencido ? 'Certificado vencido' : 'Certificado por vencer',
+    detalle:
+      `El certificado del servidor ${vencido ? 'venció' : 'vence'} el ${formatearFecha(c.venceEn)}. ` +
+      'Vuelva a correr el instalador con los datos de siempre (LEEME del instalador, “Vigencia y renovación”).',
+  };
+}
+
 /**
  * Semáforo del respaldo en la barra superior (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8). Solo se
  * dibuja con la bandera `core002` y el permiso `core.respaldo.consultar`. Se consulta al abrir la
  * sesión y cada 15 minutos; en rojo si el respaldo falló o tiene más de 24 horas (lo dice el servidor).
  * Si la consulta falla, no inventa un color: muestra «sin dato».
- * Junto a él, y con la misma consulta, avisa de las tareas programadas que siguen fallando (IT-147).
+ * Junto a él, y con la misma consulta, avisa de las tareas programadas que siguen fallando (IT-147) y
+ * del certificado del servidor por vencer o vencido (IT-268, N-04).
  */
 @Component({
   selector: 'app-indicador-respaldo',
@@ -103,6 +118,16 @@ export function presentarTareas(e: EstadoDeRespaldo | null): PresentacionDeTarea
               }
             </ul>
             <p>Avisa al administrador.</p>
+          </div>
+        </details>
+      }
+      @if (certificado(); as c) {
+        <details data-certificado #dc>
+          <summary #sc [attr.title]="c.detalle" (keydown.escape)="cerrar($event, dc, sc)">
+            <ui-insignia [tono]="c.tono" [texto]="c.texto" />
+          </summary>
+          <div class="detalle">
+            <p>{{ c.detalle }}</p>
           </div>
         </details>
       }
@@ -148,6 +173,7 @@ export class IndicadorRespaldo {
   );
   protected readonly p = computed(() => presentarRespaldo(this.estado()));
   protected readonly tareas = computed(() => presentarTareas(this.estado()));
+  protected readonly certificado = computed(() => presentarCertificado(this.estado()));
   private consulta = 0;
 
   constructor() {

@@ -12,6 +12,7 @@ import {
 import {
   INTERVALO_RESPALDO_MS,
   IndicadorRespaldo,
+  presentarCertificado,
   presentarRespaldo,
   presentarTareas,
 } from './indicador-respaldo';
@@ -192,6 +193,60 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     ctl.expectOne(URL).flush(VERDE);
     await asentar(f);
     expect(el.querySelector('[data-tareas]')).toBeNull();
+  });
+
+  const REMEDIO =
+    'Vuelva a correr el instalador con los datos de siempre (LEEME del instalador, “Vigencia y renovación”).';
+  const certificado = (semaforo: string, diasRestantes: number) => ({
+    venceEn: '2027-03-15T18:30:00+00:00',
+    diasRestantes,
+    semaforo,
+  });
+
+  it.each([
+    ['amarillo', 30, 'Certificado por vencer', 'vence', 'advertencia'],
+    ['rojo', -1, 'Certificado vencido', 'venció', 'peligro'],
+  ])(
+    'N-04: en %s avisa con la fecha y el remedio, y se abre con el teclado',
+    async (semaforo, dias, titulo, verbo, tono) => {
+      const { f, ctl, el } = await montar();
+      ctl.expectOne(URL).flush({ ...VERDE, certificado: certificado(semaforo, dias) });
+      await asentar(f);
+      const d = el.querySelector('details[data-certificado]') as HTMLDetailsElement;
+      const s = d.querySelector('summary') as HTMLElement;
+      expect(s.textContent).toContain(titulo);
+      expect(d.querySelector('p')?.textContent?.trim()).toBe(
+        `El certificado del servidor ${verbo} el 15/03/27. ${REMEDIO}`,
+      );
+      expect(
+        presentarCertificado({
+          resultado: 'correcto',
+          semaforo: 'verde',
+          certificado: certificado(semaforo, dias) as never,
+        })?.tono,
+      ).toBe(tono);
+      // El semáforo del respaldo no cambia por el certificado.
+      expect(el.querySelector('[data-respaldo]')?.textContent).toContain('Respaldo al día');
+      s.click();
+      expect(d.open).toBe(true);
+      expect(await violacionesAxe(el)).toEqual([]);
+      s.focus();
+      s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+      expect(d.open).toBe(false);
+      expect(document.activeElement).toBe(s);
+    },
+  );
+
+  it.each([
+    ['en verde', { certificado: certificado('verde', 31) }],
+    ['sin certificado propio', { certificado: null }],
+    ['sin el campo', {}],
+  ])('N-04: %s no hay aviso del certificado', async (_, extra) => {
+    const { f, ctl, el } = await montar();
+    ctl.expectOne(URL).flush({ ...VERDE, ...extra });
+    await asentar(f);
+    expect(el.querySelector('[data-certificado]')).toBeNull();
+    expect(el.textContent).not.toContain('certificado del servidor');
   });
 
   it('sin core.respaldo.consultar no consulta ni se dibuja', async () => {

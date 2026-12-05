@@ -17,7 +17,7 @@ internal static class RutasDeCreditos
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapGet("/creditos/{terceroId:guid}", async (Guid terceroId, HttpContext http, IContextoOperacion c, AdministrarLineasDeCredito caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, terceroId, ct))).ConPermiso(PermisosDeFinanzas.CreditoAdministrar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, terceroId, ct))).ConPermiso(PermisosDeFinanzas.CreditoAdministrar).LecturaHistorica();
         grupo.MapPut("/creditos/{terceroId:guid}", GuardarAsync).ConPermiso(PermisosDeFinanzas.CreditoAdministrar).Idempotente().WithMetadata(limite);
     }
 

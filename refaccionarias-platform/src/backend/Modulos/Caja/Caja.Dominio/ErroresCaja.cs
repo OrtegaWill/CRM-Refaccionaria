@@ -62,6 +62,9 @@ public static class ErroresCaja
     public static ErrorRegla CobroDeAbonoNoDisponible() =>
         new(CobroDocumentoTipoNoValido, "La caja no cobra abonos: el módulo de finanzas no está habilitado.");
 
+    public static ErrorRegla ReversaDeAbonoNoDisponible() =>
+        new(CobroDocumentoTipoNoValido, "La caja no revierte abonos: el módulo de finanzas no está habilitado.");
+
     public static ErrorRegla SinTurnoAbierto() => new(TurnoNoAbierto, "No hay un turno abierto del usuario: sin turno abierto no se opera la caja (BR-POS-001).");
 
     public static ErrorRegla CajaConTurnoAbiertoYa() => new(CajaConTurnoAbiertoRegla, "La caja ya tiene un turno abierto (BR-POS-005).");

@@ -152,12 +152,21 @@ export interface TareaFallida {
   readonly detalle?: string | null;
 }
 
+/** Vencimiento del certificado con el que el servidor sirve HTTPS (DEC-212, N-04). El semáforo lo calcula el servidor. */
+export interface CertificadoDelServidor {
+  readonly venceEn: string;
+  readonly diasRestantes: number;
+  readonly semaforo: 'verde' | 'amarillo' | 'rojo';
+}
+
 export interface EstadoDeRespaldo {
   readonly ultimoRespaldoEn?: string | null;
   readonly resultado: ResultadoDeRespaldo;
   readonly semaforo: 'verde' | 'rojo';
   readonly discoUsoPorcentaje?: number | null;
   readonly tareasFallidas?: readonly TareaFallida[];
+  /** Nulo cuando el servidor no usa certificado propio. */
+  readonly certificado?: CertificadoDelServidor | null;
 }
 
 // ---- Archivos ----

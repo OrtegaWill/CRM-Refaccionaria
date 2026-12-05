@@ -108,7 +108,7 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
 | `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
 | `/core/salud` | `GET` | Sin sesión; sin datos de negocio. Responde 200 siempre que el servidor atiende, con `estado` (`ok` o `degradado`), `servidor` y `baseDatos` (`ok` o `no-disponible`). Con la base caída el código sigue siendo 200 y `estado` es `degradado`: quien consulta debe leer el cuerpo (SC-002) |
-| `/core/respaldos/estado` | `GET` → `{ ultimoRespaldoEn, resultado, semaforo, discoUsoPorcentaje, tareasFallidas: [ { tarea, falloEn, detalle } ] }`. `tareasFallidas` (IT-147): tareas programadas, sin contar el respaldo, cuya última ejecución falló, en orden de nombre; `detalle` puede ser nulo; vacía si ninguna | `core.respaldo.consultar`. Estado del respaldo (IT-021) |
+| `/core/respaldos/estado` | `GET` → `{ ultimoRespaldoEn, resultado, semaforo, discoUsoPorcentaje, tareasFallidas: [ { tarea, falloEn, detalle } ], certificado }`. `certificado` (DEC-214) es nulo sin certificado propio; si no, `{ venceEn, diasRestantes, semaforo: verde|amarillo|rojo }` (amarillo con 30 días o menos, rojo vencido). `tareasFallidas` (IT-147): tareas programadas, sin contar el respaldo, cuya última ejecución falló, en orden de nombre; `detalle` puede ser nulo; vacía si ninguna | `core.respaldo.consultar`. Estado del respaldo (IT-021) |
 | `/syn/dispositivos` | `GET ?pagina&tamano&estado&tipo` (paginado); `POST` `{ nombre, tipo }` → 201 en estado `pendiente`; `GET /{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) → 200, con cuerpo opcional `{ version }`. Una PC: `{ id, nombre, tipo, estado, sucursalId, descripcion: { navegador, sistema }, activadaEn, ultimaActividadEn, version }`; `estado` vale `pendiente`, `activa`, `suspendida` o `revocada`. No se suspende ni se revoca la PC de la sesión (422 `syn.dispositivo.es_el_de_la_sesion`) | `syn.dispositivo.administrar`, con alcance de toda la empresa (DEC-099) |
 | `/syn/activacion` | `POST` `{ codigo, clavePublica (JWK EC P-256: kty, crv, x, y), descripcion: { nombre?, navegador, sistema } }` → 201 `{ dispositivoId, sucursal: { id, codigo, nombre }, tipo }`. Código inválido, vencido, usado o con demasiados intentos: el mismo 422 `syn.activacion.no_valida`. Sustituye a `/syn/enrolamiento` | Sin sesión |
 | `/syn/desafios` | `POST` `{ dispositivoId }` → 200 `{ desafio, venceEn }`. El desafío son 32 bytes aleatorios en base64url, de un solo uso, con vida de 60 segundos. PC desconocida, suspendida o revocada: 403 `core.sesion.dispositivo_no_autorizado`. Origen con 5 desafíos sin contestar con firma válida en 15 minutos: 429 `syn.desafio.demasiados_intentos`, `tipo` `limite-excedido`, durante 15 minutos (DEC-212) | Sin sesión |
@@ -797,7 +797,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | GET | `/pagos/{pagoId}` | `pos.cobro.registrar` | No |
 | GET | `/pendientes-cobro` | `pos.cobro.registrar` | No |
 | GET | `/comprobantes/{documentoId}` | `pos.cobro.registrar` | No |
-| GET | `/reembolsos/pagos-reembolsables` | `pos.cobro.registrar` | No |
+| GET | `/reembolsos/pagos-reembolsables` (`documentoTipo`: `ven.documento`, `ven.anticipo` o `fin.abono`; IT-283) | `pos.cobro.registrar` | No |
 | POST | `/reembolsos` | `pos.cobro.registrar` | Sí |
 | POST | `/turnos` | `pos.turno.abrir` | Sí |
 | GET | `/turnos/actual` | sesión | No |

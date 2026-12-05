@@ -148,7 +148,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`POST /core/avisos/{id}/leer`:** responde 204.
 
 **Respaldo**
-- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje }`. El semáforo está en rojo si el respaldo falló o tiene más de 26 horas (§8, SC-012).
+- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje, certificado }`. El semáforo está en rojo si el respaldo falló o tiene más de 26 horas (§8, SC-012). `certificado` (DEC-212, N-04; DEC-214) es `null` si el servidor no usa certificado propio; si lo usa, `{ venceEn, diasRestantes, semaforo: "verde"|"amarillo"|"rojo" }`: rojo si ya venció, amarillo si faltan 30 días o menos, verde en otro caso. `diasRestantes` se redondea hacia arriba mientras el certificado vale y hacia abajo una vez vencido (negativo). Lo calcula el servidor; la interfaz no lo recalcula. No cambia el semáforo del respaldo.
 - **Permiso:** `core.respaldo.consultar`, con alcance de empresa.
 
 **Permisos nuevos de CORE** (se declaran por módulo, como en IT-018):
