@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 17:10: control
+
+- PR 216 (IT-343) con una prueba de ventas en rojo (BR-CAT-007); en corrección, reserva ampliada a `CotizacionListaUnicaPruebas.cs`. PR 217 (IT-362) en CI; IT-363 espera turno. IT-364 e IT-365 en revisión.
+- Servidor con poca memoria (unos 650 MB disponibles; MySQL de pruebas en 2.7 de 3 GB): no se lanzan programadores nuevos.
+
 ## 5 de diciembre, 16:50: control
 
 - En CI: 216 (IT-343). IT-362 terminada, espera paquete con IT-363. Lanzadas IT-364 (P-23) e IT-365 (P-18). Siguiente iteración IT-366.
