@@ -425,6 +425,11 @@ export class MovimientoDialogo {
 // Arqueo
 // ---------------------------------------------------------------------------------------------------------------------
 
+const CODIGO_ARQUEO_REGISTRADO = 'pos.arqueo.ya_registrado';
+const MENSAJE_ARQUEO_REGISTRADO =
+  'El arqueo anterior sí quedó guardado, con lo que habías contado entonces; el cambio no se guardó. ' +
+  'Para registrar el conteo que está en pantalla, vuelve a pulsar «Registrar arqueo».';
+
 /**
  * Arqueo a ciegas (FR-POS-007): se cuenta y se declara por forma de pago, sin ver cuánto debería haber, ni en la pantalla ni
  * en la respuesta. No cierra nada y se puede repetir; cada uno se guarda y queda en bitácora.
@@ -511,6 +516,11 @@ export class ArqueoDialogo {
       this.listo.set(true);
       this.arqueoId = uuidV7();
       this.textos.set({});
+    } else if (r.error.codigo === CODIGO_ARQUEO_REGISTRADO) {
+      // Se perdió la respuesta de un envío que sí se guardó y lo de ahora ya no entra con ese identificador. La captura se
+      // conserva: con uno nuevo, otro envío lo registra como otro arqueo.
+      this.arqueoId = uuidV7();
+      this.error.set({ ...r.error, mensaje: MENSAJE_ARQUEO_REGISTRADO });
     } else this.error.set(r.error);
   }
 }
@@ -523,7 +533,7 @@ export interface DatosDeCorteDialogo {
   readonly turno: Turno;
   /** El corte lo hace un supervisor sobre el turno de otra persona: el motivo es obligatorio (DEC-149). */
   readonly ajeno?: boolean;
-  /** No se sabe en qué quedó el turno (o ya estaba cortado): quien abrió el diálogo vuelve a leer al cerrarlo. */
+  /** El corte quedó, no se sabe en qué quedó el turno o ya estaba cortado: quien abrió el diálogo vuelve a leer al cerrarlo. */
   readonly alQuedarEnDuda?: () => void;
 }
 
@@ -690,8 +700,10 @@ export class CorteDialogo {
     }));
 
   constructor() {
-    guardarCierreDelPanel(this.ref, () =>
-      Object.values(this.textos()).some((t) => t.trim() !== ''),
+    // Con el corte ya registrado lo contado no es una captura pendiente (IT-340).
+    guardarCierreDelPanel(
+      this.ref,
+      () => this.resultado() === null && Object.values(this.textos()).some((t) => t.trim() !== ''),
     );
     // Mientras se cierra no se cierra el diálogo: la respuesta del corte debe llegar aquí.
     const guardia = this.ref.guardia;
@@ -728,6 +740,8 @@ export class CorteDialogo {
     if (r.ok) {
       this.guardando.set(false);
       this.resultado.set(r.valor);
+      // Cerrado con Esc o la X no hay resultado: quien abrió tiene que releer igual (IT-340).
+      this.datos.alQuedarEnDuda?.();
       return;
     }
     const dudoso =

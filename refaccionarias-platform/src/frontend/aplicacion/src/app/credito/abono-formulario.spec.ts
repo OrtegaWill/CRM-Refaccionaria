@@ -1,6 +1,8 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import type { Pestana } from '@nucleo/comun/pestana';
 import { anotarCobro } from '@nucleo/pos';
 import { RefSuperposicion, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -517,6 +519,107 @@ describe('Abono sobre un saldo inicial (IT-263; SPEC-FIN-001 §5.1 y §14.4)', (
     });
     cortar(q);
     await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+});
+
+describe('Abono con otro abono sin respuesta en otra pestaña (IT-320; SPEC-POS-001, H1)', () => {
+  const MIA: Pestana = { dueno: () => 'mia', lista: Promise.resolve(), vivaDe: async () => null };
+  const OTRA: Pestana = { dueno: () => 'otra', lista: Promise.resolve(), vivaDe: async () => true };
+  let anterior: Pestana;
+  beforeEach(() => {
+    localStorage.clear();
+    anterior = usarPestana(MIA);
+  });
+  afterEach(() => {
+    limpiar();
+    usarPestana(anterior);
+    localStorage.clear();
+  });
+
+  function enOtraPestana(tipo: 'abono' | 'venta' = 'abono', usuarioId = 'ana') {
+    usarPestana(OTRA);
+    anotarCobro({
+      usuarioId,
+      tipo,
+      clave: 'clave-otra',
+      documentoId: 'ab-otra',
+      pagoIds: ['pg-otra'],
+      ruta: tipo === 'abono' ? 'cobro' : 'venta',
+    });
+    usarPestana(MIA);
+  }
+  const avisoEnPantalla = (m: M) =>
+    (m.f.nativeElement as HTMLElement).querySelector('[data-otra-pestana]');
+  const botonCobrar = (m: M) =>
+    (m.f.nativeElement as HTMLElement).querySelector('[data-cobrar]') as HTMLButtonElement;
+  async function cambioEnElDiario(m: M) {
+    window.dispatchEvent(new StorageEvent('storage', { key: DIARIO }));
+    await asentar(m.f);
+  }
+
+  it('SPEC-POS-001, IT-320: avisa sin bloquear, sin consultar ni tocar la entrada de la otra pestaña', async () => {
+    enOtraPestana();
+    const antes = localStorage.getItem(DIARIO);
+    const m = await montar();
+    await asentar(m.f);
+    expect(avisoEnPantalla(m)?.textContent).toContain('Hay un abono sin confirmar en otra pestaña');
+    expect(botonCobrar(m).disabled).toBe(false);
+    m.ctl.expectNone(`${POS}/pagos/pg-otra`);
+    expect(localStorage.getItem(DIARIO)).toBe(antes);
+    expect(await violacionesAxe(m.f.nativeElement as HTMLElement)).toEqual([]);
+    // Se puede cobrar: sale con otro documento y otra clave, y el aviso sigue.
+    await abrirCobro(m, 't-1', '12');
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect((q.request.body as Cuerpo).documentoId).not.toBe('ab-otra');
+    expect(q.request.headers.get('Idempotency-Key')).not.toBe('clave-otra');
+    expect(avisoEnPantalla(m)).not.toBeNull();
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-320: con el formulario ya abierto aparece al anotarse allá, sigue aunque deje de dar señales y se quita al resolverse', async () => {
+    const m = await montar();
+    await asentar(m.f);
+    expect(avisoEnPantalla(m)).toBeNull();
+    enOtraPestana();
+    await cambioEnElDiario(m);
+    expect(avisoEnPantalla(m)).not.toBeNull();
+    // La otra pestaña deja de latir sin resolver: el abono sigue sin saberse.
+    const [e] = JSON.parse(localStorage.getItem(DIARIO) ?? '[]') as Record<string, unknown>[];
+    localStorage.setItem(DIARIO, JSON.stringify([{ ...e, latido: Date.now() - 200_000 }]));
+    await cambioEnElDiario(m);
+    expect(avisoEnPantalla(m)).not.toBeNull();
+    localStorage.removeItem(DIARIO);
+    await cambioEnElDiario(m);
+    expect(avisoEnPantalla(m)).toBeNull();
+    m.ctl.match(() => true);
+  });
+
+  for (const [caso, anotar] of [
+    ['una venta de otra pestaña', () => enOtraPestana('venta')],
+    ['el abono de otra persona', () => enOtraPestana('abono', 'beto')],
+  ] as const) {
+    it(`SPEC-POS-001, IT-320: ${caso} no avisa`, async () => {
+      anotar();
+      const m = await montar();
+      await asentar(m.f);
+      expect(avisoEnPantalla(m)).toBeNull();
+      m.ctl.match(() => true);
+    });
+  }
+
+  it('SPEC-POS-001, IT-320: al cambiar de persona el aviso no pasa a la siguiente', async () => {
+    enOtraPestana();
+    const m = await montar();
+    await asentar(m.f);
+    expect(avisoEnPantalla(m)).not.toBeNull();
+    await cambiarDePersona(m);
+    expect(avisoEnPantalla(m)).toBeNull();
+    await cambioEnElDiario(m);
+    expect(avisoEnPantalla(m)).toBeNull();
     m.ctl.match(() => true);
   });
 });

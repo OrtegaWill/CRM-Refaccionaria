@@ -7,9 +7,15 @@ import { ColumnaTabla } from '@ui/pesados';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { costoUnitario, esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
-import { mostrarFecha } from '../ter-cat/comun';
+import { aFechaIso, mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_COM } from './permisos';
 import { SelectorTercero } from './selector-tercero';
+
+/** «Desde D» y «Hasta D» son días completos del equipo, al milisegundo que filtra el servidor (como el kardex, DEC-218). */
+function finDelDia(dia: string): string | null {
+  const inicio = aFechaIso(dia);
+  return inicio ? new Date(new Date(inicio).setHours(23, 59, 59, 999)).toISOString() : null;
+}
 
 /**
  * Historial de costo por proveedor (IT-038; SPEC-COM-001 §5.1, FR-COM-010). Cada recepción deja una fila por línea, de lo más
@@ -94,7 +100,7 @@ export class CostosHistorial {
       ...p,
       proveedorId: this.proveedorId() || null,
       conceptoId: this.conceptoId() || null,
-      desde: this.desde().trim() || null,
-      hasta: this.hasta().trim() || null,
+      desde: aFechaIso(this.desde()),
+      hasta: finDelDia(this.hasta()),
     });
 }

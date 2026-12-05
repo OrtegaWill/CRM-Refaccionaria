@@ -254,13 +254,19 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
               tamano="principal"
               atajo="F2"
               [retardo]="250"
-              [deshabilitado]="carrito.congelado()"
+              [deshabilitado]="carrito.congelado() && !guardandoCotizacion()"
               [(valor)]="texto"
               (buscar)="alEscribir($event)"
               (accion)="alPulsarEnter($event)"
             />
             @if (errorDeBusqueda(); as e) {
               <ui-aviso tono="peligro" data-error-busqueda>{{ e.mensaje }}</ui-aviso>
+            }
+            @if (noAgregados().length > 0) {
+              <ui-aviso tono="advertencia" data-no-agregados>
+                No se agregó lo leído mientras se guardaba la cotización:
+                {{ noAgregados().join(', ') }}. Vuelve a leerlo.
+              </ui-aviso>
             }
             @if (cola.lecturas().length > 0) {
               <section
@@ -402,6 +408,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         [error]="cantidadesInvalidas()[l.lineaId] ?? null"
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
+                        (keydown.enter)="alTerminarCantidad(l, $event)"
                       />
                       @if (puedeAjustar() && !l.cotizacionLineaId) {
                         <button
@@ -622,7 +629,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 uiBoton
                 type="button"
                 data-espera
-                [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                [disabled]="
+                  (!carrito.hayCaptura() && !cola.ocupada()) ||
+                  carrito.congelado() ||
+                  hayCantidadInvalida()
+                "
+                [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
                 (click)="guardarEnEspera()"
               >
                 En espera <kbd uiTecla>F8</kbd>
@@ -638,6 +650,11 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 Cancelar venta
               </button>
             </div>
+            @if (hayCantidadInvalida()) {
+              <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
+                En espera: {{ corrigeLasCantidades }}
+              </p>
+            }
           </aside>
         </div>
       }
@@ -789,6 +806,10 @@ export class VentaMostrador {
   private guardandoEspera = false;
   private readonly intentoDeEspera = new IntentoLogico();
   private readonly intentoDeCotizacion = new IntentoLogico();
+  /** Con la cotización en camino el ticket no cambia: la respuesta habla de lo que se envió (IT-313, A2). */
+  protected readonly guardandoCotizacion = signal(false);
+  /** Lo que se leyó mientras tanto y no entró: se dice, no se pierde en silencio. */
+  protected readonly noAgregados = signal<readonly string[]>([]);
   protected readonly cotizacionGuardada = signal<{ id: string; folio: string } | null>(null);
 
   protected readonly cantidad = formatearCantidad;
@@ -803,6 +824,8 @@ export class VentaMostrador {
   /** Por qué no se puede cobrar ahora mismo; `null` si se puede. */
   protected readonly motivoSinCobro = computed(() => {
     if (!this.puedeCobrar()) return 'No tienes permiso para cobrar.';
+    if (this.guardandoCotizacion())
+      return 'Se está guardando la cotización: espera la respuesta antes de cobrar.';
     if (!this.conexion.puedeCobrar()) return AVISO_SIN_SERVIDOR;
     if (this.controlador.fase() !== 'captura')
       return 'Hay un cobro sin resolver: resuélvelo antes de cobrar otra vez.';
@@ -842,9 +865,10 @@ export class VentaMostrador {
     }
     return vigentes;
   });
-  private readonly hayCantidadInvalida = computed(
+  protected readonly hayCantidadInvalida = computed(
     () => Object.keys(this.cantidadesInvalidas()).length > 0,
   );
+  protected readonly corrigeLasCantidades = CORRIGE_LAS_CANTIDADES;
   protected readonly cobrable = computed(
     () =>
       this.puedeVender() &&
@@ -852,6 +876,7 @@ export class VentaMostrador {
       !this.hayCantidadInvalida() &&
       this.carrito.origen()?.modo !== 'edicion' &&
       !this.cola.ocupada() &&
+      !this.guardandoCotizacion() &&
       this.controlador.fase() === 'captura' &&
       this.avisoDeTurno() === null,
   );
@@ -873,13 +898,18 @@ export class VentaMostrador {
         this.ultima.set(null);
         this.diferenciaDeTotal.set(null);
         this.errorDeAccion.set(null);
+        this.noAgregados.set([]);
       },
     );
     // Con un envío en curso o sin respuesta, nada del ticket se edita ni se recalcula (L27).
     effect(() => {
       const f = this.controlador.fase();
       this.carrito.congelado.set(
-        f === 'enviando' || f === 'por-confirmar' || f === 'consultando' || f === 'no-registrado',
+        this.guardandoCotizacion() ||
+          f === 'enviando' ||
+          f === 'por-confirmar' ||
+          f === 'consultando' ||
+          f === 'no-registrado',
       );
     });
     // La venta (o el documento pendiente) quedó registrada: el ticket se vacía y queda a la vista su folio.
@@ -1124,6 +1154,13 @@ export class VentaMostrador {
    */
   protected alPulsarEnter(q: string): void {
     if (!q.trim()) return;
+    if (this.guardandoCotizacion()) {
+      this.numeroDeBusqueda++;
+      this.noAgregados.update((n) => [...n, q.trim()]);
+      this.texto.set('');
+      this.vaciarCampo();
+      return;
+    }
     if (this.carrito.congelado()) {
       this.errorDeAccion.set({
         clase: 'regla',
@@ -1144,6 +1181,7 @@ export class VentaMostrador {
 
   /** Un producto de la cola entra al ticket. No toca el campo: puede estar escribiéndose el código siguiente. */
   private alAgregar(r: ResultadoDeMostrador): void {
+    this.noAgregados.set([]);
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.errorDeAccion.set(null);
     this.motivoDicho.set(null);
@@ -1221,6 +1259,16 @@ export class VentaMostrador {
     if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
   }
 
+  /**
+   * Diseño §7, escáner: el Enter de «Cantidad» devuelve el foco a la búsqueda, o la lectura siguiente se volvería cantidad.
+   * Con error se queda y selecciona el texto, para sobrescribirlo.
+   */
+  protected alTerminarCantidad(l: LineaCapturada, evento: Event): void {
+    evento.preventDefault();
+    if (this.cantidadesInvalidas()[l.lineaId]) (evento.target as HTMLInputElement).select();
+    else this.busqueda()?.enfocar();
+  }
+
   protected importeDeLinea(l: LineaCapturada): string {
     const c = this.carrito.calculada(l.lineaId);
     return c && !this.carrito.calculando() ? this.importe(c.importe) : '';
@@ -1276,8 +1324,12 @@ export class VentaMostrador {
       textoConfirmar: 'Cancelar venta',
       destructiva: true,
     });
-    if (!ok) return;
+    if (!ok) {
+      this.volverABusqueda();
+      return;
+    }
     this.empezarTicketNuevo();
+    this.noAgregados.set([]);
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
     this.busqueda()?.enfocar();
@@ -1364,6 +1416,7 @@ export class VentaMostrador {
       !this.hayCantidadInvalida() &&
       !this.cola.ocupada() &&
       !this.carrito.congelado() &&
+      !this.guardandoCotizacion() &&
       this.carrito.origen()?.modo !== 'conversion'
     );
   }
@@ -1386,13 +1439,25 @@ export class VentaMostrador {
     }
     this.errorDeAccion.set(null);
     this.unidadRechazada.set(null);
+    this.noAgregados.set([]);
+    this.guardandoCotizacion.set(true);
+    this.carrito.congelado.set(true);
+    try {
+      await this.enviarCotizacion(cliente.id, total);
+    } finally {
+      this.guardandoCotizacion.set(false);
+    }
+  }
+
+  private async enviarCotizacion(clienteId: string, total: number): Promise<void> {
+    const ticket = this.carrito.documentoId();
     const origen = this.carrito.origen();
     const lineas = this.carrito.lineasDeCotizacion();
     const unidadId = this.carrito.unidadId();
     const r =
       origen?.modo === 'edicion'
         ? await this.guardarCorreccion(origen.cotizacionId, {
-            ...(cliente.id !== origen.clienteId ? { clienteId: cliente.id } : {}),
+            ...(clienteId !== origen.clienteId ? { clienteId } : {}),
             ...(unidadId !== (origen.unidadId ?? null) ? { unidadId } : {}),
             ...this.carrito.contextoAlCorregir(),
             lineas,
@@ -1401,17 +1466,22 @@ export class VentaMostrador {
           })
         : await this.guardarNueva({
             cotizacionId: this.carrito.cotizacionNuevaId(),
-            clienteId: cliente.id,
+            clienteId,
             ...(unidadId ? { unidadId } : {}),
             ...this.carrito.contextoAlCrear(),
             lineas,
             totalEsperado: total,
           });
+    // El ticket ya es otro (cambió la persona): la respuesta no le toca.
+    if (ticket !== this.carrito.documentoId()) return;
     if (!r.ok) {
-      const ya = r.error.codigo === 'ven.cotizacion.ya_creada';
-      if (ya) {
-        const f = String(r.error.cuerpo?.['folio'] ?? '');
-        this.alGuardarCotizacion(String(r.error.cuerpo?.['cotizacionId'] ?? ''), f);
+      if (r.error.codigo === 'ven.cotizacion.ya_creada') {
+        // El servidor la tiene con OTRO contenido (el de un envío cuya respuesta se perdió): lo de pantalla no está guardado.
+        const folio = String(r.error.cuerpo?.['folio'] ?? '');
+        this.errorDeAccion.set({
+          ...r.error,
+          mensaje: `La cotización ${folio} ya quedó guardada con el contenido anterior. Lo que cambiaste no está en ella y sigue en este ticket: anótalo, cancela esta venta, abre la cotización desde Cotizaciones y corrígela.`,
+        });
         return;
       }
       if (
@@ -1501,7 +1571,10 @@ export class VentaMostrador {
         mensaje: `La venta en espera no guarda el contexto de la búsqueda («${contexto.texto}»). Al recuperarla ya no estará. ¿Dejarla en espera?`,
         textoConfirmar: 'Dejar en espera',
       });
-      if (!ok || ticket !== this.carrito.documentoId() || this.carrito.congelado()) return;
+      if (!ok || ticket !== this.carrito.documentoId() || this.carrito.congelado()) {
+        this.volverABusqueda();
+        return;
+      }
     }
     const cliente = this.carrito.cliente();
     const cuerpo: DatosDeVentaEnEspera = {

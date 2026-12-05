@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] | tienda (sola) | facturacion (sola) | anticipos (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [crm] [teclado] [sin-respuesta] | tienda (sola) | facturacion (sola) | anticipos (solo) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
 //   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
@@ -55,8 +55,11 @@ const TODOS = [
   'devoluciones',
   'menus',
   'reportes',
-  // IT-078: al final, porque su cotización contaría en las listas de los demás.
+  // IT-078: tras los demás, porque su cotización contaría en sus listas.
   'crm',
+  // IT-305: después de todos; usan cajeros, cajas, productos y cliente propios, y sus ventas y abonos no cuentan en los de arriba.
+  'teclado',
+  'sin-respuesta',
 ];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
@@ -180,7 +183,16 @@ function correrNavegador({ carpetaPw, capturas, minutos = 8 }) {
   });
 }
 
+/** Los reportes leen sus PDF con `pdftotext` (paquete poppler-utils): sin él cada PDF saldría «sin texto». Se dice antes de empezar. */
+function exigirLectorDePdf() {
+  if (RECORRER.includes('reportes') && ejecutar('pdftotext', ['-v']).error)
+    throw new Error(
+      'Falta `pdftotext` (paquete poppler-utils): el recorrido «reportes» lo necesita.',
+    );
+}
+
 async function main() {
+  exigirLectorDePdf();
   let estado = ENTORNO ? await adoptarEntorno(ENTORNO) : null;
   const adoptado = estado !== null;
   if (!estado) {
@@ -263,6 +275,10 @@ async function main() {
     cpSync(GUION, pw, { recursive: true });
     const tiempos = {};
     let fallos = 0;
+    // El token de acceso vive 15 minutos y los recorridos encadenados duran más: sin una sesión nueva, los últimos reciben 401 (IT-316).
+    const renovarAdmin = async () => {
+      if (s.claveAdmin) s.admin = (await c.iniciarSesion('admin', s.claveAdmin)).token;
+    };
     for (const nombre of RECORRER) {
       const modulo = await import(`./${nombre}.mjs`);
       console.log(`\n=== Recorrido: ${nombre} ===`);
@@ -271,6 +287,7 @@ async function main() {
       try {
         if (REUSAR_ENTORNO && preparados[nombre]) extra = preparados[nombre];
         else {
+          await renovarAdmin();
           extra = (await modulo.preparar(c, s, { carpetaNavegador: pw, estado })) ?? {};
           preparados[nombre] = extra;
           guardar();
@@ -317,6 +334,7 @@ async function main() {
         );
       tiempos[nombre] = v.tiempos;
       try {
+        await renovarAdmin();
         await modulo.comprobar({ c, s, v, extra, estado });
       } catch (e) {
         comprueba(
