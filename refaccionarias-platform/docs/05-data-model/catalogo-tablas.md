@@ -48,7 +48,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_tipo_dispositivo` | Tipos de PC (dato de referencia de la plataforma) | P | E1 | construida (`syn/0001`) |
 | `syn_tipo_dispositivo_modulo` | Módulos que admite cada tipo de PC (`*` = todos) | P | E1 | construida (`syn/0001`) |
 | `syn_codigo_activacion` | Código de activación de un solo uso (solo su resumen), con vencimiento | S | E1 | construida (`syn/0001`) |
-| `syn_intento_activacion` | Intentos fallidos de activar, por origen, para el límite de intentos | S | E1 | construida (`syn/0001`) |
+| `syn_intento_activacion` | Intentos fallidos de activar, por origen y por código, para el límite de intentos; los antiguos se purgan | S | E1 | construida (`syn/0001`, `syn/0009`) |
 | `syn_desafio` | Desafío de un solo uso de la prueba de posesión (solo su resumen) | S | E1 | construida (`syn/0001`) |
 | `syn_bandeja_contador` | Consecutivo por sucursal de la bandeja de salida, sin huecos | S | E1 | construida (`syn/0002`) |
 

@@ -85,10 +85,17 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
             "INSERT INTO syn_desafio (id, pc_id, resumen, creado_en, vence_en) VALUES "
             + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{pc.Id}'), UNHEX(SHA2('viejo', 256)), '{viejo}', '{viejo}')");
 
+        // Veinticinco vivos sembrados a mano: un solo origen ya no puede acumularlos por la ruta (DEC-212, N-06).
+        var ahora = e.Reloj.Ahora.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
+        var vence = e.Reloj.Ahora.AddSeconds(60).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
         for (var i = 0; i < 25; i++)
         {
-            await e.DesafioAsync(pc.Id.ToString());
+            await e.EjecutarAsync(
+                "INSERT INTO syn_desafio (id, pc_id, resumen, creado_en, vence_en) VALUES "
+                + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{pc.Id}'), UNHEX(SHA2('vivo-{i}', 256)), '{ahora}', '{vence}')");
         }
+
+        Assert.Equal(HttpStatusCode.OK, (await e.DesafioAsync(pc.Id.ToString())).Estado);
 
         Assert.Equal(20, await e.ContarAsync("syn_desafio"));
         Assert.Equal(0, await e.ContarAsync("syn_desafio", $"vence_en < '{e.Reloj.Ahora.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)}'"));
