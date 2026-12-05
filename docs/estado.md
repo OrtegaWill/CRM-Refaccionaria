@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-337 (una sola pestaña toma la operación abandonada):** reserva `bibliotecas/nucleo/comun/operacion-con-diario.ts` y su spec.
+
+**IT-336 (prueba literal de AC-AUT-04):** solo el archivo nuevo `CriteriosLiteralesE1AutomotrizPruebas.cs` y su ficha.
+
 **IT-335 (diálogos de CRM, línea de crédito y administración):** reserva `app/crm/{panel-registro,panel-nueva-tarea}.ts`, `app/credito/linea-*`, formularios de usuario, PC y rol de `app/administracion/` y sus spec.
 
 **IT-334 (búsqueda de catálogo y ciclo de sustitutos, sobre IT-302 e IT-303):** reserva `Conceptos.cs`, `Contratos.cs` de CAT, `BusquedaDePartes.cs`, migraciones de `cat` y sus pruebas.

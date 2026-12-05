@@ -186,7 +186,9 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
                     }
 
                     // DEC-213 (C-01): vacío no cambia lo guardado; solo un tipo nuevo toma «true» por omisión.
-                    tipos[clave] = f.Valor("dependeDeMotor").Length == 0 ? await DependeAsync("x.clave = @a", ct, ("@a", clave)) ?? true : depende ?? true;
+                    // Un tipo de la plataforma no se cambia desde el paquete: vale lo guardado (BR-AUT-002).
+                    var guardado = await TipoGuardadoAsync(clave, ct);
+                    tipos[clave] = guardado is { Propio: false } || f.Valor("dependeDeMotor").Length == 0 ? guardado?.Depende ?? true : depende ?? true;
                     return clave;
                 }
 
@@ -204,6 +206,11 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
                     if (normalizado is null)
                     {
                         return null;
+                    }
+
+                    if (tipo.Length > 0 && await TipoDeParteGuardadaAsync(normalizado, marcaParte, tipo, ct) is { EsElDeLaFila: false })
+                    {
+                        Error(seccion, f, "tipoParte", ErroresAutomotriz.PaqueteValorNoValido, "La parte ya existe con otro tipo y el paquete no lo cambia (BR-AUT-002).");
                     }
 
                     partes[normalizado + "|" + marcaParte] = tipo;
@@ -347,20 +354,21 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
             return null;
         }
 
+        // La aplicación toma el tipo guardado de una parte que ya existe, no el que diga el paquete. Solo un tipo propio puede cambiar su «depende del motor»
+        // en este mismo paquete (se aplica al activar, junto con la aplicación).
         bool? dependeDeMotor = null;
         var llaveParte = normalizado + "|" + marcaParte;
-        if (partes.TryGetValue(llaveParte, out var tipoClave))
+        if (await TipoDeParteGuardadaAsync(normalizado, marcaParte, string.Empty, ct) is { } guardado)
         {
-            dependeDeMotor = tipos.TryGetValue(tipoClave, out var d) ? d : await DependeAsync("x.clave = @a", ct, ("@a", tipoClave));
+            dependeDeMotor = guardado.Propio && tipos.TryGetValue(guardado.Clave, out var nuevo) ? nuevo : guardado.Depende;
+        }
+        else if (partes.TryGetValue(llaveParte, out var tipoClave))
+        {
+            dependeDeMotor = tipos.TryGetValue(tipoClave, out var d) ? d : (await TipoGuardadoAsync(tipoClave, ct))?.Depende;
         }
         else
         {
-            dependeDeMotor = await DependeAsync(
-                "x.id = (SELECT p.tipo_parte_id FROM aut_parte_referencia p WHERE " + SqlDeAutomotriz.Visible("p") + " AND p.numero_normalizado = @n AND p.marca_parte_clave = @m LIMIT 1)", ct, ("@n", normalizado), ("@m", marcaParte));
-            if (dependeDeMotor is null)
-            {
-                Error(S, f, "numeroParte", ErroresAutomotriz.PaqueteReferenciaNoValida, "La parte no existe ni en el paquete ni en el catálogo.");
-            }
+            Error(S, f, "numeroParte", ErroresAutomotriz.PaqueteReferenciaNoValida, "La parte no existe ni en el paquete ni en el catálogo.");
         }
 
         var llaveConfig = string.Join('|', marca, modelo, anio, motor, region);
@@ -468,11 +476,26 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
     private async Task<bool> ExisteAsync(string desdeDonde, CancellationToken ct, params (string, object?)[] p) =>
         await sql.ContarAsync("SELECT COUNT(*) FROM " + desdeDonde.Replace("{V}", SqlDeAutomotriz.Visible("x"), StringComparison.Ordinal), ct, [.. p, ("@e", empresa)]) > 0;
 
-    private async Task<bool?> DependeAsync(string condicion, CancellationToken ct, params (string, object?)[] p)
+    /// <summary>El tipo de parte visible con esa clave, el propio antes que el de la plataforma.</summary>
+    private async Task<(bool Propio, bool Depende)?> TipoGuardadoAsync(string clave, CancellationToken ct)
     {
-        var r = await sql.ListarAsync("SELECT x.depende_de_motor FROM aut_tipo_parte x WHERE " + SqlDeAutomotriz.Visible("x") + " AND " + condicion + " ORDER BY (x.empresa_id IS NULL) LIMIT 1", l => l.GetInt32(0) != 0, ct, [.. p, ("@e", empresa)]);
+        var r = await sql.ListarAsync(
+            "SELECT x.empresa_id IS NOT NULL, x.depende_de_motor FROM aut_tipo_parte x WHERE " + SqlDeAutomotriz.Visible("x") + " AND x.clave = @a ORDER BY (x.empresa_id IS NULL) LIMIT 1",
+            l => (Entero(l, 0), Entero(l, 1)), ct, ("@a", clave), ("@e", empresa));
         return r.Count == 0 ? null : r[0];
     }
+
+    /// <summary>El tipo guardado de la parte ya existente (la propia antes que la de la plataforma, como al aplicar); nulo si la parte no existe.</summary>
+    private async Task<(string Clave, bool Propio, bool Depende, bool EsElDeLaFila)?> TipoDeParteGuardadaAsync(string normalizado, string marcaParte, string claveDeLaFila, CancellationToken ct)
+    {
+        var r = await sql.ListarAsync(
+            "SELECT t.clave, t.empresa_id IS NOT NULL, t.depende_de_motor, t.clave = @a FROM aut_parte_referencia x JOIN aut_tipo_parte t ON t.id = x.tipo_parte_id WHERE "
+            + SqlDeAutomotriz.Visible("x") + " AND x.numero_normalizado = @n AND x.marca_parte_clave = @m ORDER BY (x.empresa_id IS NULL), x.id LIMIT 1",
+            l => (l.GetString(0), Entero(l, 1), Entero(l, 2), Entero(l, 3)), ct, ("@n", normalizado), ("@m", marcaParte), ("@a", claveDeLaFila), ("@e", empresa));
+        return r.Count == 0 ? null : r[0];
+    }
+
+    private static bool Entero(System.Data.Common.DbDataReader l, int columna) => Convert.ToInt32(l.GetValue(columna), CultureInfo.InvariantCulture) != 0;
 }
 
 internal sealed record FilaVersionada(Guid Id, string Estado, int? Desde, int? Hasta, Guid? VersionId, string? Nota, string Fuente, bool Revisada, Guid? RevisadaPor, DateTimeOffset? RevisadaEn);
