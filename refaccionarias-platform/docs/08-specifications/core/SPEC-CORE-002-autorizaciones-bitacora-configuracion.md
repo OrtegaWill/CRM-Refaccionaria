@@ -141,6 +141,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `core.archivo.demasiado_grande`;
   - 422 `core.archivo.disco_lleno`, con el disco al 95 % o más (§8).
 - **`GET /core/archivos/{id}`** devuelve el contenido con su `Content-Type`. `GET /core/archivos?entidad&entidadId` lista los metadatos.
+- Un archivo pertenece a la entidad a la que se vincula (DEC-212, N-11). Si la entidad es de empresa, el archivo se ve y se descarga desde cualquier sucursal de la empresa; si es de sucursal, solo desde la suya. El alcance lo declara el módulo dueño de la entidad. Se conserva la sucursal que lo subió. El permiso sigue siendo el de la entidad vinculada y nunca se ve un archivo de otra empresa (BR-CORE-001). Construido en IT-287: `IEntidadConArchivos.Alcance`; `cat_concepto` y `ter_tercero` son de empresa (catálogo de tablas). Que el archivo llegue a las otras sucursales es de la sincronización (SPEC-SYN-002, V1).
 - **Permiso:** el de la entidad vinculada. No hay sobrescritura (CP-CORE-55).
 
 **Avisos (V1; DEC-209, D17)**
