@@ -885,6 +885,29 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 2');
   });
 
+  it('IT-324: un fallo inesperado al agregar una lectura no deja el contador en marcha ni detiene la cola', async () => {
+    const m = await montar();
+    const inst = m.f.componentInstance as unknown as {
+      agregarLectura(p: unknown, r: unknown): void;
+    };
+    vi.spyOn(inst, 'agregarLectura').mockImplementationOnce(() => {
+      throw new Error('fallo inesperado');
+    });
+    escribir(campoPorEtiqueta(m.el, 'Código de barras'), 'EAN-1');
+    boton(m.el, 'Agregar a la captura')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(buscado('EAN-1')).flush(hallazgo);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-leyendo]')).toBeNull();
+    expect(m.el.querySelector('[data-no-agregada]')?.textContent).toContain('EAN-1');
+    escribir(campoPorEtiqueta(m.el, 'Código de barras'), 'EAN-2');
+    boton(m.el, 'Agregar a la captura')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(buscado('EAN-2')).flush(hallazgo);
+    await asentar(m.f);
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(1);
+  });
+
   it('A3: la respuesta atrasada de una búsqueda anterior no pisa la actual', async () => {
     const m = await montar();
     const buscar = async (q: string) => {
