@@ -23,7 +23,7 @@ internal static class FotoDeRegistro
     {
         (string, object?)[] p = [("@id", id), ("@e", empresaId)];
         var cuerpo = await sql.PrimeroAsync(
-            "SELECT id, tipo_persona, nombre, nombre_comercial, identificador_fiscal, clasificacion_id, estado, bloqueado_ventas, bloqueado_compras, es_publico_general, incompleto, " + Auditoria
+            "SELECT id, tipo_persona, nombre, nombre_comercial, identificador_fiscal, clave_externa, clasificacion_id, estado, bloqueado_ventas, bloqueado_compras, es_publico_general, incompleto, " + Auditoria
             + " FROM ter_tercero WHERE id = @id AND empresa_id = @e", l => Fila(l, "terceroId"), cancelacion, p)
             ?? throw new InvalidOperationException("El tercero del evento no existe en la operación que lo publica.");
         cuerpo["versionAnterior"] = versionAnterior;

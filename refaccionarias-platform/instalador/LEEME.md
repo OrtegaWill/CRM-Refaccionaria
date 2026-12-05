@@ -41,8 +41,9 @@ Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001
 | `--sucursal-nombre` · `-SucursalNombre` | Nombre de la sucursal |
 | `--sucursal-codigo` · `-SucursalCodigo` | Código corto de la sucursal (ejemplo `S1`) |
 | `--direccion` · `-Direccion` | Nombre y/o IP con que las PCs abren la aplicación; varios, separados por coma (`servidor,192.168.1.10`). El certificado los lleva todos, más `localhost` y `127.0.0.1` |
-| `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
+| `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión en la instalación nueva; al actualizar, si se omite, el instalado |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
+| `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Solo si la base elegida ya tiene datos de esta sucursal (ver «Instalar sobre una base con datos») |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
 | `--organizacion --razon-social --identificador-fiscal --zona-horaria --precios-con-impuesto si\|no --sucursal-codigo` | Datos de la organización, la empresa y la sucursal. Sin valores por omisión |
 | `--admin-nombre-acceso --admin-nombre` | Primer administrador de la empresa |
@@ -67,13 +68,30 @@ sudo ./instalar.sh --sucursal-nombre "Matriz" --sucursal-codigo S1 --direccion "
   -PreciosConImpuesto si -AdminNombreAcceso admin -AdminNombre "…" -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
 ```
 
-Con un MySQL que ya existe: `--mysql existente --mysql-anfitrion HOST --mysql-puerto 3306 --mysql-admin-usuario root` y la contraseña en la variable de entorno `PLATAFORMA_MYSQL_ADMIN_CONTRASENA` (nunca como argumento). Solo se usa para crear la base y las dos cuentas (`plataforma_app` y `plataforma_mig`, ver «Dos cuentas de base de datos»); no se guarda. Las reinstalaciones ya no la piden. A una cuenta que **ya existe nunca se le cambia la contraseña** (IT-093): si no es la de esta instalación (por ejemplo, otra sucursal en el mismo MySQL, o se borró la carpeta con `--borrar-todo` y las cuentas siguieron en MySQL), el instalador se detiene sin cambiar nada en MySQL. **Todavía no avisa de datos ajenos en la base elegida**: con un cliente, use el MySQL que pone el instalador.
+Con un MySQL que ya existe: `--mysql existente --mysql-anfitrion HOST --mysql-puerto 3306 --mysql-admin-usuario root` y la contraseña en la variable de entorno `PLATAFORMA_MYSQL_ADMIN_CONTRASENA` (nunca como argumento). Solo se usa para crear la base y las dos cuentas (`plataforma_app` y `plataforma_mig`, ver «Dos cuentas de base de datos»); no se guarda. Las reinstalaciones ya no la piden. A una cuenta que **ya existe nunca se le cambia la contraseña** (IT-093): si no es la de esta instalación (por ejemplo, otra sucursal en el mismo MySQL, o se borró la carpeta con `--borrar-todo` y las cuentas siguieron en MySQL), el instalador se detiene sin cambiar nada en MySQL. Antes de crear nada comprueba qué tiene la base elegida (ver «Instalar sobre una base con datos»).
 
 Si llega una señal del sistema (Ctrl+C, apagado, terminal cerrada), en Linux la instalación, el respaldo y la restauración limpian igual que ante un error: temporales en claro, la base que cargó una restauración inconclusa y lo que esta creó. Una actualización cortada a la mitad **no** se restaura sola (ver Recuperación). `kill -9` o un corte de luz no se pueden atrapar. En Windows la limpieza cubre errores y Ctrl+C, no el cierre forzado del proceso.
 
 **Qué hace, en orden:** valida (administrador, sistema soportado, puerto libre) → genera las contraseñas → instala o prepara MySQL (base y usuario propios) → crea la autoridad local y el certificado → abre en el cortafuegos **solo el puerto elegido** (no lo desactiva) → instala el servicio, que **siempre** corre en «solo verificar» (ADR-014 D5: en operación normal el servidor no migra; si falta una migración, no arranca) → con el servicio detenido, aplica las migraciones con el comando **`migrar`** → crea la configuración inicial con **`primera-configuracion`** → arranca el servicio → comprueba que `GET /api/v1/core/salud` responde `ok` por HTTPS, por cada nombre y cada IP dados, que la aplicación web responde (también en rutas internas, con respaldo a `index.html`) y que el servicio queda configurado para arrancar con el sistema → muestra la **contraseña temporal del administrador** y **llama a `codigo-primera-pc`**, que entrega el código de activación (8 dígitos, un solo uso, 15 minutos). Ni la contraseña ni el código se escriben en el registro. Si el primer arranque falla, el instalador se detiene con el motivo; corregida la causa se vuelve a correr (es repetible).
 
 Al terminar muestra la ruta de `autoridad-local.crt` y su **huella SHA-256**.
+
+### Instalar sobre una base con datos (SPEC-INS-001 §5.1)
+
+| En una instalación nueva, la base elegida | El instalador |
+|---|---|
+| no existe o está vacía | sigue |
+| tiene datos de otra aplicación, o de otra sucursal | se niega; no cambia la base ni las cuentas |
+| tiene datos de esta sucursal (mismo código **y** mismo identificador fiscal) | avisa y solo sigue con `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` |
+| no se puede comprobar (conexión, o una cuenta que no ve todo su contenido) | se niega; no cambia nada |
+
+La confirmación no salta las negativas. En un MySQL existente la comprobación usa la cuenta administradora (o la de migrar, si su contraseña ya está en `secretos/`). No pide nada: actualizar, reinstalar tras desinstalar y repetir una instalación que falló a medias, siempre que `configuracion/parametros-instalacion.env` de la carpeta sea de esa misma base y sucursal; ni la restauración, que ya exige base vacía.
+
+Al confirmar sobre datos de esta sucursal: se conserva la organización registrada; si la base viene de otra carpeta, copie antes sus contraseñas y la llave maestra a `secretos/` (o use `restaurar`), porque a una cuenta existente no se le cambia la contraseña y lo cifrado no abre con otra llave. El instalador no respalda antes de migrar esa base: respáldela usted.
+
+**Si la primera PC ya está activada,** la instalación queda hecha pero el último paso (código de activación) lo rechaza el servidor y el instalador termina con error. Repetirlo o cambiar `--primera-pc-nombre` no basta. Pida el código con `--confirmar`: `sudo <carpeta>/comando.sh codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal S1 --confirmar` (Windows: `<carpeta>\comando.ps1 codigo-primera-pc … --confirmar`).
+
+**Aviso sobre la clave de recuperación:** ese error corta antes de mostrarla. Si en esa corrida se programó el respaldo por primera vez en la carpeta (con `--respaldo-destino` · `-RespaldoDestino`), la clave no se mostró y repetir el instalador tampoco la muestra. Borre `<carpeta>/secretos/respaldo.clave` (Windows: `<carpeta>\secretos\respaldo.clave.dpapi`) y repita el instalador con la misma versión y el destino, sin `--emitir-codigo`: genera una clave nueva, la muestra y respalda con ella. El respaldo hecho antes con la clave que no se mostró no se puede restaurar en otro equipo.
 
 ## Confianza en las PCs (HTTPS)
 
@@ -82,7 +100,30 @@ Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su 
 - **Windows:** `.\confiar-pc.ps1 -Archivo .\autoridad-local.crt -Huella "AA:BB:…"` (instala el certificado en «Entidades de certificación raíz de confianza» de la máquina).
 - **Linux:** `sudo ./confiar-pc.sh autoridad-local.crt --huella AA:BB:…` (usa `update-ca-certificates` o `update-ca-trust`; agrega también la base de navegadores del usuario si existe `certutil`).
 
-Los guiones se niegan si el archivo no es una autoridad, si trae una llave privada o si la huella no coincide. Los nombres e IP de `--direccion` deben ser con los que se abre la aplicación; si cambia la dirección, reinstale con la nueva y se emite otro certificado (la autoridad no cambia, las PCs no repiten nada). **Firefox** usa su propio almacén: en `about:config` ponga `security.enterprise_roots.enabled` en `true`, o importe la autoridad en Ajustes → Certificados. Las tabletas y teléfonos no se cubren aquí.
+Los guiones se niegan si el archivo no es una autoridad, si trae una llave privada o si la huella no coincide. En Linux, además, el archivo debe traer **un solo certificado** en formato PEM, y se instala solo ese certificado, no el archivo recibido. Los nombres e IP de `--direccion` deben ser con los que se abre la aplicación; si cambia la dirección, reinstale con la nueva y se emite otro certificado (la autoridad no cambia, las PCs no repiten nada). **Firefox** usa su propio almacén: en `about:config` ponga `security.enterprise_roots.enabled` en `true`, o importe la autoridad en Ajustes → Certificados. Las tabletas y teléfonos no se cubren aquí.
+
+## Vigencia y renovación del certificado del servidor
+
+| Qué | Vigencia | Quién lo renueva |
+|---|---|---|
+| Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | El instalador, **solo cuando se vuelve a correr** y faltan menos de 30 días (o ya venció, o cambió la dirección) |
+| Autoridad local (`pki/autoridad-local.crt`, la que confían las PCs) | 10 años | El instalador no la renueva |
+
+**No hay aviso de vencimiento ni tarea programada.** Si nadie corre el instalador, el certificado vence y las PCs dejan de abrir la aplicación con confianza. Anote la fecha en la agenda del responsable, unos días dentro de los últimos 30.
+
+Consultar la fecha de vencimiento en el servidor (cambie la carpeta si no usa la de omisión):
+
+- **Linux:** `sudo openssl x509 -in /opt/plataforma/pki/servidor.crt -noout -enddate`
+- **Windows** (PowerShell como administrador): `([Security.Cryptography.X509Certificates.X509Certificate2]::new('C:\Plataforma\pki\servidor.crt')).NotAfter`
+
+Renovar:
+
+1. Hágalo fuera del horario de operación: al emitirse el certificado nuevo el servicio **se reinicia**.
+2. Use el paquete de la **misma versión instalada** (`<carpeta>/VERSION`); conviene guardarlo. Con una versión más nueva también se renueva, pero es una actualización (ver «Reinstalar y actualizar»).
+3. Corra `instalar` desde la carpeta del paquete con los datos de siempre; están en `<carpeta>/configuracion/parametros-instalacion.env`. Dé la **misma** `--direccion` · `-Direccion` y, si no son los de omisión, la misma carpeta, nombre de servicio, base y datos de MySQL. Antes de los 30 días esta corrida no renueva nada.
+4. La salida debe decir «Emitiendo el certificado del servidor». Vuelva a consultar la fecha y abra la aplicación desde una PC.
+
+La autoridad no cambia: las PCs no repiten `confiar-pc`. Si el certificado ya venció, el procedimiento es el mismo. No se emite otro código de activación (salvo con `--emitir-codigo` · `-EmitirCodigo`).
 
 ## Dos cuentas de base de datos (IT-055)
 
@@ -103,14 +144,16 @@ Las contraseñas son al azar y se guardan con la misma protección de siempre (`
 
 ## Reinstalar y actualizar
 
-Correr el instalador con **la misma versión** no cambia nada: ni archivos, ni certificado, ni contraseñas, ni datos, ni reinicia el servicio, y no emite otro código (con `--emitir-codigo` sí; ver abajo). Con **otra versión**:
+Al reinstalar o actualizar, **el puerto y las opciones de respaldo que se omitan son los instalados** (DEC-209): salen de `configuracion/parametros-instalacion.env`, y lo que se dé expresamente los cambia. Si no se pueden leer (falta el archivo, falta una clave o su valor no es válido), el instalador se detiene sin cambiar nada y dice qué opciones dar (`--respaldo-destino ""` · `-RespaldoDestino ''` si no hay respaldo programado). Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.
+
+Correr el instalador con **la misma versión** y las mismas opciones no cambia nada: ni archivos, ni certificado, ni contraseñas, ni datos, ni reinicia el servicio, y no emite otro código (con `--emitir-codigo` sí; ver abajo). La excepción es el certificado del servidor cuando toca renovarlo (ver «Vigencia y renovación del certificado del servidor»). Con **otra versión**:
 
 1. respaldo previo de la base (`<carpeta>/respaldos/AAAAMMDD-HHMMSS-v<versión anterior>.sql.gz`); si falla, no se cambia nada;
 2. los archivos de la versión anterior pasan a `<carpeta>/previa/`;
 3. con el servicio detenido, el comando `migrar` aplica las migraciones y el servicio arranca en «solo verificar»;
 4. **si algo falla** (migración rota, el servidor no arranca, la verificación no pasa) el instalador detiene el servicio, **restaura los archivos y la base del respaldo**, arranca la versión anterior, la verifica y termina con error explicando qué pasó.
 
-Una misma versión con contenido distinto se rechaza: cambie el número de versión. Estos respaldos previos (`respaldos/*.sql.gz`) no se borran solos; no sustituyen al respaldo programado de la sección siguiente.
+Una misma versión con contenido distinto se rechaza: cambie el número de versión. De estos respaldos previos se conservan **los 3 últimos** (DEC-209): al terminar bien una actualización se borran los más viejos, y el recién hecho nunca se borra. Una actualización fallida no borra ninguno. Los volcados `…-antes-de-recuperar.sql.gz` (ver Recuperación) no cuentan ni se borran solos. No sustituyen al respaldo programado de la sección siguiente.
 
 ## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
 
@@ -180,9 +223,10 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - **Falló la instalación limpia:** el instalador dice la causa. Corríjala y repita el mismo comando (es repetible: reutiliza contraseñas, autoridad y MySQL). Para empezar de cero, `desinstalar --borrar-todo`.
 - **Falló una actualización y la restauración automática también:** el servicio quedó detenido. El respaldo está en `<carpeta>/respaldos/` y los archivos anteriores en `<carpeta>/previa/`. A mano: detener el servicio; devolver `previa/servidor`, `previa/wwwroot`, `previa/migraciones`, `previa/VERSION` y `previa/HUELLA` a `<carpeta>`; restaurar la base (`gunzip -c respaldo.sql.gz | mysql … plataforma`, después de `DROP DATABASE plataforma; CREATE DATABASE plataforma CHARACTER SET utf8mb4;`) con las credenciales de `plataforma_mig`, la cuenta de migrar (la clave está en `secretos/mysql-migracion.clave`; `plataforma_app` solo tiene privilegios de datos tabla por tabla y no puede borrar ni crear la base); poner `Plataforma__Migraciones__EjecutarAlArrancar=false`, borrar `<carpeta>/actualizacion-en-curso` y arrancar el servicio.
 - **Actualización cortada a medias** (apagón, reinicio o error al copiar): el instalador deja `<carpeta>/actualizacion-en-curso` después del respaldo previo y antes de mover nada. La siguiente corrida la encuentra, **antes de restaurar** vuelca la base tal como está en `<carpeta>/respaldos/…-antes-de-recuperar.sql.gz` (anuncia la ruta y no lo borra: ahí quedan los datos capturados después del corte; si el volcado falla, no restaura nada y termina con error), devuelve la versión anterior y su base desde el respaldo previo, verifica la salud y termina con un mensaje; después se repite el instalador para actualizar. No borre la marca a mano salvo en la recuperación manual de arriba. **Desinstalar** (sin borrar todo) con la marca presente conserva además los archivos del servidor, `previa/`, `VERSION` y `HUELLA`, y no borra ningún respaldo: al reinstalar con la misma carpeta se hace la misma recuperación.
+- **«DEC-209 (R5): no se pueden leer las opciones instaladas»:** repita el mismo comando agregando las opciones que pide, con los valores de esta instalación (el puerto con que abren las PCs; el destino, la hora y los días del respaldo, o el destino vacío si no hay). El instalador no cambió nada.
 - **«… vale '…' (dado u omitido) pero esta instalación usa '…'»:** al reinstalar o actualizar, la base, el modo de MySQL, su anfitrión y puerto y el nombre del servicio deben ser los de `configuracion/parametros-instalacion.env`. Repita con los valores guardados; el instalador no cambió nada.
 - **Dos actualizaciones fallidas seguidas desde una instalación de una sola cuenta:** el instalador recuerda con `secretos/una-cuenta` que esa versión es de una sola cuenta y, en cada restauración, le devuelve a `plataforma_app` sus privilegios a nivel de base. No borre la marca a mano mientras la versión instalada sea la anterior; la quita sola la primera actualización que termina bien.
-- **El servidor no arranca tras reiniciar el equipo:** revise que MySQL esté en marcha (`systemctl status plataforma-sucursal-mysql` · servicio `…-mysql`), el registro del servicio y que el certificado no haya vencido (el instalador lo renueva solo al reinstalar cuando faltan menos de 30 días; vigencia de 2 años).
+- **El servidor no arranca tras reiniciar el equipo:** revise que MySQL esté en marcha (`systemctl status plataforma-sucursal-mysql` · servicio `…-mysql`), el registro del servicio y que el certificado no haya vencido (ver «Vigencia y renovación del certificado del servidor»).
 - **Se perdió la autoridad local (`secretos/`):** las PCs dejan de confiar. Hay que reinstalar con carpeta nueva o borrar `pki/` y `secretos/autoridad-local.*`, reinstalar y volver a correr `confiar-pc` en cada PC.
 - **Se perdió la PC de mostrador o todas:** `comando.sh codigo-primera-pc --confirmar` y activar de nuevo (ver arriba).
 - **«La cuenta ya existe y su contraseña no es la de esta instalación»:** si las cuentas son de esta sucursal, escriba sus contraseñas en `secretos/mysql-aplicacion.clave` y `secretos/mysql-migracion.clave` (en Windows están protegidas con DPAPI: más simple es que quien administra MySQL borre las cuentas). Si son de otra sucursal, no comparta ese MySQL: los nombres de las cuentas son fijos.
@@ -191,8 +235,9 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 ## Pruebas
 
 - `pruebas/probar-linux.sh` y `pruebas/probar-windows.ps1` instalan **de verdad** un paquete y comprueban la instalación limpia, la negativa con el puerto ocupado, HTTPS con la autoridad local (por nombre y por IP), el guion de confianza, los permisos de los secretos, la reinstalación idempotente (archivos, proceso, certificado y datos idénticos), la recuperación tras caerse el proceso, la actualización con respaldo y la restauración cuando una migración falla, y la desinstalación que conserva los datos. Úselos solo en una máquina de prueba.
+- `pruebas/probar-confiar-pc-linux.sh` (IT-226, IN-3) prueba `confiar-pc.sh` con certificados generados al correr: rechaza dos certificados, una llave, un certificado que no es autoridad o una huella distinta, y comprueba que lo instalado es solo el certificado verificado. Cambia el almacén de confianza y quita lo suyo al terminar; no necesita instalar la plataforma. La corre `probar-linux.sh`.
 - `pruebas/probar-respaldo-linux.sh` y `pruebas/probar-respaldo-windows.ps1` prueban el respaldo programado y la restauración: instalan, agregan el respaldo a una instalación existente, respaldan, comprueban el cifrado, la verificación (respaldo truncado o alterado), el destino en el mismo volumen o no disponible, el disco lleno, la conservación de 14 días y la lista de procesos; borran la instalación y restauran en un equipo limpio comparando los datos fila por fila, los archivos y la autoridad local. Las claves y contraseñas de prueba se generan al correr, nunca son literales.
-- `pruebas/probar-existente-linux.sh` (IT-093) comprueba contra un MySQL de prueba que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian, que `preparar_base` de `instalar.sh` se niega ante una cuenta ajena sin crear nada y que una señal que llega solo a `restaurar.sh` alcanza al instalador; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
+- `pruebas/probar-existente-linux.sh` (IT-093 e IT-210) comprueba contra un MySQL de prueba cómo se clasifica la base elegida (SPEC-INS-001 §5.1) y que las negativas no la cambian; que a una cuenta existente no se le cambia la contraseña y que `TERM`, `HUP` e `INT` limpian, que `preparar_base` de `instalar.sh` se niega ante una cuenta ajena sin crear nada y que una señal que llega solo a `restaurar.sh` alcanza al instalador; no necesita instalar nada, solo el cliente `mysql` y la cuenta administradora (ver su encabezado). La corre `probar-respaldo-linux.sh` con MySQL existente.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 

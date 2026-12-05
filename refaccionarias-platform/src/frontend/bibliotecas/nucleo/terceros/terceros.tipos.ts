@@ -25,6 +25,8 @@ export interface Tercero {
   readonly bloqueadoCompras: boolean;
   readonly esPublicoGeneral: boolean;
   readonly incompleto: boolean;
+  /** Clave del negocio que fija la importación (§14.2): solo lectura, no va en `POST` ni en `PUT`. */
+  readonly claveExterna?: string | null;
   readonly roles: readonly RolDeTercero[];
   readonly contactoPrincipal: ContactoPrincipal | null;
   readonly version: number;
@@ -177,6 +179,8 @@ export interface SeccionDeHistorial {
   readonly elementos: readonly ElementoDeHistorial[];
   /** `no-disponible`: el módulo falló; las demás secciones sí llegan. */
   readonly error?: string;
+  /** `true` si su módulo está deshabilitado: la lectura histórica permanece, sin operaciones nuevas (D-12). */
+  readonly soloLectura?: boolean;
 }
 
 export interface Historial {
@@ -282,4 +286,49 @@ export interface PropietarioDeUnidad {
   readonly nombre: string;
   readonly desde: string;
   readonly hasta: string | null;
+}
+
+// ---- importación de clientes y proveedores (IT-203; SPEC-TER-001 §14.2) ----
+
+export type EstadoDeImportacion = 'simulada' | 'procesando' | 'aplicada' | 'fallida';
+
+/** Un error o una advertencia de una fila; `fila` es el renglón de la hoja (el encabezado es el 1). */
+export interface ObservacionDeFila {
+  readonly fila: number;
+  readonly columna: string | null;
+  readonly codigo: string;
+  readonly mensaje: string;
+}
+
+export interface ImportacionDeTerceros {
+  readonly id: string;
+  readonly estado: EstadoDeImportacion;
+  readonly nombreArchivo: string;
+  readonly simular: boolean;
+  /** SHA-256 del archivo, que aplicar debe devolver. */
+  readonly huella?: string;
+  readonly totalFilas: number;
+  readonly filasCorrectas: number;
+  readonly filasConError: number;
+  readonly filasConAdvertencia: number;
+  readonly tercerosCreados: number;
+  readonly tercerosActualizados: number;
+  readonly filasSinCambio: number;
+  /** La lista de cargas no trae las listas por fila. */
+  readonly errores?: readonly ObservacionDeFila[];
+  readonly advertencias?: readonly ObservacionDeFila[];
+  readonly totalErrores?: number;
+  /** De 0 a 99 mientras corre; 100 al terminar. */
+  readonly avance: number;
+  readonly creadoPor: { readonly id: string; readonly nombre: string };
+  readonly creadoEn: string;
+  readonly aplicadaEn: string | null;
+}
+
+export interface EnvioDeImportacion {
+  readonly archivo: File;
+  readonly simular: boolean;
+  readonly huella?: string;
+  /** Lo elige la terminal para consultar el avance mientras la petición sigue abierta. */
+  readonly id?: string;
 }

@@ -384,6 +384,34 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     expect(m.el.querySelector('section[aria-label="Anticipos"]')?.textContent).toContain('AN-1');
   });
 
+  it('D-12: la sección de un módulo deshabilitado se muestra y dice que es de solo lectura', async () => {
+    const m = await montar();
+    await irA(m, 'Historial');
+    const base = { total: 0, pagina: 1, tamano: 20, elementos: [] };
+    m.ctl.expectOne(`${T}/historial?pagina=1&tamano=20`).flush({
+      tercero: { id: 't-1', nombre: 'Ana Pérez' },
+      secciones: [
+        { ...base, modulo: 'ven', titulo: 'Ventas', soloLectura: true },
+        { ...base, modulo: 'fin', titulo: 'Cobranza', soloLectura: false },
+      ],
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-modulo="ven"] h4')?.textContent).toContain('Ventas (0)');
+    expect(m.el.querySelector('[data-modulo="ven"] [data-solo-lectura]')?.textContent).toContain(
+      'Solo lectura',
+    );
+    expect(m.el.querySelector('[data-modulo="fin"] [data-solo-lectura]')).toBeNull();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('§14.2: la clave externa se muestra solo si el tercero la tiene', async () => {
+    const sin = await montar();
+    expect(sin.el.querySelector('[data-clave-externa]')).toBeNull();
+    TestBed.resetTestingModule();
+    const m = await montar(TODOS, { ...ANA, claveExterna: 'CLI-007' } as typeof ANA);
+    expect(m.el.querySelector('[data-clave-externa]')?.textContent).toContain('CLI-007');
+  });
+
   it('axe: la ficha y cada pestaña no tienen violaciones', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);

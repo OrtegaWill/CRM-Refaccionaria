@@ -198,6 +198,58 @@ describe('Parámetros (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54)', () 
   });
 });
 
+describe('Parámetros de nivel organización (IT-213; D-20, BR-CORE-013, CP-CORE-60)', () => {
+  const O = {
+    ...P,
+    nivelesPermitidos: ['organizacion', 'empresa', 'sucursal'],
+    valorEfectivo: 30,
+    nivelEfectivo: 'organizacion',
+    valores: [{ nivel: 'organizacion', nivelId: 'o-1', valor: 30, version: 2 }],
+  };
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function abrir() {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([O]));
+    await asentar(f);
+    boton(f.nativeElement as HTMLElement, 'Editar ven.descuento.maximo')?.click();
+    await asentar(f);
+    return { f, ctl };
+  }
+  const nivel = (n: string) => ficha().querySelector(`[data-nivel="${n}"]`) as HTMLElement;
+
+  it('muestra el valor guardado, pero no ofrece cambiarlo ni quitarlo, y lo explica', async () => {
+    await abrir();
+    const org = nivel('organizacion');
+    expect(org.querySelector('[data-valor-nivel]')?.textContent).toContain('30');
+    expect(org.querySelectorAll('input, select, button')).toHaveLength(0);
+    expect(org.querySelector('[data-nivel-cerrado]')?.textContent).toContain(
+      'alcance de organización',
+    );
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('empresa y sucursal se siguen configurando', async () => {
+    const { f, ctl } = await abrir();
+    expect(campo('sucursal')).not.toBeNull();
+    expect(nivel('empresa').querySelector('[data-nivel-cerrado]')).toBeNull();
+    escribir(campo('empresa'), '12');
+    boton(nivel('empresa'), 'Guardar')?.click();
+    await asentar(f);
+    const q = ctl.expectOne(PUT);
+    expect(q.request.body).toEqual({ nivel: 'empresa', valor: 12 });
+    q.flush(O);
+  });
+});
+
 describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 §5.1)', () => {
   const A = {
     codigo: 'ven.almacen_venta',
