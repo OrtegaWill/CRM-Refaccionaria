@@ -306,4 +306,26 @@ public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDe
         // El historial no se reinterpreta: las tres filas siguen, marcadas.
         Assert.Equal(3, await e.ContarAsync("com_costo_historial", "corregido = 1"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task H_19_DEC_224_FR_COM_001_las_correcciones_de_otra_linea_no_le_quitan_el_ultimo_costo_a_la_que_conserva_cantidad()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var alta = await e.PublicarAsync("/api/v1/com/productos-proveedor", m.Admin, new { proveedorId = m.Proveedor, conceptoId = m.Producto });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var anterior = await m.RecibidaAsync(10m, 23.4567m, "FAC-Y1");
+        var ultima = await m.RecibidaAsync(3m, 2417.63m, "FAC-Y2");
+
+        // La anterior corrige 8 piezas, más de las que quedan vigentes en la última (1 de 3).
+        foreach (var (recepcion, linea, buenas) in new[] { (anterior.Recepcion, anterior.RecepcionLinea, 2m), (ultima.Recepcion, ultima.RecepcionLinea, 1m) })
+        {
+            var r = await m.CorregirAutorizadaAsync(recepcion, Guid.CreateVersion7(), linea, buenas, 0m);
+            Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        }
+
+        var uno = await e.ObtenerAsync($"/api/v1/com/productos-proveedor/{alta.Propiedad("id")}", m.Admin);
+        Assert.True(uno.Estado == HttpStatusCode.OK, uno.Texto);
+        Assert.Equal(2417.63m, uno.Cuerpo.GetProperty("ultimoCosto").GetDecimal());
+    }
 }
