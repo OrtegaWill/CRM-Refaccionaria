@@ -2,7 +2,7 @@ import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
-import type { Pestana } from '@nucleo/comun/pestana';
+import type { CandadosLike, Pestana } from '@nucleo/comun/pestana';
 import { anotarCobro } from '@nucleo/pos';
 import { RefSuperposicion, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -34,7 +34,8 @@ async function saleLaSesion() {
 
 async function entraBeto(ctl: HttpTestingController, p: string[]) {
   const alta = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-123');
-  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+  // Otra persona de verdad: el diario la reconoce por su identificador del servidor.
+  ctl.expectOne(`${API}/core/sesiones`).flush({ ...respuestaDeInicio(2), usuarioId: 'u2' });
   await alta;
   responderPermisos(ctl, permisos(...p));
   await new Promise((r) => setTimeout(r));
@@ -523,21 +524,82 @@ describe('Abono sobre un saldo inicial (IT-263; SPEC-FIN-001 §5.1 y §14.4)', (
   });
 });
 
-describe('Abono con otro abono sin respuesta en otra pestaña (IT-320; SPEC-POS-001, H1)', () => {
-  const MIA: Pestana = { dueno: () => 'mia', lista: Promise.resolve(), vivaDe: async () => null };
+describe('Un solo abono sin respuesta por cliente en el navegador (IT-359; DEC-224, H-03 B; SPEC-FIN-001 §5.1)', () => {
+  const NOTAS = 'fin.abonos-por-cliente';
+  /** Lo que dicen los candados de la otra pestaña: `null` sin Web Locks, `true` abierta, `false` cerrada. */
+  let otraViva: boolean | null;
+  const MIA: Pestana = {
+    dueno: () => 'mia',
+    lista: Promise.resolve(),
+    vivaDe: async () => otraViva,
+  };
   const OTRA: Pestana = { dueno: () => 'otra', lista: Promise.resolve(), vivaDe: async () => true };
   let anterior: Pestana;
   beforeEach(() => {
     localStorage.clear();
+    otraViva = null;
     anterior = usarPestana(MIA);
   });
   afterEach(() => {
+    Reflect.deleteProperty(navigator, 'locks');
     limpiar();
     usarPestana(anterior);
     localStorage.clear();
   });
 
-  function enOtraPestana(tipo: 'abono' | 'venta' = 'abono', usuarioId = 'ana') {
+  /** Web Locks: el candado de la otra pestaña solo está libre si se cerró. */
+  function conCandados(): void {
+    const locks: CandadosLike = {
+      request: async (nombre, _o, cuando) =>
+        cuando(otraViva && nombre === 'pos-pestana-otra' ? null : { name: nombre }),
+      query: async () => ({ held: [] }),
+    };
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: locks });
+  }
+
+  interface Enviado {
+    documentoId: string;
+    pagoId: string;
+    clave: string;
+  }
+  async function configurar() {
+    const ctl = configurarVen([
+      {
+        provide: RefSuperposicion,
+        useValue: { cerrar: () => undefined, intentarCerrar: () => undefined },
+      },
+    ]);
+    await conSesion(ctl, permisos(...TODOS));
+    return ctl;
+  }
+  async function abrirFormulario(ctl: HttpTestingController): Promise<M> {
+    const f = TestBed.createComponent(AbonoFormulario);
+    const m = { ctl, f, c: f.componentInstance as unknown as Interno };
+    await asentar(f);
+    return m;
+  }
+  /** Otra pestaña, con el mismo formulario, manda un abono del cliente y se queda sin respuesta. */
+  async function enviadoEnOtraPestana(ctl: HttpTestingController, cliente: string) {
+    usarPestana(OTRA);
+    const a = await abrirFormulario(ctl);
+    await abrirCobro(a, cliente, '12');
+    await enviarCobro(a);
+    const q = ctl.expectOne(`${POS}/cobros`);
+    cortar(q);
+    await asentar(a.f);
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    a.f.destroy();
+    usarPestana(MIA);
+    const b = q.request.body as Cuerpo;
+    const enviado: Enviado = {
+      documentoId: b.documentoId,
+      pagoId: b.pagos[0].pagoId,
+      clave: q.request.headers.get('Idempotency-Key')!,
+    };
+    return enviado;
+  }
+  /** Una anotación sin cliente: de antes de esta regla, o cuya nota no se pudo escribir. */
+  function sinNota(tipo: 'abono' | 'venta' = 'abono', usuarioId = 'ana') {
     usarPestana(OTRA);
     anotarCobro({
       usuarioId,
@@ -549,77 +611,270 @@ describe('Abono con otro abono sin respuesta en otra pestaña (IT-320; SPEC-POS-
     });
     usarPestana(MIA);
   }
-  const avisoEnPantalla = (m: M) =>
-    (m.f.nativeElement as HTMLElement).querySelector('[data-otra-pestana]');
-  const botonCobrar = (m: M) =>
-    (m.f.nativeElement as HTMLElement).querySelector('[data-cobrar]') as HTMLButtonElement;
+  const en = (m: M, s: string) => (m.f.nativeElement as HTMLElement).querySelector<HTMLElement>(s);
+  const impedido = (m: M) => en(m, '[data-cliente-bloqueado]');
+  const aviso = (m: M) => en(m, '[data-otra-pestana]');
+  const botonCobrar = (m: M) => en(m, '[data-cobrar]') as HTMLButtonElement;
+  const botonConsultar = (m: M) => en(m, '[data-consultar-pendiente]') as HTMLButtonElement;
   async function cambioEnElDiario(m: M) {
     window.dispatchEvent(new StorageEvent('storage', { key: DIARIO }));
     await asentar(m.f);
   }
-
-  it('SPEC-POS-001, IT-320: avisa sin bloquear, sin consultar ni tocar la entrada de la otra pestaña', async () => {
-    enOtraPestana();
-    const antes = localStorage.getItem(DIARIO);
-    const m = await montar();
+  async function capturar(m: M, cliente: string) {
+    m.c.clienteId.set(cliente);
+    m.c.importeTexto.set('12');
     await asentar(m.f);
-    expect(avisoEnPantalla(m)?.textContent).toContain('Hay un abono sin confirmar en otra pestaña');
-    expect(botonCobrar(m).disabled).toBe(false);
-    m.ctl.expectNone(`${POS}/pagos/pg-otra`);
-    expect(localStorage.getItem(DIARIO)).toBe(antes);
+    m.ctl.match((r) => r.url === `${FIN}/por-cobrar`);
+  }
+  /** Enter en un campo: el envío del formulario. */
+  async function enter(m: M) {
+    (en(m, 'form') as HTMLFormElement).requestSubmit();
+    await asentar(m.f);
+  }
+  const enDiario = () => localStorage.getItem(DIARIO) ?? '';
+  const noEsta = { status: 404, statusText: 'Not Found' };
+  const sonda400 = { status: 400, statusText: 'Bad Request' };
+
+  it('H-03 B: con un abono del cliente sin respuesta en otra pestaña no sale otro, ni con Enter, y se dice cómo resolverlo', async () => {
+    const ctl = await configurar();
+    await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    const antes = enDiario();
+    const m = await abrirFormulario(ctl);
+    await capturar(m, 'cliente-uno');
+    const texto = impedido(m)?.textContent ?? '';
+    expect(texto).toContain('Este cliente tiene un abono del que todavía no se sabe');
+    expect(texto).toContain('Si esa pestaña sigue abierta, resuélvelo allá');
+    expect(texto).toContain('Si ya la cerraste');
+    expect(botonCobrar(m).disabled).toBe(true);
+    await enter(m);
+    m.c.cobrar(new Event('submit'));
+    await asentar(m.f);
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST');
+    expect(enDiario()).toBe(antes);
     expect(await violacionesAxe(m.f.nativeElement as HTMLElement)).toEqual([]);
-    // Se puede cobrar: sale con otro documento y otra clave, y el aviso sigue.
-    await abrirCobro(m, 't-1', '12');
+  });
+
+  it('SPEC-FIN-001 §5.1 b: la nota no guarda el identificador del cliente', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    const notas = localStorage.getItem(NOTAS) ?? '';
+    expect(notas).toContain(e.documentoId);
+    expect(notas).not.toContain('cliente-uno');
+    expect(enDiario()).not.toContain('cliente-uno');
+  });
+
+  it('H-03 B: un abono de otro cliente sí sale, con aviso y con otro documento y otra clave', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    const m = await abrirFormulario(ctl);
+    await capturar(m, 'cliente-dos');
+    expect(impedido(m)).toBeNull();
+    expect(aviso(m)?.textContent).toContain('Hay un abono sin confirmar en otra pestaña');
+    expect(botonCobrar(m).disabled).toBe(false);
+    await abrirCobro(m, 'cliente-dos', '12');
     await enviarCobro(m);
     const q = m.ctl.expectOne(`${POS}/cobros`);
-    expect((q.request.body as Cuerpo).documentoId).not.toBe('ab-otra');
-    expect(q.request.headers.get('Idempotency-Key')).not.toBe('clave-otra');
-    expect(avisoEnPantalla(m)).not.toBeNull();
+    expect((q.request.body as Cuerpo).documentoId).not.toBe(e.documentoId);
+    expect(q.request.headers.get('Idempotency-Key')).not.toBe(e.clave);
     cortar(q);
     await asentar(m.f);
     m.ctl.match(() => true);
   });
 
-  it('SPEC-POS-001, IT-320: con el formulario ya abierto aparece al anotarse allá, sigue aunque deje de dar señales y se quita al resolverse', async () => {
-    const m = await montar();
+  it('SPEC-FIN-001 §5.1 b: sin saber de qué cliente es el abono sin respuesta, no sale ninguno', async () => {
+    sinNota();
+    const m = await abrirFormulario(await configurar());
+    expect(impedido(m)?.textContent).toContain('no se sabe de qué cliente es');
+    await capturar(m, 'cliente-dos');
+    expect(botonCobrar(m).disabled).toBe(true);
+    await enter(m);
+    expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+    m.ctl.expectNone((r) => r.method === 'POST');
+    m.ctl.expectNone(`${POS}/pagos/pg-otra`);
+  });
+
+  it('H-03 B: si el otro abono sale con el cobro ya abierto, se comprueba antes de enviar y no sale', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    const [diario, notas] = [enDiario(), localStorage.getItem(NOTAS)!];
+    localStorage.clear();
+    const m = await abrirFormulario(ctl);
+    await abrirCobro(m, 'cliente-uno', '12');
+    // Sin evento `storage` de por medio: la comprobación es la de antes de enviar.
+    localStorage.setItem(DIARIO, diario);
+    localStorage.setItem(NOTAS, notas);
+    await enviarCobro(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    expect(en(m, '[data-aviso]')?.textContent).toContain('No se cobró nada');
+    expect(impedido(m)).not.toBeNull();
+    const quedan = JSON.parse(enDiario()) as { documentoId: string }[];
+    expect(quedan.map((x) => x.documentoId)).toEqual([e.documentoId]);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-FIN-001 §5.1 a: repetir el mismo envío se permite aunque aparezca otro abono sin respuesta', async () => {
+    const m = await abrirFormulario(await configurar());
+    await abrirCobro(m, 'cliente-uno', '12');
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    cortar(q);
     await asentar(m.f);
-    expect(avisoEnPantalla(m)).toBeNull();
-    enOtraPestana();
+    sinNota();
     await cambioEnElDiario(m);
-    expect(avisoEnPantalla(m)).not.toBeNull();
-    // La otra pestaña deja de latir sin resolver: el abono sigue sin saberse.
-    const [e] = JSON.parse(localStorage.getItem(DIARIO) ?? '[]') as Record<string, unknown>[];
+    // Con el envío propio sin resolver no se ofrece consultar el otro: lo pisaría.
+    expect(impedido(m)).not.toBeNull();
+    expect(botonConsultar(m)).toBeNull();
+    capa().querySelector<HTMLButtonElement>('[data-reintentar]')!.click();
+    await asentar(m.f);
+    const otra = m.ctl.expectOne(`${POS}/cobros`);
+    expect(otra.request.headers.get('Idempotency-Key')).toBe(
+      q.request.headers.get('Idempotency-Key'),
+    );
+    expect(otra.request.body).toEqual(q.request.body);
+    cortar(otra);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('H-03 B: con el formulario ya abierto aparece al anotarse allá, sigue aunque deje de latir y se quita al resolverse', async () => {
+    const m = await abrirFormulario(await configurar());
+    expect(impedido(m)).toBeNull();
+    sinNota();
+    await cambioEnElDiario(m);
+    expect(impedido(m)).not.toBeNull();
+    const [e] = JSON.parse(enDiario()) as Record<string, unknown>[];
     localStorage.setItem(DIARIO, JSON.stringify([{ ...e, latido: Date.now() - 200_000 }]));
     await cambioEnElDiario(m);
-    expect(avisoEnPantalla(m)).not.toBeNull();
+    expect(impedido(m)).not.toBeNull();
     localStorage.removeItem(DIARIO);
     await cambioEnElDiario(m);
-    expect(avisoEnPantalla(m)).toBeNull();
+    expect(impedido(m)).toBeNull();
+    expect(botonCobrar(m).disabled).toBe(false);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-FIN-001 §5.1 d: pestaña dueña cerrada (Web Locks): al abrir se consulta, se sondea y queda libre', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    otraViva = false;
+    conCandados();
+    const m = await abrirFormulario(ctl);
+    m.ctl.expectOne(`${POS}/pagos/${e.pagoId}`).flush({}, noEsta);
+    await asentar(m.f);
+    const sonda = m.ctl.expectOne((r) => r.method === 'POST' && r.url === `${POS}/cobros`);
+    expect(sonda.request.body).toBeNull();
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(e.clave);
+    sonda.flush({ codigo: 'core.peticion_mal_formada', mensaje: 'x' }, sonda400);
+    await asentar(m.f);
+    await capturar(m, 'cliente-uno');
+    expect(impedido(m)).toBeNull();
+    expect(botonCobrar(m).disabled).toBe(false);
+    expect(enDiario()).not.toContain(e.documentoId);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-FIN-001 §5.1 d: la dueña se cierra con el formulario abierto: con el teclado se consulta, queda libre y el foco va a «Cobrar abono»', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    otraViva = true;
+    conCandados();
+    const m = await abrirFormulario(ctl);
+    document.body.appendChild(m.f.nativeElement as HTMLElement);
+    await capturar(m, 'cliente-uno');
+    // Abierta: no se consulta ni se toma; se dice que se resuelve allá.
+    botonConsultar(m).focus();
+    expect(document.activeElement).toBe(botonConsultar(m));
+    expect(botonConsultar(m).type).toBe('button');
+    botonConsultar(m).click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${POS}/pagos/${e.pagoId}`);
+    expect(en(m, '[data-sigue-abierta]')?.textContent).toContain('Todavía no se puede consultar');
+    expect(botonCobrar(m).disabled).toBe(true);
+    otraViva = false;
+    botonConsultar(m).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/${e.pagoId}`).flush({}, noEsta);
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.method === 'POST' && r.url === `${POS}/cobros`)
+      .flush({ codigo: 'core.peticion_mal_formada', mensaje: 'x' }, sonda400);
+    await asentar(m.f);
+    expect(impedido(m)).toBeNull();
+    expect(botonCobrar(m).disabled).toBe(false);
+    expect(document.activeElement).toBe(botonCobrar(m));
+    (m.f.nativeElement as HTMLElement).remove();
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-FIN-001 §5.1 d: sin Web Locks se puede consultar al vencer el latido; si quedó registrado se muestra', async () => {
+    const ctl = await configurar();
+    const e = await enviadoEnOtraPestana(ctl, 'cliente-uno');
+    const m = await abrirFormulario(ctl);
+    await capturar(m, 'cliente-uno');
+    botonConsultar(m).click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${POS}/pagos/${e.pagoId}`);
+    const [x] = JSON.parse(enDiario()) as Record<string, unknown>[];
+    localStorage.setItem(DIARIO, JSON.stringify([{ ...x, latido: Date.now() - 200_000 }]));
+    botonConsultar(m).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/${e.pagoId}`).flush({ pagoId: e.pagoId });
+    await asentar(m.f);
+    m.ctl.expectOne(`${FIN}/abonos/${e.documentoId}`).flush({ ...ABONO, id: e.documentoId });
+    await asentar(m.f);
+    expect(en(m, '[data-abono-registrado]')).not.toBeNull();
+    expect(enDiario()).not.toContain(e.documentoId);
+    m.ctl.expectNone((r) => r.method === 'POST');
     m.ctl.match(() => true);
   });
 
   for (const [caso, anotar] of [
-    ['una venta de otra pestaña', () => enOtraPestana('venta')],
-    ['el abono de otra persona', () => enOtraPestana('abono', 'beto')],
+    ['una venta de otra pestaña', () => sinNota('venta')],
+    ['el abono de otra persona', () => sinNota('abono', 'beto')],
   ] as const) {
-    it(`SPEC-POS-001, IT-320: ${caso} no avisa`, async () => {
+    it(`SPEC-FIN-001 §5.1 e: ${caso} no avisa ni bloquea`, async () => {
       anotar();
-      const m = await montar();
-      await asentar(m.f);
-      expect(avisoEnPantalla(m)).toBeNull();
+      const m = await abrirFormulario(await configurar());
+      await capturar(m, 'cliente-uno');
+      expect(aviso(m)).toBeNull();
+      expect(impedido(m)).toBeNull();
+      expect(botonCobrar(m).disabled).toBe(false);
       m.ctl.match(() => true);
     });
   }
 
-  it('SPEC-POS-001, IT-320: al cambiar de persona el aviso no pasa a la siguiente', async () => {
-    enOtraPestana();
-    const m = await montar();
+  it('H-03 B: si vuelve a entrar la misma persona, su abono en el aire sigue bloqueando y se puede consultar', async () => {
+    const m = await abrirFormulario(await configurar());
+    await abrirCobro(m, 'cliente-uno', '12');
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    await saleLaSesion();
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+    const alta = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+    await alta;
+    responderPermisos(m.ctl, permisos(...TODOS));
     await asentar(m.f);
-    expect(avisoEnPantalla(m)).not.toBeNull();
+    await capturar(m, 'cliente-uno');
+    await enter(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(impedido(m)).not.toBeNull();
+    expect(botonConsultar(m)).not.toBeNull();
+    cortar(q);
+    await asentar(m.f);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-FIN-001 §5.1 e: al cambiar de persona el bloqueo no pasa a la siguiente', async () => {
+    sinNota();
+    const m = await abrirFormulario(await configurar());
+    expect(impedido(m)).not.toBeNull();
     await cambiarDePersona(m);
-    expect(avisoEnPantalla(m)).toBeNull();
+    expect(impedido(m)).toBeNull();
     await cambioEnElDiario(m);
-    expect(avisoEnPantalla(m)).toBeNull();
+    expect(impedido(m)).toBeNull();
     m.ctl.match(() => true);
   });
 });
