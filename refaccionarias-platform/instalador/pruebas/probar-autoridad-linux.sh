@@ -38,7 +38,7 @@ openssl genrsa -out "$T/ca.key" 2048 2> /dev/null
 openssl req -x509 -new -key "$T/ca.key" -sha256 -days 2 -out "$T/ca.crt" -subj "/CN=Autoridad local - prueba" \
   -addext "basicConstraints=critical,CA:true,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash" \
   -addext "nameConstraints=$(restriccion_openssl < "$T/nombres")"
-openssl x509 -in "$T/ca.crt" -noout -text | grep -q 'X509v3 Name Constraints: critical' || falla "N-03: la autoridad no lleva la restricción crítica"
+openssl x509 -in "$T/ca.crt" -noout -text | grep -c 'X509v3 Name Constraints: critical' > /dev/null || falla "N-03: la autoridad no lleva la restricción crítica"
 hoja() {  # cn alternativos -> 0 si valida contra la autoridad
   printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nextendedKeyUsage=serverAuth\nsubjectAltName=%s\n' "$1" "$2" > "$T/h.cnf"
   openssl genrsa -out "$T/h.key" 2048 2> /dev/null
