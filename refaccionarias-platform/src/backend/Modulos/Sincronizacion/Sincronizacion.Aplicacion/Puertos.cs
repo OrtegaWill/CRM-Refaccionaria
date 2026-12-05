@@ -85,6 +85,24 @@ public interface IRepositorioCodigos
     Task GuardarAsync(CancellationToken cancelacion);
 }
 
+/// <summary>Nombres de los candados de SYN.</summary>
+public static class AmbitosDeCandado
+{
+    public const string ActivacionPorOrigen = "syn.activacion";
+    public const string ActivacionPorCodigo = "syn.activacion.codigo";
+    public const string DesafioPorOrigen = "syn.desafio";
+}
+
+public interface ICandadoPorClave
+{
+    /// <summary>
+    /// Ejecuta <paramref name="trabajo"/> sin que otra petición con el mismo ámbito y clave corra a la vez: el candado se toma antes de la
+    /// transacción y se suelta después de confirmarla, así que un conteo ve todo lo anterior. Si no se consigue a tiempo, devuelve
+    /// <paramref name="siOcupado"/>.
+    /// </summary>
+    Task<T> EnExclusivaAsync<T>(string ambito, string clave, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion);
+}
+
 public interface IRepositorioDesafios
 {
     /// <summary>Guarda el desafío, borra los vencidos de hace más de un día y deja a lo más <paramref name="maximoVivos"/> sin consumir ni vencer por PC.</summary>
@@ -95,16 +113,19 @@ public interface IRepositorioDesafios
     /// sentencia condicionada: de dos intentos simultáneos con el mismo desafío, solo uno lo consume.
     /// </summary>
     Task<bool> ConsumirAsync(Guid pcId, byte[] resumen, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    /// <summary>El desafío se contestó con una firma válida: ya no cuenta para el límite de su origen.</summary>
+    Task DarPorContestadoAsync(Guid pcId, byte[] resumen, CancellationToken cancelacion);
+
+    /// <summary>El momento del último desafío sin contestar que pidió el origen, o nulo si no hay.</summary>
+    Task<DateTimeOffset?> UltimoSinContestarAsync(string origen, CancellationToken cancelacion);
+
+    /// <summary>Cuántos desafíos sin contestar pidió el origen en el intervalo <c>[desde, hasta]</c>.</summary>
+    Task<int> ContarSinContestarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion);
 }
 
 public interface IRepositorioIntentosDeActivacion
 {
-    /// <summary>
-    /// Ejecuta <paramref name="trabajo"/> sin que otra petición del mismo origen corra a la vez: el candado se toma antes de la transacción y se
-    /// suelta después de confirmarla, así que el conteo de fallos ve todos los anteriores. Si no se consigue a tiempo, devuelve <paramref name="siOcupado"/>.
-    /// </summary>
-    Task<T> EnExclusivaPorOrigenAsync<T>(string origen, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion);
-
     Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion);
 
     /// <summary>El momento del último intento fallido del origen, o nulo si no hay.</summary>
@@ -112,4 +133,13 @@ public interface IRepositorioIntentosDeActivacion
 
     /// <summary>Cuántos intentos fallidos tiene el origen en el intervalo <c>[desde, hasta]</c>.</summary>
     Task<int> ContarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion);
+
+    /// <summary>El momento del último intento fallido con el código de ese resumen, desde cualquier origen, o nulo si no hay.</summary>
+    Task<DateTimeOffset?> UltimoDeCodigoAsync(byte[] resumen, CancellationToken cancelacion);
+
+    /// <summary>Cuántos intentos fallidos tiene el código en el intervalo <c>[desde, hasta]</c>.</summary>
+    Task<int> ContarDeCodigoAsync(byte[] resumen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion);
+
+    /// <summary>Borra los intentos anteriores a <paramref name="anterioresA"/>: ya no cuentan para ninguna espera.</summary>
+    Task PurgarAsync(DateTimeOffset anterioresA, CancellationToken cancelacion);
 }

@@ -852,7 +852,7 @@ Restricciones: única (sucursal_id, nombre); valores: `estado IN ('pendiente', '
 
 Restricciones: única (resumen).
 
-**`syn_intento_activacion`** (`syn/0001`)
+**`syn_intento_activacion`** (`syn/0001`; `syn/0009`, IT-246: intentos también por código y purga, ver la migración)
 
 | Columna | Tipo | Ob. | Nota |
 |---|---|---|---|
