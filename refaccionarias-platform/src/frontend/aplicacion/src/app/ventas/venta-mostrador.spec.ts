@@ -911,6 +911,13 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         await asentar(m.f);
         expect(boton_(m, '[data-cobrar]').disabled).toBe(true);
         expect(boton_(m, '[data-pendiente]').disabled).toBe(true);
+        // IT-294: «En espera» también se ve bloqueado, y dice por qué.
+        const espera = boton_(m, '[data-espera]');
+        expect(espera.disabled).toBe(true);
+        const motivo = m.el.querySelector(`#${espera.getAttribute('aria-describedby')}`);
+        expect(motivo?.textContent).toContain(
+          'En espera: Corrige las cantidades marcadas antes de continuar.',
+        );
         for (const tecla of ['F9', 'F8']) pulsar(tecla);
         pulsar('g', document.body, { altKey: true });
         await asentar(m.f);
@@ -922,6 +929,9 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
         responderCalculos(m.ctl);
         await asentar(m.f);
         expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
+        expect(boton_(m, '[data-espera]').disabled).toBe(false);
+        expect(boton_(m, '[data-espera]').hasAttribute('aria-describedby')).toBe(false);
+        expect(m.el.querySelector('[data-motivo-en-espera]')).toBeNull();
       });
     }
 
