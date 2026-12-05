@@ -163,6 +163,20 @@ describe('IT-348 U1: Enter pasa de campo y cerrar turno con formas vacías se co
     ]);
   });
 
+  it('BR-POS-003: pulsar dos veces «Cerrar turno» abre una sola confirmación y envía una sola vez', async () => {
+    const ctl = await abrir('corte');
+    escribir(campo('Contado en Efectivo'), '10');
+    await esperar();
+    const cerrar = capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement;
+    cerrar.click();
+    cerrar.click();
+    await esperar();
+    expect(document.querySelectorAll('app-confirmacion')).toHaveLength(1);
+    (document.querySelector('app-confirmacion button[type="submit"]') as HTMLButtonElement).click();
+    await esperar();
+    expect(ctl.match(CORTE)).toHaveLength(1);
+  });
+
   it('BR-POS-003: con todas las formas escritas el botón envía sin preguntar', async () => {
     const ctl = await abrir('corte');
     escribir(campo('Contado en Efectivo'), '10');

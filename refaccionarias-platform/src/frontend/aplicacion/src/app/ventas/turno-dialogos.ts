@@ -784,14 +784,16 @@ export class CorteDialogo {
     const vacias = this.formas.lista().filter((f) => !(this.textos()[f.clave] ?? '').trim());
     if (vacias.length === 0) return true;
     this.confirmando = true;
-    const si = await confirmar(this.superposicion, {
-      titulo: 'Cerrar turno con formas sin contar',
-      mensaje: `Sin importe: ${vacias.map((f) => f.descripcion).join(', ')}. Se declarará cero. Al cerrar el turno ya no podrás cobrar con él.`,
-      textoConfirmar: 'Cerrar turno',
-      destructiva: true,
-    });
-    this.confirmando = false;
-    return si;
+    try {
+      return await confirmar(this.superposicion, {
+        titulo: 'Cerrar turno con formas sin contar',
+        mensaje: `Sin importe: ${vacias.map((f) => f.descripcion).join(', ')}. Se declarará cero. Al cerrar el turno ya no podrás cobrar con él.`,
+        textoConfirmar: 'Cerrar turno',
+        destructiva: true,
+      });
+    } finally {
+      this.confirmando = false;
+    }
   }
 
   /**
