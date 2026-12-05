@@ -198,6 +198,13 @@ try {
     Afirmar (-not (Test-Path (Join-Path $Carpeta 'registro\respaldo-pendiente.txt'))) 'lo pendiente se reintenta cuando hay servidor'
     $total = (Respaldos $D1).Count
 
+    Write-Host '== Respaldo con una actualización sin resolver (IT-300, H3)'
+    $marca = Join-Path $Carpeta 'actualizacion-en-curso'; [IO.File]::WriteAllText($marca, 'prueba')
+    $r = Respaldar
+    Remove-Item -LiteralPath $marca -Force
+    Afirmar ($r.Codigo -ne 0 -and $r.Salida -match 'H3: ' -and (Respaldos $D1).Count -eq $total) 'H3: con una actualización sin resolver el respaldo falla y no escribe ni borra'
+    Afirmar ((Get-Content $llamadas | Where-Object { $_ -like 'registrar-respaldo*' } | Select-Object -Last 1) -match '--resultado fallido') 'H3: se informa como fallido'
+
     Write-Host '== Destino no disponible (criterio 4)'
     Poner-Destino $DNo; Remove-Item -Recurse -Force $DNo
     $r = Respaldar

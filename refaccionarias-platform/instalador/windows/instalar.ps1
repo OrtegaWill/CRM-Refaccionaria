@@ -561,8 +561,9 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
     $actual = $null
     $p = Get-ItemProperty -Path $claveServicio -Name Environment -ErrorAction SilentlyContinue
     if ($p) { $actual = [string[]]@($p.Environment) }
-    if ($actual -and (($actual -join "`n") -ceq ($lineas -join "`n"))) { return $false }
-    Set-ItemProperty -Path $claveServicio -Name Environment -Value $lineas -Type MultiString
+    $cambio = -not ($actual -and (($actual -join "`n") -ceq ($lineas -join "`n")))
+    if ($cambio) { Set-ItemProperty -Path $claveServicio -Name Environment -Value $lineas -Type MultiString }
+    # H4 (IT-300): la lista de acceso se aplica en cada corrida: un corte después de escribir el valor dejaba las contraseñas con permisos heredados.
     $acl = Get-Acl -Path $claveServicio
     $acl.SetAccessRuleProtection($true, $false)
     foreach ($regla in @($acl.Access)) { [void]$acl.RemoveAccessRule($regla) }
@@ -571,25 +572,28 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         $acl.AddAccessRule((New-Object Security.AccessControl.RegistryAccessRule($id, 'FullControl', 'ContainerInherit', 'None', 'Allow')))
     }
     Set-Acl -Path $claveServicio -AclObject $acl
-    return $true
+    return $cambio
 }
 function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
 function Detener-Servicio {
     $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
     if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $NombreServicio -Force; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
 }
-function Asegurar-Servicio {
+function Asegurar-Servicio {  # devuelve $true si hubo que fijar la cuenta
     if (-not (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue)) {
         $a = @{ Name = $NombreServicio; BinaryPathName = "`"$servidorExe`""; DisplayName = "Plataforma - servidor de sucursal ($NombreServicio)"; StartupType = 'Automatic'
                 Description = 'Servidor de sucursal de la plataforma ERP + CRM' }
         if ($Mysql -eq 'instalar') { $a['DependsOn'] = $servicioMysql }
         [void](New-Service @a)
-        # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
-        $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
-        if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
-        $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
-        if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
     }
+    # H4 (IT-300): cuenta y recuperación se aplican en cada corrida (son repetibles): un registro cortado a medias se completa al repetir.
+    $anterior = (Get-CimInstance Win32_Service -Filter "Name='$NombreServicio'").StartName
+    # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
+    $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
+    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
+    $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
+    if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
+    return ($anterior -ne 'NT AUTHORITY\LocalService')
 }
 function Iniciar-Servicio { Start-Service -Name $NombreServicio }
 function Reiniciar-Servicio { Detener-Servicio; Iniciar-Servicio }
@@ -680,7 +684,8 @@ function Escribir-MarcaActualizacion([string]$Respaldo) {  # IT-155 (A1): despu�
 }
 function Respaldar-Base {
     $destino = Join-Path $resp ("{0}-v{1}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
-    if (Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino) { return $destino }
+    # H1 (IT-300): una excepción (disco lleno al comprimir) es «no hay respaldo», para que el servicio ya detenido se vuelva a arrancar.
+    try { if (Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino) { return $destino } } catch { Write-Host "$_" }
     return $null
 }
 function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfMig $clienteMysql $BaseDatos $Gz $tmpMysql) }
@@ -730,7 +735,14 @@ function Volver-ALaPrevia([string]$Respaldo, [string]$Mensaje) {
     if (-not (Test-Path -LiteralPath $Respaldo)) { Fallar "No está el respaldo previo $Respaldo; no se tocó la base. Ver LEEME, sección Recuperación." }
     if (-not (Restaurar-Base $Respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $Respaldo; ver LEEME, sección Recuperación." }
     Restaurar-Privilegios
-    if (-not (Arrancar-Y-Verificar)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
+    if (-not (Arrancar-Y-Verificar)) {
+        # H2 (IT-300): con la marca puesta la próxima corrida reemplaza la base; no puede quedar un servicio en el que las PC sigan capturando.
+        $detenido = $true
+        try { Set-Service -Name $NombreServicio -StartupType Manual } catch { Write-Host "$_"; $detenido = $false }
+        try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; $detenido = $false }
+        if (-not $detenido) { Fallar "H2: se restauró, pero la versión anterior no responde, y NO se pudo dejar el servicio detenido y sin arranque automático: hágalo a mano antes de que alguien capture. La marca $marcaActualizacion sigue. Ver LEEME, sección Recuperación." }
+        Fallar "H2: se restauró, pero la versión anterior no responde. El servicio quedó DETENIDO y sin arranque automático, y la marca $marcaActualizacion sigue. Corrija la causa y vuelva a correr el instalador. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
+    }
     Remove-Item -LiteralPath $marcaActualizacion -Force -ErrorAction SilentlyContinue
     Fallar $Mensaje
 }
@@ -879,8 +891,8 @@ $candadoRespaldo = New-Object System.Threading.Mutex($false, "Global\plataforma-
 $candadoTomado = $false
 try { $candadoTomado = $candadoRespaldo.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $candadoTomado = $true }
 if (-not $candadoTomado) { Fallar 'Hay un respaldo en curso desde hace más de 30 minutos. Espere a que termine y repita.' }
-Asegurar-Servicio
-$cfgCambio = Escribir-Servicio
+$cuentaFijada = Asegurar-Servicio
+$cfgCambio = (Escribir-Servicio) -or $cuentaFijada   # una cuenta repuesta pide reiniciar el servicio
 Escribir-Comando
 # IT-155 (A3): un arranque que falla es «falso» y lleva a la restauración, no una excepción que la salte.
 function Arrancar-Y-Verificar {
