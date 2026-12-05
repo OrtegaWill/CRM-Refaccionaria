@@ -519,8 +519,8 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'cerrada' AND motivo = 'cierre_del_usuario'"));
 
         var historial = await e.EnOperacionAsync(s => s.GetRequiredService<ConsultarHistorialDeAccesos>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, 50, CancellationToken.None));
-        Assert.Equal(EstadoDeSesion.Cerrada, Assert.Single(historial.Valor).Estado);
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, ParametrosDePagina.Normalizar(1, 50), CancellationToken.None));
+        Assert.Equal(EstadoDeSesion.Cerrada, Assert.Single(historial.Valor.Datos).Estado);
     }
 
     [Fact]
@@ -533,12 +533,12 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         await e.IniciarCorrectamenteAsync("ana");
 
         var historial = (await e.EnOperacionAsync(s => s.GetRequiredService<ConsultarHistorialDeAccesos>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, 50, CancellationToken.None))).Valor;
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, ParametrosDePagina.Normalizar(1, 50), CancellationToken.None))).Valor.Datos;
 
         Assert.Equal([EstadoDeSesion.Activa, EstadoDeSesion.Rechazada], historial.Select(a => a.Estado));
         Assert.Equal("credenciales", historial[1].Motivo);
         var otraOrganizacion = await e.EnOperacionAsync(s => s.GetRequiredService<ConsultarHistorialDeAccesos>()
-            .EjecutarAsync(Guid.NewGuid(), usuario.Id, 50, CancellationToken.None));
+            .EjecutarAsync(Guid.NewGuid(), EscenarioDeSesion.EmpresaId, usuario.Id, ParametrosDePagina.Normalizar(1, 50), CancellationToken.None));
         Assert.Equal(ErroresCore.CodigoNoExiste, otraOrganizacion.Error!.Codigo);
     }
 

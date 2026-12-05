@@ -82,6 +82,13 @@ Escenario: Enrolar sin internet
   Dada una sucursal sin conexión a internet
   Cuando el administrador genera un código en el servidor de la sucursal y la terminal lo captura
   Entonces la terminal queda activa
+
+# AC-CORE-09 — FR-CORE-006, BR-CORE-001
+Escenario: El administrador consulta el historial de accesos de un usuario
+  Dado un usuario que entró una vez y falló otra con contraseña equivocada
+  Cuando un administrador de la empresa consulta su historial
+  Entonces ve los dos registros, el más reciente primero, con resultado, motivo, sucursal, terminal y hora
+  Y no ve ninguna contraseña ni token
 ```
 
 ## 2. Terceros y catálogo

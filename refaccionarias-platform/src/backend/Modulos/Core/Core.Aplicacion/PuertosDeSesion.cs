@@ -157,6 +157,9 @@ public interface IRepositorioSesiones
     /// <summary>Las sesiones activas del usuario, para modificarlas (por ejemplo, cerrarlas al cambiar su contraseña).</summary>
     Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion);
 
-    /// <summary>Historial de accesos del usuario, del más reciente al más antiguo (FR-CORE-006).</summary>
-    Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion);
+    /// <summary>
+    /// Historial de accesos del usuario en las sucursales de la empresa, del más reciente al más antiguo (FR-CORE-006). No incluye
+    /// las filas sin sucursal (provisional, DEC-226) ni las de sucursales de otra empresa (BR-CORE-001). Solo lectura.
+    /// </summary>
+    Task<PaginaDeDatos<Sesion>> ListarDeUsuarioEnEmpresaAsync(Guid empresaId, Guid usuarioId, ParametrosDePagina pagina, CancellationToken cancelacion);
 }
