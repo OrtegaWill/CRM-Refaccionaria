@@ -151,7 +151,7 @@ const MODOS = [
             uiBoton
             type="button"
             data-agregar-linea
-            [disabled]="bloqueado()"
+            [disabled]="bloqueado() || agregando()"
             (click)="agregarLinea()"
           >
             Agregar producto
@@ -244,7 +244,13 @@ const MODOS = [
           Cancelar
         </button>
         @if (puedeCapturar()) {
-          <button uiBoton type="submit" variante="primario" data-registrar [disabled]="bloqueado()">
+          <button
+            uiBoton
+            type="submit"
+            variante="primario"
+            data-registrar
+            [disabled]="bloqueado() || agregando()"
+          >
             {{ modo() === 'recibir' ? 'Registrar y recibir' : 'Registrar compra' }}
           </button>
         }
@@ -310,6 +316,8 @@ export class CompraFormulario {
   protected readonly duplicada = signal<string | null>(null);
   /** Con un envío sin confirmar no se edita nada: se repite ese mismo envío. */
   protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
+  /** Mientras llega la etiqueta del producto no se agrega otro ni se registra: la compra saldría sin esa línea. */
+  protected readonly agregando = signal(false);
   protected cant = cantidad;
   protected costo = costoUnitario;
 
@@ -342,6 +350,7 @@ export class CompraFormulario {
   }
 
   protected async agregarLinea(): Promise<void> {
+    if (this.agregando()) return;
     this.errorCantidad.set(null);
     this.errorCosto.set(null);
     this.errorLineas.set(null);
@@ -365,7 +374,9 @@ export class CompraFormulario {
       this.errorLineas.set('Un producto aparece dos veces en la compra.');
       return;
     }
+    this.agregando.set(true);
     const texto = await this.conceptos.etiqueta(id);
+    this.agregando.set(false);
     const lineaId = uuidV7();
     this.lineas.update((l) => [...l, { lineaId, conceptoId: id, cantidad: n, costo: c, texto }]);
     this.recibida.update((m) => ({ ...m, [lineaId]: String(n) }));
@@ -404,7 +415,7 @@ export class CompraFormulario {
 
   protected async registrar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.bloqueado() || !this.puedeCapturar()) return;
+    if (this.bloqueado() || this.agregando() || !this.puedeCapturar()) return;
     this.error.set(null);
     this.duplicada.set(null);
     this.errorRecepcion.set(null);
@@ -460,9 +471,7 @@ export class CompraFormulario {
       this.terminar(r.valor);
       return;
     }
-    // La compra ya está registrada pero no se pudo leer: se cierra y la lista la muestra.
-    this.notificaciones.mostrar('La compra quedó registrada');
-    this.ref.cerrar(false);
+    this.cerrarSinLeerla();
   }
 
   protected cancelarEnvio(): void {
@@ -482,12 +491,19 @@ export class CompraFormulario {
     if (esYaRegistrada(r.error.codigo)) {
       const c = await this.api.obtenerCompra(this.compraId);
       if (c.ok) this.terminar(c.valor);
+      else this.cerrarSinLeerla();
       return;
     }
     this.error.set(r.error);
     const cuerpo = r.error.cuerpo ?? {};
     if (r.error.codigo === 'com.compra.documento_repetido' && typeof cuerpo['folio'] === 'string')
       this.duplicada.set(cuerpo['folio']);
+  }
+
+  /** La compra ya está registrada pero no se pudo leer: se avisa y se cierra. */
+  private cerrarSinLeerla(): void {
+    this.notificaciones.mostrar('La compra quedó registrada');
+    this.ref.cerrar(false);
   }
 
   private terminar(c: Compra): void {
