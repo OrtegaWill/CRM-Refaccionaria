@@ -417,19 +417,22 @@ public sealed class CerrarSesion(
     }
 }
 
-/// <summary>Historial de accesos de un usuario (FR-CORE-006), acotado por su organización.</summary>
+/// <summary>
+/// Historial de accesos de un usuario (FR-CORE-006; SPEC-CORE-001 §5.1). El usuario debe ser visible para la empresa de la sesión
+/// (DEC-091) y solo salen y se cuentan los accesos en sucursales de esa empresa (BR-CORE-001). No cambia nada.
+/// </summary>
 public sealed class ConsultarHistorialDeAccesos(IRepositorioUsuarios usuarios, IRepositorioSesiones sesiones)
 {
-    public async Task<Resultado<IReadOnlyList<AccesoDto>>> EjecutarAsync(
-        Guid organizacionId, Guid usuarioId, int limite, CancellationToken cancelacion)
+    public async Task<Resultado<PaginaDeDatos<AccesoDto>>> EjecutarAsync(
+        Guid organizacionId, Guid empresaId, Guid usuarioId, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
-        if (await usuarios.BuscarAsync(organizacionId, usuarioId, cancelacion) is null)
+        if (await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, cancelacion) is null)
         {
-            return Resultado.Fallo<IReadOnlyList<AccesoDto>>(ErroresCore.NoExiste("Usuario"));
+            return Resultado.Fallo<PaginaDeDatos<AccesoDto>>(ErroresCore.NoExiste("Usuario"));
         }
 
-        var accesos = await sesiones.ListarDeUsuarioAsync(usuarioId, Math.Clamp(limite, 1, 200), cancelacion);
-        return Resultado.Correcto<IReadOnlyList<AccesoDto>>([.. accesos.Select(AccesoDto.De)]);
+        var accesos = await sesiones.ListarDeUsuarioEnEmpresaAsync(empresaId, usuarioId, pagina, cancelacion);
+        return Resultado.Correcto(accesos.Convertir(AccesoDto.De));
     }
 }
 
