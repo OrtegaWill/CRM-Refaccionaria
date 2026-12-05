@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las filas de VEN, FIN y POS se volvieron a comprobar contra `43e71d32` (IT-220; ver «Verificación de VEN, FIN y POS, cierre de C1»). Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). El 2026-12-04 (IT-223; SC-025) se aplicó DEC-209 a las filas FR-CORE-017, FR-CRM-003, FR-CRM-006, FR-REP-007, FR-TAL-036 y FR-TAL-050 y a los totales; no se agregó ni se ejecutó ninguna prueba. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las filas de VEN, FIN y POS se volvieron a comprobar contra `43e71d32` (IT-220; ver «Verificación de VEN, FIN y POS, cierre de C1»). Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). El 2026-12-04 (IT-223; SC-025) se aplicó DEC-209 a las filas FR-CORE-017, FR-CRM-003, FR-CRM-006, FR-REP-007, FR-TAL-036 y FR-TAL-050 y a los totales; no se agregó ni se ejecutó ninguna prueba. El 2026-12-04 (IT-274) se puso al día lo que cambia SC-026 (ver «Verificación de SC-026»). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -313,9 +313,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-TAL-035 | E2 | — | US-TAL-029 | SPEC-TAL-003 | CP-TAL-68 | | |
 | FR-TAL-036 | V1 | BR-TAL-021 | — | — | — | | |
 | FR-TAL-039 | E2 | BR-TAL-018 | US-TAL-018, US-TAL-019 | SPEC-TAL-004 | CP-TAL-18, CP-TAL-69, CP-TAL-70 | | |
-| FR-TAL-040 | E2 | BR-TAL-011 | US-TAL-020 | SPEC-TAL-004 | CP-TAL-11, CP-TAL-12, CP-TAL-13 | | |
-| FR-TAL-041 | E2 | BR-TAL-012, BR-TAL-010, BR-VEN-011 | US-TAL-014, US-TAL-020 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-11, CP-TAL-12, CP-TAL-13 | | |
-| FR-TAL-042 | E2 | BR-TAL-013 | US-TAL-021 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-14 | | |
+| FR-TAL-040 | E2 | BR-TAL-011 | US-TAL-020 | SPEC-TAL-004 | CP-TAL-11, CP-TAL-12, CP-TAL-13 | planeado (E2): sin módulo TAL en `main`; sin prueba (ver «Verificación de SC-026») |  |
+| FR-TAL-041 | E2 | BR-TAL-012, BR-TAL-010, BR-VEN-011 | US-TAL-014, US-TAL-020 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-11, CP-TAL-12, CP-TAL-13 | planeado (E2); solo el lado de VEN está construido (FR-VEN-014 y 015) | sin módulo TAL |
+| FR-TAL-042 | E2 | BR-TAL-013 | US-TAL-021 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-14 | planeado (E2); solo existe el contrato de saldo en VEN (ver «Verificación de SC-026») | sin módulo TAL |
 | FR-TAL-043 | E2 | BR-TAL-015 | US-TAL-023 | SPEC-TAL-004 | CP-TAL-20 | | |
 | FR-TAL-044 | V1 | BR-TAL-015, BR-TAL-021 | US-TAL-042 | — | — | | |
 | FR-TAL-045 | E2 | BR-REP-001 | US-TAL-025 | SPEC-TAL-001 | CP-TAL-21 | | |
@@ -646,6 +646,18 @@ Contra `main` en `be36b55c`. Solo búsqueda y lectura de código, pruebas y fich
 | R6, 3 respaldos previos (DEC-209) | IT-210 (129) | `probar-existente-linux.sh`, `probar-linux.sh` y `probar-windows.ps1` (comprobaciones «R6») | `IT-210-revision-2.md` | Los volcados `antes-de-recuperar` no se cuentan ni se borran |
 | Seguimiento de CRM por sucursal en la vista del cliente (FR-CRM-004, BR-CORE-002; DEC-209, H5) | IT-216 (128) | `Crm/TareasPruebas.cs`: `P16_BR_CORE_002_DEC_209_la_seccion_de_seguimiento_de_la_vista_unica_solo_trae_lo_de_la_sucursal_de_la_sesion` | `IT-216-revision.md`: PASA | Menor anterior al cambio: la sección «Crédito» solo declara el permiso de administrar crédito, y SPEC-FIN-001 §5.1 admite también el de registrar abonos |
 | Certificado en las PCs con Linux (IN-3) | IT-226 (133) | `instalador/pruebas/probar-confiar-pc-linux.sh` | `IT-226-revision.md`: PASA | `confiar-pc.ps1` no se tocó |
+
+## Verificación de SC-026 (IT-274, 2026-12-04)
+
+No hay generador de esta matriz: se puso al día a mano y solo en lo que toca SC-026. Lectura de código y de pruebas en la rama `iter/IT-274-matriz-sc026` (`9409cefb`); no se compiló ni se corrió ninguna prueba. Las pruebas están en `src/backend/Pruebas/Integracion/Ventas/`.
+
+| Cambio de SC-026 | Requisitos | Prueba hallada | Sin evidencia |
+|---|---|---|---|
+| A y B: el regreso del pago no depende de un evento; TAL no escucha en E2 | FR-TAL-042 | Lado de VEN: `DocumentosPorOrigenPruebas.cs`, `SPEC_TAL_004_T4_bloquear_consultar_y_pasar_todo_el_saldo_a_credito_una_vez` | La pregunta del saldo al entregar: sin módulo TAL ni prueba |
+| C: UC-TAL-09, cierre en una sola transacción; RE1 sin documento a medias | FR-TAL-040, FR-TAL-041 | Ninguna de TAL | `CP-TAL-11` a `CP-TAL-13` sin prueba (E2). Que la orden siga En control de calidad si VEN falla: sin prueba |
+| D 1 y 2: copia firme, precio convenido y costo por línea | FR-VEN-014, FR-VEN-015 | `CalculoPorOrigenPruebas.cs`: `SPEC_TAL_002_firme_recalcula_con_la_copia_aunque_el_catalogo_diga_otra_cosa_y_valida_la_forma`, `SPEC_TAL_002_precio_convenido_sin_lista_sin_descuento_ni_permiso_de_precio_y_solo_sin_existencias`; `DocumentosPorOrigenPruebas.cs`: `BR_TAL_012_T1_T2_crea_sin_salida_por_lo_surtido_con_su_costo_y_repetir_responde_el_mismo` | No se halló prueba del rechazo de `costoUnitario` sin `surtidaPorOrigen`, ni de una repetición que cambie solo `precioAplicado` o `descuento` |
+| D 3: un solo documento confirmado por origen y clase | FR-VEN-015 | `DocumentosPorOrigenPruebas.cs`: `BR_TAL_012_cancelado_el_documento_el_mismo_origen_deja_crear_otro_nuevo`, `BR_TAL_012_cincuenta_creaciones_a_la_vez_del_mismo_origen_dejan_un_documento_un_folio_un_anticipo_aplicado_y_un_evento` | No se comprobó una prueba propia de la exclusión de las conversiones de cotización |
+| D 4 y 5: contrato `ISaldoDeDocumentos` | FR-VEN-014, FR-VEN-015, FR-TAL-042 | `DocumentosPorOrigenPruebas.cs`: `SPEC_TAL_004_T4_bloquear_consultar_y_pasar_todo_el_saldo_a_credito_una_vez`, `SPEC_TAL_004_T4_un_documento_con_parte_a_credito_no_se_pasa_otra_vez` | La primera no afirma en su texto la publicación de `ven.documento.pagado`; no se halló en ese archivo prueba de ese evento |
 
 ## Pruebas automatizadas de lo construido (por clase)
 
