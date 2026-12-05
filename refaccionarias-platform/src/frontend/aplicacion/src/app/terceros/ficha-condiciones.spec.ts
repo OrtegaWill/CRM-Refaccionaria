@@ -101,3 +101,121 @@ describe('IT-280: vigencia por día del descuento de cliente (BR-VEN-005, DEC-21
     expect(c.descuentoHasta).toBe(new Date(2026, 11, 5, 18, 30).toISOString());
   });
 });
+
+describe('IT-315 F1: la pestaña de condiciones siempre tiene salida (diseno-interfaz §8, L27)', () => {
+  afterEach(() => limpiar());
+
+  const condiciones = (version: number, tope: number | null, descuento = 5) => ({
+    cliente: {
+      listaPrecioId: null,
+      descuentoPorcentaje: descuento,
+      descuentoDesde: null,
+      descuentoHasta: null,
+      descuentoTope: tope,
+      vendedorId: null,
+      version,
+    },
+    proveedor: null,
+  });
+
+  async function abrir() {
+    const ctl = configurarConRuta('t-1', {});
+    await conSesion(
+      ctl,
+      ['ter.tercero.consultar', 'ter.tercero.condiciones'].map((permiso) => ({
+        permiso,
+        limite: null,
+      })),
+    );
+    const f = TestBed.createComponent(TerceroFicha);
+    f.detectChanges();
+    ctl.expectOne(T).flush(ANA);
+    ctl.expectOne(CLASIF).flush(pag([]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    boton(el, 'Condiciones')?.click();
+    await asentar(f);
+    const selectores = async () => {
+      ctl
+        .match((r) => /listas-precio|usuarios|monedas/.test(r.url))
+        .forEach((r) => r.flush(pag([])));
+      await asentar(f);
+    };
+    const guardar = async () => {
+      boton(el, 'Guardar condiciones')?.click();
+      await asentar(f);
+      const dialogo = document.querySelector('.ui-dialogo') as HTMLElement;
+      escribir(campoPorEtiqueta(dialogo, 'Motivo'), 'motivo de prueba');
+      await asentar(f);
+      boton(dialogo, 'Guardar condiciones')?.click();
+      await asentar(f);
+      return ctl.expectOne(`${T}/condiciones`);
+    };
+    const campo = (etiqueta: string) => campoPorEtiqueta(el, etiqueta) as HTMLInputElement;
+    return { f, ctl, el, selectores, guardar, campo };
+  }
+
+  const R409 = { status: 409, statusText: 'Conflict' };
+  const OBSOLETA = { codigo: 'core.version_obsoleta' };
+
+  it('si falla la lectura, «Reintentar» la vuelve a pedir', async () => {
+    const m = await abrir();
+    m.ctl.expectOne(`${T}/condiciones`).flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${T}/condiciones`).flush(condiciones(6, null));
+    await asentar(m.f);
+    await m.selectores();
+    expect(m.campo('Descuento (%)').value).toBe('5');
+    expect(m.el.querySelector('[data-error]')).toBeNull();
+  });
+
+  it('409: relee, conserva lo escrito, toma lo ajeno que no se tocó y guarda con la versión nueva', async () => {
+    const m = await abrir();
+    m.ctl.expectOne(`${T}/condiciones`).flush(condiciones(6, null));
+    await asentar(m.f);
+    await m.selectores();
+    escribir(m.campo('Descuento (%)'), '8');
+    (await m.guardar()).flush(OBSOLETA, R409);
+    await asentar(m.f);
+    m.ctl.expectOne(`${T}/condiciones`).flush(condiciones(7, 12, 6));
+    await asentar(m.f);
+    expect(m.campo('Descuento (%)').value).toBe('8');
+    expect(m.campo('Tope de descuento (%)').value).toBe('12');
+    expect(m.el.querySelector('[data-cambiadas]')?.textContent).toContain('Descuento (%): ahora 6');
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('guarda de nuevo');
+    m.ctl.expectNone(`${T}/condiciones`);
+    const q = await m.guardar();
+    expect(q.request.body.cliente).toMatchObject({
+      descuentoPorcentaje: 8,
+      descuentoTope: 12,
+      version: 7,
+    });
+    q.flush(condiciones(8, 12, 8));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-cambiadas]')).toBeNull();
+    expect(m.el.querySelector('[data-error]')).toBeNull();
+  });
+
+  it('409 y la relectura falla: lo escrito sigue y «Reintentar» solo vuelve a leer', async () => {
+    const m = await abrir();
+    m.ctl.expectOne(`${T}/condiciones`).flush(condiciones(6, null));
+    await asentar(m.f);
+    await m.selectores();
+    escribir(m.campo('Descuento (%)'), '8');
+    (await m.guardar()).flush(OBSOLETA, R409);
+    await asentar(m.f);
+    m.ctl.expectOne(`${T}/condiciones`).flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${T}/condiciones`);
+    expect(q.request.method).toBe('GET');
+    q.flush(condiciones(7, 12));
+    await asentar(m.f);
+    expect(m.campo('Descuento (%)').value).toBe('8');
+    expect(m.campo('Tope de descuento (%)').value).toBe('12');
+    expect(m.el.querySelector('[data-cambiadas]')).toBeNull();
+  });
+});

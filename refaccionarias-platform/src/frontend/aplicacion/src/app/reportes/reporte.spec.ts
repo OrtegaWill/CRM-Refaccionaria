@@ -1,5 +1,6 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -412,6 +413,25 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     filas[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
     await asentar(f);
     expect(unaConsulta(ctl).request.params.get('pagina')).toBe('2');
+  });
+
+  it('H-1 (SPEC-REP-001 §6.1 puntos 1 y 6): cambiar «Agrupar por» quita el orden de la columna que ya no existe; no sale 422', async () => {
+    const { ctl, el, f, h } = await montar(
+      `/reportes/ventas?${PERIODO}&agrupar=vendedor&orden=vendedor`,
+      PIDE,
+    );
+    unaConsulta(ctl).flush({ ...VENTAS_POR_DIA });
+    await asentar(f);
+    const agrupar = h.fixture.debugElement
+      .queryAll(By.css('ui-selector'))
+      .find((d) => (d.nativeElement as HTMLElement).textContent?.includes('Agrupar por'))!;
+    agrupar.triggerEventHandler('valorChange', 'dia');
+    await asentar(f);
+    enviar(el);
+    await asentar(f);
+    const q = unaConsulta(ctl);
+    expect(q.request.params.get('agrupar')).toBe('dia');
+    expect(q.request.params.has('orden')).toBe(false);
   });
 
   it('ir de un reporte a otro reinicia la pantalla y pide el nuevo', async () => {

@@ -62,6 +62,11 @@ jobs:
       - name: Instalar dependencias de la aplicación
         working-directory: ${{ env.FRONTEND }}
         run: npm ci
+      # El recorrido «reportes» lee el texto de sus PDF con pdftotext, que la imagen de la máquina no trae (IT-316).
+      - name: Instalar el lector de PDF
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes --no-install-recommends poppler-utils
       - name: Compilar el servidor en Release
         run: dotnet build ${{ env.BACKEND }}/Anfitrion.Sucursal --configuration Release
       # Se bajan antes para que la descarga no cuente dentro del límite de tiempo del navegador.

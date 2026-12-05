@@ -104,6 +104,14 @@ async function montar(conteo: object = base, p = TODOS, con428 = false) {
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
+/** «Autorizar diferencias»: la pantalla lee el conteo completo y después pregunta. */
+async function pedirAutorizar(m: Awaited<ReturnType<typeof montar>>, conteo: object = cerrado) {
+  (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
+  await asentar(m.f);
+  m.ctl.expectOne(URL).flush(conteo);
+  await asentar(m.f);
+}
+
 /** Una lectura del lector (o una cantidad escrita, que reemplaza el total) y «Agregar a la captura». */
 async function capturar(m: Awaited<ReturnType<typeof montar>>, codigo: string, cantidad?: string) {
   escribir(campoPorEtiqueta(m.el, 'Código de barras'), codigo);
@@ -461,8 +469,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
 
   it('autorizar todas: sin lineaIds; autorizar algunas: solo esas; muestra el ajuste generado', async () => {
     const m = await montar(cerrado);
-    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
-    await asentar(m.f);
+    await pedirAutorizar(m);
     boton(capa(), 'Autorizar diferencias')?.click();
     await asentar(m.f);
     const q = m.ctl.expectOne(`${INV}/conteos/ct-1/autorizar`);
@@ -483,8 +490,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     const n = await montar(cerrado);
     (n.el.querySelectorAll('[data-autorizar-linea]')[1] as HTMLInputElement).click();
     await asentar(n.f);
-    (n.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
-    await asentar(n.f);
+    await pedirAutorizar(n);
     const c = campoPorEtiqueta(capa(), 'Motivo');
     escribir(c, 'revisado');
     boton(capa(), 'Autorizar diferencias')?.click();
@@ -498,8 +504,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
 
   it('428 por límite de autorización del conteo: reenvía con autorizacionId y la MISMA clave', async () => {
     const m = await montar(cerrado, TODOS, true);
-    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
-    await asentar(m.f);
+    await pedirAutorizar(m);
     boton(capa(), 'Autorizar diferencias')?.click();
     await asentar(m.f);
     const r = await atender428(
@@ -682,8 +687,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
 
   it('quien contó no puede autorizar: el error se dice con su texto', async () => {
     const m = await montar(cerrado);
-    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
-    await asentar(m.f);
+    await pedirAutorizar(m);
     boton(capa(), 'Autorizar diferencias')?.click();
     await asentar(m.f);
     m.ctl
@@ -697,8 +701,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
 
   it('CP-INV-65: ajuste_posterior nombra cada línea ya ajustada con el folio del otro conteo', async () => {
     const m = await montar(cerrado);
-    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
-    await asentar(m.f);
+    await pedirAutorizar(m);
     boton(capa(), 'Autorizar diferencias')?.click();
     await asentar(m.f);
     m.ctl.expectOne(`${INV}/conteos/ct-1/autorizar`).flush(
@@ -744,6 +747,161 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     const c = await montar(cerrado, ['inv.conteo.ejecutar']);
     expect(c.el.querySelector('[data-autorizar]')).toBeNull();
     expect(c.el.querySelector('[data-autorizar-linea]')).toBeNull();
+  });
+
+  /** Una diferencia por línea; el conteo tiene 101 líneas, en dos páginas. */
+  const con = (n: number) => ({
+    ...L1,
+    id: `l-${n}`,
+    conceptoId: `c-${n}`,
+    codigo: `COD-${n}`,
+    nombre: `Concepto de prueba ${n}`,
+    cantidadContada: 1,
+    existenciaFoto: 2,
+    movimientosDurante: 0,
+    diferencia: -1,
+  });
+  const pagina1 = { ...cerrado, totalLineas: 101, lineas: [con(1), con(2)] };
+  const pagina2 = { ...cerrado, totalLineas: 101, pagina: 2, lineas: [con(3)] };
+  const URL2 = `${INV}/conteos/ct-1?pagina=2&tamano=100`;
+
+  async function autorizarDosPaginas(m: Awaited<ReturnType<typeof montar>>) {
+    await pedirAutorizar(m, pagina1);
+    m.ctl.expectOne(URL2).flush(pagina2);
+    await asentar(m.f);
+  }
+
+  async function confirmarYLeerCuerpo(m: Awaited<ReturnType<typeof montar>>) {
+    boton(capa(), 'Autorizar diferencias')?.click();
+    await asentar(m.f);
+    return m.ctl.expectOne(`${INV}/conteos/ct-1/autorizar`).request.body;
+  }
+
+  const casillas = (m: Awaited<ReturnType<typeof montar>>) =>
+    Array.from(m.el.querySelectorAll<HTMLInputElement>('[data-autorizar-linea]'));
+
+  it('A1 (BR-CORE-004): lo desmarcado en una página se conserva y viajan las diferencias de todas', async () => {
+    const m = await montar(pagina1);
+    casillas(m)[1].click();
+    await asentar(m.f);
+    (m.f.componentInstance as unknown as { irA(p: number): void }).irA(2);
+    await asentar(m.f);
+    m.ctl.expectOne(URL2).flush(pagina2);
+    await asentar(m.f);
+    await autorizarDosPaginas(m);
+    expect(capa().textContent).toContain('se autorizan 2 de 3 diferencias');
+    expect(await confirmarYLeerCuerpo(m)).toEqual({ lineaIds: ['l-1', 'l-3'], version: 4 });
+  });
+
+  it('A1: con una búsqueda puesta lee el conteo completo sin q, no descarta lo no visto y dice cuántas son', async () => {
+    const m = await montar(pagina1);
+    casillas(m)[0].click();
+    escribir(m.el.querySelector('ui-busqueda input'), 'COD-2');
+    await new Promise((r) => setTimeout(r, 400));
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD-2`)
+      .flush({ ...cerrado, totalLineas: 1, lineas: [con(2)] });
+    await asentar(m.f);
+    await autorizarDosPaginas(m);
+    expect(await confirmarYLeerCuerpo(m)).toEqual({ lineaIds: ['l-2', 'l-3'], version: 4 });
+  });
+
+  it('A1: sin nada desmarcado se omite lineaIds y la confirmación cuenta las diferencias de todas las páginas', async () => {
+    const m = await montar(pagina1);
+    await autorizarDosPaginas(m);
+    expect(capa().textContent).toContain('se autorizan 3 de 3 diferencias');
+    expect(await confirmarYLeerCuerpo(m)).toEqual({ version: 4 });
+  });
+
+  it('A1: aunque lo visible quede desmarcado, se pueden autorizar las diferencias de otra página', async () => {
+    const m = await montar(pagina1);
+    for (const c of casillas(m)) c.click();
+    await asentar(m.f);
+    await autorizarDosPaginas(m);
+    expect(await confirmarYLeerCuerpo(m)).toEqual({ lineaIds: ['l-3'], version: 4 });
+  });
+
+  it('A1: si una página no se puede leer no se autoriza nada', async () => {
+    const m = await montar(pagina1);
+    await pedirAutorizar(m, pagina1);
+    m.ctl.expectOne(URL2).flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-accion]')).not.toBeNull();
+    expect(capa()).toBeNull();
+    m.ctl.expectNone(`${INV}/conteos/ct-1/autorizar`);
+  });
+
+  it('A1: si el conteo cambió de versión mientras se leía, se relee y no se pregunta', async () => {
+    const m = await montar(pagina1);
+    await pedirAutorizar(m, pagina1);
+    m.ctl.expectOne(URL2).flush({ ...pagina2, version: 5 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain('cambió');
+    m.ctl.expectOne(URL).flush({ ...pagina1, version: 5 });
+    await asentar(m.f);
+    m.ctl.expectNone(`${INV}/conteos/ct-1/autorizar`);
+  });
+
+  /** Dos lecturas seguidas de productos que no están en la página: la búsqueda tarda. */
+  async function dosLecturas(segundo = 'EAN-2') {
+    const m = await montar();
+    for (const codigo of ['EAN-1', segundo]) {
+      escribir(campoPorEtiqueta(m.el, 'Código de barras'), codigo);
+      boton(m.el, 'Agregar a la captura')?.click();
+      await asentar(m.f);
+    }
+    return m;
+  }
+  const buscado = (codigo: string) => `${INV}/conteos/ct-1?pagina=1&tamano=5&q=${codigo}`;
+  const hallazgo = { ...base, lineas: [{ ...L1, conceptoId: 'c-9', codigo: 'COD-009' }] };
+
+  it('A2 (L29): la segunda lectura no se pierde mientras se busca la primera; cuentan dos piezas', async () => {
+    const m = await dosLecturas('EAN-1');
+    expect(campoPorEtiqueta(m.el, 'Código de barras')?.value).toBe('');
+    expect((m.el.querySelector('[data-cerrar]') as HTMLButtonElement).disabled).toBe(true);
+    m.ctl.expectOne(buscado('EAN-1')).flush(hallazgo);
+    await asentar(m.f);
+    m.ctl.expectOne(buscado('EAN-1')).flush(hallazgo);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 2');
+  });
+
+  it('A2: una lectura que falla se dice con su código, no detiene la siguiente y se puede reintentar', async () => {
+    const m = await dosLecturas();
+    m.ctl.expectOne(buscado('EAN-1')).error(new ProgressEvent('error'));
+    await asentar(m.f);
+    m.ctl.expectOne(buscado('EAN-2')).flush(hallazgo);
+    await asentar(m.f);
+    const fallo = m.el.querySelector('[data-no-agregada]');
+    expect(fallo?.textContent).toContain('EAN-1');
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(1);
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(true);
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(buscado('EAN-1')).flush(hallazgo);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-no-agregada]')).toBeNull();
+    expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 2');
+  });
+
+  it('A3: la respuesta atrasada de una búsqueda anterior no pisa la actual', async () => {
+    const m = await montar();
+    const buscar = async (q: string) => {
+      escribir(m.el.querySelector('ui-busqueda input'), q);
+      await new Promise((r) => setTimeout(r, 400));
+      await asentar(m.f);
+      return m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=${q}`);
+    };
+    const vieja = await buscar('uno');
+    const nueva = await buscar('dos');
+    nueva.flush({ ...base, lineas: [L2] });
+    await asentar(m.f);
+    vieja.flush({ ...base, lineas: [L1] });
+    await asentar(m.f);
+    const t = m.el.querySelector('[data-lineas]')?.textContent ?? '';
+    expect(t).toContain('COD-002');
+    expect(t).not.toContain('COD-001');
   });
 
   it('un error al cargar se dice como error', async () => {
