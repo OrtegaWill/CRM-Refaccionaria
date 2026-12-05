@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-369 (C5):** reserva `Finanzas.Aplicacion/{Consultas,Abonos}.cs`, `fin/0007`, pruebas y LEEME de Finanzas. **IT-370:** `antes-de-revisar.sh` y `comun/{decimal,importe}.spec.ts`. **Propuesta H-40 (sin reserva de expediente):** `docs/enmiendas/propuesta-H-40.md`.
+
 **IT-366 (H-28):** reserva `Modulos/Terceros/`, sus pruebas, `terceros/{tercero-formulario,tercero-ficha}`, SPEC-TER-001 y `permisos.md`. **IT-367 (H-31):** `ventas/{venta-mostrador,carrito}`, bibliotecas de ventas y SPEC-VEN-001. **IT-368:** archivos nuevos en `Pruebas/Integracion/Base/`.
 
 **IT-363, ampliación (bajo DEC-227):** `Modulos/Automotriz/LEEME.md`.

@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 17:50: control
+
+- En CI: 216, 218, 219; IT-364 espera turno. IT-366 e IT-367 en revisión. Lanzadas IT-369 (C5), IT-370 (controles) y la propuesta de enmienda H-40 para aprobación de Ortega. Siguiente iteración IT-371.
+
 ## 5 de diciembre, 17:47: IT-362 integrada
 
 - PR 217 integrado. En CI: 216, 218, 219. IT-367 entregada; IT-366 ampliada a `terceros.spec.ts`. IT-368 en espera de autorización de Ortega (comando denegado; verificación incompleta).
