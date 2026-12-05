@@ -294,6 +294,26 @@ const pulsarBoton = async (m: M, selector: string) => {
   await asentar(m.f);
 };
 
+describe('Foco tras vender a crédito (IT-243 A2, diseño §7)', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  it('registrada la venta a crédito, el foco vuelve a la búsqueda', async () => {
+    const m = await montar();
+    await conProducto(m);
+    await conCliente(m, linea(500));
+    botonCredito(m)!.focus();
+    botonCredito(m)!.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${VEN}/documentos`).flush(RESPUESTA);
+    await asentar(m.f);
+    expect(document.activeElement).toBe(m.el.querySelector('ui-busqueda input'));
+    m.ctl.match(() => true);
+  });
+});
+
 describe('Venta a crédito detenida: pedir autorización o pagar de contado (IT-236; AC-FIN-01, BR-FIN-002)', () => {
   afterEach(() => {
     limpiar();

@@ -6,6 +6,8 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   effect,
   inject,
@@ -15,6 +17,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
@@ -71,7 +74,7 @@ import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from '.
 import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro } from './cobro';
 import { CreditoDelCliente } from './credito-venta';
-import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import {
   DatosDeAjuste,
@@ -91,6 +94,7 @@ import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+const CORRIGE_LAS_CANTIDADES = 'Corrige las cantidades marcadas antes de continuar.';
 /** La acción del 428 de crédito sin disponible o con vencido (SPEC-FIN-001 §5.1). */
 const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 
@@ -151,6 +155,15 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
           <ui-aviso tono="advertencia" data-aviso-turno>
             {{ a }}
             <a routerLink="/caja">Ir a Caja</a>
+            <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
+          </ui-aviso>
+        }
+        @if (puedeCobrar() && !conexion.puedeCobrar()) {
+          <ui-aviso tono="peligro" data-sin-servidor>{{ avisoSinServidor }}</ui-aviso>
+        }
+        @if (puedeCobrar() && errorDeTurno(); as e) {
+          <ui-aviso tono="advertencia" data-error-turno>
+            No se pudo comprobar tu turno de caja. {{ e.mensaje }}
             <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
           </ui-aviso>
         }
@@ -280,7 +293,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                               type="button"
                               data-elegir-lectura
                               [attr.aria-label]="'Agregar ' + r.nombre"
-                              (click)="cola.elegir(l.id, r)"
+                              (click)="cola.elegir(l.id, r); volverABusqueda()"
                             >
                               {{ r.codigo }} · {{ r.nombre }}
                             </button>
@@ -292,7 +305,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             type="button"
                             data-reintentar-lectura
                             [attr.aria-label]="'Reintentar ' + l.codigo"
-                            (click)="cola.reintentar(l.id)"
+                            (click)="cola.reintentar(l.id); volverABusqueda()"
                           >
                             Reintentar
                           </button>
@@ -304,7 +317,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             variante="fantasma"
                             data-descartar-lectura
                             [attr.aria-label]="'Descartar ' + l.codigo"
-                            (click)="cola.descartar(l.id)"
+                            (click)="cola.descartar(l.id); volverABusqueda()"
                           >
                             Descartar
                           </button>
@@ -382,7 +395,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       <ui-campo
                         [etiqueta]="'Cantidad de ' + l.codigo"
                         [valor]="textoDeCantidad(l)"
-                        [error]="erroresDeCantidad()[l.lineaId] ?? null"
+                        [error]="cantidadesInvalidas()[l.lineaId] ?? null"
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
                       />
@@ -405,7 +418,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         data-quitar
                         [disabled]="carrito.congelado()"
                         [attr.aria-label]="'Quitar ' + l.nombre"
-                        (click)="carrito.quitar(l.lineaId)"
+                        (click)="quitar(l.lineaId)"
                       >
                         Quitar
                       </button>
@@ -431,6 +444,9 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 </dl>
               }
             }
+            @if (motivoDicho() !== null && motivoDicho() === motivoSinCobro()) {
+              <ui-aviso tono="advertencia" data-motivo-sin-cobro>{{ motivoDicho() }}</ui-aviso>
+            }
             @if (creditoDetenido()) {
               <ui-aviso
                 tono="advertencia"
@@ -455,7 +471,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       type="button"
                       variante="primario"
                       data-pagar-contado
-                      [disabled]="!cobrable() || sinPestana()"
+                      [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                       (click)="cobrar()"
                     >
                       Cobrar de contado
@@ -556,7 +572,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   variante="primario"
                   tamano="principal"
                   data-cobrar
-                  [disabled]="!cobrable() || sinPestana()"
+                  [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                   (click)="cobrar()"
                 >
                   Cobrar <kbd uiTecla>F9</kbd>
@@ -567,7 +583,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   uiBoton
                   type="button"
                   data-con-anticipo
-                  [disabled]="!cobrable() || sinPestana()"
+                  [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                   (click)="cobrarConAnticipo()"
                 >
                   Cobrar con anticipo
@@ -628,6 +644,9 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 })
 export class VentaMostrador {
   private readonly sesion = inject(SesionServicio);
+  private readonly inyector = inject(Injector);
+  protected readonly conexion = inject(ConexionServicio);
+  protected readonly avisoSinServidor = AVISO_SIN_SERVIDOR;
   private readonly ventas = inject(VentasServicio);
   private readonly cotizaciones = inject(CotizacionesServicio);
   private readonly entrada = inject(EntradaDeTicket);
@@ -738,7 +757,10 @@ export class VentaMostrador {
   protected readonly sinResultados = signal<string | null>(null);
   protected readonly errorDeBusqueda = signal<ErrorDeApi | null>(null);
   protected readonly errorDeAccion = signal<ErrorDeApi | null>(null);
-  protected readonly erroresDeCantidad = signal<Readonly<Record<string, string>>>({});
+  /** Lo escrito en un campo de cantidad que no vale, con la cantidad que conservaba la línea entonces. */
+  private readonly erroresDeCantidad = signal<
+    Readonly<Record<string, { mensaje: string; cantidad: number }>>
+  >({});
   protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
   protected readonly diario = signal(diarioDisponible());
@@ -771,6 +793,28 @@ export class VentaMostrador {
     this.carrito.listoParaCobrar() ? (this.carrito.calculo()?.totales ?? null) : null,
   );
 
+  protected readonly errorDeTurno = signal<ErrorDeApi | null>(null);
+  /** Por qué no se puede cobrar ahora mismo; `null` si se puede. */
+  protected readonly motivoSinCobro = computed(() => {
+    if (!this.puedeCobrar()) return 'No tienes permiso para cobrar.';
+    if (!this.conexion.puedeCobrar()) return AVISO_SIN_SERVIDOR;
+    if (this.controlador.fase() !== 'captura')
+      return 'Hay un cobro sin resolver: resuélvelo antes de cobrar otra vez.';
+    if (!this.puedeVender()) return 'No tienes permiso para vender.';
+    if (this.carrito.lineas().length === 0)
+      return 'El ticket está vacío: agrega un producto antes de cobrar.';
+    if (this.hayCantidadInvalida()) return CORRIGE_LAS_CANTIDADES;
+    if (this.carrito.calculando())
+      return 'El total todavía se está calculando. Vuelve a cobrar en un momento.';
+    if (!this.carrito.listoParaCobrar())
+      return 'Todavía no hay un total del servidor para este ticket: no se puede cobrar.';
+    if (this.carrito.origen()?.modo === 'edicion')
+      return 'Estás corrigiendo una cotización: guárdala o cancélala antes de cobrar.';
+    return this.avisoDeTurno();
+  });
+  /** Lo que se contestó al último intento de cobrar; deja de verse en cuanto ya no es cierto. */
+  protected readonly motivoDicho = signal<string | null>(null);
+
   protected readonly avisoDeTurno = computed(() => {
     const t = this.turno();
     if (!this.puedeCobrar() || t === 'desconocido') return null;
@@ -779,10 +823,27 @@ export class VentaMostrador {
       return 'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de cobrar.';
     return null;
   });
+  /**
+   * Los campos que hoy muestran una cantidad inválida: mientras haya uno, nada sale del ticket, porque la línea conserva la
+   * última válida y no la que se ve (IT-243, A1). Si la línea cambió de cantidad, el campo ya muestra la nueva.
+   */
+  protected readonly cantidadesInvalidas = computed(() => {
+    const errores = this.erroresDeCantidad();
+    const vigentes: Record<string, string> = {};
+    for (const l of this.carrito.lineas()) {
+      const e = errores[l.lineaId];
+      if (e && e.cantidad === l.cantidad) vigentes[l.lineaId] = e.mensaje;
+    }
+    return vigentes;
+  });
+  private readonly hayCantidadInvalida = computed(
+    () => Object.keys(this.cantidadesInvalidas()).length > 0,
+  );
   protected readonly cobrable = computed(
     () =>
       this.puedeVender() &&
       this.carrito.listoParaCobrar() &&
+      !this.hayCantidadInvalida() &&
       this.carrito.origen()?.modo !== 'edicion' &&
       !this.cola.ocupada() &&
       this.controlador.fase() === 'captura' &&
@@ -804,7 +865,6 @@ export class VentaMostrador {
         this.resultados.set([]);
         this.texto.set('');
         this.ultima.set(null);
-        this.erroresDeCantidad.set({});
         this.diferenciaDeTotal.set(null);
         this.errorDeAccion.set(null);
       },
@@ -899,7 +959,22 @@ export class VentaMostrador {
     });
     inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
 
+    // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
+    this.volverABusqueda();
     void this.iniciar();
+  }
+
+  /**
+   * Diseño §7: tras cada acción el foco vuelve a la búsqueda, o el Enter del lector volvería a pulsar el botón (IT-243, A2).
+   * Se espera a que la pantalla se pinte: hasta entonces el campo puede seguir deshabilitado.
+   */
+  protected volverABusqueda(): void {
+    afterNextRender(() => this.busqueda()?.enfocar(), { injector: this.inyector });
+  }
+
+  protected quitar(lineaId: string): void {
+    this.carrito.quitar(lineaId);
+    this.volverABusqueda();
   }
 
   private async iniciar(): Promise<void> {
@@ -998,6 +1073,7 @@ export class VentaMostrador {
   protected async revisarTurno(): Promise<void> {
     const r = await this.pos.turnoActual();
     this.turno.set(r.ok ? r.valor : 'desconocido');
+    this.errorDeTurno.set(r.ok ? null : r.error);
   }
 
   protected revisarDiario(): void {
@@ -1062,6 +1138,7 @@ export class VentaMostrador {
   private alAgregar(r: ResultadoDeMostrador): void {
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
     this.errorDeAccion.set(null);
+    this.motivoDicho.set(null);
     this.diferenciaDeTotal.set(null);
     this.ultima.set(null);
   }
@@ -1125,10 +1202,13 @@ export class VentaMostrador {
         : n === 0
           ? 'La cantidad debe ser mayor que cero.'
           : null;
+    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
     this.erroresDeCantidad.update((m) => {
       const { [l.lineaId]: _, ...resto } = m;
       void _;
-      return error ? { ...resto, [l.lineaId]: error } : resto;
+      return error && actual !== undefined
+        ? { ...resto, [l.lineaId]: { mensaje: error, cantidad: actual } }
+        : resto;
     });
     if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
   }
@@ -1168,6 +1248,7 @@ export class VentaMostrador {
     });
     const r = await firstResult(ref.cerrado);
     if (r) this.carrito.fijarAjuste(l.lineaId, r);
+    this.volverABusqueda();
   }
 
   protected async elegirCliente(): Promise<void> {
@@ -1177,6 +1258,7 @@ export class VentaMostrador {
     });
     const r = await firstResult(ref.cerrado);
     if (r) this.carrito.fijarCliente(r.cliente);
+    this.volverABusqueda();
   }
 
   protected async cancelarVenta(): Promise<void> {
@@ -1204,6 +1286,8 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.limpiar();
     this.cola.vaciar();
+    this.erroresDeCantidad.set({});
+    this.motivoDicho.set(null);
   }
 
   /** Carga una venta recuperada como ticket nuevo: lo que había en vuelo no entra a ella. */
@@ -1211,6 +1295,7 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.restaurar(v);
     this.cola.vaciar();
+    this.erroresDeCantidad.set({});
   }
 
   // ---- cotizaciones (IT-042; SPEC-VEN-002) ----
@@ -1268,6 +1353,7 @@ export class VentaMostrador {
     return (
       this.puedeCotizar() &&
       this.carrito.listoParaCobrar() &&
+      !this.hayCantidadInvalida() &&
       !this.cola.ocupada() &&
       !this.carrito.congelado() &&
       this.carrito.origen()?.modo !== 'conversion'
@@ -1391,6 +1477,14 @@ export class VentaMostrador {
 
   private async guardarEnEsperaYa(): Promise<void> {
     if (!this.carrito.hayCaptura()) return;
+    if (this.hayCantidadInvalida()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: CORRIGE_LAS_CANTIDADES,
+        recargar: false,
+      });
+      return;
+    }
     const contexto = this.carrito.contexto();
     if (contexto) {
       const ticket = this.carrito.documentoId();
@@ -1442,10 +1536,8 @@ export class VentaMostrador {
       ancho: 'amplio',
     });
     const v = await firstResult(ref.cerrado);
-    if (v) {
-      this.cargarTicket(v);
-      this.busqueda()?.enfocar();
-    }
+    if (v) this.cargarTicket(v);
+    this.volverABusqueda();
   }
 
   private async recuperarDeEspera(id: string): Promise<void> {
@@ -1463,6 +1555,7 @@ export class VentaMostrador {
   // ---- cobro ----
 
   protected cobrar(): void {
+    this.motivoDicho.set(null);
     if (this.cola.ocupada()) {
       this.errorDeAccion.set({
         clase: 'regla',
@@ -1471,7 +1564,14 @@ export class VentaMostrador {
       });
       return;
     }
-    if (this.sinPestana() || !this.puedeCobrar() || !this.cobrable()) return;
+    // Sin pestaña ya lo dice su propio aviso.
+    if (this.sinPestana()) return;
+    const motivo = this.motivoSinCobro();
+    if (motivo !== null) {
+      this.motivoDicho.set(motivo);
+      return;
+    }
+    if (!this.cobrable()) return;
     const total = this.carrito.total();
     if (total === null) return;
     this.errorDeAccion.set(null);
@@ -1512,7 +1612,7 @@ export class VentaMostrador {
     if (!base) return;
     this.errorDeAccion.set(null);
     await this.controlador.dejarPendiente(base);
-    await this.atenderRechazo(base.totalEsperado, false);
+    await this.atenderYVolver(base.totalEsperado);
   }
 
   /**
@@ -1522,6 +1622,7 @@ export class VentaMostrador {
   protected async cobrarConAnticipo(): Promise<void> {
     const cliente = this.carrito.cliente();
     if (this.sinPestana() || !cliente || !this.puedeCobrarConAnticipo() || !this.cobrable()) return;
+    if (!this.conexion.puedeCobrar()) return;
     const base = this.carrito.peticionDeVenta();
     if (!base) return;
     const moneda = this.moneda();
@@ -1579,7 +1680,14 @@ export class VentaMostrador {
     this.enviadaACredito.set({ documentoId: base.documentoId, clienteId: base.clienteId });
     await this.controlador.venderACredito(base);
     if (this.controlador.fase() !== 'registrado') this.carrito.aCredito.set(false);
-    await this.atenderRechazo(base.totalEsperado, false);
+    await this.atenderYVolver(base.totalEsperado);
+  }
+
+  /** Lo enviado sin diálogo de cobro: con faltantes el foco es de ese diálogo; si no, vuelve a la búsqueda. */
+  private async atenderYVolver(totalQueSeVio: number): Promise<void> {
+    const faltantes = this.controlador.error()?.codigo === CODIGO_FALTANTE;
+    await this.atenderRechazo(totalQueSeVio, false);
+    if (!faltantes) this.volverABusqueda();
   }
 
   /**
@@ -1623,7 +1731,9 @@ export class VentaMostrador {
       { titulo: 'Productos sin existencia suficiente', datos, ancho: 'amplio' },
     );
     const decisiones = await firstResult(ref.cerrado);
+    this.volverABusqueda();
     if (!decisiones) return;
+    this.erroresDeCantidad.set({});
     for (const l of lineas) {
       const d = decisiones[l.lineaId];
       if (d === 'quitar') this.carrito.quitar(l.lineaId);
