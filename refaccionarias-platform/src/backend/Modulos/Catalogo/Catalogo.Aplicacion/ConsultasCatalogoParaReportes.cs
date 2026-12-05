@@ -22,7 +22,7 @@ public sealed class ConsultasCatalogoParaReportes(ComandosSql sql) : IConsultasC
                 "SELECT c.id, c.codigo, c.nombre, c.categoria_id, k.nombre, c.marca_id, m.nombre, u.clave FROM cat_concepto c "
                 + "LEFT JOIN cat_categoria k ON k.id = c.categoria_id AND k.empresa_id = c.empresa_id "
                 + "LEFT JOIN cat_marca m ON m.id = c.marca_id AND m.empresa_id = c.empresa_id "
-                + "JOIN cat_unidad_medida u ON u.id = c.unidad_medida_id WHERE c.empresa_id = @e AND c.id IN (" + nombres + ")",
+                + "JOIN cat_unidad_medida u ON u.id = c.unidad_medida_id AND u.empresa_id = c.empresa_id WHERE c.empresa_id = @e AND c.id IN (" + nombres + ")",
                 l => new ClasificacionDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), ComandosSql.GuidONulo(l, 3), ComandosSql.TextoONulo(l, 4), ComandosSql.GuidONulo(l, 5), ComandosSql.TextoONulo(l, 6), l.GetString(7)),
                 cancelacion, [.. parametros]));
         }
