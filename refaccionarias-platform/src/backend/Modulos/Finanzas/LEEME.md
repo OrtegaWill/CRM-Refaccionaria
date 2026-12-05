@@ -39,3 +39,7 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 ## Procesos abiertos para deshabilitar FIN (IT-224)
 
 `ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: documentos por cobrar no cancelados con saldo y saldos a favor con saldo, de todas las sucursales de la empresa.
+
+## Lectura con el módulo apagado (IT-260, DEC-212)
+
+Con FIN apagado solo responden `GET /creditos/{terceroId}`, `/por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}` y `/saldos-favor`. Las de `/saldos-iniciales` no están en la lista aprobada y quedan negadas. Esas rutas llevan `.LecturaHistorica()`; permiso, tipo de PC y aislamiento siguen igual. Una ruta nueva nace negada; la lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.
