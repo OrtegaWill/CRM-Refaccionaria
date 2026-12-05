@@ -43,9 +43,14 @@ public sealed class ArchivosDeEntidadPruebas(MySqlDesechable mysql) : PruebaDeIn
         await e.EjecutarAsync(
             "INSERT INTO core_archivo_vinculo (id, archivo_id, entidad, entidad_id, creado_en) VALUES "
             + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{id}'), '{entidad}', UUID_TO_BIN('{entidadId}'), UTC_TIMESTAMP(3))");
-        var carpeta = Path.Combine(_carpeta, empresaId.ToString("N"));
-        _ = Directory.CreateDirectory(carpeta);
-        await File.WriteAllBytesAsync(Path.Combine(carpeta, id.ToString("N")), Png);
+        // También en la carpeta de la empresa de la sesión: así el 404 del archivo de otra empresa lo da el filtro de empresa, no la falta del contenido.
+        foreach (var empresa in new[] { empresaId, EscenarioDeSesion.EmpresaId }.Distinct())
+        {
+            var carpeta = Path.Combine(_carpeta, empresa.ToString("N"));
+            _ = Directory.CreateDirectory(carpeta);
+            await File.WriteAllBytesAsync(Path.Combine(carpeta, id.ToString("N")), Png);
+        }
+
         return id;
     }
 
