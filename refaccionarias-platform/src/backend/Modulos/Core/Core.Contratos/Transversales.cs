@@ -77,13 +77,26 @@ public interface IProcesosAbiertos
     Task<IReadOnlyList<string>> DescribirAsync(Guid empresaId, CancellationToken cancelacion);
 }
 
+/// <summary>Dónde se ve el archivo de una entidad (DEC-212, N-11): en toda la empresa o solo en la sucursal que lo subió.</summary>
+public enum AlcanceDeArchivos
+{
+    /// <summary>La entidad es de la empresa: su archivo se ve y se descarga desde cualquier sucursal de la empresa.</summary>
+    Empresa,
+
+    /// <summary>La entidad es de sucursal: su archivo solo se ve en la sucursal que lo subió.</summary>
+    Sucursal,
+}
+
 /// <summary>
-/// Un módulo declara qué entidades admiten archivos y con qué permiso (SPEC-CORE-002 §5.1, «el de la entidad vinculada»). Una entidad
-/// que ningún módulo declara no admite archivos.
+/// Un módulo declara qué entidades admiten archivos, con qué permiso (SPEC-CORE-002 §5.1, «el de la entidad vinculada») y con qué alcance
+/// (DEC-212, N-11). Una entidad que ningún módulo declara no admite archivos.
 /// </summary>
 public interface IEntidadConArchivos
 {
     string Entidad { get; }
+
+    /// <summary>Alcance de la entidad según el modelo de datos: lo declara el módulo dueño, sin valor por omisión.</summary>
+    AlcanceDeArchivos Alcance { get; }
 
     string PermisoDeCarga { get; }
 

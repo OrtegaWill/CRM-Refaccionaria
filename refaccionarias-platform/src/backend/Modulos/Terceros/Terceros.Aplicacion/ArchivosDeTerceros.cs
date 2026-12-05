@@ -14,6 +14,9 @@ public sealed class ArchivosDeTerceros(ComandosSql sql) : IEntidadConArchivos
 
     public string Entidad => NombreDeEntidad;
 
+    /// <summary><c>ter_tercero</c> es de nivel empresa (catalogo-tablas.md): su documento se ve en todas las sucursales (DEC-212, N-11).</summary>
+    public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Empresa;
+
     public string PermisoDeCarga => PermisosDeTerceros.TerceroEditar;
 
     public string PermisoDeLectura => PermisosDeTerceros.TerceroEditar;
