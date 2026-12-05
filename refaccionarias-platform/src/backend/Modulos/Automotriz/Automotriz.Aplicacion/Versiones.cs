@@ -239,6 +239,7 @@ public sealed class AdministrarVersiones(
 
                 _ = await sql.EjecutarAsync($"UPDATE aut_version_catalogo SET estado = 'activa', activada_en = @ahora, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, origen.Con(("@id", id), ("@e", sesion.EmpresaId)));
                 await AplicadorDePaquete.AplicarCambiosDeContenidoAsync(sql, id, origen, ct);
+                await AplicadorDePaquete.AplicarPendientesAsync(sql, id, sesion.EmpresaId, origen, ct);
                 var activada = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, 1), ct, propia: true))!;
                 await registro.BitacoraAsync(
                     "aut_version_catalogo", id, "activar", new Dictionary<string, object?> { ["estado"] = "validada", ["activaAnterior"] = anterior == default ? null : anterior.Item2 },

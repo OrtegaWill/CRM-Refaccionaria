@@ -20,12 +20,13 @@ public static class TablasDeAutomotriz
         new("aut_parte_referencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_referencia_cruzada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_regla_normalizacion", OperacionesDeTabla.Leer),
-        new("aut_sinonimo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_sinonimo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_tipo_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_unidad_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_version_catalogo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_version_error", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("aut_version_marca", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_version_pendiente", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // DEC-213 (C-01): lo no versionado que se aplica al activar
         new("aut_vinculo_concepto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
     ]);
 }
