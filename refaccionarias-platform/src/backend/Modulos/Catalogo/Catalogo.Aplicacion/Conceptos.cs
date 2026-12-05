@@ -266,7 +266,10 @@ public sealed class AdministrarConceptos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+
+        // La cadena de sustitutos se lee con bloqueo, así que dos ediciones pueden caer en bloqueo mutuo: la perdedora se repite entera (DEC-139) y valida contra lo ya
+        // confirmado. Dentro de la transacción de otro (filtro de idempotencia o importación) no repite aquí: lo hace su dueño.
+        return ReintentoDeOperacion.EjecutarAsync(operacion, "cat.concepto.editar", (_, c) => operacion.EjecutarAsync(
             async ct =>
             {
                 if (datos.Version is null)
@@ -390,7 +393,7 @@ public sealed class AdministrarConceptos(
                 await registro.EventoAsync(sesion, EventosDeCatalogo.ConceptoActualizado, ResumenDeEvento(cambiado), ct);
                 return Resultado.Correcto(verCosto ? cambiado : cambiado with { CostoReferencia = null });
             },
-            cancelacion);
+            c), null, cancelacion);
     }
 
     public Task<Resultado<ConceptoDto>> DesactivarAsync(SesionActual sesion, Guid id, CambioDeEstadoDeConcepto datos, CancellationToken cancelacion)

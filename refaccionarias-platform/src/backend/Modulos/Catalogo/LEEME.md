@@ -21,7 +21,7 @@ No usa a otro módulo de negocio.
 `cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
 
 ## Orden de bloqueos
-La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento de la plataforma rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
+La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
 
 ## Trampas
 - Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
