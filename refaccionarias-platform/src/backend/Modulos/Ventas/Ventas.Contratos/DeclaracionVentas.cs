@@ -108,7 +108,7 @@ public static class IntegracionesOpcionalesDeVentas
 {
     public static IReadOnlyDictionary<string, string> SiFalta { get; } = new Dictionary<string, string>
     {
-        ["inv"] = "Ventas no valida ni mueve existencias (empresa de servicios): sin faltantes, sin salidas y sin entradas por devolución; toda línea devuelta es noReingresa.",
+        ["inv"] = "Ventas no valida ni mueve existencias (empresa de servicios): sin faltantes, sin salidas y sin entradas por devolución; toda línea devuelta es noReingresa. Una venta que sí movió inventario no se cancela ni se devuelve mientras falte: responde ven.inventario.modulo_no_disponible.",
         ["fin"] = "Solo ventas de contado y devoluciones solo con reembolso: aCredito responde ven.credito.modulo_no_disponible y el saldo a favor, ven.saldo_favor.modulo_no_disponible.",
     };
 }

@@ -23,10 +23,11 @@ import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario
 export const TAMANO_DE_PAGINA = 50;
 
 /**
- * Margen mínimo por producto o por categoría (IT-029, C6; SPEC-CAT-001 §5.1 y §9, FR-CAT-011). Revela el costo: leerlo y
- * escribirlo exige `cat.costo.consultar`. Sin ese permiso la pantalla no se ofrece, no pide nada al servidor y no
- * muestra nada. Un precio bajo el margen solo genera una advertencia (DEC-116, punto 3); el margen se mide sobre el
- * precio. Un margen no se borra: se cambia.
+ * Margen mínimo por producto o por categoría (IT-029, C6; SPEC-CAT-001 §5 y §9, FR-CAT-011). Revela el costo: leerlo
+ * exige `cat.costo.consultar`. Sin ese permiso la pantalla no se ofrece, no pide nada al servidor y no muestra nada.
+ * Vale para toda la empresa: cambiarlo exige además `cat.precio.administrar` (DEC-209), y a quien no lo tiene no se le
+ * ofrece. Un precio bajo el margen solo genera una advertencia (DEC-116, punto 3); el margen se mide sobre el precio.
+ * Un margen no se borra: se cambia.
  */
 @Component({
   selector: 'app-margenes',
@@ -35,7 +36,7 @@ export const TAMANO_DE_PAGINA = 50;
     <section class="pagina" aria-labelledby="titulo-margenes">
       <header class="encabezado">
         <h2 id="titulo-margenes">Margen mínimo</h2>
-        @if (puedeVer()) {
+        @if (puedeCambiar()) {
           <button uiBoton type="button" variante="primario" data-nuevo (click)="abrir(null)">
             Fijar un margen
           </button>
@@ -51,6 +52,12 @@ export const TAMANO_DE_PAGINA = 50;
           genera una advertencia; no impide guardarlo. El de un producto manda sobre el de su
           categoría.
         </p>
+        @if (!puedeCambiar()) {
+          <p class="texto" data-solo-consulta>
+            Solo consulta: cambiar un margen requiere además el permiso para administrar precios de
+            toda la empresa.
+          </p>
+        }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
             {{ e.mensaje }}
@@ -65,10 +72,14 @@ export const TAMANO_DE_PAGINA = 50;
               [claveFila]="claveFila"
               [cargando]="cargando()"
               tituloVacio="Todavía no hay márgenes mínimos"
-              descripcionVacio="Los márgenes reales son del negocio: fija el primero cuando lo tengas."
+              [descripcionVacio]="
+                puedeCambiar()
+                  ? 'Los márgenes reales son del negocio: fija el primero cuando lo tengas.'
+                  : 'Los márgenes reales son del negocio: los fija quien administra precios.'
+              "
               varianteVacio="sin-datos"
-              accionVacio="Fijar un margen"
-              (accionVacioElegida)="abrir(null)"
+              [accionVacio]="puedeCambiar() ? 'Fijar un margen' : 'Volver a cargar'"
+              (accionVacioElegida)="puedeCambiar() ? abrir(null) : cargar()"
               (activar)="abrir($event)"
             />
           </div>
@@ -108,6 +119,10 @@ export class Margenes {
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.consultarCosto),
   );
+  /** El servidor solo concede `cat.precio.administrar` con alcance de empresa. */
+  protected readonly puedeCambiar = computed(
+    () => this.puedeVer() && tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarPrecios),
+  );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
   protected readonly datos = signal<readonly MargenMinimo[]>([]);
@@ -144,7 +159,9 @@ export class Margenes {
         tipo: 'cifra',
         valor: (m) => `${m.porcentaje} %`,
       },
-      { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaEditar() },
+      ...(this.puedeCambiar()
+        ? [{ clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaEditar() }]
+        : []),
     ];
   });
   protected readonly claveFila = (m: MargenMinimo) => m.id;
@@ -216,7 +233,7 @@ export class Margenes {
   }
 
   protected async abrir(margen: MargenMinimo | null): Promise<void> {
-    if (!this.puedeVer()) return;
+    if (!this.puedeCambiar()) return;
     const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeMargen>(
       MargenFormulario,
       {
