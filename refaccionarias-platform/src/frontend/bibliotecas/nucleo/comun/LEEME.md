@@ -29,6 +29,13 @@
 
 Mientras un envío de esta pestaña no responde, un 404 de la consulta de recuperación se toma como `desconocido`: la entrada se queda y bloquea otra operación de la misma clase y grupo. Después de la respuesta, «Comprobar de nuevo» resuelve.
 
+## Plazo y sonda de la clave (H8, IT-267, DEC-214)
+
+- `llamar-api.ts`: `httpConPlazo` corta a los 30 s; vencido es `sin-red` con `cliente.plazo_vencido` (no dice que no se guardó).
+- `sonda-de-clave.ts`: ante un 404 de la consulta se manda la misma ruta, clave y persona **sin cuerpo**. 400 `core.peticion_mal_formada` = no (definitivo, la clave queda cerrada); 422 cuerpo distinto = se vuelve a consultar; todo lo demás (409, 428, 401, 403, 5xx, sin red, vencido, 2xx) = desconocido. R1 a R5 y C1 a C4 en el encabezado del archivo.
+- `OperacionConDiario`: la sonda es opcional en el adaptador; sin ella (compras, inventarios) el 404 es «no» como antes. Con ella, la clave se toma de la entrada (`clave`, `latido`) y de `clavesRecuperadas`; tras el «no» de la sonda se descarta el envío congelado (R3).
+- Servidor (`SondaDeClaveSinCuerpoPruebas.cs`): con el original retenido más de 30 s la sonda recibe 500 (vence el comando antes que la espera de candado de 50 s) y no guarda nada; para el cliente es «desconocido».
+
 ## Latido
 
 Cada envío que salió lleva su propio latido hasta que responde, aunque se descarte: así otra pestaña no toma su entrada mientras sigue en el aire. Aparte, la operación mantiene el latido de lo que quedó por confirmar, y ese sí lo detiene `descartar()`.
