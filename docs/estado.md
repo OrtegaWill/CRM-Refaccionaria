@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-355 (H-45, sobre IT-353):** reserva `Modulos/Finanzas/`, sus pruebas y SPEC-FIN-001.
+
 **Ola 1 (DEC-225):** IT-353 reanudada; reserva ampliada a `Pruebas/Integracion/Finanzas/CreditoPruebas.cs`, SPEC-FIN-001 y SPEC-VEN-001 (solo la precisión de H-48 A).
 
 **IT-354 (prueba de usuarios y grupo «modulos», sobre IT-339):** reserva `administracion/usuarios/` y `.github/workflows/backend.yml`.
