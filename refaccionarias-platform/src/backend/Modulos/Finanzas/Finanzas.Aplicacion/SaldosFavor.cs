@@ -83,9 +83,10 @@ internal static class SaldosFavorInternos
         return Resultado.Correcto(new SaldoFavorRegistrado(id));
     }
 
-    /// <summary>Inserta una fila de uso (o su reversa) y recalcula el saldo del saldo a favor con el libro completo.</summary>
+    /// <summary>Inserta una fila de uso (o su reversa), recalcula el saldo del saldo a favor con el libro completo y anota en bitácora ese saldo con su valor anterior y el nuevo (BR-CORE-003).</summary>
     public static async Task<(UsoDeSaldoFavor Uso, SaldoFavorFila Saldo)> UsarAsync(
-        ComandosSql sql, IGeneradorIdentificador identificadores, IReloj reloj, Actor actor, SaldoFavorFila saldo, OrigenDeOperacion destino, decimal importe, Guid? compensaAId, CancellationToken cancelacion)
+        ComandosSql sql, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj, Actor actor, SaldoFavorFila saldo, OrigenDeOperacion destino, decimal importe, Guid? compensaAId, string accion,
+        CancellationToken cancelacion, Guid? autorizacionId = null)
     {
         var id = identificadores.Nuevo();
         _ = await sql.EjecutarAsync(
@@ -100,6 +101,9 @@ internal static class SaldosFavorInternos
         _ = await sql.EjecutarAsync(
             "UPDATE fin_saldo_favor SET saldo = @s, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e", cancelacion,
             Utiles.Origen(actor, reloj.Ahora).Con(("@s", nuevo), ("@id", saldo.Id), ("@e", actor.EmpresaId)));
+        await registro.BitacoraAsync(
+            "fin_saldo_favor", saldo.Id, accion, new Dictionary<string, object?> { ["saldo"] = saldo.Saldo },
+            new Dictionary<string, object?> { ["saldo"] = nuevo, ["tercero_id"] = saldo.TerceroId, ["destino_tipo"] = destino.Tipo, ["destino_id"] = destino.Id, ["importe"] = importe }, cancelacion, autorizacionId);
         return (new UsoDeSaldoFavor(id, saldo.Id, destino.Tipo, destino.Id, importe, compensaAId, Utiles.Truncar(reloj.Ahora)), saldo with { Saldo = nuevo });
     }
 }
@@ -200,14 +204,12 @@ public sealed class SaldosFavor(
             }
 
             var toma = Math.Min(restante, fila.Saldo);
-            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, identificadores, reloj, actor, fila, destino, toma, null, cancelacion);
+            var (uso, nuevo) = await SaldosFavorInternos.UsarAsync(sql, registro, identificadores, reloj, actor, fila, destino, toma, null, "aplicar", cancelacion);
             saldos.Add(SaldosFavorInternos.CuerpoDeSaldo(nuevo));
             usos.Add(SaldosFavorInternos.CuerpoDeUso(uso));
             restante -= toma;
         }
 
-        await registro.BitacoraAsync(
-            "fin_saldo_favor", filas[0].Id, "aplicar", null, new Dictionary<string, object?> { ["tercero_id"] = terceroId, ["destino_tipo"] = destino.Tipo, ["destino_id"] = destino.Id, ["importe"] = importe }, cancelacion);
         await registro.EventoAsync(actor, EventosDeFinanzas.SaldoFavorMovido, new { terceroId, movimiento = "aplicacion", saldos, aplicaciones = usos }, cancelacion);
         return Resultado.Correcto(new SaldoFavorAplicado(importe, disponible - importe));
     }
@@ -249,15 +251,13 @@ public sealed class SaldosFavor(
         foreach (var uso in pendientes)
         {
             var fila = filas.First(f => f.Id == uso.SaldoFavorId);
-            var (reversa, nuevo) = await SaldosFavorInternos.UsarAsync(sql, identificadores, reloj, actor, fila, destino, uso.Importe, uso.Id, cancelacion);
+            var (reversa, nuevo) = await SaldosFavorInternos.UsarAsync(sql, registro, identificadores, reloj, actor, fila, destino, uso.Importe, uso.Id, "revertir_aplicacion", cancelacion);
             reversas.Add(SaldosFavorInternos.CuerpoDeUso(reversa));
             saldos.Add(SaldosFavorInternos.CuerpoDeSaldo(nuevo));
             filas = [.. filas.Select(f => f.Id == nuevo.Id ? nuevo : f)];
         }
 
         var total = pendientes.Sum(p => p.Importe);
-        await registro.BitacoraAsync(
-            "fin_saldo_favor", filas[0].Id, "revertir_aplicacion", null, new Dictionary<string, object?> { ["destino_tipo"] = destino.Tipo, ["destino_id"] = destino.Id, ["importe"] = total }, cancelacion);
         await registro.EventoAsync(actor, EventosDeFinanzas.SaldoFavorMovido, new { terceroId, movimiento = "reversa", saldos, aplicaciones = reversas }, cancelacion);
         return Resultado.Correcto(new AplicacionRevertida(total));
     }
