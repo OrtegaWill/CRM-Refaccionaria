@@ -17,6 +17,10 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 
 `GET /core/respaldos/estado` (`core.respaldo.consultar`) trae además `tareasFallidas` (`tarea`, `falloEn`, `detalle`): las tareas cuya última ejecución en `core_tarea_ejecucion` falló, sin contar `respaldo`. La tabla es de la instalación (sin empresa). **Trampa:** solo se ve lo que corre por `ITareasProgramadas`; una `OperationCanceledException` se propaga solo si la pidió el token del llamador.
 
+## Vigencia del certificado del servidor (IT-268, N-04)
+
+`GET /core/respaldos/estado` trae `certificado` (`venceEn`, `diasRestantes`, `semaforo`), nulo sin certificado propio: rojo vencido, amarillo con 30 días o menos (DEC-214), verde en otro caso; no cambia el semáforo del respaldo. La fecha la da el anfitrión por `IVigenciaDelCertificado` (Compartido), registrada en `ServidorWeb.ConfigurarHttps`. **Trampa:** se lee al arrancar; tras renovar, vale al reiniciar el servicio (el instalador lo reinicia).
+
 ## Parámetros de nivel organización (D-20, IT-202)
 
 Poner, cambiar o quitar un valor de nivel `organizacion` exige `core.parametro.editar` concedido por una asignación de **alcance de organización** (403 `core.permiso.denegado`). La aplicación no concede ese alcance (DEC-080, DEC-099, DEC-207): el nivel queda cerrado y los valores guardados siguen rigiendo. En pruebas se siembra la asignación por SQL.
