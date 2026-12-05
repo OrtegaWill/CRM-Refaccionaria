@@ -52,6 +52,7 @@ public static class ErroresInventarios
     public const string CodigoConteoSinCapturas = "inv.conteo.sin_capturas";
     public const string CodigoConteoAutorizacionDelContador = "inv.conteo.autorizacion_del_contador";
     public const string CodigoConteoMotivoRequerido = "inv.conteo.motivo_requerido";
+    public const string CodigoConteoRecapturaRequerida = "inv.conteo.recaptura_requerida";
 
     public const string CodigoAjusteSinLineas = "inv.ajuste.sin_lineas";
     public const string CodigoAjusteTransicion = "inv.ajuste.transicion_invalida";
@@ -198,6 +199,13 @@ public static class ErroresInventarios
     public static ErrorRegla ConteoMotivoRequerido() =>
         new(CodigoConteoMotivoRequerido, "Cancelar un conteo exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
 
+    /// <summary>Enmienda H-46: una línea capturada sin corte no dice contra qué existencia se contó.</summary>
+    public static ErrorRegla ConteoRecapturaRequerida(IReadOnlyList<LineaSinCorte> lineas) =>
+        new(CodigoConteoRecapturaRequerida, "Hay líneas capturadas sin corte de movimientos: vuelva a capturarlas o cancele el conteo (inv.conteo.recaptura_requerida).")
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas },
+        };
+
     public static ErrorRegla AjusteSinLineas() => new(CodigoAjusteSinLineas, "El ajuste necesita al menos una línea.", [new DetalleError("lineas", "Es obligatoria.")]);
 
     public static ErrorRegla AjusteTransicion() => new(CodigoAjusteTransicion, "El ajuste no está en un estado que admita esa acción.");
@@ -252,3 +260,6 @@ public sealed record ReservaAfectada(Guid ReservaId, OrigenDeReservaAfectada Ori
 
 /// <summary>Una línea por autorizar cuyo producto ya ajustó otro conteo (R27-2).</summary>
 public sealed record LineaConAjustePosterior(Guid LineaId, Guid ConceptoId, string Codigo, Guid ConteoId, string Folio);
+
+/// <summary>Una línea capturada que no tiene corte de movimientos (enmienda H-46).</summary>
+public sealed record LineaSinCorte(Guid LineaId, Guid ConceptoId, string Codigo);

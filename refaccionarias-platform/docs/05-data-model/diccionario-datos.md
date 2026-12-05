@@ -1505,7 +1505,7 @@ Restricciones: única (sucursal_id, folio); valores: `tipo IN ('completo', 'cicl
 | `cantidad_contada` | decimal(14,4) | No |  |
 | `no_contado` | lógico | No | por omisión 0 |
 | `existencia_foto` | decimal(14,4) | Sí |  |
-| `movimientos_durante` | decimal(14,4) | No |  |
+| `movimientos_durante` | decimal(14,4) | No | Se llena en cada captura: movimientos desde la apertura hasta la captura vigente |
 | `diferencia` | decimal(14,4) | No |  |
 | `contado_por` | json | No |  |
 | `resolucion` | varchar(12) | No |  |

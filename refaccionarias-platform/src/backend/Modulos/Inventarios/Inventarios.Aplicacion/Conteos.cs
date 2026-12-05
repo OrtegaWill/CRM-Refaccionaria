@@ -45,8 +45,8 @@ public sealed record PeticionDeCancelacion(string? Motivo, int? Version);
 public sealed record FiltroDeConteos(Guid? AlmacenId, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta);
 
 /// <summary>
-/// Conteo físico ciego (SPEC-INV-002 §5.1, FR-INV-009): abrir toma la foto de la existencia; capturar reemplaza la captura anterior (que queda en bitácora); cerrar calcula
-/// <c>diferencia = contado − (foto + movimientos durante)</c>; autorizar genera un ajuste con folio y un movimiento <c>ajuste_conteo</c> por diferencia (BR-INV-005, AC-INV-07).
+/// Conteo físico ciego (SPEC-INV-002 §5.1, FR-INV-009): abrir toma la foto de la existencia; capturar reemplaza la captura anterior (que queda en bitácora) y fija el corte de
+/// cada línea que incluye (<c>movimientos durante</c>: de la apertura a esa captura; enmienda H-46); cerrar calcula <c>diferencia = contado − (foto + movimientos durante)</c>; autorizar genera un ajuste con folio y un movimiento <c>ajuste_conteo</c> por diferencia (BR-INV-005, AC-INV-07).
 /// Lo no contado no genera diferencia (DEC-127 punto 1). Quien cuenta no autoriza sus diferencias (§7).
 /// </summary>
 public sealed class AdministrarConteos(
@@ -412,7 +412,7 @@ public sealed class AdministrarConteos(
                 var nuevos = capturas.Select(c => c.Concepto).Distinct().Where(c => !lineas.ContainsKey(c)).ToList();
                 if (nuevos.Count > 0)
                 {
-                    // Algo no esperado: se agrega con foto en cero, si el producto es válido y no está en otro conteo abierto del almacén.
+                    // Algo no esperado: se agrega si el producto es válido y no está en otro conteo abierto del almacén.
                     var resumenes = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, nuevos, ct);
                     if (nuevos.Any(c => !resumenes.ContainsKey(c)))
                     {
@@ -436,15 +436,19 @@ public sealed class AdministrarConteos(
                         return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoProductoEnOtro(enOtro[0].Id, enOtro[0].Estado));
                     }
 
-                    foreach (var c in nuevos)
-                    {
-                        var lineaId = identificadores.Nuevo();
-                        var foto = 0m;
-                        _ = await sql.EjecutarAsync(
-                            "INSERT INTO inv_conteo_linea (id, empresa_id, sucursal_id, conteo_id, concepto_id, existencia_foto, creado_en) VALUES (@i, @e, @s, @c, @p, @f, @ahora)", ct,
-                            ("@i", lineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", id), ("@p", c), ("@f", foto), ("@ahora", Utiles.Truncar(reloj.Ahora)));
-                        lineas[c] = new LineaFila(lineaId, c, null, null, false, 0m, null, null, null);
-                    }
+                }
+
+                // El corte (H-46): con los saldos bloqueados no hay movimiento del concepto a medias; cada uno queda entero antes o después de esta captura.
+                var existencias = await BloquearExistenciasAsync(sesion, conteo.AlmacenId, capturas.Select(c => c.Concepto), ct);
+                foreach (var c in nuevos)
+                {
+                    // La foto del agregado es lo que había al abrir: la existencia de ahora menos lo movido desde entonces.
+                    var foto = existencias[c] - await MovidoDesdeAsync(sesion, conteo.AlmacenId, c, conteo.AbiertoEn, ct);
+                    var lineaId = identificadores.Nuevo();
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO inv_conteo_linea (id, empresa_id, sucursal_id, conteo_id, concepto_id, existencia_foto, creado_en) VALUES (@i, @e, @s, @c, @p, @f, @ahora)", ct,
+                        ("@i", lineaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", id), ("@p", c), ("@f", foto), ("@ahora", Utiles.Truncar(reloj.Ahora)));
+                    lineas[c] = new LineaFila(lineaId, c, null, null, false, foto, null, null, null);
                 }
 
                 var cambios = new List<Dictionary<string, object?>>();
@@ -458,8 +462,8 @@ public sealed class AdministrarConteos(
                     }
 
                     _ = await sql.EjecutarAsync(
-                        "UPDATE inv_conteo_linea SET cantidad_contada = @q, no_contado = 0, ubicacion_id = COALESCE(@u, ubicacion_id), contado_por = @cp, actualizado_en = @ahora WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                        ct, ("@q", cantidad), ("@u", ubicacion), ("@cp", JsonSerializer.Serialize(contadores)), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@id", linea.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                        "UPDATE inv_conteo_linea SET cantidad_contada = @q, movimientos_durante = @d, no_contado = 0, ubicacion_id = COALESCE(@u, ubicacion_id), contado_por = @cp, actualizado_en = @ahora WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                        ct, ("@q", cantidad), ("@d", existencias[concepto] - linea.Foto), ("@u", ubicacion), ("@cp", JsonSerializer.Serialize(contadores)), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@id", linea.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                     lineas[concepto] = linea with { Contada = cantidad, ContadoPor = JsonSerializer.Serialize(contadores) };
 
                     // Una captura nueva reemplaza la anterior y la anterior queda en bitácora (SPEC-INV-002 duda T3).
@@ -472,6 +476,40 @@ public sealed class AdministrarConteos(
             },
             cancelacion);
     }
+
+    /// <summary>
+    /// La existencia de cada concepto en el almacén, con el saldo bloqueado. Mismo orden que el libro (el almacén y después los saldos por concepto ascendente); el saldo
+    /// que falte se crea en cero, para que también la primera entrada de un producto espere el corte.
+    /// </summary>
+    private async Task<Dictionary<Guid, decimal>> BloquearExistenciasAsync(SesionActual sesion, Guid almacenId, IEnumerable<Guid> conceptoIds, CancellationToken ct)
+    {
+        const string Saldo = "SELECT existencia FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a FOR UPDATE";
+        _ = await sql.ContarAsync("SELECT COUNT(*) FROM inv_almacen WHERE id = @a AND empresa_id = @e AND sucursal_id = @s FOR SHARE", ct, ("@a", almacenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        var existencias = new Dictionary<Guid, decimal>();
+        foreach (var concepto in conceptoIds.Distinct().Order(Comparer<Guid>.Create(Utiles.Comparar)))
+        {
+            (string, object?)[] p = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", concepto), ("@a", almacenId)];
+            var filas = await sql.ListarAsync(Saldo, l => l.GetDecimal(0), ct, p);
+            if (filas.Count == 0)
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO inv_saldo (id, empresa_id, sucursal_id, concepto_id, almacen_id, existencia, reservado, en_transito, actualizado_en, version) "
+                    + "VALUES (@id, @e, @s, @c, @a, 0, 0, 0, @ahora, 1) ON DUPLICATE KEY UPDATE version = version",
+                    ct, [.. p, ("@id", identificadores.Nuevo()), ("@ahora", Utiles.Truncar(reloj.Ahora))]);
+                filas = await sql.ListarAsync(Saldo, l => l.GetDecimal(0), ct, p);
+            }
+
+            existencias[concepto] = filas[0];
+        }
+
+        return existencias;
+    }
+
+    /// <summary>La suma con signo de los movimientos del concepto en el almacén desde un momento. Se llama con su saldo ya bloqueado.</summary>
+    private async Task<decimal> MovidoDesdeAsync(SesionActual sesion, Guid almacenId, Guid conceptoId, DateTimeOffset desde, CancellationToken ct) =>
+        (await sql.ListarAsync(
+            "SELECT COALESCE(SUM(sentido * cantidad), 0) FROM inv_movimiento WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND creado_en > @desde",
+            l => l.GetDecimal(0), ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", conceptoId), ("@a", almacenId), ("@desde", desde.UtcDateTime)))[0];
 
     // ---- cerrar ----
 
@@ -505,30 +543,27 @@ public sealed class AdministrarConteos(
                     return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoTransicion());
                 }
 
-                var lineas = await sql.ListarAsync(SeleccionDeLinea + "WHERE conteo_id = @c AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", MapaDeLinea, ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                var lineas = await sql.ListarAsync(SeleccionDeLinea + "WHERE conteo_id = @c AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id FOR UPDATE", MapaDeLinea, ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 if (lineas.All(l => l.Contada is null))
                 {
                     return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoSinCapturas());
                 }
 
-                // Los movimientos durante el conteo son lo que cambió la existencia desde la foto: la existencia de hoy menos la foto. Se informan y se descuentan (§8).
-                var existencias = new Dictionary<Guid, decimal>();
-                foreach (var lote in lineas.Select(l => l.ConceptoId).Chunk(500))
+                // Capturada sin corte (antes de la enmienda H-46): no se adivina cuándo se contó.
+                var sinCorte = lineas.Where(l => l.Contada is not null && l.Durante is null).ToList();
+                if (sinCorte.Count > 0)
                 {
-                    foreach (var (c, e) in await sql.ListarAsync(
-                        "SELECT concepto_id, existencia FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s AND almacen_id = @a AND concepto_id IN (" + string.Join(", ", lote.Select((_, i) => "@c" + i)) + ")",
-                        l => (l.GetGuid(0), l.GetDecimal(1)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", conteo.AlmacenId), .. lote.Select((c, i) => ("@c" + i, (object?)c))]))
-                    {
-                        existencias[c] = e;
-                    }
+                    var resumenes = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, sinCorte.Select(l => l.ConceptoId).ToList(), ct);
+                    return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoRecapturaRequerida(
+                        sinCorte.Select(l => new LineaSinCorte(l.Id, l.ConceptoId, resumenes.TryGetValue(l.ConceptoId, out var r) ? r.Codigo : string.Empty)).ToList()));
                 }
 
+                // El corte de cada línea se fijó al capturarla: lo movido después no entra en la diferencia (§8).
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 foreach (var l in lineas)
                 {
-                    var hoy = existencias.GetValueOrDefault(l.ConceptoId);
-                    var durante = hoy - l.Foto;
-                    decimal? diferencia = l.Contada is { } contada ? contada - (l.Foto + durante) : null;
+                    var durante = l.Contada is null ? null : l.Durante;
+                    decimal? diferencia = l.Contada is { } contada ? contada - (l.Foto + durante!.Value) : null;
                     _ = await sql.EjecutarAsync(
                         "UPDATE inv_conteo_linea SET movimientos_durante = @d, diferencia = @dif, no_contado = @nc, actualizado_en = @ahora WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
                         ct, ("@d", durante), ("@dif", diferencia), ("@nc", l.Contada is null), ("@ahora", ahora), ("@id", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));

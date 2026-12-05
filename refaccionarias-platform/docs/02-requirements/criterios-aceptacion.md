@@ -210,6 +210,14 @@ Escenario: Costo promedio ponderado
   Entonces el costo promedio es 110.00
   Y el costo registrado en las ventas anteriores no cambia
 
+# AC-INV-10 — FR-INV-009, BR-INV-005
+Escenario: Una venta después de contar no es un sobrante
+  Dado un conteo abierto de un producto con existencia 10
+  Y se capturan 10 piezas
+  Cuando se venden 2 y después se cierra el conteo
+  Entonces la diferencia de la línea es 0
+  Y la existencia sigue en 8
+
 # AC-COM-01 — FR-COM-003, BR-COM-002
 Escenario: Recepción parcial
   Dada una compra de 20 piezas

@@ -135,6 +135,14 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-INV-66 | Autorizar A y B a la vez (datos previos). Resultado: Uno pasa; el otro recibe `ajuste_posterior`; la existencia cambia una sola vez | US-INV-007 | FR-INV-009 | Integración |
 | CP-INV-67 | Conteo con ventas entre el cierre y la autorización. Resultado: Diferencia igual a la del cierre (regresión) | US-INV-007 | FR-INV-009 | Integración |
 | CP-INV-68 | Dos almacenes distintos con el mismo producto. Resultado: Independientes | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-69 | Foto 10; capturar 10; salida de 2; cerrar. Resultado: `movimientosDurante` 0, diferencia 0, existencia 8 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-70 | Foto 10; capturar 10; entrada de 5; cerrar. Resultado: Diferencia 0 (sin faltante falso), existencia 15 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-71 | Foto 10; salida de 2; capturar 7; cerrar; autorizar. Resultado: `movimientosDurante` −2, diferencia −1, existencia 7 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-72 | Capturar 10; salida de 2; recapturar 8; cerrar. Resultado: `movimientosDurante` −2, diferencia 0; la captura anterior queda en bitácora | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-73 | Dos líneas capturadas antes y después de una salida de cada producto; capturar la segunda no reenvía la primera. Resultado: Cada línea usa su propio corte | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-74 | Producto fuera del alcance, con 6 al abrir; salida de 1; capturar 5; salida de 2; cerrar. Y otro sin existencia, capturado con 3. Resultado: El primero: foto 6, movimientos −1, diferencia 0. El segundo: foto 0, diferencia +3 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-75 | Salida y captura del mismo producto a la vez, repetido. Resultado: La salida queda toda antes o toda después del corte; en ambos órdenes la diferencia es coherente con `movimientosDurante`; sin error 500 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-76 | Línea con captura y sin corte (insertada por la prueba); cerrar; recapturar; cerrar. Resultado: Primero 422 `recaptura_requerida` y el conteo sigue `abierto`; después cierra | US-INV-007 | FR-INV-009 | Integración |
 | CP-COM-50 | Dada una recepción, entonces el historial de costo del proveedor tiene un registro nuevo | US-COM-001 | FR-COM-001, FR-COM-010 | Integración |
 | CP-COM-51 | Dada una recepción de 10 con 4 ya devueltas, cuando devuelvo 7, entonces se rechaza | US-COM-003 | FR-COM-004 | Integración |
 | CP-VEN-50 | Dada una venta en espera, entonces no tiene folio ni afecta existencias; al recuperarla conserva sus líneas | US-VEN-005 | FR-POS-003 | Integración |

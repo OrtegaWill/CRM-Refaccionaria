@@ -68,3 +68,7 @@ Llevan `.LecturaHistorica()` 15 `GET`: `/almacenes[/{id}]`, `/ubicaciones`, `/sa
 - Cerrar un traspaso recibido completo no bloquea saldos ni crea ajuste; `BloquearAsync` sin pares no hace nada.
 - Reducir una reserva hasta lo consumido la deja `consumida` y publica `inv.reserva.consumida` con `pendiente` cero.
 - `ConsumirReservaAsync` repetido con otro producto, almacén o cantidad es `inv.movimiento.origen_con_datos_distintos`. El movimiento no guarda la reserva: otra reserva del mismo producto, almacén y cantidad no se distingue.
+
+## Corte del conteo en la captura (IT-356, H-46, DEC-226)
+
+`movimientos_durante` se escribe en cada captura (apertura a captura vigente de la línea); cerrar ya no lee saldos y rechaza una línea capturada sin corte (`inv.conteo.recaptura_requerida`). El producto agregado toma como foto su existencia al abrir. Capturar bloquea: conteo, líneas, `inv_almacen` (exclusivo si agrega productos; compartido) y los `inv_saldo` de lo capturado por concepto ascendente, creando en cero el que falte; no toca `inv_costo`. Los conteos ya cerrados no se recalculan; el sistema no cancela ninguno solo. Pruebas: `ConteosCortePruebas`.
