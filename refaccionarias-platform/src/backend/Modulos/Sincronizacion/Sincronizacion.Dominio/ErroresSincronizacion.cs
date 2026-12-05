@@ -14,6 +14,7 @@ public static class ErroresSincronizacion
     public const string CodigoTipoNoValido = "syn.dispositivo.tipo_no_valido";
     public const string CodigoTransicionInvalida = "syn.dispositivo.transicion_invalida";
     public const string CodigoActivacionNoValida = "syn.activacion.no_valida";
+    public const string CodigoDemasiadosDesafios = "syn.desafio.demasiados_intentos";
     public const string CodigoPeticionMalFormada = "syn.peticion_mal_formada";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
@@ -47,6 +48,9 @@ public static class ErroresSincronizacion
     /// <summary>Una sola respuesta para código inexistente, vencido, usado o con demasiados intentos (DEC-094): no da pistas.</summary>
     public static ErrorRegla ActivacionNoValida() =>
         new(CodigoActivacionNoValida, "El código no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos (DEC-094).");
+
+    public static ErrorRegla DemasiadosDesafios() =>
+        new(CodigoDemasiadosDesafios, "Se pidieron demasiados desafíos sin contestar desde este origen; espere 15 minutos (DEC-212, SPEC-SYN-001 §7).");
 
     public static ErrorRegla PeticionMalFormada() =>
         new(CodigoPeticionMalFormada, "El cuerpo o los parámetros de la petición no tienen la forma esperada.");

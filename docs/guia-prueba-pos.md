@@ -6,7 +6,7 @@ Datos: use solo datos de prueba (clientes, productos y claves ficticios). No cap
 
 ## Qué versión se necesita (revisado el 2026-12-04)
 
-Paquete a usar: artefacto `paquetes` de la corrida **47436945992** del flujo `instalador` (commit `0d27b0bc`; Windows y Linux en verde; vence el 7 de diciembre de 2026). Incluye los pasos 1 a 15, anticipos A1 a A5, F4, Alt+G, «Ver el reembolso anterior», reimpresión de abonos y factura a quien la pide (esta última no se ve: `fis` apagada). No incluye lo que seguía en CI: los menores de envíos de dinero (pull request 124), el permiso de costo en reportes (125) ni el vehículo en la cotización (126).
+Paquete a usar: artefacto `paquetes` de la corrida **47478050350** del flujo `instalador` (commit `f99e1f3d`, rama principal; Windows y Linux en verde; **vence el 7 de diciembre de 2026 por la noche**). En GitHub: pestaña **Actions** → corrida → **Artifacts** → `paquetes`. Incluye todo lo anterior y además las correcciones de las pantallas de caja y venta (IT-243 e IT-250), el margen y el costo ocultos en la bitácora y el respaldo previo al reinstalar sobre datos. **No incluye** todavía el límite de espera en cobros ni la pantalla de saldos iniciales: si el servidor se queda sin contestar y la pantalla sigue en «Cobrando…», recárguela y revise Venta o Pendientes antes de volver a cobrar.
 
 **Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
 
@@ -54,7 +54,7 @@ F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · A
 **6. Abono a crédito y reimpresión** (Crédito → Abonos)
 - Permisos: `fin.abono.registrar`; registrar, revertir y reimprimir piden además `pos.cobro.registrar`.
 - Registre un abono. Resultado esperado: el saldo del cliente baja en el importe abonado. **Sin verificar** en pantalla.
-- Reimpresión (**requiere paquete posterior al actual**): en la lista, botón **Reimprimir** del abono. Resultado esperado: se abre «Reimprimir comprobante del abono», con 80 mm por omisión. Toda impresión desde la lista es copia y queda en bitácora.
+- Reimpresión: en la lista, botón **Reimprimir** del abono. Resultado esperado: se abre «Reimprimir comprobante del abono», con 80 mm por omisión. Toda impresión desde la lista es copia y queda en bitácora.
 - Si la impresión falla, el abono sigue registrado.
 - Cobrar un abono desde las pantallas de Caja: **sin verificar**.
 
@@ -138,6 +138,19 @@ Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devol
 - El servidor pide la autorización; textos de esa ventana **sin verificar**. Si no hay motivos dados de alta, la pantalla lo avisa y no deja devolver.
 - Resultado esperado: «Devolución registrada» y baja el saldo. Con dinero, **Imprimir comprobante de reembolso**; después, **Reimprimir comprobante de reembolso** (lista todos los reembolsos del anticipo).
 - En dinero no se puede devolver más de lo pagado en caja por ese anticipo, ni con un turno de un día anterior.
+
+## Correcciones nuevas de esta versión (probar aparte)
+
+Salen del guion del acta `docs/aceptacion/OLA-POS-2-2026-12-04.md`; la demostración no se ha ejecutado todavía.
+
+- **C1. Foco.** En Venta el cursor ya está en la búsqueda; al quitar una pieza del ticket vuelve ahí.
+- **C2. Cantidad mal escrita.** Escriba `2,5` en la cantidad: «Cobrar», F9, pendiente, crédito, cotización y espera se bloquean, y F9 dice por qué.
+- **C3. Servidor detenido.** Detenga el servicio de la sucursal: «Cobrar», F9, Pendientes y el diálogo no cobran. Vuelva a encenderlo.
+- **C4. Respuesta perdida en Pendientes.** Cobre un documento con la red cortada y cierre el diálogo: la página lo nombra, ofrece repetir, consultar o cancelar, y no deja cobrar otro. Al repetir queda registrado. Imprima dos veces: original y luego copia.
+- **C5. Devolución.** Sin los pagos cargados no deja registrar el reembolso; Esc con cantidades capturadas pregunta antes de cerrar.
+- **C6. Arqueo.** Esc con datos capturados pregunta antes de cerrar.
+- **C7. Corte.** Corte con la red cortada: la pantalla consulta el turno y muestra cómo quedó.
+- **Limitación conocida:** tras recargar la pantalla, o entre Venta y Pendientes, una reimpresión puede salir otra vez como original.
 
 ## Al terminar
 

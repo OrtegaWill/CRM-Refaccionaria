@@ -39,7 +39,7 @@ public sealed class ModuloDeTipo
     public int Version { get; private set; } = 1;
 }
 
-/// <summary>Un intento fallido de activar una PC desde un origen (dirección de red). Sirve para el límite de intentos (DEC-094).</summary>
+/// <summary>Un intento fallido de activar una PC desde un origen (dirección de red) con un código. Sirve para el límite de intentos (DEC-094, DEC-112).</summary>
 public sealed class IntentoDeActivacion
 {
     private IntentoDeActivacion()
@@ -50,8 +50,11 @@ public sealed class IntentoDeActivacion
 
     public string Origen { get; private set; } = string.Empty;
 
+    /// <summary>Resumen del código intentado; nulo si no tenía forma de código.</summary>
+    public byte[]? ResumenCodigo { get; private set; }
+
     public DateTimeOffset OcurridoEn { get; private set; }
 
-    public static IntentoDeActivacion Crear(Guid id, string origen, DateTimeOffset ahora) =>
-        new() { Id = id, Origen = origen, OcurridoEn = ahora };
+    public static IntentoDeActivacion Crear(Guid id, string origen, byte[]? resumenCodigo, DateTimeOffset ahora) =>
+        new() { Id = id, Origen = origen, ResumenCodigo = resumenCodigo, OcurridoEn = ahora };
 }
