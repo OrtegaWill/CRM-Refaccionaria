@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -54,6 +56,13 @@ public sealed class Credito(
 {
     public const string AccionExcedente = PermisosDeFinanzas.CreditoAutorizarExcedente;
     public const string TipoDocumentoDeVenta = "ven.documento";
+
+    /// <summary>
+    /// El documento al que se liga la autorización de excedente: huella del documento de venta y del cliente (BR-CORE-004, DEC-219; como DEC-147). CORE no ve al cliente:
+    /// si cambia cualquiera de los dos, la huella es otra y la aprobación anterior ya no sirve.
+    /// </summary>
+    private static Guid DocumentoDeAutorizacion(Guid documentoVentaId, Guid terceroId) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes($"{AccionExcedente}|{documentoVentaId}|{terceroId}"))[..16]);
 
     public async Task<CreditoConsultado?> ConsultarDisponibleAsync(Guid terceroId, CancellationToken cancelacion)
     {
@@ -133,7 +142,7 @@ public sealed class Credito(
         {
             var limiteUsuario = porVencido ? 0m : disponible;
             var peticion = new PeticionDeAutorizacion(
-                AccionExcedente, TipoDocumentoDeVenta, documentoVentaId, importe, UnidadDeValor.Importe, limiteUsuario, true, autorizacionId,
+                AccionExcedente, TipoDocumentoDeVenta, DocumentoDeAutorizacion(documentoVentaId, terceroId), importe, UnidadDeValor.Importe, limiteUsuario, true, autorizacionId,
                 Descripcion: porVencido ? "Venta a crédito a un cliente con saldo vencido" : "Venta a crédito por encima del crédito disponible",
                 Detalles:
                 [
