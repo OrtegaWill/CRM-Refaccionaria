@@ -1,5 +1,11 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: plan de terminación y DEC-221
+
+- Plan en `docs/plan-terminacion.md`; estrategia agresiva en §10 (DEC-221). D-1 y D-3 a D-8 sin responder.
+- Integrados PR 189 y 190. Fila subiendo (PR 193 en adelante). Pendiente: 193 (grupo «modulos» cancelado a los 30 min), 194 (prueba de `usuarios` en Windows, repetida), 196 (instalador Linux, IT-093).
+- Siguiente decisión DEC-222; siguiente iteración IT-354.
+
 ## 5 de diciembre: DEC-220 registrada (bitácora entre sucursales)
 
 - Responde H-04. Falta programarla (sin lanzar) y precisar SPEC-CORE-002 §5.1. Precisado: las entradas sin sucursal siguen visibles con el permiso en alguna sucursal. Siguiente decisión DEC-221; siguiente iteración IT-354.

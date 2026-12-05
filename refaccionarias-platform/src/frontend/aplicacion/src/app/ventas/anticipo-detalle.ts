@@ -223,6 +223,7 @@ const SE_RELEE = new Set([
               <ui-campo
                 [etiqueta]="'Referencia del reembolso (' + r.descripcion + ')'"
                 [valor]="referencias()[r.pagoId] ?? ''"
+                [error]="errorDeReferencia(r.pagoId)"
                 [deshabilitado]="op.fase() !== 'libre'"
                 (valorChange)="ponerReferencia(r.pagoId, $event)"
               />
@@ -419,6 +420,14 @@ export class AnticipoDetalle {
       this.formas().find((f) => f.id === formaPagoId || f.clave === formaPagoId)
         ?.requiereReferencia === true
     );
+  }
+  /** Con importe y motivo, la referencia es lo único que falta: se dice en su campo (diseno-interfaz.md §4). */
+  protected errorDeReferencia(pagoId: string): string | null {
+    return this.op.fase() === 'libre' &&
+      this.motivoId() !== null &&
+      !(this.referencias()[pagoId] ?? '').trim()
+      ? 'Escribe la referencia del reembolso.'
+      : null;
   }
   protected ponerReferencia(pagoId: string, v: string): void {
     this.referencias.update((m) => ({ ...m, [pagoId]: v }));
