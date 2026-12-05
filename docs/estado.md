@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-342 (convertir cotización, una sola lista):** reserva `Ventas.Aplicacion/CalcularPrecios.cs` y sus pruebas.
+
+**IT-348 (corte y avisos del POS, sobre IT-340):** reserva `ventas/{turno-dialogos,declaracion,cobro-dialogo,devolucion-panel,anticipo-detalle}.ts` y sus spec, `ventas/{turno-actual,cierre-ajeno}.spec.ts` y `herramientas/recorrido/navegador/{venta,devoluciones,anticipos,tienda}.mjs`.
+
 **IT-347 (sesión y dueño de envíos pendientes):** reserva `sesion.servicio.ts`, `sesion.interceptor.ts`, `comun/diario-de-envios.ts` y sus spec.
 
 **IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio`, `app/confirmar-cierre/` y sus spec.
