@@ -188,12 +188,38 @@ cuenta_utilizable() {
   [ "$n" -eq 0 ] && return 0
   "$2" --defaults-extra-file="$4" -e "SELECT 1" > /dev/null 2>&1 || return 1
 }
-# sql_cuentas BASE "H1 H2" CUENTA_APP CLAVE_APP CUENTA_MIG CLAVE_MIG: la base y las dos cuentas. A una cuenta que ya existe nunca se le cambia la contraseña.
+# IN-5: en GRANT y REVOKE ... ON `base`.*, "_" es un comodín (daría también las bases parecidas) salvo que se escape. Con partial_revokes=ON el
+# nombre ya es literal y escaparlo nombraría otra base.
+# base_en_permisos CNF MYSQL BASE: imprime el nombre tal como va en esas sentencias. Devuelve distinto de cero si no se puede saber.
+base_en_permisos() {
+  local p
+  p="$("$2" "--defaults-extra-file=$1" -N -B -e 'SELECT @@GLOBAL.partial_revokes' 2> /dev/null)" || return 1
+  case "$p" in
+    0) printf '%s\n' "${3//_/\\_}" ;;
+    1) printf '%s\n' "$3" ;;
+    *) return 1 ;;
+  esac
+}
+# permisos_sin_escapar CNF_DE_LA_CUENTA MYSQL BASE: lo que la cuenta (que ve sus propios privilegios) tiene concedido sobre el nombre sin escapar, en
+# una lista separada por comas; nada si no tiene.
+permisos_sin_escapar() {
+  "$2" "--defaults-extra-file=$1" -N -B -e "SELECT IFNULL(GROUP_CONCAT(DISTINCT PRIVILEGE_TYPE SEPARATOR ', '), '') FROM information_schema.schema_privileges WHERE TABLE_SCHEMA = $(sql_cadena "$3")" 2> /dev/null
+}
+# sql_cuentas BASE "H1 H2" CUENTA_APP CLAVE_APP CUENTA_MIG CLAVE_MIG BASE_EN_PERMISOS [PRIVILEGIOS_A_TRASLADAR]: la base y las dos cuentas. A una cuenta
+# que ya existe nunca se le cambia la contraseña. El último dato es lo que la cuenta de operar ya tiene sobre el nombre sin escapar (instalación de una
+# sola cuenta): pasa al nombre escapado, porque la cuenta de migrar que se crea aquí no podría retirarlo. Va antes de la de migrar: si algo falla, la
+# cuenta de migrar aún no sirve y al repetir se vuelve a pasar por aquí.
 sql_cuentas() {
   local h sql="CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
   for h in $2; do
-    sql="$sql CREATE USER IF NOT EXISTS '$3'@'$h' IDENTIFIED BY '$4'; CREATE USER IF NOT EXISTS '$5'@'$h' IDENTIFIED BY '$6';
-         GRANT ALL PRIVILEGES ON \`$1\`.* TO '$5'@'$h' WITH GRANT OPTION;"
+    sql="$sql CREATE USER IF NOT EXISTS '$3'@'$h' IDENTIFIED BY '$4';"
+    if [ -n "${8:-}" ] && [ "$7" != "$1" ]; then
+      sql="$sql GRANT $8 ON \`$7\`.* TO '$3'@'$h'; REVOKE IF EXISTS ALL PRIVILEGES ON \`$1\`.* FROM '$3'@'$h';"
+    fi
+  done
+  for h in $2; do
+    sql="$sql CREATE USER IF NOT EXISTS '$5'@'$h' IDENTIFIED BY '$6';
+         GRANT ALL PRIVILEGES ON \`$7\`.* TO '$5'@'$h' WITH GRANT OPTION;"
   done
   printf '%s\n' "$sql"
 }
@@ -279,4 +305,49 @@ conservar_previos() {
     borrados=$((borrados + 1))
   done
   printf '%s\n' "$borrados"
+}
+
+# ---- Autoridad local con nombres limitados (DEC-212, N-03; ADR-016 §10). Las PC confían en ella solo para los nombres dados en --direccion,
+# localhost, las IP de los rangos locales y las IP dadas fuera de ellos. La lista se guarda junto a la autoridad (pki/autoridad-local.nombres) con
+# el mismo formato en Linux y en Windows: «DNS:nombre» o «IP:dirección/prefijo», una por línea y ordenadas.
+RANGOS_LOCALES=(10.0.0.0/8 127.0.0.0/8 172.16.0.0/12 192.168.0.0/16 ::1/128)
+MASCARA_IPV6=ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+# ipv4_local IP: 0 si la IPv4 está en un rango local (10/8, 127/8, 172.16/12, 192.168/16).
+ipv4_local() {
+  local a b c d; IFS=. read -r a b c d <<< "$1"
+  [ "$a" = 10 ] || [ "$a" = 127 ] || { [ "$a" = 172 ] && [ "$b" -ge 16 ] && [ "$b" -le 31 ]; } || { [ "$a" = 192 ] && [ "$b" = 168 ]; }
+}
+# nombres_autoridad DIRECCIÓN...: las restricciones que necesita una autoridad para esas direcciones (y siempre localhost y los rangos locales).
+nombres_autoridad() {
+  local d
+  { printf 'IP:%s\n' "${RANGOS_LOCALES[@]}"; printf 'DNS:localhost\n'
+    for d in "$@"; do
+      d="$(printf '%s' "$d" | tr '[:upper:]' '[:lower:]')"
+      if [[ "$d" == *:* ]]; then [ "$d" = ::1 ] || printf 'IP:%s/128\n' "$d"
+      elif [[ "$d" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]]; then ipv4_local "$d" || printf 'IP:%s/32\n' "$d"
+      else printf 'DNS:%s\n' "$d"; fi
+    done; } | LC_ALL=C sort -u
+}
+# autoridad_admite ARCHIVO DIRECCIÓN...: 0 si la autoridad de ARCHIVO admite todas; si no, imprime las que faltan y devuelve 1.
+autoridad_admite() {
+  local faltan
+  faltan="$(nombres_autoridad "${@:2}" | grep -vxF -f "$1" || true)"
+  [ -z "$faltan" ] || { printf '%s\n' "$faltan"; return 1; }
+}
+# restriccion_openssl < LISTA: la extensión nameConstraints (crítica) para openssl, con las máscaras que pide su formato.
+restriccion_openssl() {
+  local linea texto="critical" ip prefijo m i
+  while IFS= read -r linea; do
+    case "$linea" in
+      DNS:*) texto="$texto,permitted;$linea" ;;
+      IP:*:*) texto="$texto,permitted;${linea%/*}/$MASCARA_IPV6" ;;
+      IP:*)
+        ip="${linea#IP:}"; prefijo="${ip#*/}"; ip="${ip%/*}"; m=""
+        for i in 0 1 2 3; do
+          if [ "$prefijo" -ge 8 ]; then m="$m.255"; prefijo=$((prefijo - 8)); else m="$m.$(( (256 - (1 << (8 - prefijo))) % 256 ))"; prefijo=0; fi
+        done
+        texto="$texto,permitted;IP:$ip/${m#.}" ;;
+    esac
+  done
+  printf '%s\n' "$texto"
 }

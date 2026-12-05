@@ -19,7 +19,7 @@ openssl x509 -in "$DADO" -out "$CERTIFICADO" 2> /dev/null || { echo "ERROR: el a
 if grep -aq 'PRIVATE KEY' "$DADO"; then echo "ERROR: el archivo contiene una llave privada. Copie solo el certificado público." >&2; exit 1; fi
 CUANTOS="$({ grep -ao -- '-----BEGIN [A-Z0-9 ]*CERTIFICATE-----' "$DADO" || true; } | wc -l)"
 [ "$CUANTOS" -eq 1 ] || { echo "ERROR: IN-3: el archivo debe traer un solo certificado en formato PEM (trae $CUANTOS); no se instala." >&2; exit 1; }
-openssl x509 -in "$CERTIFICADO" -noout -text | grep -q 'CA:TRUE' || { echo "ERROR: el certificado no es una autoridad; no se instala." >&2; exit 1; }
+openssl x509 -in "$CERTIFICADO" -noout -text | grep -c 'CA:TRUE' > /dev/null || { echo "ERROR: el certificado no es una autoridad; no se instala." >&2; exit 1; }
 HUELLA="$(openssl x509 -in "$CERTIFICADO" -noout -fingerprint -sha256 | cut -d= -f2)"
 SUJETO="$(openssl x509 -in "$CERTIFICADO" -noout -subject | sed 's/^subject= *//')"
 echo "Autoridad: $SUJETO"; echo "Huella SHA-256: $HUELLA"
