@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 7:20 p.m.:** IT-237 a IT-240 en main. IT-243 (`ventas/pendientes`, `cobro*`, `venta-mostrador`, `LEEME`) e IT-244 (turno, devolución, cancelación, documentos, comprobante, catálogos del POS y `llamar-api`), ambas sobre IT-236. Números IT-241 e IT-242 reservados para compras e instalador (cuando haya margen).
+
 **2026-12-04, 7:10 p.m., documentos:** IT-237 (hoja de decisiones), IT-238 (auditoría de cobertura), IT-239 (auditoría de pantallas del POS), IT-240 (plan del taller). Cada una, un archivo nuevo.
 
 **2026-12-04, 7:05 p.m.:** IT-233 entregada (H4 ya estaba resuelto). IT-235 (pruebas de VEN; sobre IT-224); IT-236 (`app/ventas/`; sobre IT-230).
