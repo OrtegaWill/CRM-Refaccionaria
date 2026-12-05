@@ -482,6 +482,11 @@ try {
     Afirmar (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso'))) 'A3: no queda la marca de actualización en curso'
     Afirmar (Salud) 'A3: tras restaurar el servicio responde con la versión anterior'
     Verificar-Limitada 'tras restaurar una versión que no arranca'
+    # IT-255 (IN-6): antes de restaurar encima, la base que dejó la versión nueva (con su migración y lo que se haya capturado) se conserva y se anuncia.
+    $conservadaIn6 = [regex]::Match($r.Salida, 'La base actual se conservó antes de volver a la versión anterior en: (\S+-antes-de-volver-atras\.sql\.gz)').Groups[1].Value
+    Afirmar ($conservadaIn6 -and $conservadaIn6.StartsWith((Join-Path $Carpeta 'respaldos\'), [StringComparison]::OrdinalIgnoreCase) -and (Test-Path -LiteralPath $conservadaIn6)) "IN-6: la vuelta atrás conservó la base actual en respaldos ($conservadaIn6)"
+    Afirmar ((Leer-Gz $conservadaIn6).Contains('core_prueba_no_arranca')) 'IN-6: el volcado conservado tiene lo que la versión nueva dejó en la base'
+    Afirmar ($r.Mensaje.Contains("quedó en $conservadaIn6")) 'IN-6: el mensaje final dice dónde quedó la base conservada'
 
     Write-Host '== Actualización cortada a medias (IT-155, A1; IT-168)'
     # v6 crea una tabla y se queda esperando en la migración siguiente: se mata el instalador y su "migrar" (como un apagón) a media migración.
@@ -533,6 +538,17 @@ try {
     Instalar (Join-Path $T 'v5')
     Afirmar (Salud) 'tras recuperar, el instalador vuelve a correr y el servicio responde'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen tras desinstalar con la marca y reinstalar'
+
+    Write-Host '== Borrar todo en una carpeta que no es una instalación (IT-255, IN-8)'
+    $carpetaIn8 = "$Carpeta-in8"
+    New-Item -ItemType Directory -Force -Path (Join-Path $carpetaIn8 'algo') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $carpetaIn8 'algo\archivo.txt'), 'dato')
+    Set-Location $T
+    $msgIn8 = ''; try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $carpetaIn8 -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { $msgIn8 = "$_" }
+    Afirmar ($msgIn8 -match 'IN-8') "IN-8: -BorrarTodo se niega en una carpeta sin señales de instalación ($msgIn8)"
+    Afirmar (Test-Path -LiteralPath (Join-Path $carpetaIn8 'algo\archivo.txt')) 'IN-8: la negativa no borró la carpeta'
+    Afirmar ((Get-Service -Name $Servicio -ErrorAction SilentlyContinue) -and (Salud)) 'IN-8: la negativa no detuvo ni quitó el servicio instalado'
+    Remove-Item -Recurse -Force -LiteralPath $carpetaIn8
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
@@ -629,4 +645,5 @@ try {
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
     Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like 'CN=Autoridad local - Sucursal de prueba*' } | Remove-Item -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force "$Carpeta-in8" -ErrorAction SilentlyContinue
 }

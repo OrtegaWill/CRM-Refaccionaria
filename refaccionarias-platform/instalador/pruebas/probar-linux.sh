@@ -43,7 +43,7 @@ limpiar() {
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
   { command -v update-ca-certificates > /dev/null && update-ca-certificates --fresh > /dev/null 2>&1; } || { command -v update-ca-trust > /dev/null && update-ca-trust extract; }
   [ "${PID_OCUPANTE:-0}" -gt 0 ] && kill "$PID_OCUPANTE" 2> /dev/null
-  rm -rf "$T" "$CARPETA-d23"
+  rm -rf "$T" "$CARPETA-d23" "$CARPETA-in8"
 }
 trap limpiar EXIT
 
@@ -324,6 +324,12 @@ if instalar "$T/v4/p" > "$T/salida5.txt" 2>&1; then falla "la actualización con
 grep -q "restaur" "$T/salida5.txt" || falla "la segunda actualización rota no dijo que restauró"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la segunda actualización rota no volvió a la versión anterior"
 [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_migra'")" = 0 ] || falla "la base conserva la migración de la actualización restaurada"
+# IT-255 (IN-6): antes de restaurar encima, la base que dejó la versión nueva (con su migración y lo que se haya capturado) se conserva y se anuncia.
+CONSERVADA_IN6="$(sed -n 's/^La base actual se conservó antes de volver a la versión anterior en: //p' "$T/salida5.txt" | tail -1)"
+case "$CONSERVADA_IN6" in "$CARPETA"/respaldos/*-antes-de-volver-atras.sql.gz) ;; *) tail -30 "$T/salida5.txt"; falla "IN-6: la vuelta atrás no conservó la base actual en respaldos/";; esac
+[ -s "$CONSERVADA_IN6" ] && gunzip -c "$CONSERVADA_IN6" | grep -q 'core_prueba_migra' || falla "IN-6: el volcado conservado no tiene lo que la versión nueva dejó en la base"
+grep -qF "quedó en $CONSERVADA_IN6" "$T/salida5.txt" || falla "IN-6: el mensaje final no dice dónde quedó la base conservada"
+pasa "IN-6: la vuelta atrás de una actualización fallida conserva antes la base actual y anuncia su ruta"
 consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "tras la segunda actualización rota la versión de una sola cuenta quedó sin privilegios para escribir"
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la segunda actualización rota el servicio no responde"
@@ -396,6 +402,15 @@ grep -q "Se recuperó la versión" "$T/reinstalada.txt" || { tail -30 "$T/reinst
 instalar "$T/v5/p" > "$T/reinstalada2.txt" 2>&1 || { tail -30 "$T/reinstalada2.txt"; falla "tras recuperar, el instalador no volvió a correr"; }
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras reinstalar el servicio no responde"
 pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalación y no borra respaldos"
+
+echo "== Borrar todo en una carpeta que no es una instalación (IT-255, IN-8)"
+mkdir -p "$CARPETA-in8/algo"; echo dato > "$CARPETA-in8/algo/archivo.txt"
+if "$V1/desinstalar.sh" --carpeta "$CARPETA-in8" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > "$T/in8.txt" 2>&1; then falla "IN-8: --borrar-todo aceptó una carpeta sin señales de instalación"; fi
+grep -q "IN-8" "$T/in8.txt" || { cat "$T/in8.txt"; falla "IN-8: la negativa no dio su motivo"; }
+[ -f "$CARPETA-in8/algo/archivo.txt" ] || falla "IN-8: la negativa borró la carpeta"
+systemctl is-active --quiet "$SERVICIO" && [ -f "/etc/systemd/system/$SERVICIO.service" ] || falla "IN-8: la negativa detuvo o quitó el servicio instalado"
+rm -rf "$CARPETA-in8"
+pasa "IN-8: --borrar-todo se niega sin tocar nada si la carpeta no tiene configuración guardada ni secretos"
 
 echo "== Autoridad creada antes de DEC-212 y su renovación (N-03)"
 # Una autoridad sin límite de nombres (como las de antes): se conserva y se avisa; solo --renovar-autoridad la reemplaza.
