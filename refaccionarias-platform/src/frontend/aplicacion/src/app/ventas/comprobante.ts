@@ -22,7 +22,11 @@ export interface DatosDeComprobante {
   readonly reembolsoPagoIds?: readonly string[];
 }
 
-export type ClaseDeComprobante = 'abono' | 'anticipo' | 'reembolso';
+/** `reembolso` es el de un anticipo; `reembolsoVenta`, el de una devolución o cancelación (IT-244, H9). */
+export type ClaseDeComprobante = 'abono' | 'anticipo' | 'reembolso' | 'reembolsoVenta';
+
+const esReembolso = (c: ClaseDeComprobante | undefined) =>
+  c === 'reembolso' || c === 'reembolsoVenta';
 
 const SIN_COMPROBANTE_DE_ANTICIPO =
   'No hay comprobante disponible para este anticipo. El anticipo sigue registrado.';
@@ -52,6 +56,12 @@ const FORMATOS = [
             {{ e.mensaje }} La venta ya está registrada.
           } @else if (datos.clase === 'abono') {
             {{ e.mensaje }} El abono sigue registrado.
+          } @else if (datos.clase === 'reembolsoVenta') {
+            @if (e.clase === 'no-existe') {
+              No hay comprobante disponible para este reembolso. El reembolso sigue registrado.
+            } @else {
+              {{ e.mensaje }} El reembolso ya está registrado.
+            }
           } @else if (e.clase === 'no-existe') {
             {{ sinComprobante }}
           } @else {
@@ -61,7 +71,8 @@ const FORMATOS = [
         </ui-aviso>
       } @else if (sinReembolso()) {
         <ui-aviso tono="advertencia" data-sin-reembolso>
-          El servidor no tiene ningún reembolso en caja para este anticipo.
+          El servidor no tiene ningún reembolso en caja para
+          {{ datos.clase === 'reembolsoVenta' ? 'esta venta' : 'este anticipo' }}.
         </ui-aviso>
       } @else if (texto(); as t) {
         <ui-segmentado
@@ -76,6 +87,9 @@ const FORMATOS = [
         <ui-aviso tono="advertencia" data-falla-impresion>
           @if (datos.clase === 'abono') {
             No se pudo imprimir. El abono sigue registrado: reintenta o reimprime desde Abonos.
+          } @else if (datos.clase === 'reembolsoVenta') {
+            No se pudo imprimir. El reembolso ya está registrado: reintenta o reimprime desde
+            Ventas.
           } @else if (datos.clase) {
             No se pudo imprimir. El anticipo ya está registrado: reintenta o reimprime desde
             Anticipos.
@@ -119,12 +133,12 @@ export class ComprobanteDialogo {
   private readonly comprobante = signal<Comprobante | null>(null);
   protected readonly sinReembolso = computed(() => {
     const c = this.comprobante();
-    return this.datos.clase === 'reembolso' && c !== null && !c.reembolsos?.length;
+    return esReembolso(this.datos.clase) && c !== null && !c.reembolsos?.length;
   });
   protected readonly texto = computed(() => {
     const c = this.comprobante();
     return c && !this.sinReembolso()
-      ? textoDeComprobante(c, this.formato(), this.datos.clase === 'reembolso')
+      ? textoDeComprobante(c, this.formato(), esReembolso(this.datos.clase))
       : null;
   });
 
@@ -161,6 +175,7 @@ const DE_QUE: Readonly<Record<ClaseDeComprobante, string>> = {
   abono: ' del abono',
   anticipo: ' del anticipo',
   reembolso: ' de reembolso',
+  reembolsoVenta: ' de reembolso',
 };
 
 /** Abre el comprobante de una venta o, con `clase`, el de un abono, un anticipo o su reembolso. */
