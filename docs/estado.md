@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 9:10 p.m.:** IT-251, solo una prueba nueva en `Pruebas/Integracion/Transversales/`.
+
 **2026-12-04, 9:05 p.m.:** IT-252 (C2-a: canal, arranque, `AccesoPorRuta`, rutas de VEN, SPEC-CORE-002; sobre IT-248, IT-247 e IT-212); IT-253 (pruebas de volumen de VEN y TER); IT-254, auditoría de lo que quedó sin revisar, solo lectura.
 
 **2026-12-04, 9:00 p.m.:** IT-244 se cierra sin integrar (H8, el plazo de 30 s, no pasó tres revisiones). IT-250 lleva H3-H6 y H9-H12 (sobre IT-243). IT-251 (H8 y el cobro repetido por documento) empieza por diseño: `docs/borradores/diseno-h8-plazo.md`.
