@@ -940,3 +940,36 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
 function capaCodigo(): HTMLInputElement {
   return panel().querySelector('[data-lectura] input') as HTMLInputElement;
 }
+
+describe('IT-330, K5: Enter en las cantidades devuelve el foco a la lectura', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  it('tras corregir a mano y Enter, la lectura siguiente cae en el campo de código', async () => {
+    const m = await montar(PERMISOS_COM_TODOS, [PARCIAL]);
+    await iniciarRecepcion(m, PARCIAL);
+    const codigo = panel().querySelector('[data-lectura] input') as HTMLInputElement;
+    for (const entrada of [entradas()[0], danadas()[0]] as HTMLInputElement[]) {
+      entrada.focus();
+      escribir(entrada, '3');
+      const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+      entrada.dispatchEvent(ev);
+      expect(ev.defaultPrevented).toBe(true);
+      expect(document.activeElement).toBe(codigo);
+    }
+    escribir(codigo, PARCIAL.lineas[1].codigo);
+    (panel().querySelector('[data-lectura]') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await m.esperar();
+    expect(codigo.value).toBe('');
+    expect((entradas()[0] as HTMLInputElement).value).toBe('3');
+    expect((entradas()[1] as HTMLInputElement).value).toBe('1');
+  });
+});

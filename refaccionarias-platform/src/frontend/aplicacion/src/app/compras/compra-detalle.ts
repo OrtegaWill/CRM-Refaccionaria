@@ -273,6 +273,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
                       type="text"
                       inputmode="decimal"
                       data-recibida-linea
+                      (keydown.enter)="volverALectura($event)"
                       [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
                       [disabled]="op.ocupada"
                       [value]="recibida()[l.id] ?? ''"
@@ -290,6 +291,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
                       type="text"
                       inputmode="decimal"
                       data-danada-linea
+                      (keydown.enter)="volverALectura($event)"
                       [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
                       [disabled]="op.ocupada"
                       [value]="danada()[l.id] ?? ''"
@@ -639,6 +641,24 @@ export class CompraDetalle {
     );
   }
 
+  /** Enter en una cantidad escrita a mano deja el foco listo para la siguiente lectura (IT-330, K5). */
+  protected volverALectura(evento: Event): void {
+    evento.preventDefault();
+    (this.campoCodigo()?.nativeElement as HTMLElement | undefined)?.querySelector('input')?.focus();
+  }
+
+  /**
+   * Vacía el campo avisando con `input`: si el lector escribe el código entero sin que la pantalla se repinte, vaciar solo
+   * el modelo no cambia nada y el texto volvería al campo, con la lectura siguiente pegada detrás.
+   */
+  private soltarCodigo(): void {
+    vaciarCampo(this.campoCodigo());
+    (this.campoCodigo()?.nativeElement as HTMLElement | undefined)
+      ?.querySelector('input')
+      ?.dispatchEvent(new Event('input'));
+    this.codigo.set('');
+  }
+
   /** Un código leído entra a la cola y el campo queda libre al instante para el siguiente (L29). */
   protected leer(evento: Event): void {
     evento.preventDefault();
@@ -649,8 +669,7 @@ export class CompraDetalle {
       return;
     }
     this.errorCodigo.set(null);
-    vaciarCampo(this.campoCodigo());
-    this.codigo.set('');
+    this.soltarCodigo();
     this.cola.encolar(texto);
     this.enfocarCodigo();
   }

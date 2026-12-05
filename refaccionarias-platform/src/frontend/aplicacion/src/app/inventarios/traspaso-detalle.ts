@@ -12,6 +12,8 @@ import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { ErrorDeApi, EstadoDeTraspaso, LineaDeTraspaso, Traspaso } from '@nucleo/inventarios';
+import type { BuscadorDeMostrador } from '@nucleo/ventas';
+import { ColaDeLectura } from '../ventas/cola-de-lectura';
 import {
   Aviso,
   Boton,
@@ -138,11 +140,53 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
               marcador="Escanea o escribe y pulsa Enter: suma una pieza recibida"
               [(valor)]="codigo"
               [error]="errorCodigo()"
+              [deshabilitado]="ocupado() || porConfirmar()"
             />
             @if (aviso()) {
               <p class="ayuda" role="status" data-aviso-lectura>{{ aviso() }}</p>
             }
           </form>
+          @if (cola.lecturas().length) {
+            <ul aria-live="polite" aria-label="Códigos leídos" data-lecturas>
+              @for (l of cola.lecturas(); track l.id) {
+                <li [attr.data-estado]="l.estado">
+                  <code>{{ l.codigo }}</code>
+                  @switch (l.estado) {
+                    @case ('esperando') {
+                      Buscando…
+                    }
+                    @case ('sin-resultados') {
+                      Ese código no está en este traspaso. No se sumó nada.
+                    }
+                    @case ('error') {
+                      {{ l.error?.mensaje }} No se sumó; reintenta o descarta.
+                    }
+                  }
+                  @if (l.estado !== 'esperando') {
+                    <button
+                      uiBoton
+                      type="button"
+                      data-reintentar-lectura
+                      [attr.aria-label]="'Reintentar ' + l.codigo"
+                      (click)="cola.reintentar(l.id)"
+                    >
+                      Reintentar
+                    </button>
+                    <button
+                      uiBoton
+                      type="button"
+                      variante="fantasma"
+                      data-descartar-lectura
+                      [attr.aria-label]="'Descartar ' + l.codigo"
+                      (click)="cola.descartar(l.id)"
+                    >
+                      Descartar
+                    </button>
+                  }
+                </li>
+              }
+            </ul>
+          }
         }
 
         <table class="tabla-simple" aria-label="Productos del traspaso" data-lineas>
@@ -179,6 +223,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                       type="text"
                       inputmode="decimal"
                       data-enviar-linea
+                      (keydown.enter)="seleccionarTexto($event)"
                       [attr.aria-label]="'Cantidad a enviar de ' + l.nombre"
                       [value]="envio()[l.id] ?? ''"
                       (input)="poner(envio, l.id, $any($event.target).value)"
@@ -192,6 +237,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                       type="text"
                       inputmode="decimal"
                       data-recibida-linea
+                      (keydown.enter)="volverALectura($event)"
                       [attr.aria-label]="'Cantidad recibida ahora de ' + l.nombre"
                       [value]="recibida()[l.id] ?? ''"
                       (input)="poner(recibida, l.id, $any($event.target).value)"
@@ -203,6 +249,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
                       type="text"
                       inputmode="decimal"
                       data-danada-linea
+                      (keydown.enter)="volverALectura($event)"
                       [attr.aria-label]="'Cantidad dañada ahora de ' + l.nombre"
                       [value]="danada()[l.id] ?? ''"
                       (input)="poner(danada, l.id, $any($event.target).value)"
@@ -301,7 +348,7 @@ type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTras
               type="button"
               variante="primario"
               data-confirmar-recepcion
-              [disabled]="ocupado() || porConfirmar()"
+              [disabled]="ocupado() || porConfirmar() || lecturaPendiente()"
               (click)="recibir()"
             >
               Confirmar recepción
@@ -346,6 +393,19 @@ export class TraspasoDetalle {
   protected readonly aviso = signal<string | null>(null);
   private readonly campoCodigo = viewChild('campoCodigo', { read: ElementRef });
 
+  /** La recepción en curso: un resultado de otra jamás entra a esta. */
+  private readonly recepcion = signal(0);
+  /** Cada código leído entra a la cola en orden y suma lo suyo (L29; IT-330, K4). */
+  protected readonly cola = new ColaDeLectura(
+    this.buscador(),
+    (r) => this.sumarLeida(r.conceptoId),
+    () => String(this.recepcion()),
+  );
+  /** Algo leído que todavía puede sumar: esperando o con error. Un código ajeno no suma nada y no detiene. */
+  protected readonly lecturaPendiente = computed(() =>
+    this.cola.lecturas().some((l) => l.estado !== 'sin-resultados'),
+  );
+
   private permiso = (p: string) => computed(() => tienePermiso(this.sesion.permisos(), p));
   protected readonly puedeAutorizar = this.permiso(PERMISOS_INV.autorizarTraspaso);
   protected readonly puedeRecibir = this.permiso(PERMISOS_INV.recibirTraspaso);
@@ -363,6 +423,7 @@ export class TraspasoDetalle {
   /** Hay un envío o una recepción a medias (algo escrito en las cantidades de esta vez). */
   private readonly hayCaptura = () =>
     this.porConfirmar() ||
+    this.cola.ocupada() ||
     (this.modo() !== 'ver' &&
       [this.envio(), this.recibida(), this.danada()].some((m) =>
         Object.values(m).some((v) => v.trim() !== ''),
@@ -381,6 +442,7 @@ export class TraspasoDetalle {
       this.codigo.set('');
       vaciarCampo(this.campoCodigo());
       this.aviso.set(null);
+      this.cola.vaciar();
       this.traspaso.set(null);
     });
   }
@@ -403,6 +465,7 @@ export class TraspasoDetalle {
     if (this.hayCaptura() && !(await confirmar(this.superposicion, PREGUNTA_DE_DESCARTE))) return;
     this.modo.set('ver');
     this.errorModo.set(null);
+    this.cola.vaciar();
   }
 
   /** Lo que falta por llegar de una línea: enviado menos recibido y dañado. */
@@ -458,6 +521,7 @@ export class TraspasoDetalle {
     this.envio.set({});
     this.recibida.set({});
     this.danada.set({});
+    this.cola.vaciar();
   }
 
   protected async autorizar(): Promise<void> {
@@ -543,59 +607,94 @@ export class TraspasoDetalle {
     this.codigo.set('');
     this.aviso.set(null);
     this.errorModo.set(null);
+    this.recepcion.update((n) => n + 1);
+    this.cola.vaciar();
     this.modo.set('recibir');
-    setTimeout(() =>
-      (this.campoCodigo()?.nativeElement as HTMLElement | undefined)
-        ?.querySelector('input')
-        ?.focus(),
-    );
+    setTimeout(() => this.enfocarCodigo());
   }
 
-  /** Un código leído suma una pieza recibida a su línea. */
-  protected async leer(evento: Event): Promise<void> {
+  private enfocarCodigo(): void {
+    (this.campoCodigo()?.nativeElement as HTMLElement | undefined)?.querySelector('input')?.focus();
+  }
+
+  /** Enter en una cantidad escrita a mano deja el foco listo para la siguiente lectura (IT-330, K5). */
+  protected volverALectura(evento: Event): void {
     evento.preventDefault();
-    const t = this.traspaso();
+    this.enfocarCodigo();
+  }
+
+  /** Al enviar no hay lectura: Enter selecciona el texto para sobrescribirlo. */
+  protected seleccionarTexto(evento: Event): void {
+    evento.preventDefault();
+    (evento.target as HTMLInputElement).select();
+  }
+
+  /**
+   * Vacía el campo avisando con `input`: si el lector escribe el código entero sin que la pantalla se repinte, vaciar solo
+   * el modelo no cambia nada y el texto volvería al campo, con la lectura siguiente pegada detrás.
+   */
+  private soltarCodigo(): void {
+    vaciarCampo(this.campoCodigo());
+    (this.campoCodigo()?.nativeElement as HTMLElement | undefined)
+      ?.querySelector('input')
+      ?.dispatchEvent(new Event('input'));
+    this.codigo.set('');
+  }
+
+  /** Un código leído entra a la cola y el campo queda libre al instante para el siguiente (L29). */
+  protected leer(evento: Event): void {
+    evento.preventDefault();
+    if (!this.traspaso() || this.ocupado() || this.porConfirmar()) return;
     const texto = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     this.aviso.set(null);
-    if (!t) return;
     if (!texto) {
       this.errorCodigo.set('Escanea o escribe un código.');
       return;
     }
     this.errorCodigo.set(null);
-    const minus = texto.toLowerCase();
-    let linea = t.lineas.find((l) => l.codigo.toLowerCase() === minus);
-    if (!linea && tienePermiso(this.sesion.permisos(), PERMISOS_INV.consultarConceptos)) {
-      const r = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: texto });
-      if (r.ok) {
-        const c = r.valor.datos.find(
-          (x) =>
-            x.codigo.toLowerCase() === minus ||
-            x.codigos.some((k) => k.codigo.toLowerCase() === minus),
-        );
-        linea = c ? t.lineas.find((l) => l.conceptoId === c.id) : undefined;
-      }
-    }
-    if (!linea) {
-      this.errorCodigo.set('Ese código no está en este traspaso.');
-      return;
-    }
+    this.soltarCodigo();
+    this.cola.encolar(texto);
+    this.enfocarCodigo();
+  }
+
+  /** Busca primero entre las líneas del traspaso y, con permiso, por código en el catálogo. */
+  private buscador(): BuscadorDeMostrador {
+    return {
+      buscar: async (texto) => {
+        const minus = texto.toLowerCase();
+        const lineas = this.traspaso()?.lineas ?? [];
+        let linea = lineas.find((l) => l.codigo.toLowerCase() === minus);
+        if (!linea && tienePermiso(this.sesion.permisos(), PERMISOS_INV.consultarConceptos)) {
+          const r = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: texto });
+          if (!r.ok) return r;
+          const c = r.valor.datos.find(
+            (x) =>
+              x.codigo.toLowerCase() === minus ||
+              x.codigos.some((k) => k.codigo.toLowerCase() === minus),
+          );
+          linea = c ? lineas.find((l) => l.conceptoId === c.id) : undefined;
+        }
+        const datos = linea
+          ? [{ conceptoId: linea.conceptoId, codigo: linea.codigo, nombre: linea.nombre }]
+          : [];
+        return { ok: true, valor: { datos, total: datos.length } };
+      },
+    };
+  }
+
+  /** Suma una pieza recibida a la línea del producto leído. */
+  private sumarLeida(conceptoId: string): void {
+    const linea = this.traspaso()?.lineas.find((l) => l.conceptoId === conceptoId);
+    if (!linea) return;
     const ahora = sumar(aCantidad(this.recibida()[linea.id] ?? '') ?? 0, 1);
     this.poner(this.recibida, linea.id, String(ahora));
     this.aviso.set(`${linea.codigo}: ${cantidad(ahora)} recibidas ahora.`);
-    vaciarCampo(this.campoCodigo());
-    this.codigo.set('');
-    setTimeout(() =>
-      (this.campoCodigo()?.nativeElement as HTMLElement | undefined)
-        ?.querySelector('input')
-        ?.focus(),
-    );
   }
 
   /** Solo viajan las líneas con algo que recibir o dañar: lo que no se tocó no se manda. */
   protected async recibir(): Promise<void> {
     const t = this.traspaso();
-    if (!t || this.ocupado()) return;
+    if (!t || this.ocupado() || this.lecturaPendiente()) return;
     const lineas: { lineaId: string; cantidadRecibida: number; cantidadDanada?: number }[] = [];
     for (const l of t.lineas) {
       const r = aCantidad(this.recibida()[l.id] ?? '');
