@@ -11,6 +11,16 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-341 (reanudar versión incompleta, sobre IT-336):** reserva `Versiones.cs`, `CargaEnSegundoPlano.cs`, `ProcesadorDeVersiones.cs`, la prueba de IT-336 y migraciones de `aut`.
+
+**IT-339 (listas de usuarios y PCs, sobre IT-335):** reserva `usuarios.ts`, `pcs.ts` y sus spec.
+
+**IT-340 (releer tras corte, reversa y abono, sobre IT-320):** reserva `app/ventas/turno*`, `app/credito/{abonos,reversa-abono,abono-formulario}.ts` y sus spec.
+
+**IT-338 (409 reintentable ante interbloqueo):** reserva `ManejoErroresMiddleware.cs`, un archivo nuevo de pruebas de integración y la sección de errores de `catalogo-api.md`.
+
+**IT-337 (una sola pestaña toma la operación abandonada):** reserva `bibliotecas/nucleo/comun/operacion-con-diario.ts` y su spec.
+
 **IT-336 (prueba literal de AC-AUT-04):** solo el archivo nuevo `CriteriosLiteralesE1AutomotrizPruebas.cs` y su ficha.
 
 **IT-335 (diálogos de CRM, línea de crédito y administración):** reserva `app/crm/{panel-registro,panel-nueva-tarea}.ts`, `app/credito/linea-*`, formularios de usuario, PC y rol de `app/administracion/` y sus spec.
