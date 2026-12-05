@@ -7,6 +7,7 @@ import {
   asentar,
   boton,
   campoPorEtiqueta,
+  capa,
   conSesionConPc,
   configurarConPc,
   contieneTexto,
@@ -84,6 +85,14 @@ const confirmarCon = (texto: string) =>
   Array.from((dialogo() as HTMLElement).querySelectorAll('button'))
     .find((b) => b.textContent?.trim() === texto)
     ?.click();
+
+/** Los cierres de quien descarta. */
+const esc = () =>
+  (document.querySelector('.ui-dialogo') as HTMLElement).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
 
 describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
   let restaurar: () => void;
@@ -412,5 +421,33 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       await asentar(m.f);
       expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
     });
+  });
+
+  it('IT-335, F3: con el registro en vuelo, Esc y «Cancelar» no cierran sin confirmar', async () => {
+    const m = await conLista([PROPIA]);
+    boton(m.el, 'Registrar PC')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de la PC'), 'Caja 3');
+    (dialogo() as HTMLElement)
+      .querySelector<HTMLElement>('ui-selector button, [role="combobox"]')
+      ?.click();
+    await asentar(m.f);
+    (document.querySelector('[role="option"]') as HTMLElement).click();
+    await asentar(m.f);
+    boton(dialogo() as HTMLElement, 'Registrar PC')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(LISTA);
+    for (const cerrar of [esc, () => boton(capa(), 'Cancelar')?.click()]) {
+      cerrar();
+      await asentar(m.f);
+      expect(alerta()?.textContent).toContain('puede quedar registrada');
+      responder('Cancelar');
+      await asentar(m.f);
+      expect(capa().querySelector('app-pc-nueva')).not.toBeNull();
+    }
+    q.flush({ ...PEND, nombre: 'Caja 3' }, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(capa().querySelector('app-pc-nueva')).toBeNull();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([PROPIA, PEND]));
   });
 });
