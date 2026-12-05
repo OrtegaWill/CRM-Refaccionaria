@@ -93,6 +93,12 @@ public sealed class CancelarVenta(
             }
         }
 
+        // Un documento que movió inventario o es a crédito no se corrige a medias: sin su módulo se rechaza, antes de pedir o consumir autorización.
+        if (await CorreccionSinModulo.RevisarAsync(documento, await lector.LineasAsync(documento.Id, cancelacion), movimientos, credito, cancelacion) is { } sinModulo)
+        {
+            return Resultado.Fallo<VentaCancelada>(sinModulo);
+        }
+
         // Lo cobrado en caja se devuelve por POS (POST /pos/reembolsos): la suma de los reembolsos es exactamente lo pagado en caja. Sin dinero de caja no hay reembolso.
         if (documento.Pagado > 0)
         {
@@ -129,9 +135,11 @@ public sealed class CancelarVenta(
         // 3) INV: la salida de cada línea con existencias regresa al almacén de la salida y a su costo original.
         var lineas = await lector.LineasAsync(documento.Id, cancelacion);
         var inventario = new List<MovimientoDeCancelacion>();
-        if (await movimientos.ObtenerAsync(cancelacion) is { } inv)
+        if (lineas.Any(CorreccionSinModulo.MovioInventario))
         {
-            foreach (var linea in lineas.Where(l => l.AlmacenId is not null && !l.SurtidaPorOrigen))
+            // Ya revisado arriba, en esta misma transacción.
+            var inv = (await movimientos.ObtenerAsync(cancelacion))!;
+            foreach (var linea in lineas.Where(CorreccionSinModulo.MovioInventario))
             {
                 var salidas = (await inv.PorOrigenAsync(Correcciones.OrigenDeSalida, documento.Id, linea.Id, cancelacion)).Where(m => m.Sentido < 0).ToList();
                 // Una sola salida por línea (ConfirmarVenta); con dos, la segunda compensación repetiría el origen y INV la rechazaría.
@@ -157,8 +165,9 @@ public sealed class CancelarVenta(
         // 4) FIN: el documento por cobrar se cancela (lo ya abonado pasa a saldo a favor) y el saldo a favor que se había aplicado a la venta vuelve al cliente.
         var saldoFavorGenerado = 0m;
         var origenFin = new OrigenDeOperacion(Correcciones.OrigenDeCancelacion, comando.CancelacionId);
-        if (documento.ACredito && await credito.ObtenerAsync(cancelacion) is { } finanzas)
+        if (documento.ACredito)
         {
+            var finanzas = (await credito.ObtenerAsync(cancelacion))!;
             var cancelado = await finanzas.CancelarDocumentoPorCobrarAsync(documento.Id, origenFin, cancelacion);
             if (!cancelado.EsCorrecto)
             {
@@ -285,6 +294,29 @@ public sealed class CancelarVenta(
         }
 
         return new VentaCancelada(previa.CancelacionId, documento.Id, documento.Folio, "cancelado", previa.Importe, inventario, previa.Reembolsado, previa.SaldoFavor, await RegresadoAsync(previa.CancelacionId, cancelacion), documento.Version);
+    }
+}
+
+/// <summary>
+/// Cancelar y devolver no omiten su parte de INV ni de FIN (arquitectura-modular §6; IT-224, CM-1): si la venta movió inventario o es a crédito y el contrato no está disponible, 422.
+/// </summary>
+internal static class CorreccionSinModulo
+{
+    /// <summary>VEN guarda el almacén de la línea solo cuando su salida pasó por INV; lo surtido por origen lo corrige el módulo de origen.</summary>
+    public static bool MovioInventario(LineaAbierta linea) => linea.AlmacenId is not null && !linea.SurtidaPorOrigen;
+
+    public static async Task<ErrorRegla?> RevisarAsync(
+        DocumentoAbierto documento, IReadOnlyList<LineaAbierta> lineas, IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito,
+        CancellationToken cancelacion)
+    {
+        if (lineas.Any(MovioInventario) && await movimientos.ObtenerAsync(cancelacion) is null)
+        {
+            return ErroresVentas.InventarioNoDisponible();
+        }
+
+        return documento.ACredito && await credito.ObtenerAsync(cancelacion) is null
+            ? new ErrorRegla(ErroresVentas.CreditoModuloNoDisponible, "La venta es a crédito y el módulo de finanzas no está habilitado: habilítelo para cancelarla o devolverla.")
+            : null;
     }
 }
 

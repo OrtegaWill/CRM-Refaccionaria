@@ -46,3 +46,9 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 
 - Ajustes pide excluyendo a quien solicitó (admite el parámetro de autoautorización); conteos excluye a quienes contaron **cualquier** línea (sin parámetro). La comprobación posterior al consumo se queda como respaldo.
 - Apertura: «sin movimientos» se comprueba al validar y **otra vez con los saldos bloqueados** (`inv.apertura.concepto_con_movimientos`). En el CSV, una celda con contenido después de la tercera es error de fila.
+
+## Procesos abiertos para deshabilitar INV (IT-224)
+
+`ProcesosAbiertos.cs` implementa `IProcesosAbiertos`: traspasos que no estén `rechazado` ni `cerrado` (un `recibido` sin cerrar cuenta), conteos `abierto` o `cerrado` y reservas `activa`, de todas las sucursales de la empresa. No cuentan ajustes `solicitado` ni negativos pendientes (por confirmar). Un estado nuevo se agrega a esa consulta.
+
+La bitácora `fijar_umbrales` usa el identificador de la fila de `inv_producto_almacen`, también en el alta.

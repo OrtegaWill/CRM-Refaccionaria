@@ -69,4 +69,34 @@ describe('Rutas de TER y CAT detrás de la bandera terCat (IT-024)', () => {
     const r = await ir('/clientes', ['ter.tercero.consultar'], true);
     expect(r.el.textContent).toContain('Clasificaciones');
   });
+
+  it('IMP-5: /clientes/importacion sin ter.tercero.importar no se abre ni se ofrece', async () => {
+    const r = await ir(
+      '/clientes/importacion',
+      ['ter.tercero.consultar', 'ter.tercero.crear', 'ter.tercero.editar'],
+      true,
+    );
+    expect(r.url()).toBe('/clientes/terceros');
+    expect(r.el.querySelector('app-importacion-de-terceros')).toBeNull();
+    expect(r.el.querySelector('a[href="/clientes/importacion"]')).toBeNull();
+  });
+
+  it('IMP-5: con ter.tercero.importar la subsección se ofrece y abre', async () => {
+    const r = await ir(
+      '/clientes/importacion',
+      ['ter.tercero.consultar', 'ter.tercero.importar'],
+      true,
+    );
+    expect(r.url()).toBe('/clientes/importacion');
+    expect(r.el.querySelector('app-importacion-de-terceros')).not.toBeNull();
+    expect(r.el.querySelector('a[href="/clientes/importacion"]')?.textContent).toContain(
+      'Importación',
+    );
+  });
+
+  it('con la bandera apagada /clientes/importacion no coincide con ninguna ruta', async () => {
+    await expect(ir('/clientes/importacion', ['ter.tercero.importar'], false)).rejects.toThrow(
+      /Cannot match any routes/,
+    );
+  });
 });

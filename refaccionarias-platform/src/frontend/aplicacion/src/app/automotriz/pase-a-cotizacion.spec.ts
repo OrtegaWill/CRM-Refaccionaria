@@ -1,6 +1,7 @@
 import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
+import { SesionServicio } from '@nucleo';
 import { EntradaDeTicket } from '@nucleo/ventas';
 import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
@@ -214,7 +215,7 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
     expect(m.entrada.contexto()?.texto).toContain('motor Motor de prueba 2.0');
   });
 
-  it('desde partes por vehículo entra con su vehículo', async () => {
+  async function partesPorVehiculo() {
     const s = await sesion();
     const f = TestBed.createComponent(NavegacionPorVehiculo);
     f.detectChanges();
@@ -250,8 +251,32 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
     await asentar(f);
     peticion(m.ctl, 'configuraciones/cf-1/partes').flush(respuestaDeBusqueda([RES_APLICA]));
     await asentar(f);
-    await pulsar(m, el, AGREGAR);
+    return m;
+  }
+
+  it('desde partes por vehículo entra con su vehículo', async () => {
+    const m = await partesPorVehiculo();
+    await pulsar(m, m.el, AGREGAR);
     expect(m.entrada.contexto()).toEqual(CONTEXTO);
+  });
+
+  it('BR-AUT-008: en partes por vehículo, un renglón de la consulta anterior toma el vehículo de esa consulta', async () => {
+    const m = await partesPorVehiculo();
+    // Ya hay otro motor elegido y su respuesta no llega: el renglón pulsado sigue siendo de la consulta anterior.
+    const pantalla = m.f.componentInstance as unknown as {
+      vehiculo: { (): object; set(v: object): void };
+      cargarPartes(): Promise<void>;
+      agregarACotizacion(x: object): void;
+    };
+    pantalla.vehiculo.set({ ...pantalla.vehiculo(), configuracionId: 'cf-2' });
+    void pantalla.cargarPartes();
+    await new Promise((r) => setTimeout(r));
+    const nueva = peticion(m.ctl, 'configuraciones/cf-2/partes');
+    pantalla.agregarACotizacion(RES_APLICA);
+    await new Promise((r) => setTimeout(r));
+    expect(m.entrada.contexto()).toEqual(CONTEXTO);
+    nueva.flush(respuestaDeBusqueda([RES_APLICA]));
+    await asentar(m.f);
   });
 
   async function ficha(datos: Partial<DatosDeFicha>) {
@@ -287,6 +312,25 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
     expect(m.entrada.lineas()[0]?.conceptoId).toBe('k-2');
     expect(m.entrada.contexto()).toEqual(CONTEXTO);
   });
+
+  it.each([
+    ['compatible', 'aplica'],
+    ['sin aplicación', 'sinAplicacion'],
+  ])(
+    'IT-230: si entra otra persona mientras se pide la ficha de la alternativa (%s), no se junta a su nombre',
+    async (_c, estado) => {
+      const m = await ficha({ configuracionId: 'cf-1', vehiculo: VEHICULO });
+      await pulsar(m, capa(), 'Agregar COD-V2 a la cotización');
+      const pendiente = peticion(m.ctl, 'partes/k-2/ficha', { configuracionId: 'cf-1' });
+      (
+        TestBed.inject(SesionServicio) as unknown as { _usuario: { set(v: string): void } }
+      )._usuario.set('otra-persona');
+      pendiente.flush({ ...FICHA_A, compatibilidad: { estado } });
+      await asentar(m.f);
+      expect(m.entrada.hay()).toBe(false);
+      expect(capa().textContent).not.toContain('Agregar sin aplicación');
+    },
+  );
 
   it('si no se puede evaluar la alternativa, no se agrega y se dice', async () => {
     const m = await ficha({ configuracionId: 'cf-1', vehiculo: VEHICULO });
