@@ -12,6 +12,18 @@ public sealed record DiferenciaDeCobranza(string Tipo, Guid Id, decimal Saldo, d
 
 public sealed record ResultadoDeVerificacionDeCobranza(Guid Id, Guid EmpresaId, int SaldosRevisados, int Diferencias);
 
+/// <summary>Un cliente cuyo aviso de vencidos falló; su transacción se revirtió y se reintenta en la siguiente vuelta.</summary>
+public sealed record FalloDeAviso(Guid EmpresaId, Guid TerceroId, Exception Error);
+
+/// <summary>Lo que dejó una vuelta del aviso de vencidos: cuántos clientes avisó y cuáles fallaron.</summary>
+public sealed record ResultadoDeAvisoDeVencidos(int Avisados, IReadOnlyList<FalloDeAviso> Fallos)
+{
+    /// <summary>El detalle de la ejecución de la tarea: conteos y tipos de error, sin mensajes que puedan llevar datos.</summary>
+    public string Detalle => Fallos.Count == 0
+        ? $"{Avisados} clientes avisados"
+        : $"{Avisados} clientes avisados, {Fallos.Count} con falla ({string.Join(", ", Fallos.Select(f => f.Error.GetType().Name).Distinct())})";
+}
+
 /// <summary>
 /// Tareas programadas de FIN (SPEC-FIN-001 §5.1, «Eventos publicados»): la verificación diaria de saldos y el aviso <c>fin.credito.bloqueado</c> por vencido. Corren sin sesión, por
 /// empresa. La verificación detecta y reporta en <c>fin_verificacion</c>; nunca corrige un saldo ni toca el libro (BR-FIN-004).
@@ -21,6 +33,31 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
     public const string TareaDeVerificacion = "fin.saldos.verificar";
 
     public const string TareaDeVencidos = "fin.credito.avisar_vencidos";
+
+    /// <summary>
+    /// Corre el aviso de vencidos y deja su ejecución: fallida si algún cliente falló, con los conteos en el detalle. Como <see cref="ITareasProgramadas.EjecutarAsync"/>, no propaga fallas;
+    /// devuelve nulo si la vuelta entera falló.
+    /// </summary>
+    public async Task<ResultadoDeAvisoDeVencidos?> EjecutarAvisoDeVencidosAsync(ITareasProgramadas tareas, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(tareas);
+        var inicio = reloj.Ahora;
+        ResultadoDeAvisoDeVencidos resultado;
+#pragma warning disable CA1031 // La falla queda registrada en la ejecución de la tarea; solo la parada del servidor se propaga.
+        try
+        {
+            resultado = await AvisarClientesVencidosAsync(cancelacion);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException || !cancelacion.IsCancellationRequested)
+        {
+            await tareas.RegistrarAsync(TareaDeVencidos, false, ex.GetType().Name, inicio, reloj.Ahora, cancelacion);
+            return null;
+        }
+#pragma warning restore CA1031
+
+        await tareas.RegistrarAsync(TareaDeVencidos, resultado.Fallos.Count == 0, resultado.Detalle, inicio, reloj.Ahora, cancelacion);
+        return resultado;
+    }
 
     /// <summary>Compara el saldo de cada documento por cobrar y de cada saldo a favor con la suma de su libro y deja el resultado en <c>fin_verificacion</c>.</summary>
     public async Task<IReadOnlyList<ResultadoDeVerificacionDeCobranza>> VerificarSaldosAsync(CancellationToken cancelacion)
@@ -72,65 +109,78 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
 
     /// <summary>
     /// Publica <c>fin.credito.bloqueado</c> (motivo <c>vencido</c>) una sola vez cuando un cliente pasa a tener un documento vencido; al dejar de tenerlo, la marca se limpia sin evento.
-    /// «Hoy» es la fecha universal de ayer: sin sesión no hay zona de la sucursal que consultar (pendiente de CORE), y la fecha más conservadora nunca adelanta un aviso. Devuelve cuántos avisó.
+    /// «Hoy» es la fecha universal de ayer: sin sesión no hay zona de la sucursal que consultar (pendiente de CORE), y la fecha más conservadora nunca adelanta un aviso. Cada cliente va en su
+    /// transacción: si uno falla se revierte solo el suyo, se anota y se sigue con los demás.
     /// </summary>
-    public async Task<int> AvisarClientesVencidosAsync(CancellationToken cancelacion)
+    public async Task<ResultadoDeAvisoDeVencidos> AvisarClientesVencidosAsync(CancellationToken cancelacion)
     {
         var hoy = DateOnly.FromDateTime(reloj.Ahora.UtcDateTime.AddDays(-1));
         var lineas = (await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await sql.ListarAsync(
                 "SELECT l.empresa_id, l.tercero_id FROM fin_linea_credito l WHERE l.bloqueo_vencido = 1 OR EXISTS "
-                + "(SELECT 1 FROM fin_documento_cobrar d WHERE d.empresa_id = l.empresa_id AND d.tercero_id = l.tercero_id AND d.saldo > 0)",
+                + "(SELECT 1 FROM fin_documento_cobrar d WHERE d.empresa_id = l.empresa_id AND d.tercero_id = l.tercero_id AND d.saldo > 0) ORDER BY l.empresa_id, l.tercero_id",
                 l => (Empresa: l.GetGuid(0), Tercero: l.GetGuid(1)), ct)),
             cancelacion)).Valor;
         var avisados = 0;
+        var fallos = new List<FalloDeAviso>();
         foreach (var (empresa, tercero) in lineas)
         {
-            var avisado = await operacion.EjecutarAsync(
-                async ct =>
-                {
-                    // El candado del cliente se toma primero, como en toda operación suya: nadie más mueve su dinero mientras se decide el aviso.
-                    var cliente = await libro.BloquearClienteAsync(empresa, tercero, ct);
-                    if (cliente.Linea is null)
+#pragma warning disable CA1031 // Un cliente que falla no deja sin aviso a los siguientes: se cuenta y se reporta en la ejecución de la tarea.
+            try
+            {
+                var avisado = await operacion.EjecutarAsync(
+                    async ct =>
                     {
+                        // El candado del cliente se toma primero, como en toda operación suya: nadie más mueve su dinero mientras se decide el aviso.
+                        var cliente = await libro.BloquearClienteAsync(empresa, tercero, ct);
+                        if (cliente.Linea is null)
+                        {
+                            return Resultado.Correcto(false);
+                        }
+
+                        var marcas = await sql.ListarAsync(
+                            "SELECT limite, bloqueo_vencido FROM fin_linea_credito WHERE empresa_id = @e AND tercero_id = @t", l => (Limite: l.GetDecimal(0), Marca: l.GetBoolean(1)), ct, ("@e", empresa), ("@t", tercero));
+                        var linea = marcas[0];
+
+                        var abiertos = await sql.ListarAsync(
+                            "SELECT sucursal_id, vence, saldo FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t AND saldo > 0 ORDER BY vence, id",
+                            l => (Sucursal: l.GetGuid(0), Vence: Lectura.Dia(l, 1), Saldo: l.GetDecimal(2)), ct, ("@e", empresa), ("@t", tercero));
+                        var gracia = 0;
+                        if (abiertos.Count > 0)
+                        {
+                            var p = await parametros.ObtenerAsync(CalculoDeCredito.ParametroDiasDeGracia, abiertos[0].Sucursal, ct);
+                            gracia = p.EsCorrecto && int.TryParse(p.Valor.Valor, out var dias) && dias >= 0 ? dias : 0;
+                        }
+
+                        var vencidos = abiertos.Where(d => ReglasDeFinanzas.EstaVencido(d.Saldo, d.Vence, gracia, hoy)).ToList();
+                        if (vencidos.Count > 0 && !linea.Marca)
+                        {
+                            _ = await sql.EjecutarAsync("UPDATE fin_linea_credito SET bloqueo_vencido = 1 WHERE empresa_id = @e AND tercero_id = @t", ct, ("@e", empresa), ("@t", tercero));
+                            await registro.EventoAsync(
+                                new Actor(empresa, vencidos[0].Sucursal, null, null), EventosDeFinanzas.CreditoBloqueado,
+                                new { terceroId = tercero, motivo = "vencido", saldo = abiertos.Sum(d => d.Saldo), limite = linea.Limite }, ct);
+                            return Resultado.Correcto(true);
+                        }
+
+                        if (vencidos.Count == 0 && linea.Marca)
+                        {
+                            _ = await sql.EjecutarAsync("UPDATE fin_linea_credito SET bloqueo_vencido = 0 WHERE empresa_id = @e AND tercero_id = @t", ct, ("@e", empresa), ("@t", tercero));
+                        }
+
                         return Resultado.Correcto(false);
-                    }
-
-                    var marcas = await sql.ListarAsync(
-                        "SELECT limite, bloqueo_vencido FROM fin_linea_credito WHERE empresa_id = @e AND tercero_id = @t", l => (Limite: l.GetDecimal(0), Marca: l.GetBoolean(1)), ct, ("@e", empresa), ("@t", tercero));
-                    var linea = marcas[0];
-
-                    var abiertos = await sql.ListarAsync(
-                        "SELECT sucursal_id, vence, saldo FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t AND saldo > 0 ORDER BY vence, id",
-                        l => (Sucursal: l.GetGuid(0), Vence: Lectura.Dia(l, 1), Saldo: l.GetDecimal(2)), ct, ("@e", empresa), ("@t", tercero));
-                    var gracia = 0;
-                    if (abiertos.Count > 0)
-                    {
-                        var p = await parametros.ObtenerAsync(CalculoDeCredito.ParametroDiasDeGracia, abiertos[0].Sucursal, ct);
-                        gracia = p.EsCorrecto && int.TryParse(p.Valor.Valor, out var dias) && dias >= 0 ? dias : 0;
-                    }
-
-                    var vencidos = abiertos.Where(d => ReglasDeFinanzas.EstaVencido(d.Saldo, d.Vence, gracia, hoy)).ToList();
-                    if (vencidos.Count > 0 && !linea.Marca)
-                    {
-                        _ = await sql.EjecutarAsync("UPDATE fin_linea_credito SET bloqueo_vencido = 1 WHERE empresa_id = @e AND tercero_id = @t", ct, ("@e", empresa), ("@t", tercero));
-                        await registro.EventoAsync(
-                            new Actor(empresa, vencidos[0].Sucursal, null, null), EventosDeFinanzas.CreditoBloqueado,
-                            new { terceroId = tercero, motivo = "vencido", saldo = abiertos.Sum(d => d.Saldo), limite = linea.Limite }, ct);
-                        return Resultado.Correcto(true);
-                    }
-
-                    if (vencidos.Count == 0 && linea.Marca)
-                    {
-                        _ = await sql.EjecutarAsync("UPDATE fin_linea_credito SET bloqueo_vencido = 0 WHERE empresa_id = @e AND tercero_id = @t", ct, ("@e", empresa), ("@t", tercero));
-                    }
-
-                    return Resultado.Correcto(false);
-                },
-                cancelacion);
-            avisados += avisado.Valor ? 1 : 0;
+                    },
+                    cancelacion);
+                avisados += avisado.Valor ? 1 : 0;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancelacion.IsCancellationRequested)
+            {
+                // Lo que el intento dejó en memoria no pasa al cliente siguiente.
+                operacion.PrepararReintento();
+                fallos.Add(new FalloDeAviso(empresa, tercero, ex));
+            }
+#pragma warning restore CA1031
         }
 
-        return avisados;
+        return new ResultadoDeAvisoDeVencidos(avisados, fallos);
     }
 }
