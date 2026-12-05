@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 11:58 p.m.:** IT-281 (`SaldosIniciales.cs` y sus pruebas, SPEC-FIN-001, `nucleo/finanzas/finanzas.tipos.ts`; sobre IT-260).
+
 **2026-12-04, 11:55 p.m.:** IT-280 (`credito/estado-cuenta.ts`, `ventas/regla-formulario.ts` y `reglas.ts`, `reportes/formato.ts` y specs).
 
 **2026-12-04, 11:48 p.m.:** IT-279 (Compras backend y pruebas, pruebas de Reportes; sobre IT-277).
