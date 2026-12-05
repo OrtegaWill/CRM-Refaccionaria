@@ -11,7 +11,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**2026-12-05, 01:40:** IT-285 (`nucleo/finanzas/finanzas.servicio.ts`, `app/credito/`, `Reembolsos.cs` y su prueba, SPEC-FIN-001; sobre IT-283). IT-286 (prueba nueva en `Pruebas/Integracion/Fiscal/`).
+**2026-12-05, 01:40:** IT-285 (`nucleo/finanzas/finanzas.servicio.ts`, `app/credito/`, `Reembolsos.cs` y su prueba, SPEC-FIN-001; sobre IT-283). IT-286 (prueba nueva en `Pruebas/Integracion/Fiscal/` y la tarea de revisión de notas en Fiscal; sobre IT-261).
 
 **2026-12-05, 01:25:** IT-284 (`app/ventas/venta-mostrador.ts`, `cobro.ts` y specs).
 
