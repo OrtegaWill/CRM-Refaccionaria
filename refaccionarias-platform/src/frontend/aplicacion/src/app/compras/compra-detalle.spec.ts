@@ -15,7 +15,14 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { CONCEPTO_A, atender428, configurarInv, solicitud428 } from '../../pruebas/inv';
+import {
+  CONCEPTO_A,
+  atender428,
+  configurarInv,
+  elegirOpcion,
+  responderAlmacenes,
+  solicitud428,
+} from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { Compras } from './compras';
 import {
@@ -183,6 +190,17 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     q.flush({ ...RECEPCION, lineas: [] });
   });
 
+  it('al cerrarse la captura sin devolver compra (pudo quedar registrada) la lista se vuelve a leer', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar compra')?.click();
+    await m.esperar();
+    boton(panel(), 'Cancelar')?.click();
+    await m.esperar();
+    m.ctl.expectOne(URL).flush(pagina([{ ...COMPRA, folio: 'CP-0002' }]));
+    await m.esperar();
+    expect(m.el.textContent).toContain('CP-0002');
+  });
+
   it('sin ningún permiso de COM dice que no hay permiso y no pide nada', async () => {
     const ctl = configurarInv();
     await conSesion(ctl, permisos('inv.existencia.consultar'));
@@ -288,6 +306,45 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
     await m.esperar();
     expect(m.ctl.match(`${COM}/compras/cp-1/recepciones`)).toHaveLength(1);
+  });
+
+  async function recibirConAlmacenes(compra: object) {
+    const m = await montar([...PERMISOS_COM_TODOS, 'inv.existencia.consultar']);
+    boton(m.el, 'Ver compra CP-0001')?.click();
+    await m.esperar();
+    responderAlmacenes(m.ctl);
+    m.ctl.expectOne(`${COM}/compras/cp-1`).flush(compra);
+    m.ctl.expectOne(RECEPCIONES).flush(pagina([], 200));
+    await m.esperar();
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    return m;
+  }
+
+  it('H2: al recibir se elige el almacén de destino y, si lo dañado entra a inventario, el de dañados; viajan', async () => {
+    const m = await recibirConAlmacenes({ ...COMPRA, danadosDestino: 'noVendible' });
+    await elegirOpcion(m.esperar, panel(), 'Almacén de destino', 'AL1');
+    await elegirOpcion(m.esperar, panel(), 'Almacén de lo dañado', 'AL2');
+    expect(await violacionesAxe(capa())).toEqual([]);
+    escribir(entradas()[0], '2');
+    escribir(danadas()[1], '1');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/compras/cp-1/recepciones`);
+    const b = q.request.body as { almacenId: string; lineas: Record<string, unknown>[] };
+    expect(b.almacenId).toBe('al-1');
+    expect(b.lineas[0]).not.toHaveProperty('almacenDanadosId');
+    expect(b.lineas[1]['almacenDanadosId']).toBe('al-2');
+  });
+
+  it('H2: sin elegir no viaja ningún almacén, y sin «noVendible» no se pregunta el de dañados', async () => {
+    const m = await recibirConAlmacenes(COMPRA);
+    expect(panel().querySelectorAll('[data-almacenes] ui-selector')).toHaveLength(1);
+    escribir(danadas()[0], '1');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/compras/cp-1/recepciones`);
+    expect(JSON.stringify(q.request.body)).not.toMatch(/almacen/i);
   });
 
   /** La compra parcial con otras cifras en la primera línea y el destino de lo dañado que manda el servidor. */

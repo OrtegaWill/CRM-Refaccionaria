@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -57,24 +58,34 @@ async function elegirProveedor(m: Awaited<ReturnType<typeof montar>>) {
   await elegirOpcion(m.esperar, panel(), 'Proveedor', 'Proveedor de prueba');
 }
 
-async function agregarLinea(
+async function capturarLinea(
   m: Awaited<ReturnType<typeof montar>>,
+  concepto: typeof CONCEPTO_A,
   cantidad: string,
   costo: string,
+  q = 'COD',
 ) {
-  escribir(panel().querySelector('app-selector-concepto ui-busqueda input'), 'COD');
+  escribir(panel().querySelector('app-selector-concepto ui-busqueda input'), q);
   await esperarMs(400);
   await m.esperar();
-  m.ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=COD`).flush(pagina([CONCEPTO_A], 20));
+  m.ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=${q}`).flush(pagina([concepto], 20));
   await m.esperar();
   await elegirOpcion(
     m.esperar,
     panel().querySelector('app-selector-concepto') as HTMLElement,
     'Producto',
-    'COD-001',
+    concepto.codigo,
   );
   escribir(campoPorEtiqueta(panel(), 'Cantidad'), cantidad);
   escribir(campoPorEtiqueta(panel(), 'Costo unitario'), costo);
+}
+
+async function agregarLinea(
+  m: Awaited<ReturnType<typeof montar>>,
+  cantidad: string,
+  costo: string,
+) {
+  await capturarLinea(m, CONCEPTO_A, cantidad, costo);
   boton(panel(), 'Agregar producto')?.click();
   await m.esperar();
   m.ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
@@ -243,6 +254,53 @@ describe('Registrar compra (IT-038; SPEC-COM-001 §5.1, FR-COM-002, BR-COM-002)'
     boton(panel(), 'Agregar producto')?.click();
     await m.esperar();
     expect(panel().textContent).toContain('punto decimal');
+  });
+
+  it('C1: doble «Agregar» sin la etiqueta en memoria deja una sola línea; mientras tanto no se registra', async () => {
+    const m = await montar();
+    await elegirProveedor(m);
+    escribir(campoPorEtiqueta(panel(), 'Documento del proveedor'), 'F-100');
+    await agregarLinea(m, '1', '2');
+    const otro = { ...CONCEPTO_A, id: 'c-2', codigo: 'COD-002' };
+    await capturarLinea(m, otro, '3', '4', 'COD-002');
+    const agregar = panel().querySelector('[data-agregar-linea]') as HTMLButtonElement;
+    const registrar = panel().querySelector('[data-registrar]') as HTMLButtonElement;
+    agregar.click();
+    agregar.click();
+    await m.esperar();
+    expect(agregar.disabled).toBe(true);
+    expect(registrar.disabled).toBe(true);
+    // Enter en un campo envía el formulario sin pasar por el botón.
+    panel()
+      .querySelector('form')
+      ?.dispatchEvent(new Event('submit', { cancelable: true }));
+    await m.esperar();
+    m.ctl.expectNone(`${COM}/compras`);
+    const pedidas = m.ctl.match(`${API}/cat/conceptos/c-2`);
+    expect(pedidas.length).toBe(1);
+    pedidas[0].flush(otro);
+    await m.esperar();
+    expect(panel().querySelectorAll('[data-linea]').length).toBe(2);
+    expect(agregar.disabled).toBe(false);
+    expect(registrar.disabled).toBe(false);
+  });
+
+  it('C2: «ya estaba registrada» sin poder leer la compra: avisa que quedó registrada y cierra', async () => {
+    const m = await montar();
+    const aviso = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    await elegirProveedor(m);
+    escribir(campoPorEtiqueta(panel(), 'Documento del proveedor'), 'F-100');
+    await agregarLinea(m, '1', '2');
+    (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${COM}/compras`);
+    const { compraId } = q.request.body as { compraId: string };
+    q.flush({ codigo: 'com.compra.ya_registrada' }, { status: 409, statusText: 'Conflict' });
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/compras/${compraId}`).error(new ProgressEvent('error'));
+    await m.esperar();
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+    expect(aviso).toHaveBeenCalledWith('La compra quedó registrada');
   });
 
   it('axe: el formulario', async () => {
