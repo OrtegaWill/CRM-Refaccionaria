@@ -173,6 +173,26 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
       .flush(pag([]));
   });
 
+  it('H-7 (SPEC-CRM-001 §6.1 punto 5): «Sin responsable» solo en Abiertas; en Cerradas se oculta, se apaga y no pide sinResponsable', async () => {
+    const m = await montar(permisosCrm(REGISTRAR, TODAS), { alcance: 'equipo' });
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=abierta`).flush(pag([TAREA]));
+    m.ctl.expectOne((r) => r.url === `${CRM}/responsables`).flush(pag([{ id: 'u-2', nombre: 'Marta Prueba' }]));
+    await asentar(m.f);
+    (m.el.querySelector('[data-sin-responsable]') as HTMLInputElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&sinResponsable=true&estado=abierta`)
+      .flush(pag([]));
+    await asentar(m.f);
+    Array.from(m.el.querySelectorAll<HTMLElement>('[role="radio"]'))
+      .find((r) => (r.textContent ?? '').includes('Cerradas'))
+      ?.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-sin-responsable]')).toBeNull();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=cerrada`).flush(pag([]));
+    await asentar(m.f);
+  });
+
   it('el panel de la tarea abre, y no hay axe violaciones con el panel abierto', async () => {
     const m = await montar();
     await cargar(m);
