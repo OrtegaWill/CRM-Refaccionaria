@@ -75,9 +75,22 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
         </ui-estado-vacio>
       } @else {
         <div class="herramientas">
-          <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
-          <ui-campo etiqueta="Desde (AAAA-MM-DD, opcional)" [(valor)]="desde" />
-          <ui-campo etiqueta="Hasta (AAAA-MM-DD, opcional)" [(valor)]="hasta" />
+          <app-selector-tercero
+            etiqueta="Cliente"
+            rol="cliente"
+            [valor]="clienteId()"
+            (valorChange)="cambiarCliente($event)"
+          />
+          <ui-campo
+            etiqueta="Desde (AAAA-MM-DD, opcional)"
+            [valor]="desde()"
+            (valorChange)="cambiarDesde($event)"
+          />
+          <ui-campo
+            etiqueta="Hasta (AAAA-MM-DD, opcional)"
+            [valor]="hasta()"
+            (valorChange)="cambiarHasta($event)"
+          />
           <button
             uiBoton
             type="button"
@@ -225,6 +238,30 @@ export class EstadoDeCuenta {
   protected dia = diaDelEquipo;
   protected tipo = etiquetaDeMovimiento;
   private numero = 0;
+
+  protected cambiarCliente(id: string | null): void {
+    this.clienteId.set(id);
+    this.descartarConsulta();
+  }
+
+  protected cambiarDesde(texto: string): void {
+    this.desde.set(texto);
+    this.descartarConsulta();
+  }
+
+  protected cambiarHasta(texto: string): void {
+    this.hasta.set(texto);
+    this.descartarConsulta();
+  }
+
+  /** Con otro filtro, lo pintado y lo que venga en camino son de otra consulta: no se enseñan ni se imprimen. */
+  private descartarConsulta(): void {
+    this.numero++;
+    this.estado.set(null);
+    this.error.set(null);
+    this.cargando.set(false);
+    this.falloImpresion.set(false);
+  }
 
   protected async consultar(): Promise<void> {
     const id = this.clienteId();
