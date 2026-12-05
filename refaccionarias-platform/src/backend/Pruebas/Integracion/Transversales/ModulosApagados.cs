@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -23,11 +24,17 @@ internal static partial class ModulosApagados
         }
     }
 
-    /// <summary>Todas las rutas que el anfitrión publica bajo el módulo responden 403 <c>core.modulo.deshabilitado</c>. Devuelve cuántas se probaron.</summary>
+    /// <summary>
+    /// Todas las rutas que el anfitrión publica bajo el módulo responden 403 <c>core.modulo.deshabilitado</c>, salvo el GET de las marcadas
+    /// como lectura histórica (DEC-212), que comprueban las pruebas de lectura histórica de cada módulo. Devuelve cuántas se probaron.
+    /// </summary>
     public static async Task<int> ExigirRutasNegadasAsync(this EscenarioDeSesion e, string token, string modulo)
     {
         var rutas = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
-            .Select(r => (Ruta: "/" + r.RoutePattern.RawText!.TrimStart('/'), Metodos: r.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []))
+            .Select(r => (
+                Ruta: "/" + r.RoutePattern.RawText!.TrimStart('/'),
+                Metodos: (r.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [])
+                    .Where(m => !(m == "GET" && r.Metadata.GetMetadata<MetadatoLecturaHistorica>() is not null)).ToList()))
             .Where(r => r.Ruta.StartsWith($"/api/v1/{modulo}/", StringComparison.Ordinal))
             .ToList();
         var probadas = 0;

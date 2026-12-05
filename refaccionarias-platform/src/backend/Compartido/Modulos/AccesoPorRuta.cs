@@ -11,6 +11,13 @@ public sealed record MetadatoAcceso(AccesoRuta Acceso);
 /// </summary>
 public sealed record MetadatoDeModulo(string Codigo);
 
+/// <summary>
+/// Marca de lectura histórica (SPEC-CORE-002, D-12; DEC-212, N-13): con el módulo de la ruta deshabilitado, el canal deja pasar solo las
+/// rutas <c>GET</c> con esta marca. No sustituye al acceso: la ruta sigue declarando <c>ConPermiso</c> o <c>ConSesion</c>, y la marca solo
+/// salta la comprobación del módulo. El arranque la rechaza en una ruta que no sea <c>GET</c> y en las de CORE y SYN.
+/// </summary>
+public sealed record MetadatoLecturaHistorica;
+
 /// <summary>Forma de declarar el acceso de una ruta al mapearla. Sin una de las dos, el servidor no arranca.</summary>
 public static class AccesoPorRutaExtensiones
 {
@@ -28,6 +35,14 @@ public static class AccesoPorRutaExtensiones
     public static TBuilder ConSesion<TBuilder>(this TBuilder ruta, bool permiteConCambioDeContrasenaPendiente = false)
         where TBuilder : IEndpointConventionBuilder =>
         ruta.WithMetadata(new MetadatoAcceso(AccesoRuta.ConSesionSola(permiteConCambioDeContrasenaPendiente)));
+
+    /// <summary>
+    /// La ruta <c>GET</c> sigue disponible con su módulo deshabilitado, para consultar lo ya registrado (lista aprobada por DEC-212).
+    /// Una ruta nueva nace sin esta marca y, por tanto, negada con el módulo apagado.
+    /// </summary>
+    public static TBuilder LecturaHistorica<TBuilder>(this TBuilder ruta)
+        where TBuilder : IEndpointConventionBuilder =>
+        ruta.WithMetadata(new MetadatoLecturaHistorica());
 
     public static TBuilder SinSesion<TBuilder>(this TBuilder ruta)
         where TBuilder : IEndpointConventionBuilder =>
