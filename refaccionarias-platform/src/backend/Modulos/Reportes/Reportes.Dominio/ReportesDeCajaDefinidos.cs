@@ -49,11 +49,11 @@ public static class ReportesDeCajaDefinidos
         {
             [string.Empty] =
             [
-                new("cliente", "Cliente", "texto"), new("documentos", "Documentos", "entero"), new("saldo", "Saldo", "importe"), new("porVencer", "Por vencer", "importe"), new("vencido", "Vencido", "importe"),
+                new("cliente", "Cliente", "texto"), new("documentos", "Documentos", "entero"), new("saldo", "Saldo", "importe"), new("saldoDeSaldosIniciales", "De saldos iniciales", "importe"), new("porVencer", "Por vencer", "importe"), new("vencido", "Vencido", "importe"),
                 new("diasMaximo", "Días máximo vencido", "entero"), new("limite", "Límite de crédito", "importe"), new("saldoAFavor", "Saldo a favor", "importe"),
             ],
         },
-        "-vencido", null, [TotalDeReporte.DeTodo("clientes"), .. TotalDeReporte.Sumas("documentos", "saldo", "porVencer", "vencido", "saldoAFavor")]);
+        "-vencido", null, [TotalDeReporte.DeTodo("clientes"), .. TotalDeReporte.Sumas("documentos", "saldo", "saldoDeSaldosIniciales", "porVencer", "vencido", "saldoAFavor")]);
 
     public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [Cortes, Cobros, Cartera];
 }

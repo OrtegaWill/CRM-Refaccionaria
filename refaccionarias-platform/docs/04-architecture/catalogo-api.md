@@ -180,6 +180,13 @@ INV y COM: rutas construidas (§10).
 - `POST /com/compras` y `PUT /com/compras/{id}`: un `almacenId` (al crear, o distinto del guardado al cambiar) que no existe, no es de la sucursal o está inactivo: 422 `com.almacen.no_valido`. Cambiar `proveedorId` sin `lineas` cuando alguna conservada trae `productoProveedorId` de otro proveedor: 422 `core.datos_invalidos`.
 - `lineaId`, `recepcionLineaId` o `devolucionLineaId` ya usado en otro registro: 422 `core.datos_invalidos` en `lineas[i].…`; no se guarda nada.
 
+**Compras: lo dañado y el último costo (C-02 y C-04, DEC-213, IT-259).** Sin rutas ni códigos nuevos.
+
+- Recepciones con `com.danados_destino = noVendible`: buenas más dañadas por encima de lo pendiente, o dañadas acumuladas por encima de lo comprado, piden la misma autorización que recibir de más (428 `com.recepcion.autorizar`, con la tolerancia); `exceso` de la línea incluye ese sobrante.
+- `GET`, `POST` y `PUT /com/productos-proveedor`: `ultimoCosto` es el de la sucursal de la sesión; sin recepciones en ella se omite.
+- `GET /com/compras/{id}` (DEC-216, IT-271): agrega `danadosDestino`, `soloDiferencia` (también sin valor) o `noVendible`, el de `com.danados_destino` en la sucursal de la sesión, para el aviso previo de exceso. La lista y las demás respuestas no lo mandan.
+- Con COM apagado (DEC-212, IT-271) responden, con su permiso de siempre, los `GET` de `/com/productos-proveedor`, `/com/compras`, `/com/compras/{id}/recepciones`, `/com/recepciones/{id}`, `/com/devoluciones` (lista y detalle donde aplica) y `/com/costos-historial`; la sugerencia de compra y las escrituras, 403 `core.modulo.deshabilitado`.
+
 **Reservas y conteos (DEC-195 y DEC-196, IT-160).** Sin rutas nuevas; errores nuevos, todos 422:
 
 - `POST /com/recepciones/{id}/corregir`: si la corrección dejaría la existencia por debajo de lo reservado, `com.recepcion.correccion_afecta_reservas`, con `existencia`, `reservado`, `disponible`, `faltante`, `reservas` (`reservaId`, `origen` { `tipo`, `id`, `lineaId` }, `pendiente`) y `recepcionLineaId`. Primero se liberan o reducen las reservas. El contrato interno de compensación de INV responde `inv.compensacion.afecta_reservas`, que COM traduce al código anterior.
@@ -909,7 +916,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
-18 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8).
+18 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8). `cartera` trae además `saldoDeSaldosIniciales` (columna y total): la parte de `saldo` que viene de saldos iniciales (SPEC-FIN-001 T-SI-4).
 
 ## 11. Códigos de error construidos, por módulo
 

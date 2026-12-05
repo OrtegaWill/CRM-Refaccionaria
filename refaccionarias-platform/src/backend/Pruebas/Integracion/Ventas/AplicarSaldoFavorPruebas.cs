@@ -21,7 +21,7 @@ public sealed class AplicarSaldoFavorPruebas(MySqlDesechable mysql) : PruebaDeIn
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_VEN003_aplicar_el_saldo_a_favor_usa_el_mas_antiguo_primero_sin_pasar_del_saldo_del_documento_ni_del_cliente()
+    public async Task CP_VEN_52_AC_VEN003_aplicar_el_saldo_a_favor_usa_el_mas_antiguo_primero_sin_pasar_del_saldo_del_documento_ni_del_cliente()
     {
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         using var marco = m.E;

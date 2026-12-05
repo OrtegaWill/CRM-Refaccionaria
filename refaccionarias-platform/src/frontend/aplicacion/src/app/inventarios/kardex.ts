@@ -19,6 +19,12 @@ import { PERMISOS_INV } from './permisos';
 
 const TAMANO = 50;
 
+/** «Hasta D» incluye todo el día D del equipo, al milisegundo que filtra el servidor (como DEC-218). */
+function finDelDia(dia: string): string | undefined {
+  const inicio = aFechaIso(dia);
+  return inicio ? new Date(new Date(inicio).setHours(23, 59, 59, 999)).toISOString() : undefined;
+}
+
 /**
  * Kardex de un producto en un almacén (IT-030; SPEC-INV-001 §5.1, FR-INV-005): el libro de movimientos, del más antiguo
  * al más reciente (o al revés), con el saldo que dejó cada uno y su vínculo de compensación. Es solo lectura: un
@@ -197,8 +203,7 @@ export class Kardex {
       conceptoId: this.datos.saldo.conceptoId,
       almacenId: this.datos.saldo.almacenId,
       desde: this.desde().trim() ? (aFechaIso(this.desde().trim()) ?? undefined) : undefined,
-      // `hasta` incluye todo ese día.
-      hasta: hasta ? (aFechaIso(`${hasta} 23:59`) ?? undefined) : undefined,
+      hasta: hasta ? finDelDia(hasta) : undefined,
       tipo: this.tipo() || undefined,
       orden: this.recientePrimero() ? '-creadoEn' : undefined,
     });

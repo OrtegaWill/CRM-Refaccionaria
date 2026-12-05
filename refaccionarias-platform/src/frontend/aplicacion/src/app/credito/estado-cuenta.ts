@@ -10,6 +10,7 @@ import type {
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { esFecha } from '../inventarios/comun-inv';
+import { mostrarFecha } from '../ter-cat/comun';
 import { escaparHtml, ImpresionServicio } from '../ventas/impresion';
 import {
   ETIQUETA_DE_MOVIMIENTO,
@@ -29,13 +30,16 @@ export function etiquetaDeMovimiento(x: MovimientoDeCuenta): string {
   return x.tipo === 'cargo' ? marca : `${base} (${MARCA_DE_SALDO_INICIAL.toLowerCase()})`;
 }
 
+/** `fecha` de un movimiento es un instante en UTC: se dice el día del equipo. `vence` y `fechaDocumento` ya son solo fecha. */
+const diaDelEquipo = (instante: string) => mostrarFecha(instante).slice(0, 10);
+
 /** La página que se imprime: todo escapado y sin estilos externos. Los importes son los que dijo el servidor. */
 export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
   const m = (n: number) => escaparHtml(importeFin(n, e.moneda));
   const filas = e.movimientos
     .map(
       (x) =>
-        `<tr><td>${escaparHtml(x.fecha.slice(0, 10))}</td><td>${escaparHtml(etiquetaDeMovimiento(x))}</td><td>${escaparHtml(x.documento.folio)}</td><td class="c">${x.cargo ? m(x.cargo) : ''}</td><td class="c">${x.abono ? m(x.abono) : ''}</td><td class="c">${m(x.saldo)}</td></tr>`,
+        `<tr><td>${escaparHtml(diaDelEquipo(x.fecha))}</td><td>${escaparHtml(etiquetaDeMovimiento(x))}</td><td>${escaparHtml(x.documento.folio)}</td><td class="c">${x.cargo ? m(x.cargo) : ''}</td><td class="c">${x.abono ? m(x.abono) : ''}</td><td class="c">${m(x.saldo)}</td></tr>`,
     )
     .join('');
   const abiertos = e.documentosAbiertos
@@ -144,7 +148,7 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
             <tbody>
               @for (x of e.movimientos; track $index) {
                 <tr data-movimiento>
-                  <td>{{ x.fecha.slice(0, 10) }}</td>
+                  <td>{{ dia(x.fecha) }}</td>
                   <td>{{ tipo(x) }}</td>
                   <td>{{ x.documento.folio }}</td>
                   <td>{{ x.referencia ?? '' }}</td>
@@ -218,6 +222,7 @@ export class EstadoDeCuenta {
   protected readonly sinCredito = MENSAJE_SIN_CREDITO;
   protected importe = importeFin;
   protected dias = diasVencidos;
+  protected dia = diaDelEquipo;
   protected tipo = etiquetaDeMovimiento;
   private numero = 0;
 

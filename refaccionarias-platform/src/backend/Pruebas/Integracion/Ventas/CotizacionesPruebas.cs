@@ -272,7 +272,7 @@ public sealed class CotizacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_VEN_06_vencida_no_conserva_precios_ni_se_convierte_aunque_la_tarea_no_haya_corrido_y_la_tarea_vence_una_vez_y_se_pierde_con_motivo()
+    public async Task CP_VEN_51_AC_VEN_06_vencida_no_conserva_precios_ni_se_convierte_aunque_la_tarea_no_haya_corrido_y_la_tarea_vence_una_vez_y_se_pierde_con_motivo()
     {
         var m = await PrepararAsync();
         using var e = m.E;
@@ -335,7 +335,7 @@ public sealed class CotizacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_VEN_06_la_tarea_vence_cada_cotizacion_en_el_dia_local_de_su_sucursal_con_zonas_distintas()
+    public async Task CP_VEN_51_AC_VEN_06_la_tarea_vence_cada_cotizacion_en_el_dia_local_de_su_sucursal_con_zonas_distintas()
     {
         var m = await PrepararAsync();
         using var e = m.E;
