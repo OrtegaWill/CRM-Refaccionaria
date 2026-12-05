@@ -150,20 +150,31 @@ internal sealed class RepositorioDesafios(SincronizacionContexto contexto) : IRe
             cancelacion);
         return filas == 1;
     }
+
+    public async Task DarPorContestadoAsync(Guid pcId, byte[] resumen, CancellationToken cancelacion) =>
+        _ = await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE syn_desafio SET origen = NULL WHERE pc_id = {pcId} AND resumen = {resumen}", cancelacion);
+
+    public async Task<DateTimeOffset?> UltimoSinContestarAsync(string origen, CancellationToken cancelacion) =>
+        await contexto.Desafios.AsNoTracking().Where(d => d.Origen == origen).OrderByDescending(d => d.CreadoEn)
+            .Select(d => (DateTimeOffset?)d.CreadoEn).FirstOrDefaultAsync(cancelacion);
+
+    public Task<int> ContarSinContestarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion) =>
+        contexto.Desafios.AsNoTracking().CountAsync(d => d.Origen == origen && d.CreadoEn >= desde && d.CreadoEn <= hasta, cancelacion);
 }
 
-internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto contexto, IConexionOperacion operacion) : IRepositorioIntentosDeActivacion
+internal sealed class CandadoPorClave(IConexionOperacion operacion) : ICandadoPorClave
 {
     private const int SegundosDeEsperaDelCandado = 10;
 
     // El nombre es de toda la instancia de MySQL: incluye la base. SHA2 de 256 bits cabe en los 64 caracteres que admite.
-    private const string Nombre = "SHA2(CONCAT_WS(':', 'syn.activacion', DATABASE(), @origen), 256)";
+    private const string Nombre = "SHA2(CONCAT_WS(':', @ambito, DATABASE(), @clave), 256)";
 
-    public async Task<T> EnExclusivaPorOrigenAsync<T>(string origen, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion)
+    public async Task<T> EnExclusivaAsync<T>(string ambito, string clave, Func<CancellationToken, Task<T>> trabajo, T siOcupado, CancellationToken cancelacion)
     {
         if (operacion.Transaccion is not null)
         {
-            throw new InvalidOperationException("El candado del origen se toma antes de la transacción: soltarlo antes de confirmar no serializa.");
+            throw new InvalidOperationException("El candado se toma antes de la transacción: soltarlo antes de confirmar no serializa.");
         }
 
         if (operacion.Conexion.State != ConnectionState.Open)
@@ -171,7 +182,7 @@ internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto con
             await operacion.Conexion.OpenAsync(cancelacion);
         }
 
-        if (await CandadoAsync($"SELECT GET_LOCK({Nombre}, {SegundosDeEsperaDelCandado})", origen, cancelacion) != 1)
+        if (await CandadoAsync($"SELECT GET_LOCK({Nombre}, {SegundosDeEsperaDelCandado})", ambito, clave, cancelacion) != 1)
         {
             return siOcupado;
         }
@@ -185,22 +196,29 @@ internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto con
             // Si la conexión murió, MySQL ya soltó el candado.
             if (operacion.Conexion.State == ConnectionState.Open)
             {
-                _ = await CandadoAsync($"SELECT RELEASE_LOCK({Nombre})", origen, CancellationToken.None);
+                _ = await CandadoAsync($"SELECT RELEASE_LOCK({Nombre})", ambito, clave, CancellationToken.None);
             }
         }
     }
 
-    private async Task<long> CandadoAsync(string sentencia, string origen, CancellationToken cancelacion)
+    private async Task<long> CandadoAsync(string sentencia, string ambito, string clave, CancellationToken cancelacion)
     {
         await using var comando = operacion.Conexion.CreateCommand();
         comando.CommandText = sentencia;
-        var parametro = comando.CreateParameter();
-        parametro.ParameterName = "@origen";
-        parametro.Value = origen;
-        _ = comando.Parameters.Add(parametro);
-        return await comando.ExecuteScalarAsync(cancelacion) is { } valor and not DBNull ? Convert.ToInt64(valor, CultureInfo.InvariantCulture) : 0;
-    }
+        foreach (var (nombre, valor) in new[] { ("@ambito", ambito), ("@clave", clave) })
+        {
+            var parametro = comando.CreateParameter();
+            parametro.ParameterName = nombre;
+            parametro.Value = valor;
+            _ = comando.Parameters.Add(parametro);
+        }
 
+        return await comando.ExecuteScalarAsync(cancelacion) is { } resultado and not DBNull ? Convert.ToInt64(resultado, CultureInfo.InvariantCulture) : 0;
+    }
+}
+
+internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto contexto) : IRepositorioIntentosDeActivacion
+{
     public async Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion)
     {
         contexto.Intentos.Add(intento);
@@ -213,4 +231,17 @@ internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto con
 
     public Task<int> ContarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion) =>
         contexto.Intentos.AsNoTracking().CountAsync(i => i.Origen == origen && i.OcurridoEn >= desde && i.OcurridoEn <= hasta, cancelacion);
+
+    public async Task<DateTimeOffset?> UltimoDeCodigoAsync(byte[] resumen, CancellationToken cancelacion) =>
+        await contexto.Intentos.AsNoTracking().Where(i => i.ResumenCodigo == resumen).OrderByDescending(i => i.OcurridoEn)
+            .Select(i => (DateTimeOffset?)i.OcurridoEn).FirstOrDefaultAsync(cancelacion);
+
+    public Task<int> ContarDeCodigoAsync(byte[] resumen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion) =>
+        contexto.Intentos.AsNoTracking().CountAsync(i => i.ResumenCodigo == resumen && i.OcurridoEn >= desde && i.OcurridoEn <= hasta, cancelacion);
+
+    public async Task PurgarAsync(DateTimeOffset anterioresA, CancellationToken cancelacion)
+    {
+        var limite = anterioresA.UtcDateTime;
+        _ = await contexto.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM syn_intento_activacion WHERE ocurrido_en < {limite}", cancelacion);
+    }
 }

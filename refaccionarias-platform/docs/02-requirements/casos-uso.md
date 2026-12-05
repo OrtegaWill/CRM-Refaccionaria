@@ -160,12 +160,12 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 ### UC-TAL-09 Cerrar técnicamente y generar el documento comercial
 
 - **Actores**: jefe de taller o asesor; sistema. **Requisitos**: FR-TAL-040, 041; FR-VEN-014, 015.
-- **Flujo principal**: 1) El usuario solicita el cierre técnico. 2) El sistema verifica las condiciones (BR-TAL-011). 3) La orden pasa a Terminada. 4) El sistema genera el documento de venta: mano de obra realizada, refacciones consumidas netas marcadas como surtidas por taller y conceptos; aplica anticipos. 5) La orden pasa a Lista para entrega y se avisa al asesor.
+- **Flujo principal**: 1) El usuario solicita el cierre técnico. 2) El sistema verifica las condiciones (BR-TAL-011). 3) El sistema genera el documento de venta: mano de obra realizada, refacciones consumidas netas marcadas como surtidas por taller y conceptos; aplica anticipos. 4) En la misma transacción la orden pasa a Terminada y a Lista para entrega. 5) La orden aparece así en el tablero (en E2, sin aviso al asesor; SC-026).
 - **FA1 Consumo sin cobro**: cada línea consumida y no cobrada se clasifica como garantía, cortesía o cargo interno.
 - **FA2 Orden rechazada**: el documento contiene solo el cargo por diagnóstico, si aplica; si no hay nada que cobrar, no se genera documento.
 - **EX1 Condiciones incumplidas**: no cierra y lista lo que falta (reservas vivas, piezas sin devolver, actividades abiertas, calidad sin aprobar).
 - **EX2 Se solicita el cierre dos veces**: el documento comercial no se duplica (BR-TAL-012).
-- **RE1 Falla al generar el documento**: la orden permanece en Terminada y el sistema reintenta; no hay estado intermedio con documento a medias.
+- **RE1 Falla al generar el documento**: nada cambia: la orden sigue En control de calidad, sin documento, y el usuario vuelve a solicitar el cierre (SC-026).
 
 ### UC-TAL-10 Cobrar y entregar la unidad
 
