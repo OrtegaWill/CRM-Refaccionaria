@@ -24,7 +24,7 @@ public sealed record FiltroDeProductosProveedor(Guid? ProveedorId, Guid? Concept
 
 /// <summary>
 /// Productos por proveedor (SPEC-COM-001 §5.1, FR-COM-001): son de la empresa. Un solo proveedor principal por concepto: marcar uno desmarca al anterior en la misma transacción. Se desactivan,
-/// no se borran. El último costo sale solo con <c>cat.costo.consultar</c> (se omite, no viaja en <c>null</c>).
+/// no se borran. El último costo es el de la sucursal de la sesión (C-04, DEC-213) y sale solo con <c>cat.costo.consultar</c> (se omite, no viaja en <c>null</c>).
 /// </summary>
 public sealed class AdministrarProductosProveedor(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, ITerceros terceros, IPermisos permisos, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
@@ -33,7 +33,7 @@ public sealed class AdministrarProductosProveedor(
 
     private const string Seleccion =
         "SELECT p.id, p.proveedor_id, p.concepto_id, p.codigo_proveedor, p.es_principal, p.activo, p.version, "
-        + "CASE WHEN @ver = 1 THEN (SELECT h.costo_unitario FROM com_costo_historial h WHERE h.empresa_id = p.empresa_id AND h.proveedor_id = p.proveedor_id AND h.concepto_id = p.concepto_id "
+        + "CASE WHEN @ver = 1 THEN (SELECT h.costo_unitario FROM com_costo_historial h WHERE h.empresa_id = p.empresa_id AND h.sucursal_id = @suc AND h.proveedor_id = p.proveedor_id AND h.concepto_id = p.concepto_id "
         + "ORDER BY h.creado_en DESC, h.id DESC LIMIT 1) ELSE NULL END FROM com_producto_proveedor p ";
 
     private static Fila Mapa(DbDataReader l) => new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), Lectura.TextoONulo(l, 3), l.GetBoolean(4), l.GetBoolean(5), l.GetInt32(6), Lectura.DecimalONulo(l, 7));
@@ -83,7 +83,7 @@ public sealed class AdministrarProductosProveedor(
 
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM com_producto_proveedor p" + where, ct, [.. p]);
         var filas = await sql.ListarAsync(
-            Seleccion + where + " ORDER BY p.creado_en DESC, p.id DESC LIMIT @n OFFSET @o", Mapa, ct, [.. p, ("@ver", ver ? 1 : 0), ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
+            Seleccion + where + " ORDER BY p.creado_en DESC, p.id DESC LIMIT @n OFFSET @o", Mapa, ct, [.. p, ("@ver", ver ? 1 : 0), ("@suc", sesion.SucursalId), ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
         return Resultado.Correcto(new PaginaDeDatos<ProductoProveedorDto>(await ComoDtosAsync(sesion, filas, ct), pagina.Pagina, pagina.Tamano, total));
     }
 
@@ -91,7 +91,7 @@ public sealed class AdministrarProductosProveedor(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var ver = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
-        var f = await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", ver ? 1 : 0));
+        var f = await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", ver ? 1 : 0), ("@suc", sesion.SucursalId));
         return f is null ? Resultado.Fallo<ProductoProveedorDto>(ErroresCompras.NoExiste()) : Resultado.Correcto((await ComoDtosAsync(sesion, [f], ct)).Single());
     }
 
@@ -228,7 +228,7 @@ public sealed class AdministrarProductosProveedor(
                     return Resultado.Fallo<ProductoProveedorDto>(ErroresCompras.DatosInvalidos(errores));
                 }
 
-                var actual = await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e FOR UPDATE", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", 0));
+                var actual = await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e FOR UPDATE", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", 0), ("@suc", sesion.SucursalId));
                 if (actual is null)
                 {
                     return Resultado.Fallo<ProductoProveedorDto>(ErroresCompras.NoExiste());
@@ -236,7 +236,7 @@ public sealed class AdministrarProductosProveedor(
 
                 // Las filas del concepto se bloquean en el orden del identificador, igual que el alta.
                 _ = await sql.ListarAsync("SELECT id FROM com_producto_proveedor WHERE empresa_id = @e AND concepto_id = @c ORDER BY id FOR UPDATE", l => l.GetGuid(0), ct, ("@e", sesion.EmpresaId), ("@c", actual.ConceptoId));
-                actual = (await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", 0)))!;
+                actual = (await sql.PrimeroAsync(Seleccion + "WHERE p.id = @id AND p.empresa_id = @e", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@ver", 0), ("@suc", sesion.SucursalId)))!;
                 if (actual.Version != datos.Version)
                 {
                     return Resultado.Fallo<ProductoProveedorDto>(ErroresCompras.VersionObsoleta());

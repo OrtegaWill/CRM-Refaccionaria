@@ -4,13 +4,15 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 
 ## Rutas (19, `/api/v1/com`)
 - `productos-proveedor`: `GET`, `GET /{id}`, `POST`, `PUT /{id}` (`com.compra.registrar`). Un solo principal por concepto; se desactiva, no se borra.
-- `compras`: `POST` (con `recepcionInmediata`), `GET`, `GET /{id}` (cualquiera de `com.compra.registrar` o `com.recepcion.registrar`), `PUT /{id}`, `POST /{id}/cancelar`, `POST /{id}/cerrar`.
+- `compras`: `POST` (con `recepcionInmediata`), `GET`, `GET /{id}` (cualquiera de `com.compra.registrar` o `com.recepcion.registrar`; solo el detalle manda `danadosDestino`: `soloDiferencia`, también sin valor, o `noVendible`, de la sucursal de la sesión), `PUT /{id}`, `POST /{id}/cancelar`, `POST /{id}/cerrar`.
 - Recepciones: `POST` y `GET /compras/{id}/recepciones`, `GET /recepciones/{id}` (`com.recepcion.registrar`). Sin `PUT`, `PATCH` ni `DELETE` (405).
 - `POST /recepciones/{id}/corregir` (`com.recepcion.registrar` + autorización `com.recepcion.autorizar`, 428 si falta): recepción correctiva (`tipo: correccion`, `corrige_a_id`), cantidades en negativo, `recepcionLineaOrigenId` en cada línea. Solo hacia menos; no baja de lo ya devuelto (422 `BR-COM-003`). `version` es la de la compra. Compensa en INV cada movimiento original (`salida_ajuste`, promedio vigente, sin cambiar el promedio); sin existencia, 422 `com.recepcion.correccion_sin_existencia` con `disponible`.
 - `POST|GET /devoluciones`, `GET /devoluciones/{id}` (`com.devolucion.registrar`): una sola llamada `RegistrarSalidas` (`salida_devolucion_proveedor`, al promedio vigente); `importeAFavor` = cantidad × costo de la recepción (informativo). Tope por línea y origen: recibido − corregido − devuelto (`BR-COM-003`, con `lineas` al nivel del error); sin existencia 422 `com.devolucion.sin_existencia` (nunca ofrece autorización de negativo). Lo dañado solo se devuelve si entró a un almacén (`danadosDestino = noVendible`).
 - `GET /costos-historial` (`cat.costo.consultar`, comprobado en el caso de uso: 403 sin él): lo más reciente primero; una corrección marca `corregido`, nunca borra.
 - `GET /sugerencia-compra?almacenId&categoriaId` (`com.compra.registrar`, solo lectura, FR-COM-009): `IResurtido` de INV menos lo pendiente de compras `registrada` o `parcial`, por almacén de la compra (nulo: el único vendible; si no es uno, `pendienteSinAlmacen`, sin descontar). `Compras.Aplicacion/Sugerencia.cs`. Pagina en memoria sobre la lista completa de INV.
 - Escribir un costo exige `cat.costo.consultar`; sin él ningún costo sale (el campo se omite, no va en `null`).
+
+- Con COM apagado (DEC-212, IT-271) responden las 9 lecturas marcadas `.LecturaHistorica()` (productos por proveedor, compras, recepciones, devoluciones e historial de costos, lista y detalle) con su permiso de siempre; la sugerencia y las escrituras, 403 `core.modulo.deshabilitado`. El detalle de compra sigue mandando `danadosDestino`.
 
 ## Permisos (`DeclaracionCompras.cs`; depende de `ter` e `inv`)
 | Permiso | Rutas | Roles semilla |
@@ -43,6 +45,9 @@ Corregir y devolver: la compra de la recepción (se lee sin bloqueo solo qué co
 
 ## Idempotencia
 Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro contenido, 409 `com.*.ya_registrada` con `id`. La respuesta guardada por clave la maneja CORE. Recibir de más: una autorización por recepción (`autorizacionId` en la raíz), ligada al `recepcionId` y a la huella de las líneas excedidas; la consume COM.
+Con `com.danados_destino = noVendible` (C-02, DEC-213) el exceso también cuenta lo dañado: `ReglasDeCompra.ExcesoConDanadosEnInventario` (buenas más dañadas contra lo pendiente; dañadas acumuladas contra lo comprado). Con `soloDiferencia` no hay tope de dañadas.
+La huella de la autorización incluye el almacén de destino ya resuelto (`almacenId.Value`, DEC-217) y, con dañados a no vendible, el almacén de dañados. El título de la solicitud es «Recibir de más por mercancía dañada» si las buenas solas no pasan de lo pendiente; si no, «Recibir más de lo comprado» (IT-279).
+`ultimoCosto` de productos por proveedor es el de la sucursal de la sesión (C-04): toda consulta con `Seleccion` necesita `@suc`.
 
 ## Almacén, líneas y bitácora de la compra (IT-241)
 - `almacenId` de la compra: al crear, y al cambiarlo, debe ser un almacén activo de la sucursal (`IAlmacenes`): 422 `com.almacen.no_valido`. Uno ya guardado que se desactivó después no impide editar lo demás; sin INV no se comprueba.
@@ -59,7 +64,7 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
 
 ## Pruebas
-- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `DanadosYUltimoCostoPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
 - `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
 
 ## Pantallas

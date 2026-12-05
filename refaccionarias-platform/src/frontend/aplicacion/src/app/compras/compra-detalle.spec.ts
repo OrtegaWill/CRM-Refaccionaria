@@ -22,6 +22,7 @@ import {
   COM,
   COMPRA,
   LINEA_1,
+  LINEA_2,
   PARCIAL,
   PERMISOS_COM_TODOS,
   RECEPCION,
@@ -288,6 +289,80 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     await m.esperar();
     expect(m.ctl.match(`${COM}/compras/cp-1/recepciones`)).toHaveLength(1);
   });
+
+  /** La compra parcial con otras cifras en la primera línea y el destino de lo dañado que manda el servidor. */
+  const conDestino = (danadosDestino: string | undefined, recibida = 6, danada = 1) => ({
+    ...PARCIAL,
+    danadosDestino,
+    lineas: [{ ...LINEA_1, recibida, danada, pendiente: 4 }, LINEA_2],
+  });
+  const avisoDeExceso = () =>
+    panel().querySelector('[data-exceso]')?.textContent?.replace(/\s+/g, ' ').trim() ?? null;
+  const EXCEDE = (n: string) => `Excede lo comprado en ${n}: pedirá autorización.`;
+
+  it('C-02 BR-COM-002: con noVendible el aviso suma las dañadas, aunque solo se capture lo dañado', async () => {
+    const m = await montar();
+    // Comprada 10, recibidas 6, dañadas 1.
+    await iniciarRecepcion(m, conDestino('noVendible'));
+    escribir(danadas()[0], '5');
+    await m.esperar();
+    expect(avisoDeExceso()).toBe(EXCEDE('1'));
+    escribir(entradas()[0], '3');
+    escribir(danadas()[0], '3');
+    await m.esperar();
+    expect(avisoDeExceso()).toBe(EXCEDE('2'));
+    escribir(entradas()[0], '2');
+    escribir(danadas()[0], '2');
+    await m.esperar();
+    expect(avisoDeExceso()).toBeNull();
+    // Sin dañadas en esta captura, solo cuentan las buenas.
+    escribir(entradas()[0], '5');
+    escribir(danadas()[0], '');
+    await m.esperar();
+    expect(avisoDeExceso()).toBe(EXCEDE('1'));
+  });
+
+  it('C-02: con noVendible avisa cuando las dañadas acumuladas pasan de lo comprado', async () => {
+    const m = await montar();
+    await iniciarRecepcion(m, conDestino('noVendible', 0, 8));
+    escribir(danadas()[0], '4');
+    await m.esperar();
+    expect(avisoDeExceso()).toBe(EXCEDE('2'));
+    // Lo ya dañado de más no estorba a lo bueno que cabe en lo pendiente.
+    escribir(danadas()[0], '0');
+    escribir(entradas()[0], '10');
+    await m.esperar();
+    expect(avisoDeExceso()).toBeNull();
+  });
+
+  it('C-02 L27: con noVendible la suma es decimal exacta y «1,5» no inventa un exceso', async () => {
+    const m = await montar();
+    await iniciarRecepcion(m, conDestino('noVendible', 9.7, 0));
+    escribir(entradas()[0], '0.1');
+    escribir(danadas()[0], '0.2');
+    await m.esperar();
+    expect(avisoDeExceso()).toBeNull();
+    escribir(danadas()[0], '0.3');
+    await m.esperar();
+    expect(avisoDeExceso()).toBe(EXCEDE('0.1'));
+    escribir(danadas()[0], '1,5');
+    await m.esperar();
+    expect(avisoDeExceso()).toBeNull();
+  });
+
+  it.each(['soloDiferencia', undefined])(
+    'C-02: con el destino %s lo dañado no cuenta para el exceso',
+    async (destino) => {
+      const m = await montar();
+      await iniciarRecepcion(m, conDestino(destino, 6, 8));
+      escribir(danadas()[0], '50');
+      await m.esperar();
+      expect(avisoDeExceso()).toBeNull();
+      escribir(entradas()[0], '5');
+      await m.esperar();
+      expect(avisoDeExceso()).toBe(EXCEDE('1'));
+    },
+  );
 
   it('BR-COM-002: el 428 de recibir de más pide la autorización aquí y reenvía con la misma clave y autorizacionId', async () => {
     const m = await montar(PERMISOS_COM_TODOS, [COMPRA], true);
