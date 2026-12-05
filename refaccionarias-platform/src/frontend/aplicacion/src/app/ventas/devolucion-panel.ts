@@ -614,6 +614,23 @@ export class DevolucionPanel implements OnInit {
     void this.recuperar();
   }
 
+  /** Se está enviando o consultando: cerrar ahora perdería el folio y lo reembolsado. */
+  ocupado(): boolean {
+    const fase = this.op.fase();
+    return this.leyendoDetalle() ||
+      fase === 'enviando' || fase === 'consultando';
+  }
+
+  /** Hay algo capturado o sin resolver que se perdería de la pantalla al cerrar. */
+  conCaptura(): boolean {
+    return (
+      this.resultado() === null && this.sinDetalle() === null &&
+      (this.op.fase() !== 'libre' ||
+        Object.values(this.cantidades()).some((v) => v.trim() !== '') ||
+        this.observaciones().trim() !== '')
+    );
+  }
+
   constructor() {
     capturaDeLaSesion(
       () => this.bloqueado() || Object.values(this.cantidades()).some((v) => v.trim() !== ''),
