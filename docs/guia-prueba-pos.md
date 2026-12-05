@@ -227,3 +227,48 @@ Anote si los ve, pero ya están registrados. Los de `docs/hallazgos/2026-12-05-*
 
 - Anote, por paso, «pasa», «falla» o «sin verificar», con el texto exacto de cualquier mensaje.
 - Un corte con diferencia, un reembolso, una reapertura o una reimpresión quedan en bitácora: revise que aparezcan con el usuario correcto.
+
+## Cambios posteriores a este paquete
+
+Corte al 2026-12-05, cerca de las 7:30 a.m.: paquete de la corrida **47508831639** (commit `b72ef2e7`) contra la rama principal en `993cdc7e`. Sale del historial de git, los pull requests y las fichas de `docs/iteraciones/`; **no se probó en pantalla**. Para el estado de cada cambio, esta sección sustituye a lo que dicen arriba «No incluye» y «Defectos abiertos». **Nada de lo siguiente viene en el paquete:** al probarlo, los defectos se siguen viendo.
+
+### Ya integrado en la rama principal
+
+| Dónde | Cómo se notará en un paquete que ya lo traiga | Fichas |
+|---|---|---|
+| Venta | Con la cantidad mal escrita, «En espera» también se bloquea. Si una cotización ya existía con otro contenido, no dice «Cotización guardada»: conserva el ticket y avisa. No deja guardarla dos veces a la vez | IT-294, 313 |
+| Cliente, arqueo y crédito | Enter en «Buscar cliente» no elige un resultado viejo; un arqueo corregido tras una respuesta perdida ya no se traba; el estado de cuenta no deja el del cliente anterior | IT-296, 313 |
+| Descuentos | Escribir el código y pulsar Enter de inmediato lista la pieza | IT-291 |
+| Compras | Doble «Agregar» no duplica; «ya estaba registrada» avisa; correcciones y su historial corregidos; lo dañado usa el único almacén no vendible; un importe demasiado grande se rechaza con aviso; la bitácora guarda fecha del documento y observaciones | IT-297 a 299 |
+| Inventario | Autorizar un conteo con búsqueda o muchas líneas ya no toca ni descarta líneas sin querer; el escáner no pierde lecturas; sin líneas duplicadas por doble «Agregar»; mínimos no borra lo escrito; un traspaso recibido completo se puede cerrar; reservas corregidas | IT-304, 312 |
+| Catálogo y terceros | El selector de producto muestra lo que tiene elegido; la importación permite consultar el avance y no cambiar de archivo durante el envío; condiciones de tercero ofrece «Reintentar» | IT-315 |
+| Compatibilidad automotriz | Un paquete no deja aplicaciones sin motor donde se exige; corregidos el aviso con vehículo sin motor, los sustitutos inactivos y las referencias con ceros | IT-303 |
+| Reportes y CRM | Cambiar la agrupación o exportar respeta el orden sin dejar error sin salida; «Sin responsable activo» solo aparece en tareas abiertas | IT-308, 310 |
+| Instalador y respaldo | Un respaldo cortado no queda como bueno; si la versión restaurada no responde, el servicio queda detenido; correcciones para repetir tras un fallo | IT-300 |
+
+También se integraron documentos y ajustes de las comprobaciones automáticas, que no cambian lo que se ve al probar.
+
+### Pendiente de integrar (no cuente con ello)
+
+Estar en esta lista no significa que esté terminado ni revisado. No hay fecha comprometida.
+
+**Con pull request abierto:**
+
+| PR | De qué trata | Ficha |
+|---|---|---|
+| 183 | La consulta tras un envío autorizado sin respuesta puede decir «no registrado» | IT-332 |
+| 184 | Recorridos automáticos de venta solo con teclado y de «sin respuesta» | IT-305 |
+| 185 | Dos reversas simultáneas de saldos iniciales | IT-293 |
+
+**Con rama `iter/*` sin integrar y sin pull request:**
+
+| Dónde | De qué trata | Fichas |
+|---|---|---|
+| Caja y venta | Escáner, venta en espera y diálogos del mostrador; recuperar un cobro al cerrar su pestaña sin esperar 3 minutos y sin que dos pestañas lo tomen; aviso en abonos desde otra pestaña; releer la pantalla al cerrar corte, reversa o abono; Enter en el corte; sesión vencida o cerrada con envíos pendientes; texto de cotización ya creada | IT-320, 325, 328, 329, 337, 340, 347, 348 |
+| Inventario, compras y precios | Errores sin aviso, Enter, lecturas y diálogos que se cierran a medio envío; cerrar sesión con un cambio masivo sin respuesta | IT-324, 330, 331, 346 |
+| Catálogo y compatibilidad | Importación (`12,50`, códigos de barras, simulación, historial); búsqueda por descripción y ciclo de sustitutos; «Aplicar» tras simular en segundo plano; reanudar una versión incompleta | IT-302, 321, 334, 341 |
+| Reportes y CRM | Totales y columnas del servidor de reportes; historial del tercero lento con mucho volumen; indicadores con cambio de contraseña pendiente | IT-309, 318, 326 |
+| Administración y general | Archivos por empresa o sucursal; pendientes pedidos con cambio de contraseña y ficha de parte que se desplaza de lado; diálogos y listas de CRM, crédito y usuarios; mensajes de error; aviso reintentable cuando dos operaciones chocan | IT-292, 319, 335, 338, 339, 345 |
+| Solo pruebas | Criterios de aceptación de la primera entrega | IT-322, 327, 336 |
+
+**Con ficha, sin cambios confirmados en una rama:** IT-317 (diagnóstico de la corrida de volumen; su corrección se sigue en IT-318), IT-342 (convertir cotización con una sola lista de precios; lanzada), IT-343 (precio contra costo sin impuesto), IT-344 (hora de los reportes exportados) e IT-349 (almacén según el destino de la pieza devuelta).

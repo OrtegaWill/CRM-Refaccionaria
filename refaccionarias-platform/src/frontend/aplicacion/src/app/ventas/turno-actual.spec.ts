@@ -72,6 +72,16 @@ const formas = (m: M) => {
   m.ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([FORMA_EFECTIVO, FORMA_TARJETA], 200));
 };
 
+/** IT-348 (diseno-interfaz.md §5): «Tarjeta» queda vacía; se nombra, nada sale antes de aceptar y se acepta. */
+async function aceptarTarjetaVacia(m: M, url: string) {
+  m.ctl.expectNone(url);
+  const aviso = document.querySelector('app-confirmacion [data-mensaje]')?.textContent ?? '';
+  expect(aviso).toContain('Tarjeta');
+  expect(aviso).not.toContain('Efectivo');
+  (document.querySelector('app-confirmacion button[type="submit"]') as HTMLButtonElement).click();
+  await asentar(m.f);
+}
+
 describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-007)', () => {
   afterEach(() => {
     limpiar();
@@ -180,6 +190,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       await asentar(m.f);
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       expect(q.request.body).toMatchObject({
         declarado: [
@@ -223,6 +234,43 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       );
     });
 
+    it('IT-340 F2 (SPEC-POS-001): tras el corte registrado, Esc cierra sin preguntar por captura y se relee el turno', async () => {
+      const m = await montar();
+      boton(m.el, 'Cerrar turno')?.click();
+      await asentar(m.f);
+      formas(m);
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Contado en Efectivo'), '10');
+      await asentar(m.f);
+      (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
+      m.ctl.expectOne(`${POS}/turnos/t-1/corte`).flush({
+        corte: {
+          id: 'ct-1',
+          declarado: [{ formaPagoId: 'EFE', importe: 10 }],
+          esperado: [{ formaPagoId: 'EFE', importe: 10 }],
+          diferencia: [{ formaPagoId: 'EFE', importe: 0 }],
+          realizadoPor: { id: 'u', nombre: 'n' },
+        },
+        turno: { ...TURNO_ABIERTO, estado: 'cerrado' },
+        advertencias: [],
+      });
+      await asentar(m.f);
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await asentar(m.f);
+      expect(document.body.textContent).not.toContain('Captura sin guardar');
+      expect(document.querySelector('[data-corte-cerrado]')).toBeNull();
+      m.ctl.expectOne(`${POS}/turnos/actual`);
+    });
+
     it('una diferencia fuera de tolerancia queda pendiente de supervisor: se dice y se repite con el mismo corteId', async () => {
       const m = await montar();
       boton(m.el, 'Cerrar turno')?.click();
@@ -233,6 +281,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       await asentar(m.f);
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q1 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       q1.flush(
         {
@@ -250,6 +299,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       expect(capa().querySelector('[data-corte-pendiente]')).not.toBeNull();
       (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
       await asentar(m.f);
+      await aceptarTarjetaVacia(m, `${POS}/turnos/t-1/corte`);
       const q2 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
       expect(q2.request.body.corteId).toBe(q1.request.body.corteId);
       q2.flush({}, { status: 500, statusText: 'x' });

@@ -37,7 +37,7 @@ import {
 } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { FormasDePago, MENSAJE_SIN_MOTIVOS_DE_CAJA, MotivosDeCaja } from './catalogos-pos';
-import { Declaracion, declaradoDe } from './declaracion';
+import { Declaracion, declaradoDe, enterPasaAlSiguiente } from './declaracion';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { confirmar } from '../administracion/compartido/confirmacion';
 
@@ -438,7 +438,7 @@ const MENSAJE_ARQUEO_REGISTRADO =
   selector: 'app-arqueo-dialogo',
   imports: [Aviso, Boton, Declaracion],
   template: `
-    <form class="formulario" novalidate (submit)="guardar($event)">
+    <form class="formulario" novalidate (keydown)="enter($event)" (submit)="guardar($event)">
       <ui-aviso tono="informacion">
         El arqueo es a ciegas: cuenta lo que hay y escríbelo. No verás cuánto debería haber hasta
         cerrar el turno.
@@ -486,6 +486,7 @@ export class ArqueoDialogo {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly guardando = signal(false);
   protected readonly listo = signal(false);
+  protected readonly enter = enterPasaAlSiguiente;
   private arqueoId = uuidV7();
   private readonly intento = new IntentoLogico();
 
@@ -533,7 +534,7 @@ export interface DatosDeCorteDialogo {
   readonly turno: Turno;
   /** El corte lo hace un supervisor sobre el turno de otra persona: el motivo es obligatorio (DEC-149). */
   readonly ajeno?: boolean;
-  /** No se sabe en qué quedó el turno (o ya estaba cortado): quien abrió el diálogo vuelve a leer al cerrarlo. */
+  /** El corte quedó, no se sabe en qué quedó el turno o ya estaba cortado: quien abrió el diálogo vuelve a leer al cerrarlo. */
   readonly alQuedarEnDuda?: () => void;
 }
 
@@ -616,7 +617,7 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
         </div>
       </div>
     } @else {
-      <form class="formulario" novalidate (submit)="cerrar($event)">
+      <form class="formulario" novalidate (keydown)="enter($event)" (submit)="cerrar($event)">
         <ui-aviso tono="advertencia">
           Al cerrar el turno ya no podrás cobrar con él. Cuenta lo que hay por forma de pago y
           escríbelo: no verás cuánto debería haber hasta que cierres.
@@ -685,6 +686,9 @@ export class CorteDialogo {
   protected readonly resultado = signal<RespuestaDeCorte | null>(null);
   protected readonly yaEstaba = signal(false);
   protected readonly importe = (n: number) => formatearImporte(n);
+  protected readonly enter = enterPasaAlSiguiente;
+  private readonly superposicion = inject(SuperposicionServicio);
+  private confirmando = false;
   private corteId = uuidV7();
   private readonly intento = new IntentoLogico();
 
@@ -700,8 +704,10 @@ export class CorteDialogo {
     }));
 
   constructor() {
-    guardarCierreDelPanel(this.ref, () =>
-      Object.values(this.textos()).some((t) => t.trim() !== ''),
+    // Con el corte ya registrado lo contado no es una captura pendiente (IT-340).
+    guardarCierreDelPanel(
+      this.ref,
+      () => this.resultado() === null && Object.values(this.textos()).some((t) => t.trim() !== ''),
     );
     // Mientras se cierra no se cierra el diálogo: la respuesta del corte debe llegar aquí.
     const guardia = this.ref.guardia;
@@ -710,7 +716,7 @@ export class CorteDialogo {
 
   protected async cerrar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.guardando()) return;
+    if (this.guardando() || this.confirmando) return;
     this.intentado.set(true);
     const declarado = declaradoDe(this.formas.lista(), this.textos());
     const motivo = this.motivo().trim();
@@ -722,6 +728,7 @@ export class CorteDialogo {
           : null,
     );
     if (!declarado || this.errorMotivo()) return;
+    if (!(await this.confirmarVacias())) return;
     this.guardando.set(true);
     this.error.set(null);
     this.pendienteDeAutorizar.set(false);
@@ -738,6 +745,8 @@ export class CorteDialogo {
     if (r.ok) {
       this.guardando.set(false);
       this.resultado.set(r.valor);
+      // Cerrado con Esc o la X no hay resultado: quien abrió tiene que releer igual (IT-340).
+      this.datos.alQuedarEnDuda?.();
       return;
     }
     const dudoso =
@@ -768,6 +777,23 @@ export class CorteDialogo {
         mensaje: 'Ese corte ya estaba registrado. Cierra este diálogo para ver el turno.',
       });
     else this.error.set(r.error);
+  }
+
+  /** Cerrar el turno no se deshace (diseno-interfaz.md §5): una forma sin llenar se nombra antes de declararla en cero. */
+  private async confirmarVacias(): Promise<boolean> {
+    const vacias = this.formas.lista().filter((f) => !(this.textos()[f.clave] ?? '').trim());
+    if (vacias.length === 0) return true;
+    this.confirmando = true;
+    try {
+      return await confirmar(this.superposicion, {
+        titulo: 'Cerrar turno con formas sin contar',
+        mensaje: `Sin importe: ${vacias.map((f) => f.descripcion).join(', ')}. Se declarará cero. Al cerrar el turno ya no podrás cobrar con él.`,
+        textoConfirmar: 'Cerrar turno',
+        destructiva: true,
+      });
+    } finally {
+      this.confirmando = false;
+    }
   }
 
   /**

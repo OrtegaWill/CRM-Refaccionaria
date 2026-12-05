@@ -198,7 +198,22 @@ public sealed class BuscarPartes(
             Agregar(id, NivelTexto, "texto");
         }
 
-        return await ArmarAsync(sesion, [.. candidatos.Values], directos, sustitutos, filtro.ConfiguracionId, filtro.TipoParteId, filtro.ListaPrecioId, pagina, [], cancelacion, filtro.MarcaId);
+        var avisos = invalido.configuracion is { Motor: null } cfg && filtro.TipoParteId is null ? await AvisosDeMotorAsync(sesion.EmpresaId, cfg, cancelacion) : [];
+        return await ArmarAsync(sesion, [.. candidatos.Values], directos, sustitutos, filtro.ConfiguracionId, filtro.TipoParteId, filtro.ListaPrecioId, pagina, avisos, cancelacion, filtro.MarcaId);
+    }
+
+    /// <summary>
+    /// BR-AUT-002: con una configuración sin motor, los tipos que dependen del motor y tienen aplicaciones a ese modelo, año y región (con cualquier motor o, si llegaron
+    /// así, a la propia configuración): no se ofrecen hasta elegir el motor.
+    /// </summary>
+    private async Task<List<AvisoDeBusquedaDto>> AvisosDeMotorAsync(Guid empresaId, ConfiguracionDeBusqueda cfg, CancellationToken cancelacion)
+    {
+        var tipos = await sql.ListarAsync(
+            $"SELECT DISTINCT a.tipo_parte_id FROM aut_configuracion h JOIN aut_aplicacion a ON a.configuracion_id = h.id {SqlDeAutomotriz.UnirVersionActiva("a", "va")} "
+            + "JOIN aut_tipo_parte tp ON tp.id = a.tipo_parte_id AND tp.depende_de_motor = 1 "
+            + $"WHERE h.modelo_id = @m AND h.anio = @a AND h.region = @r AND {SqlDeAutomotriz.Visible("h")} AND {SqlDeAutomotriz.Visible("a")} AND {SqlDeAutomotriz.Efectiva("a", "va")} ORDER BY a.tipo_parte_id",
+            l => l.GetGuid(0), cancelacion, ("@e", empresaId), ("@m", cfg.ModeloId), ("@a", cfg.Anio), ("@r", cfg.Region));
+        return tipos.Count > 0 ? [new AvisoDeBusquedaDto("aut.motor_requerido", tipos)] : [];
     }
 
     /// <summary>Conceptos con aplicación efectiva a la configuración (BR-AUT-001), con la exigencia de motor de BR-AUT-002.</summary>
@@ -236,19 +251,7 @@ public sealed class BuscarPartes(
             }
         }
 
-        var avisos = new List<AvisoDeBusquedaDto>();
-        if (sinMotor)
-        {
-            var tipos = await sql.ListarAsync(
-                $"SELECT DISTINCT a.tipo_parte_id FROM aut_aplicacion a {SqlDeAutomotriz.UnirVersionActiva("a", "va")} JOIN aut_tipo_parte tp ON tp.id = a.tipo_parte_id AND tp.depende_de_motor = 1 "
-                + $"WHERE a.configuracion_id = @c AND {SqlDeAutomotriz.Visible("a")} AND {SqlDeAutomotriz.Efectiva("a", "va")}",
-                l => l.GetGuid(0), cancelacion, ("@e", sesion.EmpresaId), ("@c", configuracionId));
-            if (tipos.Count > 0)
-            {
-                avisos.Add(new AvisoDeBusquedaDto("aut.motor_requerido", tipos));
-            }
-        }
-
+        var avisos = sinMotor ? await AvisosDeMotorAsync(sesion.EmpresaId, cfg, cancelacion) : [];
         return await ArmarAsync(sesion, [.. candidatos.Values], [], [], configuracionId, tipoParteId, listaPrecioId, pagina, avisos, cancelacion, marcaId);
     }
 
@@ -404,10 +407,11 @@ public sealed class BuscarPartes(
     /// <summary>El sustituto de un concepto reemplazado: el que dice su propio estado en CAT o, si no, el que una sustitución direccional dejó entre los hallados (BR-AUT-004).</summary>
     private static Func<Guid, SustitutoDeResultadoDto?> SustitutoPorConcepto(Dictionary<Guid, ConceptoResumen> info, HashSet<Guid> directos, HashSet<Guid> sustitutos)
     {
-        var porCruce = sustitutos.Where(info.ContainsKey).Select(id => info[id]).OrderBy(r => r.Codigo, StringComparer.Ordinal).FirstOrDefault();
+        // Un concepto inactivo tampoco se ofrece como sustituto (DEC-127 punto 8; BR-CAT-004).
+        var porCruce = sustitutos.Where(info.ContainsKey).Select(id => info[id]).Where(r => r.Estado != "inactivo").OrderBy(r => r.Codigo, StringComparer.Ordinal).FirstOrDefault();
         return id =>
         {
-            if (info.TryGetValue(id, out var r) && r.Estado == "sustituido" && r.SustitutoId is { } s && info.TryGetValue(s, out var destino))
+            if (info.TryGetValue(id, out var r) && r.Estado == "sustituido" && r.SustitutoId is { } s && info.TryGetValue(s, out var destino) && destino.Estado != "inactivo")
             {
                 return new SustitutoDeResultadoDto(destino.Id, destino.Codigo, destino.Nombre, "sustituidoPor");
             }

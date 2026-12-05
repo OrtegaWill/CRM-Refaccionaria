@@ -11,6 +11,40 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-353 (autorización de crédito ligada al cliente):** reserva `Finanzas.Aplicacion/Credito.cs`, `Ventas.Aplicacion/ConfirmarVenta.cs` y sus pruebas.
+
+**IT-352 (devolución a proveedor, sobre IT-330):** reserva `compras/{devolucion-formulario,compra-detalle}.ts` y sus spec.
+
+**IT-350 (devolución en pantalla, sobre IT-348):** reserva `ventas/devolucion-panel.ts`, `bibliotecas/nucleo/ventas/devoluciones.mensajes.ts` y sus spec.
+
+**IT-351 (mostrador, sobre IT-328 e IT-325):** reserva `ventas/{venta-mostrador,carrito}.ts` y sus spec.
+
+**IT-349 (devolución, almacén contra destino):** reserva `Ventas.Aplicacion/DevolverVenta.cs` y sus pruebas.
+
+**IT-342 (convertir cotización, una sola lista):** reserva `Ventas.Aplicacion/CalcularPrecios.cs` y sus pruebas.
+
+**IT-348 (corte y avisos del POS, sobre IT-340):** reserva `ventas/{turno-dialogos,declaracion,cobro-dialogo,devolucion-panel,anticipo-detalle}.ts` y sus spec, `ventas/{turno-actual,cierre-ajeno}.spec.ts` y `herramientas/recorrido/navegador/{venta,devoluciones,anticipos,tienda}.mjs`.
+
+**IT-347 (sesión y dueño de envíos pendientes):** reserva `sesion.servicio.ts`, `sesion.interceptor.ts`, `comun/diario-de-envios.ts` y sus spec.
+
+**IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio`, `app/confirmar-cierre/` y sus spec.
+
+**IT-345 (mensajes de error):** reserva los `*.mensajes.ts` y `administracion.errores.ts` que nombra el hallazgo y sus spec.
+
+**IT-341 (reanudar versión incompleta, sobre IT-336):** reserva `Versiones.cs`, `CargaEnSegundoPlano.cs`, `ProcesadorDeVersiones.cs`, la prueba de IT-336 y migraciones de `aut`.
+
+**IT-339 (listas de usuarios y PCs, sobre IT-335):** reserva `usuarios.ts`, `pcs.ts` y sus spec.
+
+**IT-340 (releer tras corte, reversa y abono, sobre IT-320):** reserva `app/ventas/turno*`, `app/credito/{abonos,reversa-abono,abono-formulario}.ts` y sus spec.
+
+**IT-338 (409 reintentable ante interbloqueo):** reserva `ManejoErroresMiddleware.cs`, un archivo nuevo de pruebas de integración y la sección de errores de `catalogo-api.md`.
+
+**IT-337 (una sola pestaña toma la operación abandonada):** reserva `bibliotecas/nucleo/comun/operacion-con-diario.ts` y su spec.
+
+**IT-336 (prueba literal de AC-AUT-04):** solo el archivo nuevo `CriteriosLiteralesE1AutomotrizPruebas.cs` y su ficha.
+
+**IT-335 (diálogos de CRM, línea de crédito y administración):** reserva `app/crm/{panel-registro,panel-nueva-tarea}.ts`, `app/credito/linea-*`, formularios de usuario, PC y rol de `app/administracion/` y sus spec.
+
 **IT-334 (búsqueda de catálogo y ciclo de sustitutos, sobre IT-302 e IT-303):** reserva `Conceptos.cs`, `Contratos.cs` de CAT, `BusquedaDePartes.cs`, migraciones de `cat` y sus pruebas.
 
 **IT-332 (sonda con autorización pendiente):** reserva `bibliotecas/nucleo/autorizacion/autorizacion.interceptor.ts` y `app/autorizacion/interceptor.spec.ts`.
