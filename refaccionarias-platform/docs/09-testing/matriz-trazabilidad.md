@@ -495,7 +495,7 @@ Contra `main` (`5144e910`, con el PR 103), por la condición C2 del acta `docs/a
 | CP-TER-02 | `Terceros/UnidadesPruebas.cs`: `AC_TER_02_el_cambio_de_propietario_cierra_una_vigencia_abre_otra_y_el_anterior_deja_de_ver_la_unidad` | Parcial | Las órdenes de servicio en el expediente de la unidad (E2, sin TAL) |
 | CP-TER-50 | `Terceros/TercerosPruebas.cs`: `DEC_116_16_al_marcar_un_contacto_principal_el_anterior_deja_de_serlo_y_el_borrado_es_logico` | Cubierto | — |
 | CP-TER-51 | `Terceros/EliminacionDeTerceroConVentasPruebas.cs`: `CP_TER_51_BR_TER_002_un_tercero_con_ventas_no_se_puede_eliminar_y_solo_se_inactiva_conservando_sus_ventas` (IT-151) | Cubierto | — |
-| CP-TER-52 | `Ventas/HistorialDeDocumentosPruebas.cs`: `CP_TER_52_BR_CORE_002_la_ficha_trae_ventas_y_devoluciones_en_orden_cronologico_…`; `Ventas/CotizacionesComplementoPruebas.cs`: `AC_VEN_06_el_historial_del_cliente_trae_las_cotizaciones_…`; `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…`; `Terceros/TercerosPruebas.cs`: `SPEC_TER_001_6_3_la_vista_unica_compone_secciones_…` | Parcial | No se halló prueba de que, con un módulo deshabilitado, su sección quede solo de lectura |
+| CP-TER-52 | `Ventas/HistorialDeDocumentosPruebas.cs`: `CP_TER_52_BR_CORE_002_la_ficha_trae_ventas_y_devoluciones_en_orden_cronologico_…`; `Ventas/CotizacionesComplementoPruebas.cs`: `AC_VEN_06_el_historial_del_cliente_trae_las_cotizaciones_…`; `Crm/SeguimientoPruebas.cs`: `P16_CP_TER_52_…`; `Terceros/TercerosPruebas.cs`: `SPEC_TER_001_6_3_la_vista_unica_compone_secciones_…` | Parcial | El módulo deshabilitado en solo lectura tiene prueba desde IT-200 (`Terceros/HistorialConModuloApagadoPruebas.cs`; ver «Verificación de la importación de terceros»). El resto del caso no se volvió a revisar |
 | CP-TER-53 | `Terceros/UnidadesPruebas.cs`: `SPEC_TER_001_8_una_unidad_repetida_responde_con_la_existente_y_ofrece_el_cambio_de_propietario` | Cubierto | — |
 | CP-CAT-01 | `Ventas/CambioDePrecioSobreLoEmitidoPruebas.cs`: `CP_CAT_01_AC_CAT_01_el_cambio_de_precio_no_altera_la_cotizacion_vigente_ni_la_venta_de_ayer_y_la_venta_nueva_toma_120` (IT-151) | Cubierto | — |
 | CP-CAT-02 | `Catalogo/ImportacionDeCienProductosPruebas.cs`: `CP_CAT_02_AC_CAT_02_100_productos_con_2_codigos_repetidos_no_crea_ninguno_y_el_reporte_indica_las_2_filas` (IT-151) | Cubierto | — |
@@ -610,6 +610,29 @@ IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. I
 | Impresora, lector y cajón con equipo real (C5) | POS |
 
 La tabla «por clase» de abajo no se regeneró.
+
+## Verificación de la importación de terceros (2026-12-04)
+
+SPEC-TER-001 §14 (DEC-207): servidor IT-200 (`Modulos/Terceros/`, `database/migrations/ter/0002`), pantalla IT-203 (`aplicacion/src/app/terceros/importacion-terceros.ts` y su `.spec.ts`). Contra `main` en `742dacf6` (IT-229): lectura de código y pruebas, sin compilar ni correr. Rutas bajo `src/backend/Pruebas/Integracion/Terceros/`, archivos `ImportacionDeTercerosPruebas.cs` e `ImportacionDeTercerosFallasPruebas.cs`. La especificación no tiene todavía identificador de requisito: no hay fila en la tabla de TER.
+
+| Caso de §14.12 | Prueba | Observación |
+|---|---|---|
+| 1 | `IMP_1_los_archivos_no_validos_se_rechazan_y_windows_1252_se_lee` | Parcial: comprueba BOM y las primeras ocho columnas |
+| 2 | `IMP_1_con_un_error_no_se_escribe_nada_y_se_reportan_todas_las_filas` | Clave repetida, con menos de 100 filas |
+| 3 a 6 | `IMP_2_IMP_3_IMP_4_simular_no_escribe_aplicar_crea_completo_y_repetir_no_cambia_nada`; además `IMP_4_la_huella_de_una_simulacion_de_otra_empresa_no_habilita_aplicar` | Ejercitados |
+| 7 | `IMP_3_caso_7_…` | Ejercitado |
+| 8 y 12 | `IMP_2_resuelve_por_identificador_agrega_rol_y_la_celda_vacia_no_borra`; `IMP_1_IMP_2_caso_8_…_y_caso_12_…` | Ejercitados |
+| 9 y 10 | `IMP_2_resuelve_por_identificador_agrega_rol_y_la_celda_vacia_no_borra` | Ejercitados |
+| 11 | `IMP_1_con_un_error_no_se_escribe_nada_y_se_reportan_todas_las_filas` | Ejercitado |
+| 13 | `IMP_5_sin_los_permisos_responde_403_y_no_registra_nada` | Ejercitado |
+| 14 | `IMP_7_la_misma_clave_convive_entre_empresas_y_una_carga_ajena_no_existe` | Ejercitado |
+| 15 | `IMP_1_IMP_6_caso_15_…` (inmediata y en cola) | Ejercitado |
+| 16 | `IMP_6_sobre_el_maximo_inmediato_corre_en_segundo_plano_y_borra_el_archivo` | Con el máximo inmediato bajado a 2; no con 5,001 filas |
+| 17 | `IMP_6_caso_17_…` (dos pruebas) | El paro se simula en la base; no se detiene el proceso |
+| 18 | `IMP_1_los_archivos_no_validos_se_rechazan_y_windows_1252_se_lee` | Ejercitado |
+| 19 | — | Pendiente |
+
+D-12 (CP-TER-52, módulo deshabilitado): `HistorialConModuloApagadoPruebas.cs`, `CP_TER_52_la_seccion_de_un_modulo_apagado_se_entrega_en_solo_lectura_y_con_su_permiso`.
 
 ## Pruebas automatizadas de lo construido (por clase)
 

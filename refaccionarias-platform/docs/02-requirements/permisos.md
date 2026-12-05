@@ -55,11 +55,13 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.editar` | S | S | S | L | | | L | S | L | | | |
 | `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
-| `ter.tercero.importar` (solo alcance de empresa; DEC-207) | S |  |  |  |  |  |  |  |  |  |  |  |
+| `ter.tercero.importar` (solo alcance de empresa; DEC-207) | S | | | | | | | | | | | |
 | `ter.tercero.fusionar` | S | | | | | | | S | | | | |
 | `ter.unidad.administrar` | S | S | S | S | | | | | S | S | | |
 
 `L` en editar tercero: datos de contacto, no condiciones comerciales ni crédito.
+
+Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` exige alcance de empresa y el código lo siembra solo en «Administrador de empresa». Para enviar un archivo se exigen además `ter.tercero.crear` y `ter.tercero.editar` y, si alguna columna de condiciones trae valor, `ter.tercero.condiciones`.
 
 ### 3.2 Catálogo e inventarios
 
@@ -83,6 +85,8 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `inv.traspaso.recibir` | | S | | | | S | | | | | | |
 | `inv.negativo.autorizar` | A | A | | | | | | | | | | |
 | `inv.reserva.liberar` | | S | S | | | S | | | | | | |
+
+`cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exigencia en el servidor es IT-215, que no estaba en `main` al escribir esta nota (`742dacf6`).
 
 ### 3.3 Compras, ventas, caja y finanzas
 
@@ -135,21 +139,29 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `tal.cita.administrar` | | S | | | | | | | S | S | | |
 | `tal.orden.abrir` | | S | | | | | | | S | S | | |
 | `tal.orden.consultar` | S | S | S | C | C | C | | C | S | S | P | C |
+| `tal.orden.consultar_todas` | S | S | S | C | C | C | | C | S | S | | C |
+| `tal.importe.consultar` | S | S | S | C | C | | | C | S | S | | C |
 | `tal.diagnostico.registrar` | | | | | | | | | | S | P | |
 | `tal.presupuesto.elaborar` | | S | | | | | | | S | S | | |
 | `tal.presupuesto.registrar_autorizacion` | | S | | | | | | | S | S | | |
 | `tal.asignacion.administrar` | | S | | | | | | | | S | | |
 | `tal.refaccion.solicitar` | | | | | | | | | S | S | P | |
 | `tal.refaccion.entregar` | | S | | | | S | | | | | | |
-| `tal.refaccion.devolver` | | | | | | S | | | | S | P | |
+| `tal.refaccion.devolver` | | | | | | S | | | | S | | |
 | `tal.actividad.registrar` | | | | | | | | | | S | P | |
 | `tal.mano_obra.precio_bajo_minimo.autorizar` | A | A | | | | | | | | L | | |
 | `tal.calidad.liberar` | | S | | | | | | | | S | | |
 | `tal.orden.cerrar` | | S | | | | | | | S | S | | |
 | `tal.orden.entregar` | | S | | | | | | | S | S | | |
 | `tal.entrega.sin_pago.autorizar` | A | A | | | | | | | | | | |
-| `tal.orden.cancelar` | | A | | | | | | | L | S | | |
+| `tal.orden.cancelar` | | | | | | | | | L | S | | |
 | `tal.garantia.registrar` | | S | | | | | | | S | S | | |
+| `tal.orden.cancelacion.autorizar` | A | A | | | | | | | | A | | |
+| `tal.consumo_no_cobrado.autorizar` | A | A | | | | | | | | | | |
+
+Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órdenes con asignación vigente; sin `tal.importe.consultar` no viaja ningún precio, descuento, impuesto ni total. El asesor tiene `tal.orden.cancelar` con límite 0: siempre pide autorización. Los roles Asesor de servicio, Jefe de taller y Mecánico se crean con E2 (DEC-159).
+
+`tal.refaccion.devolver` (SC-025, DEC-209 D12): la devolución la registran el almacenista y el jefe de taller; el mecánico no.
 
 ### 3.5 Reportes
 
