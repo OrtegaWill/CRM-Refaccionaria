@@ -106,7 +106,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
 | CP-TER-50 | Dado un tercero con dos contactos, cuando marco uno como principal, entonces solo uno queda como principal | US-TER-002 | FR-TER-003, FR-TER-004 | Integración |
 | CP-TER-51 | Dado un tercero con ventas, cuando intento eliminarlo, entonces solo puedo inactivarlo | US-TER-003 | FR-TER-006, FR-TER-007, FR-TER-011 | Integración |
-| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura (prevalece, DEC-204; pendiente de construir) | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
+| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura (prevalece, DEC-204; construido en IT-200 e IT-203) | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
 | CP-TER-53 | Dada una unidad con un identificador ya registrado, cuando la capturo de nuevo, entonces se me muestra la existente | US-TER-005 | FR-TER-012, FR-AUT-011 | Integración |
 | CP-CAT-50 | Dado un código interno existente, cuando lo repito, entonces se rechaza | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
 | CP-CAT-51 | Dado un servicio, entonces no admite existencias | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
@@ -149,6 +149,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-POS-54 | Dado un turno cerrado, cuando se reabre, entonces exige autorización y queda en bitácora | US-POS-005 | FR-POS-007, FR-POS-008 | Integración |
 | CP-POS-55 | Dada una venta de contado de tres líneas, entonces se completa sin ratón | US-POS-006 | FR-POS-009 | Interfaz |
 | CP-POS-56 | Dado un navegador sin espacio, cuando intento un cobro en cualquier forma de pago, un anticipo, una devolución de dinero, un retiro o un depósito, entonces se bloquea hasta que haya espacio (DEC-195, DEC-196) | US-POS-002 | FR-POS-004, 012 | Interfaz |
+| CP-POS-57 | Dado un documento con un reembolso anterior, cuando imprimo el comprobante de una nueva operación de reembolso, entonces solo lo de esa operación sale como original y lo anterior sale marcado como copia (DEC-207) | US-POS-002 | FR-POS-004, 012 | Integración |
 | CP-FIS-50 | Dado un certificado cargado, entonces no puede leerse desde ninguna pantalla ni aparece en respaldos sin cifrar | US-FIS-001 | FR-FIS-013, FR-FIS-002 | Integración |
 | CP-FIS-51 | Dado un rechazo del PAC por datos, entonces veo el motivo y la venta no cambia | US-FIS-002 | FR-FIS-001, FR-FIS-003, FR-FIS-004 | Integración |
 | CP-FIS-52 | Dada una venta incluida en una global, cuando se pide su factura individual, entonces se impide | US-FIS-004 | FR-FIS-005 | Integración |
@@ -198,6 +199,10 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-TAL-70 | Dado un resultado "no pasa", entonces la orden regresa a En proceso con motivo | US-TAL-019 | FR-TAL-039 | Integración |
 | CP-TAL-71 | Dada una orden con piezas entregadas y no devueltas, entonces no se cancela hasta devolverlas o clasificarlas | US-TAL-026 | FR-TAL-014 | Integración |
 | CP-TAL-72 | Dado un cliente con dos unidades y cinco órdenes, cuando abro su ficha, entonces veo las órdenes agrupadas por unidad con fecha, trabajos y total | US-TAL-022 | FR-TAL-010, FR-TER-009 | Integración |
+
+### Importación de clientes y proveedores (SPEC-TER-001 §14.12)
+
+Sus 19 casos y los criterios IMP-1 a IMP-7 están en la especificación, con numeración local; no tienen identificador `CP-` y no entran en los totales de §4. El caso 15 es el alta del mismo identificador fiscal a media aplicación: la carga falla completa; confirmada antes de aplicar, se resuelve por la regla 2 de §14.5. El caso 19 (medición con 50,000 filas) está pendiente. Pruebas por caso: `matriz-trazabilidad.md`.
 
 ## 3. Cobertura de las reglas de negocio
 

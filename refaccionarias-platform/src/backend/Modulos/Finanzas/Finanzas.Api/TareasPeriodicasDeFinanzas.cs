@@ -45,7 +45,12 @@ internal sealed partial class TareasPeriodicasDeFinanzas(IServiceScopeFactory al
             await using var alcance = alcances.CreateAsyncScope();
             var tareas = alcance.ServiceProvider.GetRequiredService<ITareasProgramadas>();
             var fin = alcance.ServiceProvider.GetRequiredService<TareasDeFinanzas>();
-            _ = await tareas.EjecutarAsync(TareasDeFinanzas.TareaDeVencidos, async ct => $"{await fin.AvisarClientesVencidosAsync(ct)} clientes avisados", detener);
+            var aviso = await fin.EjecutarAvisoDeVencidosAsync(tareas, detener);
+            foreach (var fallo in aviso?.Fallos ?? [])
+            {
+                LogAvisoFallido(registro, fallo.TerceroId, fallo.Error);
+            }
+
             _ = await tareas.EjecutarAsync(
                 TareasDeFinanzas.TareaDeVerificacion,
                 async ct =>
@@ -70,6 +75,9 @@ internal sealed partial class TareasPeriodicasDeFinanzas(IServiceScopeFactory al
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "La verificación de saldos de finanzas encontró {Diferencias} diferencias: un administrador debe revisar el libro de esos documentos.")]
     private static partial void LogDiferencias(ILogger registro, int diferencias);
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "El aviso de vencidos falló para el cliente {TerceroId}; se reintenta en la siguiente vuelta.")]
+    private static partial void LogAvisoFallido(ILogger registro, Guid terceroId, Exception ex);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Las tareas programadas de finanzas fallaron en una vuelta.")]
     private static partial void LogVueltaFallida(ILogger registro, Exception ex);
