@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-224 (hoja H-01 a H-26)
+
+- Hoja respondida; H-05, H-06, H-18, H-25 y H-26 con conducta provisional (faltan datos y opiniones). Sin lanzar: lo que requiera programar o enmendar (entre ellos H-03 B; revisar contra el código H-05, H-06, H-11, H-12, H-19, H-23 y H-26). Integración de la fila (PR 193 en adelante) sin autorizar. Siguiente decisión DEC-225.
+
 ## 5 de diciembre: DEC-223 (H-07 y H-27)
 
 - Ola nocturna del POS aceptada y aprobada por Ortega; C1 a C8 siguen como trabajo pendiente. La prueba de equipo (H-07) la hace Ortega. Siguiente decisión DEC-224.
