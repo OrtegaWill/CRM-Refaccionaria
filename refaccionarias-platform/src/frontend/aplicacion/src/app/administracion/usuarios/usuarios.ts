@@ -170,9 +170,10 @@ export class Usuarios {
       titulo: 'Nuevo usuario',
     });
     const r = await firstValueFrom(ref.cerrado);
+    // Se vuelve a leer también si se cerró sin confirmar: el alta pudo quedar guardada (IT-339).
+    void this.cargar();
     if (!r) return;
     const { usuario, temporal } = r;
-    void this.cargar();
     if (temporal) {
       // La temporal pasa por una cajita de un solo uso y no se guarda en este componente.
       const secreto = { valor: temporal.contrasenaTemporal as string | null };

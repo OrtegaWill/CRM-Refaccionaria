@@ -49,6 +49,14 @@ async function elegirCliente(
   await m.esperar();
 }
 
+/** Los cierres de quien descarta. */
+const esc = () =>
+  (capa().querySelector('.cdk-overlay-pane') as HTMLElement).dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true }),
+  );
+const alerta = () => capa().querySelector<HTMLElement>('[role="alertdialog"]');
+const responder = (texto: string) => boton(alerta() as HTMLElement, texto)?.click();
+
 describe('Crédito de clientes (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-001)', () => {
   afterEach(() => limpiar());
 
@@ -223,5 +231,41 @@ describe('Crédito de clientes (IT-038; SPEC-FIN-001 §5.1, BR-FIN-001, FR-FIN-0
     (m.el.querySelector('[data-cambiar]') as HTMLButtonElement).click();
     await m.esperar();
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-335, F4: cambiar solo el estado cuenta como captura; en vuelo avisa y la ficha se vuelve a leer', async () => {
+    const m = await montar();
+    await elegirCliente(m, LINEA);
+    (m.el.querySelector('[data-cambiar]') as HTMLButtonElement).click();
+    await m.esperar();
+    (
+      Array.from(panel().querySelectorAll('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Cancelada'),
+      ) as HTMLElement
+    ).click();
+    await m.esperar();
+    esc();
+    await m.esperar();
+    expect(alerta()?.textContent).toContain('captura sin guardar');
+    responder('Cancelar');
+    await m.esperar();
+    escribir(campoPorEtiqueta(panel(), 'Motivo del cambio de estado'), 'motivo ficticio');
+    (panel().querySelector('[data-guardar]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${FIN}/creditos/t-1`);
+    esc();
+    await m.esperar();
+    expect(alerta()?.textContent).toContain('puede haber quedado aplicado');
+    responder('Cerrar sin confirmar');
+    await m.esperar();
+    expect(panel()).toBeNull();
+    m.ctl.expectOne(`${FIN}/creditos/t-1`).flush(LINEA);
+    await m.esperar();
+    // La respuesta que llega tarde vuelve a leer la ficha.
+    q.flush({ ...LINEA, estado: 'cancelada' });
+    await m.esperar();
+    m.ctl.expectOne(`${FIN}/creditos/t-1`).flush({ ...LINEA, estado: 'cancelada' });
+    await m.esperar();
+    expect(m.el.querySelector('[data-cancelada]')).not.toBeNull();
   });
 });
