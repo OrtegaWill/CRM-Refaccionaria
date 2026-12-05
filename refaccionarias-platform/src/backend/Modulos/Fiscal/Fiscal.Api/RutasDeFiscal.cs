@@ -199,12 +199,12 @@ internal static class RutasDeFiscal
 
             var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero) { DesdeDia = desdeDia, HastaDia = hastaDia, Reintentable = reintentable };
             return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
-        }).ConPermiso(Consultar);
+        }).ConPermiso(Consultar).LecturaHistorica();
 
         grupo.MapGet("/comprobantes/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
             await lectura.ObtenerAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, id, ct) is { } comprobante
                 ? RespuestasApi.Json(comprobante)
-                : RespuestasApi.ErrorDeRegla(http, ErroresFiscales.NoExiste("Comprobante"))).ConPermiso(Consultar);
+                : RespuestasApi.ErrorDeRegla(http, ErroresFiscales.NoExiste("Comprobante"))).ConPermiso(Consultar).LecturaHistorica();
 
         grupo.MapGet("/comprobantes/{id:guid}/xml", async (Guid id, HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
         {
@@ -218,7 +218,7 @@ internal static class RutasDeFiscal
 
             http.Response.Headers.XContentTypeOptions = "nosniff";
             return Results.File(r.Valor.Contenido, "application/xml", $"{r.Valor.Uuid}.xml");
-        }).ConPermiso(Consultar);
+        }).ConPermiso(Consultar).LecturaHistorica();
 
         // Representación impresa (punto 16): del XML timbrado, al pedirla; en línea para imprimir o descargar en la PC.
         grupo.MapGet("/comprobantes/{id:guid}/pdf", async (Guid id, HttpContext http, IContextoOperacion c, ImprimirComprobante caso, CancellationToken ct) =>
@@ -234,10 +234,10 @@ internal static class RutasDeFiscal
             http.Response.Headers.XContentTypeOptions = "nosniff";
             http.Response.Headers.ContentDisposition = $"inline; filename=\"{r.Valor.Uuid}.pdf\"";
             return Results.Bytes(r.Valor.Contenido, "application/pdf");
-        }).ConPermiso(Consultar);
+        }).ConPermiso(Consultar).LecturaHistorica();
 
         grupo.MapGet("/documentos/{documentoId:guid}", async (Guid documentoId, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
-            RespuestasApi.Json(await lectura.EstadoDeDocumentoAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, documentoId, ct))).ConPermiso(Consultar);
+            RespuestasApi.Json(await lectura.EstadoDeDocumentoAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, documentoId, ct))).ConPermiso(Consultar).LecturaHistorica();
 
         // Factura global y ventas sin comprobante (punto 12): solo de la sucursal de la sesión.
         const string Global = PermisosDeFiscal.GlobalEmitir;
@@ -281,7 +281,7 @@ internal static class RutasDeFiscal
 
             var filtro = new FiltroDeComprobantes(null, FacturaGlobal.Tipo, null, null, null, null, null, null);
             return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
-        }).ConPermiso(Global);
+        }).ConPermiso(Global).LecturaHistorica();
 
         grupo.MapGet("/documentos-sin-comprobante", async (HttpContext http, IContextoOperacion c, FacturaGlobal caso, CancellationToken ct) =>
             TryPeriodo(http, out var desde, out var hasta)
