@@ -115,20 +115,35 @@ public static partial class ConcesionDePrivilegios
 
         // A nivel de base solo se concede LOCK TABLES: InnoDB lo acepta como alternativa a UPDATE o DELETE para SELECT ... FOR UPDATE, y no permite modificar datos.
         // Una instalación de una sola cuenta le dio todo a nivel de base: se quita al final, cuando ya tiene sus privilegios por tabla.
+        // IN-5: en GRANT y REVOKE a nivel de base, "_" es un comodín salvo que se escape; con partial_revokes activo ya es literal y escaparlo nombraría otra base.
+        // Una instalación anterior lo concedió sin escapar: se leen las dos formas, se concede la correcta y después se retira la otra.
+        var literales = (await Leer(migrar, "SELECT @@GLOBAL.partial_revokes", cancelacion))[0][0] is "1" or "True";
+        var destino = literales ? baseDatos : baseDatos.Replace("_", "\\_", StringComparison.Ordinal);
+        var otraForma = literales ? destino : baseDatos;
         var nivelBase = (await Leer(
-            operar, "SELECT privilege_type FROM information_schema.schema_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema = @b",
-            cancelacion, ("@u", usuario), ("@h", anfitrion), ("@b", baseDatos))).Select(f => f[0]).ToList();
-        var otros = nivelBase.Count(p => !string.Equals(p, "LOCK TABLES", StringComparison.OrdinalIgnoreCase));
-        if (otros > 0)
+            operar, "SELECT table_schema, privilege_type FROM information_schema.schema_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema IN (@d, @o)",
+            cancelacion, ("@u", usuario), ("@h", anfitrion), ("@d", destino), ("@o", otraForma)));
+        var enDestino = nivelBase.Where(f => string.Equals(f[0], destino, StringComparison.OrdinalIgnoreCase)).Select(f => f[1]).ToList();
+        var enOtraForma = nivelBase.Count - enDestino.Count;
+
+        if (!enDestino.Contains("LOCK TABLES", StringComparer.OrdinalIgnoreCase))
         {
-            await Ejecutar(migrar, $"REVOKE ALL PRIVILEGES ON `{baseDatos}`.* FROM {cuenta}", cancelacion);
-            quitados += otros;
+            await Ejecutar(migrar, $"GRANT LOCK TABLES ON `{destino}`.* TO {cuenta}", cancelacion);
+            concedidos++;
         }
 
-        if (otros > 0 || nivelBase.Count == 0)
+        var sobranEnDestino = enDestino.Where(p => !string.Equals(p, "LOCK TABLES", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (sobranEnDestino.Count > 0)
         {
-            await Ejecutar(migrar, $"GRANT LOCK TABLES ON `{baseDatos}`.* TO {cuenta}", cancelacion);
-            concedidos++;
+            await Ejecutar(migrar, $"REVOKE {string.Join(", ", sobranEnDestino)} ON `{destino}`.* FROM {cuenta}", cancelacion);
+            quitados += sobranEnDestino.Count;
+        }
+
+        // Si la cuenta de migrar solo tiene la forma escapada no puede retirar la otra (ERROR 1044): el comando falla y lo dice, no se deja en silencio.
+        if (enOtraForma > 0)
+        {
+            await Ejecutar(migrar, $"REVOKE ALL PRIVILEGES ON `{otraForma}`.* FROM {cuenta}", cancelacion);
+            quitados += enOtraForma;
         }
 
         var sinDeclarar = existentes.Count(t => !deseados.ContainsKey(t));

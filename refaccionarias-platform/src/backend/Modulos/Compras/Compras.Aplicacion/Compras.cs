@@ -7,6 +7,7 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Compras.Contratos;
 using Plataforma.Compras.Dominio;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Terceros.Contratos;
 
 namespace Plataforma.Compras.Aplicacion;
@@ -74,7 +75,7 @@ internal static class ConsultasDeCompra
 /// </summary>
 public sealed class AdministrarCompras(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, ITerceros terceros, IUsuarios usuarios, IPermisos permisos, FoliosDeCompras folios, RecibirCompras recibir,
-    RegistroDeCambios registro, IReloj reloj)
+    IIntegracionOpcional<IAlmacenes> almacenesDeInv, RegistroDeCambios registro, IReloj reloj)
 {
     private const string MonedaDeE1 = "MXN";
 
@@ -277,17 +278,33 @@ public sealed class AdministrarCompras(
             }
         }
 
+        return await ValidarProductosAsync(sesion, proveedorId, lineas, ct) is { } malProducto ? (null, malProducto) : (lineas, null);
+    }
+
+    private async Task<ErrorRegla?> ValidarProductosAsync(SesionActual sesion, Guid proveedorId, IReadOnlyList<LineaValida> lineas, CancellationToken ct)
+    {
         foreach (var l in lineas.Where(l => l.ProductoProveedorId is not null))
         {
             if (await sql.ContarAsync(
                 "SELECT COUNT(*) FROM com_producto_proveedor WHERE id = @p AND empresa_id = @e AND proveedor_id = @prov AND concepto_id = @c", ct,
                 ("@p", l.ProductoProveedorId), ("@e", sesion.EmpresaId), ("@prov", proveedorId), ("@c", l.ConceptoId)) == 0)
             {
-                return (null, ErroresCompras.DatoInvalido("lineas.productoProveedorId", "No es un producto de este proveedor para ese concepto."));
+                return ErroresCompras.DatoInvalido("lineas.productoProveedorId", "No es un producto de este proveedor para ese concepto.");
             }
         }
 
-        return (lineas, null);
+        return null;
+    }
+
+    /// <summary>El almacén de la compra, si se indica, existe, es de la sucursal y está activo. Sin INV no hay contra qué comprobarlo.</summary>
+    private async Task<ErrorRegla?> ValidarAlmacenAsync(Guid? almacenId, CancellationToken ct)
+    {
+        if (almacenId is not { } id || await almacenesDeInv.ObtenerAsync(ct) is not { } inv)
+        {
+            return null;
+        }
+
+        return await inv.ObtenerAsync(id, ct) is { Activo: true } ? null : ErroresCompras.AlmacenNoValido("almacenId", "No es un almacén activo de esta sucursal.");
     }
 
     private async Task<ErrorRegla?> ValidarProveedorAsync(SesionActual sesion, Guid proveedorId, CancellationToken ct)
@@ -402,6 +419,11 @@ public sealed class AdministrarCompras(
                     return Resultado.Fallo<CompraDto>(malProveedor);
                 }
 
+                if (await ValidarAlmacenAsync(datos.AlmacenId, ct) is { } malAlmacen)
+                {
+                    return Resultado.Fallo<CompraDto>(malAlmacen);
+                }
+
                 if (await DocumentoRepetidoAsync(sesion, proveedorId, documento, null, ct) is { } repetido)
                 {
                     return Resultado.Fallo<CompraDto>(repetido);
@@ -432,7 +454,11 @@ public sealed class AdministrarCompras(
                     return Resultado.Fallo<CompraDto>(new ErrorRegla(Reintento.CodigoReintentable, "Otra operación registró la misma compra a la vez: vuelva a enviarla."));
                 }
 
-                await InsertarLineasAsync(sesion, compraId, lineas!, ahora, ct);
+                if (await InsertarLineasAsync(sesion, compraId, lineas!, ahora, ct) is { } lineaUsada)
+                {
+                    return Resultado.Fallo<CompraDto>(lineaUsada);
+                }
+
                 var fila = new CompraFila(compraId, folio.Valor.Texto, proveedorId, documento, fecha, datos.AlmacenId, ReglasDeCompra.Registrada, total, MonedaDeE1, observaciones, huella, 1, actor.UsuarioId, ahora);
                 await registro.BitacoraAsync(
                     "com_compra", compraId, "registrar", null,
@@ -458,16 +484,25 @@ public sealed class AdministrarCompras(
             cancelacion);
     }
 
-    private async Task InsertarLineasAsync(SesionActual sesion, Guid compraId, IReadOnlyList<LineaValida> lineas, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<ErrorRegla?> InsertarLineasAsync(SesionActual sesion, Guid compraId, IReadOnlyList<LineaValida> lineas, DateTimeOffset ahora, CancellationToken ct)
     {
         for (var i = 0; i < lineas.Count; i++)
         {
             var l = lineas[i];
-            _ = await sql.EjecutarAsync(
-                "INSERT INTO com_compra_linea (id, empresa_id, sucursal_id, compra_id, orden, concepto_id, cantidad, costo_unitario, importe, producto_proveedor_id, creado_en) VALUES (@id, @e, @s, @c, @o, @k, @q, @cu, @i, @pp, @ahora)",
-                ct, ("@id", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", compraId), ("@o", i + 1), ("@k", l.ConceptoId), ("@q", l.Cantidad), ("@cu", l.Costo),
-                ("@i", ReglasDeCompra.ImporteDeLinea(l.Cantidad, l.Costo)), ("@pp", l.ProductoProveedorId), ("@ahora", ahora));
+            try
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO com_compra_linea (id, empresa_id, sucursal_id, compra_id, orden, concepto_id, cantidad, costo_unitario, importe, producto_proveedor_id, creado_en) VALUES (@id, @e, @s, @c, @o, @k, @q, @cu, @i, @pp, @ahora)",
+                    ct, ("@id", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", compraId), ("@o", i + 1), ("@k", l.ConceptoId), ("@q", l.Cantidad), ("@cu", l.Costo),
+                    ("@i", ReglasDeCompra.ImporteDeLinea(l.Cantidad, l.Costo)), ("@pp", l.ProductoProveedorId), ("@ahora", ahora));
+            }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                return ErroresCompras.LineaYaUsada($"lineas[{i}].lineaId");
+            }
         }
+
+        return null;
     }
 
     // ---- editar ----
@@ -553,6 +588,18 @@ public sealed class AdministrarCompras(
                     return Resultado.Fallo<CompraDto>(malProveedor);
                 }
 
+                // Las líneas que se conservan traen el producto del proveedor anterior: se revalidan contra el nuevo.
+                if (!campos.Contains("lineas") && proveedorId != compra.ProveedorId && await ValidarProductosAsync(sesion, proveedorId, lineas, ct) is { } malProducto)
+                {
+                    return Resultado.Fallo<CompraDto>(malProducto);
+                }
+
+                // Solo el almacén que cambia: uno ya guardado que se desactivó después no impide editar lo demás.
+                if (almacenId != compra.AlmacenId && await ValidarAlmacenAsync(almacenId, ct) is { } malAlmacen)
+                {
+                    return Resultado.Fallo<CompraDto>(malAlmacen);
+                }
+
                 if ((proveedorId != compra.ProveedorId || documento != compra.DocumentoProveedor) && await DocumentoRepetidoAsync(sesion, proveedorId, documento, id, ct) is { } repetido)
                 {
                     return Resultado.Fallo<CompraDto>(repetido);
@@ -577,19 +624,50 @@ public sealed class AdministrarCompras(
                 {
                     // Sin recepciones ninguna otra tabla apunta a las líneas: se reemplazan completas.
                     _ = await sql.EjecutarAsync("DELETE FROM com_compra_linea WHERE compra_id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-                    await InsertarLineasAsync(sesion, id, lineas, ahora, ct);
+                    if (await InsertarLineasAsync(sesion, id, lineas, ahora, ct) is { } lineaUsada)
+                    {
+                        return Resultado.Fallo<CompraDto>(lineaUsada);
+                    }
                 }
 
+                var anteriores = lineasActuales.Select(l => new LineaValida(l.Id, l.ConceptoId, l.Cantidad, l.Costo, l.ProductoProveedorId)).ToList();
                 await registro.BitacoraAsync(
                     "com_compra", id, "actualizar",
-                    new Dictionary<string, object?> { ["proveedorId"] = compra.ProveedorId, ["documentoProveedor"] = compra.DocumentoProveedor, ["almacenId"] = compra.AlmacenId, ["lineas"] = lineasActuales.Count },
-                    new Dictionary<string, object?> { ["proveedorId"] = proveedorId, ["documentoProveedor"] = documento, ["almacenId"] = almacenId, ["lineas"] = lineas.Count }, ct);
+                    ValoresDeCambio(compra.ProveedorId, compra.DocumentoProveedor, compra.AlmacenId, compra.ImporteTotal, anteriores, lineas),
+                    ValoresDeCambio(proveedorId, documento, almacenId, total, lineas, anteriores), ct);
                 var fila = compra with { ProveedorId = proveedorId, DocumentoProveedor = documento, FechaDocumento = fecha, AlmacenId = almacenId, Observaciones = observaciones, ImporteTotal = total };
                 var folioPartes = await sql.PrimeroAsync("SELECT folio_serie, folio_numero FROM com_compra WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => new FolioPartes(l.GetString(0), l.GetInt64(1)), ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 await registro.EventoAsync(actor, EventosDeCompras.CompraActualizada, CuerpoDeEvento(fila, ReglasDeCompra.Registrada, compra.Version + 1, lineas, folioPartes!.Serie, folioPartes.Numero), ct);
                 return await CargarAsync(sesion, id, ct);
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// Un lado de la bitácora del cambio (BR-CORE-003): el importe total y las líneas que no están igual en el otro lado (cambiadas, quitadas o nuevas). Los nombres de los
+    /// campos de costo son los de <see cref="CamposDeCostoEnBitacora"/>, que la consulta oculta sin <c>cat.costo.consultar</c>.
+    /// </summary>
+    private static Dictionary<string, object?> ValoresDeCambio(
+        Guid proveedorId, string documento, Guid? almacenId, decimal total, IReadOnlyList<LineaValida> deEsteLado, IReadOnlyList<LineaValida> delOtro)
+    {
+        var otras = delOtro.ToHashSet();
+        return new Dictionary<string, object?>
+        {
+            ["proveedorId"] = proveedorId,
+            ["documentoProveedor"] = documento,
+            ["almacenId"] = almacenId,
+            ["lineas"] = deEsteLado.Count,
+            [CamposDeCostoEnBitacora.ImporteTotal] = total,
+            ["lineasCambiadas"] = deEsteLado.Where(l => !otras.Contains(l)).Select(l => new Dictionary<string, object?>
+            {
+                ["lineaId"] = l.Id,
+                ["conceptoId"] = l.ConceptoId,
+                ["cantidad"] = l.Cantidad,
+                [CamposDeCostoEnBitacora.CostoUnitario] = l.Costo,
+                [CamposDeCostoEnBitacora.Importe] = ReglasDeCompra.ImporteDeLinea(l.Cantidad, l.Costo),
+                ["productoProveedorId"] = l.ProductoProveedorId,
+            }).ToList(),
+        };
     }
 
     // ---- cancelar y cerrar ----

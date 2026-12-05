@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { esMayor, restar, sumar } from '@nucleo/comun/decimal';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import {
   MENSAJE_COMA,
@@ -23,6 +24,10 @@ import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import type { ControladorDeCobro } from './cobro';
 import { FormasDePago, MENSAJE_SIN_FORMAS_DE_PAGO } from './catalogos-pos';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
+
+/** Diseño §8: sin servidor de sucursal no se cobra; lo capturado se conserva en memoria. */
+export const AVISO_SIN_SERVIDOR =
+  'Sin servidor de sucursal: no se puede cobrar. Lo capturado se conserva.';
 
 export interface DatosDelDialogoDeCobro {
   readonly controlador: ControladorDeCobro;
@@ -116,6 +121,9 @@ export type ResultadoDeCobro = 'nueva';
               </button>
             </ui-aviso>
           }
+          @if (!conexion.puedeCobrar()) {
+            <ui-aviso tono="peligro" data-sin-servidor>{{ sinServidor }}</ui-aviso>
+          }
           @if (formas.error(); as e) {
             <ui-aviso tono="peligro" data-error-formas>
               {{ e.mensaje }}
@@ -198,6 +206,8 @@ export class CobroDialogo {
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDelDialogoDeCobro;
   protected readonly ref = inject<RefSuperposicion<ResultadoDeCobro>>(RefSuperposicion);
   protected readonly formas = inject(FormasDePago);
+  protected readonly conexion = inject(ConexionServicio);
+  protected readonly sinServidor = AVISO_SIN_SERVIDOR;
   private readonly inyector = inject(Injector);
 
   protected readonly controlador = this.datos.controlador;
@@ -280,6 +290,7 @@ export class CobroDialogo {
     () =>
       this.fase() === 'captura' &&
       this.diario() &&
+      this.conexion.puedeCobrar() &&
       this.formas.lista().length > 0 &&
       this.errorGeneral() === null &&
       esMayor(this.pagado(), 0) &&
