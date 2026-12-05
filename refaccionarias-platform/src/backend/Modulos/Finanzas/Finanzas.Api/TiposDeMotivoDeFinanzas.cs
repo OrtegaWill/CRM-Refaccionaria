@@ -8,5 +8,6 @@ public sealed class TiposDeMotivoDeFinanzas : IDeclaraTiposDeMotivo
     public IReadOnlyList<TipoDeMotivoDeclarado> Tipos { get; } =
     [
         new("reversaAbono", "Reversa de abono"),
+        new("reversaSaldoInicial", "Reversa de saldo inicial"),
     ];
 }

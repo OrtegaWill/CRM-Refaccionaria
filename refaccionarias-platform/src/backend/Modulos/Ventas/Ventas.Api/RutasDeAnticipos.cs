@@ -19,8 +19,8 @@ internal static class RutasDeAnticipos
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
-        grupo.MapGet("/anticipos", ListarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir);
-        grupo.MapGet("/anticipos/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir);
+        grupo.MapGet("/anticipos", ListarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
+        grupo.MapGet("/anticipos/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).LecturaHistorica();
         grupo.MapPost("/anticipos/{id:guid}/aplicar", AplicarAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).Idempotente();
         grupo.MapPost("/anticipos/{id:guid}/devolver", DevolverAsync).ConPermiso(PermisosDeVentas.AnticipoRecibir).Idempotente();
     }

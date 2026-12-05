@@ -23,9 +23,9 @@ internal static class RutasDeCotizaciones
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapPost("/cotizaciones", CrearAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/cotizaciones", ListarAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
-        grupo.MapGet("/cotizaciones/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
-        grupo.MapGet("/cotizaciones/{id:guid}/pdf", ImprimirAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
+        grupo.MapGet("/cotizaciones", ListarAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).LecturaHistorica();
+        grupo.MapGet("/cotizaciones/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).LecturaHistorica();
+        grupo.MapGet("/cotizaciones/{id:guid}/pdf", ImprimirAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).LecturaHistorica();
         grupo.MapPut("/cotizaciones/{id:guid}", EditarAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);
         grupo.MapPost("/cotizaciones/{id:guid}/convertir", ConvertirAsync).ConPermiso(PermisosDeVentas.VentaCrear).WithMetadata(limite);
         grupo.MapPost("/cotizaciones/{id:guid}/perder", PerderAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);

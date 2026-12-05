@@ -16,6 +16,13 @@ if (-not $esAdmin) { throw 'ERROR: se necesitan permisos de administrador.' }
 if ($BorrarTodo -and -not $ConfirmoBorrarTodo) { throw 'ERROR: -BorrarTodo borra la base y los respaldos; confírmelo con -ConfirmoBorrarTodo.' }
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$') { throw 'ERROR: -Carpeta debe ser una ruta absoluta sin espacios.' }
 $Carpeta = $Carpeta.TrimEnd('\')
+# IT-255 (IN-8): -BorrarTodo solo borra una carpeta que tenga las señales de una instalación (su configuración guardada o sus secretos); una
+# carpeta mal escrita (C:\Programas en vez de C:\Plataforma) se niega antes de tocar nada, también antes de cerrar procesos que corran desde ella.
+if ($BorrarTodo -and (Test-Path -LiteralPath $Carpeta) -and
+    -not (Test-Path -LiteralPath (Join-Path $Carpeta 'configuracion\parametros-instalacion.env') -PathType Leaf) -and
+    -not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos') -PathType Container)) {
+    throw "ERROR (IN-8): $Carpeta no parece una instalación de la plataforma (no tiene configuracion\parametros-instalacion.env ni secretos\); no se borró ni se detuvo nada. Revise -Carpeta."
+}
 
 if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) {
     Stop-Service -Name $NombreServicio -Force -ErrorAction SilentlyContinue

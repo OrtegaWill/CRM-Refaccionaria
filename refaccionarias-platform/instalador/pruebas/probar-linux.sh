@@ -43,7 +43,7 @@ limpiar() {
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
   { command -v update-ca-certificates > /dev/null && update-ca-certificates --fresh > /dev/null 2>&1; } || { command -v update-ca-trust > /dev/null && update-ca-trust extract; }
   [ "${PID_OCUPANTE:-0}" -gt 0 ] && kill "$PID_OCUPANTE" 2> /dev/null
-  rm -rf "$T" "$CARPETA-d23"
+  rm -rf "$T" "$CARPETA-d23" "$CARPETA-in8"
 }
 trap limpiar EXIT
 
@@ -324,13 +324,20 @@ if instalar "$T/v4/p" > "$T/salida5.txt" 2>&1; then falla "la actualización con
 grep -q "restaur" "$T/salida5.txt" || falla "la segunda actualización rota no dijo que restauró"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la segunda actualización rota no volvió a la versión anterior"
 [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_migra'")" = 0 ] || falla "la base conserva la migración de la actualización restaurada"
+# IT-255 (IN-6): antes de restaurar encima, la base que dejó la versión nueva (con su migración y lo que se haya capturado) se conserva y se anuncia.
+CONSERVADA_IN6="$(sed -n 's/^La base actual se conservó antes de volver a la versión anterior en: //p' "$T/salida5.txt" | tail -1)"
+case "$CONSERVADA_IN6" in "$CARPETA"/respaldos/*-antes-de-volver-atras.sql.gz) ;; *) tail -30 "$T/salida5.txt"; falla "IN-6: la vuelta atrás no conservó la base actual en respaldos/";; esac
+[ -s "$CONSERVADA_IN6" ] && gunzip -c "$CONSERVADA_IN6" | grep -c 'core_prueba_migra' > /dev/null || falla "IN-6: el volcado conservado no tiene lo que la versión nueva dejó en la base"
+grep -qF "quedó en $CONSERVADA_IN6" "$T/salida5.txt" || falla "IN-6: el mensaje final no dice dónde quedó la base conservada"
+pasa "IN-6: la vuelta atrás de una actualización fallida conserva antes la base actual y anuncia su ruta"
 consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "tras la segunda actualización rota la versión de una sola cuenta quedó sin privilegios para escribir"
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la segunda actualización rota el servicio no responde"
 [ -e "$CARPETA/secretos/una-cuenta" ] || falla "la marca una-cuenta no sobrevivió a la segunda actualización rota"
 pasa "IT-055: dos actualizaciones rotas seguidas desde una sola cuenta; la versión anterior responde y su cuenta puede escribir"
 # Una actualización correcta deja la cuenta limitada y sin marca.
-previos() { find "$CARPETA/respaldos" -maxdepth 1 -type f -name '*-v*.sql.gz' | wc -l; }
+# Mismo patrón que conservar_previos: «-v» justo tras la hora; los volcados «…-antes-de-volver-atras» no son respaldos previos.
+previos() { find "$CARPETA/respaldos" -maxdepth 1 -type f -printf '%f\n' | grep -cE '^[0-9]{8}-[0-9]{6}-v.+\.sql\.gz$' || true; }
 [ "$(previos)" -gt 3 ] || falla "R6: se esperaban más de 3 respaldos previos antes de la actualización correcta (hay $(previos))"
 instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla "la actualización correcta desde una sola cuenta falló"; }
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "la actualización correcta no cambió la versión"
@@ -396,6 +403,49 @@ grep -q "Se recuperó la versión" "$T/reinstalada.txt" || { tail -30 "$T/reinst
 instalar "$T/v5/p" > "$T/reinstalada2.txt" 2>&1 || { tail -30 "$T/reinstalada2.txt"; falla "tras recuperar, el instalador no volvió a correr"; }
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras reinstalar el servicio no responde"
 pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalación y no borra respaldos"
+
+echo "== Volcado fallido al volver atrás (DEC-214)"
+# La migración de esta variante deja una vista sin su tabla (mysqldump no puede volcarla) y después falla: la actualización va a volver atrás y no puede volcar.
+variante "$T/v5/p" "$VER1-dec214" "$T/v214/p" "9010_prueba_base.sql=CREATE TABLE core_prueba_sin_volcado (id INT PRIMARY KEY) ENGINE=InnoDB;" \
+  "9011_prueba_vista.sql=CREATE VIEW core_prueba_vista_rota AS SELECT id FROM core_prueba_sin_volcado;" "9012_prueba_rompe.sql=DROP TABLE core_prueba_sin_volcado;" "9013_prueba_falla.sql=ESTO NO ES SQL;"
+detenido_dec214() {  # salida momento
+  grep -qF "No se pudo volcar la base actual antes de $2" "$1" || { tail -30 "$1"; falla "DEC-214: no avisó que falló el volcado antes de $2"; }
+  grep -q "quedó DETENIDO" "$1" && grep -q "Remedio:.*vuelva a correr el instalador" "$1" || { tail -10 "$1"; falla "DEC-214: el aviso no dice que el servicio quedó detenido ni el remedio"; }
+  sleep 6   # más que la espera de reinicio del servicio: no debe levantarse solo
+  # "inactive" exacto: un arranque que además se cae queda en activating o failed.
+  local estado; estado="$(systemctl show -p ActiveState --value "$SERVICIO")"
+  [ "$estado" = inactive ] || falla "DEC-214: el servicio no quedó detenido tras el volcado fallido (antes de $2): $estado"
+  systemctl is-enabled --quiet "$SERVICIO" && falla "DEC-214: el servicio arrancaría solo al reiniciar el equipo (antes de $2)"
+  if curl -fsS --max-time 5 --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" > /dev/null 2>&1; then falla "DEC-214: algo sigue respondiendo tras el volcado fallido"; fi
+  [ -e "$CARPETA/actualizacion-en-curso" ] && [ -d "$CARPETA/previa" ] || falla "DEC-214: se perdió la marca o los archivos anteriores"
+  [ -s "$(sed -n 's/^RESPALDO=//p' "$CARPETA/actualizacion-en-curso")" ] || falla "DEC-214: se perdió el respaldo previo"
+  [ "$(consulta "SELECT COUNT(*) FROM information_schema.views WHERE table_schema='$BASE' AND table_name='core_prueba_vista_rota'")" = 1 ] || falla "DEC-214: se tocó la base sin haberla guardado"
+}
+if instalar "$T/v214/p" > "$T/sin-volcado.txt" 2>&1; then falla "DEC-214: la actualización con volcado fallido terminó bien"; fi
+detenido_dec214 "$T/sin-volcado.txt" "volver a la versión anterior"
+if instalar "$T/v214/p" > "$T/sin-volcado2.txt" 2>&1; then falla "DEC-214: la recuperación con volcado fallido terminó bien"; fi
+detenido_dec214 "$T/sin-volcado2.txt" "recuperar"
+pasa "DEC-214: si falla el volcado, al volver atrás o al recuperar, el servicio queda detenido, se avisa con el remedio y no se restaura"
+consulta "DROP VIEW $BASE.core_prueba_vista_rota" > /dev/null || falla "DEC-214: no se pudo corregir la causa"
+consulta "CREATE TABLE $BASE.core_prueba_capturado (marca VARCHAR(40)); INSERT INTO $BASE.core_prueba_capturado VALUES ('capturado-por-recapturar')" > /dev/null || falla "no se pudo escribir antes de recuperar"
+if instalar "$T/v214/p" > "$T/con-volcado.txt" 2>&1; then falla "DEC-214: la corrida de recuperación no avisó que recuperó"; fi
+grep -q "Se recuperó la versión" "$T/con-volcado.txt" || { tail -30 "$T/con-volcado.txt"; falla "DEC-214: corregida la causa no recuperó"; }
+systemctl is-active --quiet "$SERVICIO" && systemctl is-enabled --quiet "$SERVICIO" || falla "DEC-214: tras recuperar el servicio no quedó arrancado y habilitado"
+CONSERVADA_214="$(sed -n 's/^La base actual se conservó antes de recuperar en: //p' "$T/con-volcado.txt" | tail -1)"
+[ -s "$CONSERVADA_214" ] && gunzip -c "$CONSERVADA_214" | grep -c 'capturado-por-recapturar' > /dev/null || falla "DEC-214: el volcado conservado no tiene lo capturado"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_capturado'")" = 0 ] || falla "DEC-214: lo capturado se mezcló con la base restaurada"
+instalar "$T/v5/p" > "$T/tras-214.txt" 2>&1 || { tail -30 "$T/tras-214.txt"; falla "DEC-214: tras recuperar, el instalador no volvió a correr"; }
+[ -s "$CONSERVADA_214" ] && [ -s "$CONSERVADA_IN6" ] || falla "DEC-214: se borró un volcado conservado"
+pasa "DEC-214: corregida la causa se recupera; lo capturado queda en el volcado conservado, sin mezclar, y no se borra"
+
+echo "== Borrar todo en una carpeta que no es una instalación (IT-255, IN-8)"
+mkdir -p "$CARPETA-in8/algo"; echo dato > "$CARPETA-in8/algo/archivo.txt"
+if "$V1/desinstalar.sh" --carpeta "$CARPETA-in8" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > "$T/in8.txt" 2>&1; then falla "IN-8: --borrar-todo aceptó una carpeta sin señales de instalación"; fi
+grep -q "IN-8" "$T/in8.txt" || { cat "$T/in8.txt"; falla "IN-8: la negativa no dio su motivo"; }
+[ -f "$CARPETA-in8/algo/archivo.txt" ] || falla "IN-8: la negativa borró la carpeta"
+systemctl is-active --quiet "$SERVICIO" && [ -f "/etc/systemd/system/$SERVICIO.service" ] || falla "IN-8: la negativa detuvo o quitó el servicio instalado"
+rm -rf "$CARPETA-in8"
+pasa "IN-8: --borrar-todo se niega sin tocar nada si la carpeta no tiene configuración guardada ni secretos"
 
 echo "== Autoridad creada antes de DEC-212 y su renovación (N-03)"
 # Una autoridad sin límite de nombres (como las de antes): se conserva y se avisa; solo --renovar-autoridad la reemplaza.
