@@ -69,7 +69,9 @@ Valores de `tipo` (SC-002; `autenticacion`, `acceso-denegado` y `peticion-mal-fo
 | `limite-excedido` | 429: demasiadas peticiones desde el origen | `syn.desafio.demasiados_intentos` (DEC-212) |
 | `no-encontrado` | 404: el recurso no existe o es de otra empresa u organización (misma respuesta, para no revelar existencia); ruta inexistente | `core.no_existe`, `core.ruta.no_existe` |
 | `metodo-no-permitido` | 405: la ruta existe con otro método; lleva el encabezado `Allow` | `core.ruta.metodo_no_permitido` |
-| `conflicto` | 409: versión obsoleta o transición de estado no válida | `core.version_obsoleta`, `core.sucursal.transicion_invalida`, `core.usuario.transicion_invalida`, `core.rol.semilla_no_editable`, `syn.dispositivo.transicion_invalida` (IT-018) |
+| `conflicto` | 409: versión obsoleta o transición de estado no válida | `core.version_obsoleta`, `core.sucursal.transicion_invalida`, `core.usuario.transicion_invalida`, `core.rol.semilla_no_editable`, `syn.dispositivo.transicion_invalida` (IT-018); `core.operacion.reintentable` (la base estaba ocupada: ver abajo) |
+
+**Bloqueo mutuo o espera agotada (IT-338).** Si MySQL revierte la transacción por un bloqueo mutuo (1213) o una espera agotada (1205) y ya no quedan reintentos del servidor, la respuesta es 409 `conflicto`, nunca 500, lleve o no la petición `Idempotency-Key`. La transacción revertida no confirma nada y la petición se puede volver a enviar (con clave, la misma). El código es `core.operacion.reintentable`; donde Inventarios o Compras son dueños de la transacción es `inv.operacion.reintentable` o `com.operacion.reintentable`.
 
 Un `error-interno` lleva un mensaje genérico y la correlación; nunca trazas, consultas, cadenas de conexión ni versiones. El detalle queda en el registro técnico, localizable por la correlación.
 

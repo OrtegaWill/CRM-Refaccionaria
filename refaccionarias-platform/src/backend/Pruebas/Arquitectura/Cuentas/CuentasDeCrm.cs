@@ -12,4 +12,5 @@ public sealed record CuentasDeCrm() : CuentasDelModulo(
     Permisos: 2,
     Migraciones: [
         "0001_interacciones_y_tareas:c7222f800eb1",
+        "0002_indices_del_historial_por_sucursal:efed27c40018",
     ]);

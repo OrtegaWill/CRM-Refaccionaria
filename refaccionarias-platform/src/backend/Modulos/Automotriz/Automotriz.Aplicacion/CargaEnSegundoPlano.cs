@@ -14,7 +14,7 @@ namespace Plataforma.Automotriz.Aplicacion;
 /// dónde llegó (<c>filas_procesadas</c>) y el avance; (3) pasar a «validada». Los bloqueos duran lo que un lote, no lo que la carga: una captura manual o una revisión
 /// espera, como mucho, un lote. Lo cargado no es efectivo hasta activar (rango por versión), así que las búsquedas no ven nada a medias.
 /// <b>Reinicio:</b> un paro deja la versión «cargando» con <c>filas_procesadas</c> en el último lote confirmado; al volver se retoma en el lote siguiente (los lotes son
-/// deterministas) y no se repite ninguno. Tras <see cref="IntentosMaximos"/> fallos seguidos sin avanzar queda «incompleta» y se puede descartar (BR-AUT-005).
+/// deterministas) y no se repite ninguno. Tras <see cref="IntentosMaximos"/> fallos seguidos sin avanzar queda «incompleta»: se reanuda reenviando el mismo archivo (<see cref="AdministrarVersiones"/>) o se descarta (BR-AUT-005).
 /// Los ciclos de sustitución con lo que se capture a mano durante la carga los vuelve a comprobar la activación, bajo el cerrojo.
 /// </summary>
 public sealed class CargaEnSegundoPlano(

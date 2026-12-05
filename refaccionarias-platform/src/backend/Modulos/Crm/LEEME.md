@@ -8,7 +8,7 @@ SPEC-CRM-001 §6.1 (DEC-165). Depende solo de TER. Servidor: `Crm.Api`, `Crm.Apl
 ## Contratos
 Usa: `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` y `IModulosDeEmpresa` (nuevos, CORE), `IParametros`, `IZonaDeLaSucursal`, `IBitacora`, `IEventos`. Ofrece `ISeccionHistorialTercero` («Seguimiento»; solo la empresa y la sucursal de la sesión, DEC-209; la sección «Crédito» de FIN es de empresa). Consume `IDocumentosPorSeguir` (TER; lo implementa VEN con `DocumentosPorSeguirDeCotizaciones`): una fuente sirve si su módulo está habilitado y el usuario tiene `PermisoRequerido`; `SoloResponsableId` es nulo solo con `crm.actividad.consultar_todas` y el `PermisoVerTodos` de la fuente. `relacionado` se valida contra la fuente (mismo 422 para tipo, visibilidad o tercero malos).
 
-## Tablas (`database/migrations/crm/0001`)
+## Tablas (`database/migrations/crm/0001` y `0002`)
 `crm_interaccion` (Leer, Insertar) y `crm_tarea` (Leer, Insertar, Actualizar). Parámetros `crm.recordatorio_dias`, `crm.seguimiento_vencidas_dias`, `crm.tarea_automatica_por_vencer`.
 
 ## Tarea programada `crm.tareas.revisar`
@@ -18,6 +18,7 @@ Usa: `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` 
 Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, sucursal); una sola fila.
 
 ## Trampas
+- 0002 (IT-318): el historial usa `ix_crm_interaccion_tercero_sucursal` e `ix_crm_tarea_tercero`, ambos con `sucursal_id` tras `tercero_id`; sin eso el conteo leía la sucursal entera (500,000 filas). `ix_crm_interaccion_tercero` (sin sucursal) no se quita: la lista de interacciones del tercero toma de él el orden por `momento`.
 - «Vencida/hoy» salen del día local de la sucursal, no del UTC.
 - Ni bitácora ni registro llevan el texto de `resumen`, `asunto` ni `resultado`.
 - Las pruebas que adelantan el reloj necesitan `VidaAccesoMinutos` y `VidaRenovacionMinutos` grandes.

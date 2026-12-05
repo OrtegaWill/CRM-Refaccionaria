@@ -19,6 +19,23 @@ public sealed class ContratosEnProcesoPruebas(MySqlDesechable mysql) : PruebaDeI
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
 
     [Fact(Timeout = 120_000)]
+    public async Task H4_BuscarIdsPorTexto_usa_nombre_y_descripcion_de_la_empresa_y_BuscarIds_no_cambia()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var id = await AltaAsync(e, admin, unidad, "TX-1", "producto", new { descripcion = "Texto ficticio con zarzamora azul" });
+        await using var alcance = e.Servicios.CreateAsyncScope();
+        var conceptos = alcance.ServiceProvider.GetRequiredService<IConceptos>();
+
+        Assert.Equal([id], await conceptos.BuscarIdsPorTextoAsync(Empresa, "azul zarzam", 10, default));
+        Assert.Empty(await conceptos.BuscarIdsPorTextoAsync(Otra, "zarzamora", 10, default));
+        Assert.Empty(await conceptos.BuscarIdsPorTextoAsync(Empresa, "zarzamora inexistente", 10, default));
+        Assert.Empty(await conceptos.BuscarIdsPorTextoAsync(Empresa, " -- ", 10, default));
+        Assert.Empty(await conceptos.BuscarIdsAsync(Empresa, "zarzamora", null, 10, default));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_TAL_002_K4_ObtenerVarios_trae_precio_minimo_y_duracion_solo_de_los_servicios_de_la_empresa()
     {
         using var e = await EscenarioAsync();

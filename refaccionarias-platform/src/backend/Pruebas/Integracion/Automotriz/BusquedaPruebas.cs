@@ -382,4 +382,23 @@ public sealed class BusquedaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal("PRB-ALTERNATIVA", Assert.Single(ficha.Cuerpo.GetProperty("alternativas").EnumerateArray()).GetProperty("codigo").GetString());
         Assert.Equal("PRB-ALTERNATIVA", ficha.Cuerpo.GetProperty("sustitutoVigente").GetProperty("codigo").GetString());
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task H4_SPEC_AUT_001_5_1_por_texto_se_busca_en_nombre_y_descripcion_con_las_palabras_en_cualquier_orden()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var s = await EscenaAsync(e);
+        var descrito = (await s.E.ConceptoAsync(s.Admin, s.Unidad, "TXT-1", nombre: "Pieza ficticia alfa")).Propiedad("id")!;
+        _ = await s.E.ConceptoAsync(s.Admin, s.Unidad, "TXT-2", nombre: "Soporte inventado trasero");
+        (await s.E.ReemplazarAsync($"/api/v1/cat/conceptos/{descrito}", s.Admin, new { descripcion = "Para ensayo con palabra zarzamora", version = 1 })).Es(HttpStatusCode.OK);
+
+        var porDescripcion = await e.ObtenerAsync("/api/v1/aut/busqueda?q=zarzamora", s.Admin);
+        var otroOrden = await e.ObtenerAsync("/api/v1/aut/busqueda?q=trasero%20soporte", s.Admin);
+        var porCodigoParcial = await e.ObtenerAsync("/api/v1/aut/busqueda?q=XT-2", s.Admin);
+
+        Assert.Equal(["TXT-1"], Codigos(porDescripcion.Cuerpo));
+        Assert.Equal("texto", Dato(porDescripcion.Cuerpo, "TXT-1").GetProperty("coincidencia").GetString());
+        Assert.Equal(["TXT-2"], Codigos(otroOrden.Cuerpo));
+        Assert.Equal(["TXT-2"], Codigos(porCodigoParcial.Cuerpo));
+    }
 }

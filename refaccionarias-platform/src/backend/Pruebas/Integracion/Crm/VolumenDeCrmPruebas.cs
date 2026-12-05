@@ -41,6 +41,9 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
         return (reloj.ElapsedMilliseconds, r);
     }
 
+    private static int TotalDeSeccion(RespuestaHttp r, string modulo) =>
+        r.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("modulo").GetString() == modulo).GetProperty("total").GetInt32();
+
     [Fact(Timeout = 3_000_000)]
     public async Task NFR_CRM_volumen_pendientes_listas_historial_e_indicadores_dentro_de_sus_metas_y_sin_recorrer_tablas_completas()
     {
@@ -90,6 +93,42 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
         var historial = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial", supervisor.Token);
         var indicadores = await MedirAsync(e, $"/api/v1/crm/indicadores?desde={e.Dia(-29)}&hasta={e.Dia(0)}", supervisor.Token);
 
+        // IT-318: el historial completo suma sus secciones; se mide además la segunda llamada (sin arranque en frío) y cada sección por separado con ?modulo= (la meta es por sección).
+        var segunda = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial", supervisor.Token);
+        var seccionCrm = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial?modulo=crm", supervisor.Token);
+        var seccionVen = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial?modulo=ven", supervisor.Token);
+        Assert.Equal(10_000, TotalDeSeccion(seccionCrm.R, "crm"));
+
+        // La lista de interacciones del tercero (Interacciones.ListarAsync) no filtra por sucursal: es una lista, meta 500 ms.
+        var interacciones = await MedirAsync(e, $"/api/v1/crm/interacciones?terceroId={m.Cliente}", supervisor.Token);
+        Assert.Equal(5_000, interacciones.R.Cuerpo.GetProperty("total").GetInt32());
+        var interaccionesSegunda = await MedirAsync(e, $"/api/v1/crm/interacciones?terceroId={m.Cliente}", supervisor.Token);
+
+        // Las mismas condiciones que HistorialDeSeguimiento (sin rango de fechas): conteo por tabla y primera página de cada rama.
+        var delCliente = $"empresa_id = {empresa} AND sucursal_id = {sucursal} AND tercero_id = {cliente}";
+        var sinSucursal = $"empresa_id = {empresa} AND tercero_id = {cliente}";
+        const string PorTercero = "ix_crm_interaccion_tercero";
+        const string PorSucursal = "ix_crm_interaccion_tercero_sucursal";
+        const string DeTarea = "ix_crm_tarea_tercero";
+        var delTercero = new (string Tabla, string[] Indices, bool Ordenada, string Consulta)[]
+        {
+            ("crm_interaccion", [PorSucursal], false, $"SELECT COUNT(*) FROM crm_interaccion WHERE {delCliente}"),
+            ("crm_tarea", [DeTarea], false, $"SELECT COUNT(*) FROM crm_tarea WHERE {delCliente}"),
+            ("crm_interaccion", [PorSucursal, PorTercero], true, $"SELECT id, resumen FROM crm_interaccion WHERE {delCliente} ORDER BY momento DESC, id DESC LIMIT 20"),
+            ("crm_tarea", [DeTarea], true, $"SELECT id, asunto FROM crm_tarea WHERE {delCliente} ORDER BY creado_en DESC, id DESC LIMIT 20"),
+            ("crm_interaccion", [PorTercero, PorSucursal], false, $"SELECT COUNT(*) FROM crm_interaccion WHERE {sinSucursal}"),
+            ("crm_interaccion", [PorTercero], true, $"SELECT id, resumen FROM crm_interaccion WHERE {sinSucursal} ORDER BY momento DESC, id DESC LIMIT 20"),
+        };
+        var planes = new List<(string Tabla, string[] Indices, bool Ordenada, string[] Fila, string Analisis)>();
+        foreach (var (tabla, indices, ordenada, consulta) in delTercero)
+        {
+            var plan = await ExplainAsync(e.Cadena, consulta);
+            var analisis = await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + consulta);
+            salida.WriteLine("EXPLAIN tercero: " + string.Join(" | ", plan) + " <- " + consulta);
+            salida.WriteLine("ANALYZE tercero: " + analisis);
+            planes.Add((tabla, indices, ordenada, plan.Single().Split(':'), analisis!));
+        }
+
         var hoy = e.Dia(0);
         var consultas = new[]
         {
@@ -107,6 +146,24 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
 
         // El cierre de convertidas no tiene índice por actualizado_en: se deja escrito lo que cuesta.
         salida.WriteLine("ANALYZE: " + await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + consultas[^1]));
+
+        // IT-318: primero lo que demuestra el índice (cada sección, segunda llamada y plan); después, las metas originales sin cambios.
+        Assert.True(segunda.Ms <= 500, $"historial, segunda llamada {segunda.Ms} ms");
+        Assert.True(seccionCrm.Ms <= 500, $"sección crm del historial {seccionCrm.Ms} ms");
+        Assert.True(seccionVen.Ms <= 500, $"sección ven del historial {seccionVen.Ms} ms");
+        Assert.True(interacciones.Ms <= 500, $"lista de interacciones del tercero {interacciones.Ms} ms");
+        Assert.True(interaccionesSegunda.Ms <= 500, $"lista de interacciones del tercero, segunda llamada {interaccionesSegunda.Ms} ms");
+        Assert.All(planes, p =>
+        {
+            Assert.Equal(p.Tabla, p.Fila[0]);
+            Assert.Contains(p.Fila[2], p.Indices);
+
+            // La página sale en el orden del índice: ordenar aparte las miles de filas del tercero es la regresión que hay que ver.
+            if (p.Ordenada)
+            {
+                Assert.DoesNotContain("Sort", p.Analisis, StringComparison.Ordinal);
+            }
+        });
 
         Assert.True(pendientes.Ms <= 300, $"pendientes {pendientes.Ms} ms");
         Assert.True(seguimiento.Ms <= 500, $"seguimiento {seguimiento.Ms} ms");
