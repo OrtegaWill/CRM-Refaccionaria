@@ -411,7 +411,7 @@ public sealed class AdministrarPrecios(
                 }
 
                 await EscribirRastroAsync(sesion, id, datos.ConceptoId.Value, datos.ListaPrecioId.Value, abierto?.Importe, importe, desde, motivo, autorizacionUsada, ct);
-                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
+                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId)), ct))[0];
                 return Resultado.Correcto(new ResultadoDePrecio(creado, abierto is null ? null : new PrecioAnteriorDto(abierto.Id, abierto.Importe, desde), advertencias));
             },
             cancelacion);
@@ -463,7 +463,7 @@ public sealed class AdministrarPrecios(
                 await registro.EventoAsync(
                     sesion, EventosDeCatalogo.PrecioCambiado,
                     new { precioId = id, conceptoId = fila.ConceptoId, listaPrecioId = fila.ListaId, importe = fila.Importe, vigenteDesde = fila.Desde, cancelado = true }, ct);
-                var cancelado = await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id));
+                var cancelado = await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 return Resultado.Correcto((await ADtoAsync(cancelado, ct))[0]);
             },
             cancelacion);

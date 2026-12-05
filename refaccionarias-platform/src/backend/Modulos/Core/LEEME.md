@@ -24,3 +24,7 @@ Poner, cambiar o quitar un valor de nivel `organizacion` exige `core.parametro.e
 ## Excluidos de una autorización (R1, BR-CORE-011, IT-202)
 
 `PeticionDeAutorizacion.Excluidos` (`ExclusionDeAutorizador`) dice quién, además de quien pide, no puede aprobar: con `SalvoAutoautorizacion` rige el parámetro y la solicitud queda marcada; sin él, nunca. Se guarda en `core_autorizacion.excluidos` (core/0015), no sale por la API ni en eventos, la lista la oculta al excluido que no podría aprobar y rechazar no cambia. **Trampa:** las solicitudes anteriores a la migración tienen `excluidos` nulo; INV conserva su comprobación posterior como respaldo.
+
+## Costos en la bitácora (IT-158, DEC-195; revisado en IT-233)
+
+`GET /core/bitacora` (única ruta de lectura; no hay detalle ni exportación) entrega `"[oculto]"` en los campos que cada módulo declara con un `CamposReservadosDeBitacora(permiso, campos)` registrado como singleton, en cualquier nivel y sin distinguir mayúsculas. CORE no nombra permisos ajenos. La protección es por nombre de campo: todo costo nuevo que se anote en la bitácora lo declara su módulo. Hoy solo CAT (`costoReferencia`); INV, COM y VEN no anotan costos.
