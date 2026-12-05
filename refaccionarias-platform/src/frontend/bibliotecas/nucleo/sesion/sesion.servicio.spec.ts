@@ -1084,3 +1084,77 @@ describe('SesionServicio (IT-012)', () => {
     });
   });
 });
+
+describe('un 401 de la sesión anterior (IT-347, H2; DEC-088 a)', () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    vi.useRealTimers();
+  });
+
+  const VENTA = `${API}/ven/prueba`;
+  const NO_AUTORIZADO = { status: 401, statusText: 'Unauthorized' };
+
+  async function conEscrituraPendiente() {
+    const c = await iniciada();
+    const fallos: number[] = [];
+    c.http.post(VENTA, {}).subscribe({ error: (e: { status: number }) => fallos.push(e.status) });
+    return { ...c, primera: c.ctl.expectOne(VENTA), fallos };
+  }
+
+  async function entrarOtra(c: Awaited<ReturnType<typeof conEscrituraPendiente>>) {
+    const p = c.sesion.iniciar('beto', 'secreta-456');
+    c.ctl.expectOne(`${API}/core/sesiones`).flush({ ...inicio(2), usuarioId: 'u2' });
+    await p;
+    c.ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+  }
+
+  it('no se repite con la sesión de la persona nueva ni toca su sesión', async () => {
+    const c = await conEscrituraPendiente();
+    void c.sesion.cerrar();
+    c.ctl.expectOne((r) => r.method === 'DELETE').flush(null);
+    await entrarOtra(c);
+    c.primera.flush(null, NO_AUTORIZADO);
+    await microtareas();
+    c.ctl.expectNone(VENTA);
+    c.ctl.expectNone(`${API}/core/sesiones/renovar`);
+    expect(c.fallos).toEqual([401]);
+    expect(c.sesion.estado()).toBe('activa');
+  });
+
+  it('si la sesión se cierra mientras se renueva, tampoco se repite', async () => {
+    const c = await conEscrituraPendiente();
+    c.primera.flush(null, NO_AUTORIZADO);
+    const renovacion = c.ctl.expectOne(`${API}/core/sesiones/renovar`);
+    c.sesion.cerrarLocal('usuario');
+    await entrarOtra(c);
+    renovacion.flush(tokens(3));
+    await microtareas();
+    c.ctl.expectNone(VENTA);
+    expect(c.fallos).toEqual([401]);
+  });
+
+  it('control: con una renovación de la misma sesión sí se repite', async () => {
+    const c = await conEscrituraPendiente();
+    c.primera.flush(null, NO_AUTORIZADO);
+    c.ctl.expectOne(`${API}/core/sesiones/renovar`).flush(tokens(2));
+    await microtareas();
+    const segunda = c.ctl.expectOne(VENTA);
+    expect(segunda.request.headers.get('Authorization')).toBe('Bearer acceso-2');
+    segunda.flush({});
+  });
+
+  it('control: con la reautenticación de la misma persona sí se repite', async () => {
+    const c = await conEscrituraPendiente();
+    c.sesion.vencer();
+    const p = c.sesion.reautenticar('secreta-123');
+    c.ctl.expectOne(`${API}/core/sesiones`).flush(inicio(2));
+    await p;
+    c.ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+    c.primera.flush(null, NO_AUTORIZADO);
+    await microtareas();
+    const segunda = c.ctl.expectOne(VENTA);
+    expect(segunda.request.headers.get('Authorization')).toBe('Bearer acceso-2');
+    segunda.flush({});
+  });
+});

@@ -1,8 +1,10 @@
 # Hoja de decisiones del dueño (2026-12-05, mañana)
 
+**Resuelta: DEC-219 (H-28 a H-48).**
+
 Continúa `docs/hoja-decisiones-2026-12-05.md` desde H-28 y no repite H-01 a H-27, que siguen abiertas. Fuentes: los
 hallazgos del 2026-12-05 en `docs/hallazgos/`, las fichas y revisiones IT-302, IT-304, IT-327, IT-328, IT-330 e IT-331
-(en sus ramas) y SPEC-AUT-001. Elaborada por lectura de documentos, sin compilar. El estado de las ramas puede haber
+(en sus ramas), SPEC-AUT-001 y, para H-39 a H-44, la cobertura de requisitos de E1. Elaborada por lectura de documentos, sin compilar. El estado de las ramas puede haber
 cambiado. Nada aquí rige hasta que se decida y se registre en
 `refaccionarias-platform/docs/00-governance/registro-decisiones.md`.
 
@@ -123,11 +125,104 @@ recepción. En compras, en cambio, sí bloquea.
 | Simulación de importación (IT-302) | No avisa el cambio de unidad | Iteración tras IT-302 | Revisar unidades en el archivo |
 | Recorridos AC-TER-01 (IT-327) | Las aserciones posteriores al rechazo nunca han corrido | Quitar la omisión y correrla al resolver H-28 | Criterio sin verificar |
 
+## 4. Requisitos de E1 a medias (decisiones suyas)
+
+Salen de `docs/aceptacion/COBERTURA-FR-E1-2026-12-05.md` (`main` en `2b5e2430`; cotejo por palabras clave y rutas, sin
+ejecutar la aplicación). El cotejo dice que ninguna de las seis bloquea por sí sola el criterio de E1 («vender, facturar
+y cuadrar inventario solo con el sistema»). **La que podría impedir cerrar E1 es H-40**, porque toca cuadrar inventario.
+Si bloquea o no, lo decide usted.
+
+### H-39. No se puede consultar el historial de accesos (FR-CORE-006)
+**Qué pasa:** el programa tiene preparada la consulta de los accesos de un usuario, pero nadie puede verla: no hay ruta ni
+pantalla. La especificación de núcleo no define esa ruta. El cierre remoto de sesiones del mismo requisito va en H-30.
+- **Opciones:** A) enmienda corta a SPEC-CORE-001 y programar ruta y pantalla en E1 (el cotejo lo estima simple una vez enmendada) · B) declararlo fuera de E1 con una solicitud de cambio.
+- **Recomendación (mía):** A; la enmienda debe decir qué permiso lo ve.
+- **Si no se decide:** parte de un requisito confirmado de E1 queda sin construir ni excluir.
+- Origen: cobertura E1, fila FR-CORE-006.
+
+### H-40. Una diferencia de inventario no se ve en pantalla (FR-INV-005). Podría impedir cerrar E1
+**Qué pasa:** cada día el sistema compara el saldo con la suma de movimientos y guarda el resultado, pero la diferencia
+solo queda avisada en el registro del servidor. La especificación dice que un administrador recalcula el saldo, y no hay
+ruta ni pantalla para ver el resultado ni para recalcular (duda T7 de SPEC-INV-001).
+- **Opciones:** A) resolver T7 en la especificación y programar en E1 la consulta y el recálculo, con permiso y bitácora, sin editar movimientos (iteración compleja) · B) en E1 solo la consulta en pantalla; el recálculo después, con solicitud de cambio · C) dejarlo así y asignar a alguien que revise el registro del servidor, anotándolo en el acta.
+- **Recomendación (mía):** A.
+- **Si no se decide:** quien opera no se entera de una diferencia ni puede corregir el saldo desde el sistema; está en duda que E1 pueda «cuadrar inventario solo con el sistema».
+- Origen: cobertura E1, fila FR-INV-005; SPEC-INV-001 §6 y §9, duda T7.
+
+### H-41. La alerta de existencia bajo el mínimo no llega a nadie (FR-INV-008)
+**Qué pasa:** al cruzar el mínimo el sistema genera el aviso interno, pero ningún módulo lo recibe. Solo se ve si alguien
+consulta el reporte «por agotarse» o la sugerencia de resurtido. SPEC-INV-002 dice que compras y CRM lo consumen, y sus
+especificaciones no definen cómo ni en qué pantalla.
+- **Opciones:** A) anotar en la especificación que en E1 basta el reporte y la sugerencia · B) especificar y programar en E1 un aviso en pantalla (hay que definir quién lo ve y dónde).
+- **Recomendación (mía):** A, con alguien encargado de revisar el reporte.
+- **Si no se decide:** el requisito pide alerta y no la hay; queda sin cumplir ni excluir.
+- Origen: cobertura E1, fila FR-INV-008.
+
+### H-42. No hay lista de productos de baja rotación (FR-INV-015)
+**Qué pasa:** existe la lista de productos sin movimiento, no la de baja rotación. SPEC-INV-002 no define qué es «baja
+rotación» (duda N6).
+- **Opciones:** A) declararlo V1 con una solicitud de cambio; en E1 queda «sin movimiento» · B) que el negocio defina qué es baja rotación, especificarlo y programarlo en E1.
+- **Recomendación (mía):** A; la definición es un dato del negocio y no la propongo.
+- **Si no se decide:** queda parte de un requisito confirmado de E1 sin construir ni excluir.
+- Origen: cobertura E1, fila FR-INV-015; SPEC-INV-002, duda N6.
+
+### H-43. La cotización se imprime, pero el sistema no la envía (FR-VEN-001)
+**Qué pasa:** el requisito dice «imprimir o enviar». Hay «Descargar PDF»; no hay envío por correo ni mensajería, y
+SPEC-VEN-002 no lo menciona.
+- **Opciones:** A) en E1 basta descargar el PDF y mandarlo a mano; anotarlo en la especificación · B) envío desde el sistema (requiere especificación y definir el medio).
+- **Recomendación (mía):** A.
+- **Si no se decide:** queda abierto si el requisito está cumplido.
+- Origen: cobertura E1, fila FR-VEN-001.
+
+### H-44. El cambio por otro producto se hace en dos pasos (FR-VEN-010)
+**Qué pasa:** se hace una devolución con saldo a favor y luego una venta nueva que lo aplica. El cotejo dice que la
+especificación no lo define; al revisar para esta hoja, SPEC-VEN-003 sí dice que el cambio no es una operación aparte,
+sino esos dos pasos en el mismo acto de la terminal. La ruta y el botón para aplicar el saldo aparecen en el código (no se
+ejecutó). El saldo a favor exige cliente identificado y el módulo de finanzas; «público en general» solo tiene reembolso.
+Las condiciones de devolución siguen en H-26 (DP-20).
+- **Opciones:** A) dar por cumplido el cambio con esos dos pasos y anotarlo en el acta y en la cobertura · B) pedir una sola operación de cambio (solicitud de cambio a SPEC-VEN-003; iteración compleja).
+- **Recomendación (mía):** A, sujeta a probarlo en el recorrido de aceptación.
+- **Si no se decide:** la fila sigue como «a medias» aunque la especificación aprobada describa los dos pasos.
+- Origen: cobertura E1, fila FR-VEN-010; SPEC-VEN-003, «Resolución».
+
+### H-45. Revertir un abono después de devolver toda la venta (dinero, defecto alto)
+
+- **Qué pasa:** venta a crédito, abono de 500, devolución total que deja saldo a favor y luego reversa de ese abono: el cliente queda debiendo 500 y además con 500 a favor.
+- **Opciones:** A) rechazar la reversa mientras exista una devolución que convirtió ese abono en saldo a favor, y decir por qué. B) permitirla y compensar automáticamente el saldo a favor; si ya se usó o se reembolsó, rechazarla.
+- **Recomendación (mía, sin fuente en la especificación):** A, es la más conservadora.
+- **Si no se decide:** el defecto sigue y no se programa. Debe corregirse antes de operar con dinero real.
+- Origen: `docs/hallazgos/2026-12-05-anticipos.md`, A1.
+
+### H-46. Conteo físico: una venta después de contar sale como sobrante (inventario, defecto alto)
+
+- **Qué pasa:** hay 10; a las 9 se cuentan 10; a las 10 se venden 2; a las 11 se cierra. El sistema calcula +2 y al autorizar queda en 10 con 8 en el anaquel. Con una entrada sale un faltante falso. El programa cumple la especificación: lo que está mal es la regla.
+- **Opciones:** A) cambiar SPEC-INV-002 para contar solo los movimientos entre la apertura y la captura de cada línea (y precisar el caso del producto agregado durante la captura). B) dejar la regla y exigir en el procedimiento que no se venda lo que se está contando.
+- **Recomendación (mía):** A.
+- **Si no se decide:** el defecto sigue; un conteo con la tienda abierta puede dejar existencias equivocadas.
+- Origen: `docs/hallazgos/2026-12-05-conteos.md`, C-1.
+
+### H-47. Precio convenido sin precio en lista: ¿con o sin impuesto? (antes del taller)
+
+- **Qué pasa:** una línea con precio convenido (por ejemplo, mano de obra) que no tiene precio en lista toma la forma de la empresa, aunque el resto del documento use la otra. IT-342 deja esas líneas fuera de su rechazo; hoy ningún módulo las envía.
+- **Opciones:** A) el precio convenido toma la forma de la lista del documento. B) toma siempre la forma de la empresa y se rechaza el documento mezclado. C) quien envía el precio convenido declara su forma.
+- **Recomendación (mía):** C, porque el importe no cambia de significado sin que nadie lo diga.
+- **Si no se decide:** nada se bloquea en la primera entrega; debe resolverse antes de programar el taller.
+- Origen: `docs/iteraciones/IT-342-revision.md` (rama de IT-342).
+
+### H-48. La autorización de crédito excedido no queda ligada al cliente (dinero, defecto alto)
+
+- **Qué pasa:** se aprueba el excedente para un cliente; si antes de confirmar se cambia a otro, con la misma venta e importe, la aprobación se usa y la deuda queda al segundo. Confirmado con prueba (IT-353, detenida).
+- **Opciones:** A) el identificador de documento de la autorización pasa a ser una huella de venta y cliente (como en DEC-147); cambia solo finanzas y precisa SPEC-FIN-001 (línea 78) y SPEC-VEN-001 §6.1. B) huella opcional en la petición de autorización del núcleo, con migración.
+- **Recomendación (del programador y mía):** A.
+- **Si no se decide:** no se corrige. Debe resolverse antes de operar con crédito real.
+- Origen: `docs/hallazgos/2026-12-05-autorizaciones.md` A-1; ficha IT-353 (rama `iter/IT-353-autorizacion-cliente`).
+
 ## Texto de aceptación (para copiar)
 
-Cubre solo H-28 a H-38; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
+Cubre solo H-28 a H-48; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
 enviar. Si prefiere dejar los técnicos al coordinador, borre H-34 a H-38.
 
 > Decido sobre la hoja de decisiones del 2026-12-05, mañana (`docs/hoja-decisiones-2026-12-05-manana.md`): H-28 A,
 > H-29 A, H-30 B, H-31 B, H-32 B, H-33 A (para E1), H-34 A, H-35 A, H-36 A (B si algún rol sembrado tiene la consulta
-> propia sin el permiso de vender), H-37 A y H-38 A. Regístralo como decisión. No acepto con esto ningún otro punto.
+> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A, H-45 A, H-46 A, H-47 C y H-48 A. Regístralo como
+> decisión. No acepto con esto ningún otro punto.
