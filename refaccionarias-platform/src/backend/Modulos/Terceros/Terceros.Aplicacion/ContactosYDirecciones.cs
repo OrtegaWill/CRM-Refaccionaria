@@ -282,7 +282,7 @@ public sealed class AdministrarContactosYDirecciones(
         valor is null ? null : "[dato personal " + Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(valor)))[..8] + "]";
 
     // La bitácora no repite los datos personales: del teléfono y del correo anota que cambiaron, no su valor (§9).
-    private static Dictionary<string, object?> FotoContacto(ContactoDto c, Guid terceroId) => new()
+    internal static Dictionary<string, object?> FotoContacto(ContactoDto c, Guid terceroId) => new()
     {
         ["terceroId"] = terceroId,
         ["nombre"] = c.Nombre,
@@ -460,7 +460,7 @@ public sealed class AdministrarContactosYDirecciones(
         ];
     }
 
-    private static Dictionary<string, object?> FotoDireccion(DireccionDto d, Guid terceroId) => new()
+    internal static Dictionary<string, object?> FotoDireccion(DireccionDto d, Guid terceroId) => new()
     {
         ["terceroId"] = terceroId,
         ["tipo"] = d.Tipo,

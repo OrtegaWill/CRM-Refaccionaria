@@ -145,6 +145,12 @@ echo "== Reinstalar no repite la clave ni el respaldo"
 instalar "$V1" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14 > "$T/salida3.txt" 2>&1 || { cat "$T/salida3.txt"; falla "la reinstalación falló"; }
 ! grep -q 'CLAVE DE RECUPERACIÓN' "$T/salida3.txt" && [ "$(total_respaldos "$D1")" = 1 ] || falla "la reinstalación mostró otra clave o hizo otro respaldo"
 pasa "una reinstalación idéntica no vuelve a mostrar la clave ni respalda otra vez"
+instalar "$V1" > "$T/salida3b.txt" 2>&1 || { cat "$T/salida3b.txt"; falla "R5: reinstalar sin las opciones de respaldo falló"; }
+for esperado in "RESP_DESTINO=$D1" RESP_HORA=03:15 RESP_DIAS=14; do
+  grep -qxF "$esperado" "$CARPETA/configuracion/parametros-instalacion.env" || falla "R5: al omitir las opciones de respaldo no se conservó $esperado"
+done
+! grep -q 'Sin --respaldo-destino\|CLAVE DE RECUPERACIÓN' "$T/salida3b.txt" && [ "$(total_respaldos "$D1")" = 1 ] || falla "R5: al omitir las opciones de respaldo la instalación no las conservó"
+pasa "R5 (DEC-209): al omitir las opciones de respaldo se conservan las instaladas"
 
 echo "== Cifrado y clave (criterio 2)"
 # Los patrones van en archivos (-f): un secreto como argumento de grep se vería en la lista de procesos que esta misma prueba observa.

@@ -17,6 +17,9 @@ public static class PermisosDeTerceros
     /// <summary>Bloquear y desbloquear un tercero para ventas o compras (acción sensible, DEC-115 punto 1).</summary>
     public const string TerceroBloquear = "ter.tercero.bloquear";
     public const string UnidadAdministrar = "ter.unidad.administrar";
+
+    /// <summary>Importar clientes y proveedores (SPEC-TER-001 §14.3).</summary>
+    public const string TerceroImportar = "ter.tercero.importar";
 }
 
 /// <summary>Tipos de evento que publica TER en la misma transacción del cambio (regla dura 11).</summary>
@@ -58,5 +61,6 @@ public static class DeclaracionTerceros
             new(PermisosDeTerceros.TerceroInactivar, "Inactivar y reactivar terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeTerceros.TerceroBloquear, "Bloquear y desbloquear terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeTerceros.UnidadAdministrar, "Administrar las unidades de los clientes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor]),
+            new(PermisosDeTerceros.TerceroImportar, "Importar clientes y proveedores", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

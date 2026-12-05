@@ -46,9 +46,9 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 ## 6. Flujos
 
 1. Registrar una interacción puede crear en el mismo acto una tarea de seguimiento.
-2. Recordatorio: tarea diaria que marca vencidas y por vencer; en E1 se muestran al abrir la aplicación; en E2 además generan aviso.
+2. Recordatorio: tarea diaria que marca vencidas y por vencer; en E1 se muestran al abrir la aplicación; en V1 además generan aviso por bandeja (DEC-209, D17).
 3. Lista de seguimiento: CRM pide a VEN (cotizaciones abiertas del usuario) y a TAL (presupuestos sin autorizar y recomendaciones) por contratos opcionales; si el módulo no está, la sección no aparece.
-4. Tareas automáticas: al escuchar `ven.cotizacion.creada`, `tal.orden.rechazada`, `tal.recomendacion.registrada` o `tal.orden.entregada`, crea una tarea si el parámetro de ese evento está encendido.
+4. Tareas automáticas: al escuchar `ven.cotizacion.creada`, `tal.orden.rechazada`, `tal.recomendacion.registrada` o `tal.orden.entregada`, crea una tarea si el parámetro de ese evento está encendido. Los tres eventos de taller (`tal.orden.rechazada`, `tal.recomendacion.registrada`, `tal.orden.entregada`) no crean tareas en E2: pasan a V1 (DEC-209, D19).
 
 ### 6.1 Contrato detallado para construir
 
@@ -67,8 +67,8 @@ Fija lo que falta para programar E1: servidor y pantallas se construyen en paral
 | Tarea automática por cotización por vencer, con interruptor **apagado** de origen (N1) | §2 de esta especificación | — |
 
 **Queda fuera de E1:**
-- **E2:** presupuestos y recomendaciones de taller (FR-CRM-006, US-CRM-004, CP-CRM-51), avisos por bandeja (segunda mitad de FR-CRM-003) y toda tarea que nazca de un evento de otro módulo.
-- **V1 y V2:** prospectos, oportunidades, embudo, segmentación, los demás indicadores, recordatorio de saldo vencido y de próximo servicio, envío de mensajes e historial de canales externos.
+- **E2:** presupuestos y recomendaciones de taller (FR-CRM-006, US-CRM-004, CP-CRM-51) y toda tarea que nazca de un evento de otro módulo, salvo las de eventos del taller.
+- **V1 y V2:** avisos por bandeja (segunda mitad de FR-CRM-003; DEC-209, D17), tareas por `tal.orden.rechazada`, `tal.recomendacion.registrada` y `tal.orden.entregada` (D19), prospectos, oportunidades, embudo, segmentación, los demás indicadores, recordatorio de saldo vencido y de próximo servicio, envío de mensajes e historial de canales externos.
 - **No lo pide ningún requisito y no se agrega:** horas en las tareas, prioridades, etiquetas, repetición, adjuntos, comentarios dentro de la tarea, calendario, reabrir una tarea cerrada, exportar y acciones masivas.
 - **Perder, convertir o volver a cotizar** siguen siendo de VEN. CRM consulta y enlaza; nunca cambia una cotización (BR-CRM-004). El motivo de pérdida lo pide `POST /ven/cotizaciones/{id}/perder`, no CRM.
 
@@ -322,7 +322,7 @@ Los roles de taller llegan en E2. El administrador trae `registrar` porque `Role
 
 En la ruta 1 con tarea, `crm.interaccion.registrada` va antes que `crm.tarea.creada`, con el mismo `operacionId`. Una repetición idempotente no publica nada. La tarea programada publica con la empresa y la sucursal que recorre, sin usuario ni PC.
 
-**Consume: ninguno en E1** (T2). Hoy no existe la entrega de eventos a otro módulo de la misma sucursal (SPEC-SYN-002 T4), y la lista necesita el estado de este momento, que el puerto da sin copiar datos. Cuando exista la entrega, para TAL en E2, rigen estas reglas:
+**Consume: ninguno en E1** (T2). Hoy no existe la entrega de eventos a otro módulo de la misma sucursal (SPEC-SYN-002 T4), y la lista necesita el estado de este momento, que el puerto da sin copiar datos. Cuando exista la entrega, rigen estas reglas (las tareas por eventos del taller son V1, no E2; DEC-209, D19):
 - **Idempotencia:** `origen_clave` = identificador del evento. La inserción que choca con la llave única se da por hecha.
 - **Orden:** por `secuencia` de la sucursal, con un cursor propio que avanza en la misma transacción que crea la tarea.
 - **Un evento atrasado no resucita nada:** antes de crear se pregunta el estado actual a la fuente.
@@ -346,7 +346,7 @@ Un fallo en una sucursal o en una fuente no detiene a las demás. Repetir la vue
 
 #### 9. Vista única del tercero
 
-`HistorialDeSeguimiento : ISeccionHistorialTercero`, con `Modulo` `crm`, `Titulo` «Seguimiento» y `PermisoRequerido` `crm.actividad.registrar`. Una sola sección, con interacciones y tareas de la empresa, de la más reciente a la más antigua (`UNION ALL` con límite en cada rama, desempate por `id`).
+`HistorialDeSeguimiento : ISeccionHistorialTercero`, con `Modulo` `crm`, `Titulo` «Seguimiento» y `PermisoRequerido` `crm.actividad.registrar`. Una sola sección, con interacciones y tareas de la empresa y de la sucursal de la sesión (DEC-209, H5; la sucursal no se recibe del cliente, BR-CORE-002), de la más reciente a la más antigua (`UNION ALL` con límite en cada rama, desempate por `id`).
 
 | `ElementoDeHistorial` | Interacción | Tarea |
 |---|---|---|
@@ -371,7 +371,7 @@ Bandera nueva `crm`, apagada hasta que su servidor esté en `main`. Código en `
 | **Inicio** | Panel «Mis pendientes»: los tres números, las primeras cinco tareas y las cotizaciones por vencer. Con `equipo`, un renglón «El equipo tiene N vencidas». Hoy `/` es la pantalla pendiente: con la bandera y el permiso la sustituye `app/inicio/`; sin ellos no cambia |
 
 - **«Abrir cotización»** necesita que `/ventas/cotizaciones?id={id}` abra ese panel; hoy esa pantalla no lee la dirección. Es un cambio corto en `app/ventas/cotizaciones.ts`, en la iteración de pantallas. Sin la bandera `cotizaciones`, el enlace no aparece.
-- **Avisos.** El menú muestra junto a «Seguimiento» cuántas propias hay vencidas o para hoy, con su nombre accesible («3 pendientes»); en cero no aparece. Se pide `GET /crm/pendientes` al iniciar sesión, al guardar algo de CRM y cada 5 minutos con la ventana visible. Si falla, conserva el último número y no interrumpe. No hay sonido, ventana emergente ni aviso del sistema operativo. Los de E2 van por bandeja.
+- **Avisos.** El menú muestra junto a «Seguimiento» cuántas propias hay vencidas o para hoy, con su nombre accesible («3 pendientes»); en cero no aparece. Se pide `GET /crm/pendientes` al iniciar sesión, al guardar algo de CRM y cada 5 minutos con la ventana visible. Si falla, conserva el último número y no interrumpe. No hay sonido, ventana emergente ni aviso del sistema operativo. La bandeja de avisos es V1 (DEC-209, D17).
 
 | Estado | Qué se ve |
 |---|---|
@@ -418,7 +418,7 @@ Integración por HTTP, con un `EscenarioCrm`, datos ficticios y reloj controlado
 | P13 | Día local: a las 23:30 y a las 00:30 de una zona con desfase, «hoy» y «vencida» son los de la sucursal y no los universales | — |
 | P14 | Misma `Idempotency-Key`: una fila, un evento y la misma respuesta | Regla dura 11 |
 | P15 | `resumen`, `asunto` y `resultado` con una frase inconfundible no aparecen en `core_bitacora` ni en el registro técnico | NFR-PRO-01 |
-| P16 | Vista única: interacciones y tareas en orden; sin permiso, la sección no viaja; si CRM falla, las demás se entregan | CP-TER-52 |
+| P16 | Vista única: interacciones y tareas en orden, solo las de la sucursal de la sesión (DEC-209); sin permiso, la sección no viaja; si CRM falla, las demás se entregan | CP-TER-52 |
 | P17 | La cuenta de operar no puede actualizar ni borrar `crm_interaccion` ni borrar `crm_tarea`; `PUT` y `DELETE`, 405 | N6 |
 | P18 | Ningún flujo de CRM cambia una fila de `ven_*`, `ter_*` ni `core_*`, salvo bitácora, idempotencia y ejecución de tareas | BR-CRM-004 |
 | P19 | Arquitectura: `TablaDeModulos`, fronteras, roles contra `permisos.md`, tablas declaradas y regla del giro, en verde con CRM cargado | Reglas duras 2 y 3 |

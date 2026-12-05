@@ -15,7 +15,7 @@ import { mostrarFecha } from '../ter-cat/comun';
 
 /**
  * Historial del tercero, la vista única (IT-024; SPEC-TER-001 §6.3 y FR-TER-009). TER compone una sección por
- * cada módulo habilitado; un módulo que falla llega con `error: "no-disponible"` y las demás se muestran. Una
+ * cada módulo (la de uno deshabilitado llega con `soloLectura`, D-12); un módulo que falla llega con `error: "no-disponible"` y las demás se muestran. Una
  * sección sin permiso no llega: no hay pista de que exista. La pantalla no interpreta los elementos.
  */
 @Component({
@@ -35,13 +35,19 @@ import { mostrarFecha } from '../ter-cat/comun';
           <ui-estado-vacio
             variante="sin-datos"
             titulo="Todavía no hay historial"
-            descripcion="Aquí aparecerán las operaciones de los módulos habilitados."
+            descripcion="Aquí aparecerán las operaciones registradas en los módulos."
           />
         }
         <!-- Un módulo puede traer varias secciones (ventas y anticipos): la llave no puede ser solo el módulo (IT-102). -->
         @for (s of h.secciones; track s.modulo + '|' + s.titulo) {
           <section class="seccion" [attr.aria-label]="s.titulo" [attr.data-modulo]="s.modulo">
             <h4>{{ s.titulo }} ({{ s.total }})</h4>
+            @if (s.soloLectura) {
+              <p class="ayuda" data-solo-lectura>
+                Solo lectura: el módulo está deshabilitado. Se consulta lo ya registrado, sin
+                operaciones nuevas.
+              </p>
+            }
             @if (s.error) {
               <ui-aviso tono="advertencia" data-no-disponible>
                 Esta sección no está disponible por ahora. Las demás sí se muestran.

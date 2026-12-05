@@ -4,6 +4,8 @@ using Plataforma.Core.Dominio;
 using Plataforma.Crm.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
+using Plataforma.Terceros.Contratos;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Crm;
@@ -401,6 +403,36 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysql)
         var resumenes = crm.GetProperty("elementos").EnumerateArray().Select(x => x.GetProperty("resumen").GetString()).ToList();
         Assert.Equal(["Nota: Segunda nota", "Tarea: Mandar lista. Para el " + DateOnly.Parse(e.Dia(1)).ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture), "Llamada: Primera llamada"], resumenes);
         Assert.DoesNotContain(sinPermiso.Cuerpo.GetProperty("secciones").EnumerateArray(), s => s.GetProperty("modulo").GetString() == "crm");
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task P16_BR_CORE_002_DEC_209_la_seccion_de_seguimiento_de_la_vista_unica_solo_trae_lo_de_la_sucursal_de_la_sesion()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.VendedorAsync("ana");
+        var cliente = await e.NuevoTerceroAsync(ana, "Cliente de Dos Sucursales");
+        var beto = await e.UsuarioEnLaSegundaSucursalAsync("beto", EscenarioCrm.Registrar, PermisosDeTerceros.TerceroConsultar);
+        var deLaPrimera = await e.PublicarAsync("/api/v1/crm/interacciones", ana.Token, new { terceroId = cliente, tipo = "nota", resumen = "Nota de la primera", tarea = new { asunto = "Tarea de la primera", fechaCompromiso = e.Dia(1) } });
+        var deLaSegunda = await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/crm/interacciones", beto, new { terceroId = cliente, tipo = "nota", resumen = "Nota de la segunda", tarea = new { asunto = "Tarea de la segunda", fechaCompromiso = e.Dia(1) } });
+        Assert.True(deLaPrimera.Estado == HttpStatusCode.Created, deLaPrimera.Texto);
+        Assert.True(deLaSegunda.Estado == HttpStatusCode.Created, deLaSegunda.Texto);
+
+        var primera = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial", ana.Token);
+        var segunda = await e.DesdeLaSegundaAsync(HttpMethod.Get, $"/api/v1/ter/terceros/{cliente}/historial", beto);
+
+        AssertSeccion(primera, "primera", "segunda");
+        AssertSeccion(segunda, "segunda", "primera");
+
+        static void AssertSeccion(RespuestaHttp vista, string propia, string ajena)
+        {
+            Assert.True(vista.Estado == HttpStatusCode.OK, vista.Texto);
+            var crm = vista.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("modulo").GetString() == "crm");
+            Assert.Equal(2, crm.GetProperty("total").GetInt32());
+            var resumenes = crm.GetProperty("elementos").EnumerateArray().Select(x => x.GetProperty("resumen").GetString()!).ToList();
+            Assert.Equal(2, resumenes.Count);
+            Assert.All(resumenes, r => Assert.Contains("de la " + propia, r, StringComparison.Ordinal));
+            Assert.DoesNotContain(resumenes, r => r.Contains("de la " + ajena, StringComparison.Ordinal));
+        }
     }
 
     [Fact(Timeout = 120_000)]
