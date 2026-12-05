@@ -37,8 +37,7 @@ import {
   DatosDeOperacion,
   MotivosDeVenta,
   OperacionDeDinero,
-  consultaDeOperacion,
-} from './operacion-de-dinero';
+  consultaDeOperacion, sondaDeOperacion } from './operacion-de-dinero';
 import { RenglonDeReembolso, aPeticion, reembolsarTodo } from './reembolsos';
 
 type Resultado = Awaited<ReturnType<DevolucionesServicio['cancelar']>>;
@@ -260,6 +259,7 @@ export class CancelacionPanel implements OnInit {
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
     consultaDeOperacion(this.ventas, this.api, this.porVer),
+    sondaDeOperacion(this.api),
   );
 
   protected readonly motivoId = signal<string | null>(null);

@@ -15,6 +15,8 @@ export {
   cobrosDeOtraPestana,
   cobrosPendientesDe,
   cobrosSinResolver,
+  cobroDeOtraPestanaDe,
+  cobroSinResolverDe,
   diarioDisponible,
   duenoDeEstaPestana,
   pestanaLista,

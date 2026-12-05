@@ -2,6 +2,7 @@ import { computed, signal } from '@angular/core';
 import type { ResultadoEnviable } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { OperacionConDiario } from '@nucleo/comun/operacion-con-diario';
+import type { RutaDeSonda } from '@nucleo/comun/sonda-de-clave';
 import type { EntradaConDatos } from '@nucleo/comun/operacion-con-diario';
 import {
   INTERVALO_DEL_LATIDO_MS,
@@ -59,6 +60,25 @@ export function consultaDeOperacion(
 }
 
 /**
+ * La ruta del envío original (R5 de la sonda, DEC-214): con dinero de caja, `/pos/reembolsos`; sin él, la cancelación va a
+ * `/ven/documentos/{id}/cancelar`, la devolución a `/ven/devoluciones` y la devolución de anticipo a saldo a favor a
+ * `/ven/anticipos/{id}/devolver` (ahí `documentoId` es el anticipo).
+ */
+export function rutaDeOperacion(d: DatosDeOperacion): RutaDeSonda {
+  if (d.pagoIds.length > 0) return { tipo: 'reembolso' };
+  if (d.tipo === 'cancelacion') return { tipo: 'cancelacion', documentoId: d.documentoId };
+  if (d.tipo === 'devolucion') return { tipo: 'devolucion' };
+  return { tipo: 'devolver-anticipo', anticipoId: d.documentoId };
+}
+
+/** La sonda de una operación de dinero: su ruta, su clave y sin cuerpo. */
+export function sondaDeOperacion(dev: {
+  sondar(ruta: RutaDeSonda, clave: string): Promise<ResultadoApi<unknown>>;
+}): (d: DatosDeOperacion, clave: string) => Promise<ResultadoApi<unknown>> {
+  return (d, clave) => dev.sondar(rutaDeOperacion(d), clave);
+}
+
+/**
  * Una cancelación o devolución, con su respuesta posiblemente perdida (IT-042, criterio 2; L27, L29). Todo el comportamiento
  * (envío congelado, diario propio `ven.diario-de-dinero`, espera de la pestaña, otra pestaña viva, recuperación) es el de
  * `OperacionConDiario`. Mientras no se sabe si el servidor la aplicó, **no sale nada más**: el dinero no se devuelve dos veces,
@@ -71,10 +91,13 @@ export class OperacionDeDinero<R extends ResultadoEnviable> extends OperacionCon
   constructor(
     usuarioId: () => string | null,
     consultaDeRegistro: (d: DatosDeOperacion) => Promise<ResultadoApi<unknown>>,
+    /** La sonda de la clave (H8): con ella, un 404 de la consulta no es «no» por sí solo. */
+    sonda: (d: DatosDeOperacion, clave: string) => Promise<ResultadoApi<unknown>>,
   ) {
     super({
       usuarioId,
       consulta: consultaDeRegistro,
+      sonda,
       idDe: (d) => d.operacionId,
       grupoDe: (d) => d.documentoId,
       claseDe: (d) => d.tipo,
@@ -104,6 +127,8 @@ export class OperacionDeDinero<R extends ResultadoEnviable> extends OperacionCon
 const aEntrada = (e: EntradaDeDiarioDeDinero): EntradaConDatos<DatosDeOperacion> => ({
   id: e.operacionId,
   dueno: e.dueno,
+  clave: e.clave,
+  latido: e.latido,
   datos: {
     tipo: e.tipo,
     operacionId: e.operacionId,

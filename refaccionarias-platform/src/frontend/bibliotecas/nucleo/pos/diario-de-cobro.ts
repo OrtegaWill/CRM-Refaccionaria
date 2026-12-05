@@ -19,8 +19,12 @@ import {
  */
 
 export interface EntradaDeDiario extends EntradaBase {
-  /** `anticipo` (IT-101): `documentoId` es el `anticipoId`; solo lo recupera la pantalla de anticipos. */
-  readonly tipo: 'venta' | 'documento' | 'abono' | 'anticipo';
+  /**
+   * `anticipo` (IT-101): `documentoId` es el `anticipoId`; solo lo recupera la pantalla de anticipos. `pendiente` y `credito`
+   * (H8, IT-267): la venta que se confirma sin cobrar (`POST /ven/documentos`); antes se anotaban como `venta` y la sonda de la
+   * clave necesita saber a qué ruta salió (R5). Una `venta` sin pagos de antes de IT-267 es ambigua: no se sondea.
+   */
+  readonly tipo: 'venta' | 'documento' | 'abono' | 'anticipo' | 'pendiente' | 'credito';
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
 }
@@ -42,7 +46,9 @@ const diario = crearDiario<EntradaDeDiario>({
     (x['tipo'] === 'venta' ||
       x['tipo'] === 'documento' ||
       x['tipo'] === 'abono' ||
-      x['tipo'] === 'anticipo') &&
+      x['tipo'] === 'anticipo' ||
+      x['tipo'] === 'pendiente' ||
+      x['tipo'] === 'credito') &&
     esTexto(x['documentoId'], 64) &&
     Array.isArray(x['pagoIds']) &&
     x['pagoIds'].length <= 20 &&
@@ -86,6 +92,22 @@ export const cobrosPendientesDe = (
   usuarioId: string,
   ahora = Date.now(),
 ): readonly EntradaDeDiario[] => diario.pendientesDe(usuarioId, ahora);
+
+/** El cobro sin resolver de ese documento que esta pestaña puede recuperar (propio o de una pestaña muerta), si lo hay. */
+export const cobroSinResolverDe = (
+  usuarioId: string,
+  documentoId: string,
+  ahora = Date.now(),
+): EntradaDeDiario | null =>
+  diario.sinResolver(usuarioId, ahora, (e) => e.documentoId === documentoId)[0] ?? null;
+
+/** ¿Otra pestaña viva tiene en curso un cobro de ese documento? */
+export const cobroDeOtraPestanaDe = (
+  usuarioId: string,
+  documentoId: string,
+  ahora = Date.now(),
+): boolean =>
+  diario.deOtraPestana(usuarioId, ahora, (e) => e.documentoId === documentoId).length > 0;
 
 /** Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). */
 export const tomarCobro = (documentoId: string, ahora = Date.now()): boolean =>
