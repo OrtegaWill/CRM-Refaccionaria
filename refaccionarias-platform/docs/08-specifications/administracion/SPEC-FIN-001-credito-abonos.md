@@ -8,7 +8,7 @@
 | Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-TER-001, SPEC-POS-001 |
 | Decisiones | DEC-046; DEC-011 |
-| Enmienda | §14, saldos iniciales de cartera: **Propuesta, pendiente de aprobación** (D-10 y D-10a a f, DEC-204). No autoriza a programar (DEC-032) |
+| Enmienda | §14, saldos iniciales de cartera: **Aprobada** el 2026-12-04 (DEC-207; D-10 y D-10a a f, DEC-204). Los motivos de reversa (P-SI-7) quedan pendientes |
 
 ## 1. Objetivo
 
@@ -148,8 +148,8 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 | `fin.documento_cobrar.registrado` | Una vez por documento, en `ICredito.FijarFolioAsync`: ahí la fila queda completa. `ValidarYCrearDocumentoAsync` no publica; VEN siempre hace las dos llamadas en la misma transacción (DEC-132 punto 4) | `{ documentoPorCobrarId, terceroId, documentoVentaId, folio, folioSerie, folioNumero, fechaDocumento, importe, saldo, vence, estado: "abierto", creadoEn }` |
 | `fin.abono.registrado` | `IAbonos.RegistrarAsync` | `{ abonoId, folio, folioSerie, folioNumero, terceroId, importe, excedenteTipo, excedenteSaldoFavor, saldoFavorId, estado: "vigente", turnoId, creadoEn, aplicaciones: [ AplicacionDeEvento ], documentos: [ SaldoPorCobrar ] }`. `excedenteSaldoFavor` es el importe que pasó a saldo a favor; cero si no hubo |
 | `fin.abono.revertido` | `IAbonos.RevertirAsync` | `{ abonoId, folio, terceroId, importe, estado: "revertido", motivoId, autorizacionId, aplicaciones: [ AplicacionDeEvento ], documentos: [ SaldoPorCobrar ] }`. Las aplicaciones son las filas de reversa |
-| `fin.aplicacion.registrada` | Una vez por llamada de `ReducirSaldoDeDocumentoAsync` (devolución) o `CancelarDocumentoPorCobrarAsync` (cancelación y reversa de los abonos que tenía) | `{ terceroId, origen: { tipo, id }, aplicaciones: [ AplicacionDeEvento ], documentos: [ SaldoPorCobrar ] }`. Si la cancelación no inserta ninguna fila, va igual, con `aplicaciones: []` y el documento `cancelado` |
-| `fin.saldo_favor.movido` | Cada alta, aplicación o reversa de saldo a favor: `RegistrarAsync`, `AplicarAsync`, `RevertirAplicacionAsync`, el excedente de un abono y la cancelación de una venta con abonos. Uno por llamada | `{ terceroId, movimiento: "alta"\|"aplicacion"\|"reversa", saldos: [ { saldoFavorId, origen: { tipo, id }, importe, saldo, creadoEn } ], aplicaciones: [ { aplicacionId, saldoFavorId, destino: { tipo, id }, importe, compensaAId, creadoEn } ] }`. `saldos` trae cada fila que nació o cambió; en un alta, `aplicaciones` va vacío |
+| `fin.aplicacion.registrada` | Una vez por llamada de `ReducirSaldoDeDocumentoAsync` (devolución) o `CancelarDocumentoPorCobrarAsync` (cancelación y reversa de los abonos que tenía). En la reversa de saldos iniciales (§14.4) no es una por llamada: va uno por cliente con partidas `cargo` revertidas, porque el cuerpo lleva un solo `terceroId` (IT-231) | `{ terceroId, origen: { tipo, id }, aplicaciones: [ AplicacionDeEvento ], documentos: [ SaldoPorCobrar ] }`. Si la cancelación no inserta ninguna fila, va igual, con `aplicaciones: []` y el documento `cancelado` |
+| `fin.saldo_favor.movido` | Cada alta, aplicación o reversa de saldo a favor: `RegistrarAsync`, `AplicarAsync`, `RevertirAplicacionAsync`, el excedente de un abono y la cancelación de una venta con abonos. Uno por llamada; en la carga y la reversa de saldos iniciales, uno por cliente, porque el cuerpo lleva un solo `terceroId` (IT-231) | `{ terceroId, movimiento: "alta"\|"aplicacion"\|"reversa", saldos: [ { saldoFavorId, origen: { tipo, id }, importe, saldo, creadoEn } ], aplicaciones: [ { aplicacionId, saldoFavorId, destino: { tipo, id }, importe, compensaAId, creadoEn } ] }`. `saldos` trae cada fila que nació o cambió; en un alta, `aplicaciones` va vacío |
 | `fin.credito.bloqueado` | Solo al **cambiar de estado**: cuando la tarea programada diaria detecta que un cliente pasó a tener un documento vencido, cuando una venta a crédito deja el disponible en cero y cuando se cancela la línea (duda T6). No se publica al rechazar una venta: esa transacción se revierte | `{ terceroId, motivo: "vencido"\|"limite"\|"cancelada", saldo, limite }`. Es un aviso derivado; no lleva filas |
 
 - `AplicacionDeEvento`: `{ aplicacionId, documentoPorCobrarId, origen: { tipo, id }, tipo: "abono"|"devolucion"|"cancelacion"|"saldoFavor"|"reversa", importe, compensaAId, creadoEn }`.
@@ -247,15 +247,15 @@ Unitarias: disponible; bloqueo por vencido; aplicación por antigüedad. Integra
 
 **Precisiones del contrato:** al final de SPEC-COM-001 (DEC-145). Prevalecen.
 
-## 14. Enmienda: saldos iniciales de cartera — Propuesta, pendiente de aprobación
+## 14. Enmienda: saldos iniciales de cartera — Aprobada (DEC-207)
 
 | | |
 |---|---|
-| Estado | **Propuesta, pendiente de aprobación.** No autoriza a programar (DEC-032) hasta que el dueño del producto la apruebe y se respondan las preguntas de §14.10 que la bloquean |
+| Estado | **Aprobada** por el dueño del producto el 2026-12-04 (DEC-207), con las recomendaciones de §14.10 para P-SI-1, P-SI-3 a P-SI-6, P-SI-8 y P-SI-9, y 5,000 filas por archivo (P-SI-2). Los motivos de reversa (P-SI-7) siguen pendientes del negocio: sin ellos no se revierte |
 | Origen | D-10 y D-10a a D-10f de `docs/hoja-de-decisiones-2026-12-04.md`, aceptadas en DEC-204; borrador `docs/borradores/saldos-iniciales-de-cartera.md`; acta INV/COM/FIN/CORE (Q4, P3); `10-sdd/checklist-liberacion.md` 8.4; IMP-P15 de `docs/borradores/importacion-de-terceros.md` |
 | Clasificación | **Compleja** (dinero, varias tablas, concurrencia; DEC-104): integración .NET, revisor y mutaciones (DEC-110) |
 | Entrega | E1: la lista de liberación pide la cartera cargada y conciliada antes de operar (8.4) |
-| Qué sustituye al aprobarse | La parte de «saldos iniciales» de N3 (§5.1) y de la pregunta abierta 2 (§12). Los días de gracia (`fin.dias_gracia`) siguen como están. Lo demás de §1 a §13 no cambia; donde esta sección agrega algo a un objeto o un evento existentes, prevalece esta sección |
+| Qué sustituye | La parte de «saldos iniciales» de N3 (§5.1) y de la pregunta abierta 2 (§12). Los días de gracia (`fin.dias_gracia`) siguen como están. Lo demás de §1 a §13 no cambia; donde esta sección agrega algo a un objeto o un evento existentes, prevalece esta sección |
 
 Ningún importe, plazo, límite, cliente, motivo ni fecha real entra al repositorio (DEC-126, DEC-128): los datos los da el negocio al cargar. Los números de los ejemplos y de las pruebas son sintéticos.
 
@@ -362,8 +362,8 @@ Prefijo `/api/v1/fin`; convenciones de `catalogo-api.md` §1 y de §5.1 (listas,
 
 **Eventos** (sobre común de `catalogo-api.md` §7; publicados en la transacción de la carga o la reversa; cada fila del libro viaja en un solo evento, como en §5.1):
 - `fin.documento_cobrar.registrado` **versión 2**: agrega `origenTipo` y `referenciaAnterior`; `documentoVentaId`, `folioSerie` y `folioNumero` pueden ir nulos. Es un cambio de significado de un evento publicado (control de cambios §5, eventos; T-SI-2). Uno por partida `cargo`.
-- `fin.saldo_favor.movido` (`movimiento: "alta"`) por las partidas `favor` (uno por llamada, con todas las filas) y (`movimiento: "aplicacion"`) en la reversa.
-- `fin.aplicacion.registrada` con las filas de cancelación de la reversa (`origen: { tipo: "fin.saldo_inicial_reversa", id: operacionId }`).
+- `fin.saldo_favor.movido` (`movimiento: "alta"`) por las partidas `favor` (uno por cliente, con todas sus filas; IT-231) y (`movimiento: "aplicacion"`) en la reversa.
+- `fin.aplicacion.registrada` con las filas de cancelación de la reversa (`origen: { tipo: "fin.saldo_inicial_reversa", id: operacionId }`), uno por cliente, con todas sus filas (§5.1; IT-231).
 - Nuevos, de resumen y sin filas: `fin.saldo_inicial.aplicado` `{ cargaId, fechaCorte, partidasCargo, importePorCobrar, partidasFavor, importeAFavor, clientes, creadoEn }` y `fin.saldo_inicial.revertido` `{ cargaId, partidaIds[], operacionId, motivoId, autorizacionId, importePorCobrar, importeAFavor, creadoEn }`.
 - `fin.credito.bloqueado` **no** se publica en la carga: lo publica la tarea diaria al detectar el vencido, como hoy (T6).
 

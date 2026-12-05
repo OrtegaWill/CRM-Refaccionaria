@@ -18,6 +18,8 @@ public static class TablasDeFinanzas
         new("fin_linea_credito", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_saldo_favor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_saldo_favor_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fin_saldo_inicial_carga", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("fin_saldo_inicial_partida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_verificacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }

@@ -56,6 +56,13 @@ const PANTALLAS_FIN: readonly Pantalla[] = [
     condicion: con(P.abono),
     cargar: () => import('./saldos-favor').then((m) => m.SaldosFavor),
   },
+  {
+    ruta: 'saldos-iniciales',
+    titulo: 'Saldos iniciales',
+    permiso: P.saldoInicial,
+    condicion: con(P.saldoInicial),
+    cargar: () => import('./saldos-iniciales').then((m) => m.SaldosIniciales),
+  },
 ];
 
 const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS_FIN.map((p) => ({
