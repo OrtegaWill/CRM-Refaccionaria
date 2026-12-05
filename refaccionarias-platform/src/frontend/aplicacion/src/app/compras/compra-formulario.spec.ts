@@ -308,3 +308,70 @@ describe('Registrar compra (IT-038; SPEC-COM-001 §5.1, FR-COM-002, BR-COM-002)'
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 });
+
+const entrar = (e: Element | null) => {
+  const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+  (e as Element).dispatchEvent(ev);
+  return ev;
+};
+
+describe('IT-330, K1: Enter no registra la compra a medio capturar', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  async function conUnaLinea() {
+    const m = await montar();
+    await elegirProveedor(m);
+    escribir(campoPorEtiqueta(panel(), 'Documento del proveedor'), 'F-100');
+    await agregarLinea(m, '10', '12.5');
+    return m;
+  }
+  const otro = { ...CONCEPTO_A, id: 'c-2', codigo: 'COD-002' };
+
+  for (const campo of ['Cantidad', 'Costo unitario']) {
+    it(`Enter en «${campo}» agrega la línea y no registra`, async () => {
+      const m = await conUnaLinea();
+      await capturarLinea(m, otro, '2', '3', 'DOS');
+      expect(entrar(campoPorEtiqueta(panel(), campo)).defaultPrevented).toBe(true);
+      await m.esperar();
+      m.ctl.expectOne(`${API}/cat/conceptos/c-2`).flush(otro);
+      await m.esperar();
+      expect(panel().querySelectorAll('[data-linea]')).toHaveLength(2);
+      m.ctl.expectNone(`${COM}/compras`);
+    });
+  }
+
+  it('Enter en la cabecera y en las cantidades de la tabla no envía el formulario', async () => {
+    const m = await conUnaLinea();
+    expect(entrar(campoPorEtiqueta(panel(), 'Documento del proveedor')).defaultPrevented).toBe(
+      true,
+    );
+    boton(panel(), 'Registrar y recibir ahora')?.click();
+    await m.esperar();
+    const recibida = panel().querySelector('[data-recibida-linea]') as HTMLInputElement;
+    expect(entrar(recibida).defaultPrevented).toBe(true);
+    m.ctl.expectNone(`${COM}/compras`);
+  });
+
+  it('con un producto elegido sin agregar no se registra; se puede quitar', async () => {
+    const m = await conUnaLinea();
+    await capturarLinea(m, otro, '2', '3', 'DOS');
+    (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectNone(`${COM}/compras`);
+    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('sin agregar');
+    (panel().querySelector('[data-descartar-producto]') as HTMLButtonElement).click();
+    await m.esperar();
+    (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/compras`);
+  });
+});

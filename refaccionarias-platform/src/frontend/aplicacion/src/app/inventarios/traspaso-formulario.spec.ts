@@ -13,6 +13,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { CONCEPTO_A, INV, elegirOpcion, responderAlmacenes } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
+import { ConceptosDeInv } from './conceptos.servicio';
 import { Traspasos } from './traspasos';
 
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
@@ -27,7 +28,7 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
     restaurar();
   });
 
-  async function enviado(clics = 1) {
+  async function preparar(clics = 1, fallaEtiqueta = false) {
     const ctl = configurar();
     await conSesion(
       ctl,
@@ -55,19 +56,38 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
       'COD-001',
     );
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+    if (fallaEtiqueta) {
+      // IT-324: la búsqueda del producto falla y no debe dejar la línea bloqueada.
+      vi.spyOn(TestBed.inject(ConceptosDeInv), 'etiqueta').mockRejectedValueOnce(
+        new Error('falla'),
+      );
+    }
     for (let i = 0; i < clics; i++) boton(panel(), 'Agregar producto')?.click();
     await esperar();
     if (clics > 1) {
       // C1: mientras entra la línea no se puede solicitar sin ella.
       expect(enviar().disabled).toBe(true);
     }
+    if (fallaEtiqueta) return { ctl, esperar };
     ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
     await esperar();
-    enviar().click();
-    await esperar();
-    const q = ctl.expectOne(`${INV}/traspasos`);
-    return { ctl, esperar, q };
+    return { ctl, esperar };
   }
+
+  async function enviado(clics = 1) {
+    const m = await preparar(clics);
+    enviar().click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos`);
+    return { ctl: m.ctl, esperar: m.esperar, q };
+  }
+
+  it('IT-324: si buscar el producto falla, la línea no queda bloqueada y se dice el error', async () => {
+    await preparar(1, true);
+    expect(panel().querySelector('[aria-busy="true"]')).toBeNull();
+    expect(boton(panel(), 'Agregar producto')?.hasAttribute('disabled') ?? false).toBe(false);
+    expect(panel().textContent).toContain('No se pudo agregar el producto');
+  });
 
   it('el envío queda congelado: reintentar repite el mismo cuerpo y la misma clave, aunque se edite', async () => {
     const m = await enviado();
@@ -118,5 +138,86 @@ describe('Solicitud de traspaso sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, F
     await m.esperar();
     expect(dialogo()?.textContent).toContain('puede haber quedado registrada');
     expect(capa()).not.toBeNull();
+  });
+});
+
+describe('IT-330, K1: Enter no solicita el traspaso a medio capturar', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  const entrar = (e: Element | null) => {
+    const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    (e as Element).dispatchEvent(ev);
+    return ev;
+  };
+  const otro = { ...CONCEPTO_A, id: 'c-2', codigo: 'COD-002' };
+
+  async function conSegundoElegido() {
+    const ctl = configurar();
+    await conSesion(
+      ctl,
+      permisos('inv.traspaso.solicitar', 'inv.existencia.consultar', 'cat.producto.consultar'),
+    );
+    const f = TestBed.createComponent(Traspasos);
+    f.detectChanges();
+    responderAlmacenes(ctl);
+    ctl.expectOne(`${INV}/traspasos?pagina=1&tamano=50`).flush(pagina([]));
+    const esperar = () => asentar(f);
+    await esperar();
+    boton(f.nativeElement, 'Solicitar traspaso')?.click();
+    await esperar();
+    await elegirOpcion(esperar, panel(), 'Almacén de origen', 'AL1');
+    await elegirOpcion(esperar, panel(), 'Almacén de destino', 'AL2');
+    for (const [concepto, q] of [
+      [CONCEPTO_A, 'COD'],
+      [otro, 'DOS'],
+    ] as const) {
+      escribir(panel().querySelector('app-selector-concepto ui-busqueda input'), q);
+      await new Promise((r) => setTimeout(r, 400));
+      await esperar();
+      ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=${q}`).flush(pagina([concepto], 20));
+      await esperar();
+      await elegirOpcion(
+        esperar,
+        panel().querySelector('app-selector-concepto') as HTMLElement,
+        'Producto',
+        concepto.codigo,
+      );
+      escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+      if (concepto === otro) break;
+      boton(panel(), 'Agregar producto')?.click();
+      await esperar();
+      ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
+      await esperar();
+    }
+    return { ctl, esperar };
+  }
+
+  it('Enter en «Cantidad» agrega la línea y no solicita', async () => {
+    const m = await conSegundoElegido();
+    expect(entrar(campoPorEtiqueta(panel(), 'Cantidad')).defaultPrevented).toBe(true);
+    await m.esperar();
+    m.ctl.expectOne(`${API}/cat/conceptos/c-2`).flush(otro);
+    await m.esperar();
+    expect(panel().querySelectorAll('[data-linea]')).toHaveLength(2);
+    m.ctl.expectNone(`${INV}/traspasos`);
+  });
+
+  it('Enter en la cabecera no envía; con un producto sin agregar no se solicita y se puede quitar', async () => {
+    const m = await conSegundoElegido();
+    expect(entrar(campoPorEtiqueta(panel(), 'Motivo (opcional)')).defaultPrevented).toBe(true);
+    enviar().click();
+    await m.esperar();
+    m.ctl.expectNone(`${INV}/traspasos`);
+    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('sin agregar');
+    (panel().querySelector('[data-descartar-producto]') as HTMLButtonElement).click();
+    await m.esperar();
+    enviar().click();
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/traspasos`);
   });
 });
