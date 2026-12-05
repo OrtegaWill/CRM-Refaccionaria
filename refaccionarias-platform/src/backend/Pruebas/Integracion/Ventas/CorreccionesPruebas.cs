@@ -21,7 +21,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     private Task<MundoDeCorrecciones> MundoAsync(Fallas? fallas = null) => EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas);
 
     [Fact(Timeout = 240_000)]
-    public async Task Criterios_1_y_5_cancelar_regresa_la_pieza_al_almacen_y_al_costo_de_la_salida_sin_borrar_nada_y_repetirla_no_duplica()
+    public async Task CP_VEN_08_Criterios_1_y_5_cancelar_regresa_la_pieza_al_almacen_y_al_costo_de_la_salida_sin_borrar_nada_y_repetirla_no_duplica()
     {
         using var m0 = Mundo(await MundoAsync());
         var m = m0.M;
@@ -61,7 +61,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task Criterio_7_cancelar_exige_motivo_del_tipo_version_plazo_autorizacion_de_una_vez_ligada_al_documento_y_sin_dinero_en_caja()
+    public async Task CP_VEN_08_Criterio_7_cancelar_exige_motivo_del_tipo_version_plazo_autorizacion_de_una_vez_ligada_al_documento_y_sin_dinero_en_caja()
     {
         using var m0 = Mundo(await MundoAsync());
         var m = m0.M;
@@ -106,7 +106,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task Criterio_3_tres_devoluciones_parciales_de_un_importe_no_divisible_cierran_al_centavo_con_su_saldo_a_favor()
+    public async Task CP_VEN_09_Criterio_3_tres_devoluciones_parciales_de_un_importe_no_divisible_cierran_al_centavo_con_su_saldo_a_favor()
     {
         using var m0 = Mundo(await MundoAsync());
         var m = m0.M;

@@ -151,7 +151,7 @@ public sealed class ConcurrenciaYAtomicidadDeVentaPruebas(MySqlDesechable mysql)
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task Criterio_7_si_algo_falla_en_cualquier_paso_no_queda_movimiento_ni_folio_ni_autorizacion_usada_ni_evento()
+    public async Task CP_VEN_04_Criterio_7_si_algo_falla_en_cualquier_paso_no_queda_movimiento_ni_folio_ni_autorizacion_usada_ni_evento()
     {
         var fallas = new Fallas();
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas, conFinanzas: true);
