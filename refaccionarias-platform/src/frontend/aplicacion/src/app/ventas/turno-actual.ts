@@ -23,6 +23,7 @@ import { mostrarFecha } from '../ter-cat/comun';
 import {
   ArqueoDialogo,
   CorteDialogo,
+  DatosDeCorteDialogo,
   MovimientoDialogo,
   movimientosPendientesDe,
 } from './turno-dialogos';
@@ -343,13 +344,17 @@ export class TurnoActual {
           },
     );
     if (this.corteBloqueado()) return;
-    const ref = this.superposicion.abrirDialogo<RespuestaDeCorte, { turno: Turno }>(CorteDialogo, {
-      titulo: 'Cerrar turno',
-      datos: { turno: t },
-      ancho: 'amplio',
-    });
+    let dudoso = false;
+    const ref = this.superposicion.abrirDialogo<RespuestaDeCorte, DatosDeCorteDialogo>(
+      CorteDialogo,
+      {
+        titulo: 'Cerrar turno',
+        datos: { turno: t, alQuedarEnDuda: () => (dudoso = true) },
+        ancho: 'amplio',
+      },
+    );
     const r = await firstValueFrom(ref.cerrado);
-    if (r) {
+    if (r || dudoso) {
       this.aviso.set(null);
       await this.cargar();
     }

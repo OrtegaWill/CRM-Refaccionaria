@@ -174,16 +174,17 @@ export class Turnos {
 
   protected async cortarAjeno(t: Turno): Promise<void> {
     if (!this.puedeCortarAjenos() || this.ocupado()) return;
+    let dudoso = false;
     const ref = this.superposicion.abrirDialogo<RespuestaDeCorte, DatosDeCorteDialogo>(
       CorteDialogo,
       {
         titulo: `Cerrar el turno de ${t.cajero.nombre}`,
-        datos: { turno: t, ajeno: true },
+        datos: { turno: t, ajeno: true, alQuedarEnDuda: () => (dudoso = true) },
         ancho: 'amplio',
       },
     );
     const r = await firstValueFrom(ref.cerrado);
-    if (r) this.lista()?.recargar();
+    if (r || dudoso) this.lista()?.recargar();
   }
 
   protected cambiarEstado(v: Filtro | null): void {
