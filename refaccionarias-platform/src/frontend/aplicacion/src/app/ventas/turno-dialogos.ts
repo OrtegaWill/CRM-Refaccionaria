@@ -425,6 +425,11 @@ export class MovimientoDialogo {
 // Arqueo
 // ---------------------------------------------------------------------------------------------------------------------
 
+const CODIGO_ARQUEO_REGISTRADO = 'pos.arqueo.ya_registrado';
+const MENSAJE_ARQUEO_REGISTRADO =
+  'El arqueo anterior sí quedó guardado, con lo que habías contado entonces; el cambio no se guardó. ' +
+  'Para registrar el conteo que está en pantalla, vuelve a pulsar «Registrar arqueo».';
+
 /**
  * Arqueo a ciegas (FR-POS-007): se cuenta y se declara por forma de pago, sin ver cuánto debería haber, ni en la pantalla ni
  * en la respuesta. No cierra nada y se puede repetir; cada uno se guarda y queda en bitácora.
@@ -511,6 +516,11 @@ export class ArqueoDialogo {
       this.listo.set(true);
       this.arqueoId = uuidV7();
       this.textos.set({});
+    } else if (r.error.codigo === CODIGO_ARQUEO_REGISTRADO) {
+      // Se perdió la respuesta de un envío que sí se guardó y lo de ahora ya no entra con ese identificador. La captura se
+      // conserva: con uno nuevo, otro envío lo registra como otro arqueo.
+      this.arqueoId = uuidV7();
+      this.error.set({ ...r.error, mensaje: MENSAJE_ARQUEO_REGISTRADO });
     } else this.error.set(r.error);
   }
 }

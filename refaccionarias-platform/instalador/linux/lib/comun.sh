@@ -58,10 +58,12 @@ escribir_si_cambia() {  # destino modo propietario contenido
 
 # ---- Respaldos (SPEC-INS-001 §2.1): lo que comparten el respaldo previo a una actualización y el respaldo programado.
 # volcar_base CNF MYSQLDUMP BASE DESTINO.sql.gz: volcado completo (con rutinas, disparadores y eventos) comprimido; credenciales por archivo CNF.
+# H1 (IT-300): se escribe en DESTINO.parcial y solo un volcado completo y bajado al disco toma el nombre final; un corte nunca deja un respaldo truncado.
 volcar_base() {
-  local rc=0
-  ( set -o pipefail; umask 077; "$2" --defaults-extra-file="$1" --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$3" | gzip > "$4" ) || rc=$?
-  if [ "$rc" -ne 0 ] || [ ! -s "$4" ]; then rm -f "$4"; return 1; fi
+  local rc=0 parcial="$4.parcial"
+  ( set -o pipefail; umask 077; "$2" --defaults-extra-file="$1" --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$3" | gzip > "$parcial" ) || rc=$?
+  if [ "$rc" -ne 0 ] || [ ! -s "$parcial" ] || ! sync "$parcial" 2> /dev/null || ! mv -f "$parcial" "$4"; then rm -f "$parcial"; return 1; fi
+  sync "$(dirname "$4")" 2> /dev/null || true
 }
 # cargar_base CNF MYSQL BASE ARCHIVO.sql.gz: recrea la base vacía y carga el volcado.
 cargar_base() {
@@ -300,6 +302,8 @@ conservar_previos() {
   recien="$(basename "$2")"
   mapfile -t otros < <(find "$1" -maxdepth 1 -type f -name '*.sql.gz' -printf '%f\n' | grep -E '^[0-9]{8}-[0-9]{6}-v.+\.sql\.gz$' | grep -vxF -- "$recien" | LC_ALL=C sort)
   n=${#otros[@]}
+  # H1 (IT-300): los parciales que dejó un apagón no son respaldos; se quitan aquí, con una actualización ya terminada.
+  find "$1" -maxdepth 1 -type f -name '*.sql.gz.parcial' -delete || return 1
   for ((i = 0; i < n - (RESPALDOS_PREVIOS - 1); i++)); do
     rm -f -- "$1/${otros[$i]}" || return 1
     borrados=$((borrados + 1))
