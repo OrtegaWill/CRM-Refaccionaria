@@ -1,7 +1,11 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
+import { routes } from '../app.routes';
 import { INTERVALO_AVANCE_TER_MS, ImportacionDeTercerosPantalla } from './importacion-terceros';
 import { Terceros } from './terceros';
 
@@ -299,7 +303,7 @@ describe('Importación de clientes y proveedores (IT-203; SPEC-TER-001 §14)', (
     primero.error(new ProgressEvent('error'), { status: 0 });
     await asentar(m.f);
     expect(q(m, '[data-por-confirmar]')).not.toBeNull();
-    for (const s of ['[data-archivo]', '[data-simular]', '[data-aplicar]', '[data-volver]'])
+    for (const s of ['[data-archivo]', '[data-simular]', '[data-aplicar]'])
       expect(deshabilitado(m, s)).toBe(true);
     await pulsar(m, '[data-reintentar]');
     const segundo = m.ctl.expectOne(I);
@@ -431,18 +435,201 @@ describe('Entrada a la importación desde Terceros (IT-203; SPEC-TER-001 §14.10
     expect(q(m, '[data-importar]')).toBeNull();
   });
 
-  it('con el permiso abre la importación con el foco en su título y vuelve a la entrada', async () => {
+  it('con el permiso la entrada lleva a /clientes/importacion', async () => {
     const m = await lista(TODOS);
-    document.body.appendChild(m.el);
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     await pulsar(m, '[data-importar]');
+    expect(navegar).toHaveBeenCalledWith(['/clientes/importacion']);
+  });
+});
+
+/** La vista se destruye al cambiar de subsección y se crea otra al volver. */
+async function volverAEntrar(m: Montaje): Promise<Montaje> {
+  m.f.destroy();
+  const f = TestBed.createComponent(ImportacionDeTercerosPantalla);
+  f.detectChanges();
+  m.ctl.expectOne(LISTA).flush(pagina([], 20));
+  await asentar(f);
+  return { f, ctl: m.ctl, el: f.nativeElement as HTMLElement };
+}
+
+describe('El estado sobrevive al cambiar de subsección (IT-228; SPEC-TER-001 §14.10)', () => {
+  afterEach(limpiar);
+
+  it('la simulación sigue vigente al volver: se aplica con la misma huella y el mismo archivo', async () => {
+    const m = await montar();
+    const primero = await simular(m);
+    const otra = await volverAEntrar(m);
+    expect(q(otra, '[data-elegido]')?.textContent).toContain('terceros.csv');
+    expect(q(otra, '[data-resultado]')).not.toBeNull();
+    await pulsar(otra, '[data-aplicar]');
+    const aplicar = otra.ctl.expectOne(I);
+    const cuerpo = aplicar.request.body as FormData;
+    expect(cuerpo.get('huella')).toBe('sha-9');
+    expect(cuerpo.get('archivo')).toEqual((primero.request.body as FormData).get('archivo'));
+  });
+
+  it('L27: el envío sin respuesta se conserva con su clave y su id al volver', async () => {
+    const m = await montar();
+    await simular(m);
+    await pulsar(m, '[data-aplicar]');
+    const primero = m.ctl.expectOne(I);
+    primero.error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    const otra = await volverAEntrar(m);
+    expect(q(otra, '[data-por-confirmar]')).not.toBeNull();
+    expect(deshabilitado(otra, '[data-aplicar]')).toBe(true);
+    await pulsar(otra, '[data-reintentar]');
+    const segundo = otra.ctl.expectOne(I);
+    expect(segundo.request.headers.get('Idempotency-Key')).toBe(
+      primero.request.headers.get('Idempotency-Key'),
+    );
+    const id = (primero.request.body as FormData).get('id');
+    expect(id).toBeTruthy();
+    expect((segundo.request.body as FormData).get('id')).toBe(id);
+  });
+
+  it('la respuesta que llega con la vista cerrada se muestra al volver', async () => {
+    const m = await montar();
+    await simular(m);
+    await pulsar(m, '[data-aplicar]');
+    const real = m.ctl.expectOne(I);
+    m.f.destroy();
+    real.flush(APLICADA, CREADA);
+    await pausa();
     m.ctl.expectOne(LISTA).flush(pagina([], 20));
+    const f = TestBed.createComponent(ImportacionDeTercerosPantalla);
+    f.detectChanges();
+    m.ctl.expectOne(LISTA).flush(pagina([], 20));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-resultado]')?.textContent).toContain('Importación aplicada');
+  });
+
+  it('IMP-6: fuera de la vista no se consulta el avance; al volver se reanuda con el mismo id', async () => {
+    const m = await montar(TODOS, 5);
+    await simular(m);
+    await pulsar(m, '[data-aplicar]');
+    const real = m.ctl.expectOne(I);
+    const id = (real.request.body as FormData).get('id') as string;
+    m.f.destroy();
+    m.ctl.match((r) => r.url.startsWith(`${I}/`));
+    await pausa();
+    m.ctl.expectNone((r) => r.url.startsWith(`${I}/`));
+    const f = TestBed.createComponent(ImportacionDeTercerosPantalla);
+    f.detectChanges();
+    m.ctl.expectOne(LISTA).flush(pagina([], 20));
+    await pausa();
+    m.ctl.expectOne(`${I}/${id}?pagina=1&tamano=1`);
+    f.destroy();
+  });
+
+  it('IMP-6: una carga en cola deja de consultarse al salir y se reanuda al volver', async () => {
+    const m = await montar(TODOS, 5);
+    await simular(m);
+    await pulsar(m, '[data-aplicar]');
+    m.ctl
+      .expectOne(I)
+      .flush({ ...APLICADA, estado: 'procesando', avance: 0 }, { status: 202, statusText: 'x' });
     await asentar(m.f);
-    expect(q(m, '#titulo-terceros')).toBeNull();
+    m.ctl.expectOne(LISTA).flush(pagina([], 20));
+    m.f.destroy();
+    m.ctl.match((r) => r.url.startsWith(`${I}/`));
+    await pausa();
+    m.ctl.expectNone((r) => r.url.startsWith(`${I}/`));
+    const f = TestBed.createComponent(ImportacionDeTercerosPantalla);
+    f.detectChanges();
+    m.ctl.expectOne(LISTA).flush(pagina([], 20));
+    await pausa();
+    m.ctl.expectOne(`${I}/i-2?pagina=1&tamano=100`);
+    f.destroy();
+  });
+
+  it('un envío sin confirmar cuenta como captura al cerrar sesión y al recargar', async () => {
+    const m = await montar();
+    const captura = TestBed.inject(CapturaServicio);
+    await simular(m);
+    expect(captura.hay()).toBe(false);
+    await pulsar(m, '[data-aplicar]');
+    expect(captura.hay()).toBe(true);
+    m.ctl.expectOne(I).error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    m.f.destroy();
+    expect(captura.hay()).toBe(true);
+    const evento = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(evento);
+    expect(evento.defaultPrevented).toBe(true);
+  });
+
+  it('al terminar la sesión se borran archivo, simulación y envío, y una respuesta tardía no vuelve', async () => {
+    const m = await montar();
+    await simular(m);
+    await pulsar(m, '[data-aplicar]');
+    const real = m.ctl.expectOne(I);
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    await asentar(m.f);
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    real.error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    await conSesion(m.ctl, permisos(...TODOS));
+    m.ctl.match(() => true);
+    await asentar(m.f);
+    expect(q(m, '[data-por-confirmar]')).toBeNull();
+    expect(q(m, '[data-elegido]')).toBeNull();
+    expect(q(m, '[data-resultado]')).toBeNull();
+    expect(deshabilitado(m, '[data-aplicar]')).toBe(true);
+  });
+});
+
+describe('Ida y vuelta por las rutas (IT-228)', () => {
+  afterEach(limpiar);
+
+  async function abrir(concedidos: string[]) {
+    const ctl = configurar(routes, { banderas: { terCat: true } });
+    await conSesion(ctl, permisos(...concedidos));
+    const h = await RouterTestingHarness.create();
+    const el = h.fixture.nativeElement as HTMLElement;
+    document.body.appendChild(el);
+    const m: Montaje = { f: h.fixture, ctl, el };
+    const ir = async (url: string) => {
+      await h.navigateByUrl(url);
+      await estabilizar(m);
+    };
+    return { m, ir };
+  }
+  async function estabilizar(m: Montaje) {
+    for (let i = 0; i < 4; i++) {
+      await asentar(m.f);
+      await pausa();
+    }
+    m.ctl.match((r) => r.method === 'GET').forEach((r) => r.flush(pagina([])));
+    await asentar(m.f);
+  }
+
+  it('simular, ir a Terceros y volver conserva la simulación; «Volver a la lista» devuelve el foco', async () => {
+    const { m, ir } = await abrir(TODOS);
+    await ir('/clientes/importacion');
     expect(document.activeElement?.id).toBe('titulo-importacion-ter');
+    await elegir(m);
+    await pulsar(m, '[data-simular]');
+    m.ctl.expectOne(I).flush(SIMULADA, CREADA);
+    await estabilizar(m);
     await pulsar(m, '[data-volver]');
-    m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([]));
-    await asentar(m.f);
+    await estabilizar(m);
+    expect(TestBed.inject(Router).url).toBe('/clientes/terceros');
     expect(document.activeElement?.hasAttribute('data-importar')).toBe(true);
+    await pulsar(m, '[data-importar]');
+    await estabilizar(m);
+    expect(TestBed.inject(Router).url).toBe('/clientes/importacion');
+    expect(deshabilitado(m, '[data-aplicar]')).toBe(false);
+    m.el.remove();
+  });
+
+  it('sin ter.tercero.consultar no se ofrece «Volver a la lista»', async () => {
+    const { m, ir } = await abrir(['ter.tercero.importar']);
+    await ir('/clientes');
+    expect(TestBed.inject(Router).url).toBe('/clientes/importacion');
+    expect(q(m, '[data-volver]')).toBeNull();
     m.el.remove();
   });
 });
