@@ -289,6 +289,23 @@ export class CancelacionPanel implements OnInit {
     () => !this.bloqueado() && this.pagos() !== null && !this.motivos.sinMotivos(),
   );
 
+  /** Se está enviando o consultando: cerrar ahora perdería el folio y lo reembolsado. */
+  ocupado(): boolean {
+    const fase = this.op.fase();
+    return fase === 'enviando' || fase === 'consultando';
+  }
+
+  /** Hay algo capturado o sin resolver que se perdería de la pantalla al cerrar. */
+  conCaptura(): boolean {
+    return (
+      this.resultado() === null && this.confirmada() === null &&
+      (this.op.fase() !== 'libre' ||
+        this.motivoId() !== null ||
+        Object.values(this.referencias()).some((v) => v.trim() !== '') ||
+        this.observaciones().trim() !== '')
+    );
+  }
+
   constructor() {
     capturaDeLaSesion(
       () => this.bloqueado(),
