@@ -67,7 +67,16 @@ public sealed class ProcesosAbiertosDeInventariosPruebas(MySqlDesechable mysql) 
             new OrigenDocumento("prueba.linea", Guid.CreateVersion7(), Guid.CreateVersion7()), Guid.Parse(producto), Guid.Parse(origen), 2m, null, false, CancellationToken.None));
         Assert.True(reserva.EsCorrecto, reserva.Error?.Mensaje);
         Assert.Equal(["1 reserva(s) de inventario activa(s)."], await AbiertosAsync(e));
-        Assert.Empty(await AbiertosAsync(e, Guid.CreateVersion7()));
+
+        // Aislamiento (BR-CORE-001): con las tres consultas con algo abierto a la vez, otra empresa no ve ninguno.
+        await e.EjecutarAsync("UPDATE inv_traspaso SET estado = 'enviado'");
+        await e.EjecutarAsync("UPDATE inv_conteo SET estado = 'abierto'");
+        Assert.Equal(
+            ["1 traspaso(s) de inventario sin cerrar.", "1 conteo(s) de inventario sin autorizar ni cancelar.", "1 reserva(s) de inventario activa(s)."],
+            await AbiertosAsync(e));
+        Assert.Empty(await AbiertosAsync(e, EscenarioDeSesion.OtraEmpresaId));
+        await e.EjecutarAsync("UPDATE inv_traspaso SET estado = 'cerrado'");
+        await e.EjecutarAsync("UPDATE inv_conteo SET estado = 'cancelado'");
 
         // Por la ruta: 422 con el detalle y el módulo sigue habilitado; COM, que requiere INV, se apaga antes.
         var com = await e.PublicarAsync("/api/v1/core/modulos/com/deshabilitar", modulos);

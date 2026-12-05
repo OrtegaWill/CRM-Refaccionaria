@@ -302,8 +302,6 @@ public sealed class CancelarVenta(
 /// </summary>
 internal static class CorreccionSinModulo
 {
-    public const string InventarioNoDisponible = "ven.inventario.modulo_no_disponible";
-
     /// <summary>VEN guarda el almacén de la línea solo cuando su salida pasó por INV; lo surtido por origen lo corrige el módulo de origen.</summary>
     public static bool MovioInventario(LineaAbierta linea) => linea.AlmacenId is not null && !linea.SurtidaPorOrigen;
 
@@ -313,7 +311,7 @@ internal static class CorreccionSinModulo
     {
         if (lineas.Any(MovioInventario) && await movimientos.ObtenerAsync(cancelacion) is null)
         {
-            return new ErrorRegla(InventarioNoDisponible, "La venta movió inventario y el módulo de inventarios no está habilitado: habilítelo para cancelarla o devolverla.");
+            return ErroresVentas.InventarioNoDisponible();
         }
 
         return documento.ACredito && await credito.ObtenerAsync(cancelacion) is null

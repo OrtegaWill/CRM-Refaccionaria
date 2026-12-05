@@ -27,16 +27,17 @@ public sealed class ProcesosAbiertosDeFinanzasPruebas(MySqlDesechable mysql) : P
 
         _ = await e.VentaConFolioAsync(admin, cliente, 300m, 1);
         Assert.Equal(["1 documento(s) por cobrar con saldo."], await AbiertosAsync(e));
-        Assert.Empty(await AbiertosAsync(e, Guid.CreateVersion7()));
         var rechazo = await e.PublicarAsync("/api/v1/core/modulos/fin/deshabilitar", modulos);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, rechazo.Estado);
         Assert.Equal("core.modulo.procesos_abiertos", rechazo.Codigo);
-        await e.EjecutarAsync("UPDATE fin_documento_cobrar SET saldo = 0, estado = 'saldado'");
-        Assert.Empty(await AbiertosAsync(e));
-
         var favor = await e.ComoAsync(admin, s => s.GetRequiredService<ISaldosFavor>().RegistrarAsync(
             Guid.Parse(cliente), new OrigenDeOperacion("ven.devolucion", Guid.CreateVersion7()), 41.37m, null, CancellationToken.None));
         Assert.True(favor.EsCorrecto, favor.Error?.Codigo);
+
+        // Aislamiento (BR-CORE-001): con documento y saldo a favor abiertos a la vez, otra empresa no ve ninguno.
+        Assert.Equal(["1 documento(s) por cobrar con saldo.", "1 saldo(s) a favor de clientes sin usar."], await AbiertosAsync(e));
+        Assert.Empty(await AbiertosAsync(e, EscenarioDeSesion.OtraEmpresaId));
+        await e.EjecutarAsync("UPDATE fin_documento_cobrar SET saldo = 0, estado = 'saldado'");
         Assert.Equal(["1 saldo(s) a favor de clientes sin usar."], await AbiertosAsync(e));
         rechazo = await e.PublicarAsync("/api/v1/core/modulos/fin/deshabilitar", modulos);
         Assert.Equal("core.modulo.procesos_abiertos", rechazo.Codigo);
