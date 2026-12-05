@@ -457,7 +457,7 @@ try {
     Afirmar $volvio 'tras la segunda actualización rota el servicio responde'
     Afirmar (Test-Path -LiteralPath $marca) 'la marca una-cuenta sobrevivió a la segunda actualización rota'
     # Una actualización correcta deja la cuenta limitada y sin marca.
-    function Previos { return @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'respaldos') -File -Filter '*-v*.sql.gz').Count }
+    function Previos { return @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'respaldos') -File | Where-Object { $_.Name -match '^\d{8}-\d{6}-v.+\.sql\.gz$' }).Count }
     Afirmar ((Previos) -gt 3) "R6: hay más de 3 respaldos previos antes de la actualización correcta ($(Previos))"
     Instalar (Join-Path $T 'v5')
     $recien = [regex]::Match($script:UltimaSalida, 'Respaldo previo: (\S+\.sql\.gz)').Groups[1].Value

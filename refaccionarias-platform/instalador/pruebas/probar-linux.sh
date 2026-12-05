@@ -327,7 +327,7 @@ grep -q "restaur" "$T/salida5.txt" || falla "la segunda actualización rota no d
 # IT-255 (IN-6): antes de restaurar encima, la base que dejó la versión nueva (con su migración y lo que se haya capturado) se conserva y se anuncia.
 CONSERVADA_IN6="$(sed -n 's/^La base actual se conservó antes de volver a la versión anterior en: //p' "$T/salida5.txt" | tail -1)"
 case "$CONSERVADA_IN6" in "$CARPETA"/respaldos/*-antes-de-volver-atras.sql.gz) ;; *) tail -30 "$T/salida5.txt"; falla "IN-6: la vuelta atrás no conservó la base actual en respaldos/";; esac
-[ -s "$CONSERVADA_IN6" ] && gunzip -c "$CONSERVADA_IN6" | grep -q 'core_prueba_migra' || falla "IN-6: el volcado conservado no tiene lo que la versión nueva dejó en la base"
+[ -s "$CONSERVADA_IN6" ] && gunzip -c "$CONSERVADA_IN6" | grep -c 'core_prueba_migra' > /dev/null || falla "IN-6: el volcado conservado no tiene lo que la versión nueva dejó en la base"
 grep -qF "quedó en $CONSERVADA_IN6" "$T/salida5.txt" || falla "IN-6: el mensaje final no dice dónde quedó la base conservada"
 pasa "IN-6: la vuelta atrás de una actualización fallida conserva antes la base actual y anuncia su ruta"
 consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "tras la segunda actualización rota la versión de una sola cuenta quedó sin privilegios para escribir"
@@ -336,7 +336,8 @@ curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q
 [ -e "$CARPETA/secretos/una-cuenta" ] || falla "la marca una-cuenta no sobrevivió a la segunda actualización rota"
 pasa "IT-055: dos actualizaciones rotas seguidas desde una sola cuenta; la versión anterior responde y su cuenta puede escribir"
 # Una actualización correcta deja la cuenta limitada y sin marca.
-previos() { find "$CARPETA/respaldos" -maxdepth 1 -type f -name '*-v*.sql.gz' | wc -l; }
+# Mismo patrón que conservar_previos: «-v» justo tras la hora; los volcados «…-antes-de-volver-atras» no son respaldos previos.
+previos() { find "$CARPETA/respaldos" -maxdepth 1 -type f -printf '%f\n' | grep -cE '^[0-9]{8}-[0-9]{6}-v.+\.sql\.gz$' || true; }
 [ "$(previos)" -gt 3 ] || falla "R6: se esperaban más de 3 respaldos previos antes de la actualización correcta (hay $(previos))"
 instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla "la actualización correcta desde una sola cuenta falló"; }
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "la actualización correcta no cambió la versión"
