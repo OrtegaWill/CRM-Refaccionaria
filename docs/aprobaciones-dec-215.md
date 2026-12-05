@@ -1,6 +1,6 @@
 # Aprobado por el coordinador bajo DEC-215
 
-Corte: 2026-12-05 07:14, `main` en `51c47fe5`. Ventana: desde el commit de DEC-215 (`5982358d`, 2026-12-04 22:17) hasta el corte; la delegación vence a las 8:00 del 5, lo que ocurra después del corte no está aquí. Fuentes: `git log`, fichas, `docs/estado.md`, `docs/CHECKPOINT.md`, registro de decisiones y `gh pr list`. No se compiló ni se probó nada.
+Corte: 2026-12-05 8:00. Ventana: desde el commit de DEC-215 (`5982358d`, 2026-12-04 22:17) hasta las 8:00 del 5, hora en que vence la delegación. Las secciones 1 a 7 cubren la ventana; la sección 8 detalla el tramo de 7:14 a 8:00 y la sección 9 separa lo posterior a las 8:00. Fuentes: `git log`, fichas y revisiones (en `main` y en sus ramas), `docs/estado.md`, `docs/CHECKPOINT.md`, las hojas de decisiones, registro de decisiones y `gh pr list`. No se compiló ni se probó nada.
 
 Alcance de la lectura: se lista lo hecho o integrado durante la delegación. No todo necesitó DEC-215: parte venía aprobada por DEC-207, 209, 212, 213 y 214 o por la delegación de planes (DEC-071, DEC-076). Los PR no llevan anotada una a una la frase «bajo DEC-215», así que no se puede confirmar con qué autoridad se integró cada uno. Revertir esto no es aceptar ni rechazar: la aceptación final sigue pendiente.
 
@@ -23,6 +23,8 @@ Alcance de la lectura: se lista lo hecho o integrado durante la delegación. No 
 | IT-267 no se integra tras el segundo ciclo y se corrige N1 (DEC-105) | ficha IT-267; luego PR 152 | `git revert -m 1 3a9f1cf5` si se rechaza el resultado; antes revisar PR 154 y 162, que dependen |
 
 El registro no tiene otra decisión tomada bajo DEC-215 después de DEC-218. Siguiente número libre: DEC-219. La hoja `docs/hoja-decisiones-2026-12-05.md` (H-02) ya pide ratificar o revertir DEC-216 a 218 y SC-026.
+| IT-328 ciclo 2 (T3): el saldo a favor en vuelo o sin respuesta se cierra solo tras confirmar que no se sabe si quedó aplicado (6:44) | ficha IT-328 en su rama; PR 186 | No fusionar el PR 186; si ya entró, `git revert -m 1` de su merge o cambio nuevo solo sobre T3 |
+| IT-342: el precio convenido sin precio en la lista queda fuera del rechazo por formas mezcladas (tras la revisión que falló a las 7:55; ver sección 8) | H-47 en `docs/hoja-decisiones-2026-12-05-manana.md` (`280ff2bb`) | No integrar la rama; la regla definitiva la decide el dueño en H-47. `git revert 280ff2bb` solo quita el texto de la hoja |
 
 Acta: `docs/aceptacion/OLA-POS-NOCHE-2026-12-05.md` aprueba por trazabilidad, con condiciones (no es aceptación). CI: PR 168 (IT-306) agrega `.github/workflows/recorridos.yml` y `volumen.yml` (corridas programadas); se revierte con `git revert -m 1 cdc67f51`. Lección L65 (máximo dos agentes con integración .NET a la vez).
 
@@ -71,7 +73,9 @@ No confirmado: el checkpoint de las 11:30 p.m. anotó «decidir bajo DEC-215» e
 | `b2ca4196` | 05 04:52 | SPEC-VEN-001, SPEC-VEN-002, SPEC-VEN-003 | IT-307: estado de implementación en SPEC-VEN-001, 002 y 003 |
 | `1a246fc8` | 05 05:17 | SPEC-AUT-001, SPEC-CAT-001, SPEC-CRM-001, SPEC-REP-001, SPEC-TER-001 | IT-314: estado de implementación en SPEC-CAT-001, SPEC-AUT-001, SPEC-TER-001, SPEC-CRM-001 y SPEC-REP-001 |
 
-Pendientes de integrar con cambios de expediente: SPEC-FIN-001 (precisión de `fin/0005`, IT-293, PR 185) y `catalogo-api.md` (409 `core.operacion.reintentable`, IT-338). Para revertirlas basta no integrar esas ramas.
+Integrado después de las 7:14: `70930ec3` (matriz de trazabilidad, IT-303 e IT-304; `git revert 70930ec3`) y, con el PR 185 (IT-293, `640e722f`), SPEC-FIN-001, `catalogo-tablas.md` y `diccionario-datos.md` (`git revert -m 1 640e722f`, con la regla de migraciones).
+
+Pendiente de integrar con cambios de expediente: `catalogo-api.md` (409 `core.operacion.reintentable`, IT-338). Para revertirlo basta no integrar esa rama.
 
 ## 3. Migraciones nuevas
 
@@ -81,7 +85,7 @@ Pendientes de integrar con cambios de expediente: SPEC-FIN-001 (precisión de `f
 | `fin/0003_saldos_iniciales` | IT-231, PR 148 | integrada (escrita antes, DEC-207) | migración `fin` nueva; antes comprobar que no haya cargas ni documentos de saldo inicial: volver `documento_venta_id` a obligatorio falla o pierde datos |
 | `aut/0003_cambios_pendientes_de_version` | IT-257, PR 165 | integrada (escrita antes, DEC-213) | migración `aut` nueva que elimine `aut_version_pendiente`; antes revisar versiones sin activar |
 | `fin/0004_operacion_de_reversa_de_la_carga` | IT-288, PR 163 | integrada | migración `fin` nueva que quite la llave única y la columna |
-| `fin/0005_operaciones_de_reversa_de_saldos_iniciales.sql` | `iter/IT-293-fin-reversa-simultanea` | NO integrada | no integrar la rama |
+| `fin/0005_operaciones_de_reversa_de_saldos_iniciales.sql` | IT-293, PR 185 | integrada a las 7:46 | migración `fin` nueva que deshaga su esquema; conservar el archivo publicado |
 | `crm/0002_indices_del_historial_por_sucursal.sql` | `iter/IT-318-crm-historial` | NO integrada | no integrar la rama |
 
 Quitar tablas o columnas en una base con datos es pérdida de datos: requiere decisión expresa y respaldo. No hay evidencia aquí de en qué equipos ya se aplicaron.
@@ -105,6 +109,9 @@ Texto tomado de las fichas (recortado). Una reserva ya usada se deshace revirtie
 - IT-320: Coordinador (bajo DEC-215): reserva ampliada a `app/credito/LEEME.md` (L53/L63; estaba libre). Con esto se cumple la única observación de la revisión.
 - IT-334: Coordinador (bajo DEC-215): reserva ampliada a los `LEEME.md` de CAT y AUT (L53/L63).
 - IT-346: Ampliación: `app/confirmar-cierre/confirmar-cierre.{ts,html,spec.ts}`, para que el diálogo lo diga.
+- IT-292 (5:45, faltaba en el corte anterior): `Core.Aplicacion/Transversales/Catalogos.cs` y `ParametrosYCatalogosPruebas.cs`, para H-1 de aislamiento («moneda en uso»). Rama sin PR.
+- IT-348 (7:31): `app/ventas/{turno-actual,cierre-ajeno}.spec.ts` y `herramientas/recorrido/navegador/{venta,devoluciones,anticipos,tienda}.mjs` (`2dccd48a`).
+- IT-350 (7:54): `bibliotecas/nucleo/ventas/devoluciones.mensajes.ts` y su spec (`6b7b42ef`).
 - IT-273: además `app/credito/abonos.spec.ts` (`docs/estado.md`, 11:48 p.m.).
 - IT-279: además SPEC-COM-001 (`47c53851`).
 - IT-328 e IT-346: ampliadas al diálogo de autorización y de cierre (`f3d81cf4`, `051e40d0`).
@@ -137,7 +144,7 @@ IT-271 se lanzó a las 22:16 y se amplió ya con DEC-215. De IT-257 a IT-270, la
 | IT-290 — Condiciones C1 y C2 del acta de la ola nocturna | PR 166 integrado b72ef2e7 |
 | IT-291 — Buscar la pieza con Enter en la regla de descuento (C7) | PR 167 integrado 83abfa31 |
 | IT-292 — Archivos de una entidad de empresa (pendiente de IT-287) | rama `iter/IT-292-core-archivos-empresa` con 4 commits fuera de main, sin PR (toca código) |
-| IT-293 — Reversas simultáneas de una partida de saldos iniciales (pendiente de IT-288) | PR 185 ABIERTO (toca código) |
+| IT-293 — Reversas simultáneas de una partida de saldos iniciales (pendiente de IT-288) | PR 185 integrado 640e722f (7:46) |
 | IT-294 — Menores de pantalla: «En espera» con cantidad mal escrita y versión del abono | PR 172 integrado 742b6dfb |
 | IT-295 — Matriz y LEEME del instalador tras la noche | sin PR propio; su rama no tiene commits fuera de main |
 | IT-296 — Cliente de búsqueda vieja y arqueo trabado | PR 170 integrado 88a6cc03 |
@@ -146,10 +153,10 @@ IT-271 se lanzó a las 22:16 y se amplió ya con DEC-215. De IT-257 a IT-270, la
 | IT-299 — Compras en pantalla: hallazgos H1 a H4 y H6 | PR 173 integrado c8702452 |
 | IT-300 — Instalador y respaldo: hallazgos H1 a H4 | PR 169 integrado c5416c10 |
 | IT-301 — Trasladar al expediente lo ya aceptado del taller | sin PR propio; su rama no tiene commits fuera de main |
-| IT-302 — Importación de catálogo: H2, H3, H7 y H9 | rama `iter/IT-302-cat-importacion` con 4 commits fuera de main, sin PR (toca código) |
+| IT-302 — Importación de catálogo: H2, H3, H7 y H9 | PR 188 ABIERTO (7:36) |
 | IT-303 — Compatibilidad automotriz: H1, H4, H5, H6, H8 y H10 | PR 181 integrado 190cab9e |
 | IT-304 — Inventario: cierre de traspaso completo y eventos de reserva | PR 182 integrado 3ffb6038 |
-| IT-305 — Recorridos por interfaz: contado solo con teclado y «sin respuesta» | PR 184 ABIERTO (toca código) |
+| IT-305 — Recorridos por interfaz: contado solo con teclado y «sin respuesta» | PR 184 integrado cedeb475 (7:44) |
 | IT-306 — Recorridos y pruebas de volumen en la CI | PR 168 integrado cdc67f51 |
 | IT-307 — Estado de implementación de las SPEC-VEN | sin PR propio; su rama no tiene commits fuera de main |
 | IT-308 — Pantallas de reportes: H-1 y H-2 | PR 178 integrado 00f6d030 |
@@ -172,11 +179,11 @@ IT-271 se lanzó a las 22:16 y se amplió ya con DEC-215. De IT-257 a IT-270, la
 | IT-325 — Cotizaciones: texto de «ya creada» | rama `iter/IT-325-cot-texto` con 4 commits fuera de main, sin PR (toca código) |
 | IT-326 — Indicadores de CRM con cambio de contraseña pendiente | rama `iter/IT-326-crm-indicadores` con 6 commits fuera de main, sin PR (toca código) |
 | IT-327 — Pruebas literales de E1: AC-CORE-06, AC-COM-01, AC-TER-01 y AC-SYN-01 | rama `iter/IT-327-e1-literales-2` con 2 commits fuera de main, sin PR (toca código) |
-| IT-328 — Mostrador: escáner, venta en espera y diálogos | rama `iter/IT-328-pos-teclado` con 12 commits fuera de main, sin PR (toca código) |
+| IT-328 — Mostrador: escáner, venta en espera y diálogos | PR 186 ABIERTO (7:31) |
 | IT-329 — Cobro: recuperar sin esperar tres minutos cuando la pestaña dueña ya se cerró | rama `iter/IT-329-cobro-recupera` con 6 commits fuera de main, sin PR (toca código) |
 | IT-330 — Inventario y compras: Enter, lecturas y diálogos en vuelo | rama `iter/IT-330-inv-teclado` con 9 commits fuera de main, sin PR (toca código) |
 | IT-331 — Precios y terceros: diálogos que se cierran en vuelo | rama `iter/IT-331-dialogos-precios` con 3 commits fuera de main, sin PR (toca código) |
-| IT-332 — La consulta de una operación sin respuesta no debe llevar la autorización | PR 183 ABIERTO (toca código) |
+| IT-332 — La consulta de una operación sin respuesta no debe llevar la autorización | PR 183 integrado 244aef72 (7:34) |
 | IT-333 — Cotejo de 18 criterios AC de E1 contra el contenido de sus pruebas (simple, solo documentos) | sin rama local; solo ficha en main |
 | IT-334 — Catálogo: búsqueda por descripción y ciclo de sustitutos | rama `iter/IT-334-cat-busqueda-ciclo` con 10 commits fuera de main, sin PR (toca código) |
 | IT-335 — Diálogos de CRM, línea de crédito y administración que pierden o duplican capturas | rama `iter/IT-335-dialogos-admin-crm` con 7 commits fuera de main, sin PR (toca código) |
@@ -186,14 +193,20 @@ IT-271 se lanzó a las 22:16 y se amplió ya con DEC-215. De IT-257 a IT-270, la
 | IT-339 — Usuarios y PCs: releer la lista tras cerrar sin confirmar | rama `iter/IT-339-admin-listas` con 8 commits fuera de main, sin PR (toca código) |
 | IT-340 — Corte, reversa y abono: releer la pantalla al cerrar con Esc o la X | rama `iter/IT-340-releer-al-cerrar` con 6 commits fuera de main, sin PR (toca código) |
 | IT-341 — Reenviar una versión de compatibilidad incompleta la reanuda | rama `iter/IT-341-aut-reanudar` con 3 commits fuera de main, sin PR (toca código) |
-| IT-342 — Convertir cotización: una sola lista y forma de precio | en cola: solo ficha en main, sin rama |
-| IT-343 — Catálogo: comparar contra costo sin impuesto y no reinterpretar precios | en cola: solo ficha en main, sin rama |
-| IT-344 — Reportes exportados en la hora de la sucursal | en cola: solo ficha en main, sin rama |
+| IT-342 — Convertir cotización: una sola lista y forma de precio | lanzada 7:21; revisión ciclo 1 FALLA (7:55); sin PR |
+| IT-343 — Catálogo: comparar contra costo sin impuesto y no reinterpretar precios | en cola: solo ficha en main, sin rama (espera cupo de integración, L65) |
+| IT-344 — Reportes exportados en la hora de la sucursal | en cola: solo ficha en main, sin rama (espera cupo de integración, L65) |
 | IT-345 — Mensajes de error que faltan o están mal escritos | rama `iter/IT-345-mensajes` con 1 commits fuera de main, sin PR (toca código) |
 | IT-346 — Cerrar sesión con un cambio masivo sin respuesta pregunta antes | rama `iter/IT-346-captura-congelada` con 6 commits fuera de main, sin PR (toca código) |
-| IT-347 — Sesión: el dueño de un envío pendiente y el 401 tardío | recién lanzada: rama sin commits propios al corte |
+| IT-347 — Sesión: el dueño de un envío pendiente y el 401 tardío | revisión PASA (7:32); PR 187 ABIERTO |
+| IT-348 — Corte de caja: Enter no cierra el turno, y avisos que faltan | lanzada 7:16; revisión ciclo 1 FALLA, ciclo 2 PASA (7:42); sin PR |
+| IT-349 — Devolución: el almacén debe corresponder al destino de la pieza | ficha en cola 7:26, lanzada 7:37; commit de código 7:54; sin revisión vista ni PR |
+| IT-350 — Devolución en pantalla: almacén y destinos de servicios | lanzada (ficha 7:43); reporte del programador 7:56; sin revisión vista ni PR |
+| IT-351 — Mostrador: total anunciado y «Quitar» con deshacer | lanzada (ficha 7:43); revisión PASA (7:50); sin PR |
+| IT-352 — Devolución a proveedor: no sacar la mercancía dos veces | lanzada 7:49; commit de código 7:55; sin revisión vista ni PR |
+| IT-353 — La autorización de crédito excedido queda ligada al cliente | lanzada 7:56; rama sin commits propios |
 
-## 6. PR integrados durante la delegación (36)
+## 6. PR integrados durante la delegación (39)
 
 Revertir cada uno: `git revert -m 1 <merge>` (regla común). Un PR con varias iteraciones se revierte entero o con un cambio nuevo que deshaga solo una.
 
@@ -235,15 +248,46 @@ Revertir cada uno: `git revert -m 1 <merge>` (regla común). Un PR con varias it
 | 180 | `dcd9fa17` | IT-310: CRM, «sin responsable activo» solo en tareas abiertas | - |
 | 181 | `190cab9e` | IT-303: compatibilidad automotriz, cuatro defectos | - |
 | 182 | `3ffb6038` | IT-304: traspaso completo sin error y reservas | - |
+| 183 | `244aef72` | IT-332: la consulta tras un envío sin respuesta no lleva la autorización | - |
+| 184 | `cedeb475` | IT-305: recorridos del mostrador por teclado y sin respuesta | - |
+| 185 | `640e722f` | IT-293: reversas simultáneas de saldos iniciales | fin/0005_operaciones_de_reversa_de_saldos_iniciales.sql |
 
 ## 7. Pendientes de integrar
 
-PR abiertos (revertir: no fusionarlos o cerrarlos sin borrar la rama):
+PR abiertos al corte (revertir: no fusionarlos o cerrarlos sin borrar la rama):
 
 | PR | Rama | Estado | Título |
 |---|---|---|---|
-| 183 | `iter/IT-332-sonda-autorizacion` | listo | IT-332: la consulta tras un envío sin respuesta no lleva la autorización |
-| 184 | `iter/IT-305-recorridos-pos` | listo | IT-305: recorridos del mostrador por teclado y sin respuesta |
-| 185 | `iter/IT-293-fin-reversa-simultanea` | listo | IT-293: reversas simultáneas de saldos iniciales |
+| 186 | `iter/IT-328-pos-teclado` | listo | IT-328: mostrador, escáner, venta en espera y diálogos |
+| 187 | `iter/IT-347-sesion-diarios` | listo | IT-347: el envío pendiente se recupera y un 401 tardío no se reenvía |
+| 188 | `iter/IT-302-cat-importacion` | listo | IT-302: importación y historial de catálogo |
 
-El resto de lo no integrado son las filas de la sección 5 marcadas «sin PR» u «ABIERTO». El checkpoint de las 6:25 a.m. da una fila de subida (IT-304, 293, 309, 292, 320, 319, 321, 322, 325, 324, 326); su avance posterior solo se refleja en las tablas de arriba.
+El resto de lo no integrado son las filas de la sección 5 sin PR integrado. El punto de control de las 7:50 menciona una fila de subida (`fila.sh`, en el scratchpad). **Que algo se haya lanzado o revisado bajo DEC-215 no autoriza por sí solo integrarlo después de las 8:00:** desde entonces las aprobaciones se le preguntan a Ortega (punto de control).
+
+## 8. Tramo de 7:14 a 8:00
+
+**Lanzadas** (aprobadas bajo DEC-215 según fichas y punto de control de las 7:50): IT-342 (7:21), IT-348 (7:16), IT-349 (7:37), IT-350 e IT-351 (fichas 7:43), IT-352 (7:49) e IT-353 (7:56). IT-345 a IT-347 se lanzaron antes de las 7:14. IT-343 e IT-344 siguen en cola. Revertir: no integrar la rama; si se integra, `git revert -m 1` del merge de su PR. IT-348 y IT-350 están encadenadas (350 sobre 348); IT-351 va sobre IT-328 e IT-325, e IT-352 sobre IT-330: detener una base detiene lo que va encima.
+
+**Ampliaciones de reserva:** IT-348 (7:31) e IT-350 (7:54), en la sección 4.
+
+**Decisiones y veredictos:**
+
+| Qué | Dónde | Cómo revertir |
+|---|---|---|
+| IT-342: revisión FALLA porque el rechazo nuevo bloquea documentos por origen con precio convenido sin precio en la lista; la hoja anota que IT-342 deja esas líneas fuera del rechazo y abre H-47. Al corte no se vio commit de la corrección en la rama | `docs/iteraciones/IT-342-revision.md` (rama), H-47 | No integrar la rama |
+| IT-342: precisar SPEC-VEN-002 §5.1 (la línea nueva usa la lista cotizada) y `Modulos/Ventas/LEEME.md` | punto de control 7:50, «Por precisar» | Pendiente, nada que revertir |
+| IT-348: tras el FALLA del ciclo 1 (doble envío sin prueba) se corrige y el ciclo 2 pasa | `bb4764cb` (ciclo 1, en main); ciclo 2 en la rama (`9425e5d5`) | No integrar la rama |
+| Lección L66: el apagado del servidor de compilación es global; es propuesta para el cierre de ola | `docs/lecciones.md` (`3878f6a8`) | `git revert 3878f6a8` |
+| H-45 (reversa de abono tras devolución) y H-46 (conteo físico) se dejan al dueño sin programar; H-47 igual | hoja de la mañana (`b9ed07b3`, `49ef2dfa`, `280ff2bb`) | Nada rige hasta decidir |
+
+**PR integrados:** 183 (7:34), 184 (7:44) y 185 (7:46, con la migración `fin/0005`). **PR abiertos:** 186, 187 y 188. El PR 182 entró a las 7:11, antes de este tramo.
+
+**Solo documentos en main** (revertir con `git revert <commit>`, del más nuevo al más viejo):
+
+- Auditorías en `docs/hallazgos/`: `a207600b` (interfaz del POS), `9fbbbbc8` (pruebas frágiles), `4b2489b7` (consultas del mostrador), `993cdc7e` (devoluciones y ficha IT-349), `b9ed07b3` (anticipos, H-45), `f3fb1639` (resumen de abiertos), `49ef2dfa` (conteos, H-46), `2a1f79b2` (compras, H10), `fd31f657` (pantallas de compras), `cccd9177` (arranque; también `docs/preparacion-instalacion-prueba.md`), `09555b51` (autorizaciones).
+- Fichas y reservas: `849187ed` (IT-348), `6bf5ac6d` (IT-342), `2dccd48a` (ampliación IT-348), `8eae53e6` (IT-349), `c3b4b812` (IT-350 e IT-351), `22ebe30a` (IT-352), `ce57a59b` (IT-353), `6b7b42ef` (ampliación IT-350).
+- Otros: `f96e03d3` (la versión de este registro con corte 7:14), `5f60aa98` (guía de prueba del POS), `3538460e` y `2eeb7ccc` (puntos de control), `280ff2bb` (H-47).
+
+## 9. Después de las 8:00
+
+Consulta hecha a las 08:00: no se vieron commits (en ninguna rama local) ni PR creados o integrados después de las 8:00. Lo que ocurra después de esa consulta no está aquí.

@@ -33,6 +33,7 @@ Desde otra pestaña se aceptó un segundo abono mientras el primero no tenía re
 - Origen: acta POS-vivo-pendientes (H1, casos A3, A6, A8); ficha IT-320.
 
 ### H-04. Alcance de la bitácora entre sucursales
+**Decidido: DEC-220 (2026-12-05).**
 Quien tiene `core.bitacora.consultar` solo en la sucursal A ve también las entradas de la B, y los campos de costo se
 evalúan con los permisos de la sucursal de la sesión. ¿La bitácora es de sucursal o de empresa?
 - **Opciones:** A) de sucursal: solo las sucursales donde tiene el permiso; las entradas sin sucursal siguen visibles; costos evaluados según la sucursal de cada entrada · B) de empresa: ve todas, pero los costos se evalúan por sucursal de la entrada · C) dejarla como está.

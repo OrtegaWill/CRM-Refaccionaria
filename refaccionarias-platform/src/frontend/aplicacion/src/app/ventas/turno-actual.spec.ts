@@ -223,6 +223,42 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       );
     });
 
+    it('IT-340 F2 (SPEC-POS-001): tras el corte registrado, Esc cierra sin preguntar por captura y se relee el turno', async () => {
+      const m = await montar();
+      boton(m.el, 'Cerrar turno')?.click();
+      await asentar(m.f);
+      formas(m);
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Contado en Efectivo'), '10');
+      await asentar(m.f);
+      (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/turnos/t-1/corte`).flush({
+        corte: {
+          id: 'ct-1',
+          declarado: [{ formaPagoId: 'EFE', importe: 10 }],
+          esperado: [{ formaPagoId: 'EFE', importe: 10 }],
+          diferencia: [{ formaPagoId: 'EFE', importe: 0 }],
+          realizadoPor: { id: 'u', nombre: 'n' },
+        },
+        turno: { ...TURNO_ABIERTO, estado: 'cerrado' },
+        advertencias: [],
+      });
+      await asentar(m.f);
+      document.activeElement?.dispatchEvent(
+        new KeyboardEvent('keydown', {
+          key: 'Escape',
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      await asentar(m.f);
+      expect(document.body.textContent).not.toContain('Captura sin guardar');
+      expect(document.querySelector('[data-corte-cerrado]')).toBeNull();
+      m.ctl.expectOne(`${POS}/turnos/actual`);
+    });
+
     it('una diferencia fuera de tolerancia queda pendiente de supervisor: se dice y se repite con el mismo corteId', async () => {
       const m = await montar();
       boton(m.el, 'Cerrar turno')?.click();

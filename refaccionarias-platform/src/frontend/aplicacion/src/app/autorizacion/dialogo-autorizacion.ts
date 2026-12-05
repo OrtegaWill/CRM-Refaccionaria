@@ -147,7 +147,6 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
       </form>
     }
   `,
-  host: { '(keydown.escape)': 'bloquearEscMientrasOcupa($event)' },
   // Con 1280x720 el diálogo mide más que la ventana: el cuerpo se desplaza y los botones quedan pegados al borde de abajo.
   styles: `
     :host {
@@ -187,9 +186,9 @@ export class DialogoDeAutorizacion implements OnDestroy {
   /** Ya no se puede autorizar esta solicitud (venció o ya se resolvió): solo queda cerrar. */
   protected readonly terminada = signal(false);
 
-  /** Con la aprobación en vuelo, Esc no cierra: la decisión llegaría antes que la respuesta del servidor. */
-  protected bloquearEscMientrasOcupa(evento: Event): void {
-    if (this.ocupado()) evento.stopPropagation();
+  constructor() {
+    // Con la aprobación en vuelo no se cierra (Esc, la X): se daría por cancelada aunque el servidor apruebe.
+    this.ref.guardia = () => !this.ocupado();
   }
 
   protected readonly texto = textoDeSolicitud;
