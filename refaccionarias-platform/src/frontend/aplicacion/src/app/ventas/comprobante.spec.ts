@@ -63,6 +63,17 @@ describe('Texto del comprobante (IT-033; DEC-136: térmica de 80 mm, impresión 
     expect(t.split('\n').at(-1)).toContain('$'); // termina en los totales y pagos, sin pie inventado
   });
 
+  it('CP_POS_58: la marca de documento de prueba que manda el servidor se imprime en 58 y 80 mm, original y copia', () => {
+    for (const formato of ['58', '80'] as const)
+      for (const esCopia of [false, true]) {
+        const c = { ...COMPROBANTE, esCopia, leyendas: ['DOCUMENTO DE PRUEBA'] };
+        const ultimo = textoDeComprobante(c as never, formato)
+          .split('\n')
+          .at(-1);
+        expect(ultimo?.trim()).toBe('DOCUMENTO DE PRUEBA');
+      }
+  });
+
   it('muestra los decimales que mande el servidor: la pantalla no redondea', () => {
     const c = {
       ...COMPROBANTE,

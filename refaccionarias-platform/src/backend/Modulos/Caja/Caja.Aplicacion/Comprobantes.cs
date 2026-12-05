@@ -28,7 +28,7 @@ public sealed record SucursalDeComprobanteDto(string Codigo, string Nombre, [pro
 
 /// <summary>
 /// Los datos para imprimir, no un archivo. <c>empresa</c> y <c>sucursal</c> salen del contrato de CORE con lo que esté configurado (la dirección, mientras no exista, se omite);
-/// <c>leyendas</c> es valor del negocio pendiente (SPEC-POS-001 duda N10) y viaja vacío. Nada se inventa.
+/// <c>leyendas</c> del negocio es valor pendiente (SPEC-POS-001 duda N10): solo viaja la marca de documento de prueba (H-06, provisional por DEC-224). Nada se inventa.
 /// </summary>
 public sealed record ComprobanteDto(
     bool EsCopia, string Formato, EmpresaDeComprobanteDto? Empresa, SucursalDeComprobanteDto? Sucursal, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentoDeComprobanteDto? Documento,
@@ -48,6 +48,9 @@ public sealed class ConsultarComprobantes(
     public const string Reimpreso = "pos.comprobante.reimpreso";
 
     private const int MaximoDeReembolsosPedidos = 20;
+
+    // Conducta provisional (H-06, DEC-224): mientras el negocio no entregue los datos del comprobante, todo comprobante se marca como de prueba.
+    private const string MarcaDeDocumentoDePrueba = "DOCUMENTO DE PRUEBA";
 
     private static readonly string[] Formatos = ["58", "80"];
 
@@ -150,7 +153,7 @@ public sealed class ConsultarComprobantes(
                         documento is null ? null : new DocumentoDeComprobanteDto(
                             documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
                             [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
-                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono, reembolsos.Count > 0 ? reembolsos : null, anticipo));
+                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [MarcaDeDocumentoDePrueba], abono, reembolsos.Count > 0 ? reembolsos : null, anticipo));
             },
             cancelacion);
 
