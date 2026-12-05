@@ -7,6 +7,9 @@ public static class Validacion
 {
     public const decimal Maximo = 9_999_999_999.9999m;
 
+    /// <summary>Lo mayor que cabe en <c>importe</c> e <c>importe_total</c>, <c>DECIMAL(14,2)</c>.</summary>
+    public const decimal ImporteMaximo = 999_999_999_999.99m;
+
     public static string Texto(string campo, string? valor, int maximo, List<DetalleError> errores)
     {
         ArgumentNullException.ThrowIfNull(errores);
@@ -65,6 +68,26 @@ public static class Validacion
         }
 
         return g;
+    }
+
+    /// <summary>Cada importe de línea y su suma deben caber en la columna. Con cantidades y costos ya validados.</summary>
+    public static void Importes(IReadOnlyList<decimal> importes, List<DetalleError> errores)
+    {
+        ArgumentNullException.ThrowIfNull(importes);
+        ArgumentNullException.ThrowIfNull(errores);
+        var previos = errores.Count;
+        for (var i = 0; i < importes.Count; i++)
+        {
+            if (importes[i] > ImporteMaximo)
+            {
+                errores.Add(new DetalleError($"lineas[{i}]", "El importe de la línea es demasiado grande."));
+            }
+        }
+
+        if (errores.Count == previos && importes.Sum() > ImporteMaximo)
+        {
+            errores.Add(new DetalleError("lineas", "El importe total de la compra es demasiado grande."));
+        }
     }
 
     /// <summary>Cantidad mayor que cero, de cuatro decimales como máximo y que cabe en <c>DECIMAL(14,4)</c>.</summary>
