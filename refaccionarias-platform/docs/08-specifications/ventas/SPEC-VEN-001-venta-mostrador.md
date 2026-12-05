@@ -366,3 +366,28 @@ Salen de construir las pantallas (IT-033). **Prevalecen** sobre los contratos de
 5. **Turno abierto:** `esperado` no viaja para nadie, tampoco para el supervisor, hasta cerrar.
 6. **Respuesta perdida:** se puede consultar por `documentoId` en la venta y por `pagoId` en el cobro. 404 significa que no se guardó.
 7. **Importes:** el servidor manda el total cobrado con 2 decimales. Los demás decimales, según DEC-142.
+
+## 15. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni el estado de la especificación. Describe lo que se halló leyendo la rama `iter/IT-307-spec-ven-estado` en `d177306e`; no se compiló, no se corrieron pruebas ni se consultó la CI. Las líneas «Estado» de las fichas `docs/iteraciones/` no se usan como evidencia de integración. Rutas de código relativas a `src/backend` y `src/frontend`.
+
+**Construido** (matriz de trazabilidad, `docs/09-testing/matriz-trazabilidad.md`: IT-040 e IT-051 en servidor; IT-033 e IT-049 en interfaz)
+- Rutas de VEN (`Modulos/Ventas/Ventas.Api/RutasDeVentas.cs`): `POST /ven/precios/calcular`, `POST /ven/documentos`, `GET /ven/documentos` y `/{id}`, y reglas de descuento (`GET`, `POST`, `PUT /ven/reglas-descuento`, con el permiso `PermisosDeCatalogo.PrecioAdministrar` comprobado en la ruta). `calcular` y las consultas de documentos se declaran con `ConSesion()`; no se revisó aquí su comprobación de permiso por dentro.
+- Rutas de caja (`Modulos/Caja/Caja.Api/`): `POST /pos/ventas` (`RutasDeCobros.cs`) y `/pos/ventas-espera` (`RutasDeVentasEnEspera.cs`).
+- Contratos en `Ventas.Contratos`: `ICalculoPrecios`, `IConfirmacionVentas`, `IPagosDeDocumento`, `IConsultaDeDocumentos`. Cálculo en `Ventas.Dominio/CalculadoraDePrecios.cs`.
+- Eventos declarados en `Ventas.Contratos/DeclaracionVentas.cs`: `ven.documento.confirmado`, `.saldo_actualizado` y `.pagado`.
+- Tablas: `ven_documento`, `ven_documento_linea`, `ven_documento_linea_impuesto`, `ven_documento_linea_autorizacion`, `ven_documento_pago_aplicado`, `ven_regla_descuento` (`database/migrations/ven/`) y `pos_venta_espera` (`database/migrations/pos/`).
+- Interfaz: `aplicacion/src/app/ventas/` (`venta-mostrador.ts`, `en-espera.ts`, `documentos.ts`, `reglas.ts`); bandera `venPos` encendida en `aplicacion/src/app/entorno.ts`.
+
+**Pruebas halladas** (por nombre y matriz, sección «Verificación de CAT, TER y VEN»)
+- `Pruebas/Integracion/Ventas/EjemplosLiteralesDeVentaPruebas.cs` (IT-235, PR 151): `CP_VEN_01_AC_VEN_01_…` y `CP_VEN_04_AC_VEN_04_…` (venta de tres líneas). La matriz todavía anota esos dos ejemplos como no probados.
+- AC-VEN-02, 03, 05 y 07, AC-INV-04 y 05, y CP-VEN-50: la matriz cita la prueba de cada uno.
+- NFR-REN-03: `ContratoYVolumenDeVentasPruebas.cs`, `NFR_REN_03_…`; la carga de volumen solo corre aparte y aquí no se midió.
+
+**Diferencias y pendiente**
+- §12 `IDocumentosDeTercero`: no se halló en el código. El historial del cliente lo aporta `Ventas.Aplicacion/HistorialDeDocumentos.cs` (`ISeccionHistorialTercero`).
+- §12 nombra la biblioteca `src/frontend/bibliotecas/ventas/`: no existe; las pantallas están en `aplicacion/src/app/ventas/`.
+- Descuentos por producto, categoría, volumen y promoción: §2 los deja para V1; no se verificó aquí su alcance en el código.
+- §13: la pregunta 2 está resuelta (DEC-204). No se verificó que las preguntas 1, 3 y 4 tengan respuesta.
+
+**No se verificó:** los cuerpos de §6.1 campo por campo; NFR-USA-01 (venta sin ratón); impresión con equipo real.

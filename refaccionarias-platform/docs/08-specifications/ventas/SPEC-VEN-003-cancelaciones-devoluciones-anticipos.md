@@ -292,3 +292,27 @@ Integración: cancelación con reversa completa; devolución parcial con reingre
 10. **Datos del cliente, que no se inventan:** límites y plazos de crédito, motivos, piezas que no se aceptan en devolución y saldos iniciales.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+## 14. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni el estado de la especificación. Describe lo que se halló leyendo la rama `iter/IT-307-spec-ven-estado` en `d177306e`; no se compiló, no se corrieron pruebas ni se consultó la CI. Las líneas «Estado» de las fichas `docs/iteraciones/` no se usan como evidencia de integración. Rutas de código relativas a `src/backend` y `src/frontend`.
+
+**Construido** (matriz: IT-050 en servidor, PR 53; IT-042 e IT-054 en interfaz; anticipos IT-084, PR 86; documentos por origen IT-086, PR 91)
+- Rutas (`Modulos/Ventas/Ventas.Api/`): cancelar, aplicar saldo a favor y devoluciones, con `devoluciones/calcular` (`RutasDeCorrecciones.cs`); consultar, aplicar y devolver anticipos (`RutasDeAnticipos.cs`). En caja: `POST /pos/reembolsos` y `GET /pos/reembolsos/pagos-reembolsables` (`Caja.Api/RutasDeReembolsos.cs`); el anticipo se recibe por `POST /pos/cobros` (`RutasDeCobros.cs`).
+- Contratos en `Ventas.Contratos`: `ICancelacionDeVentas`, `IDevolucionDeVentas`, `IAnticipos`, `IDocumentosPorOrigen`, `ISaldoDeDocumentos`.
+- Eventos declarados en `DeclaracionVentas.cs`: `ven.documento.cancelado`, `.saldo_actualizado`, `.pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido`, `.aplicado`, `.regresado` y `.devuelto`.
+- Tablas: `ven_cancelacion`, `ven_devolucion`, `ven_devolucion_linea`, `ven_devolucion_linea_impuesto` (`ven/0003`), `ven_anticipo`, `ven_anticipo_aplicacion` (`ven/0009`); llave de documento vigente por origen (`ven/0010`).
+- Interfaz: `aplicacion/src/app/ventas/` (`cancelacion-panel.ts`, `devolucion-panel.ts`, `saldo-favor-dialogo.ts`, `anticipos.ts`); banderas `devoluciones` y `anticipos` encendidas en `entorno.ts` (anticipos: IT-101, IT-171, DEC-204).
+
+**Pruebas halladas**
+- `EjemplosLiteralesDeVentaPruebas.cs`: `CP_VEN_09_AC_VEN_09_…` (IT-235, PR 151); la matriz todavía anota ese ejemplo como no usado.
+- `CobroDeLineaSurtidaPorOrigenPruebas.cs`: `CP_VEN_10_AC_VEN_10_…`.
+- `AnticiposPruebas.cs`: `CP_VEN_53_…`; `AplicarSaldoFavorPruebas.cs` (CP-VEN-52, según la matriz).
+- AC-VEN-08: la matriz lo remite a las pruebas de CP-VEN-08 (`CorreccionesPruebas.cs`, `Caja/ReembolsosPruebas.cs`). La prueba llamada `AC_VEN_08_…` de `AnticiposPruebas.cs` prueba otra cosa.
+
+**Pendiente o no verificado**
+- Documentos por origen: construido el lado de VEN; no hay módulo de taller en `Modulos/` que lo llame (E2).
+- Pedidos y apartados (V1) y nota de crédito fiscal (SPEC-FIS-001): fuera de alcance (§2).
+- §12 y datos del negocio (motivos, piezas que no se aceptan en devolución, plazos como parámetros): no se verificó que estén capturados.
+- `Modulos/Ventas/LEEME.md` menciona una prueba omitida sobre `CompensarAsync` con el almacén original inactivo; no se halló ninguna con `Skip` en `Pruebas/Integracion/Ventas/` y el comportamiento no se comprobó.
+- No se verificaron los cuerpos de §5.1 campo por campo ni el equipo real (impresora, cajón).

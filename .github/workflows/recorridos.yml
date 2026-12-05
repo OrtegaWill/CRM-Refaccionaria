@@ -1,0 +1,90 @@
+name: recorridos
+
+# IT-306: recorridos completos contra el servidor real (herramientas/recorrido/recorrido.mjs), cada noche y a pedido.
+# El guion levanta su propio MySQL, el servidor y una copia de la aplicación, y siembra datos inventados: sus claves nacen
+# al correr y mueren con la máquina. No usa secretos. No sustituye a la CI del pull request.
+# Las acciones van fijadas por el SHA completo, como en backend.yml.
+
+on:
+  # 47 9 UTC son las 3:47 a.m. de Monterrey, después de la corrida diaria de backend.yml.
+  schedule:
+    - cron: '47 9 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: recorridos-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  BACKEND: refaccionarias-platform/src/backend
+  FRONTEND: refaccionarias-platform/src/frontend
+  # La misma imagen que pide recorrido.mjs: si allá cambia, cambiar aquí.
+  IMAGEN_NAVEGADOR: mcr.microsoft.com/playwright:v1.56.0-noble
+
+jobs:
+  recorrido:
+    name: "Recorrido: ${{ matrix.nombre }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.minutos }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Sin nombres recorre todos los encadenados, con una sola siembra.
+          - nombre: todos
+            argumentos: ""
+            minutos: 120
+          # Estos tres se piden solos.
+          - nombre: tienda
+            argumentos: tienda
+            minutos: 45
+          - nombre: facturacion
+            argumentos: facturacion
+            minutos: 45
+          - nombre: anticipos
+            argumentos: anticipos
+            minutos: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.BACKEND }}/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.FRONTEND }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.FRONTEND }}/package-lock.json
+      - name: Instalar dependencias de la aplicación
+        working-directory: ${{ env.FRONTEND }}
+        run: npm ci
+      - name: Compilar el servidor en Release
+        run: dotnet build ${{ env.BACKEND }}/Anfitrion.Sucursal --configuration Release
+      # Se bajan antes para que la descarga no cuente dentro del límite de tiempo del navegador.
+      - name: Descargar las imágenes de MySQL y del navegador
+        run: |
+          docker pull mysql:8.4
+          docker pull "$IMAGEN_NAVEGADOR"
+      # Con sudo: el contenedor del navegador escribe como root en la carpeta temporal del entorno y, sin esto,
+      # el guion no puede borrarla al apagar.
+      - name: Recorrer
+        working-directory: ${{ env.FRONTEND }}
+        env:
+          ARGUMENTOS: ${{ matrix.argumentos }}
+          LIMITE: ${{ matrix.minutos }}
+        run: |
+          read -ra nombres <<< "$ARGUMENTOS"
+          sudo -E env "PATH=$PATH" timeout "$((LIMITE - 15))m" \
+            node herramientas/recorrido/recorrido.mjs "${nombres[@]}" --capturas "$RUNNER_TEMP/capturas"
+      - name: Guardar las capturas (datos inventados)
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: capturas-${{ matrix.nombre }}
+          path: ${{ runner.temp }}/capturas
+          if-no-files-found: ignore
+          retention-days: 7
