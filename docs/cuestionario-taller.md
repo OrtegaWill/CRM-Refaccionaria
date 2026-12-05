@@ -320,7 +320,7 @@ No se entrega al cliente. Mientras no haya respuesta rige la recomendación, sal
 | 1 | Análisis del taller §9, 1 | Puesta en marcha | 14 | 002 N8, 003 N1 | Puesta en marcha |
 | 2 | 001 N1 | Puesta en marcha | 15 | 003 N3 | OC-12 |
 | 3 | 001 N2 | Puesta en marcha | 16 | 002 N9, 003 N2 | Decide si se escribe la historia de V1 (D21) |
-| 4 | 001 N3 | OC-22 | 17 | 002 N9, 003 N2 | Segunda parte de E2 |
+| 4 | 001 N3 | OC-22 | 17 | 002 N9, 003 N2 | Decide si se escribe la historia de V1 (D21) |
 | 5 | 001 N4, 002 N6, 004 N6 | Puesta en marcha | 18 | 003 N7 | OC-14 |
 | 6 | 001 N5 | **OC-21** | 19 | 003 N5 | OC-15 |
 | 7 | 001 N6 | OC-09 | 20 | 003 N8 | Puesta en marcha |

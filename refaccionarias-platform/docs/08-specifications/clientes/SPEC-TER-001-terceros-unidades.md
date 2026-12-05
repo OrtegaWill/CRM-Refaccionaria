@@ -8,7 +8,7 @@
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002; SPEC-CAT-001 solo por contrato, para validar la lista de precios (DEC-115, punto 3) |
 | Decisiones | ADR-008; DEC-052, DEC-054, DEC-115, DEC-204 |
-| Adición | §14, importación de clientes y proveedores: **Propuesta, pendiente de aprobación**. No autoriza a programar (DEC-032) |
+| Adición | §14, importación de clientes y proveedores: **Aprobada** (DEC-207). Servidor IT-200, pantalla IT-203 |
 
 ## 1. Objetivo
 
@@ -28,11 +28,11 @@ No incluye: Fusión de duplicados (V1); crédito (SPEC-FIN-001); datos fiscales 
 | Reglas | BR-TER-001 a 005 |
 | Historias | US-TER-001 a 006 |
 | Casos de uso | UC-TER-01, 02, 04, 05 |
-| Criterios de aceptación | AC-TER-01, 02; CP-TER-50 a 53 |
+| Criterios de aceptación | AC-TER-01, 02; CP-TER-50 a 53; importación: IMP-1 a IMP-7 (§14.11, numeración local) |
 
 ## 4. Entidades y modelo de datos
 
-`ter_tercero`, `ter_tercero_rol`, `ter_contacto`, `ter_direccion`, `ter_clasificacion`, `ter_condicion_cliente`, `ter_condicion_proveedor`, `ter_tipo_unidad`, `ter_unidad`, `ter_unidad_propietario`. Diccionario de datos §2 y §3. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
+`ter_tercero`, `ter_tercero_rol`, `ter_contacto`, `ter_direccion`, `ter_clasificacion`, `ter_condicion_cliente`, `ter_condicion_proveedor`, `ter_tipo_unidad`, `ter_unidad`, `ter_unidad_propietario`. Importación (§14; `database/migrations/ter/0002`): tabla `ter_importacion` y columna `ter_tercero.clave_externa`, opcional, única por empresa sin distinguir mayúsculas. Diccionario de datos §2 y §3. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
 
 ## 5. Contratos de API
 
@@ -59,6 +59,15 @@ Rutas que además existen en el código (`Terceros.Api/Rutas*.cs`) y faltaban en
 | Clasificaciones | `GET /ter/clasificaciones`; `POST`, `PUT /{id}` | `ter.tercero.consultar` (lectura), `ter.tercero.editar` |
 | Propietarios de una unidad | `GET /ter/unidades/{id}/propietarios` | `ter.tercero.consultar` |
 | Tipos de unidad | `GET /ter/tipos-unidad`; `POST`, `PUT /{id}` | `ter.tercero.consultar` (lectura), `ter.unidad.administrar` |
+
+Importación de clientes y proveedores (contrato completo en §14.2; permisos en §14.3):
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Simular o aplicar | `POST /ter/importaciones` (multiparte) | `ter.tercero.importar`, `.crear`, `.editar`; `.condiciones` si hay columnas de condiciones |
+| Plantilla y consulta | `GET /ter/importaciones/plantilla`, `/ter/importaciones`, `/ter/importaciones/{id}` | `ter.tercero.importar` |
+
+El objeto Tercero agrega `claveExterna` (nulo si no tiene), de solo lectura.
 
 ### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
 
@@ -119,7 +128,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - 422 `ter.condicion.lista_no_existe`: la lista de precios no existe o está inactiva.
   - 422 `ter.condicion.vendedor_no_valido`: el usuario no existe en la empresa.
 - **Alcance de esta regla:** el descuento del cliente es un dato de condiciones. Que gane el mayor de los descuentos de una línea y que no se sumen lo decide VEN (regla dura 7), no TER. Los valores de listas, descuentos y topes son del negocio y no se siembran.
-- **Proveedor:** `condicionesPago` es texto libre y `monedaId` apunta a `core_moneda`; los plazos reales son valor del negocio pendiente.
+- **Proveedor:** `condicionesPago` es texto libre y `monedaId` apunta a `core_moneda`; debe ser una moneda activa, general o de la empresa, comprobada por contrato con CORE (422 `ter.condicion.moneda_no_valida`; IT-200). Los plazos reales son valor del negocio pendiente.
 
 **Vista única (FR-TER-009, §6.3)**
 - **`GET /ter/terceros/{id}/historial?modulo&desde&hasta&pagina&tamano`** (`ter.tercero.crear` más el permiso de cada sección). Responde 200 `{ tercero: { id, nombre }, secciones: [ { modulo, titulo, total, pagina, tamano, elementos: [ { tipo, id, folio, fecha, resumen, importe, estado } ] } ] }`, de lo más reciente a lo más antiguo dentro de cada sección.
@@ -127,7 +136,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - **Módulo deshabilitado** en la empresa y sucursal de la sesión: **la lectura histórica permanece** (`04-architecture/arquitectura-modular.md` §6). Su sección se entrega con los mismos datos, filtros, paginación y permiso, queda de solo lectura y no ofrece operaciones nuevas.
   - **Módulo ausente** (sin implementación registrada): no aporta sección.
   - **Precisión propuesta, por confirmar en el plan técnico:** cada sección lleva `soloLectura` (`true` si su módulo está deshabilitado) para que la pantalla lo diga; una sección deshabilitada sin elementos se entrega con `total: 0`.
-  - **Pendiente de programar:** el código actual omite la sección del módulo deshabilitado. Cambiarlo requiere su iteración (CP-TER-52).
+  - **Construido (IT-200):** cada sección lleva `soloLectura` y la de un módulo deshabilitado se entrega (CP-TER-52).
 - **Errores:** 404 `core.no_existe` si el tercero no es de la empresa; si un módulo falla, su sección llega con `error: "no-disponible"` y las demás se entregan.
 
 **Unidades** (`ter.unidad.administrar`; DEC-054: nada del vehículo vive aquí, lo agrega AUT con la misma llave)
@@ -189,6 +198,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - Vigencia del descuento coherente; porcentaje y tope dentro de rango.
 - Identificador de unidad único por empresa y tipo.
 - Un solo propietario vigente por unidad.
+- Clave externa única por empresa; las validaciones de la importación son las de §14.5 a §14.7.
 
 ## 8. Excepciones y recuperación
 
@@ -203,6 +213,8 @@ Condiciones comerciales solo con `ter.tercero.condiciones`. Datos personales mar
 ## 10. Pruebas
 
 Integración: tercero con dos roles; duplicado por identificador fiscal; alta rápida; vista única con módulos habilitados, deshabilitados (sección en solo lectura) y ausentes (sin sección); cambio de propietario. Aceptación: AC-TER-01, 02.
+
+Importación: casos de §14.12 en `Pruebas/Integracion/Terceros/ImportacionDeTerceros*.cs`; el 19 (medición con 50,000 filas) sigue pendiente. Cobertura por caso en `09-testing/matriz-trazabilidad.md`.
 
 ## 11. Plan técnico
 
@@ -239,9 +251,9 @@ Integración: tercero con dos roles; duplicado por identificador fiscal; alta r�
 15. Se puede **quitar un rol** a un tercero y **reactivar** un tercero, con permiso y registro en bitácora.
 16. Al marcar un contacto como principal, **el anterior deja de serlo** automáticamente.
 
-## 14. Adición: importación de clientes y proveedores — Propuesta, pendiente de aprobación
+## 14. Adición: importación de clientes y proveedores
 
-**Estado:** Propuesta, pendiente de aprobación. No autoriza a programar (DEC-032, DEC-204). La aprobación de §13 no cubre esta sección.
+**Estado:** Aprobada (DEC-207). La aprobación de §13 no cubre esta sección. Servidor en IT-200 y pantalla en IT-203.
 
 **Base:** paso 7 de §11; `04-architecture/integraciones.md` (importación de terceros, E1); D-11 con IMP-P1 a P11, P13 y P14 (DEC-204); CSV con plantilla (DEC-128); SPEC-CAT-001 §5.1; DEC-115, DEC-116. Origen: `docs/borradores/importacion-de-terceros.md` en la raíz del repositorio.
 
@@ -308,7 +320,7 @@ CSV: UTF-8 con o sin BOM, o Windows-1252 si no es UTF-8 válido; separador coma 
 | `plazo_entrega_dias` | No | Entero de 0 en adelante; exige rol proveedor |
 | `moneda` | No | Clave de moneda de CORE; exige rol proveedor |
 
-**Contratos entre módulos que faltan** (los define el plan técnico): CAT hoy valida una lista por identificador (`IListasPrecio`), así que hace falta resolver una lista activa por su clave, con la comparación de `cat_lista_precio.clave`; CORE debe resolver una moneda por su clave. TER depende de CORE y de CAT, solo por contrato (DEC-115, punto 3).
+**Contratos entre módulos** (creados en IT-200): CAT resuelve una lista activa por su clave (`IListasPrecioPorClave`) y CORE una moneda por su clave (`IMonedasPorClave`). TER depende de CORE y de CAT, solo por contrato (DEC-115, punto 3).
 
 ### 14.5 Identificación de la fila y reglas de actualización
 
@@ -417,7 +429,7 @@ Solo datos sintéticos. Iteración **compleja** (DEC-104), con integración.
 | 12 | Fila con el nombre del público en general | La ficha genérica no cambia | IMP-2 |
 | 13 | Sin `ter.tercero.importar`; con condiciones y sin `ter.tercero.condiciones` | 403; nada escrito | IMP-5 |
 | 14 | Dos empresas con la misma clave; consultar carga ajena | Conviven; 404 | IMP-7 |
-| 15 | Alta en pantalla del mismo identificador con la carga en cola | La carga falla completa en esa fila, sin duplicar | IMP-1, IMP-6 |
+| 15 | Alta en pantalla del mismo identificador fiscal a media aplicación (se confirma después de que la carga planificó), inmediata y en cola | La carga falla completa en esa fila, sin duplicar. Un alta confirmada antes de aplicar, con ese identificador y sin clave, no la hace fallar: se resuelve por la regla 2 de §14.5 | IMP-1, IMP-6 |
 | 16 | 5,001 filas | 202, avance, aplicada completa; contenido borrado | IMP-6 |
 | 17 | Detener el servidor a media carga | Nada a medias; se retoma o queda `fallida` | IMP-6 |
 | 18 | 50,001 filas, `.xlsx`, columna desconocida; Windows-1252 y punto y coma | Tres rechazos; lecturas correctas con acentos | IMP-1, IMP-2 |
@@ -428,3 +440,5 @@ Solo datos sintéticos. Iteración **compleja** (DEC-104), con integración.
 ### 14.13 Al aprobarse
 
 Actualizar §3, §4, §5, §7 y §10 de esta especificación; diccionario de datos, modelo físico y catálogo de tablas (`clave_externa`, `ter_importacion`); migración de TER; `catalogo-api.md`; `permisos.md`; requisitos, historias, criterios, casos de prueba y trazabilidad.
+
+Estado (IT-229, 2026-12-04): aplicados §3, §4, §5, §7 y §10, la migración (IT-200), `catalogo-api.md`, `permisos.md`, casos de prueba y trazabilidad de pruebas. Pendientes: diccionario de datos, modelo físico, catálogo de tablas, requisitos, historias y criterios.
