@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: IT-357 e IT-358 integradas
+
+- PR 211 (unión local con main: arquitectura y 60/60) y PR 210. En CI: 212 (IT-359). IT-344 entregada, espera a IT-343 para revisarse en paquete. Siguiente iteración IT-360.
+- Documentos de cierre de E1 y propuestas V1-b y T1 (sin vigencia) en main. Sin programar: P-10 (retiros con autorización y marca de prueba, DEC-224).
+
 ## 5 de diciembre: control tras DEC-231
 
 - IT-359 entregada y en revisión (Opus). En curso: IT-343, IT-344 y tres agentes de documentos. PR 210 (IT-358) espera a PR 211 (IT-357).
