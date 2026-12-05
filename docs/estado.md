@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-366 (H-28):** reserva `Modulos/Terceros/`, sus pruebas, `terceros/{tercero-formulario,tercero-ficha}`, SPEC-TER-001 y `permisos.md`. **IT-367 (H-31):** `ventas/{venta-mostrador,carrito}`, bibliotecas de ventas y SPEC-VEN-001. **IT-368:** archivos nuevos en `Pruebas/Integracion/Base/`.
+
 **IT-363, ampliación (bajo DEC-227):** `Modulos/Automotriz/LEEME.md`.
 
 **IT-364 (P-23):** reserva `app.spec.ts`, `app.superposiciones.spec.ts`, `crm/indicadores.spec.ts` y `Automotriz/VersionesPruebas.cs` (excluido de IT-363). **IT-365 (P-18):** reserva `bibliotecas/ui/superposicion/`.

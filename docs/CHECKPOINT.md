@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 17:30: control
+
+- En CI: 216, 217, 218 y 219; IT-364 espera turno. Servidor ocioso: se reinició el MySQL de pruebas (estaba en 2.7 de 3 GB; ahora 0.8) y se lanzaron IT-366 (H-28), IT-367 (H-31) e IT-368 (ayudas de prueba). Siguiente iteración IT-369.
+
 ## 5 de diciembre, 17:10: control
 
 - PR 216 (IT-343) con una prueba de ventas en rojo (BR-CAT-007); en corrección, reserva ampliada a `CotizacionListaUnicaPruebas.cs`. PR 217 (IT-362) en CI; IT-363 espera turno. IT-364 e IT-365 en revisión.
