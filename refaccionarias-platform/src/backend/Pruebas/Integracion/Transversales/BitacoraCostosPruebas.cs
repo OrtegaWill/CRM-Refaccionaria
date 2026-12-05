@@ -44,4 +44,38 @@ public sealed class BitacoraCostosPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal("C-1", registros["alta"].GetProperty("valoresNuevos").GetProperty("codigo").GetString());
         Assert.Equal(JsonValueKind.Null, registros["alta"].GetProperty("valoresAnteriores").ValueKind);
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_212_N_09_SPEC_CAT_001_9_la_bitacora_oculta_el_margen_minimo_a_quien_no_tiene_cat_costo_consultar()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var admin = await e.UsuarioAsync("admin");
+        var conCosto = await e.UsuarioAsync("auditor-costos", PermisosDeCore.BitacoraConsultar, PermisosDeCatalogo.CostoConsultar);
+        var sinCosto = await e.UsuarioAsync("auditor", PermisosDeCore.BitacoraConsultar);
+        var concepto = await e.ConceptoOkAsync(admin, await e.UnidadAsync(admin), "M-1", costo: 80m);
+        var alta = await e.ReemplazarAsync("/api/v1/cat/margenes-minimos", admin, new { conceptoId = concepto, porcentaje = 37.4183m });
+        Assert.True(alta.Estado == HttpStatusCode.OK, alta.Texto);
+        var cambio = await e.ReemplazarAsync("/api/v1/cat/margenes-minimos", admin, new { conceptoId = concepto, porcentaje = 41.6279m, version = 1 });
+        Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
+        var ruta = $"/api/v1/core/bitacora?desde={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(-1).ToString("O"))}"
+            + $"&hasta={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(1).ToString("O"))}&entidad=cat_margen_minimo&tamano=50";
+
+        var visible = await e.ObtenerAsync(ruta, conCosto);
+        var oculto = await e.ObtenerAsync(ruta, sinCosto);
+
+        Assert.True(visible.Estado == HttpStatusCode.OK, visible.Texto);
+        Assert.True(oculto.Estado == HttpStatusCode.OK, oculto.Texto);
+        Assert.DoesNotContain("37.4183", oculto.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("41.6279", oculto.Texto, StringComparison.Ordinal);
+        var conPermiso = visible.Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(r => r.GetProperty("accion").GetString()!);
+        Assert.Equal(37.4183m, conPermiso["alta"].GetProperty("valoresNuevos").GetProperty("margenMinimo").GetDecimal());
+        Assert.Equal(37.4183m, conPermiso["cambio"].GetProperty("valoresAnteriores").GetProperty("margenMinimo").GetDecimal());
+        Assert.Equal(41.6279m, conPermiso["cambio"].GetProperty("valoresNuevos").GetProperty("margenMinimo").GetDecimal());
+        var sinPermiso = oculto.Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(r => r.GetProperty("accion").GetString()!);
+        Assert.Equal("[oculto]", sinPermiso["alta"].GetProperty("valoresNuevos").GetProperty("margenMinimo").GetString());
+        Assert.Equal("[oculto]", sinPermiso["cambio"].GetProperty("valoresAnteriores").GetProperty("margenMinimo").GetString());
+        Assert.Equal("[oculto]", sinPermiso["cambio"].GetProperty("valoresNuevos").GetProperty("margenMinimo").GetString());
+        // Lo que no es costo ni margen se sigue entregando.
+        Assert.Equal(concepto, sinPermiso["alta"].GetProperty("valoresNuevos").GetProperty("conceptoId").GetString());
+    }
 }
