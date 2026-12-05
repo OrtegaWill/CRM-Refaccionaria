@@ -173,8 +173,8 @@ export interface Abono {
   } | null;
   readonly registradoPor?: Persona;
   readonly creadoEn: string;
-  /** La versión que pide la reversa. No está en el contrato del objeto (ver el reporte de IT-038). */
-  readonly version?: number;
+  /** La versión que exige la reversa (SPEC-FIN-001 §5.1, IT-285). El servidor la entrega siempre, en la lista y en la ficha. */
+  readonly version: number;
 }
 
 export interface ConsultaDeAbonos {

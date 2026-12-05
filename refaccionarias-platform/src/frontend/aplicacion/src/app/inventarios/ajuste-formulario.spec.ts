@@ -33,7 +33,7 @@ describe('Solicitud de ajuste sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, FR-
     restaurar();
   });
 
-  async function enviado() {
+  async function enviado(clics = 1) {
     const ctl = configurar();
     await conSesion(
       ctl,
@@ -63,8 +63,12 @@ describe('Solicitud de ajuste sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, FR-
       'COD-001',
     );
     escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
-    boton(panel(), 'Agregar línea')?.click();
+    for (let i = 0; i < clics; i++) boton(panel(), 'Agregar línea')?.click();
     await esperar();
+    if (clics > 1) {
+      // C1: mientras entra la línea no se puede solicitar sin ella.
+      expect(enviar().disabled).toBe(true);
+    }
     ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
     await esperar();
     enviar().click();
@@ -93,6 +97,13 @@ describe('Solicitud de ajuste sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, FR-
     expect(r.request.headers.get('Idempotency-Key')).toBe(
       m.q.request.headers.get('Idempotency-Key'),
     );
+  });
+
+  it('C1: pulsar «Agregar línea» dos veces mientras entra agrega una sola línea', async () => {
+    const m = await enviado(2);
+    expect((m.q.request.body as { lineas: unknown[] }).lineas).toHaveLength(1);
+    expect((m.q.request.body as { lineas: { cantidad: number }[] }).lineas[0].cantidad).toBe(2);
+    expect(panel().querySelectorAll('[data-linea]')).toHaveLength(1);
   });
 
   it('un rechazo definitivo no congela: se puede corregir y enviar de nuevo', async () => {

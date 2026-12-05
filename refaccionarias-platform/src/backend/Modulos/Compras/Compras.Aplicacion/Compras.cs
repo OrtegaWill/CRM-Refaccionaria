@@ -263,6 +263,11 @@ public sealed class AdministrarCompras(
             errores.Add(new DetalleError("lineas", "Hay un lineaId repetido."));
         }
 
+        if (errores.Count == 0)
+        {
+            Validacion.Importes([.. lineas.Select(l => ReglasDeCompra.ImporteDeLinea(l.Cantidad, l.Costo))], errores);
+        }
+
         if (errores.Count > 0)
         {
             return (null, ErroresCompras.DatosInvalidos(errores));
@@ -642,8 +647,8 @@ public sealed class AdministrarCompras(
                 var anteriores = lineasActuales.Select(l => new LineaValida(l.Id, l.ConceptoId, l.Cantidad, l.Costo, l.ProductoProveedorId)).ToList();
                 await registro.BitacoraAsync(
                     "com_compra", id, "actualizar",
-                    ValoresDeCambio(compra.ProveedorId, compra.DocumentoProveedor, compra.AlmacenId, compra.ImporteTotal, anteriores, lineas),
-                    ValoresDeCambio(proveedorId, documento, almacenId, total, lineas, anteriores), ct);
+                    ValoresDeCambio(compra.ProveedorId, compra.DocumentoProveedor, compra.FechaDocumento, compra.AlmacenId, compra.Observaciones, compra.ImporteTotal, anteriores, lineas),
+                    ValoresDeCambio(proveedorId, documento, fecha, almacenId, observaciones, total, lineas, anteriores), ct);
                 var fila = compra with { ProveedorId = proveedorId, DocumentoProveedor = documento, FechaDocumento = fecha, AlmacenId = almacenId, Observaciones = observaciones, ImporteTotal = total };
                 var folioPartes = await sql.PrimeroAsync("SELECT folio_serie, folio_numero FROM com_compra WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => new FolioPartes(l.GetString(0), l.GetInt64(1)), ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 await registro.EventoAsync(actor, EventosDeCompras.CompraActualizada, CuerpoDeEvento(fila, ReglasDeCompra.Registrada, compra.Version + 1, lineas, folioPartes!.Serie, folioPartes.Numero), ct);
@@ -653,18 +658,20 @@ public sealed class AdministrarCompras(
     }
 
     /// <summary>
-    /// Un lado de la bitácora del cambio (BR-CORE-003): el importe total y las líneas que no están igual en el otro lado (cambiadas, quitadas o nuevas). Los nombres de los
+    /// Un lado de la bitácora del cambio (BR-CORE-003): los datos de la compra, el importe total y las líneas que no están igual en el otro lado (cambiadas, quitadas o nuevas). Los nombres de los
     /// campos de costo son los de <see cref="CamposDeCostoEnBitacora"/>, que la consulta oculta sin <c>cat.costo.consultar</c>.
     /// </summary>
     private static Dictionary<string, object?> ValoresDeCambio(
-        Guid proveedorId, string documento, Guid? almacenId, decimal total, IReadOnlyList<LineaValida> deEsteLado, IReadOnlyList<LineaValida> delOtro)
+        Guid proveedorId, string documento, DateOnly? fecha, Guid? almacenId, string? observaciones, decimal total, IReadOnlyList<LineaValida> deEsteLado, IReadOnlyList<LineaValida> delOtro)
     {
         var otras = delOtro.ToHashSet();
         return new Dictionary<string, object?>
         {
             ["proveedorId"] = proveedorId,
             ["documentoProveedor"] = documento,
+            ["fechaDocumento"] = fecha?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             ["almacenId"] = almacenId,
+            ["observaciones"] = observaciones,
             ["lineas"] = deEsteLado.Count,
             [CamposDeCostoEnBitacora.ImporteTotal] = total,
             ["lineasCambiadas"] = deEsteLado.Where(l => !otras.Contains(l)).Select(l => new Dictionary<string, object?>
