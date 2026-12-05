@@ -595,13 +595,13 @@ Lo que nombra la condición C1 del acta de la ola de POS está en la matriz: FR-
 
 IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. IT-201, IT-208, IT-209 e IT-211 no están integradas en `43e71d32` y no se cuentan.
 
+**IT-235 (2026-12-04):** CP-VEN-01 a 04, 07 a 09, 51 y 52 tienen prueba con su identificador; los ejemplos literales de AC-VEN-01, AC-VEN-04 y CP-VEN-09 están en `Ventas/EjemplosLiteralesDeVentaPruebas.cs`. AC-VEN-04 pide fallar «después del pago y antes de la última salida», orden que no existe (las salidas van antes del pago): se prueban los dos puntos por separado.
+
 ### Pruebas que no existen (no las exige el texto de C1)
 
 | Qué falta | Dónde |
 |---|---|
-| Nombre con identificador en CP-VEN-01 a 04, 07 a 09, 51 y 52 (la regla se ejercita; ver «Verificación de CAT, TER y VEN») | VEN |
-| Ejemplo literal de AC-VEN-01 (reescrito), de CP-VEN-09 (4 vendidas, 3 devueltas, devolver 2) y de CP-VEN-04 con tres líneas | VEN |
-| CP-VEN-54 (vehículo en la cotización): sin construir en `main` | VEN, AUT |
+| Cifras literales de CP-VEN-02 y CP-VEN-03 (las pruebas solo quedaron nombradas, IT-235) | VEN |
 | Prueba con identificador de FR-FIN-011 | FIN |
 | Oferta de pago de contado en pantalla al exceder el crédito (CP-FIN-01) | FIN |
 | CP-POS-55 contra servidor real en navegador; CP-POS-56 en servidor (el caso es de interfaz) | POS |
