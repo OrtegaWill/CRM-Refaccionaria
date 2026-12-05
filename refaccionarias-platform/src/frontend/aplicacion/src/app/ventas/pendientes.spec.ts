@@ -278,6 +278,38 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(m.ctl.expectOne(`${POS}/cobros`).request.body.documentoId).toBe('doc-2');
   });
 
+  it('IT-243 H2, SPEC-POS-001 §5.1: solo la primera impresión es original; la siguiente va como copia', async () => {
+    const m = await montar();
+    await abrirCobro(m);
+    await enviar(m);
+    m.ctl.expectOne(`${POS}/cobros`).flush({
+      documentoTipo: 'ven.documento',
+      documentoId: 'doc-1',
+      folio: 'A-000777',
+      aplicado: 500,
+      cambio: 0,
+      saldoPorPagar: 0,
+      pagado: true,
+      pagos: [],
+      turnoId: 't-1',
+    });
+    await asentar(m.f);
+    const copias: string[] = [];
+    for (let i = 0; i < 2; i++) {
+      (capa().querySelector('[data-imprimir]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne((r) => r.url.includes('/comprobantes/doc-1'));
+      copias.push(new globalThis.URL(q.request.urlWithParams, 'http://x').searchParams.get('copia') ?? '');
+      q.flush({ codigo: 'x' }, { status: 500, statusText: 'x' });
+      await asentar(m.f);
+      const abiertos = document.querySelectorAll('app-comprobante [data-cerrar]');
+      (abiertos[abiertos.length - 1] as HTMLButtonElement).click();
+      await asentar(m.f);
+    }
+    expect(copias).toEqual(['false', 'true']);
+    m.ctl.match(() => true);
+  });
+
   it('axe', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);

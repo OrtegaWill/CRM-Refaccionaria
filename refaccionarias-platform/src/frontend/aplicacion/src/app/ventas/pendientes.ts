@@ -319,7 +319,7 @@ export class Pendientes {
           this.lista()?.recargar();
         }
       },
-      imprimir: (id) => abrirComprobante(this.superposicion, id, false),
+      imprimir: (id) => this.imprimir(id),
     };
     const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
       titulo: `Cobrar ${d.folio}`,
@@ -334,6 +334,15 @@ export class Pendientes {
       this.dialogoAbierto.set(false);
       this.lista()?.recargar();
     });
+  }
+
+  private readonly impresos = new Set<string>();
+
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora (SPEC-POS-001 §5.1). */
+  private imprimir(documentoId: string): void {
+    const copia = this.impresos.has(documentoId);
+    this.impresos.add(documentoId);
+    abrirComprobante(this.superposicion, documentoId, copia);
   }
 
   /**
