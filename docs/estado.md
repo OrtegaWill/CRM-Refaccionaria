@@ -11,7 +11,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**IT-328 (teclado y diálogos del mostrador):** reserva `app/ventas/venta-mostrador.ts`, `dialogos-venta.ts`, `saldo-favor-dialogo.ts`, el diálogo de autorización de `app/ventas/` y sus spec.
+**IT-328 (teclado y diálogos del mostrador):** reserva `app/ventas/venta-mostrador.ts`, `dialogos-venta.ts`, `saldo-favor-dialogo.ts`, `app/autorizacion/dialogo-autorizacion.ts` y sus spec.
 
 **IT-327 (pruebas literales de E1, segunda parte):** solo archivos nuevos `CriteriosLiteralesE1*.cs` en las pruebas de integración de Ventas (volumen), Compras, Terceros y Sincronización, y su ficha.
 
