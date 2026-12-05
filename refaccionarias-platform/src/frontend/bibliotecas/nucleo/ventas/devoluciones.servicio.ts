@@ -1,4 +1,4 @@
-import { HttpParams } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
 import { ResultadoApi, conClave, httpConPlazo, llamarApi, parametros } from '../comun/llamar-api';
@@ -36,6 +36,12 @@ const MENSAJES = { ...MENSAJES_VEN, ...MENSAJES_DEVOLUCION };
 @Injectable({ providedIn: 'root' })
 export class DevolucionesServicio {
   private readonly http = httpConPlazo();
+  /**
+   * Aplicar saldo a favor va **sin plazo** (O2 de la revisión de IT-267): no tiene diario ni sonda, y su diálogo, cerrado en
+   * «por confirmar» y abierto de nuevo, sale con otro `aplicacionId` y otra clave; un plazo vencido mientras el servidor
+   * sigue trabajando permitiría aplicar el saldo dos veces. Se espera la respuesta, como antes de IT-267.
+   */
+  private readonly httpSinPlazo = inject(HttpClient);
   private readonly entorno = inject(ENTORNO);
 
   private get ven(): string {
@@ -132,7 +138,7 @@ export class DevolucionesServicio {
     clave: string,
   ): Promise<ResultadoApi<SaldoFavorAplicado>> {
     return this.llamar(
-      this.http.post<SaldoFavorAplicado>(
+      this.httpSinPlazo.post<SaldoFavorAplicado>(
         `${this.ven}/documentos/${seg(documentoId)}/aplicar-saldo-favor`,
         c,
         conClave(clave),
