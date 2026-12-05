@@ -31,6 +31,7 @@ public sealed class CajaModulo : IModulo
         servicios.AddHostedService<VerificacionDeArranqueDeCaja>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<ITurnosConEfectivoAbiertos, TurnosAbiertosDeLaEmpresa>();
+        servicios.AddScoped<IProcesosAbiertos, ProcesosDeCajaAbiertos>();
         servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();
         servicios.AddScoped<AccesoATurnos>();
         servicios.AddScoped<AdministrarCajas>();
