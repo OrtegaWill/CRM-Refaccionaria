@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 7:10 p.m., documentos:** IT-237 (hoja de decisiones), IT-238 (auditoría de cobertura), IT-239 (auditoría de pantallas del POS), IT-240 (plan del taller). Cada una, un archivo nuevo.
+
 **2026-12-04, 7:05 p.m.:** IT-233 entregada (H4 ya estaba resuelto). IT-235 (pruebas de VEN; sobre IT-224); IT-236 (`app/ventas/`; sobre IT-230).
 
 **2026-12-04, 7:00 p.m.:** integrados PR 134 y 135. IT-231 (`fin/0003` y `Modulos/Finanzas`; sobre IT-224); IT-232 (`Modulos/Caja` y sus pruebas); IT-233 (`Modulos/Core` y `Modulos/Catalogo`, SPEC-CORE-002; sobre IT-227); IT-234, documentos.
