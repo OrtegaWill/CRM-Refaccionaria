@@ -53,7 +53,7 @@ public static class ReportesDeCajaDefinidos
                 new("diasMaximo", "Días máximo vencido", "entero"), new("limite", "Límite de crédito", "importe"), new("saldoAFavor", "Saldo a favor", "importe"),
             ],
         },
-        "-vencido", null, [TotalDeReporte.DeTodo("clientes"), .. TotalDeReporte.Sumas("documentos", "saldo", "saldoDeSaldosIniciales", "porVencer", "vencido", "saldoAFavor")]);
+        "-vencido", null, [TotalDeReporte.DeTodo("clientes"), .. TotalDeReporte.Sumas("documentos", "saldo", "saldoDeSaldosIniciales", "porVencer", "vencido"), TotalDeReporte.DeTodo("saldoAFavor")]);
 
     public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [Cortes, Cobros, Cartera];
 }

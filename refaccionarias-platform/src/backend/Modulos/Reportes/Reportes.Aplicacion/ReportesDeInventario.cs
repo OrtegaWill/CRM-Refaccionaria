@@ -149,7 +149,7 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
         var filas = await inventario.ExistenciasAsync(contexto.Alcance, ComposicionDeReportes.FiltroDeInventario(contexto, incluirCero), corte, cancelacion);
         var clasificadas = await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, filas, f => f.ConceptoId, cancelacion);
         decimal positivo = 0m, negativo = 0m, transito = 0m;
-        var sinCosto = 0;
+        var sinCosto = new HashSet<Guid>();
         var negativas = 0;
         var datos = new List<Dictionary<string, object?>>(clasificadas.Count);
         foreach (var (f, c) in clasificadas)
@@ -174,7 +174,10 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
                 positivo += valor > 0 ? valor : 0m;
                 negativo += valor < 0 ? valor : 0m;
                 transito += ReglasDeReporte.ACentavos((f.EnTransito ?? 0m) * costo);
-                sinCosto += f.Existencia != 0 && costo <= 0 ? 1 : 0;
+                if (f.Existencia != 0 && costo <= 0)
+                {
+                    _ = sinCosto.Add(f.ConceptoId);
+                }
             }
 
             datos.Add(fila);
@@ -191,7 +194,7 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
                 totales["valorEnTransito"] = transito;
             }
 
-            totales["sinCosto"] = sinCosto;
+            totales["sinCosto"] = sinCosto.Count;
         }
 
         var columnas = ComposicionDeReportes.Columnas(Definicion, conCosto, corte is null ? [] : ["reservado", "disponible", "enTransito"]);

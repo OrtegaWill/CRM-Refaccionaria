@@ -105,6 +105,53 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task AC_REP_001_empresa_cartera_cuenta_una_vez_el_saldo_a_favor_del_cliente_que_debe_en_las_dos_sucursales()
+    {
+        var w = await MundoAsync();
+        using var marco = w.M;
+        var e = w.E;
+        var d2 = "importe = 255.20";
+        await MoverAsync(e, ("fin_abono_aplicacion", $"documento_cobrar_id IN (SELECT id FROM fin_documento_cobrar WHERE {d2})"), ("fin_documento_cobrar", d2));
+        // El saldo a favor es de la empresa (sin sucursal): 2,417.63 del cliente uno, que debe en las dos.
+        await e.EjecutarAsync(
+            "INSERT INTO fin_saldo_favor (id, empresa_id, tercero_id, origen_tipo, origen_id, importe, saldo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{Guid.NewGuid()}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{w.C1}'), 'prueba.ficticia', UUID_TO_BIN('{Guid.NewGuid()}'), 2417.63, 2417.63, UTC_TIMESTAMP(3))");
+        var dos = await TokenDeDosSucursalesAsync(e);
+
+        var r = await w.VerAhoraAsync("cartera", dos, "&alcance=empresa&tamano=200");
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var delUno = Filas(r).Where(f => f.GetProperty("cliente").GetString() == "Cliente Ficticio Uno").ToList();
+        Assert.Equal([2417.63m, 2417.63m], delUno.Select(f => D(f, "saldoAFavor")));   // cada fila repite la cifra de la empresa
+        Assert.Equal(2417.63m, D(r.Cuerpo.GetProperty("totales"), "saldoAFavor"));
+    }
+
+    [Fact(Timeout = 600_000)]
+    public async Task AC_REP_001_sinCosto_de_existencias_cuenta_productos_y_no_saldos_tambien_entre_sucursales()
+    {
+        var w = await MundoAsync();
+        using var marco = w.M;
+        var e = w.E;
+        var dos = await TokenDeDosSucursalesAsync(e);
+        static int SinCosto(RespuestaHttp r) => r.Cuerpo.GetProperty("totales").GetProperty("sinCosto").GetInt32();
+        var antes = await w.VerAhoraAsync("existencias", dos, "&q=REP-T");
+        Assert.True(antes.Estado == HttpStatusCode.OK, antes.Texto);
+        Assert.Equal(2, Filas(antes).Count);                                        // REP-T tiene existencia en dos almacenes
+        Assert.Equal(0, SinCosto(antes));
+
+        var producto = $"concepto_id = UUID_TO_BIN('{w.PT}')";
+        await e.EjecutarAsync($"UPDATE inv_costo SET costo_promedio = 0 WHERE {producto}");
+        Assert.Equal(1, SinCosto(await w.VerAhoraAsync("existencias", dos, "&q=REP-T")));
+
+        // El almacén de bodega pasa a la sucursal dos, que no tiene costo del producto: sigue siendo un producto.
+        var enBodega = $"{producto} AND almacen_id = UUID_TO_BIN('{w.Bodega}')";
+        await MoverAsync(e, ("inv_saldo", enBodega), ("inv_movimiento", enBodega));
+        var empresa = await w.VerAhoraAsync("existencias", dos, "&alcance=empresa&q=REP-T&tamano=200");
+        Assert.True(empresa.Estado == HttpStatusCode.OK, empresa.Texto);
+        Assert.Equal(2, Sucursales(Filas(empresa)).Count);
+        Assert.Equal(1, SinCosto(empresa));
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task AC_REP_001_empresa_existencias_sin_movimiento_y_kardex_suman_los_pares_producto_almacen_de_las_dos_sucursales()
     {
         var w = await MundoAsync();
