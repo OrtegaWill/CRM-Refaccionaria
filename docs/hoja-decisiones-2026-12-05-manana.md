@@ -191,12 +191,20 @@ Las condiciones de devolución siguen en H-26 (DP-20).
 - **Si no se decide:** el defecto sigue y no se programa. Debe corregirse antes de operar con dinero real.
 - Origen: `docs/hallazgos/2026-12-05-anticipos.md`, A1.
 
+### H-46. Conteo físico: una venta después de contar sale como sobrante (inventario, defecto alto)
+
+- **Qué pasa:** hay 10; a las 9 se cuentan 10; a las 10 se venden 2; a las 11 se cierra. El sistema calcula +2 y al autorizar queda en 10 con 8 en el anaquel. Con una entrada sale un faltante falso. El programa cumple la especificación: lo que está mal es la regla.
+- **Opciones:** A) cambiar SPEC-INV-002 para contar solo los movimientos entre la apertura y la captura de cada línea (y precisar el caso del producto agregado durante la captura). B) dejar la regla y exigir en el procedimiento que no se venda lo que se está contando.
+- **Recomendación (mía):** A.
+- **Si no se decide:** el defecto sigue; un conteo con la tienda abierta puede dejar existencias equivocadas.
+- Origen: `docs/hallazgos/2026-12-05-conteos.md`, C-1.
+
 ## Texto de aceptación (para copiar)
 
-Cubre solo H-28 a H-45; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
+Cubre solo H-28 a H-46; H-01 a H-27 se responden con la hoja anterior. Para cambiar alguno, sustituya su letra antes de
 enviar. Si prefiere dejar los técnicos al coordinador, borre H-34 a H-38.
 
 > Decido sobre la hoja de decisiones del 2026-12-05, mañana (`docs/hoja-decisiones-2026-12-05-manana.md`): H-28 A,
 > H-29 A, H-30 B, H-31 B, H-32 B, H-33 A (para E1), H-34 A, H-35 A, H-36 A (B si algún rol sembrado tiene la consulta
-> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A y H-45 A. Regístralo como
+> propia sin el permiso de vender), H-37 A, H-38 A, H-39 A, H-40 A, H-41 A, H-42 A, H-43 A, H-44 A, H-45 A y H-46 A. Regístralo como
 > decisión. No acepto con esto ningún otro punto.
