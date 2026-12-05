@@ -177,7 +177,7 @@ public sealed class LecturaHistoricaPruebas(MySqlDesechable mysql) : PruebaDeInt
 
     private static readonly IModulo[] Modulos = [new ModuloFalso("ven"), new ModuloFalso("core"), new ModuloFalso("syn")];
 
-    [Fact(Timeout = 60_000)]
+    [Fact]
     public void DEC_212_H5_el_arranque_acepta_la_marca_en_un_GET_y_las_rutas_sin_marca()
     {
         var problemas = VerificadorArranque.VerificarRutas(
@@ -186,7 +186,7 @@ public sealed class LecturaHistoricaPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Empty(problemas);
     }
 
-    [Theory(Timeout = 60_000)]
+    [Theory]
     [InlineData("POST")]
     [InlineData("PUT")]
     [InlineData("PATCH")]
@@ -200,13 +200,13 @@ public sealed class LecturaHistoricaPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Contains("lectura histórica", problema, StringComparison.Ordinal);
     }
 
-    [Fact(Timeout = 60_000)]
+    [Fact]
     public void DEC_212_H5_el_arranque_falla_con_la_marca_en_una_ruta_de_GET_y_otro_metodo()
     {
         Assert.Single(VerificadorArranque.VerificarRutas([Ruta("/api/v1/ven/cosas", true, "GET", "POST")], Modulos));
     }
 
-    [Theory(Timeout = 60_000)]
+    [Theory]
     [InlineData("/api/v1/core/cosas")]
     [InlineData("/api/v1/syn/cosas")]
     public void DEC_212_el_arranque_falla_con_la_marca_en_CORE_o_SYN(string patron)
@@ -225,7 +225,7 @@ public sealed class LecturaHistoricaPruebas(MySqlDesechable mysql) : PruebaDeInt
 
         var marcadas = e.Servicios.GetRequiredService<FuenteDeRutas>().Endpoints.OfType<RouteEndpoint>()
             .Where(r => r.Metadata.GetMetadata<MetadatoLecturaHistorica>() is not null)
-            .Select(r => (Patron: "/" + r.RoutePattern.RawText!.TrimStart('/'),Metodos: r.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []))
+            .Select(r => (Patron: "/" + r.RoutePattern.RawText!.TrimStart('/'), Metodos: r.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? []))
             .ToList();
 
         Assert.NotEmpty(marcadas);

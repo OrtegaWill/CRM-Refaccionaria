@@ -39,7 +39,10 @@ public sealed class LecturaHistoricaVentasPruebas(MySqlDesechable mysql) : Prueb
 
     private static async Task<Registros> RegistrarAsync(MundoDeCorrecciones m, string lector, string producto, string cliente, decimal anticipo)
     {
-        var documento = await m.VenderAsync([new(producto, 2m)], cliente);
+        // Vende el lector: sin rep.ventas.consultar, la lista de documentos trae solo los propios.
+        var documento = EscenarioVentas.NuevoId();
+        var vendida = await m.E.CalcularYVenderAsync(lector, documento, [new(producto, 2m)], cliente);
+        Assert.True(vendida.Estado == HttpStatusCode.Created, vendida.Texto);
         var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
         var devolucion = EscenarioVentas.NuevoId();
         var devuelta = await m.DevolverAutorizadaAsync(documento, [EscenarioCorrecciones.Linea(linea, 1m)], devolucionId: devolucion);
@@ -123,7 +126,7 @@ public sealed class LecturaHistoricaVentasPruebas(MySqlDesechable mysql) : Prueb
         })
         {
             var texto = (await e.ObtenerAsync(lista, lector)).Texto;
-            Assert.Contains(propio, texto, StringComparison.Ordinal);
+            Assert.True(texto.Contains(propio, StringComparison.Ordinal), $"{lista}: {texto}");
             Assert.All(ajenos, ajeno => Assert.DoesNotContain(ajeno, texto, StringComparison.Ordinal));
         }
 
