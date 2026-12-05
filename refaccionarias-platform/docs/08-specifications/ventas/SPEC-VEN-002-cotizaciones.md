@@ -305,3 +305,26 @@ Las rutas de código son relativas a `src/backend`, `src/frontend` y `refacciona
 | V2 | La venta en espera no guarda el contexto. ¿Basta el aviso o se amplía `pos_venta_espera`? | Aviso en esta iteración; ampliar la espera sería otra enmienda (SPEC-POS-001) |
 | V3 | El PDF mostrará el vehículo junto a líneas que pueden estar «verificar» o sin aplicación. ¿Se agrega alguna leyenda? | La redacta el negocio; mientras no exista, no se inventa |
 | V4 | ¿El documento de venta nacido de la cotización debe mostrar el vehículo? | No en E1 |
+
+## 15. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni el estado de la especificación. Describe lo que se halló leyendo la rama `iter/IT-307-spec-ven-estado` en `d177306e`; no se compiló, no se corrieron pruebas ni se consultó la CI. Las líneas «Estado» de las fichas `docs/iteraciones/` no se usan como evidencia de integración. Rutas de código relativas a `src/backend` y `src/frontend`.
+
+**Construido** (matriz: IT-047 en servidor, PR 48; IT-042 e IT-052 en interfaz)
+- Rutas (`Modulos/Ventas/Ventas.Api/RutasDeCotizaciones.cs`): `POST`, `GET` y `PUT /ven/cotizaciones`, `GET /{id}`, `GET /{id}/pdf`, `POST /{id}/convertir` y `POST /{id}/perder`.
+- Eventos declarados en `DeclaracionVentas.cs`: `ven.cotizacion.creada`, `.actualizada`, `.convertida`, `.vencida` y `.perdida`. Vencimiento: `Ventas.Api/TareaDeVencimientoDeCotizaciones.cs`.
+- Tablas: `ven_cotizacion`, `ven_cotizacion_linea`, `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` (`database/migrations/ven/0002`). Parámetros `ven.cotizacion_vigencia_dias` y `ven.cotizacion_publico_general` (`Modulos/Ventas/LEEME.md`).
+- Interfaz: `aplicacion/src/app/ventas/cotizaciones.ts` y `cotizacion-flujo.ts`; bandera `cotizaciones` encendida en `entorno.ts`.
+
+**§14, contexto de la búsqueda:** aprobada por DEC-207 (cabecera de este documento) y construida. Los rótulos «Propuesta, pendiente de aprobación» de la fila «Enmienda» y del título y estado de §14 quedaron desfasados.
+- Servidor: IT-201, PR 126. `contextoDeBusqueda` en alta y corrección; migración `ven/0013_contexto_de_busqueda_en_cotizaciones.sql`; pruebas en `Pruebas/Integracion/Ventas/CotizacionContextoPruebas.cs` (`CP-VEN-54`).
+- Interfaz: IT-208, PR 135. `bibliotecas/nucleo/ventas/entrada-de-ticket.ts`; pruebas `aplicacion/src/app/ventas/contexto-de-busqueda.spec.ts` y `aplicacion/src/app/automotriz/pase-a-cotizacion.spec.ts`.
+- §14.10: según DEC-207, V1 no, V2 solo aviso, V4 no en E1; V3 (leyenda del PDF) pendiente.
+
+**Pruebas halladas:** `CotizacionesPruebas.cs` (varias `AC_VEN_06_…`), `CotizacionDeCuatroLineasPruebas.cs` (`CP_VEN_06_AC_VEN_06_…`); CP-VEN-51 según la matriz, sección «Verificación de CAT, TER y VEN».
+
+**Pendiente o no verificado**
+- §2 «envío» de la cotización: no se halló ruta ni acción de envío (búsqueda en `Modulos/Ventas` y `app/ventas`); sí el PDF.
+- Encabezado del negocio en el PDF: `Modulos/Ventas/LEEME.md` lo anota como pendiente de conectar a CORE, pero la clase `EncabezadoSinConfigurar` (`Ventas.Aplicacion/EncabezadoDelNegocio.cs`) ya recibe `IDatosDelComprobante`; no se comprobó el PDF resultante.
+- §12: vigencia por defecto (dato del negocio) y prioridad M o S.
+- No se verificaron los cuerpos de §5.1 campo por campo, el recorrido contra servidor real del contexto ni la revisión visual que IT-208 dejó anotada.
