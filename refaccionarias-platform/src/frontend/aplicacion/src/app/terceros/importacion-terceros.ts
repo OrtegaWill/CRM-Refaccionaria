@@ -3,45 +3,27 @@ import {
   Component,
   DestroyRef,
   ElementRef,
-  InjectionToken,
   afterNextRender,
   computed,
   effect,
   inject,
-  output,
-  signal,
   untracked,
   viewChild,
 } from '@angular/core';
-import { DOCUMENT } from '@angular/common';
-import { SesionServicio, claveNueva, tienePermiso } from '@nucleo';
-import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import type {
-  ErrorDeApi,
-  EstadoDeImportacion,
-  ImportacionDeTerceros,
-  ResultadoApi,
-} from '@nucleo/terceros';
-import { TercerosServicio } from '@nucleo/terceros';
-import { Aviso, Boton, NotificacionServicio } from '@ui';
+import { Router } from '@angular/router';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import type { EstadoDeImportacion, ImportacionDeTerceros } from '@nucleo/terceros';
+import { Aviso, Boton } from '@ui';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
-import { guardarArchivo } from '../archivos/guardar-archivo';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { COLUMNAS_DE_TERCEROS } from './columnas-importacion';
-import { PERMISO_IMPORTAR_TERCEROS } from './permisos-importacion';
+import { CARGAS_POR_PAGINA, ImportacionDeTercerosEstado } from './importacion-terceros.estado';
+
+export { INTERVALO_AVANCE_TER_MS, OBSERVACIONES_POR_PAGINA } from './importacion-terceros.estado';
 
 /** Hasta este número de filas se aplica en la petición; con más, en segundo plano (SPEC-TER-001 §14.9). */
 export const FILAS_INMEDIATAS_DE_TERCEROS = 5000;
-/** Cuántos errores y advertencias trae cada página (el `POST` trae hasta 100). */
-export const OBSERVACIONES_POR_PAGINA = 100;
-const CARGAS_POR_PAGINA = 20;
-
-/** Cada cuánto se consulta el avance de una carga. */
-export const INTERVALO_AVANCE_TER_MS = new InjectionToken<number>('INTERVALO_AVANCE_TER_MS', {
-  factory: () => 2000,
-});
-
 const ETIQUETA_ESTADO: Readonly<Record<EstadoDeImportacion, string>> = {
   simulada: 'Simulada',
   procesando: 'Procesando',
@@ -56,13 +38,11 @@ const TITULO_RESULTADO: Readonly<Record<EstadoDeImportacion, string>> = {
   fallida: 'La carga falló: no se aplicó nada',
 };
 
-type Resultado = ResultadoApi<ImportacionDeTerceros>;
-
 /**
- * Importación de clientes y proveedores (IT-203; SPEC-TER-001 §14.10): descargar la plantilla, elegir el archivo,
+ * Importación de clientes y proveedores (IT-203, IT-228; SPEC-TER-001 §14.10), en `/clientes/importacion`: descargar la plantilla, elegir el archivo,
  * simular, revisar totales, errores y advertencias, aplicar (solo tras simular el mismo archivo sin errores, con la
  * `huella` del servidor), ver el avance y consultar las cargas. Un envío sin respuesta queda congelado y solo se
- * repite igual, con la misma clave (L27).
+ * repite igual, con la misma clave (L27). El estado vive en `ImportacionDeTercerosEstado`: cambiar de sección no lo pierde.
  */
 @Component({
   selector: 'app-importacion-de-terceros',
@@ -71,15 +51,9 @@ type Resultado = ResultadoApi<ImportacionDeTerceros>;
     <section class="pagina" aria-labelledby="titulo-importacion-ter">
       <header class="encabezado">
         <h2 #titulo id="titulo-importacion-ter" tabindex="-1">Importar clientes y proveedores</h2>
-        <button
-          uiBoton
-          type="button"
-          data-volver
-          [disabled]="ocupado() || porConfirmar()"
-          (click)="volver.emit()"
-        >
-          Volver a la lista
-        </button>
+        @if (puedeConsultar()) {
+          <button uiBoton type="button" data-volver (click)="volver()">Volver a la lista</button>
+        }
       </header>
       <p class="texto" data-ayuda>
         Elige el archivo de la plantilla y simula la carga: no se cambia nada hasta que aplicas.
@@ -149,6 +123,9 @@ type Resultado = ResultadoApi<ImportacionDeTerceros>;
           [attr.aria-invalid]="rechazo() ? 'true' : null"
           (change)="elegir($any($event.target).files)"
         />
+        @if (archivo(); as a) {
+          <p class="ayuda" data-elegido>Archivo elegido: {{ a.name }}</p>
+        }
         @if (rechazo(); as r) {
           <p class="ayuda" id="rechazo-archivo-ter" role="alert" data-rechazo>{{ r }}</p>
         }
@@ -182,8 +159,8 @@ type Resultado = ResultadoApi<ImportacionDeTerceros>;
 
       @if (porConfirmar()) {
         <ui-aviso tono="advertencia" titulo="No sabemos si el envío llegó" data-por-confirmar>
-          No cambies de archivo ni salgas: reintenta el mismo envío para saber qué pasó. No se
-          duplica.
+          Reintenta el mismo envío para saber qué pasó: no se duplica. Puedes ir a otra sección y
+          volver; si recargas o cierras la sesión, revísalo en las cargas anteriores.
           <button
             uiBoton
             type="button"
@@ -197,7 +174,7 @@ type Resultado = ResultadoApi<ImportacionDeTerceros>;
       }
       @if (aplicando(); as a) {
         <ui-aviso tono="informacion" titulo="Aplicando la importación" data-aplicando>
-          Se están aplicando {{ a.filas }} filas. No cierres esta pantalla.
+          Se están aplicando {{ a.filas }} filas. No recargues ni cierres la sesión.
           @if (a.avance !== null) {
             <span data-avance>Avance: {{ a.avance }} %.</span>
           }
@@ -318,85 +295,50 @@ type Resultado = ResultadoApi<ImportacionDeTerceros>;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ImportacionDeTercerosPantalla {
-  readonly volver = output();
-
-  private readonly api = inject(TercerosServicio);
+  private readonly datos = inject(ImportacionDeTercerosEstado);
   private readonly sesion = inject(SesionServicio);
-  private readonly notificaciones = inject(NotificacionServicio);
-  private readonly documento = inject(DOCUMENT);
-  private readonly intervalo = inject(INTERVALO_AVANCE_TER_MS);
-  private readonly envio = new EnvioCongelado<{ simular: boolean; id?: string }, Resultado>();
+  private readonly router = inject(Router);
   private readonly titulo = viewChild<ElementRef<HTMLElement>>('titulo');
 
   protected readonly filasInmediatas = FILAS_INMEDIATAS_DE_TERCEROS;
   protected readonly cargasPorPagina = CARGAS_POR_PAGINA;
   protected readonly columnas = COLUMNAS_DE_TERCEROS;
   protected readonly fecha = mostrarFecha;
-  protected readonly porConfirmar = this.envio.porConfirmar;
-
-  private readonly puedeVer = computed(() => this.tiene(PERMISO_IMPORTAR_TERCEROS));
-  protected readonly puedeEnviar = computed(
-    () => this.puedeVer() && this.tiene(PERMISOS_TER.crear) && this.tiene(PERMISOS_TER.editar),
-  );
-  protected readonly puedeCondiciones = computed(() => this.tiene(PERMISOS_TER.condiciones));
-
-  protected readonly archivo = signal<File | null>(null);
-  protected readonly rechazo = signal<string | null>(null);
-  protected readonly ocupado = signal(false);
-  protected readonly error = signal<ErrorDeApi | null>(null);
-  protected readonly resultado = signal<ImportacionDeTerceros | null>(null);
-  protected readonly aplicando = signal<{ filas: number; avance: number | null } | null>(null);
-  protected readonly paginaDeObservaciones = signal(1);
-  protected readonly leyendo = signal(false);
-  protected readonly cargas = signal<readonly ImportacionDeTerceros[] | null>(null);
-  protected readonly errorDeCargas = signal<ErrorDeApi | null>(null);
-  protected readonly paginaDeCargas = signal(1);
-  protected readonly totalDeCargas = signal(0);
-
-  /** La huella que dio el servidor al simular el archivo elegido sin errores; sin ella no se aplica. */
-  private readonly huella = signal<string | null>(null);
-  protected readonly puedeAplicar = computed(
-    () => this.puedeEnviar() && this.archivo() !== null && this.huella() !== null,
+  protected readonly puedeConsultar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
   );
 
-  protected readonly listas = computed(() => {
-    const r = this.resultado();
-    return [
-      { clave: 'errores', titulo: 'Errores por fila', filas: r?.errores ?? [] },
-      { clave: 'advertencias', titulo: 'Advertencias por fila', filas: r?.advertencias ?? [] },
-    ].filter((l) => l.filas.length > 0);
-  });
-  protected readonly hayMasObservaciones = computed(() => {
-    const r = this.resultado();
-    if (!r) return false;
-    const errores = r.errores?.length ?? 0;
-    const hayErrores =
-      r.totalErrores === undefined
-        ? errores === OBSERVACIONES_POR_PAGINA
-        : this.paginaDeObservaciones() * OBSERVACIONES_POR_PAGINA < r.totalErrores && errores > 0;
-    return hayErrores || (r.advertencias?.length ?? 0) === OBSERVACIONES_POR_PAGINA;
-  });
-
-  /** Cambia al elegir otro archivo o ver otra carga: una respuesta anterior ya no se aplica. */
-  private generacion = 0;
-  private vigilancia: ReturnType<typeof setTimeout> | null = null;
-  private sondeo: ReturnType<typeof setTimeout> | null = null;
-  private destruida = false;
+  protected readonly porConfirmar = this.datos.porConfirmar;
+  protected readonly puedeEnviar = this.datos.puedeEnviar;
+  protected readonly puedeCondiciones = this.datos.puedeCondiciones;
+  protected readonly archivo = this.datos.archivo;
+  protected readonly rechazo = this.datos.rechazo;
+  protected readonly ocupado = this.datos.ocupado;
+  protected readonly error = this.datos.error;
+  protected readonly resultado = this.datos.resultado;
+  protected readonly aplicando = this.datos.aplicando;
+  protected readonly paginaDeObservaciones = this.datos.paginaDeObservaciones;
+  protected readonly leyendo = this.datos.leyendo;
+  protected readonly cargas = this.datos.cargas;
+  protected readonly errorDeCargas = this.datos.errorDeCargas;
+  protected readonly paginaDeCargas = this.datos.paginaDeCargas;
+  protected readonly totalDeCargas = this.datos.totalDeCargas;
+  protected readonly puedeAplicar = this.datos.puedeAplicar;
+  protected readonly listas = this.datos.listas;
+  protected readonly hayMasObservaciones = this.datos.hayMasObservaciones;
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => {
-      this.destruida = true;
-      this.detenerVigilancia();
-      this.detenerSondeo();
-    });
+    this.datos.entrar();
+    inject(DestroyRef).onDestroy(() => this.datos.salir());
     effect(() => {
-      if (this.puedeVer()) untracked(() => void this.cargarAnteriores());
+      if (this.datos.puedeVer()) untracked(() => void this.datos.cargarAnteriores());
     });
     afterNextRender(() => this.titulo()?.nativeElement.focus());
   }
 
-  private tiene(permiso: string): boolean {
-    return tienePermiso(this.sesion.permisos(), permiso);
+  /** Vuelve a la lista de terceros y le pide devolver el foco a la entrada. */
+  protected volver(): void {
+    void this.router.navigate(['/clientes/terceros'], { state: { foco: 'importar' } });
   }
 
   protected estado(e: EstadoDeImportacion): string {
@@ -424,203 +366,35 @@ export class ImportacionDeTercerosPantalla {
       : [];
   }
 
-  protected async descargarPlantilla(): Promise<void> {
-    this.error.set(null);
-    const r = await this.api.descargarPlantillaDeImportacion();
-    if (r.ok) guardarArchivo(r.valor, 'plantilla-terceros.csv', this.documento);
-    else this.error.set(r.error);
+  protected descargarPlantilla(): Promise<void> {
+    return this.datos.descargarPlantilla();
   }
 
   protected elegir(archivos: FileList | null): void {
-    if (this.ocupado() || this.porConfirmar()) return;
-    const elegido = archivos?.[0] ?? null;
-    const rechazado = elegido !== null && !/\.csv$/i.test(elegido.name);
-    this.rechazo.set(
-      rechazado
-        ? 'Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».'
-        : null,
-    );
-    this.archivo.set(rechazado ? null : elegido);
-    this.limpiarResultado();
+    return this.datos.elegir(archivos);
   }
 
-  private limpiarResultado(): void {
-    this.generacion++;
-    this.detenerVigilancia();
-    this.huella.set(null);
-    this.resultado.set(null);
-    this.error.set(null);
-    this.paginaDeObservaciones.set(1);
-    this.leyendo.set(false);
+  protected enviar(simular: boolean): Promise<void> {
+    return this.datos.enviar(simular);
   }
 
-  protected async enviar(simular: boolean): Promise<void> {
-    const archivo = this.archivo();
-    if (!archivo || !this.puedeEnviar() || this.ocupado() || this.porConfirmar()) return;
-    // La simulación previa es obligatoria: sin su huella no se aplica nada.
-    const huella = simular ? undefined : (this.huella() ?? undefined);
-    if (!simular && !huella) return;
-    const id = simular ? undefined : claveNueva();
-    const filas = this.resultado()?.totalFilas ?? 0;
-    this.error.set(null);
-    this.detenerVigilancia();
-    // Una lectura de otra carga o página que siga en camino ya no pisa el resultado de este envío.
-    this.generacion++;
-    this.leyendo.set(false);
-    this.ocupado.set(true);
-    if (id) {
-      this.aplicando.set({ filas, avance: null });
-      this.sondear(id);
-    }
-    const e = await this.envio.enviar({ simular, id }, (clave) =>
-      this.api.importarTerceros({ archivo, simular, huella, id }, clave),
-    );
-    if (e) await this.resolver(e.destino, e.resultado, e.datos);
-  }
-
-  protected async reintentar(): Promise<void> {
-    if (this.ocupado()) return;
-    this.error.set(null);
-    this.ocupado.set(true);
-    const e = await this.envio.reintentar();
-    if (e) await this.resolver(e.destino, e.resultado, e.datos);
-    else this.ocupado.set(false);
-  }
-
-  private async resolver(
-    destino: 'aplicado' | 'no-aplicado' | 'por-confirmar',
-    r: Resultado,
-    datos: { simular: boolean },
-  ): Promise<void> {
-    this.detenerSondeo();
-    this.aplicando.set(null);
-    this.ocupado.set(false);
-    if (this.destruida) return;
-    if (!r.ok) {
-      this.error.set(r.error);
-      if (destino !== 'no-aplicado') return;
-      // Sin simulación vigente o con errores al aplicar: hay que simular otra vez.
-      if (
-        /^ter\.importacion\.(simulacion_requerida|simulacion_obsoleta|con_errores)$/.test(
-          r.error.codigo ?? '',
-        )
-      )
-        this.huella.set(null);
-      const fallida = r.error.cuerpo?.['importacionId'];
-      if (r.error.codigo === 'ter.importacion.con_errores' && typeof fallida === 'string') {
-        this.resultado.set(null);
-        void this.cargarAnteriores();
-        await this.leerCarga(fallida, 1);
-      }
-      return;
-    }
-    this.paginaDeObservaciones.set(1);
-    this.resultado.set(r.valor);
-    const limpia = datos.simular && r.valor.estado === 'simulada' && r.valor.filasConError === 0;
-    this.huella.set(limpia ? (r.valor.huella ?? null) : null);
-    if (r.valor.estado === 'procesando') this.vigilar(r.valor.id);
-    else if (!datos.simular && r.valor.estado === 'aplicada')
-      this.notificaciones.mostrar('Importación aplicada');
-    void this.cargarAnteriores();
-  }
-
-  /** Mientras la petición de aplicar sigue abierta, pregunta el avance con el `id` que eligió la terminal. */
-  private sondear(id: string): void {
-    this.detenerSondeo();
-    const temporizador = setTimeout(async () => {
-      const r = await this.api.obtenerImportacion(id, { pagina: 1, tamano: 1 });
-      // Detenido o reemplazado mientras se consultaba. Un 404 solo dice que aún no está registrada.
-      if (this.sondeo !== temporizador) return;
-      if (r.ok) this.aplicando.update((a) => (a ? { ...a, avance: r.valor.avance } : a));
-      this.sondear(id);
-    }, this.intervalo);
-    this.sondeo = temporizador;
-  }
-
-  private detenerSondeo(): void {
-    if (this.sondeo !== null) clearTimeout(this.sondeo);
-    this.sondeo = null;
-  }
-
-  /** Una carga en segundo plano (202): se consulta hasta que termine. */
-  private vigilar(id: string): void {
-    this.detenerVigilancia();
-    const generacion = this.generacion;
-    this.vigilancia = setTimeout(async () => {
-      const pagina = this.paginaDeObservaciones();
-      const r = await this.api.obtenerImportacion(id, {
-        pagina,
-        tamano: OBSERVACIONES_POR_PAGINA,
-      });
-      if (generacion !== this.generacion || this.destruida) return;
-      if (!r.ok) {
-        this.error.set(r.error);
-        if (r.error.clase === 'sin-red' || r.error.clase === 'servidor') this.vigilar(id);
-        return;
-      }
-      this.error.set(null);
-      this.resultado.set(r.valor);
-      if (r.valor.estado === 'procesando') this.vigilar(id);
-      else {
-        if (r.valor.estado === 'aplicada') this.notificaciones.mostrar('Importación aplicada');
-        void this.cargarAnteriores();
-      }
-    }, this.intervalo);
-  }
-
-  private detenerVigilancia(): void {
-    if (this.vigilancia !== null) clearTimeout(this.vigilancia);
-    this.vigilancia = null;
-  }
-
-  private async leerCarga(id: string, pagina: number): Promise<void> {
-    const generacion = this.generacion;
-    this.leyendo.set(true);
-    const r = await this.api.obtenerImportacion(id, { pagina, tamano: OBSERVACIONES_POR_PAGINA });
-    if (generacion !== this.generacion || this.destruida) return;
-    this.leyendo.set(false);
-    if (!r.ok) {
-      // El error de la carga que se intentaba aplicar no se tapa con el de esta lectura.
-      if (!this.error()) this.error.set(r.error);
-      return;
-    }
-    this.paginaDeObservaciones.set(pagina);
-    this.resultado.set(r.valor);
-    if (r.valor.estado === 'procesando') this.vigilar(id);
+  protected reintentar(): Promise<void> {
+    return this.datos.reintentar();
   }
 
   protected verObservaciones(pagina: number): void {
-    const r = this.resultado();
-    if (!r || pagina < 1) return;
-    this.error.set(null);
-    this.detenerVigilancia();
-    this.generacion++;
-    void this.leerCarga(r.id, pagina);
+    return this.datos.verObservaciones(pagina);
   }
 
-  /** Consultar una carga de la lista deja el archivo elegido sin simulación vigente en pantalla. */
   protected verCarga(id: string): void {
-    if (this.ocupado() || this.porConfirmar()) return;
-    this.limpiarResultado();
-    void this.leerCarga(id, 1);
+    return this.datos.verCarga(id);
   }
 
-  protected async cargarAnteriores(): Promise<void> {
-    this.errorDeCargas.set(null);
-    const pagina = this.paginaDeCargas();
-    const r = await this.api.listarImportaciones({ pagina, tamano: CARGAS_POR_PAGINA });
-    if (pagina !== this.paginaDeCargas() || this.destruida) return;
-    if (!r.ok) {
-      this.errorDeCargas.set(r.error);
-      return;
-    }
-    this.cargas.set(r.valor.datos);
-    this.totalDeCargas.set(r.valor.total);
+  protected cargarAnteriores(): Promise<void> {
+    return this.datos.cargarAnteriores();
   }
 
   protected irACargas(pagina: number): void {
-    if (pagina < 1 || pagina === this.paginaDeCargas()) return;
-    this.paginaDeCargas.set(pagina);
-    void this.cargarAnteriores();
+    return this.datos.irACargas(pagina);
   }
 }

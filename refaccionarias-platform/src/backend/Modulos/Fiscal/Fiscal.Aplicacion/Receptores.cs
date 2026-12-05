@@ -14,7 +14,8 @@ public sealed record PeticionDeReceptor(string? Rfc, string? Nombre, string? Reg
 /// <summary>
 /// Datos fiscales del receptor (SPEC-FIS-001 §6.1 punto 6, <c>PUT /receptores/{terceroId}</c>). Valida el RFC con el patrón del esquema del SAT y su longitud según el tipo de persona, que régimen,
 /// código postal y uso existan y estén vigentes en el catálogo, y que el uso admita ese régimen y ese tipo de persona según las columnas normalizadas del catálogo (<see cref="CatalogosDelSat"/>).
-/// El nombre se guarda como viene, recortado y en mayúsculas; no se le agrega ni se le quita el régimen de capital. El RFC genérico se rechaza aquí. Que el nombre y el código postal coincidan
+/// El nombre se guarda como viene, recortado y en mayúsculas; no se le agrega ni se le quita el régimen de capital. El RFC genérico se rechaza aquí, y también guardar datos en el «público en general»
+/// (A-P3, DEC-209); una fila anterior se puede leer, no se borra y al facturar cuenta como sin datos. Que el nombre y el código postal coincidan
 /// con el SAT solo lo sabe el timbrado. El tercero es de la empresa (BR-CORE-001).
 /// </summary>
 public sealed class AdministrarReceptores(
@@ -39,6 +40,11 @@ public sealed class AdministrarReceptores(
                 if (tercero is null)
                 {
                     return Resultado.Fallo<ReceptorDto>(ErroresFiscales.NoExiste("Tercero"));
+                }
+
+                if (tercero.EsPublicoGeneral)
+                {
+                    return Resultado.Fallo<ReceptorDto>(ErroresFiscales.ReceptorPublicoEnGeneral());
                 }
 
                 var errores = new List<DetalleError>();

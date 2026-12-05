@@ -79,6 +79,8 @@ export interface CobroSinConfirmar {
 const enElAire = new Set<{ readonly documentoId: string }>();
 const sigueEnElAire = (documentoId: string): boolean =>
   [...enElAire].some((x) => x.documentoId === documentoId);
+/** Cuántos envíos han salido de cada documento: ve el que sale **y termina** mientras se consulta (IT-230). */
+const salidas = new Map<string, number>();
 
 /**
  * El cobro de una venta nueva, de un documento ya confirmado o de un documento que se deja pendiente de cobro. Envuelve el
@@ -378,17 +380,19 @@ export class ControladorDeCobro {
 
   /**
    * `null`: se descartó mientras se preguntaba; no se toca la pantalla ni el diario. Un 404 con el envío de ese documento
-   * en el aire —antes de preguntar o al llegar la respuesta— no dice que no vaya a quedar registrado: es `desconocido`.
+   * en el aire —antes de preguntar o al llegar la respuesta—, o con uno que salió durante la consulta, no dice que no
+   * vaya a quedar registrado: es `desconocido`.
    */
   private async preguntar(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
     const vuelta = this.vuelta;
     const volaba = sigueEnElAire(d.documentoId);
+    const antes = salidas.get(d.documentoId);
     const r = await this.consultaCruda(d);
     if (vuelta !== this.vuelta) return null;
     const noEsta = !r.ok && r.error.clase === 'no-existe';
     const existe: 'si' | 'no' | 'desconocido' = r.ok
       ? 'si'
-      : noEsta && !volaba && !sigueEnElAire(d.documentoId)
+      : noEsta && !volaba && !sigueEnElAire(d.documentoId) && salidas.get(d.documentoId) === antes
         ? 'no'
         : 'desconocido';
     return { existe, r };
@@ -463,6 +467,7 @@ export class ControladorDeCobro {
 function enVuelo<R>(documentoId: string, llamada: () => Promise<R>): Promise<R> {
   const vuelo = { documentoId };
   enElAire.add(vuelo);
+  salidas.set(documentoId, (salidas.get(documentoId) ?? 0) + 1);
   const latido = setInterval(() => renovarLatido(documentoId), INTERVALO_DEL_LATIDO_MS);
   return llamada().finally(() => {
     clearInterval(latido);

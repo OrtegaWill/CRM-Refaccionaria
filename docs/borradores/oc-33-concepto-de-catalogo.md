@@ -1,8 +1,9 @@
 # OC-33: habilitar el tipo «concepto» de CAT (contrato, borrador)
 
-Borrador del 2026-12-04 (IT-222), **pendiente de aprobación**. No autoriza
-programar: DEC-182 sigue vigente y OC-33 se lanza solo cuando el plan del
-taller lo indique (`plan-taller.md`, «33 antes de 11»).
+Borrador del 2026-12-04 (IT-222). **Contrato aprobado por DEC-212 (N-14 A)**
+el 2026-12-04. No autoriza programar: DEC-182 sigue vigente y OC-33 se lanza
+solo cuando se levante y el plan del taller lo indique (`plan-taller.md`,
+«33 antes de 11»).
 
 Origen: H2 y D20 de `taller-huecos-y-preguntas.md` (recomendación aceptada en
 DEC-209). Alcance: US-CAT-006, FR-CAT-017, BR-CAT-005, CP-CAT-53; SPEC-CAT-001

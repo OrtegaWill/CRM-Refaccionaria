@@ -1,6 +1,6 @@
 # Rutas de lectura con el módulo apagado (D-12, ficha C2)
 
-- **Estado:** propuesta de IT-218. **Sin aprobar.** No autoriza programar.
+- **Estado:** propuesta de IT-218, **aprobada por DEC-212 (N-13 A)** el 2026-12-04, tal cual y con P1 a P9. No aprueba pantallas ni enciende `fis`. Plan técnico: `docs/borradores/plan-c2-modulo-apagado.md` (IT-249); cada iteración sigue necesitando su plan aprobado (DEC-032).
 - **Base:** BR-CORE-008; `04-architecture/arquitectura-modular.md` §6; SPEC-CORE-002 (enmienda D-12, aprobada con DEC-207, que pide listar las rutas); `02-requirements/permisos.md` §1; SPEC-CRM-001 §11; SPEC-REP-001 (línea 297); DEC-204, DEC-207.
 - **Método:** lectura del código, sin compilar ni ejecutar. Se recorrieron las llamadas `MapGet` del servidor, sin contar pruebas: 170. Rutas bajo `refaccionarias-platform/src/backend/`.
 

@@ -141,7 +141,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-VEN-51 | Dada una cotización cuya vigencia terminó, cuando corre la tarea, entonces queda vencida | US-VEN-007 | FR-VEN-001, FR-VEN-003 | Integración |
 | CP-VEN-52 | Dada una devolución con saldo a favor, cuando el cliente compra de nuevo, entonces puede aplicarlo | US-VEN-010 | FR-VEN-010, FR-FIN-012 | Integración |
 | CP-VEN-53 | Dado un anticipo de 500.00 aplicado a un documento de 1,200.00, entonces queda por cobrar 700.00 y el saldo del anticipo es 0.00. Aplicar más que el saldo se rechaza | US-VEN-011 | FR-VEN-013, FR-FIN-011 | Integración |
-| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; DEC-207; servidor construido en IT-201, SPEC-VEN-002 §14: `CotizacionContextoPruebas`; pendiente la interfaz) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
+| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; DEC-207; servidor en IT-201, SPEC-VEN-002 §14: `CotizacionContextoPruebas`; interfaz en IT-208: `contexto-de-busqueda.spec.ts` y `pase-a-cotizacion.spec.ts`) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
 | CP-POS-50 | Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide | US-POS-001 | FR-POS-001 | Integración |
 | CP-POS-51 | Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76 | US-POS-002 | FR-POS-004, FR-POS-012 | Integración |
 | CP-POS-52 | Dada una reimpresión, entonces lleva la marca de copia | US-POS-003 | FR-POS-005, FR-POS-010 | Integración |
@@ -249,7 +249,7 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 | BR-AUT-005 | Escenario | CP-AUT-04 |
 | BR-AUT-006 | Historia | US-AUT-005 |
 | BR-AUT-007 | Historia | US-AUT-002 |
-| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54: servidor en IT-201; pendiente la interfaz) |
+| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54: servidor en IT-201; interfaz en IT-208) |
 | BR-AUT-009 | Posterior | — |
 | BR-INV-001 | Escenario | CP-INV-01 |
 | BR-INV-002 | Escenario | CP-INV-02 |

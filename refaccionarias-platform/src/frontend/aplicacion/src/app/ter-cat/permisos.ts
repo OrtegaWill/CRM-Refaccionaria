@@ -11,6 +11,8 @@ export const PERMISOS_TER = {
   inactivar: 'ter.tercero.inactivar',
   bloquear: 'ter.tercero.bloquear',
   unidades: 'ter.unidad.administrar',
+  /** SPEC-TER-001 §14.3, alcance de empresa. Simular o aplicar pide además `crear` y `editar`. */
+  importar: 'ter.tercero.importar',
 } as const;
 
 export const PERMISOS_CAT = {

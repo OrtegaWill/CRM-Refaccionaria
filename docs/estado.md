@@ -11,6 +11,26 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 9:35 p.m. (DEC-213):** IT-257 (`Modulos/Automotriz`, `aut/`, SPEC-AUT-001; sobre IT-248); IT-258 (`Modulos/Inventarios`, SPEC-INV-001; sobre IT-247); IT-259 en cola (`Modulos/Compras`; sobre IT-256).
+
+**2026-12-04, 9:20 p.m.:** IT-255 (`instalador/`; sobre IT-245); IT-256 (`Modulos/Reportes` y `Modulos/Compras`; sobre IT-241). Requieren decisión (próxima hoja): AU-2, RC-1, FI-5 de IT-254 y el negativo pendiente al desactivar almacén (revisión 2 de IT-247).
+
+**2026-12-04, 9:10 p.m.:** IT-251, solo una prueba nueva en `Pruebas/Integracion/Transversales/`.
+
+**2026-12-04, 9:05 p.m.:** IT-252 (C2-a: canal, arranque, `AccesoPorRuta`, rutas de VEN, SPEC-CORE-002; sobre IT-248, IT-247 e IT-212); IT-253 (pruebas de volumen de VEN y TER); IT-254, auditoría de lo que quedó sin revisar, solo lectura.
+
+**2026-12-04, 9:00 p.m.:** IT-244 se cierra sin integrar (H8, el plazo de 30 s, no pasó tres revisiones). IT-250 lleva H3-H6 y H9-H12 (sobre IT-243). IT-251 (H8 y el cobro repetido por documento) empieza por diseño: `docs/borradores/diseno-h8-plazo.md`.
+
+**2026-12-04, noche (DEC-212):** IT-246 (`Modulos/Sincronizacion`, `syn/`); IT-247 (`Modulos/Inventarios`, SPEC-INV-002; sobre IT-224); IT-248 (`Modulos/Catalogo` declaración, SPEC-CAT-001; sobre IT-233); IT-249, documentos. En cola: IT-245 (`instalador/`, sobre IT-242). C2 y N-11 según el plan de IT-249.
+
+**2026-12-04, 7:22 p.m.:** IT-241 (`Modulos/Compras`) e IT-242 (`instalador/`).
+
+**2026-12-04, 7:20 p.m.:** IT-237 a IT-240 en main. IT-243 (`ventas/pendientes`, `cobro*`, `venta-mostrador`, `LEEME`) e IT-244 (turno, devolución, cancelación, documentos, comprobante, catálogos del POS y `llamar-api`), ambas sobre IT-236. Números IT-241 e IT-242 reservados para compras e instalador (cuando haya margen).
+
+**2026-12-04, 7:10 p.m., documentos:** IT-237 (hoja de decisiones), IT-238 (auditoría de cobertura), IT-239 (auditoría de pantallas del POS), IT-240 (plan del taller). Cada una, un archivo nuevo.
+
+**2026-12-04, 7:05 p.m.:** IT-233 entregada (H4 ya estaba resuelto). IT-235 (pruebas de VEN; sobre IT-224); IT-236 (`app/ventas/`; sobre IT-230).
+
 **2026-12-04, 7:00 p.m.:** integrados PR 134 y 135. IT-231 (`fin/0003` y `Modulos/Finanzas`; sobre IT-224); IT-232 (`Modulos/Caja` y sus pruebas); IT-233 (`Modulos/Core` y `Modulos/Catalogo`, SPEC-CORE-002; sobre IT-227); IT-234, documentos.
 
 **2026-12-04, 6:05 p.m.:** IT-230, menores del POS (sobre IT-209, IT-208 e IT-228): `ventas/cobro.ts`, `venta-mostrador.ts`, `automotriz/`, `inventarios/captura-sesion.ts`, `nucleo/captura/` y la prueba de rol de reembolso.
