@@ -110,6 +110,42 @@ public sealed class ReposicionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task FR_INV_014_N_10_el_resurtido_no_incluye_almacenes_inactivos_ni_en_la_lista_ni_en_el_contrato()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAsync();
+        var activo = await e.AlmacenAsync(admin, "ACTIVO");
+        var apagado = await e.AlmacenAsync(admin, "APAGADO");
+        var p = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "RES-N10");
+        foreach (var almacen in new[] { activo, apagado })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync("/api/v1/inv/productos-almacen", admin, new { conceptoId = p, almacenId = almacen, maximo = 20, puntoReorden = 5 })).Estado);
+        }
+
+        Assert.Equal(2, (await e.ObtenerAsync("/api/v1/inv/resurtido", admin)).Cuerpo.GetProperty("total").GetInt32());
+
+        var baja = await e.ReemplazarAsync($"/api/v1/inv/almacenes/{apagado}", admin, new { activo = false, version = 1 });
+        Assert.True(baja.Estado == HttpStatusCode.OK, baja.Texto);
+
+        // El total y la página salen ya sin el inactivo; pedirlo por su identificador tampoco lo trae.
+        var lista = await e.ObtenerAsync("/api/v1/inv/resurtido?tamano=1", admin);
+        Assert.Equal(1, lista.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(activo, lista.Cuerpo.GetProperty("datos")[0].GetProperty("almacenId").GetString());
+        Assert.Equal(0, (await e.ObtenerAsync($"/api/v1/inv/resurtido?almacenId={apagado}", admin)).Cuerpo.GetProperty("total").GetInt32());
+
+        async Task<IReadOnlyList<SugerenciaDeReposicion>> PorContratoAsync(Guid? almacenId) =>
+            (await e.ComoAsync(admin, async s => Plataforma.Compartido.Resultado.Correcto(await s.GetRequiredService<IResurtido>().SugerirAsync(almacenId, null, CancellationToken.None)))).Valor;
+
+        Assert.Equal([Guid.Parse(activo)], (await PorContratoAsync(null)).Select(x => x.AlmacenId));
+        Assert.Empty(await PorContratoAsync(Guid.Parse(apagado)));
+
+        // Los umbrales no se pierden: al reactivarlo vuelve a la lista.
+        var alta = await e.ReemplazarAsync($"/api/v1/inv/almacenes/{apagado}", admin, new { activo = true, version = 2 });
+        Assert.True(alta.Estado == HttpStatusCode.OK, alta.Texto);
+        Assert.Equal(2, (await e.ObtenerAsync("/api/v1/inv/resurtido", admin)).Cuerpo.GetProperty("total").GetInt32());
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task FR_INV_015_sin_movimiento_pide_los_dias_y_solo_trae_lo_que_tiene_existencia_y_no_se_movio()
     {
         using var e = await EscenarioAsync();
