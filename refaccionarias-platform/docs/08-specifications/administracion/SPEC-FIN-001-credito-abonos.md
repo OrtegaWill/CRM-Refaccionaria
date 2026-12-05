@@ -321,6 +321,8 @@ Ningún importe, plazo, límite, cliente, motivo ni fecha real entra al reposito
 6. Privilegios (`TablasDeFinanzas`): lectura, inserción y actualización en las dos tablas nuevas, como las demás de FIN; sin borrado.
 7. Datos existentes: ninguno cambia. La vuelta atrás de la migración solo es posible sin saldos iniciales cargados (`documento_venta_id` no podría volver a `NOT NULL`); lo dice el encabezado de la migración.
 
+**Migración `database/migrations/fin/0004_operacion_de_reversa_de_la_carga.sql`** (IT-288; aditiva, sin tocar datos): `fin_saldo_inicial_carga.reversa_operacion_id BINARY(16) NULL`, con llave única `(empresa_id, reversa_operacion_id)`. La guarda toda reversa de una carga entera, tenga o no partidas vivas; así su repetición se reconoce y dos cargas no se revierten enteras con el mismo `operacionId`. Las cargas revertidas antes quedan con nulo y sus partidas siguen reconociendo la repetición. Entre dos reversas de partida simultáneas de cargas distintas la unicidad no la da la base.
+
 **Tipo de motivo:** `reversaSaldoInicial` en el catálogo `motivos` (como `reversaAbono`, N5). Sin semilla: los motivos los da el negocio (P-SI-7).
 
 ### 14.4 Contrato de API
@@ -370,7 +372,7 @@ Prefijo `/api/v1/fin`; convenciones de `catalogo-api.md` §1 y de §5.1 (listas,
 - Nuevos, de resumen y sin filas: `fin.saldo_inicial.aplicado` `{ cargaId, fechaCorte, partidasCargo, importePorCobrar, partidasFavor, importeAFavor, clientes, creadoEn }` y `fin.saldo_inicial.revertido` `{ cargaId, partidaIds[], operacionId, motivoId, autorizacionId, importePorCobrar, importeAFavor, creadoEn }`.
 - `fin.credito.bloqueado` **no** se publica en la carga: lo publica la tarea diaria al detectar el vencido, como hoy (T6).
 
-**Si se pierde la respuesta:** mismo cuerpo y clave devuelven la respuesta guardada; sin la clave, `GET /saldos-iniciales?desde=` muestra si la carga quedó `aplicada`; un reintento de aplicar el mismo archivo con otra clave falla por `ya_cargado` en todas las filas (R8), nunca duplica. Una reversa con el mismo `operacionId` y otra clave responde 409 con el registro.
+**Si se pierde la respuesta:** mismo cuerpo y clave devuelven la respuesta guardada; sin la clave, `GET /saldos-iniciales?desde=` muestra si la carga quedó `aplicada`; un reintento de aplicar el mismo archivo con otra clave falla por `ya_cargado` en todas las filas (R8), nunca duplica. Una reversa con el mismo `operacionId` y otra clave responde 409 con el registro, también si la carga no tenía partidas vivas o si se pide sobre otra carga (el registro es el de la carga que lo usó; IT-288).
 
 **Pantalla** (para la ficha de interfaz): en `app/credito`, «Saldos iniciales», asistente como el de existencia inicial (`app/inventarios/apertura.ts`): plantilla, fecha de corte, archivo, simular, resumen por cliente, errores y advertencias paginados, captura de los totales de control y aplicar (habilitado solo tras simular sin errores). Lista de cargas con su detalle y «Revertir» cuando `acciones` lo trae. Marca «Saldo inicial» con la referencia en por cobrar, estado de cuenta y saldos a favor. Teclado completo según el Design System (`diseno-interfaz.md`).
 
