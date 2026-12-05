@@ -52,6 +52,28 @@ describe('Mis pendientes (IT-061; SPEC-CRM-001 §6.1, ruta 11; P20)', () => {
     ctl.expectNone(`${CRM}/pendientes`);
   });
 
+  it('IT-319, BR-CORE-003: con el cambio de contraseña obligatorio no pide los pendientes; al cambiarla, sí', async () => {
+    const ctl = configurarCrm();
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'provisional');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: permisosCrm(REGISTRAR) });
+    const f = TestBed.createComponent(MisPendientes);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone(`${CRM}/pendientes`);
+    const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+    ctl
+      .expectOne(`${API}/core/sesiones/contrasena`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await cambio;
+    await asentar(f);
+    ctl.expectOne(`${CRM}/pendientes`).flush(PENDIENTES);
+  });
+
   it('con `equipo` agrega «El equipo tiene N vencidas»', async () => {
     const m = await montar(permisosCrm(REGISTRAR, TODAS));
     m.ctl
