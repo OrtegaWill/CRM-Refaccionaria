@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 12:50: control
+
+- Integradas las tandas de servidor (PR 201), pantallas (203) y ventas (204). En CI: 205 (F), 206 (G), H y 194. En curso: IT-356; IT-355 con una línea pendiente y después revisión.
+
 ## 5 de diciembre, 12:30: DEC-230, control cada 20 minutos y tercer programador
 
 - Programadores: IT-355, fila (DEC-229) e IT-356 (H-46 servidor). Siguiente decisión DEC-231; siguiente iteración IT-357.
