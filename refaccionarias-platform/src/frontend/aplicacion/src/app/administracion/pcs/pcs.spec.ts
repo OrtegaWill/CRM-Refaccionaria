@@ -408,6 +408,8 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
       expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
       boton(dialogo() as HTMLElement, 'Cancelar')?.click();
       await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina(TODAS));
+      await asentar(m.f);
       boton(m.el, 'Generar código de Taller 1')?.click();
       await asentar(m.f);
       m.ctl
@@ -449,5 +451,29 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
     await asentar(m.f);
     expect(capa().querySelector('app-pc-nueva')).toBeNull();
     m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([PROPIA, PEND]));
+  });
+
+  it('IT-339: el registro en vuelo cerrado sin confirmar vuelve a leer la lista', async () => {
+    const m = await conLista([PROPIA]);
+    boton(m.el, 'Registrar PC')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de la PC'), 'Caja 3');
+    (dialogo() as HTMLElement)
+      .querySelector<HTMLElement>('ui-selector button, [role="combobox"]')
+      ?.click();
+    await asentar(m.f);
+    (document.querySelector('[role="option"]') as HTMLElement).click();
+    await asentar(m.f);
+    boton(dialogo() as HTMLElement, 'Registrar PC')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(LISTA);
+    esc();
+    await asentar(m.f);
+    responder('Cerrar sin confirmar');
+    await asentar(m.f);
+    expect(capa().querySelector('app-pc-nueva')).toBeNull();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([PROPIA]));
+    q.flush({ ...PEND, nombre: 'Caja 3' }, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
   });
 });

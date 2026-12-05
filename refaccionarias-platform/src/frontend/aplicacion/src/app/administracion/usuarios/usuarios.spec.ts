@@ -942,4 +942,26 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
     expect(capa().textContent).toContain('Contraseña temporal de ficticia');
     m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA]));
   });
+
+  it('IT-339: el alta en vuelo cerrada sin confirmar vuelve a leer la lista', async () => {
+    const m = await conLista({ contrasenaInicialGeneradaPorServidor: true });
+    boton(m.el, 'Nuevo usuario')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre'), 'Persona Ficticia');
+    escribir(campoPorEtiqueta(dialogo() as HTMLElement, 'Nombre de acceso'), 'ficticia');
+    boton(dialogo() as HTMLElement, 'Crear usuario')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(LISTA);
+    esc();
+    await asentar(m.f);
+    responder('Cerrar sin confirmar');
+    await asentar(m.f);
+    expect(capa().querySelector('app-usuario-nuevo')).toBeNull();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA]));
+    q.flush(
+      { ...ANA, id: 'u-9', nombreAcceso: 'ficticia' },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+  });
 });
