@@ -493,6 +493,8 @@ export class Reporte {
   protected poner(clave: string, valor: string): void {
     if (this.borrador()[clave] === valor) return;
     this.borrador.update((b) => ({ ...b, [clave]: valor }));
+    // H-1: una agrupación nueva puede no tener la columna ordenada; el orden se quita, no se manda (422).
+    if (clave === 'agrupar') this.orden.set(null);
     this.errorDeFiltros.set(null);
     this.numero++;
     this.cargando.set(false);
@@ -631,7 +633,13 @@ export class Reporte {
     const mia = this.vista;
     const clave = this.clave;
     const titulo = this.definicion()?.titulo ?? clave;
-    const r = await this.api.exportar(clave, this.construir(), formato);
+    // H-2: el archivo se pide como la consulta (sin página ni tamaño) y con el mismo orden.
+    const orden = this.ordenPedido();
+    const r = await this.api.exportar(
+      clave,
+      orden ? { ...this.construir(), orden } : this.construir(),
+      formato,
+    );
     const vigente = mia === this.vista;
     if (vigente) this.exportando.set(false);
     if (!r.ok) {
