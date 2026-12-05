@@ -12,6 +12,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
@@ -23,7 +24,7 @@ import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ControladorDeCobro } from './cobro';
-import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
@@ -68,6 +69,9 @@ const DESCARTADA = {
           {{ o }}
         </ui-aviso>
       }
+      @if (!conexion.puedeCobrar()) {
+        <ui-aviso tono="peligro" data-sin-servidor>{{ sinServidor }}</ui-aviso>
+      }
       @if (porResolver(); as p) {
         <ui-aviso
           tono="advertencia"
@@ -91,7 +95,7 @@ const DESCARTADA = {
         type="button"
         variante="primario"
         [attr.aria-label]="'Cobrar ' + d.folio"
-        [disabled]="ocupado() || porResolver() !== null"
+        [disabled]="ocupado() || porResolver() !== null || !conexion.puedeCobrar()"
         (click)="cobrar(d)"
       >
         Cobrar
@@ -118,6 +122,8 @@ export class Pendientes {
   private readonly ventas = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly conexion = inject(ConexionServicio);
+  protected readonly sinServidor = AVISO_SIN_SERVIDOR;
   private readonly lista = viewChild(ListaInv);
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaAcciones');
@@ -242,7 +248,7 @@ export class Pendientes {
 
   /** Con anticipos del cliente, primero se ofrecen; lo que quede es lo que se cobra (SPEC-VEN-003 §5.1, T7). */
   protected cobrar(d: PendienteDeCobro): void {
-    if (this.enviado()) return;
+    if (this.enviado() || !this.conexion.puedeCobrar()) return;
     if (this.puedeAnticipos() && d.cliente.id) void this.cobrarConAnticipos(d, d.cliente.id);
     else this.abrirCobro(d);
   }

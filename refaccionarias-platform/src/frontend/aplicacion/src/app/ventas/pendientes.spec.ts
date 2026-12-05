@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -49,6 +50,14 @@ async function abrirCobro(m: M) {
   boton(m.el, 'Cobrar A-000777')?.click();
   await asentar(m.f);
   responderFormas(m.ctl);
+  await asentar(m.f);
+}
+/** Lo que ve la terminal al consultar la salud del servidor de sucursal. */
+async function servidor(m: M, hay: boolean) {
+  void TestBed.inject(ConexionServicio).verificar();
+  const q = m.ctl.expectOne(`${API}/core/salud`);
+  if (hay) q.flush({ estado: 'ok', servidor: 's', baseDatos: 'ok' });
+  else q.error(new ProgressEvent('error'));
   await asentar(m.f);
 }
 const enviar = async (m: M) => {
@@ -308,6 +317,26 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     }
     expect(copias).toEqual(['false', 'true']);
     m.ctl.match(() => true);
+  });
+
+  it('IT-243 H7, diseño §8: sin servidor de sucursal no se abre ni se envía un cobro; al volver, sí', async () => {
+    const m = await montar();
+    await abrirCobro(m);
+    await servidor(m, false);
+    expect(capa().querySelector('[data-sin-servidor]')).not.toBeNull();
+    expect((capa().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+    await enviar(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    (capa().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    for (const q of m.ctl.match(URL)) q.flush(pagina([DOC]));
+    await asentar(m.f);
+    expect((boton(m.el, 'Cobrar A-000777') as HTMLButtonElement).disabled).toBe(true);
+    (m.f.componentInstance as unknown as { cobrar(d: unknown): void }).cobrar(DOC);
+    await asentar(m.f);
+    expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
+    await servidor(m, true);
+    expect((boton(m.el, 'Cobrar A-000777') as HTMLButtonElement).disabled).toBe(false);
   });
 
   it('axe', async () => {
