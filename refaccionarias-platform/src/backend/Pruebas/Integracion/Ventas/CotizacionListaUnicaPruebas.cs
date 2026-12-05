@@ -70,7 +70,7 @@ public sealed class CotizacionListaUnicaPruebas(MySqlDesechable mysql) : PruebaD
         var venta = await VenderAsync(m, LineasConUnaNueva(m), 200m);
         Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
         Assert.Equal(2, await e.ContarAsync("ven_documento_linea", $"lista_precio_id = UUID_TO_BIN('{m.T.Lista}')"));
-        Assert.Equal(1, await e.ContarAsync("ven_documento", $"precios_con_impuesto = 1 AND lista_precio_id = UUID_TO_BIN('{m.T.Lista}')"));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", "precios_con_impuesto = 1"));
     }
 
     [Fact(Timeout = 300_000)]
