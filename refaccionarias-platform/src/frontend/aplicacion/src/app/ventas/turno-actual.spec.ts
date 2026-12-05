@@ -509,6 +509,9 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     m.ctl.match((r) => r.url === MOTIVOS_URL);
     m.ctl.expectOne((r) => r.url === MOV && r.method === 'GET').flush(pagina([]));
     await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST' && r.body === null).flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(m.f);
     expect(capa().querySelector('[data-anterior-no-registrado]')).not.toBeNull();
     const registrar = () => capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement;
     expect(registrar().disabled).toBe(true);
