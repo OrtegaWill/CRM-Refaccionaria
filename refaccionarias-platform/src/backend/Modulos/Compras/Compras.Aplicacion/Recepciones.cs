@@ -27,8 +27,8 @@ public sealed record LineaDeRecepcionDto(
 
 public sealed record RecepcionDto(
     Guid Id, string Folio, Guid CompraId, string CompraFolio, string EstadoCompra, string Tipo, Guid AlmacenId, string? Observaciones, IReadOnlyList<LineaDeRecepcionDto> Lineas,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ReferenciaDeDocumento>? Correcciones,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ReferenciaDeDocumento>? Devoluciones,
+    IReadOnlyList<ReferenciaDeDocumento> Correcciones,
+    IReadOnlyList<ReferenciaDeDocumento> Devoluciones,
     PersonaDto CreadoPor, DateTimeOffset CreadoEn, int Version);
 
 /// <summary>
@@ -144,12 +144,18 @@ public sealed class RecibirCompras(
             almacenDeDanadosPorOmision = porOmision;
         }
 
+        // §5.1, efectos 4: sin destino en la línea ni en el parámetro, el único almacén no vendible activo.
+        if (danadosANoVendible && almacenDeDanadosPorOmision is null && lineas.Any(l => l.Danada > 0m && l.AlmacenDanados is null))
+        {
+            almacenDeDanadosPorOmision = await almacenesInv.UnicoNoVendibleAsync(ct);
+        }
+
         var destinoDeDanados = new Dictionary<Guid, Guid>();
         foreach (var l in lineas.Where(l => l.Danada > 0m && danadosANoVendible))
         {
             if ((l.AlmacenDanados ?? almacenDeDanadosPorOmision) is not { } d)
             {
-                return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoDefinido("Lo dañado va a un almacén no vendible y no se indicó cuál."));
+                return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoDefinido("Lo dañado va a un almacén no vendible, no se indicó cuál y no hay un solo almacén no vendible."));
             }
 
             destinoDeDanados[l.RecepcionLineaId] = d;
@@ -388,7 +394,7 @@ public sealed class RecibirCompras(
     private static FilaDeRecepcion MapaDeRecepcion(DbDataReader l) =>
         new(l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetGuid(6), Lectura.TextoONulo(l, 7), l.GetGuid(8), ComandosSql.Fecha(l, 9), l.GetInt32(10));
 
-    private async Task<IReadOnlyList<RecepcionDto>> ComoDtosAsync(SesionActual sesion, IReadOnlyList<FilaDeRecepcion> filas, bool detalle, CancellationToken ct)
+    private async Task<IReadOnlyList<RecepcionDto>> ComoDtosAsync(SesionActual sesion, IReadOnlyList<FilaDeRecepcion> filas, CancellationToken ct)
     {
         if (filas.Count == 0)
         {
@@ -407,21 +413,18 @@ public sealed class RecibirCompras(
         var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
         Dictionary<Guid, List<ReferenciaDeDocumento>> correcciones = [];
         Dictionary<Guid, List<ReferenciaDeDocumento>> devoluciones = [];
-        if (detalle)
+        foreach (var (origen, id, folio) in await sql.ListarAsync(
+            "SELECT corrige_a_id, id, folio FROM com_recepcion WHERE empresa_id = @e AND sucursal_id = @s AND corrige_a_id IN (" + Utiles.Parametros("@r", ids.Count) + ") ORDER BY creado_en, id",
+            l => (l.GetGuid(0), l.GetGuid(1), l.GetString(2)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((x, i) => ("@r" + i, (object?)x))]))
         {
-            foreach (var (origen, id, folio) in await sql.ListarAsync(
-                "SELECT corrige_a_id, id, folio FROM com_recepcion WHERE empresa_id = @e AND sucursal_id = @s AND corrige_a_id IN (" + Utiles.Parametros("@r", ids.Count) + ") ORDER BY creado_en, id",
-                l => (l.GetGuid(0), l.GetGuid(1), l.GetString(2)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((x, i) => ("@r" + i, (object?)x))]))
-            {
-                (correcciones.TryGetValue(origen, out var lc) ? lc : correcciones[origen] = []).Add(new ReferenciaDeDocumento(id, folio));
-            }
+            (correcciones.TryGetValue(origen, out var lc) ? lc : correcciones[origen] = []).Add(new ReferenciaDeDocumento(id, folio));
+        }
 
-            foreach (var (origen, id, folio) in await sql.ListarAsync(
-                "SELECT recepcion_id, id, folio FROM com_devolucion WHERE empresa_id = @e AND sucursal_id = @s AND recepcion_id IN (" + Utiles.Parametros("@r", ids.Count) + ") ORDER BY creado_en, id",
-                l => (l.GetGuid(0), l.GetGuid(1), l.GetString(2)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((x, i) => ("@r" + i, (object?)x))]))
-            {
-                (devoluciones.TryGetValue(origen, out var ld) ? ld : devoluciones[origen] = []).Add(new ReferenciaDeDocumento(id, folio));
-            }
+        foreach (var (origen, id, folio) in await sql.ListarAsync(
+            "SELECT recepcion_id, id, folio FROM com_devolucion WHERE empresa_id = @e AND sucursal_id = @s AND recepcion_id IN (" + Utiles.Parametros("@r", ids.Count) + ") ORDER BY creado_en, id",
+            l => (l.GetGuid(0), l.GetGuid(1), l.GetString(2)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((x, i) => ("@r" + i, (object?)x))]))
+        {
+            (devoluciones.TryGetValue(origen, out var ld) ? ld : devoluciones[origen] = []).Add(new ReferenciaDeDocumento(id, folio));
         }
 
         return
@@ -431,7 +434,7 @@ public sealed class RecibirCompras(
                 [.. lineas.Where(l => l.RecepcionId == f.Id && nombres.ContainsKey(l.ConceptoId)).Select(l => new LineaDeRecepcionDto(
                     l.Id, l.CompraLineaId, l.ConceptoId, nombres[l.ConceptoId].Codigo, nombres[l.ConceptoId].Nombre, l.Recibida, l.Danada, l.Acumulada, ReglasDeCompra.Pendiente(l.CantidadCompra, l.Acumulada), l.Exceso,
                     l.Movimiento, l.MovimientoDanados, l.Origen, verCosto ? l.Promedio : null, verCosto ? l.Costo : null))],
-                detalle ? correcciones.GetValueOrDefault(f.Id) ?? [] : null, detalle ? devoluciones.GetValueOrDefault(f.Id) ?? [] : null,
+                correcciones.GetValueOrDefault(f.Id) ?? [], devoluciones.GetValueOrDefault(f.Id) ?? [],
                 Utiles.Persona(personas, f.CreadoPor), f.CreadoEn, f.VersionDeCompra)),
         ];
     }
@@ -439,7 +442,7 @@ public sealed class RecibirCompras(
     internal async Task<Resultado<RecepcionDto>> ObtenerPorIdAsync(SesionActual sesion, Guid id, CancellationToken ct)
     {
         var f = await sql.PrimeroAsync(SeleccionDeRecepcion + "WHERE r.id = @id AND r.empresa_id = @e AND r.sucursal_id = @s", MapaDeRecepcion, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        return f is null ? Resultado.Fallo<RecepcionDto>(ErroresCompras.NoExiste()) : Resultado.Correcto((await ComoDtosAsync(sesion, [f], true, ct)).Single());
+        return f is null ? Resultado.Fallo<RecepcionDto>(ErroresCompras.NoExiste()) : Resultado.Correcto((await ComoDtosAsync(sesion, [f], ct)).Single());
     }
 
     public async Task<Resultado<RecepcionDto>> ObtenerAsync(SesionActual sesion, Guid id, CancellationToken ct)
@@ -465,7 +468,7 @@ public sealed class RecibirCompras(
         var filas = await sql.ListarAsync(
             SeleccionDeRecepcion + "WHERE r.compra_id = @c AND r.empresa_id = @e AND r.sucursal_id = @s ORDER BY r.creado_en, r.id LIMIT @n OFFSET @o", MapaDeRecepcion, ct,
             ("@c", compraId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@n", pagina.Tamano), ("@o", pagina.Saltar));
-        return Resultado.Correcto(new PaginaDeDatos<RecepcionDto>(await ComoDtosAsync(sesion, filas, false, ct), pagina.Pagina, pagina.Tamano, total));
+        return Resultado.Correcto(new PaginaDeDatos<RecepcionDto>(await ComoDtosAsync(sesion, filas, ct), pagina.Pagina, pagina.Tamano, total));
     }
 
     /// <summary>Recibir contra una compra existente: bloquea la compra, y con ella bloqueada decide todo lo demás.</summary>

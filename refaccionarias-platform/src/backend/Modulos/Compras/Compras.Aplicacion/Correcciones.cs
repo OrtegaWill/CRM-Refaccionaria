@@ -140,7 +140,9 @@ public sealed class CorregirRecepciones(
             // BR-COM-003: lo correcto no baja de lo que ya se devolvió.
             if (correctaR < a.DevueltaVendible || correctaD < a.DevueltaDanada)
             {
-                topes.Add((linea.Id, actualR, a.DevueltaVendible, actualR - a.DevueltaVendible));
+                // Las cifras son las de la condición que falló: lo vendible o, si no, lo dañado.
+                var (recibida, devuelta) = correctaR < a.DevueltaVendible ? (actualR, a.DevueltaVendible) : (actualD, a.DevueltaDanada);
+                topes.Add((linea.Id, recibida, devuelta, recibida - devuelta));
                 continue;
             }
 
