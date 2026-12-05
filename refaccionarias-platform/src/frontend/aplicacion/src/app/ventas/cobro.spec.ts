@@ -8,7 +8,7 @@ import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { POS, VEN, configurarVen } from '../../pruebas/ven';
-import { ControladorDeCobro } from './cobro';
+import { ControladorDeCobro, MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER, rutaDeCobro } from './cobro';
 
 const CUERPO = {
   documentoTipo: 'ven.documento' as const,
@@ -98,6 +98,19 @@ const responder = {
   'sin red': cortar,
 };
 const RESPUESTAS = ['sí (200)', 'no (404)', 'sin red'] as const;
+/** La sonda de la clave (H8, DEC-214): POST sin cuerpo a la ruta del envío original. */
+const esSonda = (ruta: string) => (r: { url: string; method: string; body: unknown }) =>
+  r.url === ruta && r.method === 'POST' && r.body === null;
+const sondaNo = (p: Peticion) =>
+  p.flush(
+    { codigo: 'core.peticion_mal_formada', mensaje: 'x' },
+    { status: 400, statusText: 'Bad Request' },
+  );
+const sondaYaTenia = (p: Peticion) =>
+  p.flush(
+    { codigo: 'core.idempotencia.cuerpo_distinto', mensaje: 'x' },
+    { status: 422, statusText: 'Unprocessable Entity' },
+  );
 
 describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () => {
   afterEach(() => {
@@ -236,7 +249,8 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     c.descartar();
     // La pantalla se abre otra vez antes de que llegue la respuesta.
     const otra = nuevo();
-    const recuperando = otra.recuperar(enDiario()[0] as EntradaDeDiario);
+    const entrada = enDiario()[0] as EntradaDeDiario;
+    const recuperando = otra.recuperar(entrada);
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
     await recuperando;
@@ -253,6 +267,11 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     const segunda = otra.consultarSinConfirmar(id);
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
+    // H8: el 404 ya no basta; la sonda sale con la clave de la entrada y el 400 lo cierra.
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(entrada.clave);
+    sondaNo(sonda);
     expect(await segunda).toBe('no');
     expect(documentos()).toEqual([]);
     otra.descartar();
@@ -276,7 +295,7 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     c.descartar();
   });
 
-  it('CP-POS-56: un envío que sale durante la consulta también impide darlo por no registrado (IT-192)', async () => {
+  it('H8 (Pendientes): otro cobro del mismo documento no sale mientras el anterior no se sabe', async () => {
     const { ctl, c, nuevo } = await montar();
     const cuerpo = cobroPropio();
     const id = cuerpo.documentoId;
@@ -284,51 +303,128 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await esperar();
     cortar(ctl.expectOne(`${POS}/cobros`));
     await primero;
-    const consulta = c.consultar();
-    await esperar();
-    const p = ctl.expectOne(PAGO);
+    // Otra pantalla (Pendientes) intenta cobrar el mismo documento: primero pregunta por el anterior.
     const otra = nuevo();
-    const envio = otra.cobrarDocumento(cuerpo);
+    const envio = otra.cobrarDocumento({ ...cuerpo, pagos: [{ ...cuerpo.pagos[0]!, pagoId: 'pg-2' }] });
     await esperar();
-    const enVuelo = ctl.expectOne(`${POS}/cobros`);
-    responder['no (404)'](p);
-    await consulta;
-    expect(c.fase()).toBe('por-confirmar');
-    expect(documentos()).toEqual([id]);
-    cortar(enVuelo);
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await esperar();
+    // La sonda no contesta nada definitivo: no sale ningún cobro nuevo y la entrada sigue.
+    ctl
+      .expectOne(esSonda(`${POS}/cobros`))
+      .flush({ codigo: 'core.operacion.reintentable' }, { status: 409, statusText: 'Conflict' });
     await envio;
+    expect(otra.error()?.mensaje).toBe(MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER);
+    expect(otra.fase()).toBe('captura');
+    expect(documentos()).toEqual([id]);
+    ctl.verify();
     c.descartar();
     otra.descartar();
   });
 
-  it('CP-POS-56: un envío que sale y termina sin respuesta durante la consulta tampoco deja darlo por no registrado (IT-230)', async () => {
+  it('H8 (Pendientes): con «no» de la sonda el anterior se libera y el nuevo sale con otra clave', async () => {
     const { ctl, c, nuevo } = await montar();
     const cuerpo = cobroPropio();
-    const id = cuerpo.documentoId;
+    const primero = c.cobrarDocumento(cuerpo);
+    await esperar();
+    const original = ctl.expectOne(`${POS}/cobros`);
+    const claveVieja = original.request.headers.get('Idempotency-Key');
+    cortar(original);
+    await primero;
+    c.descartar();
+    const otra = nuevo();
+    const envio = otra.cobrarDocumento(cuerpo);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(claveVieja);
+    sondaNo(sonda);
+    await esperar();
+    const nuevoEnvio = ctl.expectOne((r) => r.url === `${POS}/cobros` && r.body !== null);
+    expect(nuevoEnvio.request.headers.get('Idempotency-Key')).not.toBe(claveVieja);
+    nuevoEnvio.flush({ documentoId: cuerpo.documentoId, folio: 'AB-1', aplicado: 100, cambio: 0, saldoPorPagar: 0, pagos: [] });
+    await envio;
+    expect(otra.fase()).toBe('registrado');
+    otra.descartar();
+  });
+
+  it('H8 (Pendientes): «cuerpo distinto» y la consulta ya lo ve: quedó registrado y no se cobra otra vez', async () => {
+    const { ctl, c, nuevo } = await montar();
+    const cuerpo = cobroPropio();
     const primero = c.cobrarDocumento(cuerpo);
     await esperar();
     cortar(ctl.expectOne(`${POS}/cobros`));
     await primero;
-    const consulta = c.consultar();
-    await esperar();
-    const p = ctl.expectOne(PAGO);
+    c.descartar();
     const otra = nuevo();
     const envio = otra.cobrarDocumento(cuerpo);
     await esperar();
-    cortar(ctl.expectOne(`${POS}/cobros`));
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await esperar();
+    sondaYaTenia(ctl.expectOne(esSonda(`${POS}/cobros`)));
+    await esperar();
+    responder['sí (200)'](ctl.expectOne(PAGO));
     await envio;
-    responder['no (404)'](p);
-    await consulta;
+    expect(otra.fase()).toBe('registrado');
+    expect(documentos()).toEqual([]);
+    ctl.verify();
+    otra.descartar();
+  });
+
+  it('H8: en la misma pestaña, tras el plazo vencido, consultar con 404 sondea y descarta el envío congelado (R3)', async () => {
+    const { ctl, c } = await montar();
+    const cuerpo = cobroPropio();
+    const primero = c.cobrarDocumento(cuerpo);
+    await esperar();
+    const original = ctl.expectOne(`${POS}/cobros`);
+    original.error(new DOMException('vencido', 'TimeoutError') as unknown as ProgressEvent);
+    await primero;
     expect(c.fase()).toBe('por-confirmar');
-    expect(documentos()).toEqual([id]);
-    // Ya sin nada que haya salido durante la pregunta, un 404 sí es «no quedó registrado».
-    const segunda = c.consultar();
+    expect(c.hayEnvio).toBe(true);
+    const consulta = c.consultar();
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
-    await segunda;
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(
+      original.request.headers.get('Idempotency-Key'),
+    );
+    sondaNo(sonda);
+    await consulta;
     expect(c.fase()).toBe('no-registrado');
+    expect(c.hayEnvio).toBe(false);
+    expect(documentos()).toEqual([]);
     c.descartar();
-    otra.descartar();
+  });
+
+  it('H8 (C4): tras recargar, la venta a crédito se consulta y se sondea en /ven/documentos con su clave', async () => {
+    const { ctl, c } = await montar();
+    anotarCobro({ usuarioId: 'ana', tipo: 'credito', clave: 'k-credito', documentoId: 'doc-c', pagoIds: [] });
+    const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(`${VEN}/documentos/doc-c`));
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${VEN}/documentos`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe('k-credito');
+    sondaNo(sonda);
+    await recuperando;
+    expect(c.fase()).toBe('no-registrado');
+    expect(documentos()).toEqual([]);
+    ctl.verify();
+    c.descartar();
+  });
+
+  it('H8: una «venta» sin pagos anotada por el cliente anterior no se sondea (ruta dudosa): queda la consulta', async () => {
+    const { ctl, c } = await montar();
+    anotarCobro({ usuarioId: 'ana', tipo: 'venta', clave: 'k-vieja', documentoId: 'doc-v', pagoIds: [] });
+    const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(`${VEN}/documentos/doc-v`));
+    await recuperando;
+    expect(c.fase()).toBe('no-registrado');
+    ctl.verify();
+    c.descartar();
   });
 
   for (const caso of ['envío', 'reintento'] as const) {
@@ -354,4 +450,14 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
       expect(enDiario()[0]?.latido).toBe(alResponder);
     });
   }
+});
+
+describe('H8 (IT-267): ruta de la sonda del cobro (R5, C4)', () => {
+  it('H8 (C4): la venta que se deja pendiente o a crédito se sondea en /ven/documentos, no en /pos/ventas', async () => {
+    expect(rutaDeCobro('pendiente')).toEqual({ tipo: 'documento' });
+    expect(rutaDeCobro('credito')).toEqual({ tipo: 'documento' });
+    expect(rutaDeCobro('venta')).toEqual({ tipo: 'venta' });
+    expect(rutaDeCobro('documento')).toEqual({ tipo: 'cobro' });
+    expect(rutaDeCobro('anticipo')).toEqual({ tipo: 'cobro' });
+  });
 });
