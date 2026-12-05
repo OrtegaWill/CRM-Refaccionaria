@@ -88,6 +88,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
   providers: [ReembolsosPorVer],
   imports: [Aviso, AvisoOperacion, Boton, Campo, Segmentado, Selector],
   template: `
+    <p class="solo-lector" aria-live="polite" data-anuncio-devolucion>{{ anuncio() }}</p>
     @if (sinDetalle(); as id) {
       <div class="cuadro" data-devuelta>
         <ui-aviso tono="correcto" titulo="Devolución registrada">
@@ -414,6 +415,9 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
       </div>
     }
   `,
+  styles: [
+    '.solo-lector { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }',
+  ],
   styleUrls: [
     '../administracion/compartido/estilos.css',
     '../ter-cat/estilos.css',
@@ -484,6 +488,11 @@ export class DevolucionPanel implements OnInit {
 
   protected readonly calculo = signal<CalculoDeDevolucion | null>(null);
   protected readonly calculando = signal(false);
+  /** Una sola frase para el lector de pantalla; vacía mientras se calcula (diseno-interfaz.md §9). */
+  protected readonly anuncio = computed(() => {
+    const c = this.calculando() ? null : this.vigente();
+    return c ? `Se devuelve ${this.importe(c.importeDevolucion)}` : '';
+  });
   protected readonly errorDeCalculo = signal<ErrorDeApi | null>(null);
   private readonly pagos = signal<readonly PagoReembolsable[] | null>(null);
   private readonly formas = signal<readonly FormaDePago[]>([]);

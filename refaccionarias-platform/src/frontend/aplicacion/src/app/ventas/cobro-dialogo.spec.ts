@@ -34,7 +34,7 @@ async function abrir(total = 314.24, parcial = false) {
   responderFormas(ctl);
   await new Promise((r) => setTimeout(r));
   await new Promise((r) => setTimeout(r));
-  return { ctl, enviados };
+  return { ctl, enviados, controlador };
 }
 
 const ponerImporte = async (etiqueta: string, v: string) => {
@@ -232,3 +232,31 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
 
 // El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
 afterEach(() => sessionStorage.clear());
+
+describe('IT-348 U2 (diseno-interfaz §9): el cambio se anuncia al registrar el cobro', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  it('la región viva existe antes de cobrar y después dice folio y cambio; «Nueva venta» lo describe', async () => {
+    const m = await abrir(314.24);
+    const region = capa().querySelector('[data-anuncio-cobro]')!;
+    expect(region.getAttribute('aria-live')).toBe('polite');
+    expect(region.textContent?.trim()).toBe('');
+    const c = m.controlador as unknown as {
+      fase: { set(v: string): void };
+      resuelto: { set(v: object): void };
+    };
+    c.resuelto.set({ folio: 'A-000009', cambio: 185.76, saldoPorPagar: 0 });
+    c.fase.set('registrado');
+    await new Promise((r) => setTimeout(r, 20));
+    expect(capa().querySelector('[data-anuncio-cobro]')).toBe(region);
+    expect(region.textContent).toContain('Cobro registrado, folio A-000009.');
+    expect(region.textContent).toMatch(/Cambio .*185\.76/);
+    const nueva = capa().querySelector('[data-nueva-venta]')!;
+    const descrito = document.getElementById(nueva.getAttribute('aria-describedby') ?? '-');
+    expect(descrito?.textContent).toContain('185.76');
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
