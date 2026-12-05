@@ -11,6 +11,28 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-346 (cierre de sesión con envío congelado, sobre IT-331):** reserva `app/catalogo/cambio-masivo.ts`, `CapturaServicio`, `app/confirmar-cierre/` y sus spec.
+
+**IT-345 (mensajes de error):** reserva los `*.mensajes.ts` y `administracion.errores.ts` que nombra el hallazgo y sus spec.
+
+**IT-341 (reanudar versión incompleta, sobre IT-336):** reserva `Versiones.cs`, `CargaEnSegundoPlano.cs`, `ProcesadorDeVersiones.cs`, la prueba de IT-336 y migraciones de `aut`.
+
+**IT-339 (listas de usuarios y PCs, sobre IT-335):** reserva `usuarios.ts`, `pcs.ts` y sus spec.
+
+**IT-340 (releer tras corte, reversa y abono, sobre IT-320):** reserva `app/ventas/turno*`, `app/credito/{abonos,reversa-abono,abono-formulario}.ts` y sus spec.
+
+**IT-338 (409 reintentable ante interbloqueo):** reserva `ManejoErroresMiddleware.cs`, un archivo nuevo de pruebas de integración y la sección de errores de `catalogo-api.md`.
+
+**IT-337 (una sola pestaña toma la operación abandonada):** reserva `bibliotecas/nucleo/comun/operacion-con-diario.ts` y su spec.
+
+**IT-336 (prueba literal de AC-AUT-04):** solo el archivo nuevo `CriteriosLiteralesE1AutomotrizPruebas.cs` y su ficha.
+
+**IT-335 (diálogos de CRM, línea de crédito y administración):** reserva `app/crm/{panel-registro,panel-nueva-tarea}.ts`, `app/credito/linea-*`, formularios de usuario, PC y rol de `app/administracion/` y sus spec.
+
+**IT-334 (búsqueda de catálogo y ciclo de sustitutos, sobre IT-302 e IT-303):** reserva `Conceptos.cs`, `Contratos.cs` de CAT, `BusquedaDePartes.cs`, migraciones de `cat` y sus pruebas.
+
+**IT-332 (sonda con autorización pendiente):** reserva `bibliotecas/nucleo/autorizacion/autorizacion.interceptor.ts` y `app/autorizacion/interceptor.spec.ts`.
+
 **IT-330 (teclado en inventario y compras, sobre IT-324):** reserva `app/inventarios/{ajuste-formulario,movimiento-formulario,traspaso-detalle,traspaso-formulario}.ts`, `app/compras/{compra-detalle,compra-formulario}.ts` y sus spec.
 
 **IT-331 (diálogos en precios y terceros):** reserva `app/catalogo/{cambio-masivo,precios}.ts`, `app/terceros/{contacto-formulario,direccion-formulario}.ts` y sus spec.
