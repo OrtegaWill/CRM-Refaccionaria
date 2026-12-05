@@ -101,6 +101,12 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-CORE-57 | Dado un respaldo de ayer, cuando se restaura en un equipo limpio, entonces los saldos coinciden con sus movimientos y no hay folios duplicados | US-CORE-012 | FR-CORE-023 | Integración |
 | CP-CORE-58 | Dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal | US-CORE-013 | FR-CORE-017 | Integración |
 | CP-CORE-60 | Dado un usuario sin alcance de organización, cuando cambia o quita un valor de parámetro de nivel organización, entonces se rechaza y el valor no cambia (DEC-204; pendiente de construir) | US-CORE-007 | FR-CORE-011 | Integración |
+| CP-CORE-61 | Dados un acceso aceptado, un cierre y un rechazo, cuando consulto el historial, entonces veo los registros con su estado y motivo, en orden descendente (DEC-226) | US-CORE-003 | FR-CORE-006 | Integración |
+| CP-CORE-62 | Dado quien consulta sin sesión, sin el permiso o con el permiso solo en una sucursal, entonces recibe 401, 403 y 403 (DEC-226) | US-CORE-003 | FR-CORE-006 | Integración |
+| CP-CORE-63 | Dado un usuario de otra empresa u organización o un identificador inexistente, entonces ambos responden 404 `core.no_existe` con el mismo cuerpo salvo los datos de rastreo (DEC-226) | US-CORE-003 | FR-CORE-006 | Integración |
+| CP-CORE-64 | Dado un usuario con accesos en sucursales de dos empresas, entonces cada administrador ve y cuenta solo los de la suya (DEC-226) | US-CORE-003 | FR-CORE-006 | Integración |
+| CP-CORE-65 | Dados más registros que una página y un `tamano` fuera de rango, entonces `total` es correcto, sin repetidos ni huecos, y el tamaño se acota según la convención de listas (DEC-226) | US-CORE-003 | FR-CORE-006 | Integración |
+| CP-CORE-66 | En pantalla: dado el detalle de un usuario, cuando abro y pagino el historial solo con teclado, entonces se completa sin ratón; hay estado vacío y mensaje de error (DEC-226; pantalla pendiente de construir) | US-CORE-003 | FR-CORE-006 | Interfaz |
 | CP-SYN-50 | Dada una terminal de tipo almacén (DEC-095), cuando abre la caja, entonces se rechaza | US-SYN-002 | FR-SYN-003, FR-SYN-004 | Integración |
 | CP-SYN-51 | Dado el corte de internet, cuando pasan 10 segundos, entonces la terminal lo indica y la venta sigue disponible | US-SYN-003 | FR-SYN-005 | Integración |
 | CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
