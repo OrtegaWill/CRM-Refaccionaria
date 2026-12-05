@@ -528,3 +528,30 @@ El detalle, con recomendación y consecuencias, está en §6.1, punto 15. Estas 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto, por delegación en el coordinador hasta las 12:00 del 2026-12-03 | 2026-12-03 | Aprobada para E1 con las recomendaciones N1 a N9 y T1 a T10 (DEC-165); por confirmar |
+
+## 14. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. Describe lo que se verificó leyendo `origin/main` (`7327850a`): código, migraciones, nombres de pruebas, la matriz de trazabilidad y las auditorías de `docs/hallazgos/2026-12-05-*.md`. No se compiló, no se corrieron pruebas ni se consultó la CI. Los defectos de las auditorías se hallaron por lectura, sin reproducirlos.
+
+**Construido**
+- Rutas de `/api/v1/crm` (`src/backend/Modulos/Crm/Crm.Api/RutasDeCrm.cs`): interacciones, tareas (alta, corrección, reasignación y cierre), responsables, pendientes, seguimiento e indicadores. Tarea programada en `TareaDeRecordatoriosDeCrm.cs`.
+- Tablas `crm_interaccion` y `crm_tarea` (`database/migrations/crm/0001`).
+- Eventos declarados en `DeclaracionCrm.cs`: `crm.interaccion.registrada`, `crm.tarea.creada`, `.actualizada`, `.cerrada` y `.vencida`.
+- Los identificadores de tres partes `crm.*` citados en esta especificación aparecen como literal en el código (búsqueda de texto).
+- Sección «Seguimiento» de la vista única (`HistorialDeSeguimiento`), por empresa y sucursal (DEC-209; IT-216).
+- Seguimiento de cotizaciones por `IDocumentosPorSeguir` (`Terceros.Contratos/DocumentosPorSeguir.cs`), que implementa Ventas (`DocumentosPorSeguirDeCotizaciones`).
+- La tarea automática por cotización por vencer depende de `crm.tarea_automatica_por_vencer`, que nace apagado (`Modulos/Crm/LEEME.md`).
+- Pantallas en `src/frontend/aplicacion/src/app/crm/`, bandera `crm` encendida en `app/entorno.ts`.
+
+**Diferencias con §11**
+- No existen `Crm.Contratos.ITareas` ni `Ventas.Contratos.ICotizacionesAbiertas`; el seguimiento usa `IDocumentosPorSeguir`. `IPresupuestosPendientes` (taller) es de E2.
+
+**Pruebas (según la matriz, «Verificación de FIS, CRM y reservas»)**
+- `CP-CRM-01`, `CP-CRM-02`, `CP-CRM-03` y `CP-CRM-50`: cubiertos (`Pruebas/Integracion/Crm/TareasPruebas.cs` y `SeguimientoPruebas.cs`).
+- El volumen (`VolumenDeCrmPruebas.cs`, `PLATAFORMA_VOLUMEN_CRM=1`) no corre en la CI.
+
+**Defecto abierto al redactar**
+- `2026-12-05-reportes-crm.md`, H-7 (baja): «sin responsable activo» combinado con tareas cerradas da una lista equivocada (`Crm.Aplicacion/Tareas.cs`, `app/crm/tareas.ts`). En cola como IT-310.
+
+**Pendiente o fuera de E1**
+- FR-CRM-003: solo la parte en pantalla; la bandeja es V1 (DEC-209, D17). FR-CRM-006 y `CP-CRM-51` (presupuestos de taller): E2. BR-CRM-003: V1 según `2026-12-05-e1-sin-prueba.md`.

@@ -167,6 +167,7 @@ pasa "N-03: la autoridad instalada solo admite la dirección dada, localhost y l
 grep -q "Certificado del servidor vigente hasta el $(date -u -d "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -enddate | cut -d= -f2)" +%F)" "$T/salida1.txt" || falla "N-04: la instalación no dijo hasta cuándo vale el certificado"
 pasa "N-04: la instalación dice hasta cuándo vale el certificado y cómo renovarlo"
 "$(dirname "${BASH_SOURCE[0]}")/probar-inicializacion-linux.sh" "$V1" || falla "inicialización de MySQL cortada (IN-4)"
+"$(dirname "${BASH_SOURCE[0]}")/probar-hallazgos-linux.sh" "$V1" || falla "hallazgos H1 a H3 (IT-300)"
 
 echo "== Secretos (AC3)"
 if tar -tzf "$PAQUETE_TGZ" | grep -cEi '\.(pfx|key|pem|env)$|appsettings\.' > /dev/null; then falla "el paquete lleva archivos de secretos"; fi

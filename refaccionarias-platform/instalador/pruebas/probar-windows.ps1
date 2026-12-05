@@ -223,6 +223,9 @@ try {
     Write-Host '== Inicialización de MySQL cortada (IN-4)'
     & (Join-Path $PSScriptRoot 'probar-inicializacion-windows.ps1') -Instalador (Join-Path $V1 'instalar.ps1')
 
+    Write-Host '== Hallazgos H1, H2 y H4 (IT-300)'
+    & (Join-Path $PSScriptRoot 'probar-hallazgos-windows.ps1') -Guiones $V1
+
     Write-Host "== Instalación limpia"
     Instalar $V1
     Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
@@ -383,6 +386,17 @@ try {
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
     Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
+
+    Write-Host '== Registro del servicio cortado a medias (IT-300, H4)'
+    $claveSvc = "HKLM:\SYSTEM\CurrentControlSet\Services\$servicio"
+    [void](Invoke-Nativo 'sc.exe' @('config', $servicio, 'obj=', 'LocalSystem'))
+    [void](Invoke-Nativo 'sc.exe' @('failure', $servicio, 'reset=', '3600', 'actions=', 'run/60000'))
+    $acl = Get-Acl -Path $claveSvc; $acl.SetAccessRuleProtection($false, $false); Set-Acl -Path $claveSvc -AclObject $acl
+    Instalar $V1
+    Afirmar ((Get-CimInstance Win32_Service -Filter "Name='$servicio'").StartName -eq 'NT AUTHORITY\LocalService') 'H4: repetir repone la cuenta del servicio'
+    Afirmar ((Invoke-Nativo 'sc.exe' @('qfailure', $servicio)).Salida -match 'RESTART') 'H4: repetir repone la recuperación del servicio'
+    Afirmar ((Get-Acl -Path $claveSvc).AreAccessRulesProtected) 'H4: repetir vuelve a proteger la clave del servicio'
+    Afirmar (Salud) 'H4: el servicio responde tras la reparación'
 
     Write-Host '== Reinicio del proceso'
     Get-Process -Name 'Plataforma.Anfitrion.Sucursal' | Stop-Process -Force

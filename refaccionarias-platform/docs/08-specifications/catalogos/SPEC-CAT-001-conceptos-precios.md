@@ -247,3 +247,27 @@ Unitarias: resolución de precio vigente; redondeo con impuesto incluido y desgl
 8. La duración de los servicios se expresa en **minutos**.
 9. El tipo «concepto» (FR-CAT-017) entra en **E2**.
 10. **Importación:** plantilla CSV o Excel propia. Se procesa de inmediato hasta 5,000 filas y en segundo plano por encima de esa cifra.
+
+## 14. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. Describe lo que se verificó leyendo `origin/main` (`7327850a`): código, migraciones, nombres de pruebas, la matriz de trazabilidad y las auditorías de `docs/hallazgos/2026-12-05-*.md`. No se compiló, no se corrieron pruebas ni se consultó la CI. Los defectos de las auditorías se hallaron por lectura, sin reproducirlos.
+
+**Construido**
+- Rutas de `/api/v1/cat` (`src/backend/Modulos/Catalogo/Catalogo.Api/`): conceptos con desactivar, reactivar, historial y equivalencias (`RutasDeConceptos.cs`); categorías, marcas, unidades e impuestos (`RutasDeClasificaciones.cs`); listas, precios, cambio masivo, cancelación y márgenes mínimos (`RutasDePrecios.cs`); importaciones con plantilla (`RutasDeImportaciones.cs`, `ProcesadorDeImportaciones.cs`).
+- Tablas: las quince `cat_*` de `database/migrations/cat/0001` y `0002` (importación en segundo plano).
+- Contratos `IConceptos`, `IPrecios` e `IFuenteBusqueda` (`Catalogo.Contratos/Contratos.cs`). Eventos declarados en `DeclaracionCatalogo.cs`: `cat.concepto.creado`, `.actualizado` y `cat.precio.cambiado`.
+- Los identificadores de tres partes `cat.*` citados en esta especificación aparecen como literal en el código (búsqueda de texto).
+- La importación lee CSV; un `.xlsx` o `.xls` se rechaza pidiendo guardarlo como CSV (`Catalogo.Aplicacion/Importaciones.cs`, `MensajeDeExcel`; DEC-125 punto 5).
+- Con el módulo apagado solo responden las lecturas históricas (`Pruebas/Integracion/Catalogo/LecturaHistoricaCatalogoPruebas.cs`).
+- Pantallas en `src/frontend/aplicacion/src/app/catalogo/`, con rutas en `ter-cat/rutas.ts` bajo la bandera `terCat`, encendida en `app/entorno.ts`.
+
+**Pruebas (según `09-testing/matriz-trazabilidad.md`, «Verificación de CAT, TER y VEN»)**
+- `CP-CAT-01` (`Ventas/CambioDePrecioSobreLoEmitidoPruebas.cs`), `CP-CAT-02` (`Catalogo/ImportacionDeCienProductosPruebas.cs`), `CP-CAT-50` y `CP-CAT-51` (`Catalogo/ConceptosPruebas.cs`): cubiertos.
+- `CP-CAT-52`: parcial en la corrida normal (10,000 conceptos); la de 50,000 solo corre con `PLATAFORMA_VOLUMEN_REN=1`.
+
+**Defectos abiertos al redactar**
+- `2026-12-05-catalogo.md`: H2 (importar un código de barras borra los demás), H3 (`12,50` se guarda como 1250), H7 (la simulación aprueba filas que al aplicar fallan) y H9 (el historial filtra después de paginar), asignados a IT-302; H8 (dos ediciones simultáneas pueden formar un ciclo de sustitutos), en la lista de IT-303. H4 (la búsqueda de mostrador por texto no usa la descripción) toca un contrato de CAT y está en IT-303. Ninguna de las dos iteraciones estaba integrada.
+- `2026-12-05-pantallas-2.md`: B1 y B2 (`catalogo/selector-concepto.ts`), E1 y E2 (`catalogo/importacion.ts`). No se encontró ficha `IT-3xx` que nombre esos archivos.
+
+**Pendiente o fuera de E1**
+- Tipo «concepto» (FR-CAT-017, `CP-CAT-53`): E2. Precios por sucursal (BR-CAT-003): V2.
