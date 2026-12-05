@@ -39,6 +39,13 @@ public interface IConceptos
     Task<IReadOnlyList<Guid>> BuscarIdsAsync(Guid empresaId, string? texto, Guid? categoriaId, int limite, CancellationToken cancelacion);
 
     /// <summary>
+    /// Identificadores de los conceptos de la empresa cuyo <b>nombre o descripción</b> contienen todas las palabras de <paramref name="texto"/>, en cualquier orden (índice de
+    /// texto completo; prefijo en las de tres letras o más), por relevancia y hasta <paramref name="limite"/>. No mira códigos. Un texto sin letras ni números no devuelve nada.
+    /// Es la búsqueda «por texto» de AUT (SPEC-AUT-001 §5.1); <see cref="BuscarIdsAsync"/> no usa la descripción.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> BuscarIdsPorTextoAsync(Guid empresaId, string texto, int limite, CancellationToken cancelacion);
+
+    /// <summary>
     /// Los impuestos vigentes (activos) de cada concepto, ordenados por clave, tenga o no precio de lista. Un concepto de la empresa sin impuestos
     /// aparece con la lista vacía; un identificador ajeno o inexistente no aparece.
     /// </summary>

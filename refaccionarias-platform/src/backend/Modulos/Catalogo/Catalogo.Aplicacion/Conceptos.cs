@@ -603,6 +603,8 @@ public sealed class AdministrarConceptos(
             return false;
         }
 
+        // La cadena se lee con bloqueo: es la lectura vigente y retiene cada eslabón hasta confirmar. Dos ediciones que cerrarían un ciclo entre las dos se esperan una a la
+        // otra; la base detecta el bloqueo mutuo, revierte una y al repetirse ya ve la cadena confirmada.
         var cursor = (Guid?)sustitutoId;
         for (var paso = 0; paso < 100 && cursor is { } actual; paso++)
         {
@@ -612,7 +614,7 @@ public sealed class AdministrarConceptos(
             }
 
             var filas = await sql.ListarAsync(
-                "SELECT estado, sustituto_id FROM cat_concepto WHERE id = @i AND empresa_id = @e", l => (Estado: l.GetString(0), Sustituto: Lectura.GuidONulo(l, 1)), ct, ("@i", actual), ("@e", empresaId));
+                "SELECT estado, sustituto_id FROM cat_concepto WHERE id = @i AND empresa_id = @e FOR UPDATE", l => (Estado: l.GetString(0), Sustituto: Lectura.GuidONulo(l, 1)), ct, ("@i", actual), ("@e", empresaId));
             if (filas.Count == 0 || (paso == 0 && filas[0].Estado == "inactivo"))
             {
                 return false;
@@ -911,7 +913,7 @@ public sealed partial class ConsultarConceptos(
     /// Condición de texto: las palabras de tres letras o más van al índice de texto completo (prefijo, todas obligatorias) y las más cortas se
     /// buscan con <c>LIKE</c>, porque el índice no las guarda.
     /// </summary>
-    private static (string Condicion, (string, object?)[] Parametros) ConsultaDeTexto(string texto)
+    internal static (string Condicion, (string, object?)[] Parametros) ConsultaDeTexto(string texto)
     {
         var palabras = TextoDeBusqueda.Normalizar(texto).Split(' ', StringSplitOptions.RemoveEmptyEntries)
             .Select(p => NoAlfanumerico().Replace(p, string.Empty)).Where(p => p.Length > 0).ToList();
@@ -996,6 +998,21 @@ public sealed class ConceptosEnProceso(ComandosSql sql) : IConceptos
         }
 
         return await sql.ListarAsync($"SELECT id FROM cat_concepto WHERE {condicion} ORDER BY codigo, id LIMIT @n", l => l.GetGuid(0), cancelacion, [.. parametros]);
+    }
+
+    public async Task<IReadOnlyList<Guid>> BuscarIdsPorTextoAsync(Guid empresaId, string texto, int limite, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(texto);
+        var (condicion, parametros) = ConsultarConceptos.ConsultaDeTexto(texto);
+        if (condicion.Length == 0)
+        {
+            return [];
+        }
+
+        var orden = parametros.Any(p => p.Item1 == "@ft") ? "MATCH(c.nombre, c.descripcion) AGAINST (@ft IN BOOLEAN MODE) DESC, c.nombre, c.id" : "c.nombre, c.id";
+        return await sql.ListarAsync(
+            $"SELECT c.id FROM cat_concepto c WHERE c.empresa_id = @e{condicion} ORDER BY {orden} LIMIT @n",
+            l => l.GetGuid(0), cancelacion, [.. parametros, ("@e", empresaId), ("@n", Math.Clamp(limite, 1, 10_000))]);
     }
 
     public async Task<IReadOnlyDictionary<Guid, IReadOnlyList<ImpuestoDeConcepto>>> ImpuestosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)

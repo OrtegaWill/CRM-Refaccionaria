@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -182,6 +183,41 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal("cat.concepto.sustituto_no_valido", ciclo.Codigo);
         Assert.Equal("cat.concepto.sustituto_no_valido", ellaMisma.Codigo);
         Assert.Equal("V-2", lectura.Cuerpo.GetProperty("sustituto").GetProperty("codigo").GetString());
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task H8_SPEC_CAT_001_5_1_dos_ediciones_a_la_vez_no_forman_un_ciclo_de_sustitutos()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var a = await e.ConceptoOkAsync(admin, unidad, "CIC-A");
+        var b = await e.ConceptoOkAsync(admin, unidad, "CIC-B");
+        var c = await e.ConceptoOkAsync(admin, unidad, "CIC-C");
+        var d = await e.ConceptoOkAsync(admin, unidad, "CIC-D");
+        Task<RespuestaHttp> SustituirAsync(string viejo, string nuevo) =>
+            e.ReemplazarAsync($"/api/v1/cat/conceptos/{viejo}", admin, new { estado = "sustituido", sustitutoId = nuevo, version = 1 });
+        Assert.Equal(HttpStatusCode.OK, (await SustituirAsync(b, c)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await SustituirAsync(d, a)).Estado);
+
+        // Una conexión ajena retiene la bitácora: las dos ediciones alcanzan a validar su cadena antes de que alguna confirme.
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        await using (var retener = new MySqlCommand("SELECT COUNT(*) FROM core_bitacora FOR UPDATE", conexion, transaccion))
+        {
+            _ = await retener.ExecuteScalarAsync();
+        }
+
+        var primera = SustituirAsync(a, b);
+        var segunda = SustituirAsync(c, d);
+        await Task.Delay(3000);
+        await transaccion.CommitAsync();
+        var respuestas = await Task.WhenAll(primera, segunda).WaitAsync(TimeSpan.FromSeconds(90));
+
+        _ = Assert.Single(respuestas, r => r.Estado == HttpStatusCode.OK);
+        Assert.Equal("cat.concepto.sustituto_no_valido", Assert.Single(respuestas, r => r.Estado != HttpStatusCode.OK).Codigo);
+        Assert.Equal(3, await e.ContarAsync("cat_concepto", "sustituto_id IS NOT NULL"));
     }
 
     [Fact(Timeout = 120_000)]
