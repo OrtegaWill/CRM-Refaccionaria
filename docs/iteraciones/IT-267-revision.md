@@ -52,3 +52,24 @@ Solo lectura; sin correr pruebas.
   - Para cerrarlo hace falta medir la vigencia desde el envío (no desde el latido), anotar la ruta real de la reversa (`reembolso`, O1, archivo fuera de reserva) o definir una salida autorizada. Esto es decisión del coordinador.
 
 Limpieza: sin procesos ni contenedores propios.
+
+---
+
+# Verificación de N1 (Opus), 2026-12-04 23:13 — commits ae07d6d5, 3df8187e (+ ampliación 02821138)
+
+Solo lectura; sin correr pruebas (hora límite).
+
+## Veredicto: PASA (N1 cerrado, por lectura)
+
+- **Sale a las 24 h del envío y nunca antes (PASA).** `anotar` corre justo antes de salir (`ventas/cobro.ts:251`, `comun/operacion-con-diario.ts:198`) y la entrada nueva lleva latido = envío; `renovarLatido` y `tomar` fijan `enviadoEn` una sola vez (`comun/diario-de-envios.ts:222`, `:246`) y reanotar la misma clave lo conserva (`:205-209`). La sonda corta con `ahora - desde >= 24 h` (`comun/sonda-de-clave.ts:135`) y `desde` sale de `enviadoEnDe` (`cobro.ts:610`, `operacion-con-diario.ts:342`).
+- **Ningún camino acorta la edad (PASA).** Entradas viejas sin `enviadoEn`: se fija con el latido guardado, que es igual o posterior al envío real, así que solo puede alargarse. Varias pestañas: todas copian el mismo valor ya fijado. Recuperación: `clavesRecuperadas` guarda `desde` ya calculado. Tomar y renovar no lo mueven. La clave en memoria del envío vivo (`cobro.ts:257`) usa la hora de la última repetición, que es posterior (conservador).
+- **Sin volver a cobrar con la clave viva (PASA).** El «no» por vencimiento solo llega tras 404 y ≥ 24 h desde que se anotó, antes de salir; una clave nueva reinicia `enviadoEn` porque `anotar` exige la misma clave para conservarlo.
+- **Compras e inventarios (PASA).** Sus adaptadores (`compras/operacion.ts:84`, `inventarios/ajuste-formulario-envio.ts:275`) no pasan clave ni latido: sin cambio de comportamiento; `enviadoEn` es opcional en la validación (`diario-de-envios.ts:152`) y la purga de 7 días cuenta desde el envío.
+- **Reserva (PASA).** `diario-de-envios.ts` entra por la ampliación (02821138); los demás archivos están en `nucleo/comun/` y `app/ventas/`.
+- **Menor:** la ampliación se registró después del commit que tocó el archivo. Cambios de reloj del equipo pueden adelantar la salida (problema anterior, fuera de N1).
+
+## No verificado
+
+Pruebas, lint y mutaciones (solo el reporte del programador: 85 archivos en verde, 2 mutaciones mueren). Lo confirma la CI. Siguen pendientes O1 y los menores del ciclo 2.
+
+Limpieza: sin procesos ni contenedores propios.
