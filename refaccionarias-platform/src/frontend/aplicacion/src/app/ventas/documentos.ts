@@ -20,7 +20,16 @@ import {
 } from '@nucleo/ventas';
 import type { DocumentoDetalle as Detalle, ElementoDeDocumento } from '@nucleo/ventas';
 import type { ErrorDeApi } from '@nucleo/ventas';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Insignia, SuperposicionServicio } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  Esqueleto,
+  RefSuperposicion,
+  Insignia,
+  SuperposicionServicio,
+} from '@ui';
 import { Segmentado } from '@ui/pesados';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -30,6 +39,7 @@ import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
 import { DevolucionPanel, TEXTO_OTRA_PESTANA } from './devolucion-panel';
 import { OperacionDeDinero, consultaDeOperacion } from './operacion-de-dinero';
+import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
 
@@ -44,11 +54,18 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 @Component({
   selector: 'app-documento-detalle',
   providers: [ReembolsosPorVer],
-  imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
+  imports: [Esqueleto, Aviso, Boton, CancelacionPanel, DevolucionPanel, EstadoFiscal, Insignia],
   template: `
     <div class="formulario">
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error-detalle>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error-detalle>
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-detalle (click)="cargar()">
+            Reintentar
+          </button>
+        </ui-aviso>
+      } @else if (!doc()) {
+        <ui-esqueleto tipo="lineas" [cantidad]="6" texto="Cargando el documento" />
       }
       @if (doc(); as d) {
         <p class="fila-acciones">
@@ -252,8 +269,20 @@ export class DocumentoDetalle {
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
   );
 
+  private readonly ref = inject(RefSuperposicion);
+  private readonly panelDeDevolucion = viewChild(DevolucionPanel);
+  private readonly panelDeCancelacion = viewChild(CancelacionPanel);
+
   constructor() {
+    guardarCierreDelPanel(this.ref, () => this.correccion()?.conCaptura() === true);
+    // Mientras una devolución o cancelación está saliendo no se cierra: su respuesta debe llegar aquí.
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () => !this.correccion()?.ocupado() && (guardia ? guardia() : true);
     void this.cargar();
+  }
+
+  private correccion(): DevolucionPanel | CancelacionPanel | undefined {
+    return this.panelDeDevolucion() ?? this.panelDeCancelacion();
   }
 
   /** Cancelada o devuelta por completo: ya no abre los paneles que cancelan o devuelven. */
@@ -282,7 +311,7 @@ export class DocumentoDetalle {
     const copia = this.reembolsosImpresos.has(operacion);
     this.reembolsosImpresos.add(operacion);
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', pagoIds);
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolsoVenta', pagoIds);
   }
 
   /** Ya consultado y quizá cerrado sin imprimir (IT-123, C7). */
@@ -295,7 +324,7 @@ export class DocumentoDetalle {
     const visto = this.porVer.de(d.id);
     const copia = visto?.abierto !== false;
     this.porVer.marcarAbierto(d.id);
-    abrirComprobante(this.superposicion, d.id, copia, 'reembolso', visto?.pagoIds);
+    abrirComprobante(this.superposicion, d.id, copia, 'reembolsoVenta', visto?.pagoIds);
   }
 
   /** El diario de dinero tiene un reembolso de este documento, de esta persona, sin resolver. */
@@ -344,6 +373,7 @@ export class DocumentoDetalle {
   }
 
   protected async cargar(): Promise<void> {
+    this.error.set(null);
     const r = await this.api.obtenerDocumento(this.datos.id);
     if (r.ok) {
       this.anotarPendiente(r.valor.id);
