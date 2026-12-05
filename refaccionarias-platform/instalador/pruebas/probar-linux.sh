@@ -96,6 +96,11 @@ ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$
 # Un MySQL en contenedor ve las conexiones con la IP del puente de Docker, no con 127.0.0.1: el usuario se crea para cualquier origen.
 [ "$MODO" = existente ] && [ -n "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] && ARGS+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" ); }
+# N-03: lo que debe admitir la autoridad para --direccion de la prueba (literales propios, no la función del instalador).
+nombres_de_prueba() {
+  { printf '%s\n' DNS:localhost "DNS:$NOMBRE_PRUEBA" IP:10.0.0.0/8 IP:127.0.0.0/8 IP:172.16.0.0/12 IP:192.168.0.0/16 IP:::1/128
+    case "$IP_PRUEBA" in 10.*|127.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;; *) printf 'IP:%s/32\n' "$IP_PRUEBA";; esac; } | LC_ALL=C sort -u
+}
 
 consulta() {
   local c; c="$(mktemp)"; chmod 600 "$c"
@@ -144,6 +149,23 @@ curl -fsS --max-time 10 "https://localhost:$PUERTO/api/v1/core/salud" | grep -q 
 cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
 "$V1/confiar-pc.sh" "$T/llave.pem" --si > /dev/null 2>&1 && falla "confiar-pc.sh aceptó una llave"; pasa "confiar-pc.sh rechaza un archivo con llave privada"
 "$(dirname "${BASH_SOURCE[0]}")/probar-confiar-pc-linux.sh" "$V1/confiar-pc.sh" || falla "pruebas de confiar-pc.sh (IN-3)"
+"$(dirname "${BASH_SOURCE[0]}")/probar-autoridad-linux.sh" "$V1" || falla "nombres de la autoridad local (N-03)"
+
+echo "== Autoridad local con nombres limitados y vencimiento (DEC-212, N-03 y N-04)"
+openssl x509 -in "$CA" -noout -text | grep -q 'X509v3 Name Constraints: critical' || falla "N-03: la autoridad instalada no limita sus nombres"
+[ "$(cat "$CARPETA/pki/autoridad-local.nombres")" = "$(nombres_de_prueba)" ] || falla "N-03: la lista guardada no es la de --direccion"
+openssl verify -CAfile "$CA" "$CARPETA/pki/servidor.crt" > /dev/null || falla "N-03: el certificado del servidor no valida contra su autoridad"
+hoja_ajena() {  # firma con la llave de la autoridad instalada un certificado para un sitio ajeno; 0 si valida
+  printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=www.ejemplo.com\n[ext]\nbasicConstraints=critical,CA:false\nsubjectAltName=DNS:www.ejemplo.com\n' > "$T/ajena.cnf"
+  openssl genrsa -out "$T/ajena.key" 2048 2> /dev/null
+  openssl req -new -key "$T/ajena.key" -out "$T/ajena.csr" -config "$T/ajena.cnf"
+  openssl x509 -req -in "$T/ajena.csr" -CA "$CA" -CAkey "$CARPETA/secretos/autoridad-local.key" -CAserial "$T/ajena.srl" -CAcreateserial -out "$T/ajena.crt" -days 1 -extfile "$T/ajena.cnf" -extensions ext 2> /dev/null
+  openssl verify -CAfile "$CA" "$T/ajena.crt" > /dev/null 2>&1
+}
+! hoja_ajena || falla "N-03: la autoridad instalada validó un sitio ajeno"
+pasa "N-03: la autoridad instalada solo admite la dirección dada, localhost y las IP locales; un sitio ajeno no valida"
+grep -q "Certificado del servidor vigente hasta el $(date -u -d "$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -enddate | cut -d= -f2)" +%F)" "$T/salida1.txt" || falla "N-04: la instalación no dijo hasta cuándo vale el certificado"
+pasa "N-04: la instalación dice hasta cuándo vale el certificado y cómo renovarlo"
 "$(dirname "${BASH_SOURCE[0]}")/probar-inicializacion-linux.sh" "$V1" || falla "inicialización de MySQL cortada (IN-4)"
 
 echo "== Secretos (AC3)"
@@ -213,6 +235,11 @@ instantanea > "$T/despues.txt"
 diff "$T/antes.txt" "$T/despues.txt" || falla "la reinstalación cambió archivos, el proceso o los datos"
 grep -q "no se cambian archivos" "$T/salida2.txt" && ! grep -q 'Código de activación' "$T/salida2.txt" || falla "la reinstalación debía avisar que no cambia nada y no emitir otro código"
 pasa "reinstalar la misma versión no cambia archivos, proceso, certificado ni datos"
+PKI_ANTES="$(sha256sum "$CARPETA"/pki/* "$CARPETA"/secretos/autoridad-local.* | sha256sum)"
+if instalar "$V1" --direccion "otro-nombre.prueba" > "$T/n03.txt" 2>&1; then falla "N-03: con una dirección que la autoridad no admite, no se negó"; fi
+grep -q "N-03" "$T/n03.txt" && grep -q -- "--renovar-autoridad" "$T/n03.txt" || { tail -5 "$T/n03.txt"; falla "N-03: la negativa no explica cómo renovar la autoridad"; }
+[ "$(sha256sum "$CARPETA"/pki/* "$CARPETA"/secretos/autoridad-local.* | sha256sum)" = "$PKI_ANTES" ] || falla "N-03: la negativa cambió la autoridad o el certificado"
+pasa "N-03: una dirección que la autoridad no admite se niega sin cambiar nada y dice cómo renovarla"
 
 echo "== Reinicio del proceso"
 kill -9 "$(systemctl show -p MainPID --value "$SERVICIO.service")"
@@ -370,6 +397,24 @@ instalar "$T/v5/p" > "$T/reinstalada2.txt" 2>&1 || { tail -30 "$T/reinstalada2.t
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras reinstalar el servicio no responde"
 pasa "IT-155: desinstalar con una actualización cortada no atrapa la reinstalación y no borra respaldos"
 
+echo "== Autoridad creada antes de DEC-212 y su renovación (N-03)"
+# Una autoridad sin límite de nombres (como las de antes): se conserva y se avisa; solo --renovar-autoridad la reemplaza.
+openssl genrsa -out "$CARPETA/secretos/autoridad-local.key" 3072 2> /dev/null
+openssl req -x509 -new -key "$CARPETA/secretos/autoridad-local.key" -sha256 -days 3650 -out "$CA" -subj "/CN=Autoridad local - Sucursal de prueba" \
+  -addext "basicConstraints=critical,CA:true,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash"
+rm -f "$CARPETA/pki/autoridad-local.nombres" "$CARPETA/pki/servidor.pfx"
+HUELLA_VIEJA="$(openssl x509 -in "$CA" -noout -fingerprint -sha256)"
+instalar "$T/v5/p" > "$T/vieja.txt" 2>&1 || { tail -20 "$T/vieja.txt"; falla "N-03: con una autoridad anterior la reinstalación falló"; }
+grep -q "sin límite de nombres" "$T/vieja.txt" || falla "N-03: no avisó que la autoridad anterior no limita sus nombres"
+[ "$(openssl x509 -in "$CA" -noout -fingerprint -sha256)" = "$HUELLA_VIEJA" ] && [ ! -e "$CARPETA/pki/autoridad-local.nombres" ] || falla "N-03: la autoridad anterior se reemplazó sin pedirlo"
+pasa "N-03: una autoridad anterior sin límite se conserva y se avisa (no se reemplaza en silencio)"
+instalar "$T/v5/p" --renovar-autoridad > "$T/renovada.txt" 2>&1 || { tail -20 "$T/renovada.txt"; falla "N-03: --renovar-autoridad falló"; }
+grep -q "la autoridad local es NUEVA" "$T/renovada.txt" || falla "N-03: no avisó que hay que volver a confiar en cada PC"
+[ "$(openssl x509 -in "$CA" -noout -fingerprint -sha256)" != "$HUELLA_VIEJA" ] || falla "N-03: --renovar-autoridad no cambió la autoridad"
+openssl x509 -in "$CA" -noout -text | grep -q 'X509v3 Name Constraints: critical' || falla "N-03: la autoridad renovada no limita sus nombres"
+curl -fsS --cacert "$CA" --connect-to "$NOMBRE_PRUEBA:$PUERTO:127.0.0.1:$PUERTO" "https://$NOMBRE_PRUEBA:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "N-03: el servidor no responde con la autoridad renovada"
+pasa "N-03: --renovar-autoridad crea una autoridad limitada, emite el certificado y avisa que hay que repetir confiar-pc"
+
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
 systemctl is-active --quiet "$SERVICIO.service" && falla "el servicio sigue activo"
@@ -425,6 +470,19 @@ grep -q "AVISO: la base" "$T/confirmada.txt" || falla "§5.1: con confirmación 
 [ "$(conteos)" = "$CONTEOS" ] || falla "§5.1: instalar sobre la misma sucursal duplicó la organización, la empresa o la sucursal ($(conteos) y eran $CONTEOS)"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "§5.1: tras confirmar el servicio no responde"
 pasa "§5.1: la misma sucursal sigue solo con la confirmación, sin duplicar sus datos"
+consulta "INSERT INTO core_prueba_buena VALUES (11)" || falla "N-01: no se pudo preparar el dato de la prueba"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
+echo "== Instalación nueva sobre una base con datos: respaldo antes de migrar (DEC-212, N-01)"
+variante "$T/v5/p" "$VER1-h" "$T/v8/p" "9006_prueba_n01_antes.sql=CREATE TABLE core_prueba_n01 (id INT PRIMARY KEY) ENGINE=InnoDB;" "9007_prueba_falla.sql=ESTO NO ES SQL;"
+if instalar "$T/v8/p" --confirmo-base-con-datos > "$T/n01.txt" 2>&1; then falla "N-01: la instalación con migración rota terminó bien"; fi
+grep -q "N-01: la base '$BASE' ya tiene datos; respaldo antes de migrar" "$T/n01.txt" && grep -q "Las migraciones fallaron; la base '$BASE' se devolvió" "$T/n01.txt" || { tail -20 "$T/n01.txt"; falla "N-01: no respaldó antes de migrar ni devolvió la base"; }
+RESPALDO_N01="$(sed -n "s/.*respaldo antes de migrar: //p" "$T/n01.txt" | head -1)"
+[ -s "$RESPALDO_N01" ] && gunzip -c "$RESPALDO_N01" | grep -q "core_prueba_buena" || falla "N-01: el respaldo previo no está o no tiene la base"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_n01'")" = 0 ] || falla "N-01: la base quedó a medias con lo que alcanzó la migración fallida"
+[ "$(consulta "SELECT id FROM core_prueba_buena")" = 11 ] && [ "$(conteos)" = "$CONTEOS" ] || falla "N-01: la base devuelta no conserva sus datos"
+instalar "$T/v5/p" > "$T/n01b.txt" 2>&1 || { tail -30 "$T/n01b.txt"; falla "N-01: tras devolver la base, repetir con una versión buena falló"; }
+[ "$(consulta "SELECT id FROM core_prueba_buena")" = 11 ] || falla "N-01: la repetición perdió los datos"
+pasa "N-01: sobre una base con datos se respalda antes de migrar; si la migración falla, la base vuelve a como estaba y se puede repetir"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
 variante "$T/v5/p" "$VER1-g" "$T/v7/p" "9006_prueba_falla.sql=ESTO NO ES SQL;"
 if instalar "$T/v7/p" --base-datos "$MEDIA" > "$T/media.txt" 2>&1; then falla "la instalación limpia con migración rota terminó bien"; fi

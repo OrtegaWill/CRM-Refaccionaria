@@ -254,6 +254,59 @@ try {
     $rechazo = $false; try { & (Join-Path $V1 'confiar-pc.ps1') -Archivo $llave -Si | Out-Null } catch { $rechazo = $true }
     Afirmar $rechazo 'confiar-pc.ps1 rechaza un archivo con llave privada'
 
+    Write-Host '== Autoridad local con nombres limitados y vencimiento (DEC-212, N-03 y N-04)'
+    $venceCert = (Certificado-DePem (Join-Path $Carpeta 'pki\servidor.crt')).NotAfter.ToUniversalTime().ToString('yyyy-MM-dd')
+    Afirmar ($script:UltimaSalida -match "Certificado del servidor vigente hasta el $venceCert") 'N-04: la instalación dice hasta cuándo vale el certificado y cómo renovarlo'
+    # Literales propios (L4): lo que debe admitir la autoridad para -Direccion localhost.
+    $nombresEsperados = 'DNS:localhost|IP:10.0.0.0/8|IP:127.0.0.0/8|IP:172.16.0.0/12|IP:192.168.0.0/16|IP:::1/128'
+    $nombresCa = Join-Path $Carpeta 'pki\autoridad-local.nombres'
+    Afirmar ((([IO.File]::ReadAllLines($nombresCa) | Where-Object { $_ }) -join '|') -ceq $nombresEsperados) 'N-03: la autoridad guarda la lista de nombres que admite'
+    $extNc = (Certificado-DePem $ca).Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.30' }
+    Afirmar ($extNc -and $extNc.Critical) 'N-03: la autoridad lleva la restricción de nombres, crítica'
+    $caConLlave = New-Object Security.Cryptography.X509Certificates.X509Certificate2 (Join-Path $Carpeta 'secretos\autoridad-local.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\autoridad-local.clave.dpapi'))
+    function Hoja-Valida([string]$Nombre) {  # firma con la autoridad instalada un certificado para $Nombre y dice si la cadena valida (la autoridad ya es de confianza)
+        $rsaHoja = [Security.Cryptography.RSA]::Create(2048)
+        $req = New-Object Security.Cryptography.X509Certificates.CertificateRequest -ArgumentList "CN=$Nombre", $rsaHoja, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+        $sab = New-Object Security.Cryptography.X509Certificates.SubjectAlternativeNameBuilder; $sab.AddDnsName($Nombre); $req.CertificateExtensions.Add($sab.Build())
+        $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
+        $hoja = $req.Create($caConLlave, [DateTimeOffset]::UtcNow.AddMinutes(-5), [DateTimeOffset]::UtcNow.AddDays(1), $serie)
+        $cadena = New-Object Security.Cryptography.X509Certificates.X509Chain
+        $cadena.ChainPolicy.RevocationMode = [Security.Cryptography.X509Certificates.X509RevocationMode]::NoCheck
+        $bien = $cadena.Build($hoja)
+        Write-Host "   cadena de ${Nombre}: $(($cadena.ChainStatus | ForEach-Object { $_.Status }) -join ', ')"
+        return $bien
+    }
+    Afirmar (Hoja-Valida 'localhost') 'N-03: un certificado para un nombre admitido valida en el almacén de Windows'
+    Afirmar (-not (Hoja-Valida 'www.ejemplo.com')) 'N-03: un certificado para un sitio ajeno, firmado por la autoridad, NO valida'
+    $pkiAntes = (Get-ChildItem (Join-Path $Carpeta 'pki'), (Join-Path $Carpeta 'secretos') -File | Where-Object { $_.Name -match 'autoridad|servidor' } | ForEach-Object { (Get-FileHash $_.FullName).Hash }) -join ','
+    $mensaje = ''; try { Instalar $V1 @{ Direccion = 'otro-nombre.prueba' } } catch { $mensaje = "$_" }
+    Set-Location $T
+    Afirmar ($mensaje -match 'N-03' -and $mensaje -match 'RenovarAutoridad') "N-03: una dirección que la autoridad no admite se niega y dice cómo renovarla ($mensaje)"
+    $pkiDespues = (Get-ChildItem (Join-Path $Carpeta 'pki'), (Join-Path $Carpeta 'secretos') -File | Where-Object { $_.Name -match 'autoridad|servidor' } | ForEach-Object { (Get-FileHash $_.FullName).Hash }) -join ','
+    Afirmar ($pkiAntes -ceq $pkiDespues) 'N-03: la negativa no cambia la autoridad ni el certificado'
+    # Una autoridad sin límite de nombres (como las de antes de DEC-212): se conserva y se avisa; solo -RenovarAutoridad la reemplaza.
+    $rsaVieja = [Security.Cryptography.RSA]::Create(3072)
+    $reqVieja = New-Object Security.Cryptography.X509Certificates.CertificateRequest -ArgumentList 'CN=Autoridad local - Sucursal de prueba', $rsaVieja, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    $reqVieja.CertificateExtensions.Add((New-Object Security.Cryptography.X509Certificates.X509BasicConstraintsExtension -ArgumentList $true, $true, 0, $true))
+    $reqVieja.CertificateExtensions.Add((New-Object Security.Cryptography.X509Certificates.X509KeyUsageExtension -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'KeyCertSign, CrlSign'), $true))
+    $reqVieja.CertificateExtensions.Add((New-Object Security.Cryptography.X509Certificates.X509SubjectKeyIdentifierExtension -ArgumentList $reqVieja.PublicKey, $false))
+    $vieja = $reqVieja.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddYears(10))
+    [IO.File]::WriteAllBytes((Join-Path $Carpeta 'secretos\autoridad-local.pfx'), $vieja.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, (Leer-Protegido (Join-Path $Carpeta 'secretos\autoridad-local.clave.dpapi'))))
+    [IO.File]::WriteAllText($ca, (Certificado-APem $vieja))
+    Remove-Item -LiteralPath $nombresCa, (Join-Path $Carpeta 'pki\servidor.pfx') -Force
+    $huellaVieja = Huella-Formato (Certificado-DePem $ca)
+    Instalar $V1
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -match 'sin límite de nombres' -and (Huella-Formato (Certificado-DePem $ca)) -eq $huellaVieja -and -not (Test-Path -LiteralPath $nombresCa)) 'N-03: una autoridad anterior sin límite se conserva y se avisa (no se reemplaza en silencio)'
+    Instalar $V1 @{ RenovarAutoridad = $true }
+    Set-Location $T
+    $nueva = Certificado-DePem $ca
+    Afirmar ($script:UltimaSalida -match 'la autoridad local es NUEVA' -and (Huella-Formato $nueva) -ne $huellaVieja -and ($nueva.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.30' -and $_.Critical })) 'N-03: -RenovarAutoridad crea una autoridad limitada y avisa que hay que repetir confiar-pc'
+    Afirmar (Salud) 'N-03: el servidor responde con la autoridad renovada'
+    & (Join-Path $V1 'confiar-pc.ps1') -Archivo $ca -Si | Out-Null
+    $r = Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing
+    Afirmar ($r.Content -match '"estado":"ok"') 'N-03: con la autoridad renovada y limitada, Windows abre la aplicación sin advertencias'
+
     Write-Host '== Secretos (AC3)'
     $tipos = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Paquete).Path).Entries.FullName | Where-Object { $_ -match '\.(pfx|key|pem|env)$|appsettings\.' }
     Afirmar (-not $tipos) 'el paquete no lleva archivos de secretos'
@@ -267,6 +320,14 @@ try {
     Afirmar (-not $reg) 'ni la contraseña de MySQL ni el código de activación quedaron en el registro'
     $acl = (Get-Acl (Join-Path $Carpeta 'secretos')).Access | ForEach-Object { $_.IdentityReference.Value }
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
+    # DEC-212 (N-02): la raíz corta la herencia de la unidad; programas, base y registro solo los abren SYSTEM, Administradores y la cuenta del servicio.
+    $aclRaiz = Get-Acl $Carpeta
+    $quienesRaiz = @($aclRaiz.GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar ($aclRaiz.AreAccessRulesProtected -and ($quienesRaiz -join ',') -eq 'S-1-5-18,S-1-5-19,S-1-5-32-544') "N-02: la carpeta raíz no hereda permisos y solo la abren SYSTEM, Administradores y la cuenta del servicio ($($quienesRaiz -join ','))"
+    foreach ($sub in @('servidor', 'mysql', 'datos', 'registro', 'migraciones', 'wwwroot')) {
+        $quienesSub = @((Get-Acl (Join-Path $Carpeta $sub)).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+        Afirmar (-not ($quienesSub | Where-Object { $_ -notin @('S-1-5-18', 'S-1-5-19', 'S-1-5-32-544') })) "N-02: $sub solo lo abren SYSTEM, Administradores y la cuenta del servicio ($($quienesSub -join ','))"
+    }
     Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
 
     Write-Host '== Llave maestra de los secretos (SPEC-FIS-001 6.1 punto 14, C3)'
@@ -292,6 +353,29 @@ try {
     $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
     Afirmar ($m.Codigo -eq 0) 'migrar convierte una cuenta con todo a nivel de base'
     Verificar-Limitada 'tras convertir desde una sola cuenta'
+
+    Write-Host '== IN-5: traslado de permisos de una sola cuenta a dos (revisión de IT-242)'
+    # Como una instalación de una sola cuenta: la de migrar no existe y la de operar tiene todo sobre el nombre SIN escapar, que con el guion bajo
+    # como comodín alcanza a una base parecida. Preparar-Base debe pasar lo que tiene al nombre escapado y quitarle el amplio.
+    $cnfRaizIn5 = Join-Path $T 'raiz-in5.cnf'
+    [IO.File]::WriteAllText($cnfRaizIn5, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=root`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi'))`n")
+    $mysqlIn5 = Join-Path $Carpeta 'mysql\bin\mysql.exe'
+    function Raiz-In5([string]$Sql) { $r = Consultar-Sql $cnfRaizIn5 $mysqlIn5 $Sql $T; if ($r.Codigo -ne 0) { throw "raíz falló: $($r.Salida)" }; return $r.Salida }
+    $vecina = $base.Replace('_', 'a')
+    [void](Raiz-In5 ("CREATE DATABASE IF NOT EXISTS ``$vecina``; DROP USER IF EXISTS 'plataforma_mig'@'localhost', 'plataforma_mig'@'127.0.0.1';" + `
+        " GRANT ALL PRIVILEGES ON ``$base``.* TO 'plataforma_app'@'localhost', 'plataforma_app'@'127.0.0.1';"))
+    Afirmar ((ConsultaApp "CREATE TABLE ``$vecina``.antes (id INT)").Codigo -eq 0) 'IN-5: el caso de partida reproduce el permiso demasiado amplio'
+    Instalar $V1
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -match "Creando la base '$base'") 'IN-5: con la cuenta de migrar ausente, el instalador prepara las dos cuentas'
+    Afirmar ((ConsultaApp "CREATE TABLE ``$vecina``.intrusa (id INT)").Codigo -ne 0) 'IN-5: tras el traslado la cuenta de operar no alcanza la base parecida'
+    $sinEscapar = (Raiz-In5 "SELECT COUNT(*) FROM mysql.db WHERE User = 'plataforma_app' AND Db = '$base'").Trim()
+    Afirmar ($sinEscapar -eq '0') 'IN-5: la cuenta de operar ya no tiene permisos sobre el nombre sin escapar'
+    Afirmar ((ConsultaApp 'SELECT COUNT(*) FROM core_bitacora').Codigo -eq 0) 'IN-5: la cuenta de operar conserva su acceso a la base'
+    $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
+    Afirmar ($m.Codigo -eq 0) 'IN-5: migrar converge tras el traslado'
+    Verificar-Limitada 'tras el traslado de una sola cuenta'
+    [void](Raiz-In5 "DROP DATABASE IF EXISTS ``$vecina``;")
 
     Write-Host '== Reinstalación idempotente (AC1)'
     $antes = Instantanea
@@ -513,6 +597,23 @@ try {
     Afirmar ($script:UltimaSalida -match 'AVISO: la base') '5.1: con confirmación avisa y sigue'
     Afirmar ((Conteos) -eq $conteos) '5.1: instalar sobre la misma sucursal no duplica organización, empresa ni sucursal'
     Afirmar (Salud) '5.1: tras confirmar el servicio responde'
+    [void](Consulta 'INSERT INTO core_prueba_buena VALUES (11)')
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Write-Host '== Instalación nueva sobre una base con datos: respaldo antes de migrar (DEC-212, N-01)'
+    Variante (Join-Path $T 'v5') "$ver1-n01" (Join-Path $T 'v9') @{ '9006_prueba_n01_antes.sql' = 'CREATE TABLE core_prueba_n01 (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9007_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    $previosN01 = @(Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter '*-antes-de-instalar.sql.gz' | ForEach-Object { $_.FullName })
+    # Si el instalador termina con error, Instalar no alcanza a guardar su salida: el mensaje viene de la excepción y el respaldo se busca en la carpeta.
+    $mensaje = ''; try { Instalar (Join-Path $T 'v9') @{ ConfirmoBaseConDatos = $true } } catch { $mensaje = "$_" }
+    Set-Location $T
+    Afirmar ($mensaje -match "Las migraciones fallaron; la base '$base' se devolvió") "N-01: al fallar la migración, devolvió la base ($mensaje)"
+    $nuevosN01 = @(Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter '*-antes-de-instalar.sql.gz' | Where-Object { $previosN01 -notcontains $_.FullName })
+    Afirmar ($nuevosN01.Count -eq 1 -and (Leer-Gz $nuevosN01[0].FullName).Contains('core_prueba_buena')) 'N-01: respaldó la base, con sus datos, antes de migrar'
+    Afirmar ($mensaje.Contains($nuevosN01[0].FullName)) 'N-01: el error dice dónde quedó el respaldo'
+    Afirmar ((Existe-Tabla 'core_prueba_n01') -eq '0') 'N-01: la base no quedó a medias con lo que alcanzó la migración fallida'
+    Afirmar ((Consulta 'SELECT id FROM core_prueba_buena').Trim() -eq '11' -and (Conteos) -eq $conteos) 'N-01: la base devuelta conserva sus datos'
+    Instalar (Join-Path $T 'v5')
+    Set-Location $T
+    Afirmar ((Salud) -and (Consulta 'SELECT id FROM core_prueba_buena').Trim() -eq '11') 'N-01: tras devolver la base, repetir con una versión buena funciona sin perder datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
     $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
