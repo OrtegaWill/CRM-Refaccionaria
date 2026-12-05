@@ -30,6 +30,61 @@ public static class ErroresFinanzas
     public const string AbonoYaRevertido = "fin.abono.ya_revertido";
     public const string AbonoSaldoFavorUsado = "fin.abono.saldo_favor_usado";
 
+    public const string SaldoInicialTransicionInvalida = "fin.saldo_inicial.transicion_invalida";
+    public const string SaldoInicialOperacionRepetida = "fin.saldo_inicial.operacion_repetida";
+    public const string SaldoInicialArchivoNoValido = "fin.saldo_inicial.archivo_no_valido";
+    public const string SaldoInicialArchivoDemasiadoGrande = "fin.saldo_inicial.archivo_demasiado_grande";
+    public const string SaldoInicialSimulacionRequerida = "fin.saldo_inicial.simulacion_requerida";
+    public const string SaldoInicialSimulacionObsoleta = "fin.saldo_inicial.simulacion_obsoleta";
+    public const string SaldoInicialTotalesRequeridos = "fin.saldo_inicial.totales_requeridos";
+    public const string SaldoInicialTotalesNoCuadran = "fin.saldo_inicial.totales_no_cuadran";
+    public const string SaldoInicialConErrores = "fin.saldo_inicial.con_errores";
+    public const string SaldoInicialConAplicaciones = "fin.saldo_inicial.con_aplicaciones";
+    public const string SaldoInicialFechaCorteNoValida = "fin.saldo_inicial.fecha_corte_no_valida";
+
+    // Errores por fila del archivo (SPEC-FIN-001 §14.6).
+    public const string SaldoInicialClienteNoEncontrado = "fin.saldo_inicial.cliente_no_encontrado";
+    public const string SaldoInicialFechaPosteriorAlCorte = "fin.saldo_inicial.fecha_posterior_al_corte";
+    public const string SaldoInicialVenceAnterior = "fin.saldo_inicial.vence_anterior";
+    public const string SaldoInicialReferenciaRepetida = "fin.saldo_inicial.referencia_repetida";
+    public const string SaldoInicialYaCargado = "fin.saldo_inicial.ya_cargado";
+
+    public static ErrorRegla ArchivoDeSaldosNoValido(string mensaje) => new(SaldoInicialArchivoNoValido, mensaje);
+
+    public static ErrorRegla ArchivoDeSaldosDemasiadoGrande() => new(SaldoInicialArchivoDemasiadoGrande, "El archivo pasa de 5,000 filas o de 5 MB: divídalo en varios archivos.");
+
+    public static ErrorRegla SimulacionDeSaldosRequerida() => new(SaldoInicialSimulacionRequerida, "Para aplicar hace falta la huella de una simulación de este archivo (SPEC-FIN-001 §14 R10).");
+
+    public static ErrorRegla SimulacionDeSaldosObsoleta() =>
+        new(SaldoInicialSimulacionObsoleta, "La huella no corresponde a una simulación sin errores de este archivo con esta fecha de corte: simule otra vez.");
+
+    public static ErrorRegla TotalesDeControlRequeridos() => new(SaldoInicialTotalesRequeridos, "Para aplicar hay que capturar el total por cobrar y el total a favor del sistema anterior.");
+
+    public static ErrorRegla TotalesDeControlNoCuadran(object calculado, object esperado) =>
+        new(SaldoInicialTotalesNoCuadran, "Los totales de control no coinciden con la suma del archivo (SPEC-FIN-001 §14 R11).")
+        {
+            Datos = new Dictionary<string, object?> { ["calculado"] = calculado, ["esperado"] = esperado },
+        };
+
+    public static ErrorRegla SaldosInicialesConErrores(Guid cargaId, object errores) =>
+        new(SaldoInicialConErrores, "El archivo tiene filas con error: no se escribió ninguna partida.")
+        {
+            Datos = new Dictionary<string, object?> { ["cargaId"] = cargaId, ["errores"] = errores },
+        };
+
+    public static ErrorRegla SaldoInicialConAplicacionesVigentes(object pendientes) =>
+        new(SaldoInicialConAplicaciones, "Ya se aplicó algo sobre estos saldos: primero hay que revertirlo (SPEC-FIN-001 §14 R9).")
+        {
+            Datos = new Dictionary<string, object?> { ["pendientes"] = pendientes },
+        };
+
+    public static ErrorRegla FechaDeCorteNoValida() => new(SaldoInicialFechaCorteNoValida, "La fecha de corte no puede ser posterior a hoy.");
+
+    public static ErrorRegla TransicionDeSaldoInicial() => new(SaldoInicialTransicionInvalida, "Solo se revierte una carga aplicada o una partida que no esté ya revertida.");
+
+    public static ErrorRegla OperacionDeSaldoRepetida(object carga) =>
+        new(SaldoInicialOperacionRepetida, "Esa operación de reversa ya está registrada.") { Datos = new Dictionary<string, object?> { ["carga"] = carga } };
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(DatosInvalidosCodigo, "Hay datos que no cumplen las validaciones (SPEC-FIN-001 §7).", detalle);
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);

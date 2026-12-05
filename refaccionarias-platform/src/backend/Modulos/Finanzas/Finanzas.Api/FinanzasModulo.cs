@@ -30,6 +30,9 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<ValidacionDeCliente>();
         servicios.AddScoped<AdministrarLineasDeCredito>();
         servicios.AddScoped<ConsultarFinanzas>();
+        servicios.AddScoped<CargarSaldosIniciales>();
+        servicios.AddScoped<ConsultarSaldosIniciales>();
+        servicios.AddScoped<RevertirSaldosIniciales>();
         servicios.AddScoped<TareasDeFinanzas>();
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeFinanzas>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeFinanzasAbiertos>();
@@ -49,5 +52,6 @@ public sealed class FinanzasModulo : IModulo
         ArgumentNullException.ThrowIfNull(grupo);
         RutasDeCreditos.Mapear(grupo);
         RutasDeConsultas.Mapear(grupo);
+        RutasDeSaldosIniciales.Mapear(grupo);
     }
 }
