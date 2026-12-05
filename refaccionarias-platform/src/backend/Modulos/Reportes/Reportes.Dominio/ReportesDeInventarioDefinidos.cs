@@ -24,7 +24,10 @@ public static class ReportesDeInventarioDefinidos
         new Dictionary<string, IReadOnlyList<ColumnaDeReporte>> { [string.Empty] = columnas };
 
     private static DefinicionDeReporte Definir(string clave, string titulo, TiempoDeReporte tiempo, IEnumerable<FiltroDeReporte> extra, IReadOnlyList<ColumnaDeReporte> columnas, string orden, params string[] totales) =>
-        new(clave, titulo, "Inventario", Modulo, tiempo, PermisosDeReportes.InventarioConsultar, null, [.. extra, .. FiltrosComunes], [], string.Empty, Unica(columnas), orden, null, [.. TotalDeReporte.Sumas(totales)]);
+        new(clave, titulo, "Inventario", Modulo, tiempo, PermisosDeReportes.InventarioConsultar, null, [.. extra, .. FiltrosComunes], [], string.Empty, Unica(columnas), orden, null, [.. totales.Select(Total)]);
+
+    // «Productos sin costo» cuenta productos distintos: se pide con todas las sucursales juntas, no se suma.
+    private static TotalDeReporte Total(string clave) => clave == "sinCosto" ? TotalDeReporte.DeTodo(clave) : TotalDeReporte.Suma(clave);
 
     private static readonly FiltroDeReporte Desde = new("desde", "Desde", "fecha", true);
     private static readonly FiltroDeReporte Hasta = new("hasta", "Hasta", "fecha", true);

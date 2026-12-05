@@ -497,11 +497,23 @@ public sealed class DevolverVenta(
                 return Resultado.Fallo<Preparada>(ErroresVentas.SinAlmacenNoVendible($"lineas[{i}].almacenId"));
             }
 
-            // El almacén de regreso debe seguir activo: si se desactivó después de vender, se pide otro en la línea.
+            // El almacén de regreso debe seguir activo (si se desactivó después de vender, se pide otro en la línea) y ser del tipo que pide el destino
+            // (SPEC-VEN-003 §5.1), venga de la línea, del parámetro o de la salida: una pieza no vendible nunca entra a existencia de venta, ni al revés.
             var regreso = p.Destino is DestinoDeDevolucion.NoVendible ? p.AlmacenId ?? noVendible : p.AlmacenId ?? linea.AlmacenId;
-            if (regreso is { } elegido && await almacenes.ObtenerAsync(cancelacion) is { } deAlmacenes && await deAlmacenes.ObtenerAsync(elegido, cancelacion) is not { Activo: true })
+            if (regreso is { } elegido && await almacenes.ObtenerAsync(cancelacion) is { } deAlmacenes)
             {
-                return Resultado.Fallo<Preparada>(ErroresVentas.AlmacenDeRegresoInactivo($"lineas[{i}].almacenId"));
+                var almacen = await deAlmacenes.ObtenerAsync(elegido, cancelacion);
+                if (almacen is not { Activo: true })
+                {
+                    return Resultado.Fallo<Preparada>(ErroresVentas.AlmacenDeRegresoInactivo($"lineas[{i}].almacenId"));
+                }
+
+                if (almacen.Vendible != (p.Destino is DestinoDeDevolucion.Vendible))
+                {
+                    return Resultado.Fallo<Preparada>(ErroresVentas.DestinoNoValido($"lineas[{i}].almacenId", p.Destino is DestinoDeDevolucion.Vendible
+                        ? "El destino vendible pide un almacén de venta: indica en la línea un almacén vendible."
+                        : "El destino noVendible pide un almacén no vendible: indica uno en la línea o avisa al administrador para revisar el configurado."));
+                }
             }
 
             destinos.Add((p.Destino, p.Destino is DestinoDeDevolucion.NoVendible ? p.AlmacenId ?? noVendible : p.AlmacenId));

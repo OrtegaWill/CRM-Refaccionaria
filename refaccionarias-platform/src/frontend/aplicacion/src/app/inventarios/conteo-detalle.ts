@@ -771,17 +771,28 @@ export class ConteoDetalle {
   private encolar(codigo: string, reemplazo: number | undefined): void {
     const epoca = this.epoca;
     this.leyendo.update((n) => n + 1);
+    // Un fallo inesperado no detiene la cola ni deja el contador de lecturas en marcha (IT-324).
     this.cola = this.cola.then(async () => {
       if (epoca !== this.epoca) return;
-      const p = await this.buscarProducto(codigo).catch(() => ({ motivo: 'No se pudo buscar.' }));
-      if (epoca !== this.epoca) return;
-      if ('motivo' in p) {
+      try {
+        const p = await this.buscarProducto(codigo).catch(() => ({ motivo: 'No se pudo buscar.' }));
+        if (epoca !== this.epoca) return;
+        if ('motivo' in p) {
+          const id = ++this.numeroDeLectura;
+          this.noAgregadas.update((l) => [...l, { id, codigo, reemplazo, motivo: p.motivo }]);
+        } else {
+          this.agregarLectura(p, reemplazo);
+        }
+      } catch {
+        if (epoca !== this.epoca) return;
         const id = ++this.numeroDeLectura;
-        this.noAgregadas.update((l) => [...l, { id, codigo, reemplazo, motivo: p.motivo }]);
-      } else {
-        this.agregarLectura(p, reemplazo);
+        this.noAgregadas.update((l) => [
+          ...l,
+          { id, codigo, reemplazo, motivo: 'No se pudo agregar la lectura.' },
+        ]);
+      } finally {
+        if (epoca === this.epoca) this.leyendo.update((n) => n - 1);
       }
-      this.leyendo.update((n) => n - 1);
     });
   }
 

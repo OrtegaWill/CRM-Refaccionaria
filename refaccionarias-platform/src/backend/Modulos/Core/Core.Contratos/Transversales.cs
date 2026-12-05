@@ -80,11 +80,11 @@ public interface IProcesosAbiertos
 /// <summary>Dónde se ve el archivo de una entidad (DEC-212, N-11): en toda la empresa o solo en la sucursal que lo subió.</summary>
 public enum AlcanceDeArchivos
 {
-    /// <summary>La entidad es de la empresa: su archivo se ve y se descarga desde cualquier sucursal de la empresa.</summary>
-    Empresa,
+    /// <summary>La entidad es de sucursal: su archivo solo se ve en la sucursal que lo subió. Es el valor 0: un alcance sin asignar no amplía quién ve.</summary>
+    Sucursal = 0,
 
-    /// <summary>La entidad es de sucursal: su archivo solo se ve en la sucursal que lo subió.</summary>
-    Sucursal,
+    /// <summary>La entidad es de la empresa: su archivo se ve y se descarga desde cualquier sucursal de la empresa.</summary>
+    Empresa = 1,
 }
 
 /// <summary>

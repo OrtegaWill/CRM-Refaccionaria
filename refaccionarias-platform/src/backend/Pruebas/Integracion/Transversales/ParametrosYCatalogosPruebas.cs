@@ -204,6 +204,26 @@ public sealed class ParametrosYCatalogosPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_001_la_moneda_que_usa_otra_empresa_con_la_misma_clave_propia_no_impide_desactivar_la_mia()
+    {
+        var (e, token) = await EscenarioAsync();
+        using var _e = e;
+        var propia = await e.PublicarAsync("/api/v1/core/catalogos/monedas", token, new { clave = "XTS", descripcion = "Moneda de prueba" });
+        Assert.Equal(HttpStatusCode.Created, propia.Estado);
+        var id = propia.Propiedad("id")!;
+
+        // Otra empresa del servidor tiene su propia moneda con la misma clave y la usa como la suya.
+        await e.EjecutarAsync(
+            "INSERT INTO core_moneda (id, empresa_id, clave, descripcion, creado_en) VALUES "
+            + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'XTS', 'Moneda ajena de prueba', UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync($"UPDATE core_empresa SET moneda = 'XTS' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')");
+
+        var baja = await e.ReemplazarAsync($"/api/v1/core/catalogos/monedas/{id}", token, new { clave = "XTS", descripcion = "Moneda de prueba", activo = false, version = 1 });
+
+        Assert.Equal(HttpStatusCode.OK, baja.Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT021_10_la_lista_de_usuarios_busca_por_nombre_o_por_nombre_de_acceso()
     {
         var (e, token) = await EscenarioAsync();
