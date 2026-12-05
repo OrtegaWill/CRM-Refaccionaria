@@ -7,7 +7,7 @@ import { ColumnaTabla, Segmentado } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
 import { ResumenVigente } from '../inventarios/lista-inv-resumen';
-import { importeFin } from './comun-fin';
+import { MARCA_DE_SALDO_INICIAL, ORIGEN_SALDO_INICIAL, importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
 type Vista = 'con' | 'todos';
@@ -77,7 +77,7 @@ export class SaldosFavor {
       clave: 'origen',
       encabezado: 'Origen',
       peso: 2,
-      valor: (s) => ORIGENES[s.origen.tipo] ?? s.origen.tipo,
+      valor: (s) => origenDeSaldo(s),
     },
     { clave: 'creado', encabezado: 'Desde', valor: (s) => mostrarFecha(s.creadoEn) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (s) => importeFin(s.importe) },
@@ -109,6 +109,13 @@ export class SaldosFavor {
       (v) => (v as ListaDeSaldosFavor).saldoTotal,
     );
   };
+}
+
+/** Un saldo a favor inicial lleva su marca y la referencia del sistema anterior (SPEC-FIN-001 §14.4). */
+function origenDeSaldo(s: SaldoFavor): string {
+  if (s.origen.tipo !== ORIGEN_SALDO_INICIAL) return ORIGENES[s.origen.tipo] ?? s.origen.tipo;
+  const r = s.referenciaAnterior;
+  return r ? `${MARCA_DE_SALDO_INICIAL} · ${r}` : MARCA_DE_SALDO_INICIAL;
 }
 
 /** Cómo se dice de dónde viene un saldo; un origen que otro módulo agregue se muestra tal cual, sin inventarle nombre. */

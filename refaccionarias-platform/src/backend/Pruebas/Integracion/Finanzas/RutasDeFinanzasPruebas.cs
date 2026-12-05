@@ -125,7 +125,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(Esperados("datos", "pagina", "tamano", "total"), Nombres(lista.Cuerpo));
         var primero = lista.Cuerpo.GetProperty("datos")[0];
         Assert.Equal(
-            Esperados("id", "terceroId", "documentoVentaId", "folio", "fechaDocumento", "importe", "saldo", "vence", "vencido", "diasVencido", "estado", "sucursalId", "aplicaciones"), Nombres(primero));
+            Esperados("id", "terceroId", "documentoVentaId", "folio", "fechaDocumento", "importe", "saldo", "vence", "vencido", "diasVencido", "estado", "sucursalId", "aplicaciones", "origen"), Nombres(primero));
         Assert.Equal("S1V-0001", primero.GetProperty("folio").GetString());
         Assert.Equal(0m, primero.GetProperty("saldo").GetDecimal());
         Assert.Equal("saldado", primero.GetProperty("estado").GetString());

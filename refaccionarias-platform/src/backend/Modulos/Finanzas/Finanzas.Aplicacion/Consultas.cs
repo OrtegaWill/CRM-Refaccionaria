@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -11,12 +12,20 @@ namespace Plataforma.Finanzas.Aplicacion;
 public sealed record AplicacionDeDocumentoDto(Guid Id, string Tipo, Guid OrigenId, decimal Importe, DateTimeOffset CreadoEn, Guid? CompensaAId);
 
 public sealed record DocumentoPorCobrarDto(
-    Guid Id, Guid TerceroId, Guid DocumentoVentaId, string Folio, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, bool Vencido, int DiasVencido, string Estado, Guid SucursalId,
-    IReadOnlyList<AplicacionDeDocumentoDto>? Aplicaciones);
+    Guid Id, Guid TerceroId, Guid? DocumentoVentaId, string Folio, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, bool Vencido, int DiasVencido, string Estado, Guid SucursalId,
+    IReadOnlyList<AplicacionDeDocumentoDto>? Aplicaciones, string Origen,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReferenciaAnterior,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? CargaId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? PartidaId);
+
+/// <summary>De dónde viene un saldo inicial: la partida, su carga y la referencia del sistema anterior.</summary>
+internal sealed record PartidaDeOrigen(Guid PartidaId, Guid CargaId, string Referencia);
 
 public sealed record DocumentoDeMovimiento(Guid Id, string Folio);
 
-public sealed record MovimientoDeCuenta(DateTimeOffset Fecha, string Tipo, DocumentoDeMovimiento Documento, string? Referencia, decimal Cargo, decimal Abono, decimal Saldo);
+public sealed record MovimientoDeCuenta(
+    DateTimeOffset Fecha, string Tipo, DocumentoDeMovimiento Documento, string? Referencia, decimal Cargo, decimal Abono, decimal Saldo,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Origen);
 
 public sealed record DocumentoAbiertoDto(Guid Id, string Folio, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, int DiasVencido);
 
@@ -36,7 +45,9 @@ public sealed record AbonoDto(
     Guid Id, string Folio, Guid TerceroId, PersonaDto Tercero, decimal Importe, IReadOnlyList<AplicacionDeAbono> Aplicaciones, SaldoFavorGenerado? SaldoFavor, string Estado, ReversaDeAbonoDto? Reversa,
     PersonaDto RegistradoPor, DateTimeOffset CreadoEn, int Version);
 
-public sealed record SaldoFavorDto(Guid Id, Guid TerceroId, OrigenDeOperacion Origen, decimal Importe, decimal Aplicado, decimal Saldo, string Estado, DateTimeOffset CreadoEn);
+public sealed record SaldoFavorDto(
+    Guid Id, Guid TerceroId, OrigenDeOperacion Origen, decimal Importe, decimal Aplicado, decimal Saldo, string Estado, DateTimeOffset CreadoEn,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReferenciaAnterior);
 
 public sealed record ListaDeSaldosFavor(IReadOnlyList<SaldoFavorDto> Datos, int Pagina, int Tamano, int Total, decimal SaldoTotal);
 
@@ -61,9 +72,24 @@ public sealed class ConsultarFinanzas(
         return await permisos.TieneAsync(PermisosDeFinanzas.AbonoRegistrar, cancelacion) ? false : null;
     }
 
-    private static DocumentoPorCobrarDto Documento(DocumentoFila d, int gracia, DateOnly hoy, IReadOnlyList<AplicacionDeDocumentoDto>? aplicaciones) =>
+    private static DocumentoPorCobrarDto Documento(DocumentoFila d, int gracia, DateOnly hoy, IReadOnlyList<AplicacionDeDocumentoDto>? aplicaciones, PartidaDeOrigen? partida) =>
         new(d.Id, d.TerceroId, d.DocumentoVentaId, d.Folio, d.FechaDocumento, d.Importe, d.Saldo, d.Vence, ReglasDeFinanzas.EstaVencido(d.Saldo, d.Vence, gracia, hoy), ReglasDeFinanzas.DiasVencido(d.Saldo, d.Vence, hoy),
-            d.Estado, d.SucursalId, aplicaciones);
+            d.Estado, d.SucursalId, aplicaciones, d.OrigenTipo == SaldosIniciales.Origen ? "saldoInicial" : "venta", partida?.Referencia, partida?.CargaId, partida?.PartidaId);
+
+    /// <summary>Las partidas de saldo inicial de estos documentos o saldos a favor (<paramref name="columna"/>), por su identificador.</summary>
+    private async Task<IReadOnlyDictionary<Guid, PartidaDeOrigen>> PartidasDeAsync(Guid empresaId, string columna, IReadOnlyList<Guid> ids, CancellationToken cancelacion)
+    {
+        if (ids.Count == 0)
+        {
+            return new Dictionary<Guid, PartidaDeOrigen>();
+        }
+
+        var filas = await sql.ListarAsync(
+            $"SELECT {columna}, id, carga_id, referencia_anterior FROM fin_saldo_inicial_partida WHERE empresa_id = @e AND {columna} IN (" + Utiles.Lista("@p", ids.Count) + ")",
+            l => (Clave: l.GetGuid(0), Partida: new PartidaDeOrigen(l.GetGuid(1), l.GetGuid(2), l.GetString(3))), cancelacion,
+            [("@e", empresaId), .. ids.Select((g, i) => ($"@p{i}", (object?)g))]);
+        return filas.ToDictionary(f => f.Clave, f => f.Partida);
+    }
 
     public async Task<Resultado<PaginaDeDatos<DocumentoPorCobrarDto>>> ListarPorCobrarAsync(SesionActual sesion, FiltroDePorCobrar filtro, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
@@ -96,7 +122,8 @@ public sealed class ConsultarFinanzas(
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM fin_documento_cobrar WHERE empresa_id = @e" + Filtro, cancelacion, p);
         var filas = await sql.ListarAsync(
             LibroDeCobranza.SeleccionDeDocumento + Filtro + " ORDER BY vence, fecha_documento, id LIMIT @n OFFSET @o", LibroDeCobranza.MapaDeDocumento, cancelacion, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
-        return Resultado.Correcto(new PaginaDeDatos<DocumentoPorCobrarDto>([.. filas.Select(d => Documento(d, gracia, hoy, null))], pagina.Pagina, pagina.Tamano, total));
+        var partidas = await PartidasDeAsync(sesion.EmpresaId, "documento_cobrar_id", [.. filas.Where(d => d.OrigenTipo == SaldosIniciales.Origen).Select(d => d.Id)], cancelacion);
+        return Resultado.Correcto(new PaginaDeDatos<DocumentoPorCobrarDto>([.. filas.Select(d => Documento(d, gracia, hoy, null, partidas.GetValueOrDefault(d.Id)))], pagina.Pagina, pagina.Tamano, total));
     }
 
     public async Task<Resultado<DocumentoPorCobrarDto>> ObtenerPorCobrarAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
@@ -114,7 +141,8 @@ public sealed class ConsultarFinanzas(
         }
 
         var aplicaciones = (await libro.AplicacionesDeAsync(sesion.EmpresaId, d.Id, cancelacion)).Select(a => new AplicacionDeDocumentoDto(a.Id, a.Tipo, a.OrigenId, a.Importe, a.CreadoEn, a.CompensaAId)).ToList();
-        return Resultado.Correcto(Documento(d, await calculo.DiasDeGraciaAsync(cancelacion), await calculo.HoyAsync(cancelacion), aplicaciones));
+        var partidas = await PartidasDeAsync(sesion.EmpresaId, "documento_cobrar_id", d.OrigenTipo == SaldosIniciales.Origen ? [d.Id] : [], cancelacion);
+        return Resultado.Correcto(Documento(d, await calculo.DiasDeGraciaAsync(cancelacion), await calculo.HoyAsync(cancelacion), aplicaciones, partidas.GetValueOrDefault(d.Id)));
     }
 
     public async Task<Resultado<EstadoDeCuenta>> EstadoDeCuentaAsync(SesionActual sesion, Guid terceroId, DateTimeOffset? desde, DateTimeOffset? hasta, CancellationToken cancelacion)
@@ -137,7 +165,8 @@ public sealed class ConsultarFinanzas(
 
         // Cada documento es un cargo por su importe y cada fila del libro, un abono (o un cargo si es una reversa). Se ordenan por hora, y a igual hora el cargo va primero.
         var cargos = await sql.ListarAsync(
-            "SELECT creado_en, id, folio, importe FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t", l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Folio: Lectura.TextoONulo(l, 2) ?? string.Empty, Importe: l.GetDecimal(3)), cancelacion,
+            "SELECT creado_en, id, folio, importe, origen_tipo FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t",
+            l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Folio: Lectura.TextoONulo(l, 2) ?? string.Empty, Importe: l.GetDecimal(3), Origen: l.GetString(4) == SaldosIniciales.Origen ? "saldoInicial" : null), cancelacion,
             ("@e", sesion.EmpresaId), ("@t", terceroId));
         var libroDeAplicaciones = await sql.ListarAsync(
             "SELECT a.creado_en, a.id, a.tipo, a.importe, a.documento_cobrar_id, d.folio, a.origen_tipo, a.origen_id, ab.folio "
@@ -146,9 +175,9 @@ public sealed class ConsultarFinanzas(
             l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Tipo: l.GetString(2), Importe: l.GetDecimal(3), Documento: l.GetGuid(4), Folio: Lectura.TextoONulo(l, 5) ?? string.Empty,
                 OrigenTipo: l.GetString(6), OrigenId: l.GetGuid(7), FolioDeAbono: Lectura.TextoONulo(l, 8) ?? string.Empty),
             cancelacion, ("@e", sesion.EmpresaId), ("@t", terceroId));
-        var todos = cargos.Select(c => (c.Fecha, Orden: 0, c.Id, Movimiento: ("cargo", new DocumentoDeMovimiento(c.Id, c.Folio), (string?)null, c.Importe, 0m)))
+        var todos = cargos.Select(c => (c.Fecha, Orden: 0, c.Id, Movimiento: ("cargo", new DocumentoDeMovimiento(c.Id, c.Folio), (string?)null, c.Importe, 0m, c.Origen)))
             .Concat(libroDeAplicaciones.Select(a => (a.Fecha, Orden: 1, a.Id, Movimiento: (a.Tipo, new DocumentoDeMovimiento(a.Documento, a.Folio), (string?)(a.FolioDeAbono.Length > 0 ? a.FolioDeAbono : a.OrigenTipo),
-                a.Tipo == "reversa" ? a.Importe : 0m, a.Tipo == "reversa" ? 0m : a.Importe))))
+                a.Tipo == "reversa" ? a.Importe : 0m, a.Tipo == "reversa" ? 0m : a.Importe, (string?)null))))
             .OrderBy(x => x.Fecha).ThenBy(x => x.Orden).ThenBy(x => x.Id, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
         var saldo = 0m;
         var saldoInicial = 0m;
@@ -162,7 +191,7 @@ public sealed class ConsultarFinanzas(
             }
             else if (hasta is null || x.Fecha < hasta)
             {
-                movimientos.Add(new MovimientoDeCuenta(x.Fecha, x.Movimiento.Item1 == "saldoFavor" ? "saldoFavor" : x.Movimiento.Item1, x.Movimiento.Item2, x.Movimiento.Item3, x.Movimiento.Item4, x.Movimiento.Item5, saldo));
+                movimientos.Add(new MovimientoDeCuenta(x.Fecha, x.Movimiento.Item1 == "saldoFavor" ? "saldoFavor" : x.Movimiento.Item1, x.Movimiento.Item2, x.Movimiento.Item3, x.Movimiento.Item4, x.Movimiento.Item5, saldo, x.Movimiento.Item6));
             }
         }
 
@@ -241,7 +270,10 @@ public sealed class ConsultarFinanzas(
         var saldoTotal = Convert.ToDecimal(
             await sql.EscalarAsync("SELECT COALESCE(SUM(saldo), 0) FROM fin_saldo_favor WHERE empresa_id = @e AND tercero_id = @t", cancelacion, ("@e", sesion.EmpresaId), ("@t", terceroId)), System.Globalization.CultureInfo.InvariantCulture);
         var filas = await sql.ListarAsync(SaldosFavorInternos.Seleccion + Filtro + " ORDER BY creado_en, id LIMIT @n OFFSET @o", SaldosFavorInternos.Mapa, cancelacion, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
-        return Resultado.Correcto(new ListaDeSaldosFavor([.. filas.Select(f => new SaldoFavorDto(f.Id, f.TerceroId, new OrigenDeOperacion(f.OrigenTipo, f.OrigenId), f.Importe, f.Importe - f.Saldo, f.Saldo, f.Saldo > 0m ? "vigente" : "agotado", f.CreadoEn))], pagina.Pagina, pagina.Tamano, total, saldoTotal));
+        var partidas = await PartidasDeAsync(sesion.EmpresaId, "saldo_favor_id", [.. filas.Where(f => f.OrigenTipo == SaldosIniciales.Origen).Select(f => f.Id)], cancelacion);
+        return Resultado.Correcto(new ListaDeSaldosFavor(
+            [.. filas.Select(f => new SaldoFavorDto(f.Id, f.TerceroId, new OrigenDeOperacion(f.OrigenTipo, f.OrigenId), f.Importe, f.Importe - f.Saldo, f.Saldo, f.Saldo > 0m ? "vigente" : "agotado", f.CreadoEn, partidas.GetValueOrDefault(f.Id)?.Referencia))],
+            pagina.Pagina, pagina.Tamano, total, saldoTotal));
     }
 }
 

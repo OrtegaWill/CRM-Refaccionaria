@@ -3,12 +3,15 @@ import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 /**
  * Permisos de FIN y POS que habilitan cada pantalla y cada acción de crédito (SPEC-FIN-001 §5.1; DEC-133). Viven aparte de
  * las pantallas: las rutas y el menú los usan sin cargarlas. Ocultar es comodidad; el servidor sigue siendo la autoridad.
- * `fin.abono.autorizar_reversa` y `fin.credito.autorizar_excedente` los usa el servidor para el 428, no esta pantalla.
+ * `fin.abono.autorizar_reversa`, `fin.credito.autorizar_excedente` y `fin.saldo_inicial.autorizar_reversa` los usa el
+ * servidor para el 428, no estas pantallas. Los saldos iniciales (§14.5) tienen permiso propio: ningún otro de FIN los
+ * habilita.
  */
 export const PERMISOS_FIN = {
   credito: 'fin.credito.administrar',
   abono: 'fin.abono.registrar',
   cobrar: 'pos.cobro.registrar',
+  saldoInicial: 'fin.saldo_inicial.cargar',
   consultarTerceros: 'ter.tercero.consultar',
 } as const;
 

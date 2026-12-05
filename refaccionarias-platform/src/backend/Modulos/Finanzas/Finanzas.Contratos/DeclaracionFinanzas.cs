@@ -14,6 +14,12 @@ public static class PermisosDeFinanzas
 
     /// <summary>Propuesto por SPEC-FIN-001 duda T4 (SC-016): autorizar la reversa de un abono.</summary>
     public const string AbonoAutorizarReversa = "fin.abono.autorizar_reversa";
+
+    /// <summary>Plantilla, simular, aplicar, consultar cargas de saldos iniciales y pedir sus reversas (SPEC-FIN-001 §14.5).</summary>
+    public const string SaldoInicialCargar = "fin.saldo_inicial.cargar";
+
+    /// <summary>Autorizar la reversa de una carga o partida de saldos iniciales (SPEC-FIN-001 §14.5).</summary>
+    public const string SaldoInicialAutorizarReversa = "fin.saldo_inicial.autorizar_reversa";
 }
 
 /// <summary>Tipos de evento que publica FIN en la misma transacción del cambio (regla dura 11; SPEC-FIN-001 §5.1).</summary>
@@ -26,6 +32,8 @@ public static class EventosDeFinanzas
     public const string AbonoRegistrado = "fin.abono.registrado";
     public const string AbonoRevertido = "fin.abono.revertido";
     public const string CreditoBloqueado = "fin.credito.bloqueado";
+    public const string SaldoInicialAplicado = "fin.saldo_inicial.aplicado";
+    public const string SaldoInicialRevertido = "fin.saldo_inicial.revertido";
 }
 
 /// <summary>Declaración del módulo FIN: depende solo de TER (arquitectura-modular §3). Sin rutas ni tablas todavía: las agrega la iteración de FIN en su carpeta.</summary>
@@ -51,5 +59,7 @@ public static class DeclaracionFinanzas
             new(PermisosDeFinanzas.CreditoAutorizarExcedente, "Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo0]),
             new(PermisosDeFinanzas.AbonoRegistrar, "Registrar abonos, consultarlos y ver saldos a favor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero, Administrativo]),
             new(PermisosDeFinanzas.AbonoAutorizarReversa, "Autorizar la reversa de un abono", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeFinanzas.SaldoInicialCargar, "Cargar saldos iniciales de cartera, consultarlos y pedir su reversa", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeFinanzas.SaldoInicialAutorizarReversa, "Autorizar la reversa de saldos iniciales", RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

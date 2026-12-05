@@ -26,15 +26,18 @@ public sealed class RegistroDeCambios(IBitacora bitacora, IEventos eventos, IRel
 {
     public const int VersionDeEvento = 1;
 
+    /// <summary><c>fin.documento_cobrar.registrado</c> va en versión 2: dice su origen y el documento puede no tener venta (SPEC-FIN-001 §14.4, T-SI-2).</summary>
+    public const int VersionDeDocumentoRegistrado = 2;
+
     public Task BitacoraAsync(
         string entidad, Guid id, string accion, IReadOnlyDictionary<string, object?>? anteriores, IReadOnlyDictionary<string, object?>? nuevos, CancellationToken cancelacion, Guid? autorizacionId = null) =>
         bitacora.RegistrarAsync(new EntradaDeBitacora(entidad, id, accion, anteriores, nuevos, autorizacionId), cancelacion);
 
-    public Task EventoAsync(Actor actor, string tipo, object cuerpo, CancellationToken cancelacion)
+    public Task EventoAsync(Actor actor, string tipo, object cuerpo, CancellationToken cancelacion, int version = VersionDeEvento)
     {
         ArgumentNullException.ThrowIfNull(actor);
         return eventos.PublicarAsync(
-            new EventoNuevo(actor.EmpresaId, actor.SucursalId, tipo, VersionDeEvento, JsonSerializer.Serialize(cuerpo, RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
+            new EventoNuevo(actor.EmpresaId, actor.SucursalId, tipo, version, JsonSerializer.Serialize(cuerpo, RespuestasApi.OpcionesJson), reloj.Ahora), cancelacion);
     }
 }
 
