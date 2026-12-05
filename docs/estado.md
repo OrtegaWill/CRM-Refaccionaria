@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-363, ampliación (bajo DEC-227):** `Modulos/Automotriz/LEEME.md`.
+
+**IT-364 (P-23):** reserva `app.spec.ts`, `app.superposiciones.spec.ts`, `crm/indicadores.spec.ts` y `Automotriz/VersionesPruebas.cs` (excluido de IT-363). **IT-365 (P-18):** reserva `bibliotecas/ui/superposicion/`.
+
 **IT-362 (H-23):** reserva `RutasDeSaldosIniciales.cs`, su prueba, LEEME de Finanzas y SPEC-FIN-001. **IT-363 (C3):** reserva `ConsultaDeNumeros.cs` y pruebas de Automotriz.
 
 **IT-360 (caja, DEC-224):** reserva `Modulos/Caja/`, `ventas/turno*` y `comprobante*`, SPEC-POS-001, `permisos.md`, casos y criterios. **IT-361 (H-19):** reserva `Modulos/Compras/` y SPEC-COM-001. **IT-343** amplía a `ErroresCatalogo.cs`, LEEME y mensajes de catálogo.
