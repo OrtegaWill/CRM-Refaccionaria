@@ -1,4 +1,5 @@
-import { HttpErrorResponse, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHandler, HttpParams } from '@angular/common/http';
+import { inject } from '@angular/core';
 import { Observable, firstValueFrom } from 'rxjs';
 import { ErrorUi, errorUi } from '../administracion/administracion.errores';
 import type { Pagina } from '../administracion/administracion.tipos';
@@ -16,6 +17,25 @@ export interface ErrorDeApi extends ErrorUi {
 export type ResultadoApi<T> =
   { readonly ok: true; readonly valor: T } | { readonly ok: false; readonly error: ErrorDeApi };
 
+/** Plazo de las peticiones de caja y venta (IT-244, H8). */
+export const ESPERA_CAJA_Y_VENTA_MS = 30_000;
+export const MENSAJE_SIN_CONTESTACION =
+  'El servidor de la sucursal no contestó a tiempo. No sabemos si la operación quedó registrada.';
+
+/**
+ * Un `HttpClient` cuyas peticiones llevan plazo (solo lo usan los servicios de caja y venta). El plazo va **en cada
+ * petición**, no sobre toda la llamada: mientras alguien teclea una autorización (428) no corre, y el reenvío tiene el suyo.
+ * Debe llamarse en un contexto de inyección.
+ */
+export function httpConPlazo(ms: number = ESPERA_CAJA_Y_VENTA_MS): HttpClient {
+  const canal = inject(HttpHandler);
+  return new HttpClient({ handle: (r) => canal.handle(r.clone({ timeout: ms })) });
+}
+
+/** El plazo venció: no dice nada de lo que hizo el servidor, aunque ya hubiera llegado un estado. */
+const vencio = (e: unknown) =>
+  e instanceof HttpErrorResponse && (e.error as { name?: unknown } | null)?.name === 'TimeoutError';
+
 /** Hace una petición y devuelve el valor o el error ya traducido; nunca lanza. */
 export async function llamarApi<T>(
   peticion: Observable<T>,
@@ -24,6 +44,12 @@ export async function llamarApi<T>(
   try {
     return { ok: true, valor: await firstValueFrom(peticion) };
   } catch (e) {
+    if (vencio(e)) {
+      return {
+        ok: false,
+        error: { clase: 'sin-red', mensaje: MENSAJE_SIN_CONTESTACION, recargar: false },
+      };
+    }
     const base = errorUi(e);
     const cuerpo =
       e instanceof HttpErrorResponse && typeof e.error === 'object' && e.error !== null

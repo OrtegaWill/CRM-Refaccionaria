@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, llamarApi, parametros, httpConPlazo } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_VEN } from '../ventas/ventas.mensajes';
 import { MENSAJES_POS } from './pos.mensajes';
@@ -63,7 +63,7 @@ export function soloLoDeclarado(a: Arqueo): Arqueo {
  */
 @Injectable({ providedIn: 'root' })
 export class PosServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get base(): string {

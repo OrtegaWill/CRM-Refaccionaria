@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, llamarApi, parametros, httpConPlazo } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_POS } from '../pos/pos.mensajes';
 import { MENSAJES_ANTICIPO } from './anticipos.mensajes';
@@ -30,7 +30,7 @@ const MENSAJES = { ...MENSAJES_POS, ...MENSAJES_DEVOLUCION, ...MENSAJES_ANTICIPO
  */
 @Injectable({ providedIn: 'root' })
 export class AnticiposServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get ven(): string {

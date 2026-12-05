@@ -1,7 +1,7 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, llamarApi, parametros, httpConPlazo } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import type { MotivoDeVentas } from './cotizaciones.tipos';
 import { MENSAJES_DEVOLUCION } from './devoluciones.mensajes';
@@ -34,7 +34,7 @@ const MENSAJES = { ...MENSAJES_VEN, ...MENSAJES_DEVOLUCION };
  */
 @Injectable({ providedIn: 'root' })
 export class DevolucionesServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
   private readonly entorno = inject(ENTORNO);
 
   private get ven(): string {
