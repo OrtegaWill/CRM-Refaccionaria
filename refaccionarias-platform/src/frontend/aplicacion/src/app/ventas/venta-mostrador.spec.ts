@@ -715,6 +715,47 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
   });
 
+  describe('IT-243 A1, SPEC-VEN-001 §6.1: con una cantidad inválida en un campo nada sale del ticket', () => {
+    const boton_ = (m: M, s: string) => m.el.querySelector(s) as HTMLButtonElement;
+    for (const texto of ['2,5', '0', '']) {
+      it(`con «${texto}» escrito no se cobra, ni queda pendiente, en espera o cotizado`, async () => {
+        const m = await montar([...PERMISOS_DE_VENTA, 'ven.cotizacion.crear']);
+        await escanear(m, 'COD-001');
+        const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+        escribir(campo, '2');
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        escribir(campo, texto);
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+        expect(boton_(m, '[data-cobrar]').disabled).toBe(true);
+        expect(boton_(m, '[data-pendiente]').disabled).toBe(true);
+        for (const tecla of ['F9', 'F8']) pulsar(tecla);
+        pulsar('g', document.body, { altKey: true });
+        await asentar(m.f);
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        m.ctl.expectNone((r) => r.method === 'POST' && !r.url.includes('calcul'));
+        // Corregido el campo, vuelve a poderse.
+        escribir(campo, '3');
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+        expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
+      });
+    }
+
+    it('si la línea cambia de cantidad (otra lectura), el campo ya muestra la nueva y no queda bloqueada', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      escribir(campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement, '0');
+      await asentar(m.f);
+      await escanear(m, 'COD-001');
+      expect((campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement).value).toBe('2');
+      expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
+    });
+  });
+
   describe('criterio 9: una venta a medias no pasa a otra persona', () => {
     it('al salir la sesión se borra el ticket; si solo venció la de la misma persona, se conserva', async () => {
       const m = await montar();

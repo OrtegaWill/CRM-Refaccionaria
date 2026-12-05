@@ -91,6 +91,7 @@ import { UnidadDeCotizacion } from './unidad-de-cotizacion';
 
 const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
 const CODIGO_FALTANTE = 'BR-VEN-003';
+const CORRIGE_LAS_CANTIDADES = 'Corrige las cantidades marcadas antes de continuar.';
 /** La acción del 428 de crédito sin disponible o con vencido (SPEC-FIN-001 §5.1). */
 const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 
@@ -382,7 +383,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       <ui-campo
                         [etiqueta]="'Cantidad de ' + l.codigo"
                         [valor]="textoDeCantidad(l)"
-                        [error]="erroresDeCantidad()[l.lineaId] ?? null"
+                        [error]="cantidadesInvalidas()[l.lineaId] ?? null"
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
                       />
@@ -738,7 +739,10 @@ export class VentaMostrador {
   protected readonly sinResultados = signal<string | null>(null);
   protected readonly errorDeBusqueda = signal<ErrorDeApi | null>(null);
   protected readonly errorDeAccion = signal<ErrorDeApi | null>(null);
-  protected readonly erroresDeCantidad = signal<Readonly<Record<string, string>>>({});
+  /** Lo escrito en un campo de cantidad que no vale, con la cantidad que conservaba la línea entonces. */
+  private readonly erroresDeCantidad = signal<
+    Readonly<Record<string, { mensaje: string; cantidad: number }>>
+  >({});
   protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
   protected readonly diario = signal(diarioDisponible());
@@ -779,10 +783,27 @@ export class VentaMostrador {
       return 'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de cobrar.';
     return null;
   });
+  /**
+   * Los campos que hoy muestran una cantidad inválida: mientras haya uno, nada sale del ticket, porque la línea conserva la
+   * última válida y no la que se ve (IT-243, A1). Si la línea cambió de cantidad, el campo ya muestra la nueva.
+   */
+  protected readonly cantidadesInvalidas = computed(() => {
+    const errores = this.erroresDeCantidad();
+    const vigentes: Record<string, string> = {};
+    for (const l of this.carrito.lineas()) {
+      const e = errores[l.lineaId];
+      if (e && e.cantidad === l.cantidad) vigentes[l.lineaId] = e.mensaje;
+    }
+    return vigentes;
+  });
+  private readonly hayCantidadInvalida = computed(
+    () => Object.keys(this.cantidadesInvalidas()).length > 0,
+  );
   protected readonly cobrable = computed(
     () =>
       this.puedeVender() &&
       this.carrito.listoParaCobrar() &&
+      !this.hayCantidadInvalida() &&
       this.carrito.origen()?.modo !== 'edicion' &&
       !this.cola.ocupada() &&
       this.controlador.fase() === 'captura' &&
@@ -804,7 +825,6 @@ export class VentaMostrador {
         this.resultados.set([]);
         this.texto.set('');
         this.ultima.set(null);
-        this.erroresDeCantidad.set({});
         this.diferenciaDeTotal.set(null);
         this.errorDeAccion.set(null);
       },
@@ -1125,10 +1145,13 @@ export class VentaMostrador {
         : n === 0
           ? 'La cantidad debe ser mayor que cero.'
           : null;
+    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
     this.erroresDeCantidad.update((m) => {
       const { [l.lineaId]: _, ...resto } = m;
       void _;
-      return error ? { ...resto, [l.lineaId]: error } : resto;
+      return error && actual !== undefined
+        ? { ...resto, [l.lineaId]: { mensaje: error, cantidad: actual } }
+        : resto;
     });
     if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
   }
@@ -1204,6 +1227,7 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.limpiar();
     this.cola.vaciar();
+    this.erroresDeCantidad.set({});
   }
 
   /** Carga una venta recuperada como ticket nuevo: lo que había en vuelo no entra a ella. */
@@ -1211,6 +1235,7 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.restaurar(v);
     this.cola.vaciar();
+    this.erroresDeCantidad.set({});
   }
 
   // ---- cotizaciones (IT-042; SPEC-VEN-002) ----
@@ -1268,6 +1293,7 @@ export class VentaMostrador {
     return (
       this.puedeCotizar() &&
       this.carrito.listoParaCobrar() &&
+      !this.hayCantidadInvalida() &&
       !this.cola.ocupada() &&
       !this.carrito.congelado() &&
       this.carrito.origen()?.modo !== 'conversion'
@@ -1391,6 +1417,14 @@ export class VentaMostrador {
 
   private async guardarEnEsperaYa(): Promise<void> {
     if (!this.carrito.hayCaptura()) return;
+    if (this.hayCantidadInvalida()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: CORRIGE_LAS_CANTIDADES,
+        recargar: false,
+      });
+      return;
+    }
     const contexto = this.carrito.contexto();
     if (contexto) {
       const ticket = this.carrito.documentoId();
@@ -1624,6 +1658,7 @@ export class VentaMostrador {
     );
     const decisiones = await firstResult(ref.cerrado);
     if (!decisiones) return;
+    this.erroresDeCantidad.set({});
     for (const l of lineas) {
       const d = decisiones[l.lineaId];
       if (d === 'quitar') this.carrito.quitar(l.lineaId);
