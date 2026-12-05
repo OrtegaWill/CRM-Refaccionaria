@@ -146,14 +146,17 @@ internal static class ArchivosDeReporte
 
     // ---- I14: el archivo contra el JSON de la pantalla ----
 
-    /// <summary>Una columna del JSON con su título y su tipo, y lo que dice cada total declarado fuera de las columnas.</summary>
-    public static void AssertHojaIgualAlJson(byte[] xlsx, JsonElement json, IReadOnlyDictionary<string, (string Titulo, string Tipo)> totalesDeclarados, string reporte)
+    /// <summary>
+    /// Una columna del JSON con su título y su tipo, y lo que dice cada total declarado fuera de las columnas. Un reporte «al momento» no trae zona en el JSON: <c>zonaSinPeriodo</c> es la de la empresa del
+    /// escenario (la del escenario base es UTC).
+    /// </summary>
+    public static void AssertHojaIgualAlJson(byte[] xlsx, JsonElement json, IReadOnlyDictionary<string, (string Titulo, string Tipo)> totalesDeclarados, string reporte, string zonaSinPeriodo = "UTC")
     {
         var hoja = Hojas(xlsx)[0];
         Assert.Equal("Reporte", hoja.Nombre);
         var columnas = json.GetProperty("columnas").EnumerateArray().Select(c => (Clave: c.GetProperty("clave").GetString()!, Titulo: c.GetProperty("titulo").GetString()!, Tipo: c.GetProperty("tipo").GetString()!)).ToList();
         var datos = json.GetProperty("datos").EnumerateArray().ToList();
-        var zona = json.TryGetProperty("periodo", out var p) && p.ValueKind == JsonValueKind.Object ? p.GetProperty("zona").GetString()! : "UTC";
+        var zona = json.TryGetProperty("periodo", out var p) && p.ValueKind == JsonValueKind.Object ? p.GetProperty("zona").GetString()! : zonaSinPeriodo;
 
         Assert.Equal(json.GetProperty("total").GetInt32(), datos.Count);   // el JSON se pidió con todas las filas: la hoja trae las mismas
         Assert.Equal(columnas.Select(c => c.Titulo), hoja.Fila(PrimeraFilaDeDatos - 1).Select(c => c.Valor));
@@ -248,10 +251,10 @@ internal static class ArchivosDeReporte
     }
 
     /// <summary>El PDF trae el título, las columnas, cada valor y cada total de la pantalla.</summary>
-    public static void AssertPdfDiceLoDelJson(byte[] pdf, JsonElement json, IReadOnlyDictionary<string, (string Titulo, string Tipo)> totalesDeclarados, string tituloDelReporte)
+    public static void AssertPdfDiceLoDelJson(byte[] pdf, JsonElement json, IReadOnlyDictionary<string, (string Titulo, string Tipo)> totalesDeclarados, string tituloDelReporte, string zonaSinPeriodo = "UTC")
     {
         var texto = TextoDelPdf(pdf);
-        var zona = json.TryGetProperty("periodo", out var p) && p.ValueKind == JsonValueKind.Object ? p.GetProperty("zona").GetString()! : "UTC";
+        var zona = json.TryGetProperty("periodo", out var p) && p.ValueKind == JsonValueKind.Object ? p.GetProperty("zona").GetString()! : zonaSinPeriodo;
         Assert.True(PdfContiene(texto, tituloDelReporte), $"El PDF no trae el título «{tituloDelReporte}».");
         var columnas = json.GetProperty("columnas").EnumerateArray().Select(c => (Clave: c.GetProperty("clave").GetString()!, Titulo: c.GetProperty("titulo").GetString()!, Tipo: c.GetProperty("tipo").GetString()!)).ToList();
         foreach (var c in columnas)
