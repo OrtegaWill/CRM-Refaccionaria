@@ -622,7 +622,12 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 uiBoton
                 type="button"
                 data-espera
-                [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                [disabled]="
+                  (!carrito.hayCaptura() && !cola.ocupada()) ||
+                  carrito.congelado() ||
+                  hayCantidadInvalida()
+                "
+                [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
                 (click)="guardarEnEspera()"
               >
                 En espera <kbd uiTecla>F8</kbd>
@@ -638,6 +643,11 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 Cancelar venta
               </button>
             </div>
+            @if (hayCantidadInvalida()) {
+              <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
+                En espera: {{ corrigeLasCantidades }}
+              </p>
+            }
           </aside>
         </div>
       }
@@ -842,9 +852,10 @@ export class VentaMostrador {
     }
     return vigentes;
   });
-  private readonly hayCantidadInvalida = computed(
+  protected readonly hayCantidadInvalida = computed(
     () => Object.keys(this.cantidadesInvalidas()).length > 0,
   );
+  protected readonly corrigeLasCantidades = CORRIGE_LAS_CANTIDADES;
   protected readonly cobrable = computed(
     () =>
       this.puedeVender() &&
