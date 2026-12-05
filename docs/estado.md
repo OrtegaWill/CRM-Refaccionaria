@@ -11,6 +11,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 11:58 p.m.:** IT-281 (`SaldosIniciales.cs` y sus pruebas, SPEC-FIN-001, `nucleo/finanzas/finanzas.tipos.ts`; sobre IT-260).
+
+**2026-12-04, 11:55 p.m.:** IT-280 (`credito/estado-cuenta.ts`, `ventas/regla-formulario.ts` y `reglas.ts`, `reportes/formato.ts` y specs).
+
+**2026-12-04, 11:48 p.m.:** IT-279 (Compras backend y pruebas, pruebas de Reportes; sobre IT-277).
+
 **2026-12-04, 11:47 p.m.:** IT-278 (`app/ventas/impresion.ts` y specs de comprobantes). IT-273 amplía a `app/credito/abonos.spec.ts`.
 
 **2026-12-04, 11:35 p.m. (reactivación, DEC-215):** IT-273 (`app/credito/` abono, reversa y adaptador; sobre IT-267), IT-274 (matriz y SC-026; sobre IT-235), IT-275 (`docs/guia-prueba-pos.md`), IT-276 (`docs/huecos-pos-2026-12-03.md`), IT-277 (REP cartera y `ConsultasCarteraParaReportes.cs`; sobre IT-271). Demo del POS: aprobador, solo `docs/aceptacion/OLA-POS-2-demo-2026-12-04.md`. Reservas en cada ficha.
