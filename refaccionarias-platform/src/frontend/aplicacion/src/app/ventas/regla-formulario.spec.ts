@@ -11,7 +11,7 @@ import {
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { VEN } from '../../pruebas/ven';
+import { VEN, pulsar } from '../../pruebas/ven';
 import { Reglas } from './reglas';
 
 const CATEGORIAS = '/api/v1/cat/categorias?pagina=1&tamano=200&activo=true';
@@ -69,7 +69,7 @@ describe('IT-280: vigencia por día de las reglas de descuento (SPEC-VEN-001 §5
       (capa().querySelector('[data-guardar-regla]') as HTMLButtonElement).click();
       await asentar(f);
     };
-    return { ctl, poner, campo, guardar };
+    return { f, ctl, poner, campo, guardar };
   }
 
   const DESDE = 'Vigente desde (AAAA-MM-DD)';
@@ -132,5 +132,39 @@ describe('IT-280: vigencia por día de las reglas de descuento (SPEC-VEN-001 §5
     const m = await editar(regla(conTextoDelDiaSiguiente(1), conTextoDelDiaSiguiente(10)));
     expect(m.campo(DESDE)).toBe('2026-12-01');
     expect(m.campo(HASTA)).toBe('2026-12-10');
+  });
+
+  describe('IT-291: búsqueda de producto en la regla (Enter y respuestas viejas)', () => {
+    const BUSCAR = (q: string) => `/api/v1/cat/conceptos?pagina=1&tamano=8&q=${q}&estado=activo`;
+    const campoBusqueda = () => capa().querySelector('ui-busqueda input') as HTMLInputElement;
+    const listaDeProductos = () => capa().querySelector('[data-productos]')?.textContent ?? '';
+    const PIEZA_A = { id: 'c-1', codigo: 'AB-1', nombre: 'Pieza vieja' };
+    const PIEZA_B = { id: 'c-2', codigo: 'ABC-2', nombre: 'Pieza nueva' };
+    const producto = () => ({ ...regla(inicio(1), fin(10)), tipo: 'producto', conceptoId: null });
+
+    it('IT-291: código y Enter listan la pieza (SPEC-VEN-001 §6.1)', async () => {
+      const m = await editar(producto());
+      escribir(campoBusqueda(), 'AB-1');
+      pulsar('Enter', campoBusqueda());
+      m.ctl.expectOne(BUSCAR('AB-1')).flush(pagina([PIEZA_A], 1));
+      await asentar(m.f);
+      expect(listaDeProductos()).toContain('Pieza vieja');
+    });
+
+    it('IT-291: una respuesta de una búsqueda anterior se ignora', async () => {
+      const m = await editar(producto());
+      escribir(campoBusqueda(), 'AB');
+      pulsar('Enter', campoBusqueda());
+      escribir(campoBusqueda(), 'ABC');
+      pulsar('Enter', campoBusqueda());
+      const vieja = m.ctl.expectOne(BUSCAR('AB'));
+      const nueva = m.ctl.expectOne(BUSCAR('ABC'));
+      nueva.flush(pagina([PIEZA_B], 1));
+      await asentar(m.f);
+      vieja.flush(pagina([PIEZA_A], 1));
+      await asentar(m.f);
+      expect(listaDeProductos()).toContain('Pieza nueva');
+      expect(listaDeProductos()).not.toContain('Pieza vieja');
+    });
   });
 });

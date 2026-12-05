@@ -75,6 +75,7 @@ const TIPOS: readonly { valor: TipoDeRegla; etiqueta: string }[] = [
             marcador="Código o nombre"
             [(valor)]="textoProducto"
             (buscar)="buscarProducto($event)"
+            (accion)="buscarProducto($event)"
           />
           @if (productos().length > 0) {
             <ul class="lista" data-productos>
@@ -191,6 +192,8 @@ export class ReglaFormulario {
   protected readonly errores = signal<Readonly<Record<string, string>>>({});
   protected readonly guardando = signal(false);
   private readonly intento = new IntentoLogico();
+  /** Solo la respuesta de la búsqueda más reciente se muestra (como en la venta de mostrador). */
+  private numeroDeBusqueda = 0;
 
   constructor() {
     guardarCierreDelPanel(
@@ -217,15 +220,18 @@ export class ReglaFormulario {
   }
 
   protected async buscarProducto(q: string): Promise<void> {
+    const mio = ++this.numeroDeBusqueda;
     if (!q.trim()) {
       this.productos.set([]);
       return;
     }
     const r = await this.catalogo.listarConceptos({ pagina: 1, tamano: 8, q, estado: 'activo' });
+    if (mio !== this.numeroDeBusqueda) return;
     if (r.ok) this.productos.set(r.valor.datos);
   }
 
   protected elegirProducto(p: Concepto): void {
+    this.numeroDeBusqueda++;
     this.concepto.set({ id: p.id, codigo: p.codigo, nombre: p.nombre });
     this.productos.set([]);
   }
