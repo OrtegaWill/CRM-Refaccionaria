@@ -195,10 +195,14 @@ public sealed class RecibirCompras(
                 + (danadosANoVendible ? $":{Utiles.Texto(c.Linea.Danada)}:{Utiles.Texto(c.DanadaPrevia)}:{(destinoDeDanados.TryGetValue(c.Linea.RecepcionLineaId, out var a) ? a : null)}" : string.Empty)));
             var documento = Utiles.IdentificadorDe("com.recepcion|" + recepcionId + "|" + huellaDeExcedidas);
             var detalles = await DetallesDeExcedente.ArmarAsync(conceptos, sesion.EmpresaId, compra.Folio, excedidas.Select(c => (c.Linea.DeCompra.ConceptoId, c.Exceso)), ct);
+            // El título dice de dónde sale el exceso: si las buenas solas no pasan de lo pendiente, es por lo dañado (C-02).
+            var titulo = excedidas.All(c => ReglasDeCompra.Exceso(c.Linea.DeCompra.Cantidad, c.Previa, c.Linea.Recibida) == 0m)
+                ? "Recibir de más por mercancía dañada"
+                : "Recibir más de lo comprado";
             var autorizada = await autorizaciones.ExigirAsync(
                 new PeticionDeAutorizacion(
                     PermisosDeCompras.RecepcionAutorizar, "com.recepcion", documento, excedidas.Sum(c => c.Exceso), UnidadDeValor.Cantidad, excedidas.Sum(c => c.Tolerancia), true,
-                    autorizacionDeLaRaiz ?? datos.AutorizacionId, null, "Recibir más de lo comprado", detalles),
+                    autorizacionDeLaRaiz ?? datos.AutorizacionId, null, titulo, detalles),
                 ct);
             if (!autorizada.EsCorrecto)
             {

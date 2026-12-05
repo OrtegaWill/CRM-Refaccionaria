@@ -107,6 +107,36 @@ public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task C_02_BR_CORE_004_la_autorizacion_queda_ligada_al_almacen_de_danados_y_el_titulo_dice_que_el_exceso_es_por_danadas()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var destino = await DanadosAUnAlmacenAsync(m);
+        var otroDestino = await e.AlmacenAsync(m.Admin, "DAN2", "noVendible");
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D5");
+        async Task<string?> TituloAsync(string id) => (await e.ObtenerAsync($"/api/v1/core/autorizaciones/{id}", m.Autoriza)).Propiedad("descripcion");
+
+        var (recepcion, recepcionLinea) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var pide = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 8m, 3m, destino));
+        PideAutorizacion(pide, 1m);
+        var solicitud = pide.Propiedad("solicitudId")!;
+        Assert.Equal("Recibir de más por mercancía dañada", await TituloAsync(solicitud));
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.Autoriza, new { motivo = "Llegaron golpeadas" })).Estado);
+
+        // Las mismas cantidades hacia otro almacén de dañados: no es lo que se autorizó y no entra nada.
+        var otroAlmacen = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 8m, 3m, otroDestino, solicitud));
+        Assert.True(otroAlmacen.Codigo == "core.autorizacion.no_valida", otroAlmacen.Texto);
+        Assert.Equal(0, await e.ContarAsync("inv_movimiento"));
+        var pasa = await m.RecibirAsync(m.Admin, compra, Recepcion(recepcion, recepcionLinea, linea, 8m, 3m, destino, solicitud));
+        Assert.True(pasa.Estado == HttpStatusCode.Created, pasa.Texto);
+
+        // Con buenas de más, el título sigue siendo el de recibir más de lo comprado.
+        var deMas = await RecibirAsync(m, compra, linea, 3m, 0m, null);
+        PideAutorizacion(deMas, 1m);
+        Assert.Equal("Recibir más de lo comprado", await TituloAsync(deMas.Propiedad("solicitudId")!));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task C_02_dos_recepciones_de_danadas_a_la_vez_no_acumulan_de_mas()
     {
         var m = await MarcoAsync();

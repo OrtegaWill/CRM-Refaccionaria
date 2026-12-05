@@ -254,6 +254,44 @@ public sealed class ReportesDeCarteraPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal((3228.10m, 2717.70m, 2417.63m), (D(t, "saldo"), D(t, "saldoDeSaldosIniciales"), D(t, "vencido")));
         var vencidos = await e.ObtenerAsync("/api/v1/rep/cartera?soloVencidos=true", lector);
         Assert.Equal(2417.63m, D(vencidos.Cuerpo.GetProperty("totales"), "saldoDeSaldosIniciales"));
+
+        // La hoja y el PDF traen la columna nueva y dicen lo mismo que la pantalla.
+        var pantalla = await e.ObtenerAsync("/api/v1/rep/cartera?tamano=200", lector);
+        var definicion = (await e.ObtenerAsync("/api/v1/rep", lector)).Cuerpo.GetProperty("datos").EnumerateArray().Single(x => x.GetProperty("reporte").GetString() == "cartera");
+        var totales = definicion.GetProperty("totales").EnumerateArray().ToDictionary(x => x.GetProperty("clave").GetString()!, x => (x.GetProperty("titulo").GetString()!, x.GetProperty("tipo").GetString()!));
+        var hoja = await e.ObtenerAsync("/api/v1/rep/cartera?formato=xlsx", lector);
+        Assert.True(hoja.Estado == HttpStatusCode.OK, hoja.Texto);
+        var xlsx = await hoja.Original.Content.ReadAsByteArrayAsync();
+        ArchivosDeReporte.AssertHojaIgualAlJson(xlsx, pantalla.Cuerpo, totales, "cartera");
+        Assert.Contains("De saldos iniciales", ArchivosDeReporte.TodoElTexto(xlsx), StringComparison.Ordinal);
+        Assert.Contains("2717.7", ArchivosDeReporte.TodoElTexto(xlsx), StringComparison.Ordinal);
+        var pdf = await e.ObtenerAsync("/api/v1/rep/cartera?formato=pdf", lector);
+        Assert.True(pdf.Estado == HttpStatusCode.OK, pdf.Texto);
+        var bytes = await pdf.Original.Content.ReadAsByteArrayAsync();
+        ArchivosDeReporte.AssertPdfDiceLoDelJson(bytes, pantalla.Cuerpo, totales, definicion.GetProperty("titulo").GetString()!);
+        Assert.True(ArchivosDeReporte.PdfContiene(ArchivosDeReporte.TextoDelPdf(bytes), "2,717.70"));
+
+        // Revertida la carga (R9), sus saldos desaparecen del reporte: queda solo lo vendido a crédito.
+        var reversor = await e.UsuarioFinAsync("revierte", [.. EscenarioFinanzas.Todos, "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa"]);
+        var jefe = await e.UsuarioFinAsync("jefesi", [.. EscenarioFinanzas.Todos, "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa"]);
+        var alta = await e.PublicarAsync("/api/v1/core/catalogos/motivos", reversor, new { clave = "RSI", descripcion = "Motivo de prueba", tipo = "reversaSaldoInicial" });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var ruta = $"/api/v1/fin/saldos-iniciales/{aplicada.Propiedad("id")}/revertir";
+        var operacion = Guid.CreateVersion7();
+        var pide = await e.PublicarAsync(ruta, reversor, new { operacionId = operacion, motivoId = alta.Propiedad("id"), version = 1 });
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        await e.AprobarAsync(jefe, Guid.Parse(pide.Propiedad("solicitudId")!));
+        var revertida = await e.PublicarAsync(ruta, reversor, new { operacionId = operacion, motivoId = alta.Propiedad("id"), version = 1, autorizacionId = pide.Propiedad("solicitudId") });
+        Assert.True(revertida.Estado == HttpStatusCode.OK, revertida.Texto);
+
+        var despues = await e.ObtenerAsync("/api/v1/rep/cartera", lector);
+        Assert.True(despues.Estado == HttpStatusCode.OK, despues.Texto);
+        filas = despues.Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(f => f.GetProperty("cliente").GetString()!);
+        Assert.Equal(["Cliente Dos", "Cliente Uno"], filas.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal((382.80m, 0m, 0m, 382.80m), De("Cliente Uno"));
+        t = despues.Cuerpo.GetProperty("totales");
+        Assert.Equal((510.40m, 0m, 0m), (D(t, "saldo"), D(t, "saldoDeSaldosIniciales"), D(t, "vencido")));
+        Assert.DoesNotContain("2417.63", despues.Texto, StringComparison.Ordinal);
     }
 
     private static async Task<string> ClienteConClaveAsync(EscenarioDeSesion e, Tienda token, string nombre, string clave)

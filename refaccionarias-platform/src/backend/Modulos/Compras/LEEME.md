@@ -46,6 +46,7 @@ Corregir y devolver: la compra de la recepción (se lee sin bloqueo solo qué co
 ## Idempotencia
 Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro contenido, 409 `com.*.ya_registrada` con `id`. La respuesta guardada por clave la maneja CORE. Recibir de más: una autorización por recepción (`autorizacionId` en la raíz), ligada al `recepcionId` y a la huella de las líneas excedidas; la consume COM.
 Con `com.danados_destino = noVendible` (C-02, DEC-213) el exceso también cuenta lo dañado: `ReglasDeCompra.ExcesoConDanadosEnInventario` (buenas más dañadas contra lo pendiente; dañadas acumuladas contra lo comprado). Con `soloDiferencia` no hay tope de dañadas.
+La huella de la autorización incluye el almacén de dañados (no el de lo vendible, que la SPEC no pide). El título de la solicitud es «Recibir de más por mercancía dañada» si las buenas solas no pasan de lo pendiente; si no, «Recibir más de lo comprado» (IT-279).
 `ultimoCosto` de productos por proveedor es el de la sucursal de la sesión (C-04): toda consulta con `Seleccion` necesita `@suc`.
 
 ## Almacén, líneas y bitácora de la compra (IT-241)
