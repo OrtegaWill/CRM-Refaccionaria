@@ -175,8 +175,12 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
 
   it('H-7 (SPEC-CRM-001 §6.1 punto 5): «Sin responsable» solo en Abiertas; en Cerradas se oculta, se apaga y no pide sinResponsable', async () => {
     const m = await montar(permisosCrm(REGISTRAR, TODAS), { alcance: 'equipo' });
-    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=abierta`).flush(pag([TAREA]));
-    m.ctl.expectOne((r) => r.url === `${CRM}/responsables`).flush(pag([{ id: 'u-2', nombre: 'Marta Prueba' }]));
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=abierta`)
+      .flush(pag([TAREA]));
+    m.ctl
+      .expectOne((r) => r.url === `${CRM}/responsables`)
+      .flush(pag([{ id: 'u-2', nombre: 'Marta Prueba' }]));
     await asentar(m.f);
     (m.el.querySelector('[data-sin-responsable]') as HTMLInputElement).click();
     await asentar(m.f);
