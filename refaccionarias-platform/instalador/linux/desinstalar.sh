@@ -14,6 +14,12 @@ done
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: use sudo." >&2; exit 1; }
 [ "$BORRAR" = 0 ] || [ "$CONFIRMO" = 1 ] || { echo "ERROR: --borrar-todo borra la base y los respaldos; confírmelo con --confirmo-borrar-todo." >&2; exit 1; }
 [[ "$CARPETA" = /* ]] && [ "$CARPETA" != / ] || { echo "ERROR: --carpeta debe ser una ruta absoluta distinta de /" >&2; exit 2; }
+# IT-255 (IN-8): --borrar-todo solo borra una carpeta que tenga las señales de una instalación (su configuración guardada o sus secretos); una
+# carpeta mal escrita (/opt en vez de /opt/plataforma) se niega antes de tocar nada.
+if [ "$BORRAR" = 1 ] && [ -e "$CARPETA" ] && [ ! -f "$CARPETA/configuracion/parametros-instalacion.env" ] && [ ! -d "$CARPETA/secretos" ]; then
+  echo "ERROR (IN-8): $CARPETA no parece una instalación de la plataforma (no tiene configuracion/parametros-instalacion.env ni secretos/); no se borró ni se detuvo nada. Revise --carpeta." >&2
+  exit 2
+fi
 
 for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" 2> /dev/null || true

@@ -655,19 +655,26 @@ restaurar_archivos() {  # también tras una copia cortada (IT-155): lo que alcan
   anotar "$INSTALADO_VERSION" "$INSTALADO_HUELLA"
 }
 # IT-155: antes de recuperar, la base tal como está (puede tener datos capturados después del corte) se vuelca y se conserva; con el servicio
-# detenido. Si no se puede, no se restaura nada. Deja la ruta en BASE_CONSERVADA.
+# detenido. Si no se puede, no se restaura nada y el servicio queda detenido y sin arranque automático (DEC-214, punto 4). Deja la ruta en BASE_CONSERVADA. IT-255 (IN-6): también antes de volver atrás tras una
+# actualización fallida, porque entre el arranque de la versión nueva y la restauración las PC pudieron capturar.
+# conservar_base_actual [recuperar|volver-atras]
 conservar_base_actual() {
-  local activo=0
-  ! systemctl is-active --quiet "$UNIDAD" || activo=1
+  local momento="${1:-recuperar}" texto
+  case "$momento" in recuperar) texto="recuperar" ;; volver-atras) texto="volver a la versión anterior" ;; *) die "conservar_base_actual: momento desconocido '$momento'" ;; esac
+  # DEC-214 (4): el arranque automático se quita ANTES de detener y volcar: un apagón, reinicio o Ctrl+C a medio volcado no debe levantar la
+  # versión sin terminar. Lo devuelve arrancar_y_verificar al restaurar.
+  local sin_quitar=0
+  systemctl disable "$UNIDAD" > /dev/null 2>&1 || sin_quitar=1
   systemctl stop "$UNIDAD" 2> /dev/null || true
   ! systemctl is-active --quiet "$UNIDAD" || die "No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación."
-  BASE_CONSERVADA="$RESP/$(date -u +%Y%m%d-%H%M%S)-$$-antes-de-recuperar.sql.gz"
+  [ "$sin_quitar" = 0 ] || die "No se pudo quitar el arranque automático del servicio; no se volcó ni se restauró nada. El servicio quedó detenido: no reinicie el equipo antes de recuperar. Corrija la causa y vuelva a correr el instalador. Ver LEEME, sección Recuperación."
+  BASE_CONSERVADA="$RESP/$(date -u +%Y%m%d-%H%M%S)-$$-antes-de-$momento.sql.gz"
   if ! volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$BASE_CONSERVADA"; then
-    [ "$activo" = 0 ] || systemctl start "$UNIDAD" 2> /dev/null || true
-    die "No se pudo volcar la base actual antes de recuperar; no se restauró nada y la marca $MARCA_ACTUALIZACION sigue. Ver LEEME, sección Recuperación."
+    # DEC-214 (4): no se vuelve a arrancar (sería la versión sin terminar); el arranque automático ya está quitado.
+    die "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $MARCA_ACTUALIZACION sigue. El servicio quedó DETENIDO y no arranca solo (DEC-214). Remedio: corrija la causa (espacio en disco, MySQL en marcha, el error de arriba) y vuelva a correr el instalador: repite el volcado y devuelve la versión anterior. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
   fi
   sync "$BASE_CONSERVADA" 2> /dev/null || true
-  info "La base actual se conservó antes de recuperar en: $BASE_CONSERVADA"
+  info "La base actual se conservó antes de $texto en: $BASE_CONSERVADA"
 }
 # Devuelve la versión anterior y su base del respaldo previo; termina siempre con error (la actualización no se hizo). Lo usan la actualización
 # fallida y la recuperación de una actualización cortada. La marca se quita solo cuando la versión anterior ya responde.
@@ -875,7 +882,9 @@ case "$MODO" in
     else
       journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true
       info "La actualización falló: se restaura el respaldo previo y la versión $INSTALADO_VERSION."
-      volver_a_la_previa "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."
+      # IT-255 (IN-6): lo capturado con la versión nueva antes de la falla se conserva en un volcado antes de restaurar encima.
+      conservar_base_actual volver-atras
+      volver_a_la_previa "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base. La base que había antes de volver atrás quedó en $BASE_CONSERVADA."
     fi
     ;;
   recuperar)
