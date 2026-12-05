@@ -348,3 +348,29 @@ En `src/frontend/aplicacion/src/app/automotriz/`: `busqueda-mostrador.ts`, `nave
 |---|---|---|
 | A1 | ¿Se permite juntar para cotizar una parte sin aplicación al vehículo? | Sí, con confirmación; hoy la ficha deriva a cotización |
 | A2 | ¿Basta juntar las partes antes de ir a la venta, o hace falta buscar por vehículo sin salir de un ticket ya armado? | Juntar antes; el panel de búsqueda por vehículo dentro de la venta, en otra enmienda si el mostrador lo pide |
+
+## Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. Describe lo que se verificó leyendo `origin/main` (`7327850a`): código, migraciones, nombres de pruebas, la matriz de trazabilidad y las auditorías de `docs/hallazgos/2026-12-05-*.md`. No se compiló, no se corrieron pruebas ni se consultó la CI. Los defectos de las auditorías se hallaron por lectura, sin reproducirlos.
+
+**Construido**
+- Rutas de `/api/v1/aut` (`src/backend/Modulos/Automotriz/Automotriz.Api/`): navegación (`RutasDeNavegacion.cs`), aplicaciones (`RutasDeAplicaciones.cs`), referencias cruzadas, vínculos y números alternos (`RutasDeReferenciasYVinculos.cs`), búsqueda, partes por configuración y ficha (`RutasDeBusqueda.cs`), versiones con activar y descartar (`RutasDeVersiones.cs`, `ProcesadorDeVersiones.cs`) y vehículo de la unidad (`RutasDeVehiculoDeUnidad.cs`).
+- Tablas `aut_*` en `database/migrations/aut/0001` a `0003`.
+- Contrato `ICompatibilidad` (`Automotriz.Contratos/Compatibilidad.cs`); fuentes de búsqueda en `Automotriz.Aplicacion/FuentesDeBusqueda.cs`. Eventos declarados en `DeclaracionAutomotriz.cs`, entre ellos `aut.version.activada`.
+- Los identificadores de tres partes `aut.*` citados en esta especificación aparecen como literal en el código (búsqueda de texto).
+- Pantallas en `src/frontend/aplicacion/src/app/automotriz/`, bajo la bandera `aut`, encendida en `app/entorno.ts`.
+- Vehículo de la búsqueda en la cotización (sección anterior, DEC-207): `Ventas/CotizacionContextoPruebas.cs` (`CP_VEN_54_…`) y `automotriz/pase-a-cotizacion.spec.ts` («CP-VEN-54»); IT-201 e IT-208.
+
+**Pruebas**
+- Con identificador en el nombre: `AC-AUT-01` (`Automotriz/BusquedaPruebas.cs`), `AC-AUT-02` (`ReferenciasYVinculosPruebas.cs`), `AC-AUT-04` (`CargaEnSegundoPlanoPruebas.cs`, entre otras). `AC-AUT-03`: cubierto por la prueba `BR_AUT_002_…` según la matriz; H1 (abajo) es un caso que esa cobertura no impide.
+- `CP-AUT-50` a `CP-AUT-52`: no se encontró el identificador en pruebas. Hay pruebas de temas afines (`BR_AUT_007_…` en `AplicacionesPruebas.cs`, `BR_AUT_004_…` en `BusquedaPruebas.cs`), no auditadas contra el texto de esos casos.
+- El volumen (`VolumenDeBusquedaPruebas.cs`) solo corre con `PLATAFORMA_VOLUMEN_AUT=1`.
+
+**Defectos abiertos al redactar** (`2026-12-05-catalogo.md`; asignados a IT-303, sin integrar)
+- H1, grave: un paquete puede dejar una aplicación sin motor en una parte que depende del motor (BR-AUT-002).
+- H4: la búsqueda por texto no usa la descripción ni el índice de texto completo. H5: con texto y vehículo sin motor no se avisa que falta. H6: se ofrece como sustituto un concepto inactivo. H10: con regla de ceros por marca, la ficha omite referencias.
+
+**Pendiente o no verificado**
+- La sección `reglasNormalizacion` del paquete no se admite; `desambiguar` no se devuelve (`Modulos/Automotriz/LEEME.md`).
+- Marcas, motores, reglas de ceros y sinónimos no vienen sembrados: son datos del cliente. No se verificó ninguna carga de su catálogo real.
+- La pregunta V3 del vehículo en la cotización sigue pendiente (encabezado). FR-AUT-012 (`CP-AUT-53`): E2.

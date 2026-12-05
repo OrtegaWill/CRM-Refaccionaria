@@ -65,6 +65,7 @@ interface LineaEnCaptura {
           type="button"
           data-agregar-linea
           [disabled]="solicitud.op.fase() !== 'libre'"
+          [attr.aria-busy]="agregando()"
           (click)="agregarLinea()"
         >
           Agregar producto
@@ -109,7 +110,12 @@ interface LineaEnCaptura {
         <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
           Cancelar
         </button>
-        <button uiBoton type="submit" variante="primario" [disabled]="solicitud.bloqueada()">
+        <button
+          uiBoton
+          type="submit"
+          variante="primario"
+          [disabled]="solicitud.bloqueada() || agregando()"
+        >
           Solicitar traspaso
         </button>
       </div>
@@ -140,6 +146,8 @@ export class TraspasoFormulario {
   protected readonly errorDestino = signal<string | null>(null);
   protected readonly errorLinea = signal<string | null>(null);
   protected readonly errorLineas = signal<string | null>(null);
+  /** Se está agregando una línea: hasta que entre no se agrega otra ni se solicita sin ella. */
+  protected readonly agregando = signal(false);
   /** Sin respuesta, la solicitud queda congelada y se consulta por su identificador (IT-174, H2; L27). */
   protected readonly solicitud = new SolicitudSinRespuesta<Traspaso>(
     'traspaso',
@@ -161,6 +169,7 @@ export class TraspasoFormulario {
   }
 
   protected async agregarLinea(): Promise<void> {
+    if (this.agregando()) return;
     this.errorLinea.set(null);
     this.errorLineas.set(null);
     const id = this.concepto();
@@ -177,7 +186,9 @@ export class TraspasoFormulario {
       this.errorLineas.set('Un producto aparece dos veces en el traspaso.');
       return;
     }
+    this.agregando.set(true);
     const texto = await this.conceptos.etiqueta(id);
+    this.agregando.set(false);
     this.lineas.update((l) => [...l, { conceptoId: id, cantidad: n, texto }]);
     this.concepto.set(null);
     this.cantidadTexto.set('');
@@ -189,7 +200,7 @@ export class TraspasoFormulario {
 
   protected async solicitar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.solicitud.bloqueada()) return;
+    if (this.solicitud.bloqueada() || this.agregando()) return;
     this.solicitud.error.set(null);
     const origen = this.origen();
     const destino = this.destino();

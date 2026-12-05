@@ -87,30 +87,20 @@ const aEntrada = (e: EntradaDeDiarioDeCompras): EntradaConDatos<DatosDeOperacion
 
 /**
  * La consulta de «¿quedó registrada?» de cada tipo (SPEC-COM-001, «Si se pierde la respuesta»): 200 es que sí, 404 que no. Una
- * corrección se busca entre las `correcciones` de las recepciones de su compra, y si no está se dice 404.
+ * corrección es una recepción correctiva con el `correccionId` como identificador: se pide como cualquier recepción.
  */
 export function consultaDeRegistroDe(
   api: ComprasServicio,
-): (
-  tipo: TipoDeOperacionDeCompras,
-  operacionId: string,
-  compraId: string,
-) => Promise<ResultadoApi<unknown>> {
-  return async (tipo, operacionId, compraId) => {
+): (tipo: TipoDeOperacionDeCompras, operacionId: string) => Promise<ResultadoApi<unknown>> {
+  return async (tipo, operacionId) => {
     switch (tipo) {
       case 'compra':
         return api.obtenerCompra(operacionId);
       case 'recepcion':
+      case 'correccion':
         return api.obtenerRecepcion(operacionId);
       case 'devolucion':
         return api.obtenerDevolucion(operacionId);
-      case 'correccion': {
-        const r = await api.listarRecepciones(compraId);
-        if (!r.ok) return r;
-        return r.valor.datos.some((x) => x.correcciones?.some((c) => c.id === operacionId))
-          ? r
-          : { ok: false, error: { clase: 'no-existe', mensaje: '', recargar: false } };
-      }
     }
   };
 }

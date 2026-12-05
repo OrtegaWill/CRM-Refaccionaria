@@ -180,7 +180,16 @@ function correrNavegador({ carpetaPw, capturas, minutos = 8 }) {
   });
 }
 
+/** Los reportes leen sus PDF con `pdftotext` (paquete poppler-utils): sin él cada PDF saldría «sin texto». Se dice antes de empezar. */
+function exigirLectorDePdf() {
+  if (RECORRER.includes('reportes') && ejecutar('pdftotext', ['-v']).error)
+    throw new Error(
+      'Falta `pdftotext` (paquete poppler-utils): el recorrido «reportes» lo necesita.',
+    );
+}
+
 async function main() {
+  exigirLectorDePdf();
   let estado = ENTORNO ? await adoptarEntorno(ENTORNO) : null;
   const adoptado = estado !== null;
   if (!estado) {
@@ -263,6 +272,10 @@ async function main() {
     cpSync(GUION, pw, { recursive: true });
     const tiempos = {};
     let fallos = 0;
+    // El token de acceso vive 15 minutos y los recorridos encadenados duran más: sin una sesión nueva, los últimos reciben 401 (IT-316).
+    const renovarAdmin = async () => {
+      if (s.claveAdmin) s.admin = (await c.iniciarSesion('admin', s.claveAdmin)).token;
+    };
     for (const nombre of RECORRER) {
       const modulo = await import(`./${nombre}.mjs`);
       console.log(`\n=== Recorrido: ${nombre} ===`);
@@ -271,6 +284,7 @@ async function main() {
       try {
         if (REUSAR_ENTORNO && preparados[nombre]) extra = preparados[nombre];
         else {
+          await renovarAdmin();
           extra = (await modulo.preparar(c, s, { carpetaNavegador: pw, estado })) ?? {};
           preparados[nombre] = extra;
           guardar();
@@ -317,6 +331,7 @@ async function main() {
         );
       tiempos[nombre] = v.tiempos;
       try {
+        await renovarAdmin();
         await modulo.comprobar({ c, s, v, extra, estado });
       } catch (e) {
         comprueba(

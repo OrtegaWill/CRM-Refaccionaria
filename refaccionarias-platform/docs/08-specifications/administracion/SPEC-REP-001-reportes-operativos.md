@@ -331,3 +331,30 @@ Cada reporte contra el conjunto de datos de demostración con resultado conocido
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Coordinador, por delegación del dueño del producto | 2026-12-03 | Aprobada para E1 (DEC-160) |
+
+## 15. Estado de implementación (2026-12-05)
+
+Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. Describe lo que se verificó leyendo `origin/main` (`7327850a`): código, migraciones, nombres de pruebas, la matriz de trazabilidad y las auditorías de `docs/hallazgos/2026-12-05-*.md`. No se compiló, no se corrieron pruebas ni se consultó la CI. Los defectos de las auditorías se hallaron por lectura, sin reproducirlos.
+
+**Construido**
+- Rutas de `/api/v1/rep` (`src/backend/Modulos/Reportes/Reportes.Api/RutasDeReportes.cs`): lista, reporte, opciones de filtro y exportaciones (lista, estado y archivo); exportación en segundo plano en `ProcesadorDeExportaciones.cs`.
+- Dieciocho reportes definidos en `Reportes.Dominio`: `ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`, `existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`, `cortes`, `cobros`, `cartera`, `margenes`, `ventas-bajo-margen` y `excepciones`.
+- Márgenes, excepciones y exportación a hoja de cálculo y PDF están en el código (`ReportesDeMargenesDefinidos.cs`; `Pruebas/Integracion/Reportes/ReportesDeMargenesPruebas.cs` y `ReportesExportacionPruebas.cs`).
+- REP no tiene tablas de negocio: `database/migrations/rep/0001` (parámetros) y `0002` (exportaciones). Consume `IConsultasVentas`, `IConsultasInventario`, `IConsultasCaja`, `IConsultasCartera`, `IConsultasAutorizaciones` y las de catálogo.
+- La cartera separa los saldos iniciales (`saldoDeSaldosIniciales`; IT-277, IT-279).
+- Pantallas en `src/frontend/aplicacion/src/app/reportes/`, bandera `rep` encendida en `app/entorno.ts`.
+
+**Pruebas**
+- En `Pruebas/Integracion/Reportes/` hay pruebas `AC_REP_001_…` y `AC_IT056_…`. `CP-REP-50` aparece en `app/reportes/reporte.spec.ts`; `CP-REP-51` a `CP-REP-53` no aparecen como identificador, aunque hay pruebas de corte, cobros y omisión de costos, no auditadas contra el texto de esos casos.
+- El volumen (`PLATAFORMA_VOLUMEN_REP=1`) no corre en la CI.
+
+**Defectos abiertos al redactar** (`2026-12-05-reportes-crm.md`; en cola)
+- Pantalla (IT-308): H-1, cambiar la agrupación con una columna ordenada deja el reporte en 422; H-2, la exportación pierde el orden.
+- Servidor (IT-309): H-3, el orden por la columna de persona no ordena; H-4, `cobros` ignora la clave de orden pedida; H-5, el total `saldoAFavor` de `cartera` se cuenta una vez por sucursal con `alcance=empresa` (también H2 de `docs/aceptacion/AUDITORIA-aislamiento-rep-fin-2026-12-05.md`); H-6, `sinCosto` de `existencias` cuenta pares producto y almacén, no productos.
+
+**Limitaciones anotadas en `Modulos/Reportes/LEEME.md`**
+- `excepciones` con `alcance=empresa` oculta valores reservados según los permisos de la sucursal de la sesión.
+- La exportación con `alcance=empresa` junta las filas en memoria; una caída entre guardar el archivo y cerrar la exportación deja un archivo huérfano en CORE.
+
+**Pendiente o fuera de E1**
+- Indicadores de taller (FR-REP-007, FR-TAL-050, `CP-REP-54`, `rep.taller.consultar`, `IConsultasTaller`): E2, no construidos. Consolidado entre sucursales y tablero ejecutivo: V1 (§2).

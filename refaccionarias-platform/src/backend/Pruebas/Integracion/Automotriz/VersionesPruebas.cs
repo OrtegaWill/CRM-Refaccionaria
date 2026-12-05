@@ -628,4 +628,50 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(3, errores.Count(x => x is ("numerosAlternos", "aut.paquete.fila_repetida")));
         Assert.Equal(6, errores.Count);
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_002_el_paquete_no_deja_aplicaciones_sin_motor_en_partes_cuyo_tipo_guardado_depende_del_motor()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        // Un tipo de la plataforma que depende del motor, con una parte de la plataforma y otra de la empresa.
+        var plataforma = await e.TipoParteAsync("TIPO-PLATAFORMA", "tipo", true);
+        _ = await e.ParteAsync("PRB-0900", "PRB0900", plataforma);
+        var v1 = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001")));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        static string SinMotor(string parte) => $"{parte},MARCA-PRUEBA,MODELO-PRUEBA,2020,,MX,trasera,ambos,Fuente de prueba,\n";
+        static byte[] SinMotorCon(string tipos, string partes, string aplicaciones) =>
+            Zip(
+                Csv("configuraciones.csv", "marca,modelo,anio,motor,region\nMARCA-PRUEBA,MODELO-PRUEBA,2020,,MX\n"),
+                Csv("tiposParte.csv", "clave,nombre,nivel,padre,dependeDeMotor\n" + tipos),
+                Csv("partes.csv", "numero,tipoParte,marcaParte,descripcion\n" + partes),
+                Csv("aplicaciones.csv", Cabecera + aplicaciones));
+        static List<(string?, string?)> Errores(RespuestaHttp r) =>
+            [.. r.Cuerpo.GetProperty("errores").EnumerateArray().Select(x => (x.GetProperty("seccion").GetString(), x.GetProperty("codigo").GetString())).OrderBy(x => x.Item1, StringComparer.Ordinal)];
+        async Task<List<(string?, string?)>> RechazadoAsync(byte[] zip)
+        {
+            var r = await CargarAsync(e, admin, 2, zip);
+            Assert.Equal("conErrores", r.Propiedad("estado"));
+            (await AccionAsync(e, admin, Id(r), "descartar", new { version = 1, motivo = "Paquete de prueba descartado" })).Es(HttpStatusCode.OK);
+            return Errores(r);
+        }
+
+        // La parte ya existe y el paquete la declara con otro tipo que no depende del motor.
+        var cambiaTipo = await RechazadoAsync(SinMotorCon("TIPO-LIBRE,Tipo libre de prueba,tipo,,false\n", "PRB-0001,TIPO-LIBRE,,Parte uno\n", SinMotor("PRB-0001")));
+        // El paquete dice que el tipo de la plataforma no depende del motor: se ignora, así que no vale para validar (parte existente y parte nueva).
+        var dePlataforma = await RechazadoAsync(SinMotorCon(
+            "TIPO-PLATAFORMA,Tipo de la plataforma,tipo,,false\n", "PRB-0900,TIPO-PLATAFORMA,,\nPRB-0901,TIPO-PLATAFORMA,,Parte nueva\n", SinMotor("PRB-0900") + SinMotor("PRB-0901")));
+        // El tipo propio pasa a depender del motor en el mismo paquete que trae la aplicación sin motor de una parte ya guardada.
+        var libre = await e.TipoParteAsync("TIPO-PROPIO", "tipo", false, empresa: EscenarioDeSesion.EmpresaId);
+        _ = await e.ParteAsync("PRB-0902", "PRB0902", libre, EscenarioDeSesion.EmpresaId);
+        var pasaADepender = await RechazadoAsync(SinMotorCon("TIPO-PROPIO,Tipo propio de prueba,tipo,,true\n", string.Empty, SinMotor("PRB-0902")));
+
+        Assert.Equal([("aplicaciones", "aut.configuracion.motor_requerido"), ("partes", "aut.paquete.valor_no_valido")], cambiaTipo);
+        Assert.Equal([("aplicaciones", "aut.configuracion.motor_requerido"), ("aplicaciones", "aut.configuracion.motor_requerido")], dePlataforma);
+        Assert.Equal([("aplicaciones", "aut.configuracion.motor_requerido")], pasaADepender);
+
+        // Un tipo propio que deja de depender del motor se aplica junto con su aplicación sin motor: se admite.
+        var dejaDeDepender = await CargarAsync(e, admin, 2, SinMotorCon("TIPO-PRUEBA,Tipo de prueba,tipo,,false\n", "PRB-0001,TIPO-PRUEBA,,Parte uno\n", SinMotor("PRB-0001")));
+        Assert.Equal("validada", dejaDeDepender.Propiedad("estado"));
+    }
 }

@@ -180,10 +180,22 @@ function Volcar-Base([string]$Cnf, [string]$Mysqldump, [string]$Base, [string]$D
         if (Test-Path -LiteralPath $sql) { Remove-Item -LiteralPath $sql -Force }
         return $false
     }
-    $ent = [IO.File]::OpenRead($sql); $sal = [IO.File]::Create($Destino)
+    # H1 (IT-300): se comprime en Destino.parcial y solo un archivo completo y bajado al disco toma el nombre final.
+    $parcial = "$Destino.parcial"
     try {
-        $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress); $ent.CopyTo($z); $z.Close()
-    } finally { $ent.Dispose(); $sal.Dispose(); Remove-Item -LiteralPath $sql -Force }
+        $ent = [IO.File]::OpenRead($sql)
+        try {
+            $sal = [IO.File]::Create($parcial)
+            try {
+                $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress, $true)
+                try { $ent.CopyTo($z) } finally { $z.Dispose() }
+                $sal.Flush($true)
+            } finally { $sal.Dispose() }
+        } finally { $ent.Dispose() }
+        Move-Item -LiteralPath $parcial -Destination $Destino -Force
+    } finally {
+        foreach ($f in @($sql, $parcial)) { if (Test-Path -LiteralPath $f) { Remove-Item -LiteralPath $f -Force } }
+    }
     return $true
 }
 # Recrea la base vacía y carga el volcado .sql.gz. Credenciales por archivo CNF; Temporal es una carpeta protegida para el SQL descomprimido.
@@ -466,6 +478,8 @@ function Conservar-Previos([string]$Directorio, [string]$Recien) {
     if (-not (Test-Path -LiteralPath $Recien -PathType Leaf)) { throw "No está el respaldo previo recién hecho: $Recien" }
     $nombre = Split-Path -Leaf $Recien
     $otros = @(Get-ChildItem -LiteralPath $Directorio -File | Where-Object { $_.Name -match '^\d{8}-\d{6}-v.+\.sql\.gz$' -and $_.Name -ne $nombre } | Sort-Object { $_.Name })
+    # H1 (IT-300): los parciales que dejó un apagón no son respaldos; se quitan aquí, con una actualización ya terminada.
+    Get-ChildItem -LiteralPath $Directorio -File | Where-Object { $_.Name -match '\.(sql\.gz\.parcial|parcial\.sql)$' } | ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
     $borrados = 0
     for ($i = 0; $i -lt $otros.Count - ($script:RespaldosPrevios - 1); $i++) { Remove-Item -LiteralPath $otros[$i].FullName -Force; $borrados++ }
     return $borrados
