@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import {
   CrmServicio,
   PendientesCrmServicio,
@@ -8,11 +15,56 @@ import {
   type Tarea,
 } from '@nucleo/crm';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
-import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  NotificacionServicio,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { SelectorTercero } from '../compras/selector-tercero';
-import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { capturaDeLaSesion, PREGUNTA_DE_DESCARTE } from '../inventarios/captura-sesion';
 import { esFechaReal } from './fechas';
 import { SelectorResponsable } from './selector-responsable';
+
+/** Con qué se cierra un panel del que no se supo el resultado: quien lo abrió vuelve a leer. */
+export type CierreSinConfirmar = 'sin-confirmar';
+
+const PREGUNTA_SIN_RESPUESTA = {
+  titulo: 'Envío sin respuesta',
+  mensaje:
+    'Lo que mandó puede haber quedado guardado. Si cierra ahora no sabrá el resultado: revise la lista antes de capturarlo otra vez. ¿Cerrar de todos modos?',
+  textoConfirmar: 'Cerrar sin confirmar',
+  destructiva: true,
+} as const;
+
+/**
+ * Cierre de un panel de captura de CRM (IT-335, F1). Con el envío en vuelo o sin respuesta solo se cierra tras confirmar
+ * que pudo quedar guardado, y entonces se cierra con «sin-confirmar». Devuelve si la persona ya lo soltó así: la respuesta
+ * que llegue después solo se avisa. Debe llamarse en el constructor del panel.
+ */
+export function guardarCierreConEnvio<R>(
+  ref: RefSuperposicion<R | CierreSinConfirmar>,
+  sinRespuesta: () => boolean,
+  hay: () => boolean,
+): () => boolean {
+  const superposicion = inject(SuperposicionServicio);
+  let destruido = false;
+  let soltado = false;
+  inject(DestroyRef).onDestroy(() => (destruido = true));
+  ref.guardia = async () => {
+    if (!sinRespuesta()) return hay() ? confirmar(superposicion, PREGUNTA_DE_DESCARTE) : true;
+    // Si la respuesta llegó mientras se preguntaba, el panel ya se cerró con ella.
+    if ((await confirmar(superposicion, PREGUNTA_SIN_RESPUESTA)) && !destruido) {
+      soltado = true;
+      ref.cerrar('sin-confirmar');
+    }
+    return false;
+  };
+  return () => soltado;
+}
 
 /**
  * Panel «Nueva tarea» (SPEC-CRM-001 §6.1, punto 10; FR-CRM-002): cliente (buscado en el servidor), asunto, fecha de
@@ -76,7 +128,8 @@ export class PanelDeNuevaTarea {
   private readonly api = inject(CrmServicio);
   private readonly pendientes = inject(PendientesCrmServicio);
   private readonly notificaciones = inject(NotificacionServicio);
-  protected readonly ref = inject<RefSuperposicion<Tarea>>(RefSuperposicion);
+  protected readonly ref = inject<RefSuperposicion<Tarea | CierreSinConfirmar>>(RefSuperposicion);
+  private readonly soltado: () => boolean;
   private readonly envio = new EnvioCongelado<DatosDeTarea, ResultadoApi<Tarea>>();
 
   protected readonly terceroId = signal<string | null>(null);
@@ -98,7 +151,11 @@ export class PanelDeNuevaTarea {
       this.porConfirmar() ||
       this.ocupado();
     capturaDeLaSesion(hay, () => this.ref.cerrar());
-    guardarCierreDelPanel(this.ref, hay);
+    this.soltado = guardarCierreConEnvio(
+      this.ref,
+      () => this.ocupado() || this.porConfirmar(),
+      hay,
+    );
   }
 
   private validar(): DatosDeTarea | null {
@@ -149,9 +206,11 @@ export class PanelDeNuevaTarea {
     if (resultado.ok) {
       this.notificaciones.mostrar('Tarea registrada');
       void this.pendientes.refrescar();
-      this.ref.cerrar(resultado.valor);
+      if (!this.soltado()) this.ref.cerrar(resultado.valor);
       return;
     }
+    if (this.soltado())
+      this.notificaciones.mostrar(`La tarea no se guardó: ${resultado.error.mensaje}`);
     this.error.set(resultado.error);
   }
 }

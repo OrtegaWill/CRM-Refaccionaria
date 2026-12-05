@@ -22,10 +22,11 @@ import {
 } from '@ui';
 import { Selector } from '@ui/pesados';
 import { aFechaIso } from '../ter-cat/comun';
-import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { AreaDeTexto } from './area-de-texto';
 import { AYUDA_DE_TEXTO, ETIQUETA_TIPO, TIPOS_DE_INTERACCION } from './etiquetas';
 import { esFechaReal } from './fechas';
+import { guardarCierreConEnvio, type CierreSinConfirmar } from './panel-nueva-tarea';
 import { SelectorResponsable } from './selector-responsable';
 
 /** Lo que recibe el panel: el cliente (y el documento) ya puestos. Un solo panel para ficha, cotizaciones y tarea. */
@@ -139,7 +140,9 @@ export class PanelDeRegistro {
   private readonly ter = inject(TercerosServicio);
   private readonly pendientes = inject(PendientesCrmServicio);
   private readonly notificaciones = inject(NotificacionServicio);
-  protected readonly ref = inject<RefSuperposicion<RespuestaDeInteraccion>>(RefSuperposicion);
+  protected readonly ref =
+    inject<RefSuperposicion<RespuestaDeInteraccion | CierreSinConfirmar>>(RefSuperposicion);
+  private readonly soltado: () => boolean;
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDelPanelDeRegistro;
   private readonly envio = new EnvioCongelado<
     DatosDeInteraccion,
@@ -180,7 +183,11 @@ export class PanelDeRegistro {
       this.porConfirmar() ||
       this.ocupado();
     capturaDeLaSesion(hay, () => this.ref.cerrar());
-    guardarCierreDelPanel(this.ref, hay);
+    this.soltado = guardarCierreConEnvio(
+      this.ref,
+      () => this.ocupado() || this.porConfirmar(),
+      hay,
+    );
     void this.cargarContactos();
   }
 
@@ -263,9 +270,11 @@ export class PanelDeRegistro {
         resultado.valor.tarea ? 'Seguimiento y tarea registrados' : 'Seguimiento registrado',
       );
       void this.pendientes.refrescar();
-      this.ref.cerrar(resultado.valor);
+      if (!this.soltado()) this.ref.cerrar(resultado.valor);
       return;
     }
+    if (this.soltado())
+      this.notificaciones.mostrar(`El seguimiento no se guardó: ${resultado.error.mensaje}`);
     // Una respuesta definitiva de rechazo: lo escrito se queda para corregirlo.
     this.error.set(resultado.error);
   }
