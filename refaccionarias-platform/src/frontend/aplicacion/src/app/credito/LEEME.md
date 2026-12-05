@@ -23,6 +23,7 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - La marca se pide con `marcaDeSaldoInicial(x, folio)`; los documentos abiertos del estado de cuenta no traen `origen`.
 - En la reversa de partida viaja la versión de la partida, no la de la carga.
 - Un abono con respuesta perdida no se vuelve a cobrar: se repite el mismo envío o se consulta.
+- «Registrar abono» avisa si otra pestaña de la misma persona tiene un abono sin confirmar (IT-320, `data-otra-pestana`), sin bloquear ni consultarlo; se relee con el evento `storage`. El diario no guarda el cliente: avisa de cualquier abono.
 - Reversa de abono (IT-283): pagos con `GET /pos/reembolsos/pagos-reembolsables?documentoTipo=fin.abono`; envío a `POST /pos/reembolsos` con `tipo: 'abono'`. En Abonos la columna de acciones lleva `peso: 2` (Reimprimir y Revertir); con 1, a 1280 px «Revertir» no recibía el clic.
 - Plazo (DEC-214, IT-285): `cobrarAbono` y `revertirAbono` van con `httpConPlazo` (30 s); las lecturas de FIN, sin plazo. La sonda solo existe porque el adaptador lleva la ruta (`cobro` y `reembolso`): no quitarla.
 - Reversa en el diario de cobros: la entrada es `entradaDeReversa(abonoId, usuario)` (`rev:<abonoId>:<resumen de la persona>`, ≤ 64), no la `operacionId`: al reabrir la reversa de ese abono se encuentra la anterior, se consulta y, con 404, se sondea `/pos/reembolsos`. Bloquea mientras no se sepa o la tenga otra pestaña viva. Las entradas de antes (por `operacionId`) no las encuentra la reversa de un abono: las resuelven Venta o el aviso de Abonos.

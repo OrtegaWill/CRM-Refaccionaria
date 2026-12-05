@@ -533,7 +533,7 @@ export interface DatosDeCorteDialogo {
   readonly turno: Turno;
   /** El corte lo hace un supervisor sobre el turno de otra persona: el motivo es obligatorio (DEC-149). */
   readonly ajeno?: boolean;
-  /** No se sabe en qué quedó el turno (o ya estaba cortado): quien abrió el diálogo vuelve a leer al cerrarlo. */
+  /** El corte quedó, no se sabe en qué quedó el turno o ya estaba cortado: quien abrió el diálogo vuelve a leer al cerrarlo. */
   readonly alQuedarEnDuda?: () => void;
 }
 
@@ -700,8 +700,10 @@ export class CorteDialogo {
     }));
 
   constructor() {
-    guardarCierreDelPanel(this.ref, () =>
-      Object.values(this.textos()).some((t) => t.trim() !== ''),
+    // Con el corte ya registrado lo contado no es una captura pendiente (IT-340).
+    guardarCierreDelPanel(
+      this.ref,
+      () => this.resultado() === null && Object.values(this.textos()).some((t) => t.trim() !== ''),
     );
     // Mientras se cierra no se cierra el diálogo: la respuesta del corte debe llegar aquí.
     const guardia = this.ref.guardia;
@@ -738,6 +740,8 @@ export class CorteDialogo {
     if (r.ok) {
       this.guardando.set(false);
       this.resultado.set(r.valor);
+      // Cerrado con Esc o la X no hay resultado: quien abrió tiene que releer igual (IT-340).
+      this.datos.alQuedarEnDuda?.();
       return;
     }
     const dudoso =
