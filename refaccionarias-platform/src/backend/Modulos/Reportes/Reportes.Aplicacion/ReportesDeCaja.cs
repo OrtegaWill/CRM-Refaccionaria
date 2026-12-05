@@ -277,7 +277,7 @@ internal static class VentasConCaja
             datos.Add(new Dictionary<string, object?> { ["formaPago"] = (await formas.ObtenerAsync(contexto.Alcance.EmpresaId, f.Clave!, cancelacion))?.Descripcion ?? f.Clave, ["cobradoNeto"] = f.Neto });
         }
 
-        var ordenadas = ComposicionDeReportes.Pagina(datos, new PaginaDeReporte(0, int.MaxValue, "-cobradoNeto"), "formaPago");
+        var ordenadas = ComposicionDeReportes.Pagina(datos, new PaginaDeReporte(0, int.MaxValue, contexto.Pagina.Orden ?? "-cobradoNeto"), "formaPago");
         var cobrado = porForma.Sum(f => f.Neto);
         var filas = new List<IReadOnlyDictionary<string, object?>>(ordenadas) { new Dictionary<string, object?> { ["formaPago"] = "Sin movimiento de caja", ["cobradoNeto"] = total.Totales.VentaNeta - cobrado } };
         var pag = filas.Skip(contexto.Pagina.Saltar).Take(contexto.Pagina.Tomar).ToList();
