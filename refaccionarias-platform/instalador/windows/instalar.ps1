@@ -706,15 +706,18 @@ function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } els
 # actualización fallida, porque entre el arranque de la versión nueva y la restauración las PC pudieron capturar.
 function Conservar-BaseActual([ValidateSet('recuperar', 'volver-atras')][string]$Momento = 'recuperar') {
     $texto = if ($Momento -eq 'recuperar') { 'recuperar' } else { 'volver a la versión anterior' }
+    # DEC-214 (4): el arranque automático se quita ANTES de detener y volcar: un apagón, reinicio o Ctrl+C a medio volcado no debe levantar la
+    # versión sin terminar. Lo devuelve Arrancar-Y-Verificar al restaurar.
+    $sinQuitar = $false
+    try { Set-Service -Name $NombreServicio -StartupType Manual } catch { Write-Host "$_"; $sinQuitar = $true }
     try { Detener-Servicio | Out-Null } catch { Write-Host "$_"; Fallar 'No se pudo detener el servicio; no se restauró nada. Ver LEEME, sección Recuperación.' }
+    if ($sinQuitar) { Fallar 'No se pudo quitar el arranque automático del servicio; no se volcó ni se restauró nada. El servicio quedó detenido: no reinicie el equipo antes de recuperar. Corrija la causa y vuelva a correr el instalador. Ver LEEME, sección Recuperación.' }
     $destino = Join-Path $resp ("{0}-{1}-antes-de-{2}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $PID, $Momento)
     $bien = $false
     try { $bien = Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino } catch { Write-Host "$_"; Remove-Item -LiteralPath $destino -Force -ErrorAction SilentlyContinue }
     if (-not $bien) {
-        # DEC-214 (4): no se vuelve a arrancar (sería la versión sin terminar), tampoco al reiniciar el equipo. La recuperación lo deja en automático.
-        $aviso = ''
-        try { Set-Service -Name $NombreServicio -StartupType Manual } catch { Write-Host "$_"; $aviso = ' AVISO: no se pudo quitar su arranque automático: no reinicie el equipo antes de recuperar.' }
-        Fallar "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $marcaActualizacion sigue. El servicio quedó DETENIDO y no arranca solo (DEC-214).$aviso Remedio: corrija la causa (espacio en disco, MySQL en marcha, el error de arriba) y vuelva a correr el instalador: repite el volcado y devuelve la versión anterior. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
+        # DEC-214 (4): no se vuelve a arrancar (sería la versión sin terminar); el arranque automático ya está quitado.
+        Fallar "No se pudo volcar la base actual antes de $texto; no se restauró nada y la marca $marcaActualizacion sigue. El servicio quedó DETENIDO y no arranca solo (DEC-214). Remedio: corrija la causa (espacio en disco, MySQL en marcha, el error de arriba) y vuelva a correr el instalador: repite el volcado y devuelve la versión anterior. No arranque el servicio a mano. Ver LEEME, sección Recuperación."
     }
     Info "La base actual se conservó antes de $texto en: $destino"
     return $destino

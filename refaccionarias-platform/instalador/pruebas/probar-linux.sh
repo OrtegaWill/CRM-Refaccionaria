@@ -412,7 +412,9 @@ detenido_dec214() {  # salida momento
   grep -qF "No se pudo volcar la base actual antes de $2" "$1" || { tail -30 "$1"; falla "DEC-214: no avisó que falló el volcado antes de $2"; }
   grep -q "quedó DETENIDO" "$1" && grep -q "Remedio:.*vuelva a correr el instalador" "$1" || { tail -10 "$1"; falla "DEC-214: el aviso no dice que el servicio quedó detenido ni el remedio"; }
   sleep 6   # más que la espera de reinicio del servicio: no debe levantarse solo
-  systemctl is-active --quiet "$SERVICIO" && falla "DEC-214: el servicio quedó arrancado tras el volcado fallido (antes de $2)"
+  # "inactive" exacto: un arranque que además se cae queda en activating o failed.
+  local estado; estado="$(systemctl show -p ActiveState --value "$SERVICIO")"
+  [ "$estado" = inactive ] || falla "DEC-214: el servicio no quedó detenido tras el volcado fallido (antes de $2): $estado"
   systemctl is-enabled --quiet "$SERVICIO" && falla "DEC-214: el servicio arrancaría solo al reiniciar el equipo (antes de $2)"
   if curl -fsS --max-time 5 --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" > /dev/null 2>&1; then falla "DEC-214: algo sigue respondiendo tras el volcado fallido"; fi
   [ -e "$CARPETA/actualizacion-en-curso" ] && [ -d "$CARPETA/previa" ] || falla "DEC-214: se perdió la marca o los archivos anteriores"
