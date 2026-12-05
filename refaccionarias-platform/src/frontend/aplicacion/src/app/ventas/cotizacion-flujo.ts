@@ -76,6 +76,7 @@ export async function prepararConversion(
   const base = { folio: cot.folio, vigenteHasta: cot.vigenteHasta };
   if (cot.estado === 'convertida' || cot.estado === 'perdida')
     return error('ven.cotizacion.transicion_invalida', 'conflicto');
+  // `vigenteHasta` es un día sin hora (`DateOnly` en el servidor), inclusive: se compara como texto, sin pasar por zonas.
   const vencida = cot.estado === 'vencida' || cot.vigenteHasta.slice(0, 10) < hoy;
   const sinAviso = { preciosCambiados: [], sinComparar: false, faltantes: [], advertencias: [] };
   if (vencida)
