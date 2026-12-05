@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-353 (autorización de crédito ligada al cliente):** reserva `Finanzas.Aplicacion/Credito.cs`, `Ventas.Aplicacion/ConfirmarVenta.cs` y sus pruebas.
+
 **IT-352 (devolución a proveedor, sobre IT-330):** reserva `compras/{devolucion-formulario,compra-detalle}.ts` y sus spec.
 
 **IT-350 (devolución en pantalla, sobre IT-348):** reserva `ventas/devolucion-panel.ts`, `bibliotecas/nucleo/ventas/devoluciones.mensajes.ts` y sus spec.
