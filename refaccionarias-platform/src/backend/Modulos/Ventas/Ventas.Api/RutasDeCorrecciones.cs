@@ -41,8 +41,8 @@ internal static class RutasDeCorrecciones
         grupo.MapPost("/documentos/{id:guid}/aplicar-saldo-favor", AplicarSaldoFavorAsync).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente();
         grupo.MapPost("/devoluciones/calcular", CalcularAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).WithMetadata(limite);
         grupo.MapPost("/devoluciones", RegistrarAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/devoluciones", ListarAsync).ConSesion();
-        grupo.MapGet("/devoluciones/{id:guid}", ObtenerAsync).ConSesion();
+        grupo.MapGet("/devoluciones", ListarAsync).ConSesion().LecturaHistorica();
+        grupo.MapGet("/devoluciones/{id:guid}", ObtenerAsync).ConSesion().LecturaHistorica();
     }
 
     private static IResult Falla(HttpContext http, ErrorRegla error) =>

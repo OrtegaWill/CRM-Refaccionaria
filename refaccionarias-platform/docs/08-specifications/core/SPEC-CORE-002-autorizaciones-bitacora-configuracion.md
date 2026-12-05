@@ -275,4 +275,4 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 - Un módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus datos y sus rutas de lectura histórica permanecen (BR-CORE-008; `04-architecture/arquitectura-modular.md` §6).
 - En la ficha del tercero su sección se muestra en solo lectura (UC-TER-04, US-TER-004, CP-TER-52). La composición está corregida en SPEC-TER-001 (IT-176) y el caso de CRM, en SPEC-CRM-001 §11.
-- El plan debe listar qué rutas de lectura se permiten con el módulo deshabilitado; siguen exigiendo permiso y aislamiento.
+- Con el módulo deshabilitado, el canal deja pasar solo las rutas `GET` marcadas como lectura histórica; las demás responden 403 `core.modulo.deshabilitado`. La lista aprobada está en `docs/borradores/rutas-lectura-modulo-apagado.md` (DEC-212, N-13, con P1 a P9). Una ruta nueva nace sin marca. La marca solo salta la comprobación del módulo: dispositivo, sesión, tipo de PC, permiso, límite y aislamiento siguen igual. El servidor no arranca si la marca está en una ruta que no sea `GET`.
