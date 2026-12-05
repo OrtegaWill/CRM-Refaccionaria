@@ -1,7 +1,10 @@
 import type { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import type { ComponentFixture } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { Selector } from '@ui/pesados';
+import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
   boton,
@@ -12,6 +15,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
+import { INV } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
 import { DevolucionPanel } from './devolucion-panel';
@@ -59,6 +63,7 @@ const DOC = {
       cantidad: 3,
       cantidadDevuelta: 2,
       importe: 306.24,
+      almacenId: 'al-1',
     },
   ],
 };
@@ -340,5 +345,211 @@ describe('IT-166 BR-VEN-009 (C7): devolver con reembolso y cerrar sin imprimir',
     await new Promise((r) => setTimeout(r));
     expect(anotado()).toEqual(POR_VER);
     await ofreceElComprobante(m.ctl);
+  });
+});
+
+describe('IT-350 SPEC-VEN-003 §5.1: almacén de regreso y destinos', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  const almacen = (id: string, tipo: string, activo = true) => ({
+    id,
+    clave: id.toUpperCase(),
+    nombre: `Almacén ${id}`,
+    tipo,
+    activo,
+    version: 1,
+  });
+  const ALMACENES = [
+    almacen('al-v', 'vendible'),
+    almacen('al-n1', 'noVendible'),
+    almacen('al-n2', 'noVendible'),
+    almacen('al-baja', 'noVendible', false),
+  ];
+  const SIN_ALMACEN = {
+    codigo: 'ven.almacen.no_definido',
+    detalle: [{ campo: 'lineas[0].almacenId', mensaje: 'Sin almacén no vendible.' }],
+  };
+  const NO_PROCESABLE = { status: 422, statusText: 'x' };
+
+  async function abrir(doc: object = DOC) {
+    const ctl = configurar([], BANDERAS);
+    await conSesion(
+      ctl,
+      permisos(
+        'ven.venta.crear',
+        'ven.devolucion.registrar',
+        'pos.cobro.registrar',
+        'inv.existencia.consultar',
+      ),
+    );
+    const f = TestBed.createComponent(DevolucionPanel);
+    f.componentRef.setInput('doc', doc);
+    f.detectChanges();
+    ctl
+      .expectOne((r) => r.url === MOTIVOS_URL)
+      .flush(pagina([{ ...MOTIVO, tipo: 'devolucionVenta' }]));
+    await asentar(f);
+    const selector = (etiqueta: string) =>
+      f.debugElement
+        .queryAll(By.directive(Selector))
+        .map((d) => d.componentInstance as Selector<string>)
+        .find((s) => s.etiqueta() === etiqueta);
+    const elegir = async (etiqueta: string, v: string) => {
+      selector(etiqueta)!.valor.set(v);
+      await asentar(f);
+      await esperarMs(300);
+    };
+    return { ctl, f, el: f.nativeElement as HTMLElement, selector, elegir };
+  }
+  const DESTINO = 'Destino de Concepto de prueba uno';
+  const ALMACEN = 'Almacén de regreso de Concepto de prueba uno';
+  const LINEA = { lineaId: 'l-1', cantidad: 1, destino: 'noVendible' };
+
+  async function hastaPedirAlmacen(resolucion: 'reembolso' | 'saldoFavor') {
+    const m = await abrir();
+    const c = m.f.componentInstance as unknown as {
+      motivoId: { set(v: string): void };
+      resolucion: { set(v: string): void };
+    };
+    c.resolucion.set(resolucion);
+    c.motivoId.set('mo-1');
+    escribir(m.el.querySelector('[data-devolver]'), '1');
+    await m.elegir(DESTINO, 'noVendible');
+    expect(m.selector(ALMACEN)).toBeUndefined();
+    m.ctl.expectOne(CALCULAR).flush(SIN_ALMACEN, NO_PROCESABLE);
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
+    await asentar(m.f);
+    return m;
+  }
+
+  for (const resolucion of ['reembolso', 'saldoFavor'] as const)
+    it(`D-2: al pedirlo el servidor se elige el almacén y viaja en el cálculo y en el envío (${resolucion})`, async () => {
+      const m = await hastaPedirAlmacen(resolucion);
+      expect(
+        m
+          .selector(ALMACEN)!
+          .opciones()
+          .map((o) => o.valor),
+      ).toEqual(['al-n1', 'al-n2']);
+      expect(await violacionesAxe(m.el)).toEqual([]);
+      await m.elegir(ALMACEN, 'al-n2');
+      const calculo = m.ctl.expectOne(CALCULAR);
+      expect(calculo.request.body.lineas).toEqual([{ ...LINEA, almacenId: 'al-n2' }]);
+      calculo.flush(CALCULO);
+      await asentar(m.f);
+      if (resolucion === 'reembolso') {
+        m.ctl.expectOne((r) => r.url === PAGOS).flush({ pagos: [EFECTIVO], turnoActual: TURNO });
+        m.ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([{ id: 'f-1', clave: 'f-1' }]));
+        await asentar(m.f);
+      }
+      expect(m.selector(ALMACEN)).toBeDefined();
+      await clic(m.f, '[data-registrar]', m.el);
+      const envio = m.ctl.expectOne(
+        (r) =>
+          r.method === 'POST' &&
+          r.url === (resolucion === 'reembolso' ? REEMBOLSOS : `${VEN}/devoluciones`),
+      );
+      expect(envio.request.body.lineas).toEqual([{ ...LINEA, almacenId: 'al-n2' }]);
+    });
+
+  it('D-2: al cambiar el destino se olvida el almacén elegido, que era de otro tipo', async () => {
+    const m = await hastaPedirAlmacen('saldoFavor');
+    await m.elegir(ALMACEN, 'al-n1');
+    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    await asentar(m.f);
+    await m.elegir(DESTINO, 'vendible');
+    expect(m.selector(ALMACEN)).toBeUndefined();
+    expect(m.ctl.expectOne(CALCULAR).request.body.lineas).toEqual([
+      { ...LINEA, destino: 'vendible' },
+    ]);
+  });
+
+  it('D-2: si el registro pide otro almacén, el elegido que ya no está activo se descarta', async () => {
+    const m = await hastaPedirAlmacen('saldoFavor');
+    await m.elegir(ALMACEN, 'al-n1');
+    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    await asentar(m.f);
+    await clic(m.f, '[data-registrar]', m.el);
+    m.ctl
+      .expectOne((r) => r.method === 'POST' && r.url === `${VEN}/devoluciones`)
+      .flush(SIN_ALMACEN, NO_PROCESABLE);
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === `${INV}/almacenes`)
+      .flush(pagina([almacen('al-n1', 'noVendible', false), almacen('al-n2', 'noVendible')]));
+    await asentar(m.f);
+    expect(m.selector(ALMACEN)!.valor()).toBeNull();
+    expect(
+      m
+        .selector(ALMACEN)!
+        .opciones()
+        .map((o) => o.valor),
+    ).toEqual(['al-n2']);
+    await esperarMs(300);
+    await asentar(m.f);
+    const calculos = m.ctl.match(CALCULAR);
+    expect(calculos.at(-1)!.request.body.lineas).toEqual([LINEA]);
+  });
+
+  it('D-2: si no se pueden leer los almacenes se dice y se puede reintentar', async () => {
+    const m = await abrir();
+    escribir(m.el.querySelector('[data-devolver]'), '1');
+    await m.elegir(DESTINO, 'noVendible');
+    m.ctl.expectOne(CALCULAR).flush(SIN_ALMACEN, NO_PROCESABLE);
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === `${INV}/almacenes`)
+      .flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    await clic(m.f, '[data-reintentar-almacenes]', m.el);
+    m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
+    await asentar(m.f);
+    expect(m.selector(ALMACEN)!.opciones()).toHaveLength(2);
+  });
+
+  it('D-2 con D-1: un almacén de regreso de otro tipo (422 en la línea) también se puede cambiar', async () => {
+    const m = await abrir();
+    escribir(m.el.querySelector('[data-devolver]'), '1');
+    await m.elegir(DESTINO, 'noVendible');
+    m.ctl
+      .expectOne(CALCULAR)
+      .flush({ ...SIN_ALMACEN, codigo: 'ven.devolucion.destino_no_valido' }, NO_PROCESABLE);
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === `${INV}/almacenes`).flush(pagina(ALMACENES));
+    await asentar(m.f);
+    await m.elegir(ALMACEN, 'al-n1');
+    expect(m.ctl.expectOne(CALCULAR).request.body.lineas).toEqual([
+      { ...LINEA, almacenId: 'al-n1' },
+    ]);
+  });
+
+  it('D-3: una línea sin almacén (servicio) solo ofrece «No reingresa»', async () => {
+    const m = await abrir({ ...DOC, lineas: [{ ...DOC.lineas[0], almacenId: undefined }] });
+    expect(
+      m
+        .selector(DESTINO)!
+        .opciones()
+        .map((o) => o.valor),
+    ).toEqual(['noReingresa']);
+  });
+
+  it('D-3: una línea con almacén ofrece los tres destinos', async () => {
+    const m = await abrir();
+    expect(
+      m
+        .selector(DESTINO)!
+        .opciones()
+        .map((o) => o.valor),
+    ).toEqual(['vendible', 'noVendible', 'noReingresa']);
   });
 });
