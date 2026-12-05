@@ -1,6 +1,7 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OperacionConDiario } from './operacion-con-diario';
+import type { CandadosLike } from './pestana';
 import type { AdaptadorDeDiario } from './operacion-con-diario';
 import type { ResultadoApi } from './llamar-api';
 
@@ -516,5 +517,202 @@ describe('OperacionConDiario con sonda (H8, IT-267)', () => {
     expect(op.fase()).toBe('por-confirmar');
     expect(resueltas).toEqual([]);
     op.descartar();
+  });
+});
+
+/** IT-337: entradas de una pestaña cerrada y varias pestañas que sobreviven, con un gestor de candados compartido. */
+describe('OperacionConDiario: una sola pestaña toma lo abandonado (IT-337)', () => {
+  const OP: D = { id: 'op-337', grupo: 'c-337', clase: 'devolucion' };
+  let restaurar: (() => void) | null = null;
+  afterEach(() => {
+    restaurar?.();
+    restaurar = null;
+  });
+
+  function gestor() {
+    const tomados = new Set<string>();
+    const candados: CandadosLike = {
+      async request(nombre, _, cuando) {
+        await Promise.resolve();
+        if (tomados.has(nombre)) return cuando(null);
+        tomados.add(nombre);
+        try {
+          return await cuando({});
+        } finally {
+          tomados.delete(nombre);
+        }
+      },
+      query: async () => ({ held: [...tomados].map((name) => ({ name })) }),
+    };
+    return { candados, tomados };
+  }
+
+  function escenario(
+    opciones: { candados?: CandadosLike; viva?: boolean | null; clave?: string } = {},
+  ) {
+    const g = gestor();
+    const candados = opciones.candados ?? g.candados;
+    const anterior = usarPestana({
+      dueno: () => 'superviviente',
+      lista: Promise.resolve(),
+      vivaDe: async (d) =>
+        d !== 'cerrada' ? true : opciones.viva === undefined ? false : opciones.viva,
+    });
+    Object.defineProperty(navigator, 'locks', { configurable: true, value: candados });
+    restaurar = () => {
+      usarPestana(anterior);
+      Reflect.deleteProperty(navigator, 'locks');
+    };
+    const diario = { dueno: 'cerrada' as string | null, clave: opciones.clave ?? 'k-337' };
+    const tomas: string[] = [];
+    const consultas: string[] = [];
+    const r = diferida<Respuesta>();
+    const entrada = () => ({ id: OP.id, dueno: diario.dueno!, clave: diario.clave, datos: OP });
+    const abrir = async (
+      pestana: string,
+      vista: () => ReturnType<typeof entrada>[] = () =>
+        diario.dueno !== null && diario.dueno !== pestana ? [entrada()] : [],
+    ) => {
+      const op = new OperacionConDiario<D, never>({
+        usuarioId: () => 'ana',
+        consulta: () => (consultas.push(pestana), r.pedir()),
+        idDe: (d) => d.id,
+        grupoDe: (d) => d.grupo,
+        claseDe: (d) => d.clase,
+        anotar: () => undefined,
+        renovarLatido: () => undefined,
+        sinResolver: () => [],
+        deOtraPestana: vista,
+        // Como el diario real: con `abandonada` no mira de quién es.
+        tomar: () => {
+          tomas.push(pestana);
+          diario.dueno = pestana;
+          return true;
+        },
+        resolver: () => {
+          if (diario.dueno === pestana) diario.dueno = null;
+        },
+        intervaloDelLatidoMs: 1000,
+      });
+      await op.recuperar(OP.grupo);
+      expect(op.fase()).toBe('otra-pestana');
+      return op;
+    };
+    return { abrir, diario, entrada, tomas, consultas, r, tomados: g.tomados };
+  }
+
+  const asentar = () => new Promise((r) => setTimeout(r, 0));
+
+  it('dos pestañas comprueban a la vez: solo una la toma y la consulta; la otra espera y luego queda libre', async () => {
+    const e = escenario();
+    const a = await e.abrir('a');
+    const b = await e.abrir('b');
+    const deA = a.consultar();
+    const deB = b.consultar();
+    await e.r.pedida;
+    await asentar();
+    expect(e.tomas).toHaveLength(1);
+    expect(e.consultas).toHaveLength(1);
+    const [gana, pierde] = e.tomas[0] === 'a' ? [a, b] : [b, a];
+    expect(pierde.fase()).toBe('otra-pestana');
+    expect(pierde.recuperadas()).toEqual([]);
+    e.r.responder(fallo('no-existe'));
+    await Promise.all([deA, deB]);
+    expect(gana.recuperadas().map((x) => x.existe)).toEqual(['no']);
+    expect(gana.fase()).toBe('libre');
+    await pierde.consultar();
+    expect(pierde.fase()).toBe('libre');
+    expect(e.consultas).toHaveLength(1);
+  });
+
+  it('una pestaña que aún lee el diario de antes de la toma tampoco la toma', async () => {
+    const e = escenario();
+    const a = await e.abrir('a');
+    const vieja = e.entrada();
+    const b = await e.abrir('b', () => [vieja]);
+    const deA = a.consultar();
+    await e.r.pedida;
+    await b.consultar();
+    expect(e.tomas).toEqual(['a']);
+    expect(e.consultas).toEqual(['a']);
+    e.r.responder(fallo('sin-red'));
+    await deA;
+  });
+
+  it('si la entrada cambió de dueño o de clave mientras se pedían los candados, no se toma', async () => {
+    for (const cambio of [{ dueno: 'otra-viva' }, { clave: 'k-nueva' }]) {
+      const e = escenario();
+      const vieja = e.entrada();
+      let lecturas = 0;
+      // Al abrir y al empezar a comprobar se ve la entrada abandonada; después ya cambió.
+      const a = await e.abrir('a', () => (++lecturas <= 2 ? [vieja] : [{ ...vieja, ...cambio }]));
+      await a.consultar();
+      expect(e.tomas).toEqual([]);
+      expect(e.consultas).toEqual([]);
+      restaurar?.();
+      restaurar = null;
+    }
+  });
+
+  it('si la dueña volvió (su candado está tomado otra vez), no se le quita', async () => {
+    const e = escenario();
+    const a = await e.abrir('a');
+    e.tomados.add('pos-pestana-cerrada');
+    await a.consultar();
+    expect(e.tomas).toEqual([]);
+    expect(a.fase()).toBe('otra-pestana');
+  });
+
+  it('si los candados fallan al pedirlos, no se toma: se conserva la espera', async () => {
+    const e = escenario({
+      candados: {
+        request: () => Promise.reject(new Error('SecurityError')),
+        query: async () => ({ held: [] }),
+      },
+    });
+    const a = await e.abrir('a');
+    await expect(a.consultar()).resolves.toBe('desconocido');
+    expect(e.tomas).toEqual([]);
+    expect(a.fase()).toBe('otra-pestana');
+  });
+
+  it('sin Web Locks (no se sabe si la dueña vive) se conserva la espera', async () => {
+    const e = escenario({ viva: null });
+    const a = await e.abrir('a');
+    await a.consultar();
+    expect(e.tomas).toEqual([]);
+    expect(a.fase()).toBe('otra-pestana');
+  });
+
+  it('comprobar dos veces seguidas en la misma pestaña no la libera mientras la primera consulta', async () => {
+    const e = escenario();
+    const a = await e.abrir('a');
+    const primera = a.consultar();
+    await e.r.pedida;
+    await a.consultar();
+    expect(a.fase()).toBe('otra-pestana');
+    expect(e.consultas).toEqual(['a']);
+    e.r.responder(fallo('no-existe'));
+    await primera;
+    expect(a.fase()).toBe('libre');
+  });
+
+  it('descartada mientras pide los candados: no toma nada', async () => {
+    const g = gestor();
+    let pedido!: () => void;
+    const pedida = new Promise<void>((r) => (pedido = r));
+    const e = escenario({
+      candados: {
+        request: (n, o, cuando) => (pedido(), g.candados.request(n, o, cuando)),
+        query: g.candados.query,
+      },
+    });
+    const a = await e.abrir('a');
+    const comprobando = a.consultar();
+    await pedida;
+    a.descartar();
+    await comprobando;
+    await asentar();
+    expect(e.tomas).toEqual([]);
   });
 });

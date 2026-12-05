@@ -105,6 +105,28 @@ describe('«Seguimiento» en el menú (IT-061; SPEC-CRM-001 §6.1, punto 10)', (
     m.ctl.expectNone((r) => r.url.includes('/crm'));
   });
 
+  it('IT-319, BR-CORE-003: con el cambio de contraseña obligatorio no pide los pendientes; al cambiarla, sí', async () => {
+    const ctl = configurar([{ path: '**', children: [] }], { banderas: { crm: true } });
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'provisional');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: SOLO_CRM });
+    const f = TestBed.createComponent(Cascaron);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone((r) => r.url.includes('/crm'));
+    const cambio = sesion.cambiarContrasena('provisional', 'abcd');
+    ctl
+      .expectOne(`${API}/core/sesiones/contrasena`)
+      .flush(null, { status: 204, statusText: 'No Content' });
+    await cambio;
+    await asentar(f);
+    ctl.expectOne(PEND).flush(PENDIENTES(1, 0));
+  });
+
   it('con el módulo no admitido en esta PC: ni menú ni peticiones', async () => {
     const m = await montar({ crm: true, modulos: ['ter', 'ven'] });
     expect(enlaces(m.el)).not.toContain('Seguimiento');

@@ -15,7 +15,7 @@ export const MENSAJES_POS: Readonly<Record<string, string>> = {
   'pos.caja.no_corresponde_a_la_terminal': 'Esta PC está asignada a otra caja.',
   'pos.caja.clave_repetida': 'Ya existe una caja con esa clave en esta sucursal.',
   'pos.caja.dispositivo_ya_asignado': 'Esa PC ya está asignada a otra caja.',
-  'pos.caja.dispositivo_no_valido': 'Esa PC no es de esta sucursal o está revocada.',
+  'pos.caja.dispositivo_invalido': 'Esa PC no es de esta sucursal o está revocada.',
   'pos.caja.con_turno_abierto':
     'La caja tiene un turno abierto: no se puede cambiar ni desactivar.',
   'pos.movimiento.excede_efectivo': 'Esa salida es mayor que el efectivo disponible en la caja.',
