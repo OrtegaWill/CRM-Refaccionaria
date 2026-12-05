@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-358 (pantallas H-46, H-39, mensaje H-45):** reserva `conteo-detalle`, `inventarios.mensajes.ts`, `administracion/usuarios/`, `nucleo/administracion/` y mensajes de abonos.
+
 **IT-357 (H-39 y DEC-220, servidor):** reserva `Modulos/Core/`, sus pruebas, SPEC-CORE-001 y 002, criterios y casos de prueba.
 
 **IT-356 (H-46 servidor, DEC-230):** reserva `Conteos.cs`, `ErroresInventarios.cs`, pruebas de conteos, SPEC-INV-002 y sus documentos derivados salvo `catalogo-api.md`.
