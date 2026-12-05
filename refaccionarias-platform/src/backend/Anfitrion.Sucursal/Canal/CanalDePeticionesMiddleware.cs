@@ -12,7 +12,8 @@ namespace Plataforma.Anfitrion.Sucursal.Canal;
 /// de la sesión, nunca con lo que envía el cliente (BR-CORE-002).</item>
 /// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403. Si lo es, queda anotada su actividad.</item>
 /// <item>Si el usuario debe cambiar su contraseña, solo pasan las rutas que lo permiten. Si no, 403.</item>
-/// <item>Módulo habilitado: el módulo sale de la declaración de la ruta (SC-011). Si no está habilitado, 403.</item>
+/// <item>Módulo habilitado: el módulo sale de la declaración de la ruta (SC-011). Si no está habilitado, 403, salvo una ruta <c>GET</c>
+/// marcada como lectura histórica (D-12; DEC-212), que sigue a los pasos siguientes sin saltarse ninguno.</item>
 /// <item>Tipo de PC: el tipo de la terminal debe admitir el módulo de la ruta, salvo CORE y SYN; una ruta sin módulo declarado se
 /// niega. 403 <c>syn.dispositivo.modulo_no_admitido</c> (BR-SYN-003).</item>
 /// <item>Permiso: el usuario lo tiene en la sucursal de la sesión, consultado en este momento. Si no, 403.</item>
@@ -109,7 +110,10 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
 
         // 5. Módulo habilitado. El módulo sale de la declaración de la ruta, no del texto de la URL (SC-011).
         var modulo = endpoint.Metadata.GetMetadata<MetadatoDeModulo>()?.Codigo;
-        if (modulo is not null && !await servicios.GetRequiredService<IModulosHabilitados>().EstaHabilitadoAsync(modulo, sesion, cancelacion))
+        // Con el módulo apagado solo pasa un GET marcado como lectura histórica (D-12; DEC-212). La marca no salta nada más.
+        if (modulo is not null
+            && !await servicios.GetRequiredService<IModulosHabilitados>().EstaHabilitadoAsync(modulo, sesion, cancelacion)
+            && !EsLecturaHistorica(contexto, endpoint))
         {
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.ModuloDeshabilitado());
         }
@@ -129,6 +133,10 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
 
         return true;
     }
+
+    /// <summary>Solo el método <c>GET</c> y solo con la marca explícita de la ruta: cualquier otro método o un GET sin marca se niega.</summary>
+    private static bool EsLecturaHistorica(HttpContext contexto, Endpoint endpoint) =>
+        HttpMethods.IsGet(contexto.Request.Method) && endpoint.Metadata.GetMetadata<MetadatoLecturaHistorica>() is not null;
 
     /// <summary>
     /// La terminal activa que reconoce el primer verificador que la conoce; nula si falta, no se conoce o no está activa. Si se conoce y
