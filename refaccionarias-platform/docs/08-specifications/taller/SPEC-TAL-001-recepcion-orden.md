@@ -67,10 +67,10 @@ Un solo punto del dominio, `Orden.CambiarEstado(destino, accion, contexto)`, val
 | 1 | — | `recibida` | `tal.orden.abrir` | Abrir orden | Datos mínimos (BR-TAL-020) | 001 |
 | 2 | `recibida` | `en_diagnostico` | `tal.asignacion.administrar` | Asignar técnico con papel `diagnostico` | Aceptación del cliente o su motivo de falta (§6.1 de 001) | 003 |
 | 3 | `en_diagnostico` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar la versión | Una línea, vigencia y excepciones autorizadas | 002 |
-| 4 | `recibida` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar la versión (trabajo solicitado, sin diagnóstico) | Las de 2 y 3. **Pendiente de C1** | 002 |
+| 4 | `recibida` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar la versión (trabajo solicitado, sin diagnóstico) | Las de 2 y 3. (C1, resuelta, DEC-169) | 002 |
 | 5 | `presupuestada` | `autorizada` | `tal.presupuesto.registrar_autorizacion` | Registrar autorización | Al menos una línea autorizada, con evidencia | 002 |
 | 6 | `presupuestada` | `rechazada` | `tal.presupuesto.registrar_autorizacion` | Registrar autorización | Todas las líneas rechazadas, con evidencia | 002 |
-| 7 | `rechazada` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar una versión nueva | Sin documento comercial. **Pendiente de C2** | 002 |
+| 7 | `rechazada` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar una versión nueva | Sin documento comercial. (C2, resuelta, DEC-169) | 002 |
 | 8 | `autorizada` | `en_espera_refaccion` | Sistema | `RevisarEspera` (abajo): registrar o corregir una autorización (misma transacción que 5), devolver pidiendo reposición, ajustar lo requerido, sustituir, completar reservas o la tarea | Hay **faltante por surtir** (abajo) | 002, 003 |
 | 9 | `autorizada` | `en_proceso` | `tal.actividad.registrar` | Iniciar la primera actividad | Técnico y bahía asignados | 003 |
 | 10 | `en_proceso` | `en_espera_refaccion` | Sistema | `RevisarEspera`, en las mismas operaciones que 8 y al autorizar un complementario | Hay faltante por surtir | 002, 003 |
@@ -83,11 +83,10 @@ Un solo punto del dominio, `Orden.CambiarEstado(destino, accion, contexto)`, val
 | 17 | `lista_entrega` | `terminada` | Sistema | Se canceló el documento comercial | Antes de la entrega; SPEC-TAL-004 §8 | 004 |
 | 18 | `lista_entrega` | `entregada` | `tal.orden.entregar` | Entregar | BR-TAL-013, lectura de salida y aceptación | 004 |
 | 19 | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada` | `cancelada` | `tal.orden.cancelar` | Cancelar | BR-TAL-017; en cada línea, consumo neto cero o clasificado completo | 001 |
-| 20 | `en_espera_refaccion` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 19 y ninguna actividad de trabajo iniciada. **Pendiente de C3** | 001 |
-| 21 | `en_proceso` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 20: la orden llegó aquí por la fila 11, sin que nadie empezara. **Pendiente de C3** | 001 |
+| 20 | `en_espera_refaccion` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 19 y ninguna actividad de trabajo iniciada. (C3, resuelta, DEC-169) | 001 |
+| 21 | `en_proceso` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 20: la orden llegó aquí por la fila 11, sin que nadie empezara. (C3, resuelta, DEC-169) | 001 |
 
 - **Finales:** `entregada` y `cancelada`. No se reabren; un regreso es una orden nueva. **Abiertas:** todas las demás.
-- **Pendiente de Cn:** esa fila se agrega a la tabla solo si la duda se aprueba; sin ella el resto del contrato no cambia.
 - **Cantidades de surtido** de una línea de refacción `autorizada` que maneja existencias. Una sola fórmula para las cuatro especificaciones; SPEC-TAL-003 §6.1, punto 1, la usa:
   - `pendiente` = `cantidad_autorizada − cantidad_consumida − cantidad_no_requerida`: lo que falta entregar; nunca es negativo.
   - `reservada` = lo pendiente de su reserva en INV, **solo si la reserva está `activa`** (INV conserva la cantidad en una liberada).
@@ -191,6 +190,8 @@ Las columnas de copia y precio de `tal_orden_linea` más `presupuesto_id`, `orde
 
 ### F. Contratos que faltan en otros módulos
 
+**Estado al 2026-12-04:** K1 a K12 están integrados (`docs/borradores/plan-taller-e2.md` §1); la columna «Qué falta» es la de la fecha de la revisión.
+
 Lista única: los puntos de «contratos» de las cuatro especificaciones remiten aquí. Los escribe el módulo dueño, sin nada de taller, y ninguno se suple leyendo tablas ajenas. «Iteración» es la del orden de construcción (H). Revisado contra el código el 2026-12-03.
 
 | # | Contrato | Dueño | Qué falta | Detalle | Lo usan | Iteración |
@@ -256,7 +257,7 @@ Orden único de las cuatro especificaciones; sustituye a las tablas de iteracion
 | OC-32 | Lado REP de US-REP-005 y panel | REP e interfaz | OC-30 | — | Sí |
 | OC-33 | Habilitar el tipo «concepto» de CAT (US-CAT-006; DEC-209, D20) | CAT | — | — | Sí. Antes de OC-11 |
 
-**«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. No quita dos condiciones: la especificación tiene que estar aprobada (regla dura 1; solo la de OC-03 ya lo está) y las dudas del dueño del producto se resuelven antes de su iteración: C1 y C2 antes de OC-06, porque son filas de la tabla de estados; C3, antes de OC-16.
+**«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. Las especificaciones están aprobadas (DEC-182; SPEC-TAL-005, DEC-209) y C1 a C3 están resueltas (DEC-169); la condición pendiente para programar el módulo `tal` es DEC-182.
 
 **En paralelo**
 - **Primer bloque, cuatro a la vez:** OC-01 (INV), OC-02 (CAT y TER), OC-03 (VEN y POS) y OC-06 (TAL, CORE y SYN). No comparten módulo ni carpeta de migraciones.
