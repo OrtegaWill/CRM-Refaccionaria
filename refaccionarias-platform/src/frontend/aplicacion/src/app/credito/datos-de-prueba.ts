@@ -1,4 +1,6 @@
 /** Datos inventados de las pruebas de crédito (IT-038): ningún dato del negocio ni del cliente. No los importa ninguna pantalla. */
+import type { DocumentoPorCobrar } from '@nucleo/finanzas';
+
 export const FIN = '/api/v1/fin';
 
 export const CLIENTE = {
@@ -82,14 +84,15 @@ export const ABONO = {
 /** Un documento por cobrar que viene de un saldo inicial (SPEC-FIN-001 §14.4): sin venta, con la referencia anterior. */
 export const DOC_SI = {
   ...DOC_1,
+  estado: 'abierto' as const,
   id: 'dc-9',
   documentoVentaId: null,
   folio: 'ANT-0001',
-  origen: 'saldoInicial',
+  origen: 'saldoInicial' as const,
   referenciaAnterior: 'ANT-0001',
   cargaId: 'ca-1',
   partidaId: 'pa-1',
-};
+} satisfies DocumentoPorCobrar;
 
 export const CLIENTE_DE_CARGA = {
   terceroId: 't-1',

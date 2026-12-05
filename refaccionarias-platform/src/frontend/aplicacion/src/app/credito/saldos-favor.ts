@@ -7,12 +7,7 @@ import { ColumnaTabla, Segmentado } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
 import { ResumenVigente } from '../inventarios/lista-inv-resumen';
-import {
-  MARCA_DE_SALDO_INICIAL,
-  ORIGEN_SALDO_INICIAL,
-  OrigenDeCartera,
-  importeFin,
-} from './comun-fin';
+import { MARCA_DE_SALDO_INICIAL, ORIGEN_SALDO_INICIAL, importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
 type Vista = 'con' | 'todos';
@@ -119,7 +114,7 @@ export class SaldosFavor {
 /** Un saldo a favor inicial lleva su marca y la referencia del sistema anterior (SPEC-FIN-001 §14.4). */
 function origenDeSaldo(s: SaldoFavor): string {
   if (s.origen.tipo !== ORIGEN_SALDO_INICIAL) return ORIGENES[s.origen.tipo] ?? s.origen.tipo;
-  const r = (s as Pick<OrigenDeCartera, 'referenciaAnterior'>).referenciaAnterior;
+  const r = s.referenciaAnterior;
   return r ? `${MARCA_DE_SALDO_INICIAL} · ${r}` : MARCA_DE_SALDO_INICIAL;
 }
 

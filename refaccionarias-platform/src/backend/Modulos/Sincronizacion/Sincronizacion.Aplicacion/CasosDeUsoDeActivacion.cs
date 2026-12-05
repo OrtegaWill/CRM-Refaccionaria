@@ -20,6 +20,30 @@ public static class ReglasDeActivacion
 
     /// <summary>Desafíos sin consumir ni vencer que se conservan por PC; los más viejos se descartan.</summary>
     public const int DesafiosVivosPorPc = 20;
+
+    /// <summary>
+    /// Cuánto se conservan los intentos fallidos de activar. La ventana sola no alcanza: mientras dura la espera (15 minutos desde el
+    /// último fallo) se cuentan los fallos de los 15 minutos anteriores a él, así que importan los de los últimos 30 (DEC-212, N-07).
+    /// </summary>
+    public static readonly TimeSpan ConservacionDeIntentos = Ventana + Ventana;
+}
+
+/// <summary>
+/// La regla de espera de DEC-094, la misma para activar y para pedir desafíos (DEC-212, N-06 y N-07): hay espera si el último fallo
+/// ocurrió hace menos de 15 minutos y en los 15 minutos que lo preceden hubo cinco o más.
+/// </summary>
+internal static class EsperaPorIntentos
+{
+    public static async Task<bool> VigenteAsync(
+        DateTimeOffset ahora, Func<Task<DateTimeOffset?>> ultimo, Func<DateTimeOffset, DateTimeOffset, Task<int>> contar)
+    {
+        if (await ultimo() is not { } momento || ahora - momento >= ReglasDeActivacion.Ventana)
+        {
+            return false;
+        }
+
+        return await contar(momento - ReglasDeActivacion.Ventana, momento) >= ReglasDeActivacion.IntentosMaximos;
+    }
 }
 
 /// <summary>Lo que la PC envía al activarse: el código, su clave pública en JWK y la descripción (SPEC-SYN-001 §5).</summary>
@@ -27,15 +51,16 @@ public sealed record ComandoDeActivacion(string? Codigo, string? Kty, string? Cr
 
 /// <summary>
 /// Activa una PC con su código y su clave pública (ADR-016, punto 1). Código inexistente, vencido, usado, de una PC que ya no está
-/// pendiente, o un origen con demasiados intentos fallidos: la misma respuesta en todos los casos (DEC-094). Cinco intentos fallidos
-/// del mismo origen en 15 minutos producen 15 minutos de espera, y durante la espera ni el código correcto sirve. Un rechazo no es un
-/// fallo de la operación: el intento se guarda.
+/// pendiente, o un origen o un código con demasiados intentos fallidos: la misma respuesta en todos los casos (DEC-094). Cinco intentos
+/// fallidos del mismo origen, o del mismo código desde cualquier origen (DEC-112 punto 5, DEC-212 N-07), en 15 minutos producen 15
+/// minutos de espera, y durante la espera ni el código correcto sirve. Un rechazo no es un fallo de la operación: el intento se guarda.
 /// </summary>
 public sealed class ActivarDispositivo(
     IConexionOperacion operacion,
     IRepositorioDispositivos dispositivos,
     IRepositorioCodigos codigos,
     IRepositorioIntentosDeActivacion intentos,
+    ICandadoPorClave candado,
     ISucursales sucursales,
     IReloj reloj,
     IGeneradorIdentificador identificadores)
@@ -50,40 +75,57 @@ public sealed class ActivarDispositivo(
             return Task.FromResult(Resultado.Fallo<ResultadoDeActivacion>(ErroresSincronizacion.PeticionMalFormada()));
         }
 
-        // El conteo y el alta del intento van serializados por origen (SPEC-SYN-001 §7): sin esto, las peticiones simultáneas no se ven entre sí.
-        return intentos.EnExclusivaPorOrigenAsync(
+        var resumen = CodigoActivacion.TieneForma(comando.Codigo) ? CodigoActivacion.Resumir(comando.Codigo!) : null;
+        var rechazada = Resultado.Correcto(ResultadoDeActivacion.Rechazada);
+        Task<Resultado<ResultadoDeActivacion>> OperarAsync(CancellationToken ct) => operacion.EjecutarAsync(t => ActivarAsync(comando, clave, resumen, t), ct);
+
+        // El conteo y el alta del intento van serializados por origen y por código (SPEC-SYN-001 §7): sin esto, las peticiones
+        // simultáneas no se ven entre sí. El orden es siempre origen y después código, así que no se cruzan.
+        return candado.EnExclusivaAsync(
+            AmbitosDeCandado.ActivacionPorOrigen,
             comando.Origen,
-            exclusivo => operacion.EjecutarAsync(ct => ActivarAsync(comando, clave, ct), exclusivo),
-            Resultado.Correcto(ResultadoDeActivacion.Rechazada),
+            async exclusivo =>
+            {
+                await intentos.PurgarAsync(reloj.Ahora - ReglasDeActivacion.ConservacionDeIntentos, exclusivo);
+                return resumen is null
+                    ? await OperarAsync(exclusivo)
+                    : await candado.EnExclusivaAsync(AmbitosDeCandado.ActivacionPorCodigo, Convert.ToHexString(resumen), OperarAsync, rechazada, exclusivo);
+            },
+            rechazada,
             cancelacion);
     }
 
-    private async Task<Resultado<ResultadoDeActivacion>> ActivarAsync(ComandoDeActivacion comando, ClavePublica clave, CancellationToken ct)
+    private async Task<Resultado<ResultadoDeActivacion>> ActivarAsync(ComandoDeActivacion comando, ClavePublica clave, byte[]? resumen, CancellationToken ct)
     {
         var ahora = reloj.Ahora;
-        if (await EsperandoAsync(comando.Origen, ahora, ct))
+        if (await EsperaPorIntentos.VigenteAsync(
+                ahora, () => intentos.UltimoAsync(comando.Origen, ct), (desde, hasta) => intentos.ContarAsync(comando.Origen, desde, hasta, ct))
+            || (resumen is not null
+                && await EsperaPorIntentos.VigenteAsync(
+                    ahora, () => intentos.UltimoDeCodigoAsync(resumen, ct), (desde, hasta) => intentos.ContarDeCodigoAsync(resumen, desde, hasta, ct))))
         {
             return Resultado.Correcto(ResultadoDeActivacion.Rechazada);
         }
 
-        var activacion = await IntentarAsync(comando, clave, ahora, ct);
+        var activacion = await IntentarAsync(comando, clave, resumen, ahora, ct);
         if (activacion is not null)
         {
             return Resultado.Correcto(new ResultadoDeActivacion(activacion));
         }
 
-        await intentos.AgregarAsync(IntentoDeActivacion.Crear(identificadores.Nuevo(), comando.Origen, ahora), ct);
+        await intentos.AgregarAsync(IntentoDeActivacion.Crear(identificadores.Nuevo(), comando.Origen, resumen, ahora), ct);
         return Resultado.Correcto(ResultadoDeActivacion.Rechazada);
     }
 
-    private async Task<ActivacionDto?> IntentarAsync(ComandoDeActivacion comando, ClavePublica clave, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<ActivacionDto?> IntentarAsync(
+        ComandoDeActivacion comando, ClavePublica clave, byte[]? resumen, DateTimeOffset ahora, CancellationToken ct)
     {
-        if (!CodigoActivacion.TieneForma(comando.Codigo))
+        if (resumen is null)
         {
             return null;
         }
 
-        var codigo = await codigos.BuscarPorResumenParaModificarAsync(CodigoActivacion.Resumir(comando.Codigo!), ct);
+        var codigo = await codigos.BuscarPorResumenParaModificarAsync(resumen, ct);
         if (codigo is null || !codigo.Vigente(ahora))
         {
             return null;
@@ -121,51 +163,55 @@ public sealed class ActivarDispositivo(
 
         return new ActivacionDto(pc.Id, new SucursalActivadaDto(sucursal.Id, sucursal.Codigo, sucursal.Nombre), pc.Tipo);
     }
-
-    /// <summary>
-    /// El origen está en espera si su último fallo ocurrió hace menos de 15 minutos y en los 15 minutos que lo preceden hubo cinco o más.
-    /// Mientras dura la espera no se guardan más intentos, así que el último fallo es el quinto y la espera termina 15 minutos después.
-    /// </summary>
-    private async Task<bool> EsperandoAsync(string origen, DateTimeOffset ahora, CancellationToken ct)
-    {
-        if (await intentos.UltimoAsync(origen, ct) is not { } ultimo || ahora - ultimo >= ReglasDeActivacion.Ventana)
-        {
-            return false;
-        }
-
-        return await intentos.ContarAsync(origen, ultimo - ReglasDeActivacion.Ventana, ultimo, ct) >= ReglasDeActivacion.IntentosMaximos;
-    }
 }
 
 /// <summary>
 /// Emite un desafío de la prueba de posesión: 32 bytes aleatorios en base64url, de un solo uso, 60 segundos (SPEC-SYN-001 §5).
 /// PC desconocida, suspendida, revocada o aún sin activar: no se emite. El motivo viaja solo si la PC está registrada.
+/// Cada origen tiene el límite de la activación (DEC-212, N-06): cuenta como intento fallido el desafío que no se contestó con una
+/// firma válida; con cinco en 15 minutos no se emite otro durante 15 minutos. Una PC que firma lo que pide nunca llega al límite.
 /// </summary>
 public sealed class EmitirDesafio(
-    IConexionOperacion operacion, IRepositorioDispositivos dispositivos, IRepositorioDesafios desafios, IReloj reloj, IGeneradorIdentificador identificadores)
+    IConexionOperacion operacion,
+    IRepositorioDispositivos dispositivos,
+    IRepositorioDesafios desafios,
+    ICandadoPorClave candado,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores)
 {
-    public Task<Resultado<ResultadoDeDesafio>> EjecutarAsync(Guid dispositivoId, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(
-            async ct =>
-            {
-                var pc = await dispositivos.BuscarPorIdAsync(dispositivoId, ct);
-                if (pc is null)
-                {
-                    return Resultado.Correcto(new ResultadoDeDesafio(null, null));
-                }
-
-                if (pc.Estado != EstadoDePc.Activa)
-                {
-                    return Resultado.Correcto(new ResultadoDeDesafio(null, MotivoDe(pc.Estado)));
-                }
-
-                var ahora = reloj.Ahora;
-                var texto = Desafio.GenerarTexto();
-                var desafio = Desafio.Crear(identificadores.Nuevo(), pc.Id, texto, ahora);
-                await desafios.AgregarAsync(desafio, ReglasDeActivacion.DesafiosVivosPorPc, ct);
-                return Resultado.Correcto(new ResultadoDeDesafio(new DesafioDto(texto, desafio.VenceEn), null));
-            },
+    public Task<Resultado<ResultadoDeDesafio>> EjecutarAsync(Guid dispositivoId, string origen, CancellationToken cancelacion) =>
+        candado.EnExclusivaAsync(
+            AmbitosDeCandado.DesafioPorOrigen,
+            origen,
+            exclusivo => operacion.EjecutarAsync(ct => EmitirAsync(dispositivoId, origen, ct), exclusivo),
+            Resultado.Correcto(ResultadoDeDesafio.PorLimite),
             cancelacion);
+
+    private async Task<Resultado<ResultadoDeDesafio>> EmitirAsync(Guid dispositivoId, string origen, CancellationToken ct)
+    {
+        var pc = await dispositivos.BuscarPorIdAsync(dispositivoId, ct);
+        if (pc is null)
+        {
+            return Resultado.Correcto(new ResultadoDeDesafio(null, null));
+        }
+
+        if (pc.Estado != EstadoDePc.Activa)
+        {
+            return Resultado.Correcto(new ResultadoDeDesafio(null, MotivoDe(pc.Estado)));
+        }
+
+        var ahora = reloj.Ahora;
+        if (await EsperaPorIntentos.VigenteAsync(
+                ahora, () => desafios.UltimoSinContestarAsync(origen, ct), (desde, hasta) => desafios.ContarSinContestarAsync(origen, desde, hasta, ct)))
+        {
+            return Resultado.Correcto(ResultadoDeDesafio.PorLimite);
+        }
+
+        var texto = Desafio.GenerarTexto();
+        var desafio = Desafio.Crear(identificadores.Nuevo(), pc.Id, texto, origen, ahora);
+        await desafios.AgregarAsync(desafio, ReglasDeActivacion.DesafiosVivosPorPc, ct);
+        return Resultado.Correcto(new ResultadoDeDesafio(new DesafioDto(texto, desafio.VenceEn), null));
+    }
 
     internal static string MotivoDe(EstadoDePc estado) => estado switch
     {
@@ -204,6 +250,8 @@ public sealed class VerificadorDePosesion(IRepositorioDispositivos dispositivos,
             return ResultadoDePosesion.Rechazado(MotivosDeDispositivo.NoReconocida, MotivosDeRechazoDePosesion.PosesionNoValida);
         }
 
+        // Contestado con una firma válida: deja de contar para el límite del origen que lo pidió (DEC-212, N-06).
+        await desafios.DarPorContestadoAsync(pc.Id, Desafio.Resumir(prueba.Desafio!), cancelacion);
         return ResultadoDePosesion.Correcto(new DispositivoVerificado(pc.Id, pc.SucursalId, EstadoDeDispositivo.Activo));
     }
 }

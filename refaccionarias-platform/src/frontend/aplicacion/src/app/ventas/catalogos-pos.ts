@@ -46,6 +46,8 @@ export class FormasDePago {
     if (r.ok) {
       this.lista.set(r.valor);
       this.error.set(null);
+      // Sin ninguno no se da por leído para siempre: en cuanto los den de alta, la siguiente pantalla los ve.
+      if (r.valor.length === 0) this.promesa = null;
     } else {
       this.error.set(r.error);
       this.promesa = null;
@@ -74,12 +76,20 @@ export class MotivosDeCaja {
     return this.promesa;
   }
 
+  /** Vuelve a leer (después de un error o si no había ninguno). */
+  recargar(): Promise<void> {
+    this.promesa = null;
+    return this.asegurar();
+  }
+
   private async leer(): Promise<void> {
     const r = await this.api.listarMotivosDeCaja();
     this.cargado.set(true);
     if (r.ok) {
       this.lista.set(r.valor);
       this.error.set(null);
+      // Sin ninguno no se da por leído para siempre: en cuanto los den de alta, la siguiente pantalla los ve.
+      if (r.valor.length === 0) this.promesa = null;
     } else {
       this.error.set(r.error);
       this.promesa = null;

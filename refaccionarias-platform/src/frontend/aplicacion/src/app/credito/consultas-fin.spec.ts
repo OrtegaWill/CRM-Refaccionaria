@@ -98,6 +98,20 @@ describe('Por cobrar (IT-038; SPEC-FIN-001 §5.1, FR-FIN-003)', () => {
     expect(t.match(/Saldo inicial/g)?.length).toBe(1);
   });
 
+  it('IT-263, SPEC-FIN-001 §14.4: un saldo inicial sin venta está en la cartera con su saldo y sin enlace a ninguna venta', async () => {
+    const m = await montar(['fin.credito.administrar']);
+    m.ctl
+      .expectOne(`${FIN}/por-cobrar?pagina=1&tamano=50`)
+      .flush(pagina([{ ...DOC_SI, saldo: 417.63, referenciaAnterior: undefined }]));
+    await m.esperar();
+    const t = m.el.textContent ?? '';
+    expect(t).toContain('$417.63');
+    // Sin `referenciaAnterior`, la referencia es el folio (§14.3: el folio la lleva).
+    expect(t).toContain('Saldo inicial · ANT-0001');
+    expect(t).not.toContain('null');
+    expect(m.el.querySelector('a[href]')).toBeNull();
+  });
+
   it('vacío con filtro: lo dice', async () => {
     const m = await montar(['fin.credito.administrar']);
     m.ctl.expectOne(`${FIN}/por-cobrar?pagina=1&tamano=50`).flush(pagina([]));

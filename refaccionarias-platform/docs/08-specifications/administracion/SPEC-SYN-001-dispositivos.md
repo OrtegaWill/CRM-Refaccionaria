@@ -79,6 +79,8 @@ Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero p
 
 - Código de 8 dígitos, un solo uso, 15 minutos.
 - Activación: 5 intentos fallidos por origen en 15 minutos; después, 15 minutos de espera. La respuesta es la misma 422 en todos los casos (DEC-094).
+- Activación, además, por código: 5 intentos fallidos con el mismo código, desde cualquier origen, en 15 minutos, ponen en espera ese código 15 minutos, con la misma respuesta (DEC-112, punto 5; DEC-212, N-07). Los intentos de más de 30 minutos (la ventana más la espera: lo más que cuenta la regla) se borran en el siguiente intento de activar.
+- Desafíos: el mismo límite por origen (DEC-212, N-06). Cuenta como intento fallido el desafío emitido que no se contesta con una firma válida; con 5 en 15 minutos no se emite otro a ese origen durante 15 minutos: 429 `syn.desafio.demasiados_intentos`. Contestarlo con una firma válida lo descuenta, aunque la contraseña falle. Una petición de una PC no autorizada sigue recibiendo su 403 y no cuenta.
 - Nombre de terminal único por sucursal.
 - No se puede suspender ni revocar la PC desde la que se opera (DEC-091, DEC-094).
 - Tipos de terminal (DEC-095): `caja`, `mostrador`, `almacen`, `administracion` y `taller` (este último en E2).
@@ -127,3 +129,5 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |
 
 **Precisiones después de IT-018 (DEC-112):** `internet` en `/syn/estado` vale `conectado`, `sin-conexion` o `desconocido`; el nombre es único solo entre las PCs no revocadas; revocar una PC pendiente cancela el registro e invalida su código; los intentos de activación se cuentan por IP y por código; la restricción tipo de terminal → módulo se aplica en el canal con la primera ruta de VEN, CAT o INV, y CORE y SYN se admiten siempre (SC-011).
+
+**Enmienda del 2026-12-04 (DEC-212, N-06 y N-07; IT-246):** límite de desafíos por origen, intentos de activación contados también por código y purga de los intentos viejos (§7).

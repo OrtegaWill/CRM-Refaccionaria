@@ -11,6 +11,26 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 11:58 p.m.:** IT-281 (`SaldosIniciales.cs` y sus pruebas, SPEC-FIN-001, `nucleo/finanzas/finanzas.tipos.ts`; sobre IT-260).
+
+**2026-12-04, 11:55 p.m.:** IT-280 (`credito/estado-cuenta.ts`, `ventas/regla-formulario.ts` y `reglas.ts`, `reportes/formato.ts` y specs).
+
+**2026-12-04, 11:48 p.m.:** IT-279 (Compras backend y pruebas, pruebas de Reportes; sobre IT-277).
+
+**2026-12-04, 11:47 p.m.:** IT-278 (`app/ventas/impresion.ts` y specs de comprobantes). IT-273 amplía a `app/credito/abonos.spec.ts`.
+
+**2026-12-04, 11:35 p.m. (reactivación, DEC-215):** IT-273 (`app/credito/` abono, reversa y adaptador; sobre IT-267), IT-274 (matriz y SC-026; sobre IT-235), IT-275 (`docs/guia-prueba-pos.md`), IT-276 (`docs/huecos-pos-2026-12-03.md`), IT-277 (REP cartera y `ConsultasCarteraParaReportes.cs`; sobre IT-271). Demo del POS: aprobador, solo `docs/aceptacion/OLA-POS-2-demo-2026-12-04.md`. Reservas en cada ficha.
+
+**2026-12-04, 10:47 p.m.:** IT-272 (`PropiedadDelLibroPruebas.cs`), corrección de CI.
+
+**2026-12-04, 10:31 p.m.:** IT-271 ampliada a `Modulos/Compras` y `nucleo/compras` (aviso de dañados y C2-c parte COM).
+
+**2026-12-04, 10:16 p.m.:** IT-271 (`app/compras`; sobre IT-259).
+
+**2026-12-04, 10:03 p.m. (DEC-214):** IT-267 (H8: `nucleo/comun`, `pos`, `ventas`, `app/ventas`, `app/caja`, SPEC-POS-001), IT-268 (N-04: `Anfitrion.Sucursal`, `Core` respaldo, `cascaron`, `nucleo/control`), IT-269 (SC-026, documentos), IT-270 (`instalador/`, sobre IT-255). Pendiente del coordinador: SPEC-CORE-002 §5.1 (sonda y campo `certificado`) cuando IT-261 entregue.
+
+**2026-12-04, 9:55 p.m. (máximo paralelismo hasta las 10:44):** además IT-262 (rutas de `Inventarios`), IT-263 (`nucleo/finanzas` y `app/credito`, SPEC-FIN-001), IT-264 (`docs/borradores/taller-ola0-*`), IT-265 (SPEC-TER-001, matriz) e IT-266 (aprobación POS).
+
 **2026-12-04, 9:45 p.m.:** en curso IT-257 (AUT), IT-259 (`Modulos/Compras`; sobre IT-256), IT-260 (C2-b: Caja, Finanzas, Crm; sobre IT-252 e IT-231) e IT-261 (C2-d: Fiscal, Terceros, Catalogo, SPEC-CORE-002; sobre IT-252).
 
 **2026-12-04, 9:55 p.m.:** IT-231 revisada (PASA doble), en fila tras IT-225. En cola, menores de IT-231: prueba del cuerpo del 428 de la reversa; `documentoVentaId` admite nulo en `finanzas.tipos.ts` (revisar pantallas de cartera y abono antes de usar saldos iniciales); §14 aún dice «Propuesta»; SPEC-FIN-001 §5.1 «una vez por llamada» en `aplicacion.registrada`; REP sin saldo de saldos iniciales.

@@ -54,3 +54,7 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 El resurtido (`GET /resurtido` y `IResurtido`) no incluye almacenes inactivos (DEC-212, N-10); los umbrales se conservan.
 
 La bitácora `fijar_umbrales` usa el identificador de la fila de `inv_producto_almacen`, también en el alta.
+
+## Desactivar un almacén (IT-258, C-03)
+
+No se desactiva con existencia, reservado o tránsito (`inv.almacen.con_existencia`) ni con negativos pendientes (`inv.almacen.con_negativos_pendientes`, que los nombra por `IConceptos`). Los almacenes que ya estaban inactivos con negativos antes de IT-258 no se tocan: se reactivan para regularizar.

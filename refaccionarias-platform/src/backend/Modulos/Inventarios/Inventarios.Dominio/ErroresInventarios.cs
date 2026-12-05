@@ -23,6 +23,7 @@ public static class ErroresInventarios
     public const string CodigoAlmacenClaveRepetida = "inv.almacen.clave_repetida";
     public const string CodigoAlmacenNoVendible = "inv.almacen.no_vendible";
     public const string CodigoAlmacenConExistencia = "inv.almacen.con_existencia";
+    public const string CodigoAlmacenConNegativos = "inv.almacen.con_negativos_pendientes";
     public const string CodigoUbicacionClaveRepetida = "inv.ubicacion.clave_repetida";
     public const string CodigoUbicacionCiclo = "inv.ubicacion.ciclo";
     public const string CodigoUbicacionNivel = "inv.ubicacion.nivel_no_valido";
@@ -102,6 +103,19 @@ public static class ErroresInventarios
 
     public static ErrorRegla AlmacenConExistencia() =>
         new(CodigoAlmacenConExistencia, "El almacén tiene existencia, reservado o mercancía en tránsito: no se puede desactivar.");
+
+    /// <summary>C-03 (DEC-213, BR-INV-006): el mensaje nombra hasta 10 artículos; los datos llevan hasta 20 y el total. Sin costos.</summary>
+    public static ErrorRegla AlmacenConNegativos(IReadOnlyList<NegativoPorRegularizar> negativos)
+    {
+        ArgumentNullException.ThrowIfNull(negativos);
+        var nombrados = negativos.Take(10).Select(n =>
+            string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{n.Codigo} · {n.Nombre} (faltan {n.Pendiente:0.####})"));
+        var resto = negativos.Count > 10 ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $" y {negativos.Count - 10} más") : string.Empty;
+        return new(CodigoAlmacenConNegativos, $"El almacén tiene existencias negativas pendientes de regularizar y no se puede desactivar: {string.Join("; ", nombrados)}{resto}.")
+        {
+            Datos = new Dictionary<string, object?> { ["total"] = negativos.Count, ["negativos"] = negativos.Take(20).ToList() },
+        };
+    }
 
     public static ErrorRegla UbicacionClaveRepetida() =>
         new(CodigoUbicacionClaveRepetida, "Ya hay una ubicación con esa clave dentro del mismo padre.", [new DetalleError("clave", "Ya existe.")]);
@@ -226,6 +240,9 @@ public static class ErroresInventarios
     public static ErrorRegla ProductoAlmacenRango() =>
         new(CodigoProductoAlmacenRango, "Se exige mínimo ≤ punto de reorden ≤ máximo.", [new DetalleError("minimo", "Debe cumplir mínimo ≤ punto de reorden ≤ máximo.")]);
 }
+
+/// <summary>Lo que falta regularizar de un artículo en un almacén (C-03).</summary>
+public sealed record NegativoPorRegularizar(Guid ConceptoId, string Codigo, string Nombre, decimal Pendiente);
 
 /// <summary>El documento que aparta existencia en una reserva afectada.</summary>
 public sealed record OrigenDeReservaAfectada(string Tipo, Guid Id, Guid LineaId);

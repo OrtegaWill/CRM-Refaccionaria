@@ -97,7 +97,7 @@ export class PorCobrar {
     viewChild<TemplateRef<{ $implicit: DocumentoPorCobrar }>>('celdaEstado');
   protected readonly columnas = computed<ColumnaTabla<DocumentoPorCobrar>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', valor: (d) => d.folio },
-    { clave: 'origen', encabezado: 'Origen', valor: (d) => marcaDeSaldoInicial(d) },
+    { clave: 'origen', encabezado: 'Origen', valor: (d) => marcaDeSaldoInicial(d, d.folio) },
     { clave: 'fecha', encabezado: 'Fecha', valor: (d) => d.fechaDocumento.slice(0, 10) },
     { clave: 'vence', encabezado: 'Vence', valor: (d) => d.vence.slice(0, 10) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (d) => importeFin(d.importe) },
