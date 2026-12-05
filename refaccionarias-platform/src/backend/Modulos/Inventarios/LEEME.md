@@ -58,3 +58,7 @@ La bitácora `fijar_umbrales` usa el identificador de la fila de `inv_producto_a
 ## Desactivar un almacén (IT-258, C-03)
 
 No se desactiva con existencia, reservado o tránsito (`inv.almacen.con_existencia`) ni con negativos pendientes (`inv.almacen.con_negativos_pendientes`, que los nombra por `IConceptos`). Los almacenes que ya estaban inactivos con negativos antes de IT-258 no se tocan: se reactivan para regularizar.
+
+## Lectura histórica con INV apagado (IT-262, DEC-212)
+
+Llevan `.LecturaHistorica()` 15 `GET`: `/almacenes[/{id}]`, `/ubicaciones`, `/saldos`, `/movimientos[/{id}]`, `/reservas[/{id}]`, `/valuacion`, `/conteos[/{id}]`, `/ajustes[/{id}]` y `/traspasos[/{id}]`. Siguen pidiendo su permiso, aunque sirva también para escribir. Sin marca: `/aperturas/plantilla`, `/negativos`, `/productos-almacen`, `/resurtido`, `/sin-movimiento`. Una ruta nueva nace sin marca; cambiar la lista requiere aprobación. Prueba: `LecturaHistoricaInventariosPruebas`.
