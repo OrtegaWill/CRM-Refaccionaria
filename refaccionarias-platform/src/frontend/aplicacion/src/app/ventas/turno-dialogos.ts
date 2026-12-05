@@ -415,7 +415,14 @@ export class MovimientoDialogo {
       }
       <app-declaracion [(textos)]="textos" [mostrarErrores]="intentado()" />
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(listo())">
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-cerrar-arqueo
+          [disabled]="guardando()"
+          (click)="ref.intentarCerrar()"
+        >
           {{ listo() ? 'Cerrar' : 'Cancelar' }}
         </button>
         <button
@@ -445,6 +452,15 @@ export class ArqueoDialogo {
   protected readonly listo = signal(false);
   private arqueoId = uuidV7();
   private readonly intento = new IntentoLogico();
+
+  constructor() {
+    guardarCierreDelPanel(this.ref, () =>
+      Object.values(this.textos()).some((t) => t.trim() !== ''),
+    );
+    // A media petición no se cierra: la respuesta del arqueo debe llegar aquí.
+    const guardia = this.ref.guardia;
+    this.ref.guardia = () => !this.guardando() && (guardia ? guardia() : true);
+  }
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
