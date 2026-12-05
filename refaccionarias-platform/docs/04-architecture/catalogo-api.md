@@ -916,7 +916,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
-18 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8).
+18 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8). `cartera` trae además `saldoDeSaldosIniciales` (columna y total): la parte de `saldo` que viene de saldos iniciales (SPEC-FIN-001 T-SI-4).
 
 ## 11. Códigos de error construidos, por módulo
 
