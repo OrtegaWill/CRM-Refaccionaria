@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
 import type { Comprobante, FormatoDeComprobante } from '@nucleo/pos';
+import { mostrarFecha } from '../ter-cat/comun';
 
 /** Caracteres por renglón de una impresora térmica de 58 y de 80 mm con la letra común. */
 export const ANCHO_EN_CARACTERES: Readonly<Record<FormatoDeComprobante, number>> = {
@@ -53,7 +54,7 @@ export function textoDeComprobante(
   if (c.anticipo) return textoDeAnticipo(c, n, filas, importe, abajo, deReembolso);
   if (!c.documento) return textoDeAbono(c, n, filas, importe, abajo);
   filas.push(`Folio: ${c.documento.folio}`);
-  filas.push(`Fecha: ${c.documento.creadoEn.replace('T', ' ').slice(0, 16)}`);
+  filas.push(`Fecha: ${mostrarFecha(c.documento.creadoEn)}`);
   filas.push(cortar(`Cliente: ${c.documento.cliente.nombre}`, n));
   if (c.cajero?.nombre) filas.push(cortar(`Atendió: ${c.cajero.nombre}`, n));
   if (c.caja?.nombre ?? c.caja?.clave)
@@ -87,7 +88,7 @@ function textoDeAbono(
   if (a) {
     filas.push(centrar('COMPROBANTE DE ABONO', n));
     filas.push(`Folio: ${a.folio}`);
-    filas.push(`Fecha: ${a.creadoEn.replace('T', ' ').slice(0, 16)}`);
+    filas.push(`Fecha: ${mostrarFecha(a.creadoEn)}`);
     filas.push(cortar(`Cliente: ${a.terceroNombre}`, n));
   }
   if (c.cajero?.nombre) filas.push(cortar(`Atendió: ${c.cajero.nombre}`, n));
@@ -163,7 +164,7 @@ function textoDeAnticipo(
   const a = c.anticipo!;
   filas.push(centrar(deReembolso ? 'COMPROBANTE DE REEMBOLSO' : 'COMPROBANTE DE ANTICIPO', n));
   filas.push(`Folio: ${a.folio}`);
-  filas.push(`Recibido: ${a.creadoEn.replace('T', ' ').slice(0, 16)}`);
+  filas.push(`Recibido: ${mostrarFecha(a.creadoEn)}`);
   filas.push(cortar(`Cliente: ${a.clienteNombre}`, n));
   if (c.cajero?.nombre) filas.push(cortar(`Cobró: ${c.cajero.nombre}`, n));
   if (c.caja?.nombre ?? c.caja?.clave)
