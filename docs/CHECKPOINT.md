@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: IT-344 integrada; IT-343 PASA
+
+- PR 215 integrado. PR 216 (IT-343) en CI. IT-362 e IT-363 en curso. Siguiente iteración IT-364.
+
 ## 5 de diciembre, 16:30: IT-361 integrada
 
 - PR 214 integrado (unión: compilación y arquitectura). En CI: 215 (IT-344). IT-343 en revisión ciclo 2; IT-362 falta integración final y mutación; IT-363 en curso.
