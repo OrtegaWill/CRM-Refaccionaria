@@ -34,7 +34,11 @@ import {
 } from '@ui';
 import { Selector } from '@ui/pesados';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
-import { ControladorDeCobro } from '../ventas/cobro';
+import {
+  ControladorDeCobro,
+  MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER,
+  MENSAJE_COBRO_EN_OTRA_PESTANA,
+} from '../ventas/cobro';
 import { EnvioSinRespuesta } from '../ventas/envio-sin-respuesta';
 import { adaptadorDePos } from './adaptador-de-pos';
 import { importeFin, MENSAJE_SIN_MOTIVOS, TIPO_DE_MOTIVO_REVERSA } from './comun-fin';
@@ -72,6 +76,16 @@ export const AVISO_REVERSA_EN_OTRA_PESTANA =
   'La reversa de este abono está en curso en otra pestaña. Termínala allí antes de revertir aquí.';
 export const AVISO_REVERSA_NO_QUEDO =
   'La reversa anterior no quedó registrada: no se devolvió dinero. Puedes revertir el abono.';
+
+/** Los avisos del controlador que hablan de un «cobro», dichos de la reversa (IT-290, C1). */
+const DICHO_DE_LA_REVERSA: ReadonlyMap<string, string> = new Map([
+  [MENSAJE_COBRO_EN_OTRA_PESTANA, AVISO_REVERSA_EN_OTRA_PESTANA],
+  [MENSAJE_COBRO_ANTERIOR_SIN_RESOLVER, AVISO_REVERSA_SIN_RESOLVER],
+]);
+const comoReversa = (e: ErrorDeApi): ErrorDeApi => ({
+  ...e,
+  mensaje: DICHO_DE_LA_REVERSA.get(e.mensaje) ?? e.mensaje,
+});
 
 /**
  * Reversa de un abono registrado por error (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-003 §5.1, `tipo: "abono"`). **Es
@@ -124,6 +138,7 @@ export const AVISO_REVERSA_NO_QUEDO =
           <ui-aviso tono="advertencia" data-aviso-anterior role="status">{{ t }}</ui-aviso>
         }
         <app-envio-sin-respuesta
+          [reversa]="true"
           [controlador]="controlador"
           (resuelta)="alResolverAnterior($event)"
         />
@@ -458,7 +473,7 @@ export class ReversaAbono {
       await this.terminar();
       return;
     }
-    this.error.set(e);
+    this.error.set(comoReversa(e));
     const r = e.cuerpo?.['reembolsable'];
     if (typeof r === 'number') this.reembolsable.set(r);
   }
