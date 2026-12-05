@@ -107,9 +107,19 @@ const SIN_SABER = {
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (motivos.sinMotivos()) {
-        <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
+        <ui-aviso tono="advertencia" data-sin-motivos>
+          {{ sinMotivos }}
+          <button uiBoton type="button" data-reintentar-motivos (click)="motivos.recargar()">
+            Volver a consultar
+          </button>
+        </ui-aviso>
       } @else if (motivos.error(); as e) {
-        <ui-aviso tono="peligro">{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro">
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-motivos (click)="motivos.recargar()">
+            Reintentar
+          </button>
+        </ui-aviso>
       }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-movimiento>{{ e.mensaje }}</ui-aviso>
