@@ -1,7 +1,9 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 
 namespace Plataforma.Anfitrion.Sucursal.Errores;
@@ -18,7 +20,8 @@ public sealed record ErrorApi(
 
 /// <summary>
 /// Convierte cualquier excepción no controlada en un 500 con el formato de error, sin detalles
-/// internos; el detalle va solo al registro técnico, con la correlación.
+/// internos; el detalle va solo al registro técnico, con la correlación. La excepción es un bloqueo mutuo o una espera agotada de MySQL (1213 y 1205) que nadie
+/// reintentó ni tradujo, por ejemplo en una petición sin <c>Idempotency-Key</c>: la base revirtió la transacción y responde 409 <c>core.operacion.reintentable</c> (IT-338).
 /// </summary>
 public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<ManejoErroresMiddleware> registro)
 {
@@ -83,6 +86,14 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
                     detalles = s.Detalles.Select(d => new { etiqueta = d.Etiqueta, valor = d.Valor }),
                 },
                 OpcionesJson);
+        }
+        catch (Exception excepcion) when (ErroresDeBloqueo.Es(excepcion) && !contexto.Response.HasStarted)
+        {
+            registro.LogWarning(excepcion, "La base revirtió por un bloqueo {Metodo} {Ruta}", contexto.Request.Method, contexto.Request.Path);
+            contexto.Response.Clear();
+            contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
+            await RespuestaDeError.EscribirAsync(
+                contexto, StatusCodes.Status409Conflict, "conflicto", new ErrorRegla("core.operacion.reintentable", "La base estaba ocupada y revirtió la operación; vuelva a enviarla."));
         }
         catch (Exception excepcion)
         {
