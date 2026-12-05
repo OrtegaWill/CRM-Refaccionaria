@@ -70,15 +70,43 @@ const aTexto = (n: number | null | undefined) => (n === null || n === undefined 
         }
         <app-selector-almacen etiqueta="Almacén" [error]="errorAlmacen()" [(valor)]="almacenId" />
       }
-      <ui-campo etiqueta="Mínimo" [(valor)]="minimo" [error]="errorMinimo()" />
-      <ui-campo etiqueta="Punto de reorden" [(valor)]="reorden" [error]="errorReorden()" />
-      <ui-campo etiqueta="Máximo" [(valor)]="maximo" [error]="errorMaximo()" />
+      @if (buscando()) {
+        <p class="ayuda" role="status" data-buscando>Buscando los umbrales vigentes…</p>
+      }
+      @if (falloAlBuscar(); as m) {
+        <ui-aviso tono="peligro" data-error-vigente>
+          No se pudieron leer los umbrales vigentes. {{ m }}
+          <button uiBoton type="button" data-reintentar-vigente (click)="reintentarVigente()">
+            Reintentar
+          </button>
+        </ui-aviso>
+      }
+      <ui-campo
+        etiqueta="Mínimo"
+        [(valor)]="minimo"
+        [error]="errorMinimo()"
+        [deshabilitado]="camposBloqueados()"
+      />
+      <ui-campo
+        etiqueta="Punto de reorden"
+        [(valor)]="reorden"
+        [error]="errorReorden()"
+        [deshabilitado]="camposBloqueados()"
+      />
+      <ui-campo
+        etiqueta="Máximo"
+        [(valor)]="maximo"
+        [error]="errorMaximo()"
+        [deshabilitado]="camposBloqueados()"
+      />
       <p class="ayuda">Déjalo vacío si el negocio aún no define ese valor.</p>
       <div class="acciones">
         <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
           Cancelar
         </button>
-        <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">Guardar</button>
+        <button uiBoton type="submit" variante="primario" [disabled]="ocupado() || sinVigente()">
+          Guardar
+        </button>
       </div>
     </form>
   `,
@@ -116,25 +144,59 @@ export class MinimoFormulario {
   protected readonly errorMaximo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
+  /** Se está leyendo el registro de la pareja elegida. */
+  protected readonly buscando = signal(false);
+  protected readonly falloAlBuscar = signal<string | null>(null);
+  /** No se sabe qué hay hoy para la pareja elegida: no se puede guardar. */
+  protected readonly sinVigente = computed(() => this.buscando() || this.falloAlBuscar() !== null);
+  /** En un alta, los umbrales se escriben cuando ya se sabe qué hay para el producto y el almacén. */
+  protected readonly camposBloqueados = computed(
+    () => !this.datos.registro && (!this.conceptoId() || !this.almacenId() || this.sinVigente()),
+  );
+  private busqueda = 0;
 
   constructor() {
     // Al elegir producto y almacén se busca si ya tiene registro, para actualizarlo con su `version`.
     effect(() => {
       const c = this.conceptoId();
       const a = this.almacenId();
-      if (this.datos.registro || !c || !a) return;
-      untracked(() => void this.buscarVigente(c, a));
+      if (this.datos.registro) return;
+      untracked(() => this.cambiarPareja(c, a));
     });
   }
 
+  /** Nada de la pareja anterior sirve para la nueva: ni su `version` ni sus valores. */
+  private cambiarPareja(conceptoId: string | null, almacenId: string | null): void {
+    this.busqueda++;
+    this.vigente.set(null);
+    this.minimo.set('');
+    this.reorden.set('');
+    this.maximo.set('');
+    this.error.set(null);
+    this.falloAlBuscar.set(null);
+    this.buscando.set(false);
+    if (conceptoId && almacenId) void this.buscarVigente(conceptoId, almacenId);
+  }
+
+  protected reintentarVigente(): void {
+    this.cambiarPareja(this.conceptoId(), this.almacenId());
+  }
+
   private async buscarVigente(conceptoId: string, almacenId: string): Promise<void> {
+    const mia = this.busqueda;
+    this.buscando.set(true);
     const r = await this.api.listarProductosAlmacen({
       pagina: 1,
       tamano: 1,
       conceptoId,
       almacenId,
     });
-    if (!r.ok || this.conceptoId() !== conceptoId || this.almacenId() !== almacenId) return;
+    if (mia !== this.busqueda) return;
+    this.buscando.set(false);
+    if (!r.ok) {
+      this.falloAlBuscar.set(r.error.mensaje);
+      return;
+    }
     const previo = r.valor.datos[0] ?? null;
     this.vigente.set(previo);
     this.minimo.set(aTexto(previo?.minimo));
@@ -168,7 +230,7 @@ export class MinimoFormulario {
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.ocupado()) return;
+    if (this.ocupado() || this.sinVigente()) return;
     this.error.set(null);
     const registro = this.vigente();
     const conceptoId = this.datos.registro?.conceptoId ?? this.conceptoId();
