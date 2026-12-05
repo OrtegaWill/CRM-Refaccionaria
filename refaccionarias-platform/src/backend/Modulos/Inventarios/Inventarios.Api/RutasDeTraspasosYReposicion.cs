@@ -20,9 +20,9 @@ internal static class RutasDeTraspasosYReposicion
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
 
-        grupo.MapGet("/traspasos", ListarAsync).ConSesion();
+        grupo.MapGet("/traspasos", ListarAsync).ConSesion().LecturaHistorica();
         grupo.MapGet("/traspasos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTraspasos caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
         grupo.MapPost("/traspasos", SolicitarAsync).ConPermiso(PermisosDeInventarios.TraspasoSolicitar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/traspasos/{id:guid}/autorizar", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTraspasos caso, CancellationToken ct) => ResolverAsync(id, true, http, c, caso, ct))
             .ConPermiso(PermisosDeInventarios.TraspasoAutorizar).Idempotente().WithMetadata(limite);

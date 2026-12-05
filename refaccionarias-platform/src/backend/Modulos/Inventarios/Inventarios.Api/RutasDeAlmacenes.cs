@@ -22,13 +22,13 @@ internal static class RutasDeAlmacenes
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         const string Consultar = PermisosDeInventarios.ExistenciaConsultar;
 
-        grupo.MapGet("/almacenes", ListarAsync).ConPermiso(Consultar);
+        grupo.MapGet("/almacenes", ListarAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/almacenes/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarAlmacenes caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/almacenes", CrearAsync).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapPut("/almacenes/{id:guid}", EditarAsync).ConSesion().Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/ubicaciones", ListarUbicacionesAsync).ConPermiso(Consultar);
+        grupo.MapGet("/ubicaciones", ListarUbicacionesAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/ubicaciones", CrearUbicacionAsync).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapPut("/ubicaciones/{id:guid}", EditarUbicacionAsync).ConSesion().Idempotente().WithMetadata(limite);
     }
