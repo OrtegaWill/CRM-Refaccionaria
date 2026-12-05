@@ -1,6 +1,7 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -754,6 +755,28 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       expect((campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement).value).toBe('2');
       expect(boton_(m, '[data-cobrar]').disabled).toBe(false);
     });
+  });
+
+  it('IT-243 A3, diseño §8: sin servidor de sucursal ni el botón ni F9 abren el cobro; lo capturado se conserva', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    const servidor = async (hay: boolean) => {
+      void TestBed.inject(ConexionServicio).verificar();
+      const q = m.ctl.expectOne(`${API}/core/salud`);
+      if (hay) q.flush({ estado: 'ok', servidor: 's', baseDatos: 'ok' });
+      else q.error(new ProgressEvent('error'));
+      await asentar(m.f);
+    };
+    const cobrar = () => m.el.querySelector('[data-cobrar]') as HTMLButtonElement;
+    await servidor(false);
+    expect(m.el.querySelector('[data-sin-servidor]')?.textContent).toContain('no se puede cobrar');
+    expect(cobrar().disabled).toBe(true);
+    pulsar('F9');
+    await asentar(m.f);
+    expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+    expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+    await servidor(true);
+    expect(cobrar().disabled).toBe(false);
   });
 
   describe('criterio 9: una venta a medias no pasa a otra persona', () => {

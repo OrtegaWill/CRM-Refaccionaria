@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
+import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
@@ -71,7 +72,7 @@ import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from '.
 import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro } from './cobro';
 import { CreditoDelCliente } from './credito-venta';
-import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import {
   DatosDeAjuste,
@@ -154,6 +155,9 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
             <a routerLink="/caja">Ir a Caja</a>
             <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
           </ui-aviso>
+        }
+        @if (puedeCobrar() && !conexion.puedeCobrar()) {
+          <ui-aviso tono="peligro" data-sin-servidor>{{ avisoSinServidor }}</ui-aviso>
         }
         @if (avisoDeRecuperacion(); as a) {
           <ui-aviso tono="informacion" data-recuperacion>{{ a }}</ui-aviso>
@@ -456,7 +460,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                       type="button"
                       variante="primario"
                       data-pagar-contado
-                      [disabled]="!cobrable() || sinPestana()"
+                      [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                       (click)="cobrar()"
                     >
                       Cobrar de contado
@@ -557,7 +561,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   variante="primario"
                   tamano="principal"
                   data-cobrar
-                  [disabled]="!cobrable() || sinPestana()"
+                  [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                   (click)="cobrar()"
                 >
                   Cobrar <kbd uiTecla>F9</kbd>
@@ -568,7 +572,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   uiBoton
                   type="button"
                   data-con-anticipo
-                  [disabled]="!cobrable() || sinPestana()"
+                  [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                   (click)="cobrarConAnticipo()"
                 >
                   Cobrar con anticipo
@@ -629,6 +633,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
 })
 export class VentaMostrador {
   private readonly sesion = inject(SesionServicio);
+  protected readonly conexion = inject(ConexionServicio);
+  protected readonly avisoSinServidor = AVISO_SIN_SERVIDOR;
   private readonly ventas = inject(VentasServicio);
   private readonly cotizaciones = inject(CotizacionesServicio);
   private readonly entrada = inject(EntradaDeTicket);
@@ -1506,6 +1512,7 @@ export class VentaMostrador {
       return;
     }
     if (this.sinPestana() || !this.puedeCobrar() || !this.cobrable()) return;
+    if (!this.conexion.puedeCobrar()) return;
     const total = this.carrito.total();
     if (total === null) return;
     this.errorDeAccion.set(null);
@@ -1556,6 +1563,7 @@ export class VentaMostrador {
   protected async cobrarConAnticipo(): Promise<void> {
     const cliente = this.carrito.cliente();
     if (this.sinPestana() || !cliente || !this.puedeCobrarConAnticipo() || !this.cobrable()) return;
+    if (!this.conexion.puedeCobrar()) return;
     const base = this.carrito.peticionDeVenta();
     if (!base) return;
     const moneda = this.moneda();
