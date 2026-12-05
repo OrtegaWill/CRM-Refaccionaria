@@ -16,6 +16,7 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 - Cantidades y costos: `comun-inv.ts` y `@nucleo/comun/decimal`; la coma no se acepta.
 - Lo que mueve inventario sin respuesta se congela (`EnvioCongelado`) y se repite con la misma clave.
 - Captura a medias: `captura-sesion.ts`. En la existencia inicial y en el conteo avisa al cerrar sesión, al recargar y al cambiar de pantalla (`canDeactivate` en `rutas.ts`). Al simular, el navegador quita el foco a lo bloqueado: `captura-apertura.ts` lo devuelve.
+- `capturaDeLaSesion` registra con `CapturaServicio.registrarDePantalla`: lo que se pierde al salir de la pantalla. `permitirSalida` pregunta solo por eso (`hayEnPantalla`). Lo que sobrevive a la navegación (importación en curso, lo juntado para cotizar) usa `CapturaServicio.registrar`: pregunta al cerrar sesión y recargar, no al cambiar de pantalla (IT-230).
 - Orden de bloqueos: es del servidor (ver el LEEME del módulo Inventarios); las pantallas no bloquean nada.
 - `lista-inv.ts` (la usan INV, COM, VEN, crédito y AUT): `recargar()` relee la misma página sin quitar filas ni foco (`conservarFilas` de `ui-tabla`) y, si falla, conserva lo mostrado con aviso; se limpia al cambiar filtros o página, con lista vacía y con error de sesión, permiso o inexistente (IT-095).
 - Un total que viaja con las filas no se escribe dentro de `consulta`: se usa `ResumenVigente` (`lista-inv-resumen.ts`, IT-162).
