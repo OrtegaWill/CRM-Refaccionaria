@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-316 (`herramientas/recorrido/`, `recorridos.yml`; IT-305 espera a que cierre).
+
 **2026-12-05:** en cola IT-315 (`app/catalogo/`, `app/terceros/`).
 
 **2026-12-05:** IT-314 (especificaciones de CAT, TER, CRM y REP).
