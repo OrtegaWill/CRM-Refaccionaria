@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 14:40: control
+
+- Integradas H (PR 207) e IT-356 (209). En CI: 210 (IT-358) y 211 (IT-357). Lanzadas IT-343, IT-344 e IT-359. Siguiente iteración IT-360.
+
 ## 5 de diciembre, 14:10: control
 
 - Integrada IT-355 (H-45, PR 208); main en verde tras G. En CI: 207 (H) y 209 (IT-356). IT-357 en revisión.
