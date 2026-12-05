@@ -46,6 +46,8 @@ No se encontraron fugas entre empresas en lo leído, ni empresa o sucursal tomad
 
 ### H4. Baja — La bitácora general no oculta los valores de costo
 
+> **Cerrado (2026-12-04):** ya estaba resuelto por IT-158 (DEC-195, CP-CORE-59); IT-233 lo comprobó y reforzó la prueba.
+
 - Dónde: `Core/Core.Api/RutasTransversales.cs:34` y `:109`; el costo se anota en `Catalogo/Catalogo.Aplicacion/Conceptos.cs:459-464`.
 - Qué pasa: `GET /core/bitacora` exige `core.bitacora.consultar` y no se vio filtro por `cat.costo.consultar`, que el historial del
   concepto sí aplica (`Conceptos.cs:816-835`). En la matriz semilla quien consulta bitácora también ve costo; un rol propio de la

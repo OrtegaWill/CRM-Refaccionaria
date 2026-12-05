@@ -918,3 +918,17 @@ Un egreso `cancelado` también se reintenta (recomendación P3). No se agrega av
 Reintento automático; reintentar facturas de ingreso o globales rechazadas (ya tienen camino: la siguiente factura arrastra las devoluciones o se vuelve a facturar con `POST /comprobantes`); cambiar receptor o relación del egreso (son los de la factura, punto 13); notas de crédito que no vienen de una devolución.
 
 La ruta y sus errores faltan en `catalogo-api.md`.
+
+## Enmienda aprobada: el «público en general» no lleva datos fiscales (precisa §6.1 punto 6 y F15) (DEC-209, 2026-12-04)
+
+**Aprobada** por el dueño del producto. Prevalece sobre el texto anterior donde difiera. No crea una regla nueva: aplica BR-FIS-001 y BR-TER-005.
+
+| # | Regla |
+|---|---|
+| 1 | `PUT /receptores/{terceroId}` sobre el «público en general», alta o cambio, responde 422 `fis.receptor.publico_en_general` y no escribe datos ni bitácora |
+| 2 | En `revisar`, `POST /comprobantes` y `sustituir`, si quien recibe es el «público en general», cuenta como **sin datos** aunque haya una fila guardada: 422 `BR-FIS-001` (en `revisar`, impedimento y `receptor` nulo). La venta no se bloquea: va a la global, o se factura a quien la pide (F15) |
+| 3 | Las filas que ya existan **no se borran ni se cambian**. Se encuentran con `GET /receptores/{terceroId}` del «público en general», y los comprobantes emitidos a su nombre, con `GET /comprobantes?terceroId=`. Qué hacer con un comprobante ya timbrado a un RFC ajeno lo decide una persona (sustituir eligiendo al receptor correcto, o cancelar) |
+
+**Casos de prueba:** alta y cambio sobre el público, 422 sin escritura; con una fila anterior, `revisar`, facturar y sustituir sin elegir receptor dan `BR-FIS-001`, y la fila sigue igual y legible. **Mutaciones que deben morir:** admitir el guardado; usar la fila guardada del público al facturar.
+
+`fis.receptor.publico_en_general` falta en `catalogo-api.md`.

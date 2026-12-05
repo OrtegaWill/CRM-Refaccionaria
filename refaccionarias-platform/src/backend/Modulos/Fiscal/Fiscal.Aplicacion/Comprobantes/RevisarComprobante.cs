@@ -105,9 +105,11 @@ public sealed partial class SolicitarComprobante
             return Resultado.Fallo<RevisionDto>(elegido.Error);
         }
 
-        var receptor = Utiles.Primero(await sql.ListarAsync(
-            "SELECT rfc, nombre, regimen_fiscal, codigo_postal, uso_habitual, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
-            l => new ReceptorRevisadoDto(receptorTerceroId, l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetInt32(5)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
+        var receptor = await EsPublicoEnGeneralAsync(sesion.EmpresaId, receptorTerceroId, ct)
+            ? null
+            : Utiles.Primero(await sql.ListarAsync(
+                "SELECT rfc, nombre, regimen_fiscal, codigo_postal, uso_habitual, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
+                l => new ReceptorRevisadoDto(receptorTerceroId, l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetInt32(5)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
         if (receptor is null)
         {
             Impide(ErroresFiscales.ReceptorSinDatos());
