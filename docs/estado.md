@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-330 (teclado en inventario y compras, sobre IT-324):** reserva `app/inventarios/{ajuste-formulario,movimiento-formulario,traspaso-detalle,traspaso-formulario}.ts`, `app/compras/{compra-detalle,compra-formulario}.ts` y sus spec.
+
+**IT-331 (diálogos en precios y terceros):** reserva `app/catalogo/{cambio-masivo,precios}.ts`, `app/terceros/{contacto-formulario,direccion-formulario}.ts` y sus spec.
+
 **IT-329 (recuperación del cobro sin espera):** reserva `bibliotecas/nucleo/pos/diario-de-cobro.ts`, `app/ventas/cobro.ts` y sus spec.
 
 **IT-328 (teclado y diálogos del mostrador):** reserva `app/ventas/venta-mostrador.ts`, `dialogos-venta.ts`, `saldo-favor-dialogo.ts`, `app/autorizacion/dialogo-autorizacion.ts` y sus spec.

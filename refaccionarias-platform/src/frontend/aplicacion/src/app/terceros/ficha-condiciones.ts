@@ -1,6 +1,8 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  Signal,
+  WritableSignal,
   effect,
   inject,
   input,
@@ -8,7 +10,7 @@ import {
   untracked,
 } from '@angular/core';
 import { IntentoLogico } from '@nucleo';
-import { AdministracionServicio } from '@nucleo/administracion';
+import { AdministracionServicio, CODIGO_VERSION_OBSOLETA } from '@nucleo/administracion';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { ControlServicio } from '@nucleo/control';
 import type {
@@ -36,6 +38,34 @@ function finDeVigencia(texto: string): string | null {
   return f.toISOString();
 }
 
+const CONFLICTO: ErrorDeApi = {
+  clase: 'version',
+  codigo: CODIGO_VERSION_OBSOLETA,
+  mensaje:
+    'Otra persona cambió estas condiciones mientras las editabas. Ya se volvieron a leer y lo que escribiste se conserva: revísalo y guarda de nuevo.',
+  recargar: false,
+};
+
+const texto = (n: number | null | undefined): string => (n == null ? '' : String(n));
+
+function campo<T extends string | null>(
+  rotulo: string,
+  destino: WritableSignal<T>,
+  leer: (c: Condiciones) => T,
+  opciones?: Signal<readonly OpcionSelector[]>,
+) {
+  return {
+    rotulo,
+    leer: (c: Condiciones): string | null => leer(c),
+    actual: (): string | null => destino(),
+    poner: (v: string | null) => destino.set(v as T),
+    mostrar: (v: string | null): string =>
+      v === null || v === ''
+        ? 'sin definir'
+        : (opciones?.().find((o) => o.valor === v)?.etiqueta ?? v),
+  };
+}
+
 /**
  * Condiciones comerciales del tercero (IT-024; SPEC-TER-001 §5.1 y §9): el bloque de cliente (lista de
  * precios, descuento, vigencia, tope en porcentaje y vendedor) y el de proveedor (condiciones de pago, plazo de
@@ -50,7 +80,20 @@ function finDeVigencia(texto: string): string | null {
     <section class="seccion" aria-labelledby="titulo-condiciones">
       <h3 id="titulo-condiciones">Condiciones comerciales</h3>
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error>
+          {{ e.mensaje }}
+          @if (sinLectura()) {
+            <button uiBoton type="button" data-reintentar (click)="reintentar()">Reintentar</button>
+          }
+        </ui-aviso>
+      }
+      @if (cambiadas().length) {
+        <ui-aviso tono="advertencia" titulo="Otra persona cambió lo que escribiste" data-cambiadas>
+          Se conserva lo tuyo; al guardar reemplaza lo de la otra persona.
+          @for (t of cambiadas(); track t) {
+            <span class="ayuda" data-cambiada>{{ t }}</span>
+          }
+        </ui-aviso>
       }
       @if (condiciones(); as c) {
         <form class="formulario" novalidate (submit)="guardar($event)">
@@ -150,6 +193,10 @@ export class FichaCondiciones {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly errores = signal<Record<string, string>>({});
+  /** La última lectura falló: la primera (`carga`) o la que sigue a un 409 (`relectura`). */
+  protected readonly sinLectura = signal<'carga' | 'relectura' | null>(null);
+  /** Lo que la persona escribió y otra cambió mientras tanto, con el valor que quedó guardado. */
+  protected readonly cambiadas = signal<readonly string[]>([]);
   protected readonly listas = signal<OpcionSelector[]>([]);
   protected readonly vendedores = signal<OpcionSelector[]>([]);
   protected readonly monedas = signal<OpcionSelector[]>([]);
@@ -173,9 +220,15 @@ export class FichaCondiciones {
 
   private async cargar(): Promise<void> {
     this.error.set(null);
-    const r = await this.api.obtenerCondiciones(this.terceroId());
+    this.sinLectura.set(null);
+    this.cambiadas.set([]);
+    this.condiciones.set(null);
+    const id = this.terceroId();
+    const r = await this.api.obtenerCondiciones(id);
+    if (id !== this.terceroId()) return;
     if (!r.ok) {
       this.error.set(r.error);
+      this.sinLectura.set('carga');
       return;
     }
     this.aplicar(r.valor);
@@ -195,17 +248,63 @@ export class FichaCondiciones {
 
   private aplicar(c: Condiciones): void {
     this.condiciones.set(c);
-    const cl = c.cliente;
-    this.listaPrecioId.set(cl?.listaPrecioId ?? null);
-    this.descuento.set(cl?.descuentoPorcentaje == null ? '' : String(cl.descuentoPorcentaje));
-    this.tope.set(cl?.descuentoTope == null ? '' : String(cl.descuentoTope));
-    this.desde.set(soloFecha(cl?.descuentoDesde ?? null));
-    this.hasta.set(soloFecha(cl?.descuentoHasta ?? null));
-    this.vendedorId.set(cl?.vendedorId ?? null);
-    const pr = c.proveedor;
-    this.condicionesPago.set(pr?.condicionesPago ?? '');
-    this.plazo.set(pr?.plazoEntregaDias == null ? '' : String(pr.plazoEntregaDias));
-    this.monedaId.set(pr?.monedaId ?? null);
+    for (const campo of this.campos) campo.poner(campo.leer(c));
+  }
+
+  /** Cada campo de la captura: su rótulo, cómo sale de lo guardado y dónde se escribe. */
+  private readonly campos = [
+    campo(
+      'Lista de precios',
+      this.listaPrecioId,
+      (c) => c.cliente?.listaPrecioId ?? null,
+      this.listas,
+    ),
+    campo('Descuento (%)', this.descuento, (c) => texto(c.cliente?.descuentoPorcentaje)),
+    campo('Tope de descuento (%)', this.tope, (c) => texto(c.cliente?.descuentoTope)),
+    campo('Descuento desde', this.desde, (c) => soloFecha(c.cliente?.descuentoDesde ?? null)),
+    campo('Descuento hasta', this.hasta, (c) => soloFecha(c.cliente?.descuentoHasta ?? null)),
+    campo('Vendedor', this.vendedorId, (c) => c.cliente?.vendedorId ?? null, this.vendedores),
+    campo('Condiciones de pago', this.condicionesPago, (c) => c.proveedor?.condicionesPago ?? ''),
+    campo('Plazo de entrega (días)', this.plazo, (c) => texto(c.proveedor?.plazoEntregaDias)),
+    campo('Moneda', this.monedaId, (c) => c.proveedor?.monedaId ?? null, this.monedas),
+  ];
+
+  /**
+   * Tras un 409: se toma la versión vigente sin perder lo escrito. Lo que la persona no tocó pasa a lo nuevo; lo que
+   * tocó se conserva y, si la otra persona también lo cambió, se le dice. Nada se reenvía solo.
+   */
+  private async releer(): Promise<boolean> {
+    const antes = this.condiciones();
+    if (!antes) return false;
+    const id = this.terceroId();
+    const r = await this.api.obtenerCondiciones(id);
+    if (id !== this.terceroId()) return false;
+    if (!r.ok) {
+      this.error.set(r.error);
+      this.sinLectura.set('relectura');
+      return false;
+    }
+    const cambiadas: string[] = [];
+    for (const campo of this.campos) {
+      const viejo = campo.leer(antes);
+      const nuevo = campo.leer(r.valor);
+      const escrito = campo.actual();
+      if (escrito === viejo) campo.poner(nuevo);
+      else if (nuevo !== viejo && nuevo !== escrito)
+        cambiadas.push(`${campo.rotulo}: ahora ${campo.mostrar(nuevo)}.`);
+    }
+    this.condiciones.set(r.valor);
+    this.cambiadas.set(cambiadas);
+    this.sinLectura.set(null);
+    return true;
+  }
+
+  protected async reintentar(): Promise<void> {
+    if (this.sinLectura() === 'carga') return this.cargar();
+    if (this.ocupado()) return;
+    this.ocupado.set(true);
+    if (await this.releer()) this.error.set(CONFLICTO);
+    this.ocupado.set(false);
   }
 
   /** Valida y arma el cuerpo; `null` si algo no es válido (los errores quedan en pantalla). */
@@ -273,11 +372,15 @@ export class FichaCondiciones {
     const r = await this.intento.ejecutar(cuerpo, (k) =>
       this.api.editarCondiciones(this.terceroId(), cuerpo, k),
     );
-    this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      if (r.error.codigo !== CODIGO_VERSION_OBSOLETA) this.error.set(r.error);
+      else if (await this.releer()) this.error.set(CONFLICTO);
+      this.ocupado.set(false);
       return;
     }
+    this.ocupado.set(false);
+    this.sinLectura.set(null);
+    this.cambiadas.set([]);
     this.aplicar(r.valor);
     this.notificaciones.mostrar('Condiciones guardadas');
   }
