@@ -37,6 +37,7 @@ import { Segmentado, Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
 import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
+import { AlmacenesDeInv } from '../inventarios/almacenes.servicio';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { abrirComprobante } from './comprobante';
 import { ReembolsosPorVer } from './reembolsos-por-ver';
@@ -64,6 +65,7 @@ const RESOLUCIONES = [
   { valor: 'saldoFavor' as ResolucionDeDevolucion, etiqueta: 'Saldo a favor' },
 ];
 const PAUSA_DE_CALCULO_MS = 250;
+const CODIGOS_DE_ALMACEN = ['ven.almacen.no_definido', 'ven.devolucion.destino_no_valido'];
 export const TEXTO_OTRA_PESTANA =
   'Termina o resuelve eso allá antes de capturar algo nuevo de este documento: si no, el dinero podría devolverse dos veces.';
 
@@ -245,6 +247,35 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                     [error]="erroresDeDestino()[l.id] ?? null"
                     (valorChange)="ponerDestino(l.id, $event)"
                   />
+                  @if (almacenPedido(l.id); as tipo) {
+                    <ui-selector
+                      [etiqueta]="'Almacén de regreso de ' + l.descripcion"
+                      marcador="Elige el almacén"
+                      [opciones]="opcionesDeAlmacen(tipo)"
+                      [valor]="almacenesElegidos()[l.id] ?? null"
+                      [deshabilitado]="bloqueado()"
+                      (valorChange)="ponerAlmacen(l.id, $event)"
+                    />
+                    @if (almacenes.cargando()) {
+                      <p class="texto" role="status">Leyendo los almacenes…</p>
+                    } @else if (almacenes.error(); as e) {
+                      <ui-aviso tono="peligro" data-error-almacenes>
+                        No se pudieron leer los almacenes. {{ e.mensaje }}
+                        <button
+                          uiBoton
+                          type="button"
+                          data-reintentar-almacenes
+                          (click)="leerAlmacenes()"
+                        >
+                          Reintentar
+                        </button>
+                      </ui-aviso>
+                    } @else if (opcionesDeAlmacen(tipo).length === 0) {
+                      <ui-aviso tono="advertencia" data-sin-almacenes>
+                        No hay un almacén activo para ese destino. Avisa al administrador.
+                      </ui-aviso>
+                    }
+                  }
                 </td>
                 <td class="cifra">{{ cant(l.cantidad) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDevuelta ?? 0) }}</td>
@@ -473,6 +504,11 @@ export class DevolucionPanel implements OnInit {
   protected readonly observaciones = signal('');
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly erroresDeDestino = signal<Record<string, string>>({});
+  protected readonly almacenes = inject(AlmacenesDeInv);
+  /** Las líneas para las que el servidor pidió indicar el almacén de regreso, y el elegido (D-2). */
+  private readonly pidenAlmacen = signal<Record<string, true>>({});
+  protected readonly almacenesElegidos = signal<Record<string, string>>({});
+  private lineasEnviadas: readonly { readonly lineaId: string }[] = [];
   protected readonly referencias = signal<Record<string, string>>({});
   protected readonly erroresDeReferencia = signal<Record<string, string>>({});
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -571,7 +607,13 @@ export class DevolucionPanel implements OnInit {
       .filter((x): x is { l: (typeof x)['l']; n: number } => x.n !== null && esMayor(x.n, 0)),
   );
 
-  /** Lo que se le pide al servidor: solo línea, cantidad y destino. Ningún importe. */
+  /** El almacén elegido para una línea, solo si su destino regresa la pieza. */
+  private conAlmacen(lineaId: string): { almacenId?: string } {
+    const almacenId = this.almacenPedido(lineaId) ? this.almacenesElegidos()[lineaId] : undefined;
+    return almacenId ? { almacenId } : {};
+  }
+
+  /** Lo que se le pide al servidor: línea, cantidad, destino y, si lo pidió, el almacén. Ningún importe. */
   private readonly peticion = computed(() => {
     if (Object.keys(this.erroresDeCantidad()).length > 0) return null;
     const ls = this.lineasParaCalcular();
@@ -580,7 +622,12 @@ export class DevolucionPanel implements OnInit {
       documentoId: this.doc().id,
       lineas: ls.map(({ l, n }) => {
         const destino = this.destinos()[l.id];
-        return { lineaId: l.id, cantidad: n, ...(destino ? { destino } : {}) };
+        return {
+          lineaId: l.id,
+          cantidad: n,
+          ...(destino ? { destino } : {}),
+          ...this.conAlmacen(l.id),
+        };
       }),
       resolucion: this.resolucion(),
     };
@@ -647,6 +694,8 @@ export class DevolucionPanel implements OnInit {
       () => this.bloqueado() || Object.values(this.cantidades()).some((v) => v.trim() !== ''),
       () => {
         this.cantidades.set({});
+        this.pidenAlmacen.set({});
+        this.almacenesElegidos.set({});
         this.op.descartar();
       },
     );
@@ -674,13 +723,69 @@ export class DevolucionPanel implements OnInit {
   }
 
   protected ponerDestino(lineaId: string, v: DestinoDeDevolucion | null): void {
+    // Otro destino es otro tipo de almacén: se vuelve a lo que decida el servidor.
+    if (this.destinos()[lineaId] !== v) {
+      this.pidenAlmacen.update((m) => quitar(m, lineaId));
+      this.almacenesElegidos.update((m) => quitar(m, lineaId));
+    }
     this.destinos.update((m) => ({ ...m, [lineaId]: v }));
     this.erroresDeDestino.update((m) => quitar(m, lineaId));
   }
 
+  /** El tipo de almacén que hay que pedir en la línea, o nada. */
+  protected almacenPedido(lineaId: string): 'vendible' | 'noVendible' | null {
+    const destino = this.destinos()[lineaId];
+    return this.pidenAlmacen()[lineaId] && destino && destino !== 'noReingresa' ? destino : null;
+  }
+
+  protected opcionesDeAlmacen(tipo: 'vendible' | 'noVendible'): readonly OpcionSelector<string>[] {
+    return this.almacenes
+      .activos()
+      .filter((a) => a.tipo === tipo)
+      .map((a) => ({ valor: a.id, etiqueta: `${a.clave} · ${a.nombre}` }));
+  }
+
+  protected ponerAlmacen(lineaId: string, v: string | null): void {
+    this.almacenesElegidos.update((m) =>
+      v === null ? quitar(m, lineaId) : { ...m, [lineaId]: v },
+    );
+  }
+
+  /**
+   * El servidor señala en `lineas[i].almacenId`, por posición en lo enviado, que falta el almacén o que el de regreso
+   * (también el del parámetro) no es del tipo del destino.
+   */
+  private pedirAlmacen(e: ErrorDeApi, enviadas: readonly { readonly lineaId: string }[]): void {
+    const detalle = e.cuerpo?.['detalle'];
+    if (!CODIGOS_DE_ALMACEN.includes(e.codigo ?? '') || !Array.isArray(detalle)) return;
+    let pedido = false;
+    for (const d of detalle as readonly { campo?: unknown }[]) {
+      const i = /^lineas\[(\d+)\]\.almacenId$/.exec(String(d?.campo))?.[1];
+      const lineaId = i === undefined ? undefined : enviadas[Number(i)]?.lineaId;
+      if (!lineaId) continue;
+      pedido = true;
+      this.pidenAlmacen.update((m) => ({ ...m, [lineaId]: true }));
+    }
+    if (pedido) void this.leerAlmacenes();
+  }
+
+  /** Se leen de nuevo cada vez: uno elegido que dejó de estar activo se descarta. */
+  protected async leerAlmacenes(): Promise<void> {
+    await this.almacenes.invalidar();
+    if (this.almacenes.error() || this.bloqueado()) return;
+    const activos = this.almacenes.activos();
+    this.almacenesElegidos.update((m) => {
+      const quedan = Object.entries(m).filter(([lineaId, id]) =>
+        activos.some((a) => a.id === id && a.tipo === this.destinos()[lineaId]),
+      );
+      return quedan.length === Object.keys(m).length ? m : Object.fromEntries(quedan);
+    });
+  }
+
   protected opcionesDeDestino(lineaId: string): readonly OpcionSelector<DestinoDeDevolucion>[] {
     const l = this.doc().lineas.find((x) => x.id === lineaId);
-    return l?.surtidaPorOrigen === true ? SOLO_NO_REINGRESA : DESTINOS;
+    // Sin almacén de salida es un concepto sin existencias: no hay pieza que regresar (D-3).
+    return !l?.almacenId || l.surtidaPorOrigen === true ? SOLO_NO_REINGRESA : DESTINOS;
   }
 
   protected cambiarResolucion(v: ResolucionDeDevolucion | null): void {
@@ -746,6 +851,7 @@ export class DevolucionPanel implements OnInit {
     }
     this.calculo.set(null);
     this.huellaCalculada.set(null);
+    this.pedirAlmacen(r.error, p.lineas);
     this.alRechazar(r.error);
   }
 
@@ -814,7 +920,9 @@ export class DevolucionPanel implements OnInit {
       lineaId: l.lineaId,
       cantidad: l.cantidad,
       destino: this.destinos()[l.lineaId] as DestinoDeDevolucion,
+      ...this.conAlmacen(l.lineaId),
     }));
+    this.lineasEnviadas = lineas;
     const observaciones = this.observaciones().trim();
     const base = { motivoId, ...(observaciones ? { observaciones } : {}), version: c.version };
 
@@ -949,6 +1057,12 @@ export class DevolucionPanel implements OnInit {
       return;
     }
     if (codigo === 'ven.devolucion.reembolso_distinto') this.huellaCalculada.set(null);
+    // El almacén dejó de servir entre el cálculo y el envío: se pide en la línea y se vuelve a calcular.
+    if (CODIGOS_DE_ALMACEN.includes(codigo ?? '')) {
+      this.pedirAlmacen(r.error, this.lineasEnviadas);
+      this.huellaCalculada.set(null);
+      this.programar(this.peticion());
+    }
     // Había dinero que devolver y la pantalla no lo sabía: se vuelve a calcular y a leer los pagos.
     if (codigo === 'ven.operacion.requiere_caja') {
       this.huellaCalculada.set(null);
