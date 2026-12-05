@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { pestanaLista, pestanaViva } from './diario-de-envios';
 import { EnvioCongelado, EnvioResuelto, ResultadoEnviable } from './envio-congelado';
 import type { ResultadoApi } from './llamar-api';
+import type { CandadosLike } from './pestana';
 import { type ClaveEnviada, consultarConSonda } from './sonda-de-clave';
 
 /**
@@ -109,6 +110,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   private readonly clavesRecuperadas = new Map<string, ClaveEnviada>();
   /** Cambia al descartar: lo que responda de antes ya no toca la pantalla ni el diario. */
   private vuelta = 0;
+  /** La vuelta en la que hay un «comprobar de nuevo» de otra pestaña en curso: no se encima otro. */
+  private comprobandoAjena: number | null = null;
 
   constructor(private readonly diario: AdaptadorDeDiario<D>) {}
 
@@ -239,9 +242,15 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     if (this.fase() === 'otra-pestana') {
       // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre. Con Web Locks, una pestaña
       // cerrada se sabe al instante (no hay que esperar a que venza su latido) y se recupera lo que dejó.
-      if (this.grupoAjeno !== null) {
+      // Un segundo clic no libera la pantalla mientras el primero todavía consulta lo que tomó.
+      if (this.grupoAjeno !== null && this.comprobandoAjena !== vuelta) {
         const grupo = this.grupoAjeno;
-        await this.recuperarAbandonadas(grupo, vuelta);
+        this.comprobandoAjena = vuelta;
+        try {
+          await this.recuperarAbandonadas(grupo, vuelta);
+        } finally {
+          if (this.comprobandoAjena === vuelta) this.comprobandoAjena = null;
+        }
         if (vuelta === this.vuelta) this.otraPestanaTieneAlgo(grupo);
       }
       return 'desconocido';
@@ -372,12 +381,69 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     for (const e of this.diario.deOtraPestana(usuario, grupo)) {
       if ((await pestanaViva(e.dueno)) !== false) continue;
       if (vuelta !== this.vuelta) return;
-      if (!this.diario.tomar(e.id, undefined, true)) continue;
+      const tomada = await this.tomarDeMuerta(usuario, grupo, e, vuelta);
+      // Si se descartó justo después de tomarla, queda en el diario a nombre de esta pestaña, para consultarla.
+      if (vuelta !== this.vuelta) return;
+      if (!tomada) continue;
       const x = await this.consultarEntrada(e, vuelta);
       if (!x) return;
       nuevas.push(x);
     }
     if (nuevas.length > 0) this.recuperadas.update((a) => [...a, ...nuevas]);
+  }
+
+  /**
+   * Toma la entrada de una pestaña que los candados dan por muerta sin que dos pestañas puedan tomarla (IT-337). El diario no
+   * sirve de árbitro (`tomar` con `abandonada` no mira el dueño y otra pestaña puede leerlo antes de ver la toma):
+   * - con el candado de la dueña en la mano (un instante) se sabe que sigue muerta: si volvió al recargar, no se le quita;
+   * - el candado de la toma, de ese envío y de esa dueña, se queda mientras esta pestaña viva: nadie más la toma;
+   * - ya con él se relee el diario: la entrada debe seguir siendo de esa dueña y de ese envío.
+   * Si los candados fallan no se toma y queda la espera del latido. Sin gestor `pestanaViva` no da a nadie por muerto; solo
+   * una pestaña sustituida llega aquí sin él, y no hay otro árbitro que el diario.
+   */
+  private tomarDeMuerta(
+    usuario: string,
+    grupo: string,
+    e: EntradaConDatos<D>,
+    vuelta: number,
+  ): Promise<boolean> {
+    const candados = (globalThis.navigator as unknown as { locks?: CandadosLike } | undefined)
+      ?.locks;
+    if (!candados) return Promise.resolve(this.diario.tomar(e.id, undefined, true));
+    const toma = `diario-toma:${grupo}:${e.id}:${e.dueno}:${e.clave ?? ''}`;
+    const sigueIgual = (): boolean =>
+      [
+        ...this.diario.deOtraPestana(usuario, grupo),
+        ...this.diario.sinResolver(usuario, grupo),
+      ].some((x) => x.id === e.id && x.dueno === e.dueno && x.clave === e.clave);
+    return new Promise((resolver) => {
+      const nada = (): void => resolver(false);
+      candados
+        .request(`pos-pestana-${e.dueno}`, { ifAvailable: true }, (duena) => {
+          if (!duena) {
+            nada();
+            return undefined;
+          }
+          return new Promise<void>((soltar) => {
+            const fin = (tomada: boolean): void => {
+              resolver(tomada);
+              soltar();
+            };
+            candados
+              .request(toma, { ifAvailable: true }, (mia) => {
+                const tomada =
+                  !!mia &&
+                  vuelta === this.vuelta &&
+                  sigueIgual() &&
+                  this.diario.tomar(e.id, undefined, true);
+                fin(tomada);
+                return tomada ? new Promise<never>(() => undefined) : undefined;
+              })
+              .catch(() => fin(false));
+          });
+        })
+        .catch(nada);
+    });
   }
 
   /** ¿Otra pestaña viva de esta persona tiene algo en curso de ese grupo? Deja la fase al día en un sentido y en el otro. */
