@@ -109,15 +109,6 @@ internal static class PrecioNeto
 public sealed class AdministrarListas(
     IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IConfiguracionDeEmpresa empresa)
 {
-    /// <summary>
-    /// La lista con precios no cambia de forma: <c>cat_precio</c> no la guarda y cambiarla reinterpretaría también los precios pasados
-    /// (SPEC-CAT-001 §6.1, BR-CAT-007). Para la otra forma se crea otra lista.
-    /// </summary>
-    public const string CodigoImpuestoNoModificable = "cat.lista.impuesto_no_modificable";
-
-    private static ErrorRegla ImpuestoNoModificable() => new(
-        CodigoImpuestoNoModificable, "La lista ya tiene precios: no cambia si incluyen impuesto (BR-CAT-007). Cree otra lista.", [new DetalleError("impuestoIncluido", "No se puede cambiar.")]);
-
     private const string Seleccion = "SELECT id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, version FROM cat_lista_precio WHERE empresa_id = @e";
 
     private static ListaDto Mapa(DbDataReader l) =>
@@ -219,7 +210,7 @@ public sealed class AdministrarListas(
                 if (datos.ImpuestoIncluido is { } forma && forma != actual.ImpuestoIncluido
                     && await sql.ContarAsync("SELECT EXISTS (SELECT 1 FROM cat_precio WHERE empresa_id = @e AND lista_precio_id = @id)", ct, ("@e", sesion.EmpresaId), ("@id", id)) > 0)
                 {
-                    return Resultado.Fallo<ListaDto>(ImpuestoNoModificable());
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaImpuestoNoModificable());
                 }
 
                 try
