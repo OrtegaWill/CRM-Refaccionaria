@@ -30,8 +30,9 @@ internal static class RutasDeTerceros
         grupo.MapPost("/terceros", CrearAsync).ConPermiso(Crear).Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             CuerpoConCampos(http, (PeticionDeTercero p, IReadOnlySet<string> campos) => caso.EditarAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+        // El permiso depende del rol pedido (DEC-219 H-28 A): lo comprueba el caso de uso.
         grupo.MapPost("/terceros/{id:guid}/roles", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
-            Cuerpo(http, ((PeticionDeRol p) => caso.AgregarRolAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            Cuerpo(http, ((PeticionDeRol p) => caso.AgregarRolAsync(c.SesionRequerida, id, p, ct)), ct)).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/roles/{rol}", async (Guid id, string rol, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             !ParametrosDeConsulta.TryEntero(http, "version", out var version)
                 ? RespuestasApi.PeticionMalFormada(http)

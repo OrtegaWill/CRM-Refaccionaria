@@ -54,6 +54,8 @@ public static class ErroresTerceros
     public const string CodigoImportacionTerceroInactivo = "ter.importacion.tercero_inactivo";
     public const string CodigoPermisoDenegado = "core.permiso.denegado";
 
+    public static ErrorRegla PermisoDeRolDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para agregar este rol (SPEC-TER-001 §5.1; DEC-219 H-28 A).");
+
     public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para esta importación (SPEC-TER-001 §14.3).");
 
     public static ErrorRegla ImportacionArchivoNoValido(string mensaje) =>
