@@ -587,7 +587,7 @@ Lo que nombra la condición C1 del acta de la ola de POS está en la matriz: FR-
 
 | Iteración | Requisito | Prueba hallada | Revisión registrada | Lo que falta o no se comprobó |
 |---|---|---|---|---|
-| IT-172, IT-173 | FR-TER-009, CP-TER-52 (historial de ventas; D-34) | `Integracion/Ventas/HistorialDeDocumentosPruebas.cs`; `Integracion/Ventas/VolumenDeHistorialDelClientePruebas.cs` (solo con `PLATAFORMA_VOLUMEN_HISTORIAL=1`, no en la CI) | `IT-173-revision.md`: PASA las dos, con condiciones | La última versión de la corrida de volumen no pasó (falló la carga de datos; ficha IT-173) |
+| IT-172, IT-173 | FR-TER-009, CP-TER-52 (historial de ventas; D-34) | `Integracion/Ventas/HistorialDeDocumentosPruebas.cs`; `Integracion/Ventas/VolumenDeHistorialDelClientePruebas.cs` (solo con `PLATAFORMA_VOLUMEN_HISTORIAL=1`, no en la CI) | `IT-173-revision.md`: PASA las dos, con condiciones | Corrida de IT-173 que falló en la carga de datos, dos veces: no se midió con la versión final. Repetida en IT-253 (2026-12-04) con la prueba en lotes de 50,000 y plazo de 300 s: pasa 1 de 1 en 3 min 39 s (carga de datos 52 s; carga del servidor 15.2 al iniciar y 13.7 al terminar; MySQL compartido, no en la CI). Mediana/peor ms con `rep.ventas.consultar` · alcance propio: público página 1 204/254 · 191/220, última 787/850 · 407/540; ruta de la ficha 172/208 · 172/231. La referencia de 500 ms es de SPEC-CRM-001 §13, no de esta sección; no se declara cumplida |
 | IT-182, IT-184 | FR-POS-004 (respuesta tardía de un envío) | `bibliotecas/nucleo/comun/operacion-con-diario.spec.ts`, `envio-congelado.spec.ts`; `aplicacion/src/app/ventas/cobro.spec.ts` | `IT-182-revision.md`, `-revision-2.md` (ciclo 1 NO PASA; ciclo 2 PASA, commit `7ed480ad`), `-revision-union.md`; `IT-184-revision.md` y `-revision-2.md`: PASA | Sin recorrido en navegador hallado |
 | IT-185, IT-192 | FR-POS-004, FR-POS-011, FR-FIN-004, FR-VEN-013 (envíos al cambiar la sesión) | `aplicacion/src/app/credito/abono-formulario.spec.ts`, `reversa-abono.spec.ts`, `ventas/anticipos.spec.ts`, `pendientes.spec.ts`, `cobro.spec.ts` | PASA, con segunda revisión (IT-192 con 3 observaciones) | Sin recorrido en navegador hallado |
 | IT-191 | FR-VEN-013 (D-04); CP-POS-01 a 03, CP-VEN-05 | `Integracion/Ventas/ReembolsoDeAnticipoPorRolPruebas.cs`; `Integracion/Caja/CajaPruebas.cs`, `CobroPruebas.cs` | `IT-191-revision.md`: PASA | — |
@@ -595,13 +595,13 @@ Lo que nombra la condición C1 del acta de la ola de POS está en la matriz: FR-
 
 IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. IT-201, IT-208, IT-209 e IT-211 no están integradas en `43e71d32` y no se cuentan.
 
+**IT-235 (2026-12-04):** CP-VEN-01 a 04, 07 a 09, 51 y 52 tienen prueba con su identificador; los ejemplos literales de AC-VEN-01, AC-VEN-04 y CP-VEN-09 están en `Ventas/EjemplosLiteralesDeVentaPruebas.cs`. AC-VEN-04 pide fallar «después del pago y antes de la última salida», orden que no existe (las salidas van antes del pago): se prueban los dos puntos por separado.
+
 ### Pruebas que no existen (no las exige el texto de C1)
 
 | Qué falta | Dónde |
 |---|---|
-| Nombre con identificador en CP-VEN-01 a 04, 07 a 09, 51 y 52 (la regla se ejercita; ver «Verificación de CAT, TER y VEN») | VEN |
-| Ejemplo literal de AC-VEN-01 (reescrito), de CP-VEN-09 (4 vendidas, 3 devueltas, devolver 2) y de CP-VEN-04 con tres líneas | VEN |
-| CP-VEN-54 (vehículo en la cotización): sin construir en `main` | VEN, AUT |
+| Cifras literales de CP-VEN-02 y CP-VEN-03 (las pruebas solo quedaron nombradas, IT-235) | VEN |
 | Prueba con identificador de FR-FIN-011 | FIN |
 | CP-POS-55 contra servidor real en navegador; CP-POS-56 en servidor (el caso es de interfaz) | POS |
 | Marca de copia en los reembolsos anteriores (C7; IT-209 sin integrar) | POS |
@@ -629,7 +629,7 @@ SPEC-TER-001 §14 (DEC-207): servidor IT-200 (`Modulos/Terceros/`, `database/mig
 | 16 | `IMP_6_sobre_el_maximo_inmediato_corre_en_segundo_plano_y_borra_el_archivo` | Con el máximo inmediato bajado a 2; no con 5,001 filas |
 | 17 | `IMP_6_caso_17_…` (dos pruebas) | El paro se simula en la base; no se detiene el proceso |
 | 18 | `IMP_1_los_archivos_no_validos_se_rechazan_y_windows_1252_se_lee` | Ejercitado |
-| 19 | — | Pendiente |
+| 19 | `Integracion/Terceros/VolumenDeImportacionDeTercerosPruebas.cs` (solo con `PLATAFORMA_VOLUMEN_IMPORTACION=1`; no corre en la CI) | Medido en IT-253 (2026-12-04), con el servidor cargado: pasa 1 de 1 en 4 min 44 s. Simulación 3.9 s; aplicación 273 s (40,000 creados y 10,000 actualizados); memoria pico 704 MB (antes 227 MB). Carga del servidor 10.1 al iniciar y 6.1 al terminar. §14.9 no fija límite de tiempo: no se declara cumplido ninguno |
 
 D-12 (CP-TER-52, módulo deshabilitado): `HistorialConModuloApagadoPruebas.cs`, `CP_TER_52_la_seccion_de_un_modulo_apagado_se_entrega_en_solo_lectura_y_con_su_permiso`.
 
