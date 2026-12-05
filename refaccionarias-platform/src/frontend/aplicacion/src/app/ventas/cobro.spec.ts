@@ -487,6 +487,8 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     const reloj = vi.spyOn(Date, 'now').mockReturnValue(t0);
     anotada();
     reloj.mockReturnValue(t0 + H);
+    // Lo que se recupera ya trae un latido posterior a su envío.
+    renovarLatido('doc-1', t0 + H);
     const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
@@ -518,10 +520,13 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     const { c } = await montar();
     const t0 = Date.now();
     anotada();
-    const crudo = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as Record<string, unknown>[];
+    const crudo = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as Record<
+      string,
+      unknown
+    >[];
     localStorage.setItem(
       'pos.diario-de-cobros',
-      JSON.stringify(crudo.map(({ enviadoEn: _, ...x }) => ({ ...x, latido: t0 }))),
+      JSON.stringify(crudo.map((x) => ({ ...x, enviadoEn: undefined, latido: t0 }))),
     );
     expect(cobrosPendientesDe('ana')[0]?.enviadoEn).toBeUndefined();
     tomarCobro('doc-1', t0 + 60_000);

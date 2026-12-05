@@ -29,14 +29,15 @@ export interface EntradaBase {
   readonly latido: number;
   /**
    * Cuándo salió el envío por primera vez (milisegundos). Ni el latido ni `tomar` lo renuevan: de aquí se cuenta la
-   * vigencia de la clave y la antigüedad de la entrada (N1). Una entrada anotada antes de este campo lo recibe una sola vez,
-   * con el latido que traía guardado, la primera vez que se renueva o se toma.
+   * vigencia de la clave y la antigüedad de la entrada (N1). Al anotar falta (el latido es el envío); se fija una sola
+   * vez, con el latido guardado, la primera vez que se renueva o se toma. Lo mismo vale para las entradas de antes.
    */
   readonly enviadoEn?: number;
 }
 
 /** Desde cuándo cuenta la edad de la entrada: su primer envío, o su latido guardado si es de antes de `enviadoEn`. */
-export const enviadoEnDe = (e: Pick<EntradaBase, 'latido' | 'enviadoEn'>): number => e.enviadoEn ?? e.latido;
+export const enviadoEnDe = (e: Pick<EntradaBase, 'latido' | 'enviadoEn'>): number =>
+  e.enviadoEn ?? e.latido;
 
 /**
  * Cuánto sin latido para considerar muerta a la pestaña dueña. El latido se refresca cada 5 s, pero un navegador limita los
@@ -198,9 +199,16 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
     anotar(e, ahora = Date.now()) {
       const todas = leer(ahora);
       // Volver a anotar el mismo envío (misma clave) no reinicia su primer envío.
-      const previa = todas.find((x) => o.idDe(x) === o.idDe(e as unknown as E) && x.clave === e.clave);
-      const enviadoEn = previa ? enviadoEnDe(previa) : ahora;
-      const entrada = { ...e, dueno: duenoDeEstaPestana(), latido: ahora, enviadoEn } as unknown as E;
+      const previa = todas.find(
+        (x) => o.idDe(x) === o.idDe(e as unknown as E) && x.clave === e.clave,
+      );
+      // Una entrada nueva no lo lleva: su latido es su envío hasta la primera renovación, que lo fija.
+      const entrada = {
+        ...e,
+        ...(previa ? { enviadoEn: enviadoEnDe(previa) } : {}),
+        dueno: duenoDeEstaPestana(),
+        latido: ahora,
+      } as unknown as E;
       const id = o.idDe(entrada);
       // Lo que esta pestaña vuelve a anotar sobre un envío ajeno vivo no se pisa.
       if (todas.some((x) => o.idDe(x) === id && deOtraViva(x, ahora))) return false;
@@ -209,7 +217,11 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
     renovarLatido(id, ahora = Date.now()) {
       const todas = leer(ahora);
       if (!todas.some((e) => o.idDe(e) === id && e.dueno === duenoDeEstaPestana())) return;
-      escribir(todas.map((e) => (o.idDe(e) === id ? { ...e, enviadoEn: enviadoEnDe(e), latido: ahora } : e)));
+      escribir(
+        todas.map((e) =>
+          o.idDe(e) === id ? { ...e, enviadoEn: enviadoEnDe(e), latido: ahora } : e,
+        ),
+      );
     },
     sinResolver(usuarioId, ahora = Date.now(), donde = () => true) {
       return leer(ahora).filter(
@@ -229,9 +241,11 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       const e = todas.find((x) => o.idDe(x) === id);
       if (!e || (!abandonada && deOtraViva(e, ahora))) return false;
       return escribir(
-        todas.map((x) => (x === e
+        todas.map((x) =>
+          x === e
             ? { ...x, enviadoEn: enviadoEnDe(x), dueno: duenoDeEstaPestana(), latido: ahora }
-            : x)),
+            : x,
+        ),
       );
     },
     resolver(id, ahora = Date.now()) {

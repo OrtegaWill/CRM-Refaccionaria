@@ -412,6 +412,8 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
         turnoId: 't-1',
         dueno: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
         latido: expect.any(Number),
+        // Primer envío (N1): lo fija la primera renovación del latido.
+        enviadoEn: expect.any(Number),
       },
     ]);
   });

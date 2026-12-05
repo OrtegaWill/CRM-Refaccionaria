@@ -44,3 +44,5 @@ Cada envío que salió lleva su propio latido hasta que responde, aunque se desc
 
 - La instancia descartada se puede volver a usar: lo viejo no toca lo nuevo.
 - `EnvioCongelado` solo, sin `OperacionConDiario`, protege la respuesta del envío, no las consultas ni el diario propio de quien lo usa.
+
+**Vigencia de la clave (N1).** La edad de una entrada se cuenta desde `enviadoEn` (primer envío), no desde el latido: `renovarLatido` y `tomar` lo fijan una sola vez con el latido guardado y luego no lo cambian; volver a anotar la misma clave lo conserva. La C2 (24 h) y la purga de 7 días usan `enviadoEnDe(e)`.
