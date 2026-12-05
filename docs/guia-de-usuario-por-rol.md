@@ -1,6 +1,6 @@
 # Guía de usuario por rol
 
-Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` en `43e71d32` (hasta el pull request 125): rutas, pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md). El alcance de la versión está en las [notas de la versión](notas-de-version-E1.md).
+Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` en `be36b55c` (hasta el pull request 135): rutas, pantallas y entorno de producción (`entorno.ts`). Lo que todavía no está en `main` va aparte, en «Pendiente de integrar». Cubre el punto 9.2 de la lista de liberación; los ejercicios paso a paso, con datos de prueba, están en la [guía de prueba](guia-de-prueba.md) y la [guía de caja](guia-prueba-pos.md). El alcance de la versión está en las [notas de la versión](notas-de-version-E1.md).
 
 ## Para todos
 
@@ -23,9 +23,10 @@ Qué hace cada puesto y en qué pantalla. Revisada el 2026-12-04 contra `main` e
 | Anotar en la cotización la unidad del cliente (opcional; pide también consultar terceros) | **Venta**, con cliente elegido, **Unidad del cliente (opcional)**; se ve en el detalle de la cotización |
 | Pedir un descuento (si excede su límite, autoriza otra persona) | **Venta**, botón «Descuento o precio» del renglón |
 | Buscar partes por número, texto o vehículo (Alt+V) | **Catálogo → Buscar partes**; **Catálogo → Partes por vehículo** |
+| Cotizar lo encontrado conservando el vehículo de la búsqueda. Si la parte no tiene aplicación o es de otro vehículo, pide confirmación. El texto del vehículo se ve en el ticket, en el detalle de la cotización y en su PDF; no pasa a la venta, y dejar en espera pide confirmación porque no se guarda | Resultados, alternativas o ficha de parte, **Agregar a la cotización**; **Ir a cotizar** |
 | Consultar existencias | **Existencias → Existencias** |
 | Clientes y sus unidades | **Clientes → Terceros**; **Clientes → Unidades** |
-| Historial de un cliente (cada sección sale según el permiso y los módulos habilitados) | **Clientes → Terceros**, abrir al cliente, **Historial**: «Ventas y devoluciones», «Cotizaciones», «Anticipos», «Seguimiento» y «Facturas» |
+| Historial de un cliente (cada sección sale según el permiso y los módulos habilitados) | **Clientes → Terceros**, abrir al cliente, **Historial**: «Ventas y devoluciones», «Cotizaciones», «Anticipos», «Seguimiento» (solo lo de la sucursal de la sesión; «Crédito» es de toda la empresa) y «Facturas». Con un módulo apagado, su sección queda solo de lectura |
 | Seguimiento de clientes: sus tareas y cotizaciones | **Seguimiento → Mis tareas**; **Seguimiento → Cotizaciones**; «Mis pendientes» en **Inicio** |
 
 El Vendedor de origen no cobra: la venta la cobra la caja.
@@ -43,7 +44,7 @@ El Vendedor de origen no cobra: la venta la cobra la caja.
 | Consultar cuentas por cobrar y estado de cuenta | **Crédito → Por cobrar**; **Crédito → Estado de cuenta** |
 | Saldos a favor | **Crédito → Saldos a favor** |
 | Cancelar (el mismo día) o devolver, con autorización | **Ventas → Documentos** |
-| Imprimir el comprobante de un reembolso, también tras cerrar el panel o tras consultar | Detalle de la venta, **Ver comprobante de reembolso** o **Ver el reembolso anterior** |
+| Imprimir el comprobante de un reembolso, también tras cerrar el panel o tras consultar. Solo lo de la operación que se imprime sale como original; los reembolsos anteriores salen bajo «COPIA» | Detalle de la venta, **Ver comprobante de reembolso** o **Ver el reembolso anterior** |
 | Recibir, consultar y devolver anticipos de clientes (con turno abierto para mover dinero) | **Ventas → Anticipos**, **Recibir anticipo**; **Ver** |
 | Aplicar un anticipo al vender o al cobrar un pendiente | **Venta → Cobrar con anticipo**; **Caja → Pendientes de cobro** |
 | Arqueo a ciegas y corte | **Caja → Mi turno** |
@@ -63,7 +64,7 @@ Reabrir un turno (**Caja → Turnos**) y dar de alta cajas (**Caja → Cajas**) 
 | Consultar almacenes; mínimos y máximos | **Existencias → Almacenes**, **Mínimos y máximos** |
 | Qué resurtir y qué no se mueve | **Existencias → Resurtido**, **Sin movimiento** |
 
-Los movimientos de inventario no se editan ni se borran: se compensan. No se abre otro conteo de un producto que tenga uno pendiente de autorizar, y una corrección a la baja de una recepción no puede dejar la existencia por debajo de lo reservado: primero se liberan las reservas (DEC-195). **Existencia inicial** exige además ver costos, que el Almacenista de origen no tiene; **Valuación** también.
+Los movimientos de inventario no se editan ni se borran: se compensan. No se abre otro conteo de un producto que tenga uno pendiente de autorizar, y una corrección a la baja de una recepción no puede dejar la existencia por debajo de lo reservado: primero se liberan las reservas (DEC-195). **Existencia inicial** exige además ver costos, que el Almacenista de origen no tiene; **Valuación** también. La existencia inicial se rechaza si el producto ya tiene movimientos, y una fila del archivo con contenido de más se marca como error.
 
 ## Compras (rol Comprador)
 
@@ -91,7 +92,9 @@ Cada acción depende del permiso; no todos estos puestos tienen todas.
 | Reglas de descuento | **Ventas → Reglas de descuento** |
 | Línea de crédito de clientes | **Crédito → Crédito de clientes** |
 | Clasificaciones de clientes y tipos de unidad | **Clientes → Clasificaciones** |
-| Autorizar ajustes, conteos y traspasos; quien contó o solicitó no puede aprobar | **Existencias** |
+| Importar clientes y proveedores desde archivo: primero se simula y después se aplica, todo o nada; una celda vacía no borra datos. De origen, solo el Administrador de empresa (`ter.tercero.importar`, alcance de empresa); además hacen falta los permisos de crear y editar terceros y, si el archivo trae condiciones, el de condiciones | **Clientes → Terceros**, **Importar clientes y proveedores**: **Descargar plantilla**, **Simular**, **Aplicar** |
+| Parámetros de nivel organización: se ven, pero desde la aplicación no se cambian | **Administración → Parámetros** |
+| Autorizar ajustes, conteos y traspasos; quien contó o solicitó no puede aprobar, y la bandeja no le muestra la solicitud que no podría aprobar | **Existencias**; **Administración → Autorizaciones** |
 | Autorizar la devolución de un anticipo (Administrador de empresa, Gerente y Supervisor de origen; no la propia solicitud) | **Ventas → Anticipos** o **Administración → Autorizaciones** |
 | Reabrir turnos, cajas | **Caja → Turnos**, **Cajas** |
 | Seguimiento del equipo e indicadores | **Seguimiento → Equipo**, **Indicadores** |
@@ -101,6 +104,8 @@ Cada acción depende del permiso; no todos estos puestos tienen todas.
 
 El Administrativo de origen no tiene el permiso de cobrar en caja, así que no registra abonos.
 
+La bitácora registra cada saldo a favor que se mueve y la reducción de una cuenta por cobrar por devolución, con el valor anterior y el nuevo. En el aviso de clientes vencidos, la falla de un cliente ya no detiene a los demás; la tarea queda como fallida y lo dice.
+
 Sin el permiso de consultar costos, la bitácora oculta los costos. Junto al indicador del respaldo puede salir «1 tarea con falla» o «N tareas con falla».
 
 ### Paso obligatorio al actualizar: permiso de anticipos en copias de roles
@@ -109,9 +114,14 @@ Los roles de origen no se asignan: se asignan copias. **Las copias que ya exista
 
 Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devolución (de origen: Administrador de empresa, Gerente, Supervisor y Cajero); recibir, devolver en dinero e imprimir piden además `pos.cobro.registrar`.
 
-## Comprobación de datos (quien administra el servidor)
+## Quien administra el servidor
 
-Tras actualizar o restaurar, el comando `verificar-datos` revisa saldos, folios y referencias huérfanas; solo lee y termina con «Resultado: PASA» o con falla. En Windows, como administrador: `<carpeta>\comando.ps1 verificar-datos`; en Linux: `sudo <carpeta>/comando.sh verificar-datos`. No es una pantalla.
+No son pantallas; el detalle está en el LEEME del instalador (`refaccionarias-platform/instalador/LEEME.md`).
+
+- **Comprobar los datos.** Tras actualizar o restaurar, `verificar-datos` revisa saldos, folios y referencias huérfanas; solo lee y termina con «Resultado: PASA» o con falla. En Windows, como administrador: `<carpeta>\comando.ps1 verificar-datos`; en Linux: `sudo <carpeta>/comando.sh verificar-datos`.
+- **Instalar sobre una base con datos.** Una instalación nueva se niega si la base es de otra aplicación o sucursal, o si no puede comprobarlo. Si es de la misma sucursal (mismo código e identificador fiscal), pide `--confirmo-base-con-datos` (Windows: `-ConfirmoBaseConDatos`). En ese caso **el instalador no respalda antes de migrar: respalde usted**.
+- **Actualizar.** Se conservan el puerto y las opciones de respaldo instalados; si no se pueden leer, se detiene y los pide. Quedan los 3 últimos respaldos previos.
+- **Certificado del servidor.** No hay aviso de vencimiento ni tarea programada: anote la fecha y renueve volviendo a correr el instalador («Vigencia y renovación del certificado del servidor»). En las PCs con Linux, `confiar-pc.sh` solo acepta un archivo con exactamente un certificado PEM.
 
 ## Facturación (construida, apagada en producción)
 
@@ -145,20 +155,19 @@ Solo se ve con la bandera `fis` encendida; hoy se prueba contra el simulador con
 
 Las demás banderas (`core002`, `terCat`, `inv`, `aut`, `venPos`, `cotizaciones`, `devoluciones`, `com`, `fin`, `crm`, `rep`, `anticipos`) vienen encendidas.
 
-## Pendiente de integrar (no está en `main` en `43e71d32`)
+## Pendiente de integrar (no está en `main` en `be36b55c`)
 
 | Iteración | Quién lo notará | Qué cambiará |
 |---|---|---|
-| IT-200 e IT-203 | Administración, compras | Importar clientes y proveedores; ficha del tercero en solo lectura con módulo apagado |
-| IT-201 e IT-208 | Mostrador | El vehículo de la búsqueda llega a la cotización |
-| IT-202 e IT-213 | Administración, almacén | Parámetros de nivel organización, exclusiones de la bandeja de autorizaciones y correcciones a la apertura de inventario |
-| IT-209 | Caja | Marca de copia en los reembolsos anteriores |
-| IT-210 | Quien administra el servidor | Instalar sobre una base con datos |
-| IT-211 e IT-212 | Administración | Bitácora de finanzas y aviso de vencidos; última actividad de la PC |
+| IT-212 | Administración | La última actividad de una PC se anotará solo tras validar la sesión y la PC |
 | IT-214 | Facturación (apagada) | Sin datos fiscales en el «público en general» |
-| IT-215 | Administración | Cambiar el margen mínimo pedirá además `cat.precio.administrar` con alcance de empresa |
-| IT-216 | Quien consulta al cliente | La sección de seguimiento del historial se limitará a la sucursal de la sesión |
+| IT-215 | Administración | Cambiar el margen mínimo pedirá además `cat.precio.administrar` con alcance de empresa; de origen, solo el Administrador de empresa (DEC-211) |
+| IT-224 e IT-232 | Administración | No se podrán apagar Inventarios, Finanzas ni Caja con operaciones o turnos abiertos |
+| IT-225 e IT-231 | Administración, crédito | Saldos iniciales de cartera (pantalla y servidor) |
+| IT-228 | Administración | La importación de clientes y proveedores tendrá dirección propia |
+| IT-230 | Caja, mostrador | Correcciones menores en abonos, en el paso a cotización y en el aviso de captura sin guardar |
+| IT-233 | Administración | La bitácora general ocultará los campos de costo que declare cada módulo a quien no tenga el permiso |
 
-No capacite con esto hasta que se integre.
+IT-227 (aislamiento en terceros, catálogo y compatibilidad) tampoco está integrada y no cambia lo que se ve. No capacite con esto hasta que se integre.
 
 Si el servidor no responde, ver el [procedimiento de caída del servidor](procedimiento-caida-del-servidor.md) (borrador).
