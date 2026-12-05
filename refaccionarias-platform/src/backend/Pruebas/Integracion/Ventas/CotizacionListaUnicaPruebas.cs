@@ -79,8 +79,9 @@ public sealed class CotizacionListaUnicaPruebas(MySqlDesechable mysql) : PruebaD
     {
         var m = await CotizadoAsync();
         using var e = m.E;
-        var editada = await e.ReemplazarAsync($"/api/v1/cat/listas-precio/{m.T.Lista}", m.T.Admin, new { impuestoIncluido = false, version = 1 });
-        Assert.True(editada.Estado == HttpStatusCode.OK, editada.Texto);
+        // CAT ya no deja cambiar la forma de una lista con precios (IT-343). El estado puede venir de datos anteriores y VEN lo sigue rechazando: se prepara por SQL.
+        await e.EjecutarAsync($"UPDATE cat_lista_precio SET incluye_impuesto = 0, version = version + 1 WHERE id = UUID_TO_BIN('{m.T.Lista}')");
+        Assert.Equal(1, await e.ContarAsync("cat_lista_precio", $"id = UUID_TO_BIN('{m.T.Lista}') AND incluye_impuesto = 0"));
 
         var calculo = await CalcularAsync(m, LineasConUnaNueva(m));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (calculo.Estado, calculo.Codigo));
