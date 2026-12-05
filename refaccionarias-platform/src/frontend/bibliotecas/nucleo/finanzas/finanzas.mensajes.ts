@@ -19,6 +19,8 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'Otra caja abonó a ese documento y su saldo bajó. Revisa el saldo actual y vuelve a capturar el abono.',
   'fin.abono.documento_no_es_del_cliente': 'Uno de los documentos no es de este cliente.',
   'fin.abono.ya_revertido': 'Ese abono ya estaba revertido.',
+  'fin.abono.cambio_excede_efectivo':
+    'El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.',
   'fin.abono.saldo_favor_usado':
     'El saldo a favor que generó este abono ya se usó. Deshaz primero esa aplicación y vuelve a intentar.',
   'fin.saldo_favor.insuficiente': 'El saldo a favor no alcanza.',

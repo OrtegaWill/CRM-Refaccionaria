@@ -1,0 +1,85 @@
+import { HttpErrorResponse } from '@angular/common/http';
+import { MENSAJES_AUT } from '../automotriz/automotriz.mensajes';
+import { MENSAJES_FIN } from '../finanzas/finanzas.mensajes';
+import { MENSAJES_INV } from '../inventarios/inventarios.mensajes';
+import { MENSAJES_POS } from '../pos/pos.mensajes';
+import { MENSAJES_REP } from '../reportes/reportes.mensajes';
+import { MENSAJES_VEN } from '../ventas/ventas.mensajes';
+import { errorUi } from './administracion.errores';
+
+/** Códigos sin texto o con clave mal escrita, auditoría de mensajes del 2026-12-05 (IT-345). Literales propios. */
+describe('errorUi: códigos de CORE sin texto (IT-345)', () => {
+  const casos: [number, string, string][] = [
+    [
+      422,
+      'core.serie.no_disponible',
+      'No hay una serie de folios activa para este documento en la sucursal. Pide al administrador que la active en Series.',
+    ],
+    [
+      422,
+      'core.serie.con_folios',
+      'La serie ya entregó folios: su prefijo y su longitud no se cambian. Crea otra serie o desactiva esta.',
+    ],
+    [422, 'core.serie.prefijo_repetido', 'Otra serie de la empresa ya usa ese prefijo.'],
+    [
+      422,
+      'core.asignacion.permiso_exige_alcance_de_empresa',
+      'El rol tiene permisos que exigen alcance de toda la empresa. Asígnalo con alcance de empresa.',
+    ],
+    [
+      422,
+      'core.empresa.zona_con_operacion',
+      'La zona horaria no se cambia cuando la empresa ya tiene operación fechada.',
+    ],
+  ];
+
+  for (const [status, codigo, texto] of casos)
+    it(`${codigo}: muestra su texto y no el genérico`, () => {
+      const ui = errorUi(new HttpErrorResponse({ status, error: { codigo } }));
+      expect(ui.mensaje).toBe(texto);
+    });
+});
+
+describe('mensajes de módulo: códigos agregados (IT-345)', () => {
+  const casos: [Readonly<Record<string, string>>, string, string][] = [
+    [
+      MENSAJES_POS,
+      'pos.caja.dispositivo_invalido',
+      'Esa PC no es de esta sucursal o está revocada.',
+    ],
+    [
+      MENSAJES_FIN,
+      'fin.abono.cambio_excede_efectivo',
+      'El cambio solo sale del efectivo recibido. Deja el sobrante como saldo a favor o ajusta el pago.',
+    ],
+    [
+      MENSAJES_INV,
+      'inv.almacen.con_negativos_pendientes',
+      'El almacén tiene existencias negativas por regularizar. Regularízalas antes de desactivarlo.',
+    ],
+    [
+      MENSAJES_VEN,
+      'ven.regla.vigencia_en_uso',
+      'La regla ya se usó en ventas: la nueva vigencia debe seguir cubriendo esas fechas.',
+    ],
+    [
+      MENSAJES_AUT,
+      'aut.version.pendiente',
+      'Ya hay otra versión pendiente. Espera a que termine, o actívala o descártala antes de cargar otra.',
+    ],
+    [
+      MENSAJES_REP,
+      'rep.alcance.demasiadas_filas',
+      'Con todas las sucursales el reporte tiene demasiadas filas. Acorta el periodo o el filtro, o consulta una sucursal.',
+    ],
+  ];
+
+  for (const [mapa, codigo, texto] of casos)
+    it(`${codigo}: tiene su texto en español`, () => {
+      expect(mapa[codigo]).toBe(texto);
+    });
+
+  it('pos.caja.dispositivo_no_valido ya no existe: la clave es pos.caja.dispositivo_invalido', () => {
+    expect(MENSAJES_POS['pos.caja.dispositivo_no_valido']).toBeUndefined();
+  });
+});

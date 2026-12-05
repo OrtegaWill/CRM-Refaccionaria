@@ -102,6 +102,15 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.catalogo.en_uso':
     'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
   'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',
+  'core.serie.no_disponible':
+    'No hay una serie de folios activa para este documento en la sucursal. Pide al administrador que la active en Series.',
+  'core.serie.con_folios':
+    'La serie ya entregó folios: su prefijo y su longitud no se cambian. Crea otra serie o desactiva esta.',
+  'core.serie.prefijo_repetido': 'Otra serie de la empresa ya usa ese prefijo.',
+  'core.asignacion.permiso_exige_alcance_de_empresa':
+    'El rol tiene permisos que exigen alcance de toda la empresa. Asígnalo con alcance de empresa.',
+  'core.empresa.zona_con_operacion':
+    'La zona horaria no se cambia cuando la empresa ya tiene operación fechada.',
   'core.serie.retroceso_no_permitido':
     'El siguiente folio no puede ser menor que el actual: los folios no se reutilizan.',
   'core.modulo.dependencia_faltante':
