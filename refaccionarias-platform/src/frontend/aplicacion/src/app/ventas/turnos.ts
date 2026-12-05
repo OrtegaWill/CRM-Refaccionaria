@@ -60,6 +60,15 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
           (valorChange)="cambiarEstado($event)"
         />
       </div>
+      @if (errorDeMiTurno(); as e) {
+        <ui-aviso tono="advertencia" data-error-mi-turno>
+          No se pudo saber cuál es tu turno, así que no se ofrece cerrar turnos de otros.
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar-mi-turno (click)="cargarMiTurno()">
+            Reintentar
+          </button>
+        </ui-aviso>
+      }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-reapertura>{{ e.mensaje }}</ui-aviso>
       }
@@ -71,7 +80,12 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
       />
     </ng-template>
     <ng-template #celdaAcciones let-t>
-      @if (puedeCortarAjenos() && t.estado === 'abierto' && t.id !== miTurnoId()) {
+      @if (
+        puedeCortarAjenos() &&
+        miTurnoId() !== undefined &&
+        t.estado === 'abierto' &&
+        t.id !== miTurnoId()
+      ) {
         <button
           uiBoton
           type="button"
@@ -129,8 +143,12 @@ export class Turnos {
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.corte) &&
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.autorizarDiferencia),
   );
-  /** El turno propio de quien mira, para no ofrecer como «ajeno» el suyo: ese se cierra en «Mi turno». */
-  protected readonly miTurnoId = signal<string | null>(null);
+  /**
+   * El turno propio de quien mira, para no ofrecer como «ajeno» el suyo: ese se cierra en «Mi turno». `undefined`: todavía no
+   * se sabe (o no se pudo leer).
+   */
+  protected readonly miTurnoId = signal<string | null | undefined>(undefined);
+  protected readonly errorDeMiTurno = signal<ErrorDeApi | null>(null);
   protected readonly puedeReabrir = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.reabrir),
   );
@@ -167,9 +185,11 @@ export class Turnos {
     void this.cargarMiTurno();
   }
 
-  private async cargarMiTurno(): Promise<void> {
+  protected async cargarMiTurno(): Promise<void> {
+    this.errorDeMiTurno.set(null);
     const r = await this.api.turnoActual();
-    this.miTurnoId.set(r.ok && r.valor ? r.valor.id : null);
+    this.miTurnoId.set(r.ok ? (r.valor?.id ?? null) : undefined);
+    if (!r.ok) this.errorDeMiTurno.set(r.error);
   }
 
   protected async cortarAjeno(t: Turno): Promise<void> {

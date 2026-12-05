@@ -49,7 +49,10 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
         <ui-estado-vacio
           variante="error"
           titulo="No tienes permiso para abrir ni cerrar un turno"
-        />
+          descripcion="Pídelo al administrador."
+        >
+          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+        </ui-estado-vacio>
       } @else if (cargando()) {
         <ui-esqueleto tipo="lineas" [cantidad]="4" texto="Cargando tu turno" />
       } @else if (errorDeLectura(); as e) {
@@ -162,6 +165,11 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
           <p class="texto">
             No tienes un turno abierto. Elige tu caja y declara el fondo con el que empiezas.
           </p>
+          @if (!puedeAbrir()) {
+            <ui-aviso tono="advertencia" data-sin-permiso-de-abrir>
+              No tienes permiso para abrir un turno. Pídelo al administrador.
+            </ui-aviso>
+          }
           @if (errorDeAccion(); as e) {
             <ui-aviso tono="peligro" data-error-abrir>{{ e.mensaje }}</ui-aviso>
           }
