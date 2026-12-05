@@ -136,7 +136,7 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         // Un rechazo guardado (4xx) también ocupa la clave: la sonda da 422 y la consulta posterior dice 404.
         var rechazado = EscenarioVentas.NuevoId();
         var rechazo = await m.VenderAsync(todo, rechazado, 1m, [MarcoDeCobro.Pago("efectivo", 1m)], "rechazo");
-        Assert.InRange((int)rechazo.Estado, 400, 499);
+        Es(rechazo, HttpStatusCode.UnprocessableEntity, "ven.calculo.desactualizado");
         await YaTeniaRespuestaAsync(m, todo, Ventas, "rechazo");
         Es(await e.ObtenerAsync($"{Documentos}/{rechazado}", todo), HttpStatusCode.NotFound);
 
@@ -201,7 +201,9 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         var rutaCancelar = $"{Documentos}/{a}/cancelar";
         Es(await AutorizadaAsync(m, todo, gerente, rutaCancelar, x => new { cancelacionId = idCancelacion, motivoId = cancelar, observaciones = "Prueba", autorizacionId = x, version = va }, "cancelar"), HttpStatusCode.OK);
         await YaTeniaRespuestaAsync(m, todo, rutaCancelar, "cancelar");
-        Es(await e.ObtenerAsync($"{Documentos}/{a}", todo), HttpStatusCode.OK);
+        var cancelado = await e.ObtenerAsync($"{Documentos}/{a}", todo);
+        Es(cancelado, HttpStatusCode.OK);
+        Assert.Equal(("cancelado", idCancelacion), (cancelado.Propiedad("estado"), cancelado.Cuerpo.GetProperty("cancelacion").GetProperty("id").GetString()));
 
         // Devolver sin dinero de caja.
         var b = await PendienteAsync();
@@ -234,13 +236,16 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         var vd = await VersionAsync(m, todo, $"{Documentos}/{d}");
         var idD = EscenarioVentas.NuevoId();
         object[] negativosD = [Negativo(pagoD, 100m)];
-        Es(
-            await AutorizadaAsync(
-                m, todo, gerente, Reembolsos,
-                x => new { tipo = "devolucion", operacionId = idD, documentoId = d, motivoId = devolver, observaciones = "Prueba", version = vd, lineas = new[] { new { lineaId = d, cantidad = 1m, destino = "vendible" } }, reembolsos = negativosD, autorizacionIds = x is null ? null : new[] { x } },
-                "reembolso-d"),
-            HttpStatusCode.Created);
+        var rd = await AutorizadaAsync(
+            m, todo, gerente, Reembolsos,
+            x => new { tipo = "devolucion", operacionId = idD, documentoId = d, motivoId = devolver, observaciones = "Prueba", version = vd, lineas = new[] { new { lineaId = d, cantidad = 1m, destino = "vendible" } }, reembolsos = negativosD, autorizacionIds = x is null ? null : new[] { x } },
+            "reembolso-d");
+        Es(rd, HttpStatusCode.Created);
         await YaTeniaRespuestaAsync(m, todo, Reembolsos, "reembolso-d");
+        var negativoD = rd.Cuerpo.GetProperty("reembolsos")[0].GetProperty("pagoId").GetString()!;
+        var pagoNegativo = await e.ObtenerAsync($"/api/v1/pos/pagos/{negativoD}", todo);
+        Es(pagoNegativo, HttpStatusCode.OK);
+        Assert.Equal((negativoD, -100m, d), (pagoNegativo.Propiedad("pagoId"), pagoNegativo.Cuerpo.GetProperty("importe").GetDecimal(), pagoNegativo.Propiedad("documentoId")));
 
         // Un 428 no se guarda: una sonda mientras se espera la autorización toma la clave y el reenvío autorizado ya no entra.
         var f = await PendienteAsync();
@@ -276,6 +281,11 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
             await EnviarAsync(m, todo, Documentos, new { documentoId = credito, clienteId = cliente, lineas = new[] { new { lineaId = credito, conceptoId = m.Producto, cantidad = 2m } }, totalEsperado = 200m, aCredito = true }, "credito"),
             HttpStatusCode.Created);
         await YaTeniaRespuestaAsync(m, todo, Documentos, "credito");
+        var aCredito = await e.ObtenerAsync($"{Documentos}/{credito}", todo);
+        Es(aCredito, HttpStatusCode.OK);
+        Assert.Equal(
+            ("confirmado", true, 200m, 0m),
+            (aCredito.Propiedad("estado"), aCredito.Cuerpo.GetProperty("aCredito").GetBoolean(), aCredito.Cuerpo.GetProperty("importeACredito").GetDecimal(), aCredito.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
 
         var abonoId = Guid.CreateVersion7();
         var abono = await EnviarAsync(m, todo, Cobros, new { documentoTipo = "fin.abono", documentoId = abonoId, pagos = new[] { MarcoDeCobro.Pago("efectivo", 50m) }, abono = new { terceroId = cliente } }, "abono");
@@ -292,7 +302,8 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         var destino = EscenarioVentas.NuevoId();
         Es(await EnviarAsync(m, todo, Documentos, new { documentoId = destino, clienteId = cliente, lineas = new[] { new { lineaId = destino, conceptoId = m.Producto, cantidad = 1m } }, totalEsperado = 100m }, "destino"), HttpStatusCode.Created);
         var v1 = await VersionAsync(m, todo, rutaAnticipo);
-        Es(await EnviarAsync(m, todo, rutaAnticipo + "/aplicar", new { aplicacionId = EscenarioVentas.NuevoId(), documentoId = destino, importe = 50m, version = v1 }, "aplicar"), HttpStatusCode.OK);
+        var aplicacion = EscenarioVentas.NuevoId();
+        Es(await EnviarAsync(m, todo, rutaAnticipo + "/aplicar", new { aplicacionId = aplicacion, documentoId = destino, importe = 50m, version = v1 }, "aplicar"), HttpStatusCode.OK);
         await YaTeniaRespuestaAsync(m, todo, rutaAnticipo + "/aplicar", "aplicar");
 
         var v2 = await VersionAsync(m, todo, rutaAnticipo);
@@ -303,11 +314,26 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         var v3 = await VersionAsync(m, todo, rutaAnticipo);
         var operacion = EscenarioVentas.NuevoId();
         object[] negativos = [new { pagoId = Guid.CreateVersion7(), compensaAPagoId = PrimerPago(recibido), formaPagoId = "efectivo", importe = 30m }];
-        Es(
-            await AutorizadaAsync(m, todo, gerente, Reembolsos, x => new { tipo = "anticipo", operacionId = operacion, anticipoId = anticipo, motivoId = motivo, observaciones = "Desiste", version = v3, reembolsos = negativos, autorizacionIds = x is null ? null : new[] { x } }, "reembolso-a"),
-            HttpStatusCode.Created);
+        var reembolsado = await AutorizadaAsync(m, todo, gerente, Reembolsos, x => new { tipo = "anticipo", operacionId = operacion, anticipoId = anticipo, motivoId = motivo, observaciones = "Desiste", version = v3, reembolsos = negativos, autorizacionIds = x is null ? null : new[] { x } }, "reembolso-a");
+        Es(reembolsado, HttpStatusCode.Created);
         await YaTeniaRespuestaAsync(m, todo, Reembolsos, "reembolso-a");
-        Es(await e.ObtenerAsync(rutaAnticipo, todo), HttpStatusCode.OK);
+
+        // La consulta del anticipo ve las tres operaciones, cada una con su identificador e importe, y el reembolso tiene su pago negativo.
+        var visto = await e.ObtenerAsync(rutaAnticipo, todo);
+        Es(visto, HttpStatusCode.OK);
+        Assert.Equal(
+            (50m, 50m, 50m),
+            (visto.Cuerpo.GetProperty("aplicado").GetDecimal(), visto.Cuerpo.GetProperty("devuelto").GetDecimal(), visto.Cuerpo.GetProperty("saldo").GetDecimal()));
+        var movimientos = visto.Cuerpo.GetProperty("aplicaciones").EnumerateArray()
+            .ToDictionary(x => x.GetProperty("aplicacionId").GetString()!, x => (x.GetProperty("importe").GetDecimal(), x.GetProperty("reembolsado").GetDecimal()), StringComparer.OrdinalIgnoreCase);
+        Assert.Equal(3, movimientos.Count);
+        Assert.Equal((50m, 0m), movimientos[aplicacion]);
+        Assert.Equal((20m, 0m), movimientos[devolucion]);
+        Assert.Equal((30m, 30m), movimientos[operacion]);
+        var negativoA = reembolsado.Cuerpo.GetProperty("reembolsos")[0].GetProperty("pagoId").GetString()!;
+        var pagoA = await e.ObtenerAsync($"/api/v1/pos/pagos/{negativoA}", todo);
+        Es(pagoA, HttpStatusCode.OK);
+        Assert.Equal((negativoA, -30m), (pagoA.Propiedad("pagoId"), pagoA.Cuerpo.GetProperty("importe").GetDecimal()));
     }
 
     [Fact(Timeout = 300_000)]
@@ -353,10 +379,18 @@ public sealed class SondaDeClaveSinCuerpoPruebas(MySqlDesechable mysql) : Prueba
         var original = m.VenderAsync(todo, EscenarioVentas.NuevoId(), 100m, [MarcoDeCobro.Pago("efectivo", 100m)], "en-curso");
         await dentro.Task.WaitAsync(TimeSpan.FromSeconds(60));
         var sonda = SondarAsync(m, todo, Ventas, "en-curso");
-        var antes = await Task.WhenAny(sonda, Task.Delay(TimeSpan.FromSeconds(2)));
-        soltar.SetResult();
+        // La sonda tiene que llegar al candado de la clave y quedarse esperando: se comprueba en MySQL, no con una pausa.
+        var esperando = false;
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (!esperando && !sonda.IsCompleted && DateTime.UtcNow < limite)
+        {
+            await Task.Delay(150);
+            esperando = await m.E.ConsultarEscalarAsync<long>(
+                "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE() AND p.info LIKE '%core_idempotencia%'") > 0;
+        }
 
-        Assert.NotSame(sonda, antes);
+        soltar.SetResult();
+        Assert.True(esperando, "La sonda no quedó esperando el candado de la clave.");
         var r = await original.WaitAsync(TimeSpan.FromSeconds(60));
         var s = await sonda.WaitAsync(TimeSpan.FromSeconds(60));
         if (seRevierte)
