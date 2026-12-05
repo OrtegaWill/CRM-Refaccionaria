@@ -2,6 +2,7 @@ import { signal } from '@angular/core';
 import { pestanaLista, pestanaViva } from './diario-de-envios';
 import { EnvioCongelado, EnvioResuelto, ResultadoEnviable } from './envio-congelado';
 import type { ResultadoApi } from './llamar-api';
+import { type ClaveEnviada, consultarConSonda } from './sonda-de-clave';
 
 /**
  * `enviando` y `consultando` bloquean la pantalla; `por-confirmar` y `no-registrada` solo dejan repetir ese envío o consultarlo;
@@ -15,6 +16,12 @@ export interface EntradaConDatos<D> {
   readonly id: string;
   readonly dueno: string;
   readonly datos: D;
+  /** La `Idempotency-Key` con la que salió y su primer envío: con ellos se sondea (H8, DEC-214). */
+  readonly clave?: string;
+  /** El latido de la entrada: solo cuenta si falta `enviadoEn` (entrada de antes). */
+  readonly latido?: number;
+  /** El primer envío; la vigencia de la clave se cuenta desde aquí, no desde el latido (N1). */
+  readonly enviadoEn?: number;
 }
 
 /** Lo que el diario dejó sin resolver al recargar y qué dijo el servidor. */
@@ -25,6 +32,11 @@ export interface AdaptadorDeDiario<D> {
   readonly usuarioId: () => string | null;
   /** Pregunta al servidor si la operación quedó registrada: 200 sí, 404 no. */
   readonly consulta: (d: D) => Promise<ResultadoApi<unknown>>;
+  /**
+   * La sonda de la clave (H8, DEC-214; `sonda-de-clave.ts`): la misma ruta del envío original, con su clave y sin cuerpo.
+   * Con ella un 404 de la consulta ya no es «no» por sí solo: se sondea. Sin ella (compras, inventarios) todo sigue como antes.
+   */
+  readonly sonda?: (d: D, clave: string) => Promise<ResultadoApi<unknown>>;
   readonly idDe: (d: D) => string;
   /** El grupo al que pertenece (la compra, el documento): una pestaña viva con algo en curso de él bloquea a las demás. */
   readonly grupoDe: (d: D) => string;
@@ -91,6 +103,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   private ultimo: D | null = null;
   private latido: ReturnType<typeof setInterval> | null = null;
   private grupoAjeno: string | null = null;
+  /** La clave con la que salió el envío de esta pantalla y cuándo salió por última vez. */
+  private claveEnviada: ClaveEnviada | null = null;
+  /** Las claves de las recuperadas, por identificador, para sondearlas al comprobar de nuevo. */
+  private readonly clavesRecuperadas = new Map<string, ClaveEnviada>();
   /** Cambia al descartar: lo que responda de antes ya no toca la pantalla ni el diario. */
   private vuelta = 0;
 
@@ -142,8 +158,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       }
       // Los datos son los de la entrada, sin el `existe` que se le agregó al recuperarla.
       const d = { ...r, existe: undefined } as unknown as D;
+      const id = this.diario.idDe(d);
+      const k = this.clavesRecuperadas.get(id);
       const x = await this.consultarEntrada(
-        { id: this.diario.idDe(d), dueno: '', datos: d },
+        { id, dueno: '', datos: d, ...(k ? { clave: k.clave, enviadoEn: k.desde } : {}) },
         vuelta,
       );
       if (!x) return 0;
@@ -183,6 +201,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
         return Promise.resolve({ ok: false, error } as unknown as R);
       }
       salio = true;
+      this.claveEnviada = { clave, desde: Date.now() };
       this.iniciarLatido(vuelo.id);
       enElAire.add(vuelo);
       // El latido de lo que salió es del vuelo, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra
@@ -231,14 +250,21 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     if (!datos || this.fase() === 'consultando') return 'desconocido';
     const antes = this.fase() === 'no-registrada' ? 'no-registrada' : 'por-confirmar';
     this.fase.set('consultando');
-    const r = await this.diario.consulta(datos);
+    const x = await this.preguntar(datos, this.claveEnviada, vuelta);
     // Descartada mientras se preguntaba: la entrada se queda en el diario y se consulta otra vez después.
-    if (vuelta !== this.vuelta) return 'desconocido';
-    if (r.ok) {
+    if (!x || vuelta !== this.vuelta) return 'desconocido';
+    if (x.existe === 'si') {
       this.terminar(datos);
       return 'si';
     }
-    if (r.error.clase === 'no-existe') {
+    if (x.existe === 'no') {
+      // R3: la sonda cerró la clave; el envío congelado ya no puede confirmarse y no se ofrece repetirlo.
+      if (x.cerrada) {
+        this.detenerLatido();
+        this.diario.resolver(this.diario.idDe(datos));
+        this.envio.descartar();
+        this.claveEnviada = null;
+      }
       this.fase.set('no-registrada');
       return 'no';
     }
@@ -294,6 +320,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     this.detenerLatido();
     this.envio.descartar();
     this.ultimo = null;
+    this.claveEnviada = null;
+    this.clavesRecuperadas.clear();
     this.grupoAjeno = null;
     this.recuperadas.set([]);
     this.sinPestana.set(false);
@@ -311,14 +339,29 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     e: EntradaConDatos<D>,
     vuelta: number,
   ): Promise<OperacionRecuperada<D> | null> {
-    const volaba = sigueEnElAire(e.id);
-    const r = await this.diario.consulta(e.datos);
-    if (vuelta !== this.vuelta) return null;
-    const noEsta = !r.ok && r.error.clase === 'no-existe';
-    const existe = r.ok ? 'si' : noEsta && !volaba ? 'no' : 'desconocido';
-    // Con «desconocido» (error de red, 5xx) no se sabe nada: la entrada queda sin resolver.
-    if (existe !== 'desconocido') this.diario.resolver(e.id);
+    const clave = e.clave ? { clave: e.clave, desde: e.enviadoEn ?? e.latido ?? Date.now() } : null;
+    const x = await this.preguntar(e.datos, clave, vuelta);
+    if (!x) return null;
+    const existe = x.existe;
+    // Con «desconocido» (error de red, 5xx, sonda sin respuesta) no se sabe nada: la entrada queda sin resolver.
+    if (existe !== 'desconocido') {
+      this.diario.resolver(e.id);
+      this.clavesRecuperadas.delete(e.id);
+    } else if (clave) this.clavesRecuperadas.set(e.id, clave);
     return { ...e.datos, existe };
+  }
+
+  /** Consulta y, con sonda, ante un 404 sondea (R1, R2, R4). `null`: se descartó mientras se preguntaba. */
+  private preguntar(d: D, clave: ClaveEnviada | null, vuelta: number) {
+    const id = this.diario.idDe(d);
+    const sonda = this.diario.sonda;
+    return consultarConSonda({
+      consulta: () => this.diario.consulta(d),
+      sonda: sonda ? (k) => sonda(d, k) : null,
+      clave,
+      enElAire: () => sigueEnElAire(id),
+      vigente: () => vuelta === this.vuelta,
+    });
   }
 
   /** Con Web Locks: lo de una pestaña que ya se cerró se recupera ya, aunque su latido sea reciente. */
@@ -370,6 +413,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   }
 
   private terminar(d: D): void {
+    this.claveEnviada = null;
     this.detenerLatido();
     this.diario.resolver(this.diario.idDe(d));
     this.envio.descartar();

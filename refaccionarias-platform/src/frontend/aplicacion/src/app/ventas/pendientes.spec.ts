@@ -269,6 +269,11 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
       .expectOne(`${POS}/pagos/${original.request.body.pagos[0].pagoId}`)
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl
+      .expectOne((r) => r.url === `${POS}/cobros` && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(m.f);
     (capa().querySelector('[data-cancelar]') as HTMLButtonElement).click();
     await asentar(m.f);
     for (const q of m.ctl.match(URL)) q.flush(pagina([DOC, DOS]));

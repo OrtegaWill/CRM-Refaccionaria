@@ -8,10 +8,15 @@ const datos: DatosDeOperacion = {
   documentoId: 'doc-1',
   pagoIds: ['pago-1'],
 };
+const sinSonda = async () => ({
+  ok: false as const,
+  error: { clase: 'servidor' as const, mensaje: '', recargar: false },
+});
 const nueva = () =>
   new OperacionDeDinero(
     () => 'ana',
     async () => ({ ok: true as const, valor: null }),
+    sinSonda,
   );
 function llenar(): void {
   const escribirDeVerdad = Storage.prototype.setItem;
@@ -46,6 +51,7 @@ describe('Devolución de dinero sin espacio (SPEC-POS-001, DEC-195 y DEC-196)', 
     const op = new OperacionDeDinero(
       () => null,
       async () => ({ ok: true as const, valor: null }),
+      sinSonda,
     );
     const r = await op.enviar(datos, llamada);
     expect(llamada).not.toHaveBeenCalled();

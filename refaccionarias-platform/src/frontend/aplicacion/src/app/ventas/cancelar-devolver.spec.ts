@@ -256,7 +256,7 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     m.ctl.expectNone(REEMBOLSOS);
   });
 
-  it('criterio 2: «consultar» de un reembolso: 200 en /pos/pagos cierra sin reenviar; 404 deja repetir el mismo', async () => {
+  it('criterio 2 y H8: «consultar» de un reembolso: un 404 se sondea; «cuerpo distinto» y 200 cierran sin reenviar', async () => {
     const m = await cancelacion([EFECTIVO]);
     await m.cancelar();
     const q1 = m.ctl.expectOne(REEMBOLSOS);
@@ -269,22 +269,44 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
       .expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`)
       .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
-    expect(m.el.querySelector('[data-no-registrada]')).not.toBeNull();
-    boton(m.el, 'Repetirla')?.click();
-    await asentar(m.f);
-    const q2 = m.ctl.expectOne(REEMBOLSOS);
-    expect(q2.request.body).toEqual(q1.request.body);
-    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+    const sonda = m.ctl.expectOne((r) => r.url === REEMBOLSOS && r.body === null);
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(
       q1.request.headers.get('Idempotency-Key'),
     );
-    q2.error(new ProgressEvent('error'));
-    await asentar(m.f);
-    boton(m.el, 'Consultar si ya se registró')?.click();
+    sonda.flush(
+      { codigo: 'core.idempotencia.cuerpo_distinto' },
+      { status: 422, statusText: 'Unprocessable Entity' },
+    );
     await asentar(m.f);
     m.ctl.expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`).flush({ pagoId: reembolsos[0].pagoId });
     await asentar(m.f);
     m.ctl.expectNone(REEMBOLSOS);
+    expect(m.el.querySelector('[data-no-registrada]')).toBeNull();
     expect(localStorage.getItem(DIARIO)).toBeNull();
+  });
+
+  it('H8 (R3): con el 400 de la sonda no quedó registrada y ya no se ofrece repetir el mismo envío', async () => {
+    const m = await cancelacion([EFECTIVO]);
+    await m.cancelar();
+    const q1 = m.ctl.expectOne(REEMBOLSOS);
+    const { reembolsos } = q1.request.body as { reembolsos: { pagoId: string }[] };
+    q1.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    boton(m.el, 'Consultar si ya se registró')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await asentar(m.f);
+    // H8 (DEC-214): el 404 solo no basta; la sonda de la clave lo cierra.
+    m.ctl
+      .expectOne((r) => r.url === REEMBOLSOS && r.method === 'POST' && r.body === null)
+      .flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-no-registrada]')).not.toBeNull();
+    expect(boton(m.el, 'Repetirla')).toBeFalsy();
+    expect(localStorage.getItem(DIARIO)).toBeNull();
+    m.ctl.expectNone(REEMBOLSOS);
   });
 
   describe('después de recargar (diario común, clave propia)', () => {
