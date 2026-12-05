@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 14:10: control
+
+- Integrada IT-355 (H-45, PR 208); main en verde tras G. En CI: 207 (H) y 209 (IT-356). IT-357 en revisión.
+
 ## 5 de diciembre, 13:50: control
 
 - Integradas F (PR 205) y G (206). H (207) actualizada con main y en CI; IT-355 (208) en CI; IT-356 PASA y espera turno; IT-357 en revisión (Arquitectura 349/349).
