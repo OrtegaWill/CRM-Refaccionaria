@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 10:16 p.m.:** IT-271 (`app/compras`; sobre IT-259).
+
 **2026-12-04, 10:03 p.m. (DEC-214):** IT-267 (H8: `nucleo/comun`, `pos`, `ventas`, `app/ventas`, `app/caja`, SPEC-POS-001), IT-268 (N-04: `Anfitrion.Sucursal`, `Core` respaldo, `cascaron`, `nucleo/control`), IT-269 (SC-026, documentos), IT-270 (`instalador/`, sobre IT-255). Pendiente del coordinador: SPEC-CORE-002 §5.1 (sonda y campo `certificado`) cuando IT-261 entregue.
 
 **2026-12-04, 9:55 p.m. (máximo paralelismo hasta las 10:44):** además IT-262 (rutas de `Inventarios`), IT-263 (`nucleo/finanzas` y `app/credito`, SPEC-FIN-001), IT-264 (`docs/borradores/taller-ola0-*`), IT-265 (SPEC-TER-001, matriz) e IT-266 (aprobación POS).
