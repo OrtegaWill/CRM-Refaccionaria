@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-341 (reanudar versión incompleta, sobre IT-336):** reserva `Versiones.cs`, `CargaEnSegundoPlano.cs`, `ProcesadorDeVersiones.cs`, la prueba de IT-336 y migraciones de `aut`.
+
 **IT-339 (listas de usuarios y PCs, sobre IT-335):** reserva `usuarios.ts`, `pcs.ts` y sus spec.
 
 **IT-340 (releer tras corte, reversa y abono, sobre IT-320):** reserva `app/ventas/turno*`, `app/credito/{abonos,reversa-abono,abono-formulario}.ts` y sus spec.
