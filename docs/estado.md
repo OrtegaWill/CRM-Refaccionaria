@@ -15,7 +15,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 **2026-12-04, 11:55 p.m.:** IT-280 (`credito/estado-cuenta.ts`, `ventas/regla-formulario.ts` y `reglas.ts`, `reportes/formato.ts` y specs).
 
-**2026-12-04, 11:48 p.m.:** IT-279 (Compras backend y pruebas, pruebas de Reportes; sobre IT-277).
+**2026-12-04, 11:48 p.m.:** IT-279 (Compras backend y pruebas, pruebas de Reportes, SPEC-COM-001; sobre IT-277).
 
 **2026-12-04, 11:47 p.m.:** IT-278 (`app/ventas/impresion.ts` y specs de comprobantes). IT-273 amplía a `app/credito/abonos.spec.ts`.
 
