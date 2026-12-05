@@ -283,7 +283,12 @@ export class AbonoFormulario {
 
   /** El cobro de un abono es un cobro de caja: envío congelado, diario y consulta de «¿ya se registró el dinero?». */
   protected readonly controlador = new ControladorDeCobro(
-    adaptadorDePos(this.pos, (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k)),
+    adaptadorDePos(
+      this.pos,
+      (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k),
+      // H8 (DEC-214, C4): `cobrarAbono` sale a `POST /pos/cobros`; la sonda va a esa misma ruta.
+      { tipo: 'cobro' },
+    ),
     inject(VentasServicio),
     () => this.sesion.usuario(),
   );
