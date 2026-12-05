@@ -170,7 +170,14 @@ describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () 
     expect(cobro.request.timeout).toBe(30_000);
     cobro.flush({});
     void api.revertirAbono(
-      { tipo: 'abono', abonoId: 'ab-9', operacionId: 'rv-9', motivoId: 'mo-9', reembolsos: [], version: 3 },
+      {
+        tipo: 'abono',
+        abonoId: 'ab-9',
+        operacionId: 'rv-9',
+        motivoId: 'mo-9',
+        reembolsos: [],
+        version: 3,
+      },
       K,
     );
     const reversa = ctl.expectOne(`${POS}/reembolsos`);

@@ -736,6 +736,11 @@ describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-
       ...(cuerpoOriginal as object),
       autorizacionId: 'sol-1',
     });
+    // DEC-214 C3 (IT-285): el plazo va en cada petición, también en el reenvío; mientras se esperaba la autorización no se
+    // consultó ni se sondeó nada (la sonda es un POST sin cuerpo).
+    expect(reenvio.request.timeout).toBe(30_000);
+    m.ctl.expectNone((r) => r.method === 'POST' && r.body === null);
+    m.ctl.expectNone((r) => r.url.startsWith(`${POS}/pagos/`));
   });
 
   it('sin turno abierto lo dice; sin motivos configurados lo dice y no deja revertir', async () => {

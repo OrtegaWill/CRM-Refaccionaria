@@ -314,7 +314,6 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     expect(r.el.querySelector('[data-revertido]')).not.toBeNull();
     m.ctl.expectNone(esEnvio);
   });
-
 });
 
 describe('Reversa de abono sin versión (IT-285; SPEC-FIN-001 §5.1)', () => {

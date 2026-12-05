@@ -344,7 +344,9 @@ export class ReversaAbono {
       this.controlador.cancelarEnvio();
       this.aviso.set(AVISO_REVERSA_NO_QUEDO);
     } else {
-      this.aviso.set(this.controlador.sinConfirmar().length > 0 ? AVISO_REVERSA_SIN_RESOLVER : null);
+      this.aviso.set(
+        this.controlador.sinConfirmar().length > 0 ? AVISO_REVERSA_SIN_RESOLVER : null,
+      );
     }
   }
 
@@ -382,7 +384,8 @@ export class ReversaAbono {
     if (version === undefined) {
       this.error.set({
         clase: 'regla',
-        mensaje: 'No se pudo leer la versión del abono. Cierra y vuelve a abrir la lista de abonos.',
+        mensaje:
+          'No se pudo leer la versión del abono. Cierra y vuelve a abrir la lista de abonos.',
         recargar: false,
       });
       return;
