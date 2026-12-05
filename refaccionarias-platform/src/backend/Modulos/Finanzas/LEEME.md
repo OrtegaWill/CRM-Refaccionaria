@@ -13,7 +13,7 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 - Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
 ## Tablas
-`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`. Migraciones `fin/0001` a `fin/0004` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
+`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`. Migraciones `fin/0001` a `fin/0005` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
 
 ## Orden de bloqueos (único, sin ramas)
 1. `LibroDeCobranza.BloquearClienteAsync`: fila de `fin_cliente_candado` (un solo `INSERT … ON DUPLICATE KEY UPDATE`), siempre, con o sin línea. Devuelve `ClienteBloqueado` (con la línea ya leída bloqueada).
@@ -23,7 +23,7 @@ Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie
 ## Trampas
 - Saldos iniciales: la carga toma el candado de todos sus clientes en orden de cliente y después, en la reversa, la carga, las partidas, documentos y saldos. La carga `fallida` se escribe en una operación propia (`FabricaDeOperaciones`) porque la de la petición se revierte.
 - Un saldo inicial es un documento por cobrar sin `documento_venta_id` (`origen_tipo = 'fin.saldo_inicial'`): nunca supongas que hay venta.
-- El `operacionId` de una reversa de saldos iniciales queda en las partidas que revierte y, si es de carga entera, en `fin_saldo_inicial_carga.reversa_operacion_id` (`fin/0004`, único por empresa). La repetición se busca en las dos tablas. Entre dos reversas de partida simultáneas de cargas distintas no hay llave única.
+- El `operacionId` de una reversa de saldos iniciales queda en las partidas que revierte y, si es de carga entera, en `fin_saldo_inicial_carga.reversa_operacion_id` (`fin/0004`, único por empresa). La repetición se busca en las dos tablas. Entre reversas simultáneas de cargas distintas la unicidad la da la llave primaria de `fin_saldo_inicial_reversa_operacion` (`fin/0005`): se inserta tras la autorización y antes de cualquier efecto; la que pierde responde `operacion_repetida` y revierte todo.
 - El cuerpo del 428 no trae `documentoTipo` ni `documentoId` (middleware común): se leen en `GET /core/autorizaciones/{solicitudId}`.
 - La reversa de saldos iniciales llama a `UsarAsync` con `anotar: false`: anota una sola entrada de bitácora por reversa (R14).
 - Una línea que nace en medio ya no abre otro camino: el candado es el mismo antes y después. No volver a bloquear `fin_linea_credito` directamente.
