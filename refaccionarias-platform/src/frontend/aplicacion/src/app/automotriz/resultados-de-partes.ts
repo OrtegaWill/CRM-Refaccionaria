@@ -110,6 +110,19 @@ import {
       >
         Ficha
       </button>
+      @if (conPase()) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          tamano="compacto"
+          data-agregar-a-cotizacion
+          [attr.aria-label]="'Agregar ' + r.nombre + ' a la cotización'"
+          (click)="agregar.emit(r)"
+        >
+          Agregar a la cotización
+        </button>
+      }
     </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
@@ -141,11 +154,14 @@ export class ResultadosDePartes {
   /** Con el permiso de precios la columna existe; sin él, ni la columna. */
   readonly conPrecio = input(false);
   readonly conVehiculo = input(false);
+  /** Con las banderas y el permiso de cotizar, cada renglón se puede juntar para la cotización (D-13). */
+  readonly conPase = input(false);
   readonly tituloVacio = input('No hay partes que mostrar');
   readonly descripcionVacio = input<string | null>(null);
 
   readonly abrir = output<Resultado>();
   readonly actualizar = output<void>();
+  readonly agregar = output<Resultado>();
   /** La ficha de otro concepto (el sustituto de una pieza reemplazada). */
   readonly abrirConcepto = output<string>();
 
@@ -214,6 +230,11 @@ export class ResultadosDePartes {
           },
         ]
       : []),
-    { clave: 'accion', encabezado: 'Acción', peso: 5, plantilla: this.celdaAccion() },
+    {
+      clave: 'accion',
+      encabezado: 'Acción',
+      peso: this.conPase() ? 8 : 5,
+      plantilla: this.celdaAccion(),
+    },
   ]);
 }

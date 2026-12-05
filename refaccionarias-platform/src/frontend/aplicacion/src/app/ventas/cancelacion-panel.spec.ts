@@ -1,3 +1,4 @@
+import type { TestRequest } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import type { ComponentFixture } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
@@ -78,7 +79,15 @@ const clic = async (f: ComponentFixture<unknown>, selector: string, raiz: Elemen
   await asentar(f);
 };
 const anotado = () => porVer().de('doc-1');
-const POR_VER = { documentoId: 'doc-1', abierto: false };
+const POR_VER = { documentoId: 'doc-1', abierto: false, pagoIds: expect.any(Array) };
+/** Los `pagoId` que salieron en el envío: su comprobante tiene que pedir exactamente esos (CP_POS_57). */
+let enviados: string[] = [];
+const anotarEnvio = (q: TestRequest) => {
+  enviados = (q.request.body as { reembolsos: { pagoId: string }[] }).reembolsos.map(
+    (r) => r.pagoId,
+  );
+  return q;
+};
 
 /** El detalle del mismo documento en Ventas: ofrece el comprobante, como original, sin cobrar ni reembolsar. */
 async function abrirDetalle(ctl: ReturnType<typeof configurar>) {
@@ -114,6 +123,8 @@ async function ofreceElComprobante(ctl: ReturnType<typeof configurar>) {
   const q = ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
   expect(q.request.method).toBe('GET');
   expect(q.request.params.get('copia')).toBe('false');
+  expect(enviados.length).toBeGreaterThan(0);
+  expect(q.request.params.getAll('reembolso')).toEqual(enviados);
   ctl.expectNone((r) => r.method !== 'GET');
   q.flush({}, { status: 404, statusText: 'x' });
   await asentar(f);
@@ -165,11 +176,11 @@ describe('IT-166 BR-VEN-009 (C7): cancelar con reembolso y cerrar sin imprimir',
     return { f, el, ctl, enviar };
   }
   const responder = async (m: Awaited<ReturnType<typeof montar>>, cuerpo: object, status = 200) => {
-    m.ctl.expectOne(REEMBOLSOS).flush(cuerpo, { status, statusText: 'x' });
+    anotarEnvio(m.ctl.expectOne(REEMBOLSOS)).flush(cuerpo, { status, statusText: 'x' });
     await asentar(m.f);
   };
   const perder = async (m: Awaited<ReturnType<typeof montar>>) => {
-    m.ctl.expectOne(REEMBOLSOS).error(new ProgressEvent('error'), SIN_RED);
+    anotarEnvio(m.ctl.expectOne(REEMBOLSOS)).error(new ProgressEvent('error'), SIN_RED);
     await asentar(m.f);
   };
   const EXITO = { resultado: { ...CANCELADA, reembolsado: 206.24 } };
@@ -189,7 +200,8 @@ describe('IT-166 BR-VEN-009 (C7): cancelar con reembolso y cerrar sin imprimir',
     await m.enviar();
     await responder(m, EXITO);
     await clic(m.f, '[data-imprimir-reembolso]', m.el);
-    m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+    const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+    expect(q.request.params.getAll('reembolso')).toEqual(enviados);
     expect(anotado()).toEqual({ ...POR_VER, abierto: true });
   });
 
@@ -263,7 +275,7 @@ describe('IT-166 BR-VEN-009 (C7): cancelar con reembolso y cerrar sin imprimir',
   it('cerrado mientras envía: se anota solo cuando llega la confirmación', async () => {
     const m = await montar();
     await m.enviar();
-    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const envio = anotarEnvio(m.ctl.expectOne(REEMBOLSOS));
     m.f.destroy();
     expect(anotado()).toBeUndefined();
     envio.flush(EXITO);
@@ -307,7 +319,7 @@ describe('IT-166 BR-VEN-009 (C7): cancelar con reembolso y cerrar sin imprimir',
     it(`BR-CORE-002: una respuesta que llega tras cerrar, ${cuando} de que entre otra persona, no se anota`, async () => {
       const m = await montar();
       await m.enviar();
-      const envio = m.ctl.expectOne(REEMBOLSOS);
+      const envio = anotarEnvio(m.ctl.expectOne(REEMBOLSOS));
       await cierraSesion(m);
       const llega = async () => {
         envio.flush(EXITO);

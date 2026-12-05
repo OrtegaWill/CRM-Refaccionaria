@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { AutomotrizServicio } from '@nucleo/automotriz';
-import type { ErrorDeApi, Ficha } from '@nucleo/automotriz';
+import type { AlternativaDeFicha, Compatibilidad, ErrorDeApi, Ficha } from '@nucleo/automotriz';
 import { Aviso, Boton, DATOS_SUPERPOSICION, Esqueleto, Insignia } from '@ui';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import {
@@ -15,6 +15,8 @@ import {
   textoDeExistencia,
   textoDeLista,
 } from './comun-aut';
+import { PaseACotizacion } from './pase-a-cotizacion';
+import type { VehiculoDeConsulta } from './pase-a-cotizacion';
 
 export interface DatosDeFicha {
   readonly conceptoId: string;
@@ -130,6 +132,11 @@ const TAMANO_APLICACIONES = 20;
               </span>
             </p>
           }
+          @if (pase.activo()) {
+            <button uiBoton type="button" data-agregar-ficha (click)="agregar(f)">
+              Agregar a la cotización
+            </button>
+          }
         </section>
 
         <section class="seccion" aria-labelledby="ficha-partes">
@@ -220,11 +227,29 @@ const TAMANO_APLICACIONES = 20;
                       >
                         Ficha
                       </button>
+                      @if (pase.activo()) {
+                        <button
+                          uiBoton
+                          type="button"
+                          variante="fantasma"
+                          data-agregar-alternativa
+                          [disabled]="agregando()"
+                          [attr.aria-label]="'Agregar ' + a.codigo + ' a la cotización'"
+                          (click)="agregarAlternativa(a)"
+                        >
+                          Agregar a la cotización
+                        </button>
+                      }
                     </td>
                   </tr>
                 }
               </tbody>
             </table>
+            @if (errorAlAgregar(); as e) {
+              <ui-aviso tono="peligro" data-error-al-agregar>
+                No se agregó: no se pudo evaluar la compatibilidad. {{ e.mensaje }}
+              </ui-aviso>
+            }
             @if (conPrecio && textoLista(f.lista); as l) {
               <p class="ayuda" data-lista-alternativas>{{ l }}</p>
             }
@@ -284,6 +309,9 @@ const TAMANO_APLICACIONES = 20;
 export class FichaDeParte {
   private readonly api = inject(AutomotrizServicio);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFicha;
+  protected readonly pase = inject(PaseACotizacion);
+  protected readonly agregando = signal(false);
+  protected readonly errorAlAgregar = signal<ErrorDeApi | null>(null);
 
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -331,7 +359,52 @@ export class FichaDeParte {
     else this.error.set(r.error);
   }
 
+  protected agregar(f: Ficha): void {
+    const { id, codigo, nombre } = f.concepto;
+    void this.pase.agregar(
+      { conceptoId: id, codigo, nombre },
+      this.vehiculoDeLaFicha(),
+      f.compatibilidad?.estado,
+    );
+  }
+
+  /**
+   * La alternativa no trae su compatibilidad: con vehículo se pide su ficha antes de juntarla, para no meter sin avisar una
+   * parte sin aplicación. Si no se puede saber, no se agrega.
+   */
+  protected async agregarAlternativa(a: AlternativaDeFicha): Promise<void> {
+    if (this.agregando()) return;
+    this.errorAlAgregar.set(null);
+    const vehiculo = this.vehiculoDeLaFicha();
+    this.agregando.set(true);
+    try {
+      let compatibilidad: Compatibilidad | undefined;
+      if (vehiculo) {
+        const r = await this.api.ficha(a.conceptoId, {
+          configuracionId: vehiculo.configuracionId,
+          listaPrecioId: null,
+          aplicacionesPagina: 1,
+          aplicacionesTamano: TAMANO_APLICACIONES,
+        });
+        if (!r.ok) {
+          this.errorAlAgregar.set(r.error);
+          return;
+        }
+        compatibilidad = r.valor.compatibilidad?.estado;
+      }
+      await this.pase.agregar(a, vehiculo, compatibilidad);
+    } finally {
+      this.agregando.set(false);
+    }
+  }
+
+  private vehiculoDeLaFicha(): VehiculoDeConsulta | null {
+    const { configuracionId, vehiculo } = this.datos;
+    return configuracionId && vehiculo ? { configuracionId, descripcion: vehiculo } : null;
+  }
+
   protected irA(conceptoId: string): void {
+    this.errorAlAgregar.set(null);
     this.conceptoId = conceptoId;
     this.paginaAplicaciones.set(1);
     void this.cargar();

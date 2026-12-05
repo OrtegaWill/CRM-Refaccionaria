@@ -93,6 +93,10 @@ const TONO_DE_ESTADO = {
             <dt>Unidad del cliente</dt>
             <dd data-unidad-detalle>{{ u }}</dd>
           }
+          @if (c.contextoDeBusqueda; as x) {
+            <dt>Contexto de la búsqueda</dt>
+            <dd data-contexto-detalle>{{ x.texto }}</dd>
+          }
           <dt>Creada por</dt>
           <dd>{{ c.creadaPor.nombre }} · {{ fecha(c.creadaEn) }}</dd>
         </dl>

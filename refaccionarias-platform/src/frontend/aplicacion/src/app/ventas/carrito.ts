@@ -2,8 +2,10 @@ import { computed, signal } from '@angular/core';
 import { sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import type {
+  ContextoDeBusqueda,
   Cotizacion,
   ErrorDeApi,
+  LineaDeEntrada,
   LineaDeCotizacionNueva,
   PersonaDeDocumento,
 } from '@nucleo/ventas';
@@ -42,6 +44,8 @@ export interface OrigenDeCotizacion {
   readonly version?: number;
   /** La unidad con la que se guardó: al corregir solo se manda `unidadId` si cambió (`null` la quita). */
   readonly unidadId?: string | null;
+  /** El contexto con el que se guardó: al corregir solo se manda si cambió. */
+  readonly contextoDeBusqueda?: ContextoDeBusqueda | null;
   /** El cliente con el que se guardó la cotización: solo se manda `clienteId` al corregir si cambió. */
   readonly clienteId?: string;
 }
@@ -74,6 +78,11 @@ export class CarritoDeVenta {
   readonly aCredito = signal(false);
   /** El identificador de la cotización nueva que se guarde desde este ticket: estable para que un reintento no la duplique. */
   readonly cotizacionNuevaId = signal(uuidV7());
+
+  /** El contexto de la búsqueda que se guarda con la cotización (SPEC-VEN-002 §14.5); no entra en el cálculo ni en la venta. */
+  readonly contexto = signal<ContextoDeBusqueda | null>(null);
+  /** Las líneas con las que llegó el contexto por la entrada: al quitar la última se descarta. `null`: no depende de ellas. */
+  private lineasDelContexto: ReadonlySet<string> | null = null;
 
   private numero = 0;
 
@@ -127,6 +136,11 @@ export class CarritoDeVenta {
   quitar(lineaId: string): void {
     if (this.congelado()) return;
     this.lineas.update((ls) => ls.filter((l) => l.lineaId !== lineaId));
+    const llegadas = this.lineasDelContexto;
+    if (llegadas && !this.lineas().some((l) => llegadas.has(l.lineaId))) {
+      this.contexto.set(null);
+      this.lineasDelContexto = null;
+    }
     void this.recalcular();
   }
 
@@ -181,6 +195,35 @@ export class CarritoDeVenta {
     void this.recalcular();
   }
 
+  /** Un ticket nuevo con lo que reunió otra pantalla: cantidad 1 por entrada y las repetidas se suman. */
+  cargarDeEntrada(entradas: readonly LineaDeEntrada[], contexto: ContextoDeBusqueda | null): void {
+    this.limpiar();
+    const lineas: LineaCapturada[] = [];
+    for (const { conceptoId, codigo, nombre } of entradas) {
+      const i = lineas.findIndex((l) => l.conceptoId === conceptoId);
+      if (i >= 0) lineas[i] = { ...lineas[i]!, cantidad: sumar(lineas[i]!.cantidad, 1) };
+      else lineas.push({ conceptoId, codigo, nombre, lineaId: uuidV7(), cantidad: 1 });
+    }
+    this.lineas.set(lineas);
+    this.contexto.set(contexto);
+    this.lineasDelContexto = contexto ? new Set(lineas.map((l) => l.lineaId)) : null;
+    void this.recalcular();
+  }
+
+  /** Lo que lleva crear o corregir la cotización: al crear, solo si lo hay; al corregir, solo si cambió. */
+  contextoAlCrear(): { contextoDeBusqueda?: ContextoDeBusqueda } {
+    const c = this.contexto();
+    return c ? { contextoDeBusqueda: c } : {};
+  }
+
+  contextoAlCorregir(): { contextoDeBusqueda?: ContextoDeBusqueda | null } {
+    const antes = this.origen()?.contextoDeBusqueda ?? null;
+    const ahora = this.contexto();
+    const igual =
+      antes?.tipo === ahora?.tipo && antes?.id === ahora?.id && antes?.texto === ahora?.texto;
+    return igual ? {} : { contextoDeBusqueda: ahora };
+  }
+
   /**
    * Carga el ticket de una cotización que se convierte (IT-042). Solo se toman los conceptos, las cantidades y las líneas de
    * origen: **ningún precio de la cotización entra al ticket**; los firmes los calcula el servidor con `cotizacionId`.
@@ -223,8 +266,10 @@ export class CarritoDeVenta {
       version: c.version,
       clienteId: c.cliente.id,
       unidadId: c.unidadId ?? null,
+      contextoDeBusqueda: c.contextoDeBusqueda ?? null,
     });
     this.unidadId.set(c.unidadId ?? null);
+    this.contexto.set(c.contextoDeBusqueda ?? null);
     this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
     this.lineas.set(
       c.lineas.map((l) => ({
@@ -242,6 +287,7 @@ export class CarritoDeVenta {
   /** Una cotización vencida se trae como venta nueva: lo pendiente, sin su origen, a los precios de hoy que calcule el servidor. */
   cargarConPreciosDeHoy(c: Cotizacion): void {
     this.limpiar();
+    this.contexto.set(c.contextoDeBusqueda ?? null);
     this.unidadId.set(c.unidadId ?? null);
     this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
     this.lineas.set(
@@ -275,6 +321,8 @@ export class CarritoDeVenta {
     this.lineas.set([]);
     this.cliente.set(null);
     this.unidadId.set(null);
+    this.contexto.set(null);
+    this.lineasDelContexto = null;
     this.calculo.set(null);
     this.calculando.set(false);
     this.errorDeCalculo.set(null);
