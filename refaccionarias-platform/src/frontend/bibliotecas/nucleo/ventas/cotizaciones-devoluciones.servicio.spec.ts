@@ -211,4 +211,15 @@ describe('DevolucionesServicio: contrato de SPEC-VEN-003 §5.1 y SPEC-POS-001 §
     expect(q.request.body).toEqual({ aplicacionId: 'ap-1', importe: 40, version: 2 });
     q.flush({});
   });
+
+  it('O2 (IT-267): aplicar saldo a favor va sin plazo (sin diario ni sonda); el resto de la devolución sí lo lleva', () => {
+    void api.aplicarSaldoFavor('doc-1', { aplicacionId: 'ap-1', importe: 40, version: 2 }, K);
+    const q = ctl.expectOne(`${API}/ven/documentos/doc-1/aplicar-saldo-favor`);
+    expect(q.request.timeout).toBeUndefined();
+    q.flush({});
+    void api.consultarPago('pg-1');
+    const p = ctl.expectOne(`${API}/pos/pagos/pg-1`);
+    expect(p.request.timeout).toBeGreaterThan(0);
+    p.flush({ pagoId: 'pg-1' });
+  });
 });

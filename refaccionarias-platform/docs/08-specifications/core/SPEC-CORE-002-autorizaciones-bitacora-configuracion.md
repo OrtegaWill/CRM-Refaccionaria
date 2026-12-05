@@ -59,6 +59,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - Misma clave y mismo cuerpo: se devuelve la respuesta guardada, con el mismo código y cuerpo.
   - Misma clave con otro cuerpo: 422 `core.idempotencia.cuerpo_distinto`.
   - La clave vale por usuario y ruta, durante 24 horas (valor de prueba).
+  - **Sonda de la clave (DEC-214, IT-251 e IT-267):** repetir la misma ruta, con la misma clave y la misma persona, **sin cuerpo**, cierra la clave. 400 `core.peticion_mal_formada`: no estaba registrada y el envío original ya no puede confirmarse. 422 `core.idempotencia.cuerpo_distinto`: la clave ya tenía respuesta y se consulta otra vez. Cualquier otra respuesta es «desconocido», incluido un 500 si vence la espera mientras el original sigue retenido (no guarda nada bajo la clave). Sin el permiso de la ruta queda un 403 guardado. La clave dura 24 horas: pasado ese plazo no se sondea y manda la consulta. No se sondea mientras se espera una autorización (428). Otra ruta u otra persona darían un «no» falso.
 - **Fechas:** ISO 8601 con zona. Los enumerados viajan en camelCase.
 - **Aislamiento:** un recurso de otra empresa responde 404 `core.no_existe`.
 
