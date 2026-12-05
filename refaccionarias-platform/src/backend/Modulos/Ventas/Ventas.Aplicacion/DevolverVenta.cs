@@ -450,6 +450,12 @@ public sealed class DevolverVenta(
             return Resultado.Fallo<Preparada>(ErroresVentas.DevolucionExcede(excedidas));
         }
 
+        // Un documento que movió inventario o es a crédito no se corrige a medias, tampoco si lo que se devuelve no reingresa: sin su módulo se rechaza (calcular y registrar).
+        if (await CorreccionSinModulo.RevisarAsync(documento, lineas, movimientos, credito, cancelacion) is { } sinModulo)
+        {
+            return Resultado.Fallo<Preparada>(sinModulo);
+        }
+
         // Condición de la pieza (DP-20): la elige la persona, línea por línea.
         var inv = await movimientos.ObtenerAsync(cancelacion);
         // El almacén no vendible por omisión: el parámetro de la sucursal y, si no hay, el único no vendible activo de INV (cero o varios: se pide uno).
@@ -537,7 +543,7 @@ public sealed class DevolverVenta(
         }
 
         var importe = calculadas.Sum(c => c.Importe);
-        var saldoACredito = documento.ACredito && finanzas is not null ? (await finanzas.SaldoDeDocumentoAsync(documento.Id, cancelacion))?.Saldo ?? 0m : 0m;
+        var saldoACredito = documento.ACredito ? (await finanzas!.SaldoDeDocumentoAsync(documento.Id, cancelacion))?.Saldo ?? 0m : 0m;
         var previas = await sql.ListarAsync(
             "SELECT COALESCE(SUM(importe_caja), 0), COALESCE(SUM(importe_saldo_favor_aplicado), 0), COALESCE(SUM(importe_anticipos), 0) "
             + "FROM ven_devolucion WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s",
@@ -546,7 +552,7 @@ public sealed class DevolverVenta(
         var reparto = CalculoDeDevolucion.Repartir(
             importe, documento.Saldo, saldoACredito, documento.Pagado - previas[0].Caja, documento.SaldoFavor - previas[0].SaldoFavor, documento.Anticipos - previas[0].Anticipos);
         var porAbonos = 0m;
-        if (documento.ACredito && finanzas is not null && reparto.Total < importe)
+        if (documento.ACredito && reparto.Total < importe)
         {
             // Venta a crédito (decisión 1 de IT-050): lo que excede el adeudo es dinero que el cliente sí pagó (con abonos de FIN, aunque importe_pagado sea 0),
             // porque lo devuelto nunca supera el total menos lo ya devuelto. Se resuelve como saldo a favor o reembolso, no como error.

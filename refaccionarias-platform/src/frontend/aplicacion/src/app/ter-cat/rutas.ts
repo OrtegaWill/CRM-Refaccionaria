@@ -24,6 +24,7 @@ const SUBSECCIONES_TER: readonly DatosDeSubseccion[] = [
   { ruta: 'terceros', titulo: 'Terceros', permiso: PERMISOS_TER.consultar },
   { ruta: 'unidades', titulo: 'Unidades', permiso: PERMISOS_TER.unidades },
   { ruta: 'clasificaciones', titulo: 'Clasificaciones', permiso: PERMISOS_TER.consultar },
+  { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_TER.importar },
 ];
 
 const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
@@ -77,6 +78,13 @@ export const rutasTerCat: Routes = [
         canActivate: [guardiaDePermiso(PERMISOS_TER.consultar, 'terCat', aSeccion('/clientes'))],
         loadComponent: () =>
           import('../terceros/clasificaciones-ter').then((m) => m.ClasificacionesTer),
+      },
+      {
+        path: 'importacion',
+        title: 'Importar clientes y proveedores',
+        canActivate: [guardiaDePermiso(PERMISOS_TER.importar, 'terCat', aSeccion('/clientes'))],
+        loadComponent: () =>
+          import('../terceros/importacion-terceros').then((m) => m.ImportacionDeTercerosPantalla),
       },
     ],
   },

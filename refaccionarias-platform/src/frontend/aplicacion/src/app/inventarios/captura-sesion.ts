@@ -20,7 +20,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
  */
 export function capturaDeLaSesion(hay: () => boolean, limpiar: () => void): void {
   const sesion = inject(SesionServicio);
-  const quitar = inject(CapturaServicio).registrar(hay);
+  const quitar = inject(CapturaServicio).registrarDePantalla(hay);
   inject(DestroyRef).onDestroy(quitar);
   // Recargar o cerrar la pestaña con una captura a medias: el navegador pregunta.
   const ventana = inject(DOCUMENT).defaultView;
@@ -60,12 +60,15 @@ export function guardarCierreDelPanel<R>(ref: RefSuperposicion<R>, hay: () => bo
   ref.guardia = () => (hay() ? confirmar(superposicion, PREGUNTA_DE_DESCARTE) : true);
 }
 
-/** Para `canDeactivate`: salir de la pantalla con una captura a medias pregunta, salvo que la sesión ya haya terminado. */
+/**
+ * Para `canDeactivate`: salir de la pantalla con una captura a medias pregunta, salvo que la sesión ya haya terminado. Lo
+ * que no vive en la pantalla (una importación en curso, lo juntado para cotizar) no se descarta al salir y no se pregunta.
+ */
 export async function permitirSalida(injector: Injector): Promise<boolean> {
   return runInInjectionContext(injector, async () => {
     const estado = inject(SesionServicio).estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return true;
-    if (!inject(CapturaServicio).hay()) return true;
+    if (!inject(CapturaServicio).hayEnPantalla()) return true;
     return confirmar(inject(SuperposicionServicio), PREGUNTA_DE_DESCARTE);
   });
 }

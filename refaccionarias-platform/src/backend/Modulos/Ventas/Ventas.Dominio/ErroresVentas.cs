@@ -7,6 +7,7 @@ public static class ErroresVentas
 {
     public const string CreditoModuloNoDisponible = "ven.credito.modulo_no_disponible";
     public const string SaldoFavorModuloNoDisponible = "ven.saldo_favor.modulo_no_disponible";
+    public const string InventarioModuloNoDisponible = "ven.inventario.modulo_no_disponible";
     public const string CalculoDesactualizado = "ven.calculo.desactualizado";
     public const string PrecioConvenidoNoValido = "ven.calculo.precio_convenido_no_valido";
     public const string DocumentoYaConfirmado = "ven.documento.ya_confirmado";
@@ -23,6 +24,10 @@ public static class ErroresVentas
     /// <summary>Saldo a favor con FIN deshabilitado o ausente (SPEC-VEN-003 §5.1; matriz: «devoluciones solo con reembolso»).</summary>
     public static ErrorRegla SaldoFavorNoDisponible() =>
         new(SaldoFavorModuloNoDisponible, "El saldo a favor no está disponible: el módulo de finanzas no está habilitado. La devolución solo puede ser con reembolso.");
+
+    /// <summary>Cancelar o devolver una venta que movió inventario con INV deshabilitado o ausente (arquitectura-modular §6; IT-224, CM-1).</summary>
+    public static ErrorRegla InventarioNoDisponible() =>
+        new(InventarioModuloNoDisponible, "La venta movió inventario y el módulo de inventarios no está habilitado: habilítelo para cancelarla o devolverla.");
 
     // ---------- IT-040: venta de mostrador (SPEC-VEN-001 §6.1) ----------
 

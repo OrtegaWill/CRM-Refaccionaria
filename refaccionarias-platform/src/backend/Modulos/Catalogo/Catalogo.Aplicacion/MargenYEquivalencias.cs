@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Catalogo.Dominio;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -12,10 +13,12 @@ public sealed record MargenDto(Guid Id, Guid? ConceptoId, Guid? CategoriaId, dec
 public sealed record PeticionDeMargen(Guid? ConceptoId, Guid? CategoriaId, decimal? Porcentaje, int? Version);
 
 /// <summary>
-/// Margen mínimo por concepto o por categoría (FR-CAT-011). Leerlo y escribirlo exige <c>cat.costo.consultar</c> (§9). Un precio bajo el margen
-/// solo genera una advertencia (DEC-116 punto 3); el margen se mide sobre el precio: <c>(precio − costo) / precio</c>.
+/// Margen mínimo por concepto o por categoría (FR-CAT-011). Leerlo exige <c>cat.costo.consultar</c> (§9); escribirlo, además,
+/// <c>cat.precio.administrar</c> con alcance de empresa (DEC-209), que exige la ruta. Un precio bajo el margen solo genera una advertencia
+/// (DEC-116 punto 3); el margen se mide sobre el precio: <c>(precio − costo) / precio</c>.
 /// </summary>
-public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class AdministrarMargenes(
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, PermisosDelActor permisos)
 {
     private const string Seleccion = "SELECT id, concepto_id, categoria_id, porcentaje, version FROM cat_margen_minimo WHERE empresa_id = @e";
 
@@ -39,6 +42,11 @@ public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSq
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct))
+                {
+                    return Resultado.Fallo<MargenDto>(ErroresCatalogo.PermisoDenegado());
+                }
+
                 if ((datos.ConceptoId is null) == (datos.CategoriaId is null))
                 {
                     return Resultado.Fallo<MargenDto>(ErroresCatalogo.MargenAlcance());
