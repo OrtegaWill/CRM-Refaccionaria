@@ -1,5 +1,26 @@
 # IT-328 — Revisión (venta y dinero, DEC-170; cubre la acotada)
 
+## Ciclo 2 (commit `4d3700bc`): **PASA**. Sustituye el veredicto del ciclo 1
+
+- PASA reserva: el commit toca `saldo-favor-dialogo.ts`, su `spec` y la ficha.
+- PASA T3: el diálogo ya tiene salida en `enviando` y en `por-confirmar`.
+  - `saldo-favor-dialogo.ts:197-200`: la guardia pide confirmar («Cerrar sin saberlo»).
+  - «Cancelar» usa `intentarCerrar` y pasa por la misma guardia.
+  - Mientras el diálogo sigue abierto, el reintento usa la misma clave.
+- PASA aplicación doble: cerrar y reaplicar no aplica dos veces.
+  - Al reabrir se releen el documento y su versión.
+  - El servidor bloquea el documento (`FOR UPDATE`), exige la versión leída y la incrementa (`Ventas.Aplicacion/AplicarSaldoFavor.cs:85-87` y `:139`).
+  - Si el primer envío sigue en vuelo, el segundo lleva la misma versión, y uno de los dos recibe `version_obsoleta`.
+  - Si el primero ya entró, el diálogo muestra el saldo por cobrar reducido. Una segunda aplicación solo ocurre por decisión explícita, tras el aviso.
+- PASA saldo sin leer: no se aplica a ciegas (`:176` y `:235`), y hay un botón «Volver a leer».
+- Pruebas filtradas: `saldo-favor-dialogo.spec.ts`, 7 de 7.
+- Mutaciones (2), las dos detectadas:
+  - guardia `|| true`, que cierra sin confirmar: muere (3 pruebas);
+  - quitar `saldoSinLeer` de `importeValido`: muere.
+- Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 1 (commit `5e187a8d`)
+
 **Veredicto: FALLA** (ciclo 1 de 2). Commit revisado: `5e187a8d`.
 
 - PASA reserva: los 9 archivos del diff están en la ficha.
