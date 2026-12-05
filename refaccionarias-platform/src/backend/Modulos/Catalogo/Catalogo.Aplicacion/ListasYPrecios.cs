@@ -459,7 +459,7 @@ public sealed class AdministrarPrecios(
             async ct =>
             {
                 var fila = await sql.PrimeroAsync(
-                    "SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
+                    "SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE OF p", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 if (fila is null)
                 {
                     return Resultado.Fallo<PrecioDto>(ErroresCatalogo.NoExiste("Precio"));
@@ -561,7 +561,8 @@ public sealed class AdministrarPrecios(
                     return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.PrecioVigenciaPasado());
                 }
 
-                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct);
+                // La lista antes que los precios, el mismo orden que el alta y la importación: insertar el precio nuevo también la toma (llave foránea).
+                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct, compartida: true);
                 if (lista is null)
                 {
                     return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.NoExiste("Lista de precios"));

@@ -387,9 +387,7 @@ public sealed class ImportarConceptos(
         var unidades = await Claves("cat_unidad_medida", empresaId, ct);
         var categorias = await Claves("cat_categoria", empresaId, ct);
         var marcas = await Claves("cat_marca", empresaId, ct);
-        var listas = (await sql.ListarAsync(
-            "SELECT clave, id, activa, incluye_impuesto FROM cat_lista_precio WHERE empresa_id = @e", l => (Clave: l.GetString(0), Id: l.GetGuid(1), Activa: l.GetBoolean(2), ConImpuesto: l.GetBoolean(3)), ct, ("@e", empresaId)))
-            .ToDictionary(x => x.Clave, x => (x.Id, x.Activa, x.ConImpuesto), StringComparer.Ordinal);
+        var listas = await ListasCitadasAsync(empresaId, filas, ct);
         var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo, string Estado, decimal Tasas)>(StringComparer.OrdinalIgnoreCase);
         foreach (var lote in filas.Select(f => f.Codigo).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
         {
@@ -591,6 +589,32 @@ public sealed class ImportarConceptos(
             {
                 resultado[f.Numero] = new Resolucion(existe ? actual.Id : null, existe ? actual.Version : null, unidadId, categoriaId, marcaId, listaId, costo, precio);
             }
+        }
+
+        return resultado;
+    }
+
+    /// <summary>
+    /// Las listas que cita el archivo, tomadas compartidas hasta confirmar, como en el alta de un precio: una que esté cambiando de forma se espera y las
+    /// filas se juzgan con la que quede (IT-343). Cada una se toma por su llave primaria, para no retener las que el archivo no cita ni huecos del índice.
+    /// </summary>
+    private async Task<Dictionary<string, (Guid Id, bool Activa, bool ConImpuesto)>> ListasCitadasAsync(Guid empresaId, List<Fila> filas, CancellationToken ct)
+    {
+        var citadas = filas.Select(f => f.Lista).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var resultado = new Dictionary<string, (Guid Id, bool Activa, bool ConImpuesto)>(StringComparer.Ordinal);
+        if (citadas.Count == 0)
+        {
+            return resultado;
+        }
+
+        var todas = await sql.ListarAsync(
+            "SELECT clave, id FROM cat_lista_precio WHERE empresa_id = @e ORDER BY id", l => (Clave: l.GetString(0), Id: l.GetGuid(1)), ct, ("@e", empresaId));
+        foreach (var (clave, id) in todas.Where(x => citadas.Contains(x.Clave)))
+        {
+            var forma = await sql.ListarAsync(
+                "SELECT activa, incluye_impuesto FROM cat_lista_precio WHERE id = @i AND empresa_id = @e FOR SHARE",
+                l => (Activa: l.GetBoolean(0), ConImpuesto: l.GetBoolean(1)), ct, ("@i", id), ("@e", empresaId));
+            resultado[clave] = (id, forma[0].Activa, forma[0].ConImpuesto);
         }
 
         return resultado;

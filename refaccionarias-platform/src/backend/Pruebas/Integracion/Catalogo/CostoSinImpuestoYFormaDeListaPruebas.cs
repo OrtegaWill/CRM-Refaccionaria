@@ -76,6 +76,25 @@ public sealed class CostoSinImpuestoYFormaDeListaPruebas(MySqlDesechable mysql) 
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_004_con_varias_tasas_activas_el_precio_se_compara_sin_la_suma()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var impuestos = new[] { await ImpuestoAsync(e, admin, "SUMA-16", 16m), await ImpuestoAsync(e, admin, "SUMA-8", 8m) };
+        var concepto = await e.ConceptoAsync(admin, unidad, "SUMA-1", costo: 90m, extra: new { impuestoIds = impuestos });
+        Assert.True(concepto.Estado == HttpStatusCode.Created, concepto.Texto);
+        var lista = await e.ListaAsync(admin);
+
+        // 90 × 1.24 = 111.60. Con una sola de las dos tasas, 111.59 todavía parecería estar sobre el costo.
+        var bajo = await e.PrecioAsync(admin, concepto.Propiedad("id")!, lista, 111.59m);
+        var exacto = await e.PrecioAsync(admin, concepto.Propiedad("id")!, lista, 111.60m);
+
+        Assert.True(bajo.Estado == HttpStatusCode.PreconditionRequired, bajo.Texto);
+        Assert.True(exacto.Estado == HttpStatusCode.Created, exacto.Texto);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task DEC_116_3_el_margen_minimo_se_advierte_sobre_el_precio_sin_impuesto()
     {
         using var e = await EscenarioAsync();
@@ -148,16 +167,28 @@ public sealed class CostoSinImpuestoYFormaDeListaPruebas(MySqlDesechable mysql) 
 
     private static async Task<RespuestaHttp> SimularAsync(EscenarioDeSesion e, string token, string csv)
     {
+        var r = await ImportarAsync(e, token, csv, null);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return r;
+    }
+
+    /// <summary>Sin huella simula; con la huella de la simulación, aplica.</summary>
+    private static async Task<RespuestaHttp> ImportarAsync(EscenarioDeSesion e, string token, string csv, string? huella)
+    {
         using var contenido = new MultipartFormDataContent();
         contenido.Add(new ByteArrayContent(Encoding.UTF8.GetBytes(csv)), "archivo", "precios.csv");
-        contenido.Add(new StringContent("true"), "simular");
+        contenido.Add(new StringContent(huella is null ? "true" : "false"), "simular");
+        if (huella is not null)
+        {
+            contenido.Add(new StringContent(huella), "huella");
+        }
+
         using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/cat/importaciones") { Content = contenido };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
         peticion.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString());
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
         var respuesta = await e.Cliente.SendAsync(peticion);
         var texto = await respuesta.Content.ReadAsStringAsync();
-        Assert.True(respuesta.StatusCode == HttpStatusCode.Created, texto);
         return new RespuestaHttp(respuesta.StatusCode, texto, System.Text.Json.JsonElement.Parse(texto), respuesta);
     }
 
@@ -235,5 +266,106 @@ public sealed class CostoSinImpuestoYFormaDeListaPruebas(MySqlDesechable mysql) 
 
         Assert.True(r.Estado == HttpStatusCode.PreconditionRequired, r.Texto);
         Assert.Equal(0, await e.ContarAsync("cat_precio"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CAT_007_una_importacion_que_coincide_con_el_cambio_de_forma_espera_y_valida_con_la_forma_nueva()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        _ = await ConceptoConImpuestoAsync(e, admin, unidad, "NETO-6");
+        var lista = await ListaDesglosadaAsync(e, admin, "CARRERA");
+        const string Csv = "codigo,lista,precio\nNETO-6,CARRERA,100\n";
+        var huella = (await SimularAsync(e, admin, Csv)).Propiedad("huella");
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        Assert.Equal(1, await EjecutarAsync(conexion, transaccion, "UPDATE cat_lista_precio SET incluye_impuesto = 1 WHERE id = UUID_TO_BIN(@id)", lista));
+
+        var peticion = ImportarAsync(e, admin, Csv, huella);
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.False(peticion.IsCompleted);
+        await transaccion.CommitAsync();
+        var r = await peticion;
+
+        // La validación juzga con la forma que quedó: la fila se rechaza como tal, no a medio aplicar.
+        Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, r.Texto);
+        Assert.Equal("cat.importacion.con_errores", r.Codigo);
+        Assert.Equal(0, await e.ContarAsync("cat_precio"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT_343_el_cambio_masivo_toma_la_lista_antes_que_los_precios()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var concepto = await e.ConceptoOkAsync(admin, unidad, "ORDEN-1");
+        var lista = await e.ListaAsync(admin);
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(admin, concepto, lista, 100m)).Estado);
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(1));
+        Dictionary<string, object?> Cuerpo(bool simular, string? huella) => new()
+        {
+            ["listaPrecioId"] = lista,
+            ["alcance"] = new { conceptoIds = new[] { concepto } },
+            ["ajuste"] = new { tipo = "importe", valor = 10 },
+            ["motivo"] = "Prueba",
+            ["simular"] = simular,
+            ["huella"] = huella,
+        };
+        var simulado = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(true, null));
+        Assert.True(simulado.Estado == HttpStatusCode.OK, simulado.Texto);
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        _ = await EjecutarAsync(conexion, transaccion, "SELECT id FROM cat_lista_precio WHERE id = UUID_TO_BIN(@id) FOR UPDATE", lista);
+
+        var peticion = e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(false, simulado.Propiedad("huella")));
+        await Task.Delay(TimeSpan.FromSeconds(3));
+        Assert.False(peticion.IsCompleted);
+        // Mientras espera la lista no retiene ningún precio: con NOWAIT, un precio retenido fallaría de inmediato.
+        _ = await EjecutarAsync(conexion, transaccion, "SELECT id FROM cat_precio WHERE lista_precio_id = UUID_TO_BIN(@id) FOR UPDATE NOWAIT", lista);
+        await transaccion.CommitAsync();
+        var r = await peticion;
+
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT_343_cancelar_un_precio_no_bloquea_la_lista()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var concepto = await e.ConceptoOkAsync(admin, unidad, "ORDEN-2");
+        var lista = await e.ListaAsync(admin);
+        var precio = await e.PrecioAsync(admin, concepto, lista, 100m, e.Reloj.Ahora.AddDays(1));
+        Assert.True(precio.Estado == HttpStatusCode.Created, precio.Texto);
+        var id = precio.Cuerpo.GetProperty("precio").GetProperty("id").GetString();
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        // Así tiene la lista quien está definiendo un precio; si cancelar la pidiera exclusiva, los dos se esperarían entre sí.
+        _ = await EjecutarAsync(conexion, transaccion, "SELECT id FROM cat_lista_precio WHERE id = UUID_TO_BIN(@id) FOR SHARE", lista);
+
+        var peticion = e.PublicarAsync($"/api/v1/cat/precios/{id}/cancelar", admin, new { motivo = "Prueba" });
+        var terminada = await Task.WhenAny(peticion, Task.Delay(TimeSpan.FromSeconds(15))) == peticion;
+        await transaccion.CommitAsync();
+        var r = await peticion;
+
+        Assert.True(terminada, "Cancelar esperó la fila de la lista.");
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+    }
+
+    private static async Task<int> EjecutarAsync(MySqlConnector.MySqlConnection conexion, MySqlConnector.MySqlTransaction transaccion, string texto, string id)
+    {
+        await using var comando = conexion.CreateCommand();
+        comando.Transaction = transaccion;
+#pragma warning disable CA2100 // Sentencias literales de esta clase.
+        comando.CommandText = texto;
+#pragma warning restore CA2100
+        _ = comando.Parameters.AddWithValue("@id", id);
+        return await comando.ExecuteNonQueryAsync();
     }
 }
