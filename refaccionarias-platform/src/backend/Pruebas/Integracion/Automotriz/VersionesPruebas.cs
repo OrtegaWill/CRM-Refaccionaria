@@ -613,7 +613,7 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         using var e = await EscenarioAsync();
         var admin = await e.AdminAutAsync();
         var unidad = await e.UnidadAsync(admin);
-        (await e.ConceptoAsync(admin, unidad, "CON-1", extra: new { codigoSecundario = "SEC-PRUEBA", codigoBarras = "BAR-PRUEBA" })).Es(HttpStatusCode.Created);
+        (await e.ConceptoAsync(admin, unidad, "CON-1", extra: new { codigos = new[] { new { codigo = "SEC-PRUEBA", tipo = "secundario" }, new { codigo = "BAR-PRUEBA", tipo = "barras" } } })).Es(HttpStatusCode.Created);
 
         var r = await CargarAsync(e, admin, 1, Paquete(
             Fila("PRB-0001"), extras:
