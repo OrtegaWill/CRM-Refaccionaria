@@ -126,3 +126,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 **L62. Un PR en verde y `LISTO` habría puesto `main` en rojo (2026-12-04).** IT-182 cambió `nucleo/comun` y su corrida no incluía IT-174, ya integrada: al unirlas fallan 5 pruebas. Regla: si `ver-pr.sh` dice que faltan archivos de código de `main` y alguno consume lo que la rama cambia, se actualiza la rama y se verifica la unión antes de fusionar.
 
 - **L63 (2026-12-04, IT-201 e IT-216):** el programador debe actualizar el `LEEME.md` del módulo (DEC-151) y la ficha no lo reservaba: costó un ciclo de revisión. Toda ficha que reserve archivos de un módulo incluye su `LEEME.md`.
+
+- **L64 (2026-12-04, IT-230):** el MySQL de pruebas compartido murió por memoria dentro de su límite de contenedor (2.5 GB, 18:23) con varias corridas de integración a la vez; las corridas en curso fallan por conexión o tiempo y parecen defectos. Ante fallas así, mirar `docker events` antes de investigar el código, y repartir las integraciones locales entre pocos programadores de servidor.
