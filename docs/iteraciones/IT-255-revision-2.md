@@ -11,8 +11,8 @@
 5. Que no se borre lo conservado: PASA. R6 solo depura `^[0-9]{8}-[0-9]{6}-v.+` (`lib/comun.sh:301`); el nombre nuevo lleva `-<PID>-antes-de-volver-atras`.
 6. Valor de retorno en Windows: PASA. `Info` usa `Write-Host` (`lib/comun.ps1:11`) y no se mezcla con lo que devuelve `Conservar-BaseActual`.
 7. IN-8, carpeta ajena: PASA. La comprobación va antes de detener servicios, cerrar procesos o hacer `rm -rf` (`desinstalar.sh:17-22`, `desinstalar.ps1:19-25`). Una ruta con `..` (`/opt/plataforma/..`) también se niega, salvo que el padre tenga `secretos/`.
-8. IN-8, instalación a medias: PASA. `secretos/` se crea en la misma orden que la carpeta y antes de MySQL, descargas o servicios (`instalar.sh:270-271`, `instalar.ps1:263-265`). Una carpeta que no existe sigue quitando los servicios.
+8. IN-8, instalación a medias: PASA. `secretos/` se crea justo después de la carpeta y antes de MySQL, descargas o servicios (`instalar.sh:270-271`, `instalar.ps1:263-265`). Una carpeta que no existe sigue quitando los servicios.
 9. Mutaciones (razonadas, no corridas): quitar la línea IN-6 deja sin el anuncio que exige `probar-linux.sh:328-331`. Quitar IN-8 detiene el servicio de prueba y borra la carpeta, y lo detectan las líneas 410-411.
-10. Observación, no bloquea: si el volcado falla en la vuelta atrás, se vuelve a arrancar el servicio que estaba activo, que es la versión nueva fallida (`instalar.sh:669`, `instalar.ps1:716`). Los datos no se pierden porque la marca obliga a recuperar, pero las PC pueden operar sobre esa versión hasta la siguiente corrida. Lo decide el coordinador.
+10. Observación, no bloquea: si el volcado falla en la vuelta atrás, se vuelve a arrancar el servicio que estaba activo, que es la versión nueva fallida (`instalar.sh:669`, `instalar.ps1:715`). Los datos no se pierden porque la marca obliga a recuperar, pero las PC pueden operar sobre esa versión hasta la siguiente corrida. Lo decide el coordinador.
 
 Limpieza: sin procesos ni contenedores propios.
