@@ -18,3 +18,16 @@
 ## Menores (no bloquean)
 - refaccionarias-platform/src/backend/Pruebas/Integracion/Transversales/SondaDeClaveSinCuerpoPruebas.cs:356: la ventana de 2 s no da falsos rojos, pero en una máquina lenta puede pasar sin que la sonda haya llegado al candado (en ambos casos el código final sería el mismo). Mejor comprobar la espera del candado en MySQL.
 - refaccionarias-platform/src/backend/Pruebas/Integracion/Transversales/SondaDeClaveSinCuerpoPruebas.cs:139: el rechazo acepta cualquier 4xx; fijar estado y código.
+
+## Ciclo 2 (commit 7309d0a8)
+
+**Veredicto: PASA.** Por lectura, sin compilar ni correr pruebas; el "7 de 7 en verde" es evidencia del programador y la CI sigue pendiente.
+
+Rutas relativas a refaccionarias-platform/src/backend/Pruebas/Integracion/Transversales/SondaDeClaveSinCuerpoPruebas.cs.
+- Falta 1: cubierto, estado cancelado e identificador de la cancelación (líneas 204-206).
+- Falta 2: cubierto, totales y las tres operaciones con identificador e importe, más el pago de -30 (líneas 321-336).
+- Falta 3: cubierto, pago de -100 con su documento (líneas 245-248).
+- Falta 4: cubierto, documento a crédito consultado y afirmado (líneas 284-288).
+- Menores: atendidos, espera del candado comprobada en MySQL (líneas 382-393) y rechazo fijado en 422 con código (línea 139).
+- Esperas: todas acotadas (señales 60 s, sondeo del candado 30 s, casos 300 s).
+- Alcance: el commit toca solo la prueba y la ficha.
