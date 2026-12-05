@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -276,6 +277,59 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
       await asentar(m.f);
       expect(panel()).toBeNull();
       m.ctl.expectOne(lista).flush(pagina([]));
+    });
+  });
+
+  describe('IT-346: cerrar sesión con un cambio masivo sin respuesta pregunta antes (DEC-088 a, L27)', () => {
+    const SESIONES = `${API}/core/sesiones`;
+
+    async function enviando() {
+      const m = await montar();
+      (panel().querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      (panel().querySelector('[data-aplicar]') as HTMLElement).click();
+      await asentar(m.f);
+      return { ...m, envio: m.ctl.expectOne(MASIVO), sesion: TestBed.inject(SesionServicio) };
+    }
+
+    function recargaPregunta(): boolean {
+      const e = new Event('beforeunload', { cancelable: true });
+      window.dispatchEvent(e);
+      return e.defaultPrevented;
+    }
+
+    it('con la aplicación en vuelo, el cierre de sesión pregunta y no cierra solo', async () => {
+      const m = await enviando();
+      m.sesion.solicitarCierre();
+      expect(m.sesion.cierrePendiente()).toBe(true);
+      m.ctl.expectNone(SESIONES);
+      m.sesion.cancelarCierre();
+      m.envio.flush(RESULTADO);
+      await asentar(m.f);
+    });
+
+    it('sin respuesta: pregunta (también al recargar) y, confirmado el cierre, el envío no sobrevive', async () => {
+      const m = await enviando();
+      m.envio.flush(null, { status: 503, statusText: 'x' });
+      await asentar(m.f);
+      expect(recargaPregunta()).toBe(true);
+      m.sesion.solicitarCierre();
+      expect(m.sesion.cierrePendiente()).toBe(true);
+      m.ctl.expectNone(SESIONES);
+      void m.sesion.confirmarCierre();
+      m.ctl.expectOne(SESIONES).flush(null, { status: 204, statusText: 'x' });
+      await asentar(m.f);
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    });
+
+    it('ya aplicado no queda nada por lo que preguntar', async () => {
+      const m = await enviando();
+      m.envio.flush(RESULTADO);
+      await asentar(m.f);
+      expect(recargaPregunta()).toBe(false);
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
     });
   });
 

@@ -23,6 +23,7 @@ import {
 } from '@ui';
 import { OpcionSegmentada, OpcionSelector, Segmentado, Selector } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { aDecimalConSigno, aFechaIso } from '../ter-cat/comun';
 
 export interface DatosDeCambioMasivo {
@@ -52,6 +53,7 @@ const PREGUNTA_SIN_RESPUESTA = {
  * se cambia ningún precio. Un `vigenteDesde` futuro lo programa; no puede ser pasado.
  * Con la aplicación en vuelo el panel no se cierra; sin respuesta queda congelada y solo se reintenta igual, con la
  * misma clave: simular sobre los precios nuevos y aplicar sumaría el ajuste dos veces (IT-331, L27).
+ * Mientras tanto cuenta como captura: cerrar la sesión o recargar pregunta antes (IT-346, DEC-088 a).
  */
 @Component({
   selector: 'app-cambio-masivo',
@@ -231,8 +233,14 @@ export class CambioMasivoPanel {
   /** La aplicación sin respuesta: se reenvía tal cual, con su clave. */
   private readonly envio = new EnvioCongelado<null, Resultado>();
   protected readonly porConfirmar = this.envio.porConfirmar;
+  /** El primer envío de la aplicación va en el aire: todavía no está por confirmar, pero cerrar lo perdería igual. */
+  private aplicando = false;
 
   constructor() {
+    capturaDeLaSesion(
+      () => this.aplicando || this.porConfirmar(),
+      () => this.envio.descartar(),
+    );
     const superposicion = inject(SuperposicionServicio);
     this.ref.guardia = () => {
       if (this.ocupado()) return false;
@@ -381,7 +389,9 @@ export class CambioMasivoPanel {
     }
     this.error.set(null);
     this.ocupado.set(true);
+    this.aplicando = true;
     const resuelto = await envio();
+    this.aplicando = false;
     this.ocupado.set(false);
     if (!resuelto) return;
     const r = resuelto.resultado;
