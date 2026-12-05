@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 9:20 p.m.:** IT-255 (`instalador/`; sobre IT-245); IT-256 (`Modulos/Reportes` y `Modulos/Compras`; sobre IT-241). Requieren decisión (próxima hoja): AU-2, RC-1, FI-5 de IT-254 y el negativo pendiente al desactivar almacén (revisión 2 de IT-247).
+
 **2026-12-04, 9:10 p.m.:** IT-251, solo una prueba nueva en `Pruebas/Integracion/Transversales/`.
 
 **2026-12-04, 9:05 p.m.:** IT-252 (C2-a: canal, arranque, `AccesoPorRuta`, rutas de VEN, SPEC-CORE-002; sobre IT-248, IT-247 e IT-212); IT-253 (pruebas de volumen de VEN y TER); IT-254, auditoría de lo que quedó sin revisar, solo lectura.
