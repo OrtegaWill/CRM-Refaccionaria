@@ -148,3 +148,86 @@ describe('Solicitud de ajuste sin respuesta (IT-162, H2; SPEC-INV-002 §5.1, FR-
     expect(capa()).not.toBeNull();
   });
 });
+
+describe('IT-330, K1: Enter no solicita el ajuste a medio capturar', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  const entrar = (e: Element | null) => {
+    const ev = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    (e as Element).dispatchEvent(ev);
+    return ev;
+  };
+  const otro = { ...CONCEPTO_A, id: 'c-2', codigo: 'COD-002' };
+
+  async function conSegundoElegido() {
+    const ctl = configurar();
+    await conSesion(
+      ctl,
+      permisos('inv.ajuste.solicitar', 'inv.existencia.consultar', 'cat.producto.consultar'),
+    );
+    const f = TestBed.createComponent(Ajustes);
+    f.detectChanges();
+    responderAlmacenes(ctl);
+    ctl.expectOne(`${INV}/ajustes?pagina=1&tamano=50`).flush(pagina([]));
+    const esperar = () => asentar(f);
+    await esperar();
+    boton(f.nativeElement, 'Solicitar ajuste')?.click();
+    await esperar();
+    responderMotivos(ctl);
+    await esperar();
+    await elegirOpcion(esperar, panel(), 'Almacén', 'AL1');
+    await elegirOpcion(esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    for (const [concepto, q] of [
+      [CONCEPTO_A, 'COD'],
+      [otro, 'DOS'],
+    ] as const) {
+      escribir(panel().querySelector('app-selector-concepto ui-busqueda input'), q);
+      await new Promise((r) => setTimeout(r, 400));
+      await esperar();
+      ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=${q}`).flush(pagina([concepto], 20));
+      await esperar();
+      await elegirOpcion(
+        esperar,
+        panel().querySelector('app-selector-concepto') as HTMLElement,
+        'Producto',
+        concepto.codigo,
+      );
+      escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+      if (concepto === otro) break;
+      boton(panel(), 'Agregar línea')?.click();
+      await esperar();
+      ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
+      await esperar();
+    }
+    return { ctl, esperar };
+  }
+
+  it('Enter en «Cantidad» agrega la línea y no solicita', async () => {
+    const m = await conSegundoElegido();
+    expect(entrar(campoPorEtiqueta(panel(), 'Cantidad')).defaultPrevented).toBe(true);
+    await m.esperar();
+    m.ctl.expectOne(`${API}/cat/conceptos/c-2`).flush(otro);
+    await m.esperar();
+    expect(panel().querySelectorAll('[data-linea]')).toHaveLength(2);
+    m.ctl.expectNone(`${INV}/ajustes`);
+  });
+
+  it('Enter en la cabecera no envía; con un producto sin agregar no se solicita y se puede quitar', async () => {
+    const m = await conSegundoElegido();
+    expect(entrar(campoPorEtiqueta(panel(), 'Observaciones')).defaultPrevented).toBe(true);
+    enviar().click();
+    await m.esperar();
+    m.ctl.expectNone(`${INV}/ajustes`);
+    expect(panel().querySelector('[data-error-lineas]')?.textContent).toContain('sin agregar');
+    (panel().querySelector('[data-descartar-producto]') as HTMLButtonElement).click();
+    await m.esperar();
+    enviar().click();
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/ajustes`);
+  });
+});

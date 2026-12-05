@@ -70,7 +70,12 @@ const MODOS = [
     SelectorTercero,
   ],
   template: `
-    <form class="formulario" novalidate (submit)="registrar($event)">
+    <form
+      class="formulario"
+      novalidate
+      (submit)="registrar($event)"
+      (keydown.enter)="sinEnvioImplicito($event)"
+    >
       @if (!puedeCapturar()) {
         <ui-aviso tono="advertencia" data-sin-costo>
           Para capturar una compra necesitas el permiso de consultar costos: el costo de cada
@@ -137,12 +142,14 @@ const MODOS = [
           }
           <ui-campo
             etiqueta="Cantidad"
+            (keydown.enter)="enterEnLinea($event)"
             [(valor)]="cantidadTexto"
             [error]="errorCantidad()"
             [deshabilitado]="bloqueado()"
           />
           <ui-campo
             etiqueta="Costo unitario sin IVA"
+            (keydown.enter)="enterEnLinea($event)"
             [(valor)]="costoTexto"
             [error]="errorCosto()"
             [deshabilitado]="bloqueado()"
@@ -156,6 +163,18 @@ const MODOS = [
           >
             Agregar producto
           </button>
+          @if (concepto() !== null) {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              data-descartar-producto
+              [disabled]="bloqueado() || agregando()"
+              (click)="descartarProducto()"
+            >
+              Quitar el producto elegido
+            </button>
+          }
           @if (lineas().length) {
             <table class="tabla-simple" aria-label="Productos de la compra" data-lineas>
               <thead>
@@ -385,6 +404,28 @@ export class CompraFormulario {
     this.costoTexto.set('');
   }
 
+  /** Enter en un campo nunca envía el formulario: registrar o solicitar es solo por su botón (IT-330, K1). */
+  protected sinEnvioImplicito(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) evento.preventDefault();
+  }
+
+  /** Enter en un campo de la línea en captura la agrega: es lo que se está escribiendo. */
+  protected enterEnLinea(evento: Event): void {
+    evento.preventDefault();
+    if (this.bloqueado()) return;
+    void this.agregarLinea();
+  }
+
+  /** Quita el producto elegido que no se va a agregar. */
+  protected descartarProducto(): void {
+    this.concepto.set(null);
+    this.cantidadTexto.set('');
+    this.costoTexto.set('');
+    this.errorLineas.set(null);
+    this.errorCantidad.set(null);
+    this.errorCosto.set(null);
+  }
+
   protected quitar(lineaId: string): void {
     this.lineas.update((l) => l.filter((x) => x.lineaId !== lineaId));
   }
@@ -426,7 +467,13 @@ export class CompraFormulario {
     this.errorDocumento.set(documento ? null : 'Escribe el documento del proveedor.');
     this.errorFecha.set(!fecha || esFecha(fecha) ? null : 'Escribe la fecha como AAAA-MM-DD.');
     this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos un producto.');
-    if (!proveedor || !documento || this.errorFecha() || this.lineas().length === 0) return;
+    const sinAgregar = this.concepto() !== null;
+    if (sinAgregar)
+      this.errorLineas.set(
+        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de registrar.',
+      );
+    if (!proveedor || !documento || this.errorFecha() || this.lineas().length === 0 || sinAgregar)
+      return;
     let recepcion: CuerpoDeRecepcion | undefined;
     if (this.modo() === 'recibir') {
       const r = this.recepcionDeLaCaptura();

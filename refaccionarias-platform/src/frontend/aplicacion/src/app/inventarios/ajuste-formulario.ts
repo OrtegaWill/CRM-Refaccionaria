@@ -34,7 +34,12 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
   selector: 'app-ajuste-formulario',
   imports: [AvisosDeSolicitud, Aviso, Boton, Campo, Selector, SelectorAlmacen, SelectorConcepto],
   template: `
-    <form class="formulario" novalidate (submit)="solicitar($event)">
+    <form
+      class="formulario"
+      novalidate
+      (submit)="solicitar($event)"
+      (keydown.enter)="sinEnvioImplicito($event)"
+    >
       @if (motivos.sinMotivos()) {
         <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
       }
@@ -66,9 +71,18 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
         @if (clase() === 'ajuste') {
           <ui-selector etiqueta="Sentido" [opciones]="sentidos" [(valor)]="sentido" />
         }
-        <ui-campo etiqueta="Cantidad" [(valor)]="cantidadTexto" [error]="errorLinea()" />
+        <ui-campo
+          etiqueta="Cantidad"
+          (keydown.enter)="enterEnLinea($event)"
+          [(valor)]="cantidadTexto"
+          [error]="errorLinea()"
+        />
         @if (puedeCosto() && clase() === 'ajuste' && sentido() === 1) {
-          <ui-campo etiqueta="Costo unitario (opcional)" [(valor)]="costoTexto" />
+          <ui-campo
+            etiqueta="Costo unitario (opcional)"
+            (keydown.enter)="enterEnLinea($event)"
+            [(valor)]="costoTexto"
+          />
         }
         <button
           uiBoton
@@ -80,6 +94,18 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
         >
           Agregar línea
         </button>
+        @if (concepto() !== null) {
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-descartar-producto
+            [disabled]="solicitud.op.fase() !== 'libre' || agregando()"
+            (click)="descartarProducto()"
+          >
+            Quitar el producto elegido
+          </button>
+        }
         @if (lineas().length) {
           <table class="tabla-simple" aria-label="Líneas del ajuste" data-lineas>
             <thead>
@@ -256,6 +282,27 @@ export class AjusteFormulario {
     this.costoTexto.set('');
   }
 
+  /** Enter en un campo nunca envía el formulario: registrar o solicitar es solo por su botón (IT-330, K1). */
+  protected sinEnvioImplicito(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) evento.preventDefault();
+  }
+
+  /** Enter en un campo de la línea en captura la agrega: es lo que se está escribiendo. */
+  protected enterEnLinea(evento: Event): void {
+    evento.preventDefault();
+    if (this.solicitud.op.fase() !== 'libre') return;
+    void this.agregarLinea();
+  }
+
+  /** Quita el producto elegido que no se va a agregar. */
+  protected descartarProducto(): void {
+    this.concepto.set(null);
+    this.cantidadTexto.set('');
+    this.costoTexto.set('');
+    this.errorLineas.set(null);
+    this.errorLinea.set(null);
+  }
+
   protected quitar(i: number): void {
     this.lineas.update((l) => l.filter((_, j) => j !== i));
   }
@@ -270,7 +317,12 @@ export class AjusteFormulario {
     this.errorAlmacen.set(almacenId ? null : 'Elige el almacén.');
     this.errorMotivo.set(motivoId ? null : 'Elige un motivo.');
     this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos una línea.');
-    if (!clase || !almacenId || !motivoId || this.lineas().length === 0) return;
+    const sinAgregar = this.concepto() !== null;
+    if (sinAgregar)
+      this.errorLineas.set(
+        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.',
+      );
+    if (!clase || !almacenId || !motivoId || this.lineas().length === 0 || sinAgregar) return;
     const obs = this.observaciones().trim();
     const cuerpo = {
       ajusteId: this.solicitud.id,

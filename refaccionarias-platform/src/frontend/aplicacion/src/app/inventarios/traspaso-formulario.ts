@@ -29,7 +29,12 @@ interface LineaEnCaptura {
   selector: 'app-traspaso-formulario',
   imports: [AvisosDeSolicitud, Aviso, Boton, Campo, SelectorAlmacen, SelectorConcepto],
   template: `
-    <form class="formulario" novalidate (submit)="solicitar($event)">
+    <form
+      class="formulario"
+      novalidate
+      (submit)="solicitar($event)"
+      (keydown.enter)="sinEnvioImplicito($event)"
+    >
       @if (pocosAlmacenes()) {
         <ui-aviso tono="advertencia" data-pocos-almacenes>
           Para traspasar se necesitan al menos dos almacenes activos en la sucursal.
@@ -59,7 +64,12 @@ interface LineaEnCaptura {
         @if (puedeBuscarConceptos()) {
           <app-selector-concepto etiqueta="Producto" [(valor)]="concepto" />
         }
-        <ui-campo etiqueta="Cantidad" [(valor)]="cantidadTexto" [error]="errorLinea()" />
+        <ui-campo
+          etiqueta="Cantidad"
+          (keydown.enter)="enterEnLinea($event)"
+          [(valor)]="cantidadTexto"
+          [error]="errorLinea()"
+        />
         <button
           uiBoton
           type="button"
@@ -70,6 +80,18 @@ interface LineaEnCaptura {
         >
           Agregar producto
         </button>
+        @if (concepto() !== null) {
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-descartar-producto
+            [disabled]="solicitud.op.fase() !== 'libre' || agregando()"
+            (click)="descartarProducto()"
+          >
+            Quitar el producto elegido
+          </button>
+        }
         @if (lineas().length) {
           <table class="tabla-simple" aria-label="Productos del traspaso" data-lineas>
             <thead>
@@ -201,6 +223,26 @@ export class TraspasoFormulario {
     this.cantidadTexto.set('');
   }
 
+  /** Enter en un campo nunca envía el formulario: registrar o solicitar es solo por su botón (IT-330, K1). */
+  protected sinEnvioImplicito(evento: Event): void {
+    if (evento.target instanceof HTMLInputElement) evento.preventDefault();
+  }
+
+  /** Enter en un campo de la línea en captura la agrega: es lo que se está escribiendo. */
+  protected enterEnLinea(evento: Event): void {
+    evento.preventDefault();
+    if (this.solicitud.op.fase() !== 'libre') return;
+    void this.agregarLinea();
+  }
+
+  /** Quita el producto elegido que no se va a agregar. */
+  protected descartarProducto(): void {
+    this.concepto.set(null);
+    this.cantidadTexto.set('');
+    this.errorLineas.set(null);
+    this.errorLinea.set(null);
+  }
+
   protected quitar(id: string): void {
     this.lineas.update((l) => l.filter((x) => x.conceptoId !== id));
   }
@@ -220,7 +262,13 @@ export class TraspasoFormulario {
           : null,
     );
     this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos un producto.');
-    if (!origen || !destino || this.errorDestino() || this.lineas().length === 0) return;
+    const sinAgregar = this.concepto() !== null;
+    if (sinAgregar)
+      this.errorLineas.set(
+        'Hay un producto elegido sin agregar: agrégalo o quítalo antes de solicitar.',
+      );
+    if (!origen || !destino || this.errorDestino() || this.lineas().length === 0 || sinAgregar)
+      return;
     const motivo = this.motivo().trim();
     const cuerpo = {
       traspasoId: this.solicitud.id,
