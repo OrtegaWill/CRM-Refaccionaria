@@ -37,7 +37,12 @@ import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { abrirComprobante } from './comprobante';
-import { DatosDeOperacion, MotivosDeVenta, OperacionDeDinero, sondaDeOperacion } from './operacion-de-dinero';
+import {
+  DatosDeOperacion,
+  MotivosDeVenta,
+  OperacionDeDinero,
+  sondaDeOperacion,
+} from './operacion-de-dinero';
 import { PERMISOS_VEN } from './permisos';
 import { aPeticion, repartirReembolso } from './reembolsos';
 
@@ -125,7 +130,13 @@ const SE_RELEE = new Set([
         >
           @if (op.hayEnvio) {
             No la captures de nuevo: repite con los mismos datos o consulta.
-            <button uiBoton type="button" variante="primario" data-reintentar (click)="reintentar()">
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-reintentar
+              (click)="reintentar()"
+            >
               Reintentar con los mismos datos
             </button>
             <button uiBoton type="button" data-consultar (click)="consultar()">

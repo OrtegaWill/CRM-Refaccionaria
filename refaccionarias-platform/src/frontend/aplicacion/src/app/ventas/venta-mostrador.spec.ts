@@ -517,7 +517,10 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       expect(sonda.request.headers.get('Idempotency-Key')).toBe(
         original.request.headers.get('Idempotency-Key'),
       );
-      sonda.flush({ codigo: 'core.peticion_mal_formada' }, { status: 400, statusText: 'Bad Request' });
+      sonda.flush(
+        { codigo: 'core.peticion_mal_formada' },
+        { status: 400, statusText: 'Bad Request' },
+      );
       await asentar(f2);
       expect(
         (f2.nativeElement as HTMLElement).querySelector('[data-recuperacion]')?.textContent,

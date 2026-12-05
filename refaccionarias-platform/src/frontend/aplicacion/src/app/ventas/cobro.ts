@@ -7,7 +7,11 @@ import {
   AVISO_SIN_SESION,
   pestanaDisponible,
 } from '@nucleo/comun/operacion-con-diario';
-import { type ClaveEnviada, type RutaDeSonda, consultarConSonda } from '@nucleo/comun/sonda-de-clave';
+import {
+  type ClaveEnviada,
+  type RutaDeSonda,
+  consultarConSonda,
+} from '@nucleo/comun/sonda-de-clave';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarCobro,

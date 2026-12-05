@@ -158,10 +158,7 @@ export class PosServicio {
     return r.ok ? { ok: true, valor: sinEsperadoSiAbierto(r.valor) } : r;
   }
 
-  listarMovimientos(
-    turnoId: string,
-    pagina = 1,
-  ): Promise<ResultadoApi<Pagina<MovimientoDeCaja>>> {
+  listarMovimientos(turnoId: string, pagina = 1): Promise<ResultadoApi<Pagina<MovimientoDeCaja>>> {
     return this.llamar(
       this.http.get<Pagina<MovimientoDeCaja>>(`${this.base}/turnos/${seg(turnoId)}/movimientos`, {
         params: new HttpParams().set('pagina', pagina).set('tamano', 200),

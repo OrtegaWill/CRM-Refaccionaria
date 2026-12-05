@@ -507,7 +507,10 @@ describe('OperacionConDiario con sonda (H8, IT-267)', () => {
 
   it('un 404 con sonda «desconocido» deja el envío por confirmar y se puede repetir igual', async () => {
     const { op, resueltas } = armarConSonda(['no'], ['servidor']);
-    await op.enviar({ id: 'op-8', grupo: 'c-8', clase: 'recepcion' }, async () => respuesta('red') as never);
+    await op.enviar(
+      { id: 'op-8', grupo: 'c-8', clase: 'recepcion' },
+      async () => respuesta('red') as never,
+    );
     expect(await op.consultar()).toBe('desconocido');
     expect(op.hayEnvio).toBe(true);
     expect(op.fase()).toBe('por-confirmar');

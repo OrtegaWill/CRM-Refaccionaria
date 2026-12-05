@@ -37,7 +37,9 @@ import {
   DatosDeOperacion,
   MotivosDeVenta,
   OperacionDeDinero,
-  consultaDeOperacion, sondaDeOperacion } from './operacion-de-dinero';
+  consultaDeOperacion,
+  sondaDeOperacion,
+} from './operacion-de-dinero';
 import { RenglonDeReembolso, aPeticion, reembolsarTodo } from './reembolsos';
 
 type Resultado = Awaited<ReturnType<DevolucionesServicio['cancelar']>>;

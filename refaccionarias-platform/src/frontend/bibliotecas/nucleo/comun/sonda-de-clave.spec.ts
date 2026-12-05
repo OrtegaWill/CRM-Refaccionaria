@@ -28,7 +28,9 @@ function caso(
   extra: Partial<ConsultaConSonda<unknown>> = {},
 ) {
   const consulta = vi.fn(async () => respuestas.shift() ?? NO_EXISTE);
-  const sondar = vi.fn(async (_clave: string) => sonda ?? error('servidor'));
+  const sondar = vi.fn<(clave: string) => Promise<ResultadoApi<unknown>>>(
+    async () => sonda ?? error('servidor'),
+  );
   const o: ConsultaConSonda<unknown> = {
     consulta,
     sonda: sonda === null ? null : sondar,
@@ -50,7 +52,10 @@ describe('H8 (IT-267): lectura de la sonda', () => {
   for (const [nombre, r] of [
     ['403 guardado (C1)', error('permiso')],
     ['409 en proceso', error('conflicto', 'core.idempotencia.en_proceso')],
-    ['409 reintentable (espera agotada del candado)', error('conflicto', 'core.operacion.reintentable')],
+    [
+      '409 reintentable (espera agotada del candado)',
+      error('conflicto', 'core.operacion.reintentable'),
+    ],
     ['428', error('autorizacion', 'core.autorizacion.requerida')],
     ['401', error('sesion')],
     ['404', NO_EXISTE],
@@ -88,7 +93,9 @@ describe('H8 (IT-267): lectura de la sonda', () => {
 
 describe('H8 (IT-267): la sonda sale sin cuerpo, a la misma ruta y con la misma clave', () => {
   it('POST con cuerpo nulo y la clave de la entrada', async () => {
-    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting()] });
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
     const http = TestBed.inject(HttpClient);
     const ctl = TestBed.inject(HttpTestingController);
     const r = sondarClave(http, '/api/v1', { tipo: 'venta' }, 'clave-guardada');

@@ -58,6 +58,9 @@ describe('adaptadorDePos (H8, DEC-214)', () => {
     );
     await a.cobrarDocumento({} as never, 'k-1');
     expect(envios).toEqual(['k-1']);
-    expect(await a.consultarPago('pago-9')).toEqual({ ok: true, valor: { pagoId: 'pago-9' } } as never);
+    expect(await a.consultarPago('pago-9')).toEqual({
+      ok: true,
+      valor: { pagoId: 'pago-9' },
+    } as never);
   });
 });

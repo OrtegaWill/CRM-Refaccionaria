@@ -305,7 +305,10 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await primero;
     // Otra pantalla (Pendientes) intenta cobrar el mismo documento: primero pregunta por el anterior.
     const otra = nuevo();
-    const envio = otra.cobrarDocumento({ ...cuerpo, pagos: [{ ...cuerpo.pagos[0]!, pagoId: 'pg-2' }] });
+    const envio = otra.cobrarDocumento({
+      ...cuerpo,
+      pagos: [{ ...cuerpo.pagos[0]!, pagoId: 'pg-2' }],
+    });
     await esperar();
     responder['no (404)'](ctl.expectOne(PAGO));
     await esperar();
@@ -343,7 +346,14 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
     await esperar();
     const nuevoEnvio = ctl.expectOne((r) => r.url === `${POS}/cobros` && r.body !== null);
     expect(nuevoEnvio.request.headers.get('Idempotency-Key')).not.toBe(claveVieja);
-    nuevoEnvio.flush({ documentoId: cuerpo.documentoId, folio: 'AB-1', aplicado: 100, cambio: 0, saldoPorPagar: 0, pagos: [] });
+    nuevoEnvio.flush({
+      documentoId: cuerpo.documentoId,
+      folio: 'AB-1',
+      aplicado: 100,
+      cambio: 0,
+      saldoPorPagar: 0,
+      pagos: [],
+    });
     await envio;
     expect(otra.fase()).toBe('registrado');
     otra.descartar();
@@ -400,7 +410,13 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
 
   it('H8 (C4): tras recargar, la venta a crédito se consulta y se sondea en /ven/documentos con su clave', async () => {
     const { ctl, c } = await montar();
-    anotarCobro({ usuarioId: 'ana', tipo: 'credito', clave: 'k-credito', documentoId: 'doc-c', pagoIds: [] });
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'credito',
+      clave: 'k-credito',
+      documentoId: 'doc-c',
+      pagoIds: [],
+    });
     const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
     await esperar();
     responder['no (404)'](ctl.expectOne(`${VEN}/documentos/doc-c`));
@@ -417,7 +433,13 @@ describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () =>
 
   it('H8: una «venta» sin pagos anotada por el cliente anterior no se sondea (ruta dudosa): queda la consulta', async () => {
     const { ctl, c } = await montar();
-    anotarCobro({ usuarioId: 'ana', tipo: 'venta', clave: 'k-vieja', documentoId: 'doc-v', pagoIds: [] });
+    anotarCobro({
+      usuarioId: 'ana',
+      tipo: 'venta',
+      clave: 'k-vieja',
+      documentoId: 'doc-v',
+      pagoIds: [],
+    });
     const recuperando = c.recuperar(cobrosPendientesDe('ana')[0] as EntradaDeDiario);
     await esperar();
     responder['no (404)'](ctl.expectOne(`${VEN}/documentos/doc-v`));

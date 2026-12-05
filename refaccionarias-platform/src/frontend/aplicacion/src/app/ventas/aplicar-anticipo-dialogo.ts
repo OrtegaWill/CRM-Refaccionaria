@@ -253,7 +253,8 @@ export class AplicarAnticipoDialogo {
     usuarioId: () => this.sesion.usuario(),
     consulta: (d) => this.estaAplicada(d),
     // H8 (DEC-214): ante un 404 se sondea `/ven/anticipos/{id}/aplicar` con la clave de la entrada.
-    sonda: (d, clave) => this.api.sondar({ tipo: 'aplicar-anticipo', anticipoId: d.anticipoId }, clave),
+    sonda: (d, clave) =>
+      this.api.sondar({ tipo: 'aplicar-anticipo', anticipoId: d.anticipoId }, clave),
     idDe: (d) => d.aplicacionId,
     grupoDe: (d) => d.documentoId,
     claseDe: () => 'aplicacion',
