@@ -18,7 +18,7 @@ Usa: `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` 
 Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, sucursal); una sola fila.
 
 ## Trampas
-- Los índices `ix_crm_interaccion_tercero` y `ix_crm_tarea_tercero` llevan `sucursal_id` tras `tercero_id` (0002, IT-318). Sin él, el conteo del historial cruzaba los índices de tercero y de sucursal y leía la sucursal entera (500,000 filas).
+- 0002 (IT-318): el historial usa `ix_crm_interaccion_tercero_sucursal` e `ix_crm_tarea_tercero`, ambos con `sucursal_id` tras `tercero_id`; sin eso el conteo leía la sucursal entera (500,000 filas). `ix_crm_interaccion_tercero` (sin sucursal) no se quita: la lista de interacciones del tercero toma de él el orden por `momento`.
 - «Vencida/hoy» salen del día local de la sucursal, no del UTC.
 - Ni bitácora ni registro llevan el texto de `resumen`, `asunto` ni `resultado`.
 - Las pruebas que adelantan el reloj necesitan `VidaAccesoMinutos` y `VidaRenovacionMinutos` grandes.
