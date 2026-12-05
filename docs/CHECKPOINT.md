@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 16:50: control
+
+- En CI: 216 (IT-343). IT-362 terminada, espera paquete con IT-363. Lanzadas IT-364 (P-23) e IT-365 (P-18). Siguiente iteración IT-366.
+
 ## 5 de diciembre: IT-344 integrada; IT-343 PASA
 
 - PR 215 integrado. PR 216 (IT-343) en CI. IT-362 e IT-363 en curso. Siguiente iteración IT-364.
