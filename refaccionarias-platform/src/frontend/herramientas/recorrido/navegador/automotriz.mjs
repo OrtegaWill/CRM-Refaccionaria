@@ -322,6 +322,12 @@ export async function recorrer({ navegador, siembra: s }) {
     await elegirVehiculo(panel, 'Motor 2.0 ficticio');
     await c.getByLabel('Placa (opcional)').fill('PLA-001');
     await c.getByLabel('Número de serie (opcional)').fill('NS-FIC-0001');
+    // La pantalla pinta el aviso en el cuadro siguiente: contar de inmediato da 0 en una máquina lenta (IT-316). Se espera y, si no
+    // sale, se cuenta 0 y la comprobación falla.
+    await c
+      .locator('[data-aviso-serie]')
+      .waitFor({ timeout: 5000 })
+      .catch(() => {});
     R.avisoSerie = await c.locator('[data-aviso-serie]').count();
     await foto(c, 'E1-vehiculo-de-unidad');
     await c.getByRole('button', { name: 'Guardar vehículo' }).click();
