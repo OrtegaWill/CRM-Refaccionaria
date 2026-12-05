@@ -770,6 +770,43 @@ describe('IT-329 (H2): cobro de una pestaña cerrada, sin esperar la vigencia de
     expect(c.fase()).toBe('registrado');
   });
 
+  it('IT-329: un cobro que sale mientras se pregunta a los candados no queda pisado', async () => {
+    let contestar: (viva: boolean) => void = () => undefined;
+    conPestana(false);
+    usarPestana({
+      dueno: () => 'esta',
+      lista: Promise.resolve(),
+      vivaDe: () => new Promise<boolean>((r) => (contestar = r)),
+    });
+    const { ctl, c } = await montar();
+    const recuperando = c.recuperar(deOtra('doc-cerrada'));
+    const cuerpo = {
+      ...cobroPropio(),
+      pagos: [{ pagoId: 'pg-2', formaPagoId: 'EFE', importe: 1 }],
+    };
+    void c.cobrarDocumento(cuerpo);
+    await esperar();
+    const envio = ctl.expectOne(`${POS}/cobros`);
+    const clave = envio.request.headers.get('Idempotency-Key');
+    contestar(false);
+    await esperar();
+    // Sin la guarda saldría aquí la consulta de la entrada recuperada: falla limpio, sin colgarse.
+    ctl.expectNone(() => true);
+    await recuperando;
+    expect(c.fase()).toBe('enviando');
+    envio.error(new ProgressEvent('error'), { status: 0 });
+    await esperar();
+    const consulta = c.consultar();
+    await esperar();
+    ctl.expectOne(`${POS}/pagos/pg-2`).flush({}, noExiste);
+    await esperar();
+    const sonda = ctl.expectOne(esSonda(`${POS}/cobros`));
+    expect(sonda.request.headers.get('Idempotency-Key')).toBe(clave);
+    sonda.flush({ codigo: 'core.peticion_mal_formada' }, cerrada);
+    await consulta;
+    c.descartar();
+  });
+
   it('IT-329: sin sonda (adaptador de crédito sin ruta) un 404 inmediato no basta: se espera', async () => {
     conPestana(false);
     const { ctl, c } = await montar((p) =>
