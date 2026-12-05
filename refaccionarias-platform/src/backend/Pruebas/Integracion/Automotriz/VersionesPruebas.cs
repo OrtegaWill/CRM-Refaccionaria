@@ -504,15 +504,128 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
 
         var v1 = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001"), extras: Extras("original", true)));
         Assert.Equal("validada", v1.Propiedad("estado"));
+        Assert.Equal((0, 0, 0), (await e.ContarAsync("aut_sinonimo"), await e.ContarAsync("aut_vinculo_concepto"), await e.ContarAsync("aut_numero_alterno")));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
         Assert.Equal((2, 2, 1), (await e.ContarAsync("aut_sinonimo"), await e.ContarAsync("aut_vinculo_concepto"), await e.ContarAsync("aut_numero_alterno")));
         Assert.Equal(1, await e.ContarAsync("aut_numero_alterno", "numero_normalizado = 'ALT0001' AND numero = 'alt 0001'"));
-        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
 
         // Otra versión: el vínculo cambia de opción; los sinónimos y el alterno que ya no vienen no se retiran ni se duplican.
         var v2 = await CargarAsync(e, admin, 2, Paquete(Fila("PRB-0001"), extras: Extras("generica", false)));
         Assert.Equal("validada", v2.Propiedad("estado"));
+        (await AccionAsync(e, admin, Id(v2), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
         Assert.Equal((2, 2, 1), (await e.ContarAsync("aut_sinonimo"), await e.ContarAsync("aut_vinculo_concepto"), await e.ContarAsync("aut_numero_alterno")));
         Assert.Equal(1, await e.ContarAsync("aut_vinculo_concepto", "tipo_opcion = 'generica'"));
         Assert.Equal(1, await e.ContarAsync("aut_numero_alterno", "activo = 1"));
+    }
+    private static byte[] PaqueteC01(string marca, string modelo, string tipo, string dependeDeMotor, string descripcionUno, string descripcionDos, params (string Nombre, byte[] Contenido)[] extras) =>
+        Zip([
+            .. extras,
+            Csv("marcas.csv", $"clave,nombre\nMARCA-PRUEBA,{marca}\n"),
+            Csv("modelos.csv", $"marca,clave,nombre\nMARCA-PRUEBA,MODELO-PRUEBA,{modelo}\n"),
+            Csv("configuraciones.csv", "marca,modelo,anio,motor,region\nMARCA-PRUEBA,MODELO-PRUEBA,2020,Motor de prueba A,MX\n"),
+            Csv("tiposParte.csv", $"clave,nombre,nivel,padre,dependeDeMotor\nTIPO-PADRE,Tipo padre de prueba,categoria,,true\nTIPO-PRUEBA,{tipo},tipo,{(tipo == "Tipo de prueba" ? string.Empty : "TIPO-PADRE")},{dependeDeMotor}\n"),
+            Csv("partes.csv", $"numero,tipoParte,marcaParte,descripcion\nPRB-0001,TIPO-PRUEBA,,{descripcionUno}\nPRB-0002,TIPO-PRUEBA,,{descripcionDos}\n"),
+            Csv("aplicaciones.csv", Cabecera + Fila("PRB-0001")),
+            Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\nPRB-0001,PRB-0002,equivalente,Fuente de prueba,\n")]);
+
+    /// <summary>Lo que se ve de lo no versionado: nombres, tipo (con su padre y si depende del motor), descripciones, vínculos, alternos y sinónimos.</summary>
+    private static async Task<string> NoVersionadoAsync(EscenarioDeSesion e) =>
+        string.Join(
+            " | ",
+            await e.ConsultarEscalarAsync<string>("SELECT CONCAT(m.nombre, '/', o.nombre) FROM aut_marca_vehiculo m JOIN aut_modelo_vehiculo o ON o.marca_id = m.id"),
+            await e.ConsultarEscalarAsync<string>("SELECT CONCAT(t.nombre, '/', t.depende_de_motor, '/', IFNULL(p.clave, '-')) FROM aut_tipo_parte t LEFT JOIN aut_tipo_parte p ON p.id = t.padre_id WHERE t.clave = 'TIPO-PRUEBA'"),
+            await e.ConsultarEscalarAsync<string>("SELECT GROUP_CONCAT(CONCAT(numero_normalizado, '=', IFNULL(descripcion, '-')) ORDER BY numero_normalizado SEPARATOR ',') FROM aut_parte_referencia"),
+            await e.ConsultarEscalarAsync<string>("SELECT IFNULL(GROUP_CONCAT(CONCAT(tipo_opcion, ':', activo) ORDER BY tipo_opcion SEPARATOR ','), '') FROM aut_vinculo_concepto"),
+            await e.ConsultarEscalarAsync<string>("SELECT IFNULL(GROUP_CONCAT(CONCAT(numero_normalizado, ':', activo) ORDER BY numero_normalizado SEPARATOR ','), '') FROM aut_numero_alterno"),
+            await e.ConsultarEscalarAsync<string>("SELECT IFNULL(GROUP_CONCAT(termino_normalizado ORDER BY termino_normalizado SEPARATOR ','), '') FROM aut_sinonimo"));
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_213_C_01_lo_no_versionado_se_aplica_solo_al_activar_descartar_no_deja_rastro_y_un_campo_vacio_no_borra()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var unidad = await e.UnidadAsync(admin);
+        _ = await e.ConceptoOkAsync(admin, unidad, "CON-1");
+        _ = await e.ConceptoOkAsync(admin, unidad, "CON-2");
+        (string, byte[])[] Extras(bool cambios) =>
+        [
+            Csv("sinonimos.csv", "termino,tipoParte,numeroParte\nTermino de prueba,TIPO-PRUEBA,\n" + (cambios ? "Otro de prueba,,PRB-0002\n" : string.Empty)),
+            Csv("vinculos.csv", "codigoConcepto,numeroParte,tipoOpcion\n" + (cambios ? "CON-1,PRB-0001,generica\nCON-2,PRB-0001,equivalente\n" : "CON-1,PRB-0001,original\n")),
+            Csv("numerosAlternos.csv", "codigoConcepto,numero\nCON-1,ALT-0001\n" + (cambios ? "CON-2,ALT-0002\n" : string.Empty)),
+        ];
+
+        var v1 = await CargarAsync(e, admin, 1, PaqueteC01("Marca de prueba", "Modelo de prueba", "Tipo de prueba", "true", "Parte uno", "Parte dos", Extras(false)));
+        Assert.Equal("validada", v1.Propiedad("estado"));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        await e.EjecutarAsync("UPDATE aut_numero_alterno SET activo = 0");
+        const string Antes = "Marca de prueba/Modelo de prueba | Tipo de prueba/1/- | PRB0001=Parte uno,PRB0002=Parte dos | original:1 | ALT0001:0 | TERMINODEPRUEBA";
+        Assert.Equal(Antes, await NoVersionadoAsync(e));
+
+        // Cargar no cambia nada visible; descartar tampoco deja rastro. La descripción vacía de PRB-0001 no se toma como un cambio.
+        var cambios = PaqueteC01("Marca renombrada", "Modelo renombrado", "Tipo renombrado", "false", string.Empty, "Parte dos corregida", Extras(true));
+        var v2 = await CargarAsync(e, admin, 2, cambios);
+        Assert.Equal("validada", v2.Propiedad("estado"));
+        Assert.Equal(Antes, await NoVersionadoAsync(e));
+        (await AccionAsync(e, admin, Id(v2), "descartar", new { version = 1, motivo = "Paquete de prueba descartado" })).Es(HttpStatusCode.OK);
+        Assert.Equal(Antes, await NoVersionadoAsync(e));
+
+        // Activar aplica todo junto: renombra, cambia el tipo y su padre, reactiva el alterno, crea el vínculo, el alterno y el sinónimo nuevos y cambia la opción del que ya estaba.
+        var v3 = await CargarAsync(e, admin, 2, cambios);
+        Assert.Equal(Antes, await NoVersionadoAsync(e));
+        (await AccionAsync(e, admin, Id(v3), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        const string Despues = "Marca renombrada/Modelo renombrado | Tipo renombrado/0/TIPO-PADRE | PRB0001=Parte uno,PRB0002=Parte dos corregida | equivalente:1,generica:1 | ALT0001:1,ALT0002:1 | OTRODEPRUEBA,TERMINODEPRUEBA";
+        Assert.Equal(Despues, await NoVersionadoAsync(e));
+
+        // Un «dependeDeMotor» vacío tampoco cambia lo guardado (sigue en falso), ni una descripción vacía.
+        var v4 = await CargarAsync(e, admin, 3, PaqueteC01("Marca renombrada", "Modelo renombrado", "Tipo renombrado", string.Empty, string.Empty, string.Empty, Extras(true)));
+        Assert.Equal("validada", v4.Propiedad("estado"));
+        (await AccionAsync(e, admin, Id(v4), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        Assert.Equal(Despues, await NoVersionadoAsync(e));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_213_C_01_un_tipo_propio_puede_pasar_a_un_padre_nuevo_que_viene_despues_en_el_archivo()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var v1 = await CargarAsync(e, admin, 1, PaqueteC01("Marca de prueba", "Modelo de prueba", "Tipo de prueba", "true", "Parte uno", "Parte dos"));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+
+        // TIPO-PRUEBA ya existe y va antes que TIPO-NUEVO, su padre, que se crea en esta misma carga.
+        var v2 = await CargarAsync(e, admin, 2, Zip([
+            Csv("marcas.csv", "clave,nombre\nMARCA-PRUEBA,Marca de prueba\nmarca-prueba,Otra marca de prueba\n"),
+            Csv("modelos.csv", "marca,clave,nombre\nMARCA-PRUEBA,MODELO-PRUEBA,Modelo de prueba\n"),
+            Csv("configuraciones.csv", "marca,modelo,anio,motor,region\nMARCA-PRUEBA,MODELO-PRUEBA,2020,Motor de prueba A,MX\n"),
+            Csv("tiposParte.csv", "clave,nombre,nivel,padre,dependeDeMotor\ntipo-prueba,Otro tipo de prueba,tipo,,true\nTIPO-PRUEBA,Tipo de prueba,tipo,TIPO-NUEVO,true\nTIPO-NUEVO,Tipo nuevo de prueba,categoria,,true\n"),
+            Csv("partes.csv", "numero,tipoParte,marcaParte,descripcion\nPRB-0001,TIPO-PRUEBA,,Parte uno\nPRB-0002,TIPO-PRUEBA,,Parte dos\n"),
+            Csv("aplicaciones.csv", Cabecera + Fila("PRB-0001")),
+            Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\nPRB-0001,PRB-0002,equivalente,Fuente de prueba,\n")]));
+        Assert.Equal("validada", v2.Propiedad("estado"));
+        const string Padre = "SELECT IFNULL(p.clave, '-') FROM aut_tipo_parte t LEFT JOIN aut_tipo_parte p ON p.id = t.padre_id WHERE t.clave = 'TIPO-PRUEBA'";
+        Assert.Equal("-", await e.ConsultarEscalarAsync<string>(Padre));
+        (await AccionAsync(e, admin, Id(v2), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        Assert.Equal("TIPO-NUEVO", await e.ConsultarEscalarAsync<string>(Padre));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_005_el_mismo_concepto_con_otras_mayusculas_o_con_otro_de_sus_codigos_es_una_fila_repetida()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var unidad = await e.UnidadAsync(admin);
+        (await e.ConceptoAsync(admin, unidad, "CON-1", extra: new { codigos = new[] { new { codigo = "SEC-PRUEBA", tipo = "secundario" }, new { codigo = "BAR-PRUEBA", tipo = "barras" } } })).Es(HttpStatusCode.Created);
+
+        var r = await CargarAsync(e, admin, 1, Paquete(
+            Fila("PRB-0001"), extras:
+            [
+                Csv("vinculos.csv", "codigoConcepto,numeroParte,tipoOpcion\nCON-1,PRB-0001,original\ncon-1,PRB-0001,original\nSEC-PRUEBA,PRB-0001,generica\nBAR-PRUEBA,PRB-0001,equivalente\n"),
+                Csv("numerosAlternos.csv", "codigoConcepto,numero\nCON-1,ALT-0001\ncon-1,alt 0001\nSEC-PRUEBA,ALT0001\nBAR-PRUEBA,Alt-0001\n"),
+            ]));
+
+        Assert.Equal("conErrores", r.Propiedad("estado"));
+        var errores = r.Cuerpo.GetProperty("errores").EnumerateArray().Select(x => (x.GetProperty("seccion").GetString(), x.GetProperty("codigo").GetString())).ToList();
+        Assert.Equal(3, errores.Count(x => x is ("vinculos", "aut.paquete.fila_repetida")));
+        Assert.Equal(3, errores.Count(x => x is ("numerosAlternos", "aut.paquete.fila_repetida")));
+        Assert.Equal(6, errores.Count);
     }
 }

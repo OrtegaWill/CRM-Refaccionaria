@@ -185,7 +185,8 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
                         Error(seccion, f, "dependeDeMotor", ErroresAutomotriz.PaqueteValorNoValido, "Valores: true, false.");
                     }
 
-                    tipos[clave] = depende ?? true;
+                    // DEC-213 (C-01): vacío no cambia lo guardado; solo un tipo nuevo toma «true» por omisión.
+                    tipos[clave] = f.Valor("dependeDeMotor").Length == 0 ? await DependeAsync("x.clave = @a", ct, ("@a", clave)) ?? true : depende ?? true;
                     return clave;
                 }
 
@@ -228,7 +229,10 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
         }
     }
 
-    /// <summary>El código de CAT del concepto de la fila, si existe, está activo y es un producto (<c>aut.paquete.concepto_no_existe</c>).</summary>
+    /// <summary>
+    /// El concepto de la fila, si existe, está activo y es un producto (<c>aut.paquete.concepto_no_existe</c>). Devuelve su identificador para la llave de repetidos:
+    /// CAT admite el mismo concepto con otras mayúsculas, por su código secundario o por el de barras (BR-AUT-005).
+    /// </summary>
     private async Task<string?> ConceptoAsync(string seccion, FilaDePaquete f, CancellationToken ct)
     {
         var codigo = Texto(seccion, f, "codigoConcepto", 100, true);
@@ -237,13 +241,13 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
             return null;
         }
 
-        if (await conceptos.BuscarPorCodigoAsync(empresa, codigo, ct) is not { Estado: not "inactivo", Tipo: "producto" })
+        if (await conceptos.BuscarPorCodigoAsync(empresa, codigo, ct) is not { Estado: not "inactivo", Tipo: "producto" } concepto)
         {
             Error(seccion, f, "codigoConcepto", ErroresAutomotriz.PaqueteConceptoNoExiste, "CAT no tiene un producto activo con ese código.");
             return null;
         }
 
-        return codigo;
+        return concepto.Id.ToString();
     }
 
     /// <summary>La parte de referencia (número normalizado y marca de la parte) existe en el paquete o en el catálogo visible.</summary>
@@ -466,7 +470,7 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
 
     private async Task<bool?> DependeAsync(string condicion, CancellationToken ct, params (string, object?)[] p)
     {
-        var r = await sql.ListarAsync("SELECT x.depende_de_motor FROM aut_tipo_parte x WHERE " + SqlDeAutomotriz.Visible("x") + " AND " + condicion + " LIMIT 1", l => l.GetInt32(0) != 0, ct, [.. p, ("@e", empresa)]);
+        var r = await sql.ListarAsync("SELECT x.depende_de_motor FROM aut_tipo_parte x WHERE " + SqlDeAutomotriz.Visible("x") + " AND " + condicion + " ORDER BY (x.empresa_id IS NULL) LIMIT 1", l => l.GetInt32(0) != 0, ct, [.. p, ("@e", empresa)]);
         return r.Count == 0 ? null : r[0];
     }
 }
@@ -524,7 +528,7 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
             case LectorDePaquete.Marcas:
                 foreach (var f in s.Filas)
                 {
-                    await SimpleAsync(s.Nombre, "aut_marca_vehiculo", "clave = @k", [("@k", f.Valor("clave"))], f.Valor("nombre"), "clave, nombre", "@k, @nm", ct);
+                    await SimpleAsync(s.Nombre, "aut_marca_vehiculo", "marca", "clave = @k", [("@k", f.Valor("clave"))], f.Valor("nombre"), "clave, nombre", "@k, @nm", ct);
                 }
 
                 break;
@@ -532,7 +536,7 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
                 foreach (var f in s.Filas)
                 {
                     var marca = await IdAsync("aut_marca_vehiculo x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("marca")));
-                    await SimpleAsync(s.Nombre, "aut_modelo_vehiculo", "marca_id = @ma AND clave = @k", [("@ma", marca), ("@k", f.Valor("clave"))], f.Valor("nombre"), "marca_id, clave, nombre", "@ma, @k, @nm", ct);
+                    await SimpleAsync(s.Nombre, "aut_modelo_vehiculo", "modelo", "marca_id = @ma AND clave = @k", [("@ma", marca), ("@k", f.Valor("clave"))], f.Valor("nombre"), "marca_id, clave, nombre", "@ma, @k, @nm", ct);
                 }
 
                 break;
@@ -606,6 +610,7 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
     private void Contar(string seccion, string clave) => resumen[seccion][clave]++;
 
     // Vínculos, números alternos y sinónimos no se versionan: crear o dejar igual por su llave natural, y reactivar lo desactivado (la versión nueva no los retira).
+    // DEC-213 (C-01): al cargar solo se cuentan y se guardan en aut_version_pendiente; activar los aplica (AplicarPendientesAsync) y descartar no los toca.
     private async Task<Guid> ConceptoAsync(string codigo, CancellationToken ct) =>
         (await conceptos.BuscarPorCodigoAsync(Empresa, codigo, ct))?.Id ?? throw new InvalidOperationException("El paquete validado trae un concepto que ya no existe.");
 
@@ -616,50 +621,37 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         return IdAsync("aut_parte_referencia x WHERE {V} AND x.numero_normalizado = @n AND x.marca_parte_clave = @m", ct, ("@n", normalizado), ("@m", marca));
     }
 
-    private async Task ReactivarOContarAsync(string seccion, string tabla, (Guid Id, bool Activo, string? Tipo) actual, string? tipoNuevo, CancellationToken ct)
-    {
-        if (actual.Activo && (tipoNuevo is null || tipoNuevo == actual.Tipo))
-        {
-            Contar(seccion, "sinCambio");
-            return;
-        }
+    private void Contar(string seccion, (Guid Id, bool Activo, string? Tipo) actual, string? tipoNuevo) =>
+        Contar(seccion, actual == default ? "creados" : actual.Activo && (tipoNuevo is null || tipoNuevo == actual.Tipo) ? "sinCambio" : "actualizados");
 
-        var tipo = tipoNuevo is null ? string.Empty : ", tipo_opcion = @t";
-        _ = await sql.EjecutarAsync($"UPDATE {tabla} SET activo = 1{tipo}, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", actual.Id), ("@t", tipoNuevo)));
-        Contar(seccion, "actualizados");
-    }
+    /// <summary>Guarda un cambio de lo no versionado para aplicarlo al activar (DEC-213, C-01). Un valor nulo no cambia el guardado.</summary>
+    private Task<int> PendienteAsync(string tabla, Guid fila, CancellationToken ct, Guid? concepto = null, Guid? parte = null, Guid? tipo = null, Guid? padre = null,
+        string? texto = null, string? normalizado = null, string? nivel = null, bool? depende = null, string? opcion = null) =>
+        sql.EjecutarAsync(
+            "INSERT INTO aut_version_pendiente (id, version_catalogo_id, tabla, fila_id, concepto_id, parte_referencia_id, tipo_parte_id, padre_id, texto, normalizado, nivel, depende_de_motor, tipo_opcion) "
+            + "VALUES (@id, @v, @t, @f, @c, @p, @tp, @pa, @tx, @n, @nv, @d, @o)",
+            ct, ("@id", identificadores.Nuevo()), ("@v", carga.Id), ("@t", tabla), ("@f", fila), ("@c", concepto), ("@p", parte), ("@tp", tipo), ("@pa", padre), ("@tx", texto), ("@n", normalizado),
+            ("@nv", nivel), ("@d", depende), ("@o", opcion));
 
     private async Task VinculoAsync(FilaDePaquete f, CancellationToken ct)
     {
         var (concepto, parte, tipo) = (await ConceptoAsync(f.Valor("codigoConcepto"), ct), await ParteAsync(f, "numeroParte", ct), f.Valor("tipoOpcion"));
-        var actual = (await sql.ListarAsync("SELECT id, activo, tipo_opcion FROM aut_vinculo_concepto WHERE concepto_id = @c AND parte_referencia_id = @p", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)l.GetString(2)), ct, ("@c", concepto), ("@p", parte))).Primero();
-        if (actual != default)
-        {
-            await ReactivarOContarAsync(LectorDePaquete.Vinculos, "aut_vinculo_concepto", actual, tipo, ct);
-            return;
-        }
-
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO aut_vinculo_concepto (id, empresa_id, concepto_id, parte_referencia_id, tipo_opcion, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @c, @p, @t, 1, {Utiles.ValoresDeCreacion})",
-            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@c", concepto), ("@p", parte), ("@t", tipo)));
-        Contar(LectorDePaquete.Vinculos, "creados");
+        var actual = (await sql.ListarAsync(
+            "SELECT id, activo, tipo_opcion FROM aut_vinculo_concepto WHERE empresa_id = @e AND concepto_id = @c AND parte_referencia_id = @p", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)l.GetString(2)), ct,
+            ("@e", Empresa), ("@c", concepto), ("@p", parte))).Primero();
+        Contar(LectorDePaquete.Vinculos, actual, tipo);
+        _ = await PendienteAsync("vinculo", identificadores.Nuevo(), ct, concepto: concepto, parte: parte, opcion: tipo);
     }
 
     private async Task AlternoAsync(FilaDePaquete f, CancellationToken ct)
     {
         var concepto = await ConceptoAsync(f.Valor("codigoConcepto"), ct);
         var normalizado = NormalizadorNumeroParte.Normalizar(f.Valor("numero"));
-        var actual = (await sql.ListarAsync("SELECT id, activo FROM aut_numero_alterno WHERE concepto_id = @c AND numero_normalizado = @n", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)null), ct, ("@c", concepto), ("@n", normalizado))).Primero();
-        if (actual != default)
-        {
-            await ReactivarOContarAsync(LectorDePaquete.NumerosAlternos, "aut_numero_alterno", actual, null, ct);
-            return;
-        }
-
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO aut_numero_alterno (id, empresa_id, concepto_id, numero, numero_normalizado, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @c, @nu, @n, 1, {Utiles.ValoresDeCreacion})",
-            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@c", concepto), ("@nu", f.Valor("numero")), ("@n", normalizado)));
-        Contar(LectorDePaquete.NumerosAlternos, "creados");
+        var actual = (await sql.ListarAsync(
+            "SELECT id, activo FROM aut_numero_alterno WHERE empresa_id = @e AND concepto_id = @c AND numero_normalizado = @n", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)null), ct,
+            ("@e", Empresa), ("@c", concepto), ("@n", normalizado))).Primero();
+        Contar(LectorDePaquete.NumerosAlternos, actual, null);
+        _ = await PendienteAsync("alterno", identificadores.Nuevo(), ct, concepto: concepto, texto: f.Valor("numero"), normalizado: normalizado);
     }
 
     private async Task SinonimoAsync(FilaDePaquete f, CancellationToken ct)
@@ -669,17 +661,8 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         var destino = esParte ? await ParteAsync(f, "numeroParte", ct) : await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("tipoParte")));
         var actual = (await sql.ListarAsync(
             "SELECT id, activo FROM aut_sinonimo WHERE empresa_id = @e AND termino_normalizado = @t AND destino_clave = @d", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)null), ct, ("@e", Empresa), ("@t", normalizado), ("@d", destino))).Primero();
-        if (actual != default)
-        {
-            await ReactivarOContarAsync(LectorDePaquete.Sinonimos, "aut_sinonimo", actual, null, ct);
-            return;
-        }
-
-        var columna = esParte ? "parte_referencia_id" : "tipo_parte_id";
-        _ = await sql.EjecutarAsync(
-            $"INSERT INTO aut_sinonimo (id, empresa_id, termino, termino_normalizado, {columna}, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @t, @n, @d, 1, {Utiles.ValoresDeCreacion})",
-            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@t", f.Valor("termino")), ("@n", normalizado), ("@d", destino)));
-        Contar(LectorDePaquete.Sinonimos, "creados");
+        Contar(LectorDePaquete.Sinonimos, actual, null);
+        _ = await PendienteAsync("sinonimo", identificadores.Nuevo(), ct, parte: esParte ? destino : null, tipo: esParte ? null : destino, texto: f.Valor("termino"), normalizado: normalizado);
     }
 
     private static string? Vacio(string v) => v.Length == 0 ? null : v;
@@ -691,8 +674,8 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         return r.Count > 0 ? r[0] : throw new InvalidOperationException("El paquete validado trae una referencia que ya no existe.");
     }
 
-    /// <summary>Marca, modelo: crea la fila de la empresa si no existe (ni propia ni de la plataforma) y cambia el nombre solo de la propia.</summary>
-    private async Task SimpleAsync(string seccion, string tabla, string llave, (string, object?)[] llaveParametros, string nombre, string columnas, string valores, CancellationToken ct)
+    /// <summary>Marca, modelo: crea la fila de la empresa si no existe (ni propia ni de la plataforma); el nombre nuevo de la propia se aplica al activar (DEC-213).</summary>
+    private async Task SimpleAsync(string seccion, string tabla, string pendiente, string llave, (string, object?)[] llaveParametros, string nombre, string columnas, string valores, CancellationToken ct)
     {
         var actual = (await sql.ListarAsync(
             $"SELECT x.id, x.nombre, x.empresa_id FROM {tabla} x WHERE {SqlDeAutomotriz.Visible("x")} AND x.{llave.Replace(" AND ", " AND x.", StringComparison.Ordinal)} ORDER BY (x.empresa_id IS NULL) LIMIT 1",
@@ -706,7 +689,7 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         }
         else if (actual.Item3 is not null && actual.Item2 != nombre)
         {
-            _ = await sql.EjecutarAsync($"UPDATE {tabla} SET nombre = @nm, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@nm", nombre), ("@id", actual.Item1)));
+            _ = await PendienteAsync(pendiente, actual.Item1, ct, texto: nombre);
             Contar(seccion, "actualizados");
         }
         else
@@ -736,27 +719,30 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
         Contar(LectorDePaquete.Configuraciones, "creados");
     }
 
+    /// <summary>
+    /// Tipos de parte: el nuevo se crea al cargar (con su padre), porque las partes y aplicaciones de la versión lo referencian. El cambio de uno propio (nombre, nivel,
+    /// padre, depende del motor) se aplica al activar, y un «dependeDeMotor» o un «padre» vacíos no cambian lo guardado (DEC-213, C-01).
+    /// </summary>
     private async Task TiposAsync(SeccionDePaquete s, CancellationToken ct)
     {
+        var creados = new List<FilaDePaquete>();
+        var propios = new List<(FilaDePaquete Fila, Guid Id, string Nombre, string Nivel, bool Depende, Guid? Padre)>();
         foreach (var f in s.Filas)
         {
-            var depende = ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor")) ?? true;
             var actual = (await sql.ListarAsync(
-                $"SELECT x.id, x.nombre, x.nivel, x.depende_de_motor, x.empresa_id FROM aut_tipo_parte x WHERE {SqlDeAutomotriz.Visible("x")} AND x.clave = @k ORDER BY (x.empresa_id IS NULL) LIMIT 1",
-                l => (Id: l.GetGuid(0), Nombre: l.GetString(1), Nivel: l.GetString(2), Depende: l.GetInt32(3) != 0, Propia: !l.IsDBNull(4)), ct, ("@e", Empresa), ("@k", f.Valor("clave")))).Primero();
+                $"SELECT x.id, x.nombre, x.nivel, x.depende_de_motor, x.empresa_id, x.padre_id FROM aut_tipo_parte x WHERE {SqlDeAutomotriz.Visible("x")} AND x.clave = @k ORDER BY (x.empresa_id IS NULL) LIMIT 1",
+                l => (Id: l.GetGuid(0), Nombre: l.GetString(1), Nivel: l.GetString(2), Depende: l.GetInt32(3) != 0, Propia: !l.IsDBNull(4), Padre: Lectura.GuidONulo(l, 5)), ct, ("@e", Empresa), ("@k", f.Valor("clave")))).Primero();
             if (actual == default)
             {
                 _ = await sql.EjecutarAsync(
                     $"INSERT INTO aut_tipo_parte (id, empresa_id, clave, nombre, nivel, depende_de_motor, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @k, @nm, @nv, @d, {Utiles.ValoresDeCreacion})", ct,
-                    origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@k", f.Valor("clave")), ("@nm", f.Valor("nombre")), ("@nv", f.Valor("nivel")), ("@d", depende)));
+                    origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@k", f.Valor("clave")), ("@nm", f.Valor("nombre")), ("@nv", f.Valor("nivel")), ("@d", ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor")) ?? true)));
                 Contar(s.Nombre, "creados");
+                creados.Add(f);
             }
-            else if (actual.Propia && (actual.Nombre != f.Valor("nombre") || actual.Nivel != f.Valor("nivel") || actual.Depende != depende))
+            else if (actual.Propia)
             {
-                _ = await sql.EjecutarAsync(
-                    $"UPDATE aut_tipo_parte SET nombre = @nm, nivel = @nv, depende_de_motor = @d, {Utiles.AsignacionDeCambio} WHERE id = @id", ct,
-                    origen.Con(("@nm", f.Valor("nombre")), ("@nv", f.Valor("nivel")), ("@d", depende), ("@id", actual.Id)));
-                Contar(s.Nombre, "actualizados");
+                propios.Add((f, actual.Id, actual.Nombre, actual.Nivel, actual.Depende, actual.Padre));
             }
             else
             {
@@ -764,11 +750,27 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
             }
         }
 
-        foreach (var f in s.Filas.Where(f => f.Valor("padre").Length > 0))
+        foreach (var f in creados.Where(f => f.Valor("padre").Length > 0))
         {
             var padre = await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("padre")));
-            _ = await sql.EjecutarAsync(
-                "UPDATE aut_tipo_parte SET padre_id = @p WHERE empresa_id = @e AND clave = @k AND (padre_id IS NULL OR padre_id <> @p)", ct, ("@p", padre), ("@e", Empresa), ("@k", f.Valor("clave")));
+            _ = await sql.EjecutarAsync("UPDATE aut_tipo_parte SET padre_id = @p WHERE empresa_id = @e AND clave = @k", ct, ("@p", padre), ("@e", Empresa), ("@k", f.Valor("clave")));
+        }
+
+        // Los propios van al final: su padre puede ser un tipo nuevo que viene más abajo en el archivo.
+        foreach (var (f, id, nombre, nivel, dependeActual, padreActual) in propios)
+        {
+            var depende = ValidadorDePaquete.Booleano(f.Valor("dependeDeMotor"));
+            var vacio = f.Valor("dependeDeMotor").Length == 0;
+            var padre = f.Valor("padre").Length == 0 ? (Guid?)null : await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("padre")));
+            if (nombre != f.Valor("nombre") || nivel != f.Valor("nivel") || (!vacio && dependeActual != depende) || (padre is not null && padre != padreActual))
+            {
+                _ = await PendienteAsync("tipoParte", id, ct, padre: padre, texto: f.Valor("nombre"), nivel: f.Valor("nivel"), depende: vacio ? null : depende);
+                Contar(s.Nombre, "actualizados");
+            }
+            else
+            {
+                Contar(s.Nombre, "sinCambio");
+            }
         }
     }
 
@@ -788,9 +790,10 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
                 origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@nu", f.Valor("numero")), ("@n", normalizado), ("@m", Vacio(marca)), ("@d", descripcion), ("@t", tipo)));
             Contar(LectorDePaquete.Partes, "creados");
         }
-        else if (actual.Propia && actual.Descripcion != descripcion)
+        else if (actual.Propia && descripcion is not null && actual.Descripcion != descripcion)
         {
-            _ = await sql.EjecutarAsync($"UPDATE aut_parte_referencia SET descripcion = @d, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@d", descripcion), ("@id", actual.Id)));
+            // DEC-213 (C-01): la descripción nueva se aplica al activar; una vacía no borra la que había.
+            _ = await PendienteAsync("parte", actual.Id, ct, texto: descripcion);
             Contar(LectorDePaquete.Partes, "actualizados");
         }
         else
@@ -930,6 +933,47 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
                 $"UPDATE {t.Tabla} x JOIN aut_version_marca m ON m.fila_id = x.id AND m.version_catalogo_id = @v AND m.tabla = '{t.Marca}' AND m.accion = 'actualizada' "
                 + $"SET x.nota = m.nueva_nota, x.fuente = m.nueva_fuente{revision}, x.actualizado_en = @ahora, x.actualizado_por = @u, x.version = x.version + 1", ct, origen.Con(("@v", versionId)));
         }
+    }
+
+    /// <summary>
+    /// Al activar (DEC-213, C-01): lo no versionado que la carga guardó en <c>aut_version_pendiente</c>. Nombres, tipo de parte y descripción cambian la fila propia
+    /// (un campo nulo no cambia nada); vínculos, alternos y sinónimos reactivan y ajustan el que ya existe por su llave natural, o se crean. Todo con la empresa de la sesión.
+    /// </summary>
+    public static async Task AplicarPendientesAsync(ComandosSql sql, Guid versionId, Guid empresa, (string, object?)[] origen, CancellationToken ct)
+    {
+        var p = origen.Con(("@v", versionId), ("@e", empresa));
+        const string Cambio = "x.actualizado_en = @ahora, x.actualizado_por = @u, x.version = x.version + 1";
+        static string Union(string pendiente, string llave = "p.fila_id = x.id") => $" x JOIN aut_version_pendiente p ON p.version_catalogo_id = @v AND p.tabla = '{pendiente}' AND {llave} SET ";
+
+        _ = await sql.EjecutarAsync("UPDATE aut_marca_vehiculo" + Union("marca") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_modelo_vehiculo" + Union("modelo") + $"x.nombre = p.texto, {Cambio} WHERE x.empresa_id = @e", ct, p);
+        _ = await sql.EjecutarAsync(
+            "UPDATE aut_tipo_parte" + Union("tipoParte")
+            + $"x.nombre = IFNULL(p.texto, x.nombre), x.nivel = IFNULL(p.nivel, x.nivel), x.depende_de_motor = IFNULL(p.depende_de_motor, x.depende_de_motor), x.padre_id = IFNULL(p.padre_id, x.padre_id), {Cambio} WHERE x.empresa_id = @e",
+            ct, p);
+        _ = await sql.EjecutarAsync("UPDATE aut_parte_referencia" + Union("parte") + $"x.descripcion = IFNULL(p.texto, x.descripcion), {Cambio} WHERE x.empresa_id = @e", ct, p);
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE aut_vinculo_concepto" + Union("vinculo", "p.concepto_id = x.concepto_id AND p.parte_referencia_id = x.parte_referencia_id")
+            + $"x.activo = 1, x.tipo_opcion = p.tipo_opcion, {Cambio} WHERE x.empresa_id = @e AND (x.activo = 0 OR x.tipo_opcion <> p.tipo_opcion)", ct, p);
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO aut_vinculo_concepto (id, empresa_id, concepto_id, parte_referencia_id, tipo_opcion, activo, {Utiles.ColumnasDeCreacion}) "
+            + $"SELECT p.fila_id, @e, p.concepto_id, p.parte_referencia_id, p.tipo_opcion, 1, {Utiles.ValoresDeCreacion} FROM aut_version_pendiente p WHERE p.version_catalogo_id = @v AND p.tabla = 'vinculo' "
+            + "AND NOT EXISTS (SELECT 1 FROM aut_vinculo_concepto x WHERE x.empresa_id = @e AND x.concepto_id = p.concepto_id AND x.parte_referencia_id = p.parte_referencia_id)", ct, p);
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE aut_numero_alterno" + Union("alterno", "p.concepto_id = x.concepto_id AND p.normalizado = x.numero_normalizado") + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO aut_numero_alterno (id, empresa_id, concepto_id, numero, numero_normalizado, activo, {Utiles.ColumnasDeCreacion}) "
+            + $"SELECT p.fila_id, @e, p.concepto_id, p.texto, p.normalizado, 1, {Utiles.ValoresDeCreacion} FROM aut_version_pendiente p WHERE p.version_catalogo_id = @v AND p.tabla = 'alterno' "
+            + "AND NOT EXISTS (SELECT 1 FROM aut_numero_alterno x WHERE x.empresa_id = @e AND x.concepto_id = p.concepto_id AND x.numero_normalizado = p.normalizado)", ct, p);
+
+        const string Sinonimo = "p.normalizado = x.termino_normalizado AND IFNULL(p.tipo_parte_id, p.parte_referencia_id) = x.destino_clave";
+        _ = await sql.EjecutarAsync("UPDATE aut_sinonimo" + Union("sinonimo", Sinonimo) + $"x.activo = 1, {Cambio} WHERE x.empresa_id = @e AND x.activo = 0", ct, p);
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO aut_sinonimo (id, empresa_id, termino, termino_normalizado, tipo_parte_id, parte_referencia_id, activo, {Utiles.ColumnasDeCreacion}) "
+            + $"SELECT p.fila_id, @e, p.texto, p.normalizado, p.tipo_parte_id, p.parte_referencia_id, 1, {Utiles.ValoresDeCreacion} FROM aut_version_pendiente p WHERE p.version_catalogo_id = @v AND p.tabla = 'sinonimo' "
+            + $"AND NOT EXISTS (SELECT 1 FROM aut_sinonimo x WHERE x.empresa_id = @e AND {Sinonimo})", ct, p);
     }
 
     /// <summary>Descartar: lo que la versión creó queda retirado y lo que cerró o reabrió vuelve a su estado anterior. No se borra nada.</summary>

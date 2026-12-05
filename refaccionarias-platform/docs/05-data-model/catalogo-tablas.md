@@ -231,6 +231,7 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 | `aut_cerrojo` | Cerrojo por empresa para las reglas que miran varias filas a la vez (por ejemplo, ciclos de sustitución) | E | E1 | construida (`aut/0001`) |
 | `aut_version_error` | Errores por fila de una carga de catálogo | E | E1 | construida (`aut/0001`) |
 | `aut_version_marca` | Lo que una versión hizo a cada aplicación o referencia cruzada, para descartarla sin borrado físico | E | E1 | construida (`aut/0001`) |
+| `aut_version_pendiente` | Lo no versionado de un paquete (vínculos, alternos, sinónimos, nombres, tipo de parte y descripción) que se aplica al activar (DEC-213) | E | E1 | construida (`aut/0003`) |
 
 ## TAL
 

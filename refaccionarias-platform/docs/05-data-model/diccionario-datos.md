@@ -71,6 +71,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `aut_version_catalogo.estado` | `cargando`, `incompleta`, `conErrores`, `validada`, `activa`, `reemplazada`, `descartada` |
 | `aut_version_marca.accion` | `creada`, `cerrada`, `reabierta`, `actualizada`, `sinCambio` |
 | `aut_version_marca.tabla` | `aplicacion`, `referencia` |
+| `aut_version_pendiente.tabla` | `marca`, `modelo`, `tipoParte`, `parte`, `vinculo`, `alterno`, `sinonimo` |
 | `aut_vinculo_concepto.tipo_opcion` | `original`, `equivalente`, `generica` |
 | `cat_codigo.tipo` | `barras`, `secundario` |
 | `cat_equivalencia.direccion` | `bidireccional`, `direccional` |
@@ -1216,6 +1217,25 @@ Restricciones: única (alcance_clave, activa_clave); única (alcance_clave, nume
 | `nueva_fuente` | varchar(200) | No |  |
 
 Restricciones: única (version_catalogo_id, tabla, fila_id); valores: `tabla IN ('aplicacion', 'referencia')`; valores: `accion IN ('creada', 'cerrada', 'reabierta', 'actualizada', 'sinCambio')`.
+
+**`aut_version_pendiente`** (`aut/0003`; DEC-213, C-01). Sin `empresa_id`: se llega por su versión. Se aplica al activar; un campo nulo no cambia el valor guardado.
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `version_catalogo_id` | id | Sí |  |
+| `tabla` | varchar(20) | Sí |  |
+| `fila_id` | id | Sí | Fila que cambia, o id con que se creará |
+| `concepto_id` | id | No |  |
+| `parte_referencia_id` | id | No |  |
+| `tipo_parte_id` | id | No |  |
+| `padre_id` | id | No |  |
+| `texto` | varchar(500) | No | Nombre, descripción, número o término |
+| `normalizado` | varchar(100) | No |  |
+| `nivel` | varchar(20) | No |  |
+| `depende_de_motor` | lógico | No |  |
+| `tipo_opcion` | varchar(20) | No |  |
+
+Restricciones: única (version_catalogo_id, tabla, fila_id); valores: `tabla IN ('marca', 'modelo', 'tipoParte', 'parte', 'vinculo', 'alterno', 'sinonimo')`.
 
 **`aut_marca_vehiculo`** (`aut/0001`)
 
