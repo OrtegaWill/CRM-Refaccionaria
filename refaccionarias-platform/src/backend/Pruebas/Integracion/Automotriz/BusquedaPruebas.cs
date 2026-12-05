@@ -307,4 +307,79 @@ public sealed class BusquedaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal("numeroAlterno", porAlterno.Cuerpo.GetProperty("datos")[0].GetProperty("coincidencia").GetString());
         Assert.Equal("parteReferencia", porParte.Cuerpo.GetProperty("datos")[0].GetProperty("coincidencia").GetString());
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_AUT_002_con_texto_y_vehiculo_sin_motor_se_avisa_que_falta_el_motor()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var s = await EscenaAsync(e);
+        var concepto = (await e.ConceptoAsync(s.Admin, s.Unidad, "PRB-MOT")).Propiedad("id");
+        var parte = await e.ParteAsync("PRB-0600", "PRB0600", s.TipoMotor);
+        (await e.PublicarAsync("/api/v1/aut/vinculos", s.Admin, new { conceptoId = concepto, parteReferenciaId = parte, tipoOpcion = "original" })).Es(HttpStatusCode.Created);
+        // Solo aplica a la configuración con motor.
+        _ = await e.AplicacionDirectaAsync(parte, s.Configuracion, s.TipoMotor, Empresa);
+
+        var sinMotor = await e.ObtenerAsync($"/api/v1/aut/busqueda?q=PRB0600&configuracionId={s.ConfiguracionSinMotor}", s.Admin);
+        var porVehiculo = await e.ObtenerAsync($"/api/v1/aut/configuraciones/{s.ConfiguracionSinMotor}/partes", s.Admin);
+        var conMotor = await e.ObtenerAsync($"/api/v1/aut/busqueda?q=PRB0600&configuracionId={s.Configuracion}", s.Admin);
+        var sinVehiculo = await e.ObtenerAsync("/api/v1/aut/busqueda?q=PRB0600", s.Admin);
+
+        sinMotor.Es(HttpStatusCode.OK);
+        Assert.Equal("sinAplicacion", Dato(sinMotor.Cuerpo, "PRB-MOT").GetProperty("compatibilidad").GetString());
+        foreach (var r in new[] { sinMotor, porVehiculo })
+        {
+            var aviso = Assert.Single(r.Cuerpo.GetProperty("avisos").EnumerateArray());
+            Assert.Equal("aut.motor_requerido", aviso.GetProperty("codigo").GetString());
+            Assert.Equal(s.TipoMotor.ToString(), Assert.Single(aviso.GetProperty("tipoParteIds").EnumerateArray()).GetString());
+        }
+
+        Assert.Empty(conMotor.Cuerpo.GetProperty("avisos").EnumerateArray());
+        Assert.Empty(sinVehiculo.Cuerpo.GetProperty("avisos").EnumerateArray());
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task DEC_127_un_concepto_inactivo_no_se_ofrece_como_sustituto_ni_en_la_busqueda_ni_en_la_ficha()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var s = await EscenaAsync(e);
+        // Sustitución por referencia cruzada (A → B) y por el estado del concepto en CAT (C → D); B y D quedan inactivos.
+        var (a, _) = await PiezaAsync(s, "PRB-A", "PRB-0700", "PRB0700", "original");
+        var (b, _) = await PiezaAsync(s, "PRB-B", "PRB-0701", "PRB0701", "original");
+        var (c, _) = await PiezaAsync(s, "PRB-C", "PRB-0710", "PRB0710", "original");
+        var (d, _) = await PiezaAsync(s, "PRB-D", "PRB-0711", "PRB0711", "original");
+        (await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", s.Admin, new { numeroOrigen = "PRB-0700", numeroDestino = "PRB-0701", tipo = "sustitucion", fuente = "Fuente de prueba" })).Es(HttpStatusCode.Created);
+        (await e.ReemplazarAsync($"/api/v1/cat/conceptos/{c}", s.Admin, new { estado = "sustituido", sustitutoId = d, version = 1 })).Es(HttpStatusCode.OK);
+        (await e.PublicarAsync($"/api/v1/cat/conceptos/{b}/desactivar", s.Admin, new { motivo = "Concepto de prueba retirado", version = 1 })).Es(HttpStatusCode.OK);
+        (await e.PublicarAsync($"/api/v1/cat/conceptos/{d}/desactivar", s.Admin, new { motivo = "Concepto de prueba retirado", version = 1 })).Es(HttpStatusCode.OK);
+
+        foreach (var (id, codigo, numero) in new[] { (a, "PRB-A", "PRB0700"), (c, "PRB-C", "PRB0710") })
+        {
+            var busqueda = await e.ObtenerAsync($"/api/v1/aut/busqueda?q={numero}", s.Admin);
+            var ficha = await e.ObtenerAsync($"/api/v1/aut/partes/{id}/ficha", s.Admin);
+
+            Assert.Equal([codigo], Codigos(busqueda.Cuerpo));
+            Assert.False(Dato(busqueda.Cuerpo, codigo).TryGetProperty("sustituto", out _), busqueda.Texto);
+            ficha.Es(HttpStatusCode.OK);
+            Assert.False(ficha.Cuerpo.TryGetProperty("sustitutoVigente", out _), ficha.Texto);
+        }
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_AUT_003_con_regla_de_ceros_la_ficha_halla_las_referencias_escritas_con_los_ceros()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var s = await EscenaAsync(e);
+        await e.EjecutarAsync($"INSERT INTO aut_regla_normalizacion (id, empresa_id, marca_parte, tipo_regla, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{Empresa}'), 'Marca ceros', 'quitarCerosIzquierda', UTC_TIMESTAMP(3))");
+        var concepto = (await e.ConceptoAsync(s.Admin, s.Unidad, "PRB-CEROS")).Propiedad("id");
+        var parte = await e.ParteAsync("00123", "123", s.Tipo, marca: "Marca ceros");
+        (await e.PublicarAsync("/api/v1/aut/vinculos", s.Admin, new { conceptoId = concepto, parteReferenciaId = parte, tipoOpcion = "original" })).Es(HttpStatusCode.Created);
+        _ = await PiezaAsync(s, "PRB-ALTERNATIVA", "PRB-0800", "PRB0800", "equivalente");
+        (await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", s.Admin, new { numeroOrigen = "00123", numeroDestino = "PRB-0800", tipo = "sustitucion", fuente = "Fuente de prueba" })).Es(HttpStatusCode.Created);
+
+        var ficha = await e.ObtenerAsync($"/api/v1/aut/partes/{concepto}/ficha", s.Admin);
+
+        ficha.Es(HttpStatusCode.OK);
+        Assert.Equal("PRB-ALTERNATIVA", Assert.Single(ficha.Cuerpo.GetProperty("alternativas").EnumerateArray()).GetProperty("codigo").GetString());
+        Assert.Equal("PRB-ALTERNATIVA", ficha.Cuerpo.GetProperty("sustitutoVigente").GetProperty("codigo").GetString());
+    }
 }

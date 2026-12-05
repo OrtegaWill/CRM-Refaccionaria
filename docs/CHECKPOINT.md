@@ -1,5 +1,25 @@
 # Punto de control del proyecto
 
+## Mañana del 5 de diciembre, corte 7:42 a.m. (sesión coordinador)
+
+- **Órdenes vigentes:** DEC-215 hasta las 8:00; orden de Ortega de máxima capacidad hasta las 8:45. Siguiente iteración IT-350; siguiente decisión DEC-219.
+- **Integrado:** PR 144 a 183. **En CI:** 184 (IT-305), 185 (IT-293), 186 (IT-328), 187 (IT-347), 188 (IT-302).
+- **En fila:** scratchpad `fila.sh` (20 ramas revisadas). **En curso:** IT-342, IT-348 (ciclo 2), IT-349.
+- **En cola:** IT-343 (sobre IT-334), IT-344 (sobre IT-309).
+- **Para Ortega:** `docs/aprobaciones-dec-215.md`, `docs/hallazgos/2026-12-05-resumen-abiertos.md`, hojas `docs/hoja-decisiones-2026-12-05.md` (H-01 a H-27) y `-manana.md` (H-28 a H-45), `docs/guia-prueba-pos.md`, `docs/preparacion-instalacion-prueba.md`.
+- **Altos sin programar:** anticipos A1 (H-45), consultas-pos C1, pruebas-fragiles F-1.
+
+## Noche del 4 al 5 de diciembre, corte 6:25 a.m. (sesión coordinador)
+
+- **Órdenes vigentes:** DEC-215 hasta las 8:00 del 5; orden de Ortega de máxima capacidad en paralelo hasta las 8:45 (después, nada nuevo por esa orden). Resumen de la mañana a las 7:47. Siguiente iteración IT-332; siguiente decisión DEC-219.
+- **Integrado:** PR 144 a 179 y las iteraciones de solo documentos hasta IT-323.
+- **En CI:** PR 180 (IT-310) y 181 (IT-303).
+- **Revisadas, en fila para subir (scratchpad `fila.sh`):** IT-304, 293, 309, 292 (se integra solo con CI en verde), 320, 319, 321, 322, 325, 324, 326.
+- **En curso o en revisión:** IT-302 (revisión), 305, 318, 327, 328, 329, 330 (sobre 324), 331.
+- **Pendientes:** `docs/pendientes-e1-2026-12-05.md`; hallazgos nuevos en `docs/hallazgos/2026-12-05-{teclado,teclado-2,idempotencia,permisos-bitacora,actualizacion,sesiones-terminales}.md`. CAT H4 y H8 esperan a IT-302.
+- **Guía de prueba del POS:** `docs/guia-prueba-pos.md`, paquete de la corrida 47508831639 (`b72ef2e7`), vence el 8 de diciembre.
+- **Lección:** el MySQL compartido se reinició por memoria (L65); y el scratchpad es compartido: cada agente usa su subcarpeta.
+
 ## Sesión nueva en marcha (2026-12-03, 10:00 p.m.)
 
 Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Controles programados; ventana al 0 %, semana 79 %, servidor libre. PR 82 en CI (integración). Lanzados: IT-092 corrección 1 (CP-FIS-81 y CP-FIS-70; falta el encargo 2: aviso de 24 h y menores), IT-085 (taller K8, Opus) y revisión de IT-098. Ficha IT-099 escrita (espera fila). Siguiente número: IT-100.
