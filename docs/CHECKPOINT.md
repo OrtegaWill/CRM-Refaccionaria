@@ -1,5 +1,13 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: DEC-227, delegación hasta las 9:00 p.m.
+
+- Ver la decisión para el alcance. Siguiente decisión DEC-228.
+
+## 5 de diciembre: DEC-226 y SC-027 (enmiendas H-46 y H-39)
+
+- Aprobadas; se programan con el segundo y tercer programador (6 ramas o menos en espera), aplicando antes los documentos. Siguiente decisión DEC-227; siguiente iteración IT-356.
+
 ## 5 de diciembre: DEC-225, Ola 1 escalonada en marcha
 
 - Programadores: IT-354 (prueba de usuarios y grupo «modulos») e IT-353 (H-48; después H-45 como IT-355). Un agente redacta la propuesta de enmiendas H-46 y H-39. Segundo y tercer programador con 6 ramas o menos en espera.
