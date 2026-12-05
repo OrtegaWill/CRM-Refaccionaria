@@ -1125,6 +1125,75 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     });
   });
 
+  describe('IT-328 T1, diseño §7 y FR-POS-009: el Enter del campo «Cantidad» devuelve el foco', () => {
+    async function enCantidad(texto: string) {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+      campo.focus();
+      escribir(campo, texto);
+      await asentar(m.f);
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      return { m, campo };
+    }
+
+    it('cantidad válida: el foco vuelve a la búsqueda y la lectura siguiente entra como código', async () => {
+      const { m, campo } = await enCantidad('3');
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+      await escanear(m, 'COD-002');
+      expect(campo.value).toBe('3');
+      const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+      expect(carrito.lineas().map((l) => [l.codigo, l.cantidad])).toEqual([
+        ['COD-001', 3],
+        ['COD-002', 1],
+      ]);
+    });
+
+    it('cantidad inválida: el foco se queda y el texto queda seleccionado para sobrescribirlo', async () => {
+      const { campo } = await enCantidad('1,5');
+      expect(document.activeElement).toBe(campo);
+      expect([campo.selectionStart, campo.selectionEnd]).toEqual([0, 3]);
+    });
+  });
+
+  describe('IT-328 T5, diseño §7: responder «no» a una confirmación devuelve el foco a la búsqueda', () => {
+    const responderQueNo = async (m: M) => {
+      expect(capa().contains(document.activeElement)).toBe(true);
+      pulsar('Escape', document.activeElement as HTMLElement);
+      await asentar(m.f);
+    };
+
+    it('«Cancelar venta» y Esc', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const b = boton(m.el, 'Cancelar venta') as HTMLButtonElement;
+      b.focus();
+      b.click();
+      await asentar(m.f);
+      await responderQueNo(m);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+    });
+
+    it('«Dejar en espera sin el contexto» y Esc', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const carrito = (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+      carrito.contexto.set({ texto: 'unidad ficticia' } as never);
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      (document.activeElement as HTMLElement).blur();
+      pulsar('F8');
+      await asentar(m.f);
+      await responderQueNo(m);
+      m.ctl.expectNone(`${POS}/ventas-espera`);
+      expect(document.activeElement).toBe(campoDeBusqueda(m));
+    });
+  });
+
   describe('IT-243 A4, NFR-USA-04: la pantalla dice por qué no se cobra', () => {
     const motivo = (m: M) => m.el.querySelector('[data-motivo-sin-cobro]')?.textContent ?? '';
 
