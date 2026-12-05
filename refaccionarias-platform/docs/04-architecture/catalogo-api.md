@@ -135,7 +135,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/cat/categorias`, `/marcas`, `/unidades`, `/impuestos` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
 | `/cat/listas-precio` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.consultar`; escritura `cat.precio.administrar` |
 | `/cat/precios` | `GET`, `POST`; `POST /cambio-masivo`; `POST /{id}/cancelar` (no hay `PUT`: un precio no se edita, se cancela y se crea otro) | `cat.precio.consultar`; escritura `cat.precio.administrar` |
-| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar` |
+| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar`; `PUT` exige además `cat.precio.administrar` con alcance de empresa (DEC-209, IT-215) |
 | `/cat/importaciones` | `POST` (archivo, `simular`); `GET`; `GET /{id}`; `GET /plantilla` | `cat.producto.administrar` |
 | `/aut/vehiculos/marcas`, `/modelos`, `/configuraciones` | `GET` en cascada | `cat.producto.consultar` |
 | `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
@@ -222,6 +222,8 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/fis/globales` | `GET /propuesta`; `POST` (periodo), `GET`. Además `GET /fis/documentos-sin-comprobante` | `fis.global.emitir` |
 | `/fis/cola` | `GET`; `POST /reanudar` | `fis.comprobante.consultar`; reanudar, `fis.emisor.administrar` |
 | `/fis/emisor`, `/fis/sucursal`, certificados, claves y catálogos | Lista completa en §10 | Ver §10 |
+
+**Público en general sin datos fiscales (A-P3, DEC-209, IT-214).** `PUT /fis/receptores/{id}` sobre el público en general responde 422 `fis.receptor.publico_en_general`; revisar, facturar y sustituir lo tratan como sin datos aunque exista una fila anterior. Antes de encender `fis`: buscar comprobantes del público con RFC no genérico en `pendiente` (se descartan) o `porConfirmar` (los decide una persona).
 
 **Factura a quien la pide (D-06, IT-183; SPEC-FIS-001 §6.1).** `POST /fis/comprobantes`, `/revisar` y `/{id}/sustituir` admiten `receptorTerceroId` solo cuando el cliente de la venta es el público en general; en venta nominal, 422 `fis.receptor.no_es_el_cliente`; tercero ajeno o inexistente, 404. Sustituir sin receptor conserva el del original. El mismo `comprobanteId` con otro receptor responde 409 (`BR-FIS-002`, o `ya_registrado` si ese comprobante ya no ampara).
 
@@ -618,7 +620,7 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/conceptos/{id}/equivalencias` | `cat.producto.administrar` | Sí |
 | PUT | `/conceptos/{id}/equivalencias/{equivalenciaId}` | `cat.producto.administrar` | Sí |
 | GET | `/margenes-minimos` | `cat.costo.consultar` | No |
-| PUT | `/margenes-minimos` | `cat.costo.consultar` | Sí |
+| PUT | `/margenes-minimos` | `cat.costo.consultar` y `cat.precio.administrar` (empresa) | Sí |
 | POST | `/importaciones` | `cat.producto.administrar` | Sí |
 | GET | `/importaciones/plantilla` | `cat.producto.administrar` | No |
 | GET | `/importaciones` | `cat.producto.administrar` | No |

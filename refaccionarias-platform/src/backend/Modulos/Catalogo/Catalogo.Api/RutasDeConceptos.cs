@@ -35,7 +35,8 @@ internal static class RutasDeConceptos
         grupo.MapPut("/conceptos/{id:guid}/equivalencias/{equivalenciaId:guid}", EditarEquivalenciaAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/margenes-minimos", ListarMargenesAsync).ConPermiso(PermisosDeCatalogo.CostoConsultar);
-        grupo.MapPut("/margenes-minimos", FijarMargenAsync).ConPermiso(PermisosDeCatalogo.CostoConsultar).Idempotente().WithMetadata(limite);
+        // Vale para toda la empresa (DEC-209, H2): además del costo, que comprueba el caso de uso, exige administrar precios con alcance de empresa.
+        grupo.MapPut("/margenes-minimos", FijarMargenAsync).ConPermiso(PermisosDeCatalogo.PrecioAdministrar).Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, ConsultarConceptos caso, CancellationToken ct)

@@ -53,7 +53,8 @@ Rutas que además existen en el código (`Catalogo.Api/Rutas*.cs`) y faltaban en
 | Clasificaciones, detalle e impuestos | `GET /cat/categorias/{id}`, `/marcas/{id}`, `/unidades/{id}`; `GET`, `POST /cat/impuestos`; `GET`, `PUT /cat/impuestos/{id}`; las lecturas de clasificaciones | `cat.producto.consultar` (lectura), `cat.producto.administrar` |
 | Listas y precios, lectura y cancelación | `GET /cat/listas-precio`, `/listas-precio/{id}`, `/precios` | `cat.precio.consultar` |
 | | `POST /cat/precios/{id}/cancelar` | `cat.precio.administrar` |
-| Margen mínimo | `GET`, `PUT /cat/margenes-minimos` | `cat.costo.consultar` |
+| Margen mínimo | `GET /cat/margenes-minimos` | `cat.costo.consultar` |
+| | `PUT /cat/margenes-minimos` | `cat.costo.consultar` y además `cat.precio.administrar` con alcance de empresa (DEC-209) |
 | Importaciones, plantilla y lista | `GET /cat/importaciones/plantilla`; `GET /cat/importaciones` | `cat.producto.administrar` |
 
 ### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
@@ -72,7 +73,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **428 (DEC-116 punto 3, BR-CORE-004):** un precio **bajo el costo de referencia** exige autorización con la acción `cat.precio.autorizar`, en `POST /cat/precios` y en el cambio masivo; se repite la petición con `autorizacionId` (SPEC-CORE-002). El 428 no revela el costo ni el margen. Un precio bajo el **margen mínimo** solo genera advertencia. Los descuentos y el margen de la venta se resuelven en VEN (BR-VEN-005 y 006).
 - **Sin borrado:** no existe `DELETE` de concepto, lista ni precio (BR-CAT-004; los precios pasados no se editan). Un `DELETE` responde 405.
 - **Núcleo sin giro (regla dura 2):** nada de este contrato es automotriz. La compatibilidad, las aplicaciones y las referencias cruzadas son de AUT; CAT solo ofrece el punto de extensión `IFuenteBusqueda`.
-- **Costo y margen (§9):** `costoReferencia`, el margen mínimo y los avisos que revelan el costo solo se devuelven a quien tiene `cat.costo.consultar`. Sin ese permiso los campos se omiten del objeto (no vienen en `null`). Escribirlos exige el mismo permiso: sin él, 403 `core.permiso.denegado`.
+- **Costo y margen (§9):** `costoReferencia`, el margen mínimo y los avisos que revelan el costo solo se devuelven a quien tiene `cat.costo.consultar`. Sin ese permiso los campos se omiten del objeto (no vienen en `null`). Escribirlos exige el mismo permiso: sin él, 403 `core.permiso.denegado`. El margen mínimo vale para toda la empresa: cambiarlo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 
 **Conceptos** (`cat.producto.consultar` para leer; `cat.producto.administrar` para escribir)
 - **Objeto:** `{ id, tipo: "producto"|"servicio"|"concepto", codigo, nombre, descripcion, categoriaId, marcaId, unidadMedidaId, manejaExistencias, costoReferencia, estado: "activo"|"descontinuado"|"sustituido"|"inactivo", sustitutoId, codigos: [ { id, codigo, tipo: "barras"|"secundario" } ], servicio: { precioMinimo, duracionEstimada }, impuestoIds: [id], version, creadoEn }`.
@@ -154,7 +155,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`GET /cat/importaciones/{id}?pagina&tamano`:** el mismo objeto; `errores` se pagina (`pagina`, `tamano` aplican a esa lista). `GET /cat/importaciones?pagina&tamano` lista las importaciones sin `errores` (la ruta no está en §5, duda 17).
 - **Sin duplicar:** la fila existente se identifica por el `codigo` interno y se actualiza (DEC-115 punto 6); su `tipo` no cambia.
 
-**Permisos de CAT** (los declara el módulo, como en IT-018): `cat.producto.consultar`, `cat.producto.administrar`, `cat.precio.consultar`, `cat.precio.administrar`, `cat.costo.consultar`, `cat.precio.autorizar`. Administrar el catálogo y los precios y autorizar exigen alcance de empresa.
+**Permisos de CAT** (los declara el módulo, como en IT-018): `cat.producto.consultar`, `cat.producto.administrar`, `cat.precio.consultar`, `cat.precio.administrar`, `cat.costo.consultar`, `cat.precio.autorizar`. Administrar el catálogo y los precios y autorizar exigen alcance de empresa; por eso un permiso de sucursal no cambia el margen mínimo (DEC-209).
 
 **Dudas para el coordinador**
 1. **Estado de aprobación:** el encabezado dice «Aprobada» (DEC-111), pero la tabla de §13 sigue en «Pendiente». — **Resuelta:** DEC-115 (9).
@@ -200,7 +201,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 ## 9. Seguridad
 
-El costo de referencia y el margen exigen `cat.costo.consultar`. Los cambios de precio quedan en bitácora con valor anterior y nuevo.
+El costo de referencia y el margen exigen `cat.costo.consultar`; cambiar el margen mínimo, además, `cat.precio.administrar` con alcance de empresa (DEC-209). Los cambios de precio quedan en bitácora con valor anterior y nuevo.
 
 ## 10. Pruebas
 
