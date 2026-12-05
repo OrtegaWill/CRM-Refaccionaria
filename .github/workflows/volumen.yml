@@ -1,0 +1,105 @@
+name: volumen
+
+# IT-306 (condición C8; NFR-REN-03, CP-CAT-52): pruebas de volumen y rendimiento, cada semana y a pedido. En las demás
+# corridas salen sin medir porque no tienen las variables PLATAFORMA_VOLUMEN_*. Datos ficticios; sin secretos.
+# Integracion/Fiscal/ queda fuera de este flujo (ficha IT-306).
+# Los tiempos son de una máquina compartida de GitHub: orientan, no son la aceptación en el equipo de la sucursal.
+# Una prueba de volumen nueva se agrega a la matriz: aquí no entra sola.
+# Las acciones van fijadas por el SHA completo, como en backend.yml.
+
+on:
+  # 23 11 UTC del domingo son las 5:23 a.m. de Monterrey.
+  schedule:
+    - cron: '23 11 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: volumen-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+  RAIZ: refaccionarias-platform/src/backend
+  PLATAFORMA_VOLUMEN_AUT: "1"
+  PLATAFORMA_VOLUMEN_CIERRES: "1"
+  PLATAFORMA_VOLUMEN_COM: "1"
+  PLATAFORMA_VOLUMEN_CRM: "1"
+  PLATAFORMA_VOLUMEN_HISTORIAL: "1"
+  PLATAFORMA_VOLUMEN_IMPORTACION: "1"
+  PLATAFORMA_VOLUMEN_INV: "1"
+  PLATAFORMA_VOLUMEN_REN: "1"
+  PLATAFORMA_VOLUMEN_REP: "1"
+  PLATAFORMA_VOLUMEN_VEN: "1"
+  PLATAFORMA_VOLUMEN_VERIFICAR: "1"
+
+jobs:
+  volumen:
+    name: "Volumen: ${{ matrix.nombre }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        # Una clase por máquina: las cargas son grandes y medir junto a otra falsea los tiempos.
+        include:
+          - nombre: mostrador y catálogo
+            filtro: "FullyQualifiedName~Integracion.Rendimiento.VolumenDeMostradorPruebas"
+          - nombre: ventas, un millón de documentos
+            filtro: "FullyQualifiedName~Integracion.Ventas.ContratoYVolumenDeVentasPruebas"
+          - nombre: ventas, índice por fecha
+            filtro: "FullyQualifiedName~Integracion.Ventas.IndiceDeDocumentosPorFechaPruebas"
+          - nombre: ventas, cierres
+            filtro: "FullyQualifiedName~Integracion.Ventas.VolumenDeCierresPruebas"
+          - nombre: ventas, historial del cliente
+            filtro: "FullyQualifiedName~Integracion.Ventas.VolumenDeHistorialDelClientePruebas"
+          - nombre: caja, correcciones
+            filtro: "FullyQualifiedName~Integracion.Caja.VolumenDeCorreccionesPruebas"
+          - nombre: inventarios
+            filtro: "FullyQualifiedName~Integracion.Inventarios.VolumenPruebas"
+          - nombre: compras
+            filtro: "FullyQualifiedName~Integracion.Compras.ComprasVolumenPruebas"
+          - nombre: terceros, importación
+            filtro: "FullyQualifiedName~Integracion.Terceros.VolumenDeImportacionDeTercerosPruebas"
+          - nombre: crm
+            filtro: "FullyQualifiedName~Integracion.Crm.VolumenDeCrmPruebas"
+          - nombre: automotriz, búsqueda
+            filtro: "FullyQualifiedName~Integracion.Automotriz.VolumenDeBusquedaPruebas"
+          - nombre: automotriz, carga en segundo plano
+            filtro: "FullyQualifiedName~Integracion.Automotriz.VolumenDeCargaEnSegundoPlanoPruebas"
+          - nombre: reportes de ventas
+            filtro: "FullyQualifiedName~Integracion.Reportes.VolumenDeReportesPruebas"
+          # Esta medición vive en una clase compartida con las pruebas normales: se pide por el nombre del método.
+          - nombre: reportes de inventario, caja y cartera
+            filtro: "FullyQualifiedName~NFR_REN_06_con_volumen_cada_reporte_de_inventario_caja_y_cartera"
+          - nombre: reportes, exportación
+            filtro: "FullyQualifiedName~Integracion.Reportes.VolumenDeExportacionPruebas"
+          - nombre: verificación de datos
+            filtro: "FullyQualifiedName~Integracion.Verificacion.VolumenDeVerificacionPruebas"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release -warnaserror
+      # TreatNoTestsAsError: un filtro que ya no encuentra su prueba debe fallar, no pasar en verde.
+      - name: Medir
+        env:
+          FILTRO: ${{ matrix.filtro }}
+          PLATAFORMA_VOLUMEN_SALIDA: ${{ runner.temp }}/medidas-importacion.txt
+          PLATAFORMA_VOLUMEN_REP_SALIDA: ${{ runner.temp }}/medidas-exportacion.txt
+          PLATAFORMA_VOLUMEN_VERIFICAR_SALIDA: ${{ runner.temp }}/medidas-verificacion.txt
+        run: |
+          dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO" \
+            --logger "console;verbosity=detailed" -- RunConfiguration.TreatNoTestsAsError=true
+      - name: Mostrar las medidas anotadas en archivo
+        if: always()
+        run: |
+          for f in "$RUNNER_TEMP"/medidas-*.txt; do
+            if [ -f "$f" ]; then echo "== ${f##*/}"; cat "$f"; fi
+          done

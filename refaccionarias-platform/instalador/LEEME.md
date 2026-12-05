@@ -127,7 +127,7 @@ La lista queda en `pki/autoridad-local.nombres`. Cambiar la IP del servidor dent
 | Certificado del servidor (`pki/servidor.crt` y `servidor.pfx`) | 730 días desde que se emite | El instalador, **solo cuando se vuelve a correr** y faltan menos de 30 días (o ya venció, o cambió la dirección) |
 | Autoridad local (`pki/autoridad-local.crt`, la que confían las PCs) | 10 años | El instalador no la renueva |
 
-**No hay tarea programada que lo renueve (DEC-212, N-04, opción B).** Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad; el aviso dentro de la aplicación antes del vencimiento se programa aparte (IT-249). Si nadie corre el instalador, el certificado vence y las PCs dejan de abrir la aplicación con confianza. Anote la fecha en la agenda del responsable, unos días dentro de los últimos 30.
+**No hay tarea programada que lo renueve (DEC-212, N-04, opción B).** Cada corrida del instalador termina diciendo «Certificado del servidor vigente hasta el AAAA-MM-DD» y la fecha de la autoridad; el dato de vencimiento ya lo entrega `GET /core/respaldos/estado` (IT-268, en `main`); el aviso dentro de la aplicación antes del vencimiento aún no está construido en `main` (IT-249 es solo el plan de ese trabajo). Si nadie corre el instalador, el certificado vence y las PCs dejan de abrir la aplicación con confianza. Anote la fecha en la agenda del responsable, unos días dentro de los últimos 30.
 
 Consultar la fecha de vencimiento en el servidor (cambie la carpeta si no usa la de omisión):
 

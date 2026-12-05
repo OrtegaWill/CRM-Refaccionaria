@@ -37,7 +37,7 @@ Hoy: `historias-taller.md` marca **todas** «pendiente»; `historias-usuario.md`
 | US-VEN-012 | SPEC-VEN-003, SPEC-TAL-004 | Aprobada; contrato integrado (OC-05) | Su criterio completo (AC-VEN-10) se ve con el cierre del taller |
 | US-POS-007 | SPEC-TAL-004, SPEC-POS-001 | Aprobada | Insignia en caja: OC-26 |
 | US-TER-006 | SPEC-TER-001 (DEC-111; adelantada a E1, DEC-194) | Aprobada | Su avance se toma de `docs/estado.md` (no comprobado aquí) |
-| US-CAT-006 | SPEC-CAT-001 (DEC-111, DEC-116) | Aprobada, no lista | Falta aprobar el contrato de OC-33 (B3) |
+| US-CAT-006 | SPEC-CAT-001 (DEC-111, DEC-116) | Aprobada, no lista | Contrato de OC-33 aprobado (DEC-212, N-14); no se programa mientras siga DEC-182 |
 | US-AUT-006 | SPEC-AUT-001, SPEC-TER-001 | Aprobada en el modelo, pendiente de validar | DP-08; pregunta 1 del cliente |
 | US-FIS-006 | SPEC-FIS-001 (DEC-167: contra simulador) | Aprobada | PAC sin elegir (DP-15) |
 | US-CRM-004, US-REP-005 | SPEC-TAL-005 (DEC-209, D18) | Aprobadas | OC-29 a OC-32; DEC-182 |

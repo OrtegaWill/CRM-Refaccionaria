@@ -11,6 +11,24 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-312 (`app/inventarios/`).
+
+**2026-12-05:** IT-311 (matriz de trazabilidad).
+
+**2026-12-05:** en cola IT-308 (pantallas REP), IT-309 (REP servidor), IT-310 (CRM).
+
+**2026-12-05:** IT-306 (flujos nuevos `recorridos.yml` y `volumen.yml`), IT-307 (SPEC-VEN-001 a 003). En cola: IT-302 (CAT), IT-303 (AUT), IT-305 (recorridos).
+
+**2026-12-05:** IT-304 (módulo INV servidor).
+
+**2026-12-05:** IT-301 (documentos de TAL del expediente).
+
+**2026-12-05:** IT-300 (`instalador/`).
+
+**2026-12-05:** IT-298 (módulo COM servidor), IT-299 (`app/compras/` salvo `compra-formulario.*`).
+
+**2026-12-05:** IT-296 (`ventas/dialogos-venta.ts`, `ventas/turno-dialogos.ts`), IT-297 (`compras/compra-formulario.ts`).
+
 **2026-12-05, 04:50:** IT-292 (CORE archivos), IT-293 (FIN saldos iniciales y migración fin), IT-294 (`venta-mostrador`, `finanzas.tipos.ts`, `app/credito/`), IT-295 (matriz y LEEME del instalador).
 
 **2026-12-05, 04:40:** IT-291 (`app/ventas/regla-formulario.ts` y su spec).
