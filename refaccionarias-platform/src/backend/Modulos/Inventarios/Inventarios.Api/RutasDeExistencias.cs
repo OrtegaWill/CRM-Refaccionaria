@@ -22,18 +22,18 @@ internal static class RutasDeExistencias
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         const string Consultar = PermisosDeInventarios.ExistenciaConsultar;
 
-        grupo.MapGet("/saldos", ListarSaldosAsync).ConPermiso(Consultar);
-        grupo.MapGet("/movimientos", ListarMovimientosAsync).ConPermiso(Consultar);
+        grupo.MapGet("/saldos", ListarSaldosAsync).ConPermiso(Consultar).LecturaHistorica();
+        grupo.MapGet("/movimientos", ListarMovimientosAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/movimientos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarExistencias caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerMovimientoAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerMovimientoAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/movimientos", RegistrarMovimientoAsync).ConPermiso(PermisosDeInventarios.MovimientoRegistrar).Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/reservas", ListarReservasAsync).ConPermiso(Consultar);
+        grupo.MapGet("/reservas", ListarReservasAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/reservas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarExistencias caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerReservaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
+            RespuestasApi.Respuesta(http, await caso.ObtenerReservaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/reservas/{id:guid}/liberar", LiberarReservaAsync).ConPermiso(PermisosDeInventarios.ReservaLiberar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/negativos", ListarNegativosAsync).ConPermiso(Consultar);
-        grupo.MapGet("/valuacion", ValuarAsync).ConSesion();
+        grupo.MapGet("/valuacion", ValuarAsync).ConSesion().LecturaHistorica();
     }
 
     private static async Task<IResult> ListarSaldosAsync(HttpContext http, IContextoOperacion c, ConsultarExistencias caso, CancellationToken ct)

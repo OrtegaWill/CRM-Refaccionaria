@@ -20,17 +20,17 @@ internal static class RutasDeConteosYAjustes
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
 
-        grupo.MapGet("/conteos", ListarConteosAsync).ConSesion();
-        grupo.MapGet("/conteos/{id:guid}", ObtenerConteoAsync).ConSesion();
+        grupo.MapGet("/conteos", ListarConteosAsync).ConSesion().LecturaHistorica();
+        grupo.MapGet("/conteos/{id:guid}", ObtenerConteoAsync).ConSesion().LecturaHistorica();
         grupo.MapPost("/conteos", AbrirAsync).ConPermiso(PermisosDeInventarios.ConteoEjecutar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/conteos/{id:guid}/capturar", CapturarAsync).ConPermiso(PermisosDeInventarios.ConteoEjecutar).Idempotente().WithMetadata(new RequestSizeLimitAttribute(1024 * 1024));
         grupo.MapPost("/conteos/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeInventarios.ConteoEjecutar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/conteos/{id:guid}/cancelar", CancelarAsync).ConPermiso(PermisosDeInventarios.ConteoEjecutar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/conteos/{id:guid}/autorizar", AutorizarConteoAsync).ConPermiso(PermisosDeInventarios.AjusteAutorizar).Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/ajustes", ListarAjustesAsync).ConSesion();
+        grupo.MapGet("/ajustes", ListarAjustesAsync).ConSesion().LecturaHistorica();
         grupo.MapGet("/ajustes/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarAjustes caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
         grupo.MapPost("/ajustes", SolicitarAjusteAsync).ConPermiso(PermisosDeInventarios.AjusteSolicitar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/ajustes/{id:guid}/autorizar", AutorizarAjusteAsync).ConPermiso(PermisosDeInventarios.AjusteAutorizar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/ajustes/{id:guid}/rechazar", RechazarAjusteAsync).ConPermiso(PermisosDeInventarios.AjusteAutorizar).Idempotente().WithMetadata(limite);
