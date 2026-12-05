@@ -1,7 +1,8 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
-import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { ResultadoApi, conClave, httpConPlazo, llamarApi, parametros } from '../comun/llamar-api';
+import { type RutaDeSonda, sondarClave } from '../comun/sonda-de-clave';
 import { ENTORNO } from '../configuracion/entorno';
 import type { MotivoDeVentas } from './cotizaciones.tipos';
 import { MENSAJES_DEVOLUCION } from './devoluciones.mensajes';
@@ -34,7 +35,13 @@ const MENSAJES = { ...MENSAJES_VEN, ...MENSAJES_DEVOLUCION };
  */
 @Injectable({ providedIn: 'root' })
 export class DevolucionesServicio {
-  private readonly http = inject(HttpClient);
+  private readonly http = httpConPlazo();
+  /**
+   * Aplicar saldo a favor va **sin plazo** (O2 de la revisión de IT-267): no tiene diario ni sonda, y su diálogo, cerrado en
+   * «por confirmar» y abierto de nuevo, sale con otro `aplicacionId` y otra clave; un plazo vencido mientras el servidor
+   * sigue trabajando permitiría aplicar el saldo dos veces. Se espera la respuesta, como antes de IT-267.
+   */
+  private readonly httpSinPlazo = inject(HttpClient);
   private readonly entorno = inject(ENTORNO);
 
   private get ven(): string {
@@ -46,6 +53,11 @@ export class DevolucionesServicio {
 
   private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
     return llamarApi(p, MENSAJES);
+  }
+
+  /** Sonda de la clave (H8, DEC-214): la misma ruta y la misma clave, sin cuerpo. Ver `comun/sonda-de-clave.ts`. */
+  sondar(ruta: RutaDeSonda, clave: string): Promise<ResultadoApi<unknown>> {
+    return sondarClave(this.http, this.entorno.urlApi, ruta, clave);
   }
 
   /** Cuánto se devuelve y qué hace falta: lo calcula el servidor, la pantalla solo lo muestra. */
@@ -115,7 +127,7 @@ export class DevolucionesServicio {
     );
   }
 
-  /** 200: el pago negativo existe, **el dinero ya se devolvió** y no se devuelve de nuevo. 404: no se registró. */
+  /** 200: el pago negativo existe, **el dinero ya se devolvió**. 404 solo no basta para «no»: decide la sonda (SPEC-CORE-002 §5.1). */
   consultarPago(pagoId: string): Promise<ResultadoApi<{ readonly pagoId: string }>> {
     return this.llamar(this.http.get<{ pagoId: string }>(`${this.pos}/pagos/${seg(pagoId)}`));
   }
@@ -126,7 +138,7 @@ export class DevolucionesServicio {
     clave: string,
   ): Promise<ResultadoApi<SaldoFavorAplicado>> {
     return this.llamar(
-      this.http.post<SaldoFavorAplicado>(
+      this.httpSinPlazo.post<SaldoFavorAplicado>(
         `${this.ven}/documentos/${seg(documentoId)}/aplicar-saldo-favor`,
         c,
         conClave(clave),
