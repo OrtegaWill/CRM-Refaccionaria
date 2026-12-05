@@ -1128,6 +1128,19 @@ public sealed class RevertirSaldosIniciales(
 
         var autorizacion = exigida.Valor;
         var ahora = Utiles.Truncar(reloj.Ahora);
+        try
+        {
+            // Antes de cualquier efecto: si otra reversa con esta operación está en curso (de otra carga), la llave primaria hace esperar a esta.
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO fin_saldo_inicial_reversa_operacion (empresa_id, operacion_id, sucursal_id, carga_id, creado_en, creado_por) VALUES (@e, @op, @s, @carga, @ahora, @u)",
+                ct, ("@e", empresa), ("@op", operacionId), ("@s", actor.SucursalId), ("@carga", cargaId), ("@ahora", ahora), ("@u", actor.UsuarioId));
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            // La otra confirmó después de la consulta de arriba: se responde con su registro y todo lo de aquí, también la autorización usada, se revierte.
+            return (await RepetidaAsync(sesion, empresa, operacionId, ct))!;
+        }
+
         var origen = new OrigenDeOperacion(SaldosIniciales.OrigenDeReversa, operacionId);
         foreach (var cliente in clientes)
         {
@@ -1169,18 +1182,10 @@ public sealed class RevertirSaldosIniciales(
 
         if (partidaPedida is null)
         {
-            try
-            {
-                _ = await sql.EjecutarAsync(
-                    "UPDATE fin_saldo_inicial_carga SET estado = 'revertida', reversa_motivo_id = @m, reversa_autorizacion_id = @a, reversa_operacion_id = @op, revertida_en = @ahora, " + Utiles.AsignacionDeCambio
-                    + " WHERE id = @id AND empresa_id = @e",
-                    ct, Utiles.Origen(actor, reloj.Ahora).Con(("@m", motivoId), ("@a", autorizacion), ("@op", operacionId), ("@id", cargaId), ("@e", empresa)));
-            }
-            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
-            {
-                // Otra reversa de carga confirmó esta operación después de la consulta de arriba: se responde con su registro y todo lo de aquí se revierte.
-                return (await RepetidaAsync(sesion, empresa, operacionId, ct))!;
-            }
+            _ = await sql.EjecutarAsync(
+                "UPDATE fin_saldo_inicial_carga SET estado = 'revertida', reversa_motivo_id = @m, reversa_autorizacion_id = @a, reversa_operacion_id = @op, revertida_en = @ahora, " + Utiles.AsignacionDeCambio
+                + " WHERE id = @id AND empresa_id = @e",
+                ct, Utiles.Origen(actor, reloj.Ahora).Con(("@m", motivoId), ("@a", autorizacion), ("@op", operacionId), ("@id", cargaId), ("@e", empresa)));
         }
         else
         {
