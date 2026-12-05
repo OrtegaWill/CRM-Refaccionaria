@@ -137,6 +137,64 @@ public sealed class DanadosYUltimoCostoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task BR_COM_002_BR_CORE_004_DEC_217_la_autorizacion_queda_ligada_al_almacen_de_destino_resuelto()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var otroAlmacen = await e.AlmacenAsync(m.Admin, "VEN2", "vendible");
+        var (compra, linea) = await m.CompraAsync(10m, 5m, "FAC-D6");
+        var (recepcion, recepcionLinea) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        object Cuerpo(string? almacen, string? autorizacion = null) =>
+            new { recepcionId = recepcion, almacenId = almacen, autorizacionId = autorizacion, lineas = new[] { new { recepcionLineaId = recepcionLinea, compraLineaId = linea, cantidadRecibida = 12m, cantidadDanada = 0m } } };
+
+        // Se pide sin almacén: se resuelve el de la compra.
+        var pide = await m.RecibirAsync(m.Admin, compra, Cuerpo(null));
+        PideAutorizacion(pide, 2m);
+        var solicitud = pide.Propiedad("solicitudId")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.Autoriza, new { motivo = "Una caja traía más" })).Estado);
+
+        var cambiado = await m.RecibirAsync(m.Admin, compra, Cuerpo(otroAlmacen, solicitud));
+        Assert.True(cambiado.Codigo == "core.autorizacion.no_valida", cambiado.Texto);
+        Assert.Equal(0, await e.ContarAsync("inv_movimiento"));
+
+        // El mismo almacén dicho explícitamente es lo autorizado.
+        var pasa = await m.RecibirAsync(m.Admin, compra, Cuerpo(m.Almacen, solicitud));
+        Assert.True(pasa.Estado == HttpStatusCode.Created, pasa.Texto);
+        Assert.Equal(12m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task C_02_con_una_linea_excedida_por_buenas_y_otra_por_danadas_el_titulo_es_recibir_mas_de_lo_comprado()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var destino = await DanadosAUnAlmacenAsync(m);
+        var (compra, porBuenas, porDanadas) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        var alta = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new
+        {
+            compraId = compra,
+            proveedorId = m.Proveedor,
+            documentoProveedor = "FAC-D7",
+            almacenId = m.Almacen,
+            lineas = new[] { MarcoDeCompras.LineaDeCompra(porBuenas, m.Producto, 10m, 5m), MarcoDeCompras.LineaDeCompra(porDanadas, m.Producto, 10m, 5m) },
+        });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+
+        var pide = await m.RecibirAsync(m.Admin, compra.ToString(), new
+        {
+            recepcionId = Guid.CreateVersion7(),
+            lineas = new[]
+            {
+                new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = porBuenas, cantidadRecibida = 12m, cantidadDanada = 0m, almacenDanadosId = destino },
+                new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = porDanadas, cantidadRecibida = 8m, cantidadDanada = 3m, almacenDanadosId = destino },
+            },
+        });
+        PideAutorizacion(pide, 3m);
+        var solicitud = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", m.Autoriza);
+        Assert.Equal("Recibir más de lo comprado", solicitud.Propiedad("descripcion"));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task C_02_dos_recepciones_de_danadas_a_la_vez_no_acumulan_de_mas()
     {
         var m = await MarcoAsync();

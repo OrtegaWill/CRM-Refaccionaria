@@ -222,7 +222,7 @@ Integración: recepción total; parcial con pendiente; de más con y sin autoriz
 
 Salen de construir las pantallas (IT-038). **Prevalecen** sobre los contratos detallados de COM-001 y FIN-001.
 
-1. **Recibir de más:** una autorización por recepción, como `autorizacionId` en la raíz, ligada a la huella de las líneas excedidas (igual que DEC-137).
+1. **Recibir de más:** una autorización por recepción, como `autorizacionId` en la raíz, ligada a la huella de las líneas excedidas (igual que DEC-137) y al almacén de destino (ver «Precisión: huella y título de la autorización de recibir de más»).
 2. **Motivo** de una corrección de recepción: catálogo `motivos`, tipo `correccionRecepcion`.
 3. **Recepción inmediata:** cada línea recibida usa el `lineaId` de la compra nueva como `compraLineaId`.
 4. **Identificador repetido:** 409 `com.recepcion.ya_registrada`, `com.compra.ya_registrada` o `com.devolucion.ya_registrada`, con el `id` al nivel del error.
@@ -256,6 +256,11 @@ Se suma a «Recibir de más (BR-COM-002)» de §5.1. Aplica solo con `com.danado
 - **Ejemplo:** compra de 10; 8 buenas y 3 dañadas piden autorizar 1; 8 y 2 pasan, y las 2 buenas que faltan entran sin autorización. Tras dos recepciones de 4 dañadas, otras 4 piden autorizar 2.
 - Lo dañado sigue sin reducir lo pendiente (duda N2). La corrección solo va hacia menos y no cambia.
 - (DEC-216, IT-271) `GET /com/compras/{id}` manda `danadosDestino` (`soloDiferencia`, también sin valor, o `noVendible`, de la sucursal de la sesión); la pantalla avisa el exceso con la misma regla antes de enviar. El aviso solo informa: decide el servidor.
+
+## Precisión: huella y título de la autorización de recibir de más (DEC-217, IT-279)
+
+- La huella incluye el **almacén de destino ya resuelto** (el de la recepción; si falta, el de la compra; si tampoco, el único vendible activo). Omitirlo o mandarlo explícito no cambia la huella; cambiar de almacén con una autorización ya aprobada responde 422 `core.autorizacion.no_valida`. Con lo dañado entrando a inventario sigue incluyendo además lo que dice C-02.
+- Título de la solicitud: «Recibir de más por mercancía dañada» cuando en todas las líneas excedidas las buenas solas no pasan de lo pendiente; en cualquier otro caso, también si se mezclan, «Recibir más de lo comprado». El título es texto: no forma parte de la huella.
 
 ## Precisión: lectura con el módulo apagado (DEC-212, IT-271)
 

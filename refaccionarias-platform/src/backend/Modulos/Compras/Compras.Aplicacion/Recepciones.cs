@@ -190,7 +190,8 @@ public sealed class RecibirCompras(
         var excedidas = calculo.Where(c => c.Excedida).ToList();
         if (excedidas.Count > 0)
         {
-            var huellaDeExcedidas = string.Join(';', excedidas.OrderBy(c => c.Linea.CompraLineaId).Select(c =>
+            // El almacén ya resuelto (DEC-217): omitirlo o mandarlo explícito da la misma huella; cambiar de almacén pide otra autorización.
+            var huellaDeExcedidas = $"{almacenId.Value}|" + string.Join(';', excedidas.OrderBy(c => c.Linea.CompraLineaId).Select(c =>
                 $"{c.Linea.CompraLineaId}:{Utiles.Texto(c.Linea.Recibida)}:{Utiles.Texto(c.Exceso)}:{Utiles.Texto(c.Previa)}"
                 + (danadosANoVendible ? $":{Utiles.Texto(c.Linea.Danada)}:{Utiles.Texto(c.DanadaPrevia)}:{(destinoDeDanados.TryGetValue(c.Linea.RecepcionLineaId, out var a) ? a : null)}" : string.Empty)));
             var documento = Utiles.IdentificadorDe("com.recepcion|" + recepcionId + "|" + huellaDeExcedidas);
