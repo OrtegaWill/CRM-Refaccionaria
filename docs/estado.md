@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-05:** IT-306 (flujos nuevos `recorridos.yml` y `volumen.yml`), IT-307 (SPEC-VEN-001 a 003). En cola: IT-302 (CAT), IT-303 (AUT), IT-305 (recorridos).
+
 **2026-12-05:** IT-304 (módulo INV servidor).
 
 **2026-12-05:** IT-301 (documentos de TAL del expediente).
