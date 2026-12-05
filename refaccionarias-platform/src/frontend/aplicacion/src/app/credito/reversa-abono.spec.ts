@@ -2,6 +2,7 @@ import type { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import type { Abono } from '@nucleo/finanzas';
 import { anotarCobro } from '@nucleo/pos';
 import type { Pestana } from '@nucleo/comun/pestana';
 import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
@@ -453,5 +454,12 @@ describe('Entrada del diario de una reversa (IT-285)', () => {
     expect(a).toBe(entradaDeReversa('0190a1b2-0000-7000-8000-000000000001', 'ana'));
     expect(a).not.toBe(entradaDeReversa('0190a1b2-0000-7000-8000-000000000001', 'beto'));
     expect(a).not.toBe(entradaDeReversa('0190a1b2-0000-7000-8000-000000000002', 'ana'));
+  });
+});
+
+describe('Contrato del abono', () => {
+  it('IT-294, SPEC-FIN-001 §5.1: `Abono.version` es obligatoria en el tipo; si vuelve a ser opcional, no compila', () => {
+    const obligatoria: undefined extends Abono['version'] ? false : true = true;
+    expect(obligatoria).toBe(true);
   });
 });

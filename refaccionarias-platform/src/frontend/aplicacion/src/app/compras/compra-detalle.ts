@@ -32,6 +32,7 @@ import {
   RefSuperposicion,
   SuperposicionServicio,
 } from '@ui';
+import { OpcionSelector, Selector } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import {
   aCantidad,
@@ -50,6 +51,7 @@ import {
   PREGUNTA_DE_DESCARTE,
 } from '../inventarios/captura-sesion';
 import { AlmacenesDeInv } from '../inventarios/almacenes.servicio';
+import { SelectorAlmacen } from '../inventarios/selector-almacen';
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { ColaDeLectura } from '../ventas/cola-de-lectura';
@@ -66,6 +68,7 @@ import {
   consultaDeRegistroDe,
   esYaRegistrada,
 } from './operacion';
+import { conCorrecciones } from './recepcion-vigente';
 import { PERMISOS_COM } from './permisos';
 
 type Modo = 'ver' | 'recibir';
@@ -87,7 +90,7 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
  */
 @Component({
   selector: 'app-compra-detalle',
-  imports: [Aviso, Boton, Campo, Insignia, AvisoOperacion, Lecturas],
+  imports: [Aviso, Boton, Campo, Insignia, AvisoOperacion, Lecturas, Selector, SelectorAlmacen],
   template: `
     <div class="formulario">
       @if (error(); as e) {
@@ -182,6 +185,25 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
               recepción quedó registrada. Puedes recibir, pero no cierres ni recargues la pantalla
               si algo falla.
             </ui-aviso>
+          }
+          @if (veAlmacenes()) {
+            <div class="herramientas" data-almacenes>
+              <app-selector-almacen
+                etiqueta="Almacén de destino"
+                marcador="El de la compra o el único vendible"
+                [deshabilitado]="op.ocupada"
+                [(valor)]="almacenId"
+              />
+              @if (c.danadosDestino === 'noVendible') {
+                <ui-selector
+                  etiqueta="Almacén de lo dañado"
+                  marcador="El definido para lo dañado"
+                  [opciones]="almacenesDeDanados()"
+                  [deshabilitado]="op.ocupada"
+                  [(valor)]="almacenDanadosId"
+                />
+              }
+            </div>
           }
           <form
             class="formulario"
@@ -443,6 +465,15 @@ export class CompraDetalle {
   protected readonly recibida = signal<Record<string, string>>({});
   protected readonly danada = signal<Record<string, string>>({});
   protected readonly codigo = signal('');
+  /** Sin elegir, no viajan: el servidor resuelve el destino (SPEC-COM-001 §5.1). */
+  protected readonly almacenId = signal<string | null>(null);
+  protected readonly almacenDanadosId = signal<string | null>(null);
+  protected readonly almacenesDeDanados = computed<OpcionSelector[]>(() =>
+    this.almacenes
+      .activos()
+      .filter((a) => a.tipo === 'noVendible')
+      .map((a) => ({ valor: a.id, etiqueta: `${a.clave} · ${a.nombre}` })),
+  );
   protected readonly errorCodigo = signal<string | null>(null);
   protected readonly aviso = signal<string | null>(null);
   private readonly campoCodigo = viewChild('campoCodigo', { read: ElementRef });
@@ -468,6 +499,7 @@ export class CompraDetalle {
   protected readonly puedeDevolver = this.permiso(PERMISOS_COM.devolver);
   /** El costo y los importes los manda el servidor solo con `cat.costo.consultar`: sin él, ni columnas. */
   protected readonly conCosto = this.permiso(PERMISOS_COM.costo);
+  protected readonly veAlmacenes = this.permiso(PERMISOS_COM.consultarAlmacenes);
 
   protected etiqueta = (e: Compra['estado']) => ETIQUETA_DE_COMPRA[e];
   protected tono = (e: Compra['estado']) => TONO_DE_COMPRA[e];
@@ -502,6 +534,7 @@ export class CompraDetalle {
       this.modo.set('ver');
       this.recibida.set({});
       this.danada.set({});
+      this.vaciarAlmacenes();
       this.codigo.set('');
       vaciarCampo(this.campoCodigo());
       this.aviso.set(null);
@@ -584,12 +617,18 @@ export class CompraDetalle {
     }
     this.recibida.set({});
     this.danada.set({});
+    this.vaciarAlmacenes();
     this.codigo.set('');
     this.aviso.set(null);
     this.errorModo.set(null);
     this.error.set(null);
     this.modo.set('recibir');
     this.enfocarCodigo();
+  }
+
+  private vaciarAlmacenes(): void {
+    this.almacenId.set(null);
+    this.almacenDanadosId.set(null);
   }
 
   private enfocarCodigo(): void {
@@ -630,6 +669,8 @@ export class CompraDetalle {
     const c = this.compra();
     if (!c || this.ocupado() || this.op.ocupada || this.cola.ocupada()) return;
     const lineas: LineaDeRecepcionNueva[] = [];
+    const almacenId = this.almacenId();
+    const danadosId = this.almacenDanadosId();
     for (const l of c.lineas) {
       const rt = (this.recibida()[l.id] ?? '').trim();
       const dt = (this.danada()[l.id] ?? '').trim();
@@ -647,6 +688,9 @@ export class CompraDetalle {
         compraLineaId: l.id,
         cantidadRecibida: r,
         cantidadDanada: d,
+        ...(c.danadosDestino === 'noVendible' && danadosId && esMayor(d, 0)
+          ? { almacenDanadosId: danadosId }
+          : {}),
       });
     }
     if (lineas.length === 0) {
@@ -655,7 +699,11 @@ export class CompraDetalle {
     }
     this.errorModo.set(null);
     this.error.set(null);
-    const cuerpo = { recepcionId: this.recepcionId, lineas };
+    const cuerpo = {
+      recepcionId: this.recepcionId,
+      ...(almacenId ? { almacenId } : {}),
+      lineas,
+    };
     this.ocupado.set(true);
     const e = await this.op.enviar(
       { tipo: 'recepcion', operacionId: this.recepcionId, compraId: c.id },
@@ -823,12 +871,13 @@ export class CompraDetalle {
     if (!c || this.ocupado()) return;
     const ref = this.superposicion.abrirPanel<boolean, { compra: Compra; recepcion: Recepcion }>(
       CorreccionFormulario,
-      { titulo: `Corregir ${r.folio}`, datos: { compra: c, recepcion: r }, ancho: 'amplio' },
+      {
+        titulo: `Corregir ${r.folio}`,
+        datos: { compra: c, recepcion: conCorrecciones(r, this.recepciones()) },
+        ancho: 'amplio',
+      },
     );
-    if ((await firstValueFrom(ref.cerrado)) === true) {
-      this.huboCambio.set(true);
-      await this.cargar();
-    }
+    await this.alCerrarPanel(ref);
   }
 
   protected async devolver(r: Recepcion): Promise<void> {
@@ -842,9 +891,12 @@ export class CompraDetalle {
         ancho: 'amplio',
       },
     );
-    if ((await firstValueFrom(ref.cerrado)) === true) {
-      this.huboCambio.set(true);
-      await this.cargar();
-    }
+    await this.alCerrarPanel(ref);
+  }
+
+  /** Se relee sea cual sea el resultado: tras un conflicto de versión, reabrir debe partir de lo vigente. */
+  private async alCerrarPanel(ref: RefSuperposicion<boolean>): Promise<void> {
+    if ((await firstValueFrom(ref.cerrado)) === true) this.huboCambio.set(true);
+    if (this.compra()) await this.cargar();
   }
 }
