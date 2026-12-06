@@ -33,7 +33,7 @@ La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, primero la li
 - Los registros de `cat_margen_minimo` escritos antes de IT-248 guardan el margen como `porcentaje` (la bitácora no se edita): se declara reservado solo para esa entidad (tercer argumento de `CamposReservadosDeBitacora`).
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
 - Pruebas: `Pruebas/Integracion/Catalogo`.
-- Importación (IT-302): los importes llevan punto decimal y sin separador de miles (una coma es error de la fila). `codigo_barras` en una fila existente se agrega a los códigos del concepto (la edición reemplaza el conjunto). Toda regla nueva del alta, la edición o el precio se repite en `ValidarAsync`, o la simulación aprueba lo que después se rechaza.
+- Importación (IT-302): los importes llevan punto decimal y sin separador de miles (una coma es error de la fila). En `precio`, más de dos cifras tras el punto es error de la fila aunque sean ceros (se cuentan las cifras escritas, no el valor; DEC-219 H-32 B, IT-373); `costo_referencia` admite cuatro decimales. `codigo_barras` en una fila existente se agrega a los códigos del concepto (la edición reemplaza el conjunto). Toda regla nueva del alta, la edición o el precio se repite en `ValidarAsync`, o la simulación aprueba lo que después se rechaza.
 - Historial del concepto: con filtro de `tipo` o sin permiso de costo se recorre toda la bitácora del concepto en CAT para filtrar antes de paginar; `total` cuenta registros, `datos` trae un renglón por campo.
 
 ## Lectura con el módulo apagado (IT-261, DEC-212)

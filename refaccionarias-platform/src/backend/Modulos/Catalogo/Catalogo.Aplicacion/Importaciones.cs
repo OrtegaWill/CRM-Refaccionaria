@@ -166,6 +166,9 @@ public sealed class ImportarConceptos(
     /// <summary>Punto decimal y sin separador de miles: «12,50» es un error de la fila, nunca 1250 (BR-CAT-006).</summary>
     private const NumberStyles EstiloDeImporte = NumberStyles.Number & ~NumberStyles.AllowThousands;
 
+    /// <summary>Las cifras escritas, no el valor: «1.250» pudo querer ser mil doscientos cincuenta (BR-CAT-006, DEC-219 H-32 B). Solo para precios; el costo admite cuatro decimales.</summary>
+    private static int CifrasTrasElPunto(string texto) => texto.IndexOf('.') is var punto and >= 0 ? texto.Skip(punto + 1).Count(char.IsAsciiDigit) : 0;
+
     private sealed record Fila(
         int Numero, string Codigo, string? Nombre, string? Tipo, string? Unidad, string? Categoria, string? Marca, string? Descripcion, string? Costo, string? CodigoBarras, string? Lista, string? Precio);
 
@@ -557,9 +560,9 @@ public sealed class ImportarConceptos(
                         conImpuesto = lista.ConImpuesto;
                     }
 
-                    if (!decimal.TryParse(f.Precio, EstiloDeImporte, CultureInfo.InvariantCulture, out var p) || Math.Round(p, 2) != p || p > PrecioMaximo)
+                    if (!decimal.TryParse(f.Precio, EstiloDeImporte, CultureInfo.InvariantCulture, out var p) || CifrasTrasElPunto(f.Precio) > 2 || p > PrecioMaximo)
                     {
-                        Error("precio", ErroresCatalogo.CodigoDatosInvalidos, "El precio no es un importe válido (punto decimal, sin separador de miles, dos decimales como máximo).");
+                        Error("precio", ErroresCatalogo.CodigoDatosInvalidos, "El precio no es un importe válido (punto decimal, sin separador de miles y no más de dos cifras después del punto, aunque sean ceros).");
                     }
                     else if (existe && actual.Estado == "inactivo")
                     {

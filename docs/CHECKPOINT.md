@@ -1,5 +1,23 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 20:09: control
+
+- En CI: 227 (IT-371) y 228 (IT-379). IT-376 espera turno. IT-377 en revisión, ciclo 2; se integra después de IT-371. Pendiente menor: con «Atrás» del navegador a media operación la respuesta tardía de operacionEnDialogo queda sin aviso (IT-379, no reproducido).
+- No se lanzan programadores nuevos: la delegación vence a las 21:00.
+
+## 5 de diciembre, 20:05: IT-373 integrada
+
+- PR 226 (unión con main: compila y arquitectura 349/349). IT-377 FALLA ciclo 1 (falta prueba de fin de sesión), en corrección. IT-379 en revisión. IT-376 espera turno; IT-371 en CI (227).
+
+## 5 de diciembre, 19:57: IT-376 PASA; IT-378 integrada
+
+- IT-376 PASA en ciclo 2, espera turno de CI. IT-378 (H-34 A en especificaciones) en main; queda sin tocar SPEC-VEN-003 líneas 183-190 (la cancelación repetida devuelve lo guardado en el programa y la especificación dice 409): decidir. IT-377 en curso. En CI: 226 y 227.
+
+## 5 de diciembre, 19:50: control
+
+- Integrada IT-375 (PR 225). En CI: 226 (IT-373) y 227 (IT-371). IT-376 FALLA ciclo 1 (falta probar el aislamiento del conteo); en corrección.
+- Pendientes anotados: 33 specs de pantallas con esperas fijas; tres especificaciones con la frase de claves repetidas contraria a H-34 A; precio `1.250` en pantalla vale 1.25 (H-32 solo importación).
+
 ## 5 de diciembre, 19:42: IT-369 integrada
 
 - PR 224. En CI: 225 (IT-375), 226 (IT-373), 227 (IT-371). IT-376 en revisión.
