@@ -38,5 +38,7 @@ export const entorno: Entorno = {
     fis: false,
     // Encendidos: demostración de cierre aprobada y gerente y supervisor autorizan devolverlos (IT-101, IT-171; DEC-204).
     anticipos: true,
+    // Taller apagado: su servidor (OC-06 a OC-08) aún no está en main; encenderlo es decisión aparte (IT-389).
+    taller: false,
   },
 };

@@ -108,6 +108,12 @@ export interface Banderas {
    * `venPos`; el 428 de la devolución, `core002`.
    */
   readonly anticipos: boolean;
+  /**
+   * Taller (IT-389; SPEC-TAL-001 §6.1, punto 8): «Taller» en el menú, recepción de unidades, ficha de la orden y
+   * configuración (listas de verificación y campos obligatorios). Apagada hasta que el servidor de TAL esté integrado:
+   * con ella apagada no hay entrada de menú ni ruta `/taller/...` (sigue la pantalla pendiente) ni peticiones a `/tal`.
+   */
+  readonly taller: boolean;
 }
 
 export interface Entorno {

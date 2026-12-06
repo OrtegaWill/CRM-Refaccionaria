@@ -43,3 +43,6 @@ Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: 
 
 ## Contratos en lote (IT-384, P-12b)
 `IPrecios.CopiasParaLasLineasAsync` y `IMargenesMinimos.MinimosAsync` dan lo mismo que sus versiones individuales (la prueba `PreciosPorLotePruebas` lo compara concepto por concepto) con un número fijo de consultas: 3 para copias (conceptos, precios, impuestos) y 1 para mínimos, en vez de 3 y 1 por concepto (16 conceptos: 45 contra 3, y 14 contra 1). Lotes de 200 identificadores. El concepto ausente, inactivo o sin precio vigente no aparece en el resultado.
+
+## Tipo «concepto» (IT-390, OC-33)
+`POST /cat/conceptos` admite `tipo: "concepto"`: nace con `manejaExistencias = false` (`true` da 422 `cat.concepto.sin_existencias`), sin bloque `servicio` (422 `core.datos_invalidos`) y con tipo inmutable. Se vende y se cotiza sin almacén, reserva ni movimiento de inventario (VEN e INV se rigen por `manejaExistencias`; COM lo rechaza con BR-CAT-005). La importación **no** admite filas `concepto` (D-T3, provisional). No se siembra ningún concepto, precio ni clave SAT. Pruebas: `TipoConceptoPruebas`.

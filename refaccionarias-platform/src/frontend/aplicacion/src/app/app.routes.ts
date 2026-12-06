@@ -17,6 +17,7 @@ import { rutasFin } from './credito/rutas';
 import { rutasVenPos } from './ventas/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
 import { rutasCrm } from './crm/rutas';
+import { rutaPendienteDeTaller, rutasTaller } from './taller/rutas';
 import { rutaInicioCrm } from './inicio/rutas';
 import { rutasFiscalDeAdministracion } from './fiscal/rutas';
 
@@ -138,6 +139,9 @@ export const routes: Routes = [
   ...rutasFin,
   // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
   ...rutasCrm,
+  // IT-389: detrás de la bandera `taller` (apagada: no coincide y `/taller` sigue pendiente, sin menú ni peticiones a `/tal`).
+  ...rutasTaller,
+  ...rutaPendienteDeTaller,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(
     (s) => ({
       path: s.ruta.slice(1),

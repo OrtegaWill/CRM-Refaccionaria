@@ -99,3 +99,22 @@ describe('CRM y el trabajador de servicio (IT-061)', () => {
       expect(f.texto, f.ruta).not.toMatch(/\bcaches\b|serviceWorker|ngsw|CacheStorage/);
   });
 });
+
+// IT-389 (SPEC-TAL-001 §6.1, punto 8): el taller nace apagado en los dos entornos; encenderlo es decisión aparte.
+describe('Bandera del taller (IT-389)', () => {
+  it('entorno.ts y entorno.desarrollo.ts: taller apagada', () => {
+    for (const n of ['entorno.ts', 'entorno.desarrollo.ts']) {
+      const t = leer(n);
+      expect(t, n).toMatch(/^\s*taller:\s*false\b/m);
+      expect(t, n).not.toMatch(/^\s*taller:\s*true\b/m);
+    }
+  });
+  it('el código de TAL no usa caches ni el trabajador de servicio (nada del negocio se guarda en el equipo)', () => {
+    const fuentes = archivosDe(['aplicacion/src/app/taller', 'bibliotecas/nucleo/taller'], ['.ts']);
+    expect(fuentes.length).toBeGreaterThan(3);
+    for (const f of fuentes)
+      expect(f.texto, f.ruta).not.toMatch(
+        /\bcaches\b|serviceWorker|ngsw|CacheStorage|localStorage|indexedDB/,
+      );
+  });
+});

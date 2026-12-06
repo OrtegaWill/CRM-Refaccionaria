@@ -16,6 +16,7 @@ import {
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
+import { TIPOS_DE_CONCEPTO } from './concepto-formulario';
 import { Conceptos } from './conceptos';
 
 const L = `${API}/cat/conceptos`;
@@ -553,6 +554,23 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);
     await abrir(m, 'Nuevo concepto');
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-390 OC-33: el filtro ofrece «Conceptos» y el formulario ofrece «Concepto»', async () => {
+    const m = await montar();
+    boton(m.el, 'Conceptos')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&tipo=concepto`).flush(pagina([]));
+    expect(TIPOS_DE_CONCEPTO.map((t) => t.valor)).toEqual(['producto', 'servicio', 'concepto']);
+    expect(TIPOS_DE_CONCEPTO.at(-1)?.etiqueta).toBe('Concepto');
+  });
+
+  it('IT-390 OC-33: un concepto no pide existencias ni bloque de servicio (axe sin hallazgos)', async () => {
+    const m = await montar(TODOS, [{ ...C, tipo: 'concepto', manejaExistencias: false }]);
+    await abrir(m, 'Editar P-001');
+    expect(panel().textContent).not.toContain('Maneja existencias');
+    expect(panel().textContent).not.toContain('Precio mínimo');
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 });

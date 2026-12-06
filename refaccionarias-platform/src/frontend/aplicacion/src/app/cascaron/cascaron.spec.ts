@@ -175,7 +175,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ['inv.existencia.consultar', ['Existencias']],
       ['com.compra.registrar', ['Compras']],
       ['fin.abono.registrar', ['Crédito']],
-      ['tal.orden.crear', ['Taller']],
+      // IT-389: «Taller» tiene bandera, apagada por omisión: se prueba aparte, abajo.
       ['cat.parte.consultar', ['Catálogo']],
       ['ter.cliente.consultar', ['Clientes']],
       ['core.usuario.administrar', ['Administración']],
@@ -187,6 +187,14 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
         expect(vacio(el)).toBeNull();
       });
     }
+
+    it('el permiso tal.orden.crear solo muestra Taller con la bandera `taller` encendida (IT-389)', async () => {
+      const apagada = await montar([permiso('tal.orden.crear')]);
+      expect(enlaces(apagada.el)).toEqual([]);
+      TestBed.resetTestingModule();
+      const { el } = await montar([permiso('tal.orden.crear')], { banderas: { taller: true } });
+      expect(enlaces(el)).toEqual(['Taller']);
+    });
 
     it('un permiso que no es de un módulo conocido, o que solo se le parece, no abre nada', async () => {
       const { el } = await montar([permiso('venta.x'), permiso('xcore.y'), permiso('core')]);

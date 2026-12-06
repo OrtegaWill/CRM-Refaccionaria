@@ -344,4 +344,20 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
     await asentar(m.f);
     expect(await violacionesAxe(capa())).toEqual([]);
   });
+
+  it('IT-390 OC-33: el alcance ofrece «Concepto» y manda alcance.tipo = concepto', async () => {
+    const m = await montar();
+    const comp = instancia(panel().querySelector('app-cambio-masivo') as Element) as unknown as {
+      opcionesTipo: { valor: string; etiqueta: string }[];
+    };
+    expect(comp.opcionesTipo).toContainEqual({ valor: 'concepto', etiqueta: 'Conceptos' });
+    m.form['categoriaId'].set(null);
+    m.form['tipoConcepto'].set('concepto');
+    await asentar(m.f);
+    (panel().querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    const sim = m.ctl.expectOne(MASIVO);
+    expect((sim.request.body as { alcance: unknown }).alcance).toEqual({ tipo: 'concepto' });
+    sim.flush(RESULTADO);
+  });
 });

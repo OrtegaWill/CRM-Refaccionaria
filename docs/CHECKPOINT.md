@@ -1,5 +1,11 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 11:08: T1 en marcha, IT-389 e IT-390 integradas
+
+- DEC-235 levanta DEC-182. IT-391 (SC-029) integrada; IT-390 (concepto en CAT, PR 239) e IT-389 (pantallas de recepción del taller, PR 240) integradas con CI verde.
+- En curso: IT-388 (servidor base TAL, programador-1); análisis del plan al 19 de diciembre (Opus, rama `doc/plan-19-dic`). Siguen OC-07 e IT-388 → OC-08 en serie.
+- Supuestos de IT-389 para OC-06 en `docs/iteraciones/IT-389.md`.
+
 ## 6 de diciembre, 03:35: IT-387 integrada
 
 - PR 238 (volumen de CRM sin falsos positivos, P-11). Sin PR ni agentes activos. Pendientes solo de negocio o de datos reales (ver `docs/cierre-e1/estado-del-cierre-e1.md`). Pendiente menor: la prueba de volumen de CRM mide tiempo y no el plan del orden de la lista de interacciones.
