@@ -40,7 +40,7 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 
 | Operación | Ruta | Permiso |
 |---|---|---|
-| Terceros | `GET /ter/terceros?q=&rol=`, `POST`, `PUT`; `POST /{id}/roles`, `/inactivar`, `/bloquear` | `ter.tercero.crear`, `ter.tercero.editar` |
+| Terceros | `GET /ter/terceros?q=&rol=`, `POST`, `PUT`; `POST /{id}/roles`, `/inactivar`, `/bloquear` | `ter.tercero.crear`, `ter.tercero.editar` (el de `/{id}/roles` depende del rol: §5.1) |
 | Duplicados | `POST /ter/terceros/buscar-duplicados` | `ter.tercero.crear` |
 | Contactos y direcciones | `GET`, `POST`, `PUT`, `DELETE` lógico | `ter.tercero.editar` |
 | Condiciones | `GET`, `PUT /ter/terceros/{id}/condiciones` | `ter.tercero.condiciones` |
@@ -98,7 +98,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - **Otros errores:** 422 `ter.tercero.clasificacion_no_valida`, 422 `ter.tercero.rol_no_valido`.
   - **El servidor no valida el formato del identificador fiscal ni sus valores genéricos:** ambos los aporta la localización (FIS); la lista de valores genéricos es valor del negocio pendiente (duda 5).
 - **`PUT /ter/terceros/{id}`** (`ter.tercero.editar`): `{ tipoPersona?, nombre?, nombreComercial?, identificadorFiscal?, clasificacionId?, version }`. No cambia `roles`, `estado`, bloqueos ni `esPublicoGeneral`. Errores: los de identificador fiscal y clasificación del alta, y 422 `ter.tercero.publico_general_no_editable` para cambiar `identificadorFiscal` o `tipoPersona` del público en general.
-- **`POST /ter/terceros/{id}/roles`** (`ter.tercero.editar`): `{ rol, version }`; responde 200 con el tercero. Errores: 422 `ter.tercero.rol_repetido`, 422 `ter.tercero.rol_no_valido`. Quitar un rol no está previsto (duda 6).
+- **`POST /ter/terceros/{id}/roles`** (permiso según el rol, DEC-219 H-28 A): agregar `cliente` pide `ter.tercero.crear`; cualquier otro valor de `rol` (o su ausencia) pide `ter.tercero.editar`. Un permiso no sustituye al otro. Sin el que corresponde, 403 `core.permiso.denegado`, antes de leer la ficha. `{ rol, version }`; responde 200 con el tercero. Errores: 422 `ter.tercero.rol_repetido`, 422 `ter.tercero.rol_no_valido`. `DELETE /{id}/roles/{rol}` pide siempre `ter.tercero.editar`. La pantalla ofrece «Agregar rol» solo a quien tiene el permiso de ese rol. Quitar un rol no está previsto (duda 6).
 - **`POST /ter/terceros/{id}/inactivar`** (`ter.tercero.editar`, duda 7): `{ motivo, version }`; responde 200. 422 `ter.tercero.publico_general_protegido` para el público en general. Reactivar no está previsto (duda 6). Un tercero inactivo no admite operaciones nuevas en los módulos que lo consultan por `ITerceros`.
 - **`POST /ter/terceros/{id}/bloquear`** (`ter.tercero.editar`, duda 7): `{ bloqueadoVentas, bloqueadoCompras, motivo, version }`; los valores son los finales, de modo que `false` desbloquea. Responde 200. 422 `ter.tercero.publico_general_no_bloqueable` (§8) y 422 `ter.tercero.motivo_requerido`. VEN consulta el bloqueo por contrato y rechaza la venta con su propio código; TER no conoce las ventas.
 - **Público en general (BR-TER-005):** lo crea la migración, uno por empresa. No se crea, no se bloquea, no se inactiva y no admite roles distintos de `cliente`.
@@ -185,7 +185,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 ## 6. Flujos
 
-1. Alta: antes de guardar se buscan coincidencias por identificador fiscal exacto, teléfono exacto y nombre parecido; si hay, se muestran y el usuario elige usar la ficha existente (agregándole el rol) o confirmar que es otra.
+1. Alta: antes de guardar se buscan coincidencias por identificador fiscal exacto, teléfono exacto y nombre parecido; si hay, se muestran y el usuario elige usar la ficha existente (agregándole el rol) o confirmar que es otra. Al usar la existente solo se envían los roles marcados que su permiso admite (§5.1); la pantalla avisa de los que no se agregarán. Un rechazo del servidor se muestra en el formulario.
 2. Alta rápida de mostrador: nombre y teléfono bastan; la ficha queda marcada como incompleta.
 3. Vista única: TER compone la respuesta pidiendo a cada módulo su sección por un contrato común (`ISeccionHistorialTercero`). Un módulo deshabilitado conserva su sección en solo lectura; un módulo ausente no aporta sección (D-12, DEC-204).
 4. Cambio de propietario: se cierra la vigencia del propietario actual y se abre la del nuevo; las órdenes anteriores conservan su cliente original.
@@ -461,7 +461,7 @@ Esta sección no cambia alcance, contratos, reglas ni estados de aprobación. De
 **Pruebas (según la matriz, «Verificación de CAT, TER y VEN»)**
 - `CP-TER-01`, `CP-TER-50`, `CP-TER-51` y `CP-TER-53`: cubiertos. `CP-TER-02`: parcial (faltan las órdenes de servicio, E2). `CP-TER-52`: parcial en esa tabla; el módulo apagado tiene además `Terceros/HistorialConModuloApagadoPruebas.cs`.
 - Importación: `ImportacionDeTercerosPruebas.cs` y `ImportacionDeTercerosFallasPruebas.cs`; el volumen, en §10.
-- `2026-12-05-e1-sin-prueba.md`, P6: el ejemplo literal de `AC-TER-01` (alta de cliente sobre un proveedor) no está; hay cobertura en el sentido inverso.
+- `2026-12-05-e1-sin-prueba.md`, P6: el ejemplo literal de `AC-TER-01` (alta de cliente sobre un proveedor) está desde IT-366, con el rol «Vendedor» de origen (DEC-219 H-28 A): `CriteriosLiteralesE1TercerosPruebas.cs` y `RolClienteDeTerceroPruebas.cs`.
 
 **Defectos abiertos al redactar**
 - `2026-12-05-pantallas-2.md`, F1 (baja): un error de carga o de versión en la pestaña de condiciones no tiene salida (`terceros/ficha-condiciones.ts`). No se encontró ficha `IT-3xx` que nombre el archivo.
