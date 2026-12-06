@@ -2,7 +2,7 @@
 
 SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas), `Compras.Aplicacion` (casos de uso, SQL directo), `Compras.Dominio` (errores, validación, reglas), `Compras.Contratos` (permisos, eventos, parámetros, tipos de origen).
 
-## Rutas (19, `/api/v1/com`)
+## Rutas (25, `/api/v1/com`)
 - `productos-proveedor`: `GET`, `GET /{id}`, `POST`, `PUT /{id}` (`com.compra.registrar`). Un solo principal por concepto; se desactiva, no se borra.
 - `compras`: `POST` (con `recepcionInmediata`), `GET`, `GET /{id}` (cualquiera de `com.compra.registrar` o `com.recepcion.registrar`; solo el detalle manda `danadosDestino`: `soloDiferencia`, también sin valor, o `noVendible`, de la sucursal de la sesión), `PUT /{id}`, `POST /{id}/cancelar`, `POST /{id}/cerrar`.
 - Recepciones: `POST` y `GET /compras/{id}/recepciones`, `GET /recepciones/{id}` (`com.recepcion.registrar`). Sin `PUT`, `PATCH` ni `DELETE` (405).
@@ -13,6 +13,9 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 - `GET /sugerencia-compra?almacenId&categoriaId` (`com.compra.registrar`, solo lectura, FR-COM-009): `IResurtido` de INV menos lo pendiente de compras `registrada` o `parcial`, por almacén de la compra (nulo: el único vendible; si no es uno, `pendienteSinAlmacen`, sin descontar). `Compras.Aplicacion/Sugerencia.cs`. Pagina en memoria sobre la lista completa de INV.
 - Escribir un costo exige `cat.costo.consultar`; sin él ningún costo sale (el campo se omite, no va en `null`).
 
+- `requisiciones` (IT-395, SPEC-COM-002 §5.1, `Requisiciones.cs`, `RutasDeRequisiciones.cs`): `POST` y `PUT /{id}` (versión; campo ausente no cambia; reemplaza líneas) y `POST /{id}/cancelar` con `com.requisicion.registrar`; `POST /{id}/rechazar` con `com.compra.registrar` (el comprador); `GET` y `GET /{id}` con cualquiera de los dos (`ConSesion` y lo comprueba el caso de uso; sin `LecturaHistorica`). Sin costos en ninguna respuesta. `motivoId` de tipo `cancelacionRequisicion` o `rechazoRequisicion` (ninguno se siembra, DN-07); se guarda su descripción en `motivo`. Estado derivado: `registrada`, `enAtencion`, `atendida` por lo que atienden las órdenes (C3), o `cancelada`/`rechazada` por acción. Cambiar, cancelar y rechazar solo en `registrada` (422 `com.requisicion.estado_no_valido` con `estado`); 422 `com.requisicion.sin_lineas`; 409 `com.requisicion.ya_registrada`. Folio: serie `com.requisicion` (letra `Q` en CORE).
+- **Pendiente de C3:** `LoAtendidoAsync` (en `Requisiciones.cs`) devuelve vacío porque `com_orden_linea` nace en com/0005; C3 lo completa (Σ cantidades de órdenes no canceladas que citan la línea) y revisa el filtro `estado=enAtencion|atendida` de la lista, hoy `1 = 0`. AC-V1B-02 se prueba entonces.
+
 - Con COM apagado (DEC-212, IT-271) responden las 9 lecturas marcadas `.LecturaHistorica()` (productos por proveedor, compras, recepciones, devoluciones e historial de costos, lista y detalle) con su permiso de siempre; la sugerencia y las escrituras, 403 `core.modulo.deshabilitado`. El detalle de compra sigue mandando `danadosDestino`.
 
 ## Permisos (`DeclaracionCompras.cs`; depende de `ter` e `inv`)
@@ -22,22 +25,23 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 | `com.recepcion.registrar` | recibir, consultar recepciones y corregir | los anteriores y Almacenista |
 | `com.recepcion.autorizar` | autorización para recibir de más y corregir | Administrador de empresa, Gerente de sucursal |
 | `com.devolucion.registrar` | devoluciones a proveedor | Administrador de empresa, Gerente de sucursal, Comprador |
+| `com.requisicion.registrar` | requisiciones (alta, cambio, cancelar, consulta) | ninguno todavía: los fija S0 con DN-25 |
 
 `GET /compras`, `GET /compras/{id}` y `GET /costos-historial` solo declaran sesión; el permiso lo comprueba el caso de uso.
 
 ## Eventos (`EventosDeCompras`; en la misma transacción del cambio)
-`com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`. Los productos por proveedor no publican evento.
+`com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `com.requisicion.registrada|actualizada|cancelada|rechazada`. Los productos por proveedor no publican evento.
 
 ## Movimientos de INV (`OrigenesDeCompras`, `TiposDeMovimientoCompra`)
 `origen.tipo`: `com.recepcion_linea`, `com.recepcion_linea_danada`, `com.recepcion_correccion`, `com.recepcion_correccion_danada`, `com.devolucion_linea`. Tipos: `entrada_compra`, `salida_devolucion_proveedor`, `salida_ajuste`.
-Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`.
+Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`, `cancelacionRequisicion`, `rechazoRequisicion`.
 
 ## Contratos
 Usa: `IMovimientosPorDocumento`, `IExistencias`, `IResurtido` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. No ofrece ninguno.
 `IAlmacenes` (nuevo, `Inventarios.Contratos/Almacenes.cs`): `ObtenerAsync(id)` → existe / activo / vendible (de la sucursal de la sesión) y `UnicoVendibleAsync()`. Sin almacén en la recepción ni en la compra, se usa el único vendible activo; si no es uno solo, 422 `com.almacen.no_definido`. Con `com.danados_destino = noVendible`, el destino de lo dañado es el de la línea, el de `com.almacen_danados` o el único almacén no vendible activo (`UnicoNoVendibleAsync`); sin ninguno, 422 `com.almacen.no_definido`. Debe ser un almacén activo no vendible (`com.almacen.no_valido`).
 
 ## Migraciones y tablas (`database/migrations/com`)
-`0001_productos_compras_recepciones_devoluciones` (todas las tablas) y `0002_parametros_de_referencia` (`com.almacen_danados` se elige por nombre entre almacenes no vendibles).
+`0001_productos_compras_recepciones_devoluciones` (todas las tablas), `0002_parametros_de_referencia` y `0003_requisicion` (`com_requisicion`, `com_requisicion_linea`; sin costos; el estado no se guarda, solo `estado_accion`) (`com.almacen_danados` se elige por nombre entre almacenes no vendibles).
 `com_producto_proveedor`, `com_compra`, `com_compra_linea`, `com_recepcion`, `com_recepcion_linea`, `com_devolucion`, `com_devolucion_linea`, `com_costo_historial`. `huella` (SHA-256 del contenido) en compra, recepción y devolución. Una corrección guarda la diferencia en negativo y `corrige_a_id`. Sin llaves foráneas a `inv_` (las prohíbe modelo-logico §8).
 Parámetros sin valor del negocio: `com.tolerancia_recepcion` (0), `com.danados_destino` (`soloDiferencia`), `com.almacen_danados`.
 
@@ -65,7 +69,7 @@ La huella de la autorización incluye el almacén de destino ya resuelto (`almac
 - Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
 
 ## Pruebas
-- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `DanadosYUltimoCostoPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Integracion/Compras`: `RequisicionesPruebas` (la serie `com.requisicion` va con prefijo propio `RQ-`: el ayudante `SerieAsync` derivaría `RE-`, el de recepción), `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `DanadosYUltimoCostoPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
 - `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
 
 ## Pantallas

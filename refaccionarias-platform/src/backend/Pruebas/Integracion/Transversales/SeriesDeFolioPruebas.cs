@@ -122,7 +122,7 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
 
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         var id = r.Propiedad("id")!;
-        Assert.Equal(16, await e.ContarAsync("core_serie_folio", $"sucursal_id = UUID_TO_BIN('{id}')"));
+        Assert.Equal(17, await e.ContarAsync("core_serie_folio", $"sucursal_id = UUID_TO_BIN('{id}')"));
         Assert.Equal("S8V-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'ven.documento'"));
         Assert.Equal("S8T-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'inv.traspaso'"));
     }
