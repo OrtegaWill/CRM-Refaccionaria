@@ -45,4 +45,10 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
   'core.version_obsoleta':
     'Otra persona cambió este registro mientras lo editabas. Se recargó; revisa y vuelve a guardar.',
   'core.ruta.metodo_no_permitido': 'Un documento confirmado no se edita ni se borra.',
+  'ven.calculo.precio_convenido_no_valido':
+    'El precio convenido solo se admite en conceptos sin existencias.',
+  'ven.documento_por_origen.con_datos_distintos':
+    'Ya existe el documento de ese origen y clase con otras líneas o importes.',
+  'ven.inventario.modulo_no_disponible':
+    'La venta movió inventario y el módulo de inventarios no está habilitado. Habilítalo para cancelarla o devolverla.',
 };

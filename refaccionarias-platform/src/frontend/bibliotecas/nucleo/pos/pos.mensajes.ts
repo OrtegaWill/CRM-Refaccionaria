@@ -34,4 +34,6 @@ export const MENSAJES_POS: Readonly<Record<string, string>> = {
   'core.version_obsoleta':
     'Otra persona cambió este registro mientras lo editabas. Se recargó; revisa y vuelve a intentar.',
   'core.ruta.metodo_no_permitido': 'Un pago, un movimiento o un corte no se edita ni se borra.',
+  'pos.arqueo.ya_registrado': 'Ese arqueo ya se registró.',
+  'pos.movimiento.ya_registrado': 'Ese movimiento ya se registró.',
 };
