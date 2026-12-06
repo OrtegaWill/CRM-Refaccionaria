@@ -16,7 +16,7 @@ public sealed record PeticionDeMovimiento(Guid? MovimientoId, string? Tipo, deci
 /// el turno cerrado (criterio 4). El error de exceso no dice cuánto efectivo hay.
 /// </summary>
 public sealed class AdministrarMovimientos(
-    IConexionOperacion operacion, ComandosSql sql, AccesoATurnos acceso, IMotivos motivos, IUsuarios usuarios, RegistroDeCambios registro, IReloj reloj)
+    IConexionOperacion operacion, ComandosSql sql, AccesoATurnos acceso, IMotivos motivos, IUsuarios usuarios, IPermisos permisos, RegistroDeCambios registro, IReloj reloj)
 {
     /// <summary>El tipo del catálogo <c>motivos</c> de CORE que sirve para un movimiento de caja.</summary>
     public const string TipoDeMotivo = "movimientoCaja";
@@ -49,6 +49,7 @@ public sealed class AdministrarMovimientos(
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
         var rechazado = false;
+        var causa = ErroresCaja.CodigoMovimientoExcedeEfectivo;
         var resultado = await operacion.EjecutarAsync(
             async ct =>
             {
@@ -70,6 +71,15 @@ public sealed class AdministrarMovimientos(
                 if (datos.MotivoId is not { } motivoId || motivoId == Guid.Empty || !await motivos.ExisteActivoDeTipoAsync(sesion.EmpresaId, motivoId, TipoDeMotivo, ct))
                 {
                     return Resultado.Fallo<MovimientoDto>(ErroresCaja.MovimientoMotivoRequerido());
+                }
+
+                // Retiros y salidas piden pos.movimiento.autorizar_retiro (SPEC-POS-001 N7, DEC-234; provisional): quien lo tiene autoriza con el propio acto, como en el corte,
+                // y no se pide a otra persona. El permiso de consulta del corte no basta. La entrada no lo necesita.
+                if (tipo != "entrada" && !await permisos.TieneAsync(PermisosDeCaja.MovimientoAutorizarRetiro, ct))
+                {
+                    rechazado = true;
+                    causa = ErroresCaja.CodigoPermisoDenegado;
+                    return Resultado.Fallo<MovimientoDto>(ErroresCaja.MovimientoRequiereAutorizacion());
                 }
 
                 // Un reintento con otra clave de idempotencia no duplica el dinero: el identificador de la terminal es la llave primaria (§5.1).
@@ -115,15 +125,15 @@ public sealed class AdministrarMovimientos(
                 // La bitácora y el evento llevan el movimiento, nunca el efectivo que había (corte a ciegas).
                 await registro.BitacoraAsync(
                     "pos_movimiento_caja", id!.Value, "registrar", null,
-                    new Dictionary<string, object?> { ["turnoId"] = turnoId, ["tipo"] = tipo, ["importe"] = importe, ["motivoId"] = motivoId, ["observaciones"] = observaciones }, ct);
+                    new Dictionary<string, object?> { ["turnoId"] = turnoId, ["tipo"] = tipo, ["importe"] = importe, ["motivoId"] = motivoId, ["observaciones"] = observaciones, ["autorizadoPor"] = tipo == "entrada" ? null : sesion.UsuarioId }, ct);
                 await registro.EventoAsync(
                     actor, EventosDeCaja.MovimientoRegistrado,
-                    new { movimientoId = id, turnoId, cajaId = turno.CajaId, tipo, importe, motivoId, observaciones, creadoEn = creado.CreadoEn }, ct);
+                    new { movimientoId = id, turnoId, cajaId = turno.CajaId, tipo, importe, motivoId, observaciones, creadoEn = creado.CreadoEn, autorizadoPor = tipo == "entrada" ? null : (Guid?)sesion.UsuarioId }, ct);
                 return Resultado.Correcto(Dto(creado, await usuarios.ObtenerAsync([sesion.UsuarioId], ct), await DescripcionesAsync(sesion.EmpresaId, [motivoId], ct)));
             },
             cancelacion);
 
-        // Un retiro rechazado por exceder el efectivo queda en bitácora, en su propia transacción (la anterior se revirtió): repetirlo permite adivinar cuánto hay (DEC-153).
+        // Un retiro rechazado por exceder el efectivo o por falta del permiso de autorizar queda en bitácora, en su propia transacción (la anterior se revirtió): repetirlo permite adivinar cuánto hay (DEC-153).
         // Lleva lo que se pidió, nunca el efectivo que había.
         if (rechazado)
         {
@@ -139,7 +149,7 @@ public sealed class AdministrarMovimientos(
                             ["importe"] = datos.Importe,
                             ["motivoId"] = datos.MotivoId,
                             ["observaciones"] = datos.Observaciones,
-                            ["causa"] = ErroresCaja.CodigoMovimientoExcedeEfectivo,
+                            ["causa"] = causa,
                         }, ct);
                     return Resultado.Correcto();
                 },
