@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { NotificacionServicio, SuperposicionServicio } from '@ui';
 import { API, conSesion, configurar, limpiar } from '../pruebas/aplicacion';
@@ -9,6 +9,14 @@ import { PaletaServicio } from './paleta/paleta.servicio';
 
 @Component({ template: '<p data-secreto>Costo de referencia 80.50 y constancia fiscal</p>' })
 class Secreto {}
+
+/** App trae el servicio de superposiciones con una importación diferida: se espera a que lo tenga, no un tiempo (F-3). */
+async function conSuperposiciones(f: ComponentFixture<App>) {
+  await vi.dynamicImportSettled();
+  await vi.waitFor(() =>
+    expect(f.componentInstance['superposicion']).toBe(TestBed.inject(SuperposicionServicio)),
+  );
+}
 
 /** Monta la aplicación con sesión y deja el cascarón (que se carga con @defer) ya pintado. */
 async function montar() {
@@ -20,8 +28,7 @@ async function montar() {
   f.detectChanges();
   await f.whenStable();
   f.detectChanges();
-  // El servicio de superposiciones llega por importación diferida, junto con el cascarón.
-  await new Promise((r) => setTimeout(r, 20));
+  await conSuperposiciones(f);
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 

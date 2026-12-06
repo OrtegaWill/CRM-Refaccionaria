@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { MARGEN_RENOVACION_MS, SesionServicio } from '@nucleo';
 import { API, conSesion, configurar, limpiar, tokensDePrueba } from '../pruebas/aplicacion';
@@ -7,6 +7,14 @@ import { App } from './app';
 import { Motivo } from './ter-cat/motivo';
 
 const tick = () => new Promise((r) => setTimeout(r));
+
+/** App trae el servicio de superposiciones con una importación diferida: se espera a que lo tenga, no un tiempo (F-3). */
+async function conSuperposiciones(f: ComponentFixture<App>) {
+  await vi.dynamicImportSettled();
+  await vi.waitFor(() =>
+    expect(f.componentInstance['superposicion']).toBe(TestBed.inject(SuperposicionServicio)),
+  );
+}
 
 describe('App (IT-012)', () => {
   afterEach(limpiar);
@@ -57,8 +65,7 @@ describe('App (IT-012)', () => {
     await conSesion(ctl);
     f.detectChanges();
     await f.whenStable();
-    // El servicio de superposiciones llega con la carga diferida: se espera a que App lo tenga.
-    await new Promise((r) => setTimeout(r, 50));
+    await conSuperposiciones(f);
     const sup = TestBed.inject(SuperposicionServicio);
     const abrir = () =>
       sup.abrirPanel(Motivo, {
