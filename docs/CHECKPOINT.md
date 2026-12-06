@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:50: control
+
+- Integrada IT-375 (PR 225). En CI: 226 (IT-373) y 227 (IT-371). IT-376 FALLA ciclo 1 (falta probar el aislamiento del conteo); en corrección.
+- Pendientes anotados: 33 specs de pantallas con esperas fijas; tres especificaciones con la frase de claves repetidas contraria a H-34 A; precio `1.250` en pantalla vale 1.25 (H-32 solo importación).
+
 ## 5 de diciembre, 19:42: IT-369 integrada
 
 - PR 224. En CI: 225 (IT-375), 226 (IT-373), 227 (IT-371). IT-376 en revisión.
