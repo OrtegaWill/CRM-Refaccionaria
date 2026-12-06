@@ -68,7 +68,7 @@ public sealed record UnidadDeResumen(string Identificador, string? Descripcion, 
 
 public sealed record OrdenResumen(Guid Id, string Folio, string Estado, ReferenciaDeTercero Cliente, UnidadDeResumen Unidad, string MotivoIngreso, bool SinAceptacion, DateTimeOffset CreadoEn);
 
-public sealed record FiltroDeOrdenes(string? Q, string? Estado, bool? Abiertas, Guid? ClienteId, Guid? UnidadId, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool Ascendente);
+public sealed record FiltroDeOrdenes(string? Q, string? Estado, bool? Abiertas, Guid? ClienteId, Guid? UnidadId, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool Ascendente, Guid? TecnicoId = null);
 
 public sealed record RenglonDeBitacora(int Numero, DateTimeOffset Momento, string Accion, string? EstadoAnterior, string? EstadoNuevo, string? Usuario, string? Nota, System.Text.Json.JsonElement? Detalle);
 

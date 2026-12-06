@@ -58,7 +58,7 @@ public sealed class EditarOrden(
     private async Task<OrdenDetalle> TerminarAsync(Actor actor, FilaDeOrden antes, Orden dominio, string accion, CancellationToken ct)
     {
         await registro.RenglonesAsync(actor, antes.Id, dominio, ct);
-        var despues = (await consulta.ObtenerAsync(antes.Id, ct))!;
+        var despues = (await consulta.ObtenerAsync(antes.Id, ct, conAlcance: false))!;
         await registro.BitacoraAsync(
             "tal_orden", antes.Id, accion, new Dictionary<string, object?> { ["version"] = antes.Version, ["sinAceptacion"] = antes.SinAceptacion },
             new Dictionary<string, object?> { ["version"] = despues.Version, ["sinAceptacion"] = despues.SinAceptacion }, ct);

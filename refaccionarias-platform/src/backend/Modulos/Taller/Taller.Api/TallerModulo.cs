@@ -36,6 +36,11 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<AdministrarListas>();
         servicios.AddScoped<Borradores>();
         servicios.AddScoped<ComprobanteDeRecepcion>();
+
+        // Técnicos, bahías y asignaciones (SPEC-TAL-003 §6.1; IT-399, OC-08).
+        servicios.AddScoped<TecnicosYBahias>();
+        servicios.AddScoped<AsignarOrden>();
+        servicios.AddScoped<AlcanceDelTecnico>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeIngreso>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeIngreso>();
         servicios.AddScoped<ProcesosDeTallerAbiertos>();
@@ -48,5 +53,6 @@ public sealed class TallerModulo : IModulo
         ArgumentNullException.ThrowIfNull(grupo);
         RutasDeOrdenes.Mapear(grupo);
         RutasDeConfiguracionYBorradores.Mapear(grupo);
+        RutasDeAsignaciones.Mapear(grupo);
     }
 }

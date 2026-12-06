@@ -130,7 +130,7 @@ internal static class RutasDeOrdenes
     {
         var estado = ParametrosDeConsulta.Texto(http, "estado");
         var orden = ParametrosDeConsulta.Texto(http, "orden") ?? "-creadoEn";
-        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "clienteId", out var cliente) || !ParametrosDeConsulta.TryGuid(http, "unidadId", out var unidad)
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "clienteId", out var cliente) || !ParametrosDeConsulta.TryGuid(http, "unidadId", out var unidad) || !ParametrosDeConsulta.TryGuid(http, "tecnicoId", out var tecnico)
             || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde) || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta) || !ParametrosDeConsulta.TryBooleano(http, "abiertas", out var abiertas)
             || orden is not ("creadoEn" or "-creadoEn"))
         {
@@ -144,7 +144,7 @@ internal static class RutasDeOrdenes
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        var filtro = new FiltroDeOrdenes(ParametrosDeConsulta.Texto(http, "q"), guardado, abiertas, cliente, unidad, desde, hasta, orden == "creadoEn");
+        var filtro = new FiltroDeOrdenes(ParametrosDeConsulta.Texto(http, "q"), guardado, abiertas, cliente, unidad, desde, hasta, orden == "creadoEn", tecnico);
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 }

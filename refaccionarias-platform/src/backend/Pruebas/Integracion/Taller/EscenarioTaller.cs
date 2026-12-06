@@ -92,7 +92,7 @@ internal static class EscenarioTaller
     public static async Task<MundoDeTaller> MundoAsync(EscenarioDeSesion e, string identificador = "ECO-1")
     {
         _ = await e.CrearUsuarioConRolAsync("asesor", PermisosDelAsesor);
-        _ = await e.CrearUsuarioConRolAsync("lector", ["tal.orden.consultar"]);
+        _ = await e.CrearUsuarioConRolAsync("lector", ["tal.orden.consultar", "tal.orden.consultar_todas"]);
         var asesor = await e.TokenDeAsync("asesor");
         var lector = await e.TokenDeAsync("lector");
         var cliente = await e.TerceroOkAsync(asesor, "Cliente Ficticio Taller");

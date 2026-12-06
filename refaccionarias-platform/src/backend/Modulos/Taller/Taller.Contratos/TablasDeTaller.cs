@@ -22,5 +22,8 @@ public static class TablasDeTaller
         new("tal_lista_verificacion", LIA),
         new("tal_lista_verificacion_punto", LIA),
         new("tal_recepcion_campo", LIA),
+        new("tal_tecnico", LIA), // IT-399 (OC-08)
+        new("tal_bahia", LIA),
+        new("tal_asignacion", LIA), // solo se actualizan hasta, motivo_cambio y la versión (SPEC-TAL-003 §6.1 punto 3)
     ]);
 }
