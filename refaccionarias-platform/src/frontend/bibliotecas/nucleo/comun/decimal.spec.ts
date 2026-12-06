@@ -38,6 +38,21 @@ describe('Decimal de cantidades (IT-030): enteros a cuatro decimales', () => {
     }
   });
 
+  it('P-22, L27: coma, punto y miles: «1,5» no es 15, «12,50» no es 1250 y «1.250» es uno con veinticinco', () => {
+    for (const malo of ['1,5', '12,50', '1,250', '1,250.50', '1.250,50', '1.250.000', '1 250']) {
+      expect(leerDecimal(malo), malo).toBeNull();
+    }
+    expect(leerDecimal('12.50')).toBe(12.5);
+    expect(leerDecimal('1.250')).toBe(1.25);
+    expect(leerDecimal('1250')).toBe(1250);
+    expect(leerDecimal('1250.5')).toBe(1250.5);
+  });
+
+  it('P-22: la cantidad mostrada con separador de miles no se vuelve a leer como captura', () => {
+    expect(formatearCantidad(1250)).toBe('1,250');
+    expect(leerDecimal('1,250')).toBeNull();
+  });
+
   it('el importe por cantidad se redondea a centavos con enteros grandes', () => {
     expect(importeDe(3, 0.3333)).toBe(1);
     expect(importeDe(0.5, 0.01)).toBe(0.01);
