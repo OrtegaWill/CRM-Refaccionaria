@@ -40,17 +40,24 @@ public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios
     public async Task<bool> PuedeVerAsync(SesionActual sesion, TurnoFila t, CancellationToken ct) => t.UsuarioId == sesion.UsuarioId || await VeTodosAsync(ct);
 
     /// <summary>El esperado de cada forma de pago con lo ya confirmado: pagos, cambio, devoluciones, entradas, salidas y retiros (SPEC-POS-001 §5.1).</summary>
-    public async Task<IReadOnlyDictionary<string, decimal>> EsperadoAsync(SesionActual sesion, TurnoFila t, CancellationToken ct)
+    public async Task<IReadOnlyDictionary<string, decimal>> EsperadoAsync(SesionActual sesion, TurnoFila t, CancellationToken ct) =>
+        (await EsperadosAsync(sesion, [t], ct))[t.Id];
+
+    /// <summary><see cref="EsperadoAsync"/> de varios turnos con las mismas consultas que uno solo.</summary>
+    private async Task<IReadOnlyDictionary<Guid, IReadOnlyDictionary<string, decimal>>> EsperadosAsync(SesionActual sesion, IReadOnlyList<TurnoFila> turnos, CancellationToken ct)
     {
-        var pagos = await sql.ListarAsync(
-            "SELECT forma_pago_id, SUM(importe), SUM(cambio) FROM pos_pago WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s GROUP BY forma_pago_id",
-            l => new PagosDeForma(l.GetString(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@t", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        var filas = await sql.ListarAsync(
-            "SELECT tipo, SUM(importe) FROM pos_movimiento_caja WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s GROUP BY tipo",
-            l => (Tipo: l.GetString(0), Suma: l.GetDecimal(1)), ct, ("@t", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        var movimientos = new MovimientosDelTurno(Suma(filas, "entrada"), Suma(filas, "salida"), Suma(filas, "retiro"));
+        var (en, parametros) = DeLaSucursal(sesion, turnos.Select(t => t.Id));
+        var pagos = (await sql.ListarAsync(
+            $"SELECT turno_id, forma_pago_id, SUM(importe), SUM(cambio) FROM pos_pago WHERE turno_id IN ({en}) AND empresa_id = @e AND sucursal_id = @s GROUP BY turno_id, forma_pago_id",
+            l => (Turno: l.GetGuid(0), Pagos: new PagosDeForma(l.GetString(1), l.GetDecimal(2), l.GetDecimal(3))), ct, parametros)).ToLookup(f => f.Turno, f => f.Pagos);
+        var movimientos = (await sql.ListarAsync(
+            $"SELECT turno_id, tipo, SUM(importe) FROM pos_movimiento_caja WHERE turno_id IN ({en}) AND empresa_id = @e AND sucursal_id = @s GROUP BY turno_id, tipo",
+            l => (Turno: l.GetGuid(0), Tipo: l.GetString(1), Suma: l.GetDecimal(2)), ct, parametros)).ToLookup(f => f.Turno, f => (f.Tipo, f.Suma));
         var efectivo = await formas.ClaveDeEfectivoAsync(sesion.EmpresaId, ct);
-        return CalculoDelCorte.Esperado(t.FondoInicial, efectivo, pagos, movimientos);
+        return turnos.ToDictionary(
+            t => t.Id,
+            t => CalculoDelCorte.Esperado(
+                t.FondoInicial, efectivo, pagos[t.Id], new MovimientosDelTurno(Suma(movimientos[t.Id], "entrada"), Suma(movimientos[t.Id], "salida"), Suma(movimientos[t.Id], "retiro"))));
     }
 
     /// <summary>El efectivo que hay en la caja ahora. Es lo que limita una salida o un retiro (criterio 7); nunca se devuelve.</summary>
@@ -60,48 +67,98 @@ public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios
         return efectivo is null ? 0m : (await EsperadoAsync(sesion, t, ct)).GetValueOrDefault(efectivo);
     }
 
-    private static decimal Suma(IReadOnlyList<(string Tipo, decimal Suma)> filas, string tipo) => filas.Where(f => f.Tipo == tipo).Sum(f => f.Suma);
+    private static decimal Suma(IEnumerable<(string Tipo, decimal Suma)> filas, string tipo) => filas.Where(f => f.Tipo == tipo).Sum(f => f.Suma);
 
     private static IReadOnlyList<ImporteDeFormaDto> Lista(IEnumerable<KeyValuePair<string, decimal>> valores) =>
         [.. valores.OrderBy(v => v.Key, StringComparer.Ordinal).Select(v => new ImporteDeFormaDto(v.Key, v.Value))];
 
+    /// <summary>Los marcadores de un <c>IN</c> con esos identificadores (al menos uno) y sus parámetros, más la empresa y la sucursal de la sesión.</summary>
+    private static (string Marcadores, (string Nombre, object? Valor)[] Parametros) DeLaSucursal(SesionActual sesion, IEnumerable<Guid> ids)
+    {
+        var distintos = ids.Distinct().ToArray();
+        return (
+            string.Join(", ", distintos.Select((_, i) => "@i" + i)),
+            [.. distintos.Select((id, i) => ("@i" + i, (object?)id)), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)]);
+    }
+
     /// <summary>El esperado guardado en el corte vigente de un turno cerrado.</summary>
     public async Task<IReadOnlyList<ImporteDeFormaDto>> EsperadoDelCorteAsync(SesionActual sesion, Guid turnoId, CancellationToken ct) =>
-        await sql.ListarAsync(
-            "SELECT f.forma_pago_id, f.esperado FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.turno_id = @t AND c.tipo = 'corte' AND c.estado = 'vigente' "
-            + "AND c.empresa_id = @e AND c.sucursal_id = @s AND f.esperado IS NOT NULL ORDER BY f.forma_pago_id",
-            l => new ImporteDeFormaDto(l.GetString(0), l.GetDecimal(1)), ct, ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        [.. (await EsperadosDeCortesAsync(sesion, [turnoId], ct))[turnoId]];
 
-    public async Task<TurnoDto> ComoDtoAsync(SesionActual sesion, TurnoFila t, CancellationToken ct)
+    private async Task<ILookup<Guid, ImporteDeFormaDto>> EsperadosDeCortesAsync(SesionActual sesion, IReadOnlyList<Guid> turnoIds, CancellationToken ct)
     {
-        var caja = await sql.PrimeroAsync(
-            "SELECT id, clave, nombre FROM pos_caja WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", l => new CajaDeTurnoDto(l.GetGuid(0), l.GetString(1), l.GetString(2)), ct,
-            ("@c", t.CajaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))
-            ?? throw new InvalidOperationException("Un turno sin caja.");
-        var personas = await usuarios.ObtenerAsync([t.UsuarioId], ct);
-        var cobros = (int)await sql.ContarAsync(
-            "SELECT COUNT(*) FROM pos_pago WHERE turno_id = @t AND importe > 0 AND empresa_id = @e AND sucursal_id = @s", ct, ("@t", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        var (en, parametros) = DeLaSucursal(sesion, turnoIds);
+        var filas = await sql.ListarAsync(
+            $"SELECT c.turno_id, f.forma_pago_id, f.esperado FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.turno_id IN ({en}) AND c.tipo = 'corte' AND c.estado = 'vigente' "
+            + "AND c.empresa_id = @e AND c.sucursal_id = @s AND f.esperado IS NOT NULL ORDER BY f.forma_pago_id",
+            l => (Turno: l.GetGuid(0), Importe: new ImporteDeFormaDto(l.GetString(1), l.GetDecimal(2))), ct, parametros);
+        return filas.ToLookup(f => f.Turno, f => f.Importe);
+    }
 
-        IReadOnlyList<ImporteDeFormaDto>? esperado = null;
-        if (t.Estado == "cerrado")
+    public async Task<TurnoDto> ComoDtoAsync(SesionActual sesion, TurnoFila t, CancellationToken ct) => (await ComoDtosAsync(sesion, [t], ct))[0];
+
+    /// <summary>
+    /// Las respuestas de varios turnos, en el mismo orden, con un número de consultas que no depende de cuántos sean (IT-376, C4). Lo que cada quien ve se decide igual que
+    /// para uno: el esperado de un turno abierto solo se calcula para quien tiene <c>pos.corte.autorizar_diferencia</c>.
+    /// </summary>
+    public async Task<IReadOnlyList<TurnoDto>> ComoDtosAsync(SesionActual sesion, IReadOnlyList<TurnoFila> turnos, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(turnos);
+        if (turnos.Count == 0)
         {
-            esperado = await EsperadoDelCorteAsync(sesion, t.Id, ct);
-        }
-        else if (await VeTodosAsync(ct))
-        {
-            esperado = Lista(await EsperadoAsync(sesion, t, ct));
+            return [];
         }
 
-        var diaAnterior = t.Estado == "abierto" && await DeDiaAnteriorAsync(t.AbiertoEn, ct);
+        var (enCajas, deCajas) = DeLaSucursal(sesion, turnos.Select(t => t.CajaId));
+        var cajas = (await sql.ListarAsync(
+            $"SELECT id, clave, nombre FROM pos_caja WHERE id IN ({enCajas}) AND empresa_id = @e AND sucursal_id = @s", l => new CajaDeTurnoDto(l.GetGuid(0), l.GetString(1), l.GetString(2)), ct,
+            deCajas)).ToDictionary(c => c.Id);
+        var personas = await usuarios.ObtenerAsync(turnos.Select(t => t.UsuarioId), ct);
+        var (enTurnos, deTurnos) = DeLaSucursal(sesion, turnos.Select(t => t.Id));
+        var cobros = (await sql.ListarAsync(
+            $"SELECT turno_id, COUNT(*) FROM pos_pago WHERE turno_id IN ({enTurnos}) AND importe > 0 AND empresa_id = @e AND sucursal_id = @s GROUP BY turno_id",
+            l => (Turno: l.GetGuid(0), Cuantos: (int)l.GetInt64(1)), ct, deTurnos)).ToDictionary(f => f.Turno, f => f.Cuantos);
 
-        return new TurnoDto(
-            t.Id, caja, Lectura.Persona(personas, t.UsuarioId), t.Estado, t.AbiertoEn, t.FondoInicial, t.CerradoEn, t.Reaperturas, diaAnterior,
-            new ResumenDeTurnoDto(cobros, await PendientesCapturadosAsync(t.UsuarioId, ct), esperado), t.Version);
+        Guid[] cerrados = [.. turnos.Where(t => t.Estado == "cerrado").Select(t => t.Id)];
+        var deCortes = cerrados.Length == 0 ? null : await EsperadosDeCortesAsync(sesion, cerrados, ct);
+        TurnoFila[] abiertos = [.. turnos.Where(t => t.Estado != "cerrado")];
+        var calculados = abiertos.Length > 0 && await VeTodosAsync(ct) ? await EsperadosAsync(sesion, abiertos, ct) : null;
+        var pendientes = await documentos.ContarPendientesDeCobroAsync([.. turnos.Select(t => t.UsuarioId).Distinct()], ct);
+        var zonaHoraria = turnos.Any(t => t.Estado == "abierto") ? await zona.ZonaHorariaAsync(ct) : null;
+
+        return
+        [
+            .. turnos.Select(t =>
+            {
+                IReadOnlyList<ImporteDeFormaDto>? esperado = null;
+                if (t.Estado == "cerrado")
+                {
+                    esperado = [.. deCortes![t.Id]];
+                }
+                else if (calculados is not null)
+                {
+                    esperado = Lista(calculados[t.Id]);
+                }
+
+                var caja = cajas.GetValueOrDefault(t.CajaId) ?? throw new InvalidOperationException("Un turno sin caja.");
+                return new TurnoDto(
+                    t.Id, caja, Lectura.Persona(personas, t.UsuarioId), t.Estado, t.AbiertoEn, t.FondoInicial, t.CerradoEn, t.Reaperturas,
+                    t.Estado == "abierto" && DiaLocal(t.AbiertoEn, zonaHoraria!) < DiaLocal(reloj.Ahora, zonaHoraria!),
+                    new ResumenDeTurnoDto(cobros.GetValueOrDefault(t.Id), pendientes.GetValueOrDefault(t.UsuarioId), esperado), t.Version);
+            }),
+        ];
+    }
+
+    /// <summary>El día local con la zona ya leída (una vez por página): la misma regla de CORE, una zona desconocida cuenta como UTC.</summary>
+    private static DateOnly DiaLocal(DateTimeOffset instante, string zonaHoraria)
+    {
+        var info = (string.IsNullOrWhiteSpace(zonaHoraria) ? null : ZonasHorarias.Buscar(zonaHoraria)) ?? TimeZoneInfo.Utc;
+        return DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(instante, info).DateTime);
     }
 
     /// <summary>Los documentos pendientes de cobro que capturó el cajero del turno (§7): los cuenta VEN, con su contrato de lectura. Solo un conteo, sin dinero.</summary>
     public async Task<int> PendientesCapturadosAsync(Guid cajeroId, CancellationToken ct) =>
-        (await documentos.PendientesDeCobroAsync(new FiltroDePendientes(null, null, null, null, cajeroId), 1, 1, ct)).Total;
+        (await documentos.ContarPendientesDeCobroAsync([cajeroId], ct)).GetValueOrDefault(cajeroId);
 
     /// <summary>Verdadero si el turno se abrió en un día local anterior al de hoy, en la zona de la sucursal (§8).</summary>
     public async Task<bool> DeDiaAnteriorAsync(DateTimeOffset abiertoEn, CancellationToken ct) =>
