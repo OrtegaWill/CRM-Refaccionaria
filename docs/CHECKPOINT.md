@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 18:50: control
+
+- Integrada IT-367 (PR 220). CI de pantallas de main en verde tras IT-364 e IT-365. PR 222 (IT-366) en CI. IT-373 entregada, espera paquete con IT-369 e IT-370. IT-371 en relevo. La delegación DEC-227 vence a las 21:00.
+
 ## 5 de diciembre: IT-364 integrada
 
 - PR 221 (unión: compilación y arquitectura). Vigilar la CI de pantallas de main: IT-364 no se probó junto con IT-365. En CI: 220 (IT-367) y 222 (IT-366). IT-371 en relevo; IT-369 e IT-373 en curso.
