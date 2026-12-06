@@ -2,7 +2,6 @@ using System.Net;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
-using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
@@ -22,7 +21,9 @@ public sealed class RequisicionesPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     {
         var c = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var e = c.E;
-        await e.SerieAsync(c.Admin, "com.requisicion");
+        // El ayudante común deriva el prefijo del nombre y «re» ya es el de la recepción: la serie de requisiciones lleva el suyo (literal propio).
+        var serie = await e.PublicarAsync("/api/v1/core/series", c.Admin, new { tipoDocumento = "com.requisicion", prefijo = "RQ-", siguiente = 1, longitud = 5 });
+        Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
         _ = await e.CrearUsuarioConRolAsync("solicita", ["com.requisicion.registrar"]);
         _ = await e.CrearUsuarioConRolAsync("comprador", ["com.compra.registrar"]);
         return new Marco(
@@ -59,7 +60,7 @@ public sealed class RequisicionesPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var r = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, cuerpo, "k-rq-1");
         Assert.Equal(HttpStatusCode.Created, r.Estado);
         Assert.Equal($"/api/v1/com/requisiciones/{id}", r.Original.Headers.Location!.ToString());
-        Assert.Equal("S1Q-000001", r.Propiedad("folio"));
+        Assert.Equal("RQ-00001", r.Propiedad("folio"));
         Assert.Equal("registrada", r.Propiedad("estado"));
         var linea = r.Cuerpo.GetProperty("lineas")[0];
         Assert.Equal(10m, linea.GetProperty("cantidad").GetDecimal());
@@ -74,7 +75,7 @@ public sealed class RequisicionesPruebas(MySqlDesechable mysql) : PruebaDeIntegr
 
         // Misma clave, otra clave con el mismo contenido y cinco a la vez: una sola requisición y un solo folio.
         Assert.Equal(r.Texto, (await e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, cuerpo, "k-rq-1")).Texto);
-        Assert.Equal("S1Q-000001", (await e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, cuerpo, "k-rq-2")).Propiedad("folio"));
+        Assert.Equal("RQ-00001", (await e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, cuerpo, "k-rq-2")).Propiedad("folio"));
         var cinco = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, cuerpo, "k-rq-1")));
         Assert.All(cinco, x => Assert.Equal(id.ToString(), x.Propiedad("id")));
         Assert.Equal(1, await e.ContarAsync("com_requisicion"));
@@ -88,7 +89,7 @@ public sealed class RequisicionesPruebas(MySqlDesechable mysql) : PruebaDeIntegr
 
         // La siguiente toma el folio que sigue.
         var segunda = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/com/requisiciones", m.Solicita, Cuerpo(Guid.CreateVersion7(), m.C.Producto, 1m), "k-rq-4");
-        Assert.Equal("S1Q-000002", segunda.Propiedad("folio"));
+        Assert.Equal("RQ-00002", segunda.Propiedad("folio"));
 
         // Consulta por id y lista: sin costos, con el solicitante.
         var detalle = await e.ObtenerAsync($"/api/v1/com/requisiciones/{id}", m.Solicita);
