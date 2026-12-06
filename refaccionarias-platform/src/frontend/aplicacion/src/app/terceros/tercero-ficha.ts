@@ -195,10 +195,10 @@ import { ROLES } from './tercero-formulario';
               </dl>
             }
             @case ('contactos') {
-              <app-ficha-contactos [terceroId]="t.id" [puedeEditar]="puedeEditar()" />
+              <app-ficha-contactos [terceroId]="t.id" [puedeEditar]="puedeEditarContactos()" />
             }
             @case ('direcciones') {
-              <app-ficha-direcciones [terceroId]="t.id" [puedeEditar]="puedeEditar()" />
+              <app-ficha-direcciones [terceroId]="t.id" [puedeEditar]="puedeEditarContactos()" />
             }
             @case ('condiciones') {
               <app-ficha-condiciones [terceroId]="t.id" [puedeEditar]="puedeCondiciones()" />
@@ -246,6 +246,12 @@ export class TerceroFicha {
 
   protected readonly puedeEditar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.editar),
+  );
+  /** H-29: contactos y direcciones se escriben con el permiso limitado o con el completo. */
+  protected readonly puedeEditarContactos = computed(
+    () =>
+      tienePermiso(this.sesion.permisos(), PERMISOS_TER.editarContacto) ||
+      tienePermiso(this.sesion.permisos(), PERMISOS_TER.editar),
   );
   protected readonly puedeCondiciones = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.condiciones),

@@ -42,7 +42,7 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 |---|---|---|
 | Terceros | `GET /ter/terceros?q=&rol=`, `POST`, `PUT`; `POST /{id}/roles`, `/inactivar`, `/bloquear` | `ter.tercero.crear`, `ter.tercero.editar` (el de `/{id}/roles` depende del rol: §5.1) |
 | Duplicados | `POST /ter/terceros/buscar-duplicados` | `ter.tercero.crear` |
-| Contactos y direcciones | `GET`, `POST`, `PUT`, `DELETE` lógico | `ter.tercero.editar` |
+| Contactos y direcciones | `GET`, `POST`, `PUT`, `DELETE` lógico | `ter.tercero.consultar` (lectura); escritura `ter.tercero.editar_contacto` o `ter.tercero.editar` (§5.2) |
 | Condiciones | `GET`, `PUT /ter/terceros/{id}/condiciones` | `ter.tercero.condiciones` |
 | Vista única | `GET /ter/terceros/{id}/historial` | `ter.tercero.crear` más el permiso de cada sección |
 | Unidades | `GET /ter/unidades?identificador=&clienteId=`, `POST`, `PUT`; `POST /{id}/cambiar-propietario` | `ter.unidad.administrar` |
@@ -108,7 +108,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Criterios:** identificador fiscal exacto (ignorando los genéricos) y teléfono exacto. El criterio de nombre parecido es el de la pregunta abierta 3 de §12 (sin acentos ni mayúsculas, con tolerancia de una diferencia) mientras el dueño del producto no lo cambie.
 - **Fusión:** no existe en E1 (V1).
 
-**Contactos y direcciones** (`ter.tercero.editar`; el tercero va en la ruta y debe ser de la empresa)
+**Contactos y direcciones** (escritura con `ter.tercero.editar_contacto` o `ter.tercero.editar`, §5.2; el tercero va en la ruta y debe ser de la empresa)
 - **Rutas:** `GET`, `POST /ter/terceros/{id}/contactos`; `PUT`, `DELETE /ter/terceros/{id}/contactos/{contactoId}`; ídem para `/direcciones/{direccionId}`. `GET` admite `?activo`. El `DELETE` es lógico: responde 204 y el elemento queda `activo: false`.
 - **Contacto:** `{ id, nombre, puesto, telefono, telefonoAlterno, correo, preferenciaContacto, esPrincipal, consentimientoComunicaciones, consentimientoEn, activo, version }`.
   - Son datos personales (§9).
@@ -160,7 +160,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 **Documentos del tercero (FR-TER-010).** Usan `/core/archivos` de SPEC-CORE-002 con `entidad` y `entidadId` del tercero y el permiso `ter.tercero.editar`; TER no define rutas propias (duda 15).
 
-**Permisos de TER** (los declara el módulo, como en IT-018): `ter.tercero.crear`, `ter.tercero.editar`, `ter.tercero.condiciones`, `ter.unidad.administrar`. Todos con alcance de empresa.
+**Permisos de TER** (los declara el módulo, como en IT-018): `ter.tercero.crear`, `ter.tercero.editar`, `ter.tercero.editar_contacto`, `ter.tercero.condiciones`, `ter.unidad.administrar`. Todos con alcance de empresa.
 
 **Clasificaciones, tipos de unidad y valores del negocio.** No hay datos sembrados que dependan del negocio: la lista de clasificaciones de cliente (pregunta abierta 1) y los tipos de unidad del cliente de validación (DP-08, pregunta abierta 2) son **valor del negocio pendiente**. Las semillas de la migración solo traen las que el expediente fija para todo giro (FR-TER-002 enumera mostrador, taller, flotilla, mayoreo y distribuidor como ejemplo de lista configurable; no se toman como definitivas).
 
@@ -182,6 +182,19 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 15. **Documentos del tercero:** valor de `entidad` en `/core/archivos` y tipos de archivo permitidos para constancias y contratos (SPEC-CORE-002 solo admite JPEG, PNG y PDF).
 16. **Dependencia TER a CAT:** las condiciones validan la lista de precios, pero el encabezado «Depende de» no declara a CAT y la regla dura 3 no menciona esa dependencia; hace falta un contrato en proceso de CAT (por ejemplo, `IListasPrecio.Existe`) o confirmar la dependencia. — **Resuelta:** DEC-115 (3). TER exige CAT, solo por contrato; CAT nunca consulta a TER.
 17. **Forma común de `elementos` del historial:** falta fijar `ISeccionHistorialTercero` con los equipos de VEN, FIN, FIS, CRM y TAL.
+
+### 5.2 Permiso limitado de editar contactos y direcciones (DEC-219 H-29 A; IT-383) — PROVISIONAL
+
+Decisión: la matriz de `permisos.md` da «L» en editar tercero a vendedor, comprador y asesor de servicio (corregir un teléfono sin tocar lo comercial). Se precisa así, hasta que el negocio confirme los campos:
+
+- **Permiso nuevo `ter.tercero.editar_contacto`** (alcance de la asignación, no exige empresa). El límite no es un valor numérico: se declara **por el propio permiso**, que cubre únicamente estas seis operaciones y todos los campos de sus cuerpos: `POST`, `PUT` y `DELETE` lógico de `/ter/terceros/{id}/contactos[/{contactoId}]` y de `/direcciones[/{direccionId}]`.
+- **Fuera del permiso (siguen con su permiso de siempre):** los datos del tercero (nombre, identificador fiscal, clasificación; `ter.tercero.editar`), roles, estado, bloqueo, condiciones y crédito (`ter.tercero.condiciones`), unidades, clasificaciones, documentos del tercero y la importación. Ningún dato fiscal entra: son del tercero, no de contacto ni dirección.
+- **Quién lo trae de origen (semilla):** Administrador de empresa, Gerente de sucursal, Supervisor, Administrativo, Vendedor y Comprador. Asesor de servicio no existe como rol semilla en TER: lo siembra TAL al declarar su rol (no se inventa aquí).
+- **Quien ya tiene `ter.tercero.editar`** conserva la escritura de contactos y direcciones sin necesitar el nuevo, de modo que las copias de rol hechas antes no pierden nada. Lo inverso no vale: `editar_contacto` no abre nada más. Esto es lo más restrictivo compatible con lo ya en uso.
+- **Copias de rol ya hechas:** el código solo siembra roles semilla; una copia o un rol creado por el negocio **no recibe el permiso nuevo por sí solo**. Un administrador lo agrega al rol que lo necesite (en particular a los que hoy dependen de un supervisor).
+- **Evaluación:** el permiso se comprueba en la operación, antes de leer el tercero (sin él, 403 `core.permiso.denegado` y ningún rastro de existencia). Cada escritura conserva idempotencia, bitácora con valor anterior y nuevo, y el evento `ter.tercero.actualizado`.
+- **Pantalla:** la ficha muestra «Agregar», «Editar» y «Quitar» de contactos y direcciones a quien tenga cualquiera de los dos permisos; los demás controles de la ficha siguen con `ter.tercero.editar`.
+- **Pruebas:** `PermisoLimitadoDeTercerosPruebas` (H29_…), por HTTP, con permiso limitado, sin permiso, otra empresa, idempotencia, bitácora y evento.
 
 ## 6. Flujos
 

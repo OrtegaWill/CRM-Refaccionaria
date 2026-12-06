@@ -53,13 +53,14 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `syn.dispositivo.administrar` | S | S | | | | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
-| `ter.tercero.editar` | S | S | S | L | | | L | S | L | | | |
+| `ter.tercero.editar` | S | S | S | | | | | S | | | | |
+| `ter.tercero.editar_contacto` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
 | `ter.tercero.importar` (solo alcance de empresa; DEC-207) | S | | | | | | | | | | | |
 | `ter.tercero.fusionar` | S | | | | | | | S | | | | |
 | `ter.unidad.administrar` | S | S | S | S | | | | | S | S | | |
 
-`L` en editar tercero: datos de contacto, no condiciones comerciales ni crédito.
+El «L» de editar tercero (vendedor, comprador, asesor) es el permiso limitado `ter.tercero.editar_contacto` (DEC-219 H-29 A; SPEC-TER-001 §5.2, provisional): solo contactos y direcciones, sin condiciones, crédito, roles, estado ni datos fiscales. Quien tiene `ter.tercero.editar` también los escribe. El código lo siembra solo en los roles semilla (asesor de servicio lo recibe cuando TAL declare su rol); las copias de rol hechas antes **no lo reciben solas**: un administrador debe agregarlo.
 
 Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «cliente» pide `ter.tercero.crear`; agregar cualquier otro rol y quitar roles piden `ter.tercero.editar`.
 

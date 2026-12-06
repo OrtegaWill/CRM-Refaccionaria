@@ -6,7 +6,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 public sealed record CuentasDeTerceros() : CuentasDelModulo(
     "ter",
     Rutas: 38,
-    Permisos: 8,
+    Permisos: 9,
     Migraciones: [
         "0001_terceros_contactos_unidades:6b0fe4be3e52",
         "0002_importacion_de_terceros:be50fdf76887",

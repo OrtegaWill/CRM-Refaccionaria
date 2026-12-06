@@ -81,7 +81,6 @@ internal static class RutasDeTerceros
     private static void MapearContactosYDirecciones(IEndpointRouteBuilder grupo, RequestSizeLimitAttribute limite)
     {
         const string Consultar = PermisosDeTerceros.TerceroConsultar;
-        const string Editar = PermisosDeTerceros.TerceroEditar;
 
         grupo.MapGet("/terceros/{id:guid}/contactos", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -97,9 +96,9 @@ internal static class RutasDeTerceros
 
             var r = await caso.CrearContactoAsync(c.SesionRequerida, id, p, ct);
             return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/ter/terceros/{id}/contactos", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+        }).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}/contactos/{contactoId:guid}", (Guid id, Guid contactoId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
-            CuerpoConCampos(http, (PeticionDeContacto p, IReadOnlySet<string> campos) => caso.EditarContactoAsync(c.SesionRequerida, id, contactoId, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            CuerpoConCampos(http, (PeticionDeContacto p, IReadOnlySet<string> campos) => caso.EditarContactoAsync(c.SesionRequerida, id, contactoId, p with { Presentes = campos }, ct), ct)).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/contactos/{contactoId:guid}", async (Guid id, Guid contactoId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             if (!ParametrosDeConsulta.TryEntero(http, "version", out var version))
@@ -109,7 +108,7 @@ internal static class RutasDeTerceros
 
             var r = await caso.EliminarContactoAsync(c.SesionRequerida, id, contactoId, version, ct);
             return r.EsCorrecto ? RespuestasApi.SinContenido() : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConPermiso(Editar).Idempotente();
+        }).ConSesion().Idempotente();
 
         grupo.MapGet("/terceros/{id:guid}/direcciones", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -125,9 +124,9 @@ internal static class RutasDeTerceros
 
             var r = await caso.CrearDireccionAsync(c.SesionRequerida, id, p, ct);
             return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/ter/terceros/{id}/direcciones", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+        }).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}/direcciones/{direccionId:guid}", (Guid id, Guid direccionId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
-            CuerpoConCampos(http, (PeticionDeDireccion p, IReadOnlySet<string> campos) => caso.EditarDireccionAsync(c.SesionRequerida, id, direccionId, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            CuerpoConCampos(http, (PeticionDeDireccion p, IReadOnlySet<string> campos) => caso.EditarDireccionAsync(c.SesionRequerida, id, direccionId, p with { Presentes = campos }, ct), ct)).ConSesion().Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/direcciones/{direccionId:guid}", async (Guid id, Guid direccionId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             if (!ParametrosDeConsulta.TryEntero(http, "version", out var version))
@@ -137,7 +136,7 @@ internal static class RutasDeTerceros
 
             var r = await caso.EliminarDireccionAsync(c.SesionRequerida, id, direccionId, version, ct);
             return r.EsCorrecto ? RespuestasApi.SinContenido() : RespuestasApi.ErrorDeRegla(http, r.Error!);
-        }).ConPermiso(Editar).Idempotente();
+        }).ConSesion().Idempotente();
     }
 
     /// <summary>Lee el cuerpo, ejecuta el caso de uso y responde 200 con su resultado o el error de regla.</summary>

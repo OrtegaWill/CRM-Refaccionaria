@@ -9,6 +9,8 @@ public static class PermisosDeTerceros
     public const string TerceroConsultar = "ter.tercero.consultar";
     public const string TerceroCrear = "ter.tercero.crear";
     public const string TerceroEditar = "ter.tercero.editar";
+    /// <summary>Permiso limitado (DEC-219 H-29 A, provisional): crear, editar y dar de baja solo contactos y direcciones de un tercero.</summary>
+    public const string TerceroEditarContacto = "ter.tercero.editar_contacto";
     public const string TerceroCondiciones = "ter.tercero.condiciones";
 
     /// <summary>Inactivar y reactivar un tercero (acción sensible, DEC-115 punto 1).</summary>
@@ -57,6 +59,7 @@ public static class DeclaracionTerceros
             new(PermisosDeTerceros.TerceroConsultar, "Consultar terceros, contactos, direcciones y unidades", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Comprador, Administrativo, Direccion]),
             new(PermisosDeTerceros.TerceroCrear, "Dar de alta terceros y buscar duplicados", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo]),
             new(PermisosDeTerceros.TerceroEditar, "Editar terceros, roles, contactos y direcciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Administrativo]),
+            new(PermisosDeTerceros.TerceroEditarContacto, "Editar solo los contactos y direcciones de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo]),
             new(PermisosDeTerceros.TerceroCondiciones, "Ver y editar las condiciones comerciales de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo]),
             new(PermisosDeTerceros.TerceroInactivar, "Inactivar y reactivar terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeTerceros.TerceroBloquear, "Bloquear y desbloquear terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
