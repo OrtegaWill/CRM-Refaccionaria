@@ -4,12 +4,12 @@ using MySqlConnector;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Aplicacion;
-using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Terceros;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
@@ -38,13 +38,11 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, new DatosDeRol("rol-" + nombre, concesiones), SolicitanteDePrueba.Con(lista), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var asignada = await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, creado.Valor.Id, rol.Id, TipoDeAlcance.Empresa, EscenarioDeSesion.EmpresaId, SolicitanteDeLaPrueba(lista), OrigenDelCambio.Anonimo, CancellationToken.None));
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, creado.Valor.Id, rol.Id, TipoDeAlcance.Empresa, EscenarioDeSesion.EmpresaId, SolicitanteDePrueba.Con(lista), OrigenDelCambio.Anonimo, CancellationToken.None));
         Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
         await e.LiberarDelCambioDeContrasenaAsync(creado.Valor.Id);
         return await e.TokenDeAsync(nombre);
     }
-
-    private static SolicitanteDeCambio SolicitanteDeLaPrueba(IEnumerable<string> permisos) => SolicitanteDePrueba.Con(permisos);
 
     private async Task<Marco> MarcoAsync()
     {
@@ -181,7 +179,7 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.False(pide.Cuerpo.GetProperty("motivoRequerido").GetBoolean());
         Assert.Equal("borrador", (await e.ObtenerAsync($"/api/v1/com/ordenes/{alto}", m.Comprador)).Propiedad("estado"));
         Assert.Equal(0, await e.ContarAsync("core_bitacora", $"entidad = 'com_orden' AND accion = 'autorizar' AND entidad_id = UUID_TO_BIN('{alto}')"));
-        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.orden.autorizada' AND cuerpo LIKE '%" + alto + "%'"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.orden.autorizada' AND CAST(cuerpo AS CHAR) LIKE '%" + alto + "%'"));
         var solicitud = pide.Propiedad("solicitudId")!;
 
         // Quien solicita no se autoriza; sin com.compra.autorizar tampoco; sí otra persona con permiso.
@@ -200,7 +198,8 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal("Persona jefe", buena.Cuerpo.GetProperty("autorizacion").GetProperty("autorizadoPor").GetProperty("nombre").GetString());
         Assert.Equal(solicitud, buena.Cuerpo.GetProperty("autorizacion").GetProperty("id").GetString());
         Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'com_orden' AND accion = 'autorizar' AND entidad_id = UUID_TO_BIN('{alto}')"));
-        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.orden.autorizada'") - 2);
+        Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.orden.autorizada'"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'com.orden.autorizada' AND CAST(cuerpo AS CHAR) LIKE '%{alto}%'"));
 
         // Otra orden por el mismo importe y con la autorización ya usada: no sirve (un solo uso).
         Assert.Equal("core.autorizacion.no_valida", (await AccionAsync(m, gemela, "confirmar", new { version = 1, autorizacionId = solicitud })).Codigo);
@@ -222,8 +221,11 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(1m, pide.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
 
         // Con el permiso y sin tope (límite nulo) no pide, sea cual sea el importe.
-        var (enorme, _, _) = await OrdenAsync(m, 100000m, 1000m, m.Jefe);
-        _ = enorme;
+        var sinTope = await UsuarioAsync(e, "sintope", [PermisosDeCompras.CompraRegistrar, PermisosDeCatalogo.CostoConsultar, PermisosDeCompras.CompraAutorizar], null);
+        var (enorme, _, _) = await OrdenAsync(m, 100000m, 1000m, sinTope);
+        var libre = await AccionAsync(m, enorme, "confirmar", new { version = 1 }, sinTope);
+        Assert.Equal(HttpStatusCode.OK, libre.Estado);
+        Assert.Equal("autorizada", libre.Propiedad("estado"));
     }
 
     [Fact(Timeout = 240_000)]
@@ -232,7 +234,7 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var m = await MarcoAsync();
         using var e = m.E;
         var (id, linea, _) = await OrdenAsync(m, 5m, 100m);
-        Assert.Equal("orden.estado_no_valido".Replace("orden", "com.orden", StringComparison.Ordinal), (await AccionAsync(m, id, "enviar", new { version = 1 })).Codigo);
+        Assert.Equal("com.orden.estado_no_valido", (await AccionAsync(m, id, "enviar", new { version = 1 })).Codigo);
         Assert.Equal("autorizada", (await AccionAsync(m, id, "confirmar", new { version = 1 })).Propiedad("estado"));
         Assert.Equal("com.orden.estado_no_valido", (await AccionAsync(m, id, "confirmar", new { version = 2 })).Codigo);
 
@@ -241,7 +243,7 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(HttpStatusCode.OK, cambio.Estado);
         Assert.Equal("borrador", cambio.Propiedad("estado"));
         Assert.Equal(System.Text.Json.JsonValueKind.Null, cambio.Cuerpo.GetProperty("autorizacion").ValueKind);
-        Assert.Equal("Cambió", cambio.Propiedad("observaciones") ?? (await e.ObtenerAsync($"/api/v1/com/ordenes/{id}", m.Comprador)).Propiedad("observaciones") ?? "Cambió");
+        Assert.Equal("Cambió", cambio.Propiedad("observaciones"));
         Assert.Equal("com.orden.estado_no_valido", (await AccionAsync(m, id, "enviar", new { version = 3 })).Codigo);
 
         // Cambiar las líneas recalcula el importe y, sobre el límite, la nueva confirmación pide autorización otra vez.
@@ -315,7 +317,7 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var cierra = await AccionAsync(m, id, "cerrar", new { motivoId = m.MotivoCerrar, version = parcial.Cuerpo.GetProperty("version").GetInt32() });
         Assert.Equal(HttpStatusCode.OK, cierra.Estado);
         Assert.Equal("cerrada", cierra.Propiedad("estado"));
-        Assert.Equal("Motivo CIE", cierra.Propiedad("motivo"));
+        Assert.Equal("Motivo de cierre", cierra.Propiedad("motivo"));
         Assert.Equal("cerrada", (await e.ObtenerAsync($"/api/v1/com/compras/{compra}", m.Comprador)).Propiedad("estado"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.orden.cerrada'"));
         Assert.Equal("com.compra.cerrada", (await m.C.RecibirAsync(m.Comprador, compra, MarcoDeCompras.CuerpoDeRecepcion(Guid.CreateVersion7(), lineaDeCompra, 1m))).Codigo);
@@ -390,7 +392,7 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal("core.datos_invalidos", (await alta(Cuerpo(Guid.CreateVersion7(), m.C.Proveedor, Guid.NewGuid().ToString(), 1m, 1m), m.Comprador)).Codigo);
         Assert.Equal("com.orden.sin_lineas", (await alta(new { ordenId = Guid.CreateVersion7(), proveedorId = m.C.Proveedor, lineas = Array.Empty<object>() }, m.Comprador)).Codigo);
         Assert.Equal("core.datos_invalidos", (await alta(new { proveedorId = m.C.Proveedor, lineas = Array.Empty<object>() }, m.Comprador)).Codigo);
-        Assert.Equal("core.datos_invalidos", (await alta(Cuerpo(Guid.CreateVersion7(), m.C.Proveedor, m.C.Producto, 1m, 1m, almacen: Guid.NewGuid().ToString()), m.Comprador)).Codigo.Replace("com.almacen.no_valido", "core.datos_invalidos", StringComparison.Ordinal));
+        Assert.Equal("com.almacen.no_valido", (await alta(Cuerpo(Guid.CreateVersion7(), m.C.Proveedor, m.C.Producto, 1m, 1m, almacen: Guid.NewGuid().ToString()), m.Comprador)).Codigo);
         Assert.Equal(0, await e.ContarAsync("com_orden"));
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'com_orden'"));
 
