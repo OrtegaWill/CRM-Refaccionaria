@@ -84,13 +84,12 @@ public sealed class AbrirOrden(
             return Resultado.Fallo<OrdenDetalle>(ErroresTaller.LecturaMenorQueLaUltima(unidad.LecturaUso!.Value));
         }
 
-        // 5. Otra orden abierta de la unidad: se lee con FOR UPDATE para que, de dos aperturas a la vez, una vea a la otra (la perdedora del interbloqueo se repite entera).
-        var abiertas = await sql.ListarAsync(
-            "SELECT id, folio, estado FROM tal_orden WHERE empresa_id = @e AND unidad_id = @u AND estado NOT IN ('entregada', 'cancelada') ORDER BY creado_en, id FOR UPDATE",
-            l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2)), cancelacion, ("@e", actor.EmpresaId), ("@u", unidad.Id));
+        // 5. Otra orden abierta de la unidad. Se lee con FOR UPDATE como pide la especificación, pero la base trabaja en READ COMMITTED (ADR-014): sin una fila que bloquear no hay bloqueo de
+        // huecos y dos aperturas a la vez no se verían. El cierre real está abajo, después del folio (ver «Segunda lectura»).
+        var abiertas = await AbiertasAsync(actor, unidad.Id, cancelacion);
         if (abiertas.Count > 0 && peticion.ConfirmarOrdenAbierta != true)
         {
-            return Resultado.Fallo<OrdenDetalle>(ErroresTaller.ConOrdenAbierta([.. abiertas.Select(a => new { id = a.Id, folio = a.Folio, estado = EstadosDeOrden.ACamelCase(a.Estado) })]));
+            return Resultado.Fallo<OrdenDetalle>(ErroresTaller.ConOrdenAbierta(abiertas));
         }
 
         // 6. Cita: en T1 no se crean citas (OC-21), así que una cita no nula no es válida.
@@ -124,6 +123,13 @@ public sealed class AbrirOrden(
         if (!folio.EsCorrecto)
         {
             return Resultado.Fallo<OrdenDetalle>(folio.Error!);
+        }
+
+        // Segunda lectura: la fila del contador de folios queda bloqueada hasta confirmar, así que quien llega después espera aquí y ve lo que el primero confirmó. Si la orden abierta
+        // aparece ahora, la operación entera se revierte (el folio no se consume) y responde 409.
+        if (peticion.ConfirmarOrdenAbierta != true && await AbiertasAsync(actor, unidad.Id, cancelacion) is { Count: > 0 } aparecidas)
+        {
+            return Resultado.Fallo<OrdenDetalle>(ErroresTaller.ConOrdenAbierta(aparecidas));
         }
 
         var ahora = Utiles.Truncar(reloj.Ahora);
@@ -187,6 +193,12 @@ public sealed class AbrirOrden(
     {
         ["folio"] = o.Folio, ["estado"] = o.Estado, ["clienteId"] = o.Cliente.Id, ["unidadId"] = o.Unidad.Id, ["sinAceptacion"] = o.SinAceptacion, ["lecturaMenorNota"] = nota, ["version"] = o.Version,
     };
+
+    private async Task<IReadOnlyList<object>> AbiertasAsync(Actor actor, Guid unidadId, CancellationToken cancelacion) =>
+        [.. (await sql.ListarAsync(
+            "SELECT id, folio, estado FROM tal_orden WHERE empresa_id = @e AND unidad_id = @u AND estado NOT IN ('entregada', 'cancelada') ORDER BY creado_en, id FOR UPDATE",
+            l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2)), cancelacion, ("@e", actor.EmpresaId), ("@u", unidadId)))
+            .Select(a => (object)new { id = a.Id, folio = a.Folio, estado = EstadosDeOrden.ACamelCase(a.Estado) })];
 
     private static string Corto(string t, int max) => t.Length <= max ? t : t[..max];
 
