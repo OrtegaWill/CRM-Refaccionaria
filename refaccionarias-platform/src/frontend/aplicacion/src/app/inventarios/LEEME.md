@@ -4,11 +4,12 @@ Contratos: SPEC-INV-001 y SPEC-INV-002 (precisiones DEC-129). Servicio, tipos y 
 
 ## Rutas y permisos
 
-En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negativos, resurtido, sin movimiento, almacenes, existencia inicial (`apertura`: `inv.movimiento.registrar` y `cat.costo.consultar`), conteos, ajustes y traspasos.
+En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negativos, resurtido, sin movimiento, almacenes, existencia inicial (`apertura`: `inv.movimiento.registrar` y `cat.costo.consultar`), conteos, ajustes y traspasos, y verificación de saldos (`verificacion`: consulta con `inv.existencia.consultar`; verificar y recalcular con `inv.saldo.recalcular`).
 
 ## Contratos que usa
 
 - API `/inv` (`InventariosServicio`); CAT para el nombre de un producto (`conceptos.servicio.ts`); motivos de CORE (`motivos.servicio.ts`).
+- Verificación de saldos (IT-377, H-40): `GET /inv/verificaciones/ultima`, `POST /inv/verificaciones` (sin cuerpo) y `POST /inv/verificaciones/recalcular` (`lineas`, `motivo`; nunca cantidades).
 - Existencia inicial: `GET /inv/aperturas/plantilla` y `POST /inv/aperturas` en multiparte (`archivo`, `almacenId`, `simular`, `huella`). La captura a mano (`captura-apertura.ts`, IT-080) arma el CSV `codigo,cantidad,costo_unitario`; la línea N es la fila N + 1.
 
 ## Trampas
@@ -26,3 +27,4 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 - Conteo (IT-312): se guarda lo **desmarcado** por id de línea (`desmarcadas`), no lo marcado. Antes de autorizar se lee el conteo completo (todas las páginas, sin `q`, misma `version`); `lineaIds` solo se omite si no hay nada desmarcado. Las lecturas del lector vacían los campos y entran a una cola; la que falla queda a la vista y no deja cerrar.
 - «Agregar» con espera de por medio (`agregando`) bloquea otra línea y «Solicitar». En mínimos, el alta no deja escribir ni guardar hasta leer el registro vigente de la pareja.
 - Corte del conteo (IT-358, H-46, DEC-226): `movimientosDurante` es de la apertura a la captura de la línea; sin contar o sin corte se muestra «—». Cerrar puede responder 422 `inv.conteo.recaptura_requerida` con `lineas`: se listan y se recapturan escribiendo el total (una lectura suelta sumaría sobre lo anterior).
+- Verificación (IT-377): el diálogo de recálculo usa `operacionEnDialogo` y `releer`. Cerrado en vuelo y terminada la sesión, `soltada()` sigue en verdadero: la pantalla comprueba la sesión antes de avisar (`avisarTarde`).
