@@ -149,9 +149,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-COM-003 | E1 | BR-COM-002 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
 | FR-COM-004 | E1 | BR-COM-003 | US-COM-003 | SPEC-COM-001 | CP-COM-51 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
 | FR-COM-005 | V1 | BR-COM-005 | US-COM-013 | — | — | | |
-| FR-COM-006 | V1 | — | US-COM-010 | — | — | | |
-| FR-COM-007 | V1 | — | US-COM-011 | — | — | | |
-| FR-COM-008 | V1 | BR-COM-004 | US-COM-012 | — | — | | |
+| FR-COM-006 | V1 | — | US-COM-010 | SPEC-COM-002 | — | | |
+| FR-COM-007 | V1 | — | US-COM-011 | SPEC-COM-002 | — | | |
+| FR-COM-008 | V1 | BR-COM-004 | US-COM-012, US-COM-016 | SPEC-COM-002 | — | | |
 | FR-COM-009 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
 | FR-COM-010 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
 | FR-COM-011 | V1 | BR-COM-001 | US-COM-013 | — | — | | |
@@ -209,8 +209,8 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-185, IT-192 (abono y reversa en pantalla); IT-195 (CP-FIN-03); IT-355 (reversa tras devolución, DEC-219 H-45 A) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
 | FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-195 (CP-FIN-03) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
 | FR-FIN-006 | V1 | BR-CRM-002 | US-FIN-010 | — | — | | |
-| FR-FIN-007 | V1 | BR-FIN-004 | US-FIN-011 | — | — | | |
-| FR-FIN-008 | V1 | BR-FIN-003 | US-FIN-011 | — | — | | |
+| FR-FIN-007 | V1 | BR-FIN-004 | US-FIN-011, US-FIN-011a, US-COM-017, US-FIN-013 | SPEC-FIN-002, SPEC-COM-002 | — | | |
+| FR-FIN-008 | V1 | BR-FIN-003 | US-FIN-011, US-FIN-011b, US-FIN-011c, US-COM-017 | SPEC-FIN-002, SPEC-COM-002 | — | | |
 | FR-FIN-009 | V1 | — | US-FIN-012 | — | — | | |
 | FR-FIN-010 | V1 | — | US-FIN-012 | — | — | | |
 | FR-FIN-011 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-53 | IT-084, IT-103 (servidor); IT-102 (cliente) | Lo resuelve VEN, no FIN (SPEC-VEN-003 §5.1): `Ventas.Aplicacion/Anticipos.cs`, `HistorialDeAnticipos.cs`; `database/migrations/ven/0009` |

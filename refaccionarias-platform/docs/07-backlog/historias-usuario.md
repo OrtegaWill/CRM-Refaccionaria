@@ -226,17 +226,23 @@ Estas historias se enuncian para dimensionar y ordenar. Se detallarán con crite
 | US-TER-010 | EP-TER-01 | Como administrativo quiero fusionar terceros duplicados | FR-TER-008 | V1 | 5 |
 | US-INV-020 | EP-INV-02 | Como almacenista quiero traspasar entre sucursales | FR-INV-013 | V1 | 8 |
 | US-INV-021 | EP-INV-01 | Como vendedor quiero ver la existencia de otras sucursales | FR-INV-016 | V1 | 5 |
-| US-COM-010 | EP-COM-02 | Como almacenista quiero solicitar compras con una requisición | FR-COM-006 | V1 | 3 |
-| US-COM-011 | EP-COM-02 | Como comprador quiero comparar cotizaciones de proveedores | FR-COM-007 | V1 | 5 |
-| US-COM-012 | EP-COM-02 | Como comprador quiero órdenes de compra con autorización por monto | FR-COM-008 | V1 | 5 |
+| US-COM-010 | EP-COM-02 | Como almacenista o gerente quiero solicitar compras con una requisición y ver en qué va. Criterios: AC-V1B-01, 02 (SC-030) | FR-COM-006 | V1 | 3 |
+| US-COM-011 | EP-COM-02 | Como comprador quiero registrar y comparar cotizaciones de proveedores por costo y plazo. Criterio: AC-V1B-03 (SC-030) | FR-COM-007 | V1 | 5 |
+| US-COM-012 | EP-COM-02 | Como comprador quiero órdenes de compra con autorización según el monto de mi rol. Criterios: AC-V1B-04, 05, 06 (SC-030) | FR-COM-008 | V1 | 5 |
 | US-COM-013 | EP-COM-02 | Como comprador quiero distribuir fletes en el costo y comprar para la bodega central | FR-COM-005, 011 | V1 | 5 |
 | US-COM-014 | EP-COM-02 | Como comprador quiero comprar una pieza para un pedido o una orden concretos | FR-COM-013 | V1 | 5 |
 | US-COM-015 | EP-COM-02 | Como comprador quiero un margen sugerido por proveedor e importar sus listas de precios (DEC-194, SC-017) | FR-COM-010 | V1 | — |
+| US-COM-016 | EP-COM-02 | Como comprador quiero enviar la orden y que el almacén reciba contra ella (SC-030). Criterios: AC-V1B-07, 08 | FR-COM-008, 003 | V1 | 3 |
+| US-COM-017 | EP-COM-02 | Como administrativo quiero capturar la factura o nota de crédito del proveedor contra lo recibido o devuelto (SC-030). Criterios: AC-V1B-09, 10 | FR-FIN-007, 008 | V1 | 5 |
 | US-VEN-020 | EP-VEN-04 | Como vendedor quiero levantar pedidos con fecha prometida y surtido parcial | FR-VEN-011 | V1 | 8 |
 | US-VEN-021 | EP-VEN-04 | Como vendedor quiero apartar mercancía con vigencia | FR-VEN-012 | V1 | 5 |
 | US-VEN-022 | EP-VEN-01 | Como administrador quiero descuentos por producto, categoría, volumen y promoción | FR-VEN-019, FR-CAT-012 | V1 | 5 |
 | US-FIN-010 | EP-FIN-01 | Como administrativo quiero antigüedad de saldos y registro de gestiones de cobranza | FR-FIN-005, 006 | V1 | 5 |
-| US-FIN-011 | EP-FIN-02 | Como administrativo quiero controlar documentos por pagar y pagos a proveedores | FR-FIN-007, 008 | V1 | 8 |
+| US-FIN-011 | EP-FIN-02 | Como administrativo quiero controlar documentos por pagar y pagos a proveedores. Dividida en US-FIN-011a, b y c (SC-030) | FR-FIN-007, 008 | V1 | — |
+| US-FIN-011a | EP-FIN-02 | Como administrativo quiero ver lo que debo a cada proveedor, con vencimiento y fecha programada (SC-030). Criterios: AC-V1B-11, 12 | FR-FIN-007 | V1 | 3 |
+| US-FIN-011b | EP-FIN-02 | Como administrativo quiero registrar pagos a proveedores y aplicarlos a documentos (SC-030). Criterios: AC-V1B-13, 14, 15 | FR-FIN-008 | V1 | 5 |
+| US-FIN-011c | EP-FIN-02 | Como administrativo quiero aplicar el saldo a favor de una devolución y ver el estado de cuenta del proveedor (SC-030). Criterio: AC-V1B-16, 17 | FR-FIN-008 | V1 | 3 |
+| US-FIN-013 | EP-FIN-02 | Como administrativo quiero cargar los saldos iniciales con proveedores (SC-030). Criterio: AC-V1B-18 | FR-FIN-007 | V1 | 3 |
 | US-FIN-012 | EP-FIN-02 | Como administrativo quiero registrar tesorería y conciliar cortes y pagos | FR-FIN-009, 010 | V1 | 8 |
 | US-FIS-010 | EP-FIS-01 | Como cliente quiero solicitar mi factura con el código del comprobante | FR-FIS-009 | V1 | 5 |
 | US-FIS-011 | EP-FIS-01 | Como administrativo quiero emitir complementos de pago | FR-FIS-010 | V1 | 5 |
