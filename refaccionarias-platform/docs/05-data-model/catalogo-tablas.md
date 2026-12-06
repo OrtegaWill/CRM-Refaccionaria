@@ -236,19 +236,19 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 ## TAL
 
-Todo el módulo está planeado: no hay migración ni código (DEC-182). Tablas puestas al día con SPEC-TAL-001 a 004 (SC-024); columnas en esas especificaciones y llaves en `modelo-fisico.md` §11.
+El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recepción, orden y listas; las demás siguen planeadas y las crean las iteraciones de SPEC-TAL-002 a 004. Tablas puestas al día con SPEC-TAL-001 a 004 (SC-024); columnas en esas especificaciones y llaves en `modelo-fisico.md` §11.
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `tal_cita` | Cita agendada | S | E2 | planeado |
-| `tal_orden` | Orden de servicio y su estado | S | E2 | planeado |
-| `tal_orden_evento` | Bitácora de la orden: cada cambio de estado y acción | S | E2 | planeado |
-| `tal_recepcion` | Ficha de ingreso | S | E2 | planeado |
-| `tal_recepcion_campo` | Campos obligatorios al recibir, por tipo de unidad | E | E2 | planeado |
-| `tal_recepcion_borrador` | Captura de recepción a medias, por usuario; no consume folio ni viaja | S | E2 | planeado |
-| `tal_lista_verificacion`, `tal_lista_verificacion_punto` | Plantillas por tipo de unidad y por momento (ingreso, calidad) | E | E2 | planeado |
-| `tal_verificacion_respuesta` | Respuestas de una orden a una lista | S | E2 | planeado |
-| `tal_pertenencia` | Pertenencias y daños registrados | S | E2 | planeado |
+| `tal_cita` | Cita agendada | S | E2 | construida (`tal/0001`) |
+| `tal_orden` | Orden de servicio y su estado | S | E2 | construida (`tal/0001`) |
+| `tal_orden_evento` | Bitácora de la orden: cada cambio de estado y acción | S | E2 | construida (`tal/0001`) |
+| `tal_recepcion` | Ficha de ingreso | S | E2 | construida (`tal/0001`) |
+| `tal_recepcion_campo` | Campos obligatorios al recibir, por tipo de unidad | E | E2 | construida (`tal/0001`) |
+| `tal_recepcion_borrador` | Captura de recepción a medias, por usuario; no consume folio ni viaja | S | E2 | construida (`tal/0001`) |
+| `tal_lista_verificacion`, `tal_lista_verificacion_punto` | Plantillas por tipo de unidad y por momento (ingreso, calidad) | E | E2 | construida (`tal/0001`) |
+| `tal_verificacion_respuesta` | Respuestas de una orden a una lista | S | E2 | construida (`tal/0001`) |
+| `tal_pertenencia` | Pertenencias y daños registrados | S | E2 | construida (`tal/0001`) |
 | `tal_hallazgo` | Hallazgos de inspección y diagnóstico | S | E2 | planeado |
 | `tal_presupuesto` | Versión del presupuesto | S | E2 | planeado |
 | `tal_orden_linea` | Concepto de la orden con sus cuatro cantidades y su estado | S | E2 | planeado |

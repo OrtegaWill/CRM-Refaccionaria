@@ -60,9 +60,23 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
     {
         var columnas = new Dictionary<string, string>
         {
-            ["id"] = id, ["empresa_id"] = Id1, ["sucursal_id"] = Id2, ["folio_serie"] = "'S1S-'", ["folio_numero"] = folio.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["folio"] = $"'S1S-{folio:D6}'", ["estado"] = "'recibida'", ["estado_desde"] = Ahora, ["cliente_id"] = Id3, ["cliente_nombre"] = "'Cliente de prueba'", ["unidad_id"] = Id3,
-            ["unidad_tipo_id"] = Id3, ["unidad_identificador"] = "'U-0001'", ["unidad_descripcion"] = "'Unidad de prueba'", ["motivo_ingreso"] = "'Revisión'", ["asesor_id"] = Id3, ["creado_en"] = Ahora,
+            ["id"] = id,
+            ["empresa_id"] = Id1,
+            ["sucursal_id"] = Id2,
+            ["folio_serie"] = "'S1S-'",
+            ["folio_numero"] = folio.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["folio"] = $"'S1S-{folio:D6}'",
+            ["estado"] = "'recibida'",
+            ["estado_desde"] = Ahora,
+            ["cliente_id"] = Id3,
+            ["cliente_nombre"] = "'Cliente de prueba'",
+            ["unidad_id"] = Id3,
+            ["unidad_tipo_id"] = Id3,
+            ["unidad_identificador"] = "'U-0001'",
+            ["unidad_descripcion"] = "'Unidad de prueba'",
+            ["motivo_ingreso"] = "'Revisión'",
+            ["asesor_id"] = Id3,
+            ["creado_en"] = Ahora,
         };
         foreach (var (columna, valor) in cambios)
         {
