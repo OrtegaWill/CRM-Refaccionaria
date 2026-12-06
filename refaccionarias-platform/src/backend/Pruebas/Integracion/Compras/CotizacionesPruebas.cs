@@ -40,7 +40,13 @@ public sealed class CotizacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     private static object Cuerpo(Guid id, string proveedor, string concepto, decimal costo, int? plazo, string? vigenteHasta, string? requisicion = null, Guid? requisicionLinea = null, decimal cantidad = 10m) =>
         new
         {
-            cotizacionId = id, proveedorId = proveedor, requisicionId = requisicion, referenciaProveedor = "COT-1", fecha = "2026-12-01", vigenteHasta, plazoEntregaDias = plazo,
+            cotizacionId = id,
+            proveedorId = proveedor,
+            requisicionId = requisicion,
+            referenciaProveedor = "COT-1",
+            fecha = "2026-12-01",
+            vigenteHasta,
+            plazoEntregaDias = plazo,
             lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = concepto, cantidad, costoUnitario = costo, requisicionLineaId = requisicionLinea } },
         };
 

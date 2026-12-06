@@ -336,7 +336,11 @@ public sealed class AdministrarCotizaciones(
         {
             ["lineas"] = lineas.Select(l => new Dictionary<string, object?>
             {
-                ["lineaId"] = l.Id, ["conceptoId"] = l.ConceptoId, ["cantidad"] = l.Cantidad, [CamposDeCostoEnBitacora.CostoUnitario] = l.Costo, ["requisicionLineaId"] = l.RequisicionLineaId,
+                ["lineaId"] = l.Id,
+                ["conceptoId"] = l.ConceptoId,
+                ["cantidad"] = l.Cantidad,
+                [CamposDeCostoEnBitacora.CostoUnitario] = l.Costo,
+                ["requisicionLineaId"] = l.RequisicionLineaId,
             }).ToList(),
         };
 
@@ -439,7 +443,11 @@ public sealed class AdministrarCotizaciones(
 
                 var nuevos = new Dictionary<string, object?>
                 {
-                    ["proveedorId"] = proveedorId, ["requisicionId"] = datos.RequisicionId, ["referenciaProveedor"] = referencia, ["fecha"] = Texto(fecha), ["vigenteHasta"] = vigenteHasta is null ? null : Texto(vigenteHasta),
+                    ["proveedorId"] = proveedorId,
+                    ["requisicionId"] = datos.RequisicionId,
+                    ["referenciaProveedor"] = referencia,
+                    ["fecha"] = Texto(fecha),
+                    ["vigenteHasta"] = vigenteHasta is null ? null : Texto(vigenteHasta),
                     ["plazoEntregaDias"] = datos.PlazoEntregaDias,
                 };
                 foreach (var par in ValoresDe(lineas))
@@ -452,8 +460,15 @@ public sealed class AdministrarCotizaciones(
                     actor, EventosDeCompras.CotizacionProveedorRegistrada,
                     new
                     {
-                        cotizacionId = id, proveedorId, requisicionId = datos.RequisicionId, referenciaProveedor = referencia, fecha = Texto(fecha), vigenteHasta = vigenteHasta is null ? null : Texto(vigenteHasta),
-                        plazoEntregaDias = datos.PlazoEntregaDias, moneda = "MXN", version = 1,
+                        cotizacionId = id,
+                        proveedorId,
+                        requisicionId = datos.RequisicionId,
+                        referenciaProveedor = referencia,
+                        fecha = Texto(fecha),
+                        vigenteHasta = vigenteHasta is null ? null : Texto(vigenteHasta),
+                        plazoEntregaDias = datos.PlazoEntregaDias,
+                        moneda = "MXN",
+                        version = 1,
                         lineas = lineas.Select(l => new { lineaId = l.Id, conceptoId = l.ConceptoId, cantidad = l.Cantidad, costoUnitario = l.Costo, requisicionLineaId = l.RequisicionLineaId }),
                     }, ct);
                 return await CargarAsync(sesion, id, true, ct);
