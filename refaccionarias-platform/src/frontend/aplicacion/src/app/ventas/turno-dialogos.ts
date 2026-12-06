@@ -130,7 +130,9 @@ const SIN_SABER = {
         </ui-aviso>
       }
       @if (sinPermisoDeRetiro()) {
-        <ui-aviso tono="advertencia" data-sin-permiso-de-retiro>{{ avisoSinPermisoDeRetiro }}</ui-aviso>
+        <ui-aviso tono="advertencia" data-sin-permiso-de-retiro>{{
+          avisoSinPermisoDeRetiro
+        }}</ui-aviso>
       }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-movimiento>{{ e.mensaje }}</ui-aviso>
@@ -251,7 +253,8 @@ export class MovimientoDialogo {
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.autorizarRetiro),
   );
   protected readonly sinPermisoDeRetiro = computed(
-    () => this.sesion.permisosListos() && !this.puedeAutorizarRetiros() && this.tipo() !== 'entrada',
+    () =>
+      this.sesion.permisosListos() && !this.puedeAutorizarRetiros() && this.tipo() !== 'entrada',
   );
   protected readonly importe = signal('');
   protected readonly motivoId = signal<string | null>(null);

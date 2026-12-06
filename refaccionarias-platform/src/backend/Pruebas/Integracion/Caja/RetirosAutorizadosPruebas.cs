@@ -54,7 +54,7 @@ public sealed class RetirosAutorizadosPruebas(MySqlDesechable mysql) : PruebaDeI
         var m = await PrepararAsync(quien);
         using var e = m.E;
         Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(Quien(m, quien), m.Turno, "entrada", 10m, m.Motivo)).Estado);
-        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND CAST(valores_nuevos AS CHAR) LIKE '%autorizadoPor%' AND CAST(valores_nuevos AS CHAR) NOT LIKE '%autorizadoPor\":null%'"));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND JSON_TYPE(JSON_EXTRACT(valores_nuevos, '$.autorizadoPor')) = 'STRING'"));
     }
 
     [Theory(Timeout = 240_000)]
@@ -68,7 +68,7 @@ public sealed class RetirosAutorizadosPruebas(MySqlDesechable mysql) : PruebaDeI
 
         Assert.Equal(HttpStatusCode.Created, r.Estado);
         Assert.Equal(1, await e.ContarAsync("pos_movimiento_caja", $"tipo = '{tipo}'"));
-        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND accion = 'registrar' AND CAST(valores_nuevos AS CHAR) LIKE '%autorizadoPor%' AND CAST(valores_nuevos AS CHAR) NOT LIKE '%autorizadoPor\":null%'"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND accion = 'registrar' AND JSON_TYPE(JSON_EXTRACT(valores_nuevos, '$.autorizadoPor')) = 'STRING'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.movimiento.registrado' AND CAST(cuerpo AS CHAR) LIKE '%autorizadoPor%'"));
         Assert.Equal(0, await e.ContarAsync("core_autorizacion"));
     }

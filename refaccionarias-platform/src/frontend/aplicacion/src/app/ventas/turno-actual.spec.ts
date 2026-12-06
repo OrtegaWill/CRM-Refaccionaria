@@ -34,7 +34,6 @@ const CON_ESPERADO = {
   resumen: { ...TURNO_ABIERTO.resumen, esperado: [{ formaPagoId: 'EFE', importe: ESPERADO }] },
 };
 
-
 /** El cajero de la prueba autoriza retiros (DEC-234): las pruebas de movimientos retiran por omisión. */
 const CAJA_CON_RETIROS = [...PERMISOS_DE_CAJA, 'pos.movimiento.autorizar_retiro'];
 
