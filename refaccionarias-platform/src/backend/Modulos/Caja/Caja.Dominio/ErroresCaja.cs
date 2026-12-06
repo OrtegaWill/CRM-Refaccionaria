@@ -100,6 +100,11 @@ public static class ErroresCaja
     /// <summary>Sin el monto: una persona que no ve el esperado tampoco debe poder averiguarlo por el error (FR-POS-007).</summary>
     public static ErrorRegla MovimientoExcedeEfectivo() => new(CodigoMovimientoExcedeEfectivo, "La salida o el retiro es mayor que el efectivo disponible en la caja.");
 
+    /// <summary>Un retiro o una salida sin <c>pos.movimiento.autorizar_retiro</c> (provisional, DEC-234). 403 con el permiso que falta.</summary>
+    public static ErrorRegla MovimientoRequiereAutorizacion() =>
+        new(CodigoPermisoDenegado, "Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pida a un supervisor o gerente que la registre.")
+        { Datos = new Dictionary<string, object?> { ["permiso"] = "pos.movimiento.autorizar_retiro" } };
+
     public static ErrorRegla MovimientoMotivoRequerido() => new(CodigoMovimientoMotivoRequerido, "El motivo es obligatorio y debe ser un motivo de movimiento de caja vigente.");
 
     public static ErrorRegla TurnoDeDiaAnterior() =>

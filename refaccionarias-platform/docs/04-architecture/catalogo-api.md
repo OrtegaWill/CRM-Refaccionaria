@@ -226,7 +226,7 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/ven/devoluciones` | `POST` (sin dinero de caja); `POST /calcular` (solo lectura); `GET`; `GET /{id}` | `ven.devolucion.registrar` más la autorización `ven.devolucion.autorizar` y, fuera de plazo, `ven.devolucion.autorizar_fuera_de_plazo` |
 | `/ven/anticipos` | `GET ?clienteId&conSaldo`; `GET /{id}`; `POST /{id}/aplicar`; `POST /{id}/devolver` (solo a saldo a favor). Recibirlo es `POST /pos/cobros` | `ven.anticipo.recibir`; devolver, además la autorización `ven.anticipo.autorizar` |
 | `/pos/cajas` | `GET`, `GET /{id}`, `POST`, `PUT /{id}` | `core.sucursal.administrar`; la lectura también con `pos.turno.abrir` |
-| `/pos/turnos` | `POST` abrir; `GET`; `GET /actual`, `GET /{id}`; `POST /{id}/movimientos`, `GET /{id}/movimientos`; `POST /{id}/arqueo`, `/corte`, `/reabrir` | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar` (428 `pos.corte.autorizar_diferencia`), `pos.turno.reabrir` |
+| `/pos/turnos` | `POST` abrir; `GET`; `GET /actual`, `GET /{id}`; `POST /{id}/movimientos`, `GET /{id}/movimientos`; `POST /{id}/arqueo`, `/corte`, `/reabrir` | `pos.turno.abrir`, `pos.movimiento.registrar` (retiros y salidas, además, `pos.movimiento.autorizar_retiro`: 403 `core.permiso.denegado` con `permiso`; provisional, DEC-234, CP-POS-59), `pos.corte.realizar` (428 `pos.corte.autorizar_diferencia`), `pos.turno.reabrir` |
 | `/pos/ventas-espera` | `POST`, `GET`; `GET /{id}`; `DELETE /{id}` (recupera y elimina) | `ven.venta.crear` |
 | `/pos/pendientes-cobro` | `GET` | `pos.cobro.registrar` |
 | `/pos/ventas` | `POST` venta de mostrador con cobro; POS orquesta la confirmación de VEN y el pago en una transacción | `ven.venta.crear` y `pos.cobro.registrar` |
