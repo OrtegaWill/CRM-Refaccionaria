@@ -6,7 +6,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 public sealed record CuentasDeCaja() : CuentasDelModulo(
     "pos",
     Rutas: 24,
-    Permisos: 6,
+    Permisos: 7,
     Migraciones: [
         "0001_cajas_turnos_movimientos_cortes_pagos:152250f4df5c",
         "0002_corte_motivo:fd4cccfda4dc",

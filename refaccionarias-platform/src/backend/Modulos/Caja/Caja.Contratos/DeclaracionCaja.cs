@@ -17,6 +17,9 @@ public static class PermisosDeCaja
     /// <summary>Autorizar la diferencia de un corte. Quien lo tiene también ve el efectivo esperado de un turno abierto (corte ciego).</summary>
     public const string CorteAutorizarDiferencia = "pos.corte.autorizar_diferencia";
 
+    /// <summary>Autorizar un retiro o una salida de caja con el propio acto de registrarlo (SPEC-POS-001 N7, DEC-234; provisional). No deja ver el efectivo esperado.</summary>
+    public const string MovimientoAutorizarRetiro = "pos.movimiento.autorizar_retiro";
+
     public const string TurnoReabrir = "pos.turno.reabrir";
 }
 
@@ -57,6 +60,7 @@ public static class DeclaracionCaja
             new(PermisosDeCaja.TurnoAbrir, "Abrir un turno de caja y ver las cajas de la sucursal", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
             new(PermisosDeCaja.CobroRegistrar, "Cobrar documentos, registrar reembolsos y reimprimir comprobantes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
             new(PermisosDeCaja.MovimientoRegistrar, "Registrar entradas, salidas y retiros de caja", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeCaja.MovimientoAutorizarRetiro, "Autorizar y registrar retiros y salidas de efectivo de la caja", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
             new(PermisosDeCaja.CorteRealizar, "Hacer arqueos y el corte del turno", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
             new(PermisosDeCaja.CorteAutorizarDiferencia, "Autorizar la diferencia de un corte y ver el efectivo esperado de un turno abierto", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
             new(PermisosDeCaja.TurnoReabrir, "Reabrir el último turno cerrado de una caja", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
