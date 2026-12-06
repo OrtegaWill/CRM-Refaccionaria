@@ -14,4 +14,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
         "0004_operacion_de_reversa_de_la_carga:1243a80f5403",
         "0005_operaciones_de_reversa_de_saldos_iniciales:0abc75e8dc79",
         "0006_devoluciones_de_abonos:5457a76f99cc",
+        "0007_indices_de_cartera_y_abonos:23ee84d624fe",
     ]);
