@@ -15,7 +15,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     private static string[] Nombres(JsonElement objeto) => [.. objeto.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal)];
 
     [Fact(Timeout = 180_000)]
-    public async Task AC_V1B_14_la_lista_va_por_vencimiento_filtra_y_el_detalle_trae_las_aplicaciones()
+    public async Task US_FIN_011a_la_lista_va_por_vencimiento_filtra_y_el_detalle_trae_las_aplicaciones()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -59,7 +59,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 180_000)]
-    public async Task AC_V1B_14_consultar_vale_con_cxp_consultar_programar_exige_administrar_y_sin_permiso_es_403()
+    public async Task US_FIN_011a_consultar_vale_con_cxp_consultar_programar_exige_administrar_y_sin_permiso_es_403()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -77,7 +77,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 180_000)]
-    public async Task AC_V1B_14_programar_no_toca_el_saldo_pide_version_y_deja_bitacora_y_evento()
+    public async Task AC_V1B_12_programar_no_toca_el_saldo_pide_version_y_deja_bitacora_y_evento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -110,7 +110,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 180_000)]
-    public async Task AC_V1B_14_ninguna_ruta_escribe_ni_acepta_saldo_y_la_otra_sucursal_no_ve_el_documento()
+    public async Task AC_V1B_11_ninguna_ruta_escribe_ni_acepta_saldo_y_la_otra_sucursal_no_ve_el_documento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -122,11 +122,36 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EnviarAsync(HttpMethod.Put, $"{Ruta}/{doc}", admin, new { saldo = 0 })).Estado);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EnviarAsync(HttpMethod.Patch, $"{Ruta}/{doc}", admin, new { saldo = 0 })).Estado);
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EnviarAsync(HttpMethod.Delete, $"{Ruta}/{doc}", admin)).Estado);
-        _ = await e.ReemplazarAsync($"{Ruta}/{doc}/programacion", admin, new { fechaProgramada = "2026-03-05", version = 1, saldo = 0m, importe = 1m });
+        foreach (var ajeno in new object[] { new { fechaProgramada = "2026-03-05", version = 1, saldo = 0m }, new { fechaProgramada = "2026-03-05", version = 1, importe = 1m } })
+        {
+            var rechazada = await e.ReemplazarAsync($"{Ruta}/{doc}/programacion", admin, ajeno);
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, rechazada.Estado);
+            Assert.Equal("core.datos_invalidos", rechazada.Codigo);
+        }
+
+        Assert.Equal(1, await e.ConsultarEscalarAsync<int>($"SELECT version FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{doc}')"));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'fin_documento_pagar' AND accion = 'programar'"));
         Assert.Equal(10m, await e.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{doc}')"));
 
         Assert.Equal(0, (await e.DesdeLaSegundaAsync(HttpMethod.Get, Ruta, otra)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, (await e.DesdeLaSegundaAsync(HttpMethod.Get, $"{Ruta}/{doc}", otra)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.DesdeLaSegundaAsync(HttpMethod.Put, $"{Ruta}/{doc}/programacion", otra, new { fechaProgramada = "2026-03-05", version = 2 })).Estado);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_V1B_12_dos_programaciones_simultaneas_con_la_misma_version_una_gana_y_la_otra_es_409()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioCxpAsync("admin");
+        var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio F");
+        var doc = await e.DocumentoAsync(admin, proveedor, 70m, "K", PorPagarEscenario.Base.AddDays(3));
+        var ruta = $"{Ruta}/{doc}/programacion";
+
+        var respuestas = await Task.WhenAll(
+            e.ReemplazarAsync(ruta, admin, new { fechaProgramada = "2026-03-05", version = 1 }), e.ReemplazarAsync(ruta, admin, new { fechaProgramada = "2026-03-06", version = 1 }));
+        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], respuestas.Select(r => r.Estado).Order());
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'fin_documento_pagar' AND accion = 'programar'"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_pagar.programado'"));
+        Assert.Equal(2, await e.ConsultarEscalarAsync<int>($"SELECT version FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{doc}')"));
     }
 }

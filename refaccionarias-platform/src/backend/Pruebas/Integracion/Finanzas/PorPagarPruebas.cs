@@ -88,7 +88,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_V1B_12_RP_FIN_05_cancelar_solo_sin_aplicaciones_vigentes()
+    public async Task RP_FIN_05_cancelar_solo_sin_aplicaciones_vigentes()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -124,7 +124,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_V1B_13_el_saldo_a_favor_es_idempotente_y_se_cancela_solo_sin_aplicaciones()
+    public async Task FR_FIN_008_el_saldo_a_favor_es_idempotente_y_se_cancela_solo_sin_aplicaciones()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioCxpAsync("admin");
@@ -177,5 +177,20 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         _ = await e.UsuarioCxpAsync("admin");
         await Assert.ThrowsAsync<InvalidOperationException>(() => e.EnOperacionAsync(s => s.GetRequiredService<IPorPagar>().CancelarAsync(new OrigenDeOperacion("x.y", Guid.CreateVersion7()), CancellationToken.None)));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task RP_FIN_05_dos_cancelaciones_simultaneas_del_mismo_origen_dejan_una_sola_fila_de_cancelacion()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioCxpAsync("admin");
+        var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Seis");
+        var origen = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
+        var id = (await e.RegistrarAsync(admin, proveedor, 120m, origen)).Valor.DocumentoPorPagarId;
+        var resultados = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => e.CancelarAsync(admin, origen)));
+        Assert.All(resultados, r => Assert.True(r.EsCorrecto && r.Valor.Cancelado, r.Error?.Codigo));
+        Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"tipo = 'cancelacion' AND documento_pagar_id = UUID_TO_BIN('{id}')"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_pagar.cancelado'"));
+        await e.AssertSaldosIgualesAlLibroAsync();
     }
 }

@@ -41,7 +41,7 @@ internal static class RutasDePorPagar
 
     private static async Task<IResult> ProgramarAsync(Guid id, HttpContext http, IContextoOperacion c, ConsultarPorPagar caso, CancellationToken ct)
     {
-        var peticion = await RespuestasApi.LeerAsync<PeticionDeProgramacion>(http, ct);
-        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ProgramarAsync(c.SesionRequerida, id, peticion, ct));
+        var (peticion, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeProgramacion>(http, ct);
+        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ProgramarAsync(c.SesionRequerida, id, peticion, campos, ct));
     }
 }

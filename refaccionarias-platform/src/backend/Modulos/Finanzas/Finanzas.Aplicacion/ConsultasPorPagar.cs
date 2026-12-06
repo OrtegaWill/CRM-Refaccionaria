@@ -85,11 +85,19 @@ public sealed class ConsultarPorPagar(
     }
 
     /// <summary>Programa o quita la fecha de pago de un documento abierto (DN-19 A). No toca el saldo. Orden de bloqueos: candado del proveedor y luego el documento.</summary>
-    public async Task<Resultado<DocumentoPorPagarDto>> ProgramarAsync(SesionActual sesion, Guid id, PeticionDeProgramacion datos, CancellationToken cancelacion)
+    public async Task<Resultado<DocumentoPorPagarDto>> ProgramarAsync(SesionActual sesion, Guid id, PeticionDeProgramacion datos, IReadOnlySet<string> campos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
+        ArgumentNullException.ThrowIfNull(campos);
         var actor = Actor.De(sesion);
+        // BR-FIN-004: ninguna ruta acepta saldo ni otra cifra derivada; el lector JSON ignora lo desconocido, asi que se rechaza por nombre.
+        var ajenos = campos.Where(c => !c.Equals("fechaProgramada", StringComparison.OrdinalIgnoreCase) && !c.Equals("version", StringComparison.OrdinalIgnoreCase)).ToList();
+        if (ajenos.Count > 0)
+        {
+            return Resultado.Fallo<DocumentoPorPagarDto>(ErroresFinanzas.DatosInvalidos([.. ajenos.Select(c => new DetalleError(c, "No se acepta: solo fechaProgramada y version."))]));
+        }
+
         if (datos.Version is null)
         {
             return Resultado.Fallo<DocumentoPorPagarDto>(ErroresFinanzas.DatoInvalido("version", "Es obligatoria."));
