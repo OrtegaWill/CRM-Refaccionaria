@@ -61,6 +61,8 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 
 `L` en editar tercero: datos de contacto, no condiciones comerciales ni crédito.
 
+Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «cliente» pide `ter.tercero.crear`; agregar cualquier otro rol y quitar roles piden `ter.tercero.editar`.
+
 Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` exige alcance de empresa y el código lo siembra solo en «Administrador de empresa». Para enviar un archivo se exigen además `ter.tercero.crear` y `ter.tercero.editar` y, si alguna columna de condiciones trae valor, `ter.tercero.condiciones`.
 
 ### 3.2 Catálogo e inventarios
@@ -85,6 +87,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `inv.traspaso.recibir` | | S | | | | S | | | | | | |
 | `inv.negativo.autorizar` | A | A | | | | | | | | | | |
 | `inv.reserva.liberar` | | S | S | | | S | | | | | | |
+| `inv.saldo.recalcular` | S | | | | | | | | | | | |
 
 `cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exige el servidor (IT-215).
 

@@ -43,6 +43,9 @@ import type {
   Traspaso,
   Ubicacion,
   Valuacion,
+  LineaARecalcular,
+  Recalculo,
+  VerificacionConsultada,
 } from './inventarios.tipos';
 
 /** Un segmento de la ruta: se codifica para que un id raro no cambie la ruta. */
@@ -436,5 +439,33 @@ export class InventariosServicio {
       almacenId: c.almacenId,
       categoriaId: c.categoriaId,
     });
+  }
+
+  // ---- verificación y recálculo de saldos (H-40) ----
+
+  ultimaVerificacion(): Promise<ResultadoApi<VerificacionConsultada>> {
+    return this.llamar(this.http.get<VerificacionConsultada>(`${this.base}/verificaciones/ultima`));
+  }
+
+  /** Sin cuerpo: verifica la sucursal de la sesión y no cambia ningún saldo. */
+  verificarSaldos(clave: string): Promise<ResultadoApi<VerificacionConsultada>> {
+    return this.llamar(
+      this.http.post<VerificacionConsultada>(`${this.base}/verificaciones`, null, conClave(clave)),
+    );
+  }
+
+  /** No manda cantidades: el servidor las suma del origen (BR-INV-002). */
+  recalcularSaldos(
+    lineas: readonly LineaARecalcular[],
+    motivo: string,
+    clave: string,
+  ): Promise<ResultadoApi<Recalculo>> {
+    return this.llamar(
+      this.http.post<Recalculo>(
+        `${this.base}/verificaciones/recalcular`,
+        { lineas, motivo },
+        conClave(clave),
+      ),
+    );
   }
 }

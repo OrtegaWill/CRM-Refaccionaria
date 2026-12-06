@@ -58,6 +58,10 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.traspaso.motivo_requerido': 'Con diferencia, escribe el motivo del cierre.',
   'inv.traspaso.transicion_invalida': 'Esta acción no es válida en el estado actual del traspaso.',
   'inv.producto_almacen.rango_invalido': 'Se exige mínimo, punto de reorden y máximo en ese orden.',
+  'inv.verificacion.producto_en_conteo':
+    'Un producto está en un conteo sin terminar de ese almacén. Cancela el conteo y después recalcula. No se cambió ningún saldo.',
+  'inv.verificacion.origen_inconsistente':
+    'Lo reservado o en tránsito calculado resulta negativo: revisa las reservas y los traspasos. No se cambió ningún saldo.',
   'core.autorizacion.no_valida': 'La autorización no es válida o venció. Vuelve a intentarlo.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
 };

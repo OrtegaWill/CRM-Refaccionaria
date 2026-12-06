@@ -1,7 +1,10 @@
+import { Dialog } from '@angular/cdk/dialog';
+import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
+import { firstValueFrom } from 'rxjs';
 import {
   API,
   asentar,
@@ -135,17 +138,40 @@ describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
     );
     const router = TestBed.inject(Router);
     const dialogo = () => document.querySelector('[role="alertdialog"]') as HTMLElement | null;
-    const esperar = () => new Promise((ok) => setTimeout(ok, 30));
+    // La pregunta llega después de una cadena asíncrona (guardia con `import()` y diálogo): no se espera un plazo, sino
+    // a que se abra o a que la navegación termine sin ella.
+    const pregunta = () =>
+      firstValueFrom(TestBed.inject(Dialog).afterOpened).then(() => 'preguntó' as const);
+    // `whenStable` no sirve aquí: la navegación sigue pendiente mientras la pregunta está abierta.
+    const pintar = () => TestBed.inject(ApplicationRef).tick();
     (r.el.querySelector('[data-agregar-linea]') as HTMLButtonElement).click();
-    await esperar();
+    pintar();
+    const abierta = pregunta();
     const quedarse = router.navigateByUrl('/existencias/saldos');
-    await esperar();
+    await Promise.race([abierta, quedarse]);
+    pintar();
     expect(dialogo()?.textContent).toContain('Hay una captura sin guardar');
     boton(dialogo() as HTMLElement, 'Cancelar')?.click();
     expect(await quedarse).toBe(false);
     expect(r.url()).toBe('/existencias/apertura');
     (r.el.querySelector('[data-quitar-linea]') as HTMLButtonElement).click();
-    await esperar();
-    expect(await router.navigateByUrl('/existencias/saldos')).toBe(true);
+    pintar();
+    const otra = pregunta();
+    expect(await Promise.race([otra, router.navigateByUrl('/existencias/saldos')])).toBe(true);
+  });
+});
+
+describe('Ruta de la verificación de saldos (IT-377, CP-INV-89)', () => {
+  afterEach(limpiar);
+
+  it('se ofrece y se abre con inv.existencia.consultar', async () => {
+    const r = await ir('/existencias/verificacion', SOLO_CONSULTA, true);
+    expect(r.url()).toBe('/existencias/verificacion');
+    expect(r.el.textContent).toContain('Verificación de saldos');
+  });
+
+  it('sin permiso de consulta no se abre', async () => {
+    const r = await ir('/existencias/verificacion', ['inv.conteo.ejecutar'], true);
+    expect(r.url()).not.toBe('/existencias/verificacion');
   });
 });

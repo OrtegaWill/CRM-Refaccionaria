@@ -14,7 +14,7 @@ namespace Plataforma.Finanzas.Api;
 
 /// <summary>
 /// Saldos iniciales de cartera (SPEC-FIN-001 §14.4): plantilla, carga por multiparte (<c>simular</c> obligatorio), lista, detalle y reversas. No hay <c>PUT</c>, <c>PATCH</c> ni
-/// <c>DELETE</c>: se corrige con una reversa (R9).
+/// <c>DELETE</c>: se corrige con una reversa (R9). Con FIN apagado solo responden los tres <c>GET</c>, con el mismo permiso (DEC-224, H-23 A).
 /// </summary>
 internal static class RutasDeSaldosIniciales
 {
@@ -27,11 +27,11 @@ internal static class RutasDeSaldosIniciales
         // El tope deja margen sobre los 5 MB del archivo para el resto del multiparte; la Idempotency-Key admite ese cuerpo.
         var limiteDeArchivo = new RequestSizeLimitAttribute(LectorDeSaldosIniciales.BytesMaximos + (64 * 1024));
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
-        grupo.MapGet("/saldos-iniciales/plantilla", () => Results.File(LectorDeSaldosIniciales.Plantilla(), "text/csv; charset=utf-8", "plantilla-saldos-iniciales.csv")).ConPermiso(Cargar);
+        grupo.MapGet("/saldos-iniciales/plantilla", () => Results.File(LectorDeSaldosIniciales.Plantilla(), "text/csv; charset=utf-8", "plantilla-saldos-iniciales.csv")).ConPermiso(Cargar).LecturaHistorica();
         grupo.MapPost("/saldos-iniciales", CargarAsync).ConPermiso(Cargar).Idempotente().WithMetadata(limiteDeArchivo);
-        grupo.MapGet("/saldos-iniciales", ListarAsync).ConPermiso(Cargar);
+        grupo.MapGet("/saldos-iniciales", ListarAsync).ConPermiso(Cargar).LecturaHistorica();
         grupo.MapGet("/saldos-iniciales/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarSaldosIniciales caso, CancellationToken ct) =>
-            !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, pagina, ct))).ConPermiso(Cargar);
+            !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, pagina, ct))).ConPermiso(Cargar).LecturaHistorica();
         grupo.MapPost("/saldos-iniciales/{id:guid}/revertir", async (Guid id, HttpContext http, RevertirSaldosIniciales caso, CancellationToken ct) =>
             await RevertirAsync(http, p => caso.CargaAsync(id, p, ct), ct)).ConPermiso(Cargar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/saldos-iniciales/partidas/{partidaId:guid}/revertir", async (Guid partidaId, HttpContext http, RevertirSaldosIniciales caso, CancellationToken ct) =>

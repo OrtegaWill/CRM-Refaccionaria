@@ -13,7 +13,7 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 - Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
 ## Tablas
-`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`, `fin_devolucion_de_abono`. Migraciones `fin/0001` a `fin/0006` (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
+`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`, `fin_devolucion_de_abono`. Migraciones `fin/0001` a `fin/0007` (la última solo agrega índices) (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
 
 ## Orden de bloqueos (único, sin ramas)
 1. `LibroDeCobranza.BloquearClienteAsync`: fila de `fin_cliente_candado` (un solo `INSERT … ON DUPLICATE KEY UPDATE`), siempre, con o sin línea. Devuelve `ClienteBloqueado` (con la línea ya leída bloqueada).
@@ -21,6 +21,8 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 Documentos y saldos solo se bloquean con un `ClienteBloqueado` en la mano: nadie bloquea la línea por su cuenta. Lo toman: venta a crédito, alta y cambio de línea, folio, abono, reversa, cancelación, devolución, registrar/aplicar/revertir saldo a favor y el aviso diario.
 
 ## Trampas
+- El filtro `vencidos` de `GET /por-cobrar` compara `vence < DATE_SUB(hoy, INTERVAL gracia DAY)`: no vuelvas a aplicar funciones a la columna (perdería el índice). «Hoy» es la fecha local de la sucursal.
+- Índices de orden (`fin/0007`): por cobrar `(empresa_id, vence, fecha_documento, id)` y `(empresa_id, estado, vence, fecha_documento, id)`; abonos `(empresa_id, creado_en, id)`. `CarteraIndicesPruebas` copia el texto de las consultas y revisa los planes. Siguen creciendo con el histórico: los conteos de la lista, y `vencidos=true` sin `estado` recorre los pagados antiguos. La lista de abonos todavía arma cada renglón por separado (N+1 de consultas-pos C5).
 - Un abono no se revierte si alguno de sus documentos tiene fila en `fin_devolucion_de_abono` (422 `fin.abono.devuelto_a_saldo_favor`; DEC-219, H-45 A; DEC-228). La fila la declara VEN en la devolución (`DeclararAbonosASaldoFavorAsync`): FIN no puede deducirlo solo. La comprobación de las dos partes va bajo el candado del cliente. Las devoluciones anteriores a `fin/0006` no están declaradas.
 - La autorización de crédito excedido (`fin.credito.autorizar_excedente`) no se liga al identificador de la venta sino a una huella: primeros 16 bytes de SHA-256 de `acción|documentoVentaId|terceroId` (`Credito.DocumentoDeAutorizacion`; DEC-219, H-48 A, IT-353). Cambiar de venta o de cliente exige otra autorización; no busques la solicitud por el identificador de la venta.
 - Saldos iniciales: la carga toma el candado de todos sus clientes en orden de cliente y después, en la reversa, la carga, las partidas, documentos y saldos. La carga `fallida` se escribe en una operación propia (`FabricaDeOperaciones`) porque la de la petición se revierte.
@@ -46,4 +48,4 @@ El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (so
 
 ## Lectura con el módulo apagado (IT-260, DEC-212)
 
-Con FIN apagado solo responden `GET /creditos/{terceroId}`, `/por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}` y `/saldos-favor`. Las de `/saldos-iniciales` no están en la lista aprobada y quedan negadas. Esas rutas llevan `.LecturaHistorica()`; permiso, tipo de PC y aislamiento siguen igual. Una ruta nueva nace negada; la lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.
+Con FIN apagado solo responden `GET /creditos/{terceroId}`, `/por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}`, `/saldos-favor` y, desde IT-362 (DEC-224, H-23 A), `/saldos-iniciales`, `/saldos-iniciales/{id}` y `/saldos-iniciales/plantilla` (permiso `fin.saldo_inicial.cargar`). La carga y las reversas siguen negadas; el detalle puede traer `acciones: ["revertir"]` aunque el `POST` esté negado. Esas rutas llevan `.LecturaHistorica()`; permiso, tipo de PC y aislamiento siguen igual. Una ruta nueva nace negada; la lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.

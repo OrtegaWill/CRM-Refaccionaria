@@ -19,6 +19,13 @@ export interface OpcionesSuperposicion<D = unknown> {
   cerrarConFondo?: boolean;
   /** Solo diálogo: `alertdialog` para confirmar algo irreversible. */
   rol?: 'dialog' | 'alertdialog';
+  /**
+   * Quien abre un panel o diálogo que escribe pasa aquí la relectura de su lista. Se llama en todo cierre (con o sin
+   * resultado: cerrado con Esc, la escritura pudo quedar guardada) y otra vez cuando responde una escritura que el
+   * diálogo dejó en vuelo (`operacionEnDialogo`). No se llama con `cerrarTodo` (fin de sesión). Puede llegar cuando la
+   * pantalla ya no está: debe soportarlo.
+   */
+  releer?: () => void;
 }
 
 /** Contexto de una plantilla mostrada en un panel o diálogo. */
@@ -35,8 +42,26 @@ export class RefSuperposicion<R = unknown> {
   /** Emite una vez, al cerrar, con el resultado (o `undefined` si se cerró con Esc, fondo o la X). */
   readonly cerrado: Observable<R | undefined>;
 
-  constructor(private readonly ref: DialogRef<R, unknown>) {
+  private yaCerrada = false;
+
+  constructor(
+    private readonly ref: DialogRef<R, unknown>,
+    /** Uso interno: la relectura de quien abrió, ya filtrada por el servicio. */
+    readonly releer: () => void = () => undefined,
+    /** Uso interno: falso después de un `cerrarTodo` (fin de sesión) posterior a la apertura. */
+    readonly vigente: () => boolean = () => true,
+  ) {
     this.cerrado = ref.closed;
+    // Se suscribe antes que nadie: la relectura sale aunque quien abrió no mire el resultado.
+    ref.closed.subscribe(() => {
+      this.yaCerrada = true;
+      this.releer();
+    });
+  }
+
+  /** El panel o diálogo ya se cerró, por cualquier vía. */
+  get cerrada(): boolean {
+    return this.yaCerrada;
   }
 
   /**

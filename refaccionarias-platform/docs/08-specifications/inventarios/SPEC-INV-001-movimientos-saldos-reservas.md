@@ -26,7 +26,7 @@ No incluye: conteos, ajustes y traspasos (SPEC-INV-002); lotes y series (V2).
 | Reglas | BR-INV-001 a 004, 006, 008 a 012 |
 | Historias | US-INV-001 a 006, 011 |
 | Casos de uso | UC-INV-01, 02, 03, 06 |
-| Criterios de aceptación | AC-INV-01 a 06, 09; CP-INV-50 a 52, 54 |
+| Criterios de aceptación | AC-INV-01 a 06, 09, 11; CP-INV-50 a 52, 54, 77 a 89 |
 
 ## 4. Entidades
 
@@ -58,8 +58,9 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Idempotencia (regla dura 11):** toda escritura que crea o cambia un documento acepta el encabezado `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada; misma clave con otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Un 428 no se guarda bajo la clave. Además de la clave del encabezado, la base impide el duplicado por documento: una línea de origen produce como máximo un movimiento por tipo (BR-INV-009, llave única de `modelo-fisico.md` §4).
 - **Fechas y cantidades:** fechas ISO 8601 con zona. Las cantidades son decimales positivos en la unidad de medida del concepto; el signo no viaja, lo da `sentido` (+1 entrada, −1 salida). Los costos e importes llevan dos decimales (BR-CAT-006) y la moneda va en campo aparte. Los enumerados viajan en camelCase.
 - **Aislamiento (regla dura 4):** almacenes, saldos, movimientos y reservas son de una empresa y una sucursal que salen de la sesión (BR-CORE-001 y 002); ninguna ruta ni cuerpo acepta `empresaId` ni `sucursalId`. Un recurso de otra sucursal o empresa responde 404 `core.no_existe`.
-- **Bitácora (BR-CORE-003):** quedan en bitácora el alta y el cambio de almacenes y ubicaciones, la liberación manual de reservas, las aperturas, los movimientos manuales y toda autorización de negativo, sin secretos.
+- **Bitácora (BR-CORE-003):** quedan en bitácora el alta y el cambio de almacenes y ubicaciones, la liberación manual de reservas, las aperturas, los movimientos manuales, **todo saldo recalculado** y toda autorización de negativo, sin secretos. El recálculo deja una entrada por saldo cambiado: entidad `inv_saldo`, acción `recalcular`, valores anteriores y nuevos de existencia, reservado y en tránsito, motivo, usuario y terminal. Sin costos. La verificación no escribe en bitácora: su rastro es la fila de `inv_verificacion`.
 - **Eventos (en la misma transacción):** `inv.movimiento.registrado` por cada movimiento; `inv.reserva.creada`, `.consumida` y `.liberada` en cada cambio de estado de una reserva; `inv.saldo.bajo_minimo` al cruzar el mínimo (SPEC-INV-002). **Almacenes, ubicaciones y mínimos también tienen evento** (DEC-139): son datos de la sucursal y los movimientos los citan. Se publican en cada alta y en cada cambio, con el registro completo y su `version`: `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada` e `inv.producto_almacen.actualizado` (mínimo, máximo, punto de reorden y ubicación; también en el alta). Los construye IT-036.
+- **Evento del recálculo (enmienda H-40):** `inv.saldo.recalculado`, uno por saldo cambiado, en la misma transacción: `{ saldoId, conceptoId, almacenId, antes: { existencia, reservado, enTransito }, despues: { … }, ultimoMovimientoId, motivo, recalculadoEn }`, cantidades con cuatro decimales. No es un movimiento: quien suma movimientos no lo suma. La verificación no publica evento: no cambia ningún documento ni saldo. El recálculo no publica `inv.movimiento.registrado` ni `inv.saldo.bajo_minimo` (duda V6).
 - **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`. Los errores de regla llevan como `codigo` el de la regla (`BR-INV-…`) cuando §8 lo define, y `inv.…` en los demás casos.
 - **Sin edición ni borrado de movimientos (regla dura 5, BR-INV-001):** no existe `PUT`, `PATCH` ni `DELETE` sobre `/inv/movimientos`, `/inv/saldos`, `/inv/valuacion` ni `/inv/negativos`: responden 405 `core.ruta.metodo_no_permitido`. Un `DELETE` de almacén, ubicación o reserva también es 405: se desactivan o se liberan. Un error se corrige con un movimiento contrario (operación «Compensar»).
 - **La existencia no se escribe (BR-INV-002):** ninguna ruta acepta `existencia`, `reservado` ni `enTransito` como dato de entrada; son derivados.
@@ -133,8 +134,16 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Responde** la lista estándar `{ datos, pagina, tamano, total }` más `fecha`, `moneda` y `valorTotal`; cada elemento es `{ conceptoId, codigo, nombre, almacenId, existencia, costoPromedio, valor }`, calculado con los movimientos hasta `fecha`. Una existencia negativa se valúa y se señala con `negativa: true`. Cómo se obtiene el costo promedio a una fecha pasada, duda T4.
 - **Errores:** 422 `core.datos_invalidos` si la fecha es futura.
 
-**Verificación de saldos** (tarea programada, §9)
-- No hay ruta para editar saldos. El resultado de `inv_verificacion` y el recálculo desde los movimientos que ejecuta un administrador (§9) no tienen ruta en §6; se agregan al catálogo de API solo si la especificación aprobada las pide (duda T7).
+**Verificación y recálculo de saldos** (§9, FR-INV-005; enmienda H-40, DEC-232, SC-028)
+- No hay ruta para editar saldos. El recálculo no recibe cantidades: las obtiene del origen (BR-INV-002) y nunca inserta, edita ni borra un movimiento, una reserva o un traspaso (BR-INV-001).
+- **Qué se compara**, por producto y almacén de la sucursal de la sesión: `existencia` contra la suma de `sentido × cantidad` de los movimientos; `reservado` contra lo pendiente de las reservas `activa`; `enTransito` contra lo enviado hacia ese almacén menos lo recibido, dañado y liberado de sus traspasos. Un par con suma distinta de cero y sin fila de saldo también es una diferencia.
+- **Resultado guardado:** `diferencias` es el total real; `detalle` guarda como máximo 100. La tarea diaria recorre toda sucursal con saldos o con movimientos.
+- **`GET /inv/verificaciones/ultima`** (`inv.existencia.consultar`): 200 `{ verificacion, datos }`. `verificacion`: `{ id, iniciadaEn, terminadaEn, saldosRevisados, diferencias }`, o `null` si la sucursal nunca se ha verificado (entonces `datos` va vacío). Cada elemento: `{ conceptoId, codigo, nombre, almacenId, almacenNombre, detectado: { existencia, sumaDeMovimientos, reservado, sumaDeReservas, enTransito, sumaDeTransito }, vigente: { …mismos campos… }, persiste }`. `vigente` se calcula al consultar; `persiste` es falso si ese par ya coincide. Sin costos.
+- **`POST /inv/verificaciones`** (`inv.saldo.recalcular`): sin cuerpo; verifica ahora la sucursal de la sesión, guarda la fila y responde 201 con el objeto de la consulta anterior. No cambia ningún saldo.
+- **`POST /inv/verificaciones/recalcular`** (`inv.saldo.recalcular`): `{ lineas: [ { conceptoId, almacenId } ], motivo }`; de 1 a 100 líneas sin repetir; `motivo` obligatorio, hasta 200 caracteres. En una sola transacción: bloquea las filas de saldo en el orden de §7, **vuelve a sumar con el bloqueo tomado** y deja `existencia`, `reservado`, `enTransito` y `ultimoMovimientoId` (el último por secuencia) iguales al origen. Crea la fila de saldo si falta. Funciona también en un almacén desactivado. No toca el costo promedio, los negativos pendientes ni los documentos.
+- **Respuesta:** 200 `{ lineas: [ { conceptoId, codigo, nombre, almacenId, recalculado, antes, despues, disponibleNegativo } ] }`; `antes` y `despues` son `{ existencia, reservado, enTransito }`. Una línea que ya coincidía responde `recalculado: false` y no escribe nada, ni bitácora ni evento.
+- **Idempotencia:** los dos `POST` aceptan `Idempotency-Key` con las reglas de §5.1.
+- **Errores** (todo o nada): 422 `core.datos_invalidos` (líneas o motivo); 404 `core.no_existe` (producto, almacén o par sin saldo ni origen, o de otra sucursal o empresa); 422 `inv.verificacion.producto_en_conteo`, con `conteoId`, `folio` y `estado`, si cambiaría la `existencia` de un producto que está en un conteo `abierto` o `cerrado` de ese almacén (se cancela el conteo y después se recalcula); 422 `inv.verificacion.origen_inconsistente` si lo calculado para reservado o en tránsito resulta negativo (se revisa el origen; no se fuerza); 401; 403.
 
 **Contrato en proceso (§5)**
 
@@ -160,7 +169,7 @@ No es HTTP. Lo llaman VEN, COM y TAL **dentro de la transacción del documento q
 
 **Origen de la reserva y del movimiento:** la reserva se identifica por la línea de la orden o del documento; el movimiento, por la unidad que lo produce (la línea de venta, la línea de recepción, la entrega del taller), como en §5.
 
-**Permisos de INV** (los declara el módulo, como en IT-018): `inv.existencia.consultar` (empresa y sucursal), `inv.movimiento.registrar`, `inv.reserva.liberar`, `inv.negativo.autorizar` (de `permisos.md`), más `core.sucursal.administrar` y `cat.costo.consultar` ya existentes. Todos con alcance de sucursal.
+**Permisos de INV** (los declara el módulo, como en IT-018): `inv.existencia.consultar` (empresa y sucursal), `inv.movimiento.registrar`, `inv.reserva.liberar`, `inv.negativo.autorizar` (de `permisos.md`), `inv.saldo.recalcular` (enmienda H-40; solo «Administrador de empresa»), más `core.sucursal.administrar` y `cat.costo.consultar` ya existentes. Todos con alcance de sucursal.
 
 **Pendientes del contrato**
 - **T1.** `catalogo-api.md` §4 no lista `/inv/aperturas`, `/inv/negativos`, `/inv/valuacion` ni `/inv/ubicaciones` con su permiso; se agregan al catálogo al cerrar la iteración.
@@ -169,7 +178,7 @@ No es HTTP. Lo llaman VEN, COM y TAL **dentro de la transacción del documento q
 - **T4.** Costo promedio a una fecha pasada: `inv_movimiento` no guarda el costo promedio resultante.
 - **T5.** Apertura sin tabla propia; condición «solo a conceptos sin movimientos».
 - **T6.** Columnas de `inv_negativo_pendiente` y de `inv_verificacion` (no están en el diccionario).
-- **T7.** Rutas para consultar la verificación y ejecutar el recálculo de saldos.
+- **T7.** Resuelta por la enmienda H-40.
 - **T8.** Catálogo de `origen.tipo`.
 - **T9.** Código del parámetro de existencia negativa.
 - **T10.** `Reservar` como «llevar al total objetivo» y reactivación de una reserva liberada (la llave única es por línea y no por estado).
@@ -188,6 +197,9 @@ No es HTTP. Lo llaman VEN, COM y TAL **dentro de la transacción del documento q
 | Reservas | `GET /inv/reservas?conceptoId=`; `POST /inv/reservas/{id}/liberar` | `inv.reserva.liberar` |
 | Negativos pendientes | `GET /inv/negativos` | `inv.existencia.consultar` |
 | Valuación | `GET /inv/valuacion?almacenId=&fecha=` | `cat.costo.consultar` |
+| Última verificación y sus diferencias | `GET /inv/verificaciones/ultima` | `inv.existencia.consultar` |
+| Verificar ahora | `POST /inv/verificaciones` | `inv.saldo.recalcular` |
+| Recalcular saldos | `POST /inv/verificaciones/recalcular` | `inv.saldo.recalcular` |
 
 ## 7. Flujo de una salida
 
@@ -217,7 +229,7 @@ Entrada: igual, y en el paso 4 recalcula el costo promedio: `(existencia × cost
 |---|---|
 | Solicitud repetida | Devuelve el movimiento existente |
 | Dos operaciones sobre el mismo saldo | La segunda espera el bloqueo; al obtenerlo recalcula el disponible |
-| Saldo distinto de la suma de movimientos | La verificación diaria lo registra en `inv_verificacion` y avisa; un administrador ejecuta el recálculo del saldo desde los movimientos. Nunca se edita un movimiento |
+| Saldo distinto de su origen | La verificación (diaria o pedida a mano) lo registra en `inv_verificacion`; la diferencia se ve en Existencias. Quien tiene `inv.saldo.recalcular` recalcula con motivo (§5.1). Queda en bitácora y publica `inv.saldo.recalculado`. Nunca se edita un movimiento ni se escribe una cantidad a mano |
 | Reserva vencida | La tarea programada la libera y publica el evento |
 | Restauración de respaldo | La verificación corre antes de reabrir la operación |
 
@@ -233,7 +245,7 @@ No existe operación para modificar o borrar movimientos; la cuenta de base de d
 | Integración | Idempotencia con 100 repeticiones concurrentes; última pieza con dos transacciones; reserva y consumo; liberación por vencimiento; negativo autorizado y regularización; compensación |
 | Propiedad | Para cualquier secuencia aleatoria de operaciones, saldo = suma de movimientos y reservado = suma de reservas activas pendientes |
 | Rendimiento | Consulta de existencia en 500 ms o menos con 2 millones de movimientos (NFR-REN-04) |
-| Aceptación | AC-INV-01 a 06, 09 |
+| Aceptación | AC-INV-01 a 06, 09, 11 |
 
 ## 12. Plan técnico
 
@@ -243,13 +255,13 @@ Rutas relativas a `src/backend/Modulos/Inventarios/`.
 |---|---|
 | Entidades | `Almacen`, `Ubicacion`, `ProductoAlmacen`, `Movimiento` (sin métodos de cambio), `Saldo`, `Reserva`, `NegativoPendiente`; tipo `TipoMovimiento` |
 | Contratos | `Inventarios.Contratos`: `IExistencias`, `IMovimientosPorDocumento`, `IReservas`; tipo `OrigenDocumento` (tipo, documento, línea) |
-| Casos de uso | `RegistrarEntrada`, `RegistrarSalida`, `Reservar`, `ConsumirReserva`, `LiberarReserva`, `CompensarMovimiento`, `CargarApertura`, `VerificarSaldos`, `LiberarReservasVencidas` |
+| Casos de uso | `RegistrarEntrada`, `RegistrarSalida`, `Reservar`, `ConsumirReserva`, `LiberarReserva`, `CompensarMovimiento`, `CargarApertura`, `VerificarSaldos`, `LiberarReservasVencidas`, `ConsultarVerificacion`, `RecalcularSaldos` |
 | Acceso a datos | Repositorio de saldo con lectura bloqueante; repositorio de movimientos de solo inserción |
 | Rutas (DEC-067) | grupo `Almacenes`, grupo `Saldos`, grupo `Movimientos`, grupo `Reservas`, grupo `Valuacion` |
 | Tareas programadas | Verificación diaria de saldos; liberación de reservas vencidas |
-| Eventos | `inv.movimiento.registrado`, `inv.reserva.creada`, `.consumida`, `.liberada`, `inv.saldo.bajo_minimo`, `inv.almacen.registrado`, `.actualizado`, `inv.ubicacion.registrada`, `.actualizada`, `inv.producto_almacen.actualizado` |
+| Eventos | `inv.movimiento.registrado`, `inv.reserva.creada`, `.consumida`, `.liberada`, `inv.saldo.bajo_minimo`, `inv.almacen.registrado`, `.actualizado`, `inv.ubicacion.registrada`, `.actualizada`, `inv.producto_almacen.actualizado`, `inv.saldo.recalculado` |
 | Migraciones | Las ocho tablas; llaves únicas del modelo físico §4; restricciones de verificación; permisos; parámetro de negativo |
-| Interfaz | Consulta de existencia; kardex; carga de apertura; lista de reservas; lista de negativos; administración de almacenes |
+| Interfaz | Consulta de existencia; kardex; carga de apertura; lista de reservas; lista de negativos; administración de almacenes. En Existencias, «Verificación de saldos» (enmienda H-40): fecha de la última verificación, cuántos saldos revisó y cuántas diferencias halló; por diferencia, producto, almacén, valor guardado y valor según el origen. Con `inv.saldo.recalcular`: verificar ahora, marcar líneas, escribir el motivo, confirmar viendo antes y después, y recalcular. Si hay más diferencias que las mostradas, lo dice. Estado «nunca verificada», estado sin diferencias, errores en español con enlace al conteo que estorba. Todo operable con teclado |
 | Pruebas | Las de la sección 11 |
 
 Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) costo; 5) contrato para otros módulos; 6) reservas; 7) apertura; 8) kardex y valuación; 9) verificación; 10) negativo.

@@ -112,8 +112,9 @@ public sealed class ConsultarFinanzas(
 
         var gracia = await calculo.DiasDeGraciaAsync(cancelacion);
         var hoy = await calculo.HoyAsync(cancelacion);
+        // BR-FIN-002: vencido es vence + gracia < hoy. La gracia se resta de hoy para no aplicar funciones a la columna y que el índice (fin/0007) acote por vence.
         const string Filtro = " AND (@t IS NULL OR tercero_id = @t) AND (@est IS NULL OR estado = @est) AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en < @hasta) "
-            + "AND (@venc IS NULL OR (@venc = 1 AND saldo > 0 AND DATE_ADD(vence, INTERVAL @gracia DAY) < @hoy) OR (@venc = 0 AND NOT (saldo > 0 AND DATE_ADD(vence, INTERVAL @gracia DAY) < @hoy)))";
+            + "AND (@venc IS NULL OR (@venc = 1 AND saldo > 0 AND vence < DATE_SUB(@hoy, INTERVAL @gracia DAY)) OR (@venc = 0 AND NOT (saldo > 0 AND vence < DATE_SUB(@hoy, INTERVAL @gracia DAY))))";
         (string, object?)[] p =
         [
             ("@e", sesion.EmpresaId), ("@t", filtro.TerceroId), ("@est", filtro.Estado), ("@desde", filtro.Desde?.UtcDateTime), ("@hasta", filtro.Hasta?.UtcDateTime), ("@venc", filtro.Vencidos is null ? null : filtro.Vencidos.Value ? 1 : 0),

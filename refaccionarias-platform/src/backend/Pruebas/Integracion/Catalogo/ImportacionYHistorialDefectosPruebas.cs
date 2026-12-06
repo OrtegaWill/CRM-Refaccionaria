@@ -61,6 +61,47 @@ public sealed class ImportacionYHistorialDefectosPruebas(MySqlDesechable mysql) 
         Assert.Equal(0, await e.ContarAsync("cat_precio"));
     }
 
+    [Theory(Timeout = 180_000)]
+    [InlineData("texto", ",", "\n", false)]
+    [InlineData("hoja", ";", "\r\n", true)]
+    public async Task H32_BR_CAT_006_un_precio_con_mas_de_dos_cifras_tras_el_punto_es_error_de_la_fila_y_el_costo_admite_cuatro(
+        string origen, string separador, string finDeLinea, bool conBom)
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        _ = await e.UnidadAsync(admin, "PZA");
+        _ = await e.ListaAsync(admin, "MOSTRADOR");
+        // La hoja de cálculo guarda con marca BOM, punto y coma y CRLF; el archivo de texto, con coma y LF.
+        string Archivo(params string[] filas) => (conBom ? "\uFEFF" : string.Empty)
+            + string.Concat(filas.Prepend("codigo,nombre,tipo,unidad,costo_referencia,lista,precio").Select(f => f.Replace(",", separador, StringComparison.Ordinal) + finDeLinea));
+        string Fila(string codigo, string costo, string precio) => $"{codigo}-{origen},Pieza ficticia,producto,PZA,{costo},MOSTRADOR,{precio}";
+
+        var conSobrantes = Archivo(
+            Fila("H32-A", "", "1.250"), Fila("H32-B", "", "\"10.500\""), Fila("H32-C", "", "7.000"), Fila("H32-D", "", "1250.0000"), Fila("H32-E", "", "30.125"),
+            Fila("H32-F", "12.3450", "20.50"));
+        var simulada = await ImportarAsync(e, admin, conSobrantes, simular: true);
+        Assert.True(simulada.Estado == HttpStatusCode.Created, simulada.Texto);
+        Assert.Equal(
+            ["2:precio:core.datos_invalidos", "3:precio:core.datos_invalidos", "4:precio:core.datos_invalidos", "5:precio:core.datos_invalidos", "6:precio:core.datos_invalidos"],
+            Errores(simulada));
+        Assert.Contains("aunque sean ceros", simulada.Texto, StringComparison.Ordinal);
+        Assert.Equal(1, simulada.Cuerpo.GetProperty("filasCorrectas").GetInt32());
+
+        var rechazada = await ImportarAsync(e, admin, conSobrantes, simular: false, huella: simulada.Propiedad("huella"));
+        Assert.Equal("cat.importacion.con_errores", rechazada.Codigo);
+        Assert.Equal(0, await e.ContarAsync("cat_concepto"));
+        Assert.Equal(0, await e.ContarAsync("cat_precio"));
+
+        var bueno = Archivo(Fila("H32-G", "12.3456", "20.50"), Fila("H32-H", "1.2000", "20.5"), Fila("H32-I", "3.0000", "20"));
+        var previa = await ImportarAsync(e, admin, bueno, simular: true);
+        Assert.True(previa.Estado == HttpStatusCode.Created, previa.Texto);
+        Assert.Empty(Errores(previa));
+        var aplicada = await ImportarAsync(e, admin, bueno, simular: false, huella: previa.Propiedad("huella"));
+        Assert.True(aplicada.Estado == HttpStatusCode.Created, aplicada.Texto);
+        Assert.Equal("1.2000,3.0000,12.3456", await e.ConsultarEscalarAsync<string>("SELECT GROUP_CONCAT(CAST(costo_referencia AS DECIMAL(14,4)) ORDER BY costo_referencia SEPARATOR ',') FROM cat_concepto"));
+        Assert.Equal("20.00,20.50,20.50", await e.ConsultarEscalarAsync<string>("SELECT GROUP_CONCAT(CAST(importe AS DECIMAL(14,2)) ORDER BY importe SEPARATOR ',') FROM cat_precio"));
+    }
+
     [Fact(Timeout = 180_000)]
     public async Task H7_SPEC_CAT_001_5_1_la_simulacion_informa_por_fila_lo_que_la_aplicacion_rechazaria()
     {

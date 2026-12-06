@@ -83,16 +83,19 @@ public sealed class VerificacionDeDatosDeInventarios(IConexionOperacion operacio
     {
         var sucursales = await sql.ListarAsync("SELECT DISTINCT empresa_id, sucursal_id FROM inv_saldo", l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1)), ct);
         long revisados = 0;
+        var total = 0;
         var diferencias = new List<DiferenciaDeSaldo>();
         foreach (var (empresa, sucursal) in sucursales)
         {
-            var comparados = await tareas.CompararSaldosAsync(empresa, sucursal, ct);
+            // Los saldos que faltan los cuenta su propia comprobación.
+            var comparados = await tareas.CompararSaldosAsync(empresa, sucursal, true, ct);
             revisados += comparados.Revisados;
+            total += comparados.Total;
             diferencias.AddRange(comparados.Diferencias);
         }
 
         return new ComprobacionDeDatos(
-            "inv.saldos", revisados, diferencias.Count,
+            "inv.saldos", revisados, total,
             [.. diferencias.Take(ReferenciasHuerfanas.Muestras).Select(d => $"concepto {d.ConceptoId} almacén {d.AlmacenId}")]);
     }
 

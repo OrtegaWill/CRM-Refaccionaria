@@ -1,5 +1,83 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 20:55: cierre de la delegación DEC-227
+
+- Integradas hoy en la noche: IT-369, 370, 371, 373, 375, 376, 377, 378, 379 (PR 223 a 230). Sin PR abiertos. Uniones probadas en local antes de integrar. La corrida completa de `main` queda por confirmar en verde.
+- En espera de Ortega: IT-368 (comando denegado; ficha sin verificar); retiros de caja H-05 (IT-360, P-10a); decisiones de la ola T1 (D-T1, D-T3, D-T5); 25 dudas de V1-b; IT-372 (V4) en E1 o no; SPEC-VEN-003 líneas 183-190 (cancelación repetida: el programa devuelve lo guardado, la especificación dice 409); precio `1.250` en pantalla vale 1.25; carpetas sobrantes y lista de worktrees.
+- Pendientes técnicos: 33 specs de pantallas con esperas fijas; «Atrás» del navegador a media operación deja la respuesta sin aviso (IT-379, no reproducido); crecimiento de memoria del MySQL de pruebas.
+- Después de las 21:00 no se lanza ni se integra nada sin autorización.
+
+## 5 de diciembre, 20:21: IT-371 integrada (H-40, servidor)
+
+- PR 227 (unión con main: compila, arquitectura 349/349). Pendiente: texto de diccionario-datos.md de `inv_verificacion` (en la ficha; IT-369 ya integrada). En CI: 228 (IT-379), 229 (IT-376) y 230 (IT-377).
+
+## 5 de diciembre, 20:09: control
+
+- En CI: 227 (IT-371) y 228 (IT-379). IT-376 espera turno. IT-377 en revisión, ciclo 2; se integra después de IT-371. Pendiente menor: con «Atrás» del navegador a media operación la respuesta tardía de operacionEnDialogo queda sin aviso (IT-379, no reproducido).
+- No se lanzan programadores nuevos: la delegación vence a las 21:00.
+
+## 5 de diciembre, 20:05: IT-373 integrada
+
+- PR 226 (unión con main: compila y arquitectura 349/349). IT-377 FALLA ciclo 1 (falta prueba de fin de sesión), en corrección. IT-379 en revisión. IT-376 espera turno; IT-371 en CI (227).
+
+## 5 de diciembre, 19:57: IT-376 PASA; IT-378 integrada
+
+- IT-376 PASA en ciclo 2, espera turno de CI. IT-378 (H-34 A en especificaciones) en main; queda sin tocar SPEC-VEN-003 líneas 183-190 (la cancelación repetida devuelve lo guardado en el programa y la especificación dice 409): decidir. IT-377 en curso. En CI: 226 y 227.
+
+## 5 de diciembre, 19:50: control
+
+- Integrada IT-375 (PR 225). En CI: 226 (IT-373) y 227 (IT-371). IT-376 FALLA ciclo 1 (falta probar el aislamiento del conteo); en corrección.
+- Pendientes anotados: 33 specs de pantallas con esperas fijas; tres especificaciones con la frase de claves repetidas contraria a H-34 A; precio `1.250` en pantalla vale 1.25 (H-32 solo importación).
+
+## 5 de diciembre, 19:42: IT-369 integrada
+
+- PR 224. En CI: 225 (IT-375), 226 (IT-373), 227 (IT-371). IT-376 en revisión.
+
+## 5 de diciembre, 19:40: IT-370 integrada; IT-371 PASA
+
+- PR 223. IT-371 PASA (Opus), espera turno de CI. IT-376 en revisión. En CI: 224, 225, 226.
+
+## 5 de diciembre, 19:30: control
+
+- En CI: 223, 224, 225 y 226. IT-376 en curso; IT-371 en revisión. El MySQL de pruebas llegó a 2.97 de 3 GB y se reinició en un hueco sin corridas (D-7). Al cierre de la ola revisar por qué crece (bases que no se borran).
+
+## 5 de diciembre, 19:10: control
+
+- main: pantallas fallaron en Windows tras PR 220 (una prueba de `inventarios/rutas.spec.ts`, 3091 de 3092); verde tras PR 222. IT-375 la corrige. Lanzada IT-376 (C4). En CI: 223 (IT-370) y 224 (IT-369). Siguiente iteración IT-377.
+
+## 5 de diciembre, 19:05: IT-366 integrada
+
+- PR 222. Sin PR abiertos. IT-369, IT-370 e IT-373 en revisión; IT-371 ampliada (cuenta de rutas en lectura histórica); `permisos.md` queda libre para IT-371 (aplicar tras su cierre).
+
+## 5 de diciembre, 18:50: control
+
+- Integrada IT-367 (PR 220). CI de pantallas de main en verde tras IT-364 e IT-365. PR 222 (IT-366) en CI. IT-373 entregada, espera paquete con IT-369 e IT-370. IT-371 en relevo. La delegación DEC-227 vence a las 21:00.
+
+## 5 de diciembre: IT-364 integrada
+
+- PR 221 (unión: compilación y arquitectura). Vigilar la CI de pantallas de main: IT-364 no se probó junto con IT-365. En CI: 220 (IT-367) y 222 (IT-366). IT-371 en relevo; IT-369 e IT-373 en curso.
+
+## 5 de diciembre, 18:10: control
+
+- Lanzadas IT-373 (H-32) e IT-374 (textos del catálogo de la API). Siguiente iteración IT-375.
+
+## 5 de diciembre: IT-343, IT-363 e IT-365 integradas
+
+- PR 216, 218 y 219 (unión previa: compilación y arquitectura 349/349). En CI: 220 (IT-367), 221 (IT-364); IT-366 espera turno. IT-366 e IT-367 PASAN. En curso IT-369 e IT-371; IT-370 espera paquete. IT-368 espera autorización.
+- Pendientes anotados: nota en ventas/LEEME; ajuste menor de operacion-en-dialogo antes de adoptarlo; lectores paralelos en ter-cat/comun.ts; textos de catalogo-api.md (ya libre).
+
+## 5 de diciembre: DEC-232, enmienda H-40 aprobada
+
+- SC-028. Lanzada IT-371 (servidor). IT-372 queda como ficha de V4, sin autorizar. Siguiente decisión DEC-233; siguiente iteración IT-373.
+
+## 5 de diciembre, 17:50: control
+
+- En CI: 216, 218, 219; IT-364 espera turno. IT-366 e IT-367 en revisión. Lanzadas IT-369 (C5), IT-370 (controles) y la propuesta de enmienda H-40 para aprobación de Ortega. Siguiente iteración IT-371.
+
+## 5 de diciembre, 17:47: IT-362 integrada
+
+- PR 217 integrado. En CI: 216, 218, 219. IT-367 entregada; IT-366 ampliada a `terceros.spec.ts`. IT-368 en espera de autorización de Ortega (comando denegado; verificación incompleta).
+
 ## 5 de diciembre, 17:30: control
 
 - En CI: 216, 217, 218 y 219; IT-364 espera turno. Servidor ocioso: se reinició el MySQL de pruebas (estaba en 2.7 de 3 GB; ahora 0.8) y se lanzaron IT-366 (H-28), IT-367 (H-31) e IT-368 (ayudas de prueba). Siguiente iteración IT-369.

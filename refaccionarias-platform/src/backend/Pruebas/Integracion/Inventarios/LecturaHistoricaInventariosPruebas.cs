@@ -203,8 +203,8 @@ public sealed class LecturaHistoricaInventariosPruebas(MySqlDesechable mysql) : 
             }
         }
 
-        // Las 5 lecturas «No» y las 22 escrituras siguen negadas, aunque compartan permiso con una lectura marcada (H1).
-        Assert.Equal(27, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "inv"));
+        // Las 6 lecturas «No» y las 24 escrituras siguen negadas, aunque compartan permiso con una lectura marcada (H1).
+        Assert.Equal(30, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "inv"));
     }
 
     [Fact(Timeout = 120_000)]

@@ -19,6 +19,38 @@ describe('Importes escritos (IT-033, criterio 6; L27)', () => {
       expect(leerImporte(t)).toBeNull();
   });
 
+  it('P-22, L27: coma, punto y miles en importes: nunca se interpretan, se rechazan', () => {
+    for (const t of [
+      '12,50',
+      '1,250',
+      '1,250.50',
+      '1.250,50',
+      '1.250',
+      '1.250.000',
+      '1 250',
+      '$12.50',
+    ])
+      expect(leerImporte(t), t).toBeNull();
+    expect(leerImporte('12.50')).toBe(12.5);
+    expect(leerImporte('1250')).toBe(1250);
+    expect(leerImporte('1250.50')).toBe(1250.5);
+  });
+
+  it('P-22: precio y porcentaje rechazan coma y miles; «1.250» es uno con veinticinco', () => {
+    for (const t of ['1,5', '12,50', '1,250.50', '1.250,50', '1.250.000']) {
+      expect(leerPrecio(t), t).toBeNull();
+      expect(leerPorcentaje(t), t).toBeNull();
+    }
+    expect(leerPrecio('1.250')).toBe(1.25);
+    expect(leerPorcentaje('1.250')).toBe(1.25);
+  });
+
+  it('P-22: el importe como texto de captura se vuelve a leer; el mostrado con miles no', () => {
+    expect(leerImporte(importeComoTexto(1250.5))).toBe(1250.5);
+    expect(leerImporte('1,250.50')).toBeNull();
+    expect(formatearImporte(1250.5)).toBe('$1,250.50');
+  });
+
   it('0.1 + 0.2 cuadra al centavo con la utilidad decimal y no con +', () => {
     expect(0.1 + 0.2).not.toBe(0.3);
     expect(sumar(0.1, 0.2)).toBe(0.3);

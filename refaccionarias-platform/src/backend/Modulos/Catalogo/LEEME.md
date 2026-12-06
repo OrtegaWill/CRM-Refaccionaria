@@ -21,9 +21,11 @@ No usa a otro módulo de negocio.
 `cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
 
 ## Orden de bloqueos
-La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
+La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, primero la lista compartida (`FOR SHARE`) y después el precio: así lo hacen el alta, el cambio masivo y la importación (que toma las listas que cita su archivo antes de validar y las retiene hasta confirmar), y esperan un cambio de forma en curso para juzgar con la que quede (IT-343). Cancelar bloquea solo el precio (`FOR UPDATE OF p`): no pide la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
 
 ## Trampas
+- El costo de referencia es sin impuesto: costo y margen mínimo se comparan contra el precio sin impuesto (`PrecioNeto`, con las tasas activas del concepto) en el alta de precio, el cambio masivo y la importación (IT-343).
+- Una lista con precios (también cancelados) no cambia `impuestoIncluido`: 422 `cat.lista.impuesto_no_modificable`; se crea otra lista (IT-343).
 - Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
 - Cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 - El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
@@ -31,7 +33,7 @@ La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abi
 - Los registros de `cat_margen_minimo` escritos antes de IT-248 guardan el margen como `porcentaje` (la bitácora no se edita): se declara reservado solo para esa entidad (tercer argumento de `CamposReservadosDeBitacora`).
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
 - Pruebas: `Pruebas/Integracion/Catalogo`.
-- Importación (IT-302): los importes llevan punto decimal y sin separador de miles (una coma es error de la fila). `codigo_barras` en una fila existente se agrega a los códigos del concepto (la edición reemplaza el conjunto). Toda regla nueva del alta, la edición o el precio se repite en `ValidarAsync`, o la simulación aprueba lo que después se rechaza.
+- Importación (IT-302): los importes llevan punto decimal y sin separador de miles (una coma es error de la fila). En `precio`, más de dos cifras tras el punto es error de la fila aunque sean ceros (se cuentan las cifras escritas, no el valor; DEC-219 H-32 B, IT-373); `costo_referencia` admite cuatro decimales. `codigo_barras` en una fila existente se agrega a los códigos del concepto (la edición reemplaza el conjunto). Toda regla nueva del alta, la edición o el precio se repite en `ValidarAsync`, o la simulación aprueba lo que después se rechaza.
 - Historial del concepto: con filtro de `tipo` o sin permiso de costo se recorre toda la bitácora del concepto en CAT para filtrar antes de paginar; `total` cuenta registros, `datos` trae un renglón por campo.
 
 ## Lectura con el módulo apagado (IT-261, DEC-212)

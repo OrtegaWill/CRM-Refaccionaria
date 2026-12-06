@@ -413,6 +413,8 @@ Columnas comunes en `modelo-logico.md` §1. El crédito y los saldos son de la e
 | `vence` | Fecha | Sí | `fecha_documento + dias_plazo` de la línea al vender; no se mueve después |
 | `estado` | Clave | Sí | Se deriva del saldo y de la cancelación de la venta |
 
+Índices para las listas (`fin/0007`): `empresa_id, vence, fecha_documento, id` (orden de la lista y filtro de vencidos) y `empresa_id, estado, vence, fecha_documento, id` (lista por estado).
+
 **`fin_abono`** (sucursal)
 
 | Columna | Tipo | Ob. | Descripción |
@@ -424,6 +426,8 @@ Columnas comunes en `modelo-logico.md` §1. El crédito y los saldos son de la e
 | `saldo_favor_id` | Identificador | No | El saldo que generó el excedente |
 | `estado` | Clave | Sí | `revertido` tras la reversa total |
 | `turno_id` | Identificador | No | Opaco, de POS |
+
+Índice para la lista de la empresa, del más reciente al más antiguo (`fin/0007`): `empresa_id, creado_en, id`.
 
 **`fin_abono_aplicacion`** (libro de todo lo que mueve el saldo de un documento por cobrar): `documento_cobrar_id`; `origen_tipo` y `origen_id` (qué lo originó; sin llave foránea); `tipo` (Clave); `importe` (Importe); `compensa_a_id` (Identificador; la aplicación que revierte; llave única, una reversa por aplicación). Solo se inserta. Índice por `origen_tipo, origen_id` para la idempotencia por origen.
 
@@ -1469,8 +1473,8 @@ Restricciones: única (movimiento_id); valores: `estado IN ('pendiente', 'regula
 | `iniciada_en` | datetime(3) | Sí |  |
 | `terminada_en` | datetime(3) | Sí |  |
 | `saldos_revisados` | int | Sí |  |
-| `diferencias` | int | Sí |  |
-| `detalle` | json | No |  |
+| `diferencias` | int | Sí | total real de pares con diferencia |
+| `detalle` | json | No | hasta 100 pares; nulo si no hay diferencias |
 
 **`inv_conteo`** (`inv/0002`)
 
