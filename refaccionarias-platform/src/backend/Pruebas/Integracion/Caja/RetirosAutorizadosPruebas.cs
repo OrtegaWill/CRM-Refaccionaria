@@ -69,7 +69,10 @@ public sealed class RetirosAutorizadosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, r.Estado);
         Assert.Equal(1, await e.ContarAsync("pos_movimiento_caja", $"tipo = '{tipo}'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND accion = 'registrar' AND JSON_TYPE(JSON_EXTRACT(valores_nuevos, '$.autorizadoPor')) = 'STRING'"));
-        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.movimiento.registrado' AND CAST(cuerpo AS CHAR) LIKE '%autorizadoPor%'"));
+        // El valor es el de quien registró y autorizó, en la bitácora y en el evento.
+        var quien = await e.ConsultarEscalarAsync<string>("SELECT LOWER(BIN_TO_UUID(creado_por)) FROM pos_movimiento_caja");
+        Assert.Equal(quien, await e.ConsultarEscalarAsync<string>("SELECT LOWER(JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.autorizadoPor'))) FROM core_bitacora WHERE entidad = 'pos_movimiento_caja' AND accion = 'registrar'"));
+        Assert.Equal(quien, await e.ConsultarEscalarAsync<string>("SELECT LOWER(JSON_UNQUOTE(JSON_EXTRACT(CAST(cuerpo AS CHAR), '$.autorizadoPor'))) FROM syn_bandeja_salida WHERE tipo = 'pos.movimiento.registrado'"));
         Assert.Equal(0, await e.ContarAsync("core_autorizacion"));
     }
 
