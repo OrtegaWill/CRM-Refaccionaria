@@ -241,6 +241,31 @@ describe('Diálogo con la operación en vuelo (IT-365, P-18; plan de terminació
       expect(escenario.tardias).toEqual(['guardado']);
     });
 
+    for (const [como, terminar] of [
+      ['responde', () => escenario.responder('guardado')],
+      ['falla', () => escenario.fallar()],
+    ] as const) {
+      it(`si la sesión termina después de confirmar el cierre, ya no está soltada cuando ${como}`, async () => {
+        const ref = await abrir();
+        const envio = operacionEnDialogo(ref, { confirmarCierre: () => true });
+        const r = envio.enviar(
+          () =>
+            new Promise<string>((si, no) => {
+              escenario.responder = si;
+              escenario.fallar = () => no(new Error('falla ficticia'));
+            }),
+        );
+        await ref.intentarCerrar();
+        await estable();
+        expect(envio.soltada()).toBe(true);
+        servicio.cerrarTodo();
+        terminar();
+        await r.catch(() => undefined);
+        expect(envio.soltada()).toBe(false);
+        expect(releidas).toBe(1);
+      });
+    }
+
     it('si la escritura soltada falla, también se vuelve a releer', async () => {
       const ref = await abrir();
       const envio = operacionEnDialogo(ref, { confirmarCierre: () => true });
