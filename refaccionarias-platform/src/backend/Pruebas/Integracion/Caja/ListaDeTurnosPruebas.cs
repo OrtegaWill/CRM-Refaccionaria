@@ -6,6 +6,7 @@ using System.Text.Json;
 using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -118,6 +119,56 @@ public sealed class ListaDeTurnosPruebas(MySqlDesechable mysql, ITestOutputHelpe
 
         // Sin renglones no falla.
         Assert.Empty(await ListaAsync(e, m.Supervisor, "?estado=cerrado&cajaId=" + m.Caja2));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_los_pendientes_de_la_misma_persona_en_otra_sucursal_o_empresa_no_se_cuentan()
+    {
+        var t = await EscenarioAsync();
+        var (m, e) = (t.M, t.M.E);
+        using var marco = m;
+        var antes = await ListaAsync(e, m.Supervisor);
+        var cajeroId = antes[t.Abierto].GetProperty("cajero").GetProperty("id").GetString();
+
+        // La tercera combinación (otra empresa con la sucursal de la sesión) no ocurre en datos sanos: aísla el filtro de empresa, que si no queda tapado por el de sucursal.
+        var ajenos = new[]
+        {
+            (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId),
+            (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId),
+            (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalId),
+        };
+        foreach (var (numero, (empresa, sucursal)) in ajenos.Index())
+        {
+            await e.EjecutarAsync(
+                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
+                + "saldo_por_pagar, fecha_local, huella, creado_en) VALUES "
+                + $"(UUID_TO_BIN('{EscenarioVentas.NuevoId()}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', {numero + 1}, 'XXV-00000{numero + 1}', UUID_TO_BIN(UUID()), 'Cliente ajeno', "
+                + $"UUID_TO_BIN('{cajeroId}'), 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3))");
+        }
+
+        Assert.Equal(3, await e.ContarAsync("ven_documento", "folio_serie = 'XXV-' AND estado = 'confirmado' AND a_credito = 0 AND saldo_por_pagar > 0"));
+        var despues = await ListaAsync(e, m.Supervisor);
+        Assert.Equal(2, despues[t.Abierto].GetProperty("resumen").GetProperty("pendientesCapturados").GetInt32());
+        Assert.Equal(2, despues[t.Cerrado].GetProperty("resumen").GetProperty("pendientesCapturados").GetInt32());
+        Assert.Equal(1, despues[t.DeAyer].GetProperty("resumen").GetProperty("pendientesCapturados").GetInt32());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT376_el_dia_anterior_de_la_lista_se_decide_en_la_zona_de_la_empresa_y_no_en_UTC()
+    {
+        var t = await EscenarioAsync();
+        var (m, e) = (t.M, t.M.E);
+        using var marco = m;
+
+        // El reloj marca el 30 a las 12:00 UTC (06:00 en la zona, UTC-6). Los dos turnos se abren el 30 en UTC; a las 05:59 en la zona todavía era el 29.
+        await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = 'America/Mexico_City' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        await e.EjecutarAsync($"UPDATE pos_turno SET abierto_en = '2026-11-30 05:59:00' WHERE id = UUID_TO_BIN('{t.Abierto}')");
+        await e.EjecutarAsync($"UPDATE pos_turno SET abierto_en = '2026-11-30 06:01:00' WHERE id = UUID_TO_BIN('{t.DeAyer}')");
+
+        var lista = await ListaAsync(e, m.Supervisor);
+
+        Assert.True(lista[t.Abierto].GetProperty("deDiaAnterior").GetBoolean());
+        Assert.False(lista[t.DeAyer].GetProperty("deDiaAnterior").GetBoolean());
     }
 
     /// <summary>Las órdenes que el controlador de MySQL ejecuta contra la base de esta prueba (la de nadie más) mientras corre la acción.</summary>
