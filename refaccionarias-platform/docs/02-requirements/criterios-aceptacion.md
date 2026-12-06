@@ -249,6 +249,28 @@ Escenario: Una diferencia de saldo se ve y se reconcilia sin tocar movimientos
   Entonces el saldo queda en 10 y los movimientos no cambiaron
   Y la bitácora guarda quién, cuándo, el motivo, 12 y 10
 
+# AC-INV-12 — FR-INV-013, BR-INV-001, BR-INV-007
+Escenario: Traspaso entre sucursales de extremo a extremo
+  Dados 5 piezas de un producto en la sucursal A y ninguna en la sucursal B, de la misma empresa
+  Cuando A autoriza y envía un traspaso de 5 piezas hacia B, el central lo relaya y B recibe las 5
+  Entonces A tiene 0, B tiene 5 y no queda nada en tránsito
+  Y la salida de A y la entrada de B llevan el mismo folio de traspaso
+  Y recibir dos veces el mismo evento no duplica la entrada
+
+# AC-INV-13 — FR-INV-013, BR-INV-007, BR-INV-008
+Escenario: Lo enviado se conserva entre origen, tránsito y destino
+  Dado un traspaso enviado de 10 piezas del que el destino ha recibido 6 en buen estado y 1 dañada
+  Cuando se suman el saldo del origen, lo que sigue en tránsito y el saldo del destino
+  Entonces el total es el mismo que antes de enviar, con la pieza dañada y la que falta como diferencia
+  Y la entrada en el destino se hizo al costo con que salió del origen
+
+# AC-INV-14 — FR-INV-016
+Escenario: La existencia en red muestra la fecha de cada sucursal
+  Dado un producto con existencia en dos sucursales, una con su dato de hace unos minutos y otra con su dato del día anterior
+  Cuando un vendedor consulta la existencia en red
+  Entonces cada sucursal aparece con su fecha de corte
+  Y la respuesta no trae costos ni la existencia de la sucursal propia
+
 # AC-COM-01 — FR-COM-003, BR-COM-002
 Escenario: Recepción parcial
   Dada una compra de 20 piezas
