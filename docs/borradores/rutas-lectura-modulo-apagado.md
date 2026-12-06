@@ -27,14 +27,16 @@
 | pos | 12 | 5 | 7 |
 | inv | 20 | 15 | 5 |
 | com | 10 | 9 | 1 |
-| fin | 7 | 7 | 0 |
+| fin | 10 | 10 | 0 |
 | fis | 21 | 6 | 15 |
 | crm | 8 | 5 | 3 |
 | ter | 12 | 11 | 1 |
 | cat | 19 | 17 | 2 |
 | aut | 16 | 0 | 16 |
 | rep | 6 | 0 | 6 |
-| **Subtotal** | **142** | **84** | **58** |
+| **Subtotal** | **145** | **87** | **58** |
+
+DEC-212 aprobó 84 rutas «Sí». Las tres `GET /saldos-iniciales*` de FIN se sumaron después por DEC-224 (H-23 A, IT-362); no estaban en el recorrido de 170 de IT-218.
 
 ## 4. Inventario y propuesta
 
@@ -124,6 +126,9 @@
 | `/abonos/{id:guid}` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeConsultas.cs:24` | sesión | **Sí** | documento registrado |  |
 | `/saldos-favor` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeConsultas.cs:26` | sesión | **Sí** | saldo registrado |  |
 | `/creditos/{terceroId:guid}` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeCreditos.cs:19` | `CreditoAdministrar` | **Sí** | línea de crédito registrada | P2 |
+| `/saldos-iniciales/plantilla` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeSaldosIniciales.cs:30` | `Cargar` | **Sí** | plantilla sin datos; incluida por DEC-224 (H-23 A) |  |
+| `/saldos-iniciales` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeSaldosIniciales.cs:32` | `Cargar` | **Sí** | cargas registradas |  |
+| `/saldos-iniciales/{id:guid}` | `refaccionarias-platform/src/backend/Modulos/Finanzas/Finanzas.Api/RutasDeSaldosIniciales.cs:33` | `Cargar` | **Sí** | carga registrada |  |
 
 ### fis (`/api/v1/fis`)
 
