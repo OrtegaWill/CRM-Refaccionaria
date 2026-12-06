@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Taller.Aplicacion</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Taller.Contratos/Plataforma.Taller.Contratos.csproj" />
+    <ProjectReference Include="../Taller.Dominio/Plataforma.Taller.Dominio.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../../Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../../Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+    <ProjectReference Include="../../Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../../Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
+  </ItemGroup>
+</Project>

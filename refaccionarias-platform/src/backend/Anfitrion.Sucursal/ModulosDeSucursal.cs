@@ -21,6 +21,8 @@ using Plataforma.Reportes.Api;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Contratos;
+using Plataforma.Taller.Api;
+using Plataforma.Taller.Contratos;
 using Plataforma.Terceros.Api;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Api;
@@ -41,8 +43,8 @@ public sealed record ModuloDelProducto(ModuloDeclaracion Declaracion);
 public static class ModulosDeSucursal
 {
     /// <summary>Módulos cargados: los que registran servicios y rutas.</summary>
-    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo(), new InventariosModulo(), new AutomotrizModulo(), new VentasModulo(), new CajaModulo(), new FinanzasModulo(), new ComprasModulo(), new ReportesModulo(), new CrmModulo(), new FiscalModulo()];
+    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo(), new InventariosModulo(), new AutomotrizModulo(), new VentasModulo(), new CajaModulo(), new FinanzasModulo(), new ComprasModulo(), new ReportesModulo(), new CrmModulo(), new FiscalModulo(), new TallerModulo()];
 
     /// <summary>Módulos del producto: los que se migran siempre. Incluye al menos todo lo cargado.</summary>
-    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion), new(DeclaracionInventarios.Declaracion), new(DeclaracionAutomotriz.Declaracion), new(DeclaracionVentas.Declaracion), new(DeclaracionCaja.Declaracion), new(DeclaracionFinanzas.Declaracion), new(DeclaracionCompras.Declaracion), new(DeclaracionReportes.Declaracion), new(DeclaracionCrm.Declaracion), new(DeclaracionFiscal.Declaracion)];
+    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion), new(DeclaracionInventarios.Declaracion), new(DeclaracionAutomotriz.Declaracion), new(DeclaracionVentas.Declaracion), new(DeclaracionCaja.Declaracion), new(DeclaracionFinanzas.Declaracion), new(DeclaracionCompras.Declaracion), new(DeclaracionReportes.Declaracion), new(DeclaracionCrm.Declaracion), new(DeclaracionFiscal.Declaracion), new(DeclaracionTaller.Declaracion)];
 }
