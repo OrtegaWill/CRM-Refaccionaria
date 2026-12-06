@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 03:35: IT-387 integrada
+
+- PR 238 (volumen de CRM sin falsos positivos, P-11). Sin PR ni agentes activos. Pendientes solo de negocio o de datos reales (ver `docs/cierre-e1/estado-del-cierre-e1.md`). Pendiente menor: la prueba de volumen de CRM mide tiempo y no el plan del orden de la lista de interacciones.
+
 ## 6 de diciembre, 02:50: IT-386 integrada
 
 - PR 237 (reserva en el movimiento, H-37). Auditoría del cierre de E1 en `docs/cierre-e1/estado-del-cierre-e1.md`: de P-01..P-24 solo P-11 seguía abierta; IT-387 en curso. Sin PR abiertos.
