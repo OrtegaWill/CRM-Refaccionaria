@@ -760,10 +760,10 @@ Contra `origin/main` en `cd0dd43b`. Puesta al día a mano con `git log`, las fic
 
 Los 54 criterios de `criterios-aceptacion.md` fuera de taller (E2; eran 52 hasta que IT-356 agregó AC-INV-10 e IT-371 AC-INV-11). Contra `main` en `35d01c01`: se comprobó que cada prueba citada existe en su archivo; **no se compiló, no se corrió ninguna y no se consultó la integración continua**. Esta tabla vale sobre las secciones anteriores. Rutas bajo `src/backend/Pruebas/Integracion/` salvo `Unitarias/`. IT-333 cotejó después, leyendo las pruebas y sin correrlas, las 18 filas que estaban parciales o solo localizadas (`main` en `46f51e65`, sin cambios en `Pruebas/` desde `35d01c01`; no cuentan las ramas sin integrar de IT-322 e IT-327). AC-AUT-03 y AC-INV-02 se actualizaron con IT-303 e IT-304 ya integradas (`main` en `9fbbbbc8`): se comprobó que sus pruebas existen y no tienen `Skip`; tampoco se corrieron aquí.
 
-- **Cubierto** (47): cotejo de contenido de una sección anterior, de IT-333 o de `docs/hallazgos/2026-12-05-e1-sin-prueba.md`, o escenario y cifras en el nombre. No significa aceptado.
+- **Cubierto** (48): cotejo de contenido de una sección anterior, de IT-333 o de `docs/hallazgos/2026-12-05-e1-sin-prueba.md`, o escenario y cifras en el nombre. No significa aceptado.
 - **Cubierto con simulador** (3): fiscal sin PAC elegido.
 - **Cubierto, con defecto abierto** (0): hay prueba, y un hallazgo sin integrar rompe la regla en otro camino.
-- **Parcial** (4): parte del criterio sin prueba hallada; la última columna dice qué falta. P2 a P7 remiten al hallazgo citado. Las filas AC-CORE-02, 03 y 06, AC-AUT-04, AC-INV-10, AC-COM-01, AC-VEN-08 y AC-SYN-01 se pusieron al día el 2026-12-05 contra `origin/main` `cd0dd43b`, leyendo la prueba y sin correrla.
+- **Parcial** (3): parte del criterio sin prueba hallada; la última columna dice qué falta. P2 a P7 remiten al hallazgo citado. Las filas AC-CORE-02, 03 y 06, AC-AUT-04, AC-INV-10, AC-COM-01, AC-VEN-08 y AC-SYN-01 se pusieron al día el 2026-12-05 contra `origin/main` `cd0dd43b`, leyendo la prueba y sin correrla.
 
 | Criterio | Estado | Prueba (archivo: nombre) | Falta u observación |
 |---|---|---|---|
