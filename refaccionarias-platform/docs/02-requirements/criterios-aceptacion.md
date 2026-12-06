@@ -89,6 +89,21 @@ Escenario: El administrador consulta el historial de accesos de un usuario
   Cuando un administrador de la empresa consulta su historial
   Entonces ve los dos registros, el más reciente primero, con resultado, motivo, sucursal, terminal y hora
   Y no ve ninguna contraseña ni token
+
+# AC-CORE-10 — FR-CORE-017, FR-CORE-022
+Escenario: Una tarea vencida llega a la bandeja una sola vez
+  Dada una tarea de CRM que vence y cuyo responsable tiene la aplicación abierta
+  Cuando la tarea programada de recordatorios se ejecuta dos veces el mismo día
+  Entonces el responsable ve un solo aviso en su bandeja
+  Y el contador de no leídos aumenta en uno
+
+# AC-CORE-11 — FR-CORE-017, BR-CORE-002
+Escenario: Un aviso a un rol lo ven todos los del rol y se marca leído por separado
+  Dado un aviso dirigido a un rol de una sucursal y dos usuarios activos con ese rol en ella
+  Cuando uno de ellos lo marca como leído
+  Entonces para ese usuario deja de contar como no leído
+  Y el otro usuario lo sigue viendo como no leído
+  Y un usuario de otra sucursal no lo ve
 ```
 
 ## 2. Terceros y catálogo
@@ -234,12 +249,142 @@ Escenario: Una diferencia de saldo se ve y se reconcilia sin tocar movimientos
   Entonces el saldo queda en 10 y los movimientos no cambiaron
   Y la bitácora guarda quién, cuándo, el motivo, 12 y 10
 
+# AC-INV-12 — FR-INV-013, BR-INV-001, BR-INV-007
+Escenario: Traspaso entre sucursales de extremo a extremo
+  Dados 5 piezas de un producto en la sucursal A y ninguna en la sucursal B, de la misma empresa
+  Cuando A autoriza y envía un traspaso de 5 piezas hacia B, el central lo relaya y B recibe las 5
+  Entonces A tiene 0, B tiene 5 y no queda nada en tránsito
+  Y la salida de A y la entrada de B llevan el mismo folio de traspaso
+  Y recibir dos veces el mismo evento no duplica la entrada
+
+# AC-INV-13 — FR-INV-013, BR-INV-007, BR-INV-008
+Escenario: Lo enviado se conserva entre origen, tránsito y destino
+  Dado un traspaso enviado de 10 piezas del que el destino ha recibido 6 en buen estado y 1 dañada
+  Cuando se suman el saldo del origen, lo que sigue en tránsito y el saldo del destino
+  Entonces el total es el mismo que antes de enviar, con la pieza dañada y la que falta como diferencia
+  Y la entrada en el destino se hizo al costo con que salió del origen
+
+# AC-INV-14 — FR-INV-016
+Escenario: La existencia en red muestra la fecha de cada sucursal
+  Dado un producto con existencia en dos sucursales, una con su dato de hace unos minutos y otra con su dato del día anterior
+  Cuando un vendedor consulta la existencia en red
+  Entonces cada sucursal aparece con su fecha de corte
+  Y la respuesta no trae costos ni la existencia de la sucursal propia
+
 # AC-COM-01 — FR-COM-003, BR-COM-002
 Escenario: Recepción parcial
   Dada una compra de 20 piezas
   Cuando se reciben 12
   Entonces entran 12 a existencia y la compra queda con 8 pendientes
   Y recibir 9 más requiere autorización
+```
+
+### 3.1 Ola V1-b: requisición, orden, documento del proveedor y cuentas por pagar (SC-030, DEC-238)
+
+SPEC-COM-002 y SPEC-FIN-002. Los importes son de ejemplo, no datos del negocio; el límite del rol y la tolerancia son datos pendientes del negocio (AC-V1B-04, 05, 10 usan valores de ejemplo). Cada criterio se comprueba con una prueba que pasa o falla.
+
+```gherkin
+# AC-V1B-01 — FR-COM-006
+Dado un almacenista con com.requisicion.registrar
+Cuando registra una requisición de 10 piezas del concepto A
+Entonces queda con folio de la serie com.requisicion, estado "registrada", pendiente 10
+Y la respuesta no trae ningún campo de costo
+
+# AC-V1B-02 — FR-COM-006
+Dada una requisición de 10 piezas de A
+Cuando una orden cita 6 de esa línea y otra orden cita 4
+Entonces la requisición pasa a "enAtencion" tras la primera y a "atendida" tras la segunda
+Y si se cancela la segunda orden vuelve a "enAtencion" con pendiente 4
+
+# AC-V1B-03 — FR-COM-007
+Dadas tres cotizaciones vigentes de A: P1 a 100.0000 en 5 días, P2 a 95.0000 en 9 días, P3 vencida a 90.0000
+Cuando el comprador consulta la comparación de A
+Entonces P2 está marcado como menor costo y P1 como menor plazo
+Y P3 aparece como vencida y sin marca
+Y el sistema no crea ninguna orden
+
+# AC-V1B-04 — BR-COM-004
+Dado un gerente con límite 5,000.00 en com.compra.autorizar
+Cuando confirma una orden de 4,800.00 sin impuestos
+Entonces la orden queda "autorizada" sin solicitud de autorización y la bitácora lo registra
+
+# AC-V1B-05 — BR-COM-004, BR-CORE-004, BR-CORE-011
+Dado un comprador sin límite
+Cuando confirma una orden de 4,800.00
+Entonces recibe 428 con accion "com.compra.autorizar", valorSolicitado 4800.00 y limiteUsuario 0
+Y la orden sigue en "borrador"
+Y el mismo comprador no puede aprobar la solicitud
+Y al reenviar con la autorización aprobada por el administrador la orden queda "autorizada"
+
+# AC-V1B-06 — RP-COM-02
+Dada una orden "autorizada"
+Cuando el comprador cambia una cantidad
+Entonces vuelve a "borrador" sin autorización
+Y reenviar confirmar con la autorización anterior responde 422 core.autorizacion.no_valida
+
+# AC-V1B-07 — FR-COM-008
+Dada una orden "autorizada" de 10 piezas de A a 100.0000
+Cuando se envía
+Entonces queda "enviada" y en la misma transacción nace una compra "registrada" con orden_id y las mismas líneas
+Y la sugerencia de compra de A cuenta 10 como pendiente de recibir
+
+# AC-V1B-08 — BR-COM-002, BR-COM-005 (sin cambio)
+Dada la compra de una orden enviada de 10 piezas
+Cuando el almacén recibe 6
+Entonces la orden muestra estadoRecepcion "parcial" y pendiente 4
+Y la existencia y el costo promedio cambian como en AC-INV-09
+Y recibir 5 más pide la autorización de recibir de más de SPEC-COM-001
+
+# AC-V1B-09 — FR-FIN-007, RP-COM-04
+Dadas dos recepciones del proveedor P con importeRecibido 600.00 y 400.00 y FIN habilitado
+Cuando el administrativo registra la factura F-1 con subtotal 1,000.00, impuestos 160.00 y vence en 30 días
+Entonces nace un documento por pagar de 1,160.00, saldo 1,160.00, con ese vencimiento
+Y una segunda factura que cite cualquiera de esas recepciones responde 422 com.documento_proveedor.origen_ya_documentado
+
+# AC-V1B-10 — RP-COM-05 (tolerancia sin valor = 0)
+Dada una recepción con importeRecibido 1,000.00
+Cuando la factura trae subtotal 1,010.00
+Entonces responde 428 con accion "com.documento_proveedor.autorizar_diferencia" y valorSolicitado 10.00
+Y no se crea documento por pagar hasta reenviar con la autorización
+
+# AC-V1B-11 — BR-FIN-004
+Dado un documento por pagar
+Cuando se intenta PUT, PATCH o DELETE sobre él o enviar "saldo" en cualquier cuerpo
+Entonces responde 405 o 422 y el saldo no cambia
+
+# AC-V1B-12 — DN-19
+Cuando el administrativo fija fechaProgramada a un documento
+Entonces aparece en GET /fin/por-pagar?programadoHasta=<esa fecha> y su saldo no cambia
+
+# AC-V1B-13 — BR-FIN-003
+Dados documentos de P por 500.00 (vence antes) y 300.00
+Cuando se registra un pago de 600.00 sin aplicaciones
+Entonces los saldos quedan 0.00 y 200.00 y el primero "saldado"
+
+# AC-V1B-14 — UC-FIN-03
+Dado que P debe 800.00 en total
+Cuando se registra un pago de 900.00
+Entonces responde 422 fin.pago_proveedor.excede_adeudo con adeudo 800.00 y no se guarda nada
+
+# AC-V1B-15 — concurrencia y RP-FIN-04
+Dado un documento con saldo 500.00
+Cuando dos pagos explícitos de 400.00 al mismo documento llegan a la vez
+Entonces uno queda y el otro responde 422 fin.pago_proveedor.excede_saldo; el saldo final es 100.00
+Y revertir el pago que quedó exige autorización de otra persona y deja el saldo en 500.00
+
+# AC-V1B-16 — FR-FIN-008, DN-14
+Dada una devolución con nota de crédito capturada por 116.00
+Cuando el administrativo aplica 116.00 a un documento con saldo 1,160.00
+Entonces el documento queda en 1,044.00 y el saldo a favor en 0.00
+
+# AC-V1B-17 — estado de cuenta
+Entonces el estado de cuenta de P muestra cargo 1,160.00, saldo a favor 116.00 y saldo final 1,044.00
+Y la suma de documentos menos aplicaciones es igual al saldo final
+
+# AC-V1B-18 — DN-17
+Dada una plantilla con dos partidas de P
+Cuando se simula y se aplica
+Entonces nacen dos documentos por pagar con origen de carga inicial y la carga se puede revertir sin pagos
 ```
 
 ## 4. Ventas, caja y finanzas
@@ -396,6 +541,37 @@ Escenario: El CRM funciona sin inventarios
   Dada una empresa con los módulos de terceros y CRM habilitados y sin inventarios
   Cuando un usuario registra una interacción y una tarea sobre un cliente
   Entonces ambas se guardan y se consultan sin error
+
+# AC-CRM-04 — FR-CRM-009, BR-CRM-001
+Escenario: El prospecto convertido conserva su historia
+  Dado un prospecto con interacciones y una oportunidad abierta
+  Cuando un vendedor lo convierte en cliente
+  Entonces el mismo tercero agrega el rol de cliente y no se crea otra ficha
+  Y las interacciones y la oportunidad siguen enlazadas a él
+
+# AC-CRM-05 — FR-CRM-010, BR-CRM-003
+Escenario: Perder una oportunidad exige motivo
+  Dada una oportunidad abierta
+  Cuando un vendedor la marca como perdida sin motivo
+  Entonces el sistema no la guarda como perdida y responde con el error de motivo requerido
+
+# AC-CRM-06 — FR-CRM-011, FR-CRM-010
+Escenario: El embudo suma por etapa
+  Dadas tres oportunidades abiertas en una etapa, dos con moneda MXN y una con otra moneda
+  Cuando el gerente abre el embudo
+  Entonces la etapa muestra el conteo y los totales por moneda, sin convertir entre monedas
+
+# AC-CRM-07 — FR-CRM-012
+Escenario: Un segmento devuelve los terceros esperados
+  Dado un segmento guardado con criterios de clasificación y zona
+  Cuando el gerente consulta sus terceros
+  Entonces la lista trae solo los terceros de la empresa que cumplen ambos criterios
+
+# AC-CRM-08 — FR-CRM-003, FR-CORE-017
+Escenario: Aviso por bandeja al vencer una tarea
+  Dada una tarea con fecha compromiso que vence hoy y un responsable asignado
+  Cuando se ejecuta la revisión diaria de tareas
+  Entonces el responsable recibe un aviso en su bandeja una sola vez por esa tarea y fecha
 ```
 
 ## 6. Taller
@@ -547,4 +723,4 @@ Escenario: El expediente incluye lo recomendado y no autorizado
 
 ## 7. Cobertura
 
-73 escenarios. Cubren las reglas de mayor riesgo de E1 y E2. Las reglas sin escenario aquí se verifican con los casos adicionales de las historias o con pruebas unitarias de regla; `09-testing/casos-prueba.md` §3 lista regla por regla cómo queda cubierta y cuáles siguen sin prueba definida.
+73 escenarios de E1 y E2, más los 18 de la ola V1-b (§3.1). Cubren las reglas de mayor riesgo de E1 y E2. Las reglas sin escenario aquí se verifican con los casos adicionales de las historias o con pruebas unitarias de regla; `09-testing/casos-prueba.md` §3 lista regla por regla cómo queda cubierta y cuáles siguen sin prueba definida.
