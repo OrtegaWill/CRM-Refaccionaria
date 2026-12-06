@@ -71,7 +71,7 @@ Objetivo: administrar el trabajo sobre la unidad de un cliente desde la cita has
 | FR-TAL-011 | Ciclo de vida de la orden | Estados: Recibida, En diagnóstico, Presupuestada, Autorizada, Rechazada, En proceso, En espera de refacción, En control de calidad, Terminada, Lista para entrega, Entregada, Cancelada. Solo se permiten las transiciones del diagrama de `03-business-processes/procesos-taller.md` §2 | ACT-16 | BR-TAL-002 | E2 | 004 | CAP-123, D-15 §3.2 H.3 | CONFIRMADO en ocho estados; los cuatro agregados son PROPUESTOS | UC-TAL-02 a UC-TAL-12 |
 | FR-TAL-012 | Bitácora de la orden | Registrar cada evento de la orden con fecha, hora, usuario y acción | ACT-16 | BR-CORE-003 | E2 | 004 | CAP-124 | CONFIRMADO | — |
 | FR-TAL-013 | Tipos de orden | Distinguir orden de servicio a cliente, de garantía (ligada a una orden original) e interna | ACT-10 | BR-TAL-015 | E2 cliente; V1 garantía e interna | 004 | Análisis | PROPUESTO | UC-TAL-13 |
-| FR-TAL-014 | Cancelación de la orden | Cancelar con motivo y autorización; liberar reservas; exigir devolución o declaración de lo consumido | ACT-10, ACT-11 | BR-TAL-017 | E2 | 011 | D-15 §3.2 H.3 | PROPUESTO | UC-TAL-12 |
+| FR-TAL-014 | Cancelación de la orden | Cancelar con motivo; quien no puede cancelar por sí mismo, además, con autorización; liberar reservas; exigir devolución o declaración de lo consumido | ACT-10, ACT-11 | BR-TAL-017 | E2 | 011 | D-15 §3.2 H.3 | PROPUESTO | UC-TAL-12 |
 
 ### 3.3 Diagnóstico, presupuesto y autorización (H.4, H.5)
 

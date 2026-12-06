@@ -1,6 +1,6 @@
 # Historias de usuario — núcleo y módulos generales
 
-Fase 4 — 2026-11-29 — Estado de aprobación: **aprobadas** las historias de la Etapa 1 (épicas EP-CORE-01, EP-CORE-02, EP-CORE-03 y EP-SYN-01), junto con sus especificaciones, el 2026-11-30 (DEC-060); **pendientes** las demás, hasta que se apruebe su especificación
+Fase 4 — 2026-11-29 — Estado de aprobación: **aprobadas** las historias de la Etapa 1 (épicas EP-CORE-01, EP-CORE-02, EP-CORE-03 y EP-SYN-01), junto con sus especificaciones, el 2026-11-30 (DEC-060); **pendientes** las demás, hasta que se apruebe su especificación. Las historias generales de E2 que usa el taller (US-VEN-011, US-VEN-012, US-POS-007, US-TER-006, US-CAT-006, US-AUT-006, US-FIS-006, US-CRM-004 y US-REP-005) quedan aprobadas con su especificación (DEC-224, H-09); las notas de cada una están en SC-029 §D
 
 Las historias del taller están en `historias-taller.md`.
 
