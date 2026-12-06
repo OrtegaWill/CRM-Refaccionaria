@@ -42,12 +42,12 @@ El puerto existe (`Terceros/Terceros.Contratos/DocumentosPorSeguir.cs`): sin ses
 | `Modulo` | `tal` | `tal` |
 | `Tipo` | `tal.presupuesto` | `tal.recomendacion` |
 | `Titulo` | «Presupuestos de taller» | «Trabajos recomendados» |
-| Qué lista | Versión vigente de órdenes en `presupuestada` y de complementarios pendientes; en `rechazada`, la última versión | Hallazgos con `clase = recomendacion` sin atender (`POST /hallazgos/{id}/atender` no aplicado), de órdenes en cualquier estado |
+| Qué lista | Versión vigente de órdenes en `presupuestada` y de complementarios **enviados y sin respuesta**; en `rechazada`, la última versión | Hallazgos con `clase = recomendacion` sin atender (`POST /hallazgos/{id}/atender` no aplicado), de órdenes en cualquier estado |
 | `Id` | Id de la versión del presupuesto | Id del hallazgo |
 | `Folio` | Folio de la orden y número de versión | Folio de la orden y número de hallazgo |
 | `TerceroId` | Cliente de la orden (P1) | Cliente de la orden (P1) |
 | `ResponsableId` | Asesor que envió la versión (P2) | Asesor de la orden (P2) |
-| `Importe` / `Moneda` | Total de la versión, con impuestos, tal como lo calculó VEN (K8) | Total de la línea rechazada que la originó; 0.00 si nació de diagnóstico sin precio (P4) |
+| `Importe` / `Moneda` | Total de la versión, con impuestos, tal como lo calculó VEN (K8) | Suma de las líneas rechazadas de la última versión que citan el hallazgo; 0.00 si ninguna (P4) |
 | `VigenteHasta` | Vigencia de la versión | `null` |
 | `Estado` | `presupuestada`, `vencida`, `rechazada` | `pendiente` |
 | `PermisoRequerido` | `tal.presupuesto.elaborar` | `tal.presupuesto.elaborar` |
@@ -65,8 +65,8 @@ Mismo estilo que `IConsultasVentas` (SPEC-REP-001 §11): sin sesión, empresa y 
 |---|---|---|
 | `OrdenesAbiertasAsync` | 1. Órdenes abiertas, por estado | Conteo por estado distinto de `entregada` y `cancelada` |
 | `OrdenesTerminadasAsync(periodo)` | 2. Órdenes que pasaron a `terminada` en el periodo, desde `tal_orden_evento` | Conteo; una orden que vuelve a `terminada` (fila 17 de la tabla B) cuenta una vez (P6) |
-| `PendientesDeAutorizacionAsync` | 10. Órdenes en `presupuestada` y complementarios pendientes | Número, importe y antigüedad en días desde el envío de la versión vigente |
-| `CumplimientoDeFechasAsync(periodo)` | 12. Llegadas a `lista_entrega` en o antes de su fecha prometida ÷ las que tenían fecha prometida | Numerador, denominador y razón; sin denominador, `null`, no cero (P7) |
+| `PendientesDeAutorizacionAsync` | 10. Órdenes en `presupuestada` y complementarios **enviados y sin respuesta** | Número, importe y antigüedad en días desde el envío de la versión vigente |
+| `CumplimientoDeFechasAsync(periodo)` | 12. Llegadas a `lista_entrega` en o antes de su fecha prometida ÷ las que tenían fecha prometida; una orden cuenta una sola vez, por su primera llegada a `lista_entrega` | Numerador, denominador y razón; sin denominador, `null`, no cero (P7) |
 
 Las fórmulas son las del README, que las marca PROPUESTAS: las valida el negocio antes de la aceptación (CP-REP-54).
 
@@ -84,7 +84,7 @@ Todas complejas (DEC-104). OC-29 y OC-30 reservan `Modulos/Taller/**` y van en l
 ## 7. Pruebas de aceptación
 
 - **PA-1.** Orden con versión enviada y vigente → aparece en «Presupuestos de taller» de quien la envió; al autorizarla, desaparece y cuenta como convertida.
-- **PA-2.** Rechazo total con dos líneas → dos recomendaciones en «Trabajos recomendados»; atender una la quita (CP-CRM-51).
+- **PA-2.** Rechazo total con dos líneas sin hallazgo común → dos recomendaciones en «Trabajos recomendados»; atender una la quita (CP-CRM-51).
 - **PA-3.** Usuario sin `tal.presupuesto.elaborar` → la fuente no se le ofrece. Usuario sin el permiso de ver todos → solo lo suyo.
 - **PA-4.** Conjunto conocido de órdenes → los cuatro indicadores dan los valores esperados (CP-REP-54).
 - **PA-5.** Datos de otra sucursal en la misma base → no aparecen (BR-CORE-002).
@@ -101,7 +101,7 @@ DEC-209 (D18): en P1 a P7 rige la recomendación escrita. P1 se revisa si la pre
 - **P4.** Importe de una recomendación sin precio. Recomendación: 0.00 y la descripción; no se estima un precio.
 - **P5.** Definición de convertido, perdido y vencido para presupuestos. Recomendación: la de 5.1.
 - **P6.** Orden que vuelve a `terminada` por cancelación del documento. Recomendación: cuenta una sola vez en el periodo de su primera llegada.
-- **P7.** Fecha prometida que cambia (es `DATETIME`). Recomendación: cuenta la vigente al llegar a `lista_entrega`, comparada por fecha local de la sucursal; la bitácora conserva las anteriores.
+- **P7.** Fecha prometida que cambia (es `DATETIME`). Recomendación: cuenta la vigente al llegar **por primera vez** a `lista_entrega`, comparada por fecha local de la sucursal; la bitácora conserva las anteriores.
 
 ## 9. Aprobación
 
