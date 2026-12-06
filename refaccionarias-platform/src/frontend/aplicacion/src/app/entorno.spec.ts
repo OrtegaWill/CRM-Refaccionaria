@@ -22,3 +22,9 @@ describe('Bandera de anticipos (IT-101)', () => {
     expect(desarrollo.banderas?.anticipos).toBe(true);
   });
 });
+
+describe('Bandera del taller (IT-389)', () => {
+  it('apagada en desarrollo (producción se verifica como texto en banderas.prueba.mjs)', () => {
+    expect(desarrollo.banderas?.taller).toBe(false);
+  });
+});

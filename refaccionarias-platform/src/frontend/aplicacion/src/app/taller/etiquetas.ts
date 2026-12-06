@@ -1,0 +1,51 @@
+import type { TonoInsignia } from '@ui';
+
+/** «enDiagnostico» → «En diagnóstico»: textos de los estados que nombra la especificación; los demás se legibilizan. */
+const ESTADOS: Readonly<Record<string, string>> = {
+  recibida: 'Recibida',
+  enDiagnostico: 'En diagnóstico',
+  enProceso: 'En proceso',
+  rechazada: 'Rechazada',
+  terminada: 'Terminada',
+  cancelada: 'Cancelada',
+};
+
+const legible = (codigo: string): string => {
+  const t = codigo.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.]/g, ' ').toLowerCase();
+  return t.charAt(0).toUpperCase() + t.slice(1);
+};
+
+export const estadoLegible = (e: string): string => ESTADOS[e] ?? legible(e);
+export const tonoDeEstado = (e: string): TonoInsignia => (e === 'cancelada' || e === 'rechazada' ? 'peligro' : 'neutra');
+
+const ACCIONES: Readonly<Record<string, string>> = {
+  editarRecepcion: 'Editar la recepción',
+  aceptar: 'Registrar la aceptación',
+  cancelar: 'Cancelar la orden',
+  crearPresupuesto: 'Crear presupuesto',
+};
+export const accionLegible = (a: string): string => ACCIONES[a] ?? legible(a);
+
+export const COMBUSTIBLE = ['vacio', '1/4', '1/2', '3/4', 'lleno'] as const;
+export const COMBUSTIBLE_TEXTO: Readonly<Record<string, string>> = {
+  vacio: 'Vacío',
+  '1/4': '1/4',
+  '1/2': '1/2',
+  '3/4': '3/4',
+  lleno: 'Lleno',
+};
+
+export const CAMPOS_RECEPCION: readonly { valor: string; etiqueta: string }[] = [
+  { valor: 'lectura_uso', etiqueta: 'Lectura de uso' },
+  { valor: 'nivel_combustible', etiqueta: 'Nivel de combustible' },
+  { valor: 'condiciones', etiqueta: 'Condiciones de la unidad' },
+  { valor: 'sintomas', etiqueta: 'Síntomas' },
+  { valor: 'fecha_prometida', etiqueta: 'Fecha prometida' },
+  { valor: 'pertenencias', etiqueta: 'Pertenencias y daños' },
+];
+
+export const fechaHora = (iso: string | null | undefined): string => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '' : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+};
