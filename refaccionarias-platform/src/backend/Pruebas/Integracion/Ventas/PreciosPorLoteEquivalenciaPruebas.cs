@@ -78,7 +78,10 @@ public sealed class PreciosPorLoteEquivalenciaPruebas(MySqlDesechable mysql) : P
             "/api/v1/ven/documentos", vendedor,
             new
             {
-                documentoId = EscenarioVentas.NuevoId(), cotizacionId, aCredito = false, totalEsperado = 100m,
+                documentoId = EscenarioVentas.NuevoId(),
+                cotizacionId,
+                aCredito = false,
+                totalEsperado = 100m,
                 lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = producto, cantidad = 1m, cotizacionLineaId = lineaCotizada } },
             });
 
