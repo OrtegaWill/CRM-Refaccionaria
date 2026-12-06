@@ -36,6 +36,8 @@ public static class EventosDeCompras
     public const string RequisicionActualizada = "com.requisicion.actualizada";
     public const string RequisicionCancelada = "com.requisicion.cancelada";
     public const string RequisicionRechazada = "com.requisicion.rechazada";
+    public const string CotizacionProveedorRegistrada = "com.cotizacion_proveedor.registrada";
+    public const string CotizacionProveedorDescartada = "com.cotizacion_proveedor.descartada";
 }
 
 /// <summary>
