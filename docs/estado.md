@@ -11,37 +11,22 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**IT-387 (P-11):** `VolumenDeCrmPruebas.cs`.
+**IT-388 (OC-06):** `Modulos/Taller/**`, pruebas de Taller, `migrations/tal/`, solución, anfitrión, pruebas de arquitectura y de SYN que listan módulos, migraciones de `core/` y `syn/`, `permisos.md`, `catalogo-api.md`, `catalogo-tablas.md`, `modelo-fisico.md`. **IT-389 (OC-22):** `app/taller/**`, `bibliotecas/nucleo/taller/**`, rutas, entornos, menú, banderas. **IT-390 (OC-33):** `Conceptos.cs`, pruebas de Catálogo, `app/catalogo/{concepto-formulario,conceptos,cambio-masivo}.ts`, SPEC-CAT-001. **IT-391 (documentos):** SC-029, especificaciones del taller, fila TAL del diccionario.
 
-**IT-385:** SPEC-VEN-003. **IT-386 (P-16):** `Modulos/Inventarios/`, migración `inv/`, cuentas de Inventarios, SPEC-INV-001, diccionario.
 
-**IT-383 (P-05):** `Modulos/Terceros/`, `CuentasDeTerceros.cs`, `ter-cat/permisos.ts`, `terceros/ficha-*`, SPEC-TER-001, permisos, catalogo-api. **IT-384 (C2):** `Catalogo.Contratos/Contratos.cs`, `ListasYPrecios.cs`, `Ventas.Aplicacion/CalcularPrecios.cs`, cuentas de Catálogo y Ventas.
 
-**IT-381 (C1):** `Conceptos.cs`, migración `cat/`, `Inventarios.Aplicacion/Consultas.cs`, pruebas y LEEME de Catálogo e Inventarios. **IT-382 (P-19):** prueba nueva y `*.mensajes.ts` (no `app/ventas/turno*`).
 
-**IT-380 (H-05, retiros):** `Modulos/Caja/`, migración de permisos, pruebas de Caja, `app/ventas/turno*`, SPEC-POS-001, permisos, catalogo-api, matriz y casos. **IT-368:** helpers en `Pruebas/Integracion/Base/`.
 
-**IT-379:** `bibliotecas/ui/superposicion/operacion-en-dialogo*`, índice de `@ui` y skill pantalla-frontend.
 
-**IT-377 (H-40 pantalla):** reserva los archivos de «P-03» de la propuesta H-40, `casos-prueba.md` y matriz (después de IT-371). **IT-378:** SPEC-VEN-001, SPEC-VEN-003 y SPEC-COM-001.
 
-**IT-375:** reserva `app/inventarios/rutas.spec.ts`. **IT-376 (C4):** reserva `Caja.Aplicacion/{Turnos,AccesoATurnos}.cs`, contrato de VEN, `ven/` migración, pruebas y LEEME de Caja y Ventas.
 
-**IT-373 (H-32):** reserva `Catalogo.Aplicacion/Importaciones.cs`, pruebas y LEEME de Catálogo y SPEC-CAT-001. **IT-374 (textos):** `catalogo-api.md` y `rutas-lectura-modulo-apagado.md`.
 
-**IT-371 (H-40 servidor):** reserva `Modulos/Inventarios/` (archivos de la propuesta §7), sus pruebas y cuentas, SPEC-INV-001, `criterios-aceptacion.md`, `casos-prueba.md`, matriz y su ficha.
 
-**IT-369 (C5):** reserva `Finanzas.Aplicacion/{Consultas,Abonos}.cs`, `fin/0007`, pruebas y LEEME de Finanzas. **IT-370:** `antes-de-revisar.sh` y `comun/{decimal,importe}.spec.ts`. **Propuesta H-40 (sin reserva de expediente):** `docs/enmiendas/propuesta-H-40.md`.
 
-**IT-366 (H-28):** reserva `Modulos/Terceros/`, sus pruebas, `terceros/{tercero-formulario,tercero-ficha}`, SPEC-TER-001 y `permisos.md`. **IT-367 (H-31):** `ventas/{venta-mostrador,carrito}`, bibliotecas de ventas y SPEC-VEN-001. **IT-368:** archivos nuevos en `Pruebas/Integracion/Base/`.
 
-**IT-363, ampliación (bajo DEC-227):** `Modulos/Automotriz/LEEME.md`.
 
-**IT-364 (P-23):** reserva `app.spec.ts`, `app.superposiciones.spec.ts`, `crm/indicadores.spec.ts` y `Automotriz/VersionesPruebas.cs` (excluido de IT-363). **IT-365 (P-18):** reserva `bibliotecas/ui/superposicion/`.
 
-**IT-362 (H-23):** reserva `RutasDeSaldosIniciales.cs`, su prueba, LEEME de Finanzas y SPEC-FIN-001. **IT-363 (C3):** reserva `ConsultaDeNumeros.cs` y pruebas de Automotriz.
 
-**IT-360 (caja, DEC-224):** reserva `Modulos/Caja/`, `ventas/turno*` y `comprobante*`, SPEC-POS-001, `permisos.md`, casos y criterios. **IT-361 (H-19):** reserva `Modulos/Compras/` y SPEC-COM-001. **IT-343** amplía a `ErroresCatalogo.cs`, LEEME y mensajes de catálogo.
 
 **IT-359 (H-03 B):** reserva `app/credito/abono-formulario.{ts,spec.ts}`, su LEEME y SPEC-FIN-001. **IT-343 e IT-344 lanzadas** con las reservas de sus fichas, sobre `main`.
 
