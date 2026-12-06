@@ -87,6 +87,10 @@ public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper
             + $"CASE WHEN n.i > 2000 THEN 'Hecho' END, CASE WHEN n.i > 2000 THEN UTC_TIMESTAMP(3) END, NULL, 'manual', UTC_TIMESTAMP(3), {usuario}, 1 FROM numeros_prueba n WHERE n.i <= 300000");
         await e.EjecutarAsync("ANALYZE TABLE ven_cotizacion, crm_interaccion, crm_tarea");
 
+        // F-1: lo sembrado debe caer en la ventana del reloj de la aplicación (30 nov), no en la del día real en que se corre.
+        Assert.Equal(1112, await e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM crm_tarea WHERE estado = 'abierta' AND fecha_compromiso <= '{e.Dia(1)}'"));
+        Assert.Equal(597, await e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ven_cotizacion WHERE estado = 'abierta' AND vigente_hasta >= '{e.Dia(0)}' AND vigente_hasta <= '{e.Dia(1)}'"));
+
         var pendientes = await MedirAsync(e, "/api/v1/crm/pendientes", supervisor.Token);
         var seguimiento = await MedirAsync(e, "/api/v1/crm/seguimiento?vista=abiertos&tamano=50", supervisor.Token);
         var tareas = await MedirAsync(e, "/api/v1/crm/tareas?alcance=equipo", supervisor.Token);
