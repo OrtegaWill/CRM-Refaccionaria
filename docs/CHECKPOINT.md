@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 20:09: control
+
+- En CI: 227 (IT-371) y 228 (IT-379). IT-376 espera turno. IT-377 en revisión, ciclo 2; se integra después de IT-371. Pendiente menor: con «Atrás» del navegador a media operación la respuesta tardía de operacionEnDialogo queda sin aviso (IT-379, no reproducido).
+- No se lanzan programadores nuevos: la delegación vence a las 21:00.
+
 ## 5 de diciembre, 20:05: IT-373 integrada
 
 - PR 226 (unión con main: compila y arquitectura 349/349). IT-377 FALLA ciclo 1 (falta prueba de fin de sesión), en corrección. IT-379 en revisión. IT-376 espera turno; IT-371 en CI (227).
