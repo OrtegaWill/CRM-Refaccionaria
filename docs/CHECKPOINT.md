@@ -1,5 +1,16 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 15:05: nota de relevo del coordinador
+
+- **Delegación:** DEC-240 hasta las 8 p.m. del 6-dic (aprobar lo necesario); DEC-237 hasta el 19-dic 11:59 p.m. con exclusiones (fiscal real, datos y equipo reales, firmas, pagos, borrados, permisos, valores del negocio sin fuente).
+- **Integradas hoy:** T1 (IT-388, 389, 390, 391), V1-b C1 (IT-395), expedientes V1-b/c/d (SC-030 a SC-033).
+- **En CI:** PR 243 (IT-394, V1-b F1, por pagar) y PR 244 (IT-398, OC-07, abrir la orden). Integrar con `ver-pr.sh` en LISTO.
+- **En curso:** IT-400 (V1-b C2, cotizaciones, programador-1, `/root/wt/IT-400`).
+- **Siguiente:** al integrar IT-398, lanzar IT-399 (OC-08, ficha lista); al integrar IT-394, F2 (pagos, usar migración fin/0009) y luego F3; C3 (orden; serie `P`) tras IT-400. OC-22 contra OC-07.
+- **Lecciones:** al sumar rutas, series o roles buscar contadores en `instalador/pruebas/probar-*`, `LecturaHistorica*Pruebas`, `Cuentas*` y `ModulosDeNegocioPruebas` (cuatro CI rojas hoy por eso).
+- **Pendiente de Ortega:** V2 y ADR-015 (borradores en `docs/propuestas/v2/`), punto 5 del plan (fechas proveedor/contador/demo/equipo), lecturas de requisición con COM apagado, aviso crítico con «leer todos», monto ponderado del embudo, DN-I-07.
+- **Plan:** `docs/plan-19-dic/`. MySQL de pruebas: reiniciar solo sin corridas en marcha.
+
 ## 6 de diciembre, 12:40: V1-b, V1-c y V1-d aprobadas y trasladadas; V1-b F1 y C1 lanzadas
 
 - DEC-238 (V1-b y V1-c) y DEC-239 (V1-d) de Ortega; DEC-240: delegación amplia hasta las 8 p.m. Trasladadas al expediente: SC-030 (COM-002, FIN-002), SC-031 (CRM-002, CORE-003), SC-032 (REP-002, INV-003) y SC-033 (enmiendas de SYN-002, arquitectura e INV-002). Arquitectura 361 verde.
