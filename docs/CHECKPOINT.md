@@ -1,5 +1,12 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 20:55: cierre de la delegación DEC-227
+
+- Integradas hoy en la noche: IT-369, 370, 371, 373, 375, 376, 377, 378, 379 (PR 223 a 230). Sin PR abiertos. Uniones probadas en local antes de integrar. La corrida completa de `main` queda por confirmar en verde.
+- En espera de Ortega: IT-368 (comando denegado; ficha sin verificar); retiros de caja H-05 (IT-360, P-10a); decisiones de la ola T1 (D-T1, D-T3, D-T5); 25 dudas de V1-b; IT-372 (V4) en E1 o no; SPEC-VEN-003 líneas 183-190 (cancelación repetida: el programa devuelve lo guardado, la especificación dice 409); precio `1.250` en pantalla vale 1.25; carpetas sobrantes y lista de worktrees.
+- Pendientes técnicos: 33 specs de pantallas con esperas fijas; «Atrás» del navegador a media operación deja la respuesta sin aviso (IT-379, no reproducido); crecimiento de memoria del MySQL de pruebas.
+- Después de las 21:00 no se lanza ni se integra nada sin autorización.
+
 ## 5 de diciembre, 20:21: IT-371 integrada (H-40, servidor)
 
 - PR 227 (unión con main: compila, arquitectura 349/349). Pendiente: texto de diccionario-datos.md de `inv_verificacion` (en la ficha; IT-369 ya integrada). En CI: 228 (IT-379), 229 (IT-376) y 230 (IT-377).
