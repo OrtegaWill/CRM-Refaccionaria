@@ -12,6 +12,11 @@ export { Esqueleto } from './esqueleto/esqueleto';
 export type { TipoEsqueleto } from './esqueleto/esqueleto';
 export { SuperposicionServicio } from './superposicion/superposicion.servicio';
 export { DATOS_SUPERPOSICION, RefSuperposicion } from './superposicion/superposicion.tipos';
+export { operacionEnDialogo } from './superposicion/operacion-en-dialogo';
+export type {
+  OpcionesOperacionEnDialogo,
+  OperacionEnDialogo,
+} from './superposicion/operacion-en-dialogo';
 export type {
   AnchoSuperposicion,
   ContextoSuperposicion,

@@ -64,7 +64,7 @@ class Captura {
     });
     if (r === null) return;
     if (this.operacion.soltada()) escenario.tardias.push(r);
-    else this.ref.cerrar(r);
+    else if (!this.ref.cerrada) this.ref.cerrar(r);
   }
 }
 
