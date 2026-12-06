@@ -1,0 +1,67 @@
+-- com/0004: cotizacion de proveedor y su comparacion (SPEC-COM-002 §4 y §5.2, IT-400; DN-05, DN-23). Una cotizacion es lo que un proveedor ofrece: costos sin IVA (DEC-133), solo MXN.
+-- De sucursal (T3): se liga a requisiciones, que son de sucursal. No se edita: se descarta (descartada) y se registra otra. Sin folio: la terminal la identifica por su cotizacionId.
+-- Mismas convenciones que com/0001. huella es el SHA-256 de lo que la terminal envio: repetir el identificador con el mismo contenido devuelve lo guardado, con otro contenido es 409.
+-- proveedor_id es un tercero de TER (llave foranea a ter_, como com_compra); requisicion_id apunta a com_requisicion. requisicion_linea_id NO lleva llave foranea: cambiar una requisicion reemplaza sus lineas (com/0003) y una cotizacion que las cito no debe impedirlo. Sin datos del negocio.
+
+CREATE TABLE com_cotizacion_proveedor (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  sucursal_id BINARY(16) NOT NULL,
+  proveedor_id BINARY(16) NOT NULL,
+  requisicion_id BINARY(16) NULL,
+  referencia_proveedor VARCHAR(60) NULL,
+  fecha DATE NOT NULL,
+  vigente_hasta DATE NULL,
+  plazo_entrega_dias INT NULL,
+  moneda CHAR(3) NOT NULL DEFAULT 'MXN',
+  descartada TINYINT(1) NOT NULL DEFAULT 0,
+  huella CHAR(64) NOT NULL,
+  creado_en DATETIME(3) NOT NULL,
+  creado_por BINARY(16) NULL,
+  dispositivo_id BINARY(16) NULL,
+  actualizado_en DATETIME(3) NULL,
+  actualizado_por BINARY(16) NULL,
+  version INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  INDEX ix_com_cotizacion_proveedor_empresa_id (empresa_id),
+  INDEX ix_com_cotizacion_proveedor_sucursal_id (sucursal_id),
+  INDEX ix_com_cotizacion_proveedor_empresa_id_sucursal_id_creado_en_id (empresa_id, sucursal_id, creado_en, id),
+  INDEX ix_com_cotizacion_proveedor_proveedor_id (proveedor_id),
+  INDEX ix_com_cotizacion_proveedor_requisicion_id (requisicion_id),
+  INDEX ix_com_cotizacion_proveedor_creado_por (creado_por),
+  INDEX ix_com_cotizacion_proveedor_actualizado_por (actualizado_por),
+  CONSTRAINT fk_com_cotizacion_proveedor_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_proveedor_id FOREIGN KEY (proveedor_id) REFERENCES ter_tercero (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_requisicion_id FOREIGN KEY (requisicion_id) REFERENCES com_requisicion (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES core_usuario (id),
+  CONSTRAINT ck_com_cotizacion_proveedor_plazo CHECK (plazo_entrega_dias IS NULL OR plazo_entrega_dias >= 0),
+  CONSTRAINT ck_com_cotizacion_proveedor_descartada CHECK (descartada IN (0, 1)),
+  CONSTRAINT ck_com_cotizacion_proveedor_version CHECK (version >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE com_cotizacion_proveedor_linea (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  sucursal_id BINARY(16) NOT NULL,
+  cotizacion_id BINARY(16) NOT NULL,
+  orden SMALLINT NOT NULL,
+  concepto_id BINARY(16) NOT NULL,
+  cantidad DECIMAL(14,4) NOT NULL,
+  costo_unitario DECIMAL(14,4) NOT NULL,
+  requisicion_linea_id BINARY(16) NULL,
+  creado_en DATETIME(3) NOT NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uq_com_cotizacion_proveedor_linea_cotizacion_id_orden UNIQUE (cotizacion_id, orden),
+  INDEX ix_com_cotizacion_proveedor_linea_empresa_id (empresa_id),
+  INDEX ix_com_cotizacion_proveedor_linea_sucursal_id (sucursal_id),
+  INDEX ix_com_cotizacion_proveedor_linea_concepto_id (concepto_id),
+  INDEX ix_com_cotizacion_proveedor_linea_requisicion_linea_id (requisicion_linea_id),
+  CONSTRAINT fk_com_cotizacion_proveedor_linea_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_linea_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_linea_cotizacion_id FOREIGN KEY (cotizacion_id) REFERENCES com_cotizacion_proveedor (id),
+  CONSTRAINT fk_com_cotizacion_proveedor_linea_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id),
+  CONSTRAINT ck_com_cotizacion_proveedor_linea_cantidad CHECK (cantidad > 0),
+  CONSTRAINT ck_com_cotizacion_proveedor_linea_costo CHECK (costo_unitario >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
