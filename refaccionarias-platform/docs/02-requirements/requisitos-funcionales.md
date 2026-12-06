@@ -217,7 +217,7 @@ Objetivo: controlar lo que se debe cobrar, lo que se debe pagar y el dinero, sin
 | FR-FIN-004 | Abonos | Registrar abonos en caja o en administración y aplicarlos a documentos | ACT-06, ACT-09 | BR-FIN-003 | E1 | 003 | CAP-085 | CONFIRMADO | UC-FIN-02 |
 | FR-FIN-005 | Estado de cuenta y antigüedad | Estado de cuenta por cliente y antigüedad de saldos por rangos | ACT-09 | BR-FIN-004 | E1 estado de cuenta; V1 antigüedad (DEC-194, SC-017) | 003 | CAP-085 | CONFIRMADO | — |
 | FR-FIN-006 | Cobranza | Registrar gestiones de cobranza y compromisos de pago | ACT-09 | BR-CRM-002 | V1 | 005 | CAP-085 | CONFIRMADO | — |
-| FR-FIN-007 | Documentos por pagar | Generar documentos por pagar desde las compras, con vencimiento | ACT-09 | BR-FIN-004 | V1 | FR-COM-002 | D-01 §7.9, G-ERP-03 | CONFIRMADO | UC-FIN-03 |
+| FR-FIN-007 | Documentos por pagar | Generar documentos por pagar desde el documento del proveedor ligado a recepciones, con vencimiento | ACT-09 | BR-FIN-004 | V1 | FR-COM-002 | D-01 §7.9, G-ERP-03 | CONFIRMADO | UC-FIN-03 |
 | FR-FIN-008 | Pagos a proveedores | Programar y registrar pagos y aplicarlos a documentos; aplicar saldos a favor por devoluciones | ACT-09 | BR-FIN-003 | V1 | 007 | D-01 §7.9 | CONFIRMADO | UC-FIN-03 |
 | FR-FIN-009 | Tesorería | Registrar ingresos, egresos y depósitos por cuenta (caja general, banco) | ACT-09 | — | V1 | — | CAP-101 | CONFIRMADO | — |
 | FR-FIN-010 | Consolidación y conciliación | Consolidar cortes de caja y conciliar pagos electrónicos y depósitos contra lo registrado | ACT-09 | — | V1 | 009, FR-POS-007 | CAP-101 | CONFIRMADO | — |

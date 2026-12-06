@@ -20,6 +20,8 @@ Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo co
 | [SPEC-VEN-001](ventas/SPEC-VEN-001-venta-mostrador.md) | Precio, descuento y venta de mostrador | VEN (usa INV y FIN por contrato; POS la orquesta para el cobro) | E1 | 6 | 26 | SPEC-CAT-001, SPEC-CORE-002, SPEC-FIN-001, SPEC-INV-001, SPEC-POS-001, SPEC-TER-001 |
 | [SPEC-POS-001](pos/SPEC-POS-001-turno-cobro-corte.md) | Cajas, turnos, cobro y corte | POS | E1 | 7 | 25 | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
 | [SPEC-FIN-001](administracion/SPEC-FIN-001-credito-abonos.md) | Crédito a clientes, documentos por cobrar, abonos y saldos a favor | FIN | E1 | 2 | 10 | SPEC-POS-001, SPEC-TER-001 |
+| [SPEC-COM-002](compras/SPEC-COM-002-requisicion-orden-documento-proveedor.md) **(Aprobada, DEC-238)** | Requisición, cotización de proveedor, orden de compra con autorización y documento del proveedor | COM | V1 (ola V1-b) | 5 | 21 | SPEC-COM-001, SPEC-FIN-002, SPEC-TER-001, SPEC-CORE-002 |
+| [SPEC-FIN-002](administracion/SPEC-FIN-002-por-pagar-pagos-proveedores.md) **(Aprobada, DEC-238)** | Documentos por pagar, pagos a proveedores, saldo a favor de proveedor y estado de cuenta | FIN | V1 (ola V1-b) | 4 | 14 | SPEC-TER-001, SPEC-CORE-002, SPEC-FIN-001 |
 | [SPEC-VEN-002](ventas/SPEC-VEN-002-cotizaciones.md) | Cotizaciones | VEN | E1 | 2 | 8 | SPEC-VEN-001 |
 | [SPEC-VEN-003](ventas/SPEC-VEN-003-cancelaciones-devoluciones-anticipos.md) | Cancelaciones, devoluciones, anticipos y documentos de otros orígenes | VEN | E1 (cancelación y devolución); E2 (anticipos y documentos de otro origen) | 4 | 23 | SPEC-FIN-001, SPEC-POS-001, SPEC-VEN-001 |
 | [SPEC-FIS-001](administracion/SPEC-FIS-001-facturacion.md) | Facturación CFDI 4.0 | FIS | E1 (factura de orden de servicio en E2) | 6 | 31 | SPEC-CAT-001, SPEC-TER-001, SPEC-VEN-001, SPEC-VEN-003 |
@@ -54,6 +56,8 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 **V1-c, Aprobadas (DEC-238):** SPEC-CORE-003 y SPEC-CRM-002, con los datos del negocio «pendiente de dato» (SC-031).
 
 **SPEC-FIS-002** ([adaptador del proveedor de timbrado](administracion/SPEC-FIS-002-adaptador-de-timbrado.md)): **borrador** del 2026-12-04 (DEC-189, D-15 en DEC-204), pendiente de aprobación y de las respuestas del proveedor y del contador. No se programa.
+
+**SPEC-COM-002 y SPEC-FIN-002** (ola V1-b): aprobadas el 2026-12-06 con las recomendaciones DN-01 a DN-25 (DEC-238, SC-030). Los montos, límites, tolerancias, motivos y formas de pago siguen pendientes como datos del negocio; el plan técnico de cada iteración lo aprueba el coordinador.
 
 **SPEC-INS-001** ([instalador del servidor de sucursal](administracion/SPEC-INS-001-instalador-sucursal.md)): aprobada el 2026-12-01 (DEC-111).
 
