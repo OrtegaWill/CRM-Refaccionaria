@@ -124,7 +124,7 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
     {
         var declarada = CuentasDeBaseDeDatos.Declaraciones.SelectMany(d => d.Tablas).FirstOrDefault(t => t.Nombre == tabla);
 
-        // tal_ y fis_ aún no existen: cuando se declaren, el mismo literal las vigila.
+        // tal_orden_evento nace con tal/0001 (IT-388): la declaración real la vigila con este literal.
         Assert.True(declarada is null || (declarada.Operaciones & (OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar)) == 0, $"'{tabla}' es de solo inserción.");
     }
 

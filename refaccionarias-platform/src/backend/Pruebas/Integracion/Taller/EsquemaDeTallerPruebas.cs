@@ -1,0 +1,165 @@
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Migraciones;
+using Plataforma.Pruebas.Integracion.Base;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Taller;
+
+/// <summary>
+/// IT-388 (OC-06; SPEC-TAL-001 §4, modelo común D y §6.1 punto 3): <c>tal/0001</c> aplica sobre una base limpia y repetirlo no cambia nada; la base rechaza lo que las
+/// reglas prohíben (estado fuera de la tabla B, cancelada sin su hora, dos listas activas para el mismo tipo, aceptación a medias, folio repetido). Datos ficticios; las
+/// llaves foráneas se apagan solo en la conexión que arma la fila, porque lo que se prueba son las restricciones propias de TAL.
+/// </summary>
+public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const string Id1 = "UNHEX('00000000000070008000000000000001')";
+    private const string Id2 = "UNHEX('00000000000070008000000000000002')";
+    private const string Id3 = "UNHEX('00000000000070008000000000000003')";
+    private const string Ahora = "'2026-12-06 10:00:00.000'";
+
+    private static readonly string[] TablasDeTaller =
+    [
+        "tal_cita", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento", "tal_pertenencia", "tal_recepcion", "tal_recepcion_borrador", "tal_recepcion_campo",
+        "tal_verificacion_respuesta",
+    ];
+
+    private async Task<string> BaseMigradaAsync()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        _ = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto);
+        return cadena;
+    }
+
+    private static async Task<List<string>> LeerAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(sql, conexion).ExecuteReaderAsync();
+        var filas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            filas.Add(string.Join("|", Enumerable.Range(0, lector.FieldCount).Select(i => Convert.ToString(lector.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
+        return filas;
+    }
+
+    private static async Task EjecutarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand("SET FOREIGN_KEY_CHECKS = 0; " + sql, conexion);
+        _ = await comando.ExecuteNonQueryAsync();
+    }
+
+    private static async Task<MySqlException> RechazoAsync(string cadena, string sql) => await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, sql));
+
+    /// <summary>Una orden válida; <paramref name="cambios"/> reemplaza columnas por nombre.</summary>
+    private static string Orden(string id, int folio, params (string Columna, string Valor)[] cambios)
+    {
+        var columnas = new Dictionary<string, string>
+        {
+            ["id"] = id, ["empresa_id"] = Id1, ["sucursal_id"] = Id2, ["folio_serie"] = "'S1S-'", ["folio_numero"] = folio.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["folio"] = $"'S1S-{folio:D6}'", ["estado"] = "'recibida'", ["estado_desde"] = Ahora, ["cliente_id"] = Id3, ["cliente_nombre"] = "'Cliente de prueba'", ["unidad_id"] = Id3,
+            ["unidad_tipo_id"] = Id3, ["unidad_identificador"] = "'U-0001'", ["unidad_descripcion"] = "'Unidad de prueba'", ["motivo_ingreso"] = "'Revisión'", ["asesor_id"] = Id3, ["creado_en"] = Ahora,
+        };
+        foreach (var (columna, valor) in cambios)
+        {
+            columnas[columna] = valor;
+        }
+
+        return $"INSERT INTO tal_orden ({string.Join(", ", columnas.Keys)}) VALUES ({string.Join(", ", columnas.Values)});";
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_tal_0001_aplica_sobre_una_base_limpia_y_repetir_no_cambia_nada()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        Assert.Equal(
+            TablasDeTaller,
+            await LeerAsync(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'tal\\_%' AND table_name <> 'tal_migracion' ORDER BY table_name"));
+        Assert.Equal(["1|orden_recepcion_y_listas"], await LeerAsync(cadena, "SELECT orden, nombre FROM tal_migracion WHERE orden = 1"));
+        Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto));
+        // No se siembra ninguna lista, campo, técnico, bahía ni importe: son datos del negocio.
+        foreach (var tabla in TablasDeTaller)
+        {
+            Assert.Equal(["0"], await LeerAsync(cadena, $"SELECT COUNT(*) FROM {tabla}"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_la_base_rechaza_un_estado_fuera_de_la_lista_y_exige_la_hora_de_cancelacion_y_de_entrega()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        await EjecutarAsync(cadena, Orden(Id1, 1));
+        Assert.Contains("ck_tal_orden_estado", (await RechazoAsync(cadena, Orden(Id2, 2, ("estado", "'inventado'")))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_orden_cancelada", (await RechazoAsync(cadena, Orden(Id2, 2, ("estado", "'cancelada'")))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_orden_cancelada", (await RechazoAsync(cadena, Orden(Id2, 2, ("cancelada_en", Ahora)))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_orden_entregada", (await RechazoAsync(cadena, Orden(Id2, 2, ("estado", "'entregada'")))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_orden_tipo", (await RechazoAsync(cadena, Orden(Id2, 2, ("tipo", "'otro'")))).Message, StringComparison.Ordinal);
+        await EjecutarAsync(cadena, Orden(Id2, 2, ("estado", "'cancelada'"), ("cancelada_en", Ahora)));
+        Assert.Equal(["2"], await LeerAsync(cadena, "SELECT COUNT(*) FROM tal_orden"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_el_folio_es_unico_por_sucursal_y_el_renglon_de_bitacora_por_orden()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarAsync(cadena, Orden(Id1, 1));
+
+        Assert.Contains("uq_tal_orden_sucursal_id_folio_serie_folio_numero", (await RechazoAsync(cadena, Orden(Id2, 1))).Message, StringComparison.Ordinal);
+
+        string Evento(string id, int numero) =>
+            $"INSERT INTO tal_orden_evento (id, empresa_id, sucursal_id, orden_id, numero, accion, estado_anterior, estado_nuevo, momento) VALUES ({id}, {Id1}, {Id2}, {Id1}, {numero}, 'abrir', NULL, 'recibida', {Ahora});";
+        await EjecutarAsync(cadena, Evento(Id1, 1));
+        Assert.Contains("uq_tal_orden_evento_orden_id_numero", (await RechazoAsync(cadena, Evento(Id2, 1))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_orden_evento_estado_nuevo", (await RechazoAsync(cadena, Evento(Id2, 2).Replace("'recibida'", "'inventado'", StringComparison.Ordinal))).Message, StringComparison.Ordinal);
+        await EjecutarAsync(cadena, Evento(Id2, 2));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_una_sola_lista_activa_por_momento_y_tipo_de_unidad_y_la_inactiva_no_cuenta()
+    {
+        var cadena = await BaseMigradaAsync();
+        string Lista(string id, string tipo, int activa) =>
+            $"INSERT INTO tal_lista_verificacion (id, empresa_id, nombre, momento, tipo_unidad_id, activa, creado_en) VALUES ({id}, {Id1}, 'Lista de prueba', 'ingreso', {tipo}, {activa}, {Ahora});";
+
+        await EjecutarAsync(cadena, Lista(Id1, "NULL", 1));
+        Assert.Contains("uq_tal_lista_verificacion_empresa_id_momento_vigente_clave", (await RechazoAsync(cadena, Lista(Id2, "NULL", 1))).Message, StringComparison.Ordinal);
+        await EjecutarAsync(cadena, Lista(Id2, Id3, 1)); // otra lista, de un tipo de unidad concreto
+        await EjecutarAsync(cadena, Lista(Id3, "NULL", 0)); // inactiva: no choca
+        Assert.Equal(["3"], await LeerAsync(cadena, "SELECT COUNT(*) FROM tal_lista_verificacion"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_la_aceptacion_va_completa_o_no_va_y_no_convive_con_su_motivo_y_el_combustible_es_de_la_lista()
+    {
+        var cadena = await BaseMigradaAsync();
+        string Recepcion(string id, string extra, string valores) =>
+            $"INSERT INTO tal_recepcion (id, empresa_id, sucursal_id, orden_id, medida_uso, recibio_id, recibida_en, creado_en{extra}) VALUES ({id}, {Id1}, {Id2}, {id}, 'km', {Id3}, {Ahora}, {Ahora}{valores});";
+
+        Assert.Contains("ck_tal_recepcion_aceptacion", (await RechazoAsync(cadena, Recepcion(Id1, ", aceptacion_archivo_id", $", {Id3}"))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_recepcion_sin_aceptacion_motivo", (await RechazoAsync(cadena, Recepcion(Id1, ", aceptacion_archivo_id, aceptacion_nombre, aceptacion_momento, aceptacion_huella, sin_aceptacion_motivo",
+            $", {Id3}, 'Quien acepta', {Ahora}, '{new string('a', 64)}', 'No quiso'"))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_recepcion_nivel_combustible", (await RechazoAsync(cadena, Recepcion(Id1, ", nivel_combustible", ", '2/3'"))).Message, StringComparison.Ordinal);
+        await EjecutarAsync(cadena, Recepcion(Id1, ", aceptacion_archivo_id, aceptacion_nombre, aceptacion_momento, aceptacion_huella, nivel_combustible", $", {Id3}, 'Quien acepta', {Ahora}, '{new string('a', 64)}', '3/4'"));
+        await EjecutarAsync(cadena, Recepcion(Id2, ", sin_aceptacion_motivo", ", 'Cliente ausente'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_2_la_cita_cancelada_exige_motivo_y_la_cumplida_exige_orden()
+    {
+        var cadena = await BaseMigradaAsync();
+        string Cita(string id, string estado, string motivo, string orden) =>
+            $"INSERT INTO tal_cita (id, empresa_id, sucursal_id, cliente_id, cliente_nombre, motivo, momento, duracion_min, estado, motivo_cancelacion, orden_id, creado_en) VALUES ({id}, {Id1}, {Id2}, {Id3}, 'Cliente de prueba', 'Revisión', {Ahora}, 60, '{estado}', {motivo}, {orden}, {Ahora});";
+
+        Assert.Contains("ck_tal_cita_cancelada", (await RechazoAsync(cadena, Cita(Id1, "cancelada", "NULL", "NULL"))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_cita_cumplida", (await RechazoAsync(cadena, Cita(Id1, "cumplida", "NULL", "NULL"))).Message, StringComparison.Ordinal);
+        await EjecutarAsync(cadena, Cita(Id1, "cancelada", "'Cambió de fecha'", "NULL"));
+        await EjecutarAsync(cadena, Cita(Id2, "cumplida", "NULL", Id1));
+        Assert.Contains("uq_tal_cita_orden_id", (await RechazoAsync(cadena, Cita(Id3, "cumplida", "NULL", Id1))).Message, StringComparison.Ordinal);
+    }
+}

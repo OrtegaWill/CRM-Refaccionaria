@@ -37,7 +37,7 @@ public static class SeriesDeFolio
         ("tal.orden", 'S'),
     ];
 
-    /// <summary>Las series internas de INV y la orden de servicio del taller (T4), que <c>IFolios</c> crea sola si falta (un documento interno no espera a que alguien configure la sucursal).</summary>
+    /// <summary>Las series internas de INV y la de <c>tal.orden</c> (T4), que <c>IFolios</c> crea sola si falta (un documento interno no espera a que alguien configure la sucursal).</summary>
     public static bool SeCreaSola(string tipo) => (tipo.StartsWith("inv.", StringComparison.Ordinal) || tipo == "tal.orden") && Catalogo.Any(c => c.Tipo == tipo);
 
     public static char? LetraDe(string tipo) => Catalogo.Where(c => c.Tipo == tipo).Select(c => (char?)c.Letra).FirstOrDefault();

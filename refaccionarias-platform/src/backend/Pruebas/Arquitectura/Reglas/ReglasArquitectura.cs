@@ -156,6 +156,13 @@ public static partial class ReglasArquitectura
         return new ResultadoRegla("(c) nombres del núcleo sin giro", violaciones);
     }
 
+    /// <summary>
+    /// Única excepción de la regla (c) (IT-388, DEC-159): los nombres de los roles de origen de la segunda entrega, que son datos de la matriz de permisos y no lógica, viven en un guion
+    /// de CORE con el patrón de <c>core/0012</c>. Se quita del texto solo esa lista exacta de nombres y solo en ese archivo; cualquier otra mención del giro, ahí o en otro archivo, falla.
+    /// </summary>
+    public static IReadOnlyList<(string Archivo, string[] Nombres)> RolesDeOrigenDelGiro { get; } =
+        [("0016_roles_semilla_de_la_segunda_entrega.sql", ["Jefe de taller", "Mecánico"])];
+
     /// <summary>Código fuente y guiones SQL de una carpeta: ni el nombre de los archivos ni su texto mencionan el giro.</summary>
     public static ResultadoRegla ArchivosSinGiro(string carpeta)
     {
@@ -169,7 +176,13 @@ public static partial class ReglasArquitectura
             foreach (var archivo in archivos)
             {
                 violaciones.AddRange(BuscarGiro(Path.GetFileName(archivo)).Select(p => $"'{p}' en el nombre de {archivo}"));
-                violaciones.AddRange(BuscarGiro(File.ReadAllText(archivo)).Distinct().Select(p => $"'{p}' en {archivo}"));
+                var texto = File.ReadAllText(archivo);
+                foreach (var nombre in RolesDeOrigenDelGiro.Where(r => r.Archivo == Path.GetFileName(archivo)).SelectMany(r => r.Nombres))
+                {
+                    texto = texto.Replace($"'{nombre}'", "''", StringComparison.Ordinal);
+                }
+
+                violaciones.AddRange(BuscarGiro(texto).Distinct().Select(p => $"'{p}' en {archivo}"));
             }
         }
 

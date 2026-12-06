@@ -91,6 +91,8 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
     [InlineData("inv_movimiento", "DELETE FROM inv_movimiento WHERE 1 = 0")]
     [InlineData("core_bitacora", "UPDATE core_bitacora SET id = id WHERE 1 = 0")]
     [InlineData("core_bitacora", "DELETE FROM core_bitacora WHERE 1 = 0")]
+    [InlineData("tal_orden_evento", "UPDATE tal_orden_evento SET id = id WHERE 1 = 0")]
+    [InlineData("tal_orden_evento", "DELETE FROM tal_orden_evento WHERE 1 = 0")]
     public async Task AC_IT055_1_la_cuenta_de_operar_no_actualiza_ni_borra_las_tablas_de_solo_insercion(string tabla, string sql)
     {
         var (_, cuentas) = await BaseMigradaAsync();
@@ -106,6 +108,12 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
 
         Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT COUNT(*) FROM inv_movimiento"));
         Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT COUNT(*) FROM core_bitacora"));
+        Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT COUNT(*) FROM tal_orden_evento"));
+        Assert.NotEqual(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "INSERT INTO tal_orden_evento (id) VALUES (NULL)"));
+        // La orden sí se actualiza, y el borrador de recepción es lo único que el taller borra (SPEC-TAL-001 §6.1, T6).
+        Assert.Null(await CodigoAsync(cuentas.Operar, "UPDATE tal_orden SET id = id WHERE 1 = 0"));
+        Assert.Equal(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "DELETE FROM tal_orden WHERE 1 = 0"));
+        Assert.Null(await CodigoAsync(cuentas.Operar, "DELETE FROM tal_recepcion_borrador WHERE 1 = 0"));
         // El INSERT falla por el contenido (llaves y columnas obligatorias), nunca por privilegio.
         Assert.NotEqual(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "INSERT INTO inv_movimiento (id) VALUES (NULL)"));
         Assert.NotEqual(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "INSERT INTO core_bitacora (id) VALUES (NULL)"));
