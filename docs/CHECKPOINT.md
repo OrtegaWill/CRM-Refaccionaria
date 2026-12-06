@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 02:00: control (DEC-233)
+
+- Integradas IT-384 (PR 236, precios por lote; unión con main: compila, arquitectura 350/350) e IT-385 (SPEC-VEN-003). IT-386 (reserva en el movimiento; excepción mínima en la regla de inmutabilidad, DEC-233) en revisión Opus. Sin PR abiertos.
+
 ## 6 de diciembre, 01:30: control (DEC-233)
 
 - Integrada IT-383 (PR 235, permiso limitado de terceros, provisional). En CI: 236 (IT-384; el ciclo 2 solo falló por formato, corregido y comprobado por el coordinador). MySQL de pruebas reiniciado sin corridas (D-7). Sin agentes activos.
