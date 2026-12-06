@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Dominio;
 using Plataforma.Inventarios.Contratos;
@@ -544,6 +545,88 @@ public sealed class VerificacionSaldosPruebas(MySqlDesechable mysql) : PruebaDeI
         // Si el recálculo pasó antes que la alteración de su vuelta no hay nada que corregir: ya corrió después de ella.
         await m.E.AssertSaldosIgualesALosMovimientosAsync();
         Assert.Equal(0, Total(await VerificarAsync(m)));
+    }
+
+    /// <summary>Retiene desde otra conexión las filas que lea <paramref name="consulta"/> (con <c>FOR UPDATE</c>) hasta que se descarte.</summary>
+    private static async Task<IAsyncDisposable> RetenerAsync(Marco m, string consulta)
+    {
+        var conexion = new MySqlConnection(m.E.Cadena);
+        await conexion.OpenAsync();
+        var transaccion = await conexion.BeginTransactionAsync();
+        await using (var comando = new MySqlCommand(consulta, conexion, transaccion))
+        await using (var lector = await comando.ExecuteReaderAsync())
+        {
+            Assert.True(await lector.ReadAsync(), "No hay fila que retener: " + consulta);
+        }
+
+        // Cerrar la conexión revierte la transacción y suelta el bloqueo.
+        return conexion;
+    }
+
+    private static async Task<bool> SigueEsperandoAsync(Task tarea)
+    {
+        await Task.WhenAny(tarea, Task.Delay(TimeSpan.FromSeconds(3)));
+        return !tarea.IsCompleted;
+    }
+
+    private static Task<RespuestaHttp> AbrirConteoAsync(Marco m) =>
+        m.E.PublicarAsync("/api/v1/inv/conteos", m.Admin, new { almacenId = m.Almacen, tipo = "ciclico", conceptoIds = new[] { m.P } });
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_INV_87_un_conteo_que_se_abre_durante_el_recalculo_espera_y_toma_la_foto_ya_corregida()
+    {
+        using var m = await PrepararAsync();
+        await m.E.SerieAsync(m.Admin, "inv.conteo");
+        await AlterarAsync(m, "existencia = 12");
+
+        // El recálculo se detiene en el saldo, que retiene otra conexión, con el almacén ya tomado.
+        var retenido = await RetenerAsync(m, $"SELECT id FROM inv_saldo WHERE {Par(m.P, m.Almacen)} FOR UPDATE");
+        Task<RespuestaHttp> recalculo, apertura;
+        bool esperoElRecalculo, esperoLaApertura;
+        await using (retenido)
+        {
+            recalculo = RecalcularAsync(m, (m.P, m.Almacen));
+            esperoElRecalculo = await SigueEsperandoAsync(recalculo);
+            apertura = AbrirConteoAsync(m);
+            esperoLaApertura = await SigueEsperandoAsync(apertura);
+        }
+
+        var recalculado = await recalculo.WaitAsync(TimeSpan.FromSeconds(60));
+        var abierto = await apertura.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.True(esperoElRecalculo, recalculado.Texto);
+        Assert.True(esperoLaApertura, "La apertura del conteo no esperó al recálculo: " + abierto.Texto);
+        Assert.True(recalculado.Estado == HttpStatusCode.OK, recalculado.Texto);
+        Assert.True(abierto.Estado == HttpStatusCode.Created, abierto.Texto);
+        Assert.Equal(10m, await m.E.ConsultarEscalarAsync<decimal>("SELECT existencia_foto FROM inv_conteo_linea"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_INV_87_85_el_recalculo_durante_la_apertura_de_un_conteo_la_espera_y_la_rechaza()
+    {
+        using var m = await PrepararAsync();
+        await m.E.SerieAsync(m.Admin, "inv.conteo");
+        await AlterarAsync(m, "existencia = 12");
+
+        // La apertura se detiene en el folio, que retiene otra conexión, con el almacén tomado y la foto (errada) ya leída.
+        var retenido = await RetenerAsync(m, "SELECT * FROM core_serie_folio WHERE tipo_documento = 'inv.conteo' FOR UPDATE");
+        Task<RespuestaHttp> recalculo, apertura;
+        bool esperoLaApertura, esperoElRecalculo;
+        await using (retenido)
+        {
+            apertura = AbrirConteoAsync(m);
+            esperoLaApertura = await SigueEsperandoAsync(apertura);
+            recalculo = RecalcularAsync(m, (m.P, m.Almacen));
+            esperoElRecalculo = await SigueEsperandoAsync(recalculo);
+        }
+
+        var abierto = await apertura.WaitAsync(TimeSpan.FromSeconds(60));
+        var rechazado = await recalculo.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.True(esperoLaApertura, abierto.Texto);
+        Assert.True(esperoElRecalculo, "El recálculo no esperó a la apertura del conteo: " + rechazado.Texto);
+        Assert.True(abierto.Estado == HttpStatusCode.Created, abierto.Texto);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "inv.verificacion.producto_en_conteo"), (rechazado.Estado, rechazado.Codigo));
+        Assert.Equal(12m, (await SaldoAsync(m)).Existencia);
+        Assert.Equal((0L, 0L), await RastroAsync(m));
     }
 
     [Fact(Timeout = 180_000)]
