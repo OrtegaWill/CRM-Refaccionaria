@@ -147,6 +147,8 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `estado` | Clave | Sí | Ver valores |
 | `sustituto_id` | Identificador | No | Cuando el estado es sustituido |
 
+Índices: `uq_cat_concepto_empresa_id_codigo` (empresa, código); `ix_cat_concepto_empresa_id_nombre_id` (`cat/0003`, IT-381: orden `nombre, id` de la lista de conceptos dentro de la empresa).
+
 ## 5. `inv_movimiento`
 
 | Columna | Tipo | Ob. | Descripción |

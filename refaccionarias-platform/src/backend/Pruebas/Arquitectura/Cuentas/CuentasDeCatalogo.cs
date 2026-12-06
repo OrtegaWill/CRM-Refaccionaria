@@ -10,4 +10,5 @@ public sealed record CuentasDeCatalogo() : CuentasDelModulo(
     Migraciones: [
         "0001_conceptos_clasificaciones_precios:00e5b694836e",
         "0002_importacion_en_segundo_plano:11e90daba1ae",
+        "0003_indice_de_orden_de_conceptos:150326b9eb0c",
     ]);
