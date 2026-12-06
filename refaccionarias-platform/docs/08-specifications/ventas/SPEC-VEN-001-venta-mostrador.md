@@ -81,7 +81,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 **Identificadores de la terminal (T1)**
 - La terminal genera, por cada intento de venta, un `documentoId` y un `lineaId` por línea (UUID versión 7, ADR-004) y los conserva en su diario local antes de enviar. El servidor los usa como `id` del documento y de las líneas. Sirven para tres cosas: ligar autorizaciones a algo que aún no existe, impedir duplicados aunque cambie la clave de idempotencia y recuperar el resultado si se perdió la respuesta.
-- Un `documentoId` que ya existe responde 409 `ven.documento.ya_confirmado` con `{ documentoId, folio }` al nivel del error, sea cual sea la clave. Un `lineaId` repetido dentro de la petición, o ya usado por otro documento, es 422 `core.datos_invalidos`.
+- Un `documentoId` que ya existe con el mismo contenido devuelve lo guardado, sea cual sea la clave; con otro contenido responde 409 `ven.documento.ya_confirmado` con `{ documentoId, folio }` al nivel del error. Un `lineaId` repetido dentro de la petición, o ya usado por otro documento, es 422 `core.datos_invalidos`.
 
 **Cantidad capturada en el mostrador (IT-367; DEC-219 H-31 B).** Regla de la pantalla; no cambia el contrato ni las reglas del servidor, y no limita precios ni importes.
 - Un entero escrito con 8 dígitos o más en «Cantidad» (los ceros por delante cuentan) no se acepta: es un código leído. Siete dígitos o menos, y un número con punto decimal, no entran en esta regla.
