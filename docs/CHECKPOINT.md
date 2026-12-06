@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 20:21: IT-371 integrada (H-40, servidor)
+
+- PR 227 (unión con main: compila, arquitectura 349/349). Pendiente: texto de diccionario-datos.md de `inv_verificacion` (en la ficha; IT-369 ya integrada). En CI: 228 (IT-379), 229 (IT-376) y 230 (IT-377).
+
 ## 5 de diciembre, 20:09: control
 
 - En CI: 227 (IT-371) y 228 (IT-379). IT-376 espera turno. IT-377 en revisión, ciclo 2; se integra después de IT-371. Pendiente menor: con «Atrás» del navegador a media operación la respuesta tardía de operacionEnDialogo queda sin aviso (IT-379, no reproducido).
