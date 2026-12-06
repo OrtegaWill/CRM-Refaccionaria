@@ -40,3 +40,6 @@ La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, primero la li
 ## Lectura con el módulo apagado (IT-261, DEC-212)
 
 Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: categorías, marcas, unidades e impuestos (lista y uno), conceptos (lista, uno, historial y equivalencias), importaciones (lista y una), listas de precio (lista y una) y precios; piden su permiso de siempre. Márgenes mínimos, la plantilla y toda escritura, 403 `core.modulo.deshabilitado`. Una ruta nueva nace sin marca (DEC-212). Prueba: `Pruebas/Integracion/Catalogo/LecturaHistoricaCatalogoPruebas`.
+
+## Contratos en lote (IT-384, P-12b)
+`IPrecios.CopiasParaLasLineasAsync` y `IMargenesMinimos.MinimosAsync` dan lo mismo que sus versiones individuales (la prueba `PreciosPorLotePruebas` lo compara concepto por concepto) con un número fijo de consultas: 3 para copias (conceptos, precios, impuestos) y 1 para mínimos, en vez de 3 y 1 por concepto (16 conceptos: 45 contra 3, y 14 contra 1). Lotes de 200 identificadores. El concepto ausente, inactivo o sin precio vigente no aparece en el resultado.

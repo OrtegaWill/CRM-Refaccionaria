@@ -119,6 +119,12 @@ public interface IPrecios
 
     /// <summary>La copia que debe guardar la línea; nula si el concepto no existe, está inactivo o no tiene precio vigente en la lista.</summary>
     Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Las copias de varios conceptos en una sola consulta por tabla (IT-384, P-12b): para cada concepto, exactamente lo que daría <see cref="CopiaParaLaLineaAsync"/>. Los conceptos
+    /// que no existen, están inactivos o no tienen precio vigente en la lista no aparecen en el resultado.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, CopiaDeLoVendido>> CopiasParaLasLineasAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion);
 }
 
 /// <summary>
@@ -128,7 +134,13 @@ public interface IPrecios
 public interface IMargenesMinimos
 {
     Task<decimal?> MinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken cancelacion);
+
+    /// <summary>El mismo mínimo para varios conceptos en una sola consulta (IT-384): una entrada por concepto recibido, nula si no tiene mínimo propio ni de su categoría.</summary>
+    Task<IReadOnlyDictionary<Guid, decimal?>> MinimosAsync(Guid empresaId, IReadOnlyCollection<ConceptoConCategoria> conceptos, CancellationToken cancelacion);
 }
+
+/// <summary>Un concepto con su categoría, para pedir su margen mínimo en lote.</summary>
+public sealed record ConceptoConCategoria(Guid ConceptoId, Guid? CategoriaId);
 
 /// <summary>Categorías, para quien necesita validar una referencia (VEN valida la categoría de una regla de descuento). Una de otra empresa no existe.</summary>
 public interface ICategorias
