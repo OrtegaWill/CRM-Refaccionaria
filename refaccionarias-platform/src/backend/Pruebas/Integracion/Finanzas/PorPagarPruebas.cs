@@ -10,8 +10,9 @@ namespace Plataforma.Pruebas.Integracion.Finanzas;
 public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Fact(Timeout = 60_000)]
-    public void CP_FIN_002_el_contrato_congelado_tiene_estas_firmas_permisos_y_eventos()
+    public async Task CP_FIN_002_el_contrato_congelado_tiene_estas_firmas_permisos_y_eventos()
     {
+        await Task.CompletedTask;
         Assert.Equal(
             ["CancelarAsync", "ConsultarAsync", "RegistrarDocumentoAsync", "RegistrarSaldoFavorAsync"],
             typeof(IPorPagar).GetMethods().Select(m => m.Name).Order(StringComparer.Ordinal));
@@ -102,6 +103,14 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal("fin.por_pagar.con_aplicaciones", rechazada.Error!.Codigo);
         Assert.Equal(200m, await e.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{idPagado}')"));
         Assert.Equal("abierto", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{idPagado}')"));
+
+        // Un pago revertido (fila de reversa compensatoria) deja de ser una aplicacion vigente: el signo de la reversa cuenta (BR-FIN-004).
+        var revertido = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
+        var idRevertido = (await e.RegistrarAsync(admin, proveedor, 300m, revertido)).Valor.DocumentoPorPagarId;
+        await e.AplicarComoPagoAsync(idRevertido, 100m);
+        await e.RevertirComoReversaAsync(idRevertido);
+        Assert.True((await e.CancelarAsync(admin, revertido)).Valor.Cancelado);
+        Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"tipo = 'cancelacion' AND importe = 300 AND documento_pagar_id = UUID_TO_BIN('{idRevertido}')"));
 
         Assert.True((await e.CancelarAsync(admin, libre)).Valor.Cancelado);
         Assert.Equal("cancelado", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{idLibre}')"));

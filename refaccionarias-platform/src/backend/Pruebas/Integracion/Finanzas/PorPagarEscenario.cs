@@ -44,6 +44,15 @@ internal static class PorPagarEscenario
         await e.EjecutarAsync($"UPDATE fin_documento_pagar SET saldo = saldo - {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)} WHERE id = UUID_TO_BIN('{documento}')");
     }
 
+    /// <summary>Compensa la unica aplicacion de pago del documento con una fila de reversa y devuelve el saldo (como lo haria la reversa de F2).</summary>
+    public static async Task RevertirComoReversaAsync(this EscenarioDeSesion e, Guid documento)
+    {
+        await e.EjecutarAsync(
+            "INSERT INTO fin_pago_proveedor_aplicacion (id, empresa_id, sucursal_id, documento_pagar_id, tipo, origen_tipo, origen_id, importe, compensa_a_id, saldo_despues, creado_en) "
+            + $"SELECT UUID_TO_BIN(UUID()), a.empresa_id, a.sucursal_id, a.documento_pagar_id, 'reversa', a.origen_tipo, a.origen_id, a.importe, a.id, a.saldo_despues + a.importe, UTC_TIMESTAMP(3) FROM fin_pago_proveedor_aplicacion a WHERE a.documento_pagar_id = UUID_TO_BIN('{documento}') AND a.tipo = 'pago'");
+        await e.EjecutarAsync($"UPDATE fin_documento_pagar d SET saldo = d.importe - COALESCE((SELECT SUM(CASE WHEN a.tipo = 'reversa' THEN -a.importe ELSE a.importe END) FROM fin_pago_proveedor_aplicacion a WHERE a.documento_pagar_id = d.id), 0) WHERE d.id = UUID_TO_BIN('{documento}')");
+    }
+
     /// <summary>BR-FIN-004: el saldo de cada documento es el importe menos su libro.</summary>
     public static async Task AssertSaldosIgualesAlLibroAsync(this EscenarioDeSesion e) =>
         Assert.Equal(
