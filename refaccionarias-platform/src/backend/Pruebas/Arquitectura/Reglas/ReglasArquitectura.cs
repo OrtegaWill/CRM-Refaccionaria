@@ -161,7 +161,7 @@ public static partial class ReglasArquitectura
     /// de CORE con el patrón de <c>core/0012</c>. Se quita del texto solo esa lista exacta de nombres y solo en ese archivo; cualquier otra mención del giro, ahí o en otro archivo, falla.
     /// </summary>
     public static IReadOnlyList<(string Archivo, string[] Nombres)> RolesDeOrigenDelGiro { get; } =
-        [("0016_roles_semilla_de_la_segunda_entrega.sql", ["Jefe de taller", "Mecánico"])];
+        [("core/0016_roles_semilla_de_la_segunda_entrega.sql", ["Jefe de taller", "Mecánico"])];
 
     /// <summary>Código fuente y guiones SQL de una carpeta: ni el nombre de los archivos ni su texto mencionan el giro.</summary>
     public static ResultadoRegla ArchivosSinGiro(string carpeta)
@@ -177,7 +177,7 @@ public static partial class ReglasArquitectura
             {
                 violaciones.AddRange(BuscarGiro(Path.GetFileName(archivo)).Select(p => $"'{p}' en el nombre de {archivo}"));
                 var texto = File.ReadAllText(archivo);
-                foreach (var nombre in RolesDeOrigenDelGiro.Where(r => r.Archivo == Path.GetFileName(archivo)).SelectMany(r => r.Nombres))
+                foreach (var nombre in RolesDeOrigenDelGiro.Where(r => archivo.Replace('\\', '/').EndsWith("/" + r.Archivo, StringComparison.Ordinal)).SelectMany(r => r.Nombres))
                 {
                     texto = texto.Replace($"'{nombre}'", "''", StringComparison.Ordinal);
                 }

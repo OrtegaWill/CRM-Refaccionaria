@@ -325,17 +325,26 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void AC_IT388_6_la_regla_del_giro_admite_los_nombres_de_rol_solo_en_el_guion_de_roles_y_nada_mas()
     {
+        // Literales propios (L4): la lista exacta de lo exento.
+        Assert.Equal(["core/0016_roles_semilla_de_la_segunda_entrega.sql"], ReglasArquitectura.RolesDeOrigenDelGiro.Select(r => r.Archivo));
+        Assert.Equal(["Jefe de taller", "Mecánico"], ReglasArquitectura.RolesDeOrigenDelGiro.Single().Nombres);
         var carpeta = Directory.CreateTempSubdirectory("giro-it388-").FullName;
+        Directory.CreateDirectory(Path.Combine(carpeta, "core"));
         try
         {
-            File.WriteAllText(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 'Jefe de taller', 'Mecánico';");
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 'Jefe de taller', 'Mecánico';");
             Assert.True(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
 
-            // Otra mención del giro en el mismo guion, o los mismos nombres en otro archivo, siguen fallando.
-            File.WriteAllText(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"), "-- el taller\nSELECT 'Jefe de taller';");
+            // El mismo nombre de archivo fuera de core/ no queda exento.
+            File.WriteAllText(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 'Mecánico';");
             Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
-            File.WriteAllText(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 1;");
-            File.WriteAllText(Path.Combine(carpeta, "0099_otro.sql"), "SELECT 'Mecánico';");
+            File.Delete(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"));
+
+            // Otra mención del giro en el mismo guion, o los mismos nombres en otro archivo, siguen fallando.
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "-- el taller\nSELECT 'Jefe de taller';");
+            Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 1;");
+            File.WriteAllText(Path.Combine(carpeta, "core", "0099_otro.sql"), "SELECT 'Mecánico';");
             Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
         }
         finally
