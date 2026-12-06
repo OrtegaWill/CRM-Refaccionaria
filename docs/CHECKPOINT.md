@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre: IT-364 integrada
+
+- PR 221 (unión: compilación y arquitectura). Vigilar la CI de pantallas de main: IT-364 no se probó junto con IT-365. En CI: 220 (IT-367) y 222 (IT-366). IT-371 en relevo; IT-369 e IT-373 en curso.
+
 ## 5 de diciembre, 18:10: control
 
 - Lanzadas IT-373 (H-32) e IT-374 (textos del catálogo de la API). Siguiente iteración IT-375.
