@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 23:35: control (DEC-233)
+
+- Integrada IT-381 (PR 232, índice de conceptos). IT-368 PASA (3 mutaciones muertas), PR 233 en CI. IT-380 (retiros, DEC-234) en ciclo 2 de revisión (Opus). Lección: un servidor de compilación vivo hereda el candado; usar `flock -o` y `-p:UseSharedCompilation=false`.
+
 ## 5 de diciembre, 22:30: control (DEC-233)
 
 - Integrada IT-382 (PR 231, mensajes de error). IT-380 (retiros, DEC-234) e IT-381 (C1) en curso. IT-368: pruebas 2/2, revisión sin mutaciones por contención del candado de compilación; se reintenta cuando haya hueco. Siguiente decisión DEC-235, iteración IT-383.
