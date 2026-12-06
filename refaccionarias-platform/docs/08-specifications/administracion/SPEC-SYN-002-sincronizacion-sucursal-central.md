@@ -104,7 +104,7 @@ En el central, las tablas de negocio son **las mismas** de la sucursal (ADR-002)
 
 | Construido hoy | Qué pasa en el central | Solución en V1 |
 |---|---|---|
-| `uq_core_organizacion_nombre` (`core/0001:18`) | Dos clientes con el mismo nombre chocan | Quitar la llave única en modo central; el identificador es quien distingue |
+| `uq_core_organizacion_nombre` (`core/0001:18`) | Dos clientes con el mismo nombre chocan | Quitar la llave única en todas las bases (una sucursal tiene una sola organización); el identificador es quien distingue |
 | `uq_inv_movimiento_secuencia` es un autoincremento | El número de la sucursal no se puede conservar | El central asigna el suyo al aplicar en orden. El kardex se lee por sucursal y almacén, y el orden se mantiene |
 | `creado_por` es llave foránea a `core_usuario` en casi todas las tablas | Un evento de un usuario que el central no conoce no entra | Los usuarios llegan antes: en la línea base y después como versión |
 | `prefijo` de la serie nace vacío (`core/0005:270`) y es único solo en su sucursal | Dos sucursales pueden emitir el mismo folio visible, contra `arquitectura-multiempresa.md` §6 | El central rechaza publicar dos sucursales de la empresa con el mismo prefijo para un tipo de documento |
@@ -119,7 +119,7 @@ HTTPS, JSON comprimido con gzip, ruta base `/api/v1/syn/enlace`. Errores con el 
 
 | Operación | Ruta | Cuerpo y respuesta |
 |---|---|---|
-| Enlazar | `POST /alta` | `{ codigo, clavePublica (JWK P-256), version }` → 201 `{ enlaceId, organizacionId, empresaId, sucursalId, modo: "adoptar"\|"nueva", epoca }`. Código de un solo uso y con vencimiento; error uniforme 422 `syn.enlace.alta_no_valida` |
+| Enlazar | `POST /alta` | `{ codigo, clavePublica (JWK P-256), version }` → 201 `{ enlaceId, organizacionId, empresaId, sucursalId, modo: "adoptar"\|"nueva", epoca }`. Código de un solo uso y con vencimiento; error uniforme 422 `syn.enlace.alta_no_valida`. Vida del código de enlace: 15 minutos, como parámetro técnico revisable. Intentos: la misma regla de la activación de PC (DEC-094, DEC-212): 5 en 15 minutos por origen y por código, 15 minutos de espera, 422 uniforme |
 | Desafío y acceso | `POST /desafios`, `POST /accesos` | El mismo mecanismo de ADR-016 entre servidores: 32 bytes de un solo uso, firmados con ECDSA P-256 → token opaco de vida corta |
 | Latido | `POST /latido` | `{ epoca, version, secuenciaActual, pendientes, versiones: [ { ambito, numero } ], reloj, disco, respaldo }` → `{ horaCentral, recibidoHasta, aplicadoHasta, purgableHasta, versionesDisponibles, hayCambios, ordenes, licencia }` |
 | Enviar eventos | `POST /eventos` | `{ epoca, desde, eventos: [ sobre ] }` → 200 `{ recibidoHasta, aplicadoHasta, purgableHasta }` |
@@ -146,7 +146,7 @@ La organización no está en la bandeja: la agrega el despachador a partir de la
 |---|---|---|
 | 401 | Token vencido | Pide otro y repite |
 | 403 `syn.enlace.suspendido` o `.revocado` | El administrador cortó el enlace | Deja de enviar, sigue vendiendo y avisa al administrador |
-| 403 `syn.enlace.identidad_distinta` | Un evento trae otra organización, empresa o sucursal | Se rechaza el lote completo y suena la alerta (PS-55) |
+| 403 `syn.enlace.identidad_distinta` | Un evento trae otra organización, empresa o sucursal | Se rechaza el lote completo y suena la alerta (PS-55). Mientras no exista el sistema de avisos (V1-c), la alerta es un renglón de bitácora con tipo propio y una marca en `syn_estado_sucursal`; el aviso visible llega con V1-c |
 | 409 `syn.lote.hueco` con `recibidoHasta` | `desde` es mayor que lo recibido más uno | Reenvía desde `recibidoHasta + 1` |
 | 409 `syn.lote.epoca` con `epocaVigente` | La época no es la vigente | Procedimiento de restauración (§8.9) |
 | 409 `syn.lote.secuencia_usada` | La misma secuencia llega con otro evento | Se detiene el envío y suena la alerta: hay dos servidores o una restauración sin declarar |
@@ -160,10 +160,10 @@ SYN no conoce las tablas de nadie. Cada módulo aporta lo suyo y sigue dependien
 
 | Contrato | Lo implementa | Para qué |
 |---|---|---|
-| `IAplicadorDeEvento` `{ Tipos, Versiones, AplicarAsync(sobre) }` | El módulo dueño del evento | Escribir en el central lo que dice el evento. Corre en la transacción que abre SYN |
+| `IAplicadorDeEvento` `{ Tipos, Versiones, Claves(sobre), AplicarAsync(sobre) }` | El módulo dueño del evento | Escribir en el central lo que dice el evento. Corre en la transacción que abre SYN. `Claves(sobre)` devuelve los documentos o registros que toca la operación (§8.3 punto 5). `AplicarAsync` devuelve `Aplicado`, `Falta(ref)` (referencia aún no recibida), `OtraEmpresa(ref)` (referencia de otra empresa) o `Error` (§8.3 punto 6) |
 | `IConversorDeEvento` `{ Tipo, DeVersion, Convertir }` | El módulo dueño | Llevar un cuerpo viejo a la versión actual |
 | `ISeccionDeVersion` `{ Ambito, ExportarAsync, ValidarAsync, ActivarAsync }` | CORE, CAT, AUT y VEN (descuentos) | Publicar y activar versiones |
-| `IExportadorDeLineaBase` `{ Modulo, ExportarAsync, TotalesAsync }` | Todos | Línea base y conciliación |
+| `IExportadorDeLineaBase` `{ Modulo, ExportarAsync, CargarAsync(parte), TotalesAsync(desde, hasta) }` | Todos | Línea base y conciliación. `ExportarAsync` es el lado de la sucursal; `CargarAsync(parte)` es el lado del central y carga una parte de la línea base; `TotalesAsync(desde, hasta)` da los totales del módulo para el día o rango que se concilia |
 | `IOrdenDelCentral` `{ Tipo, EjecutarAsync }` | SYN y CORE | Ejecutar lo que pidió el portal |
 
 En el central, las aplicaciones de eventos no publican eventos nuevos en la bandeja: no hay eco.
@@ -190,7 +190,7 @@ La lista de qué le falta a cada evento de hoy está en §13.
 4. Ante una falla, espera cada vez más, con un tope y una variación al azar, para que todas las sucursales no regresen a la vez.
 5. El latido va aparte y sigue aunque no haya nada que enviar.
 
-**Purga.** Solo se borra un evento **enviado**, más viejo que `syn.bandeja.dias_de_conservacion` **y** con secuencia menor o igual a `purgable_hasta`. Ese número lo da el central: es lo que ya está en su último respaldo externo verificado. Así, si el central se pierde y se restaura un respaldo viejo, las sucursales todavía tienen lo que falta y lo reenvían solas.
+**Purga.** Solo se borra un evento **enviado**, más viejo que `syn.bandeja.dias_de_conservacion` **y** con secuencia menor o igual a `purgable_hasta`. Ese número lo da el central: es lo que ya está en su último respaldo externo verificado. Mientras el central no declare un respaldo verificado, `purgableHasta` vale 0 y nada se purga. Así, si el central se pierde y se restaura un respaldo viejo, las sucursales todavía tienen lo que falta y lo reenvían solas.
 
 ### 8.2 Recepción
 
@@ -335,7 +335,8 @@ Identificadores globales, eventos completos, clave pública de las PCs en el cen
 - **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales). No existe una orden que ejecute texto, SQL o archivos. Cada orden queda en la bitácora de la sucursal con quién la pidió.
 - **Datos personales y fiscales:** suben los de clientes porque el central consolida. Viajan cifrados y el respaldo del central va cifrado. Los certificados fiscales y las credenciales del PAC **no suben**.
 - **Límites:** tamaño del lote, del cuerpo descomprimido y de llamadas por enlace. Un lote que se infla más de lo permitido se corta.
-- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`.
+- **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`).
+- **Estado del enlace en `/syn/estado`:** el campo `central` vale `no-configurado`, `enlazado`, `sin-conexion`, `suspendido` o `revocado` (`catalogo-api.md`).
 
 ## 11. Pruebas
 
