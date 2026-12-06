@@ -1,5 +1,13 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 22:30: control (DEC-233)
+
+- Integrada IT-382 (PR 231, mensajes de error). IT-380 (retiros, DEC-234) e IT-381 (C1) en curso. IT-368: pruebas 2/2, revisión sin mutaciones por contención del candado de compilación; se reintenta cuando haya hueco. Siguiente decisión DEC-235, iteración IT-383.
+
+## 5 de diciembre, 21:45: delegación DEC-233 (hasta 11:50 a.m. del 6 de diciembre)
+
+- Ortega ausente; vigente con las mismas exclusiones de DEC-227. IT-368 autorizada y en curso. Siguiente decisión DEC-234.
+
 ## 5 de diciembre, 20:55: cierre de la delegación DEC-227
 
 - Integradas hoy en la noche: IT-369, 370, 371, 373, 375, 376, 377, 378, 379 (PR 223 a 230). Sin PR abiertos. Uniones probadas en local antes de integrar. La corrida completa de `main` queda por confirmar en verde.

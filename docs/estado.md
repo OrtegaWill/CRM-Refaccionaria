@@ -11,6 +11,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-381 (C1):** `Conceptos.cs`, migración `cat/`, `Inventarios.Aplicacion/Consultas.cs`, pruebas y LEEME de Catálogo e Inventarios. **IT-382 (P-19):** prueba nueva y `*.mensajes.ts` (no `app/ventas/turno*`).
+
+**IT-380 (H-05, retiros):** `Modulos/Caja/`, migración de permisos, pruebas de Caja, `app/ventas/turno*`, SPEC-POS-001, permisos, catalogo-api, matriz y casos. **IT-368:** helpers en `Pruebas/Integracion/Base/`.
+
 **IT-379:** `bibliotecas/ui/superposicion/operacion-en-dialogo*`, índice de `@ui` y skill pantalla-frontend.
 
 **IT-377 (H-40 pantalla):** reserva los archivos de «P-03» de la propuesta H-40, `casos-prueba.md` y matriz (después de IT-371). **IT-378:** SPEC-VEN-001, SPEC-VEN-003 y SPEC-COM-001.
