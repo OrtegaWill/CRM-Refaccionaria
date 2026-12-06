@@ -107,3 +107,6 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 ## Lectura con el módulo apagado (IT-252, DEC-212)
 
 Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden aunque el módulo esté apagado; permiso y tipo de PC siguen aplicando. La lista está en `docs/borradores/rutas-lectura-modulo-apagado.md`.
+
+## Conteo de pendientes por persona (IT-376)
+`IConsultaDeDocumentos.ContarPendientesDeCobroAsync(capturadosPor)`: empresa y sucursal de la sesión, mismo criterio de pendiente que `PendientesDeCobroAsync`, una consulta agrupada por vendedor sobre `ix_ven_documento_pendientes` (sin migración); quien no tiene ninguno no aparece. Lo usa POS en la lista de turnos.

@@ -203,6 +203,27 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
             pagina.Pagina, pagina.Tamano, total);
     }
 
+    public async Task<IReadOnlyDictionary<Guid, int>> ContarPendientesDeCobroAsync(IReadOnlyCollection<Guid> capturadosPor, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(capturadosPor);
+        var sesion = contexto.SesionRequerida;
+        var cuentas = new Dictionary<Guid, int>();
+        foreach (var lote in capturadosPor.Distinct().Chunk(200))
+        {
+            var marcadores = string.Join(", ", lote.Select((_, i) => "@v" + i));
+            var filas = await sql.ListarAsync(
+                $"SELECT vendedor_id, COUNT(*) FROM ven_documento WHERE empresa_id = @e AND sucursal_id = @s AND {PendienteDeCobro} AND vendedor_id IN ({marcadores}) GROUP BY vendedor_id",
+                l => (Vendedor: l.GetGuid(0), Cuantos: (int)l.GetInt64(1)),
+                cancelacion, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. lote.Select((id, i) => ("@v" + i, (object?)id))]);
+            foreach (var fila in filas)
+            {
+                cuentas[fila.Vendedor] = fila.Cuantos;
+            }
+        }
+
+        return cuentas;
+    }
+
     public async Task<PaginaDe<PendienteDeCobro>> PendientesDeCobroAsync(FiltroDePendientes filtros, int pagina, int tamano, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(filtros);

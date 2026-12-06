@@ -81,6 +81,12 @@ public interface IConsultaDeDocumentos
     Task<DocumentoVentaDetalle?> ObtenerAsync(Guid documentoId, CancellationToken cancelacion);
 
     Task<PaginaDe<PendienteDeCobro>> PendientesDeCobroAsync(FiltroDePendientes filtros, int pagina, int tamano, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Cuántos documentos pendientes de cobro capturó cada una de esas personas, en la empresa y la sucursal de la sesión, con una sola consulta (IT-376). Mismo
+    /// criterio que <see cref="PendientesDeCobroAsync"/> filtrado por <c>CapturadoPor</c>; quien no tiene ninguno no aparece. Solo conteos, sin dinero.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, int>> ContarPendientesDeCobroAsync(IReadOnlyCollection<Guid> capturadosPor, CancellationToken cancelacion);
 }
 
 /// <summary>Lo que quedó del documento al aplicar un pago.</summary>

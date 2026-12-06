@@ -86,3 +86,9 @@ Con POS apagado solo responden `GET /pagos/{pagoId}`, `/comprobantes/{documentoI
 - Orden: turno `FOR UPDATE` -> copia `pos_abono_cobrado` de la sucursal (si no está, 404 antes de llamar a FIN: FIN no distingue sucursal) -> `IAbonos.RevertirAsync` (origen `fin.abono`/`operacionId`; FIN bloquea cliente, abono y documentos, exige y consume `fin.abono.autorizar_reversa`, 428 sin ella) -> pagos originales `FOR UPDATE` -> negativos. Sin FIN: 422 `pos.cobro.documento_tipo_no_valido`.
 - Es total: los reembolsos suman lo que FIN revirtió y todo lo reembolsable; si no, 422 en `reembolsos` y se deshace todo (la autorización no se gasta). Otra reversa: `fin.abono.ya_revertido`; la misma con otros `pagoId`: 409 `pos.pago.ya_registrado`. No llama a `IPagosDeDocumento.RevertirAsync` (no es venta).
 - Pruebas: `ReversaDeAbonoPorCajaPruebas`.
+
+## Lista de turnos en lote (IT-376, C4)
+- `AccesoATurnos.ComoDtosAsync` arma la lista y también un solo turno (`ComoDtoAsync`): un campo nuevo de `TurnoDto` se carga ahí para toda la página, nunca con una consulta por renglón. Órdenes SQL por petición (3 y 8 renglones): supervisor 37 y 75 antes, 17 y 17 después; cajero 23 y 51 antes, 14 y 14 después.
+- Corte a ciegas: el esperado de los turnos abiertos solo se consulta para quien tiene `pos.corte.autorizar_diferencia`; el de los cerrados sale del corte vigente.
+- La zona se lee una vez por página (`IZonaDeLaSucursal.ZonaHorariaAsync`) y el día local se calcula en Caja con la misma regla de CORE (zona desconocida = UTC).
+- Los pendientes capturados salen de `IConsultaDeDocumentos.ContarPendientesDeCobroAsync` (VEN). Pruebas: `ListaDeTurnosPruebas`.

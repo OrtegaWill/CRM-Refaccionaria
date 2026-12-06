@@ -271,7 +271,7 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal(["CalcularAsync"], Metodos(typeof(ICalculoPrecios)));
         Assert.Equal(["ConfirmarAsync"], Metodos(typeof(IConfirmacionVentas)));
         Assert.Equal(["AplicarAsync", "RevertirAsync"], Metodos(typeof(IPagosDeDocumento)));
-        Assert.Equal(["ObtenerAsync", "PendientesDeCobroAsync"], Metodos(typeof(IConsultaDeDocumentos)));
+        Assert.Equal(["ObtenerAsync", "PendientesDeCobroAsync", "ContarPendientesDeCobroAsync"], Metodos(typeof(IConsultaDeDocumentos)));
         Assert.Equal(["CancelarAsync"], Metodos(typeof(ICancelacionDeVentas)));
         Assert.Equal(["CalcularAsync", "RegistrarAsync"], Metodos(typeof(IDevolucionDeVentas)));
         Assert.Equal(["RecibirAsync", "AplicarAsync", "DevolverAsync", "ConsultarAsync"], Metodos(typeof(IAnticipos)));

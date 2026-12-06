@@ -140,12 +140,7 @@ public sealed class AdministrarTurnos(
         ];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM pos_turno " + Condicion, ct, p);
         var filas = await sql.ListarAsync(AccesoATurnos.Seleccion + Condicion + "ORDER BY abierto_en DESC, id DESC LIMIT @n OFFSET @o", AccesoATurnos.Mapa, ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
-        var datos = new List<TurnoDto>();
-        foreach (var f in filas)
-        {
-            datos.Add(await acceso.ComoDtoAsync(sesion, f, ct));
-        }
-
+        var datos = await acceso.ComoDtosAsync(sesion, filas, ct);
         return Resultado.Correcto(new PaginaDeDatos<TurnoDto>(datos, pagina.Pagina, pagina.Tamano, total));
     }
 }
