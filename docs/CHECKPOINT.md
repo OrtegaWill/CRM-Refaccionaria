@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:42: IT-369 integrada
+
+- PR 224. En CI: 225 (IT-375), 226 (IT-373), 227 (IT-371). IT-376 en revisión.
+
 ## 5 de diciembre, 19:40: IT-370 integrada; IT-371 PASA
 
 - PR 223. IT-371 PASA (Opus), espera turno de CI. IT-376 en revisión. En CI: 224, 225, 226.
