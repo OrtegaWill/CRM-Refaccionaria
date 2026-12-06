@@ -62,8 +62,8 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 |---|---|---|---|---|---|---|---|
 | FR-TER-001 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
 | FR-TER-002 | E1 | — | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
-| FR-TER-003 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
-| FR-TER-004 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-003 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50, CP-TER-54, CP-TER-55 | IT-023, IT-028, IT-383 (servidor); IT-024, IT-029, IT-383 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-004 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50, CP-TER-54, CP-TER-55 | IT-023, IT-028, IT-383 (servidor); IT-024, IT-029, IT-383 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
 | FR-TER-005 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
 | FR-TER-006 | E1 | BR-VEN-005 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
 | FR-TER-007 | E1 | — | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
