@@ -72,6 +72,9 @@ public static class ErroresInventarios
 
     public const string CodigoProductoAlmacenRango = "inv.producto_almacen.rango_invalido";
 
+    public const string CodigoVerificacionProductoEnConteo = "inv.verificacion.producto_en_conteo";
+    public const string CodigoVerificacionOrigenInconsistente = "inv.verificacion.origen_inconsistente";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-INV-001 §8).", detalle);
 
@@ -244,6 +247,16 @@ public static class ErroresInventarios
 
     public static ErrorRegla TraspasoMotivoRequerido() =>
         new(CodigoTraspasoMotivoRequerido, "Cerrar un traspaso con diferencia exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    /// <summary>Enmienda H-40: la foto de un conteo vivo salió del saldo errado; se cancela, se recalcula y se vuelve a contar.</summary>
+    public static ErrorRegla VerificacionProductoEnConteo(Guid conteoId, string folio, string estado) =>
+        new(CodigoVerificacionProductoEnConteo, "Un producto está en un conteo sin terminar de ese almacén: cancele el conteo y después recalcule (inv.verificacion.producto_en_conteo).")
+        {
+            Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId, ["folio"] = folio, ["estado"] = estado },
+        };
+
+    public static ErrorRegla VerificacionOrigenInconsistente() =>
+        new(CodigoVerificacionOrigenInconsistente, "Lo reservado o en tránsito calculado resulta negativo: revise las reservas y los traspasos; no se fuerza el saldo (inv.verificacion.origen_inconsistente).");
 
     public static ErrorRegla ProductoAlmacenRango() =>
         new(CodigoProductoAlmacenRango, "Se exige mínimo ≤ punto de reorden ≤ máximo.", [new DetalleError("minimo", "Debe cumplir mínimo ≤ punto de reorden ≤ máximo.")]);

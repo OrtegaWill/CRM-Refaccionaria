@@ -18,6 +18,9 @@ public static class PermisosDeInventarios
     public const string TraspasoSolicitar = "inv.traspaso.solicitar";
     public const string TraspasoAutorizar = "inv.traspaso.autorizar";
     public const string TraspasoRecibir = "inv.traspaso.recibir";
+
+    /// <summary>Verificar a mano y recalcular un saldo desde su origen (enmienda H-40, opción P1).</summary>
+    public const string SaldoRecalcular = "inv.saldo.recalcular";
 }
 
 /// <summary>Tipos de evento que publica INV en la misma transacción del cambio (regla dura 11). Los de conteo, ajuste y traspaso son propuesta (SPEC-INV-002 duda T9).</summary>
@@ -28,6 +31,7 @@ public static class EventosDeInventarios
     public const string ReservaConsumida = "inv.reserva.consumida";
     public const string ReservaLiberada = "inv.reserva.liberada";
     public const string SaldoBajoMinimo = "inv.saldo.bajo_minimo";
+    public const string SaldoRecalculado = "inv.saldo.recalculado";
     public const string ConteoCerrado = "inv.conteo.cerrado";
     public const string ConteoAutorizado = "inv.conteo.autorizado";
     public const string AjusteAutorizado = "inv.ajuste.autorizado";
@@ -80,5 +84,6 @@ public static class DeclaracionInventarios
             new(PermisosDeInventarios.TraspasoSolicitar, "Solicitar y enviar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Almacenista]),
             new(PermisosDeInventarios.TraspasoAutorizar, "Autorizar o rechazar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
             new(PermisosDeInventarios.TraspasoRecibir, "Recibir y cerrar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
+            new(PermisosDeInventarios.SaldoRecalcular, "Verificar saldos a mano y recalcularlos desde su origen", RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }
