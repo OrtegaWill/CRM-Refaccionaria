@@ -1,5 +1,10 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 11:30: DEC-237, plan al 19 de diciembre aceptado (puntos 1 a 4)
+
+- Delegación extendida hasta el 19-dic 11:59 p.m. (mismas exclusiones), trabajo nocturno; alcance del 19 recortado (V2, V1-c y taller avanzado, a segunda entrega); borradores de especificaciones por agentes de documentos para aprobación de Ortega el 9 y 11-dic; cinco programadores y prueba de 2 h con dos integraciones .NET.
+- Pendiente de Ortega: punto 5 (fechas de proveedor, contador, demo y equipo real) y las 25 dudas de V1-b.
+
 ## 6 de diciembre, 11:08: T1 en marcha, IT-389 e IT-390 integradas
 
 - DEC-235 levanta DEC-182. IT-391 (SC-029) integrada; IT-390 (concepto en CAT, PR 239) e IT-389 (pantallas de recepción del taller, PR 240) integradas con CI verde.
