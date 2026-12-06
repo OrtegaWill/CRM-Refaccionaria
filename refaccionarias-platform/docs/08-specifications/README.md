@@ -26,6 +26,8 @@ Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo co
 | [SPEC-VEN-003](ventas/SPEC-VEN-003-cancelaciones-devoluciones-anticipos.md) | Cancelaciones, devoluciones, anticipos y documentos de otros orígenes | VEN | E1 (cancelación y devolución); E2 (anticipos y documentos de otro origen) | 4 | 23 | SPEC-FIN-001, SPEC-POS-001, SPEC-VEN-001 |
 | [SPEC-FIS-001](administracion/SPEC-FIS-001-facturacion.md) | Facturación CFDI 4.0 | FIS | E1 (factura de orden de servicio en E2) | 6 | 31 | SPEC-CAT-001, SPEC-TER-001, SPEC-VEN-001, SPEC-VEN-003 |
 | [SPEC-CRM-001](crm/SPEC-CRM-001-seguimiento.md) | Interacciones, tareas y seguimiento | CRM | E1 (seguimiento de presupuestos de taller en E2) | 4 | 11 | SPEC-TAL-002, SPEC-TER-001, SPEC-VEN-002 |
+| [SPEC-CORE-003](core/SPEC-CORE-003-avisos.md) **(Aprobada, DEC-238)** | Avisos (bandeja dentro de la aplicación) | CORE | V1-c | 1 | 3 | SPEC-CORE-001, SPEC-CORE-002 |
+| [SPEC-CRM-002](crm/SPEC-CRM-002-embudo-prospectos-segmentacion.md) **(Aprobada, DEC-238)** | Prospectos, oportunidades, embudo y segmentación | CRM | V1-c | 4 | 21 | SPEC-CORE-003, SPEC-CRM-001, SPEC-TER-001 |
 | [SPEC-REP-001](administracion/SPEC-REP-001-reportes-operativos.md) | Reportes operativos e indicadores básicos | REP | E1 (indicadores de taller en E2) | 5 | 21 | SPEC-FIN-001, SPEC-INV-001, SPEC-POS-001, SPEC-TAL-001, SPEC-TAL-004, SPEC-VEN-001 |
 | [SPEC-TAL-001](taller/SPEC-TAL-001-recepcion-orden.md) | Citas, recepción, orden de servicio y expediente | TAL | E2 | 10 | 52 | SPEC-CORE-001, SPEC-CORE-002, SPEC-TER-001 |
 | [SPEC-TAL-002](taller/SPEC-TAL-002-diagnostico-presupuesto-autorizacion.md) | Diagnóstico, presupuesto y autorización | TAL (usa VEN e INV por contrato) | E2 | 6 | 34 | SPEC-CAT-001, SPEC-INV-001, SPEC-TAL-001, SPEC-VEN-001 |
@@ -50,6 +52,8 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 | SPEC-AUT-001 | Validación de la taxonomía para vehículo pesado (DP-08) |
 | SPEC-TAL-001 a 004 | Las diez preguntas al negocio de `01-discovery/analisis-taller.md` §9 |
 | SPEC-CORE-002 (aprobada) | Metas de respaldo y recuperación (DP-23): no bloquean la construcción; se necesitan antes de liberar |
+
+**V1-c, Aprobadas (DEC-238):** SPEC-CORE-003 y SPEC-CRM-002, con los datos del negocio «pendiente de dato» (SC-031).
 
 **SPEC-FIS-002** ([adaptador del proveedor de timbrado](administracion/SPEC-FIS-002-adaptador-de-timbrado.md)): **borrador** del 2026-12-04 (DEC-189, D-15 en DEC-204), pendiente de aprobación y de las respuestas del proveedor y del contador. No se programa.
 

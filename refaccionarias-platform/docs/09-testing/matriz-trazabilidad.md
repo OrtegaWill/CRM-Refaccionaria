@@ -28,7 +28,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CORE-014 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
 | FR-CORE-015 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
 | FR-CORE-016 | E1 | BR-CORE-005 | US-CORE-010 | SPEC-CORE-002 | CP-CORE-55 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
-| FR-CORE-017 | V1 | — | US-CORE-013 | SPEC-CORE-002 | CP-CORE-58 | planeado (V1; DEC-209, D17): en `main` solo existe la tabla `core_aviso`, sin rutas ni contrato | `database/migrations/core/0005` (tabla) |
+| FR-CORE-017 | V1 | — | US-CORE-013 | SPEC-CORE-003 | CP-CORE-58, AC-CORE-10, AC-CORE-11 | planeado (V1; DEC-209, D17): en `main` solo existe la tabla `core_aviso`, sin rutas ni contrato | `database/migrations/core/0005` (tabla) |
 | FR-CORE-018 | E1 | BR-CORE-001, BR-CORE-002 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-019 | V1 | — | US-SYN-014 | — | — | | |
 | FR-CORE-020 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
@@ -244,12 +244,12 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CRM-004 | E1 | BR-CRM-004 | US-TER-004 | SPEC-CRM-001 | CP-TER-52 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido); IT-172, IT-173 (historial de ventas); IT-216 (seguimiento por sucursal, DEC-209 H5) | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/`; secciones `ISeccionHistorialTercero` en CRM, VEN (cotizaciones, anticipos) y FIN |
 | FR-CRM-005 | E1 | BR-CRM-003 | US-CRM-003 | SPEC-CRM-001 | CP-CRM-02 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido); IT-070 (índice en `ven`) | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/`; `database/migrations/ven/0007` |
 | FR-CRM-006 | E2 | — | US-CRM-004 | SPEC-CRM-001, SPEC-TAL-005 | CP-CRM-51 | planeado (E2): sin código en `main` | |
-| FR-CRM-007 | V1 | — | US-CRM-013 | — | — | | |
-| FR-CRM-008 | V1 | BR-CRM-001 | US-CRM-010 | — | — | | |
-| FR-CRM-009 | V1 | BR-CRM-001 | US-CRM-010 | — | — | | |
-| FR-CRM-010 | V1 | BR-CRM-003 | US-CRM-011 | — | — | | |
-| FR-CRM-011 | V1 | — | US-CRM-011 | — | — | | |
-| FR-CRM-012 | V1 | — | US-CRM-012 | — | — | | |
+| FR-CRM-007 | V1 | — | US-CRM-013 | SPEC-CRM-002 | AC-CRM-08 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
+| FR-CRM-008 | V1 | BR-CRM-001 | US-CRM-010 | SPEC-CRM-002 | AC-CRM-04 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
+| FR-CRM-009 | V1 | BR-CRM-001 | US-CRM-010 | SPEC-CRM-002 | AC-CRM-04 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
+| FR-CRM-010 | V1 | BR-CRM-003 | US-CRM-011 | SPEC-CRM-002 | AC-CRM-05, AC-CRM-06 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
+| FR-CRM-011 | V1 | — | US-CRM-011 | SPEC-CRM-002 | AC-CRM-06 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
+| FR-CRM-012 | V1 | — | US-CRM-012 | SPEC-CRM-002 | AC-CRM-07 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
 | FR-CRM-013 | V2 | — | — | — | — | | |
 | FR-CRM-014 | E1 | BR-REP-001 | US-CRM-003, US-CRM-012 | SPEC-CRM-001 | CP-CRM-02 | IT-060 (servidor); IT-061, IT-078 (cliente y encendido). Solo los dos indicadores E1 | `Modulos/Crm/`; `database/migrations/crm/0001`; `aplicacion/src/app/crm/` |
 
@@ -264,7 +264,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 | FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 | FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001, SPEC-TAL-005 | CP-REP-54 | planeado (E2): sin código en `main` | |
-| FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | — | — | | |
+| FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | SPEC-CRM-002 | AC-CRM-06 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
 | FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
 | FR-REP-010 | FUT | — | — | — | — | | |
 | FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | — | — | | |

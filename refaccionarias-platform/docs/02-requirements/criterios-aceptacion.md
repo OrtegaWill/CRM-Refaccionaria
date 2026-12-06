@@ -89,6 +89,21 @@ Escenario: El administrador consulta el historial de accesos de un usuario
   Cuando un administrador de la empresa consulta su historial
   Entonces ve los dos registros, el más reciente primero, con resultado, motivo, sucursal, terminal y hora
   Y no ve ninguna contraseña ni token
+
+# AC-CORE-10 — FR-CORE-017, FR-CORE-022
+Escenario: Una tarea vencida llega a la bandeja una sola vez
+  Dada una tarea de CRM que vence y cuyo responsable tiene la aplicación abierta
+  Cuando la tarea programada de recordatorios se ejecuta dos veces el mismo día
+  Entonces el responsable ve un solo aviso en su bandeja
+  Y el contador de no leídos aumenta en uno
+
+# AC-CORE-11 — FR-CORE-017, BR-CORE-002
+Escenario: Un aviso a un rol lo ven todos los del rol y se marca leído por separado
+  Dado un aviso dirigido a un rol de una sucursal y dos usuarios activos con ese rol en ella
+  Cuando uno de ellos lo marca como leído
+  Entonces para ese usuario deja de contar como no leído
+  Y el otro usuario lo sigue viendo como no leído
+  Y un usuario de otra sucursal no lo ve
 ```
 
 ## 2. Terceros y catálogo
@@ -504,6 +519,37 @@ Escenario: El CRM funciona sin inventarios
   Dada una empresa con los módulos de terceros y CRM habilitados y sin inventarios
   Cuando un usuario registra una interacción y una tarea sobre un cliente
   Entonces ambas se guardan y se consultan sin error
+
+# AC-CRM-04 — FR-CRM-009, BR-CRM-001
+Escenario: El prospecto convertido conserva su historia
+  Dado un prospecto con interacciones y una oportunidad abierta
+  Cuando un vendedor lo convierte en cliente
+  Entonces el mismo tercero agrega el rol de cliente y no se crea otra ficha
+  Y las interacciones y la oportunidad siguen enlazadas a él
+
+# AC-CRM-05 — FR-CRM-010, BR-CRM-003
+Escenario: Perder una oportunidad exige motivo
+  Dada una oportunidad abierta
+  Cuando un vendedor la marca como perdida sin motivo
+  Entonces el sistema no la guarda como perdida y responde con el error de motivo requerido
+
+# AC-CRM-06 — FR-CRM-011, FR-CRM-010
+Escenario: El embudo suma por etapa
+  Dadas tres oportunidades abiertas en una etapa, dos con moneda MXN y una con otra moneda
+  Cuando el gerente abre el embudo
+  Entonces la etapa muestra el conteo y los totales por moneda, sin convertir entre monedas
+
+# AC-CRM-07 — FR-CRM-012
+Escenario: Un segmento devuelve los terceros esperados
+  Dado un segmento guardado con criterios de clasificación y zona
+  Cuando el gerente consulta sus terceros
+  Entonces la lista trae solo los terceros de la empresa que cumplen ambos criterios
+
+# AC-CRM-08 — FR-CRM-003, FR-CORE-017
+Escenario: Aviso por bandeja al vencer una tarea
+  Dada una tarea con fecha compromiso que vence hoy y un responsable asignado
+  Cuando se ejecuta la revisión diaria de tareas
+  Entonces el responsable recibe un aviso en su bandeja una sola vez por esa tarea y fecha
 ```
 
 ## 6. Taller
