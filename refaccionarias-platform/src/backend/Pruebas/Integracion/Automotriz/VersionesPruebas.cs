@@ -311,23 +311,28 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
 
         var vistas = new List<string>();
         using var parar = new CancellationTokenSource();
+        var primeraLectura = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var lector = Task.Run(
             async () =>
             {
                 while (!parar.IsCancellationRequested)
                 {
                     vistas.Add(await EfectivasAsync(e));
+                    primeraLectura.TrySetResult();
                 }
             });
-        await Task.Delay(300);
+
+        // Sin esperas fijas (F-4): se activa cuando el lector ya leyó una vez (si falla antes, su error sale aquí) y la lectura
+        // que prueba la versión nueva empieza después de responder la activación, tarde lo que tarde la que estaba en vuelo.
+        await await Task.WhenAny(primeraLectura.Task, lector);
         (await AccionAsync(e, admin, Id(v2), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
-        await Task.Delay(300);
         await parar.CancelAsync();
         await lector;
+        vistas.Add(await EfectivasAsync(e));
 
-        Assert.NotEmpty(vistas);
+        Assert.Equal(permitidas[0], vistas[0]);
         Assert.All(vistas, v => Assert.Contains(v, permitidas));
-        Assert.Contains(permitidas[1], vistas);
+        Assert.Equal(permitidas[1], vistas[^1]);
         Assert.Equal(1, await e.ContarAsync("aut_version_catalogo", "estado = 'activa'"));
     }
 

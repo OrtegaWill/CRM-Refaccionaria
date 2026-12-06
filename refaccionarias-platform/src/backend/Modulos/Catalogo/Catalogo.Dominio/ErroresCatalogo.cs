@@ -32,6 +32,7 @@ public static class ErroresCatalogo
     public const string CodigoListaClaveRepetida = "cat.lista.clave_repetida";
     public const string CodigoListaMonedaNoValida = "cat.lista.moneda_no_valida";
     public const string CodigoListaInactiva = "cat.lista.inactiva";
+    public const string CodigoListaImpuestoNoModificable = "cat.lista.impuesto_no_modificable";
 
     public const string CodigoPrecioNegativo = "cat.precio.negativo";
     public const string CodigoPrecioVigenciaPasado = "cat.precio.vigencia_en_el_pasado";
@@ -117,6 +118,13 @@ public static class ErroresCatalogo
 
     public static ErrorRegla ListaInactiva() =>
         new(CodigoListaInactiva, "La lista de precios no existe o está inactiva.", [new DetalleError("listaPrecioId", "Está inactiva.")]);
+
+    /// <summary>
+    /// La lista con precios no cambia de forma: <c>cat_precio</c> no la guarda y cambiarla reinterpretaría también los precios pasados
+    /// (SPEC-CAT-001 §6.1, BR-CAT-007). Para la otra forma se crea otra lista.
+    /// </summary>
+    public static ErrorRegla ListaImpuestoNoModificable() =>
+        new(CodigoListaImpuestoNoModificable, "La lista ya tiene precios: no cambia si incluyen impuesto (BR-CAT-007). Cree otra lista.", [new DetalleError("impuestoIncluido", "No se puede cambiar.")]);
 
     public static ErrorRegla PrecioNegativo(string campo = "importe") =>
         new(CodigoPrecioNegativo, "Un precio no puede ser negativo (SPEC-CAT-001 §7).", [new DetalleError(campo, "No puede ser negativo.")]);

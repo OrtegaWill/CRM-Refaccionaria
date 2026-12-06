@@ -21,9 +21,11 @@ No usa a otro módulo de negocio.
 `cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
 
 ## Orden de bloqueos
-La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
+La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, primero la lista compartida (`FOR SHARE`) y después el precio: así lo hacen el alta, el cambio masivo y la importación (que toma las listas que cita su archivo antes de validar y las retiene hasta confirmar), y esperan un cambio de forma en curso para juzgar con la que quede (IT-343). Cancelar bloquea solo el precio (`FOR UPDATE OF p`): no pide la lista. Bitácora y evento al final. Al cambiar el sustituto, después de la fila editada se bloquea cada eslabón de la cadena (IT-334): dos ediciones que cerrarían un ciclo caen en bloqueo mutuo y el reintento (el del filtro de idempotencia o, sin clave, el de `EditarAsync`) rechaza la perdedora. Esa lectura no se vuelve a hacer sin `FOR UPDATE`.
 
 ## Trampas
+- El costo de referencia es sin impuesto: costo y margen mínimo se comparan contra el precio sin impuesto (`PrecioNeto`, con las tasas activas del concepto) en el alta de precio, el cambio masivo y la importación (IT-343).
+- Una lista con precios (también cancelados) no cambia `impuestoIncluido`: 422 `cat.lista.impuesto_no_modificable`; se crea otra lista (IT-343).
 - Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
 - Cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 - El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
