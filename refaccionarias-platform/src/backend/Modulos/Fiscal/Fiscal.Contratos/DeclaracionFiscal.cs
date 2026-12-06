@@ -86,18 +86,19 @@ public static class DeclaracionFiscal
     private const string Vendedor = "Vendedor";
     private const string Cajero = "Cajero";
     private const string Administrativo = "Administrativo";
+    private const string Asesor = "Asesor de servicio";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ven"],
         Permisos:
         [
-            new(PermisosDeFiscal.FacturaEmitir, "Facturar una venta y capturar los datos fiscales del receptor", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo]),
+            new(PermisosDeFiscal.FacturaEmitir, "Facturar una venta y capturar los datos fiscales del receptor", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo, Asesor]),
             new(PermisosDeFiscal.FacturaCancelar, "Cancelar o sustituir una factura, hasta el límite por importe del rol", AdmiteLimite: true, RolesSemilla: [Administrador, GerenteConLimite, Administrativo]),
             new(PermisosDeFiscal.GlobalEmitir, "Emitir la factura global del periodo", RolesSemilla: [Administrador, Administrativo]),
             new(PermisosDeFiscal.EmisorAdministrar, "Administrar el emisor, el certificado de sello y las credenciales del proveedor", ExigeAlcanceDeEmpresa: true, RolesSemilla: [Administrador]),
             new(PermisosDeFiscal.ClaveAdministrar, "Administrar las claves del SAT por concepto y categoría y las correspondencias de unidades, impuestos y formas de pago", RolesSemilla: [Administrador, Administrativo]),
-            new(PermisosDeFiscal.ComprobanteConsultar, "Consultar y descargar comprobantes fiscales", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo]),
+            new(PermisosDeFiscal.ComprobanteConsultar, "Consultar y descargar comprobantes fiscales", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Cajero, Administrativo, Asesor]),
         ]);
 }
 

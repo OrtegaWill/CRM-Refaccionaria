@@ -1,0 +1,29 @@
+using Plataforma.Taller.Contratos;
+using Xunit;
+
+namespace Plataforma.Pruebas.Unitarias.Taller;
+
+/// <summary>SPEC-TAL-001 §6.1 puntos 2 y 3, <c>permisos.md</c> §3.4 y <c>catalogo-api.md</c> §7: lo que declara el módulo, con literales de la prueba.</summary>
+public sealed class DeclaracionDeTallerPruebas
+{
+    [Fact]
+    public void SPEC_TAL_001_el_modulo_se_llama_tal_y_depende_de_ter_cat_y_ven()
+    {
+        Assert.Equal("tal", DeclaracionTaller.Declaracion.Codigo);
+        Assert.Equal(["ter", "cat", "ven"], DeclaracionTaller.Declaracion.Dependencias);
+        Assert.Equal(["aut", "inv"], IntegracionesOpcionalesDeTaller.SiFalta.Keys.Order(StringComparer.Ordinal));
+        Assert.All(IntegracionesOpcionalesDeTaller.SiFalta.Values, v => Assert.False(string.IsNullOrWhiteSpace(v)));
+    }
+
+    [Fact]
+    public void NFR_PRO_04_solo_tal_orden_evento_es_de_solo_insercion_y_el_borrador_es_lo_unico_que_se_borra()
+    {
+        var tablas = TablasDeTaller.Declaracion.Tablas.ToDictionary(t => t.Nombre);
+
+        Assert.Equal(
+            ["tal_cita", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento", "tal_pertenencia", "tal_recepcion", "tal_recepcion_borrador", "tal_recepcion_campo", "tal_verificacion_respuesta"],
+            tablas.Keys.Order(StringComparer.Ordinal));
+        Assert.Equal(Plataforma.Compartido.Datos.OperacionesDeTabla.Leer | Plataforma.Compartido.Datos.OperacionesDeTabla.Insertar, tablas["tal_orden_evento"].Operaciones);
+        Assert.Equal(["tal_recepcion_borrador"], tablas.Values.Where(t => (t.Operaciones & Plataforma.Compartido.Datos.OperacionesDeTabla.Borrar) != 0).Select(t => t.Nombre));
+    }
+}

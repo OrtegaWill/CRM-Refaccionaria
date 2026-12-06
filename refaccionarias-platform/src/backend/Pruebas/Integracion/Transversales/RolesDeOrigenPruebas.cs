@@ -15,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Transversales;
 public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly string[] Roles =
-        ["Administrativo", "Administrador de empresa", "Almacenista", "Cajero", "Comprador", "Dirección (consulta)", "Gerente de sucursal", "Supervisor", "Vendedor"];
+        ["Administrativo", "Administrador de empresa", "Almacenista", "Asesor de servicio", "Cajero", "Comprador", "Dirección (consulta)", "Gerente de sucursal", "Jefe de taller", "Mecánico", "Supervisor", "Vendedor"];
 
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
 
@@ -51,6 +51,53 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         {
             Assert.Equal(1, await e.ContarAsync("core_rol", $"es_semilla = 1 AND nombre = '{rol}'"));
         }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT388_6_los_roles_de_taller_traen_exactamente_lo_que_dice_la_matriz_y_los_limites_sin_cifra_nacen_en_cero()
+    {
+        using var e = await EscenarioAsync();
+        // Literales de permisos.md §3.3 y §3.4 (columnas AS, JT y ME); «=0» es «L» sin cifra (DEC-159). Escritos a mano (L4).
+        var esperado = new Dictionary<string, string[]>
+        {
+            ["Asesor de servicio"] =
+            [
+                "cat.producto.consultar", "crm.actividad.registrar", "fis.comprobante.consultar", "fis.factura.emitir", "inv.existencia.consultar", "tal.cita.administrar", "tal.garantia.registrar",
+                "tal.importe.consultar", "tal.orden.abrir", "tal.orden.cancelar=0", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
+                "tal.presupuesto.registrar_autorizacion", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.tercero.crear", "ter.tercero.editar_contacto", "ter.unidad.administrar",
+                "ven.cotizacion.crear", "ven.descuento.manual=0",
+            ],
+            ["Jefe de taller"] =
+            [
+                "cat.producto.consultar", "crm.actividad.consultar_todas", "crm.actividad.registrar", "inv.existencia.consultar", "tal.actividad.registrar", "tal.asignacion.administrar", "tal.calidad.liberar",
+                "tal.cita.administrar", "tal.diagnostico.registrar", "tal.garantia.registrar", "tal.importe.consultar", "tal.mano_obra.precio_bajo_minimo.autorizar=0", "tal.orden.abrir",
+                "tal.orden.cancelacion.autorizar", "tal.orden.cancelar", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
+                "tal.presupuesto.registrar_autorizacion", "tal.refaccion.devolver", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.unidad.administrar",
+            ],
+            ["Mecánico"] = ["cat.producto.consultar", "inv.existencia.consultar", "tal.actividad.registrar", "tal.diagnostico.registrar", "tal.orden.consultar", "tal.refaccion.solicitar"],
+        };
+
+        foreach (var (rol, permisos) in esperado)
+        {
+            Assert.Equal(1, await e.ContarAsync("core_rol", $"es_semilla = 1 AND empresa_id IS NULL AND nombre = '{rol}'"));
+            var reales = new List<string>();
+            foreach (var codigo in permisos.Select(p => p.Split('=')[0]))
+            {
+                var limite = await LimiteAsync(e, rol, codigo);
+                Assert.True(limite is not null, $"{rol} debe traer {codigo}.");
+                reales.Add(codigo + (limite is "0.0000" ? "=0" : string.Empty));
+            }
+
+            Assert.Equal(permisos.Order(StringComparer.Ordinal), reales.Order(StringComparer.Ordinal));
+            // Y nada más: la cuenta de permisos del rol es la de la lista.
+            Assert.Equal(permisos.Length, await e.ContarAsync(
+                "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", $"r.es_semilla = 1 AND r.nombre = '{rol}'"));
+        }
+
+        // El mecánico no ve todas las órdenes ni importes (mutación: dárselo).
+        Assert.Equal(0, await e.ContarAsync(
+            "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
+            "r.es_semilla = 1 AND r.nombre = 'Mecánico' AND p.codigo IN ('tal.orden.consultar_todas', 'tal.importe.consultar')"));
     }
 
     [Fact(Timeout = 240_000)]

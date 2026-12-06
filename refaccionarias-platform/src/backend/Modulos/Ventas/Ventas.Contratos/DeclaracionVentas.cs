@@ -76,16 +76,18 @@ public static class DeclaracionVentas
     private const string Vendedor0 = "Vendedor=0";
     private const string Cajero = "Cajero";
     private const string Cajero0 = "Cajero=0";
+    private const string Asesor = "Asesor de servicio";
+    private const string Asesor0 = "Asesor de servicio=0";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ter", "cat"],
         Permisos:
         [
-            new(PermisosDeVentas.CotizacionCrear, "Crear, corregir y cerrar cotizaciones; calcular precios para cotizar", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor]),
+            new(PermisosDeVentas.CotizacionCrear, "Crear, corregir y cerrar cotizaciones; calcular precios para cotizar", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Asesor]),
             new(PermisosDeVentas.CotizacionConsultarTodas, "Ver las cotizaciones de todos los vendedores de la sucursal", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
             new(PermisosDeVentas.VentaCrear, "Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
-            new(PermisosDeVentas.DescuentoManual, "Dar un descuento a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente0, Supervisor0, Vendedor0, Cajero0]),
+            new(PermisosDeVentas.DescuentoManual, "Dar un descuento a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente0, Supervisor0, Vendedor0, Cajero0, Asesor0]),
             new(PermisosDeVentas.DescuentoAutorizar, "Autorizar un descuento a mano sobre el límite de otra persona", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor0]),
             new(PermisosDeVentas.PrecioModificar, "Cambiar un precio a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente0, Supervisor0]),
             new(PermisosDeVentas.PrecioAutorizar, "Autorizar un precio a mano sobre el límite de otra persona (en porcentaje)", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor0]),

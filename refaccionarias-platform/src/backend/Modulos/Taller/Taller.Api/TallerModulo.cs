@@ -1,0 +1,34 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Automotriz.Contratos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Inventarios.Contratos;
+using Plataforma.Taller.Aplicacion;
+using Plataforma.Taller.Contratos;
+
+namespace Plataforma.Taller.Api;
+
+/// <summary>
+/// Entrada del módulo TAL para el anfitrión (SPEC-TAL-001; IT-388 lo deja registrado y sin rutas). Las iteraciones de TAL agregan sus rutas en esta carpeta
+/// (un archivo <c>RutasDeX</c> por grupo y una línea en <see cref="MapearRutas"/>), sus servicios en <see cref="RegistrarServicios"/> y sus migraciones en
+/// <c>database/migrations/tal</c>.
+/// </summary>
+public sealed class TallerModulo : IModulo
+{
+    public ModuloDeclaracion Declaracion => DeclaracionTaller.Declaracion;
+
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+
+        // Integraciones opcionales (arquitectura-modular §4): INV y AUT pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeTaller.
+        servicios.AgregarIntegracionOpcional<IExistencias>("inv");
+        servicios.AgregarIntegracionOpcional<ICompatibilidad>("aut");
+    }
+
+    public void MapearRutas(IEndpointRouteBuilder grupo)
+    {
+        ArgumentNullException.ThrowIfNull(grupo);
+    }
+}

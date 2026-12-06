@@ -4,6 +4,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Terceros.Contratos;
@@ -13,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// El canal comprueba que el tipo de la PC admita el módulo de la ruta (BR-SYN-003, SC-011, DEC-095, DEC-112 punto 6; IT-026, criterios 1 a 3).
-/// Los módulos que cada tipo admite están en <see cref="Admitidos"/>, con los literales de DEC-095 y DEC-124 (syn/0001 y syn/0003): si cambia
+/// Los módulos que cada tipo admite están en <see cref="Admitidos"/>, con los literales de DEC-095 y DEC-124 (syn/0001, syn/0003 y syn/0010): si cambia
 /// qué tipos admiten clientes (TER) y catálogo (CAT), se cambia esa tabla y una migración nueva. Datos ficticios.
 /// </summary>
 public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -23,11 +25,11 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
     /// <summary>Módulos de negocio que admite cada tipo (DEC-095 y DEC-124; <c>*</c> = todos). CORE y SYN se admiten siempre y no van aquí.</summary>
     private static readonly Dictionary<string, string[]> Admitidos = new()
     {
-        ["caja"] = ["ven", "pos", "ter", "cat"],
+        ["caja"] = ["ven", "pos", "ter", "cat", "tal"],
         ["mostrador"] = ["ven", "cat", "inv", "ter"],
-        ["almacen"] = ["inv", "com", "cat", "ter"],
+        ["almacen"] = ["inv", "com", "cat", "ter", "tal"],
         ["administracion"] = ["*"],
-        ["taller"] = ["tal"],
+        ["taller"] = ["tal", "ter", "cat", "aut"],
     };
 
     /// <summary>Una ruta de lectura de cada módulo existente: CORE, SYN, TER y CAT.</summary>
@@ -37,9 +39,10 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
         ("syn", "/api/v1/syn/estado"),
         ("ter", "/api/v1/ter/unidades"),
         ("cat", "/api/v1/cat/conceptos"),
+        ("inv", "/api/v1/inv/almacenes"),
     ];
 
-    private static readonly string[] PermisosDelUsuario = [PermisosDeTerceros.TerceroConsultar, PermisosDeCatalogo.ProductoConsultar, PermisosDeCatalogo.ProductoAdministrar];
+    private static readonly string[] PermisosDelUsuario = [PermisosDeTerceros.TerceroConsultar, PermisosDeCatalogo.ProductoConsultar, PermisosDeCatalogo.ProductoAdministrar, PermisosDeInventarios.ExistenciaConsultar, PermisosDeCore.SucursalAdministrar];
 
     private static bool Admite(string tipo, string modulo) =>
         modulo is "core" or "syn" || Admitidos[tipo].Contains("*") || Admitidos[tipo].Contains(modulo);
@@ -89,20 +92,20 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
         using var e = await EscenarioAsync();
         var (taller, accesoTaller) = await PcConSesionAsync(e, "taller", "taller");
         var (admin, accesoAdmin) = await PcConSesionAsync(e, "administracion", "admin");
-        var cuerpo = new { clave = "PZA", nombre = "Pieza" };
+        var cuerpo = new { clave = "ALM", nombre = "Almacén", tipo = "vendible" };
         var antes = await e.ContarAsync("core_idempotencia");
 
-        var rechazada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/cat/unidades", accesoTaller, cuerpo, taller.Id.ToString(), ("Idempotency-Key", "clave-1"));
+        var rechazada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/inv/almacenes", accesoTaller, cuerpo, taller.Id.ToString(), ("Idempotency-Key", "clave-1"));
 
         Assert.Equal(HttpStatusCode.Forbidden, rechazada.Estado);
         Assert.Equal(CodigoNoAdmitido, rechazada.Codigo);
-        Assert.Equal(0, await e.ContarAsync("cat_unidad_medida"));
+        Assert.Equal(0, await e.ContarAsync("inv_almacen"));
         Assert.Equal(antes, await e.ContarAsync("core_idempotencia"));
 
         // La misma clave y el mismo cuerpo desde una PC que sí admite el módulo se ejecutan: la clave no se había consumido.
-        var aceptada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/cat/unidades", accesoAdmin, cuerpo, admin.Id.ToString(), ("Idempotency-Key", "clave-1"));
+        var aceptada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/inv/almacenes", accesoAdmin, cuerpo, admin.Id.ToString(), ("Idempotency-Key", "clave-1"));
         Assert.Equal(HttpStatusCode.Created, aceptada.Estado);
-        Assert.Equal(1, await e.ContarAsync("cat_unidad_medida"));
+        Assert.Equal(1, await e.ContarAsync("inv_almacen"));
         Assert.Equal(antes + 1, await e.ContarAsync("core_idempotencia"));
     }
 
@@ -119,9 +122,9 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
         var (conPermisoEnCaja, _) = await e.SesionConPcAsync("con-permiso", caja);
 
         // Tipo que sí admite el módulo, pero sin el permiso del usuario: lo niega el permiso.
-        var porPermiso = await e.ConPcAsync(HttpMethod.Get, "/api/v1/cat/conceptos", sinPermisoEnAdmin, admin);
+        var porPermiso = await e.ConPcAsync(HttpMethod.Get, "/api/v1/inv/almacenes", sinPermisoEnAdmin, admin);
         // Permiso del usuario, pero tipo que no admite el módulo: lo niega el tipo.
-        var porTipo = await e.ConPcAsync(HttpMethod.Get, "/api/v1/cat/conceptos", conPermisoEnCaja, caja);
+        var porTipo = await e.ConPcAsync(HttpMethod.Get, "/api/v1/inv/almacenes", conPermisoEnCaja, caja);
 
         Assert.Equal(HttpStatusCode.Forbidden, porPermiso.Estado);
         Assert.Equal("core.permiso.denegado", porPermiso.Codigo);
