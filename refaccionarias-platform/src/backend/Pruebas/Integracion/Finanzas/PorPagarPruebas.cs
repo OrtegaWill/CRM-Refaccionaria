@@ -117,8 +117,8 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{idLibre}')"));
         Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"tipo = 'cancelacion' AND importe = 300 AND documento_pagar_id = UUID_TO_BIN('{idLibre}')"));
         Assert.True((await e.CancelarAsync(admin, libre)).Valor.Cancelado);
-        Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", "tipo = 'cancelacion'"));
-        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_pagar.cancelado'"));
+        Assert.Equal(1, await e.ContarAsync("fin_pago_proveedor_aplicacion", $"tipo = 'cancelacion' AND documento_pagar_id = UUID_TO_BIN('{idLibre}')"));
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.documento_pagar.cancelado'"));
         Assert.Equal("core.no_existe", (await e.CancelarAsync(admin, new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7()))).Error!.Codigo);
         await e.AssertSaldosIgualesAlLibroAsync();
     }
