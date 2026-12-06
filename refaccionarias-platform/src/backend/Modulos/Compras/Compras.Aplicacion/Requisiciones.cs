@@ -53,15 +53,24 @@ public sealed class AdministrarRequisiciones(
         await permisos.TieneAsync(PermisosDeCompras.RequisicionRegistrar, ct) || await permisos.TieneAsync(PermisosDeCompras.CompraRegistrar, ct);
 
     /// <summary>
-    /// Lo que las órdenes de compra no canceladas ya atienden, por línea de requisición. La tabla de órdenes nace en C3 (com/0005): hasta entonces nada atiende una requisición y devuelve vacío.
-    /// C3 completa este único método (Σ cantidades de <c>com_orden_linea</c> con <c>requisicion_linea_id</c> de órdenes no canceladas) y las rutas, el estado y los filtros siguen igual.
+    /// Lo que las órdenes de compra no canceladas ya atienden, por línea de requisición (SPEC-COM-002 §5.1, IT-404): Σ cantidades de <c>com_orden_linea</c> que la citan, de órdenes que no estén
+    /// <c>cancelada</c> (un borrador cuenta: ya está pedida). Atender de más no se impide; el pendiente nunca baja de cero.
     /// </summary>
-    private static Task<IReadOnlyDictionary<Guid, decimal>> LoAtendidoAsync(SesionActual sesion, IReadOnlyCollection<Guid> requisicionIds, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<Guid, decimal>> LoAtendidoAsync(SesionActual sesion, IReadOnlyCollection<Guid> requisicionIds, CancellationToken ct)
     {
-        _ = sesion;
-        _ = requisicionIds;
-        _ = ct;
-        return Task.FromResult<IReadOnlyDictionary<Guid, decimal>>(new Dictionary<Guid, decimal>());
+        if (requisicionIds.Count == 0)
+        {
+            return new Dictionary<Guid, decimal>();
+        }
+
+        var parametros = new List<(string, object?)> { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId) };
+        parametros.AddRange(requisicionIds.Select((id, i) => ("@r" + i, (object?)id)));
+        var filas = await sql.ListarAsync(
+            "SELECT ol.requisicion_linea_id, SUM(ol.cantidad) FROM com_orden_linea ol JOIN com_orden o ON o.id = ol.orden_id JOIN com_requisicion_linea rl ON rl.id = ol.requisicion_linea_id "
+            + "WHERE ol.empresa_id = @e AND ol.sucursal_id = @s AND o.empresa_id = @e AND o.sucursal_id = @s AND rl.empresa_id = @e AND rl.sucursal_id = @s AND o.estado <> 'cancelada' AND rl.requisicion_id IN ("
+            + Utiles.Parametros("@r", requisicionIds.Count) + ") GROUP BY ol.requisicion_linea_id",
+            l => (Linea: l.GetGuid(0), Cantidad: l.GetDecimal(1)), ct, [.. parametros]);
+        return filas.ToDictionary(f => f.Linea, f => f.Cantidad);
     }
 
     // ---- lecturas ----
@@ -131,7 +140,11 @@ public sealed class AdministrarRequisiciones(
         var where = " WHERE r.empresa_id = @e AND r.sucursal_id = @s";
         var parametros = new List<(string, object?)> { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId) };
 
-        // El estado de acción se filtra en SQL; los derivados dependen de lo atendido (C3). Hasta que existan órdenes, nada está en atención ni atendido.
+        // Lo atendido de cada línea, en SQL: las órdenes no canceladas que la citan (el mismo criterio que LoAtendidoAsync). Atendida: ninguna línea con pendiente; en atención: algo atendido sin estar atendida.
+        const string Atendido =
+            "COALESCE((SELECT SUM(ol.cantidad) FROM com_orden_linea ol JOIN com_orden o ON o.id = ol.orden_id WHERE ol.requisicion_linea_id = x.id AND o.estado <> 'cancelada' AND o.empresa_id = @e AND o.sucursal_id = @s), 0)";
+        const string ConPendiente = "EXISTS (SELECT 1 FROM com_requisicion_linea x WHERE x.requisicion_id = r.id AND x.cantidad > " + Atendido + ")";
+        const string ConAtendido = "EXISTS (SELECT 1 FROM com_requisicion_linea x WHERE x.requisicion_id = r.id AND " + Atendido + " > 0)";
         switch (filtro.Estado)
         {
             case ReglasDeRequisicion.Cancelada or ReglasDeRequisicion.Rechazada:
@@ -139,16 +152,19 @@ public sealed class AdministrarRequisiciones(
                 parametros.Add(("@est", filtro.Estado));
                 break;
             case ReglasDeRequisicion.Registrada:
-                where += " AND r.estado_accion IS NULL";
+                where += " AND r.estado_accion IS NULL AND NOT " + ConAtendido;
                 break;
-            case ReglasDeRequisicion.EnAtencion or ReglasDeRequisicion.Atendida:
-                where += " AND 1 = 0";
+            case ReglasDeRequisicion.EnAtencion:
+                where += " AND r.estado_accion IS NULL AND " + ConAtendido + " AND " + ConPendiente;
+                break;
+            case ReglasDeRequisicion.Atendida:
+                where += " AND r.estado_accion IS NULL AND NOT " + ConPendiente;
                 break;
         }
 
         if (filtro.Pendientes)
         {
-            where += " AND r.estado_accion IS NULL";
+            where += " AND r.estado_accion IS NULL AND " + ConPendiente;
         }
 
         if (filtro.ConceptoId is { } con)

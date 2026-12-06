@@ -130,6 +130,7 @@ public sealed class FoliosDeCompras(IFolios folios)
     public const string Recepcion = "com.recepcion";
     public const string Devolucion = "com.devolucion";
     public const string Requisicion = "com.requisicion";
+    public const string Orden = "com.orden";
 
     public Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion) =>
         folios.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);

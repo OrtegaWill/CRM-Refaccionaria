@@ -4,7 +4,7 @@ namespace Plataforma.Compras.Contratos;
 
 /// <summary>
 /// Permisos que declara COM (SPEC-COM-001 §5.1; <c>permisos.md</c> §3). <c>cat.costo.consultar</c> y <c>cat.producto.administrar</c> son de CAT. <c>com.compra.autorizar</c>
-/// es de órdenes por monto (V1, BR-COM-004) y no se declara todavía.
+/// es de órdenes por monto (V1, BR-COM-004; IT-404).
 /// </summary>
 public static class PermisosDeCompras
 {
@@ -20,6 +20,12 @@ public static class PermisosDeCompras
 
     /// <summary>Pedir mercancía (requisición, SPEC-COM-002 §5.1, T6). Los roles que la llevan los fija el negocio (DN-25); la semilla de roles es de otra iteración.</summary>
     public const string RequisicionRegistrar = "com.requisicion.registrar";
+
+    /// <summary>
+    /// Confirmar una orden de compra hasta el límite del rol y autorizar la de otra persona sobre el suyo (BR-COM-004, SPEC-COM-002 §5.3). El límite es un importe sin impuestos (DN-03).
+    /// Los límites de cada rol son datos del negocio (DN-02): la semilla no inventa ninguno (Administrador sin tope, Gerente con 0).
+    /// </summary>
+    public const string CompraAutorizar = "com.compra.autorizar";
 }
 
 /// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). Nombres finales de DEC-139 (<c>catalogo-api.md</c> §7); no tienen evento los productos por proveedor.</summary>
@@ -38,6 +44,12 @@ public static class EventosDeCompras
     public const string RequisicionRechazada = "com.requisicion.rechazada";
     public const string CotizacionProveedorRegistrada = "com.cotizacion_proveedor.registrada";
     public const string CotizacionProveedorDescartada = "com.cotizacion_proveedor.descartada";
+    public const string OrdenRegistrada = "com.orden.registrada";
+    public const string OrdenActualizada = "com.orden.actualizada";
+    public const string OrdenAutorizada = "com.orden.autorizada";
+    public const string OrdenEnviada = "com.orden.enviada";
+    public const string OrdenCancelada = "com.orden.cancelada";
+    public const string OrdenCerrada = "com.orden.cerrada";
 }
 
 /// <summary>
@@ -65,6 +77,7 @@ public static class DeclaracionCompras
             new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
             new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
             new(PermisosDeCompras.RequisicionRegistrar, "Registrar y consultar requisiciones de compra", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCompras.CompraAutorizar, "Confirmar órdenes de compra hasta el límite del rol y autorizar las que lo pasan", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente + "=0"]),
         ]);
 }
 

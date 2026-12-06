@@ -31,14 +31,15 @@ public sealed record LineaDeCompraDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Importe, Guid? ProductoProveedorId);
 
 public sealed record CompraDto(
-    Guid Id, string Folio, string Estado, ProveedorDto Proveedor, string DocumentoProveedor, string? FechaDocumento, Guid? AlmacenId, string? Observaciones, string Moneda, IReadOnlyList<LineaDeCompraDto> Lineas,
+    Guid Id, string Folio, string Estado, ProveedorDto Proveedor, string? DocumentoProveedor, string? FechaDocumento, Guid? AlmacenId, string? Observaciones, string Moneda, IReadOnlyList<LineaDeCompraDto> Lineas,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ImporteTotal, int Version, PersonaDto CreadoPor, DateTimeOffset CreadoEn,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RecepcionDto? Recepcion = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DanadosDestino = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? DanadosDestino = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? OrdenId = null);
 
 internal sealed record CompraFila(
-    Guid Id, string Folio, Guid ProveedorId, string DocumentoProveedor, DateOnly? FechaDocumento, Guid? AlmacenId, string Estado, decimal ImporteTotal, string Moneda, string? Observaciones, string Huella, int Version,
-    Guid CreadoPor, DateTimeOffset CreadoEn);
+    Guid Id, string Folio, Guid ProveedorId, string? DocumentoProveedor, DateOnly? FechaDocumento, Guid? AlmacenId, string Estado, decimal ImporteTotal, string Moneda, string? Observaciones, string Huella, int Version,
+    Guid CreadoPor, DateTimeOffset CreadoEn, Guid? OrdenId = null);
 
 internal sealed record HuellaDeFila(Guid Id, string Huella);
 
@@ -53,11 +54,11 @@ internal sealed record LineaDeCompraFila(Guid Id, int Orden, Guid ConceptoId, de
 internal static class ConsultasDeCompra
 {
     public const string Seleccion =
-        "SELECT id, folio, proveedor_id, documento_proveedor, fecha_documento, almacen_id, estado, importe_total, moneda, observaciones, huella, version, creado_por, creado_en FROM com_compra c ";
+        "SELECT id, folio, proveedor_id, documento_proveedor, fecha_documento, almacen_id, estado, importe_total, moneda, observaciones, huella, version, creado_por, creado_en, orden_id FROM com_compra c ";
 
     public static CompraFila Mapa(DbDataReader l) =>
-        new(l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetString(3), l.IsDBNull(4) ? null : DateOnly.FromDateTime(l.GetDateTime(4)), Lectura.GuidONulo(l, 5), l.GetString(6), l.GetDecimal(7), l.GetString(8),
-            Lectura.TextoONulo(l, 9), l.GetString(10), l.GetInt32(11), l.GetGuid(12), ComandosSql.Fecha(l, 13));
+        new(l.GetGuid(0), l.GetString(1), l.GetGuid(2), Lectura.TextoONulo(l, 3), l.IsDBNull(4) ? null : DateOnly.FromDateTime(l.GetDateTime(4)), Lectura.GuidONulo(l, 5), l.GetString(6), l.GetDecimal(7), l.GetString(8),
+            Lectura.TextoONulo(l, 9), l.GetString(10), l.GetInt32(11), l.GetGuid(12), ComandosSql.Fecha(l, 13), Lectura.GuidONulo(l, 14));
 
     /// <summary>La fila de la compra con <c>FOR UPDATE</c>: el primer bloqueo de toda operación sobre ella. Nulo si no existe en la empresa y la sucursal de la sesión.</summary>
     public static Task<CompraFila?> BloquearAsync(ComandosSql sql, SesionActual sesion, Guid id, CancellationToken ct) =>
@@ -126,7 +127,7 @@ public sealed class AdministrarCompras(
                         l.Linea.Id, l.Linea.ConceptoId, c.Codigo, c.Nombre, new UnidadDto(c.UnidadMedidaId, c.UnidadClave, c.UnidadNombre), l.Linea.Cantidad, r?.Recibida ?? 0m, r?.Danada ?? 0m,
                         ReglasDeCompra.Pendiente(l.Linea.Cantidad, r?.Recibida ?? 0m), verCosto ? l.Linea.Costo : null, verCosto ? l.Linea.Importe : null, l.Linea.ProductoProveedorId);
                 })],
-                verCosto ? f.ImporteTotal : null, f.Version, Utiles.Persona(personas, f.CreadoPor), f.CreadoEn)),
+                verCosto ? f.ImporteTotal : null, f.Version, Utiles.Persona(personas, f.CreadoPor), f.CreadoEn, OrdenId: f.OrdenId)),
         ];
     }
 
@@ -555,6 +556,12 @@ public sealed class AdministrarCompras(
                     return Resultado.Fallo<CompraDto>(ErroresCompras.NoExiste());
                 }
 
+                // RP-COM-03: la compra de una orden no se edita por esta ruta; se cambia la orden antes de enviarla.
+                if (compra.OrdenId is { } deOrden)
+                {
+                    return Resultado.Fallo<CompraDto>(ErroresCompras.CompraDeOrden(deOrden));
+                }
+
                 var proveedorId = campos.Contains("proveedorId") && datos.ProveedorId is { } pv ? Validacion.Identificador("proveedorId", pv, errores) : compra.ProveedorId;
                 var documento = campos.Contains("documentoProveedor") && datos.DocumentoProveedor is not null ? Validacion.Texto("documentoProveedor", datos.DocumentoProveedor, 50, errores) : compra.DocumentoProveedor;
                 var fecha = campos.Contains("fechaDocumento") ? Fecha("fechaDocumento", datos.FechaDocumento, errores) : compra.FechaDocumento;
@@ -689,12 +696,19 @@ public sealed class AdministrarCompras(
     // ---- cancelar y cerrar ----
 
     public Task<Resultado<CompraDto>> CancelarAsync(SesionActual sesion, Guid id, AccionDeCompra datos, CancellationToken cancelacion) =>
-        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cancelada, cancelacion);
+        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cancelada, false, cancelacion);
 
     public Task<Resultado<CompraDto>> CerrarAsync(SesionActual sesion, Guid id, AccionDeCompra datos, CancellationToken cancelacion) =>
-        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cerrada, cancelacion);
+        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cerrada, false, cancelacion);
 
-    private Task<Resultado<CompraDto>> CambiarEstadoAsync(SesionActual sesion, Guid id, AccionDeCompra datos, string nuevo, CancellationToken cancelacion)
+    /// <summary>Cancelar o cerrar la compra de una orden: solo lo hace la orden, dentro de su misma transacción (SPEC-COM-002 §5.3). Por la ruta de compras se niega (<c>com.compra.de_orden</c>).</summary>
+    internal Task<Resultado<CompraDto>> CancelarDeOrdenAsync(SesionActual sesion, Guid id, AccionDeCompra datos, CancellationToken cancelacion) =>
+        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cancelada, true, cancelacion);
+
+    internal Task<Resultado<CompraDto>> CerrarDeOrdenAsync(SesionActual sesion, Guid id, AccionDeCompra datos, CancellationToken cancelacion) =>
+        CambiarEstadoAsync(sesion, id, datos, ReglasDeCompra.Cerrada, true, cancelacion);
+
+    private Task<Resultado<CompraDto>> CambiarEstadoAsync(SesionActual sesion, Guid id, AccionDeCompra datos, string nuevo, bool deLaOrden, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
@@ -718,6 +732,11 @@ public sealed class AdministrarCompras(
                 if (compra is null)
                 {
                     return Resultado.Fallo<CompraDto>(ErroresCompras.NoExiste());
+                }
+
+                if (compra.OrdenId is { } deOrden && !deLaOrden)
+                {
+                    return Resultado.Fallo<CompraDto>(ErroresCompras.CompraDeOrden(deOrden));
                 }
 
                 if (compra.Version != datos.Version)
