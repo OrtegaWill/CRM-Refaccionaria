@@ -409,7 +409,7 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     expect(m.el.querySelector('[data-error-aceptacion]')?.textContent).toContain('firme de nuevo');
   });
 
-  it('la firma tiene alternativa por teclado: el segmentado cambia de forma con flechas y el motivo se registra sin lienzo', async () => {
+  it('la firma tiene alternativa sin lienzo: «Hoja firmada» abre el campo de archivo y el motivo habilita «Continuar sin firma»', async () => {
     const m = await montar();
     await hastaRevisar(m);
     boton(m.el, 'Abrir orden')!.click();
