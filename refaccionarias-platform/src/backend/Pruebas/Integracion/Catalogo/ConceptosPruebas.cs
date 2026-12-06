@@ -53,7 +53,7 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task BR_CAT_005_un_servicio_no_maneja_existencias_y_el_tipo_concepto_llega_en_E2()
+    public async Task BR_CAT_005_un_servicio_no_maneja_existencias_y_el_tipo_concepto_se_da_de_alta_sin_existencias()
     {
         using var e = await EscenarioAsync();
         var admin = await e.UsuarioAsync("admin");
@@ -67,7 +67,9 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(HttpStatusCode.Created, bueno.Estado);
         Assert.False(bueno.Cuerpo.GetProperty("manejaExistencias").GetBoolean());
         Assert.Equal(90, bueno.Cuerpo.GetProperty("servicio").GetProperty("duracionEstimada").GetInt32());
-        Assert.Equal("core.datos_invalidos", concepto.Codigo);
+        Assert.Equal(HttpStatusCode.Created, concepto.Estado);
+        Assert.Equal("concepto", concepto.Propiedad("tipo"));
+        Assert.False(concepto.Cuerpo.GetProperty("manejaExistencias").GetBoolean());
     }
 
     [Fact(Timeout = 120_000)]

@@ -266,6 +266,7 @@ export class CambioMasivoPanel {
   protected readonly opcionesTipo: OpcionSelector<TipoDeConcepto>[] = [
     { valor: 'producto', etiqueta: 'Productos' },
     { valor: 'servicio', etiqueta: 'Servicios' },
+    { valor: 'concepto', etiqueta: 'Conceptos' },
   ];
   protected readonly tiposAjuste: OpcionSegmentada<TipoDeAjuste>[] = [
     { valor: 'porcentaje', etiqueta: 'Porcentaje' },
