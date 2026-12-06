@@ -48,12 +48,12 @@
 }
 .pasos li {
   padding: var(--space-1) var(--space-3);
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
 }
 .pasos li[aria-current='step'] {
   font-weight: 700;
-  border-color: var(--color-primary);
+  border-color: var(--primary);
 }
 .lista {
   display: flex;
@@ -78,35 +78,35 @@
 .campo-nativo select,
 .campo-nativo textarea,
 button.grande {
-  min-height: 44px;
-  min-width: 44px;
+  min-height: var(--control-touch);
+  min-width: var(--control-touch);
   font: inherit;
 }
 .campo-nativo textarea {
   min-height: calc(var(--space-12) * 2);
 }
 .error-campo {
-  color: var(--color-danger, inherit);
+  color: var(--danger);
   margin: 0;
 }
 .firma {
   position: fixed;
   inset: 0;
-  z-index: 10;
+  z-index: var(--z-superposicion);
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   padding: var(--space-4);
-  background: var(--color-surface, #fff);
+  background: var(--surface);
 }
 .firma canvas {
   flex: 1;
   width: 100%;
-  border: 1px solid var(--color-border);
+  border: 1px solid var(--border);
   touch-action: none;
 }
 .comprobante {
-  border: 2px dashed var(--color-border);
+  border: 2px dashed var(--border);
   padding: var(--space-4);
 }
 .marca-provisional {

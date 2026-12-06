@@ -12,6 +12,7 @@ export {
   prepararFoto,
   quitarMetadatosJpeg,
   codificadorDelNavegador,
+  CODIFICADOR_DE_FOTOS,
 } from './imagen';
 export type { Codificador, MapaDeBits } from './imagen';
 export type * from './taller.tipos';

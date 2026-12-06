@@ -1,3 +1,5 @@
+import { InjectionToken } from '@angular/core';
+
 /** Fotografías de ingreso (SPEC-TAL-001 §6.1, punto 6): 1600 px por lado como máximo, JPEG y sin ubicación. */
 export const LADO_MAXIMO_DE_FOTO = 1600;
 
@@ -23,7 +25,8 @@ export function quitarMetadatosJpeg(bytes: Uint8Array): Uint8Array {
     if (marca === 0xda) break; // inicio de los datos de la imagen
     const largo = (bytes[i + 2] << 8) | bytes[i + 3];
     const fin = i + 2 + largo;
-    if (marca !== 0xe1 && marca !== 0xed) for (let k = i; k < fin && k < bytes.length; k++) salida.push(bytes[k]);
+    if (marca !== 0xe1 && marca !== 0xed)
+      for (let k = i; k < fin && k < bytes.length; k++) salida.push(bytes[k]);
     i = fin;
   }
   const cola = bytes.subarray(Math.min(i, bytes.length));
@@ -44,7 +47,10 @@ export interface Codificador {
 }
 
 /** Reduce y recodifica a JPEG, y limpia los metadatos que hubieran quedado. */
-export async function prepararFoto(archivo: File, c: Codificador = codificadorDelNavegador): Promise<File> {
+export async function prepararFoto(
+  archivo: File,
+  c: Codificador = codificadorDelNavegador,
+): Promise<File> {
   const m = await c.decodificar(archivo);
   const d = dimensionesReducidas(m.ancho, m.alto);
   const jpeg = await c.aJpeg(archivo, d.ancho, d.alto);
@@ -69,3 +75,9 @@ export const codificadorDelNavegador: Codificador = {
     );
   },
 };
+
+/** El codificador que usa la pantalla; las pruebas lo sustituyen (jsdom no decodifica imágenes). */
+export const CODIFICADOR_DE_FOTOS = new InjectionToken<Codificador>('CODIFICADOR_DE_FOTOS', {
+  providedIn: 'root',
+  factory: () => codificadorDelNavegador,
+});

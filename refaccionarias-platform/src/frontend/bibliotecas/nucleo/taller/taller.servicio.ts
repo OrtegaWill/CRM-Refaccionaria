@@ -48,7 +48,9 @@ export class TallerServicio {
   }
 
   abrirOrden(cuerpo: AbrirOrden, clave: string): Promise<ResultadoApi<OrdenAbierta>> {
-    return this.llamar(this.http.post<OrdenAbierta>(`${this.base}/ordenes`, cuerpo, conClave(clave)));
+    return this.llamar(
+      this.http.post<OrdenAbierta>(`${this.base}/ordenes`, cuerpo, conClave(clave)),
+    );
   }
 
   listarOrdenes(c: ConsultaDeOrdenes): Promise<ResultadoApi<Pagina<OrdenResumen>>> {
@@ -60,15 +62,23 @@ export class TallerServicio {
     return this.llamar(this.http.get<OrdenDetalle>(`${this.base}/ordenes/${seg(id)}`));
   }
 
-  bitacora(id: string, pagina: number, tamano: number): Promise<ResultadoApi<Pagina<EntradaDeBitacora>>> {
+  bitacora(
+    id: string,
+    pagina: number,
+    tamano: number,
+  ): Promise<ResultadoApi<Pagina<EntradaDeBitacora>>> {
     const params = parametros({ pagina, tamano });
     return this.llamar(
-      this.http.get<Pagina<EntradaDeBitacora>>(`${this.base}/ordenes/${seg(id)}/bitacora`, { params }),
+      this.http.get<Pagina<EntradaDeBitacora>>(`${this.base}/ordenes/${seg(id)}/bitacora`, {
+        params,
+      }),
     );
   }
 
   obtenerRecepcion(id: string): Promise<ResultadoApi<RecepcionGuardada>> {
-    return this.llamar(this.http.get<RecepcionGuardada>(`${this.base}/ordenes/${seg(id)}/recepcion`));
+    return this.llamar(
+      this.http.get<RecepcionGuardada>(`${this.base}/ordenes/${seg(id)}/recepcion`),
+    );
   }
 
   editarRecepcion(
@@ -77,7 +87,11 @@ export class TallerServicio {
     clave: string,
   ): Promise<ResultadoApi<RecepcionGuardada>> {
     return this.llamar(
-      this.http.put<RecepcionGuardada>(`${this.base}/ordenes/${seg(id)}/recepcion`, d, conClave(clave)),
+      this.http.put<RecepcionGuardada>(
+        `${this.base}/ordenes/${seg(id)}/recepcion`,
+        d,
+        conClave(clave),
+      ),
     );
   }
 
@@ -101,7 +115,9 @@ export class TallerServicio {
   // ---- borradores ----
 
   listarBorradores(): Promise<ResultadoApi<readonly BorradorDeRecepcion[]>> {
-    return this.llamar(this.http.get<readonly BorradorDeRecepcion[]>(`${this.base}/recepciones-borrador`));
+    return this.llamar(
+      this.http.get<readonly BorradorDeRecepcion[]>(`${this.base}/recepciones-borrador`),
+    );
   }
 
   guardarBorrador(
@@ -110,7 +126,11 @@ export class TallerServicio {
     clave: string,
   ): Promise<ResultadoApi<BorradorDeRecepcion>> {
     return this.llamar(
-      this.http.put<BorradorDeRecepcion>(`${this.base}/recepciones-borrador/${seg(id)}`, d, conClave(clave)),
+      this.http.put<BorradorDeRecepcion>(
+        `${this.base}/recepciones-borrador/${seg(id)}`,
+        d,
+        conClave(clave),
+      ),
     );
   }
 
@@ -135,7 +155,11 @@ export class TallerServicio {
     );
   }
 
-  editarLista(id: string, d: DatosDeLista, clave: string): Promise<ResultadoApi<ListaDeVerificacion>> {
+  editarLista(
+    id: string,
+    d: DatosDeLista,
+    clave: string,
+  ): Promise<ResultadoApi<ListaDeVerificacion>> {
     return this.llamar(
       this.http.put<ListaDeVerificacion>(
         `${this.base}/listas-verificacion/${seg(id)}`,
@@ -146,7 +170,9 @@ export class TallerServicio {
   }
 
   obtenerCampos(tipoUnidadId: string): Promise<ResultadoApi<CamposDeRecepcion>> {
-    return this.llamar(this.http.get<CamposDeRecepcion>(`${this.base}/campos-recepcion/${seg(tipoUnidadId)}`));
+    return this.llamar(
+      this.http.get<CamposDeRecepcion>(`${this.base}/campos-recepcion/${seg(tipoUnidadId)}`),
+    );
   }
 
   guardarCampos(

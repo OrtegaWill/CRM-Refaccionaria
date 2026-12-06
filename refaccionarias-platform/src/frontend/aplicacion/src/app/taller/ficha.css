@@ -1,0 +1,6 @@
+/* Teléfono: la ficha es de lectura (diseno-interfaz.md §3.4, excepción del taller, DEC-209 D8). */
+@media (max-width: 767px) {
+  .acciones-ficha {
+    display: none;
+  }
+}

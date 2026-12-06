@@ -19,6 +19,22 @@ export const SUBSECCIONES_TAL: readonly DatosDeSubseccion[] = [
 
 const seccion = DATOS_SECCIONES.find((s) => s.id === 'taller') as DatosSeccion;
 
+/**
+ * Con la bandera apagada, cualquier `/taller/...` sigue siendo la pantalla pendiente de la sección (sin esto, una
+ * dirección con subruta no coincidiría con ninguna ruta). Va después de `rutasTaller`: con la bandera encendida no se alcanza.
+ */
+export const rutaPendienteDeTaller: Routes = [
+  {
+    matcher: (segmentos) =>
+      segmentos.length > 1 && segmentos[0].path === 'taller' ? { consumed: segmentos } : null,
+    title: 'Taller',
+    loadComponent: () =>
+      import('../pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
+    data: { titulo: 'Taller' },
+    canActivate: [guardiaDeSeccion(seccion)],
+  },
+];
+
 export const rutasTaller: Routes = [
   {
     path: 'taller',
@@ -44,6 +60,8 @@ export const rutasTaller: Routes = [
         path: 'recepcion',
         title: 'Recibir unidad',
         canActivate: [guardiaDePermiso(PERMISOS_TAL.abrir, 'taller', aSeccion)],
+        // Salir con algo pendiente (datos sin abrir o fotografías sin subir) pide confirmación.
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
         loadComponent: () => import('./recepcion').then((m) => m.Recepcion),
       },
       {

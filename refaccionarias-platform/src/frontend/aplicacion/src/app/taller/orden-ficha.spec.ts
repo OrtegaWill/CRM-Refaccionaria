@@ -1,0 +1,115 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
+import { ORDEN, RECEPCION, TAL, configurarTaller, pag, permisosTal } from './ayudas-de-prueba';
+import { OrdenFicha } from './orden-ficha';
+
+async function montar(orden: object = ORDEN) {
+  const ctl = configurarTaller();
+  await conSesion(ctl, permisosTal('tal.orden.consultar', 'tal.orden.abrir'));
+  const f = TestBed.createComponent(OrdenFicha);
+  f.detectChanges();
+  ctl.expectOne(`${TAL}/ordenes/o-1`).flush(orden);
+  await asentar(f);
+  ctl.expectOne(`${TAL}/ordenes/o-1/recepcion`).flush(RECEPCION);
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+const acciones = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll('[data-accion]')).map((b) => b.getAttribute('data-accion'));
+
+describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
+  afterEach(() => limpiar());
+
+  it('los botones son exactamente los de `acciones`: dos respuestas distintas', async () => {
+    const a = await montar({ ...ORDEN, acciones: ['editarRecepcion', 'aceptar', 'cancelar'] });
+    expect(acciones(a.el)).toEqual(['editarRecepcion', 'aceptar', 'cancelar']);
+    expect(a.el.textContent).toContain('Cancelar la orden');
+    limpiar();
+    TestBed.resetTestingModule();
+    const b = await montar({ ...ORDEN, estado: 'enDiagnostico', acciones: ['crearPresupuesto'] });
+    expect(acciones(b.el)).toEqual(['crearPresupuesto']);
+    expect(b.el.textContent).toContain('En diagnóstico');
+  });
+
+  it('muestra «Sin aceptación» en el encabezado y la recepción guardada', async () => {
+    const m = await montar();
+    expect(m.el.querySelector('[data-sin-aceptacion]')).not.toBeNull();
+    expect(m.el.textContent).toContain('S-000001');
+    expect(m.el.textContent).toContain('Golpe leve');
+    expect(m.el.textContent).toContain('Gato');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('las pestañas de otras iteraciones salen vacías, con su texto', async () => {
+    const m = await montar();
+    const pestana = Array.from(m.el.querySelectorAll('[role="tab"]')).find((t) =>
+      t.textContent?.includes('Diagnóstico'),
+    ) as HTMLElement;
+    pestana.click();
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('llega en una próxima entrega');
+  });
+
+  it('bitácora paginada en el orden que manda el servidor (ascendente por número)', async () => {
+    const m = await montar();
+    const pestana = Array.from(m.el.querySelectorAll('[role="tab"]')).find((t) =>
+      t.textContent?.includes('Bitácora'),
+    ) as HTMLElement;
+    pestana.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(`${TAL}/ordenes/o-1/bitacora?pagina=1&tamano=25`);
+    r.flush(
+      pag([
+        {
+          numero: 1,
+          momento: '2026-12-06T10:00:00Z',
+          accion: 'abrir',
+          estadoAnterior: null,
+          estadoNuevo: 'recibida',
+          usuario: 'Ana',
+          nota: null,
+        },
+        {
+          numero: 2,
+          momento: '2026-12-06T10:05:00Z',
+          accion: 'aceptar',
+          estadoAnterior: null,
+          estadoNuevo: null,
+          usuario: 'Ana',
+          nota: 'Sin firma',
+        },
+      ]),
+    );
+    await asentar(m.f);
+    const t = Array.from(m.el.querySelectorAll('[data-bitacora] li')).map(
+      (l) => l.textContent ?? '',
+    );
+    expect(t[0]).toContain('1.');
+    expect(t[1]).toContain('2.');
+    expect(t[1]).toContain('Sin firma');
+  });
+
+  it('error de lectura: mensaje y «Reintentar»; con 404 dice que no existe', async () => {
+    const ctl = configurarTaller();
+    await conSesion(ctl, permisosTal('tal.orden.consultar'));
+    const f = TestBed.createComponent(OrdenFicha);
+    f.detectChanges();
+    ctl
+      .expectOne(`${TAL}/ordenes/o-1`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-error]')).not.toBeNull();
+    expect(boton(el, 'Reintentar')).not.toBeNull();
+  });
+
+  it('«Registrar la aceptación» abre la aceptación dentro de la pestaña de recepción', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar la aceptación')!.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/recepcion`).flush(RECEPCION);
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-aceptacion')).not.toBeNull();
+  });
+});

@@ -11,12 +11,16 @@ const ESTADOS: Readonly<Record<string, string>> = {
 };
 
 const legible = (codigo: string): string => {
-  const t = codigo.replace(/([a-z])([A-Z])/g, '$1 $2').replace(/[_.]/g, ' ').toLowerCase();
+  const t = codigo
+    .replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/[_.]/g, ' ')
+    .toLowerCase();
   return t.charAt(0).toUpperCase() + t.slice(1);
 };
 
 export const estadoLegible = (e: string): string => ESTADOS[e] ?? legible(e);
-export const tonoDeEstado = (e: string): TonoInsignia => (e === 'cancelada' || e === 'rechazada' ? 'peligro' : 'neutra');
+export const tonoDeEstado = (e: string): TonoInsignia =>
+  e === 'cancelada' || e === 'rechazada' ? 'peligro' : 'neutra';
 
 const ACCIONES: Readonly<Record<string, string>> = {
   editarRecepcion: 'Editar la recepción',
@@ -47,5 +51,7 @@ export const CAMPOS_RECEPCION: readonly { valor: string; etiqueta: string }[] = 
 export const fechaHora = (iso: string | null | undefined): string => {
   if (!iso) return '';
   const d = new Date(iso);
-  return isNaN(d.getTime()) ? '' : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+  return isNaN(d.getTime())
+    ? ''
+    : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
 };

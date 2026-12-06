@@ -1,0 +1,413 @@
+import { TestBed } from '@angular/core/testing';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { vi } from 'vitest';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  conSesion,
+  escribir,
+  limpiar,
+} from '../../pruebas/aplicacion';
+import {
+  CLIENTE,
+  ORDEN,
+  PERMISOS_ABRIR,
+  TAL,
+  UNIDAD,
+  configurarTaller,
+  pag,
+  permisosTal,
+} from './ayudas-de-prueba';
+import { Recepcion } from './recepcion';
+
+const ABRIR = `${TAL}/ordenes`;
+interface Interno {
+  elegirCliente(t: object): Promise<void>;
+  elegirUnidad(id: string): void;
+  captura(): { paso: string };
+}
+
+async function montar(
+  permisos = permisosTal(...PERMISOS_ABRIR),
+  borradores: object[] = [],
+  listas: object[] = [],
+) {
+  const ctl = configurarTaller();
+  await conSesion(ctl, permisos);
+  const f = TestBed.createComponent(Recepcion);
+  f.detectChanges();
+  ctl.expectOne((r) => r.url.startsWith(`${TAL}/listas-verificacion`)).flush(pag(listas));
+  ctl.expectOne(`${TAL}/recepciones-borrador`).flush(borradores);
+  await asentar(f);
+  const el = f.nativeElement as HTMLElement;
+  return { f, ctl, el, c: f.componentInstance as unknown as Interno };
+}
+type M = Awaited<ReturnType<typeof montar>>;
+
+const vaciarBorradores = (ctl: HttpTestingController) =>
+  ctl
+    .match((r) => r.method === 'PUT' && r.url.includes('/recepciones-borrador/'))
+    .forEach((r) => r.flush({}));
+
+async function siguiente(m: M) {
+  boton(m.el, 'Siguiente')!.click();
+  await asentar(m.f);
+  vaciarBorradores(m.ctl);
+  await asentar(m.f);
+}
+
+/** Cliente y unidad por la API de la pantalla, luego el motivo y los pasos hasta «Revisar y abrir». */
+async function hastaRevisar(m: M) {
+  const p = m.c.elegirCliente(CLIENTE);
+  m.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+  await p;
+  m.c.elegirUnidad(UNIDAD.id);
+  await asentar(m.f);
+  await siguiente(m);
+  escribir(campoPorEtiqueta(m.el, 'Motivo de ingreso'), 'Ruido al frenar');
+  await asentar(m.f);
+  await siguiente(m);
+  escribir(campoPorEtiqueta(m.el, 'Lectura de uso'), '1200');
+  await asentar(m.f);
+  await siguiente(m); // pertenencias (sin lista)
+  await siguiente(m); // revisar
+}
+const pedirApertura = (m: M) => m.ctl.expectOne((r) => r.method === 'POST' && r.url === ABRIR);
+
+describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+  });
+
+  it('sin «tal.orden.abrir» dice que no hay permiso', async () => {
+    const m = await montar(permisosTal('tal.orden.consultar'));
+    expect(m.el.querySelector('[data-sin-permiso]')).not.toBeNull();
+  });
+
+  it('paso 1: «Siguiente» no se habilita sin cliente y unidad; el folio no existe todavía', async () => {
+    const m = await montar();
+    expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+    expect(m.el.textContent).not.toContain('S-0');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('abrir manda el cuerpo exacto con Idempotency-Key, muestra el folio solo después y pasa a fotografías', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    expect(m.el.textContent).not.toContain('S-000001');
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    const r = pedirApertura(m);
+    expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+    const b = r.request.body as Record<string, unknown>;
+    expect(b['clienteId']).toBe('c-1');
+    expect(b['unidadId']).toBe('u-1');
+    expect(b['motivoIngreso']).toBe('Ruido al frenar');
+    expect(b['recepcion']).toEqual({ lecturaUso: 1200, respuestas: [], pertenencias: [] });
+    expect(typeof b['ordenId']).toBe('string');
+    expect(typeof b['borradorId']).toBe('string');
+    r.flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+  });
+
+  it('«Abrir» sin motivo no se habilita (el paso de motivo exige el motivo)', async () => {
+    const m = await montar();
+    const p = m.c.elegirCliente(CLIENTE);
+    m.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+    await p;
+    m.c.elegirUnidad(UNIDAD.id);
+    await asentar(m.f);
+    await siguiente(m);
+    expect(m.c.captura().paso).toBe('motivo');
+    expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);
+  });
+
+  it('422 BR-TAL-020: cada campo del detalle se marca en su paso', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      {
+        codigo: 'BR-TAL-020',
+        detalle: [{ campo: 'recepcion.condiciones', mensaje: 'Describe las condiciones.' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.c.captura().paso).toBe('ficha');
+    expect(m.el.textContent).toContain('Describe las condiciones.');
+  });
+
+  it('409 con orden abierta: muestra las órdenes y reenvía con confirmarOrdenAbierta', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      {
+        codigo: 'tal.unidad.con_orden_abierta',
+        ordenes: [{ id: 'x', folio: 'S-000009', estado: 'recibida' }],
+      },
+      { status: 409, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('S-000009');
+    boton(m.el, 'Abrir otra orden')!.click();
+    await asentar(m.f);
+    const r = pedirApertura(m);
+    expect((r.request.body as Record<string, unknown>)['confirmarOrdenAbierta']).toBe(true);
+    r.flush(
+      { id: 'o-1', folio: 'S-000010', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+  });
+
+  it('422 lectura menor: pide la nota y reenvía con ella', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { codigo: 'tal.recepcion.lectura_menor', ultimaLectura: 5000 },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-nota-lectura]')).not.toBeNull();
+    escribir(m.el.querySelector('#nota-lectura'), 'Tablero cambiado');
+    await asentar(m.f);
+    boton(m.el, 'Abrir con la nota')!.click();
+    await asentar(m.f);
+    const r = pedirApertura(m);
+    expect(
+      (r.request.body as { recepcion: Record<string, unknown> }).recepcion['lecturaMenorNota'],
+    ).toBe('Tablero cambiado');
+    r.flush(
+      { id: 'o-1', folio: 'S-000011', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+  });
+
+  it('repetir «Abrir» tras un corte de red usa la misma Idempotency-Key; un doble toque no manda dos peticiones', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    const abrir = boton(m.el, 'Abrir orden')!;
+    abrir.click();
+    abrir.click();
+    await asentar(m.f);
+    const primera = pedirApertura(m);
+    const clave = primera.request.headers.get('Idempotency-Key');
+    primera.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('Sin conexión con el servidor');
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    const segunda = pedirApertura(m);
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe(clave);
+    segunda.flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+  });
+
+  it('409 tal.orden.ya_abierta (repetición): se muestra como éxito, no como error', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { codigo: 'tal.orden.ya_abierta', ordenId: 'o-1', folio: 'S-000001' },
+      { status: 409, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).toBeNull();
+    expect(m.el.querySelector('[data-paso="fotos"]')).not.toBeNull();
+  });
+
+  it('BR-TER-004: avisa del propietario y ofrece ir a Clientes', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { codigo: 'BR-TER-004', propietarioActual: { id: 'c-9', nombre: 'Otro Ficticio' } },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-propietario]')?.textContent).toContain('Otro Ficticio');
+  });
+
+  it('borrador: se guarda al cambiar de paso y a los 20 s con cambios (reloj simulado); sin cambios no se manda', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    const m = await montar();
+    const p = m.c.elegirCliente(CLIENTE);
+    m.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+    await p;
+    vi.advanceTimersByTime(20_000);
+    const put = m.ctl.expectOne(
+      (r) => r.method === 'PUT' && r.url.includes('/recepciones-borrador/'),
+    );
+    expect((put.request.body as { contenido: { clienteId: string } }).contenido.clienteId).toBe(
+      'c-1',
+    );
+    expect(put.request.headers.get('Idempotency-Key')).toBeTruthy();
+    put.flush({});
+    await asentar(m.f);
+    vi.advanceTimersByTime(20_000);
+    m.ctl.expectNone((r) => r.method === 'PUT' && r.url.includes('/recepciones-borrador/'));
+  });
+
+  it('un borrador previo se ofrece retomar y se puede descartar', async () => {
+    const m = await montar(undefined, [
+      {
+        id: 'b-1',
+        titulo: 'Cliente Ficticio · ECO-1',
+        contenido: { motivo: 'Algo', paso: 'motivo' },
+        actualizadoEn: '2026-12-06T10:00:00Z',
+      },
+    ]);
+    expect(m.el.querySelector('[data-borrador]')?.textContent).toContain(
+      'Cliente Ficticio · ECO-1',
+    );
+    boton(m.el, 'Descartar')!.click();
+    await asentar(m.f);
+    const d = m.ctl.expectOne(
+      (r) => r.method === 'DELETE' && r.url === `${TAL}/recepciones-borrador/b-1`,
+    );
+    expect(d.request.headers.get('Idempotency-Key')).toBeTruthy();
+    d.flush(null);
+  });
+
+  it('con lista vigente aparece su paso; sin lista no aparece', async () => {
+    const lista = {
+      id: 'l-1',
+      nombre: 'Ingreso',
+      momento: 'ingreso',
+      tipoUnidadId: null,
+      activa: true,
+      version: 1,
+      puntos: [{ id: 'p-1', texto: 'Luces', tipoRespuesta: 'bien_regular_mal', obligatorio: true }],
+    };
+    const con = await montar(undefined, [], [lista]);
+    const p = con.c.elegirCliente(CLIENTE);
+    con.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+    await p;
+    con.c.elegirUnidad(UNIDAD.id);
+    await asentar(con.f);
+    expect(con.el.textContent).toContain('Lista de verificación');
+    limpiar();
+    TestBed.resetTestingModule();
+    const sin = await montar();
+    expect(sin.el.textContent).not.toContain('Lista de verificación');
+  });
+
+  it('salir con datos sin abrir cuenta como pendiente; ya abierta y sin fotos pendientes, no', async () => {
+    const m = await montar();
+    const r = m.f.componentInstance as unknown as { hayPendiente(): boolean };
+    expect(r.hayPendiente()).toBe(false);
+    const p = m.c.elegirCliente(CLIENTE);
+    m.ctl.expectOne((x) => x.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+    await p;
+    expect(r.hayPendiente()).toBe(true);
+  });
+
+  it('firma con motivo: queda «sin aceptación» y el comprobante lleva la marca de prueba', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+    await asentar(m.f);
+    boton(m.el, 'Continuar a la firma')!.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1/recepcion`)
+      .flush({ huella: 'h-1', version: 3, respuestas: [], pertenencias: [] });
+    await asentar(m.f);
+    boton(m.el, 'No firma')!.click();
+    await asentar(m.f);
+    escribir(m.el.querySelector('#motivo-sin-firma'), 'El chofer no tiene autorización');
+    await asentar(m.f);
+    boton(m.el, 'Continuar sin firma')!.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(`${TAL}/ordenes/o-1/recepcion/aceptacion`);
+    expect(r.request.body).toEqual({
+      sinAceptacionMotivo: 'El chofer no tiene autorización',
+      version: 3,
+    });
+    r.flush({ ...ORDEN, sinAceptacion: true });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-marca]')?.textContent).toContain('DOCUMENTO DE PRUEBA');
+    expect(m.el.textContent).toContain('Sin aceptación');
+  });
+
+  it('firma con la recepción cambiada (409 tal.recepcion.cambio): se vuelve a leer y se pide firmar de nuevo', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+    await asentar(m.f);
+    boton(m.el, 'Continuar a la firma')!.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1/recepcion`)
+      .flush({ huella: 'h-1', version: 3, respuestas: [], pertenencias: [] });
+    await asentar(m.f);
+    // Hoja firmada: archivo de prueba.
+    const archivo = new File([new Uint8Array([1, 2, 3])], 'hoja.pdf', { type: 'application/pdf' });
+    const entrada = m.el.querySelector('[data-archivo]') as HTMLInputElement | null;
+    expect(entrada).toBeNull(); // el modo por omisión es la firma en pantalla
+    boton(m.el, 'Hoja firmada')!.click();
+    await asentar(m.f);
+    const campo = m.el.querySelector('[data-archivo]') as HTMLInputElement;
+    Object.defineProperty(campo, 'files', { value: [archivo] });
+    campo.dispatchEvent(new Event('change'));
+    escribir(campoPorEtiqueta(m.el, 'Nombre de quien firma'), 'Persona Ficticia');
+    await asentar(m.f);
+    boton(m.el, 'Registrar aceptación')!.click();
+    await asentar(m.f);
+    const sube = m.ctl.expectOne(`${API_ARCHIVOS}`);
+    expect((sube.request.body as FormData).get('entidad')).toBe('tal_orden_firma_ingreso');
+    sube.flush({
+      id: 'a-1',
+      nombre: 'hoja.pdf',
+      tipo: 'application/pdf',
+      tamano: 3,
+      creadoEn: '2026-12-06T10:00:00Z',
+    });
+    await asentar(m.f);
+    const acepta = m.ctl.expectOne(`${TAL}/ordenes/o-1/recepcion/aceptacion`);
+    expect(acepta.request.body).toEqual({
+      nombre: 'Persona Ficticia',
+      archivoId: 'a-1',
+      huella: 'h-1',
+      version: 3,
+    });
+    acepta.flush({ codigo: 'tal.recepcion.cambio' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    // Vuelve a leer la recepción con la huella nueva y lo dice.
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1/recepcion`)
+      .flush({ huella: 'h-2', version: 4, respuestas: [], pertenencias: [] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-aceptacion]')?.textContent).toContain('firme de nuevo');
+  });
+});
+
+const API_ARCHIVOS = '/api/v1/core/archivos';

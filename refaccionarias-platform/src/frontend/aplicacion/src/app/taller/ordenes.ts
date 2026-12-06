@@ -85,7 +85,8 @@ export class Ordenes {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly sinPermiso = computed(
-    () => this.sesion.permisosListos() && !tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultar),
+    () =>
+      this.sesion.permisosListos() && !tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultar),
   );
   protected readonly puedeAbrir = computed(
     () => this.sesion.permisosListos() && tienePermiso(this.sesion.permisos(), PERMISOS_TAL.abrir),
@@ -103,7 +104,11 @@ export class Ordenes {
     },
     { clave: 'motivo', encabezado: 'Motivo', peso: 3, valor: (o) => o.motivoIngreso },
     { clave: 'creado', encabezado: 'Recibida', valor: (o) => fechaHora(o.creadoEn) },
-    { clave: 'aceptacion', encabezado: 'Aceptación', valor: (o) => (o.sinAceptacion ? 'Sin aceptación' : 'Aceptada') },
+    {
+      clave: 'aceptacion',
+      encabezado: 'Aceptación',
+      valor: (o) => (o.sinAceptacion ? 'Sin aceptación' : 'Aceptada'),
+    },
   ];
   protected readonly claveFila = (o: OrdenResumen) => o.id;
 

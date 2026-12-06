@@ -113,6 +113,8 @@ describe('Bandera del taller (IT-389)', () => {
     const fuentes = archivosDe(['aplicacion/src/app/taller', 'bibliotecas/nucleo/taller'], ['.ts']);
     expect(fuentes.length).toBeGreaterThan(3);
     for (const f of fuentes)
-      expect(f.texto, f.ruta).not.toMatch(/\bcaches\b|serviceWorker|ngsw|CacheStorage|localStorage|indexedDB/);
+      expect(f.texto, f.ruta).not.toMatch(
+        /\bcaches\b|serviceWorker|ngsw|CacheStorage|localStorage|indexedDB/,
+      );
   });
 });
