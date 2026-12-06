@@ -223,8 +223,8 @@ public sealed class AbrirOrden(
 
     private async Task<IReadOnlyList<object>> AbiertasAsync(Actor actor, Guid unidadId, CancellationToken cancelacion) =>
         [.. (await sql.ListarAsync(
-            "SELECT id, folio, estado FROM tal_orden WHERE empresa_id = @e AND unidad_id = @u AND estado NOT IN ('entregada', 'cancelada') ORDER BY creado_en, id FOR UPDATE",
-            l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2)), cancelacion, ("@e", actor.EmpresaId), ("@u", unidadId)))
+            "SELECT id, folio, estado FROM tal_orden WHERE empresa_id = @e AND sucursal_id = @s AND unidad_id = @u AND estado NOT IN ('entregada', 'cancelada') ORDER BY creado_en, id FOR UPDATE",
+            l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2)), cancelacion, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@u", unidadId)))
             .Select(a => (object)new { id = a.Id, folio = a.Folio, estado = EstadosDeOrden.ACamelCase(a.Estado) })];
 
     private static string Corto(string t, int max) => t.Length <= max ? t : t[..max];

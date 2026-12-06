@@ -75,16 +75,37 @@ public sealed class AbrirOrdenPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(50, await e.ContarAsync("tal_orden"));
         Assert.Equal(50, await e.ContarAsync("tal_orden", "folio_numero BETWEEN 1 AND 50"));
 
-        // Dos a la vez de la misma unidad, sin confirmar: una pasa y la otra ve a la primera.
-        var (_, otra) = await m.OtraUnidadAsync("ECO-DOBLE");
-        var dos = await Task.WhenAll(m.AbrirAsync(EscenarioTaller.Apertura(m.Cliente, otra)), m.AbrirAsync(EscenarioTaller.Apertura(m.Cliente, otra)));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_TAL_003_dos_aperturas_de_la_misma_unidad_con_barrera_dejan_pasar_una_y_no_gastan_folio_la_otra()
+    {
+        var falla = new FallaDeTaller { Barrera = new Barrier(2) };
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, falla);
+        var m = await EscenarioTaller.MundoAsync(e);
+
+        // La barrera sostiene a las dos después de su primera lectura (ninguna ve orden) y antes del folio.
+        var dos = await Task.WhenAll(m.AbrirAsync(EscenarioTaller.Apertura(m.Cliente, m.Unidad)), m.AbrirAsync(EscenarioTaller.Apertura(m.Cliente, m.Unidad)));
 
         Assert.Single(dos, r => r.Estado == HttpStatusCode.Created);
         var rechazada = Assert.Single(dos, r => r.Estado == HttpStatusCode.Conflict);
         Assert.Equal("tal.unidad.con_orden_abierta", rechazada.Codigo);
         Assert.Single(rechazada.Cuerpo.GetProperty("ordenes").EnumerateArray());
-        Assert.Equal(51, await e.ContarAsync("tal_orden"));
-        Assert.Equal(51, await e.ContarAsync("tal_orden", "folio_numero BETWEEN 1 AND 51"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden", "folio_numero = 1"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_CORE_002_el_409_de_orden_abierta_no_lista_folios_de_otra_sucursal()
+    {
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var m = await EscenarioTaller.MundoAsync(e);
+        _ = await m.AbiertaAsync();
+        await e.EjecutarAsync($"UPDATE tal_orden SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')");
+
+        var r = await m.AbrirAsync();
+
+        Assert.Equal(HttpStatusCode.Created, r.Estado);
     }
 
     [Fact(Timeout = 120_000)]

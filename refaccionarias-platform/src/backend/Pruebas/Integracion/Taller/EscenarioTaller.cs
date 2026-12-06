@@ -21,14 +21,22 @@ internal sealed class FallaDeTaller
     public int Folios => Volatile.Read(ref _folios);
 
     public void AnotarFolio() => Interlocked.Increment(ref _folios);
+
+    /// <summary>Si se asigna, quien pide folio espera ahí a los demás: todos ya hicieron su primera lectura de órdenes abiertas (determinismo de la carrera, IT-398).</summary>
+    public volatile Barrier? Barrera;
 }
 
 internal sealed class FoliosContados(IFolios real, FallaDeTaller falla) : IFolios
 {
-    public Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
+    public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
     {
         falla.AnotarFolio();
-        return real.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);
+        if (falla.Barrera is { } barrera)
+        {
+            await Task.Run(() => barrera.SignalAndWait(TimeSpan.FromSeconds(20)), cancelacion);
+        }
+
+        return await real.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);
     }
 }
 
