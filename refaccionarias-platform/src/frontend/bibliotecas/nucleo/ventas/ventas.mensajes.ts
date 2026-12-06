@@ -1,3 +1,11 @@
+/**
+ * SPEC-VEN-001 §6.1 (DEC-219 H-31 B): un entero de 8 dígitos o más en «Cantidad» es un código leído, no una cantidad.
+ * Solo vale para la cantidad: ni precios ni importes tienen este límite.
+ */
+export const ENTERO_QUE_PARECE_CODIGO = /^\d{8,}$/;
+export const MENSAJE_CANTIDAD_QUE_PARECE_CODIGO =
+  'La cantidad no puede tener 8 dígitos o más: parece un código leído. Escribe la cantidad; el código se lee en la búsqueda (F2).';
+
 /** Textos de los errores de VEN por código (SPEC-VEN-001 §6.1). Ninguno revela el costo ni datos internos. */
 export const MENSAJES_VEN: Readonly<Record<string, string>> = {
   'ven.documento.ya_confirmado': 'Esta venta ya estaba registrada.',

@@ -1159,6 +1159,141 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     });
   });
 
+  describe('IT-367, DEC-219 H-31 B, SPEC-VEN-001 §6.1: un entero de 8 dígitos o más no es una cantidad', () => {
+    const AVISO = 'La cantidad no puede tener 8 dígitos o más';
+    const CODIGO = '7501234567893';
+    const carritoDe = (m: M) =>
+      (m.f.componentInstance as unknown as { carrito: CarritoDeVenta }).carrito;
+    const cantidades = (m: M) =>
+      carritoDe(m)
+        .lineas()
+        .map((l) => l.cantidad);
+
+    /** Teclea como el lector: sustituye lo seleccionado y sigue al final, un evento por carácter. */
+    function teclear(campo: HTMLInputElement, texto: string): void {
+      for (const c of texto) {
+        const ini = campo.selectionStart ?? campo.value.length;
+        const fin = campo.selectionEnd ?? campo.value.length;
+        campo.value = campo.value.slice(0, ini) + c + campo.value.slice(fin);
+        campo.setSelectionRange(ini + 1, ini + 1);
+        campo.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+    async function lector(m: M, campo: HTMLInputElement, codigo: string, pausas: boolean) {
+      for (const c of codigo) {
+        teclear(campo, c);
+        if (pausas) await asentar(m.f);
+      }
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+    }
+    async function conDosPiezas() {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await escanear(m, 'COD-001');
+      const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+      campo.focus();
+      campo.select();
+      return { m, campo };
+    }
+    const seleccionado = (c: HTMLInputElement) => c.value.slice(c.selectionStart!, c.selectionEnd!);
+
+    for (const pausas of [true, false]) {
+      it(`un código leído en «Cantidad» ${pausas ? 'pintando entre teclas' : 'de un tirón'} avisa, conserva la cantidad y queda seleccionado`, async () => {
+        const { m, campo } = await conDosPiezas();
+        await lector(m, campo, CODIGO, pausas);
+        expect(cantidades(m)).toEqual([2]);
+        expect(campo.value).toBe(CODIGO);
+        expect(document.activeElement).toBe(campo);
+        expect(seleccionado(campo)).toBe(CODIGO);
+        expect(campo.getAttribute('aria-invalid')).toBe('true');
+        expect(m.el.textContent).toContain(AVISO);
+        expect((m.el.querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+        pulsar('F9');
+        await asentar(m.f);
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        expect(await violacionesAxe(m.el)).toEqual([]);
+        // Otra lectura sobre lo seleccionado: igual, y la cantidad sigue siendo la de antes.
+        await lector(m, campo, '012345678905', pausas);
+        expect(cantidades(m)).toEqual([2]);
+        expect(seleccionado(campo)).toBe('012345678905');
+        // Con teclado: se sobrescribe, Enter y el foco vuelve a la búsqueda.
+        teclear(campo, '3');
+        await asentar(m.f);
+        const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+        expect(q.request.body.lineas[0].cantidad).toBe(3);
+        q.flush(calculoDePrueba(q.request.body.lineas));
+        pulsar('Enter', campo);
+        await asentar(m.f);
+        expect(m.el.textContent).not.toContain(AVISO);
+        expect(document.activeElement).toBe(campoDeBusqueda(m));
+        await escanear(m, 'COD-002');
+        expect(cantidades(m)).toEqual([3, 1]);
+      });
+    }
+
+    it('el límite: 7 dígitos se aceptan; 8, aunque sean ceros por delante, no; un decimal no es un entero', async () => {
+      const { m, campo } = await conDosPiezas();
+      const poner = async (texto: string) => {
+        escribir(campo, texto);
+        await asentar(m.f);
+        responderCalculos(m.ctl);
+        await asentar(m.f);
+      };
+      await poner('9999999');
+      expect(cantidades(m)).toEqual([9999999]);
+      expect(m.el.textContent).not.toContain(AVISO);
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      campo.focus();
+      for (const texto of ['10000000', '00000001', ' 12345678 ']) {
+        await poner(texto);
+        expect(cantidades(m)).toEqual([9999999]);
+        expect(m.el.textContent).toContain(AVISO);
+      }
+      await poner('12345678.5');
+      expect(cantidades(m)).toEqual([12345678.5]);
+      expect(m.el.textContent).not.toContain(AVISO);
+    });
+
+    it('un código pegado detrás de la cantidad ya escrita no deja un prefijo como cantidad', async () => {
+      const { m, campo } = await conDosPiezas();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+      await lector(m, campo, CODIGO, true);
+      expect(cantidades(m)).toEqual([2]);
+      expect(campo.value).toBe(`2${CODIGO}`);
+      expect(seleccionado(campo)).toBe(`2${CODIGO}`);
+    });
+
+    it('lo que otra lectura sume mientras se teclea el código se conserva', async () => {
+      const { m, campo } = await conDosPiezas();
+      teclear(campo, '7501');
+      await asentar(m.f);
+      carritoDe(m).agregar({
+        conceptoId: carritoDe(m).lineas()[0].conceptoId,
+        codigo: 'COD-001',
+        nombre: 'x',
+      });
+      await asentar(m.f);
+      await lector(m, campo, '234567893', true);
+      expect(cantidades(m)).toEqual([3]);
+      expect(m.el.textContent).toContain(AVISO);
+    });
+
+    it('salir del campo cierra la captura: la cantidad anterior es la última que quedó', async () => {
+      const { m, campo } = await conDosPiezas();
+      teclear(campo, '5');
+      await asentar(m.f);
+      campo.blur();
+      campo.focus();
+      campo.select();
+      await lector(m, campo, CODIGO, true);
+      expect(cantidades(m)).toEqual([5]);
+    });
+  });
+
   describe('IT-328 T5, diseño §7: responder «no» a una confirmación devuelve el foco a la búsqueda', () => {
     const responderQueNo = async (m: M) => {
       expect(capa().contains(document.activeElement)).toBe(true);
