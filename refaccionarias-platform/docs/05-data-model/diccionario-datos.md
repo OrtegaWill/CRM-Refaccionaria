@@ -1473,8 +1473,8 @@ Restricciones: única (movimiento_id); valores: `estado IN ('pendiente', 'regula
 | `iniciada_en` | datetime(3) | Sí |  |
 | `terminada_en` | datetime(3) | Sí |  |
 | `saldos_revisados` | int | Sí |  |
-| `diferencias` | int | Sí |  |
-| `detalle` | json | No |  |
+| `diferencias` | int | Sí | total real de pares con diferencia |
+| `detalle` | json | No | hasta 100 pares; nulo si no hay diferencias |
 
 **`inv_conteo`** (`inv/0002`)
 
