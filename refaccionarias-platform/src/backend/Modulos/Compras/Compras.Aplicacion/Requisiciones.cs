@@ -1,6 +1,6 @@
 using System.Data.Common;
-using Plataforma.Catalogo.Contratos;
 using System.Text.Json.Serialization;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
