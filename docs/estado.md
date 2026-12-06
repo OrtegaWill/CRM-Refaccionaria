@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-373 (H-32):** reserva `Catalogo.Aplicacion/Importaciones.cs`, pruebas y LEEME de Catálogo y SPEC-CAT-001. **IT-374 (textos):** `catalogo-api.md` y `rutas-lectura-modulo-apagado.md`.
+
 **IT-371 (H-40 servidor):** reserva `Modulos/Inventarios/` (archivos de la propuesta §7), sus pruebas y cuentas, SPEC-INV-001, `criterios-aceptacion.md`, `casos-prueba.md`, matriz y su ficha.
 
 **IT-369 (C5):** reserva `Finanzas.Aplicacion/{Consultas,Abonos}.cs`, `fin/0007`, pruebas y LEEME de Finanzas. **IT-370:** `antes-de-revisar.sh` y `comun/{decimal,importe}.spec.ts`. **Propuesta H-40 (sin reserva de expediente):** `docs/enmiendas/propuesta-H-40.md`.
