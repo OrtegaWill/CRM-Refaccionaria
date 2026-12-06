@@ -9,5 +9,7 @@ public sealed class TiposDeMotivoDeCompras : IDeclaraTiposDeMotivo
     [
         new("devolucionProveedor", "Devolución a proveedor"),
         new("correccionRecepcion", "Corrección de recepción"),
+        new("cancelacionRequisicion", "Cancelación de requisición"),
+        new("rechazoRequisicion", "Rechazo de requisición"),
     ];
 }
