@@ -253,6 +253,9 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
             AsignarAsync(m, orden, "responsable", a.TecnicoId, version: version), AsignarAsync(m, orden, "responsable", b.TecnicoId, version: version));
         falla.BarreraDeAsignacion = null;
 
+        // El bloqueo de la orden impide que las dos lean a la vez: la segunda espera y la barrera vence. Sin FOR UPDATE llegan juntas y solo la llave única (con un reintento) evita el daño.
+        Assert.False(falla.LlegaronJuntas, "Las dos peticiones leyeron la orden a la vez: falta el bloqueo FOR UPDATE.");
+
         Assert.Equal(1, respuestas.Count(r => r.Estado == HttpStatusCode.Created));
         var perdedora = respuestas.Single(r => r.Estado != HttpStatusCode.Created);
         Assert.Equal(HttpStatusCode.Conflict, perdedora.Estado);

@@ -27,6 +27,9 @@ internal sealed class FallaDeTaller
 
     /// <summary>Si se asigna, cada petición espera aquí (hasta 3 s, una vez) justo después de leer la orden: con el bloqueo de la orden la segunda no llega y la espera vence; sin él, las dos llegan juntas.</summary>
     public volatile Barrier? BarreraDeAsignacion;
+
+    /// <summary>Verdadero si las dos peticiones llegaron juntas a la barrera: solo pasa si nada serializa la lectura de la orden.</summary>
+    public volatile bool LlegaronJuntas;
 }
 
 internal sealed class PermisosConBarrera(IPermisos real, FallaDeTaller falla) : IPermisos
@@ -40,7 +43,10 @@ internal sealed class PermisosConBarrera(IPermisos real, FallaDeTaller falla) : 
         if (permiso == "tal.orden.consultar_todas" && !_espero && falla.BarreraDeAsignacion is { } barrera)
         {
             _espero = true;
-            _ = await Task.Run(() => barrera.SignalAndWait(TimeSpan.FromSeconds(3)), cancelacion);
+            if (await Task.Run(() => barrera.SignalAndWait(TimeSpan.FromSeconds(3)), cancelacion))
+            {
+                falla.LlegaronJuntas = true;
+            }
         }
 
         return await real.TieneAsync(permiso, cancelacion);
