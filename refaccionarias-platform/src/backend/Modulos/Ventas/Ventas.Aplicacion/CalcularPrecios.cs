@@ -218,7 +218,20 @@ public sealed class CalcularPrecios(
             return Resultado.Fallo<VentaPreparada>(ErroresVentas.SinListaDePrecios());
         }
 
+        // Una sola petición al catálogo por todos los conceptos de lista (IT-384, P-12b), en vez de una por concepto.
         var copias = new Dictionary<Guid, CopiaDeLoVendido>();
+        var deLista = lineas.Where(l => l.Firme is null && l.PrecioConvenido is null).Select(l => l.ConceptoId).Distinct().ToList();
+        if (deLista.Count > 0)
+        {
+            foreach (var (conceptoDeCopia, copia) in await precios.CopiasParaLasLineasAsync(sesion.EmpresaId, deLista, lista!.Value, fecha, cancelacion))
+            {
+                if (copia.Precio.Importe > 0)
+                {
+                    copias[conceptoDeCopia] = copia;
+                }
+            }
+        }
+
         var sinPrecio = new List<DetalleError>();
         for (var i = 0; i < lineas.Count; i++)
         {
@@ -226,11 +239,6 @@ public sealed class CalcularPrecios(
             if (lineas[i].Firme is not null || lineas[i].PrecioConvenido is not null)
             {
                 continue;
-            }
-
-            if (!copias.ContainsKey(conceptoId) && await precios.CopiaParaLaLineaAsync(sesion.EmpresaId, conceptoId, lista!.Value, fecha, cancelacion) is { } copia && copia.Precio.Importe > 0)
-            {
-                copias[conceptoId] = copia;
             }
 
             if (!copias.ContainsKey(conceptoId))
@@ -247,11 +255,12 @@ public sealed class CalcularPrecios(
 
         // La copia de cada línea: la del catálogo de hoy o, si viene de una cotización vigente, la cotizada (el mismo concepto puede ir con los dos precios en una venta).
         var convenidas = await CopiasConvenidasAsync(sesion.EmpresaId, lineas, lista, resumenes, fecha, cancelacion);
+        var actuales = await CopiasActualesDeFirmesAsync(sesion.EmpresaId, lineas, lista, fecha, cancelacion);
         var copiaDe = new CopiaDeLoVendido[lineas.Count];
         for (var i = 0; i < lineas.Count; i++)
         {
             copiaDe[i] = lineas[i].Firme is { } firme
-                ? await CopiaFirmeAsync(sesion.EmpresaId, lineas[i].ConceptoId, firme, lista ?? firme.ListaPrecioId, resumenes[lineas[i].ConceptoId], fecha, cancelacion)
+                ? CopiaFirme(lineas[i].ConceptoId, firme, resumenes[lineas[i].ConceptoId], fecha, actuales.GetValueOrDefault((lista ?? firme.ListaPrecioId, lineas[i].ConceptoId)))
                 : lineas[i].PrecioConvenido is not null ? convenidas[lineas[i].ConceptoId] : copias[lineas[i].ConceptoId];
         }
 
@@ -312,7 +321,18 @@ public sealed class CalcularPrecios(
         var reglas = await ReglasVigentesAsync(sesion.EmpresaId, fecha, cancelacion);
         var limites = new LimitesDeQuienVende(
             LimitesDeQuienVende.Efectivo(concedidos.De(PermisosDeVentas.DescuentoManual)?.Limite), LimitesDeQuienVende.Efectivo(concedidos.De(PermisosDeVentas.PrecioModificar)?.Limite));
-        var minimos = new Dictionary<Guid, decimal?>();
+        // El mínimo de cada concepto que lo necesita, en una sola petición: solo las líneas de lista con costo (la misma condición del ciclo de abajo).
+        var porMinimo = new List<ConceptoConCategoria>();
+        for (var i = 0; i < lineas.Count; i++)
+        {
+            var existenciaDeLinea = almacenes[i] is { } a && consultadas.TryGetValue((a, lineas[i].ConceptoId), out var cc) ? cc : null;
+            if (lineas[i].Firme is null && existenciaDeLinea?.CostoPromedio is > 0)
+            {
+                porMinimo.Add(new ConceptoConCategoria(lineas[i].ConceptoId, copiaDe[i].CategoriaId));
+            }
+        }
+
+        var minimos = porMinimo.Count > 0 ? await margenes.MinimosAsync(sesion.EmpresaId, porMinimo, cancelacion) : new Dictionary<Guid, decimal?>();
         var restante = consultadas.ToDictionary(c => c.Key, c => c.Value.Disponible);
         var preparadas = new List<LineaPreparada>();
         for (var i = 0; i < lineas.Count; i++)
@@ -324,10 +344,7 @@ public sealed class CalcularPrecios(
             decimal? minimo = null;
             if (costo is > 0)
             {
-                if (!minimos.TryGetValue(linea.ConceptoId, out minimo))
-                {
-                    minimo = minimos[linea.ConceptoId] = await margenes.MinimoAsync(sesion.EmpresaId, linea.ConceptoId, copia.CategoriaId, cancelacion);
-                }
+                minimo = minimos.GetValueOrDefault(linea.ConceptoId);
             }
 
             var (candidatos, reglaPorTipo) = linea.Firme is null ? Candidatos(reglas, condiciones, copia, linea.Cantidad, fecha) : (Array.Empty<DescuentoCandidato>(), new Dictionary<string, Guid?>());
@@ -375,15 +392,33 @@ public sealed class CalcularPrecios(
     }
 
     /// <summary>La copia de una línea que viene de una cotización vigente: lo cotizado, con la existencia y la categoría que el catálogo diga hoy (el precio de hoy no se usa).</summary>
-    private async Task<CopiaDeLoVendido> CopiaFirmeAsync(Guid empresaId, Guid conceptoId, LineaFirme firme, Guid lista, ConceptoResumen resumen, DateTimeOffset fecha, CancellationToken cancelacion)
+    private static CopiaDeLoVendido CopiaFirme(Guid conceptoId, LineaFirme firme, ConceptoResumen resumen, DateTimeOffset fecha, CopiaDeLoVendido? actual)
     {
-        // La copia por origen (sin cotización) no consulta precios (SPEC-TAL-002 §6.1 punto 3).
-        var actual = firme.CotizacionLineaId == Guid.Empty ? null : await precios.CopiaParaLaLineaAsync(empresaId, conceptoId, lista, fecha, cancelacion);
         return new CopiaDeLoVendido(
             conceptoId, firme.Tipo, firme.Codigo, firme.Nombre, resumen.UnidadMedidaId, resumen.ManejaExistencias,
             new PrecioVigente(Guid.Empty, conceptoId, firme.ListaPrecioId, firme.PrecioLista, firme.PreciosConImpuesto, Guid.Empty, fecha, null),
             [.. firme.Impuestos.Select(x => new ImpuestoDeConcepto(Guid.Empty, x.Clave, x.Nombre, x.Tasa))], firme.UnidadClave, firme.UnidadNombre,
             actual?.CategoriaId ?? resumen.CategoriaId, actual?.CategoriaNombre, actual?.MarcaNombre);
+    }
+
+    /// <summary>
+    /// Lo que el catálogo dice hoy de los conceptos de las líneas firmes que vienen de una cotización (categoría y marca), por lista y concepto, en una petición por lista.
+    /// La copia por origen (sin cotización) no consulta precios (SPEC-TAL-002 §6.1 punto 3).
+    /// </summary>
+    private async Task<Dictionary<(Guid Lista, Guid Concepto), CopiaDeLoVendido>> CopiasActualesDeFirmesAsync(
+        Guid empresaId, IReadOnlyList<LineaSolicitada> lineas, Guid? lista, DateTimeOffset fecha, CancellationToken cancelacion)
+    {
+        var resultado = new Dictionary<(Guid, Guid), CopiaDeLoVendido>();
+        var grupos = lineas.Where(l => l.Firme is { } f && f.CotizacionLineaId != Guid.Empty).GroupBy(l => lista ?? l.Firme!.ListaPrecioId);
+        foreach (var grupo in grupos)
+        {
+            foreach (var (id, copia) in await precios.CopiasParaLasLineasAsync(empresaId, [.. grupo.Select(l => l.ConceptoId).Distinct()], grupo.Key, fecha, cancelacion))
+            {
+                resultado[(grupo.Key, id)] = copia;
+            }
+        }
+
+        return resultado;
     }
 
     /// <summary>Una copia firme de otro módulo como <see cref="LineaFirme"/>: el importe sale de la copia; tipo, código, nombre y unidad, del catálogo.</summary>
@@ -400,10 +435,11 @@ public sealed class CalcularPrecios(
     {
         var resultado = new Dictionary<Guid, CopiaDeLoVendido>();
         var ids = lineas.Where(l => l.PrecioConvenido is not null && l.Firme is null).Select(l => l.ConceptoId).Distinct().ToList();
+        var deLista = lista is { } l && ids.Count > 0 ? await precios.CopiasParaLasLineasAsync(empresaId, ids, l, fecha, cancelacion) : new Dictionary<Guid, CopiaDeLoVendido>();
         var faltan = new List<Guid>();
         foreach (var id in ids)
         {
-            if (lista is { } l && await precios.CopiaParaLaLineaAsync(empresaId, id, l, fecha, cancelacion) is { } copia)
+            if (deLista.TryGetValue(id, out var copia))
             {
                 resultado[id] = copia;
             }

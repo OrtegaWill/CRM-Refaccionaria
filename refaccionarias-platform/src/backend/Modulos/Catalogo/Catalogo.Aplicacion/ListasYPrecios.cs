@@ -854,6 +854,93 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
             concepto.CategoriaId, concepto.Categoria, concepto.Marca);
     }
 
+    /// <summary>Tope de identificadores por consulta, para no rebasar el límite de parámetros.</summary>
+    private const int TamanoDeLote = 200;
+
+    private static (string Lista, (string, object?)[] Parametros) EnLista(string prefijo, IReadOnlyList<Guid> ids) =>
+        (string.Join(",", ids.Select((_, i) => $"@{prefijo}{i}")), [.. ids.Select((id, i) => ($"@{prefijo}{i}", (object?)id))]);
+
+    public async Task<IReadOnlyDictionary<Guid, CopiaDeLoVendido>> CopiasParaLasLineasAsync(
+        Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptoIds);
+        var resultado = new Dictionary<Guid, CopiaDeLoVendido>();
+        foreach (var lote in conceptoIds.Distinct().Chunk(TamanoDeLote))
+        {
+            var (ids, parametros) = EnLista("i", lote);
+            var conceptos = (await sql.ListarAsync(
+                "SELECT c.id, c.tipo, c.codigo, c.nombre, c.unidad_medida_id, c.maneja_existencias, u.clave, u.nombre, c.categoria_id, k.nombre, m.nombre FROM cat_concepto c "
+                + "JOIN cat_unidad_medida u ON u.id = c.unidad_medida_id AND u.empresa_id = c.empresa_id "
+                + "LEFT JOIN cat_categoria k ON k.id = c.categoria_id AND k.empresa_id = c.empresa_id LEFT JOIN cat_marca m ON m.id = c.marca_id AND m.empresa_id = c.empresa_id "
+                + $"WHERE c.id IN ({ids}) AND c.empresa_id = @e AND c.estado <> 'inactivo'",
+                l => (Id: l.GetGuid(0), Tipo: l.GetString(1), Codigo: l.GetString(2), Nombre: l.GetString(3), Unidad: l.GetGuid(4), Existencias: l.GetBoolean(5), UnidadClave: l.GetString(6), UnidadNombre: l.GetString(7),
+                    CategoriaId: Lectura.GuidONulo(l, 8), Categoria: Lectura.TextoONulo(l, 9), Marca: Lectura.TextoONulo(l, 10)),
+                cancelacion, [.. parametros, ("@e", empresaId)])).ToDictionary(c => c.Id);
+            if (conceptos.Count == 0)
+            {
+                continue;
+            }
+
+            // Un solo precio por concepto: el de vigencia más reciente que contiene la fecha, como el LIMIT 1 de la consulta individual.
+            var (idsP, parametrosP) = EnLista("i", [.. conceptos.Keys]);
+            var preciosDe = new Dictionary<Guid, PrecioVigente>();
+            foreach (var p in await sql.ListarAsync(
+                "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
+                + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id WHERE p.empresa_id = @e AND p.concepto_id IN (" + idsP + ") AND p.lista_precio_id = @l AND p.estado = 'activo' "
+                + "AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) ORDER BY p.vigente_desde DESC",
+                l => new PrecioVigente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7)),
+                cancelacion, [.. parametrosP, ("@e", empresaId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha))]))
+            {
+                preciosDe.TryAdd(p.ConceptoId, p);
+            }
+
+            if (preciosDe.Count == 0)
+            {
+                continue;
+            }
+
+            var (idsI, parametrosI) = EnLista("i", [.. preciosDe.Keys]);
+            var impuestosDe = (await sql.ListarAsync(
+                "SELECT ci.concepto_id, i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id "
+                + "WHERE ci.concepto_id IN (" + idsI + ") AND ci.empresa_id = @e AND i.activo = 1 ORDER BY i.clave",
+                l => (Concepto: l.GetGuid(0), Impuesto: new ImpuestoDeConcepto(l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetDecimal(4))), cancelacion, [.. parametrosI, ("@e", empresaId)]))
+                .GroupBy(x => x.Concepto).ToDictionary(g => g.Key, g => (IReadOnlyList<ImpuestoDeConcepto>)[.. g.Select(x => x.Impuesto)]);
+            foreach (var (id, precio) in preciosDe)
+            {
+                var c = conceptos[id];
+                resultado[id] = new CopiaDeLoVendido(
+                    id, c.Tipo, c.Codigo, c.Nombre, c.Unidad, c.Existencias, precio, impuestosDe.GetValueOrDefault(id, []), c.UnidadClave, c.UnidadNombre, c.CategoriaId, c.Categoria, c.Marca);
+            }
+        }
+
+        return resultado;
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, decimal?>> MinimosAsync(Guid empresaId, IReadOnlyCollection<ConceptoConCategoria> conceptos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptos);
+        var resultado = new Dictionary<Guid, decimal?>();
+        foreach (var lote in conceptos.DistinctBy(c => c.ConceptoId).Chunk(TamanoDeLote))
+        {
+            var (idsC, parametrosC) = EnLista("c", [.. lote.Select(c => c.ConceptoId)]);
+            var categorias = lote.Where(c => c.CategoriaId is not null).Select(c => c.CategoriaId!.Value).Distinct().ToList();
+            var (idsK, parametrosK) = EnLista("k", categorias);
+            var filtro = categorias.Count > 0 ? $"(concepto_id IN ({idsC}) OR categoria_id IN ({idsK}))" : $"concepto_id IN ({idsC})";
+            var filas = await sql.ListarAsync(
+                $"SELECT concepto_id, categoria_id, porcentaje FROM cat_margen_minimo WHERE empresa_id = @e AND {filtro}",
+                l => (Concepto: Lectura.GuidONulo(l, 0), Categoria: Lectura.GuidONulo(l, 1), Porcentaje: l.GetDecimal(2)), cancelacion, [.. parametrosC, .. parametrosK, ("@e", empresaId)]);
+            foreach (var c in lote)
+            {
+                // El del concepto gana al de su categoría, como el ORDER BY concepto_id IS NULL de la consulta individual.
+                resultado[c.ConceptoId] =
+                    filas.Where(f => f.Concepto == c.ConceptoId).Select(f => (decimal?)f.Porcentaje).FirstOrDefault()
+                    ?? (c.CategoriaId is { } k ? filas.Where(f => f.Concepto is null && f.Categoria == k).Select(f => (decimal?)f.Porcentaje).FirstOrDefault() : null);
+            }
+        }
+
+        return resultado;
+    }
+
     /// <summary>El margen del concepto y, si no tiene, el de su categoría (FR-CAT-011).</summary>
     public async Task<decimal?> MinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken cancelacion)
     {

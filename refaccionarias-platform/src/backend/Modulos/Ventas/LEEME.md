@@ -110,3 +110,6 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 
 ## Conteo de pendientes por persona (IT-376)
 `IConsultaDeDocumentos.ContarPendientesDeCobroAsync(capturadosPor)`: empresa y sucursal de la sesión, mismo criterio de pendiente que `PendientesDeCobroAsync`, una consulta agrupada por vendedor sobre `ix_ven_documento_pendientes` (sin migración); quien no tiene ninguno no aparece. Lo usa POS en la lista de turnos.
+
+## Precios por lote (IT-384, P-12b)
+`CalcularPrecios` pide a CAT las copias de todas las líneas de lista, las convenidas y las firmes de cotización en una petición por lista, y los márgenes mínimos en una sola; el resultado no cambia (`PreciosPorLoteEquivalenciaPruebas`: lista única, descuento mayor sin sumar, mínimo propio o de categoría, redondeo del total).
