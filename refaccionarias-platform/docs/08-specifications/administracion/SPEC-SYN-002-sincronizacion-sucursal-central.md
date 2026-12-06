@@ -271,7 +271,7 @@ Lo que no es versión baja por un cursor, con el mismo sobre y la misma idempote
 | Condiciones comerciales y línea de crédito | El registro completo |
 | Saldo consolidado de un cliente | Saldo, vencido, fecha de cálculo y hasta cuándo está al día cada sucursal |
 | Existencia en red | Producto, sucursal, disponible y fecha. Solo lo que cambió. Sin costos |
-| Traspaso | Los eventos del origen, para el destino |
+| Traspaso | Los eventos del origen, para el destino (`inv.traspaso.enviado`, `inv.traspaso.cerrado`), y los del destino, para el origen (`inv.traspaso.recibido`). Las solicitudes entre sucursales (`inv.solicitud_red.*`) viajan en ambos sentidos |
 
 Con internet caído, la sucursal muestra lo último que recibió **con su fecha** (`arquitectura-local-first.md` §3).
 
@@ -427,7 +427,7 @@ Revisión de lo construido: `main` en `d4b6927` e INV en `iter/IT-031-inv-servid
 | Prioridad | Evento | Qué falta | Dónde |
 |---|---|---|---|
 | **Ahora,** con INV todavía en revisión | `inv.movimiento.registrado` | `costoUnitario`, `costoPromedioResultante`, `autorizacionId`, `motivoId`, `observaciones` y `creadoEn`. El central no podría valuar el inventario. La nota «ningún valor lleva costos» (`Comun.cs:25`) vale para la bitácora, no para el evento: el central necesita el costo y lo protege por permiso | `Libro.cs:346` |
-| **Ahora** | `inv.traspaso.*`, `inv.ajuste.autorizado`, `inv.conteo.*` | Las líneas. `inv.traspaso.enviado` no dice qué se envió: no sirve para un traspaso entre sucursales. Tampoco hay evento al solicitar, autorizar o rechazar un traspaso, al solicitar o rechazar un ajuste, ni al cancelar un conteo | `Traspasos.cs:389`, `:521` y `:620`; `Ajustes.cs:370`; `Conteos.cs:499`, `:683` y `:697` |
+| **Ahora** | `inv.traspaso.*`, `inv.ajuste.autorizado`, `inv.conteo.*` | Las líneas. `inv.traspaso.enviado` no dice qué se envió: no sirve para un traspaso entre sucursales. Tampoco hay evento al solicitar, autorizar o rechazar un traspaso, al solicitar o rechazar un ajuste, ni al cancelar un conteo. Se agregan a `inv.traspaso.*` (SC-033): `sucursalDestinoId`, `solicitudId`, `cantidadEnviada` y `costoEnvio` por línea, y `operacion_id` y `version` en `enviado`, `recibido` y `cerrado`; y se crean `inv.solicitud_red.registrada`, `.cancelada`, `.rechazada` e `inv.existencia.publicada` (por concepto cambiado, sin costos; frecuencia y tamaño: SPEC-INV-003 T5). Para el consolidado de SPEC-REP-002 (paso 5) siguen vigentes las filas de §13.2 de `ven.*`, `pos.*`, `fin.*` y `com.*`; por verificar al planear V1-b: eventos para requisiciones y órdenes abiertas y para devoluciones a proveedor, que §13.2 no menciona | `Traspasos.cs:389`, `:521` y `:620`; `Ajustes.cs:370`; `Conteos.cs:499`, `:683` y `:697` |
 | **Ahora** | Almacenes, ubicaciones y mínimos | **No tienen evento** y son de la sucursal. El movimiento apunta al almacén con llave foránea: un almacén creado después del alta detendría todos sus movimientos en el central. `SPEC-INV-001…md:62` dice que no se crean; se cambia | `Almacenes.cs`; `Reposicion.cs` |
 | Al tocar TER | `ter.tercero.*` | El registro completo, con contactos, direcciones y condiciones, y `versionAnterior`. Es el único maestro que viaja en ambos sentidos. Hoy lleva siete campos | `Terceros.cs:629` |
 | Al tocar TER | `ter.unidad.*` | Crear una unidad publica solo el propietario; editarla o darla de baja no publica nada | `Unidades.cs:390` y `:471` |
