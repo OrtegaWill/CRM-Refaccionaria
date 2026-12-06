@@ -521,7 +521,7 @@ Escenario: Control de calidad independiente
 # AC-TAL-19 — FR-TAL-014, BR-TAL-017
 Escenario: Cancelación con reservas
   Dada una orden autorizada con 2 piezas reservadas y nada entregado
-  Cuando se cancela con motivo y autorización
+  Cuando se cancela con motivo (y con autorización, si quien cancela no puede hacerlo por sí mismo)
   Entonces las reservas se liberan y el disponible vuelve a su valor anterior
 
 # AC-TAL-20 — FR-TAL-043, BR-TAL-015
