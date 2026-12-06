@@ -8,11 +8,7 @@ namespace Plataforma.Pruebas.Integracion.Terceros;
 /// <summary>Criterios de aceptación de E1 con su escenario literal (IT-327). Datos ficticios.</summary>
 public sealed class CriteriosLiteralesE1TercerosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    /// <summary>
-    /// Omitida por un defecto de producto (IT-327): la matriz de <c>permisos.md</c> §3.1 da al vendedor <c>ter.tercero.editar</c> con límite, pero la semilla del módulo no se lo da al rol
-    /// «Vendedor», así que ve la ficha existente (409) y al agregarle el rol de cliente recibe 403 <c>core.permiso.denegado</c>. Se activa quitando <c>Skip</c> cuando el coordinador lo resuelva.
-    /// </summary>
-    [Fact(Timeout = 120_000, Skip = "AC-TER-01: el rol de origen «Vendedor» no puede agregar el rol de cliente (403). Pendiente de decisión.")]
+    [Fact(Timeout = 120_000)]
     public async Task AC_TER_01_BR_TER_001_un_vendedor_que_da_de_alta_como_cliente_a_un_proveedor_ve_la_ficha_y_le_agrega_el_rol_sin_duplicarla()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);

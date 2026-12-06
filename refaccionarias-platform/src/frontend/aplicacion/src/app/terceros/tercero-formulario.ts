@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { IntentoLogico } from '@nucleo';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi } from '@nucleo/terceros';
 import {
   ClasificacionDeTercero,
@@ -20,6 +20,7 @@ import {
 } from '@ui';
 import { OpcionSegmentada, OpcionSelector, Segmentado, Selector } from '@ui/pesados';
 import { sinVacio } from '../ter-cat/comun';
+import { PERMISOS_TER } from '../ter-cat/permisos';
 
 type Modo = 'rapida' | 'completa';
 export const ROLES: readonly { valor: RolDeTercero; etiqueta: string }[] = [
@@ -27,6 +28,10 @@ export const ROLES: readonly { valor: RolDeTercero; etiqueta: string }[] = [
   { valor: 'proveedor', etiqueta: 'Proveedor' },
   { valor: 'prospecto', etiqueta: 'Prospecto' },
 ];
+
+function nombrarRoles(roles: readonly RolDeTercero[]): string {
+  return roles.length === 1 ? `el rol ${roles[0]}` : `los roles ${roles.join(' y ')}`;
+}
 
 /** El tercero con el que se terminó: la lista abre su ficha. */
 export interface ResultadoDeTerceroNuevo {
@@ -113,6 +118,9 @@ export interface ResultadoDeTerceroNuevo {
               </li>
             }
           </ul>
+          @if (rolesSinPermiso().length > 0) {
+            <p data-roles-sin-permiso>{{ avisoSinPermiso() }}</p>
+          }
           @if (!fiscalRepetido()) {
             <button
               uiBoton
@@ -144,6 +152,7 @@ export interface ResultadoDeTerceroNuevo {
 export class TerceroFormulario {
   private readonly api = inject(TercerosServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly sesion = inject(SesionServicio);
   protected readonly ref = inject<RefSuperposicion<ResultadoDeTerceroNuevo>>(RefSuperposicion);
   private readonly datos = inject(DATOS_SUPERPOSICION, { optional: true }) as {
     clasificaciones?: readonly ClasificacionDeTercero[];
@@ -176,6 +185,21 @@ export class TerceroFormulario {
   protected readonly coincidencias = signal<readonly Coincidencia[]>([]);
   protected readonly fiscalRepetido = signal(false);
   protected readonly ocupado = signal(false);
+  /** Roles marcados que no se pueden agregar a una ficha existente (DEC-219 H-28 A). */
+  protected readonly rolesSinPermiso = computed(() =>
+    this.modo() === 'completa' ? this.rolesElegidos().filter((r) => !this.puedeAgregar(r)) : [],
+  );
+  protected readonly avisoSinPermiso = computed(() => {
+    const roles = this.rolesSinPermiso();
+    const verbo = roles.length === 1 ? 'no se agregará' : 'no se agregarán';
+    return `Al usar una ficha existente ${verbo} ${nombrarRoles(roles)}: no tienes permiso.`;
+  });
+
+  /** El rol de cliente se agrega con `crear`; cualquier otro, con `editar`. */
+  private puedeAgregar(rol: RolDeTercero): boolean {
+    const permiso = rol === 'cliente' ? PERMISOS_TER.crear : PERMISOS_TER.editar;
+    return tienePermiso(this.sesion.permisos(), permiso);
+  }
 
   protected cambiarModo(m: Modo | null): void {
     if (m) this.modo.set(m);
@@ -285,7 +309,7 @@ export class TerceroFormulario {
     this.error.set(e);
   }
 
-  /** Usa la ficha existente: le agrega los roles que pidió (§6.1) y abre su ficha. */
+  /** Usa la ficha existente: le agrega los roles pedidos que su permiso admite (§6.1) y abre su ficha. */
   protected async usarExistente(id: string): Promise<void> {
     if (this.ocupado()) return;
     this.ocupado.set(true);
@@ -297,8 +321,9 @@ export class TerceroFormulario {
       return;
     }
     let actual: Tercero = t.valor;
+    const omitidos = this.rolesSinPermiso().filter((r) => !actual.roles.includes(r));
     for (const rol of this.modo() === 'completa' ? this.rolesElegidos() : []) {
-      if (actual.roles.includes(rol)) continue;
+      if (actual.roles.includes(rol) || !this.puedeAgregar(rol)) continue;
       const intento = new IntentoLogico();
       const r = await intento.ejecutar({ rol, version: actual.version }, (k) =>
         this.api.agregarRol(id, rol, actual.version, k),
@@ -309,6 +334,12 @@ export class TerceroFormulario {
         return;
       }
       actual = r.valor;
+    }
+    if (omitidos.length > 0) {
+      const ellos = omitidos.length === 1 ? 'agregarlo' : 'agregarlos';
+      this.notificaciones.mostrar(
+        `Tercero abierto sin ${nombrarRoles(omitidos)}: no tienes permiso para ${ellos}.`,
+      );
     }
     this.ocupado.set(false);
     this.ref.cerrar({ id });

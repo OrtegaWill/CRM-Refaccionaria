@@ -303,6 +303,43 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     expect(m.el.querySelector('[data-agregar-rol]')).toBeNull();
   });
 
+  it('DEC-219 H-28 A: con ter.tercero.crear sin editar se ofrece agregar solo el rol cliente, y se agrega', async () => {
+    const m = await montar(['ter.tercero.consultar', 'ter.tercero.crear'], {
+      ...ANA,
+      roles: ['proveedor'],
+    });
+    expect(
+      [...m.el.querySelectorAll('[data-agregar-rol]')].map((b) =>
+        b.getAttribute('data-agregar-rol'),
+      ),
+    ).toEqual(['cliente']);
+    expect(m.el.querySelector('[data-editar]')).toBeNull();
+    expect(m.el.querySelector('[data-quitar-rol]')).toBeNull();
+    (m.el.querySelector('[data-agregar-rol="cliente"]') as HTMLElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${T}/roles`);
+    expect(q.request.body).toEqual({ rol: 'cliente', version: 3 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('DEC-219 H-28 A: con editar sin crear se ofrecen los demás roles y quitar, no el de cliente', async () => {
+    const m = await montar(['ter.tercero.consultar', 'ter.tercero.editar'], {
+      ...ANA,
+      roles: ['proveedor', 'prospecto'],
+    });
+    expect(m.el.querySelector('[data-agregar-rol]')).toBeNull();
+    expect(m.el.querySelectorAll('[data-quitar-rol]').length).toBe(2);
+  });
+
+  it('DEC-219 H-28 A: solo con consultar no se ofrece agregar ni quitar roles', async () => {
+    const m = await montar(['ter.tercero.consultar'], {
+      ...ANA,
+      roles: ['proveedor', 'prospecto'],
+    });
+    expect(m.el.querySelector('[data-agregar-rol]')).toBeNull();
+    expect(m.el.querySelector('[data-quitar-rol]')).toBeNull();
+  });
+
   it('quitar un rol: confirma y manda DELETE con ?version=', async () => {
     const m = await montar(TODOS, { ...ANA, roles: ['cliente', 'proveedor'] });
     (m.el.querySelector('[data-quitar-rol="proveedor"]') as HTMLElement).click();
