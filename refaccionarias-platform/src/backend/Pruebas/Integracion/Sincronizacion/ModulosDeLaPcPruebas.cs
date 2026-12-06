@@ -9,17 +9,17 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// DEC-125 punto 3 (IT-028): <c>GET /core/sesiones/permisos</c> trae <c>modulosDeLaPc</c> con los módulos que admite el tipo de la PC de la sesión,
-/// para que la interfaz no muestre en el menú lo que el canal va a rechazar. Los literales son los de DEC-095 y DEC-124 (syn/0001 y siguientes),
+/// para que la interfaz no muestre en el menú lo que el canal va a rechazar. Los literales son los de DEC-095 y DEC-124 (syn/0001 y siguientes, con syn/0010 para el taller (IT-388, T3 y T8)),
 /// escritos aquí a mano; CORE y SYN no aparecen.
 /// </summary>
 public sealed class ModulosDeLaPcPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Theory(Timeout = 180_000)]
-    [InlineData("caja", new[] { "aut", "cat", "crm", "fin", "fis", "pos", "rep", "ter", "ven" })]
+    [InlineData("caja", new[] { "aut", "cat", "crm", "fin", "fis", "pos", "rep", "tal", "ter", "ven" })]
     [InlineData("mostrador", new[] { "aut", "cat", "crm", "fis", "inv", "rep", "ter", "ven" })]
-    [InlineData("almacen", new[] { "aut", "cat", "com", "inv", "ter" })]
+    [InlineData("almacen", new[] { "aut", "cat", "com", "inv", "tal", "ter" })]
     [InlineData("administracion", new[] { "*" })]
-    [InlineData("taller", new[] { "tal" })]
+    [InlineData("taller", new[] { "aut", "cat", "tal", "ter" })]
     public async Task AC_IT028_5_cada_tipo_de_PC_responde_los_modulos_que_admite(string tipo, string[] esperados)
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);

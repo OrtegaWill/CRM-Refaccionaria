@@ -325,7 +325,7 @@ Errores: 409 `ven.documento.ya_confirmado` (mismo `documentoId` con otro conteni
 
 ## 6. CRM y taller
 
-CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: planeado, sin módulo ni rutas en el código.
+CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el módulo `tal` existe desde IT-388 (OC-06, DEC-235) con sus permisos, eventos, tablas y máquina de estados, y todavía sin rutas: las de abajo son contrato **planeado** y las construyen OC-07, OC-08 y las siguientes de la ola T1.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -336,9 +336,9 @@ CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: plan
 | `/crm/seguimiento` | `GET ?tipo&vista&responsableId&terceroId` | `crm.actividad.registrar` o `crm.actividad.consultar_todas`; cada fuente exige además su permiso |
 | `/crm/indicadores` | `GET ?desde&hasta` | `crm.actividad.consultar_todas` |
 
-### Taller (planeado)
+### Taller (módulo registrado, rutas planeadas)
 
-SC-024. Ninguna ruta de esta sección existe: no hay módulo `tal` y no se programa (DEC-182). Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
+SC-024. Ninguna ruta de esta sección existe todavía: el módulo `tal` está registrado y vacío de rutas (IT-388; DEC-182 levantada por DEC-235), y cada ruta llega con la iteración de la ola T1 que la construye. Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
 
 | Recurso (bajo `/tal`) | Operaciones | Permiso |
 |---|---|---|
@@ -475,7 +475,7 @@ Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_camb
 
 **`inv.saldo.recalculado` (H-40, IT-371).** Uno por saldo cambiado: `{ saldoId, conceptoId, almacenId, antes: { existencia, reservado, enTransito }, despues: { existencia, reservado, enTransito }, ultimoMovimientoId, motivo, recalculadoEn }`, cantidades con cuatro decimales. No es un movimiento.
 
-**Taller (planeado, SC-024).** Además de los `tal.*` de la lista anterior, SPEC-TAL-001 a 004 definen: `tal.orden.actualizada`, `tal.cita.guardada`, `tal.hallazgo.guardado`, `tal.presupuesto.descartado`, `tal.tecnico.registrado|actualizado`, `tal.bahia.registrada|actualizada`, `tal.asignacion.registrada|cerrada`, `tal.refaccion.entregada|devuelta`, `tal.surtido.actualizado`, `tal.linea.sustituida`, `tal.actividad.registrada|actualizada`, `tal.calidad.registrada`, `tal.cobro_complementario.generado`, `tal.consumo.clasificado` y `tal.garantia.otorgada`. **No viajan:** los borradores de recepción (`tal_recepcion_borrador`) ni los borradores de presupuesto, cuyas líneas viajan completas al enviar; es excepción a «cada versión viaja». Las listas de verificación y los campos obligatorios se distribuyen con la configuración de empresa (V1). Cuerpos: §6.1 de cada especificación.
+**Taller (declarados en IT-388, publicados por la iteración que los usa; SC-024).** `EventosDeTaller` declara los `tal.*` de la lista anterior y los de este párrafo, que coinciden con SPEC-TAL-001 a 004 §6.1 (revisado en IT-388). Además de los `tal.*` de la lista anterior, SPEC-TAL-001 a 004 definen: `tal.orden.actualizada`, `tal.cita.guardada`, `tal.hallazgo.guardado`, `tal.presupuesto.descartado`, `tal.tecnico.registrado|actualizado`, `tal.bahia.registrada|actualizada`, `tal.asignacion.registrada|cerrada`, `tal.refaccion.entregada|devuelta`, `tal.surtido.actualizado`, `tal.linea.sustituida`, `tal.actividad.registrada|actualizada`, `tal.calidad.registrada`, `tal.cobro_complementario.generado`, `tal.consumo.clasificado` y `tal.garantia.otorgada`. **No viajan:** los borradores de recepción (`tal_recepcion_borrador`) ni los borradores de presupuesto, cuyas líneas viajan completas al enviar; es excepción a «cada versión viaja». Las listas de verificación y los campos obligatorios se distribuyen con la configuración de empresa (V1). Cuerpos: §6.1 de cada especificación.
 
 Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 y SPEC-COM-001. No tienen evento la venta en espera, las reglas de descuento ni los productos por proveedor: los dos últimos son datos de la empresa, que con el central viajan como versión (SPEC-SYN-002 §5).
 
@@ -929,7 +929,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 
 ### Planeado, sin rutas en el código
 
-`/tal/*` (TAL no tiene módulo en `src/backend/Modulos`); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+`/tal/*` (el módulo `tal` existe desde IT-388 pero no mapea rutas todavía); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 

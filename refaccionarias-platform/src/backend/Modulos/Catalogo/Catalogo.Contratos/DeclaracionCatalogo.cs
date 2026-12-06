@@ -42,13 +42,16 @@ public static class DeclaracionCatalogo
     private const string Comprador = "Comprador";
     private const string Administrativo = "Administrativo";
     private const string Direccion = "Dirección (consulta)";
+    private const string Asesor = "Asesor de servicio";
+    private const string Jefe = "Jefe de taller";
+    private const string Mecanico = "Mecánico";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["core"],
         Permisos:
         [
-            new(PermisosDeCatalogo.ProductoConsultar, "Consultar el catálogo de conceptos y sus clasificaciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion]),
+            new(PermisosDeCatalogo.ProductoConsultar, "Consultar el catálogo de conceptos y sus clasificaciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion, Asesor, Jefe, Mecanico]),
             new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa, Comprador]),
             new(PermisosDeCatalogo.PrecioConsultar, "Consultar listas de precios y precios", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
             new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),

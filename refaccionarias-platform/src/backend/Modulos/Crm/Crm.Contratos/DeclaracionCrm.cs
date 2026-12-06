@@ -41,13 +41,15 @@ public static class DeclaracionCrm
     private const string Vendedor = "Vendedor";
     private const string Administrativo = "Administrativo";
     private const string Direccion = "Dirección (consulta)";
+    private const string Asesor = "Asesor de servicio";
+    private const string Jefe = "Jefe de taller";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ter"],
         Permisos:
         [
-            new(PermisosDeCrm.ActividadRegistrar, "Registrar interacciones y trabajar las tareas propias de seguimiento", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Administrativo]),
-            new(PermisosDeCrm.ActividadConsultarTodas, "Ver las tareas de toda la sucursal y los indicadores de seguimiento", RolesSemilla: [Administrador, Gerente, Supervisor, Direccion]),
+            new(PermisosDeCrm.ActividadRegistrar, "Registrar interacciones y trabajar las tareas propias de seguimiento", RolesSemilla: [Administrador, Gerente, Supervisor, Vendedor, Administrativo, Asesor, Jefe]),
+            new(PermisosDeCrm.ActividadConsultarTodas, "Ver las tareas de toda la sucursal y los indicadores de seguimiento", RolesSemilla: [Administrador, Gerente, Supervisor, Direccion, Jefe]),
         ]);
 }

@@ -664,7 +664,7 @@ Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y su
 | CORE | Nombre y acceso de usuarios | Operación y auditoría |
 | TER | Nombre, identificador fiscal, contactos, direcciones, identificadores de unidades | Relación comercial y fiscal |
 | FIS | Datos fiscales del receptor | Obligación fiscal |
-| TAL | Nombre de quien autoriza y de quien recibe, firmas, fotografías de la unidad | Evidencia del servicio |
+| TAL | Copia del nombre del cliente; placa, número de serie e identificador de la unidad; nombre de quien acepta la recepción, de quien autoriza y de quien recibe; firmas y evidencia de autorización; fotografías de la unidad y del trabajo; pertenencias y daños; borradores de recepción; texto libre capturado; identificación del personal que atiende, ejecuta, surte, revisa y entrega, con sus tiempos de trabajo | Evidencia y control del servicio; operación y auditoría |
 | CRM | Contenido de las interacciones | Seguimiento comercial |
 
 No se guardan datos de tarjetas: solo la referencia de aprobación de la terminal bancaria.

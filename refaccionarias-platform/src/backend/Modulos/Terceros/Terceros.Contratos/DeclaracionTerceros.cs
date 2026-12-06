@@ -50,20 +50,22 @@ public static class DeclaracionTerceros
     private const string Vendedor = "Vendedor";
     private const string Comprador = "Comprador";
     private const string Administrativo = "Administrativo";
+    private const string Asesor = "Asesor de servicio";
+    private const string Jefe = "Jefe de taller";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["core", "cat"],
         Permisos:
         [
-            new(PermisosDeTerceros.TerceroConsultar, "Consultar terceros, contactos, direcciones y unidades", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Comprador, Administrativo, Direccion]),
-            new(PermisosDeTerceros.TerceroCrear, "Dar de alta terceros y buscar duplicados", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo]),
+            new(PermisosDeTerceros.TerceroConsultar, "Consultar terceros, contactos, direcciones y unidades", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Comprador, Administrativo, Direccion, Asesor, Jefe]),
+            new(PermisosDeTerceros.TerceroCrear, "Dar de alta terceros y buscar duplicados", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo, Asesor]),
             new(PermisosDeTerceros.TerceroEditar, "Editar terceros, roles, contactos y direcciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Administrativo]),
-            new(PermisosDeTerceros.TerceroEditarContacto, "Editar solo los contactos y direcciones de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo]),
+            new(PermisosDeTerceros.TerceroEditarContacto, "Editar solo los contactos y direcciones de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo, Asesor]),
             new(PermisosDeTerceros.TerceroCondiciones, "Ver y editar las condiciones comerciales de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo]),
             new(PermisosDeTerceros.TerceroInactivar, "Inactivar y reactivar terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeTerceros.TerceroBloquear, "Bloquear y desbloquear terceros", RolesSemilla: [RolAdministradorDeEmpresa]),
-            new(PermisosDeTerceros.UnidadAdministrar, "Administrar las unidades de los clientes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor]),
+            new(PermisosDeTerceros.UnidadAdministrar, "Administrar las unidades de los clientes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Asesor, Jefe]),
             new(PermisosDeTerceros.TerceroImportar, "Importar clientes y proveedores", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

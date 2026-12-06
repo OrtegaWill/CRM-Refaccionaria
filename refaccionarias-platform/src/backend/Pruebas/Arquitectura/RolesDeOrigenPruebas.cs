@@ -10,7 +10,7 @@ namespace Plataforma.Pruebas.Arquitectura;
 /// (1) un permiso de la matriz sin código en el servidor no se siembra; (2) «L» sobre un permiso que no admite límite no se siembra (no hay cómo
 /// expresar el tope y el más restrictivo es no darlo); (3) los permisos de <c>core</c> y los que exigen alcance de empresa solo los traen los roles
 /// de empresa que la matriz nombra, nunca uno de sucursal (DEC-099); (4) el Administrador de empresa conserva lo que ya traía, que es más que la
-/// matriz (la instalación y sus pruebas lo operan). Los roles de taller son de la segunda entrega.
+/// matriz (la instalación y sus pruebas lo operan). Los roles de taller (AS, JT y ME) los trae core/0016 (IT-388).
 /// </summary>
 public sealed class RolesDeOrigenPruebas
 {
@@ -27,6 +27,9 @@ public sealed class RolesDeOrigenPruebas
         ["AL"] = "Almacenista",
         ["CO"] = "Comprador",
         ["AD"] = "Administrativo",
+        ["AS"] = "Asesor de servicio",
+        ["JT"] = "Jefe de taller",
+        ["ME"] = "Mecánico",
         ["DI"] = "Dirección (consulta)",
     };
 

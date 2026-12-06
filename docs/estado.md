@@ -359,3 +359,4 @@ El detalle de cada pendiente está en `docs/iteraciones/IT-001.md`, sección "Pe
 
 Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061); SDK de .NET 10 en `/opt/dotnet`; reglas de agentes en la raíz; `docker compose` y `gh` instalados; rama publicada y pull request 1 abierto; proveedor de MySQL (DEC-062); salud degradada, error interno y reintentos (DEC-063).
 **IT-394 (V1-b F1):** `Modulos/Finanzas/**`, `migrations/fin/0007_*`. **IT-395 (V1-b C1):** `Modulos/Compras/**`, `migrations/com/0003_*` (ver fichas).
+**IT-398 (OC-07)** e **IT-399 (OC-08)**: `Modulos/Taller/**` y sus pruebas, en serie tras IT-388 (fichas preparadas, sin lanzar).

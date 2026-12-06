@@ -68,5 +68,9 @@
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Aplicacion/Plataforma.Fiscal.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj" />
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Api/Plataforma.Fiscal.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Taller/Taller.Contratos/Plataforma.Taller.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Taller/Taller.Dominio/Plataforma.Taller.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Taller/Taller.Aplicacion/Plataforma.Taller.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Taller/Taller.Api/Plataforma.Taller.Api.csproj" />
   </ItemGroup>
 </Project>

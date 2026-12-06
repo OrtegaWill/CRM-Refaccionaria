@@ -191,6 +191,17 @@ public static partial class FoliosDeModulosPruebas
     }
 
     [Fact]
+    public static void AC_IT388_7_la_orden_de_servicio_usa_la_serie_S_que_se_crea_sola_y_ninguna_letra_se_repite()
+    {
+        // Literales propios (L4): T4 de SPEC-TAL-001; las demás letras ya eran de otros documentos.
+        Assert.Equal('S', SeriesDeFolio.LetraDe("tal.orden"));
+        Assert.True(SeriesDeFolio.SeCreaSola("tal.orden"));
+        Assert.False(SeriesDeFolio.SeCreaSola("ven.documento"));
+        Assert.Single(SeriesDeFolio.Catalogo, c => c.Letra == 'S');
+        Assert.Equal(SeriesDeFolio.Catalogo.Count, SeriesDeFolio.Catalogo.Select(c => c.Letra).Distinct().Count());
+    }
+
+    [Fact]
     public static void AC_IT051_4_toda_llamada_a_siguiente_resuelve_su_tipo_a_un_literal_conocido()
     {
         var (resueltos, sinResolver) = Analizar(Real);
