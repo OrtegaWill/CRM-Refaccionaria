@@ -9,5 +9,7 @@ public sealed class TiposDeMotivoDeFinanzas : IDeclaraTiposDeMotivo
     [
         new("reversaAbono", "Reversa de abono"),
         new("reversaSaldoInicial", "Reversa de saldo inicial"),
+        new("formaPagoProveedor", "Forma de pago a proveedor"),
+        new("reversaPagoProveedor", "Reversa de pago a proveedor"),
     ];
 }
