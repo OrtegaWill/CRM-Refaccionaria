@@ -563,7 +563,7 @@ public sealed class AdministrarCompras(
                 }
 
                 var proveedorId = campos.Contains("proveedorId") && datos.ProveedorId is { } pv ? Validacion.Identificador("proveedorId", pv, errores) : compra.ProveedorId;
-                var documento = campos.Contains("documentoProveedor") && datos.DocumentoProveedor is not null ? Validacion.Texto("documentoProveedor", datos.DocumentoProveedor, 50, errores) : compra.DocumentoProveedor;
+                var documento = campos.Contains("documentoProveedor") && datos.DocumentoProveedor is not null ? Validacion.Texto("documentoProveedor", datos.DocumentoProveedor, 50, errores) : compra.DocumentoProveedor!;
                 var fecha = campos.Contains("fechaDocumento") ? Fecha("fechaDocumento", datos.FechaDocumento, errores) : compra.FechaDocumento;
                 var observaciones = campos.Contains("observaciones") ? Validacion.Observaciones("observaciones", datos.Observaciones, 1000, errores) : compra.Observaciones;
                 var almacenId = campos.Contains("almacenId") ? datos.AlmacenId : compra.AlmacenId;
@@ -654,7 +654,7 @@ public sealed class AdministrarCompras(
                 var anteriores = lineasActuales.Select(l => new LineaValida(l.Id, l.ConceptoId, l.Cantidad, l.Costo, l.ProductoProveedorId)).ToList();
                 await registro.BitacoraAsync(
                     "com_compra", id, "actualizar",
-                    ValoresDeCambio(compra.ProveedorId, compra.DocumentoProveedor, compra.FechaDocumento, compra.AlmacenId, compra.Observaciones, compra.ImporteTotal, anteriores, lineas),
+                    ValoresDeCambio(compra.ProveedorId, compra.DocumentoProveedor!, compra.FechaDocumento, compra.AlmacenId, compra.Observaciones, compra.ImporteTotal, anteriores, lineas),
                     ValoresDeCambio(proveedorId, documento, fecha, almacenId, observaciones, total, lineas, anteriores), ct);
                 var fila = compra with { ProveedorId = proveedorId, DocumentoProveedor = documento, FechaDocumento = fecha, AlmacenId = almacenId, Observaciones = observaciones, ImporteTotal = total };
                 var folioPartes = await sql.PrimeroAsync("SELECT folio_serie, folio_numero FROM com_compra WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => new FolioPartes(l.GetString(0), l.GetInt64(1)), ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));

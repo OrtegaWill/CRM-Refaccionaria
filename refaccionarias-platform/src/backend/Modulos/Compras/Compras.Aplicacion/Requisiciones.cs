@@ -56,7 +56,7 @@ public sealed class AdministrarRequisiciones(
     /// Lo que las órdenes de compra no canceladas ya atienden, por línea de requisición (SPEC-COM-002 §5.1, IT-404): Σ cantidades de <c>com_orden_linea</c> que la citan, de órdenes que no estén
     /// <c>cancelada</c> (un borrador cuenta: ya está pedida). Atender de más no se impide; el pendiente nunca baja de cero.
     /// </summary>
-    private async Task<IReadOnlyDictionary<Guid, decimal>> LoAtendidoAsync(SesionActual sesion, IReadOnlyCollection<Guid> requisicionIds, CancellationToken ct)
+    private async Task<IReadOnlyDictionary<Guid, decimal>> LoAtendidoAsync(SesionActual sesion, List<Guid> requisicionIds, CancellationToken ct)
     {
         if (requisicionIds.Count == 0)
         {
