@@ -384,6 +384,11 @@ public sealed class PagosProveedorPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var cruzada = await RevertirAsync(m, p1, 1, deP2);
         Assert.Equal("core.autorizacion.no_valida", cruzada.Codigo);
 
+        // Aprobada para otro pago del mismo importe: solo el identificador del pago la distingue.
+        var p4 = (await PagarAsync(m, 100m)).Propiedad("id")!;
+        var deP4 = await AutorizacionAsync(m, p4, 1);
+        Assert.Equal("core.autorizacion.no_valida", (await RevertirAsync(m, p1, 1, deP4)).Codigo);
+
         // Aprobada para este pago pero por otro importe.
         var (_, otroImporte) = await e.ConAutorizacionAsync(
             m.Admin, s => s.GetRequiredService<Plataforma.Core.Contratos.IAutorizaciones>().ExigirAsync(
@@ -392,7 +397,7 @@ public sealed class PagosProveedorPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal("core.autorizacion.no_valida", (await RevertirAsync(m, p1, 1, otroImporte.SolicitudId)).Codigo);
 
         Assert.Equal(0, await e.ContarAsync("fin_pago_proveedor_aplicacion", "tipo = 'reversa'"));
-        Assert.Equal(700m, await SaldoAsync(m, doc));
+        Assert.Equal(600m, await SaldoAsync(m, doc));
 
         // Un solo uso: la de P2 sirve una vez para P2 y no vuelve a servir.
         Assert.Equal(HttpStatusCode.OK, (await RevertirAsync(m, p2, 1, deP2)).Estado);

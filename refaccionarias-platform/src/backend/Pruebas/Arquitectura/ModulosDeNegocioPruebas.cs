@@ -235,7 +235,7 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal([
                 "fin.linea_credito.actualizada", "fin.documento_cobrar.registrado", "fin.aplicacion.registrada", "fin.saldo_favor.movido", "fin.abono.registrado", "fin.abono.revertido",
                 "fin.credito.bloqueado", "fin.saldo_inicial.aplicado", "fin.saldo_inicial.revertido",
-                "fin.documento_pagar.registrado", "fin.documento_pagar.cancelado", "fin.documento_pagar.programado", "fin.saldo_favor_proveedor.movido",
+                "fin.documento_pagar.registrado", "fin.documento_pagar.cancelado", "fin.documento_pagar.programado", "fin.saldo_favor_proveedor.movido", "fin.pago_proveedor.registrado", "fin.pago_proveedor.revertido",
             ], Constantes(typeof(EventosDeFinanzas)));
         Assert.Equal([
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",

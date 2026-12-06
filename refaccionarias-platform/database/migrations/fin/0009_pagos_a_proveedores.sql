@@ -1,4 +1,5 @@
 -- fin/0009: pagos a proveedores (SPEC-FIN-002 §4 y §5.2, IT-401). La aplicacion del pago a documentos vive en fin_pago_proveedor_aplicacion (fin/0008), que es el libro y solo se inserta.
+-- Sin llave foranea a core_motivo (modelo-logico §8 no la admite; igual que fin_abono): forma y motivo se validan por IMotivos al escribir.
 -- El pago es un registro administrativo: no mueve caja ni banco (DN-18 A). La forma de pago sale del catalogo de motivos de CORE (tipo formaPagoProveedor), sin semilla: la da el negocio.
 -- El saldo del documento nunca se escribe por una ruta: lo recalcula el libro (BR-FIN-004). La reversa es total y compensa cada aplicacion (compensa_a_id); el pago queda 'revertido'.
 CREATE TABLE fin_pago_proveedor (
@@ -37,8 +38,6 @@ CREATE TABLE fin_pago_proveedor (
   CONSTRAINT fk_fin_pago_proveedor_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
   CONSTRAINT fk_fin_pago_proveedor_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_fin_pago_proveedor_proveedor_id FOREIGN KEY (proveedor_id) REFERENCES ter_tercero (id),
-  CONSTRAINT fk_fin_pago_proveedor_forma_pago_id FOREIGN KEY (forma_pago_id) REFERENCES core_motivo (id),
-  CONSTRAINT fk_fin_pago_proveedor_reversa_motivo_id FOREIGN KEY (reversa_motivo_id) REFERENCES core_motivo (id),
   CONSTRAINT fk_fin_pago_proveedor_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
   CONSTRAINT fk_fin_pago_proveedor_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_fin_pago_proveedor_importe CHECK (importe > 0),

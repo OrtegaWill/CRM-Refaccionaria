@@ -16,5 +16,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
         "0006_devoluciones_de_abonos:5457a76f99cc",
         "0007_indices_de_cartera_y_abonos:23ee84d624fe",
         "0008_por_pagar_candado_saldo_favor_proveedor:607e5cbc9f45",
-        "0009_pagos_a_proveedores:40550325bcce",
+        "0009_pagos_a_proveedores:e8d6bb97deeb",
     ]);
