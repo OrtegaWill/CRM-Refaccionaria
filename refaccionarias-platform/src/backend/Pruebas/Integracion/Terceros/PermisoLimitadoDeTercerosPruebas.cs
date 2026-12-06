@@ -42,6 +42,28 @@ public sealed class PermisoLimitadoDeTercerosPruebas(MySqlDesechable mysql) : Pr
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task H29_quien_solo_tiene_editar_conserva_la_escritura_de_contactos_y_direcciones()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioAsync("admin");
+        var id = await e.TerceroOkAsync(admin, "Cliente Ficticio Cuatro", roles: ["cliente"]);
+        var editor = await e.UsuarioAsync("editor", PermisosDeTerceros.TerceroConsultar, PermisosDeTerceros.TerceroEditar);
+        var ruta = $"/api/v1/ter/terceros/{id}";
+
+        var contacto = await e.PublicarAsync($"{ruta}/contactos", editor, new { nombre = "Ana", telefono = "5550004444" });
+        var corregido = await e.ReemplazarAsync($"{ruta}/contactos/{contacto.Propiedad("id")}", editor, new { telefono = "5550005555", version = 1 });
+        var direccion = await e.PublicarAsync($"{ruta}/direcciones", editor, new { tipo = "entrega", calle = "Calle Ficticia" });
+        var dirCorregida = await e.ReemplazarAsync($"{ruta}/direcciones/{direccion.Propiedad("id")}", editor, new { calle = "Otra Calle", version = 1 });
+        var bajaDireccion = await e.EliminarAsync($"{ruta}/direcciones/{direccion.Propiedad("id")}?version=2", editor);
+        var bajaContacto = await e.EliminarAsync($"{ruta}/contactos/{contacto.Propiedad("id")}?version=2", editor);
+
+        Assert.Equal(HttpStatusCode.Created, contacto.Estado);
+        Assert.Equal(HttpStatusCode.Created, direccion.Estado);
+        Assert.All([corregido, dirCorregida], r => Assert.True(r.Estado == HttpStatusCode.OK, r.Texto));
+        Assert.All([bajaDireccion, bajaContacto], r => Assert.True((int)r.Estado is 200 or 204, r.Texto));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task H29_sin_ninguno_de_los_dos_permisos_es_403_y_no_escribe_ni_deja_bitacora_ni_evento()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
