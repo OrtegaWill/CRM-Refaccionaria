@@ -57,6 +57,11 @@ internal static class RutasDeCotizaciones
 
     private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion c, AdministrarCotizaciones caso, CancellationToken ct)
     {
+        if (await caso.ExigirCostoAsync(ct) is { } sinCosto)
+        {
+            return RespuestasApi.ErrorDeRegla(http, sinCosto);
+        }
+
         var peticion = await RespuestasApi.LeerAsync<PeticionDeCotizacion>(http, ct);
         if (peticion is null)
         {

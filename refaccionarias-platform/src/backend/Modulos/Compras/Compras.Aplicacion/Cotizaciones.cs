@@ -61,6 +61,9 @@ public sealed class AdministrarCotizaciones(
 
     private async Task<bool> PuedeVerCostoAsync(CancellationToken ct) => await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
 
+    /// <summary>Escribir un costo exige <c>cat.costo.consultar</c>: la ruta lo comprueba antes de leer el cuerpo, para que quien no lo tiene reciba 403 y no 400.</summary>
+    public async Task<ErrorRegla?> ExigirCostoAsync(CancellationToken ct) => await PuedeVerCostoAsync(ct) ? null : ErroresCompras.PermisoDenegado();
+
     private async Task<DateOnly> HoyAsync(CancellationToken ct) => await zona.FechaLocalAsync(reloj.Ahora, ct);
 
     // ---- lecturas ----
