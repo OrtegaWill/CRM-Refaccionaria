@@ -234,7 +234,7 @@ try {
     $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) 'AC1: instalación limpia (servicio de Windows + MySQL)'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'") -eq '1') 'organización, empresa y sucursal desde parámetros'
-    Afirmar ((Consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6") -eq '17') 'primera-configuracion: las 17 series de folio, con prefijo S1 + letra + guion'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6") -eq '18') 'primera-configuracion: las 18 series de folio, con prefijo S1 + letra + guion'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'primer administrador con contraseña temporal'
     $entorno = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment
     Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
@@ -432,7 +432,7 @@ try {
     $resp = Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter "*-v$ver1.sql.gz"
     Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_prueba_instalador') -eq '0') 'la migración nueva se aplicó'
-    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '17') 'la actualización carga los catálogos del SAT que viajan con la versión'
+    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '18') 'la actualización carga los catálogos del SAT que viajan con la versión'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
     Afirmar (Salud) 'salud tras actualizar'
     $verificacion = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('verificar-datos')

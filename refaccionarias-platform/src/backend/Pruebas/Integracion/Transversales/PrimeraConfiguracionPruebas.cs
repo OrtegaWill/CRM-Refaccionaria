@@ -204,14 +204,14 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSALMUYLARGA")]);
 
         Assert.True(salida == 0, errores);
-        Assert.Equal("17", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("18", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
         Assert.Equal("MAN-|50|4|49", await EscalarAsync(cadena, "SELECT CONCAT_WS('|', prefijo, siguiente, longitud, folios_emitidos) FROM core_serie_folio WHERE tipo_documento = 'ven.documento'"));
-        Assert.Equal("17", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
+        Assert.Equal("18", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
         Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE CHAR_LENGTH(prefijo) > 10 OR prefijo NOT REGEXP '-$' OR prefijo REGEXP '[0-9]$'"));
         Assert.Equal("1", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.cotizacion' AND prefijo REGEXP '^SUCUR..C-$'"));
         // Repetir no cambia nada.
         Assert.Equal(ComandosDelServidor.YaConfigurado, (await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSALMUYLARGA")])).Salida);
-        Assert.Equal("17", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("18", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
     }
 
     [Fact(Timeout = 120_000)]
@@ -227,8 +227,8 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S1")]);
 
         Assert.True(salida == 0, errores);
-        Assert.Equal("18", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
-        Assert.Equal("18", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
+        Assert.Equal("19", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("19", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
         Assert.Equal("S1V-", await EscalarAsync(cadena, "SELECT prefijo FROM core_serie_folio WHERE tipo_documento = 'otro.documento'"));
         Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.documento' AND prefijo = 'S1V-'"));
     }
