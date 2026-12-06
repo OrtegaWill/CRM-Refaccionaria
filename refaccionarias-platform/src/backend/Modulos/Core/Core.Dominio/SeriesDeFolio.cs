@@ -27,6 +27,7 @@ public static class SeriesDeFolio
         ("com.compra", 'O'),
         ("com.recepcion", 'R'),
         ("com.devolucion", 'E'),
+        ("com.requisicion", 'Q'),
         ("fin.abono", 'A'),
         ("inv.conteo", 'N'),
         ("inv.ajuste", 'J'),

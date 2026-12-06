@@ -17,6 +17,9 @@ public static class PermisosDeCompras
     public const string RecepcionAutorizar = "com.recepcion.autorizar";
 
     public const string DevolucionRegistrar = "com.devolucion.registrar";
+
+    /// <summary>Pedir mercancía (requisición, SPEC-COM-002 §5.1, T6). Los roles que la llevan los fija el negocio (DN-25); la semilla de roles es de otra iteración.</summary>
+    public const string RequisicionRegistrar = "com.requisicion.registrar";
 }
 
 /// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). Nombres finales de DEC-139 (<c>catalogo-api.md</c> §7); no tienen evento los productos por proveedor.</summary>
@@ -29,6 +32,10 @@ public static class EventosDeCompras
     public const string RecepcionRegistrada = "com.recepcion.registrada";
     public const string RecepcionCorregida = "com.recepcion.corregida";
     public const string DevolucionRegistrada = "com.devolucion.registrada";
+    public const string RequisicionRegistrada = "com.requisicion.registrada";
+    public const string RequisicionActualizada = "com.requisicion.actualizada";
+    public const string RequisicionCancelada = "com.requisicion.cancelada";
+    public const string RequisicionRechazada = "com.requisicion.rechazada";
 }
 
 /// <summary>
@@ -55,6 +62,7 @@ public static class DeclaracionCompras
             new(PermisosDeCompras.RecepcionRegistrar, "Recibir mercancía contra una compra", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista, Comprador]),
             new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
             new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
+            new(PermisosDeCompras.RequisicionRegistrar, "Registrar y consultar requisiciones de compra"),
         ]);
 }
 

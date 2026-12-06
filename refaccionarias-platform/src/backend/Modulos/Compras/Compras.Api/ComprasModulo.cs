@@ -44,6 +44,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<CorregirRecepciones>();
         servicios.AddScoped<DevolverAProveedores>();
         servicios.AddScoped<ConsultarCostosHistorial>();
+        servicios.AddScoped<AdministrarRequisiciones>();
         servicios.AddScoped<ConsultarSugerenciaDeCompra>();
     }
 
@@ -51,5 +52,6 @@ public sealed class ComprasModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(grupo);
         RutasDeCompras.Mapear(grupo);
+        RutasDeRequisiciones.Mapear(grupo);
     }
 }
