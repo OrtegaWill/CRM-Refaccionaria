@@ -1,5 +1,26 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 18:10: control
+
+- Lanzadas IT-373 (H-32) e IT-374 (textos del catálogo de la API). Siguiente iteración IT-375.
+
+## 5 de diciembre: IT-343, IT-363 e IT-365 integradas
+
+- PR 216, 218 y 219 (unión previa: compilación y arquitectura 349/349). En CI: 220 (IT-367), 221 (IT-364); IT-366 espera turno. IT-366 e IT-367 PASAN. En curso IT-369 e IT-371; IT-370 espera paquete. IT-368 espera autorización.
+- Pendientes anotados: nota en ventas/LEEME; ajuste menor de operacion-en-dialogo antes de adoptarlo; lectores paralelos en ter-cat/comun.ts; textos de catalogo-api.md (ya libre).
+
+## 5 de diciembre: DEC-232, enmienda H-40 aprobada
+
+- SC-028. Lanzada IT-371 (servidor). IT-372 queda como ficha de V4, sin autorizar. Siguiente decisión DEC-233; siguiente iteración IT-373.
+
+## 5 de diciembre, 17:50: control
+
+- En CI: 216, 218, 219; IT-364 espera turno. IT-366 e IT-367 en revisión. Lanzadas IT-369 (C5), IT-370 (controles) y la propuesta de enmienda H-40 para aprobación de Ortega. Siguiente iteración IT-371.
+
+## 5 de diciembre, 17:47: IT-362 integrada
+
+- PR 217 integrado. En CI: 216, 218, 219. IT-367 entregada; IT-366 ampliada a `terceros.spec.ts`. IT-368 en espera de autorización de Ortega (comando denegado; verificación incompleta).
+
 ## 5 de diciembre, 17:30: control
 
 - En CI: 216, 217, 218 y 219; IT-364 espera turno. Servidor ocioso: se reinició el MySQL de pruebas (estaba en 2.7 de 3 GB; ahora 0.8) y se lanzaron IT-366 (H-28), IT-367 (H-31) e IT-368 (ayudas de prueba). Siguiente iteración IT-369.
