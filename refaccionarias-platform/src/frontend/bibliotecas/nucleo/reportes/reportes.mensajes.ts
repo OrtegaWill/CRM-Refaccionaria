@@ -25,4 +25,10 @@ export const MENSAJES_REP: Readonly<Record<string, string>> = {
   'core.peticion_mal_formada': 'Una fecha o un número del filtro no se entiende. Revísalos.',
   'core.operacion.reintentable':
     'El servidor estaba ocupado y no pudo terminar: vuelve a intentarlo.',
+  'rep.exportacion.error_interno':
+    'No se pudo generar el archivo por un error del sistema. Pide la exportación de nuevo; si se repite, avisa a soporte.',
+  'rep.exportacion.intentos_agotados': 'No se pudo generar el archivo después de varios intentos.',
+  'rep.exportacion.permiso_perdido':
+    'La persona perdió el permiso o la sucursal del reporte antes de generarlo.',
+  'rep.exportacion.usuario_inactivo': 'La persona que pidió la exportación ya no está activa.',
 };
