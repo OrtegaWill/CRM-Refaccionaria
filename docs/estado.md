@@ -361,3 +361,4 @@ Hecho: IT-001 aceptada e integrada (DEC-064); plan y decisiones D1 a D8 (DEC-061
 **IT-394 (V1-b F1):** `Modulos/Finanzas/**`, `migrations/fin/0007_*`. **IT-395 (V1-b C1):** `Modulos/Compras/**`, `migrations/com/0003_*` (ver fichas).
 **IT-398 (OC-07)** e **IT-399 (OC-08)**: `Modulos/Taller/**` y sus pruebas, en serie tras IT-388 (fichas preparadas, sin lanzar).
 **IT-400 (V1-b C2):** `Modulos/Compras/**`, `migrations/com/0004_*` (cotizaciones).
+**IT-399 (OC-08)** lanzada sobre IT-398: `Modulos/Taller/**`. **IT-401 (V1-b F2):** `Modulos/Finanzas/**`, `migrations/fin/0009_*`. **IT-402 (V1-b PC1):** `app/compras/requisicion*`, `cotizacion*`, `rutas.ts`, `permisos.ts`, `app/cascaron/menu.ts`.
