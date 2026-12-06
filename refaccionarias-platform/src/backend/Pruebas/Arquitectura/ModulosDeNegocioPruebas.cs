@@ -210,11 +210,11 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void AC_IT037_2_solo_los_permisos_con_limite_de_permisos_md_lo_admiten()
     {
-        var conLimite = new[] { "ven", "fin", "tal" }
+        var conLimite = new[] { "ven", "fin", "tal", "com" }
             .SelectMany(c => Modulo(c).Declaracion.Permisos).Where(p => p.AdmiteLimite).Select(p => p.Codigo).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["fin.credito.autorizar_excedente", "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.orden.cancelar", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
-        Assert.All(new[] { "aut", "pos", "com" }.SelectMany(c => Modulo(c).Declaracion.Permisos), p => Assert.False(p.AdmiteLimite));
+        Assert.Equal(["com.compra.autorizar", "fin.credito.autorizar_excedente", "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.orden.cancelar", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
+        Assert.All(new[] { "aut", "pos" }.SelectMany(c => Modulo(c).Declaracion.Permisos), p => Assert.False(p.AdmiteLimite));
     }
 
     [Fact]

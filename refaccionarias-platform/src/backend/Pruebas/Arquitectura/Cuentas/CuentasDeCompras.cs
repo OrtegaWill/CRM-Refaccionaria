@@ -12,5 +12,5 @@ public sealed record CuentasDeCompras() : CuentasDelModulo(
         "0002_parametros_de_referencia:527d18d8bc54",
         "0003_requisicion:7db3f6dae1bc",
         "0004_cotizacion_proveedor:bef4e2f990a8",
-        "0005_orden_de_compra:000000000000",
+        "0005_orden_de_compra:62f0f25b8f7d",
     ]);
