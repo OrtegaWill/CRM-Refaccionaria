@@ -237,24 +237,33 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task AC5_dos_asignaciones_simultaneas_del_responsable_dejan_una_vigente_y_la_segunda_pide_motivo()
+    public async Task AC5_dos_asignaciones_simultaneas_del_responsable_con_barrera_dejan_una_vigente_y_la_segunda_ve_la_version_nueva()
     {
-        using var e = await EscenarioAsync();
+        var falla = new FallaDeTaller();
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, falla);
         var m = await EscenarioTaller.MundoAsync(e);
         var a = await TecnicoAsync(m, "tecnico-a");
         var b = await TecnicoAsync(m, "tecnico-b");
         var orden = await ConMotivoAsync(m);
         var version = await VersionAsync(m, orden);
 
+        // Con la barrera, las dos peticiones leen la orden al mismo tiempo; solo el bloqueo de la orden (FOR UPDATE) las serializa.
+        falla.BarreraDeAsignacion = new Barrier(2);
         var respuestas = await Task.WhenAll(
             AsignarAsync(m, orden, "responsable", a.TecnicoId, version: version), AsignarAsync(m, orden, "responsable", b.TecnicoId, version: version));
+        falla.BarreraDeAsignacion = null;
 
         Assert.Equal(1, respuestas.Count(r => r.Estado == HttpStatusCode.Created));
         var perdedora = respuestas.Single(r => r.Estado != HttpStatusCode.Created);
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, perdedora.Estado);
-        Assert.Equal("tal.asignacion.motivo_requerido", perdedora.Codigo);
+        Assert.Equal(HttpStatusCode.Conflict, perdedora.Estado);
+        Assert.Equal("core.version_obsoleta", perdedora.Codigo);
+        Assert.Equal(version + 1, await VersionAsync(m, orden));
         Assert.Equal(1, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{orden}') AND papel = 'responsable' AND hasta IS NULL"));
         Assert.Equal(1, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{orden}')"));
+
+        // Sin motivo y con la versión vigente, el segundo responsable pide el motivo del cambio.
+        var sinMotivo = await AsignarAsync(m, orden, "responsable", b.TecnicoId);
+        Assert.Equal("tal.asignacion.motivo_requerido", sinMotivo.Codigo);
     }
 
     [Fact(Timeout = 180_000)]

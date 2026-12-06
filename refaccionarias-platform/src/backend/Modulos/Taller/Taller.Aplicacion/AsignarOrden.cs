@@ -263,15 +263,12 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
             }
         }
 
-        var cambiaOrden = cambiaEstado || cambiaPromesa;
-        if (cambiaOrden)
-        {
-            _ = await sql.EjecutarAsync(
-                $"UPDATE tal_orden SET estado = @estado, estado_desde = @desde, fecha_prometida = @prom, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct,
-                origen.Con(
-                    ("@estado", dominio.Estado), ("@desde", cambiaEstado ? ahora : Utiles.Truncar(orden.EstadoDesde)), ("@prom", cambiaPromesa ? Utiles.Truncar(p.FechaPrometida!.Value) : orden.FechaPrometida is { } actual ? Utiles.Truncar(actual) : null),
-                    ("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        }
+        // Toda escritura sobre la orden o sus partes sube su versión (SPEC-TAL-001, modelo común E; DEC-240): asignar siempre la sube.
+        _ = await sql.EjecutarAsync(
+            $"UPDATE tal_orden SET estado = @estado, estado_desde = @desde, fecha_prometida = @prom, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct,
+            origen.Con(
+                ("@estado", dominio.Estado), ("@desde", cambiaEstado ? ahora : Utiles.Truncar(orden.EstadoDesde)), ("@prom", cambiaPromesa ? Utiles.Truncar(p.FechaPrometida!.Value) : orden.FechaPrometida is { } actual ? Utiles.Truncar(actual) : null),
+                ("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
 
         await registro.RenglonesAsync(actor, ordenId, dominio, ct);
         var guardada = (await ADtosAsync([(await CargarAsync(asignacionId, bloquear: false, ct))!], ct))[0];
@@ -286,10 +283,7 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         }
 
         await registro.EventoAsync(actor, EventosDeTaller.AsignacionRegistrada, Cuerpo(guardada), ct);
-        if (cambiaOrden)
-        {
-            await registro.EventoAsync(actor, EventosDeTaller.OrdenActualizada, AbrirOrden.CuerpoDeEvento(despues), ct);
-        }
+        await registro.EventoAsync(actor, EventosDeTaller.OrdenActualizada, AbrirOrden.CuerpoDeEvento(despues), ct);
 
         return Resultado.Correcto(new AsignarRespuesta(guardada, despues.Estado, advertencias, despues.Version));
     }
@@ -331,6 +325,8 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         _ = await sql.EjecutarAsync(
             $"UPDATE tal_asignacion SET hasta = @ahora, motivo_cambio = @m, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s AND hasta IS NULL", ct,
             Utiles.Origen(actor, ahora).Con(("@m", motivo), ("@i", asignacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        _ = await sql.EjecutarAsync(
+            $"UPDATE tal_orden SET {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct, Utiles.Origen(actor, ahora).Con(("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         var dominio = await DominioAsync(orden, ct);
         dominio.Registrar("asignacion_retirada", new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new { asignacionId, papel = asignacion.Papel, tecnicoId = asignacion.TecnicoId })));
         await registro.RenglonesAsync(actor, ordenId, dominio, ct);
@@ -339,6 +335,7 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
             "tal_orden", ordenId, "asignacion_retirada", new Dictionary<string, object?> { ["asignacionId"] = asignacionId, ["vigente"] = true },
             new Dictionary<string, object?> { ["asignacionId"] = asignacionId, ["vigente"] = false }, ct);
         await registro.EventoAsync(actor, EventosDeTaller.AsignacionCerrada, Cuerpo(guardada), ct);
+        await registro.EventoAsync(actor, EventosDeTaller.OrdenActualizada, AbrirOrden.CuerpoDeEvento((await consulta.ObtenerAsync(ordenId, ct, conAlcance: false))!), ct);
         return Resultado.Correcto(guardada);
     }
 }

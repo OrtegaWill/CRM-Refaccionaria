@@ -24,6 +24,27 @@ internal sealed class FallaDeTaller
 
     /// <summary>Si se asigna, quien pide folio espera ahí a los demás: todos ya hicieron su primera lectura de órdenes abiertas (determinismo de la carrera, IT-398).</summary>
     public volatile Barrier? Barrera;
+
+    /// <summary>Si se asigna, cada petición espera aquí (hasta 3 s, una vez) justo después de leer la orden: con el bloqueo de la orden la segunda no llega y la espera vence; sin él, las dos llegan juntas.</summary>
+    public volatile Barrier? BarreraDeAsignacion;
+}
+
+internal sealed class PermisosConBarrera(IPermisos real, FallaDeTaller falla) : IPermisos
+{
+    private bool _espero;
+
+    public Task<ConjuntoDePermisos> DeLaSesionAsync(CancellationToken cancelacion) => real.DeLaSesionAsync(cancelacion);
+
+    public async Task<bool> TieneAsync(string permiso, CancellationToken cancelacion)
+    {
+        if (permiso == "tal.orden.consultar_todas" && !_espero && falla.BarreraDeAsignacion is { } barrera)
+        {
+            _espero = true;
+            _ = await Task.Run(() => barrera.SignalAndWait(TimeSpan.FromSeconds(3)), cancelacion);
+        }
+
+        return await real.TieneAsync(permiso, cancelacion);
+    }
 }
 
 internal sealed class FoliosContados(IFolios real, FallaDeTaller falla) : IFolios
@@ -79,6 +100,12 @@ internal static class EscenarioTaller
                         p => new FoliosContados(
                             (IFolios)(folios.ImplementationInstance ?? folios.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, folios.ImplementationType!)), falla),
                         folios.Lifetime));
+                    var permisos = s.Last(d => d.ServiceType == typeof(IPermisos));
+                    s.Add(ServiceDescriptor.Describe(
+                        typeof(IPermisos),
+                        p => new PermisosConBarrera(
+                            (IPermisos)(permisos.ImplementationInstance ?? permisos.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, permisos.ImplementationType!)), falla),
+                        permisos.Lifetime));
                     var original = s.Last(d => d.ServiceType == typeof(IBitacora));
                     s.Add(ServiceDescriptor.Describe(
                         typeof(IBitacora),
