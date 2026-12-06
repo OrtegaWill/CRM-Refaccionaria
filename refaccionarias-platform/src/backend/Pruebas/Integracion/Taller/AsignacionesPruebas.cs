@@ -446,6 +446,29 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task AC5_la_base_rechaza_un_segundo_responsable_o_diagnostico_vigente_pero_admite_varios_apoyos()
+    {
+        using var e = await EscenarioAsync();
+        var m = await EscenarioTaller.MundoAsync(e);
+        var a = await TecnicoAsync(m, "tecnico-a");
+        var orden = await ConMotivoAsync(m);
+        _ = await AsignarAsync(m, orden, "responsable", a.TecnicoId);
+        _ = await AsignarAsync(m, orden, "apoyo", a.TecnicoId);
+        string Sembrar(string papel) =>
+            "INSERT INTO tal_asignacion (id, empresa_id, sucursal_id, orden_id, papel, tecnico_id, desde, creado_en) "
+            + $"SELECT UNHEX('{Guid.NewGuid():N}'), empresa_id, sucursal_id, orden_id, '{papel}', tecnico_id, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3) FROM tal_asignacion WHERE papel = 'responsable' AND hasta IS NULL";
+
+        var segundo = await Assert.ThrowsAnyAsync<Exception>(() => e.EjecutarAsync(Sembrar("responsable")));
+        await e.EjecutarAsync(Sembrar("apoyo"));
+        await e.EjecutarAsync(Sembrar("diagnostico"));
+        var segundoDiagnostico = await Assert.ThrowsAnyAsync<Exception>(() => e.EjecutarAsync(Sembrar("diagnostico")));
+
+        Assert.Contains("uq_tal_asignacion_vigente_clave_papel", segundo.ToString(), StringComparison.Ordinal);
+        Assert.Contains("uq_tal_asignacion_vigente_clave_papel", segundoDiagnostico.ToString(), StringComparison.Ordinal);
+        Assert.Equal(4, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{orden}')"));
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task AC11_el_mismo_asignacionId_con_otra_clave_no_repite_el_efecto_y_devuelve_lo_guardado()
     {
         using var e = await EscenarioAsync();
