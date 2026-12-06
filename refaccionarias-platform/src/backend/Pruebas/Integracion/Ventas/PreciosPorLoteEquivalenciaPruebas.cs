@@ -1,5 +1,6 @@
 using System.Net;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
@@ -47,5 +48,41 @@ public sealed class PreciosPorLoteEquivalenciaPruebas(MySqlDesechable mysql) : P
         Assert.Equal(640.19m, r1.Cuerpo.GetProperty("totales").GetProperty("total").GetDecimal());
         var acciones = calculadas.EnumerateArray().Select(l => l.GetProperty("requiereAutorizacion").EnumerateArray().Select(x => x.GetProperty("accion").GetString()).Where(a => a == "ven.margen.autorizar").Count()).ToArray();
         Assert.Equal([1, 1, 0, 0, 1], acciones);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_VEN_007_la_linea_firme_de_una_cotizacion_guarda_la_categoria_y_la_marca_de_hoy_y_el_precio_cotizado()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var categoria = await e.PublicarAsync("/api/v1/cat/categorias", t.Admin, new { clave = "FIRME", nombre = "Categoría firme ficticia" });
+        var marca = await e.PublicarAsync("/api/v1/cat/marcas", t.Admin, new { clave = "FIRME", nombre = "Marca firme ficticia" });
+        Assert.True(categoria.Estado == HttpStatusCode.Created && marca.Estado == HttpStatusCode.Created, categoria.Texto + marca.Texto);
+        var producto = await e.ProductoAsync(t, "FIR-1", 100m, existencia: 5m, categoriaId: categoria.Propiedad("id"), marcaId: marca.Propiedad("id"));
+        var serie = await e.PublicarAsync("/api/v1/core/series", t.Admin, new { tipoDocumento = "ven.cotizacion", prefijo = "FIR-", siguiente = 1, longitud = 6 });
+        Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
+        await e.ParametroAsync(t.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "30");
+        var vendedor = await e.UsuarioConLimitesAsync("vendedor", [.. EscenarioVentas.PermisosDeVender, "ven.cotizacion.crear"]);
+        var cliente = await e.ClienteAsync(t, "Cliente Ficticio de Firmes");
+        var cotizacionId = EscenarioVentas.NuevoId();
+        var creada = await e.PublicarAsync(
+            "/api/v1/ven/cotizaciones", vendedor,
+            new { cotizacionId, clienteId = cliente, lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = producto, cantidad = 1m } }, totalEsperado = 100m });
+        Assert.True(creada.Estado == HttpStatusCode.Created, creada.Texto);
+        var lineaCotizada = creada.Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString();
+        // El precio de hoy cambia: la línea firme conserva lo cotizado, pero categoría y marca son las que el catálogo diga hoy.
+        e.Reloj.Avanzar(TimeSpan.FromHours(1));
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(t.Admin, producto, t.Lista, 150m)).Estado);
+
+        var venta = await e.PublicarAsync(
+            "/api/v1/ven/documentos", vendedor,
+            new
+            {
+                documentoId = EscenarioVentas.NuevoId(), cotizacionId, aCredito = false, totalEsperado = 100m,
+                lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = producto, cantidad = 1m, cotizacionLineaId = lineaCotizada } },
+            });
+
+        Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", "categoria_nombre = 'Categoría firme ficticia' AND marca_nombre = 'Marca firme ficticia' AND precio_lista = 100"));
     }
 }

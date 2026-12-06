@@ -107,4 +107,63 @@ public sealed class PreciosPorLotePruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True(tras - antes >= ids.Count);
         Assert.Equal(1, minimosFin - minimosTras);
     }
+
+    private static List<Guid> Relleno(int cuantos) => [.. Enumerable.Range(0, cuantos).Select(_ => Guid.NewGuid())];
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_CAT_384_el_lote_atraviesa_el_tope_de_200_sin_perder_ni_duplicar_conceptos_y_respeta_inactivos_y_otra_empresa()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var categoria = await e.PublicarAsync("/api/v1/cat/categorias", t.Admin, new { clave = "TOPE", nombre = "Categoría ficticia de tope" });
+        Assert.True(categoria.Estado == HttpStatusCode.Created, categoria.Texto);
+        var k = Guid.Parse(categoria.Propiedad("id")!);
+        var primero = Guid.Parse(await e.ProductoAsync(t, "TP-1", 100m, categoriaId: k.ToString()));
+        var enMedio = Guid.Parse(await e.ProductoAsync(t, "TP-2", 200m));
+        var ultimo = Guid.Parse(await e.ProductoAsync(t, "TP-3", 300m));
+        var inactivo = Guid.Parse(await e.ProductoAsync(t, "TP-4", 400m));
+        var version = await e.ConsultarEscalarAsync<int>($"SELECT version FROM cat_concepto WHERE id = UUID_TO_BIN('{inactivo}')");
+        var baja = await e.PublicarAsync($"/api/v1/cat/conceptos/{inactivo}/desactivar", t.Admin, new { motivo = "Descontinuado ficticio", version });
+        Assert.True(baja.Estado == HttpStatusCode.OK, baja.Texto);
+        foreach (var margen in new object[] { new { conceptoId = primero, porcentaje = 11m }, new { conceptoId = ultimo, porcentaje = 33m }, new { categoriaId = k, porcentaje = 22m } })
+        {
+            var r = await e.ReemplazarAsync("/api/v1/cat/margenes-minimos", t.Admin, margen);
+            Assert.True(r.Estado is HttpStatusCode.Created or HttpStatusCode.OK, r.Texto);
+        }
+
+        var lista = Guid.Parse(t.Lista);
+        await using var alcance = e.Servicios.CreateAsyncScope();
+        var precios = alcance.ServiceProvider.GetRequiredService<IPrecios>();
+        var margenes = alcance.ServiceProvider.GetRequiredService<IMargenesMinimos>();
+        var ahora = e.Reloj.Ahora;
+
+        Assert.Empty(await precios.CopiasParaLasLineasAsync(Empresa, [], lista, ahora, default));
+        Assert.Empty(await margenes.MinimosAsync(Empresa, [], default));
+
+        // Tamaños 200 (justo el tope) y 201 (cruza al segundo lote), con el último concepto en la última posición y el primero repetido.
+        foreach (var tamano in new[] { 200, 201 })
+        {
+            var ids = Relleno(tamano - 3);
+            ids.Insert(0, primero);
+            ids.Insert(100, enMedio);
+            ids.Add(ultimo);
+            ids.AddRange([primero, enMedio, inactivo]);
+            var copias = await precios.CopiasParaLasLineasAsync(Empresa, ids, lista, ahora, default);
+            Assert.Equal([primero, enMedio, ultimo], copias.Keys.Order());
+            Assert.Equal([100m, 200m, 300m], new[] { primero, enMedio, ultimo }.Select(x => copias[x].Precio.Importe));
+
+            var pares = ids.Select(id => new ConceptoConCategoria(id, id == primero ? k : null)).ToList();
+            var minimos = await margenes.MinimosAsync(Empresa, pares, default);
+            Assert.Equal(ids.Distinct().Count(), minimos.Count);
+            Assert.Equal((11m, null, 33m), (minimos[primero], minimos[enMedio], minimos[ultimo]));
+        }
+
+        // Una categoría con mínimo que solo aparece en el segundo lote.
+        var porCategoria = Relleno(200).Select(id => new ConceptoConCategoria(id, null)).Append(new ConceptoConCategoria(enMedio, k)).ToList();
+        Assert.Equal(22m, (await margenes.MinimosAsync(Empresa, porCategoria, default))[enMedio]);
+
+        // Otra empresa: lo que no es de la empresa no existe.
+        Assert.Empty(await precios.CopiasParaLasLineasAsync(EscenarioDeSesion.OtraEmpresaId, [primero, enMedio, ultimo], lista, ahora, default));
+        Assert.All(await margenes.MinimosAsync(EscenarioDeSesion.OtraEmpresaId, [new(primero, k), new(ultimo, null)], default), x => Assert.Null(x.Value));
+    }
 }
