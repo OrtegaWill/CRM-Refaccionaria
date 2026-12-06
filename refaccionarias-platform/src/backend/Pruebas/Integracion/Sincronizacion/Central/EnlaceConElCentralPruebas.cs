@@ -4,6 +4,7 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
@@ -127,13 +128,53 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, (await c.AltaAsync(correcto.Codigo, servidor.ClavePublica)).Estado);
     }
 
-    [Fact]
+    /// <summary>
+    /// Espera a que <paramref name="cuantas"/> sesiones de la base del central estén detenidas: en un candado con nombre (GET_LOCK) o en una
+    /// consulta que lleva un segundo o más (la fila retenida). <c>innodb_trx</c> no muestra la espera de las transacciones de la aplicación.
+    /// El resultado no depende de la espera: mientras la fila esté retenida ninguna alta puede terminar.
+    /// </summary>
+    private static async Task EsperarDetenidasAsync(string cadena, int cuantas)
+    {
+        await using var observador = new MySqlConnection(cadena);
+        await observador.OpenAsync();
+        await using var consulta = new MySqlCommand(
+            "SELECT COUNT(*) FROM information_schema.processlist p WHERE p.db = DATABASE() AND p.id <> CONNECTION_ID() "
+            + "AND (p.state = 'User lock' OR (p.command = 'Query' AND p.time >= 1))",
+            observador);
+        var limite = DateTime.UtcNow.AddSeconds(8); // menos que la espera de GET_LOCK del candado (10 s)
+        while (Convert.ToInt32(await consulta.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) < cuantas)
+        {
+            if (DateTime.UtcNow > limite)
+            {
+                // Falla limpia en vez de colgarse (DEC-103): deja ver en qué estaba cada sesión de la base.
+                await using var estado = new MySqlCommand(
+                    "SELECT GROUP_CONCAT(CONCAT(p.id, ':', IFNULL(p.state, ''), ':', IFNULL(t.trx_state, ''), ':', LEFT(IFNULL(p.info, ''), 60)) SEPARATOR ' | ') FROM information_schema.processlist p LEFT JOIN information_schema.innodb_trx t ON t.trx_mysql_thread_id = p.id WHERE p.db = DATABASE()",
+                    observador);
+                Assert.Fail($"No se detuvieron {cuantas} sesiones: {await estado.ExecuteScalarAsync()}");
+            }
+
+            await Task.Delay(20);
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task IT406_6_dos_altas_simultaneas_con_el_mismo_codigo_una_gana_y_la_otra_recibe_422()
     {
         await using var c = await CentralAsync();
         var codigo = await c.CodigoAsync(S1);
         using var a = new ServidorDePrueba();
         using var b = new ServidorDePrueba();
+
+        // Candado sostenido: la prueba retiene la fila del código; las dos altas salen juntas (barrera) y quedan detenidas en la base
+        // (en la fila o en el candado por origen) antes de que se suelte. Sin la serialización y el «un solo uso», las dos ganan siempre.
+        await using var retenedor = new MySqlConnection(c.Cadena);
+        await retenedor.OpenAsync();
+        await using var retencion = await retenedor.BeginTransactionAsync();
+        await using (var fila = new MySqlCommand("SELECT id FROM syn_codigo_enlace WHERE usado_en IS NULL FOR UPDATE", retenedor, retencion))
+        {
+            Assert.NotNull(await fila.ExecuteScalarAsync());
+        }
+
         var barrera = new Barrier(2);
         Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> Lanzar(ServidorDePrueba s) => Task.Run(async () =>
         {
@@ -141,7 +182,10 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
             return await c.AltaAsync(codigo.Codigo, s.ClavePublica);
         });
 
-        var resultados = await Task.WhenAll(Lanzar(a), Lanzar(b));
+        var altas = new[] { Lanzar(a), Lanzar(b) };
+        await EsperarDetenidasAsync(c.Cadena, 2);
+        await retencion.RollbackAsync();
+        var resultados = await Task.WhenAll(altas);
 
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.UnprocessableEntity], resultados.Select(r => r.Estado).Order());
         Assert.Equal(1L, await c.EscalarAsync("SELECT COUNT(*) FROM syn_sucursal_enlace"));
@@ -179,6 +223,11 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Empty(await EscenarioCentral.TablasQueContienenAsync(c.Cadena, token));
         Assert.Empty(await EscenarioCentral.TablasQueContienenAsync(c.Cadena, codigo.Codigo));
         Assert.Empty(await EscenarioCentral.TablasQueContienenAsync(c.Cadena, desafio));
+
+        // Tampoco sus 32 bytes en crudo: lo guardado es el SHA-256 del texto y nada más.
+        var crudo = Convert.ToHexString(Base64Url.DecodeFromChars(token));
+        Assert.Equal(1L, await c.EscalarAsync($"SELECT COUNT(*) FROM syn_token_enlace WHERE resumen = UNHEX(SHA2('{token}', 256))"));
+        Assert.Equal(0L, await c.EscalarAsync($"SELECT COUNT(*) FROM syn_token_enlace WHERE resumen = UNHEX('{crudo}') OR INSTR(HEX(resumen), '{crudo}') > 0"));
     }
 
     [Fact]
