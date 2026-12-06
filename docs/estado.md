@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-375:** reserva `app/inventarios/rutas.spec.ts`. **IT-376 (C4):** reserva `Caja.Aplicacion/{Turnos,AccesoATurnos}.cs`, contrato de VEN, `ven/` migración, pruebas y LEEME de Caja y Ventas.
+
 **IT-373 (H-32):** reserva `Catalogo.Aplicacion/Importaciones.cs`, pruebas y LEEME de Catálogo y SPEC-CAT-001. **IT-374 (textos):** `catalogo-api.md` y `rutas-lectura-modulo-apagado.md`.
 
 **IT-371 (H-40 servidor):** reserva `Modulos/Inventarios/` (archivos de la propuesta §7), sus pruebas y cuentas, SPEC-INV-001, `criterios-aceptacion.md`, `casos-prueba.md`, matriz y su ficha.

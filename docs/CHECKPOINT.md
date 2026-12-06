@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:10: control
+
+- main: pantallas fallaron en Windows tras PR 220 (una prueba de `inventarios/rutas.spec.ts`, 3091 de 3092); verde tras PR 222. IT-375 la corrige. Lanzada IT-376 (C4). En CI: 223 (IT-370) y 224 (IT-369). Siguiente iteración IT-377.
+
 ## 5 de diciembre, 19:05: IT-366 integrada
 
 - PR 222. Sin PR abiertos. IT-369, IT-370 e IT-373 en revisión; IT-371 ampliada (cuenta de rutas en lectura histórica); `permisos.md` queda libre para IT-371 (aplicar tras su cierre).
