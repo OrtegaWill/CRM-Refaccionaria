@@ -71,7 +71,7 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var m = await EscenarioTaller.MundoAsync(e);
         var (usuario, _) = await e.CrearUsuarioConRolAsync("tecnico-a", ["tal.orden.consultar"]);
         var (inactivo, _) = await e.CrearUsuarioConRolAsync("tecnico-b", ["tal.orden.consultar"]);
-        await e.EjecutarAsync($"UPDATE core_usuario SET estado = 'inactivo' WHERE id = UUID_TO_BIN('{inactivo.Id}')");
+        await e.EjecutarAsync($"UPDATE core_usuario SET estado = 'desactivado' WHERE id = UUID_TO_BIN('{inactivo.Id}')");
 
         var inexistente = await e.PublicarAsync(Tecnicos, m.Asesor, new { usuarioId = Guid.NewGuid() });
         var deBaja = await e.PublicarAsync(Tecnicos, m.Asesor, new { usuarioId = inactivo.Id });

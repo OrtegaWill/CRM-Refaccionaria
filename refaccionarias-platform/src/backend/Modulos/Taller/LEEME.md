@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (técnicos, asignaciones) sigue pendiente.
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -47,3 +47,22 @@ Usa: ITerceros, IUnidades (lectura de uso), IFolios (`tal.orden`, serie S), IArc
 - `campo` y `tipoRespuesta` viajan en snake_case (alineado a las pantallas); el resto, camelCase.
 - El comprobante PDF lleva la marca «DOCUMENTO DE PRUEBA» (D-T5, H-06 provisional) y ningún texto de condiciones.
 - Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`.
+
+## OC-08 (IT-399): técnicos, bahías, asignaciones y alcance del mecánico
+Tablas `tal/0002`: `tal_tecnico` (único por sucursal y usuario), `tal_bahia` (código único por sucursal; `tipos_unidad` JSON), `tal_asignacion` (`vigente_clave` generada: `orden_id` si `hasta` es nulo y el papel no es `apoyo`; única con el papel). `actividad_id` sin llave hasta OC-15 (T-c).
+| Ruta | Permiso |
+|---|---|
+| `GET/POST /tecnicos`, `PUT /tecnicos/{id}`; `GET/POST /bahias`, `PUT /bahias/{id}` | `tal.asignacion.administrar` |
+| `GET /ordenes/{id}/asignaciones` | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/asignaciones`, `POST …/{asignacionId}/retirar` | `tal.asignacion.administrar` |
+También `GET /ordenes?tecnicoId=` (órdenes con asignación vigente de ese técnico). Eventos: `tal.tecnico.*`, `tal.bahia.*`, `tal.asignacion.registrada|cerrada` y `tal.orden.actualizada` solo si la orden cambia (estado o promesa).
+
+**Alcance del mecánico** (`AlcanceDelTecnico`, un solo lugar): sin `tal.orden.consultar_todas` la orden existe solo si su técnico (por `usuario_id`) tiene asignación con `hasta` nulo; si no, 404. Lo aplican `ConsultarOrdenes.CargarAsync` (detalle, bitácora, recepción, comprobante y todas las escrituras), `ListarAsync` y las entidades de archivo (`ArchivosDeOrden.ExisteAsync`). Lo que una operación acaba de escribir se relee con `conAlcance: false`.
+
+## Trampas de OC-08
+- Orden de bloqueo al asignar: orden `FOR UPDATE`, luego técnico y bahía `FOR SHARE` (quien los desactiva espera), luego la vigente del papel `FOR UPDATE OF a` (no bloquear la fila del técnico en el `JOIN`). Desactivar toma técnico/bahía `FOR UPDATE` y no toca la orden.
+- Asignar no sube la versión de la orden si no la cambia (solo estado o `fechaPrometida`): así dos asignaciones simultáneas llegan con la misma versión y la segunda cae en `motivo_requerido`, no en `version_obsoleta`.
+- Dos renglones de `tal_orden_evento` al pasar a diagnóstico: `asignada` (sin estado) y `asignar_diagnostico` (recibida a en_diagnostico).
+- `actividadId` se rechaza (422) hasta OC-15. `retirar` sobre un papel que no es `apoyo` o sobre una ya cerrada: 422 `tal.asignacion.no_retirable` (código propuesto; T-g sin cierre).
+- `ocupadaPor` lista solo órdenes abiertas (no entregadas ni canceladas) con asignación vigente, de la sucursal de la sesión.
+- Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`; la migración nueva, su huella.

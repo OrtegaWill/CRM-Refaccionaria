@@ -21,7 +21,7 @@ public sealed class DeclaracionDeTallerPruebas
         var tablas = TablasDeTaller.Declaracion.Tablas.ToDictionary(t => t.Nombre);
 
         Assert.Equal(
-            ["tal_cita", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento", "tal_pertenencia", "tal_recepcion", "tal_recepcion_borrador", "tal_recepcion_campo", "tal_verificacion_respuesta"],
+            ["tal_asignacion", "tal_bahia", "tal_cita", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento", "tal_pertenencia", "tal_recepcion", "tal_recepcion_borrador", "tal_recepcion_campo", "tal_tecnico", "tal_verificacion_respuesta"],
             tablas.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(Plataforma.Compartido.Datos.OperacionesDeTabla.Leer | Plataforma.Compartido.Datos.OperacionesDeTabla.Insertar, tablas["tal_orden_evento"].Operaciones);
         Assert.Equal(["tal_recepcion_borrador"], tablas.Values.Where(t => (t.Operaciones & Plataforma.Compartido.Datos.OperacionesDeTabla.Borrar) != 0).Select(t => t.Nombre));
