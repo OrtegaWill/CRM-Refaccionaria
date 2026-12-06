@@ -37,7 +37,6 @@ CREATE TABLE syn_sucursal_enlace (
   CONSTRAINT uq_syn_sucursal_enlace_sucursal_vigente UNIQUE (sucursal_vigente),
   INDEX ix_syn_sucursal_enlace_empresa_id_sucursal_id (empresa_id, sucursal_id),
   INDEX ix_syn_sucursal_enlace_organizacion_id (organizacion_id),
-  CONSTRAINT fk_syn_sucursal_enlace_organizacion_id FOREIGN KEY (organizacion_id) REFERENCES core_organizacion (id),
   CONSTRAINT fk_syn_sucursal_enlace_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
   CONSTRAINT fk_syn_sucursal_enlace_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT ck_syn_sucursal_enlace_estado CHECK (estado IN ('porEnlazar', 'activo', 'suspendido', 'revocado')),

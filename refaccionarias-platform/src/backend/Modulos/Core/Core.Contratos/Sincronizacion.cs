@@ -80,8 +80,8 @@ public interface IConversorDeEvento
     string Convertir(string datos);
 }
 
-/// <summary>Una parte de una versión publicada: el ámbito que la produjo y su contenido JSON.</summary>
-public sealed record ParteDeVersion(string Ambito, string Contenido);
+/// <summary>Un bloque de una versión publicada: el ámbito que la produjo y su contenido JSON.</summary>
+public sealed record BloqueDeVersion(string Ambito, string Contenido);
 
 /// <summary>Publica y activa versiones de lo que administra el central (SPEC-SYN-002 §7.2, §8.5). La implementan CORE, CAT, AUT y VEN (descuentos).</summary>
 public interface ISeccionDeVersion
@@ -89,17 +89,17 @@ public interface ISeccionDeVersion
     string Ambito { get; }
 
     /// <summary>En el central: exporta la sección de la empresa para publicarla.</summary>
-    Task<ParteDeVersion> ExportarAsync(Guid empresaId, CancellationToken cancelacion);
+    Task<BloqueDeVersion> ExportarAsync(Guid empresaId, CancellationToken cancelacion);
 
-    /// <summary>En la sucursal: los motivos por los que la parte no se puede activar; vacío si es válida.</summary>
-    Task<IReadOnlyList<string>> ValidarAsync(ParteDeVersion parte, CancellationToken cancelacion);
+    /// <summary>En la sucursal: los motivos por los que el bloque no se puede activar; vacío si es válido.</summary>
+    Task<IReadOnlyList<string>> ValidarAsync(BloqueDeVersion bloque, CancellationToken cancelacion);
 
-    /// <summary>En la sucursal: activa la parte ya validada, en la transacción que abre SYN.</summary>
-    Task ActivarAsync(ParteDeVersion parte, CancellationToken cancelacion);
+    /// <summary>En la sucursal: activa el bloque ya validado, en la transacción que abre SYN.</summary>
+    Task ActivarAsync(BloqueDeVersion bloque, CancellationToken cancelacion);
 }
 
-/// <summary>Una parte de la línea base de un módulo: el módulo, su número consecutivo y su contenido JSON.</summary>
-public sealed record ParteDeLineaBase(string Modulo, int Numero, string Contenido);
+/// <summary>Un bloque de la línea base de un módulo: el módulo, su número consecutivo y su contenido JSON.</summary>
+public sealed record BloqueDeLineaBase(string Modulo, int Numero, string Contenido);
 
 /// <summary>Totales de un módulo para la conciliación (SPEC-SYN-002 §8.10): nombre del total y valor.</summary>
 public sealed record TotalesDeModulo(string Modulo, IReadOnlyDictionary<string, decimal> Totales);
@@ -113,9 +113,9 @@ public interface IExportadorDeLineaBase
 {
     string Modulo { get; }
 
-    IAsyncEnumerable<ParteDeLineaBase> ExportarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
+    IAsyncEnumerable<BloqueDeLineaBase> ExportarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
 
-    Task CargarAsync(ParteDeLineaBase parte, CancellationToken cancelacion);
+    Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion);
 
     Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
 }

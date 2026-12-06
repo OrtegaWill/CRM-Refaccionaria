@@ -168,6 +168,11 @@ SYN no conoce las tablas de nadie. Cada módulo aporta lo suyo y sigue dependien
 
 En el central, las aplicaciones de eventos no publican eventos nuevos en la bandeja: no hay eco.
 
+**Nota de implementación (IT-406, DEC-240).** Las firmas congeladas en `Core.Contratos/Sincronizacion.cs` precisan dos puntos:
+`IExportadorDeLineaBase.ExportarAsync(empresaId, sucursalId)` y `TotalesAsync(sucursalId, desde, hasta)` nombran la sucursal,
+porque el central guarda varias; y `ISeccionDeVersion.ValidarAsync(parte)` devuelve la lista de motivos por los que la parte no
+se puede activar (vacía si el bloque es válido). La «parte» de la tabla se llama `BloqueDeVersion` y `BloqueDeLineaBase` en el código (parámetro `bloque`), porque «parte» es palabra del giro y no puede aparecer en CORE (regla 2).
+
 ### 7.3 Contenido mínimo de los eventos
 
 **Regla del evento completo.** Un evento de un hecho lleva **todas las filas que ese hecho insertó o cambió**, con sus valores de copia. El central debe poder escribir esas filas sin preguntar nada. Si un dato está en el diccionario como «copia», va en el evento.

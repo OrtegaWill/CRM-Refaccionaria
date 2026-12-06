@@ -37,10 +37,10 @@ public sealed class ContratosDelCentralPruebas
             ["Int32 get_DeVersion()", "Property DeVersion", "Property Tipo", "String Convertir(String datos)", "String get_Tipo()"],
             Miembros(typeof(IConversorDeEvento)));
         Assert.Equal(
-            ["Property Ambito", "String get_Ambito()", "Task ActivarAsync(ParteDeVersion parte, CancellationToken cancelacion)", "Task`1 ExportarAsync(Guid empresaId, CancellationToken cancelacion)", "Task`1 ValidarAsync(ParteDeVersion parte, CancellationToken cancelacion)"],
+            ["Property Ambito", "String get_Ambito()", "Task ActivarAsync(BloqueDeVersion bloque, CancellationToken cancelacion)", "Task`1 ExportarAsync(Guid empresaId, CancellationToken cancelacion)", "Task`1 ValidarAsync(BloqueDeVersion bloque, CancellationToken cancelacion)"],
             Miembros(typeof(ISeccionDeVersion)));
         Assert.Equal(
-            ["IAsyncEnumerable`1 ExportarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)", "Property Modulo", "String get_Modulo()", "Task CargarAsync(ParteDeLineaBase parte, CancellationToken cancelacion)", "Task`1 TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)"],
+            ["IAsyncEnumerable`1 ExportarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)", "Property Modulo", "String get_Modulo()", "Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion)", "Task`1 TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)"],
             Miembros(typeof(IExportadorDeLineaBase)));
         Assert.Equal(
             ["Property Tipo", "String get_Tipo()", "Task`1 EjecutarAsync(OrdenDelCentral orden, CancellationToken cancelacion)"],
