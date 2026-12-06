@@ -42,7 +42,7 @@ export class SuperposicionServicio {
     return this.abrir('dialogo', contenido, opciones);
   }
 
-  /** Cambia con cada `cerrarTodo`: lo abierto antes ya no relee, la sesión que lo abrió pudo terminar. */
+  /** Cambia con cada `cerrarTodo`: lo abierto antes deja de estar vigente y ya no relee, su sesión pudo terminar. */
   private vuelta = 0;
 
   /** Cierra todo lo abierto (por ejemplo, al cerrar la sesión). */
@@ -78,8 +78,9 @@ export class SuperposicionServicio {
       opciones.ancho === 'amplio' ? 'calc(var(--panel-width) * 1.5)' : 'var(--panel-width)';
     let ref!: RefSuperposicion<R>;
     const vuelta = this.vuelta;
+    const vigente = () => vuelta === this.vuelta;
     const releer = () => {
-      if (vuelta === this.vuelta) opciones.releer?.();
+      if (vigente()) opciones.releer?.();
     };
 
     const dialogRef = this.dialogo.open(ContenidoSuperposicion, {
@@ -103,7 +104,7 @@ export class SuperposicionServicio {
       // Esc y el fondo se atienden abajo, para que el fondo sea configurable sin perder Esc.
       disableClose: true,
       providers: (d) => {
-        ref = new RefSuperposicion<R>(d as DialogRef<R, unknown>, releer);
+        ref = new RefSuperposicion<R>(d as DialogRef<R, unknown>, releer, vigente);
         const interna: ConfigInterna = {
           tipo,
           titulo: opciones.titulo,

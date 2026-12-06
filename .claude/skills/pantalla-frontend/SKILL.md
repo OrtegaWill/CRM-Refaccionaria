@@ -46,6 +46,20 @@ Tabla, selector, búsqueda, segmentado, pestañas y contador se importan de `@ui
 
 **Lector (L29):** cada código va en una cola y agrega lo suyo; nada se descarta porque llegó otro. Se prueba con respuestas diferidas y fuera de orden, nunca con un simulador que responde al instante.
 
+## Panel o diálogo que crea o cambia algo (IT-365, IT-379)
+
+1. **Quien abre** pasa `releer: () => void this.cargar()` a `abrirPanel` o `abrirDialogo` y no repite esa lectura en `cerrado`. Del resultado solo toma lo que enseña (avisos, selección, contraseña temporal).
+2. **El contenido** llama en su constructor a `operacionEnDialogo(ref, { confirmarCierre, sinRespuesta, alDescartar })` (de `@ui` en código diferido) y no asigna `ref.guardia`. `confirmarCierre` usa `confirmar(…)` y dice que pudo quedar guardado y que se revise la lista antes de repetir.
+3. Toda escritura y todo reintento pasan por `operacion.enviar(…)`; `null` significa que ya había una en vuelo. Con `EnvioCongelado`, `sinRespuesta: () => envio.porConfirmar()`.
+4. Al volver, en este orden, también cuando falla:
+   - `operacion.soltada()` verdadero: solo se avisa (notificación); no se toca el diálogo.
+   - si no, y `ref.cerrada`: **no se hace ni se avisa nada**. Terminó la sesión, y un aviso saldría sobre el acceso (IT-029).
+   - si no: se sigue normal (cerrar con el resultado o enseñar el error).
+5. Los cierres van por `intentarCerrar` (Esc, la X, el fondo, «Cancelar»); `cerrar(resultado)` solo al terminar.
+6. Pruebas por pantalla: cerrar en vuelo pide confirmación; la lista se relee al cerrar y con la respuesta tardía; tras `cerrarTodo`, la respuesta tardía no avisa.
+
+Lo ya corregido a mano no se migra de golpe; se adopta al tocar la pantalla. `herramientas/dialogo-en-vuelo.prueba.mjs` impide guardias nuevas: al adoptar el control en una pantalla de su lista, quítala de la lista.
+
 ## Teclado y accesibilidad
 
 Todo se hace sin ratón: foco visible, orden lógico, Escape cierra, y el foco regresa a donde estaba. Los errores van en su campo y se anuncian. Cada pantalla pasa `violacionesAxe`, con sus paneles abiertos.

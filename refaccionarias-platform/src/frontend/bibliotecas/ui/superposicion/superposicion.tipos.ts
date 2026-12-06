@@ -48,6 +48,8 @@ export class RefSuperposicion<R = unknown> {
     private readonly ref: DialogRef<R, unknown>,
     /** Uso interno: la relectura de quien abrió, ya filtrada por el servicio. */
     readonly releer: () => void = () => undefined,
+    /** Uso interno: falso después de un `cerrarTodo` (fin de sesión) posterior a la apertura. */
+    readonly vigente: () => boolean = () => true,
   ) {
     this.cerrado = ref.closed;
     // Se suscribe antes que nadie: la relectura sale aunque quien abrió no mire el resultado.

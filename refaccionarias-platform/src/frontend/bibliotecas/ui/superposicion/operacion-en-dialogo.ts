@@ -12,7 +12,10 @@ export interface OpcionesOperacionEnDialogo {
 
 export interface OperacionEnDialogo {
   readonly enVuelo: Signal<boolean>;
-  /** La persona confirmó cerrar con la escritura en vuelo: la respuesta que llegue solo se avisa. */
+  /**
+   * La persona confirmó cerrar con la escritura en vuelo: la respuesta que llegue solo se avisa. Es falso si después
+   * terminó la sesión (`cerrarTodo`): ahí, con `ref.cerrada`, no se hace ni se avisa nada (IT-029).
+   */
   soltada(): boolean;
   /**
    * Hace la escritura (o su reintento). Con otra en vuelo no sale y devuelve `null`. Si el diálogo ya se cerró cuando
@@ -52,7 +55,7 @@ export function operacionEnDialogo<R>(
 
   return {
     enVuelo: computed(() => pendiente()),
-    soltada: () => soltada,
+    soltada: () => soltada && ref.vigente(),
     async enviar<T>(escritura: () => Promise<T>): Promise<T | null> {
       if (pendiente()) return null;
       pendiente.set(true);
