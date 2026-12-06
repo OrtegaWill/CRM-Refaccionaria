@@ -160,3 +160,18 @@ describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
     expect(await Promise.race([otra, router.navigateByUrl('/existencias/saldos')])).toBe(true);
   });
 });
+
+describe('Ruta de la verificación de saldos (IT-377, CP-INV-89)', () => {
+  afterEach(limpiar);
+
+  it('se ofrece y se abre con inv.existencia.consultar', async () => {
+    const r = await ir('/existencias/verificacion', SOLO_CONSULTA, true);
+    expect(r.url()).toBe('/existencias/verificacion');
+    expect(r.el.textContent).toContain('Verificación de saldos');
+  });
+
+  it('sin permiso de consulta no se abre', async () => {
+    const r = await ir('/existencias/verificacion', ['inv.conteo.ejecutar'], true);
+    expect(r.url()).not.toBe('/existencias/verificacion');
+  });
+});

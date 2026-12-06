@@ -16,6 +16,7 @@ export const PERMISOS_INV = {
   solicitarTraspaso: 'inv.traspaso.solicitar',
   autorizarTraspaso: 'inv.traspaso.autorizar',
   recibirTraspaso: 'inv.traspaso.recibir',
+  recalcularSaldos: 'inv.saldo.recalcular',
   administrarAlmacenes: 'core.sucursal.administrar',
   costo: 'cat.costo.consultar',
   consultarConceptos: 'cat.producto.consultar',
