@@ -57,6 +57,25 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.global.con_comprobante': 'Ya tiene un comprobante.',
   'fis.texto.no_valido':
     'Un texto de la venta o del cliente no se puede poner en la factura. Revísalo.',
+  'fis.cancelacion.motivo_no_valido':
+    'El motivo de cancelación no es válido. Revisa el motivo y, si pide un comprobante que lo sustituya, que esté indicado.',
+  'fis.catalogo.archivo_no_valido':
+    'El archivo de catálogos no es válido. Revisa que sea el archivo correcto y vuelve a cargarlo.',
+  'fis.comprobante.con_relacionados':
+    'El comprobante tiene notas de crédito vivas relacionadas. Cancélalas antes, en orden.',
+  'fis.comprobante.no_descargado':
+    'No se pudo descargar el XML de ese folio fiscal. Verifica el folio o intenta más tarde.',
+  'fis.comprobante.sustitucion_en_curso':
+    'El comprobante tiene una sustitución en curso. Espera a que se resuelva: el original no se cancela por separado mientras tanto.',
+  'fis.comprobante.transicion_no_valida':
+    'Esa acción no es válida con el estado actual del comprobante.',
+  'fis.comprobante.ya_enviado':
+    'Solo se descarta un comprobante pendiente que no se está enviando ni confirmando: este ya se envió o ya terminó.',
+  'fis.nota_credito.en_espera':
+    'La nota de crédito todavía no se puede emitir. No se guardó nada; intenta de nuevo cuando se cumpla lo que falta.',
+  'fis.nota_credito.ya_reintentada':
+    'Esa nota de crédito ya se volvió a emitir. Se reintenta el último intento, no uno anterior.',
+  'fis.nota_credito.ya_viva': 'La devolución ya tiene otra nota de crédito viva.',
 };
 
 interface Detalle {

@@ -38,4 +38,21 @@ export const MENSAJES_FIN: Readonly<Record<string, string>> = {
     'Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
   'core.ruta.metodo_no_permitido':
     'Un documento por cobrar, un abono o un saldo no se edita ni se borra.',
+  'fin.documento_cobrar.no_existe': 'La venta no tiene un documento por cobrar.',
+  'fin.documento_cobrar.ya_registrado':
+    'Ese documento de venta ya tiene un documento por cobrar con otro cliente o importe.',
+  'fin.saldo_favor.cliente_no_valido':
+    'El saldo a favor es de un cliente identificado de la empresa, no del público en general.',
+  'fin.saldo_favor.destino_con_datos_distintos':
+    'Ese destino ya consumió saldo a favor por otro importe o de otro cliente.',
+  'fin.saldo_favor.ya_registrado':
+    'Ese origen ya generó un saldo a favor con otro cliente o importe.',
+  'fin.saldo_inicial.cliente_no_encontrado': 'No hay un cliente de la empresa con esa clave.',
+  'fin.saldo_inicial.fecha_posterior_al_corte':
+    'La fecha del documento es posterior a la fecha de corte.',
+  'fin.saldo_inicial.referencia_repetida':
+    'La misma referencia de este cliente y tipo ya está antes en el archivo.',
+  'fin.saldo_inicial.vence_anterior': 'El vencimiento es anterior a la fecha del documento.',
+  'fin.saldo_inicial.ya_cargado':
+    'Esa partida ya está cargada. Para corregirla, reviértala primero.',
 };

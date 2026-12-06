@@ -46,4 +46,6 @@ export const MENSAJES_COM: Readonly<Record<string, string>> = {
   'core.version_obsoleta':
     'Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
   'core.ruta.metodo_no_permitido': 'Una recepción o una devolución no se edita ni se borra.',
+  'com.recepcion.correccion_afecta_reservas':
+    'Parte de lo recibido está reservado. Libera o reduce primero esas reservas y vuelve a corregir.',
 };

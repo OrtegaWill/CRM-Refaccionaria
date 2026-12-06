@@ -42,4 +42,12 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
     'El archivo ya no es el que se simuló. Simula de nuevo antes de aplicar.',
   'ter.importacion.con_errores': 'El archivo tiene errores: no se aplicó nada.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'ter.importacion.coincidencia_ambigua':
+    'La fila coincide con más de una ficha o dirección. Corrige el archivo para que identifique una sola.',
+  'ter.importacion.ficha_incompleta':
+    'La ficha queda incompleta: falta confirmar el tipo de persona.',
+  'ter.importacion.fila_repetida': 'La clave ya viene en otra fila del archivo.',
+  'ter.importacion.posible_duplicado':
+    'Se parece por nombre o teléfono a otra ficha u otra fila. Se crea como distinta.',
+  'ter.importacion.tercero_inactivo': 'Actualiza una ficha inactiva, que sigue inactiva.',
 };

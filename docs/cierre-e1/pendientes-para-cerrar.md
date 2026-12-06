@@ -206,3 +206,7 @@ iteración propia. La skill `pantalla-frontend` está fuera del código del prod
 | Demo de 10 minutos | `docs/cierre-e1/guion-demo-e1.md`, sin recorrer en pantalla |
 | Observaciones de revisión sin atender y hallazgos medios y bajos (`plan-terminacion.md` §4.1 #13 y #15) | No se re-verificaron uno por uno: no tienen ficha aquí |
 | Acta de E1 | Por escribir al cierre |
+
+## Pendiente de decisión de negocio (IT-381)
+
+El filtro de texto de existencias (`BuscarIdsAsync`, `LIKE '%…%'`) no usa índice y ninguna reescritura probada lo mejora de forma medible (unos 40 ms con 30,000 conceptos; 150 ms con 50,000). Una mejora de fondo exige búsqueda por prefijo o FULLTEXT, que cambia el comportamiento de la búsqueda: decide el negocio. Medición en `docs/iteraciones/IT-381.md`.

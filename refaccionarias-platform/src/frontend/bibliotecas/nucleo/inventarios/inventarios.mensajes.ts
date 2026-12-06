@@ -64,4 +64,11 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
     'Lo reservado o en tránsito calculado resulta negativo: revisa las reservas y los traspasos. No se cambió ningún saldo.',
   'core.autorizacion.no_valida': 'La autorización no es válida o venció. Vuelve a intentarlo.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'inv.ajuste.motivo_requerido': 'Para rechazar un ajuste escribe el motivo.',
+  'inv.almacen.no_vendible':
+    'Un almacén no vendible no vende, no consume órdenes ni reserva. Usa ajuste, merma, traspaso o devolución a proveedor.',
+  'inv.compensacion.afecta_reservas':
+    'La compensación dejaría la existencia por debajo de lo reservado. Libera o reduce primero las reservas.',
+  'inv.conteo.ajuste_posterior':
+    'Otro conteo ya ajustó productos de este después de su apertura. Autoriza sin esas líneas, o cancela y vuelve a contar.',
 };

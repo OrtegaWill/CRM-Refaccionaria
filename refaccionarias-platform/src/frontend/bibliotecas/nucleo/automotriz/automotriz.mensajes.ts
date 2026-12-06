@@ -42,6 +42,8 @@ export const MENSAJES_AUT: Readonly<Record<string, string>> = {
   'aut.paquete.valor_no_valido': 'La fila trae un valor que no es válido.',
   'aut.paquete.columna_faltante': 'Falta una columna obligatoria.',
   'aut.paquete.concepto_no_existe': 'El código no existe en el catálogo de productos.',
+  'aut.unidad.serie_no_estandar':
+    'El número de serie no tiene el formato estándar de 17 caracteres. Se guardó así; revísalo por si tiene un error.',
 };
 
 /** Texto de una fila con error de un paquete: el del servidor, o el del código si el servidor no lo mandó. */
