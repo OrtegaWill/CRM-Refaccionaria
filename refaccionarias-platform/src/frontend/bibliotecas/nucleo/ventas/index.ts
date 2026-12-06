@@ -3,7 +3,11 @@
  * en el paquete inicial.
  */
 export { VentasServicio } from './ventas.servicio';
-export { MENSAJES_VEN } from './ventas.mensajes';
+export {
+  ENTERO_QUE_PARECE_CODIGO,
+  MENSAJE_CANTIDAD_QUE_PARECE_CODIGO,
+  MENSAJES_VEN,
+} from './ventas.mensajes';
 export { CotizacionesServicio } from './cotizaciones.servicio';
 export { MENSAJES_COTIZACION } from './cotizaciones.mensajes';
 export { EntradaDeTicket } from './entrada-de-ticket';

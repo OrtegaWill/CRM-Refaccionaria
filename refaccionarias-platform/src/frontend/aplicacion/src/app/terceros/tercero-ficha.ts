@@ -33,7 +33,8 @@ import { ROLES } from './tercero-formulario';
 /**
  * Ficha de un tercero (IT-024; SPEC-TER-001 §5.1): datos, contactos, direcciones, condiciones (solo con
  * `ter.tercero.condiciones`) e historial en pestañas. Las acciones sensibles piden permiso y motivo: inactivar,
- * reactivar, bloquear (ventas y compras por separado, con `false` se desbloquea), agregar y quitar roles. El
+ * reactivar, bloquear (ventas y compras por separado, con `false` se desbloquea), agregar y quitar roles (el de
+ * cliente se agrega con `ter.tercero.crear`; DEC-219 H-28 A). El
  * público en general no se inactiva ni se bloquea (BR-TER-005): el servidor lo rechaza y aquí no se ofrece.
  */
 @Component({
@@ -88,18 +89,20 @@ import { ROLES } from './tercero-formulario';
         <div class="acciones">
           @if (puedeEditar()) {
             <button uiBoton type="button" data-editar (click)="editar(t)">Editar datos</button>
-            @for (r of rolesQueFaltan(t); track r.valor) {
-              <button
-                uiBoton
-                type="button"
-                variante="fantasma"
-                [attr.data-agregar-rol]="r.valor"
-                [disabled]="ocupado()"
-                (click)="agregarRol(t, r.valor)"
-              >
-                Agregar rol {{ r.etiqueta.toLowerCase() }}
-              </button>
-            }
+          }
+          @for (r of rolesPorAgregar(t); track r.valor) {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              [attr.data-agregar-rol]="r.valor"
+              [disabled]="ocupado()"
+              (click)="agregarRol(t, r.valor)"
+            >
+              Agregar rol {{ r.etiqueta.toLowerCase() }}
+            </button>
+          }
+          @if (puedeEditar()) {
             @if (t.roles.length > 1 && !t.esPublicoGeneral) {
               @for (r of t.roles; track r) {
                 <button
@@ -294,8 +297,16 @@ export class TerceroFicha {
     return ROLES.find((x) => x.valor === r)?.etiqueta ?? r;
   }
 
-  protected rolesQueFaltan(t: Tercero) {
-    return t.esPublicoGeneral ? [] : ROLES.filter((r) => !t.roles.includes(r.valor));
+  /** Los roles que le faltan y que el permiso de la persona admite agregar. */
+  protected rolesPorAgregar(t: Tercero) {
+    if (t.esPublicoGeneral) return [];
+    const permisos = this.sesion.permisos();
+    // DEC-219 H-28 A: el de cliente se agrega con `crear`; cualquier otro, con `editar`.
+    return ROLES.filter(
+      (r) =>
+        !t.roles.includes(r.valor) &&
+        tienePermiso(permisos, r.valor === 'cliente' ? PERMISOS_TER.crear : PERMISOS_TER.editar),
+    );
   }
 
   protected nombreClasificacion(id: string | null): string {
