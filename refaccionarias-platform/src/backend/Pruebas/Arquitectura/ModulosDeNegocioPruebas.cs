@@ -8,6 +8,7 @@ using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Arquitectura.Reglas;
+using Plataforma.Taller.Contratos;
 using Plataforma.Ventas.Contratos;
 using Xunit;
 
@@ -31,7 +32,7 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void AC_IT037_1_los_cinco_modulos_estan_registrados_en_las_dos_listas_del_anfitrion()
     {
-        string[] nuevos = ["aut", "ven", "pos", "fin", "com"];
+        string[] nuevos = ["aut", "ven", "pos", "fin", "com", "tal"];
 
         Assert.All(nuevos, c => Assert.Contains(c, ModulosDeSucursal.Todos.Select(m => m.Declaracion.Codigo)));
         Assert.All(nuevos, c => Assert.Contains(c, ModulosDeSucursal.DelProducto.Select(m => m.Declaracion.Codigo)));
@@ -43,7 +44,7 @@ public sealed class ModulosDeNegocioPruebas
     {
         var ordenado = ValidadorModulos.Validar(ModulosDeSucursal.DelProducto.Select(m => m.Declaracion));
 
-        Assert.Equal(13, ordenado.Count);
+        Assert.Equal(14, ordenado.Count);
     }
 
     [Theory]
@@ -52,6 +53,7 @@ public sealed class ModulosDeNegocioPruebas
     [InlineData("pos", new[] { "ven" })]
     [InlineData("fin", new[] { "ter" })]
     [InlineData("com", new[] { "ter", "inv" })]
+    [InlineData("tal", new[] { "ter", "cat", "ven" })]
     public void AC_IT037_3_las_dependencias_declaradas_son_las_del_grafo_obligatorio_de_arquitectura_modular(string codigo, string[] dependencias)
     {
         Assert.Equal(dependencias, Modulo(codigo).Declaracion.Dependencias);
@@ -64,6 +66,7 @@ public sealed class ModulosDeNegocioPruebas
     [InlineData("pos", "ven")]
     [InlineData("fin", "ter")]
     [InlineData("aut", "cat,ter")]
+    [InlineData("tal", "ter,cat,ven")]
     public void AC_IT037_3_core_modulo_requiere_dice_lo_mismo_que_la_declaracion_del_modulo(string codigo, string requiere)
     {
         var migracion = File.ReadAllText(Path.Combine(ReglasArquitectura.RaizDePlataforma(), "database", "migrations", "core", "0005_autorizaciones_bitacora_configuracion.sql"));
@@ -92,7 +95,7 @@ public sealed class ModulosDeNegocioPruebas
     public void AC_IT037_3_el_codigo_real_de_los_cinco_modulos_cumple_las_reglas_a_b_y_d()
     {
         var real = CodigoDescubierto.Ensamblados;
-        foreach (var nombre in new[] { "Automotriz", "Ventas", "Caja", "Finanzas", "Compras" })
+        foreach (var nombre in new[] { "Automotriz", "Ventas", "Caja", "Finanzas", "Compras", "Taller" })
         {
             var modulo = TablaDeModulos.PorNombre(nombre);
             Assert.NotEmpty(ReglasArquitectura.TiposDe(real, $"Plataforma.{nombre}.Contratos"));
@@ -137,6 +140,7 @@ public sealed class ModulosDeNegocioPruebas
     [InlineData("pos", new[] { "fin" })]
     [InlineData("com", new[] { "fin" })]
     [InlineData("aut", new[] { "inv" })]
+    [InlineData("tal", new[] { "aut", "inv" })]
     public void AC_IT037_4_las_integraciones_opcionales_declaradas_son_las_de_la_matriz_y_dicen_que_pasa_si_faltan(string codigo, string[] opcionales)
     {
         var siFalta = codigo switch
@@ -144,6 +148,7 @@ public sealed class ModulosDeNegocioPruebas
             "ven" => IntegracionesOpcionalesDeVentas.SiFalta,
             "pos" => IntegracionesOpcionalesDeCaja.SiFalta,
             "com" => IntegracionesOpcionalesDeCompras.SiFalta,
+            "tal" => IntegracionesOpcionalesDeTaller.SiFalta,
             _ => IntegracionesOpcionalesDeAutomotriz.SiFalta,
         };
 
@@ -169,12 +174,21 @@ public sealed class ModulosDeNegocioPruebas
         Assert.NotNull(await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<Plataforma.Inventarios.Contratos.IMovimientosPorDocumento>>().ObtenerAsync(CancellationToken.None));
         Assert.NotNull(await p.GetRequiredService<Plataforma.Compras.Aplicacion.IIntegracionOpcional<Plataforma.Inventarios.Contratos.IMovimientosPorDocumento>>().ObtenerAsync(CancellationToken.None));
         Assert.NotNull(await p.GetRequiredService<Plataforma.Automotriz.Aplicacion.IIntegracionOpcional<Plataforma.Inventarios.Contratos.IExistencias>>().ObtenerAsync(CancellationToken.None));
+        Assert.NotNull(await p.GetRequiredService<Plataforma.Taller.Aplicacion.IIntegracionOpcional<Plataforma.Inventarios.Contratos.IExistencias>>().ObtenerAsync(CancellationToken.None));
+        Assert.Equal(p.GetService<ICompatibilidad>() is not null, await p.GetRequiredService<Plataforma.Taller.Aplicacion.IIntegracionOpcional<ICompatibilidad>>().ObtenerAsync(CancellationToken.None) is not null);
     }
 
     // ---- permisos, eventos y contratos con literales de la prueba ----
 
     [Theory]
     [InlineData("aut", new[] { "aut.catalogo.importar", "aut.compatibilidad.revisar" })]
+    [InlineData("tal", new[]
+    {
+        "tal.cita.administrar", "tal.orden.abrir", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.importe.consultar", "tal.diagnostico.registrar", "tal.presupuesto.elaborar",
+        "tal.presupuesto.registrar_autorizacion", "tal.asignacion.administrar", "tal.refaccion.solicitar", "tal.refaccion.entregar", "tal.refaccion.devolver", "tal.actividad.registrar",
+        "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.calidad.liberar", "tal.orden.cerrar", "tal.orden.entregar", "tal.entrega.sin_pago.autorizar", "tal.orden.cancelar", "tal.garantia.registrar",
+        "tal.orden.cancelacion.autorizar", "tal.consumo_no_cobrado.autorizar",
+    })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
     [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa" })]
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar" })]
@@ -196,10 +210,10 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void AC_IT037_2_solo_los_permisos_con_limite_de_permisos_md_lo_admiten()
     {
-        var conLimite = new[] { "ven", "fin" }
+        var conLimite = new[] { "ven", "fin", "tal" }
             .SelectMany(c => Modulo(c).Declaracion.Permisos).Where(p => p.AdmiteLimite).Select(p => p.Codigo).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["fin.credito.autorizar_excedente", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
+        Assert.Equal(["fin.credito.autorizar_excedente", "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.orden.cancelar", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
         Assert.All(new[] { "aut", "pos", "com" }.SelectMany(c => Modulo(c).Declaracion.Permisos), p => Assert.False(p.AdmiteLimite));
     }
 
@@ -233,10 +247,110 @@ public sealed class ModulosDeNegocioPruebas
             Constantes(typeof(EventosDeAutomotriz)));
         Assert.Equal(
             [
+                "tal.orden.abierta", "tal.orden.presupuestada", "tal.orden.autorizada", "tal.orden.rechazada", "tal.orden.terminada", "tal.orden.entregada", "tal.orden.cancelada",
+                "tal.recomendacion.registrada", "tal.orden.actualizada", "tal.cita.guardada", "tal.hallazgo.guardado", "tal.presupuesto.descartado", "tal.tecnico.registrado", "tal.tecnico.actualizado",
+                "tal.bahia.registrada", "tal.bahia.actualizada", "tal.asignacion.registrada", "tal.asignacion.cerrada", "tal.refaccion.entregada", "tal.refaccion.devuelta", "tal.surtido.actualizado",
+                "tal.linea.sustituida", "tal.actividad.registrada", "tal.actividad.actualizada", "tal.calidad.registrada", "tal.cobro_complementario.generado", "tal.consumo.clasificado", "tal.garantia.otorgada",
+            ],
+            Constantes(typeof(EventosDeTaller)));
+        Assert.Equal(
+            [
                 "ven.cotizacion.creada", "ven.cotizacion.actualizada", "ven.cotizacion.convertida", "ven.cotizacion.vencida", "ven.cotizacion.perdida", "ven.documento.confirmado", "ven.documento.saldo_actualizado",
                 "ven.documento.pagado", "ven.documento.cancelado", "ven.devolucion.registrada", "ven.anticipo.recibido", "ven.anticipo.aplicado", "ven.anticipo.regresado", "ven.anticipo.devuelto",
             ],
             Constantes(typeof(EventosDeVentas)));
+    }
+
+    [Fact]
+    public void AC_IT388_5_cada_permiso_de_tal_trae_los_roles_de_la_matriz_de_taller_y_solo_dos_admiten_limite()
+    {
+        // Literales de permisos.md §3.4 (SC-024, SC-025): rol → permiso con su límite («=0» es L sin cifra).
+        var esperado = new Dictionary<string, string[]>
+        {
+            ["tal.cita.administrar"] = ["Administrador de empresa", "Gerente de sucursal", "Asesor de servicio", "Jefe de taller"],
+            ["tal.orden.consultar"] = ["Administrador de empresa", "Gerente de sucursal", "Supervisor", "Vendedor", "Cajero", "Almacenista", "Administrativo", "Asesor de servicio", "Jefe de taller", "Mecánico", "Dirección (consulta)"],
+            ["tal.orden.consultar_todas"] = ["Administrador de empresa", "Gerente de sucursal", "Supervisor", "Vendedor", "Cajero", "Almacenista", "Administrativo", "Asesor de servicio", "Jefe de taller", "Dirección (consulta)"],
+            ["tal.importe.consultar"] = ["Administrador de empresa", "Gerente de sucursal", "Supervisor", "Vendedor", "Cajero", "Administrativo", "Asesor de servicio", "Jefe de taller", "Dirección (consulta)"],
+            ["tal.diagnostico.registrar"] = ["Administrador de empresa", "Jefe de taller", "Mecánico"],
+            ["tal.refaccion.solicitar"] = ["Administrador de empresa", "Asesor de servicio", "Jefe de taller", "Mecánico"],
+            ["tal.refaccion.entregar"] = ["Administrador de empresa", "Gerente de sucursal", "Almacenista"],
+            ["tal.refaccion.devolver"] = ["Administrador de empresa", "Almacenista", "Jefe de taller"],
+            ["tal.actividad.registrar"] = ["Administrador de empresa", "Jefe de taller", "Mecánico"],
+            ["tal.mano_obra.precio_bajo_minimo.autorizar"] = ["Administrador de empresa", "Gerente de sucursal", "Jefe de taller=0"],
+            ["tal.entrega.sin_pago.autorizar"] = ["Administrador de empresa", "Gerente de sucursal"],
+            ["tal.orden.cancelar"] = ["Administrador de empresa", "Asesor de servicio=0", "Jefe de taller"],
+            ["tal.orden.cancelacion.autorizar"] = ["Administrador de empresa", "Gerente de sucursal", "Jefe de taller"],
+            ["tal.consumo_no_cobrado.autorizar"] = ["Administrador de empresa", "Gerente de sucursal"],
+        };
+        string[] gerenteAsesorJefe = ["Administrador de empresa", "Gerente de sucursal", "Asesor de servicio", "Jefe de taller"];
+        foreach (var codigo in new[] { "tal.orden.abrir", "tal.presupuesto.elaborar", "tal.presupuesto.registrar_autorizacion", "tal.orden.cerrar", "tal.orden.entregar", "tal.garantia.registrar" })
+        {
+            esperado[codigo] = gerenteAsesorJefe;
+        }
+
+        esperado["tal.asignacion.administrar"] = ["Administrador de empresa", "Gerente de sucursal", "Jefe de taller"];
+        esperado["tal.calidad.liberar"] = ["Administrador de empresa", "Gerente de sucursal", "Jefe de taller"];
+
+        var declarados = Modulo("tal").Declaracion.Permisos.ToDictionary(p => p.Codigo);
+        Assert.Equal(esperado.Keys.Order(StringComparer.Ordinal), declarados.Keys.Order(StringComparer.Ordinal));
+        foreach (var (codigo, roles) in esperado)
+        {
+            Assert.Equal(roles.Order(StringComparer.Ordinal), declarados[codigo].RolesDeOrigen.Order(StringComparer.Ordinal));
+        }
+
+        // El mecánico no ve todas las órdenes ni importes; el almacenista no ve importes (SPEC-TAL-001 §6.1 punto 2).
+        Assert.DoesNotContain("Mecánico", declarados["tal.orden.consultar_todas"].RolesDeOrigen);
+        Assert.DoesNotContain("Mecánico", declarados["tal.importe.consultar"].RolesDeOrigen);
+        Assert.DoesNotContain("Almacenista", declarados["tal.importe.consultar"].RolesDeOrigen);
+    }
+
+    [Fact]
+    public void AC_IT388_8_taller_no_referencia_a_pos_fin_com_fis_crm_ni_rep_y_el_nucleo_no_lo_referencia_a_el()
+    {
+        var modulos = Path.Combine(ReglasArquitectura.RaizDePlataforma(), "src", "backend", "Modulos");
+        var deTaller = Directory.EnumerateFiles(Path.Combine(modulos, "Taller"), "*.csproj", SearchOption.AllDirectories).SelectMany(File.ReadAllLines).Where(l => l.Contains("ProjectReference", StringComparison.Ordinal)).ToList();
+        Assert.NotEmpty(deTaller);
+        foreach (var prohibido in new[] { "Caja", "Finanzas", "Compras", "Fiscal", "Crm", "Reportes" })
+        {
+            Assert.DoesNotContain(deTaller, l => l.Contains($"/{prohibido}/", StringComparison.Ordinal));
+        }
+
+        foreach (var nucleo in new[] { "Core", "Sincronizacion", "Terceros", "Catalogo", "Inventarios", "Compras", "Ventas", "Caja", "Finanzas", "Crm", "Reportes" })
+        {
+            var referencias = Directory.EnumerateFiles(Path.Combine(modulos, nucleo), "*.csproj", SearchOption.AllDirectories).SelectMany(File.ReadAllLines).Where(l => l.Contains("Taller", StringComparison.Ordinal));
+            Assert.Empty(referencias);
+        }
+    }
+
+    [Fact]
+    public void AC_IT388_6_la_regla_del_giro_admite_los_nombres_de_rol_solo_en_el_guion_de_roles_y_nada_mas()
+    {
+        // Literales propios (L4): la lista exacta de lo exento.
+        Assert.Equal(["core/0016_roles_semilla_de_la_segunda_entrega.sql"], ReglasArquitectura.RolesDeOrigenDelGiro.Select(r => r.Archivo));
+        Assert.Equal(["Jefe de taller", "Mecánico"], ReglasArquitectura.RolesDeOrigenDelGiro.Single().Nombres);
+        var carpeta = Directory.CreateTempSubdirectory("giro-it388-").FullName;
+        Directory.CreateDirectory(Path.Combine(carpeta, "core"));
+        try
+        {
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 'Jefe de taller', 'Mecánico';");
+            Assert.True(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
+
+            // El mismo nombre de archivo fuera de core/ no queda exento.
+            File.WriteAllText(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 'Mecánico';");
+            Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
+            File.Delete(Path.Combine(carpeta, "0016_roles_semilla_de_la_segunda_entrega.sql"));
+
+            // Otra mención del giro en el mismo guion, o los mismos nombres en otro archivo, siguen fallando.
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "-- el taller\nSELECT 'Jefe de taller';");
+            Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
+            File.WriteAllText(Path.Combine(carpeta, "core", "0016_roles_semilla_de_la_segunda_entrega.sql"), "SELECT 1;");
+            File.WriteAllText(Path.Combine(carpeta, "core", "0099_otro.sql"), "SELECT 'Mecánico';");
+            Assert.False(ReglasArquitectura.ArchivosSinGiro(carpeta).Cumple);
+        }
+        finally
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
     }
 
     private static IReadOnlyList<string> Constantes(Type tipo) =>

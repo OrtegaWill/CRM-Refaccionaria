@@ -89,9 +89,9 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
             ["syn_bandeja_contador", "syn_bandeja_salida", "syn_codigo_activacion", "syn_desafio", "syn_dispositivo", "syn_intento_activacion", "syn_migracion", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
         Assert.Equal(
-            // DEC-095, DEC-124 y DEC-144 (syn/0005): aut en mostrador, caja y almacén; fin en caja; rep (IT-056, syn/0006), crm (IT-060, syn/0007) y fis (IT-073, syn/0008) en caja y mostrador.
-            ["administracion|*", "almacen|aut", "almacen|cat", "almacen|com", "almacen|inv", "almacen|ter", "caja|aut", "caja|cat", "caja|crm", "caja|fin", "caja|fis", "caja|pos", "caja|rep", "caja|ter", "caja|ven", "mostrador|aut", "mostrador|cat", "mostrador|crm", "mostrador|fis",
-                "mostrador|inv", "mostrador|rep", "mostrador|ter", "mostrador|ven", "taller|tal"],
+            // DEC-095, DEC-124 y DEC-144 (syn/0005): aut en mostrador, caja y almacén; fin en caja; rep (IT-056, syn/0006), crm (IT-060, syn/0007) y fis (IT-073, syn/0008) en caja y mostrador; tal en almacén y caja, y aut, cat y ter en taller (IT-388, syn/0010).
+            ["administracion|*", "almacen|aut", "almacen|cat", "almacen|com", "almacen|inv", "almacen|tal", "almacen|ter", "caja|aut", "caja|cat", "caja|crm", "caja|fin", "caja|fis", "caja|pos", "caja|rep", "caja|tal", "caja|ter", "caja|ven", "mostrador|aut", "mostrador|cat", "mostrador|crm", "mostrador|fis",
+                "mostrador|inv", "mostrador|rep", "mostrador|ter", "mostrador|ven", "taller|aut", "taller|cat", "taller|tal", "taller|ter"],
             await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
         Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
         Assert.Equal([MigracionesDeSyn().Count.ToString(System.Globalization.CultureInfo.InvariantCulture)], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // las que hay en database/migrations/syn

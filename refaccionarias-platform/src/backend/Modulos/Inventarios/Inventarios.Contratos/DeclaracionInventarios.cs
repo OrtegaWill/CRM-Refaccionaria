@@ -68,13 +68,16 @@ public static class DeclaracionInventarios
     private const string Comprador = "Comprador";
     private const string Administrativo = "Administrativo";
     private const string Direccion = "Dirección (consulta)";
+    private const string Asesor = "Asesor de servicio";
+    private const string Jefe = "Jefe de taller";
+    private const string Mecanico = "Mecánico";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["cat"],
         Permisos:
         [
-            new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion]),
+            new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion, Asesor, Jefe, Mecanico]),
             new(PermisosDeInventarios.MovimientoRegistrar, "Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
             new(PermisosDeInventarios.ReservaLiberar, "Liberar una reserva a mano", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Almacenista]),
             new(PermisosDeInventarios.NegativoAutorizar, "Autorizar una salida sin existencia disponible", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
