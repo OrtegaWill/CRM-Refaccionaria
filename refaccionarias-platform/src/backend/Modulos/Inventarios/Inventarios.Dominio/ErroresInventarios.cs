@@ -133,7 +133,7 @@ public static class ErroresInventarios
         new(CodigoCostoRequerido, "Toda entrada lleva el costo unitario.", [new DetalleError("costoUnitario", "Es obligatorio en una entrada.")]);
 
     public static ErrorRegla OrigenConDatosDistintos() =>
-        new(CodigoOrigenConDatosDistintos, "Esa línea de origen ya produjo un movimiento con otro concepto, almacén o cantidad (BR-INV-009).");
+        new(CodigoOrigenConDatosDistintos, "Esa línea de origen ya produjo un movimiento con otro concepto, almacén, cantidad o reserva (BR-INV-009).");
 
     public static ErrorRegla MovimientoNoExiste() => new(CodigoMovimientoNoExiste, "El movimiento no existe en esta sucursal.");
 

@@ -12,4 +12,5 @@ public sealed record CuentasDeInventarios() : CuentasDelModulo(
         "0002_conteos_ajustes_traspasos:753ff5bbda3e",
         "0003_indice_de_rotacion_para_reportes:6e33acf52b40",
         "0004_indice_de_entrada_para_reportes:ac958d74f76a",
+        "0005_reserva_en_el_movimiento:66f8dcb9849e",
     ]);

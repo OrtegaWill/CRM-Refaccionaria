@@ -154,6 +154,36 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task BR_INV_009_H37_Consumir_con_otra_reserva_del_mismo_producto_almacen_y_cantidad_no_devuelve_el_movimiento_anterior()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e, 10m);
+        var ordenA = new OrigenDocumento("doc.linea", Guid.NewGuid(), Guid.NewGuid());
+        var ordenB = new OrigenDocumento("doc.linea", Guid.NewGuid(), Guid.NewGuid());
+        Assert.True((await ReservarAsync(e, admin, ordenA, producto, almacen, 3m)).EsCorrecto);
+        Assert.True((await ReservarAsync(e, admin, ordenB, producto, almacen, 3m)).EsCorrecto);
+        var entrega = new OrigenDocumento("doc.entrega", Guid.NewGuid(), Guid.NewGuid());
+        Task<Plataforma.Compartido.Resultado<ResultadoMovimiento>> Consumir(OrigenDocumento reserva) =>
+            e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ConsumirReservaAsync(reserva, entrega, "salida_consumo_orden", 2m, CancellationToken.None));
+
+        var primera = await Consumir(ordenA);
+        var otraReserva = await Consumir(ordenB);
+        var repetida = await Consumir(ordenA);
+
+        Assert.True(primera.EsCorrecto);
+        Assert.False(otraReserva.EsCorrecto);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", otraReserva.Error!.Codigo);
+        Assert.True(repetida.EsCorrecto);
+        Assert.True(repetida.Valor.YaExistia);
+        Assert.Equal(primera.Valor.MovimientoId, repetida.Valor.MovimientoId);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'"));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden' AND reserva_id = (SELECT id FROM inv_reserva WHERE cantidad_consumida = 2)"));
+        Assert.Equal(1, await e.ContarAsync("inv_reserva", "estado = 'activa' AND cantidad_consumida = 0"));
+        Assert.Equal(8m, await e.ExistenciaAsync(producto, almacen));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task BR_INV_009_Consumir_reserva_repetida_con_otra_reserva_o_cantidad_es_origen_con_datos_distintos()
     {
         using var e = await EscenarioAsync();
