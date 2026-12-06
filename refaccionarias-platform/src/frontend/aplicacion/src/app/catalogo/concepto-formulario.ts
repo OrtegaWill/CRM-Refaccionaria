@@ -39,7 +39,7 @@ export interface DatosDeFormularioDeConcepto {
 export const TIPOS_DE_CONCEPTO: OpcionSelector<TipoDeConcepto>[] = [
   { valor: 'producto', etiqueta: 'Producto' },
   { valor: 'servicio', etiqueta: 'Servicio' },
-  // El tipo «concepto» entra en E2 (DEC-116, decisión 9): el contrato lo admite, la pantalla no lo ofrece aún.
+  { valor: 'concepto', etiqueta: 'Concepto' },
 ];
 const ESTADOS: OpcionSelector<'activo' | 'descontinuado' | 'sustituido'>[] = [
   { valor: 'activo', etiqueta: 'Activo' },

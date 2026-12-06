@@ -276,6 +276,7 @@ export class Conceptos {
     { valor: 'todos' as FiltroTipo, etiqueta: 'Todos' },
     { valor: 'producto' as FiltroTipo, etiqueta: 'Productos' },
     { valor: 'servicio' as FiltroTipo, etiqueta: 'Servicios' },
+    { valor: 'concepto' as FiltroTipo, etiqueta: 'Conceptos' },
   ];
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Concepto }>>('celdaEstado');
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Concepto }>>('celdaAcciones');

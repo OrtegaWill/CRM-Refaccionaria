@@ -161,7 +161,7 @@ public sealed class AdministrarConceptos(
 {
     private readonly LectorDeConceptos _lector = new(sql);
 
-    private static readonly string[] Tipos = ["producto", "servicio"];
+    private static readonly string[] Tipos = ["producto", "servicio", "concepto"];
     private static readonly string[] EstadosEditables = ["activo", "descontinuado", "sustituido"];
 
     public Task<Resultado<ConceptoDto>> CrearAsync(SesionActual sesion, PeticionDeConcepto datos, CancellationToken cancelacion)
@@ -174,13 +174,9 @@ public sealed class AdministrarConceptos(
                 var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
                 var errores = new List<DetalleError>();
                 var tipo = (datos.Tipo ?? string.Empty).Trim();
-                if (tipo == "concepto")
+                if (!Tipos.Contains(tipo))
                 {
-                    errores.Add(new DetalleError("tipo", "El tipo «concepto» llega en E2 (DEC-116 punto 9)."));
-                }
-                else if (!Tipos.Contains(tipo))
-                {
-                    errores.Add(new DetalleError("tipo", "Debe ser «producto» o «servicio»."));
+                    errores.Add(new DetalleError("tipo", "Debe ser «producto», «servicio» o «concepto»."));
                 }
 
                 var codigo = Validacion.Texto("codigo", datos.Codigo, 50, errores);
