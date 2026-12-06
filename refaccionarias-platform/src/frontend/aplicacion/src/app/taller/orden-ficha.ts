@@ -1,0 +1,328 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import {
+  TallerServicio,
+  type EntradaDeBitacora,
+  type ErrorDeApi,
+  type OrdenDetalle,
+  type RecepcionGuardada,
+} from '@nucleo/taller';
+import { Aviso, Boton, EstadoVacio, Insignia } from '@ui';
+import { Pestanas, type Pestana } from '@ui/pesados';
+import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
+import { descargarArchivo } from '../reportes/descargar';
+import { Aceptacion } from './aceptacion';
+import {
+  COMBUSTIBLE_TEXTO,
+  accionLegible,
+  estadoLegible,
+  fechaHora,
+  tonoDeEstado,
+} from './etiquetas';
+
+export const TAMANO_DE_BITACORA = 25;
+/** Las pestañas que llenan las siguientes iteraciones (OC-23 a OC-27) salen vacías. */
+const PESTANAS: readonly Pestana[] = [
+  { clave: 'recepcion', etiqueta: 'Recepción' },
+  { clave: 'diagnostico', etiqueta: 'Diagnóstico' },
+  { clave: 'presupuesto', etiqueta: 'Presupuesto' },
+  { clave: 'trabajo', etiqueta: 'Trabajo' },
+  { clave: 'entrega', etiqueta: 'Entrega' },
+  { clave: 'bitacora', etiqueta: 'Bitácora' },
+];
+/** Lo que esta pantalla sabe hacer con un código de `acciones`; el resto lo traen las siguientes iteraciones. */
+const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
+
+/**
+ * Ficha de la orden (SPEC-TAL-001 §6.1, punto 8). El encabezado muestra el estado y un botón por cada código de `acciones`:
+ * la pantalla no repite la máquina de estados. Recepción y Bitácora tienen contenido; las demás pestañas, un vacío.
+ * En teléfono es de lectura (excepción de `diseno-interfaz.md` §3.4, DEC-209 D8): los botones se ocultan por CSS.
+ */
+@Component({
+  selector: 'app-taller-orden-ficha',
+  imports: [Aceptacion, Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Pestanas],
+  template: `
+    <section class="pagina" aria-labelledby="titulo-orden">
+      @if (error(); as e) {
+        <ui-aviso tono="peligro" data-error>
+          {{ e.mensaje }}
+          <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
+        </ui-aviso>
+      } @else if (orden(); as o) {
+        <header class="encabezado">
+          <h2 id="titulo-orden">Orden {{ o.folio }}</h2>
+          <span class="acciones">
+            <ui-insignia [tono]="tono(o.estado)" [texto]="estado(o.estado)" />
+            @if (o.sinAceptacion) {
+              <ui-insignia tono="advertencia" texto="Sin aceptación" data-sin-aceptacion />
+            }
+            @for (a of o.alertas; track a) {
+              <ui-insignia tono="advertencia" [texto]="legible(a)" />
+            }
+          </span>
+        </header>
+        <p>
+          {{ o.cliente.nombre }} · {{ o.unidad.identificador }}
+          @if (o.unidad.descripcion) {
+            · {{ o.unidad.descripcion }}
+          }
+        </p>
+        <div class="acciones acciones-ficha" role="group" aria-label="Acciones de la orden">
+          @for (a of o.acciones; track a) {
+            <button
+              uiBoton
+              type="button"
+              [attr.data-accion]="a"
+              [disabled]="!atendida(a)"
+              [attr.title]="atendida(a) ? null : 'Esta acción llega en una próxima entrega.'"
+              (click)="accion(a)"
+            >
+              {{ etiquetaDe(a) }}
+            </button>
+          }
+        </div>
+        <ui-pestanas etiqueta="Secciones de la orden" [pestanas]="pestanas" [(activa)]="pestana">
+          @switch (pestana()) {
+            @case ('recepcion') {
+              <div data-recepcion>
+                <dl>
+                  <dt>Motivo de ingreso</dt>
+                  <dd>{{ o.motivoIngreso }}</dd>
+                  @if (o.sintomas) {
+                    <dt>Síntomas</dt>
+                    <dd>{{ o.sintomas }}</dd>
+                  }
+                  <dt>Recibida</dt>
+                  <dd>{{ fecha(o.creadoEn) }}</dd>
+                </dl>
+                @if (errorRecepcion(); as e) {
+                  <ui-aviso tono="peligro" data-error-recepcion>
+                    {{ e.mensaje }}
+                    <button uiBoton type="button" (click)="cargarRecepcion()">Reintentar</button>
+                  </ui-aviso>
+                } @else if (recepcion(); as r) {
+                  <dl data-ficha-recepcion>
+                    @if (r.lecturaUso !== null) {
+                      <dt>Lectura de uso</dt>
+                      <dd>{{ r.lecturaUso }} {{ r.medidaUso }}</dd>
+                    }
+                    @if (r.nivelCombustible) {
+                      <dt>Combustible</dt>
+                      <dd>{{ combustible(r.nivelCombustible) }}</dd>
+                    }
+                    @if (r.condiciones) {
+                      <dt>Condiciones</dt>
+                      <dd>{{ r.condiciones }}</dd>
+                    }
+                    @if (r.aceptacionNombre) {
+                      <dt>Aceptó</dt>
+                      <dd>{{ r.aceptacionNombre }} · {{ fecha(r.aceptacionMomento) }}</dd>
+                    }
+                    @if (r.sinAceptacionMotivo) {
+                      <dt>Sin aceptación, motivo</dt>
+                      <dd>{{ r.sinAceptacionMotivo }}</dd>
+                    }
+                  </dl>
+                  @if (r.respuestas.length) {
+                    <h3>Lista de verificación</h3>
+                    <ul class="lista">
+                      @for (x of r.respuestas; track x.puntoId) {
+                        <li>{{ x.texto }}: {{ x.respuesta ?? 'Sin respuesta' }}</li>
+                      }
+                    </ul>
+                  }
+                  @if (r.pertenencias.length) {
+                    <h3>Pertenencias y daños</h3>
+                    <ul class="lista">
+                      @for (p of r.pertenencias; track p.numero) {
+                        <li>
+                          {{ p.clase === 'dano' ? 'Daño' : 'Pertenencia' }}: {{ p.descripcion }}
+                        </li>
+                      }
+                    </ul>
+                  }
+                } @else {
+                  <p data-cargando-recepcion>Cargando la recepción…</p>
+                }
+                <button uiBoton type="button" data-comprobante (click)="descargarComprobante()">
+                  Descargar comprobante de recepción
+                </button>
+                @if (errorComprobante(); as e) {
+                  <ui-aviso tono="peligro" data-error-comprobante>{{ e }}</ui-aviso>
+                }
+                @if (aceptando()) {
+                  <app-taller-aceptacion [ordenId]="o.id" (aceptada)="alAceptar($event)" />
+                }
+              </div>
+            }
+            @case ('bitacora') {
+              <div data-bitacora>
+                @if (errorBitacora(); as e) {
+                  <ui-aviso tono="peligro" data-error-bitacora>
+                    {{ e.mensaje }}
+                    <button uiBoton type="button" (click)="cargarBitacora()">Reintentar</button>
+                  </ui-aviso>
+                } @else {
+                  <ol class="lista" aria-label="Bitácora de la orden">
+                    @for (b of bitacora(); track b.numero) {
+                      <li>
+                        <strong>{{ b.numero }}.</strong> {{ fecha(b.momento) }} · {{ b.usuario }} ·
+                        {{ legible(b.accion) }}
+                        @if (b.estadoNuevo) {
+                          ({{ estado(b.estadoAnterior ?? '') }} → {{ estado(b.estadoNuevo) }})
+                        }
+                        @if (b.nota) {
+                          — {{ b.nota }}
+                        }
+                      </li>
+                    } @empty {
+                      @if (!cargandoBitacora()) {
+                        <li>Todavía no hay movimientos en la bitácora.</li>
+                      }
+                    }
+                  </ol>
+                  <app-pie-paginacion
+                    [pagina]="paginaBitacora()"
+                    [total]="totalBitacora()"
+                    [tamano]="tamanoBitacora"
+                    [cargando]="cargandoBitacora()"
+                    elementos="movimientos"
+                    (ir)="irABitacora($event)"
+                  />
+                }
+              </div>
+            }
+            @default {
+              <ui-estado-vacio
+                variante="sin-datos"
+                titulo="Esta sección llega en una próxima entrega"
+                descripcion="Aquí aparecerá su contenido cuando esté disponible."
+              >
+                <button
+                  uiBoton
+                  accion
+                  type="button"
+                  data-volver-recepcion
+                  (click)="pestana.set('recepcion')"
+                >
+                  Ver la recepción
+                </button>
+              </ui-estado-vacio>
+            }
+          }
+        </ui-pestanas>
+      } @else {
+        <p data-cargando>Cargando la orden…</p>
+      }
+    </section>
+  `,
+  styleUrls: ['./estilos.css', './ficha.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class OrdenFicha {
+  private readonly api = inject(TallerServicio);
+  private readonly router = inject(Router);
+  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+
+  protected readonly pestanas = PESTANAS;
+  protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
+  protected readonly estado = estadoLegible;
+  protected readonly tono = tonoDeEstado;
+  protected readonly fecha = fechaHora;
+  protected readonly legible = estadoLegible;
+  protected readonly atendida = (a: string) => ATENDIDAS.has(a);
+  protected readonly etiquetaDe = accionLegible;
+  protected readonly combustible = (c: string) => COMBUSTIBLE_TEXTO[c] ?? c;
+
+  protected readonly orden = signal<OrdenDetalle | null>(null);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly pestana = signal<string | null>('recepcion');
+  protected readonly recepcion = signal<RecepcionGuardada | null>(null);
+  protected readonly errorRecepcion = signal<ErrorDeApi | null>(null);
+  protected readonly errorComprobante = signal<string | null>(null);
+  protected readonly aceptando = signal(false);
+  protected readonly bitacora = signal<readonly EntradaDeBitacora[]>([]);
+  protected readonly paginaBitacora = signal(1);
+  protected readonly totalBitacora = signal(0);
+  protected readonly cargandoBitacora = signal(false);
+  protected readonly errorBitacora = signal<ErrorDeApi | null>(null);
+  protected readonly hayOrden = computed(() => this.orden() !== null);
+  private consultaBitacora = 0;
+
+  constructor() {
+    void this.cargar();
+    effect(() => {
+      const p = this.pestana();
+      if (!this.hayOrden()) return;
+      untracked(() => {
+        if (p === 'recepcion' && !this.recepcion()) void this.cargarRecepcion();
+        if (p === 'bitacora') void this.cargarBitacora();
+      });
+    });
+  }
+
+  protected async cargar(): Promise<void> {
+    this.error.set(null);
+    const r = await this.api.obtenerOrden(this.id);
+    if (r.ok) this.orden.set(r.valor);
+    else this.error.set(r.error);
+  }
+
+  protected async cargarRecepcion(): Promise<void> {
+    this.errorRecepcion.set(null);
+    const r = await this.api.obtenerRecepcion(this.id);
+    if (r.ok) this.recepcion.set(r.valor);
+    else this.errorRecepcion.set(r.error);
+  }
+
+  protected async cargarBitacora(): Promise<void> {
+    const mia = ++this.consultaBitacora;
+    this.cargandoBitacora.set(true);
+    this.errorBitacora.set(null);
+    const r = await this.api.bitacora(this.id, this.paginaBitacora(), TAMANO_DE_BITACORA);
+    if (mia !== this.consultaBitacora) return;
+    this.cargandoBitacora.set(false);
+    if (r.ok) {
+      this.bitacora.set(r.valor.datos);
+      this.totalBitacora.set(r.valor.total);
+    } else this.errorBitacora.set(r.error);
+  }
+
+  protected irABitacora(p: number): void {
+    this.paginaBitacora.set(p);
+    void this.cargarBitacora();
+  }
+
+  protected accion(a: string): void {
+    if (a === 'aceptar' || a === 'editarRecepcion') {
+      this.pestana.set('recepcion');
+      this.aceptando.set(a === 'aceptar');
+    }
+  }
+
+  protected alAceptar(o: OrdenDetalle): void {
+    this.orden.set(o);
+    this.aceptando.set(false);
+    this.recepcion.set(null);
+    void this.cargarRecepcion();
+  }
+
+  protected async descargarComprobante(): Promise<void> {
+    this.errorComprobante.set(null);
+    const r = await this.api.comprobante(this.id);
+    if (r.ok) descargarArchivo(r.valor, `recepcion-${this.orden()?.folio ?? this.id}.pdf`);
+    else this.errorComprobante.set(r.error.mensaje);
+  }
+
+  protected volver(): void {
+    void this.router.navigate(['/taller/ordenes']);
+  }
+}

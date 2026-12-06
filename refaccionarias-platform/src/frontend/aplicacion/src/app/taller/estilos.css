@@ -1,0 +1,123 @@
+/* Estilos comunes de las pantallas de TAL (IT-389); solo tokens. Controles táctiles de 44 px o más. */
+:host {
+  display: block;
+}
+.pagina {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.encabezado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+.encabezado h2 {
+  margin: 0;
+  font: var(--text-heading);
+}
+.acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 5), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+.paso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.paso h3 {
+  margin: 0;
+  font: var(--text-heading);
+}
+.pasos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pasos li {
+  padding: var(--space-1) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+.pasos li[aria-current='step'] {
+  font-weight: 700;
+  border-color: var(--primary);
+}
+.lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lista li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+.campo-nativo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+.campo-nativo input,
+.campo-nativo select,
+.campo-nativo textarea,
+button.grande {
+  min-height: var(--control-touch);
+  min-width: var(--control-touch);
+  font: inherit;
+}
+.campo-nativo textarea {
+  min-height: calc(var(--space-12) * 2);
+}
+.error-campo {
+  color: var(--danger);
+  margin: 0;
+}
+.firma {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-superposicion);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+}
+.firma canvas {
+  flex: 1;
+  width: 100%;
+  border: 1px solid var(--border);
+  touch-action: none;
+}
+.comprobante {
+  border: 2px dashed var(--border);
+  padding: var(--space-4);
+}
+.marca-provisional {
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.fotos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
