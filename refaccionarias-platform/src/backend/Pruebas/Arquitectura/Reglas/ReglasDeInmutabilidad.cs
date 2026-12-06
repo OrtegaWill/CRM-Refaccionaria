@@ -225,14 +225,14 @@ public static partial class ReglasArquitectura
     }
 
     /// <summary>En un guion <c>.sql</c>, toda sentencia que nombra <paramref name="tabla"/> es un CREATE TABLE, un índice o una llave.</summary>
-    public static IReadOnlyList<string> SentenciasNoAdmitidasEnGuion(string tabla, string guion)
+    public static IReadOnlyList<string> SentenciasNoAdmitidasEnGuion(string tabla, string guion, string? nombreDelGuion = null)
     {
         ArgumentNullException.ThrowIfNull(guion);
         var sinComentarios = Regex.Replace(Regex.Replace(guion, @"/\*.*?\*/", " ", RegexOptions.Singleline, TimeSpan.FromSeconds(2)), @"--[^\n]*", " ", RegexOptions.None, TimeSpan.FromSeconds(2));
         var violaciones = new List<string>();
         foreach (var sentencia in sinComentarios.Split(';').Where(s => NombraTabla(s, tabla)))
         {
-            var admitida = CreaTablaOIndice().IsMatch(sentencia) || (AgregaLlaveOIndice().IsMatch(sentencia) && !CambiaColumnas().IsMatch(sentencia));
+            var admitida = EsLaExcepcionDeReserva(tabla, nombreDelGuion, sentencia) || CreaTablaOIndice().IsMatch(sentencia) || (AgregaLlaveOIndice().IsMatch(sentencia) && !CambiaColumnas().IsMatch(sentencia));
             if (!admitida)
             {
                 var resumen = Regex.Replace(sentencia.Trim(), @"\s+", " ");
@@ -242,4 +242,19 @@ public static partial class ReglasArquitectura
 
         return violaciones;
     }
+
+    /// <summary>Guion de la única excepción de columna sobre <c>inv_movimiento</c> (IT-386, H-37).</summary>
+    public const string GuionDeReservaEnElMovimiento = "0005_reserva_en_el_movimiento.sql";
+
+    private const string SentenciaDeReservaEnElMovimiento =
+        "ALTER TABLE inv_movimiento ADD COLUMN reserva_id BINARY(16) NULL AFTER compensa_a_id, ADD INDEX ix_inv_movimiento_reserva_id (reserva_id), "
+        + "ADD CONSTRAINT fk_inv_movimiento_reserva_id FOREIGN KEY (reserva_id) REFERENCES inv_reserva (id)";
+
+    /// <summary>
+    /// Excepción mínima a BR-INV-001: solo esa sentencia exacta (columna nula de reserva, su índice y su llave), solo en ese guion y solo sobre <c>inv_movimiento</c>. Cualquier otro
+    /// ALTER, columna, nulabilidad o nombre sigue rechazado.
+    /// </summary>
+    private static bool EsLaExcepcionDeReserva(string tabla, string? nombreDelGuion, string sentencia) =>
+        tabla == "inv_movimiento" && nombreDelGuion == GuionDeReservaEnElMovimiento
+        && string.Equals(Regex.Replace(sentencia.Trim(), @"\s+", " "), SentenciaDeReservaEnElMovimiento, StringComparison.Ordinal);
 }
