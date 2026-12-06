@@ -21,6 +21,8 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.clasificacion.en_uso': 'No se puede desactivar: hay conceptos activos que la usan.',
   'cat.lista.clave_repetida': 'Ya existe una lista de precios con esa clave.',
   'cat.lista.moneda_no_valida': 'La moneda de la lista no es válida.',
+  'cat.lista.impuesto_no_modificable':
+    'La lista ya tiene precios: no se puede cambiar si incluyen impuesto. Crea otra lista.',
   'cat.lista.inactiva': 'La lista de precios está inactiva: no admite precios nuevos.',
   'cat.precio.negativo': 'El precio no puede ser negativo.',
   'cat.precio.vigencia_en_el_pasado': 'La vigencia no puede ser anterior a este momento.',
