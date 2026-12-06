@@ -3,6 +3,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
+using Plataforma.Terceros.Contratos;
 using Plataforma.Terceros.Dominio;
 
 namespace Plataforma.Terceros.Aplicacion;
@@ -68,8 +69,12 @@ public sealed record PeticionDeDireccion(
 /// principal: al marcar uno, el anterior deja de serlo automáticamente (DEC-116 punto 16). El borrado es lógico.
 /// </summary>
 public sealed class AdministrarContactosYDirecciones(
-    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IPermisos permisos)
 {
+    /// <summary>Escribir contactos y direcciones pide el permiso limitado o el completo: quien tiene <c>editar</c> ya podía (copias de rol anteriores).</summary>
+    private async Task<bool> PuedeEditarContactosAsync(CancellationToken ct) =>
+        await permisos.TieneAsync(PermisosDeTerceros.TerceroEditarContacto, ct) || await permisos.TieneAsync(PermisosDeTerceros.TerceroEditar, ct);
+
     private const string SeleccionDeContacto =
         "SELECT id, nombre, puesto, telefono, telefono_alterno, correo, preferencia_contacto, es_principal, consentimiento_comunicaciones, consentimiento_en, activo, version FROM ter_contacto WHERE empresa_id = @e AND tercero_id = @t";
 
@@ -104,11 +109,17 @@ public sealed class AdministrarContactosYDirecciones(
         return Resultado.Correcto(new PaginaDeDatos<ContactoDto>(datos, pagina.Pagina, pagina.Tamano, total));
     }
 
-    public Task<Resultado<ContactoDto>> CrearContactoAsync(SesionActual sesion, Guid terceroId, PeticionDeContacto datos, CancellationToken cancelacion)
+    public async Task<Resultado<ContactoDto>> CrearContactoAsync(SesionActual sesion, Guid terceroId, PeticionDeContacto datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo<ContactoDto>(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (!await ExisteTerceroAsync(sesion.EmpresaId, terceroId, true, ct))
@@ -157,11 +168,17 @@ public sealed class AdministrarContactosYDirecciones(
             cancelacion);
     }
 
-    public Task<Resultado<ContactoDto>> EditarContactoAsync(SesionActual sesion, Guid terceroId, Guid id, PeticionDeContacto datos, CancellationToken cancelacion)
+    public async Task<Resultado<ContactoDto>> EditarContactoAsync(SesionActual sesion, Guid terceroId, Guid id, PeticionDeContacto datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo<ContactoDto>(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (datos.Version is null)
@@ -227,10 +244,16 @@ public sealed class AdministrarContactosYDirecciones(
             cancelacion);
     }
 
-    public Task<Resultado> EliminarContactoAsync(SesionActual sesion, Guid terceroId, Guid id, int? version, CancellationToken cancelacion)
+    public async Task<Resultado> EliminarContactoAsync(SesionActual sesion, Guid terceroId, Guid id, int? version, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (version is null)
@@ -313,11 +336,17 @@ public sealed class AdministrarContactosYDirecciones(
         return Resultado.Correcto(new PaginaDeDatos<DireccionDto>(datos, pagina.Pagina, pagina.Tamano, total));
     }
 
-    public Task<Resultado<DireccionDto>> CrearDireccionAsync(SesionActual sesion, Guid terceroId, PeticionDeDireccion datos, CancellationToken cancelacion)
+    public async Task<Resultado<DireccionDto>> CrearDireccionAsync(SesionActual sesion, Guid terceroId, PeticionDeDireccion datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo<DireccionDto>(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (!await ExisteTerceroAsync(sesion.EmpresaId, terceroId, true, ct))
@@ -351,11 +380,17 @@ public sealed class AdministrarContactosYDirecciones(
             cancelacion);
     }
 
-    public Task<Resultado<DireccionDto>> EditarDireccionAsync(SesionActual sesion, Guid terceroId, Guid id, PeticionDeDireccion datos, CancellationToken cancelacion)
+    public async Task<Resultado<DireccionDto>> EditarDireccionAsync(SesionActual sesion, Guid terceroId, Guid id, PeticionDeDireccion datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo<DireccionDto>(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (datos.Version is null)
@@ -405,10 +440,16 @@ public sealed class AdministrarContactosYDirecciones(
             cancelacion);
     }
 
-    public Task<Resultado> EliminarDireccionAsync(SesionActual sesion, Guid terceroId, Guid id, int? version, CancellationToken cancelacion)
+    public async Task<Resultado> EliminarDireccionAsync(SesionActual sesion, Guid terceroId, Guid id, int? version, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        return operacion.EjecutarAsync(
+        // Antes de leer la ficha: sin permiso no se revela si el tercero existe (SPEC-TER-001 §5.2; DEC-219 H-29 A).
+        if (!await PuedeEditarContactosAsync(cancelacion))
+        {
+            return Resultado.Fallo(ErroresTerceros.PermisoDeContactosDenegado());
+        }
+
+        return await operacion.EjecutarAsync(
             async ct =>
             {
                 if (version is null)

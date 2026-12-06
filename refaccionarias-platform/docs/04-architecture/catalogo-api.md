@@ -129,7 +129,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/ter/terceros/buscar-duplicados`, `/ter/terceros/{id}/duplicados` | `POST`; `GET` | `ter.tercero.crear` |
 | `/ter/terceros/{id}/historial` | `GET` (vista única; cada sección exige además su permiso) | `ter.tercero.consultar` |
 | `/ter/terceros/{id}/condiciones` | `GET`, `PUT` | `ter.tercero.condiciones` |
-| `/ter/terceros/{id}/contactos`, `/direcciones` | `GET`; `POST`; `PUT`, `DELETE` lógico `/{contactoId}` o `/{direccionId}` | `ter.tercero.consultar`; escritura `ter.tercero.editar` |
+| `/ter/terceros/{id}/contactos`, `/direcciones` | `GET`; `POST`; `PUT`, `DELETE` lógico `/{contactoId}` o `/{direccionId}` | `ter.tercero.consultar`; escritura `ter.tercero.editar_contacto` o `ter.tercero.editar` (SPEC-TER-001 §5.2, provisional) |
 | `/ter/clasificaciones` | `GET`, `POST`, `PUT /{id}` | `ter.tercero.consultar`; escritura `ter.tercero.editar` |
 | `/ter/unidades` | `GET` (`?identificador&clienteId`), `POST`; `GET`, `PUT /{id}`; `GET /{id}/propietarios`; `POST /{id}/cambiar-propietario` | `ter.tercero.consultar`; escritura `ter.unidad.administrar` |
 | `/ter/tipos-unidad` | `GET`, `POST`, `PUT /{id}` | `ter.tercero.consultar`; escritura `ter.unidad.administrar` |
@@ -595,13 +595,13 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | POST | `/clasificaciones` | `ter.tercero.editar` | Sí |
 | PUT | `/clasificaciones/{id}` | `ter.tercero.editar` | Sí |
 | GET | `/terceros/{id}/contactos` | `ter.tercero.consultar` | No |
-| POST | `/terceros/{id}/contactos` | `ter.tercero.editar` | Sí |
-| PUT | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar` | Sí |
-| DELETE | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar` | Sí |
+| POST | `/terceros/{id}/contactos` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
+| PUT | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
+| DELETE | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
 | GET | `/terceros/{id}/direcciones` | `ter.tercero.consultar` | No |
-| POST | `/terceros/{id}/direcciones` | `ter.tercero.editar` | Sí |
-| PUT | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar` | Sí |
-| DELETE | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar` | Sí |
+| POST | `/terceros/{id}/direcciones` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
+| PUT | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
+| DELETE | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar_contacto` o `ter.tercero.editar` | Sí |
 | GET | `/unidades` | `ter.tercero.consultar` | No |
 | GET | `/unidades/{id}` | `ter.tercero.consultar` | No |
 | GET | `/unidades/{id}/propietarios` | `ter.tercero.consultar` | No |
