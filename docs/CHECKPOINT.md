@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 01:30: control (DEC-233)
+
+- Integrada IT-383 (PR 235, permiso limitado de terceros, provisional). En CI: 236 (IT-384; el ciclo 2 solo falló por formato, corregido y comprobado por el coordinador). MySQL de pruebas reiniciado sin corridas (D-7). Sin agentes activos.
+
 ## 6 de diciembre, 00:30: IT-380 integrada
 
 - PR 234 (retiros y salidas de caja con permiso `pos.movimiento.autorizar_retiro`, DEC-234, provisional). IT-383 FALLA ciclo 1 (falta probar que `editar` conserva contactos), en corrección. IT-384 en revisión (Opus).
