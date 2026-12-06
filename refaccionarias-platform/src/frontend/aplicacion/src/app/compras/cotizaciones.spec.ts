@@ -294,6 +294,47 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
     m.ctl.expectOne(LISTA).flush(pagina([COTIZACION]));
   });
 
+  it('409 ya registrada es un éxito: se lee por su identificador y se cierra el panel', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await elegirProveedor(m);
+    await agregarLinea(m, '10', '100');
+    (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(URL);
+    const id = (q.request.body as { cotizacionId: string }).cotizacionId;
+    q.flush(
+      { codigo: 'com.cotizacion_proveedor.ya_registrada', id },
+      { status: 409, statusText: 'x' },
+    );
+    await m.esperar();
+    m.ctl.expectOne(`${URL}/${id}`).flush(COTIZACION);
+    await m.esperar();
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+    m.ctl.expectOne(LISTA).flush(pagina([COTIZACION]));
+  });
+
+  it('cerrar con el envío en vuelo pide confirmación y, si se cierra, la lista se relee con la respuesta tardía', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await elegirProveedor(m);
+    await agregarLinea(m, '10', '100');
+    (panel().querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(URL);
+    (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(document.body.textContent).toContain('Cotización sin confirmar');
+    expect(document.body.textContent).toContain('pudo quedar registrada');
+    boton(document.body, 'Cerrar sin confirmar')?.click();
+    await m.esperar();
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+    m.ctl.expectOne(LISTA).flush(pagina([]));
+    q.flush(COTIZACION);
+    await m.esperar();
+    m.ctl.expectOne(LISTA).flush(pagina([COTIZACION]));
+  });
+
   it('descartar: cuerpo con la versión y clave; no se edita; una descartada no ofrece descartar', async () => {
     const m = await montar();
     boton(m.el, 'Ver cotización de Proveedor de prueba')?.click();

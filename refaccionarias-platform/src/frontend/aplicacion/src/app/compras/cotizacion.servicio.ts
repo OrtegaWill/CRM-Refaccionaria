@@ -83,7 +83,7 @@ export interface ConsultaDeCotizaciones {
 /** Textos de los errores de cotizaciones (SPEC-COM-002 §5.2). */
 export const MENSAJES_COTIZACION: Readonly<Record<string, string>> = {
   'com.cotizacion_proveedor.ya_registrada':
-    'Esa cotización ya estaba registrada con otro contenido.',
+    'Ya existe una cotización con ese identificador y otro contenido.',
   'com.cotizacion_proveedor.estado_no_valido': 'La cotización ya está descartada.',
   'core.version_obsoleta':
     'Otra persona cambió esta cotización mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',

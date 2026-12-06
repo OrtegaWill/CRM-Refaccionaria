@@ -64,7 +64,8 @@ export interface ConsultaDeRequisiciones {
 /** Textos de los errores de requisiciones (SPEC-COM-002 §5.1; `ErroresDeCompras`). */
 export const MENSAJES_REQUISICION: Readonly<Record<string, string>> = {
   'com.requisicion.sin_lineas': 'Agrega al menos un producto a la requisición.',
-  'com.requisicion.ya_registrada': 'Esa requisición ya estaba registrada con otro contenido.',
+  'com.requisicion.ya_registrada':
+    'Ya existe una requisición con ese identificador y otro contenido.',
   'com.requisicion.estado_no_valido':
     'La requisición ya está en atención, atendida, cancelada o rechazada: no admite esa operación.',
   'core.version_obsoleta':
