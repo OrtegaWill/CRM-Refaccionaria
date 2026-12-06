@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-383 (P-05):** `Modulos/Terceros/`, `CuentasDeTerceros.cs`, `ter-cat/permisos.ts`, `terceros/ficha-*`, SPEC-TER-001, permisos, catalogo-api. **IT-384 (C2):** `Catalogo.Contratos/Contratos.cs`, `ListasYPrecios.cs`, `Ventas.Aplicacion/CalcularPrecios.cs`, cuentas de Catálogo y Ventas.
+
 **IT-381 (C1):** `Conceptos.cs`, migración `cat/`, `Inventarios.Aplicacion/Consultas.cs`, pruebas y LEEME de Catálogo e Inventarios. **IT-382 (P-19):** prueba nueva y `*.mensajes.ts` (no `app/ventas/turno*`).
 
 **IT-380 (H-05, retiros):** `Modulos/Caja/`, migración de permisos, pruebas de Caja, `app/ventas/turno*`, SPEC-POS-001, permisos, catalogo-api, matriz y casos. **IT-368:** helpers en `Pruebas/Integracion/Base/`.
