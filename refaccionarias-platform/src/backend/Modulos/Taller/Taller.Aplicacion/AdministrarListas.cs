@@ -259,7 +259,11 @@ public sealed class AdministrarListas(IContextoOperacion contexto, IConexionOper
 
     private static Dictionary<string, object?> Resumen(ListaDto l) => new Dictionary<string, object?>
     {
-        ["nombre"] = l.Nombre, ["momento"] = l.Momento, ["tipoUnidadId"] = l.TipoUnidadId, ["activa"] = l.Activa, ["version"] = l.Version,
+        ["nombre"] = l.Nombre,
+        ["momento"] = l.Momento,
+        ["tipoUnidadId"] = l.TipoUnidadId,
+        ["activa"] = l.Activa,
+        ["version"] = l.Version,
         ["puntos"] = l.Puntos.Select(p => new { p.Id, p.Numero, p.Texto, p.TipoRespuesta, p.Obligatorio, p.Activo }).ToList(),
     };
 

@@ -180,18 +180,45 @@ public sealed class AbrirOrden(
     /// <summary>El cuerpo completo del evento de la orden (<c>tal.orden.abierta</c> y <c>tal.orden.actualizada</c>; SPEC-TAL-001 §6.1 punto 5).</summary>
     public static object CuerpoDeEvento(OrdenDetalle o) => new
     {
-        ordenId = o.Id, folio = o.Folio, tipo = o.Tipo, estado = o.Estado, clienteId = o.Cliente.Id, clienteNombre = o.Cliente.Nombre, unidad = o.Unidad, citaId = o.CitaId, motivoIngreso = o.MotivoIngreso,
-        sintomas = o.Sintomas, asesorId = o.Asesor?.Id, fechaPrometida = o.FechaPrometida, sinAceptacion = o.SinAceptacion, recepcion = o.Recepcion is null ? null : new
+        ordenId = o.Id,
+        folio = o.Folio,
+        tipo = o.Tipo,
+        estado = o.Estado,
+        clienteId = o.Cliente.Id,
+        clienteNombre = o.Cliente.Nombre,
+        unidad = o.Unidad,
+        citaId = o.CitaId,
+        motivoIngreso = o.MotivoIngreso,
+        sintomas = o.Sintomas,
+        asesorId = o.Asesor?.Id,
+        fechaPrometida = o.FechaPrometida,
+        sinAceptacion = o.SinAceptacion,
+        recepcion = o.Recepcion is null ? null : new
         {
-            o.Recepcion.LecturaUso, o.Recepcion.MedidaUso, o.Recepcion.NivelCombustible, o.Recepcion.Condiciones, o.Recepcion.Observaciones, o.Recepcion.ListaId, respuestas = o.Recepcion.Respuestas,
-            pertenencias = o.Recepcion.Pertenencias, o.Recepcion.AceptacionNombre, o.Recepcion.SinAceptacionMotivo,
+            o.Recepcion.LecturaUso,
+            o.Recepcion.MedidaUso,
+            o.Recepcion.NivelCombustible,
+            o.Recepcion.Condiciones,
+            o.Recepcion.Observaciones,
+            o.Recepcion.ListaId,
+            respuestas = o.Recepcion.Respuestas,
+            pertenencias = o.Recepcion.Pertenencias,
+            o.Recepcion.AceptacionNombre,
+            o.Recepcion.SinAceptacionMotivo,
         },
-        version = o.Version, creadoEn = o.CreadoEn,
+        version = o.Version,
+        creadoEn = o.CreadoEn,
     };
 
     public static IReadOnlyDictionary<string, object?> ResumenDeBitacora(OrdenDetalle o, string? nota) => new Dictionary<string, object?>
     {
-        ["folio"] = o.Folio, ["estado"] = o.Estado, ["clienteId"] = o.Cliente.Id, ["unidadId"] = o.Unidad.Id, ["sinAceptacion"] = o.SinAceptacion, ["lecturaMenorNota"] = nota, ["version"] = o.Version,
+        ["folio"] = o.Folio,
+        ["estado"] = o.Estado,
+        ["clienteId"] = o.Cliente.Id,
+        ["unidadId"] = o.Unidad.Id,
+        ["sinAceptacion"] = o.SinAceptacion,
+        ["lecturaMenorNota"] = nota,
+        ["version"] = o.Version,
     };
 
     private async Task<IReadOnlyList<object>> AbiertasAsync(Actor actor, Guid unidadId, CancellationToken cancelacion) =>

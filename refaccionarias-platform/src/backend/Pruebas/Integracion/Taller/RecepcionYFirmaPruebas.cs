@@ -101,7 +101,8 @@ public sealed class RecepcionYFirmaPruebas(MySqlDesechable mysql) : PruebaDeInte
         var p1 = EscenarioTaller.PuntoId(lista, 1);
         var orden = await m.AbiertaAsync(EscenarioTaller.Apertura(m.Cliente, m.Unidad, sintomas: "Humo", recepcion: new
         {
-            listaId = lista.Propiedad("id"), respuestas = new object[] { new { puntoId = p0, respuesta = "si" }, new { puntoId = p1, respuesta = "mal", nota = "Lisas" } },
+            listaId = lista.Propiedad("id"),
+            respuestas = new object[] { new { puntoId = p0, respuesta = "si" }, new { puntoId = p1, respuesta = "mal", nota = "Lisas" } },
             pertenencias = new object[] { new { clase = "pertenencia", descripcion = "Gato" }, new { clase = "dano", descripcion = "Faro roto" } },
         }));
         var id = orden.Propiedad("id")!;
