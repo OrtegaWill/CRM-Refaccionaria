@@ -59,7 +59,12 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     {
         var cuerpo = new Dictionary<string, object?>
         {
-            ["asignacionId"] = asignacionId ?? EscenarioTaller.NuevoId(), ["papel"] = papel, ["tecnicoId"] = tecnico, ["bahiaId"] = bahia, ["motivoCambio"] = motivo, ["version"] = version ?? await VersionAsync(m, orden),
+            ["asignacionId"] = asignacionId ?? EscenarioTaller.NuevoId(),
+            ["papel"] = papel,
+            ["tecnicoId"] = tecnico,
+            ["bahiaId"] = bahia,
+            ["motivoCambio"] = motivo,
+            ["version"] = version ?? await VersionAsync(m, orden),
         };
         return await m.E.ConClaveAsync(HttpMethod.Post, Asignaciones(orden), token ?? m.Asesor, cuerpo, clave ?? EscenarioTaller.NuevoId());
     }
