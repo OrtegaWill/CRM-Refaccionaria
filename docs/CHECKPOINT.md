@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:40: IT-370 integrada; IT-371 PASA
+
+- PR 223. IT-371 PASA (Opus), espera turno de CI. IT-376 en revisión. En CI: 224, 225, 226.
+
 ## 5 de diciembre, 19:30: control
 
 - En CI: 223, 224, 225 y 226. IT-376 en curso; IT-371 en revisión. El MySQL de pruebas llegó a 2.97 de 3 GB y se reinició en un hueco sin corridas (D-7). Al cierre de la ola revisar por qué crece (bases que no se borran).
