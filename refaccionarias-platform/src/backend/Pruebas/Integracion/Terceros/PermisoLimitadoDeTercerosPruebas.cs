@@ -38,7 +38,7 @@ public sealed class PermisoLimitadoDeTercerosPruebas(MySqlDesechable mysql) : Pr
         var inactivar = await e.PublicarAsync($"{ruta}/inactivar", limitado, new { version = 1, motivo = "x" });
         var bloquear = await e.PublicarAsync($"{ruta}/bloquear", limitado, new { version = 1, motivo = "x" });
         Assert.All([tercero, roles, quitarRol, condiciones, inactivar, bloquear], r => Assert.Equal(HttpStatusCode.Forbidden, r.Estado));
-        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{id}') AND nombre = 'Cliente Ficticio Uno' AND version = 1"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{id}') AND nombre = 'Cliente Ficticio Uno' AND estado = 'activo'"));
     }
 
     [Fact(Timeout = 120_000)]

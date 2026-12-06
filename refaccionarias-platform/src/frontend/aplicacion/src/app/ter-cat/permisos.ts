@@ -7,6 +7,8 @@ export const PERMISOS_TER = {
   consultar: 'ter.tercero.consultar',
   crear: 'ter.tercero.crear',
   editar: 'ter.tercero.editar',
+  /** Permiso limitado (DEC-219 H-29 A, provisional): solo contactos y direcciones. `editar` también los escribe. */
+  editarContacto: 'ter.tercero.editar_contacto',
   condiciones: 'ter.tercero.condiciones',
   inactivar: 'ter.tercero.inactivar',
   bloquear: 'ter.tercero.bloquear',

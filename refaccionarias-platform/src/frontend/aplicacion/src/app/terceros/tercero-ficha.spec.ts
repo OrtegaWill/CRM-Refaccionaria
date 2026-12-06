@@ -340,6 +340,23 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     expect(m.el.querySelector('[data-quitar-rol]')).toBeNull();
   });
 
+  it('DEC-219 H-29 A: con ter.tercero.editar_contacto sin editar se ofrece Nuevo contacto y no los datos del tercero', async () => {
+    const m = await montar(['ter.tercero.consultar', 'ter.tercero.editar_contacto']);
+    await irA(m, 'Contactos');
+    m.ctl.expectOne(`${T}/contactos?pagina=1&tamano=200&activo=true`).flush(pag([CONTACTO]));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('Nuevo contacto');
+    expect(m.el.querySelector('[data-editar]')).toBeNull();
+  });
+
+  it('DEC-219 H-29 A: solo con consultar no se ofrece Nuevo contacto', async () => {
+    const m = await montar(['ter.tercero.consultar']);
+    await irA(m, 'Contactos');
+    m.ctl.expectOne(`${T}/contactos?pagina=1&tamano=200&activo=true`).flush(pag([CONTACTO]));
+    await asentar(m.f);
+    expect(m.el.textContent).not.toContain('Nuevo contacto');
+  });
+
   it('quitar un rol: confirma y manda DELETE con ?version=', async () => {
     const m = await montar(TODOS, { ...ANA, roles: ['cliente', 'proveedor'] });
     (m.el.querySelector('[data-quitar-rol="proveedor"]') as HTMLElement).click();

@@ -43,3 +43,6 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 ## Lectura con el módulo apagado (IT-261, DEC-212)
 
 Con `ter` deshabilitado responden solo 11 `GET` marcados `.LecturaHistorica()`: terceros (lista, ficha, condiciones, historial, contactos y direcciones), clasificaciones, unidades (lista, una y propietarios) y tipos de unidad; piden su permiso de siempre. Duplicados, importaciones y toda escritura, 403 `core.modulo.deshabilitado`. Una ruta nueva nace sin marca (DEC-212). Prueba: `Pruebas/Integracion/Terceros/LecturaHistoricaTercerosPruebas`.
+
+## Permiso limitado (IT-383, H-29 A, provisional; SPEC-TER-001 §5.2)
+`ter.tercero.editar_contacto` cubre solo POST/PUT/DELETE de contactos y direcciones. Esas seis rutas van con `.ConSesion()` y `AdministrarContactosYDirecciones` comprueba (antes de leer el tercero) el limitado **o** `ter.tercero.editar`. Las copias de rol anteriores no reciben el permiso nuevo solas. Asesor de servicio lo recibirá cuando TAL declare su rol. Prueba: `PermisoLimitadoDeTercerosPruebas`.
