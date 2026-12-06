@@ -38,6 +38,8 @@
 
 DEC-212 aprobó 84 rutas «Sí». Las tres `GET /saldos-iniciales*` de FIN se sumaron después por DEC-224 (H-23 A, IT-362); no estaban en el recorrido de 170 de IT-218.
 
+IT-371 (H-40, DEC-232) agregó después tres rutas de INV, las tres negadas con INV apagado y fuera de los conteos de arriba: `GET /verificaciones/ultima`, `POST /verificaciones` y `POST /verificaciones/recalcular`.
+
 ## 4. Inventario y propuesta
 
 «Acceso»: el permiso que declara la ruta (nombre de la constante en el código); «sesión»: la ruta pide sesión y, si exige permiso, lo comprueba adentro. «Preg.»: pregunta de la sección 6 de la que depende la fila.
@@ -99,6 +101,7 @@ DEC-212 aprobó 84 rutas «Sí». Las tres `GET /saldos-iniciales*` de FIN se su
 | `/productos-almacen` | `refaccionarias-platform/src/backend/Modulos/Inventarios/Inventarios.Api/RutasDeTraspasosYReposicion.cs:35` | `MovimientoRegistrar` | No | configuración de mínimos y máximos |  |
 | `/resurtido` | `refaccionarias-platform/src/backend/Modulos/Inventarios/Inventarios.Api/RutasDeTraspasosYReposicion.cs:37` | `ExistenciaConsultar` | No | preparación de compra |  |
 | `/sin-movimiento` | `refaccionarias-platform/src/backend/Modulos/Inventarios/Inventarios.Api/RutasDeTraspasosYReposicion.cs:38` | `ExistenciaConsultar` | No | análisis de operación | P4 |
+| `/verificaciones/ultima` | `refaccionarias-platform/src/backend/Modulos/Inventarios/Inventarios.Api/RutasDeVerificacion.cs:23` | `ExistenciaConsultar` | No | control de operación (IT-371, H-40) |  |
 
 ### com (`/api/v1/com`)
 

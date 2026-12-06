@@ -78,7 +78,7 @@ internal sealed partial class TareasPeriodicasDeInventarios(IServiceScopeFactory
 #pragma warning restore CA1031
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "La verificación de saldos de inventario encontró {Diferencias} diferencias: un administrador debe recalcular esos saldos desde los movimientos.")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "La verificación de saldos de inventario encontró {Diferencias} diferencias: revíselas en Existencias y recalcule esos saldos (inv.saldo.recalcular).")]
     private static partial void LogDiferencias(ILogger registro, int diferencias);
 
     [LoggerMessage(Level = LogLevel.Error, Message = "Las tareas programadas de inventarios fallaron en una vuelta.")]

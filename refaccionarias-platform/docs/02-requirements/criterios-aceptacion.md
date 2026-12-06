@@ -225,6 +225,15 @@ Escenario: Una venta después de contar no es un sobrante
   Entonces la diferencia de la línea es 0
   Y la existencia sigue en 8
 
+# AC-INV-11 — FR-INV-005, BR-INV-001, BR-INV-002
+Escenario: Una diferencia de saldo se ve y se reconcilia sin tocar movimientos
+  Dado un producto cuyos movimientos suman 10 y cuyo saldo guardado, alterado por la prueba, dice 12
+  Cuando se ejecuta la verificación
+  Entonces la pantalla muestra la diferencia: guardado 12, según movimientos 10
+  Cuando un usuario con permiso la recalcula con un motivo
+  Entonces el saldo queda en 10 y los movimientos no cambiaron
+  Y la bitácora guarda quién, cuándo, el motivo, 12 y 10
+
 # AC-COM-01 — FR-COM-003, BR-COM-002
 Escenario: Recepción parcial
   Dada una compra de 20 piezas

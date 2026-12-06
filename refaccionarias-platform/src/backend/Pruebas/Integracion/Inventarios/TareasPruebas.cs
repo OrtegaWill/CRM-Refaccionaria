@@ -67,4 +67,21 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal(1, await e.ContarAsync("inv_verificacion", "diferencias = 1 AND detalle IS NOT NULL"));
         Assert.Equal(10m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(sentido * cantidad) FROM inv_movimiento"));
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_INV_81_la_tarea_diaria_recorre_una_sucursal_con_movimientos_y_sin_ningun_saldo()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAsync();
+        var almacen = await e.AlmacenAsync(admin);
+        var producto = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "VER-2");
+        Assert.True((await e.EntradaAsync(admin, producto, almacen, 4m, 5m)).EsCorrecto);
+        await e.EjecutarAsync("DELETE FROM inv_saldo");
+
+        var resultado = Assert.Single(await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeInventarios>().VerificarSaldosAsync(CancellationToken.None)));
+
+        Assert.Equal((0, 1), (resultado.SaldosRevisados, resultado.Diferencias));
+        Assert.Equal(1, await e.ContarAsync("inv_verificacion", "diferencias = 1 AND detalle IS NOT NULL"));
+        Assert.Equal(0, await e.ContarAsync("inv_saldo"));
+    }
 }

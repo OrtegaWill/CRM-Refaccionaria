@@ -35,6 +35,9 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<AdministrarTraspasos>();
         servicios.AddScoped<AdministrarReposicion>();
         servicios.AddScoped<TareasDeInventarios>();
+        servicios.AddScoped<ConsultarVerificacion>();
+        servicios.AddScoped<VerificarAhora>();
+        servicios.AddScoped<RecalcularSaldos>();
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeInventarios>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeInventariosAbiertos>();
         servicios.AddHostedService<TareasPeriodicasDeInventarios>();
@@ -57,5 +60,6 @@ public sealed class InventariosModulo : IModulo
         RutasDeApertura.Mapear(grupo);
         RutasDeConteosYAjustes.Mapear(grupo);
         RutasDeTraspasosYReposicion.Mapear(grupo);
+        RutasDeVerificacion.Mapear(grupo);
     }
 }
