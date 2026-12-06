@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 00:30: IT-380 integrada
+
+- PR 234 (retiros y salidas de caja con permiso `pos.movimiento.autorizar_retiro`, DEC-234, provisional). IT-383 FALLA ciclo 1 (falta probar que `editar` conserva contactos), en corrección. IT-384 en revisión (Opus).
+
 ## 6 de diciembre, 00:10: control (DEC-233)
 
 - Integrada IT-368 (PR 233; solo archivos nuevos de prueba). En CI: 234 (IT-380). En curso: IT-383 (P-05, completando pruebas) e IT-384 (C2). Siguiente decisión DEC-235; iteración IT-385.
