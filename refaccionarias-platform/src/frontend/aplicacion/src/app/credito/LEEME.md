@@ -34,3 +34,11 @@ La interfaz no toca tablas. Saldos, disponible y vencido los calcula el servidor
 - `app-envio-sin-respuesta` en la reversa lleva `[reversa]="true"`: sin eso habla de «cobro». Los mensajes de `ControladorDeCobro` sobre un «cobro» se traducen en `reversa-abono.ts`.
 - La reversa exige `version` del abono (IT-285): sin ella no sale. La lista de abonos avisa de abonos y reversas sin confirmar de quien atiende (`cobrosPendientesDe`).
 - Pruebas: `datos-de-prueba.ts` (todo inventado); `ng test --include 'app/credito/**/*.spec.ts'`.
+
+## Por pagar (IT-405; SPEC-FIN-002 §5.2, US-FIN-011)
+
+- Ruta `/credito/por-pagar` (`por-pagar.ts`), detrás de la bandera `fin`. Se ofrece con `fin.cxp.administrar` o `fin.cxp.consultar` (este último solo del administrador por ahora, DN-25); programar exige administrar.
+- Servidor: `GET /fin/por-pagar`, `GET /fin/por-pagar/{id}` (con aplicaciones) y `PUT /fin/por-pagar/{id}/programacion` `{ fechaProgramada|null, version }`. Servicio, tipos y mensajes (`PorPagarServicio`) viven en `comun-fin.ts`.
+- Detalle en panel (`por-pagar-detalle.ts`, doble clic o Enter en la fila): aplicaciones y programación con `operacionEnDialogo`.
+- Trampas: saldo, vencido y días vencidos son del servidor, no se recalculan. Un 409 de versión se relee y conserva la fecha escrita; no se reenvía. Fechas AAAA-MM-DD reales: una inválida no se consulta ni se envía.
+- Falta: pago a proveedor y reversa (`/fin/pagos-proveedor`), hasta que F2 (IT-401) pase revisión e integre. Formas de pago y motivos de reversa son «pendiente de dato».
