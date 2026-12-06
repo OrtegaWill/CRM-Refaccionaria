@@ -502,6 +502,11 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
     private static readonly Dictionary<(string Metodo, string Patron), string> SegundoPermisoPorRuta = new()
     {
         [("POST", "/api/v1/pos/ventas")] = "ven.venta.crear", // Cobrar exige pos.cobro.registrar y, además, vender (ven.venta.crear).
+        // Cotizaciones de proveedor (IT-400, SPEC-COM-002 §5.2): com.compra.registrar en la ruta y cat.costo.consultar en el caso de uso (escribir o leer un costo). Descartar solo pide el primero.
+        [("POST", "/api/v1/com/cotizaciones-proveedor")] = "cat.costo.consultar",
+        [("GET", "/api/v1/com/cotizaciones-proveedor")] = "cat.costo.consultar",
+        [("GET", "/api/v1/com/cotizaciones-proveedor/comparacion")] = "cat.costo.consultar",
+        [("GET", "/api/v1/com/cotizaciones-proveedor/{id:guid}")] = "cat.costo.consultar",
     };
 
     private sealed record RutaDeLaApi(string Metodo, string Patron, AccesoRuta Acceso)
@@ -552,11 +557,17 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         // Con los dos permisos de cada ruta de la tabla: el segundo lo comprueba el caso de uso, no el canal.
         var conLosDos = new Dictionary<(string Metodo, string Patron), string>();
+        var usuariosDeDos = new HashSet<string>();
         foreach (var (clave, segundo) in SegundoPermisoPorRuta)
         {
             var principal = rutas.Single(r => r.Metodo == clave.Metodo && r.Patron == clave.Patron).Acceso.Permiso!;
             var nombre = "dos-" + principal.Replace('.', '-') + "-" + segundo.Replace('.', '-');
-            await e.CrearUsuarioConRolAsync(nombre, [principal, segundo]);
+            if (!usuariosDeDos.Contains(nombre))
+            {
+                await e.CrearUsuarioConRolAsync(nombre, [principal, segundo]);
+                usuariosDeDos.Add(nombre);
+            }
+
             conLosDos[clave] = await e.TokenDeAsync(nombre);
         }
 
