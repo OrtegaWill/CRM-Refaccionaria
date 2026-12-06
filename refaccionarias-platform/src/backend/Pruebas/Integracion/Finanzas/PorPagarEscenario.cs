@@ -2,6 +2,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Terceros;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Finanzas;
@@ -11,7 +13,7 @@ internal static class PorPagarEscenario
 {
     public static readonly string[] Todos = [.. EscenarioFinanzas.Todos, PermisosDeFinanzas.CxpAdministrar, PermisosDeFinanzas.CxpAutorizarReversa];
 
-    public static async Task<string> UsuarioAsync(this EscenarioDeSesion e, string nombre, params string[] permisos)
+    public static async Task<string> UsuarioCxpAsync(this EscenarioDeSesion e, string nombre, params string[] permisos)
     {
         _ = await e.CrearUsuarioConRolAsync(nombre, permisos.Length == 0 ? Todos : permisos);
         return await e.TokenDeAsync(nombre);

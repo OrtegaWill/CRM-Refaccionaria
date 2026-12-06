@@ -1,9 +1,7 @@
-using System.Net;
-using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Finanzas;
@@ -38,7 +36,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_11_el_documento_nace_abierto_idempotente_por_origen_con_bitacora_y_evento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Uno");
         var origen = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
 
@@ -69,7 +67,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_11_datos_invalidos_y_proveedor_no_valido_no_guardan_nada()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Dos");
         var cliente = await e.ClienteAsync(admin, "Solo Cliente Ficticio");
         var b = PorPagarEscenario.Base;
@@ -92,7 +90,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_12_RP_FIN_05_cancelar_solo_sin_aplicaciones_vigentes()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Tres");
         var libre = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
         var pagado = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
@@ -120,7 +118,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_13_el_saldo_a_favor_es_idempotente_y_se_cancela_solo_sin_aplicaciones()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Cuatro");
         var cliente = await e.ClienteAsync(admin, "Cliente Ficticio Dos");
         var origen = new OrigenDeOperacion("com.nota_credito_proveedor", Guid.CreateVersion7());
@@ -154,7 +152,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_11_dos_registros_simultaneos_del_mismo_origen_dejan_un_solo_documento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio Cinco");
         var origen = new OrigenDeOperacion("com.documento_proveedor", Guid.CreateVersion7());
         var resultados = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => e.RegistrarAsync(admin, proveedor, 99m, origen, "F-C")));
@@ -168,7 +166,7 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
     public async Task AC_V1B_11_el_contrato_exige_la_transaccion_de_quien_lo_llama()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        _ = await e.UsuarioAsync("admin");
+        _ = await e.UsuarioCxpAsync("admin");
         await Assert.ThrowsAsync<InvalidOperationException>(() => e.EnOperacionAsync(s => s.GetRequiredService<IPorPagar>().CancelarAsync(new OrigenDeOperacion("x.y", Guid.CreateVersion7()), CancellationToken.None)));
     }
 }

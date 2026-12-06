@@ -18,7 +18,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task AC_V1B_14_la_lista_va_por_vencimiento_filtra_y_el_detalle_trae_las_aplicaciones()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var uno = await e.ProveedorAsync(admin, "Proveedor Ficticio A");
         var dos = await e.ProveedorAsync(admin, "Proveedor Ficticio B");
         var b = PorPagarEscenario.Base;
@@ -62,9 +62,9 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task AC_V1B_14_consultar_vale_con_cxp_consultar_programar_exige_administrar_y_sin_permiso_es_403()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
-        var lector = await e.UsuarioAsync("lector", PermisosDeFinanzas.CxpConsultar);
-        var nadie = await e.UsuarioAsync("nadie", PermisosDeFinanzas.AbonoRegistrar);
+        var admin = await e.UsuarioCxpAsync("admin");
+        var lector = await e.UsuarioCxpAsync("lector", PermisosDeFinanzas.CxpConsultar);
+        var nadie = await e.UsuarioCxpAsync("nadie", PermisosDeFinanzas.AbonoRegistrar);
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio C");
         var doc = await e.DocumentoAsync(admin, proveedor, 50m, "L", PorPagarEscenario.Base.AddDays(3));
 
@@ -80,7 +80,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task AC_V1B_14_programar_no_toca_el_saldo_pide_version_y_deja_bitacora_y_evento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio D");
         var doc = await e.DocumentoAsync(admin, proveedor, 700m, "P", PorPagarEscenario.Base.AddDays(3));
         var ruta = $"{Ruta}/{doc}/programacion";
@@ -113,7 +113,7 @@ public sealed class PorPagarRutasPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     public async Task AC_V1B_14_ninguna_ruta_escribe_ni_acepta_saldo_y_la_otra_sucursal_no_ve_el_documento()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var admin = await e.UsuarioAsync("admin");
+        var admin = await e.UsuarioCxpAsync("admin");
         var otra = await e.UsuarioEnLaSegundaSucursalAsync("otra", PorPagarEscenario.Todos);
         var proveedor = await e.ProveedorAsync(admin, "Proveedor Ficticio E");
         var doc = await e.DocumentoAsync(admin, proveedor, 10m, "S", PorPagarEscenario.Base.AddDays(3));
