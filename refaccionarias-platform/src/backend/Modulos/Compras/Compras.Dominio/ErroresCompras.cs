@@ -45,6 +45,10 @@ public static class ErroresCompras
     public const string CodigoDevolucionRecepcionNoValida = "com.devolucion.recepcion_no_valida";
     public const string CodigoRecepcionNoCorregible = "com.recepcion.no_corregible";
 
+    public const string CodigoRequisicionSinLineas = "com.requisicion.sin_lineas";
+    public const string CodigoRequisicionYaRegistrada = "com.requisicion.ya_registrada";
+    public const string CodigoRequisicionEstadoNoValido = "com.requisicion.estado_no_valido";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
@@ -142,4 +146,13 @@ public static class ErroresCompras
         {
             Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
         };
+
+    public static ErrorRegla RequisicionSinLineas() => new(CodigoRequisicionSinLineas, "La requisición necesita al menos una línea.");
+
+    public static ErrorRegla RequisicionYaRegistrada(Guid id) =>
+        new(CodigoRequisicionYaRegistrada, "Ya hay una requisición con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    /// <summary>Cambiar, cancelar o rechazar solo vale sin atender y sin acción previa (SPEC-COM-002 §5.1). El estado va al nivel del error.</summary>
+    public static ErrorRegla RequisicionEstadoNoValido(string estado) =>
+        new(CodigoRequisicionEstadoNoValido, $"La requisición está {estado}: la acción no es válida en ese estado.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
 }
