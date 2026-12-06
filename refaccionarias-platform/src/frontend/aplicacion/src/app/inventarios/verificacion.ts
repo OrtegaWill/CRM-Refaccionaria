@@ -485,6 +485,9 @@ export class Verificacion {
         this.lectura++;
         this.envio.descartar();
         this.consulta.set(null);
+        this.cargando.set(false);
+        this.error.set(null);
+        this.errorDeAccion.set(null);
         this.resultado.set(null);
         this.marcadas.set(new Set());
       },

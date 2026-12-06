@@ -4,6 +4,7 @@ import { SesionServicio } from '@nucleo';
 import { NotificacionServicio, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -12,6 +13,8 @@ import {
   configurar,
   escribir,
   limpiar,
+  responderPermisos,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import { INV } from '../../pruebas/inv';
 import { permisos } from '../../pruebas/ter-cat';
@@ -102,6 +105,14 @@ async function abrirDialogo(m: Montaje, motivo = 'Saldo alterado en prueba') {
   await asentar(m.f);
 }
 const enviar = (m: Montaje) => pulsar(m, boton(capa(), 'Recalcular'));
+/** Entra otra persona en la misma PC, con la pantalla todavía viva. */
+async function entrarBeto(m: Montaje) {
+  const p = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-123');
+  m.ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+  await p;
+  responderPermisos(m.ctl, permisos(...TODOS));
+  await asentar(m.f);
+}
 const aviso = () => TestBed.inject(NotificacionServicio);
 const espia = () => vi.spyOn(aviso(), 'mostrar');
 
@@ -314,5 +325,54 @@ describe('Verificación de saldos (IT-377; SPEC-INV-001 §5.1, FR-INV-005, CP-IN
     await asentar(m.f);
     expect(mostrar).not.toHaveBeenCalled();
     m.ctl.match(() => true);
+  });
+
+  const finales = [
+    ['termina la sesión', async () => TestBed.inject(SesionServicio).cerrarLocal('usuario')],
+    ['entra otro usuario', entrarBeto],
+  ] as const;
+  const respuestas = [
+    ['con éxito', 201, consulta()],
+    ['sin respuesta útil', 503, {}],
+  ] as const;
+
+  for (const [caso, cambiar] of finales)
+    for (const [como, status, cuerpo] of respuestas)
+      it(`«Verificar ahora» en vuelo, ${caso} y responde ${como}: no se pinta nada ni queda reintento`, async () => {
+        const m = await montar(NUNCA);
+        await pulsar(m, boton(m.el, 'Verificar ahora'));
+        const q = m.ctl.expectOne(VERIFICAR);
+        const mostrar = espia();
+        await cambiar(m);
+        await asentar(m.f);
+        expect(q.cancelled).toBe(false);
+        q.flush(cuerpo, { status, statusText: 'x' });
+        await asentar(m.f);
+        // Con la sesión terminada, la persona siguiente vuelve a entrar en la misma pantalla.
+        if (TestBed.inject(SesionServicio).usuario() !== 'beto') await entrarBeto(m);
+        expect(m.el.querySelector('table')).toBeNull();
+        expect(m.el.querySelector('[data-resumen]')).toBeNull();
+        expect(m.el.querySelector('[data-sin-respuesta]')).toBeNull();
+        expect(m.el.querySelector('[data-error-accion]')).toBeNull();
+        expect(boton(m.el, 'Reintentar la verificación')).toBeNull();
+        expect(mostrar).not.toHaveBeenCalled();
+        m.ctl.expectNone(VERIFICAR);
+      });
+
+  it('al cambiar de sesión se limpian el error de lectura y el de la acción', async () => {
+    const m = await montar(consulta([]));
+    await pulsar(m, boton(m.el, 'Actualizar'));
+    m.ctl.expectOne(ULTIMA).flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    await pulsar(m, boton(m.el, 'Verificar ahora'));
+    m.ctl
+      .expectOne(VERIFICAR)
+      .flush({ codigo: 'core.datos_invalidos' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+    expect(m.el.querySelector('[data-error-accion]')).not.toBeNull();
+    await entrarBeto(m);
+    expect(m.el.querySelector('[data-error]')).toBeNull();
+    expect(m.el.querySelector('[data-error-accion]')).toBeNull();
   });
 });
