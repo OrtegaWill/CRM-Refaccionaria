@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:57: IT-376 PASA; IT-378 integrada
+
+- IT-376 PASA en ciclo 2, espera turno de CI. IT-378 (H-34 A en especificaciones) en main; queda sin tocar SPEC-VEN-003 líneas 183-190 (la cancelación repetida devuelve lo guardado en el programa y la especificación dice 409): decidir. IT-377 en curso. En CI: 226 y 227.
+
 ## 5 de diciembre, 19:50: control
 
 - Integrada IT-375 (PR 225). En CI: 226 (IT-373) y 227 (IT-371). IT-376 FALLA ciclo 1 (falta probar el aislamiento del conteo); en corrección.
