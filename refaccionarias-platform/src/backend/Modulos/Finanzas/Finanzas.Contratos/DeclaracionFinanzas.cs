@@ -76,6 +76,6 @@ public static class DeclaracionFinanzas
             new(PermisosDeFinanzas.SaldoInicialAutorizarReversa, "Autorizar la reversa de saldos iniciales", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeFinanzas.CxpAdministrar, "Administrar documentos por pagar, programar y registrar pagos a proveedores", RolesSemilla: [RolAdministradorDeEmpresa, Administrativo]),
             new(PermisosDeFinanzas.CxpAutorizarReversa, "Autorizar la reversa de un pago a proveedor", RolesSemilla: [RolAdministradorDeEmpresa]),
-            new(PermisosDeFinanzas.CxpConsultar, "Consultar documentos por pagar y estados de cuenta de proveedores"),
+            new(PermisosDeFinanzas.CxpConsultar, "Consultar documentos por pagar y estados de cuenta de proveedores", RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

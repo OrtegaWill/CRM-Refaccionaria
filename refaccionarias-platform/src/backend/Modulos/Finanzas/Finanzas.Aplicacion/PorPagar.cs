@@ -86,7 +86,11 @@ public sealed class PorPagar(
             "fin_documento_pagar", id, "crear", null,
             new Dictionary<string, object?>
             {
-                ["proveedor_id"] = proveedorId, ["origen_tipo"] = origen.Tipo, ["origen_id"] = origen.Id, ["folio_proveedor"] = folio, ["importe"] = importe,
+                ["proveedor_id"] = proveedorId,
+                ["origen_tipo"] = origen.Tipo,
+                ["origen_id"] = origen.Id,
+                ["folio_proveedor"] = folio,
+                ["importe"] = importe,
                 ["vence"] = vence.ToString("O", System.Globalization.CultureInfo.InvariantCulture),
             },
             cancelacion);
