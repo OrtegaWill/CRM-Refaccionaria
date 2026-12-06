@@ -1,5 +1,9 @@
 # Punto de control del proyecto
 
+## 5 de diciembre, 19:30: control
+
+- En CI: 223, 224, 225 y 226. IT-376 en curso; IT-371 en revisión. El MySQL de pruebas llegó a 2.97 de 3 GB y se reinició en un hueco sin corridas (D-7). Al cierre de la ola revisar por qué crece (bases que no se borran).
+
 ## 5 de diciembre, 19:10: control
 
 - main: pantallas fallaron en Windows tras PR 220 (una prueba de `inventarios/rutas.spec.ts`, 3091 de 3092); verde tras PR 222. IT-375 la corrige. Lanzada IT-376 (C4). En CI: 223 (IT-370) y 224 (IT-369). Siguiente iteración IT-377.
