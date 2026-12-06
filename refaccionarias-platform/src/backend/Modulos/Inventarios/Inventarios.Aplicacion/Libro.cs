@@ -44,6 +44,9 @@ public sealed class SolicitudDeMovimiento
 
     public Guid? CompensaAId { get; init; }
 
+    /// <summary>La reserva que este movimiento consume (BR-INV-009, H-37). Repetir el origen con otra reserva, o sin ella, es otra operación.</summary>
+    public Guid? ReservaId { get; init; }
+
     public Guid? MotivoId { get; init; }
 
     public string? Observaciones { get; init; }
@@ -252,13 +255,13 @@ public sealed class UnidadDeLibro(
         return await BuscarExistenteAsync(solicitud.Origen, solicitud.Tipo, cancelacion) is { } e ? Existe(e, solicitud) : null;
     }
 
-    private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante, Guid? CompensaAId);
+    private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante, Guid? CompensaAId, Guid? ReservaId);
 
     private Task<Existente?> BuscarExistenteAsync(OrigenDocumento origen, string tipo, CancellationToken cancelacion) =>
         sql.PrimeroAsync(
-            "SELECT id, concepto_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante, costo_promedio_resultante, compensa_a_id FROM inv_movimiento "
+            "SELECT id, concepto_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante, costo_promedio_resultante, compensa_a_id, reserva_id FROM inv_movimiento "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND origen_linea_id = @ol AND tipo = @t",
-            l => new Existente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), Lectura.GuidONulo(l, 8)),
+            l => new Existente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), Lectura.GuidONulo(l, 8), Lectura.GuidONulo(l, 9)),
             cancelacion,
             ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", origen.Tipo), ("@oi", origen.DocumentoId), ("@ol", origen.LineaId), ("@t", tipo));
 
@@ -330,12 +333,12 @@ public sealed class UnidadDeLibro(
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, "
-                + "compensa_a_id, existencia_resultante, costo_promedio_resultante, autorizacion_id, motivo_id, observaciones, creado_en, creado_por, dispositivo_id) "
-                + "VALUES (@id, @e, @s, @c, @a, @t, @sen, @q, @costo, @ot, @oi, @ol, @comp, @exr, @cpr, @aut, @mot, @obs, @ahora, @u, @dsp)",
+                + "compensa_a_id, reserva_id, existencia_resultante, costo_promedio_resultante, autorizacion_id, motivo_id, observaciones, creado_en, creado_por, dispositivo_id) "
+                + "VALUES (@id, @e, @s, @c, @a, @t, @sen, @q, @costo, @ot, @oi, @ol, @comp, @res, @exr, @cpr, @aut, @mot, @obs, @ahora, @u, @dsp)",
                 cancelacion,
                 ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@c", solicitud.ConceptoId), ("@a", solicitud.AlmacenId), ("@t", solicitud.Tipo),
                 ("@sen", solicitud.Sentido), ("@q", solicitud.Cantidad), ("@costo", costoDelMovimiento), ("@ot", solicitud.Origen.Tipo), ("@oi", solicitud.Origen.DocumentoId),
-                ("@ol", solicitud.Origen.LineaId), ("@comp", solicitud.CompensaAId), ("@exr", existenciaResultante), ("@cpr", promedioResultante),
+                ("@ol", solicitud.Origen.LineaId), ("@comp", solicitud.CompensaAId), ("@res", solicitud.ReservaId), ("@exr", existenciaResultante), ("@cpr", promedioResultante),
                 ("@aut", autorizacionDeNegativo ?? solicitud.AutorizacionConsumidaId), ("@mot", solicitud.MotivoId), ("@obs", solicitud.Observaciones),
                 ("@ahora", ahora), ("@u", actor.UsuarioId), ("@dsp", actor.DispositivoId));
         }
@@ -403,7 +406,7 @@ public sealed class UnidadDeLibro(
     }
 
     private static Resultado<MovimientoAplicado> Existe(Existente e, SolicitudDeMovimiento s) =>
-        e.ConceptoId == s.ConceptoId && e.AlmacenId == s.AlmacenId && e.Cantidad == s.Cantidad && e.Sentido == s.Sentido && e.CompensaAId == s.CompensaAId
+        e.ConceptoId == s.ConceptoId && e.AlmacenId == s.AlmacenId && e.Cantidad == s.Cantidad && e.Sentido == s.Sentido && e.CompensaAId == s.CompensaAId && e.ReservaId == s.ReservaId
             && (s.Sentido < 0 || s.CostoUnitario is null || e.CostoUnitario == s.CostoUnitario)
             ? Resultado.Correcto(new MovimientoAplicado(
                 new ResultadoMovimiento(e.Id, s.Tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true, e.CostoPromedioResultante), e.CostoPromedioResultante, null))

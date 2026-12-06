@@ -57,7 +57,7 @@ public sealed class InmutabilidadDeMovimientosPruebas
         var carpeta = Path.Combine(Raiz, "database", "migrations");
         var guiones = Directory.EnumerateFiles(carpeta, "*.sql", SearchOption.AllDirectories).ToList();
         Assert.NotEmpty(guiones);
-        return [.. guiones.SelectMany(f => ReglasArquitectura.SentenciasNoAdmitidasEnGuion(tabla, File.ReadAllText(f)).Select(v => $"{Path.GetRelativePath(carpeta, f)}: {v}"))];
+        return [.. guiones.SelectMany(f => ReglasArquitectura.SentenciasNoAdmitidasEnGuion(tabla, File.ReadAllText(f), Path.GetFileName(f)).Select(v => $"{Path.GetRelativePath(carpeta, f)}: {v}"))];
     }
 
     [Theory]
@@ -194,5 +194,43 @@ public sealed class InmutabilidadDeMovimientosPruebas
     public void Un_guion_que_solo_crea_tablas_indices_y_llaves_no_se_marca(string guion)
     {
         Assert.Empty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", guion));
+    }
+
+    private const string Reserva =
+        "ALTER TABLE inv_movimiento ADD COLUMN reserva_id BINARY(16) NULL AFTER compensa_a_id, ADD INDEX ix_inv_movimiento_reserva_id (reserva_id), "
+        + "ADD CONSTRAINT fk_inv_movimiento_reserva_id FOREIGN KEY (reserva_id) REFERENCES inv_reserva (id);";
+
+    [Fact]
+    public void BR_INV_001_H37_la_unica_excepcion_es_la_columna_de_reserva_en_su_guion()
+    {
+        Assert.Empty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", Reserva, "0005_reserva_en_el_movimiento.sql"));
+        Assert.Empty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", Reserva.Replace(" ADD INDEX", "\n  ADD INDEX", StringComparison.Ordinal), "0005_reserva_en_el_movimiento.sql"));
+    }
+
+    [Fact]
+    public void BR_INV_001_H37_la_misma_sentencia_en_otro_guion_o_sin_guion_se_rechaza()
+    {
+        Assert.NotEmpty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", Reserva, "0006_otro.sql"));
+        Assert.NotEmpty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", Reserva));
+    }
+
+    [Theory]
+    [InlineData("ALTER TABLE inv_movimiento ADD COLUMN reserva_id BINARY(16) NOT NULL AFTER compensa_a_id, ADD INDEX ix_inv_movimiento_reserva_id (reserva_id), ADD CONSTRAINT fk_inv_movimiento_reserva_id FOREIGN KEY (reserva_id) REFERENCES inv_reserva (id);")]
+    [InlineData("ALTER TABLE inv_movimiento ADD COLUMN otra_id BINARY(16) NULL AFTER compensa_a_id, ADD INDEX ix_inv_movimiento_reserva_id (reserva_id), ADD CONSTRAINT fk_inv_movimiento_reserva_id FOREIGN KEY (reserva_id) REFERENCES inv_reserva (id);")]
+    [InlineData("ALTER TABLE inv_movimiento ADD COLUMN reserva_id BINARY(16) NULL AFTER compensa_a_id, ADD INDEX ix_inv_movimiento_reserva_id (reserva_id), ADD CONSTRAINT fk_inv_movimiento_reserva_id FOREIGN KEY (reserva_id) REFERENCES inv_reserva (id), DROP COLUMN costo_unitario;")]
+    [InlineData("ALTER TABLE inv_movimiento DROP COLUMN reserva_id;")]
+    [InlineData("ALTER TABLE inv_movimiento ADD COLUMN reserva_id BINARY(16) NULL;")]
+    [InlineData("ALTER TABLE inv_movimiento MODIFY COLUMN cantidad DECIMAL(14,4) NULL;")]
+    [InlineData("UPDATE inv_movimiento SET reserva_id = NULL;")]
+    [InlineData("DELETE FROM inv_movimiento;")]
+    public void BR_INV_001_H37_cualquier_otra_sentencia_sobre_la_tabla_se_rechaza_incluso_en_el_guion_de_la_excepcion(string guion)
+    {
+        Assert.NotEmpty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("inv_movimiento", guion, "0005_reserva_en_el_movimiento.sql"));
+    }
+
+    [Fact]
+    public void BR_INV_001_H37_la_excepcion_no_se_extiende_a_otra_tabla_de_solo_insercion()
+    {
+        Assert.NotEmpty(ReglasArquitectura.SentenciasNoAdmitidasEnGuion("core_bitacora", Reserva.Replace("inv_movimiento", "core_bitacora", StringComparison.Ordinal), "0005_reserva_en_el_movimiento.sql"));
     }
 }

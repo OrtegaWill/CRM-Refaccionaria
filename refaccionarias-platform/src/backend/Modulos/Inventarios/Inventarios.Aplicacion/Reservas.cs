@@ -221,6 +221,7 @@ public sealed class Reservas(
             Cantidad = q,
             ValidaExistencia = true,
             LiberaReservado = q,
+            ReservaId = sinBloqueo.Id,
         };
 
         // Repetir el consumo devuelve el movimiento que ya produjo y no vuelve a sumar lo consumido (BR-INV-009). Con otro producto, almacén o cantidad no es la misma operación.

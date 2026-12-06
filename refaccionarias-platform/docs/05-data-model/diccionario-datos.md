@@ -166,6 +166,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `existencia_resultante` | Cantidad | Sí | Saldo después del movimiento; acelera el kardex |
 | `costo_promedio_resultante` | Costo | Sí | Costo promedio de la sucursal después del movimiento; permite valuar a una fecha pasada (SC-013) |
 | `autorizacion_id` | Identificador | No | Cuando el movimiento exigió autorización |
+| `reserva_id` | Identificador | No | Reserva que el movimiento consume (`inv/0005`, H-37). Nula en los demás movimientos y en los anteriores a la migración. Repetir la línea de origen con otra reserva, o sin ella, no es la misma operación (BR-INV-009) |
 
 Sin columnas de cambio: la fila no se modifica.
 
