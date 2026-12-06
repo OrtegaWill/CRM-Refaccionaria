@@ -85,7 +85,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         // Desde core/0012 (IT-053) la base trae además los roles de origen; aquí se comprueba el administrador y que todos sean semilla sin empresa.
         Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol WHERE nombre = 'Administrador de empresa'"));
-        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
+        Assert.Equal(["12"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL")); // + los tres de core/0016 (IT-388)
         Assert.Equal(
             [
                 "core.bitacora.consultar|sin-limite", "core.folio.administrar|sin-limite", "core.modulo.habilitar|sin-limite", "core.parametro.editar|sin-limite",
@@ -101,7 +101,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var ids = await Leer(cadena, "SELECT BIN_TO_UUID(id) FROM core_permiso UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol_permiso");
 
-        Assert.Equal(25, ids.Count); // 8 permisos, los 9 roles semilla (core/0003 y core/0012) y 8 concesiones
+        Assert.Equal(28, ids.Count); // 8 permisos, los 12 roles semilla (core/0003, core/0012 y core/0016) y 8 concesiones
         Assert.All(ids, id => Assert.Matches("^00000000-0000-7000-8000-0000000[0-9a-f]{5}$", id));
         Assert.Equal(ids.Count, ids.Distinct().Count());
         var otraBase = await BaseMigradaAsync();
@@ -175,7 +175,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(MigracionesDelProducto.Codigos("core", 3), aplicadas);
         Assert.Equal(["Rol|0|00000000-0000-7000-8000-000000000002", "Rol con la marca puesta a mano|0|00000000-0000-7000-8000-000000000002"], await Leer(cadena, "SELECT nombre, es_semilla + 0, BIN_TO_UUID(empresa_id) FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre"));
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_asignacion_rol"));
-        Assert.Equal(["9|Vendedor"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1")); // el administrador y los ocho de core/0012
+        Assert.Equal(["12|Vendedor"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1")); // el administrador, los ocho de core/0012 y los tres de core/0016
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso")); // los tres de core/0003 y los cinco de core/0005
     }
 
@@ -205,7 +205,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Contains("core:0012", aplicadas);
         Assert.Equal(antes, await Leer(cadena, suyos));
         Assert.Equal(concesionesAntes, await Leer(cadena, suyosConcesiones));
-        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
+        Assert.Equal(["12"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL")); // + los tres de core/0016 (IT-388)
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'"));
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 0 AND nombre = 'Cajero'"));
     }
