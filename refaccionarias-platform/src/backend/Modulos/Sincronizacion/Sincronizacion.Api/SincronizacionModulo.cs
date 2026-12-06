@@ -33,6 +33,15 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
+        // Enlace con el central (SPEC-SYN-002 §7.1; SYN-01): los del central los usa Anfitrion.Central; EnlazarSucursal, la sucursal.
+        servicios.AddScoped<GenerarCodigoDeEnlace>();
+        servicios.AddScoped<CambiarEstadoDelEnlace>();
+        servicios.AddScoped<DarDeAltaElEnlace>();
+        servicios.AddScoped<EmitirDesafioDeEnlace>();
+        servicios.AddScoped<EmitirAccesoDeEnlace>();
+        servicios.AddScoped<VerificarTokenDeEnlace>();
+        servicios.AddScoped<EnlazarSucursal>();
+
         // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga solo lo ya enviado (DEC-139).
         servicios.AddOptions<OpcionesDeBandeja>().Bind(configuracion.GetSection(OpcionesDeBandeja.Seccion));
         servicios.AddScoped<IEventos, BandejaDeSalida>();

@@ -1,0 +1,116 @@
+using System.Buffers.Text;
+using System.Security.Cryptography;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Sincronizacion.Dominio;
+
+namespace Plataforma.Sincronizacion.Aplicacion;
+
+/// <summary>Lo que la sucursal manda a <c>POST /alta</c> del central (SPEC-SYN-002 §7.1).</summary>
+public sealed record PeticionDeAltaAlCentral(string Codigo, string Kty, string Crv, string X, string Y, string Version);
+
+/// <summary>La respuesta del central al alta: 201 con el enlace, o el estado y el código de error que devolvió.</summary>
+public sealed record RespuestaDeAltaDelCentral(AltaDeEnlaceDto? Alta, int Estado, string? CodigoDeError);
+
+/// <summary>
+/// Cliente HTTP del enlace (SPEC-SYN-002 §10). Solo HTTPS y sin ninguna opción para ignorar el certificado: el manejador lo da
+/// <see cref="IManejadorDelCentral"/>, y las pruebas inyectan uno en proceso. Un fallo de red o de certificado lanza <see cref="HttpRequestException"/>.
+/// </summary>
+public interface IClienteDelCentral
+{
+    Task<RespuestaDeAltaDelCentral> AltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion);
+}
+
+/// <summary>El manejador HTTP con el que la sucursal habla al central. En producción valida el certificado como el sistema; no se configura.</summary>
+public interface IManejadorDelCentral
+{
+    HttpMessageHandler Manejador { get; }
+}
+
+/// <summary>Donde vive la clave privada del enlace: un archivo protegido del servidor, como los demás secretos del instalador (SPEC-INS-001 §6). Nunca la base.</summary>
+public interface IAlmacenDeClaveDelEnlace
+{
+    Task GuardarAsync(Guid enlaceId, byte[] pkcs8, CancellationToken cancelacion);
+}
+
+public sealed record EnlaceDeLaSucursalDto(Guid EnlaceId, Guid OrganizacionId, Guid EmpresaId, Guid SucursalId, string Modo, int Epoca, string UrlCentral);
+
+/// <summary>
+/// Enlaza el servidor de la sucursal con el central (comando <c>enlazar-central --url --codigo</c>; SPEC-SYN-002 §7.1 y §10). La URL debe ser
+/// <c>https://</c> y se rechaza antes de llamar. Con un enlace vigente no hace nada. Genera el par ECDSA P-256, manda la pública con el
+/// código, guarda la privada en el almacén protegido y deja <c>syn_enlace</c> con la huella de la pública. Sin sesión: quien corre el
+/// comando ya tiene acceso al servidor (DEC-101).
+/// </summary>
+public sealed class EnlazarSucursal(
+    IConexionOperacion operacion,
+    IClienteDelCentral cliente,
+    IAlmacenDeClaveDelEnlace almacen,
+    IReloj reloj)
+{
+    /// <summary>Versión de la aplicación que se informa al central.</summary>
+    public static string VersionDeLaAplicacion => typeof(EnlazarSucursal).Assembly.GetName().Version?.ToString() ?? "0.0.0";
+
+    public async Task<Resultado<EnlaceDeLaSucursalDto>> EjecutarAsync(string? url, string? codigo, CancellationToken cancelacion)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var central) || central.Scheme != Uri.UriSchemeHttps)
+        {
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.UrlNoSegura());
+        }
+
+        if (await HayEnlaceVigenteAsync(cancelacion))
+        {
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.YaEnlazada());
+        }
+
+        using var par = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+        var publica = par.ExportParameters(false);
+        var x = Base64Url.EncodeToString(publica.Q.X!);
+        var y = Base64Url.EncodeToString(publica.Q.Y!);
+        var huella = ReglasDelEnlace.Huella(ClavePublica.Crear("EC", "P-256", x, y)!);
+
+        RespuestaDeAltaDelCentral respuesta;
+        try
+        {
+            respuesta = await cliente.AltaAsync(central, new PeticionDeAltaAlCentral(codigo?.Trim() ?? string.Empty, "EC", "P-256", x, y, VersionDeLaAplicacion), cancelacion);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        {
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.CentralNoDisponible());
+        }
+
+        if (respuesta.Alta is not { } alta)
+        {
+            return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.AltaRechazada(respuesta.CodigoDeError ?? respuesta.Estado.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        await almacen.GuardarAsync(alta.EnlaceId, par.ExportPkcs8PrivateKey(), cancelacion);
+        var urlCentral = central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/');
+        return await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sql = new ComandosSql(operacion);
+                if (await sql.ContarAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1 FOR UPDATE", ct) > 0)
+                {
+                    return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.YaEnlazada());
+                }
+
+                var ahora = reloj.Ahora;
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
+                    + "VALUES (@id, @url, @organizacion, @empresa, @sucursal, @modo, @huella, @epoca, 'enlazado', @ahora, @ahora)",
+                    ct, ("@id", alta.EnlaceId), ("@url", urlCentral), ("@organizacion", alta.OrganizacionId), ("@empresa", alta.EmpresaId),
+                    ("@sucursal", alta.SucursalId), ("@modo", alta.Modo), ("@huella", huella), ("@epoca", alta.Epoca), ("@ahora", ahora));
+                await EscritorDeBitacora.EscribirAsync(
+                    operacion, ReglasDelEnlace.EntidadDeBitacora, alta.EnlaceId, "enlazar", null,
+                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["urlCentral"] = urlCentral, ["modo"] = alta.Modo, ["epoca"] = alta.Epoca }),
+                    null, null, null, ct, alta.EmpresaId, alta.SucursalId, ahora);
+                return Resultado.Correcto(new EnlaceDeLaSucursalDto(alta.EnlaceId, alta.OrganizacionId, alta.EmpresaId, alta.SucursalId, alta.Modo, alta.Epoca, urlCentral));
+            },
+            cancelacion);
+    }
+
+    private async Task<bool> HayEnlaceVigenteAsync(CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1", ct)),
+            cancelacion)).Valor > 0;
+}
