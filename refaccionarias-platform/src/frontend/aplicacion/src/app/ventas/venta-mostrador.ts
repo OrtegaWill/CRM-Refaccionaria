@@ -18,7 +18,7 @@ import {
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
-import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
+import { formatearCantidad, leerDecimal, esMayor, restar, sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
@@ -37,7 +37,9 @@ import { abrirAplicarAnticipo } from './aplicar-anticipo-dialogo';
 import {
   BUSCADOR_DE_MOSTRADOR,
   CotizacionesServicio,
+  ENTERO_QUE_PARECE_CODIGO,
   EntradaDeTicket,
+  MENSAJE_CANTIDAD_QUE_PARECE_CODIGO,
   MENSAJES_COTIZACION,
   VentasServicio,
 } from '@nucleo/ventas';
@@ -408,6 +410,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                         [error]="cantidadesInvalidas()[l.lineaId] ?? null"
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
+                        (focusout)="cerrarCaptura(l.lineaId)"
                         (keydown.enter)="alTerminarCantidad(l, $event)"
                       />
                       @if (puedeAjustar() && !l.cotizacionLineaId) {
@@ -808,7 +811,15 @@ export class VentaMostrador {
   protected readonly errorDeAccion = signal<ErrorDeApi | null>(null);
   /** Lo escrito en un campo de cantidad que no vale, con la cantidad que conservaba la línea entonces. */
   private readonly erroresDeCantidad = signal<
-    Readonly<Record<string, { mensaje: string; cantidad: number }>>
+    Readonly<Record<string, { mensaje: string; cantidad: number; texto: string }>>
+  >({});
+  /**
+   * Lo que se está tecleando en cada campo «Cantidad», hasta Enter o salir de él: `base` es la cantidad que había antes,
+   * `escrita` la última que puso el campo y `texto` lo tecleado, que no se reescribe a media captura (el cero inicial de un
+   * código se perdería). Un código leído llega tecla a tecla y sus primeros dígitos ya cambiaron la línea.
+   */
+  private readonly capturasDeCantidad = signal<
+    Readonly<Record<string, { base: number; escrita: number; texto: string }>>
   >({});
   protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
@@ -1277,29 +1288,53 @@ export class VentaMostrador {
 
   // ---- ticket ----
 
+  /** Mientras se teclea o hay un error vigente, el campo conserva lo escrito. */
   protected textoDeCantidad(l: LineaCapturada): string {
-    return String(l.cantidad);
+    const e = this.erroresDeCantidad()[l.lineaId];
+    if (e && e.cantidad === l.cantidad) return e.texto;
+    const c = this.capturasDeCantidad()[l.lineaId];
+    return c && c.escrita === l.cantidad ? c.texto : String(l.cantidad);
   }
 
   protected cambiarCantidad(l: LineaCapturada, texto: string): void {
-    const n = leerDecimal(texto);
-    const error =
-      n === null
+    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
+    if (actual === undefined) return;
+    const previa = this.capturasDeCantidad()[l.lineaId];
+    // Lo que otra lectura sumó mientras se tecleaba se conserva sobre la cantidad de antes.
+    const base = previa ? sumar(previa.base, restar(actual, previa.escrita)) : actual;
+    const esCodigo = ENTERO_QUE_PARECE_CODIGO.test(texto.trim());
+    const n = esCodigo ? null : leerDecimal(texto);
+    const error = esCodigo
+      ? MENSAJE_CANTIDAD_QUE_PARECE_CODIGO
+      : n === null
         ? texto.includes(',')
           ? MENSAJE_COMA
           : 'Escribe la cantidad con punto decimal (hasta cuatro decimales).'
         : n === 0
           ? 'La cantidad debe ser mayor que cero.'
           : null;
-    const actual = this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.cantidad;
+    // Un código no es una cantidad: ni sus primeros dígitos se quedan en la línea (H-31 B).
+    const nueva = esCodigo ? base : error || n === null ? actual : n;
+    this.capturasDeCantidad.update((m) => ({ ...m, [l.lineaId]: { base, escrita: nueva, texto } }));
     this.erroresDeCantidad.update((m) => {
       const { [l.lineaId]: _, ...resto } = m;
       void _;
-      return error && actual !== undefined
-        ? { ...resto, [l.lineaId]: { mensaje: error, cantidad: actual } }
-        : resto;
+      return error ? { ...resto, [l.lineaId]: { mensaje: error, cantidad: nueva, texto } } : resto;
     });
-    if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
+    if (nueva !== actual) this.carrito.cambiarCantidad(l.lineaId, nueva);
+  }
+
+  private olvidarCantidades(): void {
+    this.erroresDeCantidad.set({});
+    this.capturasDeCantidad.set({});
+  }
+
+  protected cerrarCaptura(lineaId: string): void {
+    this.capturasDeCantidad.update((m) => {
+      const { [lineaId]: _, ...resto } = m;
+      void _;
+      return resto;
+    });
   }
 
   /**
@@ -1308,6 +1343,7 @@ export class VentaMostrador {
    */
   protected alTerminarCantidad(l: LineaCapturada, evento: Event): void {
     evento.preventDefault();
+    this.cerrarCaptura(l.lineaId);
     if (this.cantidadesInvalidas()[l.lineaId]) (evento.target as HTMLInputElement).select();
     else this.busqueda()?.enfocar();
   }
@@ -1389,7 +1425,7 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.limpiar();
     this.cola.vaciar();
-    this.erroresDeCantidad.set({});
+    this.olvidarCantidades();
     this.motivoDicho.set(null);
   }
 
@@ -1398,7 +1434,7 @@ export class VentaMostrador {
     this.cola.vaciar();
     this.carrito.restaurar(v);
     this.cola.vaciar();
-    this.erroresDeCantidad.set({});
+    this.olvidarCantidades();
   }
 
   // ---- cotizaciones (IT-042; SPEC-VEN-002) ----
@@ -1857,7 +1893,7 @@ export class VentaMostrador {
     const decisiones = await firstResult(ref.cerrado);
     this.volverABusqueda();
     if (!decisiones) return;
-    this.erroresDeCantidad.set({});
+    this.olvidarCantidades();
     for (const l of lineas) {
       const d = decisiones[l.lineaId];
       if (d === 'quitar') this.carrito.quitar(l.lineaId);

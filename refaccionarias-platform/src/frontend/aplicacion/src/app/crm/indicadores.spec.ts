@@ -12,14 +12,14 @@ import {
 } from '../../pruebas/aplicacion';
 import { CRM, PENDIENTES, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
 import { Indicadores } from './indicadores';
-import { mesEnCurso } from './fechas';
 
-const MES = mesEnCurso(new Date());
 // La fecha de la sucursal la da /pendientes (literales propios: febrero de un año bisiesto, lejos del reloj de la PC).
 const URL1 = `${CRM}/indicadores?desde=2028-02-01&hasta=2028-02-29`;
-const URL_PC = `${CRM}/indicadores?desde=${MES.desde}&hasta=${MES.hasta}`;
+// El reloj de la PC de la prueba que lo usa, fijo en el último instante de un mes (F-5), con sus literales propios.
+const RELOJ_PC = new Date(2027, 3, 30, 23, 59, 59, 999);
+const URL_PC = `${CRM}/indicadores?desde=2027-04-01&hasta=2027-04-30`;
 const DATOS = {
-  periodo: { desde: MES.desde, hasta: MES.hasta, zona: 'America/Mexico_City' },
+  periodo: { desde: '2028-02-01', hasta: '2028-02-29', zona: 'America/Mexico_City' },
   tareas: {
     abiertas: 7,
     vencidas: 3,
@@ -60,6 +60,7 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
   afterEach(() => {
     limpiar();
     restaurar();
+    vi.useRealTimers();
   });
 
   it('abre en el mes en curso y muestra las cifras del servidor tal cual', async () => {
@@ -82,6 +83,9 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
   });
 
   it('si no se sabe la fecha de la sucursal, el mes sale del reloj de la PC y se puede cambiar', async () => {
+    // Solo la fecha es falsa: los temporizadores siguen siendo los reales.
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(RELOJ_PC);
     const ctl = configurarCrm();
     await conSesion(ctl, permisosCrm(REGISTRAR, TODAS));
     const f = TestBed.createComponent(Indicadores);
