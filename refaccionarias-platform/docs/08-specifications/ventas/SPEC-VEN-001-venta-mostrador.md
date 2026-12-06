@@ -162,7 +162,7 @@ En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_line
 **Si se pierde la respuesta**
 1. La terminal reintenta con la **misma** clave y el mismo cuerpo: recibe el mismo 201, con el mismo folio y cambio, sin duplicar nada (UC-VEN-01 RE1).
 2. Si reinició y perdió la clave: consulta `GET /ven/documentos/{documentoId}` con el id de su diario local. 200 es que se confirmó (imprime el comprobante); 404 es que no, y puede reenviar.
-3. Si reenvía con clave nueva un `documentoId` ya confirmado: 409 `ven.documento.ya_confirmado`.
+3. Si reenvía con clave nueva un `documentoId` ya confirmado con el mismo contenido, devuelve la venta guardada; con otro contenido, 409 `ven.documento.ya_confirmado`.
 4. La respuesta guardada por la clave dura lo que fije CORE (24 horas de prueba); el 409 por `documentoId` no caduca (duda T8).
 
 **Consultar** (`ven.venta.crear` o `rep.ventas.consultar`)
