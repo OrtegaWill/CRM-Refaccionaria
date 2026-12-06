@@ -262,3 +262,119 @@ export class SaldosInicialesServicio {
     );
   }
 }
+
+// ---- por pagar (IT-405; SPEC-FIN-002 §5.2, contrato de F1 de IT-394) ----
+
+export type EstadoDePorPagar = 'abierto' | 'saldado' | 'cancelado';
+
+export const ETIQUETA_DE_POR_PAGAR: Readonly<Record<EstadoDePorPagar, string>> = {
+  abierto: 'Abierto',
+  saldado: 'Saldado',
+  cancelado: 'Cancelado',
+};
+
+export interface AplicacionPorPagar {
+  readonly id: string;
+  readonly tipo: string;
+  readonly origenTipo: string;
+  readonly origenId: string;
+  readonly importe: number;
+  readonly creadoEn: string;
+  readonly compensaAId?: string | null;
+}
+
+/** El documento por pagar tal como lo manda el servidor. Saldo, vencido y días vencidos no se recalculan aquí. */
+export interface DocumentoPorPagar {
+  readonly id: string;
+  readonly proveedorId: string;
+  readonly proveedor: { readonly id: string; readonly nombre: string };
+  readonly origen: { readonly tipo: string; readonly id: string };
+  readonly folioProveedor: string;
+  readonly fechaDocumento: string;
+  readonly vence: string;
+  readonly fechaProgramada?: string | null;
+  readonly importe: number;
+  readonly saldo: number;
+  readonly vencido: boolean;
+  readonly diasVencido: number;
+  readonly estado: EstadoDePorPagar;
+  readonly moneda: string;
+  readonly sucursalId: string;
+  readonly version: number;
+  /** Solo en el detalle. */
+  readonly aplicaciones?: readonly AplicacionPorPagar[];
+}
+
+export interface ConsultaDePorPagar {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly proveedorId?: string | null;
+  readonly estado?: EstadoDePorPagar | null;
+  readonly vencidos?: boolean | null;
+  readonly venceHasta?: string | null;
+  readonly programadoHasta?: string | null;
+}
+
+export const ETIQUETA_DE_APLICACION: Readonly<Record<string, string>> = {
+  pago: 'Pago',
+  saldoFavor: 'Saldo a favor',
+  cancelacion: 'Cancelación',
+  reversa: 'Reversa',
+  saldoInicial: 'Saldo inicial',
+};
+
+export const MENSAJES_POR_PAGAR: Readonly<Record<string, string>> = {
+  ...MENSAJES_FIN,
+  'fin.por_pagar.no_abierto': 'Solo un documento abierto se programa.',
+  'fin.por_pagar.con_aplicaciones': 'Tiene aplicaciones vigentes: primero hay que revertirlas.',
+  'fin.por_pagar.proveedor_no_valido': 'El proveedor no existe o no está activo en esta empresa.',
+  'core.no_existe': 'El documento ya no existe en esta empresa.',
+  'core.permiso.denegado': 'No tienes permiso para esta acción.',
+  'core.version_obsoleta':
+    'Otra persona cambió este documento mientras trabajabas. Se debe volver a leer; revisa y confirma de nuevo.',
+};
+
+/** Cliente de las rutas de por pagar de F1. No existe ruta que cree el documento ni escriba saldo (BR-FIN-004). */
+@Injectable({ providedIn: 'root' })
+export class PorPagarServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private get base(): string {
+    return `${this.entorno.urlApi}/fin/por-pagar`;
+  }
+
+  private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, MENSAJES_POR_PAGAR);
+  }
+
+  listar(c: ConsultaDePorPagar): Promise<ResultadoApi<Pagina<DocumentoPorPagar>>> {
+    const params = parametros(c, {
+      proveedorId: c.proveedorId,
+      estado: c.estado,
+      vencidos: c.vencidos,
+      venceHasta: c.venceHasta,
+      programadoHasta: c.programadoHasta,
+    });
+    return this.llamar(this.http.get<Pagina<DocumentoPorPagar>>(this.base, { params }));
+  }
+
+  obtener(id: string): Promise<ResultadoApi<DocumentoPorPagar>> {
+    return this.llamar(this.http.get<DocumentoPorPagar>(`${this.base}/${encodeURIComponent(id)}`));
+  }
+
+  /** `fechaProgramada: null` quita la programación. Solo viajan esos dos campos: nada derivado. */
+  programar(
+    id: string,
+    d: { readonly fechaProgramada: string | null; readonly version: number },
+    clave: string,
+  ): Promise<ResultadoApi<DocumentoPorPagar>> {
+    return this.llamar(
+      this.http.put<DocumentoPorPagar>(
+        `${this.base}/${encodeURIComponent(id)}/programacion`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+}
