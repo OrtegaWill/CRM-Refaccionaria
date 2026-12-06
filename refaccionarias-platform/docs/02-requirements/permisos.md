@@ -51,6 +51,10 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `core.modulo.habilitar` | (ACT-01) | | | | | | | | | | | |
 | `core.bitacora.consultar` | S | C | | | | | | | | | | C |
 | `syn.dispositivo.administrar` | S | S | | | | | | | | | | |
+| `syn.enlace.administrar` | S | | | | | | | | | | | |
+| `syn.revision.resolver` | S | | | | | | | | | | | |
+| `syn.version.publicar` | S | | | | | | | | | | | |
+| `syn.estado.consultar` | S | | | | | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.editar` | S | S | S | | | | | S | | | | |
@@ -63,6 +67,8 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 El «L» de editar tercero (vendedor, comprador, asesor) es el permiso limitado `ter.tercero.editar_contacto` (DEC-219 H-29 A; SPEC-TER-001 §5.2, provisional): solo contactos y direcciones, sin condiciones, crédito, roles, estado ni datos fiscales. Quien tiene `ter.tercero.editar` también los escribe. El código lo siembra solo en los roles semilla (asesor de servicio lo recibe cuando TAL declare su rol); las copias de rol hechas antes **no lo reciben solas**: un administrador debe agregarlo.
 
 Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «cliente» pide `ter.tercero.crear`; agregar cualquier otro rol y quitar roles piden `ter.tercero.editar`.
+
+Sincronización con el central (SPEC-SYN-002 §10; SC-034, D-01): `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar` los trae solo el Administrador de empresa, con alcance de empresa, igual que `syn.dispositivo.administrar`. Los roles del portal se agregan con SPEC-SYN-003.
 
 Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` exige alcance de empresa y el código lo siembra solo en «Administrador de empresa». Para enviar un archivo se exigen además `ter.tercero.crear` y `ter.tercero.editar` y, si alguna columna de condiciones trae valor, `ter.tercero.condiciones`.
 

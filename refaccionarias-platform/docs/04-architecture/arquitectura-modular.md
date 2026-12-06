@@ -117,7 +117,7 @@ Las diez dependencias que D-15 §3.3 pide analizar están en la matriz: CRM → 
 | Habilitar | Solo si las dependencias obligatorias están habilitadas en el mismo alcance (BR-CORE-008) |
 | Deshabilitar | Solo si ningún módulo habilitado lo requiere y no hay procesos abiertos (turnos, órdenes, traspasos). Los datos se conservan y siguen consultables |
 | Efecto | El módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus rutas de lectura histórica permanecen |
-| Datos | Las tablas de todos los módulos existen siempre. Habilitar no es instalar: es permitir. Así no hay migraciones condicionales |
+| Datos | Las tablas de todos los módulos existen siempre. Habilitar no es instalar: es permitir. Así no hay migraciones condicionales. Por eso `uq_core_organizacion_nombre` se quita en todas las bases, no solo en el central: una sucursal tiene una sola organización (SC-034) |
 | Alcance | Por empresa y por sucursal |
 
 La habilitación no esconde dependencias: una función que necesita otro módulo declara esa dependencia como obligatoria o tiene un comportamiento definido cuando falta (columna final de la matriz).
