@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**IT-387 (P-11):** `VolumenDeCrmPruebas.cs`.
+
 **IT-385:** SPEC-VEN-003. **IT-386 (P-16):** `Modulos/Inventarios/`, migración `inv/`, cuentas de Inventarios, SPEC-INV-001, diccionario.
 
 **IT-383 (P-05):** `Modulos/Terceros/`, `CuentasDeTerceros.cs`, `ter-cat/permisos.ts`, `terceros/ficha-*`, SPEC-TER-001, permisos, catalogo-api. **IT-384 (C2):** `Catalogo.Contratos/Contratos.cs`, `ListasYPrecios.cs`, `Ventas.Aplicacion/CalcularPrecios.cs`, cuentas de Catálogo y Ventas.
