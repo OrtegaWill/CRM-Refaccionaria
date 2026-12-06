@@ -6,7 +6,7 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { SesionServicio } from '@nucleo';
+import { SesionServicio, tienePermiso } from '@nucleo';
 import { INTERVALO_DEL_LATIDO_MS, crearDiario, esTexto } from '@nucleo/comun/diario-de-envios';
 import type { EntradaBase } from '@nucleo/comun/diario-de-envios';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
@@ -37,6 +37,7 @@ import {
 } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import { FormasDePago, MENSAJE_SIN_MOTIVOS_DE_CAJA, MotivosDeCaja } from './catalogos-pos';
+import { PERMISOS_VEN } from './permisos';
 import { Declaracion, declaradoDe, enterPasaAlSiguiente } from './declaracion';
 import { guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { confirmar } from '../administracion/compartido/confirmacion';
@@ -82,6 +83,8 @@ export const movimientosPendientesDe = (usuarioId: string): boolean =>
   diarioDeMovimientos.pendientesDe(usuarioId).length > 0;
 export const AVISO_SIN_DIARIO_DE_MOVIMIENTOS =
   'No se registró el movimiento: este navegador no puede guardar el diario de movimientos y, si se pierde la respuesta, no se sabría si quedó. Libera espacio de almacenamiento y recarga la página.';
+const AVISO_SIN_PERMISO_DE_RETIRO =
+  'Un retiro o una salida de caja necesita el permiso de autorizar retiros. Pide a un supervisor o gerente que lo registre, o registra una entrada.';
 const ANTERIOR_NO_REGISTRADO =
   'Un movimiento anterior sin respuesta no quedó registrado. Si todavía hace falta, captúralo de nuevo.';
 const NO_EXISTE = {
@@ -125,6 +128,9 @@ const SIN_SABER = {
             Reintentar
           </button>
         </ui-aviso>
+      }
+      @if (sinPermisoDeRetiro()) {
+        <ui-aviso tono="advertencia" data-sin-permiso-de-retiro>{{ avisoSinPermisoDeRetiro }}</ui-aviso>
       }
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error-movimiento>{{ e.mensaje }}</ui-aviso>
@@ -219,7 +225,7 @@ const SIN_SABER = {
           type="submit"
           variante="primario"
           data-guardar-movimiento
-          [disabled]="bloqueado() || motivos.sinMotivos()"
+          [disabled]="bloqueado() || motivos.sinMotivos() || sinPermisoDeRetiro()"
         >
           Registrar
         </button>
@@ -239,6 +245,14 @@ export class MovimientoDialogo {
   protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly tipos = TIPOS;
   protected readonly tipo = signal<TipoDeMovimiento>('retiro');
+  protected readonly avisoSinPermisoDeRetiro = AVISO_SIN_PERMISO_DE_RETIRO;
+  /** Retiros y salidas piden pos.movimiento.autorizar_retiro (SPEC-POS-001 N7, DEC-234; provisional). Ocultar es comodidad: el servidor decide. */
+  private readonly puedeAutorizarRetiros = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.autorizarRetiro),
+  );
+  protected readonly sinPermisoDeRetiro = computed(
+    () => this.sesion.permisosListos() && !this.puedeAutorizarRetiros() && this.tipo() !== 'entrada',
+  );
   protected readonly importe = signal('');
   protected readonly motivoId = signal<string | null>(null);
   protected readonly observaciones = signal('');

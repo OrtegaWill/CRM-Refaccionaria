@@ -175,7 +175,7 @@ public sealed class ModulosDeNegocioPruebas
 
     [Theory]
     [InlineData("aut", new[] { "aut.catalogo.importar", "aut.compatibilidad.revisar" })]
-    [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
+    [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
     [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa" })]
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar" })]
     [InlineData("ven", new[]

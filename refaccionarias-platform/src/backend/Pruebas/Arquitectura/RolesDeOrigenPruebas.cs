@@ -145,6 +145,15 @@ public sealed class RolesDeOrigenPruebas
     }
 
     [Fact]
+    public void CP_POS_DEC234_el_cajero_no_autoriza_retiros_y_el_administrador_el_gerente_y_el_supervisor_si()
+    {
+        var roles = Declarados()["pos.movimiento.autorizar_retiro"].Roles.Select(r => r.Rol).ToList();
+        Assert.DoesNotContain("Cajero", roles);
+        Assert.Equal(["Administrador de empresa", "Gerente de sucursal", "Supervisor"], roles.Order(StringComparer.Ordinal));
+        Assert.Contains("Cajero", Declarados()["pos.movimiento.registrar"].Roles.Select(r => r.Rol));
+    }
+
+    [Fact]
     public void AC_IT053_4_los_permisos_de_core_solo_los_trae_el_administrador_de_empresa()
     {
         foreach (var (codigo, (_, roles)) in Declarados().Where(d => d.Key.StartsWith("core.", StringComparison.Ordinal) || d.Key.StartsWith("syn.", StringComparison.Ordinal)))

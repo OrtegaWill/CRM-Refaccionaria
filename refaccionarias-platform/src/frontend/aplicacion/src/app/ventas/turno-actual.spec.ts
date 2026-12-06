@@ -34,7 +34,11 @@ const CON_ESPERADO = {
   resumen: { ...TURNO_ABIERTO.resumen, esperado: [{ formaPagoId: 'EFE', importe: ESPERADO }] },
 };
 
-async function montar(p: string[] = PERMISOS_DE_CAJA, turno: object | null = TURNO_ABIERTO) {
+
+/** El cajero de la prueba autoriza retiros (DEC-234): las pruebas de movimientos retiran por omisión. */
+const CAJA_CON_RETIROS = [...PERMISOS_DE_CAJA, 'pos.movimiento.autorizar_retiro'];
+
+async function montar(p: string[] = CAJA_CON_RETIROS, turno: object | null = TURNO_ABIERTO) {
   const ctl = configurar([], { banderas: { venPos: true } });
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(TurnoActual);
@@ -88,7 +92,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
   });
 
   it('sin turno: elige caja y declara el fondo; manda cajaId y fondoInicial, nada de empresa, sucursal ni cajero', async () => {
-    const m = await montar(PERMISOS_DE_CAJA, null);
+    const m = await montar(CAJA_CON_RETIROS, null);
     expect(m.el.querySelector('[data-abrir-turno]')).not.toBeNull();
     await elegirOpcion(() => asentar(m.f), m.el, 'Caja', 'C1');
     escribir(campoPorEtiqueta(m.el, 'Fondo inicial'), '500');
@@ -104,7 +108,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
   });
 
   it('el fondo con coma no se acepta', async () => {
-    const m = await montar(PERMISOS_DE_CAJA, null);
+    const m = await montar(CAJA_CON_RETIROS, null);
     await elegirOpcion(() => asentar(m.f), m.el, 'Caja', 'C1');
     escribir(campoPorEtiqueta(m.el, 'Fondo inicial'), '1,5');
     await asentar(m.f);
@@ -116,7 +120,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
 
   it('criterio 7: sin cajas configuradas lo dice y no deja abrir', async () => {
     const ctl = configurar([], { banderas: { venPos: true } });
-    await conSesion(ctl, permisos(...PERMISOS_DE_CAJA));
+    await conSesion(ctl, permisos(...CAJA_CON_RETIROS));
     const f = TestBed.createComponent(TurnoActual);
     f.detectChanges();
     ctl
@@ -134,7 +138,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
 
   describe('criterio 5: corte a ciegas', () => {
     it('aunque el servidor mande lo esperado con el turno abierto, no está en la pantalla ni en la memoria', async () => {
-      const m = await montar(PERMISOS_DE_CAJA, CON_ESPERADO);
+      const m = await montar(CAJA_CON_RETIROS, CON_ESPERADO);
       expect(m.el.textContent).not.toContain('1,234.56');
       expect(m.el.textContent).not.toContain('1234.56');
       expect(
@@ -386,7 +390,7 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
   });
 
   it('un turno de un día anterior lo dice', async () => {
-    const m = await montar(PERMISOS_DE_CAJA, { ...TURNO_ABIERTO, deDiaAnterior: true });
+    const m = await montar(CAJA_CON_RETIROS, { ...TURNO_ABIERTO, deDiaAnterior: true });
     expect(m.el.querySelector('[data-dia-anterior]')?.textContent).toContain('día anterior');
   });
 

@@ -22,6 +22,7 @@ export const PERMISOS_VEN = {
   saldoFavor: 'fin.abono.registrar',
   abrirTurno: 'pos.turno.abrir',
   movimiento: 'pos.movimiento.registrar',
+  autorizarRetiro: 'pos.movimiento.autorizar_retiro',
   corte: 'pos.corte.realizar',
   autorizarDiferencia: 'pos.corte.autorizar_diferencia',
   reabrir: 'pos.turno.reabrir',

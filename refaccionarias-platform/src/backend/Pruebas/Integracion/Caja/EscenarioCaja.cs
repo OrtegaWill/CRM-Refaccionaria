@@ -11,7 +11,11 @@ namespace Plataforma.Pruebas.Integracion.Caja;
 /// <summary>Ayudas de las pruebas de POS: usuarios con permisos, altas por HTTP y pagos escritos directo en la tabla (el cobro llega en la segunda parte de IT-041). Datos ficticios.</summary>
 internal static class EscenarioCaja
 {
-    public static readonly string[] PermisosDeCajero = [PermisosDeCaja.TurnoAbrir, PermisosDeCaja.MovimientoRegistrar, PermisosDeCaja.CorteRealizar, PermisosDeVentas.VentaCrear];
+    /// <summary>El cajero real: registra entradas, pero no autoriza retiros ni salidas (DEC-234). Para probar la negativa.</summary>
+    public static readonly string[] PermisosDeCajeroSinRetiros = [PermisosDeCaja.TurnoAbrir, PermisosDeCaja.MovimientoRegistrar, PermisosDeCaja.CorteRealizar, PermisosDeVentas.VentaCrear];
+
+    /// <summary>Persona de prueba que además autoriza retiros: las pruebas anteriores a DEC-234 retiraban con ella sin cambiar de persona.</summary>
+    public static readonly string[] PermisosDeCajero = [PermisosDeCaja.TurnoAbrir, PermisosDeCaja.MovimientoRegistrar, PermisosDeCaja.MovimientoAutorizarRetiro, PermisosDeCaja.CorteRealizar, PermisosDeVentas.VentaCrear];
 
     public static readonly string[] PermisosDeSupervisor =
         [.. PermisosDeCajero, PermisosDeCaja.CorteAutorizarDiferencia, PermisosDeCaja.TurnoReabrir];

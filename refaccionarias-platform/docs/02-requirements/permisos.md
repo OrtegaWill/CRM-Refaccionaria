@@ -116,7 +116,8 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `ven.anticipo.autorizar` | S | A | A | | | | | | | | | |
 | `pos.turno.abrir` | | S | S | | S | | | | | | | |
 | `pos.cobro.registrar` | | S | S | | P | | | | | | | |
-| `pos.movimiento.registrar` (retiros, entradas) | | S | S | | P | | | | | | | |
+| `pos.movimiento.registrar` (entradas; retiros y salidas, además, el siguiente) | | S | S | | P | | | | | | | |
+| `pos.movimiento.autorizar_retiro` (retiros y salidas de caja; provisional, DEC-234) | | A | A | | | | | | | | | |
 | `pos.corte.realizar` | | S | S | | P | | | | | | | |
 | `pos.corte.autorizar_diferencia` | A | A | A | | | | | | | | | |
 | `pos.turno.reabrir` | A | A | | | | | | | | | | |
