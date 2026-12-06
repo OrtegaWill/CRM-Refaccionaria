@@ -76,7 +76,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | CRM | INV | Ninguna | D-15 exige que el CRM funcione sin inventarios | — | — |
 | VEN | TER | Obligatoria | Todo documento tiene cliente | Cliente, condiciones comerciales | No aplica |
 | VEN | CAT | Obligatoria | Las líneas son conceptos del catálogo | Concepto, precio, impuestos | No aplica |
-| VEN | INV | Opcional por empresa | Validar existencia y dar salida | Disponible; solicitud de salida y de entrada por devolución | Ventas no valida ni mueve existencias (empresa de servicios) |
+| VEN | INV | Opcional por empresa | Validar existencia y dar salida | Disponible; solicitud de salida y de entrada por devolución; existencia en otras sucursales (`IExistenciaEnRed`, solo lectura, con fecha) | Ventas no valida ni mueve existencias (empresa de servicios) |
 | VEN | FIN | Opcional | Venta a crédito, saldos a favor | Crédito disponible; documento por cobrar | Solo ventas de contado; devoluciones solo con reembolso |
 | POS | VEN | Obligatoria | La caja cobra documentos de venta | Documento, importe por cobrar | No aplica |
 | POS | FIN | Opcional | Cobro de abonos | Documento por cobrar, abono | La caja no cobra abonos |
@@ -88,7 +88,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | COM | FIN | Opcional | Cuentas por pagar | Documento por pagar | La compra no genera adeudo en el sistema |
 | AUT | CAT | Obligatoria | Agrega datos al producto | Producto | No aplica |
 | AUT | TER | Obligatoria | Agrega datos de vehículo a la unidad | Unidad | No aplica |
-| AUT | INV | Opcional | Mostrar existencia en la ficha | Disponible | La ficha no muestra existencia |
+| AUT | INV | Opcional | Mostrar existencia en la ficha | Disponible; existencia en otras sucursales (`IExistenciaEnRed`, solo lectura, con fecha) | La ficha no muestra existencia |
 | TAL | TER | Obligatoria | Toda orden tiene cliente y unidad | Cliente, unidad | No aplica |
 | TAL | CAT | Obligatoria | Mano de obra y refacciones son conceptos | Servicio, producto, precio | No aplica |
 | TAL | VEN | Obligatoria | Presupuesto con reglas de precio; documento comercial; anticipos | Cálculo de precio y descuento; creación del documento | No aplica: sin ventas no se habilita el taller |

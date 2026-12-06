@@ -131,10 +131,10 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-INV-010 | E1 | BR-INV-001, BR-INV-005 | US-INV-008 | SPEC-INV-002 | CP-INV-01 | IT-031 (servidor); IT-030 (cliente); IT-167 (servidor), IT-174 (pantalla): ajuste sin respuesta | `Modulos/Inventarios/`; `database/migrations/inv/0002`; `aplicacion/src/app/inventarios/ajuste-formulario-envio.ts` |
 | FR-INV-011 | E1 | — | US-INV-005 | SPEC-INV-001 | CP-INV-02 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-012 | E1 | BR-INV-008 | US-INV-006 | SPEC-INV-001 | CP-INV-09 | IT-031 (servidor); IT-030 (cliente); IT-162 (pantalla de valuación) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
-| FR-INV-013 | E1 | BR-INV-007 | US-INV-009, US-INV-020 | SPEC-INV-002 | CP-INV-08 | IT-031 (servidor); IT-030 (cliente); IT-167 (servidor), IT-174 (pantalla): traspaso sin respuesta | `Modulos/Inventarios/`; `database/migrations/inv/0002`; `bibliotecas/nucleo/inventarios/diario-de-solicitudes.ts` |
+| FR-INV-013 | E1 | BR-INV-007 | US-INV-009, US-INV-020 | SPEC-INV-002, SPEC-INV-003 | CP-INV-08, AC-INV-12, AC-INV-13 | IT-031 (servidor); IT-030 (cliente); IT-167 (servidor), IT-174 (pantalla): traspaso sin respuesta | `Modulos/Inventarios/`; `database/migrations/inv/0002`; `bibliotecas/nucleo/inventarios/diario-de-solicitudes.ts` |
 | FR-INV-014 | E1 | BR-INV-006 | US-INV-011 | SPEC-INV-001 | CP-INV-06, CP-INV-54 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-015 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
-| FR-INV-016 | V1 | BR-AUT-006 | US-INV-021 | — | — | | |
+| FR-INV-016 | V1 | BR-AUT-006 | US-INV-021 | SPEC-INV-003 | AC-INV-14 | planeado (V1-d; SPEC-INV-003 aprobada, DEC-239) | |
 | FR-INV-017 | E1 | BR-INV-009 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente); IT-167, IT-174 (identificador de ajuste y traspaso) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-018 | V2 | — | US-INV-030 | — | — | | |
 | FR-INV-019 | E2 | BR-INV-003, BR-INV-009 | US-TAL-013 | SPEC-INV-001, SPEC-TAL-003 | CP-TAL-07, CP-TAL-08, CP-TAL-64 | planeado (E2): sin código en `main` | |
@@ -265,9 +265,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 | FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001, SPEC-TAL-005 | CP-REP-54 | planeado (E2): sin código en `main` | |
 | FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | SPEC-CRM-002 | AC-CRM-06 | planeado (V1-c; SPEC-CRM-002 aprobada, DEC-238) | |
-| FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
+| FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | SPEC-REP-002 | CP-REP-58 | planeado (V1-d; SPEC-REP-002 aprobada, DEC-239) | |
 | FR-REP-010 | FUT | — | — | — | — | | |
-| FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
+| FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | SPEC-REP-002 | CP-REP-55 a 61 | planeado (V1-d; SPEC-REP-002 aprobada, DEC-239) | |
 | FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 a 4 (servidor; ver nota bajo la tabla); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 
 IT-323 (2026-12-05): las partes 3 y 4 de IT-056 (márgenes y exportación) están en `main`: `Modulos/Reportes/Reportes.Aplicacion/ReportesDeMargenes.cs` y `ExportarReportes.cs`; pruebas bajo `src/backend/Pruebas/Integracion/`: `Reportes/ReportesDeMargenesPruebas.cs`: `AC_IT056_3_margenes_por_producto_marca_y_categoria_…`; `Reportes/ReportesExportacionPruebas.cs`: `AC_IT056_4_sin_cat_costo_consultar_no_hay_costo_…`; `Reportes/ReportesExportacionPruebas.cs`: `AC_IT056_8_mas_filas_que_el_maximo_es_422_…`. Halladas por nombre, sin correrlas.

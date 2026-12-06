@@ -1,5 +1,11 @@
 # Punto de control del proyecto
 
+## 6 de diciembre, 12:40: V1-b, V1-c y V1-d aprobadas y trasladadas; V1-b F1 y C1 lanzadas
+
+- DEC-238 (V1-b y V1-c) y DEC-239 (V1-d) de Ortega; DEC-240: delegación amplia hasta las 8 p.m. Trasladadas al expediente: SC-030 (COM-002, FIN-002), SC-031 (CRM-002, CORE-003), SC-032 (REP-002, INV-003) y SC-033 (enmiendas de SYN-002, arquitectura e INV-002). Arquitectura 361 verde.
+- Lanzadas IT-394 (V1-b F1, FIN) e IT-395 (V1-b C1, COM; serie `Q`, `P` reservada para la orden). IT-388 (taller base) en revisión Opus.
+- Borradores V2 y ADR-015 en `docs/propuestas/v2/`, sin aprobar (fuera del alcance del 19). A Ortega: aviso crítico con «leer todos» (A2 de avisos), monto ponderado del embudo, DN-I-07.
+
 ## 6 de diciembre, 11:30: DEC-237, plan al 19 de diciembre aceptado (puntos 1 a 4)
 
 - Delegación extendida hasta el 19-dic 11:59 p.m. (mismas exclusiones), trabajo nocturno; alcance del 19 recortado (V2, V1-c y taller avanzado, a segunda entrega); borradores de especificaciones por agentes de documentos para aprobación de Ortega el 9 y 11-dic; cinco programadores y prueba de 2 h con dos integraciones .NET.
