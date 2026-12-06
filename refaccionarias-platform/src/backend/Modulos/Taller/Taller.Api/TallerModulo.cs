@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Automotriz.Contratos;
+using Plataforma.Core.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Taller.Aplicacion;
@@ -25,10 +26,27 @@ public sealed class TallerModulo : IModulo
         // Integraciones opcionales (arquitectura-modular §4): INV y AUT pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeTaller.
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICompatibilidad>("aut");
+
+        // Orden, recepción, listas y borradores (SPEC-TAL-001 §6.1; IT-398, OC-07).
+        servicios.AddScoped<RegistroDeTaller>();
+        servicios.AddScoped<ReglasDeRecepcion>();
+        servicios.AddScoped<ConsultarOrdenes>();
+        servicios.AddScoped<AbrirOrden>();
+        servicios.AddScoped<EditarOrden>();
+        servicios.AddScoped<AdministrarListas>();
+        servicios.AddScoped<Borradores>();
+        servicios.AddScoped<ComprobanteDeRecepcion>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeIngreso>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeIngreso>();
+        servicios.AddScoped<ProcesosDeTallerAbiertos>();
+        servicios.AddScoped<IProcesosAbiertos>(p => p.GetRequiredService<ProcesosDeTallerAbiertos>());
+        servicios.AddScoped<IImpedimentoSuspension>(p => p.GetRequiredService<ProcesosDeTallerAbiertos>());
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeOrdenes.Mapear(grupo);
+        RutasDeConfiguracionYBorradores.Mapear(grupo);
     }
 }
