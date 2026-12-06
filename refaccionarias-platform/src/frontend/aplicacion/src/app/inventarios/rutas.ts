@@ -39,6 +39,13 @@ const PANTALLAS: readonly Pantalla[] = [
     cargar: () => import('./existencias').then((m) => m.Existencias),
   },
   {
+    ruta: 'verificacion',
+    titulo: 'Verificación de saldos',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./verificacion').then((m) => m.Verificacion),
+  },
+  {
     ruta: 'reservas',
     titulo: 'Reservas',
     permiso: P.consultar,

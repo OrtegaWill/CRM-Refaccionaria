@@ -547,3 +547,67 @@ export interface ConsultaSinMovimiento {
   readonly almacenId?: string | null;
   readonly categoriaId?: string | null;
 }
+
+// ---- verificación y recálculo de saldos (SPEC-INV-001 §5.1, enmienda H-40; IT-377) ----
+
+export interface VerificacionDeSaldos {
+  readonly id: string;
+  readonly iniciadaEn: string;
+  readonly terminadaEn: string;
+  readonly saldosRevisados: number;
+  /** El total real; `datos` trae como máximo 100. */
+  readonly diferencias: number;
+}
+
+/** Lo guardado en el saldo y lo que suma su origen. */
+export interface CifrasDeVerificacion {
+  readonly existencia: number;
+  readonly sumaDeMovimientos: number;
+  readonly reservado: number;
+  readonly sumaDeReservas: number;
+  readonly enTransito: number;
+  readonly sumaDeTransito: number;
+}
+
+export interface DiferenciaDeSaldo {
+  readonly conceptoId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly almacenId: string;
+  readonly almacenNombre: string;
+  readonly detectado: CifrasDeVerificacion;
+  readonly vigente: CifrasDeVerificacion;
+  readonly persiste: boolean;
+}
+
+export interface VerificacionConsultada {
+  /** `null`: la sucursal nunca se ha verificado. */
+  readonly verificacion: VerificacionDeSaldos | null;
+  readonly datos: readonly DiferenciaDeSaldo[];
+}
+
+export interface LineaARecalcular {
+  readonly conceptoId: string;
+  readonly almacenId: string;
+}
+
+export interface CifrasDeSaldo {
+  readonly existencia: number;
+  readonly reservado: number;
+  readonly enTransito: number;
+}
+
+export interface LineaRecalculada {
+  readonly conceptoId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly almacenId: string;
+  readonly recalculado: boolean;
+  readonly antes: CifrasDeSaldo;
+  readonly despues: CifrasDeSaldo;
+  readonly disponibleNegativo: boolean;
+}
+
+export interface Recalculo {
+  readonly lineas: readonly LineaRecalculada[];
+}

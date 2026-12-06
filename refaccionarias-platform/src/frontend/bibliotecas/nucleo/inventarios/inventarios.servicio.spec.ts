@@ -270,4 +270,18 @@ describe('InventariosServicio: rutas y cuerpos de SPEC-INV-001 y SPEC-INV-002 §
     expect(r.ok).toBe(false);
     if (!r.ok) expect(r.error.mensaje).toContain('ya fue consumida o liberada');
   });
+
+  it('CP-INV-89, verificación de saldos: la última, verificar sin cuerpo y recalcular sin cantidades', () => {
+    void api.ultimaVerificacion();
+    const g = ctl.expectOne(`${BASE}/verificaciones/ultima`);
+    expect(g.request.method).toBe('GET');
+    g.flush({});
+    void api.verificarSaldos(K);
+    escritura(`${BASE}/verificaciones`, 'POST', null);
+    void api.recalcularSaldos([{ conceptoId: 'c-1', almacenId: 'al-1' }], 'prueba', K);
+    escritura(`${BASE}/verificaciones/recalcular`, 'POST', {
+      lineas: [{ conceptoId: 'c-1', almacenId: 'al-1' }],
+      motivo: 'prueba',
+    });
+  });
 });
