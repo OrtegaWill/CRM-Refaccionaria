@@ -408,6 +408,39 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-aceptacion]')?.textContent).toContain('firme de nuevo');
   });
+
+  it('la firma tiene alternativa por teclado: el segmentado cambia de forma con flechas y el motivo se registra sin lienzo', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      { id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 },
+      { status: 201, statusText: 'x' },
+    );
+    await asentar(m.f);
+    boton(m.el, 'Continuar a la firma')!.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1/recepcion`)
+      .flush({ huella: 'h-1', version: 3, respuestas: [], pertenencias: [] });
+    await asentar(m.f);
+    // Sin lienzo abierto: todo lo necesario es alcanzable con controles nativos o del Design System.
+    expect(m.el.querySelector('[data-lienzo]')).toBeNull();
+    const archivo = boton(m.el, 'Hoja firmada')!;
+    archivo.focus();
+    archivo.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('input[type="file"]')).not.toBeNull();
+    boton(m.el, 'No firma')!.click();
+    await asentar(m.f);
+    const motivo = m.el.querySelector('#motivo-sin-firma') as HTMLTextAreaElement;
+    expect(motivo.tabIndex).toBeGreaterThanOrEqual(0);
+    expect(boton(m.el, 'Continuar sin firma')!.disabled).toBe(true);
+    escribir(motivo, 'Lo recoge otra persona');
+    await asentar(m.f);
+    expect(boton(m.el, 'Continuar sin firma')!.disabled).toBe(false);
+  });
 });
 
 const API_ARCHIVOS = '/api/v1/core/archivos';

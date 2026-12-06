@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { CODIFICADOR_DE_FOTOS } from '@nucleo/taller';
+import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
 import { configurarTaller, permisosTal } from './ayudas-de-prueba';
 import { FotosDeIngreso } from './fotos';
@@ -75,5 +76,14 @@ describe('Fotografías de ingreso en pantalla (IT-389, criterio 5)', () => {
     });
     await asentar(m.f);
     expect(m.el.querySelector('[data-pendientes]')).toBeNull();
+  });
+
+  it('pasa axe, con una fotografía en la lista', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    await elegir(m, 'axe.png');
+    m.ctl.expectOne(ARCHIVOS).error(new ProgressEvent('error'));
+    await asentar(m.f);
+    expect(await violacionesAxe(m.el)).toEqual([]);
   });
 });
