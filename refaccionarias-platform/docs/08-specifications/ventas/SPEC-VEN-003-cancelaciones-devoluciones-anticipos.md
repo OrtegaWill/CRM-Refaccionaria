@@ -187,7 +187,7 @@ Llamados por VEN: INV `Compensar`, `PorOrigen` y `RegistrarSalidas`; FIN `ICredi
    - reembolso en caja: `GET /pos/pagos/{pagoId}` (POS-001); 200 significa que **el dinero ya se devolvió** y no se devuelve de nuevo;
    - anticipo recibido: `GET /ven/anticipos/{anticipoId}` y `GET /pos/pagos/{pagoId}`; los dos 200 son un cobro completo;
    - aplicación de anticipo o de saldo a favor: `GET /ven/documentos/{id}` (el saldo) y la lista de aplicaciones del anticipo.
-3. **Con clave nueva:** el identificador de la operación ya existente responde 409 con el registro; la terminal lo toma como éxito. Un identificador **nuevo** sobre un documento que ya se canceló o se devolvió por completo responde 422 (`ven.documento.cancelado`, `BR-VEN-013`), nunca una segunda devolución.
+3. **Con clave nueva:** en devolución, anticipo y aplicación, el identificador de la operación ya existente responde 409 con el registro; la terminal lo toma como éxito. En cancelación, el mismo `cancelacionId` sobre el documento ya cancelado devuelve 200 con lo guardado (`CancelarVenta.cs:53-55`), sin reembolsar ni mover inventario de nuevo. Un identificador **nuevo** sobre un documento que ya se canceló o se devolvió por completo responde 422 (`ven.documento.cancelado`, `BR-VEN-013`), nunca una segunda devolución.
 4. **Una operación de dinero nunca queda a medias:** el movimiento de inventario, el saldo y el pago negativo están todos o ninguno. Un 428 o un 422 se reenvía sin efecto.
 5. La respuesta guardada por la clave dura lo que fije CORE (24 horas); el 409 por identificador no caduca (VEN-001, T8).
 
