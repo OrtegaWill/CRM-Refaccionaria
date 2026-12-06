@@ -156,26 +156,26 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | ID | Regla | Clase | Origen | Estado |
 |---|---|---|---|---|
 | BR-TAL-001 | Toda orden de servicio tiene un cliente y una unidad | T | D-02 §5.1 | CONFIRMADO |
-| BR-TAL-002 | La orden solo cambia de estado por las transiciones definidas en FR-TAL-011 | T | D-15 §3.2 H.3 | PROPUESTO |
+| BR-TAL-002 | La orden solo cambia de estado por las transiciones definidas en FR-TAL-011 | T | D-15 §3.2 H.3 | CONFIRMADO (DEC-224, H-08) |
 | BR-TAL-003 | No se ejecuta ni se surte ningún concepto que no esté autorizado por el cliente | T | D-02 §5.3 ("trabajos autorizados") | CONFIRMADO |
-| BR-TAL-004 | Cada autorización guarda quién autorizó, cuándo, por qué medio, qué versión del presupuesto y qué líneas | T | D-15 §3.2 H.5 | PROPUESTO |
+| BR-TAL-004 | Cada autorización guarda quién autorizó, cuándo, por qué medio, qué versión del presupuesto y qué líneas | T | D-15 §3.2 H.5 | CONFIRMADO (DEC-224, H-08) |
 | BR-TAL-005 | Un trabajo adicional requiere un presupuesto complementario autorizado antes de ejecutarse | T | D-02 §5.3 | CONFIRMADO |
 | BR-TAL-006 | Al autorizarse una línea de refacción se reserva la cantidad a nombre de esa línea | T | DEC-050 | CONFIRMADO |
 | BR-TAL-007 | La refacción sale del inventario únicamente cuando el almacén la entrega al técnico, con referencia a la línea de la orden | T | DEC-050 | CONFIRMADO |
 | BR-TAL-008 | La salida neta de una línea (entregado − devuelto) no supera la cantidad autorizada | T | DEC-050 | CONFIRMADO |
 | BR-TAL-009 | La devolución de un sobrante es una entrada que referencia la salida original | T | DEC-050, RN-13 | CONFIRMADO |
 | BR-TAL-010 | El cobro de una orden no genera movimientos de inventario | T | DEC-050 | CONFIRMADO |
-| BR-TAL-011 | Cierre técnico: todas las líneas autorizadas están realizadas o canceladas con motivo; no hay reservas vivas; el consumo está conciliado; el control de calidad está aprobado | T | D-15 §3.2 H.3 | PROPUESTO |
-| BR-TAL-012 | Cada línea a cobrar de una orden pasa una sola vez a un documento comercial | T | DEC-051 | CONFIRMADO |
-| BR-TAL-013 | La unidad se entrega solo con el documento pagado, con crédito aprobado o con autorización expresa de entrega con saldo | T | Análisis | PROPUESTO |
+| BR-TAL-011 | Cierre técnico: todas las líneas autorizadas están realizadas o canceladas con motivo; no hay reservas vivas; el consumo está conciliado; el control de calidad está aprobado. Una orden rechazada, sin trabajo ejecutado, se cierra sin control de calidad | T | D-15 §3.2 H.3 | CONFIRMADO (DEC-224, H-08) |
+| BR-TAL-012 | Cada **cantidad** a cobrar de una línea está en un solo documento vigente | T | DEC-051 | CONFIRMADO |
+| BR-TAL-013 | La unidad se entrega solo con el documento pagado, con crédito aprobado o con autorización expresa de entrega con saldo, o cuando el cierre no generó documento porque no hay nada que cobrar | T | Análisis | CONFIRMADO (DEC-224, H-08) |
 | BR-TAL-014 | Mano de obra: de catálogo con su precio, o libre con descripción y precio. Por debajo del precio mínimo requiere autorización. El mismo servicio dos veces son dos líneas | T | DEC-028 | CONFIRMADO |
-| BR-TAL-015 | La garantía nace en la entrega. Una reclamación abre una orden nueva de tipo garantía ligada a la original | T | Análisis | PROPUESTO |
+| BR-TAL-015 | La garantía nace en la entrega. Una reclamación abre una orden nueva de tipo garantía ligada a la original (reclamación y orden ligada: V1; en E2, orden de tipo cliente) | T | Análisis | CONFIRMADO (DEC-224, H-08) |
 | BR-TAL-016 | No se asigna un técnico o una bahía no disponible o incompatible con el tipo de unidad | T | D-15 §3.2 H.11 | PROPUESTO (aplica a V1) |
-| BR-TAL-017 | Cancelar una orden libera sus reservas y exige devolver o declarar lo ya consumido | T | Análisis | PROPUESTO |
-| BR-TAL-018 | El control de calidad lo libera una persona distinta del técnico que ejecutó, salvo parámetro de sucursal | T | D-15 §3.2 H.8 ("validación del supervisor") | PROPUESTO |
-| BR-TAL-019 | Por cada línea se conservan cuatro cantidades: presupuestada, autorizada, consumida y cobrada | T | Análisis | PROPUESTO |
-| BR-TAL-020 | Datos mínimos de recepción: cliente, unidad, motivo de ingreso, fecha y hora, quien recibe. Los demás campos son obligatorios u opcionales según configuración por tipo de unidad | T | D-15 §3.2 H.1 | PROPUESTO |
-| BR-TAL-021 | Una refacción consumida y no cobrada debe clasificarse: garantía, cortesía o cargo interno | T | Análisis | PROPUESTO |
+| BR-TAL-017 | Cancelar una orden libera sus reservas y exige devolver o declarar lo ya consumido | T | Análisis | CONFIRMADO (DEC-224, H-08) |
+| BR-TAL-018 | El control de calidad lo libera una persona distinta del técnico que ejecutó, salvo parámetro de sucursal | T | D-15 §3.2 H.8 ("validación del supervisor") | CONFIRMADO (DEC-224, H-08) |
+| BR-TAL-019 | Por cada línea se conservan cuatro cantidades: presupuestada, autorizada, consumida y cobrada | T | Análisis | CONFIRMADO (DEC-224, H-08) |
+| BR-TAL-020 | Datos mínimos de recepción: cliente, unidad, motivo de ingreso, fecha y hora, quien recibe. Los demás campos son obligatorios u opcionales según configuración por tipo de unidad | T | D-15 §3.2 H.1 | CONFIRMADO (DEC-224, H-08) |
+| BR-TAL-021 | Una refacción consumida y no cobrada debe clasificarse: garantía, cortesía o cargo interno | T | Análisis | CONFIRMADO (DEC-224, H-08) |
 
 ## 13. Reportes (REP)
 

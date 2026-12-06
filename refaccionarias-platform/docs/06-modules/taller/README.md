@@ -78,9 +78,9 @@ Los doce de D-15 §3.2 H.13. Fuente: tablas del taller y documento de venta liga
 | 7 | Ingresos por mano de obra | Suma del importe de las líneas de mano de obra en documentos de venta originados en órdenes, menos devoluciones | `ven_documento_linea` con origen en orden | Mensual | V1 |
 | 8 | Ingresos por refacciones | Igual que el anterior, para líneas de refacción | `ven_documento_linea` | Mensual | V1 |
 | 9 | Rentabilidad por orden | (Importe cobrado sin impuestos − costo de refacciones consumidas − costo de servicios de terceros) ÷ importe cobrado. El costo de la mano de obra se agrega cuando existan reglas de costo por técnico | `ven_documento_linea`, `inv_movimiento`, `tal_servicio_externo` | Por orden y mensual | V1 |
-| 10 | Servicios pendientes de autorización | Número e importe de órdenes en Presupuestada y de complementarios pendientes, con su antigüedad | `tal_orden`, `tal_presupuesto` | Tiempo real | E2 |
+| 10 | Servicios pendientes de autorización | Número e importe de órdenes en Presupuestada y de complementarios enviados y sin respuesta, con su antigüedad | `tal_orden`, `tal_presupuesto` | Tiempo real | E2 |
 | 11 | Reingresos por garantía | Órdenes de tipo garantía abiertas en el periodo ÷ órdenes entregadas en el periodo | `tal_orden` | Mensual | V1 |
-| 12 | Cumplimiento de fechas prometidas | Órdenes con Lista para entrega en o antes de su fecha prometida ÷ órdenes con fecha prometida que llegaron a Lista para entrega en el periodo | `tal_orden`, `tal_orden_evento` | Semanal | E2 |
+| 12 | Cumplimiento de fechas prometidas | Órdenes con Lista para entrega en o antes de su fecha prometida ÷ órdenes con fecha prometida que llegaron a Lista para entrega en el periodo; cada orden cuenta una vez, por su primera llegada | `tal_orden`, `tal_orden_evento` | Semanal | E2 |
 
 Indicadores de las fuentes que se conservan: servicios más solicitados (conteo de líneas de mano de obra por concepto) y rentabilidad por taller (indicador 9 agregado por sucursal) [CAP-127].
 

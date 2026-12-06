@@ -1,6 +1,6 @@
 # Historias de usuario — taller
 
-Fase 4 — 2026-11-29 — Estado de aprobación de todas las historias: **pendiente**
+Fase 4 — 2026-11-29 — Estado de aprobación: **aprobadas** las historias de la entrega 2, con SPEC-TAL-001 a 004 (DEC-182), SPEC-TAL-005 (DEC-209) y DEC-224 (H-09); la aprobación no autoriza programar mientras siga DEC-182. **Pendientes** las de V1 y posteriores
 
 Convenciones de lectura: ver el inicio de `historias-usuario.md`. Aquí se agrega la columna **Precondición**, porque en el taller casi todo depende del estado de la orden. Las 23 historias que D-15 §4.3 exige están marcadas con ◆ y su correspondencia aparece al final.
 
@@ -55,7 +55,7 @@ Todas dependen de la decisión de dos entregas (DEC-036) y del esquema de invent
 | US-TAL-020 ◆ | Como jefe de taller quiero cerrar técnicamente la orden, y que se genere su documento comercial sin recaptura, para pasarla a cobro | Control de calidad aprobado | FR-TAL-040, 041 | BR-TAL-010, 011, 012, 021 | AC-TAL-11, AC-TAL-12, AC-TAL-13 | UC-TAL-09 | US-TAL-019, US-VEN-012 | M | 8 |
 | US-TAL-021 ◆ | Como asesor quiero entregar la unidad registrando lectura de salida, fotografías y la firma del cliente, solo cuando el pago está resuelto, para cerrar el servicio | Orden Lista para entrega | FR-TAL-042 | BR-TAL-013 | AC-TAL-14, AC-TAL-10 | UC-TAL-10 | US-TAL-020, US-POS-007 | M | 5 |
 | US-TAL-023 ◆ | Como asesor quiero registrar en la entrega la garantía de cada trabajo y refacción para saber después qué está cubierto | Orden en entrega | FR-TAL-043 | BR-TAL-015 | AC-TAL-20 | UC-TAL-10 | US-TAL-021 | M | 3 |
-| US-TAL-026 | Como asesor quiero cancelar una orden con motivo y autorización, liberando reservas, para cerrar los casos que no continúan | Orden sin trabajo ejecutado | FR-TAL-014 | BR-TAL-017 | AC-TAL-19. Dada una orden con piezas entregadas y no devueltas, entonces no se cancela hasta devolverlas o clasificarlas. CP-TAL-71 | UC-TAL-12 | US-TAL-008, US-CORE-005 | M | 5 |
+| US-TAL-026 | Como asesor quiero cancelar una orden con motivo (y, si no puedo cancelar por mí mismo, con autorización), liberando reservas, para cerrar los casos que no continúan | Orden sin trabajo ejecutado | FR-TAL-014 | BR-TAL-017 | AC-TAL-19. Dada una orden con piezas entregadas y no devueltas, entonces no se cancela hasta devolverlas o clasificarlas. CP-TAL-71 | UC-TAL-12 | US-TAL-008, US-CORE-005 | M | 5 |
 
 ### EP-TAL-05 Control del taller
 
