@@ -130,7 +130,8 @@ describe('Terceros (IT-024; SPEC-TER-001 §5.1 y §6.1)', () => {
   });
 
   it('§6.1 «Usar esta ficha» agrega el rol a la ficha existente y no crea otra', async () => {
-    const m = await montar();
+    // DEC-219 H-28 A: agregar «proveedor» exige `ter.tercero.editar`.
+    const m = await montar([...PERMISOS, { permiso: 'ter.tercero.editar', limite: null }]);
     await abrirAlta(m);
     boton(panel(), 'Alta completa')?.click();
     await asentar(m.f);

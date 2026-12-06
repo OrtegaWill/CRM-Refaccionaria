@@ -9,6 +9,8 @@ SPEC-TER-001. Servidor: `Terceros.Api`, `Terceros.Aplicacion` (SQL directo), `Te
 - `GET|POST|PUT /clasificaciones`; unidades: `GET|POST|PUT /unidades`, `GET /unidades/{id}/propietarios`, `POST /unidades/{id}/cambiar-propietario`; `GET|POST|PUT /tipos-unidad`.
 - Documentos del tercero por `/core/archivos` (`ArchivosDeTerceros`, `ter.tercero.editar`): alcance de empresa (DEC-212, N-11), se ven en todas las sucursales.
 
+- `POST /terceros/{id}/roles` va con `.ConSesion()`: el permiso depende del rol y lo comprueba `AgregarRolAsync` (`cliente`: `ter.tercero.crear`; otro: `ter.tercero.editar`; DEC-219 H-28 A). Quitar un rol sigue con `editar`.
+
 ## Contratos
 Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS, `IContactos` e `IUnidades` (consulta, propietario en una fecha y `RegistrarLecturaAsync`: va en la transacción de quien llama, con su sesión; una lectura menor sin `permitirMenor` devuelve la actual sin cambiar nada; un cambio sube `version`, deja bitácora y publica `ter.unidad.actualizada`). `ITerceros.BuscarPorClavesExternasAsync` (lote, sin bloqueo; para FIN §14). Usa de CAT `IListasPrecio` e `IListasPrecioPorClave`, y de CORE `IMonedasPorClave` (por clave; `ExisteActivaAsync` valida el `monedaId` del PUT de condiciones) e `IPeriodosDeReporte` (fechas de vigencia en la zona de la sucursal). La vista única entrega también la sección de un módulo apagado, con `soloLectura` (D-12).
 

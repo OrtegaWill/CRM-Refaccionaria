@@ -244,7 +244,8 @@ public sealed class AdministrarTerceros(
     RegistroDeCambios registro,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    BuscadorDeDuplicados duplicados)
+    BuscadorDeDuplicados duplicados,
+    IPermisos permisos)
 {
     private static readonly string[] RolesValidos = ["cliente", "proveedor", "prospecto"];
     private readonly LectorDeTerceros _lector = new(sql);
@@ -417,10 +418,18 @@ public sealed class AdministrarTerceros(
             cancelacion);
     }
 
-    public Task<Resultado<TerceroDto>> AgregarRolAsync(SesionActual sesion, Guid id, PeticionDeRol datos, CancellationToken cancelacion)
+    /// <summary>Agrega un rol. El de cliente pide <c>ter.tercero.crear</c>; cualquier otro valor, <c>ter.tercero.editar</c> (DEC-219 H-28 A).</summary>
+    public async Task<Resultado<TerceroDto>> AgregarRolAsync(SesionActual sesion, Guid id, PeticionDeRol datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(datos);
-        return Cambiar(
+        // Antes de leer la ficha: sin permiso no se revela si existe.
+        var exigido = datos.Rol == "cliente" ? PermisosDeTerceros.TerceroCrear : PermisosDeTerceros.TerceroEditar;
+        if (!await permisos.TieneAsync(exigido, cancelacion))
+        {
+            return Resultado.Fallo<TerceroDto>(ErroresTerceros.PermisoDeRolDenegado());
+        }
+
+        return await Cambiar(
             sesion, id, datos.Version, "rol_alta", null,
             async (actual, ct) =>
             {
