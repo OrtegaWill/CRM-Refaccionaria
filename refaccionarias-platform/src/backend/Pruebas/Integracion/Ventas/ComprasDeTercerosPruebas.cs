@@ -36,12 +36,12 @@ public sealed class ComprasDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
         var vieja = await m.VenderAsync([new(p, 1m)], cliente);
         var devuelta = await m.VenderAsync([new(p, 2m)], cliente);
         var cancelada = await m.VenderAsync([new(p, 3m)], cliente);
-        await FechaAsync(m, vieja, "2026-01-10");
-        await FechaAsync(m, devuelta, "2026-02-10");
-        await FechaAsync(m, cancelada, "2026-03-10");
         Assert.True((await m.CancelarAutorizadaAsync(cancelada)).Estado == System.Net.HttpStatusCode.OK);
         var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{devuelta}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
         Assert.True((await m.DevolverAutorizadaAsync(devuelta, [EscenarioCorrecciones.Linea(linea, 2m)])).Estado == System.Net.HttpStatusCode.Created);
+        await FechaAsync(m, vieja, "2026-01-10");
+        await FechaAsync(m, devuelta, "2026-02-10");
+        await FechaAsync(m, cancelada, "2026-03-10");
 
         var r = await ContratoAsync(m, c => c.UltimasComprasAsync(Propio, [Guid.Parse(cliente), Guid.NewGuid()], CancellationToken.None));
 
@@ -62,14 +62,14 @@ public sealed class ComprasDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
         var enDolares = await m.VenderAsync([new(p, 1m)], cliente);
         var cancelada = await m.VenderAsync([new(p, 1m)], cliente);
         var despues = await m.VenderAsync([new(p, 1m)], cliente);
+        Assert.True((await m.CancelarAutorizadaAsync(cancelada)).Estado == System.Net.HttpStatusCode.OK);
         await FechaAsync(m, antes, "2026-04-09");
         await FechaAsync(m, primero, "2026-04-10");
         await FechaAsync(m, ultimo, "2026-04-30");
         await FechaAsync(m, enDolares, "2026-04-15");
         await FechaAsync(m, cancelada, "2026-04-20");
         await FechaAsync(m, despues, "2026-05-01");
-        await m.E.EjecutarAsync($"UPDATE ven_documento SET moneda = 'USD' WHERE id = UUID_TO_BIN('{enDolares}')");
-        Assert.True((await m.CancelarAutorizadaAsync(cancelada)).Estado == System.Net.HttpStatusCode.OK);
+        await m.E.EjecutarAsync($"UPDATE ven_documento SET moneda = 'EUR' WHERE id = UUID_TO_BIN('{enDolares}')");
 
         var r = await ContratoAsync(m, c => c.ComprasEnPeriodoAsync(Propio, [Guid.Parse(cliente)], new DateOnly(2026, 4, 10), new DateOnly(2026, 4, 30), CancellationToken.None));
 
@@ -77,8 +77,8 @@ public sealed class ComprasDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(3, res.Compras);
         var monedas = res.Totales.ToDictionary(t => t.Moneda, t => t.Total);
         Assert.Equal(2, monedas.Count);
-        Assert.Equal(100m, monedas["USD"]);
-        Assert.Equal(300m, monedas.Single(x => x.Key != "USD").Value);
+        Assert.Equal(100m, monedas["EUR"]);
+        Assert.Equal(300m, monedas["USD"]);
         Assert.Empty(await ContratoAsync(m, c => c.ComprasEnPeriodoAsync(Propio, [Guid.Parse(cliente)], new DateOnly(2026, 4, 30), new DateOnly(2026, 4, 10), CancellationToken.None)));
     }
 
@@ -97,13 +97,13 @@ public sealed class ComprasDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
         // 0 y 1 compraron el mismo día (empate: manda el identificador); 2 hace justo 30 días; 3 hace 29 (reciente); 4 compró hace 60 pero su compra reciente fue cancelada.
         var docs = new[] { await m.VenderAsync([new(p, 1m)], clientes[0]), await m.VenderAsync([new(p, 1m)], clientes[1]), await m.VenderAsync([new(p, 1m)], clientes[2]),
             await m.VenderAsync([new(p, 1m)], clientes[3]), await m.VenderAsync([new(p, 1m)], clientes[4]), await m.VenderAsync([new(p, 1m)], clientes[4]) };
+        Assert.True((await m.CancelarAutorizadaAsync(docs[5])).Estado == System.Net.HttpStatusCode.OK);
         await FechaAsync(m, docs[0], "2026-04-01");
         await FechaAsync(m, docs[1], "2026-04-01");
         await FechaAsync(m, docs[2], "2026-05-31");
         await FechaAsync(m, docs[3], "2026-06-01");
         await FechaAsync(m, docs[4], "2026-05-01");
         await FechaAsync(m, docs[5], "2026-06-20");
-        Assert.True((await m.CancelarAutorizadaAsync(docs[5])).Estado == System.Net.HttpStatusCode.OK);
 
         var todos = await ContratoAsync(m, c => c.SinCompraAsync(Propio, hoy, 30, 0, 50, CancellationToken.None));
         var conteo = await ContratoAsync(m, c => c.SinCompraAsync(Propio, hoy, 30, 0, 0, CancellationToken.None));
