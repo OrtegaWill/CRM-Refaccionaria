@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CORE |
 | Entrega | V1-c |
-| Estado | **Aprobada** (DEC-238, con las recomendaciones de la hoja de dudas V1-c; SC-031). Amplía SPEC-CORE-002 §5 «Avisos». El plazo de purga queda «pendiente de dato» (§12) |
+| Estado | **Aprobada** (DEC-238, con las recomendaciones de la hoja de dudas V1-c; SC-031; notas técnicas T-01 a T-04 por SC-035). Amplía SPEC-CORE-002 §5 «Avisos». El plazo de purga queda «pendiente de dato» (§12) |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002 |
 | Decisiones | DEC-209 (D17), DEC-204, DEC-238 |
 
@@ -32,7 +32,7 @@ El núcleo no conoce el giro: el aviso es genérico (tipo, título, mensaje, enl
 
 ## 4. Entidades y modelo de datos
 
-`core_aviso` ya existe como tabla (`core/0005`, sin rutas ni contrato). Antes de programar se revisan sus columnas contra esta sección y se migra con la siguiente numeración libre.
+`core_aviso` no existe todavía (`core/0005` la dejó para E2; `catalogo-tablas.md`: «planeado»): la migración nueva de CORE (siguiente número libre al integrar) **crea** `core_aviso` y `core_aviso_lectura` con las columnas de esta sección (SC-035, T-01).
 
 | Columna | Tipo y nota |
 |---|---|
@@ -40,7 +40,7 @@ El núcleo no conoce el giro: el aviso es genérico (tipo, título, mensaje, enl
 | `tipo` | Código del módulo y asunto, por ejemplo `crm.tarea.vencida` (opaco para CORE) |
 | `titulo` (≤ 120), `mensaje` (≤ 500) | Texto ya redactado por el módulo |
 | `destino_usuario_id` | NULL si va a un rol; un aviso va a un usuario o a un rol de una sucursal, no a varios usuarios sueltos |
-| `destino_rol` | NULL si va a un usuario; exactamente uno de los dos (CHECK) |
+| `destino_rol_id` | FK a `core_rol`; NULL si va a un usuario; exactamente uno de los dos (CHECK). Se usa el id del rol, no su nombre, que el cliente puede renombrar (SC-035, T-02) |
 | `enlace_tipo`, `enlace_id` | Opcional; el módulo de origen sabe abrirlo. Opaco para CORE |
 | `clave_unica` | `VARCHAR(160)`, evita duplicar el mismo aviso; única por empresa (los nulos no chocan) |
 | `severidad` | `info`, `atencion`, `critica`; la crítica no se oculta con «leer todos» |
@@ -48,7 +48,7 @@ El núcleo no conoce el giro: el aviso es genérico (tipo, título, mensaje, enl
 
 Lectura por persona: `core_aviso_lectura` (`aviso_id`, `usuario_id`, `leido_en`), porque un aviso a un rol lo lee cada usuario por separado. Solo inserta. Un aviso a usuario, igual, para un solo camino.
 
-Privilegios: `core_aviso` `Leer | Insertar`; `core_aviso_lectura` `Leer | Insertar`; el borrado por purga lo hace solo una cuenta de mantenimiento con `Borrar` únicamente sobre avisos (SPEC-CORE-002 §9).
+Privilegios: `core_aviso` `Leer | Insertar | Borrar`; `core_aviso_lectura` `Leer | Insertar | Borrar`, dentro de la cuenta de CORE (los privilegios se declaran por módulo). `Borrar` lo usa solo `PurgarAvisos`; una prueba de arquitectura admite `DELETE FROM core_aviso` únicamente en ese archivo (SC-035, T-04; SPEC-CORE-002 §9).
 
 ## 5. Contratos
 
@@ -67,12 +67,12 @@ Elemento: `{ id, tipo, titulo, mensaje, severidad, creadoEn, leido, enlace: { ti
 
 ```csharp
 record PublicarAviso(Guid EmpresaId, Guid SucursalId, string Tipo, string Titulo, string Mensaje,
-    Guid? UsuarioId, string? Rol, string? Severidad, string? EnlaceTipo, Guid? EnlaceId,
+    Guid? UsuarioId, Guid? RolId, string? Severidad, string? EnlaceTipo, Guid? EnlaceId,
     string? ClaveUnica, DateTimeOffset? VenceEn);
 interface IAvisos { Task PublicarAsync(PublicarAviso aviso, CancellationToken ct); }
 ```
 
-Recibe empresa y sucursal como datos (también lo llama la tarea programada, sin sesión). Publicar con la misma `ClaveUnica` es un éxito sin efecto (idempotencia). Publica en la misma transacción que el hecho que lo causa cuando existe una (regla 11); si el módulo origen está fuera de una transacción, usa la clave única.
+Recibe empresa y sucursal como datos (también lo llama la tarea programada, sin sesión). Publicar con la misma `ClaveUnica` es un éxito sin efecto (idempotencia). Publica en la misma transacción que el hecho que lo causa cuando existe una (regla 11); si el módulo origen está fuera de una transacción, usa la clave única. `RolId` es el id de `core_rol`; el módulo que avisa a un rol semilla usa su id fijo, publicado en `Core.Contratos` (SC-035, T-02).
 
 **Errores:** 404 `core.no_existe` (aviso ajeno o inexistente, sin revelar); 422 `core.datos_invalidos` en la publicación (destino ausente o doble, texto largo).
 
@@ -96,7 +96,7 @@ Recibe empresa y sucursal como datos (también lo llama la tarea programada, sin
 ## 8. Excepciones y recuperación
 
 - Repetición del hecho de origen: `clave_unica` evita el aviso doble.
-- Falla de la inserción del aviso: no deshace la operación de negocio que avisa: la operación manda y el aviso se reintenta; queda en el registro de la tarea o la bitácora y se reintenta cuando el aviso nace de una tarea programada.
+- Falla de la inserción del aviso (SC-035, T-03): (a) **en una operación de usuario**, el aviso se inserta en la transacción del que llama (como `IBitacora`); sus validaciones son errores de programación del módulo emisor, se prueban y no se capturan; (b) **desde una tarea programada**, cada aviso va en su propia transacción con `clave_unica` y se reintenta en la siguiente vuelta; la falla queda en el resultado de la tarea y no deshace el hecho que avisa.
 - Concurrencia al marcar leído: la inserción de lectura es idempotente (clave `aviso_id`, `usuario_id`).
 - Volumen: la lista pagina; índice por `empresa_id, destino_usuario_id, creado_en`.
 
@@ -120,7 +120,7 @@ Recibe empresa y sucursal como datos (también lo llama la tarea programada, sin
 ## 11. Plan técnico
 
 - **Entidades:** `Aviso`, `LecturaDeAviso`. **Contrato:** `Core.Contratos.IAvisos`. **Casos de uso:** `PublicarAviso`, `ListarAvisos`, `ResumenDeAvisos`, `MarcarLeido`, `PurgarAvisos`. **Rutas:** grupo `Avisos` (DEC-067).
-- **Migración:** `core/00nn` (siguiente libre) que ajusta `core_aviso` y crea `core_aviso_lectura`; archivo compartido: un solo programador.
+- **Migración:** `core/00nn` (siguiente libre al integrar) que **crea** `core_aviso` y `core_aviso_lectura` (SC-035, T-01); archivo compartido: un solo programador.
 - **Interfaz:** campana con contador en el encabezado, bandeja y marcado; sin tipos de aviso propios en CORE.
 - **Archivos de otros módulos:** CRM (SPEC-CRM-002 §6.7) consume `IAvisos`; los demás módulos lo adoptan con su propia especificación, no en esta.
 - **Orden:** 1) migración y contrato; 2) rutas de lectura; 3) interfaz; 4) purga; 5) primer consumidor (CRM).

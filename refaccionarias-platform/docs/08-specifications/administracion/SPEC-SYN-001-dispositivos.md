@@ -17,7 +17,7 @@ Que solo los equipos autorizados operen y que cada operación deje listo su even
 
 Incluye: Registro de terminales y tipos; activación local por código con par de claves generado en la PC (ADR-016); prueba de posesión con desafío firmado al iniciar y al renovar la sesión; validación del estado de la PC en cada petición; suspensión, reactivación y revocación; comando del servidor para activar la primera PC; registro del dispositivo en cada operación; indicador de conexión; escritura de la bandeja de salida.
 
-No incluye: Envío, recepción, cola de revisión, distribución, monitoreo y consola central (V1); operación sin servidor de sucursal (V2).
+No incluye: Envío, recepción, cola de revisión, distribución, monitoreo y consola central (V1); operación sin servidor de sucursal (V2); modo emergencia contra el central (V2; SPEC-SYN-005, ADR-015).
 
 ## 3. Requisitos, reglas e historias
 
@@ -121,6 +121,8 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 2. ~~Retención de eventos mientras no exista el central~~ **Resuelta (DEC-139, sustituye a DEC-096):** lo no enviado nunca se purga.
 
 **Cambio incorporado (SC-010, ADR-016) el 2026-11-30:** la credencial de la terminal es un par de claves con prueba de posesión (§2, §5 a §9 y §11).
+
+**Nota (SC-036; DEC-243, ADR-015, SC-009 §3):** el comportamiento de E1 de esta especificación no cambia. Los dos requisitos que SC-009 §3 anunció quedan así: (a) que el central conozca las PCs enroladas y sus revocaciones lo da la réplica de la clave pública y del estado de la PC (ADR-016, SPEC-SYN-002); (b) en emergencia no se reconoce el token de la sucursal: el central emite uno propio de 10 horas, atado a la PC, contra la credencial de emergencia del usuario (ADR-015 punto 6; SPEC-SYN-005). Nada de esto se programa en SYN-01 a E1.
 
 ## 13. Aprobación
 

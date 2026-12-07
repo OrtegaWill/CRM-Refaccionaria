@@ -4,9 +4,9 @@
 |---|---|
 | Módulo | CRM |
 | Entrega | V1-c |
-| Estado | **Aprobada** (DEC-238, con las recomendaciones de la hoja de dudas V1-c; SC-031). Los datos del negocio quedan «pendiente de dato» (§12) |
+| Estado | **Aprobada** (DEC-238, con las recomendaciones de la hoja de dudas V1-c; SC-031; visibilidad del asesor y notas técnicas T-05 a T-10 por SC-035, DEC-243). Los datos del negocio quedan «pendiente de dato» (§12) |
 | Depende de | SPEC-TER-001, SPEC-CRM-001, SPEC-CORE-003 (avisos); opcionales: SPEC-VEN-002, SPEC-TAL-005 |
-| Decisiones | DEC-043, DEC-209 (D17, D19), DEC-204, DEC-238 |
+| Decisiones | DEC-043, DEC-209 (D17, D19), DEC-204, DEC-238, DEC-243 |
 
 ## 1. Objetivo
 
@@ -53,8 +53,8 @@ Tablas del catálogo (`05-data-model/catalogo-tablas.md`): `crm_etapa`, `crm_opo
 | `crm_segmento` | `id`, `empresa_id`, `nombre`, `criterios` (JSON con esquema versionado), `creado_por`, comunes | Guarda criterios, no resultados |
 
 - CHECK: `estado = 'perdida'` exige `motivo_cierre_id` (BR-CRM-003); `probabilidad` entre 0 y 100; `monto_estimado >= 0`.
-- Motivos de pérdida: catálogo `core_motivo` (ya existe en CORE) con tipo `crm.oportunidad.perdida`; CRM no crea otra tabla de motivos.
-- La conversión de prospecto agrega el rol `cliente` por el contrato de TER (`ITerceros`, ampliado: ver §5) y no crea otro tercero.
+- Motivos de pérdida: catálogo `core_motivo` (ya existe en CORE) con tipo `crm.oportunidad.perdida`; CRM no crea otra tabla de motivos. El tipo se declara desde CRM con `IDeclaraTiposDeMotivo` (como lo hace INV), sin migración de CORE; los motivos los captura el cliente (SC-035, T-10).
+- La conversión de prospecto agrega el rol `cliente` por el contrato de TER (`IRolesDeTercero`, nuevo: ver §5) y no crea otro tercero.
 - Privilegios de la cuenta de operar: `crm_oportunidad_historial` solo `Leer | Insertar`; las demás sin `Borrar`.
 
 ## 5. Contratos
@@ -68,16 +68,16 @@ Base `/api/v1/crm`; convenciones de `catalogo-api.md` §1. Toda escritura con id
 | Oportunidades | `POST`, `GET`, `GET/PUT /oportunidades/{id}` | `crm.oportunidad.administrar` |
 | Avanzar etapa | `POST /oportunidades/{id}/avanzar` | Igual |
 | Ganar y perder | `POST /oportunidades/{id}/ganar`, `/perder` (motivo obligatorio) | Igual |
-| Embudo | `GET /embudo` (oportunidades por etapa); `GET/POST/PUT /etapas` | Consulta: `crm.oportunidad.administrar` o `consultar_todas`; etapas: Administrador de empresa |
+| Embudo | `GET /embudo` (oportunidades por etapa); `GET/POST/PUT /etapas` | Consulta: `crm.oportunidad.administrar` o `consultar_todas`; etapas: `crm.etapa.administrar` (solo Administrador de empresa; SC-035, T-07) |
 | Segmentos | `POST/GET/PUT /segmentos`; `GET /segmentos/{id}/terceros` | `crm.oportunidad.administrar` |
 | Indicadores | `GET /indicadores` (se amplía con `oportunidadesPorEtapa` y `clientesSinCompra`) | `crm.actividad.consultar_todas` |
 
 **Errores** (nuevos): 422 `crm.oportunidad.motivo_requerido`; 409 `crm.oportunidad.transicion_invalida`; 409 `core.version_obsoleta`; 422 `crm.prospecto.ya_es_cliente`; 422 `crm.etapa.en_uso` (desactivar una con oportunidades abiertas); 422 `crm.segmento.criterio_no_valido`.
 
 **Contratos internos que usa (todos nuevos; el plan técnico de la iteración los confirma)**
-- `Terceros.Contratos.IRolesDeTercero`: agregar el rol `prospecto` o `cliente` a un tercero y consultar roles. Lo implementa TER. Así CRM no toca tablas de TER (regla 3 y BR-CRM-001).
+- `Terceros.Contratos.IRolesDeTercero`: agregar el rol `prospecto` o `cliente` a un tercero y consultar roles. Lo implementa TER. Así CRM no toca tablas de TER (regla 3 y BR-CRM-001). Forma (SC-035, T-05): `RegistrarProspectoAsync(empresa, datosMinimos)` → `Registrado(id)` o `Duplicado(id)` (la detección de duplicado BR-TER-001 es de TER); `AgregarRolAsync(empresa, tercero, rol)`, idempotente; `RolesAsync`. Corre en la transacción del que llama; la bitácora del alta es de TER.
 - `Terceros.Contratos.ICriteriosDeSegmento`: lista de terceros por criterios propios de TER (clasificación, zona, roles, unidades), con paginación. Lo implementa TER.
-- Criterios que dependen de compras (volumen, última compra, clientes sin compra) llegan por el puerto `IDocumentosPorSeguir` ampliado o por uno hermano de TER, **no** por una referencia de CRM a VEN: el puerto vive en TER y lo implementa VEN.
+- Criterios que dependen de compras (volumen, última compra, clientes sin compra) llegan por el puerto hermano `Terceros.Contratos.IComprasDeTerceros` (SC-035, T-06), **no** por una referencia de CRM a VEN: el puerto vive en TER y lo implementa VEN. «Compra» = documento de venta confirmado y no cancelado, por su fecha de confirmación en el día local de la sucursal; una devolución no la borra.
 - `Core.Contratos.IAvisos` (SPEC-CORE-003) para publicar avisos; `IUsuariosConPermiso`, `IParametros`, `IBitacora`, `IEventos`, `ITareasProgramadas`, que ya existen.
 
 ## 6. Flujos
@@ -89,7 +89,7 @@ Base `/api/v1/crm`; convenciones de `catalogo-api.md` §1. Toda escritura con id
 5. **Embudo.** Suma de `monto_estimado` por etapa y por moneda y conteo, sin convertir monedas: los totales van por moneda y no se inventa tipo de cambio. Se muestran el monto estimado y, aparte, el ponderado por `probabilidad`, rotulado como estimación.
 6. **Segmento.** Guarda criterios; la lista se calcula al consultar, con el volumen por página. Criterios admitidos: clasificación, zona, roles, unidades y compras en un periodo; sin etiquetas libres. «Cliente sin compra» es un tercero con rol `cliente` sin venta confirmada en N días, y N lo captura el usuario al consultar (sin valor fijo). Un segmento no envía nada (V2).
 7. **Recordatorios por bandeja.** La tarea programada `crm.tareas.revisar` de SPEC-CRM-001 publica además un aviso (`IAvisos`) al responsable al vencer o estar por vencer una tarea u oportunidad con fecha esperada, por tarea y fecha (reutiliza `vencida_avisada_para`): un aviso una vez al estar por vencer (según `crm.recordatorio_dias`, SPEC-CRM-001) y otro una vez al vencer.
-8. **Eventos del taller (V1, DEC-209 D19).** Con la entrega de eventos a módulos de la misma sucursal (SPEC-SYN-002 T4) disponible, CRM crea una tarea automática al escuchar `tal.orden.rechazada`, `tal.recomendacion.registrada` o `tal.orden.entregada`, si el parámetro de ese evento está encendido; reglas de idempotencia (`origen_clave` = id del evento), orden y no resucitar, las de SPEC-CRM-001 §7. Sin esa entrega, esta parte no se programa hasta que exista el mecanismo (cursor por módulo).
+8. **Eventos del taller (V1, DEC-209 D19).** Con la entrega de eventos a módulos de la misma sucursal (SPEC-SYN-002 T4) disponible, CRM crea una tarea automática al escuchar `tal.orden.rechazada`, `tal.recomendacion.registrada` o `tal.orden.entregada`, si el parámetro de ese evento está encendido; reglas de idempotencia (`origen_clave` = id del evento), orden y no resucitar, las de SPEC-CRM-001 §7. Sin esa entrega, esta parte no se programa hasta que exista el mecanismo (cursor por módulo). Queda fuera de la ola V1-c (iteración CR6); los eventos de taller los declara la especificación de taller; el coordinador decide cuándo se programa la entrega (SC-035, T-08).
 9. **Próximo servicio (FR-CRM-007).** Al escuchar `tal.servicio.proximo_vencer` (evento que define la especificación de taller V1 para FR-TAL-049; CRM solo escucha) crea tarea de seguimiento y aviso al asesor. CRM no consulta unidades ni órdenes: recibe en el evento el tercero, la unidad (texto copiado) y la fecha.
 
 ## 7. Validaciones
@@ -114,8 +114,9 @@ Base `/api/v1/crm`; convenciones de `catalogo-api.md` §1. Toda escritura con id
 
 ## 9. Seguridad
 
-- Permisos de `permisos.md` §3.4: `crm.oportunidad.administrar` (Gerente, Supervisor; parcial Vendedor y Asesor de servicio; el asesor solo lo que nace del taller) y `crm.actividad.consultar_todas` para indicadores y vista del equipo. No se declaran permisos nuevos porque las etapas las administra el Administrador de empresa.
-- Un vendedor ve las oportunidades y prospectos que tiene a cargo; supervisor y gerente, los de la sucursal; el asesor de servicio, solo lo que nace del taller. Ajena: 404.
+- Permisos de `permisos.md` §3.4: `crm.oportunidad.administrar` (Gerente, Supervisor; parcial Vendedor y Asesor de servicio) y `crm.actividad.consultar_todas` para indicadores y vista del equipo. Las etapas se administran con `crm.etapa.administrar`, que solo trae el Administrador de empresa (SC-035, T-07: el servidor autoriza por permiso, no por rol).
+- Un vendedor ve las oportunidades y prospectos que tiene a cargo; supervisor y gerente, los de la sucursal; el asesor de servicio, lo que tiene a cargo, como el vendedor; «lo que nace del taller» se le agrega al llegar CR6, con una columna de origen opaca (SC-035, DEC-243 punto 6). Ajena: 404.
+- «A cargo» (SC-035, T-09): oportunidad con `responsable_id` = usuario de la sesión, salvo quien tenga `crm.actividad.consultar_todas` (ve la sucursal); prospecto con una oportunidad o tarea a cargo del usuario, o que él registró.
 - Aislamiento: empresa y sucursal de la sesión (BR-CORE-001, 002); las etapas y segmentos son de empresa, las oportunidades de sucursal.
 - Bitácora (BR-CORE-003): conversión, ganar, perder, alta y cambio de etapas, cambio de criterios de un segmento.
 - Datos personales de prospectos: sin datos reales en pruebas ni repositorio; en V1 solo el aviso de privacidad vigente de la empresa; el consentimiento por canal se registra cuando exista canal externo (V2).
@@ -133,9 +134,9 @@ Base `/api/v1/crm`; convenciones de `catalogo-api.md` §1. Toda escritura con id
 ## 11. Plan técnico
 
 - **Entidades:** `Prospecto`, `Etapa`, `Oportunidad`, `Segmento`. **Módulo:** `Crm.Contratos`, `Crm.Aplicacion`, `Crm.Api`; sin referencia a ningún módulo de negocio salvo TER.
-- **Migraciones:** `database/migrations/crm/0002_embudo_y_segmentos.sql` (número libre al programar) y la de `core_motivo` semilla. Compartida con CORE: coordinar la reserva (regla de exclusividad 6).
+- **Migraciones:** `database/migrations/crm/0002_embudo_y_segmentos.sql` (número libre al programar). Sin migración de CORE para motivos: el tipo se declara con `IDeclaraTiposDeMotivo` (SC-035, T-10).
 - **Eventos publicados:** `crm.prospecto.registrado`, `crm.prospecto.convertido`, `crm.oportunidad.creada`, `.avanzada`, `.ganada`, `.perdida`, `crm.segmento.guardado`.
-- **Ampliaciones a otros módulos** (iteraciones con reserva propia): TER (`IRolesDeTercero`, `ICriteriosDeSegmento`); CORE (SPEC-CORE-003); `syn` (tipo de PC) como en CRM-001.
+- **Ampliaciones a otros módulos** (iteraciones con reserva propia): TER (`IRolesDeTercero`, `ICriteriosDeSegmento`, `IComprasDeTerceros`, este último implementado por VEN); CORE (SPEC-CORE-003); `syn` (tipo de PC) como en CRM-001.
 - **Interfaz:** lista y ficha de prospecto, tablero de embudo, ficha de oportunidad, editor de segmentos, campana de avisos (SPEC-CORE-003). Según `diseno-interfaz.md`, con teclado completo.
 - **Orden:** 1) etapas y motivos; 2) prospectos y conversión; 3) oportunidades; 4) embudo e indicadores; 5) segmentos; 6) avisos de recordatorio; 7) tareas por eventos del taller (si existe la entrega de eventos).
 - **Clasificación:** compleja (reglas, transacciones, concurrencia, contratos entre módulos).

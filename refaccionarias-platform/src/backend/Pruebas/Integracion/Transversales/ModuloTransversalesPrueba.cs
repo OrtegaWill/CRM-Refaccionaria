@@ -169,8 +169,9 @@ internal static class EscenarioTransversal
         PermisosDeCore.BitacoraConsultar, PermisosDeCore.ParametroEditar, PermisosDeCore.FolioAdministrar, PermisosDeCore.ModuloHabilitar, PermisosDeCore.RespaldoConsultar,
 
         // Desde IT-023 el rol semilla trae también los permisos de los demás módulos registrados: quien lo copia o lo asigna los necesita
-        // (control de escalada, DEC-091). Salen de las declaraciones de los módulos del producto, no de una lista a mano.
-        .. PermisosDeLaSemilla.Where(p => !p.StartsWith("core.", StringComparison.Ordinal) && !p.StartsWith("syn.", StringComparison.Ordinal)),
+        // (control de escalada, DEC-091). Salen de las declaraciones de los módulos del producto, no de una lista a mano. Los de SYN también,
+        // salvo administrar PC, que las pruebas nombran aparte (IT-406 agregó cuatro syn.* al rol semilla, D-01).
+        .. PermisosDeLaSemilla.Where(p => !p.StartsWith("core.", StringComparison.Ordinal) && p != Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar),
     ];
 
     public static Task<EscenarioDeSesion> CrearAsync(

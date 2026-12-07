@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29
 
-Los trece primeros ADR están en estado **Aceptado** desde el 2026-11-30 (DEC-059). ADR-014 está **Aceptado** desde el 2026-11-30 (DEC-066). Un ADR aceptado no se edita: se reemplaza con uno nuevo que lo cita (`10-sdd/control-cambios.md`).
+Los trece primeros ADR están en estado **Aceptado** desde el 2026-11-30 (DEC-059). ADR-014 está **Aceptado** desde el 2026-11-30 (DEC-066). ADR-015 está **Aceptado** desde el 2026-12-06 (Ortega, DEC-243; SC-035). Un ADR aceptado no se edita: se reemplaza con uno nuevo que lo cita (`10-sdd/control-cambios.md`).
 
 | ADR | Decisión | Depende de la decisión |
 |---|---|---|
@@ -20,5 +20,6 @@ Los trece primeros ADR están en estado **Aceptado** desde el 2026-11-30 (DEC-05
 | [ADR-012](ADR-012-offline-nivel-1.md) | Operación sin conexión de nivel 1; la terminal no guarda datos de negocio | DEC-038 |
 | [ADR-013](ADR-013-localizacion-fiscal.md) | Lo fiscal como módulo de localización con adaptador de PAC | — |
 | [ADR-014](ADR-014-acceso-datos-migraciones.md) | Acceso a datos y migraciones: ORM y proveedor, contextos y transacción, identificador en 16 bytes, migraciones de todos los módulos, arranque sin migrar, serie de MySQL | DEC-061, DEC-062, DEC-066 |
+| [ADR-015](ADR-015-modo-emergencia-central.md) | Modo emergencia: con el servidor de la sucursal caído y con internet, se vende de contado contra el central, con un solo escritor a la vez y conciliación al volver. Sustituye en ADR-012 solo la frase que dejaba el modo emergencia fuera del producto | DEC-093, DEC-243 |
 | [ADR-016](ADR-016-terminal-con-par-de-claves.md) | Terminal autorizada por par de claves, con validación continua | DEC-094, DEC-095 |
 | [ADR-017](ADR-017-historia-de-e1-por-linea-base.md) | La historia de E1 sube al central por línea base, no por eventos; complementa ADR-009 | DEC-241 |

@@ -15,6 +15,7 @@ import {
 } from '@nucleo/taller';
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { CAMPOS_RECEPCION } from './etiquetas';
+import { puntosActivos } from './recepcion-datos';
 import { PERMISOS_TAL } from './permisos';
 
 const TIPOS: readonly { valor: TipoRespuesta; etiqueta: string }[] = [
@@ -67,7 +68,7 @@ interface Borrador {
                 <li>
                   {{ l.nombre }} · {{ l.momento === 'ingreso' ? 'Ingreso' : 'Calidad' }} ·
                   {{ tipoDe(l.tipoUnidadId) }} · {{ l.activa ? 'Activa' : 'Inactiva' }} ·
-                  {{ l.puntos.length }} punto(s)
+                  {{ puntosActivos(l).length }} punto(s)
                   <button uiBoton type="button" data-editar-lista (click)="editar(l)">
                     Editar
                   </button>
@@ -281,6 +282,8 @@ export class Configuracion {
     void this.terceros.listarTiposDeUnidad().then((r) => r.ok && this.tipos.set(r.valor.datos));
   }
 
+  protected readonly puntosActivos = puntosActivos;
+
   protected tipoDe(id: string | null): string {
     return id ? (this.tipos().find((t) => t.id === id)?.nombre ?? 'Un tipo') : 'Todos los tipos';
   }
@@ -313,7 +316,7 @@ export class Configuracion {
       momento: l.momento,
       tipoUnidadId: l.tipoUnidadId ?? '',
       activa: l.activa,
-      puntos: l.puntos.map((p) => ({ ...p })),
+      puntos: puntosActivos(l).map((p) => ({ ...p })),
     });
   }
   private abrirEdicion(b: Borrador): void {

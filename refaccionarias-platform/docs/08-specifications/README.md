@@ -30,6 +30,9 @@ Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo co
 | [SPEC-CRM-002](crm/SPEC-CRM-002-embudo-prospectos-segmentacion.md) **(Aprobada, DEC-238)** | Prospectos, oportunidades, embudo y segmentación | CRM | V1-c | 4 | 21 | SPEC-CORE-003, SPEC-CRM-001, SPEC-TER-001 |
 | [SPEC-INV-003](inventarios/SPEC-INV-003-traspasos-existencia-red.md) **(Aprobada, DEC-239)** | Traspasos entre sucursales y existencia en red | INV | V1-d | 2 | 13 | SPEC-INV-001, SPEC-INV-002, SPEC-SYN-002, SPEC-CORE-002 |
 | [SPEC-REP-002](administracion/SPEC-REP-002-reportes-v1.md) **(Aprobada, DEC-239)** | Reportes de V1: compras, por pagar, antigüedad, taller, CRM, traspasos y consolidado | REP | V1-d | 1 | 8 | SPEC-REP-001, SPEC-INV-003, SPEC-SYN-003 |
+| [SPEC-CAT-002](catalogos/SPEC-CAT-002-precios-sucursal.md) **(Aprobada, DEC-243)** | Precios por sucursal dentro de la política de la empresa | CAT | V2 | 2 | 5 | SPEC-CAT-001, SPEC-CORE-002, SPEC-SYN-002 |
+| [SPEC-VEN-004](ventas/SPEC-VEN-004-consumo-por-unidad-factura-consolidada.md) **(Aprobada, DEC-243)** | Consumo por unidad del cliente y factura consolidada (FIS solo contra el simulador) | VEN, TER, FIS | V2 | 2 | 8 | SPEC-TER-001, SPEC-VEN-001, SPEC-FIN-001, SPEC-FIS-001 |
+| [SPEC-SYN-005](administracion/SPEC-SYN-005-modo-emergencia.md) **(Aprobada, DEC-243)** | Modo emergencia: vender contra el central cuando cae el servidor de la sucursal (ADR-015) | SYN (con VEN, POS, INV, CORE) | V2 | 4 | 18 | SPEC-SYN-001, SPEC-SYN-002, SPEC-SYN-003, SPEC-VEN-001, SPEC-POS-001, SPEC-INV-001 |
 | [SPEC-REP-001](administracion/SPEC-REP-001-reportes-operativos.md) | Reportes operativos e indicadores básicos | REP | E1 (indicadores de taller en E2) | 5 | 21 | SPEC-FIN-001, SPEC-INV-001, SPEC-POS-001, SPEC-TAL-001, SPEC-TAL-004, SPEC-VEN-001 |
 | [SPEC-TAL-001](taller/SPEC-TAL-001-recepcion-orden.md) | Citas, recepción, orden de servicio y expediente | TAL | E2 | 10 | 52 | SPEC-CORE-001, SPEC-CORE-002, SPEC-TER-001 |
 | [SPEC-TAL-002](taller/SPEC-TAL-002-diagnostico-presupuesto-autorizacion.md) | Diagnóstico, presupuesto y autorización | TAL (usa VEN e INV por contrato) | E2 | 6 | 34 | SPEC-CAT-001, SPEC-INV-001, SPEC-TAL-001, SPEC-VEN-001 |
@@ -56,6 +59,8 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 | SPEC-CORE-002 (aprobada) | Metas de respaldo y recuperación (DP-23): no bloquean la construcción; se necesitan antes de liberar |
 
 **V1-d, Aprobadas (DEC-239):** SPEC-INV-003 y SPEC-REP-002, con los datos del negocio «pendiente de dato» (SC-032). El apartado de compras y por pagar de SPEC-REP-002 espera a SPEC-COM-002 y SPEC-FIN-002 (V1-b, aún sin aprobar).
+
+**V2, Aprobadas (DEC-243, SC-035):** SPEC-CAT-002, SPEC-VEN-004 y SPEC-SYN-005, con ADR-015 aceptado; los valores del negocio quedan «pendiente de dato» (§12 de cada una). Lotes y series (FR-INV-018) queda pospuesta (DV2-19 = B) y su borrador sigue en `docs/propuestas/v2/`.
 
 **V1-c, Aprobadas (DEC-238):** SPEC-CORE-003 y SPEC-CRM-002, con los datos del negocio «pendiente de dato» (SC-031).
 

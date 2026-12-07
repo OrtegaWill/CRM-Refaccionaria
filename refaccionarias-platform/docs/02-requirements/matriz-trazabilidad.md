@@ -116,7 +116,7 @@ Demuestra que ninguna capacidad definida en las fuentes se pierde [D-15 §11]. S
 | CAP-143 | Folio provisional offline reconciliable (RN-23) | FR-SYN-013 | V2 |
 | CAP-144 | Monitoreo de sucursales: última conexión, versiones, pendientes, errores; tres estados… | FR-SYN-012 | V1 |
 | CAP-145 | Sincronización inicial al dar de alta una sucursal | FR-SYN-011 | V1 |
-| CAP-146 | Modo emergencia contra servidor central | FR-SYN-014 | FUT |
+| CAP-146 | Modo emergencia contra servidor central | FR-SYN-014 | V2 |
 | CAP-147 | Respaldos automáticos, copias externas cifradas, pruebas de restauración, estado de… | FR-CORE-023 | E1 |
 | CAP-148 | Consolidación de ventas e inventario; reportes consolidados | FR-REP-009, FR-SYN-015 | V1 |
 | CAP-150 | Reportes locales: ventas (día, periodo, caja, vendedor, producto, marca, categoría),… | FR-REP-001, FR-REP-002, FR-REP-003, FR-REP-004, FR-REP-012 | E1 |

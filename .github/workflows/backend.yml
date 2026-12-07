@@ -7,6 +7,14 @@ name: backend
 # Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (IT-007 P1).
 # Para actualizar una: consultar el SHA de la etiqueta con `gh api repos/<acción>/git/ref/tags/<versión>` (si el
 # objeto es de tipo "tag", resolverlo con git/tags/<sha>), comprobar que la acción corre con node24 y cambiar ambos.
+#
+# DEC-242 (IT-413): la solución se compila una vez («compilar») y los demás trabajos descargan el resultado y solo
+# prueban. «contadores» (Arquitectura y las clases que cuentan rutas, permisos, series, módulos, migraciones y
+# cuentas) corre siempre. De integración, cada pull request corre solo los grupos de los módulos que toca y de los
+# que dependen de ellos; Core, Compartido, Anfitrion, la solución, .github, el instalador y lo que no se reconoce
+# corren todos (docs/herramientas/grupos-ci.py, probado con probar-grupos-ci.sh). La suite completa corre de noche
+# y a mano (workflow_dispatch, con módulo opcional); el push a main corre compilación, Arquitectura y contadores.
+# Revertir: restaurar este archivo desde el commit a004d30c (matriz fija de 14 grupos, cada uno compila).
 
 on:
   pull_request:
@@ -17,23 +25,31 @@ on:
       - 'refaccionarias-platform/src/backend/**'
       - 'refaccionarias-platform/database/**'
       - '.github/workflows/backend.yml'
+      - 'docs/herramientas/grupos-ci.py'
   push:
     branches: [main]
     paths:
       - 'refaccionarias-platform/src/backend/**'
       - 'refaccionarias-platform/database/**'
       - '.github/workflows/backend.yml'
+      - 'docs/herramientas/grupos-ci.py'
   # IT-169 (lista de liberación 2.4 y 2.5): una corrida diaria de todo el servidor, incluido Windows.
-  # 17 8 UTC son las 2:17 a.m. de Monterrey.
+  # 17 8 UTC son las 2:17 a.m. de Monterrey. DEC-242: es la suite completa de cierre sobre main.
   schedule:
     - cron: '17 8 * * *'
   workflow_dispatch:
+    inputs:
+      modulo:
+        description: "Vacío o «todos»: suite completa. Un módulo (Compras, ven) o un grupo («caja»): ese y los que dependen de él"
+        required: false
+        default: ""
+        type: string
 
 permissions:
   contents: read
 
 # IT-169: el grupo incluye el tipo de evento; así, la corrida programada no la cancela un push a main ni al revés.
-# Las corridas de pull request y de push siguen cancelándose entre sí; la programada y la manual no se cancelan.
+# Las corridas de pull request y de push se cancelan entre sí (DEC-242 punto 3); la programada y la manual no se cancelan.
 concurrency:
   group: backend-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
@@ -42,10 +58,51 @@ env:
   DOTNET_NOLOGO: true
   DOTNET_CLI_TELEMETRY_OPTOUT: true
   RAIZ: refaccionarias-platform/src/backend
+  COMPILADO: servidor-compilado
 
 jobs:
-  construir-y-probar:
-    name: "Servidor: compilar, analizar y probar"
+  seleccion:
+    name: "Servidor: elegir grupos de integración"
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read   # lista de archivos del pull request
+    outputs:
+      grupos: ${{ steps.elegir.outputs.grupos }}
+      resumen: ${{ steps.elegir.outputs.resumen }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Elegir grupos
+        id: elegir
+        env:
+          EVENTO: ${{ github.event_name }}
+          PR: ${{ github.event.pull_request.number }}
+          MODULO: ${{ inputs.modulo }}
+          REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          G=docs/herramientas/grupos-ci.py
+          A="$RUNNER_TEMP/archivos.txt"
+          case "$EVENTO" in
+            pull_request)
+              # Archivos del pull request (también el nombre anterior de los renombrados). Si la lista no se puede
+              # leer, viene vacía o llega al tope de la API (3000), corren todos los grupos.
+              if gh api --paginate "repos/$REPO/pulls/$PR/files?per_page=100" --jq '.[] | .filename, (.previous_filename // empty)' > "$A" \
+                 && [ -s "$A" ] && [ "$(wc -l < "$A")" -lt 3000 ]; then
+                python3 "$G" --archivos "$A" --salida-github
+              else
+                echo "::warning::No se pudo leer la lista de archivos del pull request: corren todos los grupos"
+                python3 "$G" --todos --salida-github
+              fi ;;
+            push) python3 "$G" --ninguno --salida-github ;;
+            workflow_dispatch) python3 "$G" --modulo "$MODULO" --salida-github ;;
+            *) python3 "$G" --todos --salida-github ;;
+          esac
+          grep '^resumen=' "$GITHUB_OUTPUT" | cut -d= -f2- >> "$GITHUB_STEP_SUMMARY"
+
+  compilar:
+    name: "Servidor: compilar una vez (Release)"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -55,6 +112,41 @@ jobs:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Restaurar paquetes
         run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release --no-restore -warnaserror
+      - name: Empaquetar bin y obj
+        # tar conserva permisos y rutas; el artefacto va sin volver a comprimir.
+        run: |
+          find "$RAIZ" -type d \( -name bin -o -name obj \) -prune -print0 \
+            | tar --null -T - --zstd -cf "$RUNNER_TEMP/$COMPILADO.tar.zst"
+          ls -lh "$RUNNER_TEMP/$COMPILADO.tar.zst"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.COMPILADO }}
+          path: ${{ runner.temp }}/${{ env.COMPILADO }}.tar.zst
+          retention-days: 3
+          compression-level: 0
+          if-no-files-found: error
+
+  construir-y-probar:
+    # Conserva su nombre (lo leen ver-pr.sh y quien revisa); la compilación la hace «compilar».
+    name: "Servidor: compilar, analizar y probar"
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Restaurar paquetes
+        run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.COMPILADO }}
+          path: ${{ runner.temp }}
+      - name: Extraer lo compilado
+        run: tar --zstd -xf "$RUNNER_TEMP/$COMPILADO.tar.zst"
       - name: Probar el guion de vulnerabilidades con salidas simuladas
         run: ${{ env.RAIZ }}/herramientas-ci/probar-vulnerabilidades.sh
       - name: Paquetes con vulnerabilidades conocidas (directos y transitivos)
@@ -65,59 +157,66 @@ jobs:
           python3 ${{ env.RAIZ }}/herramientas-ci/revisar-vulnerabilidades.py "$RUNNER_TEMP/vulnerabilidades.json"
       - name: Análisis estático (estilo y formato)
         run: dotnet format ${{ env.RAIZ }}/Plataforma.sln --verify-no-changes --no-restore
-      - name: Compilar sin advertencias
-        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release --no-restore -warnaserror
       - name: Pruebas unitarias
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Unitarias --configuration Release --no-build
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
 
-  # La integración se reparte en catorce grupos en paralelo (L20, L41, DEC-162, IT-403: «caja y finanzas» se partió en «caja» y «finanzas»). Los filtros se complementan: «core r-z» corre lo de
-  # Core que no está en los otros dos, y «modulos», todo lo que no está en los demás; así, una prueba nueva entra sola y ninguna
-  # queda fuera. Al agregar un grupo, su carpeta se excluye en «modulos».
-  integracion:
-    name: "Servidor: integración (${{ matrix.grupo }})"
+  # DEC-242 punto 2: corre siempre y falla en minutos si cambió un conteo de rutas, permisos, series, módulos,
+  # migraciones o cuentas. Los grupos de integración no lo esperan; el pull request no se fusiona sin él (ver-pr.sh).
+  contadores:
+    name: "Servidor: contadores (Arquitectura, rutas, permisos, series, módulos y cuentas)"
+    needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 90
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - grupo: core a-c
-            filtro: "FullyQualifiedName~Integracion.Core.A|FullyQualifiedName~Integracion.Core.B|FullyQualifiedName~Integracion.Core.C"
-          - grupo: core d-p
-            filtro: "FullyQualifiedName~Integracion.Core.D|FullyQualifiedName~Integracion.Core.E|FullyQualifiedName~Integracion.Core.F|FullyQualifiedName~Integracion.Core.G|FullyQualifiedName~Integracion.Core.H|FullyQualifiedName~Integracion.Core.I|FullyQualifiedName~Integracion.Core.J|FullyQualifiedName~Integracion.Core.K|FullyQualifiedName~Integracion.Core.L|FullyQualifiedName~Integracion.Core.M|FullyQualifiedName~Integracion.Core.N|FullyQualifiedName~Integracion.Core.O|FullyQualifiedName~Integracion.Core.P"
-          - grupo: core r-z
-            filtro: "FullyQualifiedName~Integracion.Core.&FullyQualifiedName!~Integracion.Core.A&FullyQualifiedName!~Integracion.Core.B&FullyQualifiedName!~Integracion.Core.C&FullyQualifiedName!~Integracion.Core.D&FullyQualifiedName!~Integracion.Core.E&FullyQualifiedName!~Integracion.Core.F&FullyQualifiedName!~Integracion.Core.G&FullyQualifiedName!~Integracion.Core.H&FullyQualifiedName!~Integracion.Core.I&FullyQualifiedName!~Integracion.Core.J&FullyQualifiedName!~Integracion.Core.K&FullyQualifiedName!~Integracion.Core.L&FullyQualifiedName!~Integracion.Core.M&FullyQualifiedName!~Integracion.Core.N&FullyQualifiedName!~Integracion.Core.O&FullyQualifiedName!~Integracion.Core.P"
-          - grupo: sincronizacion
-            filtro: "FullyQualifiedName~Integracion.Sincronizacion."
-          - grupo: transversales
-            filtro: "FullyQualifiedName~Integracion.Transversales.|FullyQualifiedName~Integracion.Anfitrion.|FullyQualifiedName~Integracion.Base."
-          - grupo: migraciones y datos
-            filtro: "FullyQualifiedName~Integracion.Migraciones.|FullyQualifiedName~Integracion.Datos."
-          - grupo: ventas
-            filtro: "FullyQualifiedName~Integracion.Ventas."
-          - grupo: caja
-            filtro: "FullyQualifiedName~Integracion.Caja."
-          - grupo: finanzas
-            filtro: "FullyQualifiedName~Integracion.Finanzas."
-          - grupo: inventario y compras
-            filtro: "FullyQualifiedName~Integracion.Inventarios.|FullyQualifiedName~Integracion.Compras."
-          - grupo: reportes
-            filtro: "FullyQualifiedName~Integracion.Reportes."
-          - grupo: fiscal
-            filtro: "FullyQualifiedName~Integracion.Fiscal."
-          - grupo: automotriz y terceros
-            filtro: "FullyQualifiedName~Integracion.Automotriz.|FullyQualifiedName~Integracion.Terceros."
-          - grupo: modulos
-            filtro: "FullyQualifiedName!~Integracion.Reportes.&FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Ventas.&FullyQualifiedName!~Integracion.Caja.&FullyQualifiedName!~Integracion.Finanzas.&FullyQualifiedName!~Integracion.Inventarios.&FullyQualifiedName!~Integracion.Compras.&FullyQualifiedName!~Integracion.Fiscal.&FullyQualifiedName!~Integracion.Automotriz.&FullyQualifiedName!~Integracion.Terceros."
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: ${{ env.RAIZ }}/global.json
-      - name: Compilar sin advertencias
-        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release -warnaserror
+      - name: Restaurar paquetes
+        run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.COMPILADO }}
+          path: ${{ runner.temp }}
+      - name: Extraer lo compilado
+        run: tar --zstd -xf "$RUNNER_TEMP/$COMPILADO.tar.zst"
+      - name: Pruebas de arquitectura
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
+      - name: Pruebas que cuentan (MySQL 8.4 en contenedor)
+        run: |
+          FILTRO=$(python3 docs/herramientas/grupos-ci.py --contadores)
+          echo "FILTRO: $FILTRO"
+          dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO"
+
+  # La integración se reparte en catorce grupos en paralelo (L20, L41, DEC-162, IT-403). Los grupos y sus filtros están
+  # en docs/herramientas/grupos-ci.py (antes, aquí): «core r-z» corre lo de Core que no está en los otros dos y
+  # «modulos», todo lo que no está en los demás; así, una prueba nueva entra sola y ninguna queda fuera.
+  # DEC-242 punto 4: la matriz la arma «seleccion»; sin grupos (push a main, solo documentos o unitarias) no corre.
+  integracion:
+    name: "Servidor: integración (${{ matrix.grupo }})"
+    needs: [seleccion, compilar]
+    if: needs.seleccion.outputs.grupos != '' && needs.seleccion.outputs.grupos != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.seleccion.outputs.grupos) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Restaurar paquetes
+        run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.COMPILADO }}
+          path: ${{ runner.temp }}
+      - name: Extraer lo compilado
+        run: tar --zstd -xf "$RUNNER_TEMP/$COMPILADO.tar.zst"
       - name: Pruebas de integración y de migración (MySQL 8.4 en contenedor)
         env:
           FILTRO: ${{ matrix.filtro }}
