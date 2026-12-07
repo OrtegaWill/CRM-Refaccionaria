@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29; puesto al día el 2026-12-02 (SC-015, SC-016, DEC-131 a DEC-133) y el 2026-12-04 (IT-188: rutas y códigos de error comparados con el código en `f8b90896`); el 2026-12-05, textos pendientes de IT-356, IT-357, IT-360, IT-362 y DEC-219 H-34 A (IT-374) — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
 
-**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS y las 13 de CRM (contrato SPEC-CRM-001) están en `main` y en §10, igual que `/ven/anticipos` y la exportación de reportes (revisado el 2026-12-04, IT-188). Las de TAL, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
+**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS y las 13 de CRM (contrato SPEC-CRM-001) están en `main` y en §10, igual que `/ven/anticipos` y la exportación de reportes (revisado el 2026-12-04, IT-188). Las de TAL y el central son contrato **planeado**; `/core/avisos` existe desde IT-418. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
 
 ## 1. Convenciones
 
@@ -108,7 +108,7 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/series` | `GET`, `POST`; `PUT /{id}` | `core.folio.administrar` |
 | `/core/modulos` | `GET`; `POST /{codigo}/habilitar`, `/deshabilitar` | `core.modulo.habilitar` |
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
-| `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
+| `/core/avisos` | `GET ?leido&severidad&pagina&tamano` (los propios y los de mis roles en mi sucursal, `creadoEn` descendente; elemento `{ id, tipo, titulo, mensaje, severidad, creadoEn, leido, enlace: { tipo, id } \| null }`); `GET /resumen` → `{ noLeidos, criticosNoLeidos }`; `POST /{id}/leer` (204, idempotente) y `POST /leer-todos` (204, no marca los `critica`). Aviso ajeno o inexistente: 404 `core.no_existe`. No hay ruta para publicar: solo los módulos, por `IAvisos` (IT-418, SPEC-CORE-003) | Sesión |
 | `/core/salud` | `GET` | Sin sesión; sin datos de negocio. Responde 200 siempre que el servidor atiende, con `estado` (`ok` o `degradado`), `servidor` y `baseDatos` (`ok` o `no-disponible`). Con la base caída el código sigue siendo 200 y `estado` es `degradado`: quien consulta debe leer el cuerpo (SC-002) |
 | `/core/respaldos/estado` | `GET` → `{ ultimoRespaldoEn, resultado, semaforo, discoUsoPorcentaje, tareasFallidas: [ { tarea, falloEn, detalle } ], certificado }`. `certificado` (DEC-214) es nulo sin certificado propio; si no, `{ venceEn, diasRestantes, semaforo: verde|amarillo|rojo }` (amarillo con 30 días o menos, rojo vencido). `tareasFallidas` (IT-147): tareas programadas, sin contar el respaldo, cuya última ejecución falló, en orden de nombre; `detalle` puede ser nulo; vacía si ninguna | `core.respaldo.consultar`. Estado del respaldo (IT-021) |
 | `/syn/dispositivos` | `GET ?pagina&tamano&estado&tipo` (paginado); `POST` `{ nombre, tipo }` → 201 en estado `pendiente`; `GET /{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) → 200, con cuerpo opcional `{ version }`. Una PC: `{ id, nombre, tipo, estado, sucursalId, descripcion: { navegador, sistema }, activadaEn, ultimaActividadEn, version }`; `estado` vale `pendiente`, `activa`, `suspendida` o `revocada`. No se suspende ni se revoca la PC de la sesión (422 `syn.dispositivo.es_el_de_la_sesion`) | `syn.dispositivo.administrar`, con alcance de toda la empresa (DEC-099) |
@@ -477,7 +477,7 @@ Los eventos tienen el mismo sobre y un cuerpo por tipo.
 }
 ```
 
-Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.concepto.creado|actualizado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada`, `inv.producto_almacen.actualizado`, `inv.saldo.recalculado`, `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`, `ven.documento.confirmado|saldo_actualizado|pagado|cancelado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|regresado|devuelto`, `pos.caja.registrada|actualizada`, `pos.turno.abierto|cerrado|reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado|devuelto`, `fin.linea_credito.actualizada`, `fin.documento_cobrar.registrado`, `fin.aplicacion.registrada`, `fin.saldo_favor.movido`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `core.autorizacion.resuelta`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
+Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.concepto.creado|actualizado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada`, `inv.producto_almacen.actualizado`, `inv.saldo.recalculado`, `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`, `ven.documento.confirmado|saldo_actualizado|pagado|cancelado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|regresado|devuelto`, `pos.caja.registrada|actualizada`, `pos.turno.abierto|cerrado|reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado|devuelto`, `fin.linea_credito.actualizada`, `fin.documento_cobrar.registrado`, `fin.aplicacion.registrada`, `fin.saldo_favor.movido`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `core.autorizacion.resuelta`, `core.aviso.publicado` (versión 1: `avisoId, tipo, titulo, mensaje, severidad, usuarioId, rolId, enlaceTipo, enlaceId, claveUnica, venceEn, creadoEn`; IT-418), `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
 
 **`inv.saldo.recalculado` (H-40, IT-371).** Uno por saldo cambiado: `{ saldoId, conceptoId, almacenId, antes: { existencia, reservado, enTransito }, despues: { existencia, reservado, enTransito }, ultimoMovimientoId, motivo, recalculadoEn }`, cantidades con cuatro decimales. No es un movimiento.
 
@@ -497,7 +497,7 @@ En la construcción, cada módulo publica su descripción OpenAPI generada desde
 
 Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api` el 2026-12-03 (`main` en `2d184c6`) y comparada de nuevo el 2026-12-04 (`f8b90896`, IT-188; comparación por texto de método, ruta, permiso declarado e idempotencia, sin ejecutar): **296 rutas**, sin contar CRM ni FIS (IT-371 agrega después tres de INV: 299). Es la fuente de verdad de lo construido; las tablas de §2 a §6 describen el contrato y, si difieren, manda el código en lo construido y la diferencia se reporta, no se corrige aquí. Ruta completa: `/api/v1/{módulo}` + la ruta. **Permiso**: el que la ruta exige con `ConPermiso`; «sesión» es `ConSesion` (cualquier sesión válida; el caso de uso puede pedir más, como se indica); «sin sesión» es `SinSesion`. **Idem.**: la ruta acepta `Idempotency-Key` (`Idempotente()`).
 
-### CORE — `/api/v1/core` (60 rutas)
+### CORE — `/api/v1/core` (64 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -561,6 +561,10 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | GET | `/archivos/{id}` | sesión | No |
 | GET | `/archivos` | sesión | No |
 | GET | `/respaldos/estado` | `core.respaldo.consultar` | No |
+| GET | `/avisos` | sesión | No |
+| GET | `/avisos/resumen` | sesión | No |
+| POST | `/avisos/{id}/leer` | sesión | Sí |
+| POST | `/avisos/leer-todos` | sesión | Sí |
 
 `GET /usuarios/{id}/accesos` (IT-357) se agregó en IT-374; no entra en el total de 296 de arriba.
 
@@ -950,7 +954,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 
 ### Planeado, sin rutas en el código
 
-`/tal/*` (el módulo `tal` existe desde IT-388 pero no mapea rutas todavía); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+`/tal/*` (el módulo `tal` existe desde IT-388 pero no mapea rutas todavía); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 

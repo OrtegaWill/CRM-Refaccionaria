@@ -15,13 +15,14 @@ namespace Plataforma.Pruebas.Integracion.Datos;
 public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     /// <summary>
-    /// Tablas de SPEC-CORE-002 (core/0005) que CORE accede con SQL directo y no mapea en el ORM (ADR-014 D2 pide comparar lo que el modelo
+    /// Tablas de SPEC-CORE-002 (core/0005) y de SPEC-CORE-003 (core/0017, avisos) que CORE accede con SQL directo y no mapea en el ORM (ADR-014 D2 pide comparar lo que el modelo
     /// mapea). Su esquema lo verifica <c>EsquemaCore002Pruebas</c>, y cada columna se usa en las pruebas de su servicio.
     /// </summary>
     public static readonly string[] TablasDeSqlDirecto =
     [
         "core_bitacora", "core_idempotencia", "core_autorizacion", "core_parametro_definicion", "core_parametro_valor", "core_moneda", "core_forma_pago",
         "core_motivo", "core_division_territorial", "core_serie_folio", "core_modulo", "core_modulo_habilitado", "core_archivo", "core_archivo_vinculo", "core_tarea_ejecucion",
+        "core_aviso", "core_aviso_lectura",
     ];
 
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)

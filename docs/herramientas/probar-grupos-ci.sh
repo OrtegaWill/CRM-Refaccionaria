@@ -33,7 +33,19 @@ caso solo-pruebas-caja "caja" $S/Pruebas/Integracion/Caja/XPruebas.cs
 caso solo-pruebas-core "core a-c,core d-p,core r-z" $S/Pruebas/Integracion/Core/XPruebas.cs
 caso unitarias-y-arquitectura ninguno $S/Pruebas/Unitarias/X.cs $S/Pruebas/Arquitectura/X.cs
 caso documentos ninguno $S/Modulos/Caja/LEEME.md docs/estado.md refaccionarias-platform/src/frontend/x.ts
-for m in "todos|14" "|14" "Compras|1" "pos|2" "caja|1" "Catalogo|8"; do
+# IT-422 (P2): consumidores por tabla. Sin la regla, el primer caso daría solo «sincronizacion» (PR 259).
+caso P2-syn-modulo "sincronizacion,transversales" $S/Modulos/Sincronizacion/Sincronizacion.Aplicacion/X.cs
+caso P2-syn-pruebas "sincronizacion,transversales" $S/Pruebas/Integracion/Sincronizacion/Central/XPruebas.cs
+caso P2-syn-migracion "sincronizacion,transversales,migraciones y datos" $M/syn/V010__x.sql
+caso P2-hoja-sin-consumidores "caja,reportes" $S/Modulos/Caja/Caja.Api/X.cs
+caso P2-pruebas-hoja-sin-consumidores "automotriz y terceros" $S/Pruebas/Integracion/Terceros/XPruebas.cs
+n=$(python3 "$G" --modulo Sincronizacion 2>/dev/null | python3 -c 'import json,sys; print(",".join(x["grupo"] for x in json.load(sys.stdin)))')
+[ "$n" = "sincronizacion,transversales" ] && echo "pasa  P2-manual Sincronizacion: $n" || { echo "FALLA P2-manual Sincronizacion: $n"; fallas=$((fallas+1)); }
+n=$(python3 "$G" --sin-consumidores --archivos - <<<"$S/Modulos/Sincronizacion/X.cs" 2>/dev/null | python3 -c 'import json,sys; print(",".join(x["grupo"] for x in json.load(sys.stdin)))')
+[ "$n" = "sincronizacion" ] && echo "pasa  P2-sin-consumidores: $n" || { echo "FALLA P2-sin-consumidores: $n"; fallas=$((fallas+1)); }
+# DEC-242: el grupo de contadores sigue disponible e intacto.
+python3 "$G" --contadores | grep -q "Integracion.Datos.CuentasDeBaseDeDatosPruebas." && echo "pasa  DEC-242 contadores" || { echo "FALLA DEC-242 contadores"; fallas=$((fallas+1)); }
+for m in "todos|14" "|14" "Compras|1" "pos|2" "caja|1" "Catalogo|8" "Sincronizacion|2"; do
   n=$(python3 "$G" --modulo "${m%%|*}" 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
   [ "$n" = "${m##*|}" ] && echo "pasa  C7-manual «${m%%|*}»: $n grupos" || { echo "FALLA C7-manual «${m%%|*}»: $n"; fallas=$((fallas+1)); }
 done

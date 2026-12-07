@@ -55,12 +55,23 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<ConsultarEstadoDelEnlace>();
         servicios.AddHostedService<TareaDeEnvio>();
 
+        // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
+        servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
+        servicios.AddScoped<AplicacionEnCurso>();
+        servicios.AddSingleton<SenalDeAplicacion>();
+        servicios.AddScoped<AplicarPendientes>();
+        servicios.AddScoped<ConsultarRevisiones>();
+        servicios.AddScoped<ResolverRevision>();
+
         // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga solo lo ya enviado (DEC-139).
         servicios.AddOptions<OpcionesDeBandeja>().Bind(configuracion.GetSection(OpcionesDeBandeja.Seccion));
         servicios.AddScoped<IEventos, BandejaDeSalida>();
         servicios.AddScoped<PurgarBandejaDeSalida>();
         servicios.AddHostedService<PurgaPeriodicaDeBandeja>();
     }
+
+    /// <summary>La tarea que aplica lo recibido de las sucursales (SPEC-SYN-002 §8.3). Solo la agrega el central: en la sucursal no hay nada que aplicar.</summary>
+    public static void AgregarAplicacionDelCentral(IServiceCollection servicios) => servicios.AddHostedService<TareaDeAplicacion>();
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {

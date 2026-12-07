@@ -6,6 +6,8 @@ Este directorio contiene el expediente de ingeniería del producto (las cinco fa
 
 ## Estado del expediente (2026-11-30)
 
+> **Aviso de la auditoría del 2026-12-07:** esta tabla es la línea base del 30-nov. Hoy hay 36 especificaciones y 17 ADR; el estado de cada especificación está en su fila «Estado» y el avance por módulo en `../docs/estado-por-modulo.md`. Índice de la memoria operativa: `../docs/README.md`.
+
 | Fase | Contenido | Carpetas | Estado |
 |---|---|---|---|
 | 1. Descubrimiento y análisis | Inventario, diagnóstico, brechas, contradicciones, riesgos, decisiones pendientes | `docs/00-governance`, `docs/01-discovery` | **Aprobada** (DEC-033) |

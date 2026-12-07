@@ -174,7 +174,8 @@ public sealed class EscenarioCentral : IAsyncDisposable
     public IServiceProvider Servicios => _aplicacion.Services;
 
     public static async Task<EscenarioCentral> CrearAsync(
-        MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null, IReadOnlyDictionary<string, string?>? ajustes = null)
+        MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null, IReadOnlyDictionary<string, string?>? ajustes = null,
+        Action<IServiceCollection>? servicios = null)
     {
         // El central migra con la cuenta de administrador de su base desechable: el instalador del central (dos cuentas) no existe aún.
         var cadena = await mysql.CrearBaseVaciaAsync();
@@ -184,12 +185,16 @@ public sealed class EscenarioCentral : IAsyncDisposable
         constructor.Configuration["Plataforma:BaseDatos:CadenaConexion"] = cadena;
         constructor.Configuration["Plataforma:Migraciones:Ruta"] = rutaMigraciones;
         constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+
+        // La tarea de aplicación (IT-419) no corre sola en las pruebas: cada una llama sus vueltas (las que la quieren la encienden en sus ajustes).
+        constructor.Configuration["Plataforma:Sincronizacion:Aplicacion:AplicacionAutomatica"] = "false";
         foreach (var (clave, valor) in ajustes ?? new Dictionary<string, string?>())
         {
             constructor.Configuration[clave] = valor;
         }
 
         constructor.Services.AddSingleton<IReloj>(relojDelCentral);
+        servicios?.Invoke(constructor.Services);
         var aplicacion = AnfitrionCentral.Construir(constructor);
         await aplicacion.StartAsync();
         var escenario = new EscenarioCentral(aplicacion, cadena, relojDelCentral);
@@ -226,6 +231,20 @@ public sealed class EscenarioCentral : IAsyncDisposable
             "reactivar" => await caso.ReactivarAsync(Sesion, enlaceId, CancellationToken.None),
             _ => await caso.RevocarAsync(Sesion, enlaceId, CancellationToken.None),
         };
+    }
+
+    /// <summary>Una vuelta de la aplicación de la sucursal (IT-419), como la daría la tarea del central.</summary>
+    public async Task<VueltaDeAplicacion> AplicarAsync(Guid sucursalId, CancellationToken cancelacion = default)
+    {
+        await using var alcance = Servicios.CreateAsyncScope();
+        return await alcance.ServiceProvider.GetRequiredService<AplicarPendientes>().EjecutarAsync(sucursalId, cancelacion);
+    }
+
+    /// <summary>Resolver una revisión de la cola (IT-419) con la sesión del portal dada (por omisión, la de la empresa del escenario).</summary>
+    public async Task<Resultado<RevisionDto>> ResolverAsync(Guid revisionId, string? accion, string? nota, SesionDelPortal? sesion = null)
+    {
+        await using var alcance = Servicios.CreateAsyncScope();
+        return await alcance.ServiceProvider.GetRequiredService<ResolverRevision>().EjecutarAsync(sesion ?? Sesion, revisionId, accion, nota, CancellationToken.None);
     }
 
     public async Task<RespuestaDelEnlace<IdentidadDelEnlace>> VerificarTokenAsync(string token)

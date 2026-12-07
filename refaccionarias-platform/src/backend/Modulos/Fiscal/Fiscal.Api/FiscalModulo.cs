@@ -6,6 +6,8 @@ using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
+using Plataforma.Fiscal.Aplicacion.Proveedores;
+using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Api;
@@ -60,6 +62,27 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.ReintentarNotaDeCredito>();
         servicios.AddSingleton<Plataforma.Fiscal.Aplicacion.NotasDeCredito.SenalDeTimbrado>();
         servicios.AddHostedService<EmisorDeNotasDeCredito>();
+        RegistrarCfdiExpress(servicios, configuracion);
+    }
+
+    /// <summary>
+    /// Adaptador de CFDI Express (SPEC-FIS-002, IT-416): solo con <c>Plataforma:Fiscal:CfdiExpress:Activo = true</c> y la configuración completa; apagado por omisión (la bandera <c>fis</c>
+    /// sigue apagada). Con algo mal configurado no se registra y el servidor arranca igual: se vende y no se factura con este proveedor.
+    /// </summary>
+    public static void RegistrarCfdiExpress(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        if (!OpcionesDeCfdiExpress.EstaActivo(configuracion) || OpcionesDeCfdiExpress.Leer(configuracion).Opciones is not { } opciones)
+        {
+            return;
+        }
+
+        servicios.AddSingleton<IComprobanteGuardado, ComprobanteGuardadoEnSql>();
+        servicios.AddSingleton<IProveedorTimbrado>(s => new AdaptadorDeCfdiExpress(
+            new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(10), PooledConnectionLifetime = TimeSpan.FromMinutes(5) },
+            opciones,
+            s.GetRequiredService<Plataforma.Compartido.IReloj>(),
+            s.GetRequiredService<IComprobanteGuardado>(),
+            s.GetRequiredService<Microsoft.Extensions.Logging.ILogger<AdaptadorDeCfdiExpress>>()));
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

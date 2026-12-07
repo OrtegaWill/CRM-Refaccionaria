@@ -1,8 +1,13 @@
 # Estado de la construcción
 
-Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-platform/docs/`.
+Lo mantiene el coordinador. `EXP/` es `refaccionarias-platform/docs/`.
 
-**Proyecto en pausa desde el 2026-11-30.** Punto de control para retomarlo: `docs/CHECKPOINT.md`. Prototipo de interfaz del POS y Design System (`Prototipo/`) aprobados como línea de diseño de toda la plataforma (DEC-065). Design System normativo en el expediente: `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md` (SC-003).
+> **Aviso de la auditoría del 2026-12-07:** el proyecto **no** está en pausa (lo estuvo el 2026-11-30). «Dónde estamos» y
+> el inicio de «Iteraciones abiertas» son del 30-nov al 6-dic; las reservas más recientes están **al final** del archivo
+> y las de IT-416 en adelante, en su ficha (en su rama). Reserva vigente = anotada aquí o en la ficha **y** con la rama sin
+> integrar (`docs/README.md` §4). Estado actual: última entrada de `docs/CHECKPOINT.md`; por módulo: `docs/estado-por-modulo.md`.
+
+Prototipo de interfaz del POS y Design System (`Prototipo/`) aprobados como línea de diseño de toda la plataforma (DEC-065). Design System normativo en el expediente: `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md` (SC-003).
 
 ## Dónde estamos
 
