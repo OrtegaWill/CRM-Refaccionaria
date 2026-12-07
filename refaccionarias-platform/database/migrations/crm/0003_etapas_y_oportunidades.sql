@@ -1,7 +1,7 @@
 -- crm/0003: etapas del embudo, oportunidades e historial de etapas (SPEC-CRM-002 §4, IT-417; DEC-238).
 -- Mismas convenciones de modelo-fisico.md. Sin datos sembrados: las etapas, su probabilidad base y los motivos de perdida los captura el cliente (pendiente de dato).
 -- El historial no se edita ni se borra. Una oportunidad cerrada (ganada o perdida) no se reabre: lo hace cumplir la aplicacion, y estado y motivo, el CHECK.
--- El motivo de perdida es de core_motivo (tipo crm.oportunidad.perdida); el documento relacionado es un identificador opaco sin llave foranea.
+-- El motivo de perdida (core_motivo, tipo crm.oportunidad.perdida) y el documento relacionado son identificadores opacos sin llave foranea (modelo-logico §8); el motivo se valida con IMotivos.
 
 CREATE TABLE crm_etapa (
   id BINARY(16) NOT NULL,
@@ -73,7 +73,6 @@ CREATE TABLE crm_oportunidad (
   CONSTRAINT fk_crm_oportunidad_tercero_id FOREIGN KEY (tercero_id) REFERENCES ter_tercero (id),
   CONSTRAINT fk_crm_oportunidad_etapa_id FOREIGN KEY (etapa_id) REFERENCES crm_etapa (id),
   CONSTRAINT fk_crm_oportunidad_responsable_id FOREIGN KEY (responsable_id) REFERENCES core_usuario (id),
-  CONSTRAINT fk_crm_oportunidad_motivo_cierre_id FOREIGN KEY (motivo_cierre_id) REFERENCES core_motivo (id),
   CONSTRAINT fk_crm_oportunidad_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
   CONSTRAINT fk_crm_oportunidad_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_crm_oportunidad_titulo CHECK (CHAR_LENGTH(TRIM(titulo)) > 0),
