@@ -125,8 +125,8 @@ public sealed class RecepcionDeEventosPruebas(MySqlDesechable mysql) : PruebaDeI
         var limite = DateTime.UtcNow.AddSeconds(15);
         while (Convert.ToInt64(
                    await c.EscalarAsync(
-                       "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
-                       + "WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()"),
+                       // Sesiones de esta base detenidas en una consulta (la cuenta de la base no ve information_schema.innodb_trx de otras sesiones).
+                       "SELECT COUNT(*) FROM information_schema.processlist p WHERE p.db = DATABASE() AND p.id <> CONNECTION_ID() AND p.command = 'Query' AND p.time >= 1"),
                    CultureInfo.InvariantCulture) < 2)
         {
             Assert.True(DateTime.UtcNow < limite, "Las dos peticiones no llegaron a esperar la fila de la sucursal.");
