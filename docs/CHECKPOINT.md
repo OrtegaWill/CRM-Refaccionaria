@@ -1134,3 +1134,9 @@ Reglas y criterios que deben conservarse al retomar:
 - En curso (ramas locales, sin PR): IT-407 F3 (relevo), IT-408 C4, IT-411 SYN-02 (relevo), IT-412 TR1. Cola: FX1 (PAC), AV1, CR1, IN1, PF2, PC3, SYN-03.
 - Servidor: 8 GB fijos; borrado autorizado de 2 100 bases de prueba sobrantes en curso (quedan ~1 170; MySQL de pruebas 2.4/3 GB). Tope: 4 programadores de servidor.
 - Pendientes de Ortega: cuenta sandbox del PAC y llave sk_test_; enviar el segundo mensaje al proveedor; consulta al contador (descuento no visible); fechas del punto 5; datos del cliente «pendiente de dato».
+
+## 2026-12-07 04:30 — estado
+- Integrados desde las 22:30: PR 255 (IT-409), 256 (IT-414 FX1 falso del PAC), 257 (IT-407 F3 saldos a favor), 258 (IT-408 C4 documento del proveedor), 260 (IT-412 TR1 terceros). DEC-245 (respuestas del contador). El proveedor soporta REP (P-11 cerrada).
+- En CI: PR 259 (IT-411 SYN-02, tras ciclo 2) y 261 (IT-415 FX2). Listas para subir: IT-416 (FX3, PASA, encima de FX2). En curso: IT-417 (CR1 CRM).
+- Datos fiscales del emisor guardados fuera del repositorio (/root/.secrets); llave sk_test_ del sandbox verificada.
+- Pendientes de Ortega: plazo del portal, margen de vigencia (10 min provisional), tolerancia y periodicidad según contador, claves SAT y tasas de los 389 productos, texto final del aviso de privacidad.
