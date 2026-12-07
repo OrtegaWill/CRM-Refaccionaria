@@ -1,7 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
-using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Terceros.Contratos;
 using Xunit;
 

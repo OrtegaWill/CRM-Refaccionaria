@@ -1,5 +1,6 @@
 using Plataforma.Compartido.Datos;
 using Plataforma.Terceros.Contratos;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Ventas.Aplicacion;
 
