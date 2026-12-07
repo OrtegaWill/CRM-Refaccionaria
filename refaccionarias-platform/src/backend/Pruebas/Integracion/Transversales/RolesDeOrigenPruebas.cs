@@ -62,7 +62,7 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         {
             ["Asesor de servicio"] =
             [
-                "cat.producto.consultar", "crm.actividad.registrar", "fis.comprobante.consultar", "fis.factura.emitir", "inv.existencia.consultar", "tal.cita.administrar", "tal.garantia.registrar",
+                "cat.producto.consultar", "crm.actividad.registrar", "crm.oportunidad.administrar", "fis.comprobante.consultar", "fis.factura.emitir", "inv.existencia.consultar", "tal.cita.administrar", "tal.garantia.registrar",
                 "tal.importe.consultar", "tal.orden.abrir", "tal.orden.cancelar=0", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
                 "tal.presupuesto.registrar_autorizacion", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.tercero.crear", "ter.tercero.editar_contacto", "ter.unidad.administrar",
                 "ven.cotizacion.crear", "ven.descuento.manual=0",
