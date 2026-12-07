@@ -38,7 +38,7 @@ declarados (`Pruebas/Arquitectura/Cuentas/CuentasDe*.cs`, `database/migrations/*
 |---|---|---|---|---|---|---|
 | C-01 | CRÍTICO | `docs/respuestas_pac_cfdiexpress` | **Versionado en el repositorio público** (commit `053a8105`, 7-dic 03:51, subido desde la web), aunque DEC-244 dice «respuestas escritas del proveedor, fuera del repositorio» y no está en `.gitignore`. Contiene 2 cadenas con forma de RFC que no son genéricas del SAT, una cifra monetaria y apartados de credenciales y contrato (no se hallaron llaves). No se repite su contenido aquí | Posible exposición de datos del proveedor o fiscales (DEC-126, DEC-128); contradice el registro | Ortega decide: confirmar si los datos son públicos; si no, retirarlo, agregarlo a `.gitignore` y, solo con su autorización, reescribir la historia | **Pendiente de Ortega** |
 | C-02 | CRÍTICO | `docs/estado.md` | Encabezado «en pausa» y «sin historias construidas» (30-nov); reservas de 30-nov a 6-dic sin liberar; sin reservas de IT-407 a IT-419 | Una sesión nueva no puede aplicar la regla de exclusividad (CLAUDE.md, regla 3) ni sabe qué está en curso | Aviso de lectura en el encabezado (hecho) y regla de reserva vigente en `docs/README.md` §4. El coordinador debe sanear las secciones vivas | Mitigado; saneo pendiente del coordinador |
-| C-03 | CRÍTICO | `docs/CHECKPOINT.md` | Dos convenciones de orden; la última entrada (04:30) no menciona la integración de PR 259 y 261 ni IT-418 e IT-419, que existen como ramas y worktrees | La sesión nueva retoma desde un punto viejo | Aviso de lectura en el encabezado y procedimiento §3 (leer el final y contrastar con `git` y `gh`) | Mitigado; propuesta de estructura en §3 |
+| C-03 | CRÍTICO | `docs/CHECKPOINT.md` | Dos convenciones de orden; §H «Instrucciones para retomar» remite a IT-014; la última entrada (04:30) no menciona la integración de PR 259 y 261 ni IT-418 e IT-419, que existen como ramas y worktrees | La sesión nueva retoma desde un punto viejo | Aviso de lectura en el encabezado y procedimiento §3 (leer el final y contrastar con `git` y `gh`) | Mitigado; propuesta de estructura en §3 |
 | C-04 | CRÍTICO | `CLAUDE.md`, `.claude/agents/coordinador.md`, `docs/estrategia-agentes.md` | Sin procedimiento de inicio ni de cierre que apunte a los archivos reales; el coordinador no tiene el checkpoint entre sus entradas | Arranque inconsistente según quién retome | `docs/README.md` (nuevo) y parche aclaratorio de `CLAUDE.md` (commit aparte); texto para los agentes en §9 | Resuelto en CLAUDE.md; agentes, propuesta |
 | A-01 | ALTO | `CLAUDE.md` | Contradice decisiones posteriores: «El PAC no está elegido» (DEC-244 aprueba SPEC-FIS-002 como diseño con el proveedor); «el modo emergencia no se programa hasta ADR-015 aceptado y su especificación» (ADR-015 aceptado y SPEC-SYN-005 aprobada, DEC-243); «sesión nueva del coordinador en cada ola» (DEC-186 y DEC-246); «cinco agentes / dos programadores» (DEC-141, DEC-181: hasta cuatro programadores de servidor según la última entrada del checkpoint) | Un agente puede negarse a trabajo aprobado o aplicar reglas sustituidas | Texto exacto en §9.1 (toca reglas duras y método: lo decide Ortega) | Propuesta |
 | A-02 | ALTO | `.claude/agents/coordinador.md`, `docs/estrategia-agentes.md` | «Dos programadores»; «sesión nueva en cada ola»; «si no existe `estado.md`, créalo»; PAC como dato pendiente; `estrategia-agentes.md` §6.3: «No: más de dos programadores» | Igual que A-01 | Texto en §9.2 | Propuesta |
@@ -118,7 +118,29 @@ repetirse; reservas liberadas en `estado.md`; decisiones al registro; estado por
 
 ## 8. Resultado de la prueba de continuidad
 
-PENDIENTE
+Dos vueltas con un agente de solo lectura nuevo, sin contexto, limitado a la rama (`32162100` en la segunda),
+con 25 preguntas (las 24 de la misión y «cuándo y cómo rotar»).
+
+| Vuelta | Respondidas | Parciales | No se puede | Correcciones entre vueltas |
+|---|---|---|---|---|
+| 1 | 15 | 10 | 0 | Este informe no estaba en la rama aún (se citaba); el paso 9 apuntaba a una ruta fija; faltaba dónde buscar pruebas y la regla de la siguiente actividad con checkpoint atrasado; cifras viejas en `refaccionarias-platform/README.md` |
+| 2 | 16 | 8 | 1 (19, punto exacto de interrupción) | — (máximo de dos vueltas) |
+
+Lo que **sí** recupera una sesión nueva: qué es, alcance, arquitectura, versiones, módulos, qué está en curso
+(cruzando `git` y `gh` como manda §3), pendientes por módulo, especificaciones aprobadas, decisiones, restricciones,
+agentes, criterio de terminado y **cuándo y cómo rotar (DEC-246), respondida en las dos vueltas**.
+
+Lo que **no** recupera, y por qué:
+- **Punto exacto de interrupción (19) y siguiente actividad única (20):** la última entrada del checkpoint es de las
+  04:30 y va atrás de `git` (no registra PR 259, 261 ni 262, ni IT-418 e IT-419). Es contenido vivo del coordinador:
+  se resuelve con la primera nota de relevo bajo DEC-246 (`docs/README.md` §6).
+- **Lista única de errores y de pruebas pendientes (15, 17):** dispersa (M-04).
+- **Alcance vigente al 19-dic (2):** M-03, decisión de Ortega.
+- Hallazgo nuevo de la prueba: `docs/CHECKPOINT.md` §H «Instrucciones para retomar» todavía remite a IT-014 (se suma a C-03).
+- `docs/estado-por-modulo.md` quedó atrás en minutos: PR 262 (IT-416) se integró después de su corte. Es esperado
+  en una foto por ola; el procedimiento §3 obliga a cruzarla con `git`.
+- La sesión nueva señaló el choque entre `CLAUDE.md` (relevo a las 70 llamadas, DEC-151, y sesión nueva por ola) y
+  DEC-246. El relevo por llamadas es de los agentes y no del coordinador, pero el texto se presta a confusión: va en §9.1.
 
 ## 9. Pendientes que requieren a Ortega (texto propuesto)
 
@@ -131,8 +153,8 @@ PENDIENTE
   ADR-015 y SPEC-SYN-005, DEC-243.)»
 - «Agentes», primera línea: «Cinco tipos de agente; el número de programadores en paralelo lo fija el coordinador
   (DEC-141, DEC-181) dentro de los límites físicos del servidor.»
-- «Método de trabajo», punto 13: sustituir «y sesión nueva del coordinador en cada ola» por «y rotación de sesión
-  según DEC-246».
+- «Método de trabajo», punto 13: sustituir «Relevo a las 70 llamadas» por «Relevo de un agente a las 70 llamadas» y
+  «y sesión nueva del coordinador en cada ola» por «y rotación de la sesión del coordinador según DEC-246».
 - «Stack», agregar: «Versiones: SDK .NET 10.0.404 (`global.json`), Angular 22, TypeScript 6, MySQL 8.4 en la CI.»
 
 ### 9.2 Agentes
@@ -168,4 +190,9 @@ del checkpoint (§3).
 
 ## 10. Conclusión
 
-PENDIENTE
+**Preparación documental: suficiente para orientarse, no todavía para retomar sin preguntar.** Con los cambios
+de esta rama, una sesión nueva entra por `CLAUDE.md`, encuentra el índice, sabe qué leer, qué vale más que qué y
+cuándo rotar, y reconstruye lo que está en curso desde `git`. **No se declara cumplido el criterio de aceptación de la
+misión**, porque la prueba no fue del todo satisfactoria: falta el punto exacto de interrupción. Para cerrarlo hace
+falta, en este orden: (1) que el coordinador escriba la primera nota de relevo bajo DEC-246 al final del checkpoint y
+sanee `docs/estado.md` (C-02, C-03); (2) que Ortega decida C-01, A-01, A-06, A-07 y M-03; (3) repetir la prueba de §8.
