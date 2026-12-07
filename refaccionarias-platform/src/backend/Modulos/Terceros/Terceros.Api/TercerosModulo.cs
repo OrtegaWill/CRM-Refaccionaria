@@ -46,6 +46,8 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<ITerceros, TercerosEnProceso>();
         servicios.AddScoped<IUnidades, UnidadesEnProceso>();
         servicios.AddScoped<IContactos, ContactosEnProceso>();
+        servicios.AddScoped<IRolesDeTercero, RolesDeTerceroEnProceso>();
+        servicios.AddScoped<ICriteriosDeSegmento, CriteriosDeSegmentoEnProceso>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
