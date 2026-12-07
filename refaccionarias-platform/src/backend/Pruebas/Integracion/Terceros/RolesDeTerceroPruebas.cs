@@ -213,10 +213,8 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
             var r = await s.GetRequiredService<IRolesDeTercero>().RegistrarProspectoAsync(E1, new DatosMinimosDeProspecto("Prospecto Uno", "5550001111", null), default);
             // La segunda alta arranca con la primera sin confirmar: debe quedar esperando.
             segundo = Task.Run(() => RegistrarAsync(e, admin, "Prospecto Dos", "555 000 1111"));
-            using var cancelarRetraso = new CancellationTokenSource();
-            var ganador = await Task.WhenAny(segundo, Task.Delay(TimeSpan.FromSeconds(3), cancelarRetraso.Token));
-            cancelarRetraso.Cancel(); // libera el temporizador
-            Assert.NotSame(segundo, ganador);
+            // Espera a que MySQL la muestre esperando un bloqueo: así no depende de cuánto tarde en arrancar con el servidor cargado.
+            Assert.True(await EsperarBloqueoAsync(e, segundo), "La segunda alta no quedó esperando un bloqueo.");
             return r;
         });
 
@@ -225,6 +223,46 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True(dos.EsCorrecto, dos.Error?.Mensaje);
         Assert.Equal((primero.Valor.TerceroId, true), (dos.Valor!.TerceroId, dos.Valor.EsDuplicado));
         Assert.Equal(1, await e.ContarAsync("ter_tercero", "es_publico_general = 0"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_TER_001_la_alta_con_telefono_espera_el_bloqueo_por_empresa_aunque_nadie_haya_insertado_todavia()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        Task<Resultado<ResultadoDeProspecto>>? alta = null;
+
+        var retenedor = await ComoAsync(e, admin, async s =>
+        {
+            // Quien retiene la ficha «público en general» de la empresa sin haber insertado nada: la alta debe esperar igual.
+            var ficha = (await s.GetRequiredService<ITerceros>().PublicoEnGeneralAsync(E1, default)).Id;
+            _ = await s.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM ter_tercero WHERE id = @i FOR UPDATE", default, ("@i", ficha));
+            alta = Task.Run(() => RegistrarAsync(e, admin, "Prospecto Uno", "5550001111"));
+            // Espera a que MySQL la muestre esperando un bloqueo: así no depende de cuánto tarde en arrancar con el servidor cargado.
+            Assert.True(await EsperarBloqueoAsync(e, alta), "La segunda alta no quedó esperando un bloqueo.");
+            return Resultado.Correcto(0);
+        });
+
+        var r = await alta!;
+        Assert.True(retenedor.EsCorrecto);
+        Assert.False(r.Valor!.EsDuplicado);
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", "es_publico_general = 0"));
+    }
+
+    private static async Task<bool> EsperarBloqueoAsync(EscenarioDeSesion e, Task espera)
+    {
+        var limite = DateTime.UtcNow.AddSeconds(30);
+        while (DateTime.UtcNow < limite && !espera.IsCompleted)
+        {
+            if (await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT' AND trx_query LIKE '%ter_%'") > 0)
+            {
+                return !espera.IsCompleted;
+            }
+
+            await Task.Delay(100);
+        }
+
+        return false;
     }
 
     private static Task<Resultado<ResultadoDeProspecto>> RegistrarAsync(EscenarioDeSesion e, string token, string nombre, string? telefono, Guid? empresa = null) =>
