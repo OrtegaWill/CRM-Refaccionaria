@@ -163,7 +163,9 @@ public sealed partial class SolicitarComprobante
             }
         }
 
-        var llave = await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
+        // Con un proveedor que sella él no hace falta la llave del emisor (SPEC-FIS-002 §6.1).
+        var sellaElProveedor = emisor?.Proveedor is { } clave && proveedores.FirstOrDefault(x => string.Equals(x.Clave, clave, StringComparison.Ordinal)) is { Capacidades.SellaElEmisor: false };
+        var llave = sellaElProveedor ? Resultado.Correcto(Array.Empty<byte>()) : await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
         if (llave.EsCorrecto)
         {
             System.Security.Cryptography.CryptographicOperations.ZeroMemory(llave.Valor);
@@ -177,10 +179,11 @@ public sealed partial class SolicitarComprobante
         if (emisor is not null && sucursal is not null && receptor is not null && lineas is not null)
         {
             // Forma y uso que falten no cambian los importes: se arma con un relleno que no sale en la respuesta.
+            var descuentoPorConcepto = proveedores.FirstOrDefault(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal))?.Capacidades.DescuentoPorConcepto ?? true;
             var encabezado = new EncabezadoDeComprobante(
                 ValoresDeLaGlobal.TipoDeComprobante, SinFolio, SinFolio, fecha, forma?.Forma ?? FormaPorDefinir, forma?.Metodo ?? MetodoContado, sucursal.Item1, ValoresDeLaGlobal.Exportacion,
                 new Emisor(emisor.Rfc, emisor.Nombre, emisor.Regimen), new Receptor(receptor.Rfc, receptor.Nombre, receptor.CodigoPostal, receptor.RegimenFiscal, string.IsNullOrWhiteSpace(uso) ? SinFolio : uso), null, null);
-            var resultado = ArmadorDeIngreso.Armar(encabezado, lineas, doc.Total, doc.PreciosConImpuesto, await TopeDeCentavosAsync(ct));
+            var resultado = ArmadorDeIngreso.Armar(encabezado, lineas, doc.Total, doc.PreciosConImpuesto, await TopeDeCentavosAsync(ct), descuentoPorConcepto);
             if (resultado.Error is { } error)
             {
                 Impide(error.Codigo == ErroresFiscales.CodigoNoCuadra ? ErroresFiscales.NoCuadra(error.Mensaje, doc.Total) : ErroresFiscales.DeArmado(error.Codigo, error.Mensaje));
