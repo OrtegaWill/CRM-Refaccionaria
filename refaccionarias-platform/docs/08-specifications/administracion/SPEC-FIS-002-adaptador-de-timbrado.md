@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | FIS |
 | Entrega | E1 (iteración H de SPEC-FIS-001 §6.1 punto 19) |
-| Estado | **Borrador, pendiente de aprobación.** No se programa hasta aprobarla (DEC-032) y hasta cerrar las preguntas marcadas **bloquea** en §12 |
+| Estado | **Aprobada como diseño (Ortega, DEC-244, 2026-12-06).** Se construye contra un servidor falso con el contrato real (FX1, FX2, FX3, FX5, FX7); FX4 cierra con CE-13; la factura global espera CE-15 y la cancelación real, CE-10; la bandera `fis` sigue apagada. Siguen «pendiente de dato» las marcadas **bloquea** en §12 |
 | Depende de | SPEC-FIS-001 (aprobada para construir sin PAC, DEC-167), iteraciones D a G ya hechas contra el simulador |
 | Decisiones | ADR-013; DEC-167; DEC-189 (proveedor: CFDI Express; sitio y custodia del certificado, por confirmar); DEC-204 (D-07 y D-15); DEC-098; DEC-126 y DEC-128 |
 
