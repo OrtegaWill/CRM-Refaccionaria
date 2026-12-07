@@ -292,6 +292,30 @@ public sealed class SaldoFavorProveedorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(HttpStatusCode.NotFound, (await RevertirAsync(m, Guid.CreateVersion7().ToString(), null)).Estado);
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_los_saldos_a_favor_aplicaciones_y_estado_de_cuenta_de_otra_empresa_no_se_ven_ni_se_tocan()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var documento = await e.DocumentoAsync(m.Admin, m.Proveedor, 500m, "A", PorPagarEscenario.Base.AddDays(5));
+        var favor = await FavorAsync(m, 100m);
+        var aplicacion = (await AplicarAsync(m, favor, documento, 40m)).Propiedad("id")!;
+
+        var destino = $"SET empresa_id = {Gu(EscenarioDeSesion.OtraEmpresaId)}";
+        await e.EjecutarAsync(
+            "SET foreign_key_checks = 0; "
+            + $"UPDATE fin_saldo_favor_proveedor_aplicacion {destino}; UPDATE fin_saldo_favor_proveedor {destino}; UPDATE fin_documento_pagar {destino}; UPDATE ter_tercero {destino} WHERE id = {Gu(m.Proveedor)}; "
+            + "SET foreign_key_checks = 1");
+
+        Assert.Equal(0, (await e.ObtenerAsync(Ruta, m.Admin)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"{Ruta}/{favor}", m.Admin)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await RevertirAsync(m, aplicacion, null)).Estado);
+        Assert.Equal("fin.saldo_favor_proveedor.no_coincide", (await AplicarAsync(m, favor, documento, 10m)).Codigo);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/fin/por-pagar/estado-cuenta/{m.Proveedor}", m.Admin)).Estado);
+        Assert.Equal(1, await e.ContarAsync("fin_saldo_favor_proveedor_aplicacion"));
+        Assert.Equal(460m, await SaldoDocumentoAsync(m, documento));
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task RP_FIN_04_la_reversa_exige_autorizacion_de_otra_persona_ligada_a_la_aplicacion_y_deja_todo_como_estaba()
     {
