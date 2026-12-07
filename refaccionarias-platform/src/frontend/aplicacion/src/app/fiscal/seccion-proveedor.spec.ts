@@ -31,7 +31,12 @@ const EMISOR = {
   colaDetenida: false,
   version: 3,
   credenciales: [
-    { proveedor: 'cfdiexpress', ambiente: 'pruebas', configurada: true, actualizadaEn: '2026-03-05T12:00:00Z' },
+    {
+      proveedor: 'cfdiexpress',
+      ambiente: 'pruebas',
+      configurada: true,
+      actualizadaEn: '2026-03-05T12:00:00Z',
+    },
     { proveedor: 'cfdiexpress', ambiente: 'produccion', configurada: false, actualizadaEn: null },
   ],
 };
@@ -207,10 +212,12 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
     }
     boton(m.el, 'Probar')!.click();
     await asentar(m.f);
-    m.ctl.expectOne(`${F}/emisor/proveedor/probar`).flush(
-      { codigo: 'fis.certificado.no_disponible', mensaje: 'x' },
-      { status: 422, statusText: 'x' },
-    );
+    m.ctl
+      .expectOne(`${F}/emisor/proveedor/probar`)
+      .flush(
+        { codigo: 'fis.certificado.no_disponible', mensaje: 'x' },
+        { status: 422, statusText: 'x' },
+      );
     await asentar(m.f);
     expect(m.el.querySelector('[data-error-probar]')?.textContent).toContain(
       'falta la llave maestra',
@@ -218,8 +225,6 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
   });
 
   it('AC-FIS-433-7: un error al leer el emisor se muestra con reintento', async () => {
-    const m = await montar();
-    TestBed.resetTestingModule();
     const ctl = configurar();
     await conSesion(ctl, permisos('fis.emisor.administrar'));
     const f = TestBed.createComponent(SeccionProveedor);
@@ -259,7 +264,9 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
       });
       await asentar(f);
       const el = f.nativeElement as HTMLElement;
-      const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) => t.textContent?.trim());
+      const tabs = Array.from(el.querySelectorAll('[role="tab"]')).map((t) =>
+        t.textContent?.trim(),
+      );
       expect(tabs.includes('Proveedor de timbrado')).toBe(hay);
       if (hay) {
         Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]'))

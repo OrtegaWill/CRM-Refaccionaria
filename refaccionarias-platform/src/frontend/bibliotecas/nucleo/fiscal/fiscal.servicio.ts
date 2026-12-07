@@ -268,7 +268,10 @@ export class FiscalServicio {
   }
 
   /** Solo escritura: la respuesta nunca trae la llave. Con `Idempotency-Key`. */
-  guardarProveedor(d: DatosDeProveedor, clave: string): Promise<ResultadoApi<ProveedorConfigurado>> {
+  guardarProveedor(
+    d: DatosDeProveedor,
+    clave: string,
+  ): Promise<ResultadoApi<ProveedorConfigurado>> {
     return this.poner('/emisor/proveedor', d, clave);
   }
 

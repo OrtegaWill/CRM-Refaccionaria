@@ -52,7 +52,9 @@ const SIN_RESPUESTA = new Set(['sin-red', 'servidor']);
     } @else {
       <form class="formulario seccion" novalidate data-proveedor (submit)="guardar($event)">
         <h3>Proveedor de timbrado</h3>
-        <p class="ayuda">Proveedor: CFDI Express. La llave solo se escribe: no se vuelve a mostrar.</p>
+        <p class="ayuda">
+          Proveedor: CFDI Express. La llave solo se escribe: no se vuelve a mostrar.
+        </p>
         <ui-segmentado
           etiqueta="Ambiente"
           [opciones]="ambientes"
@@ -65,9 +67,7 @@ const SIN_RESPUESTA = new Set(['sin-red', 'servidor']);
               <ui-insignia
                 tono="correcto"
                 [texto]="
-                  c.actualizadaEn
-                    ? 'Llave guardada el ' + fecha(c.actualizadaEn)
-                    : 'Llave guardada'
+                  c.actualizadaEn ? 'Llave guardada el ' + fecha(c.actualizadaEn) : 'Llave guardada'
                 "
               />
             } @else {
