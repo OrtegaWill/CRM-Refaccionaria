@@ -287,6 +287,35 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     d.flush(null);
   });
 
+  it('una fecha prometida mal escrita no se manda: marca el campo en su paso (IT-410)', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    (m.c as unknown as { poner(c: string, v: string): void }).poner('fechaPrometida', '10/12/2026');
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    m.ctl.expectNone((r) => r.method === 'POST' && r.url === ABRIR);
+    expect(m.c.captura().paso).toBe('ficha');
+    expect(m.el.textContent).toContain('AAAA-MM-DD');
+  });
+
+  it('422 con recepcion.listaId lleva al paso de la lista y lo muestra ahí (IT-410)', async () => {
+    const m = await montar();
+    await hastaRevisar(m);
+    boton(m.el, 'Abrir orden')!.click();
+    await asentar(m.f);
+    pedirApertura(m).flush(
+      {
+        codigo: 'BR-TAL-020',
+        detalle: [
+          { campo: 'recepcion.listaId', mensaje: 'Es obligatoria: hay puntos obligatorios.' },
+        ],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.c.captura().paso).toBe('lista');
+  });
+
   it('con lista vigente aparece su paso; sin lista no aparece', async () => {
     const lista = {
       id: 'l-1',

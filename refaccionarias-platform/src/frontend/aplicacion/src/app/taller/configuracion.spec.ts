@@ -107,6 +107,38 @@ describe('Configuración del taller (IT-389; SPEC-TAL-001 §6.1, puntos 3 y 4)',
     r.flush(LISTA);
   });
 
+  it('un punto ya quitado (inactivo en el servidor) no cuenta, no se edita ni se reenvía (IT-410)', async () => {
+    const m = await montar(undefined, [
+      {
+        ...LISTA,
+        puntos: [
+          { ...LISTA.puntos[0], numero: 1, activo: true },
+          {
+            id: 'p-9',
+            texto: 'Quitado',
+            tipoRespuesta: 'si_no',
+            obligatorio: true,
+            numero: 2,
+            activo: false,
+          },
+        ],
+      },
+    ]);
+    expect(m.el.textContent).toContain('1 punto(s)');
+    boton(m.el, 'Editar')!.click();
+    await asentar(m.f);
+    expect(m.el.textContent).not.toContain('Quitado');
+    boton(m.el, 'Guardar lista')!.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(
+      (x) => x.method === 'PUT' && x.url === `${TAL}/listas-verificacion/l-1`,
+    );
+    expect((r.request.body as { puntos: { id: string }[] }).puntos.map((x) => x.id)).toEqual([
+      'p-1',
+    ]);
+    r.flush(LISTA);
+  });
+
   it('422 tal.lista.repetida: el mensaje queda en el campo del tipo de unidad', async () => {
     const m = await montar();
     boton(m.el, 'Editar')!.click();
