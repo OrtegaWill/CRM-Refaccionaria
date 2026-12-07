@@ -27,7 +27,7 @@ Que lo que ocurre en cada sucursal llegue al central una sola vez, completo y en
 
 **No incluye:**
 - las pantallas y el acceso del portal (SPEC-SYN-003) ni las licencias (SPEC-SYN-004);
-- el modo emergencia: necesita su ADR-015 (DEC-093). Este diseño no lo impide (§9.4);
+- el modo emergencia: lo cubren ADR-015 (Aceptado, DEC-243) y SPEC-SYN-005. Este diseño no lo impide (§9.4);
 - el traspaso entre sucursales: aquí viajan sus eventos; su proceso necesita una especificación propia de INV, porque hoy origen y destino son de la misma sucursal;
 - el crédito consolidado: aquí viajan los cargos y abonos; las reglas son de FIN en V1;
 - la operación sin servidor de sucursal (V2);
@@ -167,6 +167,17 @@ SYN no conoce las tablas de nadie. Cada módulo aporta lo suyo y sigue dependien
 | `IOrdenDelCentral` `{ Tipo, EjecutarAsync }` | SYN y CORE | Ejecutar lo que pidió el portal |
 
 En el central, las aplicaciones de eventos no publican eventos nuevos en la bandeja: no hay eco.
+
+**Nota de implementación (IT-406, DEC-240).** Las firmas congeladas en `Core.Contratos/Sincronizacion.cs` precisan dos puntos:
+`IExportadorDeLineaBase.ExportarAsync(empresaId, sucursalId)` y `TotalesAsync(sucursalId, desde, hasta)` nombran la sucursal,
+porque el central guarda varias; y `ISeccionDeVersion.ValidarAsync(parte)` devuelve la lista de motivos por los que la parte no
+se puede activar (vacía si el bloque es válido). La «parte» de la tabla se llama `BloqueDeVersion` y `BloqueDeLineaBase` en el código (parámetro `bloque`), porque «parte» es palabra del giro y no puede aparecer en CORE (regla 2).
+
+**AC-SYN-03 precisado (IT-406, DEC-240).** El criterio «enrolar sin internet» (SPEC-SYN-001) sigue exigiendo que el alta y la
+activación de PC no usen red. El enlace con el central usa HTTPS por definición (§7.1), así que la prueba admite `System.Net.Http`
+solo en `Plataforma.Sincronizacion.Infraestructura` y solo en los tipos del cliente del enlace; Aplicación y Dominio no referencian
+tipos de red (el cliente traduce la falla a `CentralNoDisponibleException`), y los casos de uso de la activación de PC no dependen
+del cliente del enlace.
 
 ### 7.3 Contenido mínimo de los eventos
 
@@ -325,14 +336,14 @@ Cada noche la sucursal envía los totales del día local cerrado: número e impo
 
 ### 9.4 Lo que este diseño deja listo para el modo emergencia
 
-Identificadores globales, eventos completos, clave pública de las PCs en el central y épocas. El ADR-015 podrá decir que el central abre una **época de emergencia** de la sucursal, con su propia serie de folios. No se diseña más aquí.
+Identificadores globales, eventos completos, clave pública de las PCs en el central y épocas. El ADR-015 (Aceptado, DEC-243; SC-036) dice que el central abre una **época de emergencia** de la sucursal (punto 3), con su propia serie de folios (punto 5) y una orden nueva `suspenderVenta` en la lista cerrada de §10, y define la conciliación al volver (punto 9) con el patrón de §8.9 y §8.10. El diseño de ese modo está en SPEC-SYN-005; aquí no se diseña más.
 
 ## 10. Seguridad
 
 - **Identidad del servidor:** par de claves ECDSA P-256 generado en la sucursal al enlazar. La clave privada se guarda como los demás secretos del instalador (SPEC-INS-001 §6). El central solo guarda la pública. Robar la base del central no permite suplantar a una sucursal.
 - **TLS obligatorio** y con certificado público válido. La sucursal rechaza un certificado inválido: no hay opción para ignorarlo.
 - **La contraseña de mostrador no sale de la sucursal.** Es de 4 a 8 caracteres (DEC-085): quien robara sus resúmenes del central las adivinaría en minutos. El central distribuye a la persona, su estado y sus roles. En cada sucursal un administrador le genera su contraseña temporal. El portal usa otra credencial (SPEC-SYN-003).
-- **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales). No existe una orden que ejecute texto, SQL o archivos. Cada orden queda en la bitácora de la sucursal con quién la pidió.
+- **Órdenes permitidas:** lista cerrada (suspender o revocar una PC, reenviar un registro, pedir línea base, cambiar la dirección del central, subir diagnóstico sin datos personales; en V2, `suspenderVenta` de ADR-015, SC-036). No existe una orden que ejecute texto, SQL o archivos. Cada orden queda en la bitácora de la sucursal con quién la pidió.
 - **Datos personales y fiscales:** suben los de clientes porque el central consolida. Viajan cifrados y el respaldo del central va cifrado. Los certificados fiscales y las credenciales del PAC **no suben**.
 - **Límites:** tamaño del lote, del cuerpo descomprimido y de llamadas por enlace. Un lote que se infla más de lo permitido se corta.
 - **Permisos:** `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar`. Al inicio solo los trae el Administrador de empresa, con alcance de empresa (`permisos.md`).

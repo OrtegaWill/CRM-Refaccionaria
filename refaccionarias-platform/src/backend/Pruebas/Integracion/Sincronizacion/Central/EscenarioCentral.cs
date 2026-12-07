@@ -1,0 +1,266 @@
+using System.Buffers.Text;
+using System.Net;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
+using Plataforma.Anfitrion.Central;
+using Plataforma.Compartido;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Sincronizacion.Aplicacion;
+using Plataforma.Sincronizacion.Infraestructura;
+
+namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
+
+/// <summary>
+/// Red simulada entre una sucursal y el central (IT-406): cortar (no llega), perder la respuesta (llega y se procesa, pero la sucursal
+/// no la recibe) y retrasar (la petición espera a que la prueba abra la puerta). Envuelve el manejador en proceso del central.
+/// </summary>
+public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(central)
+{
+    public bool Cortada { get; set; }
+
+    public bool PerderRespuesta { get; set; }
+
+    /// <summary>Si no es nula, cada petición espera a que se complete antes de salir.</summary>
+    public TaskCompletionSource? Retraso { get; set; }
+
+    public int Llamadas { get; private set; }
+
+    protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        Llamadas++;
+        if (Retraso is { } puerta)
+        {
+            await puerta.Task.WaitAsync(cancellationToken);
+        }
+
+        if (Cortada)
+        {
+            throw new HttpRequestException("Red cortada (simulada).");
+        }
+
+        var respuesta = await base.SendAsync(request, cancellationToken);
+        if (PerderRespuesta)
+        {
+            respuesta.Dispose();
+            throw new HttpRequestException("Respuesta perdida (simulada).");
+        }
+
+        return respuesta;
+    }
+}
+
+/// <summary>El manejador del enlace que usan las sucursales de prueba: la red simulada hacia el central en proceso.</summary>
+public sealed class ManejadorDePrueba(HttpMessageHandler manejador) : IManejadorDelCentral
+{
+    public HttpMessageHandler Manejador { get; } = manejador;
+}
+
+/// <summary>Una sucursal (servidor) de prueba ante el central: su par de claves vive solo en la prueba.</summary>
+public sealed class ServidorDePrueba : IDisposable
+{
+    public ECDsa Clave { get; } = ECDsa.Create(ECCurve.NamedCurves.nistP256);
+
+    public string X => Base64Url.EncodeToString(Clave.ExportParameters(false).Q.X!);
+
+    public string Y => Base64Url.EncodeToString(Clave.ExportParameters(false).Q.Y!);
+
+    public object ClavePublica => new { kty = "EC", crv = "P-256", x = X, y = Y };
+
+    public string Firmar(string texto) => Base64Url.EncodeToString(
+        Clave.SignData(Encoding.UTF8.GetBytes(texto), HashAlgorithmName.SHA256, DSASignatureFormat.IeeeP1363FixedFieldConcatenation));
+
+    public void Dispose() => Clave.Dispose();
+}
+
+/// <summary>
+/// Arnés de IT-406: un central en proceso (<see cref="AnfitrionCentral"/> sobre TestServer) con su base desechable, migrada con los guiones
+/// reales, la jerarquía ficticia de <see cref="EscenarioDeSesion"/> y un reloj controlado. Las sucursales son <see cref="EscenarioDeSesion"/>
+/// con la red simulada inyectada. Datos ficticios.
+/// </summary>
+public sealed class EscenarioCentral : IAsyncDisposable
+{
+    public const string Url = "https://central.prueba.invalid";
+    public static readonly Guid AdministradorId = Guid.Parse("00000000-0000-7000-8000-0000000ce001");
+    public static readonly SesionDelPortal Sesion = new(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, AdministradorId);
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly WebApplication _aplicacion;
+
+    private EscenarioCentral(WebApplication aplicacion, string cadena, RelojAjustable reloj)
+    {
+        _aplicacion = aplicacion;
+        Cadena = cadena;
+        Reloj = reloj;
+        Red = new RedSimulada(aplicacion.GetTestServer().CreateHandler());
+        Cliente = new HttpClient(Red, disposeHandler: false) { BaseAddress = new Uri(Url) };
+    }
+
+    public string Cadena { get; }
+
+    public RelojAjustable Reloj { get; }
+
+    public RedSimulada Red { get; }
+
+    public HttpClient Cliente { get; }
+
+    public IServiceProvider Servicios => _aplicacion.Services;
+
+    public static async Task<EscenarioCentral> CrearAsync(MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null)
+    {
+        // El central migra con la cuenta de administrador de su base desechable: el instalador del central (dos cuentas) no existe aún.
+        var cadena = await mysql.CrearBaseVaciaAsync();
+        var relojDelCentral = reloj ?? new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+        var constructor = WebApplication.CreateBuilder(new WebApplicationOptions { EnvironmentName = "Pruebas" });
+        constructor.WebHost.UseTestServer();
+        constructor.Configuration["Plataforma:BaseDatos:CadenaConexion"] = cadena;
+        constructor.Configuration["Plataforma:Migraciones:Ruta"] = rutaMigraciones;
+        constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+        constructor.Services.AddSingleton<IReloj>(relojDelCentral);
+        var aplicacion = AnfitrionCentral.Construir(constructor);
+        await aplicacion.StartAsync();
+        var escenario = new EscenarioCentral(aplicacion, cadena, relojDelCentral);
+        foreach (var sql in new[]
+        {
+            $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), 'Organización Ficticia', UTC_TIMESTAMP(3))",
+            $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), 'Empresa Ficticia Uno', 'EMP1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3)), (UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), 'Empresa Ficticia Dos', 'EMP2', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))",
+            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'S1', 'Sucursal Uno', UTC_TIMESTAMP(3)), (UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'S2', 'Sucursal Dos', UTC_TIMESTAMP(3))",
+        })
+        {
+            _ = await escenario.EjecutarSqlAsync(sql);
+        }
+
+        return escenario;
+    }
+
+    /// <summary>Configuración y servicios de una sucursal de prueba que habla con este central por la red simulada.</summary>
+    public Action<IServiceCollection> ServiciosDeSucursal() => s => s.AddSingleton<IManejadorDelCentral>(new ManejadorDePrueba(Red));
+
+    public async Task<CodigoDeEnlaceDto> CodigoAsync(Guid sucursalId, string modo = "adoptar")
+    {
+        await using var alcance = Servicios.CreateAsyncScope();
+        var resultado = await alcance.ServiceProvider.GetRequiredService<GenerarCodigoDeEnlace>().EjecutarAsync(Sesion, sucursalId, modo, CancellationToken.None);
+        return resultado.EsCorrecto ? resultado.Valor : throw new InvalidOperationException(resultado.Error!.Codigo);
+    }
+
+    public async Task<Resultado<EstadoDeEnlaceDto>> CambiarAsync(string accion, Guid enlaceId)
+    {
+        await using var alcance = Servicios.CreateAsyncScope();
+        var caso = alcance.ServiceProvider.GetRequiredService<CambiarEstadoDelEnlace>();
+        return accion switch
+        {
+            "suspender" => await caso.SuspenderAsync(Sesion, enlaceId, CancellationToken.None),
+            "reactivar" => await caso.ReactivarAsync(Sesion, enlaceId, CancellationToken.None),
+            _ => await caso.RevocarAsync(Sesion, enlaceId, CancellationToken.None),
+        };
+    }
+
+    public async Task<RespuestaDelEnlace<IdentidadDelEnlace>> VerificarTokenAsync(string token)
+    {
+        await using var alcance = Servicios.CreateAsyncScope();
+        return await alcance.ServiceProvider.GetRequiredService<VerificarTokenDeEnlace>().EjecutarAsync(token, CancellationToken.None);
+    }
+
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> PostAsync(string ruta, object cuerpo)
+    {
+        using var respuesta = await Cliente.PostAsJsonAsync(ruta, cuerpo, Json);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        var json = texto.Length > 0 && texto[0] == '{' ? JsonElement.Parse(texto) : default;
+        return (respuesta.StatusCode, texto, json);
+    }
+
+    public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaAsync(string? codigo, object clavePublica) =>
+        PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0" });
+
+    /// <summary>Alta desde una dirección de origen dada (el servidor de prueba no tiene una propia): para los límites por origen y por código.</summary>
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaDesdeAsync(string origen, string? codigo, object clavePublica)
+    {
+        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0" }, Json));
+        var contexto = await _aplicacion.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Method = "POST";
+            c.Request.Scheme = "https";
+            c.Request.Path = "/api/v1/syn/enlace/alta";
+            c.Request.ContentType = "application/json";
+            c.Request.ContentLength = cuerpo.Length;
+            c.Request.Body = new MemoryStream(cuerpo);
+            c.Connection.RemoteIpAddress = IPAddress.Parse(origen);
+        });
+        using var lector = new StreamReader(contexto.Response.Body);
+        var texto = await lector.ReadToEndAsync();
+        var json = texto.Length > 0 && texto[0] == '{' ? JsonElement.Parse(texto) : default;
+        return ((HttpStatusCode)contexto.Response.StatusCode, texto, json);
+    }
+
+    /// <summary>Pide un desafío para el enlace y devuelve su texto (o falla la prueba).</summary>
+    public async Task<string> DesafioAsync(Guid enlaceId)
+    {
+        var r = await PostAsync("/api/v1/syn/enlace/desafios", new { enlaceId });
+        return r.Estado == HttpStatusCode.OK ? r.Cuerpo.GetProperty("desafio").GetString()! : throw new InvalidOperationException(r.Texto);
+    }
+
+    public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AccesoAsync(Guid enlaceId, string desafio, string firma, object? extra = null) =>
+        PostAsync("/api/v1/syn/enlace/accesos", extra ?? new { enlaceId, desafio, firma });
+
+    public async Task<object?> EscalarAsync(string sql)
+    {
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand(sql, conexion);
+        var valor = await comando.ExecuteScalarAsync();
+        return valor is DBNull ? null : valor;
+    }
+
+    public async Task<int> EjecutarSqlAsync(string sql)
+    {
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        await using var comando = new MySqlCommand(sql, conexion);
+        return await comando.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Filas de cualquier tabla de la base cuyo contenido (todas las columnas juntas) contiene el literal.</summary>
+    public static async Task<IReadOnlyList<string>> TablasQueContienenAsync(string cadena, string literal)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        var columnas = new List<(string Tabla, string Columna)>();
+        await using (var comando = new MySqlCommand(
+            "SELECT table_name, column_name FROM information_schema.columns WHERE table_schema = DATABASE() ORDER BY table_name, ordinal_position", conexion))
+        await using (var lector = await comando.ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                columnas.Add((lector.GetString(0), lector.GetString(1)));
+            }
+        }
+
+        var encontradas = new List<string>();
+        foreach (var tabla in columnas.GroupBy(c => c.Tabla))
+        {
+            var juntas = string.Join(", ", tabla.Select(c => $"`{c.Columna}`"));
+            await using var comando = new MySqlCommand($"SELECT COUNT(*) FROM `{tabla.Key}` WHERE INSTR(CONCAT_WS('|', {juntas}), @literal) > 0", conexion);
+            comando.Parameters.AddWithValue("@literal", literal);
+            if (Convert.ToInt64(await comando.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) > 0)
+            {
+                encontradas.Add(tabla.Key);
+            }
+        }
+
+        return encontradas;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        Cliente.Dispose();
+        Red.Dispose();
+        await _aplicacion.StopAsync();
+        await _aplicacion.DisposeAsync();
+    }
+}

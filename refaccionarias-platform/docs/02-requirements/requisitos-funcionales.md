@@ -64,7 +64,7 @@ Objetivo: controlar desde qué equipos se opera y mover datos entre sucursal y s
 | FR-SYN-011 | Carga inicial | Preparar una sucursal nueva con su configuración y catálogos antes de operar | ACT-17 | — | V1 | 010 | CAP-145 | CONFIRMADO | UC-SYN-03 |
 | FR-SYN-012 | Monitoreo | Ver por sucursal: última conexión, versión, eventos pendientes y errores; distinguir sin conexión, atrasada y con error | ACT-01 | — | V1 | 007 | CAP-144 | CONFIRMADO | — |
 | FR-SYN-013 | Operación sin servidor local | Permitir a una terminal seguir vendiendo sin servidor de sucursal, con folio provisional reconciliable | ACT-06 | BR-SYN-006 | V2 | 008 | CAP-143 | CONFIRMADO; alcance V2 (DEC-038) | — |
-| FR-SYN-014 | Modo emergencia | Operar contra el nivel central cuando cae el servidor de la sucursal | — | — | FUT | 009 | CAP-146 | CONTRADICTORIO (C-05); fuera del producto comprometido | — |
+| FR-SYN-014 | Modo emergencia | Operar contra el nivel central cuando cae el servidor de la sucursal | — | — | V2 | 009 | CAP-146 | CONFIRMADO; entra a V2 por DEC-093 y ADR-015 (Aceptado, DEC-243; SPEC-SYN-005). Antes: CONTRADICTORIO (C-05), fuera del producto comprometido (SC-036) | — |
 | FR-SYN-015 | Consola central | Aplicación central para administrar organización, empresas, sucursales, catálogos y configuración, y consultar información consolidada | ACT-01, ACT-13 | BR-REP-001 | V1 | 008 | CAP-148, D-01 §6 | CONFIRMADO; tecnología PROPUESTA (DEC-037) | — |
 
 ## 3. TER — Terceros (clientes y proveedores)

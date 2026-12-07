@@ -64,24 +64,48 @@ export const capturaVacia = (): Captura => ({
   paso: 'cliente',
 });
 
-/** La lista vigente de ingreso para el tipo de unidad: la propia o, si no hay, la general (`tipoUnidadId` nulo). */
+/** Los puntos que cuentan: el servidor deja los quitados en la lista como inactivos. */
+export function puntosActivos(l: ListaDeVerificacion): ListaDeVerificacion['puntos'] {
+  return l.puntos.filter((p) => p.activo !== false);
+}
+
+/**
+ * La lista vigente de ingreso para el tipo de unidad, con la regla del servidor: la propia del tipo o, si no tiene,
+ * la general (`tipoUnidadId` nulo), activas y de ingreso, tengan o no puntos. Sin puntos activos no hay paso (y no
+ * se manda `listaId`); lo que se devuelve trae solo los puntos activos.
+ */
 export function listaVigente(
   listas: readonly ListaDeVerificacion[],
   tipoUnidadId: string,
 ): ListaDeVerificacion | null {
-  const activas = listas.filter((l) => l.activa && l.momento === 'ingreso' && l.puntos.length > 0);
-  return (
+  const activas = listas.filter((l) => l.activa && l.momento === 'ingreso');
+  const l =
     activas.find((l) => l.tipoUnidadId === tipoUnidadId) ??
     activas.find((l) => l.tipoUnidadId === null) ??
-    null
-  );
+    null;
+  const puntos = l ? puntosActivos(l) : [];
+  return l && puntos.length > 0 ? { ...l, puntos } : null;
+}
+
+/**
+ * «AAAA-MM-DD» a fecha y hora ISO (el servidor espera un instante, no una fecha suelta); a mediodía local para que
+ * el día no cambie. Nulo si no es una fecha de calendario.
+ */
+export function fechaPrometidaAIso(texto: string): string | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(texto.trim());
+  if (!m) return null;
+  const [a, mes, dia] = [Number(m[1]), Number(m[2]), Number(m[3])];
+  const f = new Date(a, mes - 1, dia, 12, 0, 0);
+  if (f.getFullYear() !== a || f.getMonth() !== mes - 1 || f.getDate() !== dia) return null;
+  return f.toISOString();
 }
 
 /** El paso que contiene un campo del `detalle` de un 422 `BR-TAL-020`. */
 export function pasoDeCampo(campo: string): Paso {
   if (campo.startsWith('clienteId') || campo.startsWith('unidadId')) return 'cliente';
   if (campo.startsWith('motivoIngreso') || campo.startsWith('sintomas')) return 'motivo';
-  if (campo.startsWith('recepcion.respuestas')) return 'lista';
+  if (campo.startsWith('recepcion.respuestas') || campo.startsWith('recepcion.listaId'))
+    return 'lista';
   if (campo.startsWith('recepcion.pertenencias')) return 'pertenencias';
   return 'ficha';
 }
@@ -113,7 +137,9 @@ export function cuerpoDeAbrir(
     borradorId: extra.borradorId,
     motivoIngreso: c.motivo.trim(),
     ...(t(c.sintomas) ? { sintomas: t(c.sintomas) } : {}),
-    ...(t(c.fechaPrometida) ? { fechaPrometida: t(c.fechaPrometida) } : {}),
+    ...(t(c.fechaPrometida)
+      ? { fechaPrometida: fechaPrometidaAIso(c.fechaPrometida) ?? c.fechaPrometida.trim() }
+      : {}),
     recepcion: {
       ...(extra.lectura !== null ? { lecturaUso: extra.lectura } : {}),
       ...(t(extra.notaLectura) ? { lecturaMenorNota: t(extra.notaLectura) } : {}),

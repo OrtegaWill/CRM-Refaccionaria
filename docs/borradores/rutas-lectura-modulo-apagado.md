@@ -118,6 +118,8 @@ IT-371 (H-40, DEC-232) agregó después tres rutas de INV, las tres negadas con 
 | `/sugerencia-compra` | `refaccionarias-platform/src/backend/Modulos/Compras/Compras.Api/RutasDeCompras.cs:51` | `CompraRegistrar` | No | preparación de compra |  |
 | `/costos-historial` | `refaccionarias-platform/src/backend/Modulos/Compras/Compras.Api/RutasDeCompras.cs:54` | sesión | **Sí** | historial |  |
 
+Nota (SC-035, DEC-243 punto 7): las lecturas de requisición y de cotización de proveedor de SPEC-COM-002 (V1-b, posteriores a esta lista) **quedan negadas** con COM apagado y no se agregan a esta lista; la lista aprobada no cambia.
+
 ### fin (`/api/v1/fin`)
 
 | GET | Archivo y línea | Acceso | ¿Sigue apagado? | Motivo | Preg. |

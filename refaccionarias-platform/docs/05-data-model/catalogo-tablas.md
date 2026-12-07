@@ -25,12 +25,14 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_parametro_definicion` | Parámetros que los módulos declaran | P | E1 | construida (`core/0005`) |
 | `core_parametro_valor` | Valor de un parámetro en un nivel | O/E/S | E1 | construida (`core/0005`) |
 | `core_moneda`, `core_forma_pago`, `core_motivo`, `core_division_territorial` | Catálogos generales | P o E | E1 | construida (`core/0005`) |
-| `core_serie_folio` | Serie y siguiente número por sucursal y tipo de documento | S | E1 | construida (`core/0005`) |
+| `core_serie_folio` | Serie y siguiente número por sucursal y tipo de documento. V2: marca `emergencia` y prefijo propio por tipo (SPEC-SYN-005 §4, DV2-05 = A; prefijo pendiente de dato; SC-036) | S | E1 | construida (`core/0005`) |
 | `core_modulo` | Módulos instalados y sus dependencias | P | E1 | construida (`core/0005`) |
 | `core_modulo_habilitado` | Habilitación por empresa o sucursal | E/S | E1 | construida (`core/0005`) |
 | `core_archivo` | Metadatos de un archivo guardado | E (se ve según la entidad, DEC-212; `sucursal_id` = sucursal que lo subió) | E1 | construida (`core/0005`) |
 | `core_archivo_vinculo` | Relación del archivo con una entidad (genérica) | E (igual que `core_archivo`) | E1 | construida (`core/0005`) |
-| `core_aviso` | Avisos a usuarios o roles | S | E2 | planeado |
+| `core_aviso` | Avisos a usuarios o a un rol (`destino_rol_id` con FK a `core_rol`; SPEC-CORE-003, T-02; SC-035) | S | V1 | planeado |
+| `core_aviso_lectura` | Lectura de un aviso por persona; solo inserción (SPEC-CORE-003; SC-035) | S | V1 | planeado |
+| `core_credencial_central` (nombre provisional) | Credencial de emergencia propia del usuario, en el central (SPEC-SYN-005 §4; ADR-015 punto 6, DV2-06 = B; SC-036) | S | V2 | planeado |
 | `core_tarea_ejecucion` | Resultado de cada ejecución de una tarea programada | S | E1 | construida (`core/0005`) |
 | `core_idempotencia` | Clave de idempotencia y resultado guardado | S | E1 | construida (`core/0005`) |
 | `core_licencia` | Licencia de la organización | O | V1 | planeado |
@@ -45,12 +47,21 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_revision` | Eventos que no pudieron aplicarse y su resolución | S | V1 | planeado |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
 | `syn_estado_sucursal` | Última conexión y pendientes (en el central) | O | V1 | planeado |
+| `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |
+| `syn_emergencia_paso` | Los cinco pasos de cierre y conciliación de una emergencia; en el central (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
+| `syn_emergencia_local` | Estado de la emergencia en la sucursal (venta suspendida, aplicando, aplicada); una fila activa a la vez (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
 | `syn_tipo_dispositivo` | Tipos de PC (dato de referencia de la plataforma) | P | E1 | construida (`syn/0001`) |
 | `syn_tipo_dispositivo_modulo` | Módulos que admite cada tipo de PC (`*` = todos) | P | E1 | construida (`syn/0001`) |
 | `syn_codigo_activacion` | Código de activación de un solo uso (solo su resumen), con vencimiento | S | E1 | construida (`syn/0001`) |
 | `syn_intento_activacion` | Intentos fallidos de activar, por origen y por código, para el límite de intentos; los antiguos se purgan | S | E1 | construida (`syn/0001`, `syn/0009`) |
 | `syn_desafio` | Desafío de un solo uso de la prueba de posesión (solo su resumen) | S | E1 | construida (`syn/0001`) |
-| `syn_bandeja_contador` | Consecutivo por sucursal de la bandeja de salida, sin huecos | S | E1 | construida (`syn/0002`) |
+| `syn_bandeja_contador` | Consecutivo por sucursal de la bandeja de salida, sin huecos | S | E1 | construida (`syn/0002`; `epoca` en `syn/0011`) |
+| `syn_enlace` | Enlace de la sucursal con el central: URL, identificador, huella de la clave propia, época, cursores y estado; una fila vigente | S | V1 | construida (`syn/0011`) |
+| `syn_sucursal_enlace` | En el central: enlace de cada sucursal, clave pública, época y estado (`porEnlazar`, `activo`, `suspendido`, `revocado`) | O | V1 | construida (`syn/0011`) |
+| `syn_codigo_enlace` | En el central: código de enlace de un solo uso (solo su resumen), modo `adoptar`/`nueva`, vence a los 15 min | O | V1 | construida (`syn/0011`) |
+| `syn_intento_enlace` | En el central: intentos fallidos de alta por origen y por código; los antiguos se purgan | O | V1 | construida (`syn/0011`) |
+| `syn_desafio_enlace` | En el central: desafío de un solo uso del enlace (solo su resumen) | O | V1 | construida (`syn/0011`) |
+| `syn_token_enlace` | En el central: token de vida corta del enlace (solo su resumen y la huella de la clave que lo obtuvo) | O | V1 | construida (`syn/0011`) |
 
 ## TER
 
@@ -87,7 +98,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `cat_importacion` | Importaciones realizadas y su resultado | E | E1 | construida (`cat/0001`) |
 | `cat_promocion` | Promociones con vigencia | E | V1 | planeado |
 | `cat_atributo_definicion`, `cat_atributo_valor` | Atributos configurables por categoría | E | V1 | planeado |
-| `cat_precio_sucursal` | Excepciones de precio por sucursal | S | V2 | planeado |
+| `cat_precio_sucursal` | Excepciones de precio por sucursal; las posee la sucursal y viajan por evento (SPEC-CAT-002 §4, DV2-10; SC-036) | S | V2 | planeado |
+| `cat_politica_precio_sucursal` | Límites de variación del precio de sucursal por lista y categoría; del central, por versión (SPEC-CAT-002 §4, DV2-11; SC-036) | E | V2 | planeado |
 
 ## INV
 
@@ -106,6 +118,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `inv_negativo_pendiente` | Salidas sin existencia por regularizar | S | E1 | construida (`inv/0001`) |
 | `inv_verificacion` | Resultado de la comparación diaria de saldos | S | E1 | construida (`inv/0001`) |
 | `inv_existencia_red` | Último resumen conocido de otras sucursales | S | V1 | planeado |
+| `inv_solicitud_red_recibida` | Copia de solo lectura de la solicitud de traspaso vista desde la sucursal de origen (SPEC-INV-003 §4, D-T03; SC-035) | S | V1 | planeado |
 
 ## COM
 
@@ -276,15 +289,15 @@ El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recep
 
 ## Resumen
 
-Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista.
+Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista. SC-036 suma a «planeadas», sin recontar contra las migraciones, siete tablas: `core_aviso_lectura`, `core_credencial_central`, `syn_emergencia`, `syn_emergencia_paso`, `syn_emergencia_local`, `cat_politica_precio_sucursal` e `inv_solicitud_red_recibida`.
 
 | Módulo | Tablas construidas | Tablas planeadas |
 |---|---|---|
-| CORE | 24 | 2 |
-| SYN | 8 | 4 |
+| CORE | 24 | 4 |
+| SYN | 8 | 7 |
 | TER | 10 | 1 |
-| CAT | 15 | 4 |
-| INV | 15 | 1 |
+| CAT | 15 | 5 |
+| INV | 15 | 2 |
 | COM | 8 | 7 |
 | VEN | 16 | 4 |
 | POS | 10 | 0 |
@@ -294,4 +307,4 @@ Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f4
 | FIS | 19 | 0 |
 | AUT | 16 | 0 |
 | TAL | 0 | 38 |
-| **Total** | **153** | **71** |
+| **Total** | **153** | **78** |

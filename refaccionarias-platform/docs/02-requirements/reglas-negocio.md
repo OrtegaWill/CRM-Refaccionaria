@@ -102,7 +102,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-VEN-011 | Una línea marcada como surtida por su documento de origen no genera movimiento de inventario al venderse | G | Análisis (resuelve C-22) | PROPUESTO |
 | BR-VEN-012 | Un anticipo no es una venta: es dinero del cliente que se aplica después a un documento o se devuelve | G | Análisis (G-ERP-05) | CONFIRMADO (DEC-204, SC-021) |
 | BR-VEN-013 | No se puede devolver más cantidad que la vendida menos lo ya devuelto | G | Análisis | CONFIRMADO (DEC-204, SC-021) |
-| BR-VEN-014 | Un cliente de flotilla compra contra su límite de crédito y registra la unidad en cada consumo | A | RN-27 | CONFIRMADO (aplica a V2) |
+| BR-VEN-014 | Un cliente que lo exige registra la unidad del cliente (dato genérico de TER, ADR-008) en cada consumo y compra contra su límite de crédito por cliente, no por unidad | G | RN-27 | CONFIRMADO (aplica a V2); clase A → G y texto sin «flotilla» por DEC-243 (DV2-14 = A, DV2-15 = A), SC-036 |
 | BR-POS-001 | No se cobra sin turno de caja abierto | G | D-01 §8.1 | CONFIRMADO |
 | BR-POS-002 | Un pago electrónico no se da por aprobado hasta tener su confirmación | G | D-05 §7 | CONFIRMADO |
 | BR-POS-003 | El corte es por usuario y turno; las diferencias se registran y, sobre la tolerancia, requieren autorización | G | D-05 §7 | CONFIRMADO |

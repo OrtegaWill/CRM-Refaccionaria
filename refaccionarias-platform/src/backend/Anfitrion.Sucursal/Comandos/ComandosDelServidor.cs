@@ -39,6 +39,7 @@ public static class ComandosDelServidor
     public const string RegistrarRespaldo = "registrar-respaldo";
     public const string CargarCatalogosFiscales = "cargar-catalogos-fiscales";
     public const string VerificarLosDatos = "verificar-datos";
+    public const string EnlazarCentral = "enlazar-central";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -52,7 +53,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -68,7 +69,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ", " + CargarCatalogosFiscales + ", " + VerificarLosDatos + ", " + EnlazarCentral + ".");
             return UsoIncorrecto;
         }
 
@@ -91,6 +92,7 @@ public static class ComandosDelServidor
                 PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
                 RegistrarRespaldo => ValidarRespaldo(opciones),
                 CargarCatalogosFiscales => null,
+                EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
                 _ => ValidarDesbloqueo(opciones),
             };
         }
@@ -172,6 +174,8 @@ public static class ComandosDelServidor
                 return await EjecutarCargaDeCatalogosAsync(alcance.ServiceProvider, zip!, reactivar, salida, errores, registro, cancelacion);
             case PrimeraConfiguracion:
                 return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            case EnlazarCentral:
+                return await EjecutarEnlaceAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
                 return await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             default:
@@ -362,6 +366,26 @@ public static class ComandosDelServidor
         return Correcto;
     }
 
+    /// <summary>
+    /// <c>enlazar-central --url https://… --codigo &lt;código&gt;</c> (SPEC-SYN-002 §7.1; SYN-01): enlaza este servidor con el central. Con un enlace
+    /// vigente se rechaza sin cambiar nada. El código no se escribe en el registro del servidor.
+    /// </summary>
+    private static async Task<int> EjecutarEnlaceAsync(
+        IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var resultado = await servicios.GetRequiredService<EnlazarSucursal>().EjecutarAsync(opciones["--url"], opciones["--codigo"], cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            await errores.WriteLineAsync($"No se enlazó con el central ({resultado.Error!.Codigo}): {resultado.Error.Mensaje}");
+            return Rechazado;
+        }
+
+        var enlace = resultado.Valor;
+        registro.LogInformation("Comando {Comando}: enlace {EnlaceId} con el central {Url}, modo {Modo}", EnlazarCentral, enlace.EnlaceId, enlace.UrlCentral, enlace.Modo);
+        await salida.WriteLineAsync($"Sucursal enlazada con el central {enlace.UrlCentral} (enlace {enlace.EnlaceId}, modo {enlace.Modo}, época {enlace.Epoca}).");
+        return Correcto;
+    }
+
     private static string? ValidarPrimeraPc(Dictionary<string, string?> opciones) =>
         Falta(opciones, "--nombre") ?? Falta(opciones, "--tipo") ?? Desconocidas(opciones, ["--nombre", "--tipo", "--sucursal", "--confirmar"]);
 
@@ -379,6 +403,7 @@ public static class ComandosDelServidor
         PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
         Migrar => "Uso: migrar",
         VerificarLosDatos => "Uso: verificar-datos",
+        EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>

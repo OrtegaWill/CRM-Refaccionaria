@@ -38,10 +38,14 @@ import {
   TITULOS,
   capturaVacia,
   cuerpoDeAbrir,
+  fechaPrometidaAIso,
   listaVigente,
   pasoDeCampo,
   pasosDe,
 } from './recepcion-datos';
+
+/** El servidor admite hasta 200 caracteres en el título del borrador. */
+const TITULO_DE_BORRADOR_MAX = 200;
 
 /** Cada cuánto se guarda el borrador si hubo cambios (SPEC-TAL-001 §6.1, punto 8). */
 export const PERIODO_DE_BORRADOR_MS = 20_000;
@@ -275,6 +279,9 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
             <div class="paso" data-paso="lista">
               <h3>Lista de verificación</h3>
               @if (errorDe('recepcion.respuestas'); as m) {
+                <p class="error-campo">{{ m }}</p>
+              }
+              @if (errorDe('recepcion.listaId'); as m) {
                 <p class="error-campo">{{ m }}</p>
               }
               @for (p of lista()?.puntos ?? []; track p.id) {
@@ -644,7 +651,8 @@ export class Recepcion {
   private titulo$(): string {
     const c = this.cliente();
     const u = this.unidad();
-    return [c?.nombre, u?.identificador].filter(Boolean).join(' · ') || 'Recepción en captura';
+    const t = [c?.nombre, u?.identificador].filter(Boolean).join(' · ') || 'Recepción en captura';
+    return t.slice(0, TITULO_DE_BORRADOR_MAX);
   }
 
   private haCambiado(): boolean {
@@ -834,6 +842,15 @@ export class Recepcion {
 
   protected async abrir(): Promise<void> {
     if (this.abriendo() || !this.puedeAbrir()) return;
+    const fecha = this.captura().fechaPrometida.trim();
+    if (fecha !== '' && fechaPrometidaAIso(fecha) === null) {
+      this.erroresCampo.update((e) => ({
+        ...e,
+        fechaPrometida: 'Escribe la fecha como AAAA-MM-DD.',
+      }));
+      this.poner('paso', 'ficha');
+      return;
+    }
     this.abriendo.set(true);
     this.error.set(null);
     try {

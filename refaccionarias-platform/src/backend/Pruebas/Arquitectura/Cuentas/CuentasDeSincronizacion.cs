@@ -2,11 +2,11 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
-/// <summary>Cuentas de Sincronizacion (syn): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas de dispositivos y activación de SYN: ninguna crea un documento de negocio.</summary>
+/// <summary>Cuentas de Sincronizacion (syn): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas de dispositivos y activación de SYN: ninguna crea un documento de negocio. Las del enlace (IT-406) solo las mapea el central y no cuentan aquí.</summary>
 public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
     "syn",
     Rutas: 10,
-    Permisos: 1,
+    Permisos: 5,
     Migraciones: [
         "0001_dispositivos_activacion_y_desafios:d0b1a5ce9e60",
         "0002_bandeja_de_salida:0798ee4651a5",
@@ -18,6 +18,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0008_modulo_fis_por_tipo_de_pc:05b3e3141a48",
         "0009_limites_por_origen_y_por_codigo:613a4dbd66f0",
         "0010_modulos_de_taller_por_tipo_de_pc:d2eb4e472e1e",
+        "0011_enlace_con_el_central:77d9dfc27022",
     ],
     EscriturasSinIdempotencia:
     [
