@@ -223,7 +223,9 @@ Resumen obligatorio. El detalle y los comandos están en las skills
     página por módulo; y sesión nueva del coordinador en cada ola.
 
 ## Reglas operativas
-- **Política MP-OIR (DEC-249):** máxima productividad y paralelismo sin
+- **POLÍTICA GLOBAL DE DESARROLLO, SIEMPRE VIGENTE (MP-OIR, DEC-249):**
+  se aplica en toda sesión, relevo y cierre; también está en el
+  `~/.claude/CLAUDE.md` global. Máxima productividad y paralelismo sin
   recortar trabajo por ahorrar tokens; el tope de agentes se fija por
   medición de recursos, no por un número fijo. Resumen operativo y
   equivalencias: `docs/politica-mp-oir.md`.

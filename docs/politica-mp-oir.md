@@ -4,6 +4,8 @@ Emitida por Ortega el 2026-12-07 y registrada en DEC-249. Es política permanent
 Este archivo es la versión **operativa y adaptada** (el texto íntegro de Ortega no se copia para no gastar contexto en cada
 sesión). Si hay duda de intención, vale el principio rector de abajo.
 
+**Alcance: política global de desarrollo.** Vive también en `~/.claude/CLAUDE.md` (carga automática en cada sesión) y se referencia desde `CLAUDE.md` del proyecto. Al iniciar sesión, el coordinador la lee junto con `docs/README.md` §3.
+
 ## Principio rector y orden de prioridad
 Maximizar el trabajo útil por unidad de tiempo y de tokens; nunca recortar agentes ni trabajo solo para ahorrar tokens.
 Orden: (1) objetivos y especificaciones; (2) calidad, seguridad, estabilidad; (3) trabajo productivo en paralelo;
