@@ -28,3 +28,12 @@ proveedor; ningún agente lo recibió ni lo ve. Estado de cada respuesta:
 - **B4 (contador):** conflicto entre «el descuento debe reflejarse» y el precio neto por concepto de DF-02; decide con el contador.
 - **B5 y B7 (contador):** tolerancia de centavos y periodicidad según el régimen.
 - **Claves SAT y tasas por familia (B12, B13):** deben estar asignadas antes de timbrar en producción.
+
+## Decisiones de Ortega sobre estas respuestas (2026-12-06, DEC-245)
+- B4: vale DF-02 (precio neto por concepto; el ticket muestra el descuento).
+- B5: tolerancia $0.01 por comprobante (`fis.tolerancia_centavos`).
+- B6: un concepto por tasa de IVA, con el RFC genérico.
+- B7: parámetro configurable; inicial mensual, una global al mes.
+- B12 y B13: sin clave de producto, clave de unidad y tasa de IVA el timbrado se bloquea con mensaje claro; la venta no.
+  Asignarlas a los 389 productos es tarea del negocio (plantilla en `plantilla-captura-productos.csv`).
+- B14: borrador en `aviso-privacidad-borrador.md`.
