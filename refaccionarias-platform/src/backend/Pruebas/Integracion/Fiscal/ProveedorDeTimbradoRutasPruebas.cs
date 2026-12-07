@@ -30,6 +30,9 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
                 s.AddSingleton<IProveedorTimbrado>(proveedor ?? new ProveedorConClave(new ProveedorSimulado(new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero)))));
             });
 
+    private static Task<Plataforma.Pruebas.Integracion.Core.RespuestaHttp> PonerAsync(EscenarioFiscal f, object cuerpo, string clave) =>
+        f.E.EnviarAsync(HttpMethod.Put, Ruta, f.Admin, cuerpo, EscenarioDeSesion.LaDeDesarrollo, ("Idempotency-Key", clave));
+
     private static object Cuerpo(string ambiente = "pruebas", string llave = LlavePruebas, string proveedor = "cfdiexpress", int? version = null) =>
         new { proveedor, ambiente, credencial = new { llaveApi = llave }, version };
 
@@ -66,10 +69,11 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
             (await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(ambiente: "simulado", llave: LlavePruebas))).Texto,
             (await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(llave: LlavePruebas, version: 9))).Texto, // versión obsoleta
         };
-        var guardada = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo());
+        var guardada = await PonerAsync(f, Cuerpo(), "clave-427-guardar-1");
         Assert.Equal(HttpStatusCode.OK, guardada.Estado);
         respuestas.Add(guardada.Texto);
-        respuestas.Add((await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo("produccion", LlaveProduccion))).Texto);
+        respuestas.Add((await PonerAsync(f, Cuerpo(), "clave-427-guardar-1")).Texto); // repetición
+        respuestas.Add((await PonerAsync(f, Cuerpo("produccion", LlaveProduccion), "clave-427-guardar-2")).Texto);
         respuestas.Add((await f.E.PublicarAsync(Ruta + "/probar", f.Admin, new { ambiente = "pruebas" })).Texto);
         await f.EmisorOkAsync();
         respuestas.Add((await f.E.ObtenerAsync("/api/v1/fis/emisor", f.Admin)).Texto);
@@ -87,6 +91,8 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
         }
 
         Assert.True(await f.E.ContarAsync("core_bitacora", "entidad = 'fis_credencial' AND accion IN ('guardar', 'probar')") >= 3);
+        Assert.True(await f.E.ContarAsync("core_idempotencia") >= 2, "La prueba debe dejar filas de idempotencia para poder revisarlas.");
+        var idempotencia = await f.E.VolcarAsync("core_idempotencia");
         var volcado = new StringBuilder();
         foreach (var tabla in tablas)
         {
@@ -107,6 +113,11 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
             {
                 Assert.False(texto.Contains(secreto, StringComparison.OrdinalIgnoreCase), $"La llave aparece en {lugar} (posición {prohibidos.IndexOf(secreto)}).");
             }
+        }
+
+        foreach (var secreto in prohibidos)
+        {
+            Assert.False(idempotencia.Contains(secreto, StringComparison.OrdinalIgnoreCase), "La llave aparece en core_idempotencia.");
         }
 
         Assert.DoesNotContain("llaveApi", string.Join('\n', respuestas), StringComparison.OrdinalIgnoreCase);
@@ -231,6 +242,54 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal((409, "core.version_obsoleta"), (vieja.Numero, vieja.Codigo));
         var primera = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo("produccion", LlaveProduccion, version: 1));
         Assert.Equal((409, "core.version_obsoleta"), (primera.Numero, primera.Codigo)); // no hay fila de producción que corregir
+    }
+    [Fact(Timeout = 180_000)]
+    public async Task CP_427_9_repetir_el_guardado_con_la_misma_clave_devuelve_lo_mismo_sin_otro_cambio()
+    {
+        using var f = await EscenarioAsync();
+        var primera = await PonerAsync(f, Cuerpo(), "clave-427-repetida");
+        Assert.True(primera.Estado == HttpStatusCode.OK, primera.Texto);
+        var repetida = await PonerAsync(f, Cuerpo(), "clave-427-repetida");
+        Assert.Equal((primera.Estado, primera.Texto), (repetida.Estado, repetida.Texto));
+        Assert.Equal(1, repetida.Cuerpo.GetProperty("version").GetInt32());
+        Assert.Equal(1, await f.E.ContarAsync("core_bitacora", "entidad = 'fis_credencial' AND accion = 'guardar'"));
+        Assert.Equal(1, await f.E.ConsultarEscalarAsync<int>("SELECT version FROM fis_credencial"));
+        Assert.Equal(1, await f.E.ContarAsync("core_idempotencia"));
+
+        // Otra clave sí es otro guardado.
+        var otra = await PonerAsync(f, Cuerpo(version: 1), "clave-427-otra");
+        Assert.Equal(2, otra.Cuerpo.GetProperty("version").GetInt32());
+        Assert.Equal(2, await f.E.ContarAsync("core_bitacora", "entidad = 'fis_credencial' AND accion = 'guardar'"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_427_10_si_falla_la_bitacora_de_probar_la_operacion_falla()
+    {
+        using var f = await EscenarioFiscal.CrearAsync(
+            MySql, RutaDeMigracionesDelProducto,
+            servicios: s =>
+            {
+                s.RemoveAll<IProveedorTimbrado>();
+                s.AddSingleton<IProveedorTimbrado>(new ProveedorConClave(new ProveedorSimulado(new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero)))));
+                var original = s.Last(d => d.ServiceType == typeof(Plataforma.Core.Contratos.IBitacora));
+                s.Add(ServiceDescriptor.Describe(
+                    typeof(Plataforma.Core.Contratos.IBitacora),
+                    p => new BitacoraQueFallaAlProbar((Plataforma.Core.Contratos.IBitacora)(original.ImplementationInstance ?? original.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, original.ImplementationType!))),
+                    original.Lifetime));
+            });
+        Assert.Equal(HttpStatusCode.OK, (await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo())).Estado);
+        var r = await f.E.PublicarAsync(Ruta + "/probar", f.Admin, new { ambiente = "pruebas" });
+        Assert.NotEqual(HttpStatusCode.OK, r.Estado);
+        Assert.Equal(0, await f.E.ContarAsync("core_bitacora", "accion = 'probar'"));
+    }
+}
+
+internal sealed class BitacoraQueFallaAlProbar(Plataforma.Core.Contratos.IBitacora real) : Plataforma.Core.Contratos.IBitacora
+{
+    public Task RegistrarAsync(Plataforma.Core.Contratos.EntradaDeBitacora entrada, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(entrada);
+        return entrada.Accion == "probar" ? throw new InvalidOperationException("Falla simulada de la bitácora.") : real.RegistrarAsync(entrada, cancelacion);
     }
 }
 

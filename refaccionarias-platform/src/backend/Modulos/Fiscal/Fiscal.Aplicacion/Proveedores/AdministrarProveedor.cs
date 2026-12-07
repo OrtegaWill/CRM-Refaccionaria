@@ -98,7 +98,7 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
             : Traducir(await new ProveedorProtegido(adaptador).ProbarAsync(cancelacion));
         if (guardada is not null)
         {
-            _ = await operacion.EjecutarAsync(
+            var registrada = await operacion.EjecutarAsync(
                 async ct =>
                 {
                     await registro.BitacoraAsync(
@@ -107,6 +107,10 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
                     return Resultado.Correcto();
                 },
                 cancelacion);
+            if (!registrada.EsCorrecto)
+            {
+                return Resultado.Fallo<ResultadoDeLaPruebaDto>(registrada.Error!);
+            }
         }
 
         return Resultado.Correcto(new ResultadoDeLaPruebaDto(resultado, mensaje));
@@ -132,7 +136,7 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
     // Texto fijo: el motivo del adaptador no sale en la respuesta, así una falla de transporte no puede arrastrar nada de la petición.
     private static (string, string) Traducir(ResultadoDePrueba r) => r switch
     {
-        ResultadoDePrueba.Correcta => ("correcta", "El proveedor aceptó la llave."),
+        ResultadoDePrueba.Correcta => ("correcta", "El proveedor respondió a la prueba. Esto todavía no confirma que sea la llave guardada ni su ambiente."),
         ResultadoDePrueba.CuentaDetenida => ("cuentaDetenida", "El proveedor rechazó la cuenta: revise la llave o el estado de la cuenta en su tablero."),
         _ => ("noSeSabe", "No se pudo saber: el proveedor no respondió como se esperaba. Intente de nuevo."),
     };
