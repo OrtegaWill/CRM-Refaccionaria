@@ -6,10 +6,10 @@ namespace Plataforma.Taller.Aplicacion;
 
 /// <summary>
 /// Base de las entidades de archivo de la orden (SPEC-TAL-001 §6.1 punto 6): la orden debe existir y ser de la empresa <em>y de la sucursal</em> de la sesión, así que una fotografía de una orden
-/// ajena responde 404 aunque se conozca su identificador (NFR-PRO-04). <c>ExisteAsync</c> recibe solo la empresa: la sucursal sale del contexto. La visibilidad del mecánico por asignación la agrega
-/// OC-08. TAL decide el alcance: <c>tal_orden</c> es de sucursal, así que el archivo solo se ve donde se subió.
+/// ajena responde 404 aunque se conozca su identificador (NFR-PRO-04). <c>ExisteAsync</c> recibe solo la empresa: la sucursal sale del contexto. El mecánico solo alcanza las fotografías de las órdenes donde tiene asignación vigente
+/// (<see cref="AlcanceDelTecnico"/>, OC-08). TAL decide el alcance: <c>tal_orden</c> es de sucursal, así que el archivo solo se ve donde se subió.
 /// </summary>
-public abstract class ArchivosDeOrden(ComandosSql sql, IContextoOperacion contexto) : IEntidadConArchivos
+public abstract class ArchivosDeOrden(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : IEntidadConArchivos
 {
     public abstract string Entidad { get; }
 
@@ -29,12 +29,12 @@ public abstract class ArchivosDeOrden(ComandosSql sql, IContextoOperacion contex
 
         return (await sql.ListarAsync(
             "SELECT 1 FROM tal_orden WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", l => l.GetInt32(0), cancelacion, ("@i", entidadId), ("@e", empresaId), ("@s", sesion.SucursalId))).Count == 1
-            && empresaId == sesion.EmpresaId;
+            && empresaId == sesion.EmpresaId && await alcance.PuedeAsync(entidadId, cancelacion);
     }
 }
 
 /// <summary>Fotografías de la recepción: <c>tal_orden_ingreso</c>.</summary>
-public sealed class ArchivosDeIngreso(ComandosSql sql, IContextoOperacion contexto) : ArchivosDeOrden(sql, contexto)
+public sealed class ArchivosDeIngreso(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
 {
     public const string NombreDeEntidad = "tal_orden_ingreso";
 
@@ -46,7 +46,7 @@ public sealed class ArchivosDeIngreso(ComandosSql sql, IContextoOperacion contex
 }
 
 /// <summary>La firma de ingreso, en pantalla o en papel digitalizado: <c>tal_orden_firma_ingreso</c>. Se ve solo con <c>tal.orden.consultar_todas</c>.</summary>
-public sealed class ArchivosDeFirmaDeIngreso(ComandosSql sql, IContextoOperacion contexto) : ArchivosDeOrden(sql, contexto)
+public sealed class ArchivosDeFirmaDeIngreso(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
 {
     public const string NombreDeEntidad = "tal_orden_firma_ingreso";
 

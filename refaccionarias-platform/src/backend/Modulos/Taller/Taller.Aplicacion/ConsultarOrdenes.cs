@@ -19,7 +19,7 @@ public sealed record FilaDeRecepcion(
     DateTimeOffset RecibidaEn, Guid? ListaId, Guid? AceptacionArchivoId, string? AceptacionNombre, DateTimeOffset? AceptacionMomento, string? AceptacionHuella, string? SinAceptacionMotivo);
 
 /// <summary>Lee órdenes y su recepción. Toda lectura lleva la empresa y la sucursal de la sesión (BR-CORE-001 y 002): una orden de otra sucursal no existe para quien pregunta.</summary>
-public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion contexto, IUsuarios usuarios, IPermisos permisos)
+public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion contexto, IUsuarios usuarios, IPermisos permisos, AlcanceDelTecnico alcance)
 {
     public const string ColumnasDeOrden =
         "id, folio, tipo, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, unidad_descripcion, unidad_vehiculo, unidad_placa, unidad_numero_serie, cita_id, "
@@ -30,13 +30,17 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
         Utiles.TextoONulo(l, 11), Utiles.TextoONulo(l, 12), Utiles.TextoONulo(l, 13), Utiles.GuidONulo(l, 14), l.GetString(15), Utiles.TextoONulo(l, 16), l.GetGuid(17), ComandosSql.FechaONula(l, 18),
         l.GetBoolean(19), l.GetBoolean(20), ComandosSql.Fecha(l, 21), l.GetInt32(22));
 
-    /// <summary>La orden de la sucursal de la sesión; con <paramref name="bloquear"/> la toma con <c>FOR UPDATE</c> (modelo común E).</summary>
-    public async Task<FilaDeOrden?> CargarAsync(Guid id, bool bloquear, CancellationToken cancelacion)
+    /// <summary>
+    /// La orden de la sucursal de la sesión; con <paramref name="bloquear"/> la toma con <c>FOR UPDATE</c> (modelo común E). Con <paramref name="conAlcance"/> (lo normal) una orden donde el mecánico
+    /// no tiene asignación vigente no existe para él (<see cref="AlcanceDelTecnico"/>); solo se apaga para leer lo que la misma operación acaba de escribir.
+    /// </summary>
+    public async Task<FilaDeOrden?> CargarAsync(Guid id, bool bloquear, CancellationToken cancelacion, bool conAlcance = true)
     {
         var sesion = contexto.SesionRequerida;
-        return await sql.PrimeroAsync(
+        var fila = await sql.PrimeroAsync(
             $"SELECT {ColumnasDeOrden} FROM tal_orden WHERE id = @i AND empresa_id = @e AND sucursal_id = @s{(bloquear ? " FOR UPDATE" : string.Empty)}", Fila, cancelacion,
             ("@i", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        return fila is not null && conAlcance && !await alcance.PuedeAsync(id, cancelacion) ? null : fila;
     }
 
     public async Task<FilaDeRecepcion?> CargarRecepcionAsync(Guid ordenId, CancellationToken cancelacion)
@@ -91,9 +95,9 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             r.AceptacionMomento, r.SinAceptacionMotivo, HuellaDeRecepcion.Calcular(Contenido(orden, r, respuestas, pertenencias)), orden.Version);
     }
 
-    public async Task<OrdenDetalle?> ObtenerAsync(Guid id, CancellationToken cancelacion)
+    public async Task<OrdenDetalle?> ObtenerAsync(Guid id, CancellationToken cancelacion, bool conAlcance = true)
     {
-        var orden = await CargarAsync(id, bloquear: false, cancelacion);
+        var orden = await CargarAsync(id, bloquear: false, cancelacion, conAlcance);
         return orden is null ? null : await ADetalleAsync(orden, cancelacion);
     }
 
@@ -103,6 +107,7 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
         var nombres = await usuarios.ObtenerAsync([o.AsesorId], cancelacion);
         var puedeAbrir = await permisos.TieneAsync(PermisosDeTaller.OrdenAbrir, cancelacion);
         var abierta = !EstadosDeOrden.EsFinal(o.Estado);
+        var puedeAsignar = EstadosDeOrden.AdmiteAsignacion(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.AsignacionAdministrar, cancelacion);
         var sinFirma = recepcion?.AceptacionArchivoId is null;
         var acciones = new List<string>();
         if (puedeAbrir && abierta && sinFirma && o.Estado is EstadosDeOrden.Recibida or EstadosDeOrden.EnDiagnostico)
@@ -113,6 +118,11 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
         if (puedeAbrir && abierta && sinFirma)
         {
             acciones.Add("aceptar");
+        }
+
+        if (puedeAsignar)
+        {
+            acciones.Add("asignar");
         }
 
         return new OrdenDetalle(
@@ -154,6 +164,18 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
         {
             donde += " AND unidad_id = @u";
             p.Add(("@u", u));
+        }
+
+        if (f.TecnicoId is { } tecnico)
+        {
+            donde += " AND id IN (SELECT a.orden_id FROM tal_asignacion a WHERE a.hasta IS NULL AND a.tecnico_id = @tec AND a.empresa_id = @e AND a.sucursal_id = @s)";
+            p.Add(("@tec", tecnico));
+        }
+
+        if (await alcance.RestriccionAsync("id", cancelacion) is { } acotada)
+        {
+            donde += " AND " + acotada.Condicion;
+            p.AddRange(acotada.Parametros);
         }
 
         if (f.Desde is { } d)

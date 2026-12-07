@@ -28,9 +28,24 @@ public static class ErroresTaller
     public const string RecepcionYaAceptada = "tal.recepcion.ya_aceptada";
     public const string ArchivoNoValido = "tal.archivo.no_valido";
 
+    // IT-399 (OC-08; SPEC-TAL-003 §6.1 puntos 1 y 4). «ya_registrado/a» responde 409 por su sufijo; los demás conflictos los mapea la ruta.
+    public const string TecnicoUsuarioNoValido = "tal.tecnico.usuario_no_valido";
+    public const string TecnicoYaRegistrado = "tal.tecnico.ya_registrado";
+    public const string TecnicoConTrabajoAbierto = "tal.tecnico.con_trabajo_abierto";
+    public const string TecnicoInactivo = "tal.tecnico.inactivo";
+    public const string BahiaCodigoRepetido = "tal.bahia.codigo_repetido";
+    public const string BahiaOcupada = "tal.bahia.ocupada";
+    public const string BahiaInactiva = "tal.bahia.inactiva";
+    public const string RecepcionSinAceptacion = "tal.recepcion.sin_aceptacion";
+    public const string AsignacionMotivoRequerido = "tal.asignacion.motivo_requerido";
+    public const string AsignacionYaRegistrada = "tal.asignacion.ya_registrada";
+    public const string AsignacionNoRetirable = "tal.asignacion.no_retirable";
+    public const string OrdenEstadoNoAdmitido = "tal.orden.estado_no_admitido";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
-        codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida;
+        codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
+            or TecnicoYaRegistrado or AsignacionYaRegistrada;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -95,4 +110,37 @@ public static class ErroresTaller
                 ["destino"] = EstadosDeOrden.ACamelCase(destino),
             },
         };
+
+    public static ErrorRegla UsuarioDeTecnicoNoValido() =>
+        new(TecnicoUsuarioNoValido, "El usuario no existe, está inactivo o no es de la empresa.", [new DetalleError("usuarioId", "No es un usuario activo de la empresa.")]);
+
+    public static ErrorRegla TecnicoRepetido() => new(TecnicoYaRegistrado, "Ese usuario ya es técnico de esta sucursal.");
+
+    public static ErrorRegla TecnicoConTrabajo(IReadOnlyList<string> folios) =>
+        new(TecnicoConTrabajoAbierto, "El técnico tiene asignaciones vigentes: ciérrelas antes de desactivarlo.") { Datos = new Dictionary<string, object?> { ["folios"] = folios } };
+
+    public static ErrorRegla TecnicoNoActivo() => new(TecnicoInactivo, "El técnico está inactivo y no se puede asignar.", [new DetalleError("tecnicoId", "Está inactivo.")]);
+
+    public static ErrorRegla BahiaRepetida() => new(BahiaCodigoRepetido, "Ya hay una bahía con ese código en la sucursal.", [new DetalleError("codigo", "Ya existe.")]);
+
+    public static ErrorRegla BahiaConOrdenes(IReadOnlyList<string> folios) =>
+        new(BahiaOcupada, "La bahía está ocupada por órdenes con asignación vigente: ciérrelas antes de desactivarla.") { Datos = new Dictionary<string, object?> { ["folios"] = folios } };
+
+    public static ErrorRegla BahiaNoActiva() => new(BahiaInactiva, "La bahía está inactiva y no se puede asignar.", [new DetalleError("bahiaId", "Está inactiva.")]);
+
+    public static ErrorRegla SinAceptacion() =>
+        new(RecepcionSinAceptacion, "La recepción no tiene la aceptación del cliente ni el motivo de su falta: regístrelos antes de asignar el diagnóstico (DEC-209, D4).");
+
+    public static ErrorRegla MotivoDeCambioRequerido() =>
+        new(AsignacionMotivoRequerido, "Ya hay una asignación vigente de ese papel: indique el motivo del cambio.", [new DetalleError("motivoCambio", "Es obligatorio al reasignar.")]);
+
+    public static ErrorRegla AsignacionRepetida(object? guardada) =>
+        new(AsignacionYaRegistrada, "Esa asignación ya se registró.") { Datos = new Dictionary<string, object?> { ["asignacion"] = guardada } };
+
+    public static ErrorRegla NoSeRetira(string papel) =>
+        new(AsignacionNoRetirable, $"Solo se retira una asignación de apoyo; la de {papel} se cambia reasignando.");
+
+    /// <summary>La operación no se admite en el estado de la orden (409). <c>estado</c> va al nivel del error, en camelCase.</summary>
+    public static ErrorRegla EstadoNoAdmitido(string estado) =>
+        new(OrdenEstadoNoAdmitido, $"La operación no se admite con la orden en «{EstadosDeOrden.ACamelCase(estado)}».") { Datos = new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.ACamelCase(estado) } };
 }

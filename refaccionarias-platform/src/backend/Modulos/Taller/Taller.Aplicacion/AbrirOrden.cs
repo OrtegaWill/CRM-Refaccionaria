@@ -171,7 +171,7 @@ public sealed class AbrirOrden(
         }
 
         await registro.RenglonesAsync(actor, peticion.OrdenId, dominio, cancelacion);
-        var guardada2 = (await consulta.ObtenerAsync(peticion.OrdenId, cancelacion))!;
+        var guardada2 = (await consulta.ObtenerAsync(peticion.OrdenId, cancelacion, conAlcance: false))!;
         await registro.BitacoraAsync("tal_orden", guardada2.Id, "abrir", null, ResumenDeBitacora(guardada2, nota), cancelacion);
         await registro.EventoAsync(actor, EventosDeTaller.OrdenAbierta, CuerpoDeEvento(guardada2), cancelacion);
         return Resultado.Correcto(guardada2);
