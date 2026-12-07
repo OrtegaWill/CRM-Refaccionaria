@@ -55,6 +55,16 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<ConsultarEstadoDelEnlace>();
         servicios.AddHostedService<TareaDeEnvio>();
 
+        // Línea base «adoptar» y conciliación diaria (SYN-04, IT-430): el central usa LineaBaseEnElCentral y RecibirConciliacion; la sucursal, el resto.
+        servicios.AddOptions<OpcionesDeLineaBase>().Bind(configuracion.GetSection(OpcionesDeLineaBase.Seccion));
+        servicios.AddScoped<TomarLineaBase>();
+        servicios.AddScoped<SubirLineaBase>();
+        servicios.AddScoped<AbandonarLineaBase>();
+        servicios.AddScoped<ConciliarDelDia>();
+        servicios.AddScoped<LineaBaseEnElCentral>();
+        servicios.AddScoped<RecibirConciliacion>();
+        servicios.AddHostedService<TareaDeLineaBaseYConciliacion>();
+
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
         servicios.AddScoped<AplicacionEnCurso>();
