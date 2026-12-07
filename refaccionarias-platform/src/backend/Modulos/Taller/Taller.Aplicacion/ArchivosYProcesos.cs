@@ -1,0 +1,83 @@
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Taller.Contratos;
+
+namespace Plataforma.Taller.Aplicacion;
+
+/// <summary>
+/// Base de las entidades de archivo de la orden (SPEC-TAL-001 §6.1 punto 6): la orden debe existir y ser de la empresa <em>y de la sucursal</em> de la sesión, así que una fotografía de una orden
+/// ajena responde 404 aunque se conozca su identificador (NFR-PRO-04). <c>ExisteAsync</c> recibe solo la empresa: la sucursal sale del contexto. El mecánico solo alcanza las fotografías de las órdenes donde tiene asignación vigente
+/// (<see cref="AlcanceDelTecnico"/>, OC-08). TAL decide el alcance: <c>tal_orden</c> es de sucursal, así que el archivo solo se ve donde se subió.
+/// </summary>
+public abstract class ArchivosDeOrden(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : IEntidadConArchivos
+{
+    public abstract string Entidad { get; }
+
+    public AlcanceDeArchivos Alcance => AlcanceDeArchivos.Sucursal;
+
+    public abstract string PermisoDeCarga { get; }
+
+    public abstract string PermisoDeLectura { get; }
+
+    public async Task<bool> ExisteAsync(Guid empresaId, Guid entidadId, CancellationToken cancelacion)
+    {
+        var sesion = contexto.Sesion;
+        if (sesion is null)
+        {
+            return false;
+        }
+
+        return (await sql.ListarAsync(
+            "SELECT 1 FROM tal_orden WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", l => l.GetInt32(0), cancelacion, ("@i", entidadId), ("@e", empresaId), ("@s", sesion.SucursalId))).Count == 1
+            && empresaId == sesion.EmpresaId && await alcance.PuedeAsync(entidadId, cancelacion);
+    }
+}
+
+/// <summary>Fotografías de la recepción: <c>tal_orden_ingreso</c>.</summary>
+public sealed class ArchivosDeIngreso(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_ingreso";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.OrdenAbrir;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
+}
+
+/// <summary>La firma de ingreso, en pantalla o en papel digitalizado: <c>tal_orden_firma_ingreso</c>. Se ve solo con <c>tal.orden.consultar_todas</c>.</summary>
+public sealed class ArchivosDeFirmaDeIngreso(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_firma_ingreso";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.OrdenAbrir;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultarTodas;
+}
+
+/// <summary>
+/// <see cref="IProcesosAbiertos"/> e <see cref="IImpedimentoSuspension"/> de TAL (SPEC-TAL-001 §6.1 punto 1; BR-CORE-008): con órdenes abiertas (no entregadas ni canceladas) TAL no se deshabilita
+/// y su sucursal no se suspende. Deshabilitar es de la empresa (todas sus sucursales); suspender, de una sucursal. Solo lectura.
+/// </summary>
+public sealed class ProcesosDeTallerAbiertos(ComandosSql sql) : IProcesosAbiertos, IImpedimentoSuspension
+{
+    private const string Abiertas = "estado NOT IN ('entregada', 'cancelada')";
+
+    public string Modulo => DeclaracionTaller.Codigo;
+
+    public async Task<IReadOnlyList<string>> DescribirAsync(Guid empresaId, CancellationToken cancelacion)
+    {
+        var n = await sql.ContarAsync($"SELECT COUNT(*) FROM tal_orden WHERE empresa_id = @e AND {Abiertas}", cancelacion, ("@e", empresaId));
+        return n > 0 ? [Texto(n)] : [];
+    }
+
+    public async Task<IReadOnlyList<string>> MotivosAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    {
+        var n = await sql.ContarAsync($"SELECT COUNT(*) FROM tal_orden WHERE empresa_id = @e AND sucursal_id = @s AND {Abiertas}", cancelacion, ("@e", empresaId), ("@s", sucursalId));
+        return n > 0 ? [Texto(n)] : [];
+    }
+
+    private static string Texto(long n) => $"Hay {n} órdenes de servicio abiertas.";
+}

@@ -5,8 +5,8 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Finanzas (fin): lo que declara el módulo para las pruebas que cuentan (IT-037, IT-043).</summary>
 public sealed record CuentasDeFinanzas() : CuentasDelModulo(
     "fin",
-    Rutas: 14,
-    Permisos: 6,
+    Rutas: 17,
+    Permisos: 9,
     Migraciones: [
         "0001_credito_documentos_abonos_saldos_favor:8dabaca04709",
         "0002_candado_de_cliente:69f268c01a64",
@@ -15,4 +15,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
         "0005_operaciones_de_reversa_de_saldos_iniciales:0abc75e8dc79",
         "0006_devoluciones_de_abonos:5457a76f99cc",
         "0007_indices_de_cartera_y_abonos:23ee84d624fe",
+        "0008_por_pagar_candado_saldo_favor_proveedor:607e5cbc9f45",
     ]);

@@ -25,6 +25,10 @@ public static class EstadosDeOrden
     /// <summary>Finales: no se reabren; un regreso es una orden nueva.</summary>
     public static bool EsFinal(string estado) => estado is Entregada or Cancelada;
 
+    /// <summary>Asignar técnicos se admite en los estados abiertos hasta <c>en_control_calidad</c>, incluido (SPEC-TAL-003 §6.1 punto 2).</summary>
+    public static bool AdmiteAsignacion(string estado) =>
+        estado is Recibida or EnDiagnostico or Presupuestada or Autorizada or Rechazada or EnEsperaRefaccion or EnProceso or EnControlCalidad;
+
     /// <summary>El valor de enumerado como viaja en la API: <c>en_diagnostico</c> es <c>enDiagnostico</c>.</summary>
     public static string ACamelCase(string estado)
     {

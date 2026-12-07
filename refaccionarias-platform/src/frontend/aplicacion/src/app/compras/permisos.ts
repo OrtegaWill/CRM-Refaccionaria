@@ -10,6 +10,8 @@ export const PERMISOS_COM = {
   compra: 'com.compra.registrar',
   recibir: 'com.recepcion.registrar',
   devolver: 'com.devolucion.registrar',
+  /** Requisiciones (IT-402; SPEC-COM-002 §9): las pide quien necesita mercancía, sin costos. */
+  requisicion: 'com.requisicion.registrar',
   costo: 'cat.costo.consultar',
   consultarConceptos: 'cat.producto.consultar',
   consultarTerceros: 'ter.tercero.consultar',
