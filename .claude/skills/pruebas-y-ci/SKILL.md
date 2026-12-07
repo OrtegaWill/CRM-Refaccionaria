@@ -98,7 +98,8 @@ gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[F
 
 - **Una sola espera de CI en segundo plano por pull request** (L11).
 - **Marca listo antes de subir el último commit,** o Windows se omite (L14). Lo hace el coordinador.
-- **La integración corre en diez grupos** (lista en `.github/workflows/backend.yml`). Un módulo nuevo entra solo en `modulos` (L41).
+- **CI por módulo (DEC-242, IT-413).** `compilar` compila una vez y los demás trabajos prueban con `--no-build`. Siempre corren `construir-y-probar` (formato, unitarias, Arquitectura), `contadores` (Arquitectura y las clases que cuentan rutas, permisos, series, módulos y cuentas) y Windows al quitar el borrador. De los 14 grupos de integración, solo los del módulo que tocas y los de los módulos que dependen de él; Core, Compartido, Anfitrion, la solución, `.github`, el instalador o una ruta desconocida corren todos. La suite completa corre de noche en `main` y a mano: `gh workflow run backend.yml --ref <rama> -f modulo=<Módulo|grupo|vacío>`.
+- **Los grupos y sus filtros viven en `docs/herramientas/grupos-ci.py`** (ya no en `backend.yml`). ¿Qué correría tu rama? `git diff --name-only origin/main... | python3 docs/herramientas/grupos-ci.py --archivos -`. Al agregar un grupo o un módulo se cambia ahí y se corre `docs/herramientas/probar-grupos-ci.sh`. Un módulo nuevo entra solo en `modulos` (L41).
 - **La CI detecta CA2026 y tu compilación local no:** usa `JsonElement.Parse(x)`, nunca `JsonDocument.Parse(x).RootElement` (L43).
 - **Pruebas de «no se filtra el importe»:** importe con decimales distintivos (2417.63), nunca un entero corto, que puede salir dentro de un identificador (L42).
 - **Una mutación que no compila corre el binario anterior** y parece que sobrevivió: comprueba que el build terminó bien.
