@@ -28,6 +28,10 @@ import type {
   ResultadoDeFacturar,
   DatosDeClaveConcepto,
   DatosDeEmisor,
+  DatosDeProveedor,
+  PruebaDeProveedor,
+  ProveedorConfigurado,
+  AmbienteDeProveedor,
   DatosDeFormaPagoFiscal,
   DatosDeImpuestoFiscal,
   DatosDeReceptorFiscal,
@@ -261,6 +265,18 @@ export class FiscalServicio {
 
   guardarEmisor(d: DatosDeEmisor, clave: string): Promise<ResultadoApi<Emisor>> {
     return this.poner('/emisor', d, clave);
+  }
+
+  /** Solo escritura: la respuesta nunca trae la llave. Con `Idempotency-Key`. */
+  guardarProveedor(d: DatosDeProveedor, clave: string): Promise<ResultadoApi<ProveedorConfigurado>> {
+    return this.poner('/emisor/proveedor', d, clave);
+  }
+
+  /** No timbra ni guarda y no lleva clave de idempotencia: repetirla prueba de nuevo. */
+  probarProveedor(ambiente: AmbienteDeProveedor): Promise<ResultadoApi<PruebaDeProveedor>> {
+    return this.llamar(
+      this.http.post<PruebaDeProveedor>(`${this.base}/emisor/proveedor/probar`, { ambiente }),
+    );
   }
 
   obtenerSucursal(): Promise<ResultadoApi<SucursalFiscal>> {
