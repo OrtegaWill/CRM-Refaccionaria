@@ -13,6 +13,9 @@ internal sealed record PeticionDeDesafioDeEnlace(string? EnlaceId);
 
 internal sealed record PeticionDeAccesoDeEnlace(string? EnlaceId, string? Desafio, string? Firma);
 
+/// <summary>Error de <c>POST /eventos</c>: el formato de <c>catalogo-api.md</c> más <c>recibidoHasta</c> (hueco) o <c>epocaVigente</c> (época), según el caso.</summary>
+internal sealed record ErrorDeLote(string Tipo, string Codigo, string Mensaje, string Correlacion, long? RecibidoHasta, int? EpocaVigente);
+
 /// <summary>
 /// Rutas del enlace que sirve el central (SPEC-SYN-002 §7.1, ruta base <c>/api/v1/syn/enlace</c>). Solo las mapea <c>Anfitrion.Central</c>:
 /// el servidor de la sucursal no las tiene. Ninguna lleva sesión de PC: el alta se prueba con el código, y el acceso con la firma del desafío.
@@ -30,6 +33,99 @@ public static class RutasDelEnlace
         grupo.MapPost("/alta", AltaAsync).WithMetadata(limite);
         grupo.MapPost("/desafios", DesafiarAsync).WithMetadata(limite);
         grupo.MapPost("/accesos", AccederAsync).WithMetadata(limite);
+
+        // SYN-02 (IT-411): el token del enlace va en la cabecera Authorization (Bearer); la identidad sale del enlace, nunca del cuerpo.
+        grupo.MapPost("/eventos", EventosAsync);
+        grupo.MapPost("/latido", LatidoAsync).WithMetadata(limite);
+    }
+
+    private static async Task<IResult> EventosAsync(
+        HttpContext http, VerificarTokenDeEnlace verificar, RecibirEventos caso, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones, CancellationToken cancelacion)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (await IdentificarAsync(http, verificar, cancelacion) is not { } identidad)
+        {
+            return http.Items[ClaveDelRechazo] as IResult ?? Results.StatusCode(StatusCodes.Status401Unauthorized);
+        }
+
+        // Tope del cuerpo descomprimido (SPEC-SYN-002 §10, §12): por encima, 413 y la sucursal parte el lote.
+        var tope = opciones.Value.BytesPorLote;
+        using var cuerpo = new MemoryStream();
+        var bufer = new byte[16 * 1024];
+        int leidos;
+        while ((leidos = await http.Request.Body.ReadAsync(bufer, cancelacion)) > 0)
+        {
+            if (cuerpo.Length + leidos > tope)
+            {
+                return RutasComunes.Error(http, StatusCodes.Status413PayloadTooLarge, RutasComunes.TipoPeticion, ErroresSincronizacion.PeticionMalFormada(), "lote_excede_el_tope");
+            }
+
+            cuerpo.Write(bufer, 0, leidos);
+        }
+
+        LoteDeEventos? lote;
+        try
+        {
+            lote = System.Text.Json.JsonSerializer.Deserialize<LoteDeEventos>(cuerpo.ToArray(), RutasComunes.OpcionesJson);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            lote = null;
+        }
+
+        if (lote?.Eventos is null || lote.Eventos.Any(e => e is null || string.IsNullOrEmpty(e.Tipo) || e.Datos.ValueKind != System.Text.Json.JsonValueKind.Object))
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var respuesta = await caso.EjecutarAsync(identidad, lote, cancelacion);
+        if (respuesta.Confirmacion is { } confirmacion)
+        {
+            return RutasComunes.Json(confirmacion);
+        }
+
+        var rechazo = respuesta.Rechazo!;
+        var tipo = rechazo.Estado switch
+        {
+            StatusCodes.Status403Forbidden => RutasComunes.TipoAcceso,
+            StatusCodes.Status409Conflict => RutasComunes.TipoConflicto,
+            _ => RutasComunes.TipoRegla,
+        };
+        return Results.Json(
+            new ErrorDeLote(tipo, rechazo.Error.Codigo, rechazo.Error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), rechazo.RecibidoHasta, rechazo.EpocaVigente),
+            RutasComunes.OpcionesJson, statusCode: rechazo.Estado);
+    }
+
+    private static async Task<IResult> LatidoAsync(HttpContext http, VerificarTokenDeEnlace verificar, RecibirLatido caso, CancellationToken cancelacion)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (await IdentificarAsync(http, verificar, cancelacion) is not { } identidad)
+        {
+            return http.Items[ClaveDelRechazo] as IResult ?? Results.StatusCode(StatusCodes.Status401Unauthorized);
+        }
+
+        var latido = await RutasComunes.LeerAsync<LatidoDeSucursal>(http, cancelacion);
+        return latido is null ? RutasComunes.PeticionMalFormada(http) : RutasComunes.Json(await caso.EjecutarAsync(identidad, latido, cancelacion));
+    }
+
+    private const string ClaveDelRechazo = "syn.enlace.rechazo";
+
+    /// <summary>Token vencido o desconocido: 401 (la sucursal pide otro). Enlace suspendido o revocado: 403 con su código (§7.1).</summary>
+    private static async Task<IdentidadDelEnlace?> IdentificarAsync(HttpContext http, VerificarTokenDeEnlace verificar, CancellationToken cancelacion)
+    {
+        var cabecera = http.Request.Headers.Authorization.ToString();
+        var token = cabecera.StartsWith("Bearer ", StringComparison.Ordinal) ? cabecera["Bearer ".Length..].Trim() : null;
+        var respuesta = await verificar.EjecutarAsync(token, cancelacion);
+        if (respuesta.Valor is { } identidad)
+        {
+            return identidad;
+        }
+
+        var error = respuesta.Rechazo!.Error;
+        http.Items[ClaveDelRechazo] = error.Codigo == ErroresSincronizacion.CodigoEnlaceNoValido
+            ? RutasComunes.Error(http, StatusCodes.Status401Unauthorized, RutasComunes.TipoAcceso, error)
+            : RutasComunes.Error(http, StatusCodes.Status403Forbidden, RutasComunes.TipoAcceso, error);
+        return null;
     }
 
     private static async Task<IResult> AltaAsync(HttpContext http, DarDeAltaElEnlace caso, CancellationToken cancelacion)

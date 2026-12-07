@@ -42,6 +42,18 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<VerificarTokenDeEnlace>();
         servicios.AddScoped<EnlazarSucursal>();
 
+        // Envío, recepción y latido (SYN-02, IT-411): la recepción y el latido del central los usa Anfitrion.Central; el envío corre en la sucursal.
+        servicios.AddOptions<OpcionesDelEnlace>().Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion));
+        servicios.AddScoped<RecibirEventos>();
+        servicios.AddScoped<RecibirLatido>();
+        servicios.AddSingleton<EstadoDelEnvio>();
+        servicios.AddSingleton<SenalDeEnvio>();
+        servicios.AddScoped<LlamadasDelEnlace>();
+        servicios.AddScoped<EnviarAlCentral>();
+        servicios.AddScoped<EnviarLatido>();
+        servicios.AddScoped<ConsultarEstadoDelEnlace>();
+        servicios.AddHostedService<TareaDeEnvio>();
+
         // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga solo lo ya enviado (DEC-139).
         servicios.AddOptions<OpcionesDeBandeja>().Bind(configuracion.GetSection(OpcionesDeBandeja.Seccion));
         servicios.AddScoped<IEventos, BandejaDeSalida>();
