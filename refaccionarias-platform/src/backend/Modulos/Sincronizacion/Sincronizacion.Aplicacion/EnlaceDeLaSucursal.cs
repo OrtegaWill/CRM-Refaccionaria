@@ -96,7 +96,6 @@ public sealed class EnlazarSucursal(
             return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.AltaRechazada(respuesta.CodigoDeError ?? respuesta.Estado.ToString(System.Globalization.CultureInfo.InvariantCulture)));
         }
 
-        await almacen.GuardarAsync(alta.EnlaceId, par.ExportPkcs8PrivateKey(), cancelacion);
         var urlCentral = central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/');
         return await operacion.EjecutarAsync(
             async ct =>
@@ -117,6 +116,10 @@ public sealed class EnlazarSucursal(
                     operacion, ReglasDelEnlace.EntidadDeBitacora, alta.EnlaceId, "enlazar", null,
                     EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["urlCentral"] = urlCentral, ["modo"] = alta.Modo, ["epoca"] = alta.Epoca }),
                     null, null, null, ct, alta.EmpresaId, alta.SucursalId, ahora);
+
+                // La clave se escribe solo después de comprobar, con el candado, que no hay enlace vigente: si otro enlace ganó en medio, la
+                // clave del vigente no se sustituye. Si escribirla falla, la transacción se revierte y no queda enlace sin clave.
+                await almacen.GuardarAsync(alta.EnlaceId, par.ExportPkcs8PrivateKey(), ct);
                 return Resultado.Correcto(new EnlaceDeLaSucursalDto(alta.EnlaceId, alta.OrganizacionId, alta.EmpresaId, alta.SucursalId, alta.Modo, alta.Epoca, urlCentral));
             },
             cancelacion);

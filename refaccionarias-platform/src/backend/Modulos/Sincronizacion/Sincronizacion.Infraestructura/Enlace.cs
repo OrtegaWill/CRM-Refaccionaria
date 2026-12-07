@@ -100,7 +100,9 @@ internal sealed class AlmacenDeClaveDelEnlace(IConfiguration configuracion) : IA
         Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
         var temporal = ruta + ".tmp";
         var texto = new string(System.Security.Cryptography.PemEncoding.Write("PRIVATE KEY", pkcs8));
-        var opciones = new FileStreamOptions { Mode = FileMode.Create, Access = FileAccess.Write, Share = FileShare.None };
+        // UnixCreateMode solo se aplica al crear: un temporal que quedó de un intento anterior se borra para que nazca con 600.
+        File.Delete(temporal);
+        var opciones = new FileStreamOptions { Mode = FileMode.CreateNew, Access = FileAccess.Write, Share = FileShare.None };
         if (!OperatingSystem.IsWindows())
         {
             opciones.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
@@ -113,5 +115,9 @@ internal sealed class AlmacenDeClaveDelEnlace(IConfiguration configuracion) : IA
         }
 
         File.Move(temporal, ruta, overwrite: true);
+        if (!OperatingSystem.IsWindows() && File.GetUnixFileMode(ruta) != (UnixFileMode.UserRead | UnixFileMode.UserWrite))
+        {
+            throw new IOException("La clave privada del enlace no quedó con permiso 600.");
+        }
     }
 }

@@ -130,6 +130,32 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, (await c.AltaAsync(correcto.Codigo, servidor.ClavePublica)).Estado);
     }
 
+    [Fact]
+    public async Task IT406_5_cinco_fallos_con_el_mismo_codigo_desde_origenes_distintos_bloquean_el_codigo_aun_con_clave_valida()
+    {
+        await using var c = await CentralAsync();
+        using var servidor = new ServidorDePrueba();
+        var codigo = await c.CodigoAsync(S1);
+        var noP256 = new { kty = "EC", crv = "P-384", x = servidor.X, y = servidor.Y };
+        for (var i = 1; i <= 5; i++)
+        {
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.AltaDesdeAsync($"198.51.100.{i}", codigo.Codigo, noP256)).Estado);
+        }
+
+        // Sexto intento desde un origen nuevo, con el código vigente y una clave válida: lo frena el límite por código, con el 422 uniforme.
+        var sexto = await c.AltaDesdeAsync("198.51.100.6", codigo.Codigo, servidor.ClavePublica);
+        var inexistente = await c.AltaDesdeAsync("198.51.100.7", "40404040", servidor.ClavePublica);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, sexto.Estado);
+        Assert.Equal(AltaNoValida, sexto.Cuerpo.GetProperty("codigo").GetString());
+        Assert.Equal(SinCorrelacion(inexistente.Texto), SinCorrelacion(sexto.Texto));
+        Assert.Equal("porEnlazar", await c.EscalarAsync("SELECT estado FROM syn_sucursal_enlace"));
+
+        // A los 15 minutos el código ya venció con la espera (vida y espera son de 15 minutos): uno nuevo de la misma sucursal entra.
+        c.Reloj.Avanzar(TimeSpan.FromMinutes(15));
+        var nuevo = await c.CodigoAsync(S1);
+        Assert.Equal(HttpStatusCode.Created, (await c.AltaDesdeAsync("198.51.100.6", nuevo.Codigo, servidor.ClavePublica)).Estado);
+    }
+
     /// <summary>
     /// Espera a que <paramref name="cuantas"/> sesiones de la base del central estén detenidas: en un candado con nombre (GET_LOCK) o en una
     /// consulta que lleva un segundo o más (la fila retenida). <c>innodb_trx</c> no muestra la espera de las transacciones de la aplicación.
@@ -321,10 +347,17 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
             using var salida = new StringWriter();
             using var errores = new StringWriter();
 
+            await File.WriteAllTextAsync(archivo + ".tmp", "resto de un intento anterior"); // con el modo de siempre (644 por la máscara)
             var primero = await ComandosDelServidor.EjecutarAsync(["enlazar-central", "--url", EscenarioCentral.Url, "--codigo", codigo.Codigo], salida, errores, entorno);
 
             Assert.True(primero == 0, errores.ToString());
             Assert.True(File.Exists(archivo));
+            Assert.False(File.Exists(archivo + ".tmp"));
+            if (!OperatingSystem.IsWindows())
+            {
+                Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(archivo)); // 600
+            }
+
             Assert.Contains("-----BEGIN PRIVATE KEY-----", await File.ReadAllTextAsync(archivo), StringComparison.Ordinal);
             var huellaCentral = Convert.ToHexString((byte[])(await c.EscalarAsync("SELECT huella_clave FROM syn_sucursal_enlace"))!);
             Assert.Equal(huellaCentral, await sucursal.ConsultarEscalarAsync<string>("SELECT HEX(huella_clave) FROM syn_enlace"));
@@ -342,6 +375,61 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         }
         finally
         {
+            carpeta.Delete(recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT406_12_si_otro_enlace_gana_mientras_responde_el_central_la_clave_del_vigente_no_se_sustituye()
+    {
+        await using var c = await CentralAsync();
+        using var sucursal = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var carpeta = Directory.CreateTempSubdirectory("it406-clave-");
+        try
+        {
+            var archivo = Path.Combine(carpeta.FullName, "enlace.key");
+            Action<WebApplicationBuilder> entorno = constructor =>
+            {
+                constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+                {
+                    ["Plataforma:BaseDatos:CadenaConexion"] = sucursal.Cadena,
+                    ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+                    ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+                    ["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"] = archivo,
+                });
+                c.ServiciosDeSucursal()(constructor.Services);
+                constructor.Services.AddSingleton<IReloj>(c.Reloj);
+            };
+            var codigo = await c.CodigoAsync(S1);
+            var puerta = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            c.Red.Retraso = puerta;
+            using var salida = new StringWriter();
+            using var errores = new StringWriter();
+
+            // La primera comprobación pasa (no hay enlace); mientras el central responde, otro enlace queda vigente con su clave.
+            var enlazar = ComandosDelServidor.EjecutarAsync(["enlazar-central", "--url", EscenarioCentral.Url, "--codigo", codigo.Codigo], salida, errores, entorno);
+            while (c.Red.Llamadas == 0)
+            {
+                Assert.False(enlazar.IsCompleted, errores.ToString());
+                await Task.Delay(20);
+            }
+
+            const string ClaveVigente = "clave del enlace vigente (ficticia)";
+            await File.WriteAllTextAsync(archivo, ClaveVigente);
+            await sucursal.EjecutarAsync(
+                "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
+                + $"VALUES (UUID_TO_BIN(UUID()), 'https://otro.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
+                + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('otra', 256)), 1, 'enlazado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+            puerta.SetResult();
+
+            Assert.NotEqual(0, await enlazar);
+            Assert.Contains("syn.enlace.ya_enlazada", errores.ToString(), StringComparison.Ordinal);
+            Assert.Equal(ClaveVigente, await File.ReadAllTextAsync(archivo));
+            Assert.Equal(1L, await sucursal.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM syn_enlace"));
+        }
+        finally
+        {
+            c.Red.Retraso = null;
             carpeta.Delete(recursive: true);
         }
     }

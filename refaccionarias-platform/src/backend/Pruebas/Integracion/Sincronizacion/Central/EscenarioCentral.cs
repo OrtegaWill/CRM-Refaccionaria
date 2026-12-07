@@ -178,6 +178,26 @@ public sealed class EscenarioCentral : IAsyncDisposable
     public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaAsync(string? codigo, object clavePublica) =>
         PostAsync("/api/v1/syn/enlace/alta", new { codigo, clavePublica, version = "1.0.0" });
 
+    /// <summary>Alta desde una dirección de origen dada (el servidor de prueba no tiene una propia): para los límites por origen y por código.</summary>
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AltaDesdeAsync(string origen, string? codigo, object clavePublica)
+    {
+        var cuerpo = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(new { codigo, clavePublica, version = "1.0.0" }, Json));
+        var contexto = await _aplicacion.GetTestServer().SendAsync(c =>
+        {
+            c.Request.Method = "POST";
+            c.Request.Scheme = "https";
+            c.Request.Path = "/api/v1/syn/enlace/alta";
+            c.Request.ContentType = "application/json";
+            c.Request.ContentLength = cuerpo.Length;
+            c.Request.Body = new MemoryStream(cuerpo);
+            c.Connection.RemoteIpAddress = IPAddress.Parse(origen);
+        });
+        using var lector = new StreamReader(contexto.Response.Body);
+        var texto = await lector.ReadToEndAsync();
+        var json = texto.Length > 0 && texto[0] == '{' ? JsonElement.Parse(texto) : default;
+        return ((HttpStatusCode)contexto.Response.StatusCode, texto, json);
+    }
+
     /// <summary>Pide un desafío para el enlace y devuelve su texto (o falla la prueba).</summary>
     public async Task<string> DesafioAsync(Guid enlaceId)
     {
