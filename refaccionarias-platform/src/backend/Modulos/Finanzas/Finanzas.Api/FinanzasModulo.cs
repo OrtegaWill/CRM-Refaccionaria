@@ -32,6 +32,7 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<ConsultarFinanzas>();
         servicios.AddScoped<LibroDePorPagar>();
         servicios.AddScoped<ConsultarPorPagar>();
+        servicios.AddScoped<PagosProveedor>();
         servicios.AddScoped<CargarSaldosIniciales>();
         servicios.AddScoped<ConsultarSaldosIniciales>();
         servicios.AddScoped<RevertirSaldosIniciales>();
@@ -57,5 +58,6 @@ public sealed class FinanzasModulo : IModulo
         RutasDeConsultas.Mapear(grupo);
         RutasDeSaldosIniciales.Mapear(grupo);
         RutasDePorPagar.Mapear(grupo);
+        RutasDePagosProveedor.Mapear(grupo);
     }
 }

@@ -30,6 +30,7 @@ public static class SeriesDeFolio
         ("com.requisicion", 'Q'),
         ("com.orden", 'P'),
         ("fin.abono", 'A'),
+        ("fin.pago_proveedor", 'L'),
         ("inv.conteo", 'N'),
         ("inv.ajuste", 'J'),
         ("inv.traspaso", 'T'),

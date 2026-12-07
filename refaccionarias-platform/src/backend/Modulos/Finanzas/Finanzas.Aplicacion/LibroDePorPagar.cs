@@ -67,6 +67,18 @@ public sealed class LibroDePorPagar(ComandosSql sql, IReloj reloj, IGeneradorIde
         return sql.PrimeroAsync(SeleccionDeDocumento + " AND id = @id AND proveedor_id = @p FOR UPDATE", MapaDeDocumento, cancelacion, ("@e", proveedor.EmpresaId), ("@id", id), ("@p", proveedor.ProveedorId));
     }
 
+    /// <summary>
+    /// Bloquea los documentos abiertos con saldo del proveedor en la sucursal (DN-22), del mas antiguo al mas reciente: vencimiento, fecha del documento e identificador (SPEC-FIN-002 §5.2).
+    /// El proveedor debe estar bloqueado: con su candado nadie mas cambia esos saldos.
+    /// </summary>
+    public Task<IReadOnlyList<DocumentoPagarFila>> BloquearAbiertosAsync(ProveedorBloqueado proveedor, Guid sucursalId, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(proveedor);
+        return sql.ListarAsync(
+            SeleccionDeDocumento + " AND proveedor_id = @p AND sucursal_id = @s AND estado = 'abierto' AND saldo > 0 ORDER BY vence, fecha_documento, id FOR UPDATE", MapaDeDocumento, cancelacion,
+            ("@e", proveedor.EmpresaId), ("@p", proveedor.ProveedorId), ("@s", sucursalId));
+    }
+
     public Task<SaldoFavorProveedorFila?> BloquearSaldoFavorAsync(ProveedorBloqueado proveedor, Guid id, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(proveedor);
