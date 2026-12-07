@@ -467,7 +467,10 @@ public sealed class AplicarPendientes(
                         operacion, ReglasDeAplicacion.EntidadDeBitacora, id, ReglasDeAplicacion.AlertaIdentidadAjena, null,
                         EscritorDeBitacora.Serializar(new Dictionary<string, object?>
                         {
-                            ["operacionId"] = clave, ["primeraSecuencia"] = eventos[0].Secuencia, ["referenciaTipo"] = referencia?.Tipo, ["referenciaId"] = referencia?.Id,
+                            ["operacionId"] = clave,
+                            ["primeraSecuencia"] = eventos[0].Secuencia,
+                            ["referenciaTipo"] = referencia?.Tipo,
+                            ["referenciaId"] = referencia?.Id,
                         }),
                         null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
                 }
