@@ -31,6 +31,11 @@ public static class ErroresFinanzas
     public const string AbonoSaldoFavorUsado = "fin.abono.saldo_favor_usado";
     public const string AbonoDevueltoASaldoFavor = "fin.abono.devuelto_a_saldo_favor";
 
+    public const string PorPagarProveedorNoValido = "fin.por_pagar.proveedor_no_valido";
+    public const string PorPagarOrigenConDatosDistintos = "fin.por_pagar.origen_con_datos_distintos";
+    public const string PorPagarConAplicaciones = "fin.por_pagar.con_aplicaciones";
+    public const string PorPagarNoAbierto = "fin.por_pagar.no_abierto";
+
     public const string SaldoInicialTransicionInvalida = "fin.saldo_inicial.transicion_invalida";
     public const string SaldoInicialOperacionRepetida = "fin.saldo_inicial.operacion_repetida";
     public const string SaldoInicialArchivoNoValido = "fin.saldo_inicial.archivo_no_valido";
@@ -85,6 +90,16 @@ public static class ErroresFinanzas
 
     public static ErrorRegla OperacionDeSaldoRepetida(object carga) =>
         new(SaldoInicialOperacionRepetida, "Esa operación de reversa ya está registrada.") { Datos = new Dictionary<string, object?> { ["carga"] = carga } };
+
+    public static ErrorRegla ProveedorNoValido() => new(PorPagarProveedorNoValido, "El tercero debe ser un proveedor activo de la empresa (BR-TER-005).");
+
+    public static ErrorRegla OrigenPorPagarConDatosDistintos(Guid id) =>
+        new(PorPagarOrigenConDatosDistintos, "Ese origen ya generó un documento o saldo a favor con otros datos.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla PorPagarConAplicacionesVigentes(decimal aplicado) =>
+        new(PorPagarConAplicaciones, "Tiene aplicaciones vigentes: primero hay que revertirlas (RP-FIN-05).") { Datos = new Dictionary<string, object?> { ["aplicado"] = aplicado } };
+
+    public static ErrorRegla DocumentoPorPagarNoAbierto() => new(PorPagarNoAbierto, "Solo un documento abierto se programa.");
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(DatosInvalidosCodigo, "Hay datos que no cumplen las validaciones (SPEC-FIN-001 §7).", detalle);
 
