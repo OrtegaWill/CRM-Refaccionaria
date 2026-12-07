@@ -84,6 +84,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
 | `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
+| `syn_bandeja_entrada` | `id` (evento) y `sucursal_id, epoca, secuencia` | SPEC-SYN-002 §8.2, BR-SYN-004 |
+| `syn_estado_sucursal` | `sucursal_id` (su bloqueo serializa la recepción de la sucursal) | SPEC-SYN-002 §8.2 |
 | `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.

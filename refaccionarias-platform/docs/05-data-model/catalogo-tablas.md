@@ -41,10 +41,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `syn_dispositivo` | Terminales, tipo y estado | S | E1 | construida (`syn/0001`) |
 | `syn_bandeja_salida` | Eventos por enviar | S | E1 | construida (`syn/0002`) |
-| `syn_bandeja_entrada` | Eventos recibidos y aplicados | S | V1 | planeado |
+| `syn_bandeja_entrada` | Eventos recibidos y aplicados (en el central): llave `id`, única sucursal-época-secuencia, resumen SHA-256 del sobre normalizado por MySQL | S | V1 | construida (`syn/0012`) |
 | `syn_revision` | Eventos que no pudieron aplicarse y su resolución | S | V1 | planeado |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
-| `syn_estado_sucursal` | Última conexión y pendientes (en el central) | O | V1 | planeado |
+| `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
 | `syn_tipo_dispositivo` | Tipos de PC (dato de referencia de la plataforma) | P | E1 | construida (`syn/0001`) |
 | `syn_tipo_dispositivo_modulo` | Módulos que admite cada tipo de PC (`*` = todos) | P | E1 | construida (`syn/0001`) |
 | `syn_codigo_activacion` | Código de activación de un solo uso (solo su resumen), con vencimiento | S | E1 | construida (`syn/0001`) |

@@ -82,8 +82,14 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
     private async Task<HttpResponseMessage> EventosAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
-        using var gzip = new System.IO.Compression.GZipStream(new MemoryStream(bytes), System.IO.Compression.CompressionMode.Decompress);
-        var lote = JsonElement.Parse(await new StreamReader(gzip).ReadToEndAsync(cancellationToken));
+        Stream contenido = new MemoryStream(bytes);
+        if (request.Content.Headers.ContentEncoding.Contains("gzip"))
+        {
+            contenido = new System.IO.Compression.GZipStream(contenido, System.IO.Compression.CompressionMode.Decompress);
+        }
+
+        using var lector = new StreamReader(contenido);
+        var lote = JsonElement.Parse(await lector.ReadToEndAsync(cancellationToken));
         var operaciones = lote.GetProperty("eventos").EnumerateArray()
             .Select(e => e.TryGetProperty("operacionId", out var o) && o.ValueKind == JsonValueKind.String ? Guid.Parse(o.GetString()!) : (Guid?)null).ToArray();
         if (Interceptar?.Invoke(request) is { } simulada)
