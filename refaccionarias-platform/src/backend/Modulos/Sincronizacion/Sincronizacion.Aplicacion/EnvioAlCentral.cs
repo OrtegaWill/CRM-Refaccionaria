@@ -103,6 +103,13 @@ public sealed class LlamadasDelEnlace(
 
     internal IConexionOperacion Operacion => operacion;
 
+    /// <summary>Eventos de la bandeja que la sucursal aún no envía (la conciliación espera a que lleguen al central).</summary>
+    internal async Task<long> EventosSinEnviarAsync(Guid sucursalId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync(
+                "SELECT COUNT(*) FROM syn_bandeja_salida WHERE sucursal_id = @s AND estado = 'pendiente'", ct, ("@s", sucursalId))),
+            cancelacion)).Valor;
+
     internal async Task<bool> HayLineaBaseSinResolverAsync(Guid sucursalId, CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync(

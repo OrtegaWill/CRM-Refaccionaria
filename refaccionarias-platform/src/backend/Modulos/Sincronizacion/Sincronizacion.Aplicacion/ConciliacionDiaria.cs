@@ -173,10 +173,7 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
             return new ResultadoDeConciliacion(VueltaDeConciliacion.SinModulos, dia);
         }
 
-        var sinEnviar = (await llamadas.Operacion.EjecutarAsync(
-            async ct => Resultado.Correcto(await new ComandosSql(llamadas.Operacion).ContarAsync(
-                "SELECT COUNT(*) FROM syn_bandeja_salida WHERE sucursal_id = @s AND estado = 'pendiente'", ct, ("@s", enlace.SucursalId))),
-            cancelacion)).Valor;
+        var sinEnviar = await llamadas.EventosSinEnviarAsync(enlace.SucursalId, cancelacion);
         if (sinEnviar > 0 || await llamadas.HayLineaBaseSinResolverAsync(enlace.SucursalId, cancelacion))
         {
             return new ResultadoDeConciliacion(VueltaDeConciliacion.Aplazada, dia);
