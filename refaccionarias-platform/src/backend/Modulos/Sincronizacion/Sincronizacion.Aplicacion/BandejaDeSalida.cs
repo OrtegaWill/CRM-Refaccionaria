@@ -34,7 +34,7 @@ public sealed class OpcionesDeBandeja
 /// <item>No se publica fuera de una operación ni después de que la bandeja se escribió: en ambos casos falla.</item>
 /// </list>
 /// </summary>
-public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores, FabricaDeOperaciones fabrica, SenalDeEnvio senal)
+public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores, FabricaDeOperaciones fabrica, SenalDeEnvio senal, AplicacionEnCurso aplicacion)
     : IEventos, IParticipanteDeOperacion
 {
     private const int EventosPorInsercion = 50;
@@ -71,6 +71,12 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
         using (JsonDocument.Parse(evento.Cuerpo))
         {
             // Solo valida que el cuerpo sea JSON.
+        }
+
+        // En el central, lo que se aplica de una sucursal no vuelve a salir: no hay eco (SPEC-SYN-002 §7.2; IT-419).
+        if (aplicacion.Activa)
+        {
+            return Task.FromResult(0L);
         }
 
         if (!_inscrita)
