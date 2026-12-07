@@ -15,6 +15,9 @@
   <button uiBoton variante="fantasma" type="button" (click)="paleta.abrir()">
     Comandos <kbd uiTecla>Ctrl K</kbd>
   </button>
+  @if (core002) {
+    <app-campana-de-avisos />
+  }
   <span class="usuario">
     <span class="usuario-nombre">{{ sesion.usuario() }}</span>
   </span>
