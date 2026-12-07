@@ -1,0 +1,139 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json.Serialization;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Fiscal.Aplicacion.Proveedores;
+
+/// <summary>
+/// La credencial de la petición: una sola llave secreta de API (SPEC-FIS-002 §5.2, R7). Es de solo escritura: su <c>ToString</c> y su representación de registro nunca la llevan, para que
+/// ni un registro ni un mensaje de excepción la saquen por descuido.
+/// </summary>
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record CredencialDeProveedor(string? LlaveApi)
+{
+    public override string ToString() => "CredencialDeProveedor { LlaveApi = [oculta] }";
+}
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PeticionDeProveedor(string? Proveedor, string? Ambiente, CredencialDeProveedor? Credencial, int? Version);
+
+[JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+public sealed record PeticionDePrueba(string? Ambiente);
+
+/// <summary>Respuesta de <c>PUT /emisor/proveedor</c>: nunca lleva la llave.</summary>
+public sealed record ProveedorConfiguradoDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset ActualizadaEn, int Version);
+
+/// <summary>Respuesta de <c>POST /emisor/proveedor/probar</c>: <c>correcta</c>, <c>cuentaDetenida</c> o <c>noSeSabe</c>, con un texto fijo.</summary>
+public sealed record ResultadoDeLaPruebaDto(string Resultado, string Mensaje);
+
+/// <summary>
+/// Guarda y prueba la credencial del proveedor de timbrado (SPEC-FIS-002 §5.2; BR-CORE-003). La llave se cifra con <see cref="AdministrarCredenciales"/> y no se devuelve nunca; las
+/// respuestas, la bitácora y los mensajes solo dicen proveedor, ambiente, fecha y resultado. Probar llama a <c>ProbarAsync</c> del adaptador: una lectura sin efecto, sin timbrar y
+/// sin guardar, y fuera de toda transacción (punto 3 del §6.1 de SPEC-FIS-001).
+/// </summary>
+public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, IConexionOperacion operacion, RegistroFiscal registro, IEnumerable<IProveedorTimbrado> proveedores)
+{
+    public const string ClaveCfdiExpress = "cfdiexpress";
+    public const string PrefijoDePruebas = "sk_test_";
+    public const string PrefijoDeProduccion = "sk_live_";
+
+    /// <summary>Tope técnico (no del proveedor: largo máximo, pendiente de dato) para no guardar un cuerpo desmedido.</summary>
+    public const int LargoMaximoDeLlave = 512;
+
+    public async Task<Resultado<ProveedorConfiguradoDto>> GuardarAsync(SesionActual sesion, PeticionDeProveedor datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        if (!string.Equals(datos.Proveedor, ClaveCfdiExpress, StringComparison.Ordinal))
+        {
+            return Resultado.Fallo<ProveedorConfiguradoDto>(ErroresFiscales.ProveedorNoAdmitido());
+        }
+
+        if (!AmbientesFiscales.EsElegible(datos.Ambiente))
+        {
+            return Resultado.Fallo<ProveedorConfiguradoDto>(ErroresFiscales.DatoInvalido("ambiente", "Debe ser pruebas o produccion."));
+        }
+
+        var problema = Validar(datos.Credencial?.LlaveApi, datos.Ambiente!);
+        if (problema is not null)
+        {
+            return Resultado.Fallo<ProveedorConfiguradoDto>(ErroresFiscales.CredencialIncompleta(problema));
+        }
+
+        var bytes = Encoding.UTF8.GetBytes(datos.Credencial!.LlaveApi!);
+        try
+        {
+            var r = await credenciales.GuardarAsync(sesion, ClaveCfdiExpress, datos.Ambiente!, bytes, cancelacion, datos.Version);
+            return r.EsCorrecto
+                ? Resultado.Correcto(new ProveedorConfiguradoDto(r.Valor.Proveedor, r.Valor.Ambiente, true, r.Valor.ActualizadaEn, r.Valor.Version))
+                : Resultado.Fallo<ProveedorConfiguradoDto>(r.Error!);
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(bytes);
+        }
+    }
+
+    public async Task<Resultado<ResultadoDeLaPruebaDto>> ProbarAsync(SesionActual sesion, PeticionDePrueba datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        if (!AmbientesFiscales.EsElegible(datos.Ambiente))
+        {
+            return Resultado.Fallo<ResultadoDeLaPruebaDto>(ErroresFiscales.DatoInvalido("ambiente", "Debe ser pruebas o produccion."));
+        }
+
+        var adaptador = proveedores.FirstOrDefault(x => string.Equals(x.Clave, ClaveCfdiExpress, StringComparison.Ordinal));
+        if (adaptador is null)
+        {
+            return Resultado.Fallo<ResultadoDeLaPruebaDto>(ErroresFiscales.ProveedorNoConfigurado());
+        }
+
+        var guardada = await credenciales.EstadoAsync(sesion.EmpresaId, ClaveCfdiExpress, datos.Ambiente!, cancelacion);
+        var (resultado, mensaje) = guardada is null
+            ? ("noSeSabe", "No hay credencial guardada para ese ambiente: guárdela antes de probar.")
+            : Traducir(await new ProveedorProtegido(adaptador).ProbarAsync(cancelacion));
+        if (guardada is not null)
+        {
+            _ = await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    await registro.BitacoraAsync(
+                        "fis_credencial", guardada.Id, "probar", null,
+                        new Dictionary<string, object?> { ["proveedor"] = ClaveCfdiExpress, ["ambiente"] = datos.Ambiente, ["resultado"] = resultado }, ct);
+                    return Resultado.Correcto();
+                },
+                cancelacion);
+        }
+
+        return Resultado.Correcto(new ResultadoDeLaPruebaDto(resultado, mensaje));
+    }
+
+    /// <summary>Por qué no vale la llave, sin repetirla; nulo si vale. El prefijo debe corresponder al ambiente (R7).</summary>
+    public static string? Validar(string? llave, string ambiente)
+    {
+        if (string.IsNullOrEmpty(llave))
+        {
+            return "falta llaveApi";
+        }
+
+        var prefijo = string.Equals(ambiente, AmbientesFiscales.Produccion, StringComparison.Ordinal) ? PrefijoDeProduccion : PrefijoDePruebas;
+        if (!llave.StartsWith(prefijo, StringComparison.Ordinal) || llave.Length == prefijo.Length)
+        {
+            return $"la llave del ambiente {ambiente} empieza con {prefijo}";
+        }
+
+        return llave.Length > LargoMaximoDeLlave || !llave.All(c => c is > ' ' and < (char)127) ? "la llave tiene caracteres o largo no válidos" : null;
+    }
+
+    // Texto fijo: el motivo del adaptador no sale en la respuesta, así una falla de transporte no puede arrastrar nada de la petición.
+    private static (string, string) Traducir(ResultadoDePrueba r) => r switch
+    {
+        ResultadoDePrueba.Correcta => ("correcta", "El proveedor aceptó la llave."),
+        ResultadoDePrueba.CuentaDetenida => ("cuentaDetenida", "El proveedor rechazó la cuenta: revise la llave o el estado de la cuenta en su tablero."),
+        _ => ("noSeSabe", "No se pudo saber: el proveedor no respondió como se esperaba. Intente de nuevo."),
+    };
+}
