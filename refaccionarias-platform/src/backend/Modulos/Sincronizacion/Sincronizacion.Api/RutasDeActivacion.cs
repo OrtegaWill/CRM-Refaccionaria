@@ -84,5 +84,5 @@ internal static class RutasDeActivacion
 
     private static string OrigenDe(HttpContext http) => http.Connection.RemoteIpAddress?.ToString() ?? "desconocido";
 
-    private static IResult Estado() => RutasComunes.Json(ConsultarEstadoDeConexion.Ejecutar());
+    private static async Task<IResult> Estado(ConsultarEstadoDelEnlace caso, CancellationToken cancelacion) => RutasComunes.Json(await caso.EjecutarAsync(cancelacion));
 }

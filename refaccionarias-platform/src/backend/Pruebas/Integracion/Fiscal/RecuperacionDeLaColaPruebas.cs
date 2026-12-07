@@ -180,9 +180,12 @@ public sealed class RecuperacionDeLaColaPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task Rechazo_por_fecha_se_vuelve_a_fechar_una_sola_vez_y_la_segunda_queda_rechazado_y_libera_la_venta()
+    public async Task CP_FIS_107_rechazo_por_fecha_se_vuelve_a_fechar_una_sola_vez_y_con_rechazo_definitivo_la_segunda_queda_rechazado_y_libera_la_venta()
     {
         using var m = await MundoAsync();
+
+        // D-07 (SPEC-FIS-002 §6.8): solo libera si el proveedor declara definitivos sus rechazos y no hubo envío incierto.
+        m.Simulador.RechazoDefinitivo = true;
         var documento = await m.VentaCobradaAsync();
         var id = Guid.CreateVersion7();
         Assert.Equal(System.Net.HttpStatusCode.Created, (await m.FacturarAsync(documento, id)).Estado);

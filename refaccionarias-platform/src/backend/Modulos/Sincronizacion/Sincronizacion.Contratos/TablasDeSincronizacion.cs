@@ -6,20 +6,23 @@ namespace Plataforma.Sincronizacion.Contratos;
 /// estos privilegios tabla por tabla al terminar de migrar; una tabla que una migración crea y que no está aquí hace fallar la prueba de arquitectura.
 /// Leer siempre está concedido; Insertar, Actualizar y Borrar solo donde el módulo los usa. <c>NoContrastable</c> marca las tablas que escribe el ORM o un SQL armado con el nombre de la tabla (no se pueden contrastar con el SQL del código).
 /// Pendiente de decisión (modelo-fisico.md §6): la purga de eventos enviados (PurgaDeBandejaDeSalida) borra con la cuenta de la aplicación, y §6 pide no dar DELETE
-/// en syn_bandeja_salida. Se declara lo que el código hace hoy; no hay UPDATE (el cambio de estado de envío aún no existe).
+/// en syn_bandeja_salida. Se declara lo que el código hace hoy; el envío al central (IT-411, DEC-243) actualiza solo estado y enviado_en (lo vigila
+/// AC_IT055_1 en Arquitectura).
 /// </summary>
 public static class TablasDeSincronizacion
 {
     public static DeclaracionDeTablas Declaracion { get; } = new("syn",
     [
         new("syn_bandeja_contador", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
+        new("syn_bandeja_entrada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
         new("syn_codigo_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("syn_codigo_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_desafio", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_desafio_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_dispositivo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
-        new("syn_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_estado_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_intento_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_intento_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("syn_sucursal_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),

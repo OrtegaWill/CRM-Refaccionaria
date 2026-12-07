@@ -117,5 +117,11 @@ public sealed class ContratosDelCentralPruebas
             Llamadas++;
             return Task.FromResult(new RespuestaDeAltaDelCentral(null, 500, null));
         }
+
+        public Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion)
+        {
+            Llamadas++;
+            throw new InvalidOperationException("Esta prueba no debe llamar al central.");
+        }
     }
 }

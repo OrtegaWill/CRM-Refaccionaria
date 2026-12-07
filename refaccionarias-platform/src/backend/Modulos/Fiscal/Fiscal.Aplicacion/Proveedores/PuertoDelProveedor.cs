@@ -35,8 +35,13 @@ public interface IProveedorTimbrado
     Task<ResultadoDePrueba> ProbarAsync(CancellationToken c);
 }
 
-/// <summary>Lo que el proveedor sabe hacer. Si sella el proveedor, el XML va sin sello y la verificación compara datos en lugar del sello (punto 14).</summary>
-public sealed record CapacidadesDeProveedor(bool SellaElEmisor, bool ConsultaPorReferencia, int TamanoMaximoXml, bool ConsultaReceptor);
+/// <summary>
+/// Lo que el proveedor sabe hacer. Si sella el proveedor, el XML va sin sello y la verificación compara datos en lugar del sello (punto 14). Aditivas de SPEC-FIS-002 §5.1:
+/// <paramref name="RechazoDefinitivo"/> es verdadero solo si el proveedor documenta por escrito que una solicitud rechazada nunca se timbra después (D-07, §6.8); con falso, el segundo
+/// rechazo por fecha pide atención en lugar de liberar la venta. <paramref name="DescuentoPorConcepto"/> es falso si el proveedor no admite descuento por concepto (§6.1.1, precio neto).
+/// </summary>
+public sealed record CapacidadesDeProveedor(
+    bool SellaElEmisor, bool ConsultaPorReferencia, int TamanoMaximoXml, bool ConsultaReceptor, bool RechazoDefinitivo = false, bool DescuentoPorConcepto = true);
 
 /// <summary>Los ambientes del comprobante (punto 5). <c>simulado</c> solo lo pone el simulador; no se elige en pantalla ni por parámetro (candado 4).</summary>
 public static class AmbientesFiscales
@@ -70,9 +75,30 @@ public sealed record ReferenciaDeEnvio
     public override string ToString() => Valor;
 }
 
-/// <summary>Los bytes exactos del XML sellado, su SHA-256 y el ambiente. El adaptador recibe las credenciales ya descifradas y no las guarda ni las registra.</summary>
+/// <summary>
+/// Los bytes exactos que se envían (el XML sellado o, si sella el proveedor, la solicitud guardada), su SHA-256 y el ambiente. El adaptador recibe las credenciales ya descifradas y no las guarda
+/// ni las registra. Aditivo de SPEC-FIS-002 (§6.2, §6.2.1, T-H5): <see cref="ArmadoNumero"/> da la clave de idempotencia; <see cref="ProveedorDocumentoId"/> es el id opaco del recurso en el
+/// proveedor, si ya llegó; <see cref="ClavePrimerEnvioEn"/> es la hora del primer envío con esa clave <b>antes</b> de este (nula: este es el primero).
+/// </summary>
 public sealed record SolicitudDeTimbrado(ReferenciaDeEnvio Referencia, ReadOnlyMemory<byte> Xml, ReadOnlyMemory<byte> Sha256, string Ambiente)
 {
+    /// <summary>Número de armado del comprobante (1 el primero). Cambia solo al volver a armar.</summary>
+    public int ArmadoNumero { get; init; } = 1;
+
+    public string? ProveedorDocumentoId { get; init; }
+
+    public DateTimeOffset? ClavePrimerEnvioEn { get; init; }
+
+    /// <summary><c>{referencia}-{armado}</c> (§6.2): el reenvío del mismo armado lleva la misma clave; un armado nuevo, otra. Nunca al azar ni con la hora (mutación 3).</summary>
+    public string ClaveDeIdempotencia => ClaveDe(Referencia, ArmadoNumero);
+
+    public static string ClaveDe(ReferenciaDeEnvio referencia, int armadoNumero)
+    {
+        ArgumentNullException.ThrowIfNull(referencia);
+        ArgumentOutOfRangeException.ThrowIfLessThan(armadoNumero, 1);
+        return referencia.Valor + "-" + armadoNumero.ToString(CultureInfo.InvariantCulture);
+    }
+
     public static SolicitudDeTimbrado Crear(ReferenciaDeEnvio referencia, byte[] xml, string ambiente)
     {
         ArgumentNullException.ThrowIfNull(xml);
@@ -98,6 +124,9 @@ public abstract record ResultadoDeTimbrado
     {
     }
 
+    /// <summary>Id opaco del recurso en el proveedor, si la respuesta lo trae (T-H5). La cola lo guarda en la misma transacción que anota el resultado (§6.2.1 paso 1).</summary>
+    public string? ProveedorDocumentoId { get; init; }
+
     /// <summary>Respuesta completa con el XML timbrado.</summary>
     public sealed record Timbrado(ReadOnlyMemory<byte> Xml) : ResultadoDeTimbrado;
 
@@ -109,11 +138,14 @@ public abstract record ResultadoDeTimbrado
     /// <summary>Consta que la petición no salió.</summary>
     public sealed record NoEnviado(string Motivo) : ResultadoDeTimbrado;
 
-    /// <summary>El proveedor contestó que no procesó la petición.</summary>
-    public sealed record NoDisponible(string Motivo) : ResultadoDeTimbrado;
+    /// <summary>El proveedor contestó que no procesó la petición (429 incluido). <paramref name="ReintentarDespues"/>: el siguiente intento no antes de ese plazo (<c>Retry-After</c>).</summary>
+    public sealed record NoDisponible(string Motivo, TimeSpan? ReintentarDespues = null) : ResultadoDeTimbrado;
 
-    /// <summary>Tiempo agotado, conexión cortada tras empezar a enviar, respuesta ilegible o código desconocido.</summary>
-    public sealed record NoSeSabe(string Motivo) : ResultadoDeTimbrado;
+    /// <summary>
+    /// Tiempo agotado, conexión cortada tras empezar a enviar, respuesta ilegible o código desconocido. Con <paramref name="RequiereAtencion"/>, el comprobante queda por confirmar con atención y
+    /// no se reintenta solo (clave vencida sin confirmar, posible duplicado, reuso de clave; SPEC-FIS-002 §6.2.1 y §6.3).
+    /// </summary>
+    public sealed record NoSeSabe(string Motivo, bool RequiereAtencion = false) : ResultadoDeTimbrado;
 
     /// <summary>Credenciales no válidas, cuenta sin timbres o suspendida: detiene la cola completa.</summary>
     public sealed record CuentaDetenida(string Motivo) : ResultadoDeTimbrado;
@@ -154,7 +186,7 @@ public abstract record ResultadoDeCancelacion
 
     public sealed record NoEnviado(string Motivo) : ResultadoDeCancelacion;
 
-    public sealed record NoDisponible(string Motivo) : ResultadoDeCancelacion;
+    public sealed record NoDisponible(string Motivo, TimeSpan? ReintentarDespues = null) : ResultadoDeCancelacion;
 
     public sealed record NoSeSabe(string Motivo) : ResultadoDeCancelacion;
 

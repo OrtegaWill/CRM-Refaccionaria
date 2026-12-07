@@ -1,0 +1,57 @@
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using Plataforma.Sincronizacion.Aplicacion;
+
+namespace Plataforma.Sincronizacion.Api;
+
+/// <summary>
+/// Tarea del servidor de la sucursal que envía la bandeja y el latido al central (SPEC-SYN-002 §8.1): despierta cada
+/// <c>syn.envio.intervalo_segundos</c> y cuando la bandeja confirma eventos nuevos. Sin enlace no hace nada (y en el central no hay enlace de
+/// sucursal). Que corra una sola a la vez por servidor lo asegura el candado de <see cref="EnviarAlCentral"/>. No construye nada si no hay base
+/// configurada (L21). <c>EnvioAutomatico = false</c> la apaga (pruebas que llaman las vueltas a mano).
+/// </summary>
+internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalDeEnvio senal, IOptions<OpcionesDelEnlace> opciones, ILogger<TareaDeEnvio> registro)
+    : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken detener)
+    {
+        if (!opciones.Value.EnvioAutomatico)
+        {
+            return;
+        }
+
+        try
+        {
+            var intervalo = TimeSpan.FromSeconds(Math.Max(opciones.Value.IntervaloSegundos, 1));
+            var ultimoLatido = DateTimeOffset.MinValue;
+            while (!detener.IsCancellationRequested)
+            {
+                _ = await senal.EsperarAsync(intervalo, detener);
+                try
+                {
+                    await using var alcance = alcances.CreateAsyncScope();
+                    if (DateTimeOffset.UtcNow - ultimoLatido >= intervalo)
+                    {
+                        ultimoLatido = DateTimeOffset.UtcNow;
+                        _ = await alcance.ServiceProvider.GetRequiredService<EnviarLatido>().EjecutarAsync(detener);
+                    }
+
+                    _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(detener);
+                }
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    LogVueltaFallida(registro, ex);
+                }
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // El servidor se detiene.
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Una vuelta del envío al central falló; se reintenta en la siguiente.")]
+    private static partial void LogVueltaFallida(ILogger registro, Exception ex);
+}
