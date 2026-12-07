@@ -36,3 +36,5 @@ Orden: (1) objetivos y especificaciones; (2) calidad, seguridad, estabilidad; (3
 2. Mientras un agente trabaja, el coordinador prepara fichas, contratos y la siguiente iteración (anticipar sin retrabajo).
 3. Se reasigna o se parte la tarea de un agente que tarda de más (relevo), sin duplicar trabajo.
 4. No se repiten pruebas exitosas sin motivo, y ningún resultado se marca aprobado si no se ejecutó.
+
+5. **Regla de cero agentes inactivos (7-dic, orden de Ortega):** el coordinador nunca deja el equipo sin agentes activos por esperar CI, fusiones o un `main` en verde. Esperar la fusión de un PR **no** bloquea lanzar el siguiente trabajo: lanzar necesita ficha y reserva libre, solo fusionar necesita verde. En cada control de 20 minutos, lo primero que se mira es el número de agentes activos; si es menor que el cupo medido y existe ficha o plan aprobado, se lanza en ese mismo turno. Si no hay ficha, el coordinador la escribe o la delega al programador en el paso 0 con plan preaprobado (P4), y si de verdad no hay trabajo disponible lo dice con el motivo. Una espera sin agentes de más de 10 minutos es una falla del coordinador y se registra en `docs/lecciones.md`.

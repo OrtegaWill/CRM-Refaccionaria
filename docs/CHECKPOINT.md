@@ -1142,3 +1142,11 @@ Reglas y criterios que deben conservarse al retomar:
 - En CI: PR 259 (IT-411 SYN-02, tras ciclo 2) y 261 (IT-415 FX2). Listas para subir: IT-416 (FX3, PASA, encima de FX2). En curso: IT-417 (CR1 CRM).
 - Datos fiscales del emisor guardados fuera del repositorio (/root/.secrets); llave sk_test_ del sandbox verificada.
 - Pendientes de Ortega: plazo del portal, margen de vigencia (10 min provisional), tolerancia y periodicidad según contador, claves SAT y tasas de los 389 productos, texto final del aviso de privacidad.
+
+## 2026-12-07 15:10 — Coordinador (sesión crm-refaccionaria-75)
+- **Fusionados hoy:** IT-420 (PR 265), IT-423 (PR 269), IT-419 SYN-03 (PR 268), IT-418 AV1 (PR 264), IT-417 CR1 (PR 263). `main` sin rojos conocidos.
+- **Políticas nuevas (Ortega):** DEC-247 mejora P1–P12; DEC-248 riesgo C-01 aceptado; DEC-249 MP-OIR (regla 5: nunca equipo sin agentes); DEC-250 GICRAS (revisión por eventos; al relevar, dar a Ortega el nombre de la sesión nueva).
+- **En CI / por fusionar (revisados PASA):** PR 266 IT-421 (P3, P5), 267 IT-422 (P1, P2), 270 IT-424 (FX4). Sin PR aún: IT-425 CR2 (PASA Opus, encadenada tras 263; la sube `sube-425.sh`), IT-427 rutas del proveedor (ciclo 2 verificado; encadenada tras 270).
+- **Activo:** IT-428 PA1 (pantalla de avisos, programador-2). Pausada: IT-426 FX6 (necesita IT-427 fusionada).
+- **Pendiente de Ortega:** hash sin sal de `IdempotenciaMiddleware` (observación de IT-427), reescritura del historial (C-01) al cerrar la ola, limpieza de worktrees (disco 89 %), claves SAT y tasas de 389 productos, aviso de privacidad.
+- **Siguiente paso:** fusionar 266, 267 y 270 en LISTO; subir IT-427 tras 270; lanzar IT-426, CR3 (si VS1 está integrada) y SYN-04 (pide ADR-017) según cupo. Relevo cuando cierre este bloque (GICRAS); nombre sugerido de la sesión nueva: `coordinador-20261207-<hhmm>-cierre-bloque-mejora`.

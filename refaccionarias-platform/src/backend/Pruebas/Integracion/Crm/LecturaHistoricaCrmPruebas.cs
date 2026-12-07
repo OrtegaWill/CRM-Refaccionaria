@@ -22,6 +22,8 @@ public sealed class LecturaHistoricaCrmPruebas(MySqlDesechable mysql) : PruebaDe
     [
         "/api/v1/crm/interacciones",
         "/api/v1/crm/interacciones/{id:guid}",
+        "/api/v1/crm/oportunidades",
+        "/api/v1/crm/oportunidades/{id:guid}",
         "/api/v1/crm/seguimiento",
         "/api/v1/crm/tareas",
         "/api/v1/crm/tareas/{id:guid}",
@@ -96,12 +98,12 @@ public sealed class LecturaHistoricaCrmPruebas(MySqlDesechable mysql) : PruebaDe
             Assert.True(ajena.Estado == HttpStatusCode.NotFound, $"{ruta}: {ajena.Numero} {ajena.Texto}");
         }
 
-        // Todo lo demás de CRM (escrituras (H1), responsables, pendientes e indicadores (P4)) sigue negado.
-        Assert.Equal(8, await ModulosApagados.ExigirRutasNegadasAsync(e, lector.Token, "crm"));
+        // Todo lo demás de CRM (escrituras (H1), responsables, pendientes e indicadores (P4), etapas y escrituras de oportunidades (IT-417)) sigue negado.
+        Assert.Equal(16, await ModulosApagados.ExigirRutasNegadasAsync(e, lector.Token, "crm"));
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task DEC_212_las_rutas_marcadas_de_CRM_son_exactamente_las_cinco_aprobadas()
+    public async Task DEC_212_las_rutas_marcadas_de_CRM_son_exactamente_las_siete_aprobadas()
     {
         using var e = await EscenarioAsync();
 
