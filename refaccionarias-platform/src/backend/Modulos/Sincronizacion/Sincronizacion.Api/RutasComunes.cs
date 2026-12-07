@@ -78,7 +78,7 @@ internal static class RutasComunes
     {
         ErroresSincronizacion.CodigoNoExiste => Error(http, StatusCodes.Status404NotFound, TipoNoEncontrado, error),
         ErroresSincronizacion.CodigoVersionObsoleta or ErroresSincronizacion.CodigoTransicionInvalida or ErroresSincronizacion.CodigoTransicionDeEnlace
-            or ErroresSincronizacion.CodigoYaEnlazada =>
+            or ErroresSincronizacion.CodigoYaEnlazada or ErroresSincronizacion.CodigoRevisionYaResuelta or ErroresSincronizacion.CodigoRevisionOcupada =>
             Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),
         ErroresSincronizacion.CodigoPeticionMalFormada => Error(http, StatusCodes.Status400BadRequest, TipoPeticion, error),
         _ => Error(http, StatusCodes.Status422UnprocessableEntity, TipoRegla, error),

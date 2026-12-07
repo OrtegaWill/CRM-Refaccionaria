@@ -69,6 +69,9 @@ public static class AnfitrionCentral
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
         }
 
+        // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
+        SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
+
         var aplicacion = constructor.Build();
         aplicacion.UseMiddleware<CanalDelCentral>();
         aplicacion.UseRequestDecompression();

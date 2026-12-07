@@ -31,6 +31,12 @@ public static class ErroresSincronizacion
     public const string CodigoLoteConHueco = "syn.lote.hueco";
     public const string CodigoLoteDeOtraEpoca = "syn.lote.epoca";
     public const string CodigoSecuenciaUsada = "syn.lote.secuencia_usada";
+    public const string CodigoNotaObligatoria = "syn.revision.nota_obligatoria";
+    public const string CodigoAccionDeRevisionNoValida = "syn.revision.accion_no_valida";
+    public const string CodigoNoDescartable = "syn.revision.no_descartable";
+    public const string CodigoRevisionYaResuelta = "syn.revision.ya_resuelta";
+    public const string CodigoRevisionOcupada = "syn.revision.ocupada";
+    public const string CodigoOperacionDetenida = "syn.aplicacion.operacion_detenida";
     public const string CodigoLoteNoValido = "syn.lote.no_valido";
     public const string CodigoDemasiadasLlamadasDelEnlace = "syn.enlace.demasiadas_llamadas";
     public const string CodigoVersionNoSoportada = "syn.version.no_soportada";
@@ -128,4 +134,22 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla DemasiadasLlamadasDelEnlace() =>
         new(CodigoDemasiadasLlamadasDelEnlace, "El enlace pasó el tope de llamadas por minuto; espere el tiempo de Retry-After (SPEC-SYN-002 §10).");
+
+    public static ErrorRegla NotaObligatoria() =>
+        new(CodigoNotaObligatoria, "Toda resolución de la cola de revisión pide una nota de hasta 500 caracteres (SPEC-SYN-002 §8.4, FR-SYN-009).");
+
+    public static ErrorRegla AccionDeRevisionNoValida() =>
+        new(CodigoAccionDeRevisionNoValida, "La acción sobre una revisión es 'reintentar' o 'descartar' (SPEC-SYN-002 §8.4).");
+
+    public static ErrorRegla NoDescartable() =>
+        new(CodigoNoDescartable, "Solo se descartan eventos informativos, nunca de dinero, inventario o documentos (SPEC-SYN-002 §8.4).");
+
+    public static ErrorRegla RevisionYaResuelta() =>
+        new(CodigoRevisionYaResuelta, "La revisión ya está cerrada (SPEC-SYN-002 §8.4).");
+
+    public static ErrorRegla OperacionDetenida() =>
+        new(CodigoOperacionDetenida, "La operación no se pudo aplicar completa y se revirtió (SPEC-SYN-002 §8.3).");
+
+    public static ErrorRegla RevisionOcupada() =>
+        new(CodigoRevisionOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
 }
