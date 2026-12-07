@@ -13,6 +13,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { CRM, REGISTRAR, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
 import { Prospectos } from './prospectos';
+import { HIJAS_CRM, SUBSECCIONES_CRM } from './rutas';
 
 // IT-432 (PC1; SPEC-CRM-002 §5 a §7; US-CRM-010). Literales de rutas, cuerpos y códigos copiados del servidor
 // (`RutasDeCrm.cs`, `ErroresCrm.cs`), no de los tipos de la aplicación (L4). Datos ficticios.
@@ -326,5 +327,21 @@ describe('Prospectos (IT-432; SPEC-CRM-002 §6.1; US-CRM-010)', () => {
       await asentar(m.f);
       m.ctl.expectOne(LISTA).flush(pag([PROSPECTO]));
     });
+  });
+});
+
+describe('Menú de Seguimiento (IT-432)', () => {
+  it('CP-PC1-03: «Prospectos» y «Oportunidades» están en el menú solo con crm.oportunidad.administrar y tienen ruta', () => {
+    const ver = (...nombres: string[]) =>
+      SUBSECCIONES_CRM.filter((s) =>
+        s.condicion
+          ? s.condicion(permisosCrm(...nombres))
+          : permisosCrm(...nombres).some((p) => p.permiso === s.permiso),
+      ).map((s) => s.ruta);
+    expect(ver(ADMINISTRAR)).toEqual(['prospectos', 'oportunidades']);
+    expect(ver(REGISTRAR)).not.toContain('prospectos');
+    expect(HIJAS_CRM.map((r) => r.path)).toEqual(
+      expect.arrayContaining(['prospectos', 'oportunidades']),
+    );
   });
 });

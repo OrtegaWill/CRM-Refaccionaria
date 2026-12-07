@@ -4,7 +4,7 @@ import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
 import { FuentesCrmServicio } from './fuentes';
-import { PERMISOS_CRM, puedeLeerEmbudo } from './permisos';
+import { PERMISOS_CRM } from './permisos';
 
 /**
  * Rutas de «Seguimiento» (IT-061; SPEC-CRM-001 §6.1, puntos 10 y 11), detrás de la bandera `crm`: apagada, `canMatch`
@@ -39,13 +39,11 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
     ruta: 'prospectos',
     titulo: 'Prospectos',
     permiso: PERMISOS_CRM.administrarOportunidades,
-    condicion: puedeLeerEmbudo,
   },
   {
     ruta: 'oportunidades',
     titulo: 'Oportunidades',
     permiso: PERMISOS_CRM.administrarOportunidades,
-    condicion: puedeLeerEmbudo,
   },
   { ruta: 'equipo', titulo: 'Equipo', permiso: PERMISOS_CRM.consultarTodas, condicion: conTodas },
   {
