@@ -1,4 +1,5 @@
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Core.Contratos;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
@@ -16,6 +17,11 @@ public static class Registro
         servicios.AddScoped<IRepositorioDesafios, RepositorioDesafios>();
         servicios.AddScoped<IRepositorioIntentosDeActivacion, RepositorioIntentosDeActivacion>();
         servicios.AddScoped<ICandadoPorClave, CandadoPorClave>();
+
+        // Enlace con el central (SYN-01): cliente solo HTTPS con el manejador del sistema, y la clave privada en un archivo protegido. TryAdd: las pruebas los registran antes (red en proceso).
+        servicios.TryAddSingleton<IManejadorDelCentral, ManejadorDelCentral>();
+        servicios.AddScoped<IClienteDelCentral, ClienteDelCentral>();
+        servicios.TryAddSingleton<IAlmacenDeClaveDelEnlace, AlmacenDeClaveDelEnlace>();
 
         // Puertos de CORE que SYN implementa (ADR-016): identificar la PC de la petición, probar su posesión y registrar su actividad.
         servicios.AddSingleton<IVerificadorDispositivo, VerificadorDeDispositivo>();

@@ -18,6 +18,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
+    <ProjectReference Include="../../Anfitrion.Central/Plataforma.Anfitrion.Central.csproj" />
     <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj" />
   </ItemGroup>
   <ItemGroup>
