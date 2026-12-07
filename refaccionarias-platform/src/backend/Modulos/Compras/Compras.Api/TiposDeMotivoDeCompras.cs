@@ -13,5 +13,6 @@ public sealed class TiposDeMotivoDeCompras : IDeclaraTiposDeMotivo
         new("rechazoRequisicion", "Rechazo de requisición"),
         new("cancelacionOrden", "Cancelación de orden de compra"),
         new("cierreOrden", "Cierre de orden de compra"),
+        new("cancelacionDocumentoProveedor", "Cancelación de documento del proveedor"),
     ];
 }

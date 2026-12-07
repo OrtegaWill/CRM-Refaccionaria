@@ -6,6 +6,7 @@ using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Aplicacion;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 
 namespace Plataforma.Compras.Api;
@@ -36,6 +37,9 @@ public sealed class ComprasModulo : IModulo
         servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
         servicios.AgregarIntegracionOpcional<IResurtido>("inv");
 
+        // FIN es opcional: sin él (no cargado o deshabilitado) el documento del proveedor se registra sin adeudo (SPEC-COM-002 §5.4).
+        servicios.AgregarIntegracionOpcional<IPorPagar>("fin");
+
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<FoliosDeCompras>();
         servicios.AddScoped<AdministrarProductosProveedor>();
@@ -47,6 +51,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<AdministrarRequisiciones>();
         servicios.AddScoped<AdministrarCotizaciones>();
         servicios.AddScoped<AdministrarOrdenes>();
+        servicios.AddScoped<AdministrarDocumentosProveedor>();
         servicios.AddScoped<ConsultarSugerenciaDeCompra>();
     }
 
@@ -57,5 +62,6 @@ public sealed class ComprasModulo : IModulo
         RutasDeRequisiciones.Mapear(grupo);
         RutasDeCotizaciones.Mapear(grupo);
         RutasDeOrdenes.Mapear(grupo);
+        RutasDeDocumentosProveedor.Mapear(grupo);
     }
 }

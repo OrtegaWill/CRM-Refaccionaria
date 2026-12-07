@@ -59,6 +59,14 @@ public static class ErroresCompras
     public const string CodigoOrdenLineaNoValida = "com.orden.linea_no_valida";
     public const string CodigoCompraDeOrden = "com.compra.de_orden";
 
+    public const string CodigoDocumentoYaRegistrado = "com.documento_proveedor.ya_registrada";
+    public const string CodigoDocumentoOrigenNoValido = "com.documento_proveedor.origen_no_valido";
+    public const string CodigoDocumentoOrigenYaDocumentado = "com.documento_proveedor.origen_ya_documentado";
+    public const string CodigoDocumentoRepetido = "com.documento_proveedor.repetido";
+    public const string CodigoDocumentoConPagos = "com.documento_proveedor.con_pagos";
+    public const string CodigoDocumentoEstadoNoValido = "com.documento_proveedor.estado_no_valido";
+    public const string CodigoDocumentoFinNoDisponible = "com.documento_proveedor.fin_no_disponible";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
@@ -198,4 +206,28 @@ public static class ErroresCompras
     /// <summary>La compra que nació de una orden solo cambia desde su orden (RP-COM-03).</summary>
     public static ErrorRegla CompraDeOrden(Guid ordenId) =>
         new(CodigoCompraDeOrden, "La compra nació de una orden: se cambia, cancela o cierra desde la orden.") { Datos = new Dictionary<string, object?> { ["ordenId"] = ordenId } };
+
+    public static ErrorRegla DocumentoYaRegistrado(Guid id) =>
+        new(CodigoDocumentoYaRegistrado, "Ya hay un documento del proveedor con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    /// <summary>El origen no existe en la sucursal, es de otro proveedor, es una recepción correctiva o no corresponde al tipo del documento (factura: recepciones; nota de crédito: devoluciones).</summary>
+    public static ErrorRegla DocumentoOrigenNoValido(string campo, string mensaje) =>
+        new(CodigoDocumentoOrigenNoValido, "Un origen del documento no es válido para este proveedor y tipo.", [new DetalleError(campo, mensaje)]);
+
+    /// <summary>Una recepción o devolución está en un solo documento vigente (RP-COM-04): el identificador del existente va al nivel del error.</summary>
+    public static ErrorRegla DocumentoOrigenYaDocumentado(Guid documentoId) =>
+        new(CodigoDocumentoOrigenYaDocumentado, "Un origen ya está en un documento del proveedor vigente.") { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId } };
+
+    public static ErrorRegla DocumentoRepetido(Guid documentoId) =>
+        new(CodigoDocumentoRepetido, "Ya hay un documento vigente de ese proveedor, tipo y folio.") { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId } };
+
+    /// <summary>FIN no acepta cancelar: el documento por pagar o el saldo a favor ya tiene pagos o aplicaciones (RP-COM-06).</summary>
+    public static ErrorRegla DocumentoConPagos() => new(CodigoDocumentoConPagos, "El documento ya tiene pagos o aplicaciones en finanzas: no se puede cancelar.");
+
+    public static ErrorRegla DocumentoEstadoNoValido(string estado) =>
+        new(CodigoDocumentoEstadoNoValido, $"El documento está {estado}: la acción no es válida en ese estado.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
+
+    /// <summary>El documento tiene adeudo en FIN y FIN no está habilitado: no se puede comprobar que no tenga pagos, así que no se cancela.</summary>
+    public static ErrorRegla DocumentoFinNoDisponible() =>
+        new(CodigoDocumentoFinNoDisponible, "El documento tiene adeudo en finanzas y ese módulo no está disponible: no se puede comprobar que no tenga pagos.");
 }
