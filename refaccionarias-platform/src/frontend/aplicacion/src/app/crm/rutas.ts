@@ -4,7 +4,7 @@ import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
 import { FuentesCrmServicio } from './fuentes';
-import { PERMISOS_CRM } from './permisos';
+import { PERMISOS_CRM, puedeLeerEmbudo } from './permisos';
 
 /**
  * Rutas de «Seguimiento» (IT-061; SPEC-CRM-001 §6.1, puntos 10 y 11), detrás de la bandera `crm`: apagada, `canMatch`
@@ -34,6 +34,18 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
     titulo: 'Cotizaciones',
     permiso: PERMISOS_CRM.registrar,
     condicion: conCualquiera,
+  },
+  {
+    ruta: 'prospectos',
+    titulo: 'Prospectos',
+    permiso: PERMISOS_CRM.administrarOportunidades,
+    condicion: puedeLeerEmbudo,
+  },
+  {
+    ruta: 'oportunidades',
+    titulo: 'Oportunidades',
+    permiso: PERMISOS_CRM.administrarOportunidades,
+    condicion: puedeLeerEmbudo,
   },
   { ruta: 'equipo', titulo: 'Equipo', permiso: PERMISOS_CRM.consultarTodas, condicion: conTodas },
   {
@@ -68,6 +80,16 @@ export const HIJAS_CRM: Routes = [
     path: 'cotizaciones',
     title: 'Cotizaciones',
     loadComponent: () => import('./cotizaciones').then((m) => m.Cotizaciones),
+  },
+  {
+    path: 'prospectos',
+    title: 'Prospectos',
+    loadComponent: () => import('./prospectos').then((m) => m.Prospectos),
+  },
+  {
+    path: 'oportunidades',
+    title: 'Oportunidades',
+    loadComponent: () => import('./oportunidades').then((m) => m.Oportunidades),
   },
   {
     path: 'equipo',
