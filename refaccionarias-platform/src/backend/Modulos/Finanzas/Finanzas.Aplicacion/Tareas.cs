@@ -64,7 +64,7 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
     {
         var empresas = (await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await sql.ListarAsync(
-                "SELECT empresa_id FROM fin_documento_cobrar UNION SELECT empresa_id FROM fin_saldo_favor", l => l.GetGuid(0), ct)),
+                "SELECT empresa_id FROM fin_documento_cobrar UNION SELECT empresa_id FROM fin_saldo_favor UNION SELECT empresa_id FROM fin_documento_pagar UNION SELECT empresa_id FROM fin_saldo_favor_proveedor", l => l.GetGuid(0), ct)),
             cancelacion)).Valor;
         var resultados = new List<ResultadoDeVerificacionDeCobranza>();
         foreach (var empresa in empresas)
@@ -92,7 +92,9 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
     internal async Task<(int Revisados, IReadOnlyList<DiferenciaDeCobranza> Diferencias)> CompararSaldosAsync(Guid empresa, CancellationToken ct)
     {
         var revisados = (int)(await sql.ContarAsync("SELECT COUNT(*) FROM fin_documento_cobrar WHERE empresa_id = @e", ct, ("@e", empresa))
-            + await sql.ContarAsync("SELECT COUNT(*) FROM fin_saldo_favor WHERE empresa_id = @e", ct, ("@e", empresa)));
+            + await sql.ContarAsync("SELECT COUNT(*) FROM fin_saldo_favor WHERE empresa_id = @e", ct, ("@e", empresa))
+            + await sql.ContarAsync("SELECT COUNT(*) FROM fin_documento_pagar WHERE empresa_id = @e", ct, ("@e", empresa))
+            + await sql.ContarAsync("SELECT COUNT(*) FROM fin_saldo_favor_proveedor WHERE empresa_id = @e", ct, ("@e", empresa)));
         var documentos = await sql.ListarAsync(
             "SELECT d.id, d.saldo, d.importe - COALESCE(a.suma, 0) FROM fin_documento_cobrar d "
             + "LEFT JOIN (SELECT documento_cobrar_id, SUM(CASE WHEN tipo = 'reversa' THEN -importe ELSE importe END) AS suma FROM fin_abono_aplicacion WHERE empresa_id = @e GROUP BY documento_cobrar_id) a "
@@ -103,8 +105,42 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
             + "LEFT JOIN (SELECT saldo_favor_id, SUM(CASE WHEN compensa_a_id IS NOT NULL THEN -importe ELSE importe END) AS suma FROM fin_saldo_favor_aplicacion WHERE empresa_id = @e GROUP BY saldo_favor_id) a "
             + "ON a.saldo_favor_id = f.id WHERE f.empresa_id = @e AND f.saldo <> f.importe - COALESCE(a.suma, 0) LIMIT 100",
             l => new DiferenciaDeCobranza("saldo_favor", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
-        var diferencias = documentos.Concat(favores).Concat(await CompararSaldosInicialesAsync(empresa, ct)).ToList();
+        var diferencias = documentos.Concat(favores).Concat(await CompararSaldosInicialesAsync(empresa, ct)).Concat(await CompararPorPagarAsync(empresa, ct)).ToList();
         return (revisados, diferencias);
+    }
+
+    /// <summary>
+    /// Por pagar (SPEC-FIN-002 §8 «Verificación diaria», IT-407): el saldo de cada documento es su importe menos su libro (la reversa resta), su estado es el que dice el libro, el saldo de cada saldo a favor de
+    /// proveedor es su importe menos sus aplicaciones (cero si está cancelado) y cada aplicación de saldo a favor tiene su fila en el libro del documento con el mismo importe. Solo lee: nunca corrige (BR-FIN-004).
+    /// En una diferencia, el primer importe es el guardado y el segundo el esperado.
+    /// </summary>
+    private async Task<IReadOnlyList<DiferenciaDeCobranza>> CompararPorPagarAsync(Guid empresa, CancellationToken ct)
+    {
+        var documentos = await sql.ListarAsync(
+            "SELECT d.id, d.saldo, d.importe - COALESCE(a.suma, 0) FROM fin_documento_pagar d "
+            + "LEFT JOIN (SELECT documento_pagar_id, SUM(CASE WHEN tipo = 'reversa' THEN -importe ELSE importe END) AS suma FROM fin_pago_proveedor_aplicacion WHERE empresa_id = @e GROUP BY documento_pagar_id) a "
+            + "ON a.documento_pagar_id = d.id WHERE d.empresa_id = @e AND d.saldo <> d.importe - COALESCE(a.suma, 0) LIMIT 100",
+            l => new DiferenciaDeCobranza("documento_pagar", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var estados = await sql.ListarAsync(
+            "SELECT d.id, d.saldo, d.saldo FROM fin_documento_pagar d WHERE d.empresa_id = @e AND d.estado <> CASE "
+            + "WHEN EXISTS (SELECT 1 FROM fin_pago_proveedor_aplicacion c WHERE c.documento_pagar_id = d.id AND c.empresa_id = d.empresa_id AND c.tipo = 'cancelacion') THEN 'cancelado' WHEN d.saldo = 0 THEN 'saldado' ELSE 'abierto' END LIMIT 100",
+            l => new DiferenciaDeCobranza("documento_pagar_estado", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var favores = await sql.ListarAsync(
+            "SELECT f.id, f.saldo, CASE WHEN f.estado = 'cancelado' THEN 0 ELSE f.importe - COALESCE(a.suma, 0) END FROM fin_saldo_favor_proveedor f "
+            + "LEFT JOIN (SELECT saldo_favor_id, SUM(CASE WHEN compensa_a_id IS NOT NULL THEN -importe ELSE importe END) AS suma FROM fin_saldo_favor_proveedor_aplicacion WHERE empresa_id = @e GROUP BY saldo_favor_id) a "
+            + "ON a.saldo_favor_id = f.id WHERE f.empresa_id = @e AND f.saldo <> CASE WHEN f.estado = 'cancelado' THEN 0 ELSE f.importe - COALESCE(a.suma, 0) END LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_favor_proveedor", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa));
+        var sinLibro = await sql.ListarAsync(
+            "SELECT s.id, COALESCE(l.importe, 0), s.importe FROM fin_saldo_favor_proveedor_aplicacion s "
+            + "LEFT JOIN fin_pago_proveedor_aplicacion l ON l.empresa_id = s.empresa_id AND l.origen_tipo = @ot AND l.origen_id = s.id AND l.documento_pagar_id = s.documento_pagar_id "
+            + "AND l.tipo = CASE WHEN s.compensa_a_id IS NULL THEN 'saldoFavor' ELSE 'reversa' END "
+            + "WHERE s.empresa_id = @e AND (l.id IS NULL OR l.importe <> s.importe) LIMIT 100",
+            l => new DiferenciaDeCobranza("saldo_favor_proveedor_aplicacion", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa), ("@ot", SaldosFavorProveedor.OrigenDeAplicacion));
+        var sinAplicacion = await sql.ListarAsync(
+            "SELECT l.id, l.importe, CAST(0 AS DECIMAL(14,2)) FROM fin_pago_proveedor_aplicacion l WHERE l.empresa_id = @e AND l.origen_tipo = @ot AND NOT EXISTS "
+            + "(SELECT 1 FROM fin_saldo_favor_proveedor_aplicacion s WHERE s.empresa_id = l.empresa_id AND s.id = l.origen_id AND s.documento_pagar_id = l.documento_pagar_id) LIMIT 100",
+            l => new DiferenciaDeCobranza("libro_saldo_favor_sin_aplicacion", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa), ("@ot", SaldosFavorProveedor.OrigenDeAplicacion));
+        return [.. documentos, .. estados, .. favores, .. sinLibro, .. sinAplicacion];
     }
 
     /// <summary>

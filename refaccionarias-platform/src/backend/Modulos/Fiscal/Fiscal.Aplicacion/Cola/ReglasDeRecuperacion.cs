@@ -52,6 +52,48 @@ public static class ReglasDeRecuperacion
     }
 
     public static bool ConstaPorBusqueda(int veces) => veces >= 2;
+
+    /// <summary>
+    /// Si en el armado vigente hubo un envío incierto antes del que se está anotando (SPEC-FIS-002 §6.2.1 paso 5 y §6.8 condición 2): una toma sin resultado (corte) o con un resultado que no
+    /// prueba que no salió. <paramref name="tomas"/> incluye la toma del envío que se anota, que aún no tiene resultado. Los armados anteriores quedaron resueltos al rearmar: solo se rearma con
+    /// prueba de no timbrado (o por la resolución manual).
+    /// </summary>
+    /// <param name="tomas">Renglones <c>enviando</c> de la bitácora con la huella vigente.</param>
+    /// <param name="sinSalir">De sus resultados, los que prueban que esa petición no se timbró: <c>noEnviado</c>, <c>noDisponible</c> y <c>rechazado</c> (R2).</param>
+    /// <param name="total">Todos los renglones <c>enviar</c> con esa huella.</param>
+    public static bool HuboEnvioIncierto(long tomas, long sinSalir, long total) => !(sinSalir == tomas - 1 && total == tomas + sinSalir);
+
+    /// <summary>
+    /// Tras un rechazo por fecha (SPEC-FIS-001 §6.1 punto 8 con la enmienda D-07 de SPEC-FIS-002 §6.8, DEC-204): con un envío incierto no se rearma ni se libera; si queda el único nuevo fechado,
+    /// se rearma; gastado, se libera solo si el proveedor declara el rechazo definitivo. En otro caso, atención: la venta sigue amparada.
+    /// </summary>
+    public static DecisionTrasRechazoPorFecha TrasRechazoPorFecha(bool yaSeVolvioAFechar, bool rechazoDefinitivo, bool huboEnvioIncierto)
+    {
+        if (huboEnvioIncierto)
+        {
+            return DecisionTrasRechazoPorFecha.AtencionPorEnvioIncierto;
+        }
+
+        if (!yaSeVolvioAFechar)
+        {
+            return DecisionTrasRechazoPorFecha.VolverAFechar;
+        }
+
+        return rechazoDefinitivo ? DecisionTrasRechazoPorFecha.RechazarYLiberar : DecisionTrasRechazoPorFecha.AtencionSinRechazoDefinitivo;
+    }
+
+    public const string MotivoFechaTrasEnvioIncierto = "Rechazo por fecha después de un envío incierto: confirme en el portal del proveedor o del SAT.";
+
+    public const string MotivoFechaSinRechazoDefinitivo = "Segundo rechazo por fecha y el proveedor no declara definitivos sus rechazos: confirme en el portal del proveedor o del SAT.";
+}
+
+/// <summary>Lo que hace la cola con un rechazo por fecha (D-07).</summary>
+public enum DecisionTrasRechazoPorFecha
+{
+    VolverAFechar,
+    RechazarYLiberar,
+    AtencionPorEnvioIncierto,
+    AtencionSinRechazoDefinitivo,
 }
 
 /// <summary>

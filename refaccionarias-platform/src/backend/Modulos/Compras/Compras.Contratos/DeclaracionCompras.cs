@@ -26,6 +26,12 @@ public static class PermisosDeCompras
     /// Los límites de cada rol son datos del negocio (DN-02): la semilla no inventa ninguno (Administrador sin tope, Gerente con 0).
     /// </summary>
     public const string CompraAutorizar = "com.compra.autorizar";
+
+    /// <summary>Capturar, consultar y cancelar el documento del proveedor (factura o nota de crédito; SPEC-COM-002 §5.4, T6). Los roles los fija el negocio (DN-25); la semilla de roles es de otra iteración.</summary>
+    public const string DocumentoProveedorRegistrar = "com.documento_proveedor.registrar";
+
+    /// <summary>Autorizar la diferencia entre el subtotal del documento del proveedor y lo recibido o devuelto cuando pasa de la tolerancia (RP-COM-05, DN-11). Quién la lleva es dato del negocio.</summary>
+    public const string DocumentoProveedorAutorizarDiferencia = "com.documento_proveedor.autorizar_diferencia";
 }
 
 /// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). Nombres finales de DEC-139 (<c>catalogo-api.md</c> §7); no tienen evento los productos por proveedor.</summary>
@@ -50,6 +56,8 @@ public static class EventosDeCompras
     public const string OrdenEnviada = "com.orden.enviada";
     public const string OrdenCancelada = "com.orden.cancelada";
     public const string OrdenCerrada = "com.orden.cerrada";
+    public const string DocumentoProveedorRegistrado = "com.documento_proveedor.registrado";
+    public const string DocumentoProveedorCancelado = "com.documento_proveedor.cancelado";
 }
 
 /// <summary>
@@ -77,6 +85,8 @@ public static class DeclaracionCompras
             new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
             new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
             new(PermisosDeCompras.RequisicionRegistrar, "Registrar y consultar requisiciones de compra", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCompras.DocumentoProveedorRegistrar, "Registrar, consultar y cancelar el documento del proveedor (factura y nota de crédito)", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCompras.DocumentoProveedorAutorizarDiferencia, "Autorizar la diferencia del documento del proveedor contra lo recibido o devuelto", RolesSemilla: [RolAdministradorDeEmpresa]),
             new(PermisosDeCompras.CompraAutorizar, "Confirmar órdenes de compra hasta el límite del rol y autorizar las que lo pasan", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente + "=0"]),
         ]);
 }
@@ -89,7 +99,7 @@ public static class IntegracionesOpcionalesDeCompras
 {
     public static IReadOnlyDictionary<string, string> SiFalta { get; } = new Dictionary<string, string>
     {
-        ["fin"] = "La compra no genera adeudo en el sistema: no hay cuentas por pagar en E1.",
+        ["fin"] = "El documento del proveedor se registra igual y no genera adeudo ni saldo a favor en el sistema (SPEC-COM-002 §5.4).",
     };
 }
 
@@ -103,6 +113,9 @@ public static class ParametrosDeCompras
     public const string DanadosDestino = "com.danados_destino";
 
     public const string AlmacenDanados = "com.almacen_danados";
+
+    /// <summary>Importe, sin impuestos, que puede diferir el subtotal del documento del proveedor de lo recibido o devuelto sin autorización; sin valor, 0 (DN-11).</summary>
+    public const string ToleranciaDocumentoProveedor = "com.tolerancia_documento_proveedor";
 }
 
 /// <summary>Los tipos de <c>origen.tipo</c> que COM pone en los movimientos de INV (SPEC-COM-001 §5.1; BR-INV-009: una línea produce a lo más un movimiento por tipo y origen).</summary>

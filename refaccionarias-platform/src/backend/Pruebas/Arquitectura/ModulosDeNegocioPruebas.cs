@@ -191,7 +191,7 @@ public sealed class ModulosDeNegocioPruebas
     })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
     [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa", "fin.cxp.administrar", "fin.cxp.autorizar_reversa", "fin.cxp.consultar" })]
-    [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar", "com.compra.autorizar" })]
+    [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar", "com.documento_proveedor.registrar", "com.documento_proveedor.autorizar_diferencia", "com.compra.autorizar" })]
     [InlineData("ven", new[]
     {
         "ven.cotizacion.crear", "ven.cotizacion.consultar_todas", "ven.venta.crear", "ven.descuento.manual", "ven.descuento.autorizar", "ven.precio.modificar", "ven.precio.autorizar", "ven.margen.autorizar",
@@ -241,7 +241,7 @@ public sealed class ModulosDeNegocioPruebas
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",
                 "com.requisicion.registrada", "com.requisicion.actualizada", "com.requisicion.cancelada", "com.requisicion.rechazada",
                 "com.cotizacion_proveedor.registrada", "com.cotizacion_proveedor.descartada",
-                "com.orden.registrada", "com.orden.actualizada", "com.orden.autorizada", "com.orden.enviada", "com.orden.cancelada", "com.orden.cerrada",
+                "com.orden.registrada", "com.orden.actualizada", "com.orden.autorizada", "com.orden.enviada", "com.orden.cancelada", "com.orden.cerrada", "com.documento_proveedor.registrado", "com.documento_proveedor.cancelado",
             ], Constantes(typeof(EventosDeCompras)));
         Assert.Equal(
             [

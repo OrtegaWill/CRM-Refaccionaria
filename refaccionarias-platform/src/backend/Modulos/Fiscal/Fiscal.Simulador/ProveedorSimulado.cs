@@ -5,6 +5,7 @@ using System.Text;
 using System.Xml;
 using System.Xml.Linq;
 using Plataforma.Compartido;
+using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
 using Plataforma.Fiscal.Dominio.Validacion;
 
@@ -42,6 +43,27 @@ public enum GuionDeTimbrado
 
     /// <summary>Rechazo por fecha (más de 72 horas).</summary>
     RechazaPorFecha,
+
+    /// <summary>202 <c>stamping</c> (SPEC-FIS-002 §6.3): crea el recurso sin timbrar y contesta <c>NoSeSabe</c> con su id. Timbra cuando la prueba llama a <see cref="ProveedorSimulado.TerminarTimbrado"/>.</summary>
+    Timbrando,
+
+    /// <summary>Recurso con <c>needsReconciliation</c>: <c>NoSeSabe</c> con su id hasta que la prueba llama a <see cref="ProveedorSimulado.Conciliar"/>.</summary>
+    NecesitaConciliacion,
+
+    /// <summary>429 con <c>Retry-After</c>: <c>NoDisponible</c> con <see cref="ProveedorSimulado.ReintentarDespues"/>; no procesa la petición.</summary>
+    LimiteDePeticiones,
+
+    /// <summary>409 <c>request_in_flight</c>: <c>NoSeSabe</c>, sin timbrar.</summary>
+    EnProceso,
+
+    /// <summary>422 <c>idempotency_key_reuse</c>: <c>NoSeSabe</c> con atención, sin timbrar.</summary>
+    ClaveReutilizada,
+
+    /// <summary>500 o 503 sin haber timbrado: <c>NoSeSabe</c>.</summary>
+    ErrorInterno,
+
+    /// <summary>500 que sí timbró (R2): timbra y contesta <c>NoSeSabe</c> sin id.</summary>
+    ErrorInternoQueTimbra,
 }
 
 /// <summary>Cómo responde el simulador a la siguiente cancelación de un folio fiscal.</summary>
@@ -90,12 +112,39 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
     private readonly Dictionary<string, Timbre> _ultimoPorReferencia = [];
     private readonly Dictionary<string, Timbre> _porUuid = [];
     private readonly ConcurrentDictionary<string, int> _cancelaciones = new();
+    private readonly Dictionary<string, Recurso> _recursos = [];
+    private readonly Dictionary<string, List<SolicitudDeTimbrado>> _solicitudes = [];
+    private readonly Dictionary<string, int> _posts = [];
+    private readonly Dictionary<string, int> _consultas = [];
+    private int _siguienteId;
 
     public string Clave => ClaveDelSimulador;
 
     public bool EsDeDesarrollo => true;
 
-    public CapacidadesDeProveedor Capacidades => new(SellaElEmisor: true, ConsultaPorReferencia, TamanoMaximoXml: 10 * 1024 * 1024, ConsultaReceptor: false);
+    public CapacidadesDeProveedor Capacidades =>
+        new(SellaElEmisor: true, ConsultaPorReferencia, TamanoMaximoXml: 10 * 1024 * 1024, ConsultaReceptor: false, RechazoDefinitivo, DescuentoPorConcepto);
+
+    /// <summary>D-07 (SPEC-FIS-002 §6.8): falso por omisión, como el proveedor real mientras no lo confirme por escrito (DF-03).</summary>
+    public bool RechazoDefinitivo { get; set; }
+
+    /// <summary>SPEC-FIS-002 §6.1.1: verdadero por omisión (el armado de SPEC-FIS-001); falso imita a un proveedor sin descuento por concepto.</summary>
+    public bool DescuentoPorConcepto { get; set; } = true;
+
+    /// <summary>Si es verdadero, cada respuesta con recurso trae su id opaco (T-H5) y una solicitud con id se contesta consultando el recurso, nunca con otro <c>POST</c>.</summary>
+    public bool IdDelProveedor { get; set; }
+
+    /// <summary>Vigencia de la clave de idempotencia (§6.2.1). Con valor, una solicitud sin id con la clave vencida no se reenvía: se busca por referencia (la serie y el folio del simulador).</summary>
+    public TimeSpan? VigenciaDeClave { get; set; }
+
+    /// <summary>Margen técnico de la vigencia (T-H6).</summary>
+    public TimeSpan MargenDeClave { get; set; }
+
+    /// <summary>La búsqueda de una clave vencida se corta a media paginación: <c>NoSeSabe</c>, nunca «ninguna».</summary>
+    public bool BusquedaIncompleta { get; set; }
+
+    /// <summary><c>Retry-After</c> de <see cref="GuionDeTimbrado.LimiteDePeticiones"/>.</summary>
+    public TimeSpan ReintentarDespues { get; set; } = TimeSpan.FromMinutes(1);
 
     /// <summary>Si es falso, <see cref="BuscarAsync"/> contesta <c>NoAdmitido</c>.</summary>
     public bool ConsultaPorReferencia { get; set; } = true;
@@ -149,6 +198,42 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
         }
     }
 
+    /// <summary>Cuántas veces llegó un <c>POST</c> de timbrado de esa referencia (sin contar consultas ni búsquedas).</summary>
+    public int Posts(ReferenciaDeEnvio referencia)
+    {
+        ArgumentNullException.ThrowIfNull(referencia);
+        lock (_candado)
+        {
+            return _posts.GetValueOrDefault(referencia.Valor);
+        }
+    }
+
+    /// <summary>Cuántas consultas por id o búsquedas por clave vencida hubo de esa referencia.</summary>
+    public int Consultas(ReferenciaDeEnvio referencia)
+    {
+        ArgumentNullException.ThrowIfNull(referencia);
+        lock (_candado)
+        {
+            return _consultas.GetValueOrDefault(referencia.Valor);
+        }
+    }
+
+    /// <summary>Las solicitudes recibidas de una referencia, en orden (clave, id y primer envío incluidos).</summary>
+    public IReadOnlyList<SolicitudDeTimbrado> Solicitudes(ReferenciaDeEnvio referencia)
+    {
+        ArgumentNullException.ThrowIfNull(referencia);
+        lock (_candado)
+        {
+            return _solicitudes.TryGetValue(referencia.Valor, out var lista) ? [.. lista] : [];
+        }
+    }
+
+    /// <summary>Un recurso <see cref="GuionDeTimbrado.Timbrando"/> de la referencia termina de timbrarse.</summary>
+    public void TerminarTimbrado(ReferenciaDeEnvio referencia) => Resolver(referencia, EstadoDelRecursoSimulado.Timbrando);
+
+    /// <summary>Un recurso <see cref="GuionDeTimbrado.NecesitaConciliacion"/> de la referencia se concilia y queda timbrado.</summary>
+    public void Conciliar(ReferenciaDeEnvio referencia) => Resolver(referencia, EstadoDelRecursoSimulado.Conciliando);
+
     /// <summary>Cuántas solicitudes de cancelación surtieron efecto para ese folio fiscal.</summary>
     public int VecesCancelado(string uuid) => _cancelaciones.GetValueOrDefault(uuid);
 
@@ -188,15 +273,41 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
         }
 
         var bytes = s.Xml.ToArray();
-        GuionDeTimbrado? guion;
         lock (_candado)
         {
             Obtener(_recibidos, s.Referencia.Valor).Add(bytes);
+            ObtenerLista(_solicitudes, s.Referencia.Valor).Add(s);
+        }
+
+        // SPEC-FIS-002 §6.2.1: con id se consulta; sin id y con la clave vencida se busca. Ninguno de los dos es un POST ni gasta un guion.
+        if (IdDelProveedor && !string.IsNullOrEmpty(s.ProveedorDocumentoId))
+        {
+            return Consultar(s.Referencia, s.ProveedorDocumentoId);
+        }
+
+        if (VigenciaDeClave is { } vigencia
+            && ConsultaAntesDeReenviar.Decidir(null, s.ClavePrimerEnvioEn, reloj.Ahora, vigencia, MargenDeClave) == PasoAntesDeEnviar.Buscar)
+        {
+            return BuscarPorClaveVencida(s.Referencia);
+        }
+
+        GuionDeTimbrado? guion;
+        lock (_candado)
+        {
+            _posts[s.Referencia.Valor] = _posts.GetValueOrDefault(s.Referencia.Valor) + 1;
             guion = _guiones.TryGetValue(s.Referencia.Valor, out var cola) && cola.Count > 0 ? cola.Dequeue() : null;
         }
 
         switch (guion)
         {
+            case GuionDeTimbrado.LimiteDePeticiones:
+                return new ResultadoDeTimbrado.NoDisponible("429 rate_limited (simulado).", ReintentarDespues);
+            case GuionDeTimbrado.EnProceso:
+                return new ResultadoDeTimbrado.NoSeSabe("409 request_in_flight (simulado).");
+            case GuionDeTimbrado.ClaveReutilizada:
+                return new ResultadoDeTimbrado.NoSeSabe("422 idempotency_key_reuse (simulado): los bytes cambiaron con la misma clave.", RequiereAtencion: true);
+            case GuionDeTimbrado.ErrorInterno:
+                return new ResultadoDeTimbrado.NoSeSabe("500 internal_error (simulado).");
             case GuionDeTimbrado.SinRed:
                 return new ResultadoDeTimbrado.NoEnviado("Sin red (simulado).");
             case GuionDeTimbrado.NoDisponible:
@@ -230,7 +341,13 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
             return new ResultadoDeTimbrado.Rechazado("SIM-101", "La huella no corresponde al XML (simulado).", CategoriaDeRechazo.Otra);
         }
 
-        var resultado = Timbrar(s.Referencia, bytes);
+        if (guion is GuionDeTimbrado.Timbrando or GuionDeTimbrado.NecesitaConciliacion)
+        {
+            var id = NuevoRecurso(s.Referencia, bytes, guion == GuionDeTimbrado.Timbrando ? EstadoDelRecursoSimulado.Timbrando : EstadoDelRecursoSimulado.Conciliando, null);
+            return new ResultadoDeTimbrado.NoSeSabe(guion == GuionDeTimbrado.Timbrando ? "202 stamping (simulado)." : "needsReconciliation (simulado).") { ProveedorDocumentoId = id };
+        }
+
+        var resultado = ConId(Timbrar(s.Referencia, bytes));
         if (resultado is not ResultadoDeTimbrado.Timbrado timbrado)
         {
             return resultado;
@@ -239,6 +356,7 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
         return guion switch
         {
             GuionDeTimbrado.TimbraYCorta => throw new IOException("La conexión se cortó antes de contestar (simulado)."),
+            GuionDeTimbrado.ErrorInternoQueTimbra => new ResultadoDeTimbrado.NoSeSabe("500 internal_error (simulado)."),
             GuionDeTimbrado.TimbraYDevuelveBasura => new ResultadoDeTimbrado.Timbrado(Encoding.UTF8.GetBytes("<<respuesta ilegible>>")),
             GuionDeTimbrado.DevuelveOtroSello => new ResultadoDeTimbrado.Timbrado(ConOtroSello(timbrado.Xml.ToArray())),
             _ => timbrado,
@@ -369,6 +487,128 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
         return cola;
     }
 
+    private static List<T> ObtenerLista<T>(Dictionary<string, List<T>> mapa, string clave)
+    {
+        if (!mapa.TryGetValue(clave, out var lista))
+        {
+            lista = [];
+            mapa[clave] = lista;
+        }
+
+        return lista;
+    }
+
+    private string NuevoRecurso(ReferenciaDeEnvio referencia, byte[] bytes, EstadoDelRecursoSimulado estado, Timbre? timbre)
+    {
+        lock (_candado)
+        {
+            var id = "sim_" + (++_siguienteId).ToString("D6", CultureInfo.InvariantCulture);
+            _recursos[id] = new Recurso(referencia.Valor, bytes) { Estado = estado, Timbre = timbre };
+            return id;
+        }
+    }
+
+    /// <summary>Con <see cref="IdDelProveedor"/>, el timbrado o «ya timbrado» lleva el id del recurso de ese folio fiscal (uno por folio).</summary>
+    private ResultadoDeTimbrado ConId(ResultadoDeTimbrado resultado)
+    {
+        if (!IdDelProveedor)
+        {
+            return resultado;
+        }
+
+        lock (_candado)
+        {
+            var timbre = resultado switch
+            {
+                ResultadoDeTimbrado.Timbrado t => _porUuid.Values.FirstOrDefault(x => x.Xml.AsSpan().SequenceEqual(t.Xml.Span)),
+                ResultadoDeTimbrado.YaTimbrado { Uuid: { } u } => _porUuid.GetValueOrDefault(u),
+                _ => null,
+            };
+            if (timbre is null)
+            {
+                return resultado;
+            }
+
+            var id = _recursos.FirstOrDefault(r => ReferenceEquals(r.Value.Timbre, timbre)).Key;
+            id ??= NuevoRecursoSinCandado(timbre);
+            return resultado with { ProveedorDocumentoId = id };
+        }
+    }
+
+    private string NuevoRecursoSinCandado(Timbre timbre)
+    {
+        var id = "sim_" + (++_siguienteId).ToString("D6", CultureInfo.InvariantCulture);
+        _recursos[id] = new Recurso(timbre.Referencia, timbre.Xml) { Estado = EstadoDelRecursoSimulado.Timbrado, Timbre = timbre };
+        return id;
+    }
+
+    /// <summary>§6.2.1 paso 2 (tabla): el recurso se traduce con la regla pura, como lo hará el adaptador.</summary>
+    private ResultadoDeTimbrado Consultar(ReferenciaDeEnvio referencia, string id)
+    {
+        Recurso? recurso;
+        lock (_candado)
+        {
+            _consultas[referencia.Valor] = _consultas.GetValueOrDefault(referencia.Valor) + 1;
+            recurso = _recursos.GetValueOrDefault(id);
+        }
+
+        var estado = recurso is null || recurso.Referencia != referencia.Valor
+            ? EstadoDelRecurso.NoReconocido
+            : recurso.Estado == EstadoDelRecursoSimulado.Timbrado ? EstadoDelRecurso.Timbrado : EstadoDelRecurso.Timbrando;
+        return ConsultaAntesDeReenviar.TrasConsulta(estado, recurso?.Estado == EstadoDelRecursoSimulado.Conciliando) switch
+        {
+            AccionTrasConsulta.DescargarYVerificar => new ResultadoDeTimbrado.Timbrado(recurso!.Timbre!.Xml) { ProveedorDocumentoId = id },
+            AccionTrasConsulta.NoReconocidoConAtencion => new ResultadoDeTimbrado.NoSeSabe("404: el recurso no es de esta referencia (simulado).", RequiereAtencion: true),
+            _ => new ResultadoDeTimbrado.NoSeSabe("El recurso sigue en proceso (simulado).") { ProveedorDocumentoId = id },
+        };
+    }
+
+    /// <summary>§6.2.1 paso 4: búsqueda completa; la referencia hace las veces de serie y folio.</summary>
+    private ResultadoDeTimbrado BuscarPorClaveVencida(ReferenciaDeEnvio referencia)
+    {
+        List<RenglonDeBusqueda> renglones;
+        lock (_candado)
+        {
+            _consultas[referencia.Valor] = _consultas.GetValueOrDefault(referencia.Valor) + 1;
+            renglones = [.. _porUuid.Values.Where(t => t.Referencia == referencia.Valor).Select(t => new RenglonDeBusqueda(_recursos.FirstOrDefault(r => ReferenceEquals(r.Value.Timbre, t)).Key ?? NuevoRecursoSinCandado(t), "SIM", t.Referencia, "SIM", 1m))];
+        }
+
+        return ConsultaAntesDeReenviar.Clasificar(renglones, !BusquedaIncompleta, new ComprobanteBuscado("SIM", referencia.Valor, "SIM", 1m)) switch
+        {
+            DesenlaceDeBusqueda.Una una => Consultar(referencia, una.ProveedorDocumentoId),
+            DesenlaceDeBusqueda.Ninguna => new ResultadoDeTimbrado.NoSeSabe(ConsultaAntesDeReenviar.MotivoClaveVencida, RequiereAtencion: true),
+            DesenlaceDeBusqueda.Varias => new ResultadoDeTimbrado.NoSeSabe(ConsultaAntesDeReenviar.MotivoPosibleDuplicado, RequiereAtencion: true),
+            _ => new ResultadoDeTimbrado.NoSeSabe("La búsqueda se cortó a media paginación (simulado)."),
+        };
+    }
+
+    private void Resolver(ReferenciaDeEnvio referencia, EstadoDelRecursoSimulado desde)
+    {
+        ArgumentNullException.ThrowIfNull(referencia);
+        Recurso? recurso;
+        lock (_candado)
+        {
+            recurso = _recursos.Values.FirstOrDefault(r => r.Referencia == referencia.Valor && r.Estado == desde);
+        }
+
+        if (recurso is null)
+        {
+            throw new InvalidOperationException("No hay un recurso en ese estado para la referencia (simulado).");
+        }
+
+        var r = Timbrar(referencia, recurso.Bytes);
+        lock (_candado)
+        {
+            recurso.Timbre = r switch
+            {
+                ResultadoDeTimbrado.Timbrado t => _porUuid.Values.First(x => x.Xml.AsSpan().SequenceEqual(t.Xml.Span)),
+                ResultadoDeTimbrado.YaTimbrado { Uuid: { } u } => _porUuid[u],
+                _ => throw new InvalidOperationException("El recurso no se pudo timbrar (simulado)."),
+            };
+            recurso.Estado = EstadoDelRecursoSimulado.Timbrado;
+        }
+    }
+
     private static List<byte[]> Obtener(Dictionary<string, List<byte[]>> mapa, string clave)
     {
         if (!mapa.TryGetValue(clave, out var lista))
@@ -470,7 +710,7 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
             new XAttribute("NoCertificadoSAT", CertificadoDelSat),
             new XAttribute("SelloSAT", selloSat)));
         var timbrado = Escribir(doc);
-        var timbre = new Timbre(uuid, timbrado);
+        var timbre = new Timbre(uuid, timbrado, referencia.Valor);
         lock (_candado)
         {
             if (_porHuella.TryGetValue(huella, out var carrera))
@@ -495,9 +735,29 @@ public sealed class ProveedorSimulado(IReloj reloj) : IProveedorTimbrado
         Cancelado,
     }
 
-    private sealed class Timbre(string uuid, byte[] xml)
+    private enum EstadoDelRecursoSimulado
+    {
+        Timbrando,
+        Conciliando,
+        Timbrado,
+    }
+
+    private sealed class Recurso(string referencia, byte[] bytes)
+    {
+        public string Referencia { get; } = referencia;
+
+        public byte[] Bytes { get; } = bytes;
+
+        public EstadoDelRecursoSimulado Estado { get; set; }
+
+        public Timbre? Timbre { get; set; }
+    }
+
+    private sealed class Timbre(string uuid, byte[] xml, string referencia)
     {
         public string Uuid { get; } = uuid;
+
+        public string Referencia { get; } = referencia;
 
         public byte[] Xml { get; } = xml;
 

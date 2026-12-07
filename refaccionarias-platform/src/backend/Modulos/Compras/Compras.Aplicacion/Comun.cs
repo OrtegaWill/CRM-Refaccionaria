@@ -27,6 +27,8 @@ public static class CamposDeCostoEnBitacora
     public const string ImporteTotal = "importeTotalDeCompra";
     public const string CostoUnitario = "costoUnitarioDeCompra";
     public const string Importe = "importeDeCompra";
+    public const string ImporteReferenciaDeDocumento = "importeReferenciaDeDocumentoProveedor";
+    public const string DiferenciaDeDocumento = "diferenciaDeDocumentoProveedor";
 }
 
 /// <summary>La bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos dentro de la transacción de la operación (regla dura 11). Un costo solo se anota con los nombres de <see cref="CamposDeCostoEnBitacora"/>.</summary>
