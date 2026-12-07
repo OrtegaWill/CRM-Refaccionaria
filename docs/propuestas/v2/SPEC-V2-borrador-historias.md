@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **BORRADOR. No rige nada.** Ortega aprueba en lote el 9 u 11 de diciembre (DEC-237 punto 3) |
+| Estado | **Trasladado por SC-035 (DEC-243):** las historias y criterios de precios, flotillas y emergencia están en el Anexo A de SPEC-CAT-002, SPEC-VEN-004 y SPEC-SYN-005. Las de lotes y series (US-INV-030a/b, AC-V2-14 a 20) quedan pospuestas (DV2-19 = B). Texto original: BORRADOR, Ortega aprueba en lote (DEC-237 punto 3) |
 | Fecha | 2026-12-06 |
 | Preparó | Agente de documentos (sin compilar; no toca el expediente ni el código) |
 | Al aprobarse | El coordinador asigna números de SPEC, traslada a `EXP/08-specifications/`, registra la DEC y las SC (FR-SYN-014, ADR-012, `arquitectura-local-first.md`) |

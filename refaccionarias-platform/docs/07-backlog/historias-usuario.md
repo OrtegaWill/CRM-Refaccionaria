@@ -252,8 +252,15 @@ Estas historias se enuncian para dimensionar y ordenar. Se detallarán con crite
 | US-CRM-013 | EP-CRM-02 | Como asesor quiero recordatorios de próximo servicio | FR-CRM-007 | V1 | 3 |
 | US-REP-010 | EP-REP-02 | Como dueño quiero reportes consolidados y un tablero ejecutivo | FR-REP-009, 011 | V1 | 8 |
 | US-CAT-010 | EP-CAT-01 | Como administrador quiero atributos configurables por categoría | FR-CAT-006, 002 | V1 | 5 |
-| US-CAT-011 | EP-CAT-02 | Como gerente quiero precios por sucursal dentro de la política | FR-CAT-010 | V2 | 5 |
-| US-VEN-030 | EP-VEN-01 | Como vendedor quiero registrar la unidad en cada consumo de una flotilla y facturar consolidado | FR-VEN-017, FR-FIS-012 | V2 | 8 |
+| US-CAT-011 | EP-CAT-02 | Como gerente quiero precios por sucursal dentro de la política. Dividida en US-CAT-011a y 011b (SC-036; SPEC-CAT-002, Aprobada, DEC-243) | FR-CAT-010 | V2 | — |
+| US-CAT-011a | EP-CAT-02 | Como administrador quiero fijar los límites de precio por sucursal de cada lista. Criterio: AC-V2-01 (SPEC-CAT-002 Anexo A) | FR-CAT-010; BR-CAT-003 | V2 | 2 |
+| US-CAT-011b | EP-CAT-02 | Como gerente quiero poner un precio de mi sucursal dentro de esos límites y que se use en ventas nuevas. Criterios: AC-V2-02 a 06. Depende de 011a | FR-CAT-010; BR-CAT-002, 003 | V2 | 3 |
+| US-VEN-030 | EP-VEN-01 | Como vendedor quiero registrar la unidad en cada consumo de una flotilla y facturar consolidado. Dividida en US-VEN-030a y 030b (SC-036; SPEC-VEN-004, Aprobada, DEC-243) | FR-VEN-017, FR-FIS-012 | V2 | — |
+| US-VEN-030a | EP-VEN-01 | Como vendedor quiero registrar la unidad del cliente en cada venta cuando el cliente lo exige. Criterios: AC-V2-07 a 10 | FR-VEN-017; BR-VEN-014 | V2 | 5 |
+| US-VEN-030b | EP-VEN-01 | Como administrativo quiero una factura por varios consumos del mismo cliente. Criterios: AC-V2-11 a 13. Depende de 030a y del proveedor de timbrado; solo contra el simulador (DEC-243, punto 12) | FR-FIS-012; BR-FIS-002 | V2 | 3 |
 | US-INV-030 | EP-INV-01 | Como almacenista quiero controlar lotes y series donde aplique | FR-INV-018 | V2 | 8 |
-| US-SYN-020 | EP-SYN-02 | Como cajero quiero seguir vendiendo de contado si cae el servidor de la sucursal | FR-SYN-013 | V2 | 13 |
+| US-SYN-020 | EP-SYN-02 | Como cajero quiero seguir cobrando de contado contra el central si cae el servidor de la sucursal (reformulada: modo emergencia, ADR-015; ya no es el nivel 2 de FR-SYN-013; SC-036). Criterios: AC-V2-30 a 33. Depende de V1-a operando | FR-SYN-014 | V2 | 8 |
+| US-SYN-021 | EP-SYN-02 | Como gerente quiero abrir y cerrar la emergencia de mi sucursal desde el portal con segundo factor. Criterios: AC-V2-34, 35. Depende de US-SYN-020 (SPEC-SYN-005 Anexo A; estimación del borrador) | FR-SYN-014 | V2 | 3 (est.) |
+| US-SYN-022 | EP-SYN-02 | Como administrador quiero que al volver el servidor todo lo vendido en emergencia quede en la sucursal sin duplicar. Criterios: AC-V2-36, 37. Depende de US-SYN-020 (estimación del borrador) | FR-SYN-014 | V2 | 5 (est.) |
+| US-SYN-023 | EP-SYN-02 | Como cajero quiero que la aplicación abra aunque el servidor de la sucursal no responda. Criterio: AC-V2-30 (estimación del borrador) | FR-SYN-014 | V2 | 2 (est.) |
 | US-COM-020 | EP-COM-02 | Como comprador quiero evaluar el cumplimiento de mis proveedores | FR-COM-012 | V2 | 3 |

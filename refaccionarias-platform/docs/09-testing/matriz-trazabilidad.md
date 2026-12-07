@@ -52,8 +52,8 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-SYN-010 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
 | FR-SYN-011 | V1 | — | US-SYN-012 | — | — | | |
 | FR-SYN-012 | V1 | — | US-SYN-013 | — | — | | |
-| FR-SYN-013 | V2 | BR-SYN-006 | US-SYN-020 | — | — | | |
-| FR-SYN-014 | FUT | — | — | — | — | | |
+| FR-SYN-013 | V2 | BR-SYN-006 | — (US-SYN-020 se reformuló para FR-SYN-014; SC-036) | — | — | | |
+| FR-SYN-014 | V2 | BR-SYN-004, 005 | US-SYN-020 a 023 | — | — | | |
 | FR-SYN-015 | V1 | BR-REP-001 | US-SYN-014 | — | — | | |
 
 ## TER
@@ -87,7 +87,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CAT-007 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-008 | E1 | BR-CAT-006, BR-CAT-007 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-009 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
-| FR-CAT-010 | V2 | BR-CAT-003 | US-CAT-011 | — | — | | |
+| FR-CAT-010 | V2 | BR-CAT-003 | US-CAT-011a, 011b | — | — | | |
 | FR-CAT-011 | E1 | BR-VEN-006 | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-012 | V1 | BR-VEN-004 | US-VEN-022 | — | — | | |
 | FR-CAT-013 | E1 | BR-CAT-001 | US-CAT-002, US-INV-003 | SPEC-CAT-001 | CP-CAT-02, CP-INV-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
@@ -178,7 +178,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-VEN-014 | E1 | BR-VEN-011 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | IT-040 (modelo); IT-086 (servidor) | `database/migrations/ven/0001` (`surtida_por_origen`); `Ventas.Aplicacion/DocumentosPorOrigen.cs` (contrato en proceso; sin módulo que lo llame: TAL no tiene código) |
 | FR-VEN-015 | E1 | BR-TAL-012 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | IT-040 (modelo); IT-086 (servidor) | `database/migrations/ven/0001` (`origen_tipo`, `origen_id`); `Ventas.Aplicacion/DocumentosPorOrigen.cs` |
 | FR-VEN-016 | E1 | BR-FIN-002 | US-VEN-006 | SPEC-VEN-001 | CP-FIN-01 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
-| FR-VEN-017 | V2 | BR-VEN-014 | US-VEN-030 | — | — | | |
+| FR-VEN-017 | V2 | BR-VEN-014 | US-VEN-030a | — | — | | |
 | FR-VEN-019 | E1 | BR-VEN-004 | US-VEN-001, US-VEN-022 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
 
 ## POS
@@ -231,7 +231,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-FIS-009 | V1 | BR-FIS-002 | US-FIS-010 | — | — | | |
 | FR-FIS-010 | V1 | — | US-FIS-011 | — | — | | |
 | FR-FIS-011 | E2 | BR-FIS-002 | US-FIS-006 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-54 | | |
-| FR-FIS-012 | V2 | — | US-VEN-030 | — | — | | |
+| FR-FIS-012 | V2 | — | US-VEN-030b | — | — | | |
 | FR-FIS-013 | E1 | BR-CORE-010, BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | IT-064, IT-075 (servidor); IT-068 (cliente). Falta la ruta de credenciales del PAC | `Modulos/Fiscal/` (`/emisor`, `/sucursal`, certificados); `database/migrations/fis/0001`; `aplicacion/src/app/fiscal/` |
 
 ## CRM
