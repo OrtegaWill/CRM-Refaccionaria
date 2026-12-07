@@ -13,7 +13,8 @@ public static class ArmadorDeIngreso
     // El total a centavos del documento de VEN: el del CFDI nunca difiere de él.
     // Si el documento lleva precios con impuesto, el descuento de VEN trae el impuesto dentro.
     // <c>fis.ajuste_centavos_maximo</c>; sin valor, nada se ajusta.
-    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaParaFactura> lineas, decimal totalDeVenta, bool preciosConImpuesto, int? topeDeCentavos)
+    // Con <paramref name="descuentoPorConcepto"/> falso (proveedor sin descuento por concepto, SPEC-FIS-002 §6.1.1) el armado es a precio neto: descuento 0 e importe = base.
+    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaParaFactura> lineas, decimal totalDeVenta, bool preciosConImpuesto, int? topeDeCentavos, bool descuentoPorConcepto = true)
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(lineas);
@@ -41,7 +42,7 @@ public static class ArmadorDeIngreso
             }
 
             var baseMicros = Micros.De(l.Base);
-            var descuentoMicros = Micros.De(descuento);
+            var descuentoMicros = descuentoPorConcepto ? Micros.De(descuento) : 0L;
             if (baseMicros <= 0)
             {
                 return ResultadoDeArmado.Falla(ErrorLineaEnCero, $"La línea {n + 1} queda con importe en cero.");
