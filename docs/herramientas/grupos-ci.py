@@ -12,6 +12,11 @@ Selección por archivos cambiados (pull request):
   - Modulos/<X>/** corre el grupo de X y el de cada módulo que depende de X (ProjectReference, transitivo).
   - database/migrations/<x>/** corre el grupo del módulo de x y «migraciones y datos».
   - Pruebas/Integracion/<Carpeta>/** corre el grupo de esa carpeta.
+  - Consumidores (IT-422, P2): además de los dependientes por ProjectReference, un módulo que comparte tabla o contrato
+    con otro corre también el grupo del consumidor documentado (CONSUMIDORES_POR_TABLA). Hoy: Sincronizacion (bandeja
+    común «syn_bandeja_salida», arquitectura-modular.md §4, fila SYN → Todos; lección del PR 259: la purga de IT-411
+    rompió AC_IT021_3 de Transversales) corre también «transversales». Un consumidor no documentado no se agrega.
+    --sin-consumidores imprime lo que saldría sin esta regla (lo usa antes-de-entregar.sh para separarlos).
   - Pruebas/Unitarias, Pruebas/Arquitectura, *.md, src/frontend y lo que está fuera del servidor no agregan grupos
     (unitarias y Arquitectura corren siempre en «construir-y-probar» y «contadores»).
   - Cualquier otra ruta del servidor o de database que no se reconoce corre TODOS (por omisión, lo seguro).
@@ -94,6 +99,11 @@ GRUPO_DE_CARPETA_DE_PRUEBAS = {
     "Catalogo": ["modulos"], "Crm": ["modulos"], "Taller": ["modulos"], "Rendimiento": ["modulos"],
     "Verificacion": ["modulos"],
 }
+# Módulo (o carpeta de pruebas de integración) -> grupos de consumidores que comparten su tabla o su contrato y no se
+# ven en los ProjectReference. Solo lo documentado en docs/ (arquitectura-modular.md §4); no se inventan consumidores.
+CONSUMIDORES_POR_TABLA = {"Sincronizacion": {"transversales"}}
+USAR_CONSUMIDORES = True
+
 # Rutas que corren todo aunque estén fuera del servidor.
 SALVAGUARDA = (".github/", "refaccionarias-platform/instalador/", "docs/herramientas/grupos-ci.py")
 
@@ -142,6 +152,9 @@ def grupos_de_modulo(modulo, deps):
         if x == TODOS:
             return {TODOS}
         g.add(x)
+    if USAR_CONSUMIDORES:
+        for m in dependientes(modulo, deps) | {modulo}:
+            g |= CONSUMIDORES_POR_TABLA.get(m, set())
     return g
 
 
@@ -158,7 +171,10 @@ def clasificar(ruta, deps):
         if resto[0] == "Pruebas" and len(resto) > 2 and resto[1] in ("Unitarias", "Arquitectura"):
             return set(), "corren siempre"
         if resto[0] == "Pruebas" and len(resto) > 3 and resto[1] == "Integracion" and resto[2] in GRUPO_DE_CARPETA_DE_PRUEBAS:
-            return set(GRUPO_DE_CARPETA_DE_PRUEBAS[resto[2]]), f"pruebas {resto[2]}"
+            g = set(GRUPO_DE_CARPETA_DE_PRUEBAS[resto[2]])
+            if USAR_CONSUMIDORES:
+                g |= CONSUMIDORES_POR_TABLA.get(resto[2], set())
+            return g, f"pruebas {resto[2]}"
         return {TODOS}, "común del servidor"
     if ruta.startswith(MIG):
         codigo = ruta[len(MIG):].split("/")[0]
@@ -207,8 +223,11 @@ def main():
     m.add_argument("--ninguno", action="store_true")
     m.add_argument("--contadores", action="store_true", help="imprime el filtro del grupo de contadores")
     p.add_argument("--raiz", default=".")
+    p.add_argument("--sin-consumidores", action="store_true", help="no agrega los consumidores por tabla (IT-422)")
     p.add_argument("--salida-github", action="store_true")
     a = p.parse_args()
+    global USAR_CONSUMIDORES
+    USAR_CONSUMIDORES = not a.sin_consumidores
     if a.contadores:
         print(CONTADORES)
         return

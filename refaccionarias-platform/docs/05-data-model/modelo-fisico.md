@@ -57,6 +57,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_serie_folio` | `sucursal_id, tipo_documento, serie` | BR-CORE-006 |
 | Documentos con folio | `sucursal_id, folio_serie, folio_numero` | BR-CORE-006 |
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
+| `core_aviso` | `empresa_id, clave_unica` (los nulos no chocan) | SPEC-CORE-003 §8: el mismo hecho no avisa dos veces |
+| `core_aviso_lectura` | `aviso_id, usuario_id` | SPEC-CORE-003 §8: leer es idempotente |
 | `fis_comprobante_documento` | `documento_venta_id, tipo_comprobante` entre comprobantes vigentes | BR-FIS-002 |
 | `tal_entrega_refaccion` (planeado) | `movimiento_id` (nulo solo sin INV) | Un movimiento por entrega. Las demás llaves de TAL, en §11 |
 | `ven_documento` | `origen_tipo, origen_id, clase` cuando el origen no es una cotización (una cotización se convierte en varios documentos) | BR-TAL-012 |
@@ -127,6 +129,8 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Tablero del taller (planeado) | `tal_orden (empresa_id, sucursal_id, estado, fecha_prometida, id)` |
 | Expediente de una unidad (planeado) | `tal_orden (empresa_id, unidad_id, creado_en)` |
 | Tareas de un responsable | `crm_tarea (responsable_id, estado, fecha_compromiso)` |
+| Oportunidades de un responsable | `crm_oportunidad (empresa_id, sucursal_id, responsable_id, estado, creado_en, id)` |
+| Historial de etapas de una oportunidad | `crm_oportunidad_historial (oportunidad_id, version_resultante)` |
 | Bitácora por entidad | `core_bitacora (entidad, entidad_id, creado_en)` |
 | Eventos pendientes | `syn_bandeja_salida (estado, secuencia)` |
 
@@ -155,6 +159,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | `core_bitacora` | Permanente | Archivo anual después de 5 años (NFR-AUD-02) |
 | `syn_bandeja_salida` | Alto | **Solo se purgan los enviados** con más de N días. Lo no enviado nunca se borra: en una instalación sin central, la bandeja se conserva completa (DEC-139, que sustituye a DEC-096). Son de 4.6 a 9.5 KB por venta, medidos (SPEC-SYN-002 §12) |
 | `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
+| `core_aviso`, `core_aviso_lectura` | Medio | Solo inserción hasta AV2, que purga los leídos por todos y los caducados con un parámetro de la empresa sin valor por omisión (SPEC-CORE-003 §6.5) |
 | `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |
 

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Crm.Aplicacion;
 using Plataforma.Crm.Contratos;
 using Plataforma.Terceros.Contratos;
@@ -23,6 +24,9 @@ public sealed class CrmModulo : IModulo
         servicios.AddScoped<ApoyoDeSeguimiento>();
         servicios.AddScoped<AdministrarTareas>();
         servicios.AddScoped<AdministrarInteracciones>();
+        servicios.AddScoped<AdministrarEtapas>();
+        servicios.AddScoped<AdministrarOportunidades>();
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCrm>();
         servicios.AddScoped<ConsultarPendientes>();
         servicios.AddScoped<ConsultarSeguimiento>();
         servicios.AddScoped<ConsultarIndicadores>();

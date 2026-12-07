@@ -2,10 +2,10 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
-/// <summary>Cuentas de Core (core): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas administrativas y de sesión de CORE: ninguna crea un documento de negocio, así que no llevan Idempotency-Key.</summary>
+/// <summary>Cuentas de Core (core): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas administrativas y de sesión de CORE: ninguna crea un documento de negocio, así que no llevan Idempotency-Key. Las cuatro de avisos (IT-418) son de sesión; las dos escrituras sí aceptan clave.</summary>
 public sealed record CuentasDeCore() : CuentasDelModulo(
     "core",
-    Rutas: 60,
+    Rutas: 64,
     Permisos: 8,
     Migraciones: [
         "0001_organizacion_empresa_sucursal:7ce55aba0128",
@@ -24,6 +24,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0014_parametro_referencia:56d657ee1fe0",
         "0015_autorizacion_excluidos:2b0736958590",
         "0016_roles_semilla_de_la_segunda_entrega:3683dec47a06",
+        "0017_avisos:331e56f70708",
     ],
     EscriturasSinIdempotencia:
     [
