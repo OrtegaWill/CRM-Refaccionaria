@@ -239,8 +239,8 @@ public sealed class CancelacionYSustitucionPruebas(MySqlDesechable mysql) : Prue
         Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
         Assert.Equal(0, await AtencionAsync(w, factura));
 
-        // Con 13 horas sin cambio (la alerta de la cola es de 12 por omisión): atención, y sigue en proceso y consultándose.
-        await w.E.EjecutarAsync($"UPDATE fis_comprobante SET cancelacion_solicitada_en = DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 13 HOUR) WHERE id = UUID_TO_BIN('{factura}')");
+        // Con mucho más de las 12 horas de alerta de la cola sin cambio: atención, y sigue en proceso y consultándose.
+        await w.E.EjecutarAsync($"UPDATE fis_comprobante SET cancelacion_solicitada_en = '2000-01-01 00:00:00' WHERE id = UUID_TO_BIN('{factura}')");
         await AdelantarAsync(w);
         Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
         Assert.Equal(1, await AtencionAsync(w, factura));
