@@ -46,6 +46,13 @@ public static class ErroresFinanzas
     public const string PagoProveedorDocumentoNoEsDelProveedor = "fin.pago_proveedor.documento_no_es_del_proveedor";
     public const string PagoProveedorFormaNoValida = "fin.pago_proveedor.forma_no_valida";
 
+    // Saldo a favor de proveedor: aplicar y revertir (SPEC-FIN-002 §5.2, IT-407). ya_registrado y ya_revertido son 409 por su sufijo.
+    public const string SaldoFavorProveedorInsuficiente = "fin.saldo_favor_proveedor.insuficiente";
+    public const string SaldoFavorProveedorNoCoincide = "fin.saldo_favor_proveedor.no_coincide";
+    public const string SaldoFavorProveedorYaRegistrado = "fin.saldo_favor_proveedor.ya_registrado";
+    public const string SaldoFavorProveedorYaRevertido = "fin.saldo_favor_proveedor.ya_revertido";
+    public const string PorPagarExcedeSaldo = "fin.por_pagar.excede_saldo";
+
     public const string SaldoInicialTransicionInvalida = "fin.saldo_inicial.transicion_invalida";
     public const string SaldoInicialOperacionRepetida = "fin.saldo_inicial.operacion_repetida";
     public const string SaldoInicialArchivoNoValido = "fin.saldo_inicial.archivo_no_valido";
@@ -225,4 +232,22 @@ public static class ErroresFinanzas
         };
 
     public static ErrorRegla FormaDePagoNoValida() => new(PagoProveedorFormaNoValida, "La forma de pago no existe, no está activa o no es de pagos a proveedores.");
+
+    public static ErrorRegla SaldoFavorDeProveedorInsuficiente(decimal saldo) =>
+        new(SaldoFavorProveedorInsuficiente, "El saldo a favor no alcanza para ese importe: vuelva a consultar.") { Datos = new Dictionary<string, object?> { ["saldo"] = saldo } };
+
+    public static ErrorRegla DocumentoPorPagarExcedeSaldo(Guid documentoPorPagarId, decimal saldo) =>
+        new(PorPagarExcedeSaldo, "El documento por pagar debe menos de lo que se pretende aplicar: vuelva a consultar.")
+        {
+            Datos = new Dictionary<string, object?> { ["documentoPorPagarId"] = documentoPorPagarId, ["saldo"] = saldo },
+        };
+
+    public static ErrorRegla SaldoFavorNoCoincide() =>
+        new(SaldoFavorProveedorNoCoincide, "El saldo a favor y el documento por pagar deben existir, ser del mismo proveedor y de la sucursal de la sesión (DN-22).");
+
+    public static ErrorRegla SaldoFavorYaRegistradoConRegistro(object aplicacion) =>
+        new(SaldoFavorProveedorYaRegistrado, "Esa aplicación de saldo a favor ya está registrada.") { Datos = new Dictionary<string, object?> { ["aplicacion"] = aplicacion } };
+
+    public static ErrorRegla SaldoFavorYaRevertidoConRegistro(object aplicacion) =>
+        new(SaldoFavorProveedorYaRevertido, "Esa aplicación de saldo a favor ya fue revertida.") { Datos = new Dictionary<string, object?> { ["aplicacion"] = aplicacion } };
 }

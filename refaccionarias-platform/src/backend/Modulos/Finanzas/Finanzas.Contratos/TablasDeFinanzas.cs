@@ -22,7 +22,7 @@ public static class TablasDeFinanzas
         new("fin_pago_proveedor_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fin_proveedor_candado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_saldo_favor_proveedor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("fin_saldo_favor_proveedor_aplicacion", OperacionesDeTabla.Leer),
+        new("fin_saldo_favor_proveedor_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fin_saldo_favor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("fin_saldo_favor_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fin_saldo_inicial_carga", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
