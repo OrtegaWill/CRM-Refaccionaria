@@ -1,6 +1,6 @@
 # ADR-015: Modo emergencia contra el central cuando cae el servidor de la sucursal
 
-- **Estado**: **Propuesto — BORRADOR** (2026-12-06). No rige nada ni autoriza programar (DEC-093, DEC-032). Lo acepta Ortega (lote del 9 u 11 de diciembre, DEC-237)
+- **Estado**: **Trasladado** a `refaccionarias-platform/docs/04-architecture/adr/ADR-015-modo-emergencia-central.md`, Aceptado (DEC-243, SC-035); este archivo ya no rige. Texto original: **Propuesto — BORRADOR** (2026-12-06). No rige nada ni autoriza programar (DEC-093, DEC-032). Lo acepta Ortega (lote del 9 u 11 de diciembre, DEC-237)
 - **Fecha**: 2026-12-06
 - **Origen**: DEC-093 y SC-009 §2 (se reabre DEC-038); DEC-085 (token del central, 10 horas); DEC-086 (acceso remoto con segundo factor); ADR-012 (lo sustituye en la parte del modo emergencia); ADR-016 (clave pública de la PC replicable); SPEC-SYN-002 §9.4 (época de emergencia); C-05, R-11; FR-SYN-013, FR-SYN-014, BR-SYN-005, BR-SYN-006, BR-CORE-006, BR-INV-006
 - **Preparó**: agente de documentos. Las decisiones de negocio están en `dudas-negocio.md` (DV2-nn); este texto sigue sus recomendaciones y las cita
