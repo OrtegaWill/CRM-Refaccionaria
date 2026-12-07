@@ -5,6 +5,8 @@ description: Comandos exactos y trampas conocidas para compilar, probar y leer l
 
 # Pruebas e integración continua
 
+**Reglas operativas comunes de todo encargo (SDK, candados, tandas, `pkill`, entrega, reporte): `docs/herramientas/encargo-base.md` (IT-421, P5). Léelo antes de empezar; aquí abajo están los comandos.**
+
 
 ## Comandos para probar (DEC-162)
 
