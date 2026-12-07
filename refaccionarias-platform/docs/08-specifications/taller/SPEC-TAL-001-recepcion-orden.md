@@ -316,7 +316,7 @@ Lo fija el contrato antes de programar (L5), para que interfaz y servidor se con
 #### 1. Reglas comunes
 - **Módulo.** `Modulos/Taller/Taller.{Contratos,Dominio,Aplicacion,Api}`, código `tal`, dependencias obligatorias `core`, `ter`, `cat`, `ven` (las de `core_modulo.requiere`, ya sembradas). INV y AUT son opcionales: se piden con el mismo patrón `IIntegracionOpcional<T>` de VEN; VEN la tiene en su capa de aplicación, así que TAL lleva su propia copia (T1).
 - **Ningún módulo del núcleo conoce al taller.** TAL implementa los puertos que ya existen: `IEntidadConArchivos`, `ISeccionHistorialTercero`, `IProcesosAbiertos` e `IImpedimentoSuspension` (los dos últimos responden «Hay N órdenes de servicio abiertas»).
-- **Estilo:** `catalogo-api.md` §1. Campos en `camelCase`; los valores de enumerado viajan en `camelCase` (`enDiagnostico`, `manoObra`) y se guardan como dice el modelo común (`en_diagnostico`). Fechas del servidor. Toda escritura, con `Idempotency-Key`. `DELETE` solo donde se dice; en lo demás, 405.
+- **Estilo:** `catalogo-api.md` §1. Campos en `camelCase`; los valores de enumerado viajan en `camelCase` (`enDiagnostico`, `manoObra`) y se guardan como dice el modelo común (`en_diagnostico`). Excepción: los valores de `campo` y `tipoRespuesta` son identificadores en snake_case. Fechas del servidor. Toda escritura, con `Idempotency-Key`. `DELETE` solo donde se dice; en lo demás, 405.
 - **Errores comunes:** 400 `core.peticion_mal_formada`; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe` (inexistente, de otra sucursal o no visible para el mecánico); 409 `core.version_obsoleta` y `tal.orden.transicion_invalida`; 422 `core.datos_invalidos` con `detalle` por campo, todos juntos.
 
 #### 2. Permisos, roles y equipos

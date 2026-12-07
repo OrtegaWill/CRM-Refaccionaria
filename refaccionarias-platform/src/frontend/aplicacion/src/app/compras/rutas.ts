@@ -3,7 +3,7 @@ import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
-import { PERMISOS_COM as P, cualquiera, con } from './permisos';
+import { PERMISOS_COM as P, cualquiera, con, todos } from './permisos';
 
 type Condicion = (permisos: readonly PermisoConcedido[]) => boolean;
 
@@ -34,6 +34,27 @@ const PANTALLAS_COM: readonly Pantalla[] = [
     permiso: P.compra,
     condicion: con(P.compra),
     cargar: () => import('./sugerencia').then((m) => m.SugerenciaDeCompraPantalla),
+  },
+  {
+    ruta: 'requisiciones',
+    titulo: 'Requisiciones',
+    permiso: P.requisicion,
+    condicion: cualquiera(P.requisicion, P.compra),
+    cargar: () => import('./requisiciones').then((m) => m.Requisiciones),
+  },
+  {
+    ruta: 'cotizaciones',
+    titulo: 'Cotizaciones de proveedor',
+    permiso: P.compra,
+    condicion: todos(P.compra, P.costo),
+    cargar: () => import('./cotizaciones').then((m) => m.Cotizaciones),
+  },
+  {
+    ruta: 'comparacion',
+    titulo: 'Comparar cotizaciones',
+    permiso: P.compra,
+    condicion: todos(P.compra, P.costo),
+    cargar: () => import('./cotizacion-comparacion').then((m) => m.CotizacionComparacion),
   },
   {
     ruta: 'productos-proveedor',

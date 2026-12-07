@@ -49,6 +49,9 @@ public static class ErroresCompras
     public const string CodigoRequisicionYaRegistrada = "com.requisicion.ya_registrada";
     public const string CodigoRequisicionEstadoNoValido = "com.requisicion.estado_no_valido";
 
+    public const string CodigoCotizacionYaRegistrada = "com.cotizacion_proveedor.ya_registrada";
+    public const string CodigoCotizacionEstadoNoValido = "com.cotizacion_proveedor.estado_no_valido";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
@@ -155,4 +158,11 @@ public static class ErroresCompras
     /// <summary>Cambiar, cancelar o rechazar solo vale sin atender y sin acción previa (SPEC-COM-002 §5.1). El estado va al nivel del error.</summary>
     public static ErrorRegla RequisicionEstadoNoValido(string estado) =>
         new(CodigoRequisicionEstadoNoValido, $"La requisición está {estado}: la acción no es válida en ese estado.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
+
+    public static ErrorRegla CotizacionYaRegistrada(Guid id) =>
+        new(CodigoCotizacionYaRegistrada, "Ya hay una cotización con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    /// <summary>Una cotización descartada no se descarta otra vez ni entra a la comparación (SPEC-COM-002 §5.2). El estado va al nivel del error.</summary>
+    public static ErrorRegla CotizacionEstadoNoValido(string estado) =>
+        new(CodigoCotizacionEstadoNoValido, $"La cotización está {estado}: la acción no es válida en ese estado.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
 }

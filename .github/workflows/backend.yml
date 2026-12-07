@@ -72,13 +72,13 @@ jobs:
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
 
-  # La integración se reparte en trece grupos en paralelo (L20, L41, DEC-162). Los filtros se complementan: «core r-z» corre lo de
+  # La integración se reparte en catorce grupos en paralelo (L20, L41, DEC-162, IT-403: «caja y finanzas» se partió en «caja» y «finanzas»). Los filtros se complementan: «core r-z» corre lo de
   # Core que no está en los otros dos, y «modulos», todo lo que no está en los demás; así, una prueba nueva entra sola y ninguna
   # queda fuera. Al agregar un grupo, su carpeta se excluye en «modulos».
   integracion:
     name: "Servidor: integración (${{ matrix.grupo }})"
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -97,8 +97,10 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Migraciones.|FullyQualifiedName~Integracion.Datos."
           - grupo: ventas
             filtro: "FullyQualifiedName~Integracion.Ventas."
-          - grupo: caja y finanzas
-            filtro: "FullyQualifiedName~Integracion.Caja.|FullyQualifiedName~Integracion.Finanzas."
+          - grupo: caja
+            filtro: "FullyQualifiedName~Integracion.Caja."
+          - grupo: finanzas
+            filtro: "FullyQualifiedName~Integracion.Finanzas."
           - grupo: inventario y compras
             filtro: "FullyQualifiedName~Integracion.Inventarios.|FullyQualifiedName~Integracion.Compras."
           - grupo: reportes
