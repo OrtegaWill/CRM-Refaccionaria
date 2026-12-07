@@ -190,6 +190,73 @@ public sealed class CancelacionYSustitucionPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_113a_la_cola_consulta_antes_de_pedir_y_la_clave_n_solo_sube_tras_un_rechazo_definitivo()
+    {
+        using var w = await MundoAsync();
+        var (_, factura) = await TimbradaAsync(w);
+        var uuid = await w.M.UuidAsync(factura);
+        var referencia = "referencia:" + factura.ToString("N");
+
+        // Rechazo del receptor: una solicitud; mientras está en proceso no se pide otra vez.
+        w.M.Simulador.ProgramarCancelacion(uuid, GuionDeCancelacion.ConAceptacion);
+        Assert.True((await CancelarAsync(w, factura)).Estado == HttpStatusCode.OK);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal([("referencia:" + factura.ToString("N") + "|1")], w.M.Espia.Cancelaciones.Select(s => "referencia:" + s.Referencia.Valor + "|" + s.NumeroDeSolicitud));
+        w.M.Simulador.ResolverAceptacion(uuid, acepta: false);
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("timbrado", await w.M.EstadoAsync(factura));
+        Assert.Single(w.M.Espia.Cancelaciones);
+
+        // La solicitud nueva tras el rechazo definitivo es la número 2.
+        Assert.True((await CancelarAsync(w, factura)).Estado == HttpStatusCode.OK);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("cancelado", await w.M.EstadoAsync(factura));
+        Assert.Equal([referencia + "|1", referencia + "|2"], w.M.Espia.Cancelaciones.Select(s => "referencia:" + s.Referencia.Valor + "|" + s.NumeroDeSolicitud));
+
+        // Respuesta perdida: la siguiente vuelta consulta, ve cancelado y no pide otra vez.
+        var (_, perdida) = await TimbradaAsync(w);
+        var uuidPerdida = await w.M.UuidAsync(perdida);
+        w.M.Simulador.ProgramarCancelacion(uuidPerdida, GuionDeCancelacion.RespuestaPerdida);
+        Assert.True((await CancelarAsync(w, perdida)).Estado == HttpStatusCode.OK);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("cancelado", await w.M.EstadoAsync(perdida));
+        Assert.Equal(1, w.M.Espia.Cancelaciones.Count(s => s.Uuid == uuidPerdida));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_FIS_129e_cancel_pending_sin_cambio_pide_atencion_a_las_horas_de_alerta_y_el_acuse_la_limpia()
+    {
+        using var w = await MundoAsync();
+        var (_, factura) = await TimbradaAsync(w);
+        var uuid = await w.M.UuidAsync(factura);
+        w.M.Simulador.ProgramarCancelacion(uuid, GuionDeCancelacion.Silencio);
+        Assert.True((await CancelarAsync(w, factura)).Estado == HttpStatusCode.OK);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal(0, await AtencionAsync(w, factura));
+
+        // Con 13 horas sin cambio (la alerta de la cola es de 12 por omisión): atención, y sigue en proceso y consultándose.
+        await w.E.EjecutarAsync($"UPDATE fis_comprobante SET cancelacion_solicitada_en = DATE_SUB(UTC_TIMESTAMP(3), INTERVAL 13 HOUR) WHERE id = UUID_TO_BIN('{factura}')");
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal(1, await AtencionAsync(w, factura));
+        Assert.Equal("cancelacionEnProceso", await w.M.EstadoAsync(factura));
+
+        w.M.Simulador.ResolverAceptacion(uuid, acepta: true);
+        await AdelantarAsync(w);
+        Assert.Equal(VueltaDeCola.Nada, await w.M.ProcesarAsync());
+        Assert.Equal("cancelado", await w.M.EstadoAsync(factura));
+        Assert.Equal(0, await AtencionAsync(w, factura));
+    }
+
+    private static Task<long> AtencionAsync(Mundo w, Guid comprobante) =>
+        w.E.ConsultarEscalarAsync<long>($"SELECT requiere_atencion FROM fis_comprobante WHERE id = UUID_TO_BIN('{comprobante}')");
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_FIS_002_cancelar_valida_motivo_estado_version_permiso_y_notas_de_credito_vivas()
     {
         using var w = await MundoAsync();
