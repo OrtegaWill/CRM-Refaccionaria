@@ -156,7 +156,7 @@ public sealed class PermisosDeclaradosPruebas
     [Fact]
     public void DEC_099_8_el_permiso_de_administrar_PCs_se_declara_con_exigencia_de_alcance_de_empresa_y_en_el_rol_semilla()
     {
-        var permiso = DeclaracionSincronizacion.Declaracion.Permisos.Single();
+        var permiso = DeclaracionSincronizacion.Declaracion.Permisos.Single(p => p.Codigo == "syn.dispositivo.administrar");
 
         Assert.True(permiso.ExigeAlcanceDeEmpresa);
         Assert.Contains("Administrador de empresa", permiso.RolesDeOrigen);

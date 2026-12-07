@@ -189,6 +189,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Taller.Aplicacio
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Taller.Api", "Modulos\Taller\Taller.Api\Plataforma.Taller.Api.csproj", "{CE218593-B84A-4F15-A057-DAC12438FCB6}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Anfitrion", "Anfitrion", "{905147F7-33C6-63BC-B136-ADABADB91FA6}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Anfitrion.Central", "Anfitrion.Central\Plataforma.Anfitrion.Central.csproj", "{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -979,6 +983,18 @@ Global
 		{CE218593-B84A-4F15-A057-DAC12438FCB6}.Release|x64.Build.0 = Release|Any CPU
 		{CE218593-B84A-4F15-A057-DAC12438FCB6}.Release|x86.ActiveCfg = Release|Any CPU
 		{CE218593-B84A-4F15-A057-DAC12438FCB6}.Release|x86.Build.0 = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|x64.Build.0 = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Debug|x86.Build.0 = Debug|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|x64.ActiveCfg = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|x64.Build.0 = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|x86.ActiveCfg = Release|Any CPU
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -1067,5 +1083,6 @@ Global
 		{7F247F6E-7FE4-42DB-BA9A-239BB79327C1} = {F34F6555-EBF3-7ABC-D9D5-FF6BEBC1FCFD}
 		{637B0510-9CED-433A-ABF0-FCE1CD792806} = {F34F6555-EBF3-7ABC-D9D5-FF6BEBC1FCFD}
 		{CE218593-B84A-4F15-A057-DAC12438FCB6} = {F34F6555-EBF3-7ABC-D9D5-FF6BEBC1FCFD}
+		{DE6AAD3F-4FA4-4FA0-8DCA-2EA44136A1CF} = {905147F7-33C6-63BC-B136-ADABADB91FA6}
 	EndGlobalSection
 EndGlobal

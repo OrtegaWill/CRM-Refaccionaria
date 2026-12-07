@@ -77,7 +77,8 @@ internal static class RutasComunes
     public static IResult ErrorDeRegla(HttpContext http, ErrorRegla error) => error.Codigo switch
     {
         ErroresSincronizacion.CodigoNoExiste => Error(http, StatusCodes.Status404NotFound, TipoNoEncontrado, error),
-        ErroresSincronizacion.CodigoVersionObsoleta or ErroresSincronizacion.CodigoTransicionInvalida =>
+        ErroresSincronizacion.CodigoVersionObsoleta or ErroresSincronizacion.CodigoTransicionInvalida or ErroresSincronizacion.CodigoTransicionDeEnlace
+            or ErroresSincronizacion.CodigoYaEnlazada =>
             Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),
         ErroresSincronizacion.CodigoPeticionMalFormada => Error(http, StatusCodes.Status400BadRequest, TipoPeticion, error),
         _ => Error(http, StatusCodes.Status422UnprocessableEntity, TipoRegla, error),

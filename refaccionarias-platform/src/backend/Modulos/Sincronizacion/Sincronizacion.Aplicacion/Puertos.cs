@@ -91,6 +91,9 @@ public static class AmbitosDeCandado
     public const string ActivacionPorOrigen = "syn.activacion";
     public const string ActivacionPorCodigo = "syn.activacion.codigo";
     public const string DesafioPorOrigen = "syn.desafio";
+    public const string AltaDeEnlacePorOrigen = "syn.enlace.alta";
+    public const string AltaDeEnlacePorCodigo = "syn.enlace.alta.codigo";
+    public const string DesafioDeEnlacePorOrigen = "syn.enlace.desafio";
 }
 
 public interface ICandadoPorClave

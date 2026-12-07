@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <!-- Central simulado (SPEC-SYN-002 §14; SC-034 T-a; DEC-138): mismos módulos y migraciones que la sucursal, solo las rutas del enlace. No referencia Anfitrion.Sucursal. -->
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Anfitrion.Central</AssemblyName>
+    <RootNamespace>Plataforma.Anfitrion.Central</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Modulos/Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
+    <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Api/Plataforma.Sincronizacion.Api.csproj" />
+    <ProjectReference Include="../Modulos/Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Fiscal/Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Taller/Taller.Contratos/Plataforma.Taller.Contratos.csproj" />
+  </ItemGroup>
+</Project>
