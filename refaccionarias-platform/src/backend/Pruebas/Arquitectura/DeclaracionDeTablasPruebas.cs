@@ -144,74 +144,339 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
         Assert.True(problemas.Count == 0, string.Join(Environment.NewLine, problemas));
     }
 
+    // Casos que la regla debe rechazar (veredicto del revisor, ciclo 1): cada sentencia va como literal de C#, igual que en el código.
     [Theory]
-    [InlineData("\"UPDATE syn_bandeja_salida SET cuerpo = @c WHERE secuencia = 1\";", "cuerpo")]
-    [InlineData("\"UPDATE syn_bandeja_salida SET estado = 'enviado', \" + \"secuencia = secuencia + 1 WHERE id = @i\";", "secuencia")]
-    [InlineData("\"UPDATE `syn_bandeja_salida` b SET b.estado = 'pendiente', b.tipo = 'x' WHERE b.id = @i\";", "tipo")]
-    [InlineData("\"INSERT INTO syn_bandeja_salida (id) VALUES (@i) ON DUPLICATE KEY UPDATE tipo = 'x'\";", "ON DUPLICATE")]
-    [InlineData("\"DELETE FROM syn_bandeja_salida WHERE enviado_en < @corte AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)\";", "DELETE")]
-    [InlineData("\"DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia < 99\";", "DELETE")]
-    public void BR_IT411_la_regla_de_la_bandeja_de_salida_detecta_cada_uso_indebido(string codigo, string esperado)
+    [InlineData("UPDATE IGNORE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora, cuerpo = cuerpo WHERE sucursal_id = @s AND secuencia <= @r")]
+    [InlineData("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora, cuerpo = cuerpo WHERE sucursal_id = @s")]
+    [InlineData("UPDATE syn_bandeja_salida SET cuerpo = @c WHERE secuencia = 1")]
+    [InlineData("UPDATE syn_bandeja_salida SET estado = 'enviado', secuencia = secuencia + 1 WHERE id = @i")]
+    [InlineData("UPDATE `syn_bandeja_salida` b SET b.estado = 'pendiente' WHERE b.id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida AS b SET estado = 'pendiente' WHERE id = @i")]
+    [InlineData("UPDATE LOW_PRIORITY syn_bandeja_salida SET estado = 'enviado' WHERE id = @i")]
+    [InlineData("UPDATE IGNORE syn_bandeja_salida SET estado = 'enviado' WHERE id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida /*!IGNORE*/ SET estado = 'enviado' WHERE id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida b JOIN syn_enlace e ON e.id = @e SET b.cuerpo = '{}' WHERE b.id = @i")]
+    [InlineData("UPDATE syn_enlace e, syn_bandeja_salida b SET b.cuerpo = '{}' WHERE b.id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora")]
+    [InlineData("update `SYN_BANDEJA_SALIDA` set CUERPO = @c where id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida SET estado = 'enviado' /* solo estado */, cuerpo = cuerpo WHERE id = @i")]
+    [InlineData("UPDATE syn_bandeja_salida SET estado = 'enviado' WHERE id = @i; UPDATE syn_bandeja_salida SET cuerpo = @c WHERE id = @i")]
+    [InlineData("REPLACE INTO syn_bandeja_salida (id, cuerpo) VALUES (@i, @c)")]
+    [InlineData("INSERT INTO syn_bandeja_salida (id) VALUES (@i) ON DUPLICATE KEY UPDATE tipo = 'x'")]
+    [InlineData("TRUNCATE TABLE syn_bandeja_salida")]
+    [InlineData("ALTER TABLE syn_bandeja_salida ADD COLUMN x INT")]
+    [InlineData("DROP TABLE syn_bandeja_salida")]
+    [InlineData("DELETE b FROM syn_bandeja_salida b WHERE b.estado = 'enviado' AND b.secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE IGNORE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE QUICK FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE LOW_PRIORITY FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' OR secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0) OR 1 = 1")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0) || 1")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0) XOR 1")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia < 99")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE enviado_en < @corte AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)")]
+    [InlineData("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 99)")]
+    [InlineData("DELETE FROM syn_bandeja_salida")]
+    public void BR_IT411_la_regla_de_la_bandeja_de_salida_rechaza_cada_sentencia_fuera_de_la_lista_blanca(string sentencia)
     {
-        Assert.Contains(UsosIndebidosDeLaBandejaDeSalida(codigo), p => p.Contains(esperado, StringComparison.Ordinal));
+        Assert.NotEmpty(UsosIndebidosDeLaBandejaDeSalida("_ = await sql.EjecutarAsync(\"" + sentencia + "\", ct);"));
+    }
+
+    // Formas de esconder la sentencia en el código C#: concatenación, interpolación, nombre en una constante y ON DUPLICATE agregado aparte.
+    [Theory]
+    [InlineData("var s = \"UPDATE syn_bandeja_salida SET estado = 'enviado', \"\n    + \"cuerpo = cuerpo WHERE id = @i\";")]
+    [InlineData("var s = \"UPDATE syn_\" + \"bandeja_salida SET cuerpo = @c WHERE id = @i\";")]
+    [InlineData("var s = $\"UPDATE syn_bandeja_salida SET {columna} = @v WHERE id = @i\";")]
+    [InlineData("var s = @\"UPDATE syn_bandeja_salida\n SET estado = 'enviado', cuerpo = @c\n WHERE id = @i\";")]
+    [InlineData("var s = \"\"\"\n    UPDATE syn_bandeja_salida SET cuerpo = @c WHERE id = @i\n    \"\"\";")]
+    [InlineData("const string Tabla = \"syn_bandeja_salida\"; var s = \"UPDATE \" + Tabla + \" SET cuerpo = @c WHERE id = @i\";")]
+    [InlineData("t.Append(\"INSERT INTO syn_bandeja_salida (id, cuerpo) VALUES (@i, @c)\"); t.Append(\" ON DUPLICATE KEY UPDATE cuerpo = VALUES(cuerpo)\");")]
+    public void BR_IT411_la_regla_de_la_bandeja_de_salida_no_se_burla_desde_el_codigo(string codigo)
+    {
+        Assert.NotEmpty(UsosIndebidosDeLaBandejaDeSalida(codigo));
     }
 
     [Fact]
     public void BR_IT411_la_regla_de_la_bandeja_de_salida_acepta_el_marcado_de_envio_y_la_purga()
     {
-        const string Codigo = "\"UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora WHERE secuencia <= @r\"; "
-            + "\"DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte \" + \"AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)\";";
+        // Las dos formas legítimas, como están en EnvioAlCentral.cs y BandejaDeSalida.cs, más lecturas, la inserción, la declaración y comentarios.
+        const string Codigo = """
+            // UPDATE syn_bandeja_salida SET cuerpo = @c: un comentario no es SQL.
+            new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+            var c = '"';
+            _ = await sql.EjecutarAsync(
+                "UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora WHERE sucursal_id = @s AND epoca = @ep AND secuencia <= @r AND estado = 'pendiente'",
+                ct);
+            _ = await sql.EjecutarAsync("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte "
+                + "AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace WHERE vigente = 1), 0) LIMIT " + Lote, ct, ("@corte", corte));
+            var n = await sql.ContarAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE sucursal_id = @s AND estado = 'pendiente'", ct);
+            var t = new StringBuilder("INSERT INTO syn_bandeja_salida (id, empresa_id, secuencia, cuerpo, estado) VALUES ");
+            """;
 
         Assert.Empty(UsosIndebidosDeLaBandejaDeSalida(Codigo));
     }
 
-    [GeneratedRegex(@"UPDATE\s+`?syn_bandeja_salida`?(?:\s+(?:AS\s+)?(?!SET\b)[a-z]\w*)?\s+SET\s+(.*?)\s+WHERE\b", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex ActualizaBandejaDeSalida();
+    // Formas exactas permitidas (texto normalizado: mayúsculas, sin comentarios ni acentos graves, espacios compactos).
+    [GeneratedRegex(@"^UPDATE SYN_BANDEJA_SALIDA SET (?:ESTADO|ENVIADO_EN)=(?:'[A-Z_]*'|@\w+|NULL|UTC_TIMESTAMP\(\d?\))(?:,(?:ESTADO|ENVIADO_EN)=(?:'[A-Z_]*'|@\w+|NULL|UTC_TIMESTAMP\(\d?\)))* WHERE \S.*$")]
+    private static partial Regex MarcadoDeEnvio();
 
-    [GeneratedRegex(@"INSERT\s+(?:IGNORE\s+)?INTO\s+`?syn_bandeja_salida\b[^;]*?ON\s+DUPLICATE\s+KEY\s+UPDATE", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
-    private static partial Regex InsertaYActualizaBandejaDeSalida();
+    [GeneratedRegex(@"^DELETE FROM SYN_BANDEJA_SALIDA WHERE (?<condicion>\S.*?)(?: LIMIT(?: ?(?:\d+|@\w+))?)?$")]
+    private static partial Regex PurgaDeEnviados();
 
-    [GeneratedRegex(@"DELETE\s+FROM\s+`?syn_bandeja_salida\b([^;]*)", RegexOptions.IgnoreCase)]
-    private static partial Regex BorraBandejaDeSalida();
+    [GeneratedRegex(@"^SECUENCIA<=COALESCE\(\(SELECT PURGABLE_HASTA FROM SYN_ENLACE(?: WHERE VIGENTE=1)?\),0\)$")]
+    private static partial Regex HastaPurgable();
 
-    [GeneratedRegex(@"(?:^|,)\s*(?:[a-z]\w*\.)?`?([a-z_]+)`?\s*=", RegexOptions.IgnoreCase)]
-    private static partial Regex ColumnaAsignada();
+    [GeneratedRegex(@"\b(?:UPDATE|DELETE|REPLACE|TRUNCATE|ALTER|DROP|RENAME|LOAD|DUPLICATE)\b")]
+    private static partial Regex VerboQueCambia();
 
-    [GeneratedRegex(@"estado\s*=\s*'enviado'", RegexOptions.IgnoreCase)]
-    private static partial Regex SoloEnviados();
+    [GeneratedRegex(@"\b(?:OR|XOR)\b|\|\|")]
+    private static partial Regex Disyuncion();
 
-    [GeneratedRegex("\"\\s*\\+\\s*\"")]
-    private static partial Regex Concatenacion();
+    [GeneratedRegex(@"/\*(?!!).*?\*/", RegexOptions.Singleline)]
+    private static partial Regex ComentarioSql();
 
-    private static List<string> UsosIndebidosDeLaBandejaDeSalida(string texto)
+    [GeneratedRegex(@"(?m)(?:--\s|#).*$")]
+    private static partial Regex ComentarioDeLineaSql();
+
+    [GeneratedRegex(@"\s*([=,<>;])\s*")]
+    private static partial Regex EspacioJuntoASigno();
+
+    [GeneratedRegex(@"(\()\s+|\s+(\))")]
+    private static partial Regex EspacioDentroDeParentesis();
+
+    [GeneratedRegex(@"\{+[^{}]*\}+")]
+    private static partial Regex HuecoDeInterpolacion();
+
+    [GeneratedRegex(@"^\s*,\s*OperacionesDeTabla\.")]
+    private static partial Regex SigueDeclaracion();
+
+    private const string Tabla = "SYN_BANDEJA_SALIDA";
+
+    /// <summary>
+    /// IT-411 (DEC-243, decisión A), lista blanca estricta: toda sentencia del código que nombra <c>syn_bandeja_salida</c> y cambia algo (UPDATE, DELETE,
+    /// REPLACE, ON DUPLICATE, TRUNCATE, ALTER…) debe ser exactamente el marcado de envío (UPDATE de una sola tabla, sin modificadores, SET solo de
+    /// <c>estado</c> y <c>enviado_en</c>, con WHERE) o la purga (DELETE de una sola tabla, sin modificadores, con <c>estado = 'enviado'</c> y
+    /// <c>secuencia ≤ purgable_hasta</c> unidas por AND, sin OR). El nombre de la tabla no puede ir suelto en una constante.
+    /// </summary>
+    private static List<string> UsosIndebidosDeLaBandejaDeSalida(string codigo)
     {
         var problemas = new List<string>();
-        foreach (Match m in ActualizaBandejaDeSalida().Matches(texto))
+        var literales = LiteralesDeCadena(codigo);
+        var normalizados = literales.Select(l => (l.Fin, Sql: NormalizarSql(l.Texto))).ToList();
+        var nombraLaTabla = normalizados.Any(l => l.Sql.Contains(Tabla, StringComparison.Ordinal));
+        foreach (var (fin, sql) in normalizados)
         {
-            foreach (Match c in ColumnaAsignada().Matches(Concatenacion().Replace(m.Groups[1].Value, " ")))
+            if (sql == Tabla)
             {
-                if (c.Groups[1].Value is not ("estado" or "enviado_en"))
+                if (!SigueDeclaracion().IsMatch(codigo[fin..]))
                 {
-                    problemas.Add($"UPDATE de syn_bandeja_salida cambia '{c.Groups[1].Value}': solo estado y enviado_en son actualizables.");
+                    problemas.Add("El nombre syn_bandeja_salida va suelto en el código: el SQL que la toca se escribe completo en un literal.");
                 }
+
+                continue;
             }
-        }
 
-        if (InsertaYActualizaBandejaDeSalida().IsMatch(texto))
-        {
-            problemas.Add("INSERT en syn_bandeja_salida con ON DUPLICATE KEY UPDATE: un evento escrito no se reescribe.");
-        }
-
-        foreach (Match m in BorraBandejaDeSalida().Matches(texto))
-        {
-            var condicion = Concatenacion().Replace(m.Groups[1].Value, " ");
-            if (!SoloEnviados().IsMatch(condicion) || !condicion.Contains("purgable_hasta", StringComparison.OrdinalIgnoreCase))
+            if (nombraLaTabla && sql.Contains("DUPLICATE", StringComparison.Ordinal))
             {
-                problemas.Add("DELETE en syn_bandeja_salida que no es la purga de enviados con secuencia ≤ purgable_hasta.");
+                problemas.Add($"ON DUPLICATE KEY en un archivo que escribe syn_bandeja_salida: un evento escrito no se reescribe. «{sql}»");
+            }
+
+            if (!sql.Contains(Tabla, StringComparison.Ordinal) || !VerboQueCambia().IsMatch(sql))
+            {
+                continue;
+            }
+
+            if (sql.Contains(';', StringComparison.Ordinal) || !(MarcadoDeEnvio().IsMatch(sql) || EsLaPurga(sql)))
+            {
+                problemas.Add($"Sentencia sobre syn_bandeja_salida fuera de la lista blanca (solo el marcado de estado y enviado_en, y la purga de enviados hasta purgable_hasta): «{sql}»");
             }
         }
 
         return problemas;
+    }
+
+    private static bool EsLaPurga(string sql)
+    {
+        var m = PurgaDeEnviados().Match(sql);
+        if (!m.Success)
+        {
+            return false;
+        }
+
+        // Condiciones de primer nivel (fuera de paréntesis): ninguna disyunción y, entre las unidas por AND, las dos obligatorias.
+        var condicion = m.Groups["condicion"].Value;
+        var primerNivel = new System.Text.StringBuilder();
+        var partes = new List<string>();
+        var actual = new System.Text.StringBuilder();
+        var profundidad = 0;
+        for (var i = 0; i < condicion.Length; i++)
+        {
+            var c = condicion[i];
+            profundidad += c == '(' ? 1 : 0;
+            _ = primerNivel.Append(profundidad == 0 ? c : ' ');
+            profundidad -= c == ')' ? 1 : 0;
+            if (profundidad == 0 && string.CompareOrdinal(condicion, i, " AND ", 0, 5) == 0)
+            {
+                partes.Add(actual.ToString());
+                _ = actual.Clear();
+                i += 4;
+                _ = primerNivel.Append("    ");
+                continue;
+            }
+
+            _ = actual.Append(c);
+        }
+
+        partes.Add(actual.ToString());
+        return profundidad == 0
+            && !Disyuncion().IsMatch(primerNivel.ToString())
+            && partes.Contains("ESTADO='ENVIADO'", StringComparer.Ordinal)
+            && partes.Any(p => HastaPurgable().IsMatch(p));
+    }
+
+    private static string NormalizarSql(string sql)
+    {
+        // Los comentarios ejecutables de MySQL (/*! … */) sí corren: se conserva su contenido.
+        var s = ComentarioSql().Replace(sql, " ");
+        s = s.Replace("/*!", " ", StringComparison.Ordinal).Replace("*/", " ", StringComparison.Ordinal);
+        s = ComentarioDeLineaSql().Replace(s, " ");
+        s = string.Join(' ', s.Replace("`", string.Empty, StringComparison.Ordinal).ToUpperInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+        return EspacioDentroDeParentesis().Replace(EspacioJuntoASigno().Replace(s, "$1"), "$1$2").Trim().TrimEnd(';');
+    }
+
+    /// <summary>
+    /// Literales de cadena del código C# fuera de comentarios (regulares, literales @, interpolados y crudos); los huecos de interpolación quedan como
+    /// <c>@HUECO</c> y los literales contiguos unidos con <c>+</c> se juntan en uno.
+    /// </summary>
+    private static List<(string Texto, int Fin)> LiteralesDeCadena(string codigo)
+    {
+        var literales = new List<(string Texto, int Fin)>();
+        var i = 0;
+        while (i < codigo.Length)
+        {
+            var c = codigo[i];
+            var siguiente = i + 1 < codigo.Length ? codigo[i + 1] : '\0';
+            if (c == '/' && siguiente == '/')
+            {
+                var fin = codigo.IndexOf('\n', i);
+                i = fin < 0 ? codigo.Length : fin;
+            }
+            else if (c == '/' && siguiente == '*')
+            {
+                var fin = codigo.IndexOf("*/", i + 2, StringComparison.Ordinal);
+                i = fin < 0 ? codigo.Length : fin + 2;
+            }
+            else if (c == '\'')
+            {
+                var fin = codigo.IndexOf('\'', i + (siguiente == '\\' ? 3 : 2));
+                i = fin < 0 ? codigo.Length : fin + 1;
+            }
+            else if (c is '"' or '$' or '@' && EmpiezaCadena(codigo, i))
+            {
+                var inicio = i;
+                var (texto, fin) = LeerCadena(codigo, i);
+                if (literales.Count > 0 && codigo[literales[^1].Fin..inicio].Trim() == "+")
+                {
+                    literales[^1] = (literales[^1].Texto + texto, fin);
+                }
+                else
+                {
+                    literales.Add((texto, fin));
+                }
+
+                i = fin;
+            }
+            else
+            {
+                i++;
+            }
+        }
+
+        return literales;
+    }
+
+    private static bool EmpiezaCadena(string codigo, int i)
+    {
+        var j = i;
+        while (j < codigo.Length && codigo[j] is '$' or '@')
+        {
+            j++;
+        }
+
+        return j < codigo.Length && codigo[j] == '"' && (j == i || i == 0 || !char.IsLetterOrDigit(codigo[i - 1]));
+    }
+
+    private static (string Texto, int Fin) LeerCadena(string codigo, int i)
+    {
+        var interpolada = false;
+        var literal = false;
+        while (codigo[i] is '$' or '@')
+        {
+            interpolada |= codigo[i] == '$';
+            literal |= codigo[i] == '@';
+            i++;
+        }
+
+        var comillas = 0;
+        while (i + comillas < codigo.Length && codigo[i + comillas] == '"')
+        {
+            comillas++;
+        }
+
+        var texto = new System.Text.StringBuilder();
+        if (comillas >= 3)
+        {
+            // Literal crudo: termina con la misma cantidad de comillas; los huecos {…} se reemplazan si es interpolado.
+            var cierre = new string('"', comillas);
+            var fin = codigo.IndexOf(cierre, i + comillas, StringComparison.Ordinal);
+            var contenido = codigo[(i + comillas)..(fin < 0 ? codigo.Length : fin)];
+            return (interpolada ? HuecoDeInterpolacion().Replace(contenido, "@HUECO") : contenido, fin < 0 ? codigo.Length : fin + comillas);
+        }
+
+        i++;
+        while (i < codigo.Length)
+        {
+            var c = codigo[i];
+            if (c == '"' && literal && i + 1 < codigo.Length && codigo[i + 1] == '"')
+            {
+                _ = texto.Append('"');
+                i += 2;
+            }
+            else if (c == '"')
+            {
+                return (texto.ToString(), i + 1);
+            }
+            else if (c == '\\' && !literal && i + 1 < codigo.Length)
+            {
+                _ = texto.Append(codigo[i + 1] is 'n' or 'r' or 't' ? ' ' : codigo[i + 1]);
+                i += 2;
+            }
+            else if (interpolada && c == '{' && i + 1 < codigo.Length && codigo[i + 1] == '{')
+            {
+                _ = texto.Append('{');
+                i += 2;
+            }
+            else if (interpolada && c == '{')
+            {
+                var profundidad = 1;
+                i++;
+                while (i < codigo.Length && profundidad > 0)
+                {
+                    profundidad += codigo[i] == '{' ? 1 : codigo[i] == '}' ? -1 : 0;
+                    i++;
+                }
+
+                _ = texto.Append("@HUECO");
+            }
+            else
+            {
+                _ = texto.Append(c);
+                i++;
+            }
+        }
+
+        return (texto.ToString(), i);
     }
 
     [Fact]
