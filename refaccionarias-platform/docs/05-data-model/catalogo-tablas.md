@@ -193,7 +193,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `crm_interaccion` | Lo que se habló con un tercero | E | E1 | construida (`crm/0001`) |
 | `crm_tarea` | Pendiente con responsable y fecha | E | E1 | construida (`crm/0001`) |
-| `crm_etapa`, `crm_oportunidad` | Embudo y oportunidades | E | V1 | planeado |
+| `crm_etapa`, `crm_oportunidad`, `crm_oportunidad_historial` | Embudo, oportunidades y su historial de etapas | E | V1 | construida (`crm/0003`, IT-417) |
 | `crm_segmento` | Criterios de agrupación guardados | E | V1 | planeado |
 | `crm_comunicacion` | Mensajes por canales externos | E | V2 | planeado |
 
