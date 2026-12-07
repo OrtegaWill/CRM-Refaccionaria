@@ -51,7 +51,7 @@ revisor o aprobador: pasos 1, 6, 7 y 9 sobre su ficha y su worktree.
 2. Leer este archivo (§1 y §2) para saber dónde está cada cosa.
 3. Contexto del producto: `refaccionarias-platform/README.md` (solo si la sesión no lo conoce).
 4. Estado: `docs/estado-por-modulo.md` y la **última** entrada de `docs/CHECKPOINT.md` (`tail -40 docs/CHECKPOINT.md`).
-5. Traspaso: la nota de relevo más reciente del coordinador en `docs/CHECKPOINT.md` (busca «relevo» o «estado» con la fecha más alta).
+5. Traspaso: la nota de relevo más reciente del coordinador en `docs/CHECKPOINT.md` (busca «relevo» o «estado» con la fecha más alta). Confirmar el último punto que declara contra `git` (paso 9) y no repetir lo que la nota dice que ya se hizo o se descartó.
 6. Especificaciones de la actividad: la ficha `docs/iteraciones/IT-nnn.md` y las secciones de la SPEC que cita.
 7. Decisiones aplicables: buscar en el registro los DEC que cita la ficha y los diez más recientes (`grep -n '^| DEC-' EXP/00-governance/registro-decisiones.md | tail -10`).
 8. Pendientes y problemas: «Pendientes de Ortega» de la última entrada del checkpoint y `docs/estado.md` §Bloqueos.
@@ -71,9 +71,24 @@ revisor o aprobador: pasos 1, 6, 7 y 9 sobre su ficha y su worktree.
 4. **Aceptado:** solo lo que Ortega o el cliente aceptaron por escrito (decisión registrada). Integrado, revisado o con acta del aprobador **no** es aceptado.
 5. **Decisión vigente:** la fila más reciente del registro que trata el tema. Si `CLAUDE.md` o un archivo de agente dice otra cosa, manda el registro y se avisa (CLAUDE.md, «Fuente de verdad»).
 
-## 5. Procedimiento de cierre de sesión (o de relevo)
+## 5. Cuándo rotar de sesión (DEC-246)
 
-El coordinador, antes de cerrar, pasar de unas 70 llamadas o al pedirlo Ortega:
+La regla es DEC-246 del registro; aquí solo se resume para aplicarla. No se
+rota por tiempo. Se prefiere rotar al cerrar un módulo, fase o hito. Hacia
+60-70 % de contexto se evalúa preparar el traspaso; sobre 80 % se prioriza el
+cierre ordenado. También se rota ante pérdida de contexto, análisis repetidos,
+contradicciones o degradación. **Nunca** a mitad de una implementación crítica
+u operación que no quede consistente (por ejemplo: una integración o tanda a
+medias, una migración sin terminar, un PR a medio fusionar). Lo decide el
+coordinador y lo justifica en una línea en la nota de relevo. Rotar exige
+completar antes el procedimiento de cierre (§6) y la sesión nueva entra por el
+de inicio (§3). DEC-246 es posterior a DEC-186 (sesión sin cerrar hasta que
+Ortega lo indique) y a DEC-151 (sesión nueva por ola): en lo que se
+contradigan, vale DEC-246.
+
+## 6. Procedimiento de cierre de sesión (o de relevo)
+
+El coordinador, antes de cerrar o rotar (§5), al pasar de unas 70 llamadas o al pedirlo Ortega:
 
 1. Actividades: una entrada fechada **al final** de `docs/CHECKPOINT.md` con integrados (PR y rama), en CI, en curso (iteración, agente, worktree) y siguiente paso concreto.
 2. Estado de tareas: «Estado» de las fichas que cambiaron (integrada con su PR, en revisión, devuelta).
@@ -84,7 +99,7 @@ El coordinador, antes de cerrar, pasar de unas 70 llamadas o al pedirlo Ortega:
 7. Estado de módulos: al cerrar una ola, actualizar `docs/estado-por-modulo.md`.
 8. Actividades incompletas: listarlas en la entrada con su worktree y lo que falta.
 9. Siguiente tarea: una sola, concreta, con su ficha.
-10. Traspaso: si la sesión se cierra o se releva, nota de relevo de 15 líneas como entrada final del checkpoint.
+10. Traspaso: si la sesión se cierra o se releva, nota de relevo de 15 líneas como entrada final del checkpoint, con: motivo de la rotación (DEC-246), último punto exacto, siguiente paso exacto y **lo que no debe repetirse** (análisis ya hechos, caminos descartados).
 11. Estado del proyecto: liberar en `docs/estado.md` las reservas de lo integrado y anotar las nuevas.
 12. Otros documentos afectados: lecciones (`docs/lecciones.md`) y, si cambió el estado de una especificación, su fila «Estado» y el índice `EXP/08-specifications/README.md`.
 13. Referencias: que los archivos citados existan (`ls`) y commit de documentación con push (lo hace el coordinador).
@@ -93,7 +108,7 @@ Una funcionalidad no está terminada porque compile: necesita su criterio de
 aceptación verificado, la CI en verde en Linux y Windows y, si es compleja,
 el revisor (EXP/07-backlog/definition-of-done.md).
 
-## 6. Calidad de la documentación
+## 7. Calidad de la documentación
 
 - Una fuente por tipo de información (§1). Lo demás apunta, no copia.
 - Cada documento de estado lleva fecha de corte y, si cita cifras, el comando o el commit que las da.
