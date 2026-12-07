@@ -86,6 +86,8 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
 | `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
 | `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
+| `syn_bandeja_entrada` | `id` (evento) y `sucursal_id, epoca, secuencia` | SPEC-SYN-002 §8.2, BR-SYN-004 |
+| `syn_estado_sucursal` | `sucursal_id` (su bloqueo serializa la recepción de la sucursal) | SPEC-SYN-002 §8.2 |
 | `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.
@@ -131,7 +133,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 ## 6. Auditoría en la base
 
 - Columnas de origen y cambio en cada tabla (`modelo-logico.md` §1).
-- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado, porque la purga corre con ella (DEC-139), y no puede actualizarla; el cambio de estado de envío llegará con la sincronización (V1). La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
+- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado con secuencia ≤ `purgable_hasta`, porque la purga corre con ella (DEC-139), y desde la sincronización (V1, IT-411, DEC-243) puede actualizarla, porque el envío al central corre con la misma cuenta y marca lo confirmado: el privilegio es de tabla (la declaración no da privilegios por columna) y una prueba de arquitectura vigila que el código solo cambie `estado` y `enviado_en`; el cuerpo, la secuencia, el tipo y la identidad del evento no se reescriben. La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
 - No se usan disparadores para la bitácora: el registro lo hace la aplicación en la misma transacción, donde conoce al usuario y a la terminal.
 
 ## 7. Concurrencia

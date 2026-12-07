@@ -43,10 +43,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `syn_dispositivo` | Terminales, tipo y estado | S | E1 | construida (`syn/0001`) |
 | `syn_bandeja_salida` | Eventos por enviar | S | E1 | construida (`syn/0002`) |
-| `syn_bandeja_entrada` | Eventos recibidos y aplicados | S | V1 | planeado |
+| `syn_bandeja_entrada` | Eventos recibidos y aplicados (en el central): llave `id`, única sucursal-época-secuencia, resumen SHA-256 del sobre normalizado por MySQL | S | V1 | construida (`syn/0012`) |
 | `syn_revision` | Eventos que no pudieron aplicarse y su resolución | S | V1 | planeado |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
-| `syn_estado_sucursal` | Última conexión y pendientes (en el central) | O | V1 | planeado |
+| `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
 | `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |
 | `syn_emergencia_paso` | Los cinco pasos de cierre y conciliación de una emergencia; en el central (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |
 | `syn_emergencia_local` | Estado de la emergencia en la sucursal (venta suspendida, aplicando, aplicada); una fila activa a la vez (SPEC-SYN-005 §4; SC-036) | S | V2 | planeado |

@@ -34,7 +34,7 @@ public sealed class OpcionesDeBandeja
 /// <item>No se publica fuera de una operación ni después de que la bandeja se escribió: en ambos casos falla.</item>
 /// </list>
 /// </summary>
-public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores, FabricaDeOperaciones fabrica)
+public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores, FabricaDeOperaciones fabrica, SenalDeEnvio senal)
     : IEventos, IParticipanteDeOperacion
 {
     private const int EventosPorInsercion = 50;
@@ -103,6 +103,12 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
 
     public void AlTerminar(bool confirmada)
     {
+        // Eventos nuevos confirmados: despierta el envío al central antes del intervalo (SPEC-SYN-002 §8.1 punto 1).
+        if (confirmada && _escrita && _acumulados.Count > 0)
+        {
+            senal.Avisar();
+        }
+
         _acumulados.Clear();
         _inscrita = false;
         _escrita = false;
@@ -166,8 +172,9 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
 }
 
 /// <summary>
-/// Purga de la bandeja de salida: borra solo los eventos ya enviados al central y con más días desde su envío que los de conservación (DEC-139, que sustituye a DEC-096;
-/// SPEC-SYN-002 §13.1, punto 2). Lo no enviado no se borra nunca, tenga la edad que tenga: sin central, la bandeja no se purga. No toca el contador: la
+/// Purga de la bandeja de salida: borra solo los eventos ya enviados al central, con más días desde su envío que los de conservación (DEC-139, que sustituye a DEC-096;
+/// SPEC-SYN-002 §13.1, punto 2) <b>y</b> con secuencia menor o igual a <c>purgable_hasta</c>, lo que el central ya tiene en su último respaldo verificado
+/// (SPEC-SYN-002 §8.1; 0 mientras no lo declare, SC-034 T-c). Lo no enviado no se borra nunca, tenga la edad que tenga: sin central, la bandeja no se purga. No toca el contador: la
 /// secuencia no se reinicia.
 /// </summary>
 public sealed class PurgarBandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDeBandeja> opciones)
@@ -181,7 +188,8 @@ public sealed class PurgarBandejaDeSalida(IConexionOperacion operacion, Comandos
         while (true)
         {
             var borrados = (await operacion.EjecutarAsync(
-                async ct => Resultado.Correcto(await sql.EjecutarAsync("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte LIMIT " + Lote, ct, ("@corte", corte))),
+                async ct => Resultado.Correcto(await sql.EjecutarAsync("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte "
+                    + "AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace WHERE vigente = 1), 0) LIMIT " + Lote, ct, ("@corte", corte))),
                 cancelacion)).Valor;
             total += borrados;
             if (borrados < Lote)
