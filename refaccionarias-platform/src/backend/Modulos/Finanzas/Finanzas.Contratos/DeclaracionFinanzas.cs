@@ -47,6 +47,8 @@ public static class EventosDeFinanzas
     public const string DocumentoPagarCancelado = "fin.documento_pagar.cancelado";
     public const string DocumentoPagarProgramado = "fin.documento_pagar.programado";
     public const string SaldoFavorProveedorMovido = "fin.saldo_favor_proveedor.movido";
+    public const string PagoProveedorRegistrado = "fin.pago_proveedor.registrado";
+    public const string PagoProveedorRevertido = "fin.pago_proveedor.revertido";
 }
 
 /// <summary>Declaración del módulo FIN: depende solo de TER (arquitectura-modular §3). Sin rutas ni tablas todavía: las agrega la iteración de FIN en su carpeta.</summary>
