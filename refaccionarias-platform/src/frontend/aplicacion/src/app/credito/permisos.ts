@@ -12,6 +12,9 @@ export const PERMISOS_FIN = {
   abono: 'fin.abono.registrar',
   cobrar: 'pos.cobro.registrar',
   saldoInicial: 'fin.saldo_inicial.cargar',
+  /** Por pagar (SPEC-FIN-002 §5.2): administrar consulta, programa y paga; consultar solo lee y hoy solo lo tiene el administrador (DN-25). */
+  cxpAdministrar: 'fin.cxp.administrar',
+  cxpConsultar: 'fin.cxp.consultar',
   consultarTerceros: 'ter.tercero.consultar',
 } as const;
 
