@@ -190,7 +190,7 @@ public sealed class ModulosDeNegocioPruebas
         "tal.orden.cancelacion.autorizar", "tal.consumo_no_cobrado.autorizar",
     })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
-    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa" })]
+    [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa", "fin.cxp.administrar", "fin.cxp.autorizar_reversa", "fin.cxp.consultar" })]
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar" })]
     [InlineData("ven", new[]
     {
@@ -235,6 +235,7 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal([
                 "fin.linea_credito.actualizada", "fin.documento_cobrar.registrado", "fin.aplicacion.registrada", "fin.saldo_favor.movido", "fin.abono.registrado", "fin.abono.revertido",
                 "fin.credito.bloqueado", "fin.saldo_inicial.aplicado", "fin.saldo_inicial.revertido",
+                "fin.documento_pagar.registrado", "fin.documento_pagar.cancelado", "fin.documento_pagar.programado", "fin.saldo_favor_proveedor.movido",
             ], Constantes(typeof(EventosDeFinanzas)));
         Assert.Equal([
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",
