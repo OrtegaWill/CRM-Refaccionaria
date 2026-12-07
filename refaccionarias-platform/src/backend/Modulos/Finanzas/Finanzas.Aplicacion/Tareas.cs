@@ -137,7 +137,7 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
             + "WHERE s.empresa_id = @e AND (l.id IS NULL OR l.importe <> s.importe) LIMIT 100",
             l => new DiferenciaDeCobranza("saldo_favor_proveedor_aplicacion", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa), ("@ot", SaldosFavorProveedor.OrigenDeAplicacion));
         var sinAplicacion = await sql.ListarAsync(
-            "SELECT l.id, l.importe, 0 FROM fin_pago_proveedor_aplicacion l WHERE l.empresa_id = @e AND l.origen_tipo = @ot AND NOT EXISTS "
+            "SELECT l.id, l.importe, CAST(0 AS DECIMAL(14,2)) FROM fin_pago_proveedor_aplicacion l WHERE l.empresa_id = @e AND l.origen_tipo = @ot AND NOT EXISTS "
             + "(SELECT 1 FROM fin_saldo_favor_proveedor_aplicacion s WHERE s.empresa_id = l.empresa_id AND s.id = l.origen_id AND s.documento_pagar_id = l.documento_pagar_id) LIMIT 100",
             l => new DiferenciaDeCobranza("libro_saldo_favor_sin_aplicacion", l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2)), ct, ("@e", empresa), ("@ot", SaldosFavorProveedor.OrigenDeAplicacion));
         return [.. documentos, .. estados, .. favores, .. sinLibro, .. sinAplicacion];

@@ -2,7 +2,7 @@
 
 Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-001) y, desde IT-394, documentos por pagar y saldo a favor de proveedor (SPEC-FIN-002, ola V1-b). Sin giro: nada fiscal ni automotriz.
 
-## Rutas (`/api/v1/fin`, 21: 14 de cartera, 3 de por pagar y 4 de pagos a proveedores)
+## Rutas (`/api/v1/fin`, 26: 14 de cartera, 4 de por pagar, 4 de pagos a proveedores y 4 de saldo a favor de proveedor)
 - `GET/PUT /creditos/{terceroId}`: línea de crédito (permiso `fin.credito.administrar`, idempotente).
 - `/saldos-iniciales` (SPEC-FIN-001 §14, permiso `fin.saldo_inicial.cargar`): plantilla, `POST` multiparte (simular y aplicar), lista, detalle paginado y reversa de carga o de partida (motivo `reversaSaldoInicial`, sin semilla, y autorización `fin.saldo_inicial.autorizar_reversa`).
 - `GET /por-cobrar`, `/por-cobrar/estado-cuenta/{terceroId}`, `/por-cobrar/{id}`, `/abonos`, `/abonos/{id}`, `/saldos-favor`: consultas con sesión.
@@ -24,13 +24,23 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 - Pendiente de dato / decision: roles de `fin.cxp.autorizar_reversa` (DN-25), catalogo de formas de pago y de motivos de reversa, y T5 (hoy se acepta `fechaPago` hasta hoy local, sin tope hacia atras).
 - Eventos: `fin.pago_proveedor.registrado|revertido`. Pruebas: `PagosProveedorPruebas` (las carreras retienen `fin_proveedor_candado` con otra conexion: quitar el candado hace fallar la espera).
 
+## Saldo a favor de proveedor y estado de cuenta (SPEC-FIN-002 §5.2, IT-407 = F3)
+- Rutas (`/api/v1/fin`): `GET /saldos-favor-proveedor` (`proveedorId`, `conSaldo`), `GET /saldos-favor-proveedor/{id}` (con sus aplicaciones y reversas: de ahí sale el id que pide la reversa), `POST /saldos-favor-proveedor/aplicar` `{ operacionId, saldoFavorId, documentoPorPagarId, importe }` (201) y `POST /saldos-favor-proveedor/aplicaciones/{id}/revertir` `{ operacionId, motivoId, autorizacionId? }` (total; 428 sin autorización; otra persona; sin `version`: la aplicación es inmutable), `GET /por-pagar/estado-cuenta/{proveedorId}?desde&hasta`. Lecturas con `fin.cxp.administrar` o `fin.cxp.consultar`; aplicar y revertir exigen administrar. Todo acotado a la sucursal de la sesión; con FIN apagado, negadas.
+- Reglas: se aplica a un documento abierto del mismo proveedor y sucursal; `importe ≤ saldo` del saldo a favor (`fin.saldo_favor_proveedor.insuficiente`) y del documento (`fin.por_pagar.excede_saldo`); referencia ajena o inexistente: 422 `fin.saldo_favor_proveedor.no_coincide`; misma `operacionId`: 409 `ya_registrado` (o `ya_revertido`) con el registro. La reversa compensa la fila del saldo a favor (`compensa_a_id`) y la fila `saldoFavor` del libro del documento con una `reversa`. Motivo del tipo `reversaPagoProveedor` (sin semilla). Autorización ligada a `fin.cxp.autorizar_reversa`, `fin.saldo_favor_proveedor_aplicacion`, el id de la aplicación y su importe.
+- Libro del documento: origen `fin.saldo_favor_proveedor_aplicacion` + id de la fila de `fin_saldo_favor_proveedor_aplicacion` (la fila de aplicación o la de reversa). Tabla (`fin/0010`): `motivo_id`, `autorizacion_id` y `operacion_id` único por empresa.
+- Orden de bloqueos: candado del proveedor, documento, saldo a favor (como F1 y F2). El saldo del saldo a favor se recalcula de su libro (`importe − Σ`, la reversa resta); solo lo escribe `SaldosFavorProveedor`.
+- Estado de cuenta: SQL con `UNION` de documentos (cargo) y libro (abono; la reversa es cargo); la fecha es `creado_en`; `desde` incluido, `hasta` excluido; saldo inicial por SQL. `saldosFavor.saldo` es el disponible (vigente).
+- Verificación diaria (`CompararPorPagarAsync` en `Tareas.cs`, también en `verificar-datos`): saldo de documento contra libro, estado contra libro, saldo a favor contra sus aplicaciones (cancelado = 0), aplicación sin fila en el libro del documento y fila del libro sin aplicación. Solo lee.
+- Proceso abierto (T7): documentos por pagar abiertos con saldo y saldos a favor de proveedor con saldo impiden deshabilitar FIN.
+- Pendiente de dato: roles de `fin.cxp.autorizar_reversa` y `fin.cxp.consultar` (DN-25) y los motivos de reversa. El «Dado» de AC-V1B-17 falta en `criterios-aceptacion.md` (se interpretó con el flujo de AC-V1B-16).
+
 ## Contratos
 - Ofrece (`Finanzas.Contratos`): `ICredito` (validar y crear documento, folio, saldo, devolución, declarar abonos pasados a saldo a favor, cancelación), `ISaldosFavor` (registrar, aplicar, revertir, consultar), `IAbonos` (registrar, revertir). Se llaman dentro de la transacción de VEN o POS.
 - Usa: TER (`ITerceros`), CORE (parámetros, autorizaciones, motivos, folios, bitácora, eventos).
 - Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
 ## Tablas
-`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`, `fin_devolucion_de_abono`, y las de por pagar y pagos (`fin_proveedor_candado`, `fin_documento_pagar`, `fin_pago_proveedor`, `fin_pago_proveedor_aplicacion`, `fin_saldo_favor_proveedor`, `fin_saldo_favor_proveedor_aplicacion`). Migraciones `fin/0001` a `fin/0009` (la 0007 solo agrega índices; la 0008 es de por pagar; la 0009, de pagos a proveedores) (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
+`fin_cliente_candado`, `fin_linea_credito`, `fin_documento_cobrar`, `fin_abono`, `fin_abono_aplicacion` (libro), `fin_saldo_favor`, `fin_saldo_favor_aplicacion`, `fin_verificacion`, `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida`, `fin_saldo_inicial_reversa_operacion`, `fin_devolucion_de_abono`, y las de por pagar y pagos (`fin_proveedor_candado`, `fin_documento_pagar`, `fin_pago_proveedor`, `fin_pago_proveedor_aplicacion`, `fin_saldo_favor_proveedor`, `fin_saldo_favor_proveedor_aplicacion`). Migraciones `fin/0001` a `fin/0010` (la 0007 solo agrega índices; la 0008 es de por pagar; la 0009, de pagos a proveedores; la 0010, de la reversa de la aplicación de saldo a favor de proveedor) (declaradas con huella en `Pruebas/Arquitectura/Cuentas/CuentasDeFinanzas.cs`).
 
 ## Orden de bloqueos (único, sin ramas)
 1. `LibroDeCobranza.BloquearClienteAsync`: fila de `fin_cliente_candado` (un solo `INSERT … ON DUPLICATE KEY UPDATE`), siempre, con o sin línea. Devuelve `ClienteBloqueado` (con la línea ya leída bloqueada).

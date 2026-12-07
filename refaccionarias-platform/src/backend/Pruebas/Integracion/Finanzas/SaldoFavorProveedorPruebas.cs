@@ -5,6 +5,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Finanzas;
@@ -353,8 +354,8 @@ public sealed class SaldoFavorProveedorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("fin_saldo_favor_proveedor_aplicacion", "compensa_a_id IS NOT NULL"));
 
         // La fila de reversa no es una aplicacion: no se revierte.
-        var reversaId = await e.ConsultarEscalarAsync<Guid>("SELECT BIN_TO_UUID(id) FROM fin_saldo_favor_proveedor_aplicacion WHERE compensa_a_id IS NOT NULL");
-        Assert.Equal(HttpStatusCode.NotFound, (await RevertirAsync(m, reversaId.ToString(), null)).Estado);
+        var reversaId = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM fin_saldo_favor_proveedor_aplicacion WHERE compensa_a_id IS NOT NULL");
+        Assert.Equal(HttpStatusCode.NotFound, (await RevertirAsync(m, reversaId, null)).Estado);
 
         // Ya revertida, el saldo vuelve a poder aplicarse y la aplicacion nueva sale en el detalle junto a la reversa.
         Assert.Equal(HttpStatusCode.Created, (await AplicarAsync(m, favor, documento, 116m)).Estado);

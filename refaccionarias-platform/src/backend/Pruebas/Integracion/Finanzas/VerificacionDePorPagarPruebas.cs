@@ -4,6 +4,7 @@ using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Finanzas;
@@ -68,7 +69,7 @@ public sealed class VerificacionDePorPagarPruebas(MySqlDesechable mysql) : Prueb
             + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, id, 'saldoFavor', 'fin.saldo_favor_proveedor_aplicacion', UUID_TO_BIN(UUID()), 0.01, saldo, UTC_TIMESTAMP(3) FROM fin_documento_pagar WHERE id = {Gu(documento)}");
         var detalle = await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().VerificarSaldosAsync(CancellationToken.None));
         Assert.True(detalle.Sum(v => v.Diferencias) >= 4);
-        var texto = await e.ConsultarEscalarAsync<string>("SELECT detalle FROM fin_verificacion ORDER BY iniciada_en DESC, id LIMIT 1");
+        var texto = await e.ConsultarEscalarAsync<string>("SELECT detalle FROM fin_verificacion ORDER BY diferencias DESC LIMIT 1");
         Assert.Contains("documento_pagar_estado", texto);
         Assert.Contains("saldo_favor_proveedor_aplicacion", texto);
         Assert.Contains("libro_saldo_favor_sin_aplicacion", texto);
