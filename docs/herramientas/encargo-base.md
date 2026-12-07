@@ -31,3 +31,5 @@ SDK /opt/dotnet · compilar con candado y `-m:2` · una integración a la vez ·
 > **Riesgos:** <dinero / concurrencia / contrato / migración, con la regla BR o CP que los cubre y las mutaciones que deben morir, ≤ 6>.
 > **Entrega:** compila Release `-warnaserror`, format limpio, grupo completo del módulo y de sus consumidores, sin push ni PR (o: «sube y abre el PR en borrador»).
 > Lee `docs/herramientas/encargo-base.md` y síguelo; reporte ≤ 25 líneas.
+
+17. **Frontend: corre también `herramientas/valores-sueltos.prueba.mjs`** (sin colores, tamaños ni sombras escritos a mano fuera de tokens.css; IT-002 criterio 7) además de los specs, `ng lint` y `ng build`. Motivo: IT-428 pasó revisión y falló en la CI por `6px`, `999px` y respaldos de color (L70).

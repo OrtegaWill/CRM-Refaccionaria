@@ -137,3 +137,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 
 - **L69 (7-dic):** el coordinador dejó ~20 min sin agentes activos «esperando main en verde». Lanzar no necesita verde, solo fusionar. Regla: en cada control se cuentan primero los agentes activos y se lanza si hay cupo y ficha (MP-OIR, regla 5).
 - **L68 (2026-12-07, IT-421, DEC-247):** marcar un PR «listo para revisión» (`ready_for_review`) abría una corrida que cancelaba por `concurrency` la de Linux en curso: 55 de 193 corridas (28 %) canceladas y repetidas. Ahora esa corrida tiene su propio grupo y solo corre Windows; solo un push nuevo cancela la anterior, y `ver-pr.sh` junta las corridas del mismo commit y distingue «cancelada» de «roja». Además, cada encargo repetía las mismas ~20 reglas operativas: ahora viven en `docs/herramientas/encargo-base.md` y el encargo solo trae IT, ficha, reserva y riesgos.
+
+- **L70 (7-dic, IT-428):** la revisión de una pantalla corrió solo los specs de su carpeta y la CI falló en `herramientas/valores-sueltos.prueba.mjs` (valores visuales a mano). Regla: programador y revisor de frontend corren esa prueba (encargo-base §17).
