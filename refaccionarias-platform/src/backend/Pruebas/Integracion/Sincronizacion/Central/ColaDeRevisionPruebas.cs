@@ -1,6 +1,10 @@
+using System.Reflection;
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 using static Plataforma.Pruebas.Integracion.Sincronizacion.Central.ArnesDeAplicacion;
@@ -49,8 +53,15 @@ public sealed class ColaDeRevisionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1, await NumeroAsync(c,
             $"SELECT COUNT(*) FROM core_bitacora WHERE entidad = 'revision' AND entidad_id = UUID_TO_BIN('{aviso}') AND accion = 'descartar' "
             + $"AND usuario_id = UUID_TO_BIN('{EscenarioCentral.AdministradorId}') AND JSON_UNQUOTE(JSON_EXTRACT(valores_nuevos, '$.nota')) = '{Nota}'"));
-        Assert.Equal("syn.revision.ya_resuelta", (await c.ResolverAsync(aviso, "descartar", Nota)).Error!.Codigo);
-        Assert.Equal("syn.revision.ya_resuelta", (await c.ResolverAsync(aviso, "reintentar", Nota)).Error!.Codigo);
+        // D-419-6: una revisión ya cerrada es un conflicto (409), no una regla (422).
+        var otraDescarta = (await c.ResolverAsync(aviso, "descartar", Nota)).Error!;
+        var otraReintenta = (await c.ResolverAsync(aviso, "reintentar", Nota)).Error!;
+        Assert.Equal(("syn.revision.ya_resuelta", 409), (otraDescarta.Codigo, EstadoHttp(otraDescarta)));
+        Assert.Equal(("syn.revision.ya_resuelta", 409), (otraReintenta.Codigo, EstadoHttp(otraReintenta)));
+        Assert.Equal(409, EstadoHttp(new ErrorRegla("syn.revision.ocupada", "ocupada")));
+        Assert.Equal(422, EstadoHttp(new ErrorRegla("syn.revision.no_descartable", "no descartable")));
+        Assert.Equal(422, EstadoHttp(new ErrorRegla("syn.revision.nota_obligatoria", "sin nota")));
+        Assert.Equal(404, EstadoHttp(new ErrorRegla("core.no_existe", "no existe")));
 
         // Reintentar lo que sigue fallando: abierta, un intento más y su bitácora.
         var otraVez = await c.ResolverAsync(venta, "reintentar", Nota);
@@ -63,6 +74,15 @@ public sealed class ColaDeRevisionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal([venta], (await consulta.EjecutarAsync(EscenarioCentral.Sesion, true, CancellationToken.None)).Select(r => r.Id));
         Assert.Equal([venta, aviso], (await consulta.EjecutarAsync(EscenarioCentral.Sesion, false, CancellationToken.None)).Select(r => r.Id));
         Assert.Empty(await consulta.EjecutarAsync(deOtraEmpresa, false, CancellationToken.None));
+    }
+
+    /// <summary>La respuesta HTTP que da SYN a un error de caso de uso (la traducción de <c>RutasComunes</c>, interna del módulo).</summary>
+    private static int EstadoHttp(ErrorRegla error)
+    {
+        var traductor = typeof(SincronizacionModulo).Assembly.GetType("Plataforma.Sincronizacion.Api.RutasComunes", throwOnError: true)!
+            .GetMethod("ErrorDeRegla", BindingFlags.Public | BindingFlags.Static)!;
+        var resultado = (IStatusCodeHttpResult)traductor.Invoke(null, [new DefaultHttpContext(), error])!;
+        return resultado.StatusCode!.Value;
     }
 
     [Fact(Timeout = 180_000)]

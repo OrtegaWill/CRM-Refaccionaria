@@ -15,6 +15,9 @@ public sealed class AplicacionEnElCentralPruebas(MySqlDesechable mysql) : Prueba
 {
     private static readonly TimeSpan Barrera = TimeSpan.FromSeconds(60);
 
+    /// <summary>Tope para que una vuelta vuelva con el candado de su sucursal ocupado: el candado espera 10 s; el comando de MySQL corta a los 30 s.</summary>
+    private static readonly TimeSpan EsperaDeOcupada = TimeSpan.FromSeconds(20);
+
     [Fact(Timeout = 180_000)]
     public async Task IT419_1_CP_SYN_63_una_venta_con_tres_lineas_y_pago_se_ve_completa_o_no_se_ve()
     {
@@ -208,6 +211,57 @@ public sealed class AplicacionEnElCentralPruebas(MySqlDesechable mysql) : Prueba
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task IT419_5_la_que_esperaba_detras_de_otra_cuenta_su_falta_desde_que_empieza_a_faltar()
+    {
+        var (c, e, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var _c = c;
+        using var _s = servidor;
+        var doc = G(351);
+        e.DocumentosQueFallan[doc] = true;
+        await EnviarAsync(c, token, S1, 1, [Linea(1, doc, "381.27"), new(M.CitaDeRegistro, Cita(doc, "registroId", G(9, 0xb01)), G(2, 0xa01))]);
+        _ = await c.AplicarAsync(S1);
+        Assert.Equal("enRevision/error", await RevisionAsync(c, 1));
+        Assert.Equal("enEspera/detras", await RevisionAsync(c, 2));
+
+        // 25 h detrás de la 1; al resolverla, la 2 corre por primera vez y le falta su registro: empieza a esperar, no vence.
+        c.Reloj.Avanzar(TimeSpan.FromHours(25));
+        e.DocumentosQueFallan.Clear();
+        Assert.True((await c.ResolverAsync(await IdDeRevisionAsync(c, 1), "reintentar", Nota)).EsCorrecto);
+        Assert.Equal("cerrada/error", await RevisionAsync(c, 1));
+        Assert.Equal("enEspera/falta", await RevisionAsync(c, 2));
+        c.Reloj.Avanzar(TimeSpan.FromHours(23));
+        _ = await c.AplicarAsync(S1);
+        Assert.Equal("enEspera/falta", await RevisionAsync(c, 2));
+        c.Reloj.Avanzar(TimeSpan.FromHours(2));
+        _ = await c.AplicarAsync(S1);
+        Assert.Equal("enRevision/esperaVencida", await RevisionAsync(c, 2));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT419_5_una_cola_larga_en_espera_no_deja_fuera_a_las_nuevas()
+    {
+        var (c, e, token, servidor) = await CentralAsync(
+            MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sincronizacion:Aplicacion:OperacionesPorVuelta"] = "4" });
+        await using var _c = c;
+        using var _s = servidor;
+        await EnviarAsync(c, token, S1, 1, [.. Enumerable.Range(1, 5).Select(k => new EventoDePrueba(M.CitaDeRegistro, Cita(G(360 + k), "registroId", G(20 + k, 0xb01)), G(k, 0xa01)))]);
+        var primera = await c.AplicarAsync(S1);
+        var segunda = await c.AplicarAsync(S1);
+        Assert.Equal((0, 4, 0, 4), (primera.Aplicadas, primera.Detenidas, segunda.Aplicadas, segunda.Detenidas));
+        Assert.Equal(5, await NumeroAsync(c, "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'enEspera'"));
+
+        // Cinco en espera y tope de cuatro: tres de las que esperan (las más antiguas) y una nueva, que se aplica en esta misma vuelta.
+        await EnviarAsync(c, token, S1, 6, [Linea(6, G(366), "52.18")]);
+        e.Orden.Clear();
+        var vuelta = await c.AplicarAsync(S1);
+
+        Assert.Equal((1, 3), (vuelta.Aplicadas, vuelta.Detenidas));
+        Assert.Equal([6L], e.Orden);
+        Assert.Equal(3, await NumeroAsync(c, "SELECT COUNT(*) FROM syn_revision WHERE estado = 'enEspera' AND intentos = 3"));
+        Assert.Equal("aplicado", await EstadoDeEventoAsync(c, S1, 6));
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task IT419_6_los_conversores_llevan_el_cuerpo_a_la_version_del_aplicador_y_lo_que_no_se_puede_va_a_revision()
     {
         var (c, e, token, servidor) = await CentralAsync(MySql, RutaDeMigracionesDelProducto);
@@ -260,8 +314,24 @@ public sealed class AplicacionEnElCentralPruebas(MySqlDesechable mysql) : Prueba
         };
         var primera = c.AplicarAsync(S1);
         await dentro.Task.WaitAsync(Barrera);
-        var segunda = await c.AplicarAsync(S1);
-        soltar.SetResult();
+
+        // La primera vuelta retiene el candado (y la fila de la sucursal) hasta que se suelte. La segunda espera el candado sus 10 s y vuelve
+        // «ocupada» sin tocar la base, con la primera todavía dentro. Sin candado (M13) se queda bloqueada en la fila de la sucursal detrás de la
+        // primera: la espera acotada la hace fallar por aserción y no por el tiempo de comando de MySQL (30 s).
+        var intento = c.AplicarAsync(S1);
+        bool volvioOcupada;
+        try
+        {
+            var volvio = await Task.WhenAny(intento, Task.Delay(EsperaDeOcupada)) == intento;
+            volvioOcupada = volvio && intento.IsCompletedSuccessfully && (await intento).Ocupada;
+        }
+        finally
+        {
+            soltar.TrySetResult();
+        }
+
+        Assert.True(volvioOcupada, "M13: la segunda vuelta de la misma sucursal no volvió ocupada mientras la primera seguía dentro (falta el candado por sucursal)");
+        var segunda = await intento;
         var resultado = await primera;
 
         Assert.True(segunda.Ocupada);

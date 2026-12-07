@@ -183,7 +183,7 @@ public sealed class ResolverRevision(
         }
         else
         {
-            if (desenlace.Motivo == ReglasDeAplicacion.MotivoFalta && reloj.Ahora - fila.DetenidaEn >= TimeSpan.FromHours(opciones.Value.HorasEnEspera))
+            if (desenlace.Motivo == ReglasDeAplicacion.MotivoFalta && fila.Motivo == ReglasDeAplicacion.MotivoFalta && reloj.Ahora - fila.DetenidaEn >= TimeSpan.FromHours(opciones.Value.HorasEnEspera))
             {
                 desenlace = desenlace with { Motivo = ReglasDeAplicacion.MotivoEsperaVencida };
             }

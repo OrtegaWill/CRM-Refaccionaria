@@ -197,11 +197,7 @@ public sealed class AplicarPendientes(
         }
 
         var abiertas = await LeerAbiertasAsync(sql, sucursalId, ct);
-        var unidades = await sql.ListarAsync(
-            "SELECT COALESCE(operacion_id, id), MIN(secuencia) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND estado IN (@recibido, @espera) "
-            + "GROUP BY COALESCE(operacion_id, id) ORDER BY MIN(secuencia) LIMIT @n",
-            l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1)), ct,
-            ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", Math.Max(opciones.Value.OperacionesPorVuelta, 1)));
+        var unidades = await UnidadesDeLaVueltaAsync(sql, sucursalId, Math.Max(opciones.Value.OperacionesPorVuelta, 1), ct);
 
         await using var alcance = alcances.CreateAsyncScope();
         var catalogo = Catalogo(alcance.ServiceProvider);
@@ -236,7 +232,8 @@ public sealed class AplicarPendientes(
                 continue;
             }
 
-            if (desenlace.Motivo == ReglasDeAplicacion.MotivoFalta && propia is not null
+            // Solo vence quien ya esperaba por una falta: la que esperaba detrás de otra empieza a contar ahora (RegistrarAsync).
+            if (desenlace.Motivo == ReglasDeAplicacion.MotivoFalta && propia is { Motivo: ReglasDeAplicacion.MotivoFalta }
                 && reloj.Ahora - propia.DetenidaEn >= TimeSpan.FromHours(opciones.Value.HorasEnEspera))
             {
                 desenlace = desenlace with { Motivo = ReglasDeAplicacion.MotivoEsperaVencida };
@@ -247,6 +244,27 @@ public sealed class AplicarPendientes(
         }
 
         return new VueltaDeAplicacion(false, aplicadas, detenidas);
+    }
+
+    /// <summary>
+    /// Las operaciones de la vuelta, en orden de secuencia: las que esperan (las más antiguas primero) sin pasar de tres cuartos del tope, y las nuevas
+    /// en el resto; así una cola larga de espera no deja fuera para siempre a lo que llega después. Con tope 1, solo una (la más antigua).
+    /// </summary>
+    internal static async Task<IReadOnlyList<(Guid Clave, long Primera)>> UnidadesDeLaVueltaAsync(ComandosSql sql, Guid sucursalId, int tope, CancellationToken ct)
+    {
+        const string Consulta =
+            "SELECT COALESCE(operacion_id, id), MIN(secuencia) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND estado IN (@recibido, @espera) "
+            + "GROUP BY COALESCE(operacion_id, id) HAVING SUM(estado = @espera) {0} 0 ORDER BY MIN(secuencia) LIMIT @n";
+        var reservadas = tope >= 2 ? Math.Max(1, tope / 4) : 0;
+        var enEspera = await sql.ListarAsync(
+            string.Format(CultureInfo.InvariantCulture, Consulta, ">"), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1)), ct,
+            ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", tope - reservadas));
+        var nuevas = tope - enEspera.Count <= 0
+            ? []
+            : await sql.ListarAsync(
+                string.Format(CultureInfo.InvariantCulture, Consulta, "="), l => (Clave: l.GetGuid(0), Primera: l.GetInt64(1)), ct,
+                ("@s", sucursalId), ("@recibido", ReglasDeAplicacion.Recibido), ("@espera", ReglasDeAplicacion.EnEspera), ("@n", tope - enEspera.Count));
+        return [.. enEspera.Concat(nuevas).OrderBy(u => u.Primera)];
     }
 
     /// <summary>La revisión abierta más antigua que toca algo de la operación y empieza antes que ella (§8.3 punto 5).</summary>
@@ -410,8 +428,8 @@ public sealed class AplicarPendientes(
                 var estado = desenlace.Motivo is ReglasDeAplicacion.MotivoFalta or ReglasDeAplicacion.MotivoDetras ? ReglasDeAplicacion.EnEspera : ReglasDeAplicacion.EnRevision;
                 _ = await BloquearEstadoAsync(sql, enlace.SucursalId, ct);
                 var existente = (await sql.ListarAsync(
-                    "SELECT id, detenida_en FROM syn_revision WHERE sucursal_id = @s AND operacion_id = @k FOR UPDATE",
-                    l => (Id: l.GetGuid(0), DetenidaEn: Utc(l.GetDateTime(1))), ct, ("@s", enlace.SucursalId), ("@k", clave))).ToList();
+                    "SELECT id, detenida_en, motivo FROM syn_revision WHERE sucursal_id = @s AND operacion_id = @k FOR UPDATE",
+                    l => (Id: l.GetGuid(0), DetenidaEn: Utc(l.GetDateTime(1)), Motivo: l.GetString(2)), ct, ("@s", enlace.SucursalId), ("@k", clave))).ToList();
                 var referencia = desenlace.Resultado.Referencia;
                 var detalle = desenlace.Resultado.Detalle is { Length: > 400 } largo ? largo[..400] : desenlace.Resultado.Detalle;
                 Guid id;
@@ -430,11 +448,18 @@ public sealed class AplicarPendientes(
                 }
                 else
                 {
-                    (id, detenidaEn) = existente[0];
+                    (id, detenidaEn, var motivoAnterior) = existente[0];
+
+                    // La espera por una falta se cuenta desde que empieza a faltar, no desde que esperaba por otra causa (§8.3 punto 4).
+                    if (desenlace.Motivo == ReglasDeAplicacion.MotivoFalta && motivoAnterior != ReglasDeAplicacion.MotivoFalta)
+                    {
+                        detenidaEn = ahora;
+                    }
+
                     _ = await sql.EjecutarAsync(
                         "UPDATE syn_revision SET estado = @estado, motivo = @motivo, referencia_tipo = @rt, referencia_id = @ri, detalle = @detalle, detras_de = @detras, "
-                        + "intentos = intentos + @intentos, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND sucursal_id = @s",
-                        ct, ("@estado", estado), ("@motivo", desenlace.Motivo), ("@rt", referencia?.Tipo), ("@ri", referencia?.Id), ("@detalle", detalle), ("@detras", detrasDe),
+                        + "intentos = intentos + @intentos, detenida_en = @detenida, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND sucursal_id = @s",
+                        ct, ("@detenida", detenidaEn), ("@estado", estado), ("@motivo", desenlace.Motivo), ("@rt", referencia?.Tipo), ("@ri", referencia?.Id), ("@detalle", detalle), ("@detras", detrasDe),
                         ("@intentos", intentos), ("@ahora", ahora), ("@id", id), ("@s", enlace.SucursalId));
                 }
 
