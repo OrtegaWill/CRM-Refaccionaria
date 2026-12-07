@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | SYN (orquesta); VEN, POS, INV y CORE aportan sus contratos en modo central y en la conciliación |
 | Entrega | V2 (después de V1-a operando) |
-| Estado | **Borrador — no rige nada** (2026-12-06). El número lo asigna el coordinador al trasladarla |
+| Estado | **Trasladada** a `EXP/08-specifications/administracion/SPEC-SYN-005-modo-emergencia.md` (Aprobada, DEC-243; SC-035); este borrador ya no rige. Texto original: **Borrador — no rige nada** (2026-12-06). El número lo asigna el coordinador al trasladarla |
 | Depende de | ADR-015 (borrador, sin aceptar); SPEC-SYN-001, SPEC-SYN-002, SPEC-SYN-003; SPEC-VEN-001; SPEC-POS-001; SPEC-INV-001; SPEC-CORE-001, 002 |
 | Decisiones | DEC-085, DEC-086, DEC-093, DEC-140; ADR-012, ADR-016; supuestos sin confirmar: DV2-01 a DV2-09 |
 

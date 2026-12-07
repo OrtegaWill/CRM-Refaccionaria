@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | INV |
 | Entrega | V1 (bloque V1-d) |
-| Estado | **Aprobada (DEC-239)** el 2026-12-06 por el dueño del producto, con las recomendaciones de las dudas DN-I-01 a DN-I-12 (§12). Lo marcado «pendiente de dato» lo fija el negocio y no se inventa |
+| Estado | **Aprobada (DEC-239)** el 2026-12-06 por el dueño del producto, con las recomendaciones de las dudas DN-I-01 a DN-I-12 (§12); permiso de cantidad exacta y notas técnicas D-T01 a D-T07 por SC-035 (DEC-243). Lo marcado «pendiente de dato» lo fija el negocio y no se inventa |
 | Depende de | SPEC-INV-001 y SPEC-INV-002 (traspaso entre almacenes, sin cambiarlo), SPEC-SYN-002 (sobre, idempotencia, flujo de cambios), SPEC-SYN-003 (existencia en red en el portal), SPEC-CORE-002 (autorizaciones, folios) |
 | Decisiones | BR-INV-001, 002, 004, 006, 007, 008; BR-SYN-004 y 005; BR-AUT-006; BR-COM-001 (bodega central, fuera de este borrador); DEC-004 (nada de replicación de tablas) |
 
@@ -39,6 +39,7 @@ Principio (BR-SYN-005): cada documento es de la sucursal que lo hizo. El traspas
 | `inv_solicitud_red`, `inv_solicitud_red_linea` (nuevas) | Destino | Lo que el destino pide: `folio` (serie `inv.solicitud_red`), `sucursal_origen_id`, `almacen_destino_id`, `estado` (`solicitada`, `atendida`, `rechazada`, `cancelada`), `traspaso_id` (opaco, nulo), `motivo`; líneas con `concepto_id`, `cantidad` |
 | `inv_traspaso_entrante` (nueva) | Origen; copia de solo lectura en el destino | Cabecera y líneas del traspaso tal como llegó por evento: folio de origen, líneas, `cantidad_enviada`, `costo_envio`, estado |
 | `inv_recepcion_red`, `inv_recepcion_red_linea` (nuevas) | Destino | Cada recepción: `traspaso_entrante_id`, `almacen_id`, líneas con `cantidad_recibida` y `cantidad_danada`; produce las `entrada_traspaso` |
+| `inv_solicitud_red_recibida` (nueva; SC-035, D-T03) | Destino; copia de solo lectura en el origen | La solicitud tal como llegó por evento, con su estado reflejado (como `inv_traspaso_entrante`). El origen la lista como «recibida» y la rechaza con su propio hecho (`inv.solicitud_red.rechazada`), que el destino aplica a su original; así ninguna fila lleva `sucursal_id` de otra sucursal (BR-CORE-002) |
 | `inv_existencia_red` (nueva) | Copia en la sucursal; la dueña de cada dato es la sucursal que lo informa | `sucursal_origen_id`, `concepto_id`, `disponible`, `fecha_corte`, `recibido_en`. Única `(sucursal_origen_id, concepto_id)`. **Sin costos** |
 
 Convenciones de `modelo-fisico.md` (id, empresa, sucursal, version, auditoría). Las tablas nuevas tienen su prefijo `inv_` y ninguna otra la lee (regla dura 3). Qué es «disponible» publicado: existencia − reservado, **sin** lo que está en tránsito hacia esa sucursal (BR-INV-007).
@@ -80,11 +81,12 @@ Cada evento lleva su `operacion_id`, `version` e identificador global (BR-SYN-00
 ### 5.3 Existencia en red (FR-INV-016)
 
 - **`GET /inv/existencia-red?conceptoId&q&sucursalId`** (`inv.existencia.consultar`) →
-  `{ conceptoId, codigo, nombre, sucursales: [ { sucursalId, nombre, hayExistencia, disponible?, fechaCorte, antiguedadMin, estadoDato } ] }`. **DN-I-07 (C):** `hayExistencia` va siempre; `disponible` (cantidad exacta) solo a gerente y almacén. Qué permiso lo distingue es pendiente de dato: hoy `inv.existencia.consultar` lo tienen todos los roles y no se inventa otro (§9). `estadoDato`: `vigente` o `atrasado` según un umbral parametrizado (`inv.red.minutos_atraso`, **pendiente de dato**, DN-I-06; sin valor, el estado es siempre `vigente` y la fecha se muestra igual). **No** devuelve costos ni la existencia de la propia sucursal (esa es `/inv/saldos`).
+  `{ conceptoId, codigo, nombre, sucursales: [ { sucursalId, nombre, hayExistencia, disponible?, fechaCorte, antiguedadMin, estadoDato } ] }`. **DN-I-07 (C):** `hayExistencia` va siempre; `disponible` (cantidad exacta) solo a quien tenga `inv.existencia.consultar_red_cantidad` (Administrador de empresa, Gerente de sucursal, Almacenista; `permisos.md` §3.2); los demás reciben solo `hayExistencia`, sin el campo `disponible` (SC-035, DEC-243 punto 2; §9). `estadoDato`: `vigente` o `atrasado` según un umbral parametrizado (`inv.red.minutos_atraso`, **pendiente de dato**, DN-I-06; sin valor, el estado es siempre `vigente` y la fecha se muestra igual). **No** devuelve costos ni la existencia de la propia sucursal (esa es `/inv/saldos`).
 - **Tiempo de entrega y sucursal más cercana:** se muestran solo si el negocio dio el dato por par de sucursales (pendiente de dato, DN-I-08; SPEC-SYN-003 §7.4, BR-AUT-006). Sin dato, el campo se omite; no se calcula ni se promete.
 - Sin existencia en toda la red: el contrato dice `disponibleEnRed: false` y la ficha deriva a cotización (BR-AUT-006); INV no promete precio ni fecha.
 - **Contrato en proceso (solo lectura):** `Inventarios.Contratos.IExistenciaEnRed.Consultar(conceptoIds)`, para la ficha de AUT y el faltante de VEN. Ninguno de ellos lee las tablas de INV (T4: confirmar que AUT y VEN ya pueden depender de INV por contrato).
-- **Contrato que implementa INV para el flujo de cambios:** `IAplicadorDeCambioCentral` de SYN-002 sobre `inv_existencia_red` y `inv_traspaso_entrante`. INV no conoce a SYN.
+- **Contrato que implementa INV para el flujo de cambios** (SC-035, D-T01): INV escribe sus casos de uso de aplicación (`AplicarExistenciaRed`, `AplicarSolicitudRed`, `AplicarTraspasoEntrante`, `ReflejarRecepcion`) como servicios propios que reciben el sobre del evento (`SobreDeEvento`) sobre `inv_existencia_red`, `inv_solicitud_red_recibida` y `inv_traspaso_entrante`. El contrato del lado sucursal lo define el carril S con SYN-06 (enmienda a SPEC-SYN-002 §7.2; nombre recomendado `IAplicadorDeCambio`, con `Tipos`, `Versiones`, `AplicarAsync(sobre)`), y una iteración posterior conecta los servicios a él. El nombre `IAplicadorDeCambioCentral` queda retirado. INV no conoce a SYN.
+- **Publicación de existencia** (SC-035, D-T04): una tarea periódica por sucursal publica `inv.existencia.publicada` por lote de conceptos cuyo disponible cambió desde el último corte, con `fechaCorte` = momento de la lectura y tope de conceptos por evento según el tope de lote de SYN; nunca un evento por movimiento. Intervalo y tope son parámetros técnicos que fija el coordinador tras medir con 200,000 conceptos.
 
 ## 6. Flujos
 
@@ -92,6 +94,7 @@ Cada evento lleva su `operacion_id`, `version` e identificador global (BR-SYN-00
 2. **Origen decide:** rechaza o crea el traspaso (con `solicitudId`); autoriza según su límite por rol (BR-CORE-004); autorizar **no reserva** (RP-INV-01, como SPEC-INV-002 T6).
 3. **Origen envía:** salida y evento, una transacción; la mercancía sale con su folio y su impresión.
 4. **Central relaya** al destino por el flujo de cambios. El destino ve el traspaso en «por recibir» con `en_transito` sumado.
+   Tránsito en el destino (SC-035, D-T06): es **derivado** de los `inv_traspaso_entrante` abiertos (enviado − recibido − dañado), no se suma por evento sin movimiento. Con solicitud, va al `almacenDestinoId` de la solicitud; sin solicitud, se reporta por sucursal hasta que la recepción elige almacén. `inv.saldo.recalcular` lo recalcula con la misma fórmula (BR-INV-002). AC-INV-13 se mide por sucursal.
 5. **Destino recibe:** cuenta lo físico; recepción total, parcial o con daño; entrada al costo de envío; evento de regreso.
 6. **Origen refleja** `recibidoParcial` o `recibido`; **cierra**. Con diferencia, `motivo` obligatorio y se crea un ajuste `solicitado` (DN-I-04, A: el destino registra la diferencia y el origen autoriza el ajuste; el reparto de responsabilidad es política del negocio). Nada se edita: una diferencia se compensa con un movimiento nuevo (BR-INV-001).
 7. **Cancelación tras enviar:** no existe. Si la mercancía no llega o se devuelve, se registra como diferencia o como un traspaso de regreso, que es otro documento.
@@ -124,7 +127,7 @@ Cada evento lleva su `operacion_id`, `version` e identificador global (BR-SYN-00
 
 ## 9. Seguridad
 
-- Permisos de SPEC-INV-002 (`inv.traspaso.solicitar`, `.autorizar`, `.recibir`) y `inv.existencia.consultar`; sin permisos nuevos propuestos. Cantidades exactas de otras sucursales (DN-I-07, C): gerente y almacén; mostrador solo «hay / no hay». El permiso que lo separa queda pendiente de dato y de `permisos.md`; hasta entonces el contrato omite `disponible` salvo para esos dos roles.
+- Permisos de SPEC-INV-002 (`inv.traspaso.solicitar`, `.autorizar`, `.recibir`), `inv.existencia.consultar` y el nuevo `inv.existencia.consultar_red_cantidad` (SC-035). Cantidades exactas de otras sucursales (DN-I-07, C): solo con `inv.existencia.consultar_red_cantidad` (Administrador de empresa, Gerente de sucursal, Almacenista; alcance de empresa); sin él, el contrato omite `disponible` y da solo `hayExistencia` (mostrador: «hay / no hay»). La prueba de integración afirma ambos casos (SC-035, DEC-243 punto 2).
 - Todo paso del traspaso en bitácora (usuario, valores, `autorizacionId`); autorización con límite por rol (BR-CORE-004; el límite es pendiente de dato, DN-I-11: sin límite capturado, todo traspaso pide autorización).
 - Empresa y sucursal propias siempre de la sesión; el otro extremo, validado contra CORE. Un usuario de una sucursal no consulta ni recibe un traspaso que no es suyo (404).
 - Los eventos no llevan secretos; los costos solo se muestran con `cat.costo.consultar`.
@@ -133,7 +136,7 @@ Cada evento lleva su `operacion_id`, `version` e identificador global (BR-SYN-00
 
 | Nivel | Casos |
 |---|---|
-| Integración (obligatoria; compleja) | Traspaso completo entre dos sucursales con central simulado; recepción parcial en dos entregas; daño y cierre con ajuste; en tránsito no cuenta como disponible; costo de entrada = costo de envío; idempotencia de cada paso; evento recibido dos veces |
+| Integración (obligatoria; compleja) | Arnés de dos sucursales (SC-035, D-T02): se reutiliza `EscenarioCentral` del carril SYN (N sucursales con base propia y reloj controlado) sin modificarlo; lo que falte se pide al carril S. Traspaso completo entre dos sucursales con central simulado; recepción parcial en dos entregas; daño y cierre con ajuste; en tránsito no cuenta como disponible; costo de entrada = costo de envío; idempotencia de cada paso; evento recibido dos veces |
 | Concurrencia | Dos envíos del mismo traspaso; envío contra una venta que agota el disponible (gana una, la otra 422) |
 | Aislamiento | Otra empresa y otra sucursal responden 404; traspaso entre empresas rechazado |
 | Contrato | Literales propios para cada error y evento (L4); `inv_existencia_red` sin columnas de costo |
@@ -159,7 +162,7 @@ Clasificación: **compleja** (inventario, concurrencia, sincronización, costo).
 
 ## 12. Preguntas abiertas
 
-Dudas de negocio resueltas por DEC-239 con la recomendación de cada una: DN-I-01 solo misma empresa; DN-I-02 solicitud opcional (`solicitudId` nulo); DN-I-03 autorizar no aparta; DN-I-04 el destino registra y el origen autoriza el ajuste; DN-I-05 sin recepción a ciegas; DN-I-07 cantidad por rol; DN-I-09 el flete no suma al costo del destino en V1; DN-I-10 los códigos solo locales «por revisar» no se traspasan hasta que el central los adopte.
+Dudas de negocio resueltas por DEC-239 con la recomendación de cada una: DN-I-01 solo misma empresa; DN-I-02 solicitud opcional (`solicitudId` nulo); DN-I-03 autorizar no aparta; DN-I-04 el destino registra y el origen autoriza el ajuste; DN-I-05 sin recepción a ciegas; DN-I-07 cantidad por rol; DN-I-09 el flete no suma al costo del destino en V1; DN-I-10 los códigos solo locales «por revisar» no se traspasan hasta que el central los adopte (SC-035, D-T07: se valida cuando exista la marca «por revisar» de SPEC-SYN-002; mientras, todo concepto de la empresa se traspasa, sin código especulativo).
 
 **Pendiente de dato (sin valor inventado):** `inv.red.minutos_atraso` (DN-I-06); tiempo entre cada par de sucursales y sucursal más cercana (DN-I-08); límite de autorización por rol (DN-I-11); si hay más de un almacén por sucursal en el cliente de validación (DN-I-12, no cambia esta especificación).
 
@@ -169,7 +172,7 @@ Dudas técnicas (T1 a T5). T2 y T3 se resuelven con las enmiendas propuestas en 
 - **T2.** `sucursalDestinoId` en el cuerpo roza la regla «ninguna ruta acepta `sucursalId`»: es el otro extremo, no el alcance. Enmienda propuesta en SC-032 (excepción documentada a la regla de SPEC-INV-002 §5.1).
 - **T3.** Nombres definitivos de eventos; el flujo de cambios de SYN-002 §8.8 lista «los eventos del origen, para el destino» pero no el regreso destino → origen: **enmienda a SYN-002, propuesta en SC-032**.
 - **T4.** Verificado: `arquitectura-modular.md` ya declara AUT → INV y VEN → INV opcionales por contrato (filas de la matriz de dependencias); `IExistenciaEnRed` amplía el contrato ya declarado. Redacción en SC-032.
-- **T5.** Frecuencia y tamaño del evento `inv.existencia.publicada` (por cambio, por lote o por intervalo); medir con volumen realista.
+- **T5.** Frecuencia y tamaño del evento `inv.existencia.publicada` (por cambio, por lote o por intervalo); medir con volumen realista. **Resuelta en SC-035 (D-T04):** por lote e intervalo, §5.3.
 
 ## 13. Aprobación
 

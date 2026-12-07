@@ -164,6 +164,10 @@ MXN, errores comunes, sin edición ni borrado de lo confirmado).
 Costos solo con `cat.costo.consultar` (requisición sin costos). Bitácora: todo alta, cambio, confirmación,
 autorización, envío, cancelación, cierre y documento del proveedor, con motivo cuando aplica.
 
+**Con COM apagado (SC-035, DEC-243 punto 7):** las lecturas de requisición y de cotización de proveedor
+(`GET` de §5.1 y §5.2) **quedan negadas** (403 `core.modulo.deshabilitado`) y no entran a la lista de
+lectura histórica de DEC-212 (`docs/borradores/rutas-lectura-modulo-apagado.md`).
+
 ## 10. Pruebas
 
 Integración: requisición atendida por dos órdenes; comparación de tres cotizaciones; confirmar bajo y sobre el

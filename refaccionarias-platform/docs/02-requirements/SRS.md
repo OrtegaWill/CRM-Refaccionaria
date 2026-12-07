@@ -96,7 +96,7 @@ Ninguno bloquea el diseño: todos están parametrizados o aislados en su módulo
 | C-06 Taller en el MVP | Dos entregas con un diseño; el taller es E2 y sus necesidades sobre inventario y ventas (FR-INV-006, FR-INV-019, FR-VEN-014, FR-VEN-015) entran en el modelo desde E1 | Supuesto DEC-036 |
 | C-32 Calendario | El expediente no fija fechas; el roadmap ordena por dependencia | Abierto: requiere acuerdo con el cliente |
 | C-01 Laravel | Un solo stack | DEC-037 |
-| C-05 Modo emergencia | Fuera del producto comprometido (FR-SYN-014) | DEC-038 |
+| C-05 Modo emergencia | Entra a V2 (FR-SYN-014) con ADR-015 aceptado; solo servidor de sucursal caído con internet; el nivel 2 sigue sin construirse | DEC-038, DEC-093, DEC-243 (SC-036) |
 | C-22 Salida de inventario en taller | Reserva al autorizar, salida al entregar al técnico, sin movimiento al cobrar | DEC-050 |
 | C-17 Enrolamiento dependiente del central | Enrolamiento en el servidor de la sucursal (FR-SYN-002) | Propuesto |
 | C-08 Estados de traspaso | Una sola lista en FR-INV-013 | Propuesto |

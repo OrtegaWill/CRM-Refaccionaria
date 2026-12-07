@@ -1121,3 +1121,10 @@ Reglas y criterios que deben conservarse al retomar:
 | Cómo levantar el servidor | `refaccionarias-platform/src/backend/LEEME.md` |
 | Cómo levantar la aplicación web | `refaccionarias-platform/src/frontend/LEEME.md` |
 | Plantillas | `docs/iteraciones/PLANTILLA-IT.md`, `docs/aceptacion/PLANTILLA-ACEPTACION-FASE.md`, `EXP/10-sdd/plantillas.md` |
+
+## 2026-12-06 21:10 — estado
+- Integrados hoy: PR 243-251 (V1-b F1, F2, C2, C3, PF1, PC1; taller OC-07/08; CI). En CI: 252 (IT-406 SYN-01, roja en core a-c por 114 vs 110 permisos; programador corrige) y 253 (IT-410, pantallas de taller). Orden de Ortega: PR 252 y 253 terminan sin plazo; no dejar más de 10 min sin agentes activos.
+- Sin PR aún (ramas locales): IT-407 F3, IT-408 C4, IT-409 PC2 (en revisión), IT-411 SYN-02 (sobre IT-406), IT-412 TR1. Planes V1-c y V1-d integrados (docs/propuestas/v1c y v1d). Cola: AV1, CR1, IN1, PF2, SYN-03.
+- Delegación DEC-240 venció 20:00; sigue DEC-237. Pendientes de Ortega: V2/ADR-015, punto 5 del plan, DN-I-07, aviso crítico, monto ponderado, fiscal real.
+
+- 2026-12-06 22:00: DEC-243 punto 13 (más memoria del servidor de pruebas) NO es posible por ahora (Ortega). Límite fijo de 8 GB: tope de 4 programadores de servidor; pausar uno si la carga pasa de 12 o MySQL de pruebas se acerca a 3 GB.

@@ -106,6 +106,8 @@ export interface RecepcionGuardada {
   readonly listaId: string | null;
   readonly respuestas: readonly RespuestaGuardada[];
   readonly pertenencias: readonly PertenenciaGuardada[];
+  readonly recibidaEn?: string;
+  readonly aceptacionArchivoId?: string | null;
   readonly aceptacionNombre: string | null;
   readonly aceptacionMomento: string | null;
   readonly sinAceptacionMotivo: string | null;
@@ -126,7 +128,11 @@ export interface OrdenDetalle {
     readonly descripcion: string | null;
     readonly placa: string | null;
     readonly numeroSerie: string | null;
+    readonly tipoUnidadId?: string;
+    readonly vehiculo?: string | null;
   };
+  readonly asesor?: { readonly id: string; readonly nombre: string } | null;
+  readonly complementarioPendiente?: boolean;
   readonly motivoIngreso: string;
   readonly sintomas: string | null;
   readonly fechaPrometida: string | null;
@@ -143,7 +149,7 @@ export interface EntradaDeBitacora {
   readonly accion: string;
   readonly estadoAnterior: string | null;
   readonly estadoNuevo: string | null;
-  readonly usuario: string;
+  readonly usuario: string | null;
   readonly nota: string | null;
 }
 
@@ -165,6 +171,9 @@ export interface BorradorDeRecepcion {
 
 export interface PuntoDeLista {
   readonly id?: string;
+  /** Lo trae el servidor; un punto quitado de la lista sigue en ella como inactivo (`activo: false`). */
+  readonly numero?: number;
+  readonly activo?: boolean;
   readonly texto: string;
   readonly tipoRespuesta: TipoRespuesta;
   readonly obligatorio: boolean;
@@ -187,7 +196,7 @@ export interface DatosDeLista {
   readonly version?: number;
 }
 
-/** Forma supuesta (la especificación no la fija): `{ campos: [ { campo, obligatorio } ] }` por tipo de unidad. */
+/** `GET/PUT /tal/campos-recepcion/{tipoUnidadId}`: el servidor devuelve siempre los seis campos (IT-410). */
 export interface CamposDeRecepcion {
   readonly tipoUnidadId: string;
   readonly campos: readonly { readonly campo: CampoDeRecepcion; readonly obligatorio: boolean }[];

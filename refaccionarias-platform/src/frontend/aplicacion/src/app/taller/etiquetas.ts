@@ -25,6 +25,7 @@ export const tonoDeEstado = (e: string): TonoInsignia =>
 const ACCIONES: Readonly<Record<string, string>> = {
   editarRecepcion: 'Editar la recepción',
   aceptar: 'Registrar la aceptación',
+  asignar: 'Asignar',
   cancelar: 'Cancelar la orden',
   crearPresupuesto: 'Crear presupuesto',
 };
