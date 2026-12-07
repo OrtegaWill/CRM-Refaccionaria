@@ -2,9 +2,9 @@ using System.Globalization;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Finanzas.Dominio;
 using Plataforma.Terceros.Contratos;
-using Plataforma.Finanzas.Contratos;
 
 namespace Plataforma.Finanzas.Aplicacion;
 
