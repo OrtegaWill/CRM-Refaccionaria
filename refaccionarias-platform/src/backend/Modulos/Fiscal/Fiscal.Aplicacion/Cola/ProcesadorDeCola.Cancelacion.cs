@@ -200,7 +200,8 @@ public sealed partial class ProcesadorDeCola
                 return;
 
             case ResultadoDeCancelacion.NoDisponible n:
-                await EsperarCancelacionAsync(e, falla, "noDisponible", n.Motivo, duracion, referencia, ahora, ct);
+                // 429 con Retry-After: no se intenta antes de ese plazo (SPEC-FIS-002 §6.7; mutación 12).
+                await EsperarCancelacionAsync(e, falla, "noDisponible", n.Motivo, duracion, referencia, ahora, ct, n.ReintentarDespues);
                 return;
 
             case ResultadoDeCancelacion.CuentaDetenida d:
@@ -291,10 +292,11 @@ public sealed partial class ProcesadorDeCola
         await EventoDeCancelacionAsync(e.EmpresaId, e.SucursalId, e.ComprobanteId, EventosFiscales.CancelacionRechazada, ahora, ct);
     }
 
-    private async Task EsperarCancelacionAsync(Entrada e, string? fallaPrevia, string falla, string motivo, int duracion, ReferenciaDeEnvio referencia, DateTimeOffset ahora, CancellationToken ct)
+    private async Task EsperarCancelacionAsync(
+        Entrada e, string? fallaPrevia, string falla, string motivo, int duracion, ReferenciaDeEnvio referencia, DateTimeOffset ahora, CancellationToken ct, TimeSpan? reintentarDespues = null)
     {
         var intentos = Convert.ToInt32(await sql.EscalarAsync("SELECT intentos FROM fis_cola WHERE id = @id", ct, ("@id", e.Id)), CultureInfo.InvariantCulture);
-        var espera = EsperasDeLaCola.Siguiente(intentos, (Random.Shared.NextDouble() * 2) - 1);
+        var espera = EsperasDeLaCola.Siguiente(intentos, (Random.Shared.NextDouble() * 2) - 1, reintentarDespues);
 
         // Si ya estaba en proceso, lo sigue estando: una consulta fallida no vuelve a pedir la cancelación.
         var queda = string.Equals(fallaPrevia, EnProceso, StringComparison.Ordinal) ? EnProceso : falla;

@@ -18,6 +18,13 @@ public static class EsperasDeLaCola
         var baseDeEspera = Tabla[Math.Clamp(fallos, 1, Tabla.Length) - 1];
         return TimeSpan.FromMilliseconds(baseDeEspera.TotalMilliseconds * (1 + (0.2 * Math.Clamp(azar, -1, 1))));
     }
+
+    /// <summary>Lo mismo, sin adelantarse al <c>Retry-After</c> del proveedor (SPEC-FIS-002 §6.3 y §6.9; mutación 12).</summary>
+    public static TimeSpan Siguiente(int fallos, double azar, TimeSpan? reintentarDespues)
+    {
+        var espera = Siguiente(fallos, azar);
+        return reintentarDespues is { } minimo && minimo > espera ? minimo : espera;
+    }
 }
 
 /// <summary>Lo que se sacó del XML recibido del proveedor.</summary>

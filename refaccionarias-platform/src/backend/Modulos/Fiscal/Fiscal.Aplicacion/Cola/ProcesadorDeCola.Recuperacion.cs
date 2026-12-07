@@ -16,9 +16,11 @@ public sealed partial class ProcesadorDeCola
 {
     private async Task<Envio?> EnvioAsync(Entrada e, CancellationToken ct) =>
         Utiles.Primero(await sql.ListarAsync(
-            "SELECT c.proveedor, c.ambiente, x.contenido, x.sha256, c.fecha, c.zona_horaria FROM fis_comprobante c JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo = 'sellado' " +
+            "SELECT c.proveedor, c.ambiente, x.contenido, x.sha256, c.fecha, c.zona_horaria, c.armado_numero, c.proveedor_documento_id FROM fis_comprobante c " +
+            "JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo = 'sellado' " +
             "WHERE c.id = @c AND c.empresa_id = @e AND c.sucursal_id = @s ORDER BY x.numero DESC LIMIT 1",
-            l => new Envio(l.GetString(0), l.GetString(1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetDateTime(4), l.GetString(5)), ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
+            l => new Envio(l.GetString(0), l.GetString(1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetDateTime(4), l.GetString(5), l.GetInt32(6), l.IsDBNull(7) ? null : l.GetString(7)),
+            ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
 
     private static T? PrimeraFila<T>(IReadOnlyList<T> filas) where T : struct => filas.Count > 0 ? filas[0] : null;
 
@@ -146,7 +148,16 @@ public sealed partial class ProcesadorDeCola
                 return;
         }
 
-        // 2. No aparece: antes de las 70 horas se reenvían los mismos bytes al mismo proveedor (si ya estaba, contesta «ya timbrado»).
+        // 2. Con id del proveedor no hay reenvío sino consulta del recurso (SPEC-FIS-002 §6.2.1 paso 2), a cualquier hora y con espera creciente (202 que tarda, needsReconciliation).
+        if (envio.ProveedorDocumentoId is not null)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @p, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'porConfirmar'",
+                ct, ("@p", ahora + EsperasDeLaCola.Siguiente(Math.Max(intentos, 1), (Random.Shared.NextDouble() * 2) - 1)), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+            return;
+        }
+
+        // 3. No aparece: antes de las 70 horas se reenvían los mismos bytes al mismo proveedor (si ya estaba, contesta «ya timbrado»).
         if (!ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora))
         {
             _ = await sql.EjecutarAsync(
@@ -155,7 +166,7 @@ public sealed partial class ProcesadorDeCola
             return;
         }
 
-        // 3. Vencido: se vuelve a armar solo si consta que no se timbró.
+        // 4. Vencido: se vuelve a armar solo si consta que no se timbró.
         if (await ConstaQueNoSeEnvioAsync(e, envio.Sha256, ct) || ReglasDeRecuperacion.ConstaPorBusqueda(veces))
         {
             _ = await RearmarAsync(e, "vencido", ahora, ct);
@@ -171,21 +182,28 @@ public sealed partial class ProcesadorDeCola
             return;
         }
 
-        // 4. Sin prueba: atención para este comprobante; la cola sigue.
+        // 5. Sin prueba: atención para este comprobante; la cola sigue.
         _ = await AporConfirmarAsync(e, "sinPrueba", "Pasaron 70 horas y no consta que no se timbró: el proveedor no busca por referencia y hubo un envío incierto.", ahora, cambiaComprobante: true, atencion: true, ct);
     }
 
     /// <summary>Todos los envíos del XML vigente terminaron sin salir (o no hubo envíos).</summary>
     private async Task<bool> ConstaQueNoSeEnvioAsync(Entrada e, byte[] sha, CancellationToken ct)
     {
+        var c = await ConteoDeEnviosAsync(e, sha, ct);
+
+        // Cada envío deja dos renglones (la toma y su resultado). Si hay resultados de otra clase o un envío sin resultado, no consta.
+        return ReglasDeRecuperacion.ConstaQueNoSeEnvio(c.Tomas, c.SinSalir) && c.Total == c.Tomas + c.SinSalir;
+    }
+
+    /// <summary>Renglones <c>enviar</c> de la bitácora con esa huella: todos, los que prueban que no salió y las tomas.</summary>
+    private async Task<(long Total, long SinSalir, long Tomas)> ConteoDeEnviosAsync(Entrada e, byte[] sha, CancellationToken ct)
+    {
         var cuenta = PrimeraFila(await sql.ListarAsync(
             "SELECT COUNT(*), COALESCE(SUM(resultado IN (@n1, @n2)), 0), COALESCE(SUM(resultado = 'enviando'), 0) FROM fis_bitacora " +
             "WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'enviar' AND xml_sha256 = @sha",
-            l => (Total: l.GetInt64(0), SinSalir: Convert.ToInt64(l.GetValue(1), System.Globalization.CultureInfo.InvariantCulture), Envios: Convert.ToInt64(l.GetValue(2), System.Globalization.CultureInfo.InvariantCulture)),
+            l => (Total: l.GetInt64(0), SinSalir: Convert.ToInt64(l.GetValue(1), System.Globalization.CultureInfo.InvariantCulture), Tomas: Convert.ToInt64(l.GetValue(2), System.Globalization.CultureInfo.InvariantCulture)),
             ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId), ("@sha", sha), ("@n1", ReglasDeRecuperacion.SinSalir[0]), ("@n2", ReglasDeRecuperacion.SinSalir[1])));
-
-        // Cada envío deja dos renglones (la toma y su resultado). Si hay resultados de otra clase o un envío sin resultado, no consta.
-        return cuenta is { } c && ReglasDeRecuperacion.ConstaQueNoSeEnvio(c.Envios, c.SinSalir) && c.Total == c.Envios + c.SinSalir;
+        return cuenta ?? (0, 0, 0);
     }
 
     private async Task<Resultado> AporConfirmarAsync(Entrada e, string falla, string motivo, DateTimeOffset ahora, bool cambiaComprobante, bool atencion, CancellationToken ct)
@@ -259,10 +277,11 @@ public sealed partial class ProcesadorDeCola
         _ = await XmlAsync(e, "sellado", a.Numero + 1, bytes, sha, ahora, ct);
         _ = await sql.EjecutarAsync(
             "UPDATE fis_comprobante SET estado = 'pendiente', fecha = @f, armado_numero = armado_numero + 1, certificado_id = @cert, certificado_numero = @num, requiere_atencion = 0, " +
-            "atencion_motivo = NULL, actualizado_en = @ahora, version = version + 1 WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            "atencion_motivo = NULL, proveedor_documento_id = NULL, actualizado_en = @ahora, version = version + 1 WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
             ct, ("@f", fecha), ("@cert", cert.Id), ("@num", cert.Numero), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         _ = await sql.EjecutarAsync(
-            "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @ahora, no_existe_veces = 0, no_existe_desde = NULL, ultima_falla = @m, actualizado_en = @ahora, version = version + 1 " +
+            "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @ahora, no_existe_veces = 0, no_existe_desde = NULL, clave_primer_envio_en = NULL, ultima_falla = @m, " +
+            "actualizado_en = @ahora, version = version + 1 " +
             "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado IN ('pendiente', 'enviando', 'porConfirmar')",
             ct, ("@m", motivo), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         await BitacoraAsync(e, "rearmar", motivo, null, null, null, ReferenciaDeEnvio.De(e.ComprobanteId), sha, ahora, ct);

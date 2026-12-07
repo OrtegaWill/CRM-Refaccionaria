@@ -93,8 +93,9 @@ public sealed partial class ProcesadorDeCola(
             return VueltaDeCola.Detener;
         }
 
-        // A las 70 horas los mismos bytes ya no sirven: se vuelve a armar solo si consta que no se timbró; si no, pasa a por confirmar para buscarlo (punto 8, paso 3).
-        if (ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora))
+        // A las 70 horas los mismos bytes ya no sirven: se vuelve a armar solo si consta que no se timbró; si no, pasa a por confirmar para buscarlo (punto 8, paso 3). Con id del proveedor no
+        // aplica: el adaptador solo consulta el recurso, nunca hace POST (SPEC-FIS-002 §6.2.1 paso 2).
+        if (envio.ProveedorDocumentoId is null && ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora))
         {
             if (!await ConstaQueNoSeEnvioAsync(cabeza, envio.Sha256, cancelacion))
             {
@@ -117,15 +118,29 @@ public sealed partial class ProcesadorDeCola(
 
         // 1. Tomar: primero consta que se va a enviar (mutación 2).
         var referencia = ReferenciaDeEnvio.De(cabeza.ComprobanteId);
-        var tomada = await operacion.EjecutarAsync(ct => TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct), cancelacion);
+        DateTimeOffset? primerEnvio = null;
+        var tomada = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var r = await TomarAsync(cabeza, referencia, envio.Sha256, ahora, ct);
+                primerEnvio = r.PrimerEnvio;
+                return r.Resultado;
+            },
+            cancelacion);
         if (!tomada.EsCorrecto)
         {
             return VueltaDeCola.Siguiente;
         }
 
-        // 2. Enviar, sin transacción ni bloqueos.
+        // 2. Enviar, sin transacción ni bloqueos. La clave es la referencia y el armado; el id del proveedor y la hora del primer envío van como datos opacos (SPEC-FIS-002 §6.2, T-H5).
+        var solicitud = SolicitudDeTimbrado.Crear(referencia, envio.Xml, envio.Ambiente) with
+        {
+            ArmadoNumero = envio.ArmadoNumero,
+            ProveedorDocumentoId = envio.ProveedorDocumentoId,
+            ClavePrimerEnvioEn = primerEnvio,
+        };
         var reloj0 = Stopwatch.StartNew();
-        var resultado = await new ProveedorProtegido(adaptador, TiempoMaximo).TimbrarAsync(SolicitudDeTimbrado.Crear(referencia, envio.Xml, envio.Ambiente), cancelacion);
+        var resultado = await new ProveedorProtegido(adaptador, TiempoMaximo).TimbrarAsync(solicitud, cancelacion);
         var duracion = (int)Math.Min(reloj0.ElapsedMilliseconds, int.MaxValue);
 
         // 3. Anotar.
@@ -134,31 +149,45 @@ public sealed partial class ProcesadorDeCola(
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
-                vuelta = await AnotarAsync(cabeza, referencia, envio, resultado, duracion, despues, ct);
+                vuelta = await AnotarAsync(cabeza, referencia, envio, adaptador.Capacidades, resultado, duracion, despues, ct);
                 return Resultado.Correcto();
             },
             cancelacion);
         return vuelta;
     }
 
-    private async Task<Resultado> TomarAsync(Entrada e, ReferenciaDeEnvio referencia, byte[] sha, DateTimeOffset ahora, CancellationToken ct)
+    /// <summary>Deja constancia del envío y, si es el primero con la clave vigente, su hora (<c>clave_primer_envio_en</c>, SPEC-FIS-002 §6.2.1). Devuelve la que había antes.</summary>
+    private async Task<(Resultado Resultado, DateTimeOffset? PrimerEnvio)> TomarAsync(Entrada e, ReferenciaDeEnvio referencia, byte[] sha, DateTimeOffset ahora, CancellationToken ct)
     {
+        var previo = Utiles.Primero(await sql.ListarAsync(
+            "SELECT clave_primer_envio_en FROM fis_cola WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'pendiente' FOR UPDATE",
+            l => new PrimerEnvio(l.IsDBNull(0) ? null : Utiles.Fecha(l, 0)), ct, ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
+        if (previo is null)
+        {
+            return (Resultado.Fallo(new ErrorRegla("fis.cola.ya_tomada", "Otro proceso ya tomó la entrada.")), null);
+        }
+
         var filas = await sql.EjecutarAsync(
-            "UPDATE fis_cola SET estado = 'enviando', enviado_en = @ahora, intentos = intentos + 1, no_existe_veces = 0, no_existe_desde = NULL, actualizado_en = @ahora, version = version + 1 " +
+            "UPDATE fis_cola SET estado = 'enviando', enviado_en = @ahora, intentos = intentos + 1, no_existe_veces = 0, no_existe_desde = NULL, " +
+            "clave_primer_envio_en = COALESCE(clave_primer_envio_en, @ahora), actualizado_en = @ahora, version = version + 1 " +
             "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'pendiente'",
             ct, ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         if (filas == 0)
         {
-            return Resultado.Fallo(new ErrorRegla("fis.cola.ya_tomada", "Otro proceso ya tomó la entrada."));
+            return (Resultado.Fallo(new ErrorRegla("fis.cola.ya_tomada", "Otro proceso ya tomó la entrada.")), null);
         }
 
         await BitacoraAsync(e, "enviar", "enviando", null, null, null, referencia, sha, ahora, ct);
-        return Resultado.Correcto();
+        return (Resultado.Correcto(), previo.En);
     }
 
-    private async Task<VueltaDeCola> AnotarAsync(Entrada e, ReferenciaDeEnvio referencia, Envio envio, ResultadoDeTimbrado resultado, int duracion, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<VueltaDeCola> AnotarAsync(
+        Entrada e, ReferenciaDeEnvio referencia, Envio envio, CapacidadesDeProveedor capacidades, ResultadoDeTimbrado resultado, int duracion, DateTimeOffset ahora, CancellationToken ct)
     {
         await BloquearComprobanteAsync(e, ct);
+
+        // El id del proveedor se guarda en cuanto llega, en la misma transacción que el resultado (SPEC-FIS-002 §6.2.1 paso 1).
+        await GuardarIdDelProveedorAsync(e, resultado.ProveedorDocumentoId, ahora, ct);
         switch (resultado)
         {
             case ResultadoDeTimbrado.Timbrado t:
@@ -180,19 +209,31 @@ public sealed partial class ProcesadorDeCola(
                 return VueltaDeCola.Detener;
 
             case ResultadoDeTimbrado.Rechazado r when r.Categoria == CategoriaDeRechazo.Fecha:
-                // Consta que no se timbró: se vuelve a fechar una sola vez. Gastada esa vez rige la regla general (punto 8): rechazado y libera el documento, que queda para
-                // facturarse de nuevo o para la global (punto 12).
-                if (await sql.ContarAsync(
-                        "SELECT COUNT(*) FROM fis_bitacora WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'rearmar' AND resultado = 'rechazoFecha'",
-                        ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)) == 0)
+                // D-07 (SPEC-FIS-002 §6.8): se vuelve a fechar una sola vez y solo si no hubo un envío incierto; gastada esa vez, libera el documento solo si el proveedor declara
+                // definitivos sus rechazos. Si no, atención: la venta sigue amparada y se resuelve con POST /comprobantes/{id}/resolver.
+                var yaSeVolvioAFechar = await sql.ContarAsync(
+                    "SELECT COUNT(*) FROM fis_bitacora WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'rearmar' AND resultado = 'rechazoFecha'",
+                    ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)) > 0;
+                var envios = await ConteoDeEnviosAsync(e, envio.Sha256, ct);
+                switch (ReglasDeRecuperacion.TrasRechazoPorFecha(yaSeVolvioAFechar, capacidades.RechazoDefinitivo, ReglasDeRecuperacion.HuboEnvioIncierto(envios.Tomas, envios.SinSalir, envios.Total)))
                 {
-                    await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, envio.Sha256, ahora, ct);
-                    _ = await RearmarAsync(e, "rechazoFecha", ahora, ct);
-                    return VueltaDeCola.Siguiente;
-                }
+                    case DecisionTrasRechazoPorFecha.VolverAFechar:
+                        await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, envio.Sha256, ahora, ct);
+                        _ = await RearmarAsync(e, "rechazoFecha", ahora, ct);
+                        return VueltaDeCola.Siguiente;
 
-                await RechazarAsync(e, r, referencia, duracion, ahora, ct);
-                return VueltaDeCola.Siguiente;
+                    case DecisionTrasRechazoPorFecha.RechazarYLiberar:
+                        await RechazarAsync(e, r, referencia, duracion, ahora, ct);
+                        return VueltaDeCola.Siguiente;
+
+                    case DecisionTrasRechazoPorFecha.AtencionPorEnvioIncierto:
+                        await RechazoConAtencionAsync(e, r, ReglasDeRecuperacion.MotivoFechaTrasEnvioIncierto, referencia, envio.Sha256, duracion, ahora, ct);
+                        return VueltaDeCola.Siguiente;
+
+                    default:
+                        await RechazoConAtencionAsync(e, r, ReglasDeRecuperacion.MotivoFechaSinRechazoDefinitivo, referencia, envio.Sha256, duracion, ahora, ct);
+                        return VueltaDeCola.Siguiente;
+                }
 
             case ResultadoDeTimbrado.Rechazado r:
                 await RechazarAsync(e, r, referencia, duracion, ahora, ct);
@@ -203,7 +244,8 @@ public sealed partial class ProcesadorDeCola(
                 return VueltaDeCola.Detener;
 
             case ResultadoDeTimbrado.NoDisponible n:
-                await EsperarAsync(e, "noDisponible", n.Motivo, referencia, envio.Sha256, duracion, ahora, ct);
+                // 429 con Retry-After: no se intenta antes de ese plazo (SPEC-FIS-002 §6.3; mutación 12).
+                await EsperarAsync(e, "noDisponible", n.Motivo, referencia, envio.Sha256, duracion, ahora, ct, n.ReintentarDespues);
                 return VueltaDeCola.Detener;
 
             case ResultadoDeTimbrado.CuentaDetenida d:
@@ -214,8 +256,10 @@ public sealed partial class ProcesadorDeCola(
 
             default:
                 // NoSeSabe y todo lo que no se reconoce: por confirmar, nunca como no enviado (mutación 3).
+                // Con atención (clave vencida sin confirmar, posible duplicado, reuso de clave): no se reintenta solo (SPEC-FIS-002 §6.2.1 y §6.3).
                 var motivo = resultado is ResultadoDeTimbrado.NoSeSabe s ? s.Motivo : "Respuesta no reconocida.";
-                await PorConfirmarAsync(e, "noSeSabe", motivo, referencia, envio.Sha256, duracion, ahora, atencion: null, ct);
+                var atencion = resultado is ResultadoDeTimbrado.NoSeSabe { RequiereAtencion: true } ? motivo : null;
+                await PorConfirmarAsync(e, "noSeSabe", motivo, referencia, envio.Sha256, duracion, ahora, atencion, ct);
                 return VueltaDeCola.Siguiente;
         }
     }
@@ -288,12 +332,46 @@ public sealed partial class ProcesadorDeCola(
         await EventoAsync(e, EventosFiscales.Rechazado, "rechazado", null, ahora, ct);
     }
 
-    private async Task EsperarAsync(Entrada e, string falla, string motivo, ReferenciaDeEnvio referencia, byte[]? sha, int duracion, DateTimeOffset ahora, CancellationToken ct)
+    private async Task EsperarAsync(
+        Entrada e, string falla, string motivo, ReferenciaDeEnvio referencia, byte[]? sha, int duracion, DateTimeOffset ahora, CancellationToken ct, TimeSpan? reintentarDespues = null)
     {
         var intentos = Convert.ToInt32(await sql.EscalarAsync("SELECT intentos FROM fis_cola WHERE id = @id", ct, ("@id", e.Id)), System.Globalization.CultureInfo.InvariantCulture);
-        var espera = EsperasDeLaCola.Siguiente(intentos, (Random.Shared.NextDouble() * 2) - 1);
-        await ColaAsync(e, "pendiente", falla, ahora + espera, ahora, ct);
+        var espera = EsperasDeLaCola.Siguiente(intentos, (Random.Shared.NextDouble() * 2) - 1, reintentarDespues);
+
+        // En la bitácora cuenta como «no disponible» (consta que no salió); en la cola se anota aparte para que otra petición lograda no la adelante.
+        await ColaAsync(e, "pendiente", reintentarDespues is null ? falla : FallaConPlazoDelProveedor, ahora + espera, ahora, ct);
         await BitacoraAsync(e, "enviar", falla, null, Recortar(motivo, 500), duracion, referencia, sha, ahora, ct);
+    }
+
+    /// <summary><c>fis_cola.ultima_falla</c> de un <c>NoDisponible</c> con <c>Retry-After</c>.</summary>
+    internal const string FallaConPlazoDelProveedor = "limiteDePeticiones";
+
+    private async Task GuardarIdDelProveedorAsync(Entrada e, string? proveedorDocumentoId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        // El largo real del id es pendiente de dato (SPEC-FIS-002 §4): uno que no cabe no se recorta; sin id, el adaptador sigue con la clave o la búsqueda.
+        if (string.IsNullOrEmpty(proveedorDocumentoId) || proveedorDocumentoId.Length > LargoDelIdDelProveedor)
+        {
+            return;
+        }
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE fis_comprobante SET proveedor_documento_id = @pid, actualizado_en = @ahora WHERE id = @c AND empresa_id = @e AND sucursal_id = @s " +
+            "AND (proveedor_documento_id IS NULL OR proveedor_documento_id <> @pid)",
+            ct, ("@pid", proveedorDocumentoId), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+    }
+
+    /// <summary>Largo de <c>fis_comprobante.proveedor_documento_id</c> (<c>fis/0007</c>).</summary>
+    internal const int LargoDelIdDelProveedor = 64;
+
+    /// <summary>Rechazo por fecha que no libera (D-07): queda en la bitácora como rechazo y el comprobante por confirmar con atención; no se reintenta solo.</summary>
+    private async Task RechazoConAtencionAsync(Entrada e, ResultadoDeTimbrado.Rechazado r, string atencion, ReferenciaDeEnvio referencia, byte[] sha, int duracion, DateTimeOffset ahora, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "UPDATE fis_comprobante SET estado = 'porConfirmar', requiere_atencion = 1, atencion_motivo = @a, actualizado_en = @ahora, version = version + 1 " +
+            "WHERE id = @c AND empresa_id = @e AND sucursal_id = @s AND estado IN ('pendiente', 'porConfirmar')",
+            ct, ("@a", Recortar(atencion, 300)), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+        await ColaAsync(e, "porConfirmar", "rechazoFecha", null, ahora, ct);
+        await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, sha, ahora, ct);
     }
 
     private async Task PorConfirmarAsync(Entrada e, string resultado, string motivo, ReferenciaDeEnvio referencia, byte[]? sha, int duracion, DateTimeOffset ahora, string? atencion, CancellationToken ct)
@@ -370,5 +448,7 @@ public sealed partial class ProcesadorDeCola(
 
     private sealed record Entrada(Guid Id, Guid EmpresaId, Guid SucursalId, Guid ComprobanteId);
 
-    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona);
+    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId);
+
+    private sealed record PrimerEnvio(DateTimeOffset? En);
 }
