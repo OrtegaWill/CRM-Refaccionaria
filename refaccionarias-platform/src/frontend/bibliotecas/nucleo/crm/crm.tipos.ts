@@ -284,6 +284,29 @@ export interface ConsultaDeOportunidades extends Paginacion {
   readonly terceroId?: string;
 }
 
+/** Cuerpo de `POST /oportunidades` (`PeticionDeOportunidad`). Opcionales sin valor no se mandan. */
+export interface DatosDeOportunidad {
+  readonly terceroId: string;
+  readonly titulo: string;
+  readonly montoEstimado: number;
+  /** Tres letras mayúsculas. */
+  readonly moneda: string;
+  /** `AAAA-MM-DD`; no puede ser anterior a hoy. */
+  readonly fechaEsperada?: string;
+  /** 0 a 100. */
+  readonly probabilidad?: number;
+}
+
+/** Cuerpo de `PUT /oportunidades/{id}`: lo ausente no cambia; `null` solo vacía la fecha esperada. */
+export interface CambioDeOportunidad {
+  readonly titulo?: string;
+  readonly montoEstimado?: number;
+  readonly moneda?: string;
+  readonly fechaEsperada?: string | null;
+  readonly probabilidad?: number;
+  readonly version: number;
+}
+
 /** Cuerpo de `POST /oportunidades/{id}/avanzar`. */
 export interface AvanceDeOportunidad {
   readonly etapaId: string;

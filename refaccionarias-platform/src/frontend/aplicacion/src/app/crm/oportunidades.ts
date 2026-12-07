@@ -28,7 +28,9 @@ import {
   dinero,
   type DatosDeOportunidadFicha,
 } from './oportunidad-ficha';
-import { puedeLeerEmbudo } from './permisos';
+import { OportunidadNueva } from './oportunidad-nueva';
+import { PERMISOS_CRM, puedeLeerEmbudo } from './permisos';
+import { tienePermiso } from '@nucleo/sesion/permisos';
 
 export const TAMANO_DE_OPORTUNIDADES = 50;
 type Filtro = EstadoDeOportunidad | 'todas';
@@ -45,6 +47,11 @@ type Filtro = EstadoDeOportunidad | 'todas';
     <section class="pagina" aria-labelledby="titulo-oportunidades">
       <header class="encabezado">
         <h2 id="titulo-oportunidades">Oportunidades</h2>
+        @if (puedeEscribir()) {
+          <button uiBoton type="button" variante="primario" data-nueva (click)="nueva()">
+            Nueva oportunidad
+          </button>
+        }
       </header>
 
       @if (sinPermiso()) {
@@ -110,6 +117,9 @@ export class Oportunidades {
   protected readonly estadoDe = (e: EstadoDeOportunidad) => ESTADO_DE_OPORTUNIDAD[e];
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !puedeLeerEmbudo(this.sesion.permisos()),
+  );
+  protected readonly puedeEscribir = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_CRM.administrarOportunidades),
   );
   protected readonly puedeVer = computed(
     () => this.sesion.permisosListos() && puedeLeerEmbudo(this.sesion.permisos()),
@@ -193,6 +203,15 @@ export class Oportunidades {
     if (pagina < 1 || pagina === this.pagina()) return;
     this.pagina.set(pagina);
     void this.cargar();
+  }
+
+  protected async nueva(): Promise<void> {
+    const ref = this.superposicion.abrirPanel<Oportunidad | 'sin-confirmar', object>(
+      OportunidadNueva,
+      { titulo: 'Nueva oportunidad', datos: {} },
+    );
+    // Creada (o sin saber si se guardó): se vuelve a pedir lo que el servidor dice ahora.
+    if (await firstValueFrom(ref.cerrado)) this.recargar();
   }
 
   protected async abrir(o: Oportunidad): Promise<void> {

@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   CrmServicio,
+  type CambioDeOportunidad,
   type ErrorDeApi,
   type Etapa,
   type MotivoDeCrm,
@@ -23,7 +24,9 @@ import {
 import { Selector } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { aDecimal, soloCambios } from '../ter-cat/comun';
 import { fechaCorta } from './etiquetas';
+import { esFechaReal } from './fechas';
 import { PERMISOS_CRM } from './permisos';
 
 export interface DatosDeOportunidadFicha {
@@ -32,10 +35,15 @@ export interface DatosDeOportunidadFicha {
   readonly oportunidad?: Oportunidad;
 }
 
-type Modo = 'ver' | 'avanzar' | 'perder';
+type Modo = 'ver' | 'avanzar' | 'perder' | 'corregir' | 'ganar-con-cotizacion';
+
+/** Tipo de documento relacionado de una cotización de Ventas (`CotizacionDeOrigen.TipoDeOrigen`). */
+export const TIPO_COTIZACION = 'ven.cotizacion';
+const ES_GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 type Cuerpo =
   | { modo: 'avanzar'; etapaId: string; probabilidad?: number }
-  | { modo: 'ganar' }
+  | { modo: 'ganar'; cotizacionId?: string }
+  | { modo: 'corregir'; cambio: Omit<CambioDeOportunidad, 'version'> }
   | { modo: 'perder'; motivoId: string };
 
 export const ESTADO_DE_OPORTUNIDAD = {
@@ -145,6 +153,15 @@ export const dinero = (monto: number, moneda: string): string =>
               <button
                 uiBoton
                 type="button"
+                data-corregir
+                [disabled]="bloqueado()"
+                (click)="entrar('corregir')"
+              >
+                Corregir
+              </button>
+              <button
+                uiBoton
+                type="button"
                 data-perder
                 [disabled]="bloqueado()"
                 (click)="entrar('perder')"
@@ -160,6 +177,15 @@ export const dinero = (monto: number, moneda: string): string =>
                 (click)="ganar()"
               >
                 Ganar
+              </button>
+              <button
+                uiBoton
+                type="button"
+                data-ganar-con-cotizacion
+                [disabled]="bloqueado()"
+                (click)="entrar('ganar-con-cotizacion')"
+              >
+                Ganar con cotización
               </button>
             </div>
           }
@@ -179,6 +205,47 @@ export const dinero = (monto: number, moneda: string): string =>
                 [error]="errorProbabilidad()"
                 [deshabilitado]="bloqueado()"
               />
+            } @else if (modo() === 'corregir') {
+              @if (errorCampo(); as sin) {
+                <ui-aviso tono="advertencia" data-sin-cambios>{{ sin }}</ui-aviso>
+              }
+              <ui-campo
+                etiqueta="Título"
+                [(valor)]="titulo"
+                [error]="errores().titulo ?? null"
+                [deshabilitado]="bloqueado()"
+              />
+              <ui-campo
+                etiqueta="Monto estimado"
+                [(valor)]="monto"
+                [error]="errores().monto ?? null"
+                [deshabilitado]="bloqueado()"
+              />
+              <ui-campo
+                etiqueta="Moneda (tres letras)"
+                [(valor)]="moneda"
+                [error]="errores().moneda ?? null"
+                [deshabilitado]="bloqueado()"
+              />
+              <ui-campo
+                etiqueta="Fecha esperada (AAAA-MM-DD, vacía: sin fecha)"
+                [(valor)]="fecha"
+                [error]="errores().fecha ?? null"
+                [deshabilitado]="bloqueado()"
+              />
+              <ui-campo
+                etiqueta="Probabilidad (0 a 100)"
+                [(valor)]="probabilidad"
+                [error]="errores().probabilidad ?? errorProbabilidad()"
+                [deshabilitado]="bloqueado()"
+              />
+            } @else if (modo() === 'ganar-con-cotizacion') {
+              <ui-campo
+                etiqueta="Identificador de la cotización"
+                [(valor)]="cotizacionId"
+                [error]="errorCampo()"
+                [deshabilitado]="bloqueado()"
+              />
             } @else if (motivos().length === 0) {
               <ui-aviso tono="advertencia" data-sin-motivos>
                 No hay motivos de pérdida configurados. Pida a quien administra el catálogo que los
@@ -196,7 +263,7 @@ export const dinero = (monto: number, moneda: string): string =>
             <div class="acciones">
               <button uiBoton type="button" variante="fantasma" (click)="salir()">Volver</button>
               <button uiBoton type="submit" variante="primario" [disabled]="bloqueado()">
-                {{ modo() === 'perder' ? 'Perder oportunidad' : 'Avanzar' }}
+                {{ textoDelEnvio() }}
               </button>
             </div>
           </form>
@@ -230,6 +297,24 @@ export class OportunidadFicha {
   protected readonly etapaId = signal<string | null>(null);
   protected readonly motivoId = signal<string | null>(null);
   protected readonly probabilidad = signal('');
+  protected readonly titulo = signal('');
+  protected readonly monto = signal('');
+  protected readonly moneda = signal('');
+  protected readonly fecha = signal('');
+  protected readonly cotizacionId = signal('');
+  protected readonly errores = signal<
+    Partial<Record<'titulo' | 'monto' | 'moneda' | 'fecha' | 'probabilidad', string>>
+  >({});
+  protected readonly textoDelEnvio = computed(
+    () =>
+      ({
+        perder: 'Perder oportunidad',
+        corregir: 'Guardar cambios',
+        'ganar-con-cotizacion': 'Ganar',
+        avanzar: 'Avanzar',
+        ver: '',
+      })[this.modo()],
+  );
   protected readonly errorCampo = signal<string | null>(null);
   protected readonly errorProbabilidad = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -256,7 +341,9 @@ export class OportunidadFicha {
       this.ocupado() ||
       (this.modo() === 'avanzar' &&
         (this.etapaId() !== null || this.probabilidad().trim() !== '')) ||
-      (this.modo() === 'perder' && this.motivoId() !== null);
+      (this.modo() === 'perder' && this.motivoId() !== null) ||
+      (this.modo() === 'corregir' && this.loEscrito() !== null) ||
+      (this.modo() === 'ganar-con-cotizacion' && this.cotizacionId().trim() !== '');
     capturaDeLaSesion(hay, () =>
       this.ref.cerrar(this.huboCambio ? this.oportunidad()! : undefined),
     );
@@ -270,8 +357,25 @@ export class OportunidadFicha {
     else this.error.set(r.error);
   }
 
-  protected async entrar(modo: 'avanzar' | 'perder'): Promise<void> {
+  protected async entrar(
+    modo: 'avanzar' | 'perder' | 'corregir' | 'ganar-con-cotizacion',
+  ): Promise<void> {
     this.error.set(null);
+    this.errores.set({});
+    this.cotizacionId.set('');
+    const o = this.oportunidad();
+    if (modo === 'corregir' && o) {
+      this.titulo.set(o.titulo);
+      this.monto.set(String(o.montoEstimado));
+      this.moneda.set(o.moneda);
+      this.fecha.set(o.fechaEsperada ?? '');
+      this.probabilidad.set(String(o.probabilidad));
+    }
+    if (modo === 'corregir' || modo === 'ganar-con-cotizacion') {
+      this.cambio.set(false);
+      this.modo.set(modo);
+      return;
+    }
     this.cambio.set(false);
     this.etapaId.set(null);
     this.motivoId.set(null);
@@ -294,9 +398,76 @@ export class OportunidadFicha {
     this.error.set(null);
   }
 
+  /** Lo corregido, ya validado: solo lo que cambió. `null` si no hay cambios; los errores quedan en `errores`. */
+  private cambios(): Omit<CambioDeOportunidad, 'version'> | null {
+    const o = this.oportunidad()!;
+    const e: Partial<Record<'titulo' | 'monto' | 'moneda' | 'fecha' | 'probabilidad', string>> = {};
+    const titulo = this.titulo().trim();
+    if (titulo === '') e.titulo = 'Escriba el título.';
+    else if (titulo.length > 200) e.titulo = 'Admite hasta 200 caracteres.';
+    const monto = aDecimal(this.monto());
+    if (monto === null || !/^\d+(\.\d{1,2})?$/.test(this.monto().trim()))
+      e.monto = 'Escriba un número con punto decimal y dos decimales como máximo.';
+    else if (monto > 999_999_999_999.99) e.monto = 'El monto es demasiado grande.';
+    const moneda = this.moneda().trim();
+    if (!/^[A-Z]{3}$/.test(moneda)) e.moneda = 'Escriba tres letras mayúsculas, como MXN.';
+    const fecha = this.fecha().trim();
+    if (fecha !== '' && !esFechaReal(fecha)) e.fecha = 'Escriba una fecha válida: AAAA-MM-DD.';
+    const p = this.probabilidad().trim();
+    if (!/^\d{1,3}$/.test(p) || Number(p) > 100) e.probabilidad = 'Escriba un entero de 0 a 100.';
+    this.errores.set(e);
+    if (Object.keys(e).length > 0) return null;
+    return soloCambios(
+      {
+        titulo,
+        montoEstimado: monto ?? 0,
+        moneda,
+        fechaEsperada: fecha === '' ? null : fecha,
+        probabilidad: Number(p),
+      },
+      o,
+    );
+  }
+
+  /** Lo que la persona cambió respecto de la oportunidad, sin validar; `null` si no cambió nada. */
+  private loEscrito(): object | null {
+    const o = this.oportunidad();
+    if (!o) return null;
+    const cambio = soloCambios(
+      {
+        titulo: this.titulo().trim(),
+        montoEstimado: this.monto().trim(),
+        moneda: this.moneda().trim(),
+        fechaEsperada: this.fecha().trim() === '' ? null : this.fecha().trim(),
+        probabilidad: this.probabilidad().trim(),
+      },
+      { ...o, montoEstimado: String(o.montoEstimado), probabilidad: String(o.probabilidad) },
+    );
+    return Object.keys(cambio).length === 0 ? null : cambio;
+  }
+
   private validar(): Cuerpo | null {
     this.errorCampo.set(null);
     this.errorProbabilidad.set(null);
+    if (this.modo() === 'corregir') {
+      const c = this.cambios();
+      if (c === null) return null;
+      if (Object.keys(c).length === 0) {
+        this.errorCampo.set('No hay cambios que guardar.');
+        return null;
+      }
+      return { modo: 'corregir', cambio: c };
+    }
+    if (this.modo() === 'ganar-con-cotizacion') {
+      const id = this.cotizacionId().trim();
+      if (!ES_GUID.test(id)) {
+        this.errorCampo.set(
+          'Escriba el identificador de la cotización (formato de 36 caracteres).',
+        );
+        return null;
+      }
+      return { modo: 'ganar', cotizacionId: id };
+    }
     if (this.modo() === 'perder') {
       const m = this.motivoId();
       if (!m) {
@@ -353,7 +524,16 @@ export class OportunidadFicha {
             k,
           );
       case 'ganar':
-        return (k) => this.api.ganarOportunidad(o.id, { version }, k);
+        return (k) =>
+          this.api.ganarOportunidad(
+            o.id,
+            c.cotizacionId
+              ? { relacionado: { tipo: TIPO_COTIZACION, id: c.cotizacionId }, version }
+              : { version },
+            k,
+          );
+      case 'corregir':
+        return (k) => this.api.corregirOportunidad(o.id, { ...c.cambio, version }, k);
       case 'perder':
         return (k) => this.api.perderOportunidad(o.id, { motivoId: c.motivoId, version }, k);
     }
@@ -387,7 +567,9 @@ export class OportunidadFicha {
           ? 'Oportunidad ganada'
           : this.ultimo?.modo === 'perder'
             ? 'Oportunidad perdida'
-            : 'Oportunidad avanzada',
+            : this.ultimo?.modo === 'corregir'
+              ? 'Oportunidad corregida'
+              : 'Oportunidad avanzada',
       );
       this.ref.cerrar(resultado.valor);
       return;

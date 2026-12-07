@@ -379,5 +379,128 @@ describe('Oportunidades (IT-432; SPEC-CRM-002 §6; US-CRM-011)', () => {
       await asentar(m.f);
       m.ctl.expectOne(LISTA).flush(pag([]));
     });
+
+    // ---- IT-434: corregir y ganar con cotización (`PUT /oportunidades/{id}`, `PeticionDeGanar.Relacionado`) ----
+    const enviarUltimo = () =>
+      (
+        Array.from(capa().querySelectorAll<HTMLButtonElement>('button[type=submit]')).at(
+          -1,
+        ) as HTMLElement
+      ).click();
+
+    it('AC-434-05: corregir manda solo lo que cambió y version; vaciar la fecha va como null', async () => {
+      const m = await montar();
+      await abrirFicha(m);
+      accion('corregir')?.click();
+      await asentar(m.f);
+      expect((campoPorEtiqueta(capa(), 'Título') as HTMLInputElement).value).toBe(
+        'Pedido de balatas',
+      );
+      escribir(campoPorEtiqueta(capa(), 'Monto estimado'), '13000.00');
+      escribir(campoPorEtiqueta(capa(), 'Fecha esperada'), '');
+      enviarUltimo();
+      await asentar(m.f);
+      const r = m.ctl.expectOne(FICHA);
+      expect(r.request.method).toBe('PUT');
+      expect(r.request.body).toEqual({ montoEstimado: 13000, fechaEsperada: null, version: 4 });
+      expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+      r.flush({ ...OPORTUNIDAD, montoEstimado: 13000, fechaEsperada: null, version: 5 });
+      await asentar(m.f);
+      m.ctl.expectOne(LISTA).flush(pag([OPORTUNIDAD]));
+    });
+
+    it('AC-434-05: sin cambios o con datos inválidos no se envía', async () => {
+      const m = await montar();
+      await abrirFicha(m);
+      accion('corregir')?.click();
+      await asentar(m.f);
+      enviarUltimo();
+      await asentar(m.f);
+      m.ctl.expectNone(FICHA);
+      expect(capa().querySelector('[data-sin-cambios]')).not.toBeNull();
+      escribir(campoPorEtiqueta(capa(), 'Monto estimado'), '1,5');
+      escribir(campoPorEtiqueta(capa(), 'Moneda'), 'mx');
+      enviarUltimo();
+      await asentar(m.f);
+      m.ctl.expectNone(FICHA);
+      expect(capa().textContent).toContain('Escriba un número con punto decimal');
+      expect(capa().textContent).toContain('Escriba tres letras mayúsculas');
+    });
+
+    it('AC-434-06: 409 de versión al corregir relee, avisa y no reenvía', async () => {
+      const m = await montar();
+      await abrirFicha(m);
+      accion('corregir')?.click();
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Título'), 'Otro título');
+      enviarUltimo();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(FICHA)
+        .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
+      await asentar(m.f);
+      m.ctl.expectOne(FICHA).flush({ ...OPORTUNIDAD, titulo: 'De otra persona', version: 5 });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-cambios]')).not.toBeNull();
+      expect(capa().querySelector('[data-titulo]')?.textContent).toContain('De otra persona');
+      m.ctl.expectNone(FICHA);
+    });
+
+    it('CP-PC1-03 (IT-434): con solo crm.actividad.registrar no hay corregir ni ganar con cotización', async () => {
+      const m = await montar(permisosCrm(REGISTRAR));
+      await abrirFicha(m);
+      expect(accion('corregir')).toBeNull();
+      expect(accion('ganar-con-cotizacion')).toBeNull();
+    });
+
+    it('AC-434-07: ganar con cotización manda relacionado {tipo, id} y version; sin id válido no sale', async () => {
+      const m = await montar();
+      await abrirFicha(m);
+      accion('ganar-con-cotizacion')?.click();
+      await asentar(m.f);
+      enviarUltimo();
+      await asentar(m.f);
+      m.ctl.expectNone(`${FICHA}/ganar`);
+      expect(capa().textContent).toContain('Escriba el identificador de la cotización');
+      escribir(
+        campoPorEtiqueta(capa(), 'Identificador de la cotización'),
+        '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
+      );
+      enviarUltimo();
+      await asentar(m.f);
+      const r = m.ctl.expectOne(`${FICHA}/ganar`);
+      expect(r.request.body).toEqual({
+        relacionado: { tipo: 'ven.cotizacion', id: '3f2504e0-4f89-11d3-9a0c-0305e82c3301' },
+        version: 4,
+      });
+      expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+      r.flush({ ...OPORTUNIDAD, estado: 'ganada', version: 5 });
+      await asentar(m.f);
+      m.ctl.expectOne(LISTA).flush(pag([]));
+    });
+
+    it('AC-434-07: 422 relacionado_no_valido se muestra y la oportunidad sigue abierta', async () => {
+      const m = await montar();
+      await abrirFicha(m);
+      accion('ganar-con-cotizacion')?.click();
+      await asentar(m.f);
+      escribir(
+        campoPorEtiqueta(capa(), 'Identificador de la cotización'),
+        '3f2504e0-4f89-11d3-9a0c-0305e82c3301',
+      );
+      enviarUltimo();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(`${FICHA}/ganar`)
+        .flush(
+          { codigo: 'crm.relacionado.no_valido' },
+          { status: 422, statusText: 'Unprocessable' },
+        );
+      await asentar(m.f);
+      expect(capa().querySelector('[data-error]')?.textContent).toContain(
+        'El documento relacionado no es válido.',
+      );
+      m.ctl.expectNone(LISTA);
+    });
   });
 });
