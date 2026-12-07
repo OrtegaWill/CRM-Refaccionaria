@@ -20,6 +20,12 @@ public sealed record RespuestaDeAltaDelCentral(AltaDeEnlaceDto? Alta, int Estado
 public interface IClienteDelCentral
 {
     Task<RespuestaDeAltaDelCentral> AltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion);
+
+    /// <summary>
+    /// <c>POST {central}/api/v1/syn/enlace/{ruta}</c> con el cuerpo JSON comprimido con gzip y, si hay, el token del enlace (SYN-02). Devuelve el
+    /// estado, el código de error y <c>Retry-After</c>; una falla de red lanza <see cref="CentralNoDisponibleException"/>.
+    /// </summary>
+    Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion);
 }
 
 /// <summary>El central no respondió: falla de red, de certificado o de dirección. La lanza el cliente del enlace en lugar de los tipos de red.</summary>
@@ -44,6 +50,9 @@ public sealed class CentralNoDisponibleException : Exception
 public interface IAlmacenDeClaveDelEnlace
 {
     Task GuardarAsync(Guid enlaceId, byte[] pkcs8, CancellationToken cancelacion);
+
+    /// <summary>La clave privada del enlace (PKCS#8), o nula si no hay archivo.</summary>
+    Task<byte[]?> LeerAsync(CancellationToken cancelacion);
 }
 
 public sealed record EnlaceDeLaSucursalDto(Guid EnlaceId, Guid OrganizacionId, Guid EmpresaId, Guid SucursalId, string Modo, int Epoca, string UrlCentral);

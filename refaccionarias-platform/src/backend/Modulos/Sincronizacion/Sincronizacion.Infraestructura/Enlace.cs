@@ -43,6 +43,59 @@ internal sealed class ClienteDelCentral(IManejadorDelCentral manejador) : IClien
         }
     }
 
+    public async Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(central);
+        if (central.Scheme != Uri.UriSchemeHttps)
+        {
+            throw new CentralNoDisponibleException("El central solo se llama por HTTPS (SPEC-SYN-002 §10).");
+        }
+
+        try
+        {
+            using var http = new HttpClient(manejador.Manejador, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
+            using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/') + "/api/v1/syn/enlace/" + ruta));
+            using var comprimido = new MemoryStream();
+            await using (var gzip = new System.IO.Compression.GZipStream(comprimido, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
+            {
+                await gzip.WriteAsync(System.Text.Encoding.UTF8.GetBytes(cuerpoJson), cancelacion);
+            }
+
+            peticion.Content = new ByteArrayContent(comprimido.ToArray());
+            peticion.Content.Headers.ContentType = new System.Net.Http.Headers.MediaTypeHeaderValue("application/json");
+            peticion.Content.Headers.ContentEncoding.Add("gzip");
+            if (token is not null)
+            {
+                peticion.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+            }
+
+            using var respuesta = await http.SendAsync(peticion, cancelacion);
+            var texto = await respuesta.Content.ReadAsStringAsync(cancelacion);
+            string? codigo = null;
+            if (!respuesta.IsSuccessStatusCode && texto.StartsWith('{'))
+            {
+                try
+                {
+                    var raiz = JsonElement.Parse(texto);
+                    codigo = raiz.TryGetProperty("codigo", out var valor) && valor.ValueKind == JsonValueKind.String ? valor.GetString() : null;
+                }
+                catch (JsonException)
+                {
+                    // Sin código.
+                }
+            }
+
+            var reintentar = respuesta.Headers.RetryAfter is { } espera
+                ? espera.Delta ?? (espera.Date is { } fecha ? fecha - DateTimeOffset.UtcNow : null)
+                : null;
+            return new RespuestaDelCentral((int)respuesta.StatusCode, codigo, texto, reintentar);
+        }
+        catch (HttpRequestException ex)
+        {
+            throw new CentralNoDisponibleException("El central no está disponible.", ex);
+        }
+    }
+
     private async Task<RespuestaDeAltaDelCentral> EnviarAltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(central);
@@ -91,12 +144,27 @@ internal sealed class AlmacenDeClaveDelEnlace(IConfiguration configuracion) : IA
 {
     public const string Clave = "Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace";
 
+    private string Ruta => configuracion[Clave] is { Length: > 0 } configurada
+        ? Path.GetFullPath(configurada)
+        : Path.Combine(AppContext.BaseDirectory, "datos", "enlace-central.key");
+
+    public async Task<byte[]?> LeerAsync(CancellationToken cancelacion)
+    {
+        var ruta = Ruta;
+        if (!File.Exists(ruta))
+        {
+            return null;
+        }
+
+        var texto = await File.ReadAllTextAsync(ruta, cancelacion);
+        var pem = System.Security.Cryptography.PemEncoding.Find(texto);
+        return Convert.FromBase64String(texto[pem.Base64Data]);
+    }
+
     public async Task GuardarAsync(Guid enlaceId, byte[] pkcs8, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(pkcs8);
-        var ruta = configuracion[Clave] is { Length: > 0 } configurada
-            ? Path.GetFullPath(configurada)
-            : Path.Combine(AppContext.BaseDirectory, "datos", "enlace-central.key");
+        var ruta = Ruta;
         Directory.CreateDirectory(Path.GetDirectoryName(ruta)!);
         var temporal = ruta + ".tmp";
         var texto = new string(System.Security.Cryptography.PemEncoding.Write("PRIVATE KEY", pkcs8));

@@ -13,11 +13,17 @@ SPEC-SYN-001 y SPEC-SYN-002 §13. Servidor: `Sincronizacion.Api`, `.Aplicacion`,
 - Orden: candado de origen, después de código (alta) o de origen (desafío), fuera de la transacción; dentro, `FOR UPDATE` del código y del enlace.
 - Contratos de §7.2 congelados en `Core.Contratos/Sincronizacion.cs` (solo firmas; nadie los implementa aún).
 
+## Envío, recepción y latido (IT-411, SPEC-SYN-002 §7.1, §8.1, §8.2, §9.3)
+- Central (`RecepcionDelCentral.cs`): `POST /api/v1/syn/enlace/eventos` y `/latido` con `Authorization: Bearer <token>` (`VerificarTokenDeEnlace`; 401 token, 403 suspendido/revocado). `RecibirEventos`: identidad de cada evento (403 `identidad_distinta` + alerta), época (409 `epoca`), hueco (409 `hueco` con `recibidoHasta`), repetidos por id y resumen (409 `secuencia_usada` + alerta), inserción y `recibido_hasta`. 413 si el cuerpo descomprimido pasa de `BytesPorLote`. El resumen lo calcula MySQL: `SHA2(CAST(JSON_OBJECT(...) AS CHAR))`, sobre el JSON ya normalizado. `RecibirLatido`: estado de la sucursal y desfase (marca + bitácora `desfase_reloj`).
+- Alerta (SC-034 T-d): bitácora (`alerta_identidad`, `alerta_secuencia`) en transacción aparte, y `syn_estado_sucursal.alerta`.
+- Sucursal (`EnvioAlCentral.cs`): `EnviarAlCentral` (candado `syn.envio`, uno por servidor; lote desde `recibido_hasta + 1` de la época, tope de eventos y bytes del cuerpo, sin partir operación; conducta ante cada código; `envio_detenido` para secuencia usada, época, identidad y versión), `EnviarLatido` (aparte; devuelve `suspendido` a `enlazado`), `ConsultarEstadoDelEnlace` (`/syn/estado`). Token en memoria (`EstadoDelEnvio`), firmado con la privada del archivo (`IAlmacenDeClaveDelEnlace.LeerAsync`). `TareaDeEnvio` despierta cada intervalo o con `SenalDeEnvio` (la bandeja avisa al confirmar). `Plataforma:Sincronizacion:Enlace` (`OpcionesDelEnlace`): intervalo 60 s, 500 eventos, 1 MB, desfase 120 s, espera máxima 60 s (pendiente de dato, D-411-1), `EnvioAutomatico`.
+- Purga: además `secuencia <= purgable_hasta` del enlace vigente (0 sin enlace o sin respaldo del central).
+
 ## Contratos
 Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEventos.PublicarAsync` NO devuelve la secuencia: ningún módulo la usa.
 
-## Tablas (`database/migrations/syn`, 0001 a 0011)
-`syn_tipo_dispositivo[_modulo]`, `syn_dispositivo`, `syn_codigo_activacion`, `syn_intento_activacion`, `syn_desafio`, `syn_bandeja_contador` (una fila por sucursal), `syn_bandeja_salida` (`secuencia`, `operacion_id`, `estado`, `enviado_en`, `epoca`). Enlace (0011): `syn_enlace` (sucursal); `syn_sucursal_enlace`, `syn_codigo_enlace`, `syn_intento_enlace`, `syn_desafio_enlace`, `syn_token_enlace` (central; secretos solo como resumen).
+## Tablas (`database/migrations/syn`, 0001 a 0012)
+`syn_tipo_dispositivo[_modulo]`, `syn_dispositivo`, `syn_codigo_activacion`, `syn_intento_activacion`, `syn_desafio`, `syn_bandeja_contador` (una fila por sucursal), `syn_bandeja_salida` (`secuencia`, `operacion_id`, `estado`, `enviado_en`, `epoca`). Enlace (0011): `syn_enlace` (sucursal); `syn_sucursal_enlace`, `syn_codigo_enlace`, `syn_intento_enlace`, `syn_desafio_enlace`, `syn_token_enlace` (central; secretos solo como resumen). 0012: `syn_bandeja_entrada`, `syn_estado_sucursal` (central) y en `syn_enlace` `aplicado_hasta`, `desfase_segundos`, `envio_detenido`, `fallos_seguidos`, `reintentar_en`.
 
 ## Bandeja de salida (`BandejaDeSalida.cs`)
 - `PublicarAsync` valida y acumula en memoria; el evento se escribe AL FINAL, antes de confirmar, con todos los de la operación juntos y el mismo `operacion_id`. Operación revertida: ningún evento ni hueco en la secuencia.
@@ -34,7 +40,7 @@ Ofrece `IEventos` (la bandeja de salida) y el verificador de dispositivo. `IEven
 
 ## Orden de bloqueos
 Activación y desafíos toman, ANTES de la transacción, candados con nombre (`GET_LOCK`, `CandadoPorClave`) y los sueltan después de confirmar (IT-157): activación, primero origen y después código; desafíos, origen. Con la lectura confirmada, un bloqueo dentro de la transacción no bastaba sin una fila por origen.
-Existencias y costo (INV), crédito, folio y, por último, el contador de la bandeja. Una operación que toma el contador antes que el folio se interbloquea (reproducido el 2026-12-02).
+Existencias y costo (INV), crédito, folio y, por último, el contador de la bandeja. Central: la fila de `syn_estado_sucursal` (FOR UPDATE) serializa los lotes de una sucursal; se crea antes, en transacción propia. Una operación que toma el contador antes que el folio se interbloquea (reproducido el 2026-12-02).
 
 ## Trampas
 - Pruebas del enlace: `Pruebas/Integracion/Sincronizacion/Central/EscenarioCentral.cs` (central en TestServer, base propia, `RedSimulada`: cortar, perder la respuesta, retrasar). En TestServer el origen es siempre `desconocido`: todas las peticiones comparten el límite.

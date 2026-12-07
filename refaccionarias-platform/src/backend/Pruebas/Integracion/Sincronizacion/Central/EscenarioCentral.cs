@@ -32,12 +32,36 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
 
     public int Llamadas { get; private set; }
 
+    /// <summary>Se completa cuando una petición llegó a la puerta de <see cref="Retraso"/> (barrera de las pruebas de carrera, IT-411).</summary>
+    public TaskCompletionSource EnLaPuerta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+    /// <summary>Respuestas de <c>/eventos</c> que se pierden después de que el central las procesó (IT-411, CP-SYN-61).</summary>
+    public int PerderRespuestasDeEventos { get; set; }
+
+    /// <summary>Si devuelve una respuesta, sale en lugar de llamar al central (413, 503 simulados).</summary>
+    public Func<HttpRequestMessage, HttpResponseMessage?>? Interceptar { get; set; }
+
+    /// <summary>Cada <c>/eventos</c> enviado: estado de la respuesta (0 si no hubo), cuántos eventos y sus operaciones, en orden.</summary>
+    public System.Collections.Concurrent.ConcurrentQueue<(int Estado, int Eventos, Guid?[] Operaciones)> Lotes { get; } = new();
+
+    public int LlamadasA(string ruta) => Rutas.Count(r => r.EndsWith(ruta, StringComparison.Ordinal));
+
+    public System.Collections.Concurrent.ConcurrentQueue<string> Rutas { get; } = new();
+
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         Llamadas++;
+        var ruta = request.RequestUri!.AbsolutePath;
+        Rutas.Enqueue(ruta);
         if (Retraso is { } puerta)
         {
+            EnLaPuerta.TrySetResult();
             await puerta.Task.WaitAsync(cancellationToken);
+        }
+
+        if (ruta.EndsWith("/eventos", StringComparison.Ordinal))
+        {
+            return await EventosAsync(request, cancellationToken);
         }
 
         if (Cortada)
@@ -52,6 +76,43 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
             throw new HttpRequestException("Respuesta perdida (simulada).");
         }
 
+        return respuesta;
+    }
+
+    private async Task<HttpResponseMessage> EventosAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+    {
+        var bytes = await request.Content!.ReadAsByteArrayAsync(cancellationToken);
+        Stream contenido = new MemoryStream(bytes);
+        if (request.Content.Headers.ContentEncoding.Contains("gzip"))
+        {
+            contenido = new System.IO.Compression.GZipStream(contenido, System.IO.Compression.CompressionMode.Decompress);
+        }
+
+        using var lector = new StreamReader(contenido);
+        var lote = JsonElement.Parse(await lector.ReadToEndAsync(cancellationToken));
+        var operaciones = lote.GetProperty("eventos").EnumerateArray()
+            .Select(e => e.TryGetProperty("operacionId", out var o) && o.ValueKind == JsonValueKind.String ? Guid.Parse(o.GetString()!) : (Guid?)null).ToArray();
+        if (Interceptar?.Invoke(request) is { } simulada)
+        {
+            Lotes.Enqueue(((int)simulada.StatusCode, operaciones.Length, operaciones));
+            return simulada;
+        }
+
+        if (Cortada)
+        {
+            throw new HttpRequestException("Red cortada (simulada).");
+        }
+
+        var respuesta = await base.SendAsync(request, cancellationToken);
+        if (PerderRespuestasDeEventos > 0)
+        {
+            PerderRespuestasDeEventos--;
+            Lotes.Enqueue((0, operaciones.Length, operaciones));
+            respuesta.Dispose();
+            throw new HttpRequestException("Respuesta perdida (simulada).");
+        }
+
+        Lotes.Enqueue(((int)respuesta.StatusCode, operaciones.Length, operaciones));
         return respuesta;
     }
 }
@@ -112,7 +173,8 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
     public IServiceProvider Servicios => _aplicacion.Services;
 
-    public static async Task<EscenarioCentral> CrearAsync(MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null)
+    public static async Task<EscenarioCentral> CrearAsync(
+        MySqlDesechable mysql, string rutaMigraciones, RelojAjustable? reloj = null, IReadOnlyDictionary<string, string?>? ajustes = null)
     {
         // El central migra con la cuenta de administrador de su base desechable: el instalador del central (dos cuentas) no existe aún.
         var cadena = await mysql.CrearBaseVaciaAsync();
@@ -122,6 +184,11 @@ public sealed class EscenarioCentral : IAsyncDisposable
         constructor.Configuration["Plataforma:BaseDatos:CadenaConexion"] = cadena;
         constructor.Configuration["Plataforma:Migraciones:Ruta"] = rutaMigraciones;
         constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+        foreach (var (clave, valor) in ajustes ?? new Dictionary<string, string?>())
+        {
+            constructor.Configuration[clave] = valor;
+        }
+
         constructor.Services.AddSingleton<IReloj>(relojDelCentral);
         var aplicacion = AnfitrionCentral.Construir(constructor);
         await aplicacion.StartAsync();
@@ -207,6 +274,29 @@ public sealed class EscenarioCentral : IAsyncDisposable
 
     public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> AccesoAsync(Guid enlaceId, string desafio, string firma, object? extra = null) =>
         PostAsync("/api/v1/syn/enlace/accesos", extra ?? new { enlaceId, desafio, firma });
+
+    /// <summary>Un enlace activo de la sucursal con una clave de prueba y su token (para llamar a <c>/eventos</c> y <c>/latido</c> sin el envío de la sucursal).</summary>
+    public async Task<(Guid EnlaceId, string Token, ServidorDePrueba Servidor)> EnlaceConTokenAsync(Guid sucursalId)
+    {
+        var codigo = await CodigoAsync(sucursalId);
+        var servidor = new ServidorDePrueba();
+        var alta = await AltaAsync(codigo.Codigo, servidor.ClavePublica);
+        var enlaceId = Guid.Parse(alta.Cuerpo.GetProperty("enlaceId").GetString()!);
+        var desafio = await DesafioAsync(enlaceId);
+        var acceso = await AccesoAsync(enlaceId, desafio, servidor.Firmar(desafio));
+        return (enlaceId, acceso.Cuerpo.GetProperty("token").GetString()!, servidor);
+    }
+
+    /// <summary><c>POST</c> con el token del enlace en la cabecera; el cuerpo va tal cual (texto JSON), sin comprimir.</summary>
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> ConTokenAsync(string ruta, string token, string cuerpoJson)
+    {
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/syn/enlace/" + ruta) { Content = new StringContent(cuerpoJson, Encoding.UTF8, "application/json") };
+        peticion.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        using var respuesta = await Cliente.SendAsync(peticion);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        var json = texto.Length > 0 && texto[0] == '{' ? JsonElement.Parse(texto) : default;
+        return (respuesta.StatusCode, texto, json);
+    }
 
     public async Task<object?> EscalarAsync(string sql)
     {
