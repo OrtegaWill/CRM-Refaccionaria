@@ -145,8 +145,8 @@ public sealed class LecturaHistoricaComprasPruebas(MySqlDesechable mysql) : Prue
         // La sugerencia de compra y las 9 escrituras siguen negadas, aunque compartan permiso con una lectura marcada (H1). Más las 6 rutas de requisición (IT-395, SPEC-COM-002 §5.1):
         // sus 2 lecturas no están entre las nueve aprobadas de DEC-212 (la lista aprobada no crece sin decisión), así que con COM apagado también se niegan: 10 + 6 = 16. Más las 5 rutas de cotización
         // de proveedor (IT-400, SPEC-COM-002 §5.2: alta, lista, detalle, comparación y descartar), por la misma razón: 16 + 5 = 21. Más las 8 rutas de orden de compra (IT-404, SPEC-COM-002 §5.3: lista, detalle, alta,
-        // cambio, confirmar, enviar, cancelar y cerrar), que tampoco están entre las nueve: 21 + 8 = 29.
-        Assert.Equal(29, await ModulosApagados.ExigirRutasNegadasAsync(e, m.Admin, "com"));
+        // cambio, confirmar, enviar, cancelar y cerrar), que tampoco están entre las nueve: 21 + 8 + 5 (documentos del proveedor y la lista de recepciones sin documento, IT-408) = 34.
+        Assert.Equal(34, await ModulosApagados.ExigirRutasNegadasAsync(e, m.Admin, "com"));
     }
 
     [Fact(Timeout = 120_000)]
