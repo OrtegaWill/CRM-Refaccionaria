@@ -14,7 +14,7 @@ public static class TablasDeSincronizacion
     public static DeclaracionDeTablas Declaracion { get; } = new("syn",
     [
         new("syn_bandeja_contador", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("syn_bandeja_entrada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_bandeja_entrada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_bandeja_salida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
         new("syn_codigo_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("syn_codigo_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
@@ -25,6 +25,8 @@ public static class TablasDeSincronizacion
         new("syn_estado_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_intento_activacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar, NoContrastable: true),
         new("syn_intento_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
+        new("syn_revision", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_revision_clave", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("syn_sucursal_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("syn_tipo_dispositivo", OperacionesDeTabla.Leer, NoContrastable: true),
         new("syn_tipo_dispositivo_modulo", OperacionesDeTabla.Leer, NoContrastable: true),
