@@ -90,17 +90,19 @@ public sealed class EnlaceConElCentralPruebas(MySqlDesechable mysql) : PruebaDeI
         var usado = await c.CodigoAsync(S1);
         using var servidor = new ServidorDePrueba();
         Assert.Equal(HttpStatusCode.Created, (await c.AltaAsync(usado.Codigo, servidor.ClavePublica)).Estado);
-        var porVencer = await c.CodigoAsync(S2);
+        var porVencer = await c.CodigoAsync(S1); // cambio de equipo sobre S1: solo lo invalida el vencimiento
         var otro = await c.CodigoAsync(S2);
+        var usadoOtraVez = await c.AltaAsync(usado.Codigo, servidor.ClavePublica); // aún vigente: solo lo rechaza el «un solo uso»
+        var noP256 = await c.AltaAsync(otro.Codigo, new { kty = "EC", crv = "P-384", x = servidor.X, y = servidor.Y }); // código vigente
         c.Reloj.Avanzar(TimeSpan.FromMinutes(16));
 
         var respuestas = new[]
         {
-            await c.AltaAsync(usado.Codigo, servidor.ClavePublica),
+            usadoOtraVez,
             await c.AltaAsync(porVencer.Codigo, servidor.ClavePublica),
             await c.AltaAsync(usado.Codigo == "40404040" ? "40404041" : "40404040", servidor.ClavePublica),
             await c.AltaAsync("12ab", servidor.ClavePublica),
-            await c.AltaAsync(otro.Codigo, new { kty = "EC", crv = "P-384", x = servidor.X, y = servidor.Y }),
+            noP256,
         };
 
         Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado));
