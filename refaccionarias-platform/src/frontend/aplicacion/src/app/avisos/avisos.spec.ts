@@ -20,7 +20,7 @@ const aviso = (id: string, extra: Record<string, unknown> = {}) => ({
   tipo: 'prueba.tipo',
   titulo: `Titulo ${id}`,
   mensaje: `Mensaje ${id}`,
-  severidad: 'informativa',
+  severidad: 'info',
   creadoEn: '2026-12-01T10:00:00Z',
   leido: false,
   enlace: null,
@@ -166,6 +166,29 @@ describe('Bandeja de avisos (IT-428; SPEC-CORE-003 §6)', () => {
     f.detectChanges();
     expect(c.querySelector('[data-error]')?.textContent).toContain('No existe o no tienes acceso');
     ctl.expectOne((q) => q.url === LISTA).flush({ datos: [], pagina: 1, tamano: 20, total: 0 });
+  });
+
+  it('B1: cada severidad del servidor (info, atencion, critica) tiene su insignia; una desconocida cae en el respaldo', async () => {
+    const { abrir } = await montar();
+    const c = await abrir([
+      aviso('i', { severidad: 'info' }),
+      aviso('a', { severidad: 'atencion' }),
+      aviso('c', { severidad: 'critica' }),
+      aviso('x', { severidad: 'rara' }),
+    ]);
+    const insignias = Array.from(c.querySelectorAll('[data-aviso] ui-insignia'));
+    expect(insignias.map((i) => i.textContent?.trim())).toEqual([
+      'Informativo',
+      'Atención',
+      'Crítico',
+      'rara',
+    ]);
+    expect(insignias.map((i) => i.getAttribute('data-tono'))).toEqual([
+      'informacion',
+      'advertencia',
+      'peligro',
+      'neutra',
+    ]);
   });
 
   it('CP-AV-203: teclado: Enter abre, Esc cierra y el foco vuelve a la campana; sin violaciones axe', async () => {

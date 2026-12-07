@@ -14,8 +14,8 @@ export const TAMANO_DE_BANDEJA = 20;
 
 const SEVERIDAD: Record<string, { tono: TonoInsignia; texto: string }> = {
   critica: { tono: 'peligro', texto: 'Crítico' },
-  advertencia: { tono: 'advertencia', texto: 'Advertencia' },
-  informativa: { tono: 'informacion', texto: 'Informativo' },
+  atencion: { tono: 'advertencia', texto: 'Atención' },
+  info: { tono: 'informacion', texto: 'Informativo' },
 };
 
 /**

@@ -1,5 +1,5 @@
 /** Contrato de `/core/avisos` (SPEC-CORE-003 §5, IT-418). */
-export type SeveridadDeAviso = 'informativa' | 'advertencia' | 'critica';
+export type SeveridadDeAviso = 'info' | 'atencion' | 'critica';
 
 export interface EnlaceDeAviso {
   readonly tipo: string;
