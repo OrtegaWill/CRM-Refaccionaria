@@ -262,3 +262,253 @@ export class SaldosInicialesServicio {
     );
   }
 }
+
+// ---- por pagar (IT-405; SPEC-FIN-002 §5.2, contrato de F1 de IT-394) ----
+
+export type EstadoDePorPagar = 'abierto' | 'saldado' | 'cancelado';
+
+export const ETIQUETA_DE_POR_PAGAR: Readonly<Record<EstadoDePorPagar, string>> = {
+  abierto: 'Abierto',
+  saldado: 'Saldado',
+  cancelado: 'Cancelado',
+};
+
+export interface AplicacionPorPagar {
+  readonly id: string;
+  readonly tipo: string;
+  readonly origenTipo: string;
+  readonly origenId: string;
+  readonly importe: number;
+  readonly creadoEn: string;
+  readonly compensaAId?: string | null;
+}
+
+/** El documento por pagar tal como lo manda el servidor. Saldo, vencido y días vencidos no se recalculan aquí. */
+export interface DocumentoPorPagar {
+  readonly id: string;
+  readonly proveedorId: string;
+  readonly proveedor: { readonly id: string; readonly nombre: string };
+  readonly origen: { readonly tipo: string; readonly id: string };
+  readonly folioProveedor: string;
+  readonly fechaDocumento: string;
+  readonly vence: string;
+  readonly fechaProgramada?: string | null;
+  readonly importe: number;
+  readonly saldo: number;
+  readonly vencido: boolean;
+  readonly diasVencido: number;
+  readonly estado: EstadoDePorPagar;
+  readonly moneda: string;
+  readonly sucursalId: string;
+  readonly version: number;
+  /** Solo en el detalle. */
+  readonly aplicaciones?: readonly AplicacionPorPagar[];
+}
+
+export interface ConsultaDePorPagar {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly proveedorId?: string | null;
+  readonly estado?: EstadoDePorPagar | null;
+  readonly vencidos?: boolean | null;
+  readonly venceHasta?: string | null;
+  readonly programadoHasta?: string | null;
+}
+
+export const ETIQUETA_DE_APLICACION: Readonly<Record<string, string>> = {
+  pago: 'Pago',
+  saldoFavor: 'Saldo a favor',
+  cancelacion: 'Cancelación',
+  reversa: 'Reversa',
+  saldoInicial: 'Saldo inicial',
+};
+
+export const MENSAJES_POR_PAGAR: Readonly<Record<string, string>> = {
+  ...MENSAJES_FIN,
+  'fin.por_pagar.no_abierto': 'Solo un documento abierto se programa.',
+  'fin.por_pagar.con_aplicaciones': 'Tiene aplicaciones vigentes: primero hay que revertirlas.',
+  'fin.por_pagar.proveedor_no_valido': 'El proveedor no existe o no está activo en esta empresa.',
+  'core.no_existe': 'El documento ya no existe en esta empresa.',
+  'core.permiso.denegado': 'No tienes permiso para esta acción.',
+  'core.version_obsoleta':
+    'Otra persona cambió este documento mientras trabajabas. Se debe volver a leer; revisa y confirma de nuevo.',
+};
+
+/** Cliente de las rutas de por pagar de F1. No existe ruta que cree el documento ni escriba saldo (BR-FIN-004). */
+@Injectable({ providedIn: 'root' })
+export class PorPagarServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private get base(): string {
+    return `${this.entorno.urlApi}/fin/por-pagar`;
+  }
+
+  private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, MENSAJES_POR_PAGAR);
+  }
+
+  listar(c: ConsultaDePorPagar): Promise<ResultadoApi<Pagina<DocumentoPorPagar>>> {
+    const params = parametros(c, {
+      proveedorId: c.proveedorId,
+      estado: c.estado,
+      vencidos: c.vencidos,
+      venceHasta: c.venceHasta,
+      programadoHasta: c.programadoHasta,
+    });
+    return this.llamar(this.http.get<Pagina<DocumentoPorPagar>>(this.base, { params }));
+  }
+
+  obtener(id: string): Promise<ResultadoApi<DocumentoPorPagar>> {
+    return this.llamar(this.http.get<DocumentoPorPagar>(`${this.base}/${encodeURIComponent(id)}`));
+  }
+
+  /** `fechaProgramada: null` quita la programación. Solo viajan esos dos campos: nada derivado. */
+  programar(
+    id: string,
+    d: { readonly fechaProgramada: string | null; readonly version: number },
+    clave: string,
+  ): Promise<ResultadoApi<DocumentoPorPagar>> {
+    return this.llamar(
+      this.http.put<DocumentoPorPagar>(
+        `${this.base}/${encodeURIComponent(id)}/programacion`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+}
+
+// ---- pagos a proveedores (IT-405; SPEC-FIN-002 §5.2, contrato de F2 de IT-401) ----
+
+/** Tipos del catálogo `motivos`. Sin semilla: los da el negocio («pendiente de dato»). */
+export const TIPO_DE_FORMA_DE_PAGO_PROVEEDOR = 'formaPagoProveedor';
+export const TIPO_DE_MOTIVO_REVERSA_PAGO = 'reversaPagoProveedor';
+export const MENSAJE_SIN_FORMAS_DE_PAGO =
+  'Todavía no hay formas de pago a proveedor configuradas. Pide al administrador que las dé de alta en Administración, Catálogos, Motivos (tipo «Forma de pago a proveedor»).';
+export const MENSAJE_SIN_MOTIVOS_DE_PAGO =
+  'Todavía no hay motivos de reversa de pago a proveedor configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos (tipo «Reversa de pago a proveedor»).';
+
+export type EstadoDePago = 'vigente' | 'revertido';
+export const ETIQUETA_DE_PAGO: Readonly<Record<EstadoDePago, string>> = {
+  vigente: 'Vigente',
+  revertido: 'Revertido',
+};
+
+export interface AplicacionDePago {
+  readonly documentoPorPagarId: string;
+  readonly folioProveedor: string;
+  readonly importe: number;
+  readonly saldoDespues: number;
+}
+
+export interface PagoProveedor {
+  readonly id: string;
+  readonly folio: string;
+  readonly proveedorId: string;
+  readonly proveedor: { readonly id: string; readonly nombre: string };
+  readonly fechaPago: string;
+  readonly formaPago: { readonly id: string; readonly descripcion: string };
+  readonly referencia?: string | null;
+  readonly importe: number;
+  readonly estado: EstadoDePago;
+  readonly observaciones?: string | null;
+  readonly sucursalId: string;
+  readonly version: number;
+  readonly creadoEn: string;
+  readonly revertidoEn?: string | null;
+  readonly motivoDeReversaId?: string | null;
+  readonly aplicaciones: readonly AplicacionDePago[];
+  readonly saldoProveedor: number;
+}
+
+export interface ConsultaDePagos {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly proveedorId?: string | null;
+  readonly desde?: string | null;
+  readonly hasta?: string | null;
+  readonly folio?: string | null;
+}
+
+/** Cuerpo de `POST /fin/pagos-proveedor`. Ninguna cifra derivada (saldo) viaja. Con `aplicaciones` el pago es explícito. */
+export interface PeticionDePagoProveedor {
+  readonly pagoId: string;
+  readonly proveedorId: string;
+  readonly fechaPago?: string;
+  readonly formaPagoId: string;
+  readonly referencia?: string;
+  readonly importe: number;
+  readonly aplicaciones?: readonly { documentoPorPagarId: string; importe: number }[];
+  readonly observaciones?: string;
+}
+
+export interface PeticionDeReversaDePago {
+  readonly operacionId: string;
+  readonly motivoId: string;
+  readonly version: number;
+}
+
+export const MENSAJES_PAGO_PROVEEDOR: Readonly<Record<string, string>> = {
+  ...MENSAJES_POR_PAGAR,
+  'fin.pago_proveedor.ya_registrado': 'Ese pago ya estaba registrado.',
+  'fin.pago_proveedor.ya_revertido': 'Ese pago ya estaba revertido.',
+  'fin.pago_proveedor.proveedor_no_valido':
+    'El proveedor no existe o no está activo en esta empresa.',
+  'fin.pago_proveedor.sin_adeudo': 'El proveedor no tiene documentos abiertos en esta sucursal.',
+  'fin.pago_proveedor.excede_adeudo':
+    'El pago es mayor que lo que se debe al proveedor. No hay excedente ni anticipo: baja el importe.',
+  'fin.pago_proveedor.excede_saldo':
+    'Un documento ya no debe tanto como se quiere aplicar. Vuelve a leer los saldos y captura de nuevo.',
+  'fin.pago_proveedor.documento_no_es_del_proveedor':
+    'Uno de los documentos no es de este proveedor o no es de esta sucursal.',
+  'fin.pago_proveedor.forma_no_valida': 'La forma de pago no existe o no está activa.',
+};
+
+/** Cliente de las rutas de pagos de F2. Un pago no se edita ni se borra: se revierte, completo. No mueve caja ni banco. */
+@Injectable({ providedIn: 'root' })
+export class PagosProveedorServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private get base(): string {
+    return `${this.entorno.urlApi}/fin/pagos-proveedor`;
+  }
+
+  private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, MENSAJES_PAGO_PROVEEDOR);
+  }
+
+  listar(c: ConsultaDePagos): Promise<ResultadoApi<Pagina<PagoProveedor>>> {
+    const params = parametros(c, {
+      proveedorId: c.proveedorId,
+      desde: c.desde,
+      hasta: c.hasta,
+      folio: c.folio,
+    });
+    return this.llamar(this.http.get<Pagina<PagoProveedor>>(this.base, { params }));
+  }
+
+  obtener(id: string): Promise<ResultadoApi<PagoProveedor>> {
+    return this.llamar(this.http.get<PagoProveedor>(`${this.base}/${encodeURIComponent(id)}`));
+  }
+
+  registrar(d: PeticionDePagoProveedor, clave: string): Promise<ResultadoApi<PagoProveedor>> {
+    return this.llamar(this.http.post<PagoProveedor>(this.base, d, conClave(clave)));
+  }
+
+  /** El 428 (autorización de otra persona) lo atiende el interceptor y reenvía con la misma clave. */
+  revertir(
+    id: string,
+    d: PeticionDeReversaDePago,
+    clave: string,
+  ): Promise<ResultadoApi<PagoProveedor>> {
+    return this.llamar(
+      this.http.post<PagoProveedor>(
+        `${this.base}/${encodeURIComponent(id)}/revertir`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+}

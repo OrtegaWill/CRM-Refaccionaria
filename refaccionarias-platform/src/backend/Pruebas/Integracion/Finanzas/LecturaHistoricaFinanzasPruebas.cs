@@ -109,8 +109,9 @@ public sealed class LecturaHistoricaFinanzasPruebas(MySqlDesechable mysql) : Pru
             Assert.True(ajena.Estado == HttpStatusCode.NotFound, $"{ruta}: {ajena.Numero} {ajena.Texto}");
         }
 
-        // Todo lo demás de FIN (el cambio de línea, que comparte permiso con su lectura (H1), y la carga y las dos reversas de saldos iniciales) sigue negado.
-        Assert.Equal(4, await ModulosApagados.ExigirRutasNegadasAsync(e, admin, "fin"));
+        // Todo lo demás de FIN sigue negado: el cambio de línea (comparte permiso con su lectura, H1), la carga y las dos reversas de saldos iniciales (4) y, desde IT-394 (SPEC-FIN-002),
+        // las tres rutas de por pagar (GET lista, GET detalle y PUT programación) y, desde IT-401 (SPEC-FIN-002), las cuatro de pagos a proveedores (POST pago, GET lista, GET detalle y POST reversa). Las lecturas de por pagar no están en la lista aprobada por DEC-212: la lista no crece sin decisión de negocio.
+        Assert.Equal(11, await ModulosApagados.ExigirRutasNegadasAsync(e, admin, "fin"));
     }
 
     [Fact(Timeout = 300_000)]

@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. **Sin rutas todavía**: las construyen OC-07 (órdenes, recepción, listas) y OC-08 (técnicos, asignaciones).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -24,6 +24,45 @@ Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 
 
 ## Trampas
 - Un permiso nuevo exige actualizar `Pruebas/Arquitectura/Cuentas/CuentasDeTaller.cs`, y una migración nueva su huella (no se edita una integrada).
-- Las tablas con escritura van `NoContrastable` hasta que alguna ruta las escriba; entonces cada iteración las contrasta con su SQL.
+- Solo `tal_cita` sigue `NoContrastable` (hasta OC-21); las demás ya se contrastan con el SQL de OC-07.
 - `tal_orden_evento.detalle` va sin importes ni datos personales; su `nota` es texto libre.
 - La orden de servicio, el consumo de inventario y el documento comercial son tres objetos distintos (CLAUDE.md, regla 10).
+
+## OC-07 (IT-398): rutas (prefijo `/api/v1/tal`)
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes`; `PUT /ordenes/{id}`; `PUT /ordenes/{id}/recepcion`; `POST /ordenes/{id}/recepcion/aceptacion` | `tal.orden.abrir` (idempotentes) |
+| `GET /ordenes`, `/{id}`, `/{id}/bitacora`, `/{id}/recepcion`, `/{id}/recepcion/pdf` | `tal.orden.consultar` |
+| `GET/POST/PUT /listas-verificacion`; `GET/PUT /campos-recepcion/{tipoUnidadId}` | leer: consultar; escribir: `tal.asignacion.administrar` |
+| `GET/PUT/DELETE /recepciones-borrador` | `tal.orden.abrir`, por usuario |
+
+Archivos: entidades `tal_orden_ingreso` (carga abrir, lectura consultar) y `tal_orden_firma_ingreso` (carga abrir, lectura consultar_todas), ambas con alcance de sucursal. Implementa además `IProcesosAbiertos` e `IImpedimentoSuspension` («Hay N órdenes de servicio abiertas.»).
+Usa: ITerceros, IUnidades (lectura de uso), IFolios (`tal.orden`, serie S), IArchivosVinculados, ICompatibilidad opcional, IBitacora, IEventos.
+
+## Trampas de OC-07
+- Una orden abierta por unidad: la base va en READ COMMITTED, así que el `FOR UPDATE` previo al folio no ve a la apertura concurrente. Se vuelve a leer **después del folio** (la fila del contador serializa) y, si aparece, se revierte todo.
+- Antes de pedir folio se valida todo (el folio es lo último); una falla posterior lo revierte con la transacción.
+- La huella (SHA-256 del contenido canónico) se compara al firmar; tras la firma la recepción queda congelada (409 `tal.recepcion.ya_aceptada`).
+- Los borradores son lo único que se borra; se purgan los de más de 30 días al guardar (T6, H-15). No publican eventos.
+- `campo` y `tipoRespuesta` viajan en snake_case (alineado a las pantallas); el resto, camelCase.
+- El comprobante PDF lleva la marca «DOCUMENTO DE PRUEBA» (D-T5, H-06 provisional) y ningún texto de condiciones.
+- Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`.
+
+## OC-08 (IT-399): técnicos, bahías, asignaciones y alcance del mecánico
+Tablas `tal/0002`: `tal_tecnico` (único por sucursal y usuario), `tal_bahia` (código único por sucursal; `tipos_unidad` JSON), `tal_asignacion` (`vigente_clave` generada: `orden_id` si `hasta` es nulo y el papel no es `apoyo`; única con el papel). `actividad_id` sin llave hasta OC-15 (T-c).
+| Ruta | Permiso |
+|---|---|
+| `GET/POST /tecnicos`, `PUT /tecnicos/{id}`; `GET/POST /bahias`, `PUT /bahias/{id}` | `tal.asignacion.administrar` |
+| `GET /ordenes/{id}/asignaciones` | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/asignaciones`, `POST …/{asignacionId}/retirar` | `tal.asignacion.administrar` |
+También `GET /ordenes?tecnicoId=` (órdenes con asignación vigente de ese técnico). Eventos: `tal.tecnico.*`, `tal.bahia.*`, `tal.asignacion.registrada|cerrada` y `tal.orden.actualizada` en cada asignar y retirar.
+
+**Alcance del mecánico** (`AlcanceDelTecnico`, un solo lugar): sin `tal.orden.consultar_todas` la orden existe solo si su técnico (por `usuario_id`) tiene asignación con `hasta` nulo; si no, 404. Lo aplican `ConsultarOrdenes.CargarAsync` (detalle, bitácora, recepción, comprobante y todas las escrituras), `ListarAsync` y las entidades de archivo (`ArchivosDeOrden.ExisteAsync`). Lo que una operación acaba de escribir se relee con `conAlcance: false`.
+
+## Trampas de OC-08
+- Orden de bloqueo al asignar: orden `FOR UPDATE`, luego técnico y bahía `FOR SHARE` (quien los desactiva espera), luego la vigente del papel `FOR UPDATE OF a` (no bloquear la fila del técnico en el `JOIN`). Desactivar toma técnico/bahía `FOR UPDATE` y no toca la orden.
+- Asignar y retirar suben la versión de la orden (SPEC-TAL-001, modelo común E; DEC-240) y publican `tal.orden.actualizada`. Dos asignaciones simultáneas con la misma versión: la segunda, ya serializada por el bloqueo, recibe 409 `core.version_obsoleta`; con la versión nueva y sin motivo, 422 `motivo_requerido`.
+- Dos renglones de `tal_orden_evento` al pasar a diagnóstico: `asignada` (sin estado) y `asignar_diagnostico` (recibida a en_diagnostico).
+- `actividadId` se rechaza (422) hasta OC-15. `retirar` sobre un papel que no es `apoyo` o sobre una ya cerrada: 422 `tal.asignacion.no_retirable` (código propuesto; T-g sin cierre).
+- `ocupadaPor` lista solo órdenes abiertas (no entregadas ni canceladas) con asignación vigente, de la sucursal de la sesión.
+- Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`; la migración nueva, su huella.

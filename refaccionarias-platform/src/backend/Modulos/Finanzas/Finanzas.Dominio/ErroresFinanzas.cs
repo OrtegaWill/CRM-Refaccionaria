@@ -31,6 +31,21 @@ public static class ErroresFinanzas
     public const string AbonoSaldoFavorUsado = "fin.abono.saldo_favor_usado";
     public const string AbonoDevueltoASaldoFavor = "fin.abono.devuelto_a_saldo_favor";
 
+    public const string PorPagarProveedorNoValido = "fin.por_pagar.proveedor_no_valido";
+    public const string PorPagarOrigenConDatosDistintos = "fin.por_pagar.origen_con_datos_distintos";
+    public const string PorPagarConAplicaciones = "fin.por_pagar.con_aplicaciones";
+    public const string PorPagarNoAbierto = "fin.por_pagar.no_abierto";
+
+    // Pagos a proveedores (SPEC-FIN-002 §5.2, IT-401).
+    public const string PagoProveedorYaRegistrado = "fin.pago_proveedor.ya_registrado";
+    public const string PagoProveedorYaRevertido = "fin.pago_proveedor.ya_revertido";
+    public const string PagoProveedorProveedorNoValido = "fin.pago_proveedor.proveedor_no_valido";
+    public const string PagoProveedorSinAdeudo = "fin.pago_proveedor.sin_adeudo";
+    public const string PagoProveedorExcedeAdeudo = "fin.pago_proveedor.excede_adeudo";
+    public const string PagoProveedorExcedeSaldo = "fin.pago_proveedor.excede_saldo";
+    public const string PagoProveedorDocumentoNoEsDelProveedor = "fin.pago_proveedor.documento_no_es_del_proveedor";
+    public const string PagoProveedorFormaNoValida = "fin.pago_proveedor.forma_no_valida";
+
     public const string SaldoInicialTransicionInvalida = "fin.saldo_inicial.transicion_invalida";
     public const string SaldoInicialOperacionRepetida = "fin.saldo_inicial.operacion_repetida";
     public const string SaldoInicialArchivoNoValido = "fin.saldo_inicial.archivo_no_valido";
@@ -85,6 +100,16 @@ public static class ErroresFinanzas
 
     public static ErrorRegla OperacionDeSaldoRepetida(object carga) =>
         new(SaldoInicialOperacionRepetida, "Esa operación de reversa ya está registrada.") { Datos = new Dictionary<string, object?> { ["carga"] = carga } };
+
+    public static ErrorRegla ProveedorNoValido() => new(PorPagarProveedorNoValido, "El tercero debe ser un proveedor activo de la empresa (BR-TER-005).");
+
+    public static ErrorRegla OrigenPorPagarConDatosDistintos(Guid id) =>
+        new(PorPagarOrigenConDatosDistintos, "Ese origen ya generó un documento o saldo a favor con otros datos.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla PorPagarConAplicacionesVigentes(decimal aplicado) =>
+        new(PorPagarConAplicaciones, "Tiene aplicaciones vigentes: primero hay que revertirlas (RP-FIN-05).") { Datos = new Dictionary<string, object?> { ["aplicado"] = aplicado } };
+
+    public static ErrorRegla DocumentoPorPagarNoAbierto() => new(PorPagarNoAbierto, "Solo un documento abierto se programa.");
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(DatosInvalidosCodigo, "Hay datos que no cumplen las validaciones (SPEC-FIN-001 §7).", detalle);
 
@@ -170,4 +195,34 @@ public static class ErroresFinanzas
         {
             Datos = new Dictionary<string, object?> { ["usado"] = usado },
         };
+
+    public static ErrorRegla PagoYaRegistradoConRegistro(object pago) =>
+        new(PagoProveedorYaRegistrado, "Ese pago ya está registrado.") { Datos = new Dictionary<string, object?> { ["pago"] = pago } };
+
+    public static ErrorRegla PagoYaRevertidoConRegistro(object pago) =>
+        new(PagoProveedorYaRevertido, "Ese pago ya fue revertido.") { Datos = new Dictionary<string, object?> { ["pago"] = pago } };
+
+    public static ErrorRegla PagoProveedorInvalido() => new(PagoProveedorProveedorNoValido, "El tercero debe ser un proveedor activo de la empresa (BR-TER-005).");
+
+    public static ErrorRegla PagoSinAdeudo() => new(PagoProveedorSinAdeudo, "El proveedor no tiene documentos abiertos en esta sucursal.");
+
+    public static ErrorRegla PagoMayorQueElAdeudo(decimal adeudo) =>
+        new(PagoProveedorExcedeAdeudo, "El pago es mayor que lo que se debe al proveedor: no hay excedente ni anticipo (BR-FIN-003, UC-FIN-03).")
+        {
+            Datos = new Dictionary<string, object?> { ["adeudo"] = adeudo },
+        };
+
+    public static ErrorRegla PagoMayorQueElSaldo(Guid documentoPorPagarId, decimal saldo) =>
+        new(PagoProveedorExcedeSaldo, "Un documento ya no debe tanto como se pretende aplicar: vuelva a consultar.")
+        {
+            Datos = new Dictionary<string, object?> { ["documentoPorPagarId"] = documentoPorPagarId, ["saldo"] = saldo },
+        };
+
+    public static ErrorRegla DocumentoDeOtroProveedor(Guid documentoPorPagarId) =>
+        new(PagoProveedorDocumentoNoEsDelProveedor, "El documento por pagar no es del proveedor, o no es de la sucursal de la sesión (DN-22).")
+        {
+            Datos = new Dictionary<string, object?> { ["documentoPorPagarId"] = documentoPorPagarId },
+        };
+
+    public static ErrorRegla FormaDePagoNoValida() => new(PagoProveedorFormaNoValida, "La forma de pago no existe, no está activa o no es de pagos a proveedores.");
 }
