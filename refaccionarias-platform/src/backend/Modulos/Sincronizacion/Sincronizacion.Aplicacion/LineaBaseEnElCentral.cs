@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -82,7 +81,7 @@ public sealed class LineaBaseEnElCentral(
                 var sql = new ComandosSql(operacion);
                 var recibido = await sql.ContarAsync("SELECT recibido_hasta FROM syn_estado_sucursal WHERE sucursal_id = @s FOR UPDATE", ct, ("@s", identidad.SucursalId));
                 var existente = await sql.PrimeroAsync(
-                    "SELECT estado, sucursal_id FROM syn_linea_base WHERE id = @id FOR UPDATE", l => (Estado: l.GetString(0), Sucursal: l.GetGuid(1)), ct, ("@id", apertura.Id));
+                    "SELECT estado, sucursal_id FROM syn_linea_base WHERE id = @id FOR UPDATE", l => new ExistenteDeLinea(l.GetString(0), l.GetGuid(1)), ct, ("@id", apertura.Id));
                 if (existente is { } previa)
                 {
                     if (previa.Sucursal != identidad.SucursalId)
@@ -281,6 +280,8 @@ public sealed class LineaBaseEnElCentral(
 
         return new RespuestaDeLineaBase(null, rechazo);
     }
+
+    private sealed record ExistenteDeLinea(string Estado, Guid Sucursal);
 
     private sealed record Fila(string Estado, int Partes, long Corte, string Totales);
 

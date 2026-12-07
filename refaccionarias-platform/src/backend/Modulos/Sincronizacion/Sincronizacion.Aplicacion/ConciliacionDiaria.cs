@@ -228,7 +228,7 @@ public sealed class ConciliarDelDia(LlamadasDelEnlace llamadas, IEnumerable<IExp
         }
     }
 
-    private Task GuardarAsync(EnlaceVigente enlace, DateOnly dia, List<TotalesDeModuloDto> totales, string estado, string diferencias, CancellationToken cancelacion) =>
+    private Task<Resultado> GuardarAsync(EnlaceVigente enlace, DateOnly dia, List<TotalesDeModuloDto> totales, string estado, string diferencias, CancellationToken cancelacion) =>
         llamadas.Operacion.EjecutarAsync(
             async ct =>
             {

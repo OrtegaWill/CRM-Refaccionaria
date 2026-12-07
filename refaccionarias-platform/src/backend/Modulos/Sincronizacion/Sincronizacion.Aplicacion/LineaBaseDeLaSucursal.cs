@@ -69,14 +69,16 @@ public sealed class TomarLineaBase(
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
+    private sealed record EnlaceParaBase(Guid Organizacion, Guid Empresa, Guid Sucursal, int Epoca, long Recibido, string Estado, string Modo);
+
     public async Task<Resultado<LineaBaseTomada>> EjecutarAsync(CancellationToken cancelacion)
     {
         var sql = new ComandosSql(operacion);
         var enlace = await sql.PrimeroAsync(
             "SELECT organizacion_id, empresa_id, sucursal_id, epoca, COALESCE(recibido_hasta, 0), estado, modo FROM syn_enlace WHERE vigente = 1",
-            l => (Organizacion: l.GetGuid(0), Empresa: l.GetGuid(1), Sucursal: l.GetGuid(2), Epoca: l.GetInt32(3), Recibido: l.GetInt64(4), Estado: l.GetString(5), Modo: l.GetString(6)),
+            l => new EnlaceParaBase(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetInt32(3), l.GetInt64(4), l.GetString(5), l.GetString(6)),
             cancelacion);
-        if (enlace is not { } e || e.Estado != "enlazado" || e.Modo != CasosDeUsoDelEnlace.Adoptar)
+        if (enlace is not { } e || e.Estado != "enlazado" || e.Modo != "adoptar")
         {
             return Resultado.Fallo<LineaBaseTomada>(ErroresSincronizacion.LineaBaseNoAplica());
         }
@@ -306,7 +308,7 @@ public sealed class SubirLineaBase(LlamadasDelEnlace llamadas, IOptions<Opciones
     /// Aceptada: en una transacción, la línea base queda aceptada, el enlace sabe que el central tiene todo hasta el corte y lo ya cubierto por la
     /// línea base se marca enviado (la purga lo cuenta). Rechazada: solo el estado y las diferencias.
     /// </summary>
-    private Task CerrarLocalAsync(Local local, string estado, long? corte, string? diferencias, EnlaceVigente enlace, CancellationToken cancelacion) =>
+    private Task<Resultado> CerrarLocalAsync(Local local, string estado, long? corte, string? diferencias, EnlaceVigente enlace, CancellationToken cancelacion) =>
         llamadas.Operacion.EjecutarAsync(
             async ct =>
             {
