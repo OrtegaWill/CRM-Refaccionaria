@@ -1,9 +1,9 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Fiscal.Api;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
 using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
-using Plataforma.Fiscal.Api;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal.CfdiExpress;
