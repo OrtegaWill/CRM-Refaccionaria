@@ -126,6 +126,94 @@ internal static class RutasDeCrm
 
             return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, desde, hasta, ct));
         }).ConPermiso(PermisosDeCrm.ActividadConsultarTodas);
+
+        MapearEtapas(grupo, limite);
+        MapearOportunidades(grupo, limite);
+    }
+
+    private static void MapearEtapas(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)
+    {
+        grupo.MapGet("/etapas", async (HttpContext http, IContextoOperacion c, AdministrarEtapas caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryBooleano(http, "activa", out var activa))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeEtapas(activa, ParametrosDeConsulta.Texto(http, "tipo")), pagina, ct));
+        }).ConSesion();
+
+        grupo.MapPost("/etapas", async (HttpContext http, IContextoOperacion c, AdministrarEtapas caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeEtapa>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CrearAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/etapas/{r.Valor.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(PermisosDeCrm.EtapaAdministrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPut("/etapas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarEtapas caso, CancellationToken ct) =>
+        {
+            var (p, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeCambioDeEtapa>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CambiarAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct));
+        }).ConPermiso(PermisosDeCrm.EtapaAdministrar).Idempotente().WithMetadata(limite);
+    }
+
+    private static void MapearOportunidades(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)
+    {
+        const string Administrar = PermisosDeCrm.OportunidadAdministrar;
+
+        grupo.MapPost("/oportunidades", async (HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeOportunidad>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CrearAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/oportunidades/{r.Valor.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/oportunidades", async (HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "etapaId", out var etapa) || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeOportunidades(ParametrosDeConsulta.Texto(http, "estado"), etapa, tercero), pagina, ct));
+        }).ConSesion().LecturaHistorica();
+
+        grupo.MapGet("/oportunidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion().LecturaHistorica();
+
+        grupo.MapPut("/oportunidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            var (p, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeCorreccionDeOportunidad>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CorregirAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct));
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/oportunidades/{id:guid}/avanzar", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeAvance>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.AvanzarAsync(c.SesionRequerida, id, p, ct));
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/oportunidades/{id:guid}/ganar", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeGanar>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.GanarAsync(c.SesionRequerida, id, p, ct));
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/oportunidades/{id:guid}/perder", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarOportunidades caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDePerdida>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.PerderAsync(c.SesionRequerida, id, p, ct));
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
     }
 
     /// <summary>Una fecha de calendario <c>AAAA-MM-DD</c>; ausente es válido (la regla de obligatoria la aplica el caso de uso con un 422), ilegible no.</summary>
