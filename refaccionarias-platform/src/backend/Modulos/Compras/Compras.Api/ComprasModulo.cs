@@ -29,7 +29,7 @@ public sealed class ComprasModulo : IModulo
 
         // Los costos que COM anota en la bitácora solo se entregan con el permiso de costos (BR-CORE-003; mecanismo de IT-158).
         servicios.AddSingleton(new CamposReservadosDeBitacora(
-            PermisosDeCatalogo.CostoConsultar, [CamposDeCostoEnBitacora.ImporteTotal, CamposDeCostoEnBitacora.CostoUnitario, CamposDeCostoEnBitacora.Importe]));
+            PermisosDeCatalogo.CostoConsultar, [CamposDeCostoEnBitacora.ImporteTotal, CamposDeCostoEnBitacora.CostoUnitario, CamposDeCostoEnBitacora.Importe, CamposDeCostoEnBitacora.ImporteReferenciaDeDocumento, CamposDeCostoEnBitacora.DiferenciaDeDocumento]));
 
         // INV es obligatorio para productos, pero un módulo deshabilitado para la empresa responde com.inventarios.modulo_no_disponible y no un 500.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");

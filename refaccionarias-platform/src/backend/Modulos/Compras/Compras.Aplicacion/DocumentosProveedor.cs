@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json.Serialization;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -23,17 +24,19 @@ public sealed record PeticionDeDocumentoProveedor(
 
 public sealed record CancelacionDeDocumentoProveedor(Guid? MotivoId, int? Version);
 
-public sealed record OrigenDeDocumentoDto(string Tipo, Guid Id, decimal ImporteReferencia);
+public sealed record OrigenDeDocumentoDto(string Tipo, Guid Id, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ImporteReferencia);
 
 public sealed record DocumentoProveedorDto(
     Guid Id, string Tipo, ProveedorDto Proveedor, string FolioProveedor, string FechaDocumento,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Vence,
-    decimal Subtotal, decimal Impuestos, decimal Total, decimal ImporteReferencia, decimal Diferencia, string Moneda, IReadOnlyList<OrigenDeDocumentoDto> Origenes, string? Observaciones,
+    decimal Subtotal, decimal Impuestos, decimal Total,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ImporteReferencia, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Diferencia,
+    string Moneda, IReadOnlyList<OrigenDeDocumentoDto> Origenes, string? Observaciones,
     Guid? AutorizacionId, Guid? PorPagarId, string Estado, string? Motivo, int Version, PersonaDto CreadoPor, DateTimeOffset CreadoEn);
 
 public sealed record FiltroDeDocumentosProveedor(Guid? ProveedorId, string? Tipo, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta);
 
-public sealed record RecepcionSinDocumentoDto(Guid Id, string Folio, Guid CompraId, string CompraFolio, ProveedorDto Proveedor, decimal ImporteRecibido, DateTimeOffset CreadoEn);
+public sealed record RecepcionSinDocumentoDto(Guid Id, string Folio, Guid CompraId, string CompraFolio, ProveedorDto Proveedor, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? ImporteRecibido, DateTimeOffset CreadoEn);
 
 /// <summary>
 /// Documento del proveedor (SPEC-COM-002 §5.4; FR-FIN-007 lado COM; DN-09 a DN-14; RP-COM-04 a 06). La factura liga recepciones y la nota de crédito liga devoluciones, todas del mismo proveedor y sin documento vigente.
@@ -137,13 +140,14 @@ public sealed class AdministrarDocumentosProveedor(
 
     private async Task<DocumentoProveedorDto> ComoDtoAsync(SesionActual sesion, Fila f, CancellationToken ct)
     {
+        var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
         var origenes = await sql.ListarAsync(
             "SELECT origen_tipo, origen_id, importe_referencia FROM com_documento_proveedor_origen WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s ORDER BY origen_id",
-            l => new OrigenDeDocumentoDto(l.GetString(0), l.GetGuid(1), l.GetDecimal(2)), ct, ("@d", f.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+            l => new OrigenDeDocumentoDto(l.GetString(0), l.GetGuid(1), verCosto ? l.GetDecimal(2) : null), ct, ("@d", f.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         var personas = await usuarios.ObtenerAsync([f.CreadoPor], ct);
         var nombre = (await terceros.ObtenerAsync(sesion.EmpresaId, f.ProveedorId, ct))?.Nombre ?? string.Empty;
         return new DocumentoProveedorDto(
-            f.Id, f.Tipo, new ProveedorDto(f.ProveedorId, nombre), f.Folio, Texto(f.Fecha), f.Vence is { } v ? Texto(v) : null, f.Subtotal, f.Impuestos, f.Total, f.ImporteReferencia, f.Diferencia, f.Moneda,
+            f.Id, f.Tipo, new ProveedorDto(f.ProveedorId, nombre), f.Folio, Texto(f.Fecha), f.Vence is { } v ? Texto(v) : null, f.Subtotal, f.Impuestos, f.Total, verCosto ? f.ImporteReferencia : null, verCosto ? f.Diferencia : null, f.Moneda,
             origenes, f.Observaciones, f.AutorizacionId, f.PorPagarId, f.Estado, f.Motivo, f.Version, Utiles.Persona(personas, f.CreadoPor), f.CreadoEn);
     }
 
@@ -246,6 +250,7 @@ public sealed class AdministrarDocumentosProveedor(
             "SELECT r.id, r.folio, c.id, c.folio, c.proveedor_id, r.creado_en" + where + " ORDER BY r.creado_en DESC, r.id DESC LIMIT @n OFFSET @o",
             l => (Id: l.GetGuid(0), Folio: l.GetString(1), CompraId: l.GetGuid(2), CompraFolio: l.GetString(3), Proveedor: l.GetGuid(4), Creado: ComandosSql.Fecha(l, 5)), ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
         var datos = new List<RecepcionSinDocumentoDto>();
+        var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
         var nombres = new Dictionary<Guid, string>();
         foreach (var f in filas)
         {
@@ -255,7 +260,7 @@ public sealed class AdministrarDocumentosProveedor(
                 nombres[f.Proveedor] = nombre;
             }
 
-            datos.Add(new RecepcionSinDocumentoDto(f.Id, f.Folio, f.CompraId, f.CompraFolio, new ProveedorDto(f.Proveedor, nombre), await ImporteDeRecepcionAsync(sesion, f.Id, ct), f.Creado));
+            datos.Add(new RecepcionSinDocumentoDto(f.Id, f.Folio, f.CompraId, f.CompraFolio, new ProveedorDto(f.Proveedor, nombre), verCosto ? await ImporteDeRecepcionAsync(sesion, f.Id, ct) : null, f.Creado));
         }
 
         return Resultado.Correcto(new PaginaDeDatos<RecepcionSinDocumentoDto>(datos, pagina.Pagina, pagina.Tamano, total));
@@ -497,16 +502,38 @@ public sealed class AdministrarDocumentosProveedor(
             "com_documento_proveedor", id, "registrar", null,
             new Dictionary<string, object?>
             {
-                ["tipo"] = tipo, ["folioProveedor"] = folio, ["proveedorId"] = proveedorId, ["subtotal"] = subtotal, ["impuestos"] = impuestos, ["total"] = total, ["importeReferencia"] = referencia, ["diferencia"] = diferencia,
-                ["origenes"] = conImporte.Select(o => o.Tipo + ":" + o.Id).ToList(), ["porPagarId"] = porPagarId,
+                ["tipo"] = tipo,
+                ["folioProveedor"] = folio,
+                ["proveedorId"] = proveedorId,
+                ["subtotal"] = subtotal,
+                ["impuestos"] = impuestos,
+                ["total"] = total,
+                [CamposDeCostoEnBitacora.ImporteReferenciaDeDocumento] = referencia,
+                [CamposDeCostoEnBitacora.DiferenciaDeDocumento] = diferencia,
+                ["origenes"] = conImporte.Select(o => o.Tipo + ":" + o.Id).ToList(),
+                ["porPagarId"] = porPagarId,
             },
             ct, autorizacionId);
         await registro.EventoAsync(
             actor, EventosDeCompras.DocumentoProveedorRegistrado,
             new
             {
-                documentoId = id, tipo, proveedorId, folioProveedor = folio, fechaDocumento = Texto(fecha!.Value), vence = vence is { } v ? Texto(v) : null, subtotal, impuestos, total, importeReferencia = referencia, diferencia,
-                origenes = conImporte.Select(o => new { tipo = o.Tipo, id = o.Id, importeReferencia = o.Importe }).ToList(), autorizacionId, porPagarId, estado = ReglasDeDocumentoProveedor.Vigente, version = 1,
+                documentoId = id,
+                tipo,
+                proveedorId,
+                folioProveedor = folio,
+                fechaDocumento = Texto(fecha!.Value),
+                vence = vence is { } v ? Texto(v) : null,
+                subtotal,
+                impuestos,
+                total,
+                importeReferencia = referencia,
+                diferencia,
+                origenes = conImporte.Select(o => new { tipo = o.Tipo, id = o.Id, importeReferencia = o.Importe }).ToList(),
+                autorizacionId,
+                porPagarId,
+                estado = ReglasDeDocumentoProveedor.Vigente,
+                version = 1,
             },
             ct);
         return await ObtenerSinPermisoAsync(sesion, id, ct);

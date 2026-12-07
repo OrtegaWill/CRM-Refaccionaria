@@ -1,7 +1,9 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compras.Contratos;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
+using Plataforma.Compras.Contratos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -19,7 +21,7 @@ namespace Plataforma.Pruebas.Integracion.Compras;
 /// </summary>
 public sealed class DocumentosProveedorPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private sealed record Marco(MarcoDeCompras C, string Administrativo, string Autoriza, string SinPermiso, string MotivoCancelar)
+    private sealed record Marco(MarcoDeCompras C, string Administrativo, string SinCosto, string Autoriza, string SinPermiso, string MotivoCancelar)
     {
         public EscenarioDeSesion E => C.E;
     }
@@ -28,26 +30,42 @@ public sealed class DocumentosProveedorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         var c = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var e = c.E;
-        _ = await e.CrearUsuarioConRolAsync("administrativo", [PermisosDeCompras.DocumentoProveedorRegistrar]);
+        _ = await e.CrearUsuarioConRolAsync("administrativo", [PermisosDeCompras.DocumentoProveedorRegistrar, PermisosDeCatalogo.CostoConsultar]);
+        _ = await e.CrearUsuarioConRolAsync("sincosto", [PermisosDeCompras.DocumentoProveedorRegistrar]);
         _ = await e.CrearUsuarioConRolAsync("autorizadif", [PermisosDeCompras.DocumentoProveedorAutorizarDiferencia]);
         _ = await e.CrearUsuarioConRolAsync("sinpermiso", [PermisosDeCompras.CompraRegistrar]);
         var motivo = await e.PublicarAsync("/api/v1/core/catalogos/motivos", c.Admin, new { clave = "CDP", descripcion = "Motivo de cancelación", tipo = "cancelacionDocumentoProveedor" });
         Assert.True(motivo.Estado == HttpStatusCode.Created, motivo.Texto);
-        return new Marco(c, await e.TokenDeAsync("administrativo"), await e.TokenDeAsync("autorizadif"), await e.TokenDeAsync("sinpermiso"), motivo.Propiedad("id")!);
+        return new Marco(c, await e.TokenDeAsync("administrativo"), await e.TokenDeAsync("sincosto"), await e.TokenDeAsync("autorizadif"), await e.TokenDeAsync("sinpermiso"), motivo.Propiedad("id")!);
     }
 
     private static object Factura(Guid id, string proveedor, string folio, decimal subtotal, decimal impuestos, string[] recepciones, string? autorizacion = null, string vence = "2026-02-09") =>
         new
         {
-            documentoId = id, tipo = "factura", proveedorId = proveedor, folioProveedor = folio, fechaDocumento = "2026-01-10", vence, subtotal, impuestos,
-            origenes = recepciones.Select(r => new { tipo = "com.recepcion", id = r }).ToArray(), autorizacionId = autorizacion,
+            documentoId = id,
+            tipo = "factura",
+            proveedorId = proveedor,
+            folioProveedor = folio,
+            fechaDocumento = "2026-01-10",
+            vence,
+            subtotal,
+            impuestos,
+            origenes = recepciones.Select(r => new { tipo = "com.recepcion", id = r }).ToArray(),
+            autorizacionId = autorizacion,
         };
 
     private static object NotaDeCredito(Guid id, string proveedor, string folio, decimal subtotal, decimal impuestos, string[] devoluciones, string? autorizacion = null) =>
         new
         {
-            documentoId = id, tipo = "notaCredito", proveedorId = proveedor, folioProveedor = folio, fechaDocumento = "2026-01-10", subtotal, impuestos,
-            origenes = devoluciones.Select(r => new { tipo = "com.devolucion", id = r }).ToArray(), autorizacionId = autorizacion,
+            documentoId = id,
+            tipo = "notaCredito",
+            proveedorId = proveedor,
+            folioProveedor = folio,
+            fechaDocumento = "2026-01-10",
+            subtotal,
+            impuestos,
+            origenes = devoluciones.Select(r => new { tipo = "com.devolucion", id = r }).ToArray(),
+            autorizacionId = autorizacion,
         };
 
     private static Task<RespuestaHttp> RegistrarAsync(Marco m, object cuerpo, string? token = null, string? clave = null) =>
@@ -154,6 +172,11 @@ public sealed class DocumentosProveedorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal("core.autorizacion.no_valida", otroFolio.Codigo);
         var otroSubtotal = await RegistrarAsync(m, Factura(Guid.CreateVersion7(), m.C.Proveedor, "F-10", 1020m, 163.2m, [r.Recepcion], solicitud));
         Assert.Equal("core.autorizacion.no_valida", otroSubtotal.Codigo);
+
+        // La huella lleva el subtotal: la aprobada para 1010.00 (+10) no vale para 990.00 (-10, mismo valor absoluto).
+        var simetrico = await RegistrarAsync(m, Factura(Guid.CreateVersion7(), m.C.Proveedor, "F-10", 990m, 161.6m, [r.Recepcion], solicitud));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, simetrico.Estado);
+        Assert.Equal("core.autorizacion.no_valida", simetrico.Codigo);
         Assert.Equal(0, await e.ContarAsync("com_documento_proveedor"));
 
         var ok = await RegistrarAsync(m, Factura(id, m.C.Proveedor, "F-10", 1010m, 161.6m, [r.Recepcion], solicitud));
@@ -376,5 +399,138 @@ public sealed class DocumentosProveedorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal("com.documento_proveedor.origen_no_valido", (await RegistrarAsync(m, Factura(Guid.CreateVersion7(), otro, "F-3", 10m, 0m, [r2.Recepcion]))).Codigo);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{Guid.CreateVersion7()}", m.Administrativo)).Estado);
         Assert.Equal(HttpStatusCode.BadRequest, (await e.ObtenerAsync("/api/v1/com/recepciones", m.Administrativo)).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task CP_COM_costos_sin_cat_costo_consultar_la_respuesta_omite_los_importes_de_referencia_y_la_bitacora_los_oculta()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync("/api/v1/core/parametros/com.tolerancia_documento_proveedor", m.C.Admin, new { nivel = "sucursal", valor = 10.00m })).Estado);
+        var r = await m.C.RecibidaAsync(10m, 100m, "REM-1");
+        var id = Guid.CreateVersion7();
+
+        // Sin el permiso de costos se registra, pero la respuesta no trae ningún importe a costo de compra.
+        var sin = await RegistrarAsync(m, Factura(id, m.C.Proveedor, "F-1", 1010m, 0m, [r.Recepcion]), m.SinCosto);
+        Assert.Equal(HttpStatusCode.Created, sin.Estado);
+        Assert.Equal(1010m, sin.Cuerpo.GetProperty("total").GetDecimal());
+        Assert.False(sin.Cuerpo.TryGetProperty("importeReferencia", out _));
+        Assert.False(sin.Cuerpo.TryGetProperty("diferencia", out _));
+        Assert.All(sin.Cuerpo.GetProperty("origenes").EnumerateArray(), o => Assert.False(o.TryGetProperty("importeReferencia", out _)));
+        var detalleSin = await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{id}", m.SinCosto);
+        Assert.False(detalleSin.Cuerpo.TryGetProperty("importeReferencia", out _));
+        Assert.False(detalleSin.Cuerpo.TryGetProperty("diferencia", out _));
+        var listaSin = await e.ObtenerAsync("/api/v1/com/documentos-proveedor", m.SinCosto);
+        Assert.False(listaSin.Cuerpo.GetProperty("datos")[0].TryGetProperty("diferencia", out _));
+
+        // Con el permiso, todo sale.
+        var con = await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{id}", m.Administrativo);
+        Assert.Equal(1000m, con.Cuerpo.GetProperty("importeReferencia").GetDecimal());
+        Assert.Equal(10m, con.Cuerpo.GetProperty("diferencia").GetDecimal());
+        Assert.Equal(1000m, con.Cuerpo.GetProperty("origenes")[0].GetProperty("importeReferencia").GetDecimal());
+
+        // Las recepciones sin documento: el importe recibido es un costo.
+        var r2 = await m.C.RecibidaAsync(3m, 50m, "REM-2");
+        Assert.False((await e.ObtenerAsync($"/api/v1/com/recepciones?proveedorId={m.C.Proveedor}&sinDocumento=true", m.SinCosto)).Cuerpo.GetProperty("datos")[0].TryGetProperty("importeRecibido", out _));
+        Assert.Equal(150m, (await e.ObtenerAsync($"/api/v1/com/recepciones?proveedorId={m.C.Proveedor}&sinDocumento=true", m.Administrativo)).Cuerpo.GetProperty("datos")[0].GetProperty("importeRecibido").GetDecimal());
+        Assert.NotNull(r2.Recepcion);
+
+        // Bitácora: los importes de referencia se anotan con nombres de costo y se ocultan sin el permiso; lo que viene del papel del proveedor no.
+        _ = await e.CrearUsuarioConRolAsync("auditor-costos", [PermisosDeCore.BitacoraConsultar, PermisosDeCatalogo.CostoConsultar]);
+        _ = await e.CrearUsuarioConRolAsync("auditor", [PermisosDeCore.BitacoraConsultar]);
+        var conCosto = await e.TokenDeAsync("auditor-costos");
+        var sinCosto = await e.TokenDeAsync("auditor");
+        var ruta = $"/api/v1/core/bitacora?desde={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(-1).ToString("O"))}&hasta={Uri.EscapeDataString(e.Reloj.Ahora.AddDays(1).ToString("O"))}&entidad=com_documento_proveedor&entidadId={id}&accion=registrar";
+        var visible = (await e.ObtenerAsync(ruta, conCosto)).Cuerpo.GetProperty("datos")[0].GetProperty("valoresNuevos");
+        Assert.Equal(1000m, visible.GetProperty("importeReferenciaDeDocumentoProveedor").GetDecimal());
+        Assert.Equal(10m, visible.GetProperty("diferenciaDeDocumentoProveedor").GetDecimal());
+        Assert.False(visible.TryGetProperty("importeReferencia", out _));
+        Assert.False(visible.TryGetProperty("diferencia", out _));
+        var oculto = (await e.ObtenerAsync(ruta, sinCosto)).Cuerpo.GetProperty("datos")[0].GetProperty("valoresNuevos");
+        Assert.Equal("[oculto]", oculto.GetProperty("importeReferenciaDeDocumentoProveedor").GetString());
+        Assert.Equal("[oculto]", oculto.GetProperty("diferenciaDeDocumentoProveedor").GetString());
+        Assert.Equal(1010m, oculto.GetProperty("subtotal").GetDecimal());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Aislamiento_una_recepcion_o_un_documento_de_otra_sucursal_o_empresa_no_se_ligan_ni_se_ven()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var rSucursal = await m.C.RecibidaAsync(1m, 10m, "REM-S");
+        var rEmpresa = await m.C.RecibidaAsync(1m, 10m, "REM-E");
+        await e.EjecutarAsync($"UPDATE com_recepcion SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{rSucursal.Recepcion}')");
+        await e.EjecutarAsync($"UPDATE com_recepcion SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}') WHERE id = UUID_TO_BIN('{rEmpresa.Recepcion}')");
+        foreach (var ajena in new[] { rSucursal.Recepcion, rEmpresa.Recepcion })
+        {
+            var r = await RegistrarAsync(m, Factura(Guid.CreateVersion7(), m.C.Proveedor, "F-1", 10m, 0m, [ajena]));
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+            Assert.Equal("com.documento_proveedor.origen_no_valido", r.Codigo);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("com_documento_proveedor"));
+        Assert.Equal(0, await SinDocumentoAsync(m));
+
+        // Un documento de otra sucursal o de otra empresa no se consulta ni se cancela: 404, igual que uno inexistente.
+        var propia = await m.C.RecibidaAsync(1m, 10m, "REM-P");
+        var propia2 = await m.C.RecibidaAsync(1m, 10m, "REM-Q");
+        var enSucursal = Guid.CreateVersion7();
+        var enEmpresa = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync(m, Factura(enSucursal, m.C.Proveedor, "F-2", 10m, 0m, [propia.Recepcion]))).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync(m, Factura(enEmpresa, m.C.Proveedor, "F-3", 10m, 0m, [propia2.Recepcion]))).Estado);
+        await e.EjecutarAsync($"UPDATE com_documento_proveedor_origen SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE documento_id = UUID_TO_BIN('{enSucursal}')");
+        await e.EjecutarAsync($"UPDATE com_documento_proveedor SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{enSucursal}')");
+        await e.EjecutarAsync($"UPDATE com_documento_proveedor_origen SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}') WHERE documento_id = UUID_TO_BIN('{enEmpresa}')");
+        await e.EjecutarAsync($"UPDATE com_documento_proveedor SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}') WHERE id = UUID_TO_BIN('{enEmpresa}')");
+        foreach (var ajeno in new[] { enSucursal, enEmpresa })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{ajeno}", m.Administrativo)).Estado);
+            Assert.Equal(HttpStatusCode.NotFound, (await CancelarAsync(m, ajeno.ToString(), 1)).Estado);
+        }
+
+        Assert.Equal(0, (await e.ObtenerAsync("/api/v1/com/documentos-proveedor", m.Administrativo)).Cuerpo.GetProperty("datos").GetArrayLength());
+        Assert.Equal(2, await e.ContarAsync("com_documento_proveedor", "estado = 'vigente'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Una_falla_de_IPorPagar_revierte_todo_COM_en_la_misma_transaccion()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var r = await m.C.RecibidaAsync(10m, 100m, "REM-1");
+        var id = Guid.CreateVersion7();
+
+        // FIN ya tiene un adeudo con ese origen y datos distintos: IPorPagar rechaza y COM no deja nada.
+        var previo = await e.RegistrarAsync(m.C.Admin, m.C.Proveedor, 5m, new OrigenDeOperacion("com.documento_proveedor", id), folio: "OTRO");
+        Assert.True(previo.EsCorrecto, previo.Error?.Codigo);
+        var falla = await RegistrarAsync(m, Factura(id, m.C.Proveedor, "F-1", 1000m, 160m, [r.Recepcion]));
+        Assert.True((int)falla.Estado >= 400, falla.Texto);
+        Assert.StartsWith("fin.", falla.Codigo);
+        Assert.Equal(0, await e.ContarAsync("com_documento_proveedor"));
+        Assert.Equal(0, await e.ContarAsync("com_documento_proveedor_origen"));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'com_documento_proveedor'"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'com.documento_proveedor.registrado'"));
+        Assert.Equal(1, await e.ContarAsync("fin_documento_pagar"));
+        Assert.Equal(1, await SinDocumentoAsync(m));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Cancelar_con_un_motivo_inexistente_o_que_no_es_del_tipo_se_rechaza_y_el_documento_sigue_vigente()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var r = await m.C.RecibidaAsync(10m, 100m, "REM-1");
+        var id = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await RegistrarAsync(m, Factura(id, m.C.Proveedor, "F-1", 1000m, 160m, [r.Recepcion]))).Estado);
+        var otroTipo = await e.PublicarAsync("/api/v1/core/catalogos/motivos", m.C.Admin, new { clave = "OTRO", descripcion = "Motivo de otro tipo", tipo = "cancelacionCompra" });
+        foreach (var motivo in new[] { Guid.CreateVersion7().ToString(), otroTipo.Propiedad("id") ?? Guid.CreateVersion7().ToString() })
+        {
+            var mal = await e.ConClaveAsync(HttpMethod.Post, $"/api/v1/com/documentos-proveedor/{id}/cancelar", m.Administrativo, new { motivoId = motivo, version = 1 }, Guid.NewGuid().ToString());
+            Assert.Equal(HttpStatusCode.UnprocessableEntity, mal.Estado);
+            Assert.Equal("core.datos_invalidos", mal.Codigo);
+        }
+
+        Assert.Equal("vigente", (await e.ObtenerAsync($"/api/v1/com/documentos-proveedor/{id}", m.Administrativo)).Propiedad("estado"));
+        Assert.Equal(1, await e.ContarAsync("com_documento_proveedor_origen", "vigente = 1"));
     }
 }
