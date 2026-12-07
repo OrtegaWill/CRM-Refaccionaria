@@ -37,3 +37,15 @@ proveedor; ningún agente lo recibió ni lo ve. Estado de cada respuesta:
 - B12 y B13: sin clave de producto, clave de unidad y tasa de IVA el timbrado se bloquea con mensaje claro; la venta no.
   Asignarlas a los 389 productos es tarea del negocio (plantilla en `plantilla-captura-productos.csv`).
 - B14: borrador en `aviso-privacidad-borrador.md`.
+
+## P-11 cerrada: el proveedor sí soporta el complemento de pago (REP, Pagos 2.0) — 2026-12-06
+Fuente: documentación oficial del proveedor, confirmada por Ortega (no por correo). Contrato:
+- Un abono a una factura PPD: `POST /v1/invoices/{id}/payments`. El servidor calcula saldo anterior, insoluto y parcialidad (la asigna si no se envía).
+- Un pago que cubre varias facturas PPD del mismo emisor, receptor y moneda: `POST /v1/payments` con 1 a 100 documentos relacionados; un solo REP y un solo timbre.
+- Cada REP consume 1 timbre. Cancelar un REP restaura el saldo de las facturas relacionadas.
+- Una factura ligada a un REP vigente no se puede cancelar: primero se cancela el complemento.
+- Vista previa sin gasto: `POST /v1/payments/preview`.
+- Rechazos con 400 antes de gastar: sobrepago, parcialidad fuera de secuencia, factura liquidada o no PPD.
+- Idempotencia: usar el id del pago del sistema como llave.
+Efecto: M-11 (flujo de crédito) es construible sobre este proveedor: la venta a crédito se timbra PPD y cada abono genera su REP.
+Falta traducirlo a especificación (SPEC-FIS-002 sección de pagos) y a una iteración (FX9: REP) con su prueba contra el falso.
