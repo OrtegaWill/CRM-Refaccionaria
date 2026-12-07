@@ -209,7 +209,7 @@ public sealed class SaldosFavorProveedor(
         var saldoFavor = favor.Estado == "vigente" ? favor.Saldo : 0m;
         if (importe > saldoFavor)
         {
-            return Resultado.Fallo<AplicacionDeSaldoFavorDto>(ErroresFinanzas.SaldoFavorInsuficiente(saldoFavor));
+            return Resultado.Fallo<AplicacionDeSaldoFavorDto>(ErroresFinanzas.SaldoFavorDeProveedorInsuficiente(saldoFavor));
         }
 
         var saldoDocumento = documento.Estado == "abierto" ? documento.Saldo : 0m;

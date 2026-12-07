@@ -233,7 +233,7 @@ public static class ErroresFinanzas
 
     public static ErrorRegla FormaDePagoNoValida() => new(PagoProveedorFormaNoValida, "La forma de pago no existe, no está activa o no es de pagos a proveedores.");
 
-    public static ErrorRegla SaldoFavorInsuficiente(decimal saldo) =>
+    public static ErrorRegla SaldoFavorDeProveedorInsuficiente(decimal saldo) =>
         new(SaldoFavorProveedorInsuficiente, "El saldo a favor no alcanza para ese importe: vuelva a consultar.") { Datos = new Dictionary<string, object?> { ["saldo"] = saldo } };
 
     public static ErrorRegla DocumentoPorPagarExcedeSaldo(Guid documentoPorPagarId, decimal saldo) =>
