@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | VEN (consumo por unidad); TER (condición del cliente); FIS (factura consolidada, localización) |
 | Entrega | V2 |
-| Estado | **Borrador — no rige nada** (2026-12-06). Número por asignar; la parte FIS puede ir en una SPEC-FIS aparte |
+| Estado | **Trasladada** a `EXP/08-specifications/ventas/SPEC-VEN-004-consumo-por-unidad-factura-consolidada.md` (Aprobada, DEC-243; SC-035); este borrador ya no rige. Texto original: **Borrador — no rige nada** (2026-12-06). Número por asignar; la parte FIS puede ir en una SPEC-FIS aparte |
 | Depende de | SPEC-TER-001 (unidades, condiciones), SPEC-VEN-001, SPEC-FIN-001 (crédito), SPEC-FIS-001 y SPEC-FIS-002 (adaptador; proveedor sin elegir) |
 | Decisiones | ADR-008 (unidad genérica en TER), BR-VEN-014 (RN-27), BR-FIN-002, BR-FIS-001, 002; supuestos: DV2-14 a DV2-18 |
 

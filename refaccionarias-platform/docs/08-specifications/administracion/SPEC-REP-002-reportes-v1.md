@@ -91,7 +91,7 @@ Permiso: `rep.taller.consultar`. Los indicadores 10 y 12 de E1/E2 no cambian.
 | Clientes sin compra en N días | Clientes con compra anterior y ninguna en los últimos N días; N lo elige quien consulta (sin valor por omisión inventado, DN-R-06) | CRM, VEN por el contrato de seguimiento |
 | Actividades por vencer | Abiertas con vencimiento en los próximos N días, por responsable | CRM |
 
-CRM solo depende de TER (regla dura 3): la parte de compras la entrega el contrato `IDocumentosPorSeguir` ya existente; REP no obliga a CRM a leer VEN. Permiso: `rep.crm.consultar` (nuevo; hoy no existe en `permisos.md`).
+CRM solo depende de TER (regla dura 3): la parte de compras la entrega el contrato `IDocumentosPorSeguir` ya existente; REP no obliga a CRM a leer VEN. Permiso: `rep.crm.consultar`, con los mismos roles que `crm.actividad.consultar_todas` (Administrador de empresa, Gerente de sucursal, Supervisor, Jefe de taller; Dirección en consulta), declarado en `permisos.md` §3.5 (SC-035, DEC-243 punto 3).
 
 ### 5.5 Consolidado y comparativo (FR-REP-009; BR-REP-001)
 
@@ -157,7 +157,7 @@ REP depende de CORE; los demás son integraciones opcionales. Ningún módulo co
 ## 10. Seguridad y pruebas
 
 - Solo lectura (BR-REP-001); costos y márgenes omitidos sin `cat.costo.consultar`; aislamiento por empresa en el central (SPEC-SYN-003 §5, PS-54); hojas exportadas sin fórmulas ejecutables (PS-44).
-- Permisos nuevos: `rep.compras.consultar`, `rep.pagar.consultar`, `rep.crm.consultar` (por rol, como punto de partida: `rep.compras.consultar` y `rep.pagar.consultar` como `rep.inventario.consultar` y `rep.caja.consultar`, DN-R-03; el negocio ajusta; se agregan a `permisos.md` al programar, no en este cambio).
+- Permisos nuevos: `rep.compras.consultar`, `rep.pagar.consultar`, `rep.crm.consultar` (por rol, como punto de partida: `rep.compras.consultar` y `rep.pagar.consultar` como `rep.inventario.consultar` y `rep.caja.consultar`, DN-R-03; el negocio ajusta; esos dos se agregan a `permisos.md` al programar). `rep.crm.consultar` ya está en `permisos.md` con los roles de `crm.actividad.consultar_todas` (SC-035, DEC-243).
 - Cada reporte contra un conjunto conocido: **CP-REP-55** compras por proveedor = suma de recepciones menos devoluciones; **CP-REP-56** pendientes = ordenado − recibido; **CP-REP-57** antigüedad por rangos con documentos en cada frontera; **CP-REP-58** consolidado de dos sucursales = suma de sus reportes locales, con una atrasada que sale aparte; **CP-REP-59** traspaso con diferencia: lo dañado aparece una vez; **CP-REP-60** indicador con divisor cero devuelve `null`; **CP-REP-61** sin `cat.costo.consultar` no viajan costos.
 - Mutaciones que deben morir: quitar el filtro de sucursal o empresa; sumar una sucursal atrasada como cero; contar dos veces una devolución; invertir el signo del saldo a favor; incluir una orden cancelada en pendientes.
 - Volumen: 200,000 saldos y 50,000 documentos por pagar, como SPEC-REP-001 §11.

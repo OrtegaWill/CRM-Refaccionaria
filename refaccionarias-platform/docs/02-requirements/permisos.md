@@ -85,6 +85,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `aut.catalogo.importar` | S | | | | | | | | | | | |
 | `aut.compatibilidad.revisar` | S | | | | | | S | | | | | |
 | `inv.existencia.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
+| `inv.existencia.consultar_red_cantidad` (cantidad exacta de otras sucursales; SPEC-INV-003) | S | S | | | | S | | | | | | |
 | `inv.movimiento.registrar` (entradas y salidas manuales) | | S | | | | S | | | | | | |
 | `inv.ajuste.solicitar` | | S | S | | | S | | | | | | |
 | `inv.ajuste.autorizar` | A | A | L | | | | | | | | | |
@@ -95,6 +96,8 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `inv.negativo.autorizar` | A | A | | | | | | | | | | |
 | `inv.reserva.liberar` | | S | S | | | S | | | | | | |
 | `inv.saldo.recalcular` | S | | | | | | | | | | | |
+
+`inv.existencia.consultar_red_cantidad` (SC-035, DEC-243 punto 2): alcance de empresa. Quien lo tiene ve el `disponible` exacto de otras sucursales; los demás, con `inv.existencia.consultar`, solo `hayExistencia`.
 
 `cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exige el servidor (IT-215).
 
@@ -147,6 +150,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `crm.actividad.registrar` | | S | S | P | | | | P | P | P | | |
 | `crm.actividad.consultar_todas` | S | S | S | | | | | | | S | | C |
 | `crm.oportunidad.administrar` | | S | S | P | | | | | P | | | |
+| `crm.etapa.administrar` (etapas del embudo; SPEC-CRM-002) | S | | | | | | | | | | | |
 | `tal.cita.administrar` | | S | | | | | | | S | S | | |
 | `tal.orden.abrir` | | S | | | | | | | S | S | | |
 | `tal.orden.consultar` | S | S | S | C | C | C | | C | S | S | P | C |
@@ -170,6 +174,8 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `tal.orden.cancelacion.autorizar` | A | A | | | | | | | | A | | |
 | `tal.consumo_no_cobrado.autorizar` | A | A | | | | | | | | | | |
 
+CRM (SC-035): `crm.etapa.administrar` solo para el Administrador de empresa, con alcance de empresa (T-07 de V1-c; antes la SPEC decía «sin permiso nuevo»). En `crm.oportunidad.administrar`, la «P» del Asesor de servicio es lo que tiene a cargo, como el vendedor, hasta que exista el origen taller (CR6); entonces se agrega lo que nace del taller (DEC-243 punto 6).
+
 Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órdenes con asignación vigente; sin `tal.importe.consultar` no viaja ningún precio, descuento, impuesto ni total. El asesor tiene `tal.orden.cancelar` con límite 0: siempre pide autorización. Los roles Asesor de servicio, Jefe de taller y Mecánico se crean con E2 (DEC-159).
 
 `tal.refaccion.devolver` (SC-025, DEC-209 D12): la devolución la registran el almacenista y el jefe de taller; el mecánico no.
@@ -186,6 +192,9 @@ Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órd
 | `rep.caja.consultar_propios` (solo los turnos del usuario; SPEC-REP-001 §6.1) | | | | | S | | | | | | | |
 | `rep.taller.consultar` | S | S | | | | | | | S | S | P | S |
 | `rep.consolidado.consultar` | S | | | | | | | | | | | S |
+| `rep.crm.consultar` (indicadores de CRM; SPEC-REP-002 §5.4) | S | S | S | | | | | | | S | | C |
+
+`rep.crm.consultar` (SC-035, DEC-243 punto 3): los mismos roles que `crm.actividad.consultar_todas` (§3.4).
 
 ## 4. Reglas que la matriz debe cumplir
 
