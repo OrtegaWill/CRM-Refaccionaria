@@ -43,6 +43,13 @@ const PANTALLAS_FIN: readonly Pantalla[] = [
     cargar: () => import('./por-pagar').then((m) => m.PorPagar),
   },
   {
+    ruta: 'pagos-proveedor',
+    titulo: 'Pagos a proveedores',
+    permiso: P.cxpAdministrar,
+    condicion: con(P.cxpAdministrar),
+    cargar: () => import('./pago-proveedor').then((m) => m.PagosProveedor),
+  },
+  {
     ruta: 'estado-cuenta',
     titulo: 'Estado de cuenta',
     permiso: P.abono,

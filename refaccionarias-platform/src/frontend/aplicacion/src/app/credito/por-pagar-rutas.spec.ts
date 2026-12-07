@@ -51,4 +51,13 @@ describe('Ruta «Por pagar» de FIN (IT-405; SPEC-FIN-002, DN-25)', () => {
       /Cannot match any routes/,
     );
   });
+
+  it('«Pagos a proveedores» pide fin.cxp.administrar: con solo consultar no se ofrece ni se abre', async () => {
+    const adm = await ir('/credito/pagos-proveedor', ['fin.cxp.administrar'], true);
+    expect(adm.url()).toBe('/credito/pagos-proveedor');
+    expect(adm.el.querySelector('app-pagos-proveedor')).not.toBeNull();
+    TestBed.resetTestingModule();
+    const solo = await ir('/credito/pagos-proveedor', ['fin.cxp.consultar'], true);
+    expect(solo.url()).not.toBe('/credito/pagos-proveedor');
+  });
 });
