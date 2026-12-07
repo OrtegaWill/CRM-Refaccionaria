@@ -55,6 +55,11 @@ un archivo aparte: se registran en `EXP/00-governance/registro-decisiones.md`.
   §3 (doce pasos), la última entrada de `docs/CHECKPOINT.md` y el estado
   real con `git log`, `gh pr list` y `git status`. Si documento y código
   discrepan, no se asume cuál vale: se reúne la evidencia y se registra.
+- **Contexto y relevo, siempre vigente (GICRAS, DEC-250):** la revisión
+  del contexto es por eventos (tras compactar, integración importante,
+  cambio de objetivo, errores repetidos o bloque extenso), no por reloj; al
+  hacer un relevo se le deja a Ortega el nombre exacto de la sesión nueva
+  y la instrucción para continuar. Detalle: `docs/politica-gicras.md`.
 - **Cuándo rotar:** DEC-246 (al cerrar módulo, fase o hito, no por
   tiempo; nunca a mitad de una operación crítica). Resumen en
   `docs/README.md` §5.
@@ -223,6 +228,12 @@ Resumen obligatorio. El detalle y los comandos están en las skills
     página por módulo; y sesión nueva del coordinador en cada ola.
 
 ## Reglas operativas
+- **POLÍTICA GLOBAL DE DESARROLLO, SIEMPRE VIGENTE (MP-OIR, DEC-249):**
+  se aplica en toda sesión, relevo y cierre; también está en el
+  `~/.claude/CLAUDE.md` global. Máxima productividad y paralelismo sin
+  recortar trabajo por ahorrar tokens; el tope de agentes se fija por
+  medición de recursos, no por un número fijo. Resumen operativo y
+  equivalencias: `docs/politica-mp-oir.md`.
 - **Modelos (DEC-177):** Sonnet para lo diario; Opus para planear y
   cerrar olas, trabajos grandes y encargos complicados, tanto del
   coordinador como de los programadores. Precisa la tabla de «Agentes».

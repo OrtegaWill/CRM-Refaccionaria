@@ -29,6 +29,7 @@ y se avisa al coordinador.
 | Cómo se hace un módulo o una pantalla | Skills `modulo-backend` y `pantalla-frontend` | |
 | Guiones del coordinador (lanzar, subir, revisar, integrar) | `docs/herramientas/` | `antes-de-lanzar.sh`, `antes-de-subir.sh`, `antes-de-revisar.sh`, `ver-pr.sh`, `armar-tanda.sh` |
 | Roles y carriles de agentes | `.claude/agents/*.md`, `docs/control-uso-sesion.md` (carriles, DEC-180) | `docs/estrategia-agentes.md` es el diseño original: ver §3 |
+| Política de productividad y paralelismo (MP-OIR, DEC-249) | `docs/politica-mp-oir.md` | `CLAUDE.md` (Reglas operativas) |
 
 ## 2. Mapa de vigencia de `docs/`
 
@@ -72,7 +73,9 @@ revisor o aprobador: pasos 1, 6, 7 y 9 sobre su ficha y su worktree.
 4. **Aceptado:** solo lo que Ortega o el cliente aceptaron por escrito (decisión registrada). Integrado, revisado o con acta del aprobador **no** es aceptado.
 5. **Decisión vigente:** la fila más reciente del registro que trata el tema. Si `CLAUDE.md` o un archivo de agente dice otra cosa, manda el registro y se avisa (CLAUDE.md, «Fuente de verdad»).
 
-## 5. Cuándo rotar de sesión (DEC-246)
+## 5. Cuándo rotar de sesión (DEC-246 y GICRAS, DEC-250)
+
+> Evaluación por eventos y nombre de la sesión nueva en cada relevo: `docs/politica-gicras.md`.
 
 La regla es DEC-246 del registro; aquí solo se resume para aplicarla. No se
 rota por tiempo. Se prefiere rotar al cerrar un módulo, fase o hito. Hacia
