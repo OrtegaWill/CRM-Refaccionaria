@@ -22,6 +22,7 @@ internal static class RutasDePorPagar
         grupo.MapGet("/por-pagar", ListarAsync).ConSesion();
         grupo.MapGet("/por-pagar/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarPorPagar caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+        grupo.MapGet("/por-pagar/estado-cuenta/{proveedorId:guid}", EstadoDeCuentaAsync).ConSesion();
         grupo.MapPut("/por-pagar/{id:guid}/programacion", ProgramarAsync).ConPermiso(PermisosDeFinanzas.CxpAdministrar).Idempotente().WithMetadata(limite);
     }
 
@@ -35,6 +36,16 @@ internal static class RutasDePorPagar
 
         return RespuestasApi.Respuesta(
             http, await caso.ListarAsync(c.SesionRequerida, new FiltroDePorPagar(proveedor, ParametrosDeConsulta.Texto(http, "estado"), vencidos, Dia(venceHasta), Dia(programadoHasta)), pagina, ct));
+    }
+
+    private static async Task<IResult> EstadoDeCuentaAsync(Guid proveedorId, HttpContext http, IContextoOperacion c, ConsultarEstadoDeCuentaProveedor caso, CancellationToken ct)
+    {
+        if (!ParametrosDeConsulta.TryFecha(http, "desde", out var desde) || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasApi.Respuesta(http, await caso.EstadoDeCuentaAsync(c.SesionRequerida, proveedorId, desde, hasta, ct));
     }
 
     private static DateOnly? Dia(DateTimeOffset? f) => f is null ? null : DateOnly.FromDateTime(f.Value.UtcDateTime);
