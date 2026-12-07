@@ -54,14 +54,19 @@ internal sealed class SucursalEnlazada : IAsyncDisposable
         return new SucursalEnlazada(c, s, enlace.Valor.EnlaceId, archivo);
     }
 
-    /// <summary>Eventos ficticios directo en la bandeja, en operaciones de <paramref name="porOperacion"/> eventos consecutivos.</summary>
+    /// <summary>
+    /// Eventos ficticios directo en la bandeja, en operaciones de <paramref name="porOperacion"/> eventos consecutivos. El contador avanza con ellos,
+    /// como lo haría la bandeja: si no, el siguiente evento publicado repetiría secuencia.
+    /// </summary>
     public Task EventosAsync(long desde, int cuantos, int porOperacion = 4) => Sucursal.EjecutarAsync(
         "SET SESSION cte_max_recursion_depth = 1000000; "
         + "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en, estado, intentos, epoca) "
         + $"WITH RECURSIVE n(i) AS (SELECT {desde} UNION ALL SELECT i + 1 FROM n WHERE i < {desde + cuantos - 1}) "
         + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), i, "
         + $"UUID_TO_BIN(CONCAT('00000000-0000-7000-8000-', LPAD(HEX(FLOOR((i - 1) / {porOperacion}) + 1), 12, '0'))), 'pruebab.evento.ficticio', 1, "
-        + "JSON_OBJECT('n', i, 'importe', 2417.63), '2026-11-30 11:00:00.000', 'pendiente', 0, 1 FROM n");
+        + "JSON_OBJECT('n', i, 'importe', 2417.63), '2026-11-30 11:00:00.000', 'pendiente', 0, 1 FROM n; "
+        + $"INSERT INTO syn_bandeja_contador (sucursal_id, ultima_secuencia) VALUES (UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), {desde + cuantos - 1}) AS n "
+        + "ON DUPLICATE KEY UPDATE ultima_secuencia = GREATEST(syn_bandeja_contador.ultima_secuencia, n.ultima_secuencia)");
 
     public async Task<T> EnAlcanceAsync<T>(Func<IServiceProvider, Task<T>> trabajo)
     {
@@ -219,7 +224,8 @@ public sealed class EnvioDeEventosPruebas(MySqlDesechable mysql) : PruebaDeInteg
     [Fact(Timeout = 120_000)]
     public async Task IT411_7_413_parte_el_lote_a_la_mitad_y_termina_de_enviar()
     {
-        // El central acepta a lo más 64 KB; la sucursal arma lotes de hasta 1 MB, así que 500 eventos no caben y 125 sí.
+        // El central acepta a lo más 64 KB; la sucursal arma lotes de hasta 1 MB, así que 500 eventos no caben y 124 sí. La mitad se ajusta al fin
+        // de operación anterior (operaciones de 4): 250 → 248 y 125 → 124, porque nunca se parte una operación.
         await using var e = await EnlazadaAsync(central: new Dictionary<string, string?> { ["Plataforma:Sincronizacion:Enlace:BytesPorLote"] = "65536" });
         await e.EventosAsync(1, 1000);
 
@@ -227,7 +233,7 @@ public sealed class EnvioDeEventosPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         var lotes = e.Red.Lotes.ToList();
         Assert.Equal(new[] { 413, 413, 200 }, lotes.Take(3).Select(l => l.Estado));
-        Assert.Equal(new[] { 500, 250, 125 }, lotes.Take(3).Select(l => l.Eventos));
+        Assert.Equal(new[] { 500, 248, 124 }, lotes.Take(3).Select(l => l.Eventos));
         Assert.Equal(1000, await e.EnCentralAsync(FilasDelCentral));
     }
 
