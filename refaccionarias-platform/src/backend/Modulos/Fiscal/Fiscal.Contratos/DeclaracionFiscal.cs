@@ -36,6 +36,9 @@ public static class ParametrosDeFiscal
     /// <summary>Tope del ajuste de centavos en pesos (punto 10). Vacío: no ajusta y no se timbra lo que no cuadre [CONT].</summary>
     public const string AjusteCentavosMaximo = "fis.ajuste_centavos_maximo";
 
+    /// <summary>Tolerancia en centavos del total del proveedor frente al armado, por comprobante (DEC-245, B5); 1 por omisión.</summary>
+    public const string ToleranciaCentavos = "fis.tolerancia_centavos";
+
     /// <summary>Si una venta a crédito se puede facturar (punto 11). Por omisión no [CONT].</summary>
     public const string FacturarCredito = "fis.facturar_credito";
 
