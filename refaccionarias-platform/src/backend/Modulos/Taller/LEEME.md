@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. **Sin rutas todavía**: las construyen OC-07 (órdenes, recepción, listas) y OC-08 (técnicos, asignaciones).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (técnicos, asignaciones) sigue pendiente.
 
 ## Qué trae
 | Pieza | Dónde |
@@ -24,6 +24,26 @@ Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 
 
 ## Trampas
 - Un permiso nuevo exige actualizar `Pruebas/Arquitectura/Cuentas/CuentasDeTaller.cs`, y una migración nueva su huella (no se edita una integrada).
-- Las tablas con escritura van `NoContrastable` hasta que alguna ruta las escriba; entonces cada iteración las contrasta con su SQL.
+- Solo `tal_cita` sigue `NoContrastable` (hasta OC-21); las demás ya se contrastan con el SQL de OC-07.
 - `tal_orden_evento.detalle` va sin importes ni datos personales; su `nota` es texto libre.
 - La orden de servicio, el consumo de inventario y el documento comercial son tres objetos distintos (CLAUDE.md, regla 10).
+
+## OC-07 (IT-398): rutas (prefijo `/api/v1/tal`)
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes`; `PUT /ordenes/{id}`; `PUT /ordenes/{id}/recepcion`; `POST /ordenes/{id}/recepcion/aceptacion` | `tal.orden.abrir` (idempotentes) |
+| `GET /ordenes`, `/{id}`, `/{id}/bitacora`, `/{id}/recepcion`, `/{id}/recepcion/pdf` | `tal.orden.consultar` |
+| `GET/POST/PUT /listas-verificacion`; `GET/PUT /campos-recepcion/{tipoUnidadId}` | leer: consultar; escribir: `tal.asignacion.administrar` |
+| `GET/PUT/DELETE /recepciones-borrador` | `tal.orden.abrir`, por usuario |
+
+Archivos: entidades `tal_orden_ingreso` (carga abrir, lectura consultar) y `tal_orden_firma_ingreso` (carga abrir, lectura consultar_todas), ambas con alcance de sucursal. Implementa además `IProcesosAbiertos` e `IImpedimentoSuspension` («Hay N órdenes de servicio abiertas.»).
+Usa: ITerceros, IUnidades (lectura de uso), IFolios (`tal.orden`, serie S), IArchivosVinculados, ICompatibilidad opcional, IBitacora, IEventos.
+
+## Trampas de OC-07
+- Una orden abierta por unidad: la base va en READ COMMITTED, así que el `FOR UPDATE` previo al folio no ve a la apertura concurrente. Se vuelve a leer **después del folio** (la fila del contador serializa) y, si aparece, se revierte todo.
+- Antes de pedir folio se valida todo (el folio es lo último); una falla posterior lo revierte con la transacción.
+- La huella (SHA-256 del contenido canónico) se compara al firmar; tras la firma la recepción queda congelada (409 `tal.recepcion.ya_aceptada`).
+- Los borradores son lo único que se borra; se purgan los de más de 30 días al guardar (T6, H-15). No publican eventos.
+- `campo` y `tipoRespuesta` viajan en snake_case (alineado a las pantallas); el resto, camelCase.
+- El comprobante PDF lleva la marca «DOCUMENTO DE PRUEBA» (D-T5, H-06 provisional) y ningún texto de condiciones.
+- Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`.

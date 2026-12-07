@@ -240,6 +240,7 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal([
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",
                 "com.requisicion.registrada", "com.requisicion.actualizada", "com.requisicion.cancelada", "com.requisicion.rechazada",
+                "com.cotizacion_proveedor.registrada", "com.cotizacion_proveedor.descartada",
             ], Constantes(typeof(EventosDeCompras)));
         Assert.Equal(
             [

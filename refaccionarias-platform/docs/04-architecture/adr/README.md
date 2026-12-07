@@ -21,3 +21,4 @@ Los trece primeros ADR están en estado **Aceptado** desde el 2026-11-30 (DEC-05
 | [ADR-013](ADR-013-localizacion-fiscal.md) | Lo fiscal como módulo de localización con adaptador de PAC | — |
 | [ADR-014](ADR-014-acceso-datos-migraciones.md) | Acceso a datos y migraciones: ORM y proveedor, contextos y transacción, identificador en 16 bytes, migraciones de todos los módulos, arranque sin migrar, serie de MySQL | DEC-061, DEC-062, DEC-066 |
 | [ADR-016](ADR-016-terminal-con-par-de-claves.md) | Terminal autorizada por par de claves, con validación continua | DEC-094, DEC-095 |
+| [ADR-017](ADR-017-historia-de-e1-por-linea-base.md) | La historia de E1 sube al central por línea base, no por eventos; complementa ADR-009 | DEC-241 |
