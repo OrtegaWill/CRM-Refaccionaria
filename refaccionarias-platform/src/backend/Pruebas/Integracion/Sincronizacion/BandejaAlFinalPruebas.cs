@@ -434,6 +434,11 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 400 DAY WHERE secuencia = 2");
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3), ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 200 DAY WHERE secuencia = 3");
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 4");
+        // IT-411: solo se purga lo que el central ya confirmó (secuencia <= purgable_hasta). Se confirma hasta la 4: el pendiente (2) sigue sin borrarse por viejo que sea.
+        await e.EjecutarAsync(
+            "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, purgable_hasta, creado_en, actualizado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), 'https://central.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('prueba', 256)), 1, 'enlazado', 4, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
         e.Reloj.Ahora = DateTimeOffset.UtcNow;
 
         var borrados = await e.EnOperacionAsync(s => s.GetRequiredService<PurgarBandejaDeSalida>().EjecutarAsync(CancellationToken.None));

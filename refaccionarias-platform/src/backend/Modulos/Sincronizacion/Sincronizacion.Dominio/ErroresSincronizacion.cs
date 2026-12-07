@@ -27,6 +27,13 @@ public static class ErroresSincronizacion
     public const string CodigoCentralNoDisponible = "syn.enlace.central_no_disponible";
     public const string CodigoAltaRechazada = "syn.enlace.alta_rechazada";
     public const string CodigoDemasiadosDesafiosDeEnlace = "syn.enlace.demasiados_desafios";
+    public const string CodigoIdentidadDistinta = "syn.enlace.identidad_distinta";
+    public const string CodigoLoteConHueco = "syn.lote.hueco";
+    public const string CodigoLoteDeOtraEpoca = "syn.lote.epoca";
+    public const string CodigoSecuenciaUsada = "syn.lote.secuencia_usada";
+    public const string CodigoLoteNoValido = "syn.lote.no_valido";
+    public const string CodigoDemasiadasLlamadasDelEnlace = "syn.enlace.demasiadas_llamadas";
+    public const string CodigoVersionNoSoportada = "syn.version.no_soportada";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -100,4 +107,25 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla DemasiadosDesafiosDeEnlace() =>
         new(CodigoDemasiadosDesafiosDeEnlace, "Se pidieron demasiados desafíos sin contestar desde este origen; espere 15 minutos (SPEC-SYN-002 §7.1, DEC-212).");
+
+    public static ErrorRegla IdentidadDistinta() =>
+        new(CodigoIdentidadDistinta, "Un evento del lote es de otra organización, empresa o sucursal que la del enlace; no se guardó ninguno (SPEC-SYN-002 §8.2, PS-55).");
+
+    public static ErrorRegla LoteConHueco() =>
+        new(CodigoLoteConHueco, "El lote empieza después del siguiente evento esperado; reenvíe desde recibidoHasta + 1 (SPEC-SYN-002 §8.2).");
+
+    public static ErrorRegla LoteDeOtraEpoca() =>
+        new(CodigoLoteDeOtraEpoca, "La época del lote no es la vigente del enlace (SPEC-SYN-002 §8.9).");
+
+    public static ErrorRegla SecuenciaUsada() =>
+        new(CodigoSecuenciaUsada, "La misma secuencia o el mismo evento ya llegó con otro contenido: el envío se detiene (SPEC-SYN-002 §7.1, §9.3).");
+
+    public static ErrorRegla LoteNoValido() =>
+        new(CodigoLoteNoValido, "El lote está vacío o sus secuencias no son consecutivas desde 'desde' en una sola época (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla VersionNoSoportada() =>
+        new(CodigoVersionNoSoportada, "La aplicación de la sucursal es anterior a la versión mínima que acepta el central; actualícela (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla DemasiadasLlamadasDelEnlace() =>
+        new(CodigoDemasiadasLlamadasDelEnlace, "El enlace pasó el tope de llamadas por minuto; espere el tiempo de Retry-After (SPEC-SYN-002 §10).");
 }
