@@ -186,9 +186,9 @@ public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj)
         foreach (var repetido in lote.Eventos.Where(e => e.Secuencia <= estado.Recibido))
         {
             var igual = await sql.ContarAsync(
-                "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND epoca = @ep AND secuencia = @secuencia AND id = @id "
+                "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE sucursal_id = @s AND epoca = @ep AND secuencia = @secuencia AND id = @idBinario "
                 + "AND resumen = UNHEX(SHA2(CAST(" + NormalizadoCon("@") + " AS CHAR), 256))",
-                ct, [("@s", identidad.SucursalId), ("@ep", lote.Epoca), .. Parametros(repetido, "")]);
+                ct, [("@s", identidad.SucursalId), ("@ep", lote.Epoca), ("@idBinario", repetido.Id), .. Parametros(repetido, "")]);
             if (igual != 1)
             {
                 return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.SecuenciaUsada()));
