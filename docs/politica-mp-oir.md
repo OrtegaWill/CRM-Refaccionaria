@@ -4,6 +4,8 @@ Emitida por Ortega el 2026-12-07 y registrada en DEC-249. Es política permanent
 Este archivo es la versión **operativa y adaptada** (el texto íntegro de Ortega no se copia para no gastar contexto en cada
 sesión). Si hay duda de intención, vale el principio rector de abajo.
 
+**Alcance: política global de desarrollo.** Vive también en `~/.claude/CLAUDE.md` (carga automática en cada sesión) y se referencia desde `CLAUDE.md` del proyecto. Al iniciar sesión, el coordinador la lee junto con `docs/README.md` §3.
+
 ## Principio rector y orden de prioridad
 Maximizar el trabajo útil por unidad de tiempo y de tokens; nunca recortar agentes ni trabajo solo para ahorrar tokens.
 Orden: (1) objetivos y especificaciones; (2) calidad, seguridad, estabilidad; (3) trabajo productivo en paralelo;
@@ -34,3 +36,5 @@ Orden: (1) objetivos y especificaciones; (2) calidad, seguridad, estabilidad; (3
 2. Mientras un agente trabaja, el coordinador prepara fichas, contratos y la siguiente iteración (anticipar sin retrabajo).
 3. Se reasigna o se parte la tarea de un agente que tarda de más (relevo), sin duplicar trabajo.
 4. No se repiten pruebas exitosas sin motivo, y ningún resultado se marca aprobado si no se ejecutó.
+
+5. **Regla de cero agentes inactivos (7-dic, orden de Ortega):** el coordinador nunca deja el equipo sin agentes activos por esperar CI, fusiones o un `main` en verde. Esperar la fusión de un PR **no** bloquea lanzar el siguiente trabajo: lanzar necesita ficha y reserva libre, solo fusionar necesita verde. En cada control de 20 minutos, lo primero que se mira es el número de agentes activos; si es menor que el cupo medido y existe ficha o plan aprobado, se lanza en ese mismo turno. Si no hay ficha, el coordinador la escribe o la delega al programador en el paso 0 con plan preaprobado (P4), y si de verdad no hay trabajo disponible lo dice con el motivo. Una espera sin agentes de más de 10 minutos es una falla del coordinador y se registra en `docs/lecciones.md`.

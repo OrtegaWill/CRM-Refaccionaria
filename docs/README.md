@@ -73,7 +73,9 @@ revisor o aprobador: pasos 1, 6, 7 y 9 sobre su ficha y su worktree.
 4. **Aceptado:** solo lo que Ortega o el cliente aceptaron por escrito (decisión registrada). Integrado, revisado o con acta del aprobador **no** es aceptado.
 5. **Decisión vigente:** la fila más reciente del registro que trata el tema. Si `CLAUDE.md` o un archivo de agente dice otra cosa, manda el registro y se avisa (CLAUDE.md, «Fuente de verdad»).
 
-## 5. Cuándo rotar de sesión (DEC-246)
+## 5. Cuándo rotar de sesión (DEC-246 y GICRAS, DEC-250)
+
+> Evaluación por eventos y nombre de la sesión nueva en cada relevo: `docs/politica-gicras.md`.
 
 La regla es DEC-246 del registro; aquí solo se resume para aplicarla. No se
 rota por tiempo. Se prefiere rotar al cerrar un módulo, fase o hito. Hacia
