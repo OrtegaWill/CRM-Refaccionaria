@@ -390,6 +390,52 @@ describe('Órdenes de compra: alta (IT-409; SPEC-COM-002 §5.3, FR-COM-008)', ()
     m.ctl.expectOne(LISTA).flush(pagina([ORDEN]));
   });
 
+  it('el importe de cada línea se redondea a centavos y el total es la suma de esos importes (no float)', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await elegirProveedor(m);
+    await desdeRequisicion(m);
+    const [c1, c2] = entradas('data-costo');
+    const [n1, n2] = entradas('data-cantidad');
+    // 1 × 0.005 = 0.005 → $0.01 por línea (mitad hacia arriba); con coma flotante la suma sería 0.01.
+    escribir(n1, '1');
+    escribir(n2, '1');
+    escribir(c1, '0.005');
+    escribir(c2, '0.005');
+    await m.esperar();
+    const importes = Array.from(panel().querySelectorAll('[data-importe-linea]')).map((e) =>
+      e.textContent?.trim(),
+    );
+    expect(importes).toEqual(['$0.01', '$0.01']);
+    expect(panel().querySelector('[data-total]')?.textContent).toContain('$0.02');
+    // 3 × 0.07 = 0.21 por línea: dos líneas suman 0.42.
+    escribir(n1, '3');
+    escribir(c1, '0.07');
+    escribir(n2, '3');
+    escribir(c2, '0.07');
+    await m.esperar();
+    expect(panel().querySelector('[data-total]')?.textContent).toContain('$0.42');
+  });
+
+  it('teclado: Enter en un campo no envía la orden y los controles de línea se alcanzan por foco', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await elegirProveedor(m);
+    await desdeRequisicion(m);
+    const obs = campoPorEtiqueta(panel(), 'Observaciones') as HTMLInputElement;
+    obs.focus();
+    obs.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
+    );
+    await m.esperar();
+    m.ctl.expectNone(URL);
+    const costo = entradas('data-costo')[0];
+    costo.focus();
+    expect(document.activeElement).toBe(costo);
+    expect(costo.getAttribute('aria-label')).toContain('Costo unitario de COD-001');
+    expect(await violacionesAxe(panel())).toEqual([]);
+  });
+
   it('desde requisición: un costo vacío o con coma en una línea no deja enviar', async () => {
     const m = await montar();
     await abrirAlta(m);
