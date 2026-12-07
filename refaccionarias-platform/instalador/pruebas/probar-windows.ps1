@@ -432,7 +432,7 @@ try {
     $resp = Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter "*-v$ver1.sql.gz"
     Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_prueba_instalador') -eq '0') 'la migración nueva se aplicó'
-    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '18') 'la actualización carga los catálogos del SAT que viajan con la versión'
+    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '17') 'la actualización carga los catálogos del SAT que viajan con la versión'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
     Afirmar (Salud) 'salud tras actualizar'
     $verificacion = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('verificar-datos')

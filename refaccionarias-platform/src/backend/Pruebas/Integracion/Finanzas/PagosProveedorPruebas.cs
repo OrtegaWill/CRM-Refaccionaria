@@ -307,6 +307,14 @@ public sealed class PagosProveedorPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(0, (await e.DesdeLaSegundaAsync(HttpMethod.Get, Ruta, otra)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, (await e.DesdeLaSegundaAsync(HttpMethod.Get, $"{Ruta}/{uno.Propiedad("id")}", otra)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.DesdeLaSegundaAsync(HttpMethod.Post, $"{Ruta}/{uno.Propiedad("id")}/revertir", otra, new { operacionId = Guid.CreateVersion7(), motivoId = m.Motivo, version = 1 })).Estado);
+        // La segunda sucursal tiene su serie: lo que sigue muere por la regla y no por falta de folio.
+        var serie = await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/core/series", otra, new { tipoDocumento = "fin.pago_proveedor", prefijo = "PB-", siguiente = 1, longitud = 5 });
+        Assert.Equal(HttpStatusCode.Created, serie.Estado);
+        // Un pagoId de otra sucursal no se revela: la segunda no recibe el pago de la primera con un 409.
+        var ajeno = await e.DesdeLaSegundaAsync(HttpMethod.Post, Ruta, otra, new { pagoId = uno.Propiedad("id"), proveedorId = m.Proveedor, formaPagoId = m.Forma, importe = 100m });
+        Assert.Equal("fin.pago_proveedor.sin_adeudo", ajeno.Codigo);
+        Assert.False(ajeno.Cuerpo.TryGetProperty("pago", out _));
+        Assert.Equal(2, await e.ContarAsync("fin_pago_proveedor"));
         // DN-22: un documento de la primera sucursal no se paga desde la segunda.
         var desdeOtra = await e.DesdeLaSegundaAsync(
             HttpMethod.Post, Ruta, otra, new { pagoId = Guid.CreateVersion7(), proveedorId = m.Proveedor, formaPagoId = m.Forma, importe = 10m, aplicaciones = new[] { new { documentoPorPagarId = doc, importe = 10m } } });
@@ -331,6 +339,11 @@ public sealed class PagosProveedorPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var pide = await RevertirAsync(m, id, 1, null);
         Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
         Assert.Equal("fin.cxp.autorizar_reversa", pide.Propiedad("accion"));
+        Assert.Equal(150.40m, pide.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
+        Assert.True(pide.Cuerpo.GetProperty("motivoRequerido").GetBoolean());
+        var enLaSolicitud = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", m.Supervisor);
+        Assert.Equal("fin.pago_proveedor", enLaSolicitud.Propiedad("documentoTipo"));
+        Assert.Equal(id, enLaSolicitud.Propiedad("documentoId"));
         Assert.Equal("vigente", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM fin_pago_proveedor WHERE id = {Gu(id)}"));
         Assert.Equal(0, await e.ContarAsync("fin_pago_proveedor_aplicacion", "tipo = 'reversa'"));
         var solicitud = Guid.Parse(pide.Propiedad("solicitudId")!);

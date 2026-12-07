@@ -167,7 +167,7 @@ public sealed class PagosProveedor(
 
         // 1. El candado del proveedor: todo lo que decide se lee con el, y dos pagos al mismo proveedor se serializan aqui.
         var proveedor = await libro.BloquearProveedorAsync(actor.EmpresaId, proveedorId, ct);
-        var previo = await LeerAsync(actor.EmpresaId, pagoId, ct);
+        var previo = await LeerDeSucursalAsync(actor, pagoId, ct);
         if (previo is not null)
         {
             return Resultado.Fallo<PagoProveedorDto>(ErroresFinanzas.PagoYaRegistradoConRegistro(await ArmarAsync(actor, previo, ct)));
@@ -233,7 +233,7 @@ public sealed class PagosProveedor(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            var otro = await LeerAsync(actor.EmpresaId, pagoId, ct);
+            var otro = await LeerDeSucursalAsync(actor, pagoId, ct);
             return otro is null
                 ? Resultado.Fallo<PagoProveedorDto>(ErroresFinanzas.DatoInvalido("pagoId", "El folio o el identificador ya existen."))
                 : Resultado.Fallo<PagoProveedorDto>(ErroresFinanzas.PagoYaRegistradoConRegistro(await ArmarAsync(actor, otro, ct)));
