@@ -22,6 +22,11 @@ public sealed class VerificacionDeDatosDeFinanzas(IConexionOperacion operacion, 
         new("fin_saldo_inicial_partida", "documento_cobrar_id", "fin_documento_cobrar"),
         new("fin_saldo_inicial_partida", "saldo_favor_id", "fin_saldo_favor"),
         new("fin_saldo_inicial_reversa_operacion", "carga_id", "fin_saldo_inicial_carga"),
+        new("fin_pago_proveedor_aplicacion", "documento_pagar_id", "fin_documento_pagar"),
+        new("fin_pago_proveedor_aplicacion", "compensa_a_id", "fin_pago_proveedor_aplicacion"),
+        new("fin_saldo_favor_proveedor_aplicacion", "saldo_favor_id", "fin_saldo_favor_proveedor"),
+        new("fin_saldo_favor_proveedor_aplicacion", "documento_pagar_id", "fin_documento_pagar"),
+        new("fin_saldo_favor_proveedor_aplicacion", "compensa_a_id", "fin_saldo_favor_proveedor_aplicacion"),
     ];
 
     public string Modulo => "fin";
@@ -39,7 +44,7 @@ public sealed class VerificacionDeDatosDeFinanzas(IConexionOperacion operacion, 
 
     private async Task<ComprobacionDeDatos> SaldosAsync(CancellationToken ct)
     {
-        var empresas = await sql.ListarAsync("SELECT empresa_id FROM fin_documento_cobrar UNION SELECT empresa_id FROM fin_saldo_favor", l => l.GetGuid(0), ct);
+        var empresas = await sql.ListarAsync("SELECT empresa_id FROM fin_documento_cobrar UNION SELECT empresa_id FROM fin_saldo_favor UNION SELECT empresa_id FROM fin_documento_pagar UNION SELECT empresa_id FROM fin_saldo_favor_proveedor", l => l.GetGuid(0), ct);
         long revisados = 0;
         var diferencias = new List<DiferenciaDeCobranza>();
         foreach (var empresa in empresas)
