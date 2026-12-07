@@ -128,12 +128,90 @@ public sealed partial class DeclaracionDeTablasPruebas : IDisposable
         Assert.True(declarada is null || (declarada.Operaciones & (OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar)) == 0, $"'{tabla}' es de solo inserción.");
     }
 
+    /// <summary>
+    /// IT-411 (DEC-243, decisión A): la sincronización (V1) marca el envío, así que la cuenta de operar tiene UPDATE de tabla en <c>syn_bandeja_salida</c>
+    /// (la declaración no da privilegios por columna). Esta regla lo estrecha en el código: solo <c>estado</c> y <c>enviado_en</c> se actualizan (el
+    /// cuerpo, la secuencia, el tipo y la identidad del evento son inmutables), ningún INSERT la actualiza por llave repetida y todo DELETE es la
+    /// purga de enviados con secuencia ≤ <c>purgable_hasta</c>. Literales propios (L4).
+    /// </summary>
     [Fact]
-    public void AC_IT055_1_syn_bandeja_salida_no_concede_actualizar_hasta_que_exista_la_cuenta_de_sincronizacion()
+    public void AC_IT055_1_syn_bandeja_salida_solo_actualiza_el_estado_de_envio_y_solo_purga_lo_enviado_hasta_purgable()
     {
         var declarada = CuentasDeBaseDeDatos.Declaraciones.SelectMany(d => d.Tablas).Single(t => t.Nombre == "syn_bandeja_salida");
+        var problemas = CodigoFuente().SelectMany(a => UsosIndebidosDeLaBandejaDeSalida(File.ReadAllText(a)).Select(p => $"{Path.GetFileName(a)}: {p}")).ToList();
 
-        Assert.Equal(OperacionesDeTabla.Ninguna, declarada.Operaciones & OperacionesDeTabla.Actualizar);
+        Assert.Equal(OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar, declarada.Operaciones);
+        Assert.True(problemas.Count == 0, string.Join(Environment.NewLine, problemas));
+    }
+
+    [Theory]
+    [InlineData("\"UPDATE syn_bandeja_salida SET cuerpo = @c WHERE secuencia = 1\";", "cuerpo")]
+    [InlineData("\"UPDATE syn_bandeja_salida SET estado = 'enviado', \" + \"secuencia = secuencia + 1 WHERE id = @i\";", "secuencia")]
+    [InlineData("\"UPDATE `syn_bandeja_salida` b SET b.estado = 'pendiente', b.tipo = 'x' WHERE b.id = @i\";", "tipo")]
+    [InlineData("\"INSERT INTO syn_bandeja_salida (id) VALUES (@i) ON DUPLICATE KEY UPDATE tipo = 'x'\";", "ON DUPLICATE")]
+    [InlineData("\"DELETE FROM syn_bandeja_salida WHERE enviado_en < @corte AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)\";", "DELETE")]
+    [InlineData("\"DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND secuencia < 99\";", "DELETE")]
+    public void BR_IT411_la_regla_de_la_bandeja_de_salida_detecta_cada_uso_indebido(string codigo, string esperado)
+    {
+        Assert.Contains(UsosIndebidosDeLaBandejaDeSalida(codigo), p => p.Contains(esperado, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void BR_IT411_la_regla_de_la_bandeja_de_salida_acepta_el_marcado_de_envio_y_la_purga()
+    {
+        const string Codigo = "\"UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = @ahora WHERE secuencia <= @r\"; "
+            + "\"DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte \" + \"AND secuencia <= COALESCE((SELECT purgable_hasta FROM syn_enlace), 0)\";";
+
+        Assert.Empty(UsosIndebidosDeLaBandejaDeSalida(Codigo));
+    }
+
+    [GeneratedRegex(@"UPDATE\s+`?syn_bandeja_salida`?(?:\s+(?:AS\s+)?(?!SET\b)[a-z]\w*)?\s+SET\s+(.*?)\s+WHERE\b", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex ActualizaBandejaDeSalida();
+
+    [GeneratedRegex(@"INSERT\s+(?:IGNORE\s+)?INTO\s+`?syn_bandeja_salida\b[^;]*?ON\s+DUPLICATE\s+KEY\s+UPDATE", RegexOptions.IgnoreCase | RegexOptions.Singleline)]
+    private static partial Regex InsertaYActualizaBandejaDeSalida();
+
+    [GeneratedRegex(@"DELETE\s+FROM\s+`?syn_bandeja_salida\b([^;]*)", RegexOptions.IgnoreCase)]
+    private static partial Regex BorraBandejaDeSalida();
+
+    [GeneratedRegex(@"(?:^|,)\s*(?:[a-z]\w*\.)?`?([a-z_]+)`?\s*=", RegexOptions.IgnoreCase)]
+    private static partial Regex ColumnaAsignada();
+
+    [GeneratedRegex(@"estado\s*=\s*'enviado'", RegexOptions.IgnoreCase)]
+    private static partial Regex SoloEnviados();
+
+    [GeneratedRegex("\"\\s*\\+\\s*\"")]
+    private static partial Regex Concatenacion();
+
+    private static List<string> UsosIndebidosDeLaBandejaDeSalida(string texto)
+    {
+        var problemas = new List<string>();
+        foreach (Match m in ActualizaBandejaDeSalida().Matches(texto))
+        {
+            foreach (Match c in ColumnaAsignada().Matches(Concatenacion().Replace(m.Groups[1].Value, " ")))
+            {
+                if (c.Groups[1].Value is not ("estado" or "enviado_en"))
+                {
+                    problemas.Add($"UPDATE de syn_bandeja_salida cambia '{c.Groups[1].Value}': solo estado y enviado_en son actualizables.");
+                }
+            }
+        }
+
+        if (InsertaYActualizaBandejaDeSalida().IsMatch(texto))
+        {
+            problemas.Add("INSERT en syn_bandeja_salida con ON DUPLICATE KEY UPDATE: un evento escrito no se reescribe.");
+        }
+
+        foreach (Match m in BorraBandejaDeSalida().Matches(texto))
+        {
+            var condicion = Concatenacion().Replace(m.Groups[1].Value, " ");
+            if (!SoloEnviados().IsMatch(condicion) || !condicion.Contains("purgable_hasta", StringComparison.OrdinalIgnoreCase))
+            {
+                problemas.Add("DELETE en syn_bandeja_salida que no es la purga de enviados con secuencia ≤ purgable_hasta.");
+            }
+        }
+
+        return problemas;
     }
 
     [Fact]

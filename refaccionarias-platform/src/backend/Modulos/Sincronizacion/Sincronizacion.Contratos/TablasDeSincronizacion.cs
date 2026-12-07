@@ -6,7 +6,8 @@ namespace Plataforma.Sincronizacion.Contratos;
 /// estos privilegios tabla por tabla al terminar de migrar; una tabla que una migración crea y que no está aquí hace fallar la prueba de arquitectura.
 /// Leer siempre está concedido; Insertar, Actualizar y Borrar solo donde el módulo los usa. <c>NoContrastable</c> marca las tablas que escribe el ORM o un SQL armado con el nombre de la tabla (no se pueden contrastar con el SQL del código).
 /// Pendiente de decisión (modelo-fisico.md §6): la purga de eventos enviados (PurgaDeBandejaDeSalida) borra con la cuenta de la aplicación, y §6 pide no dar DELETE
-/// en syn_bandeja_salida. Se declara lo que el código hace hoy; el envío al central (IT-411) actualiza el estado de envío.
+/// en syn_bandeja_salida. Se declara lo que el código hace hoy; el envío al central (IT-411, DEC-243) actualiza solo estado y enviado_en (lo vigila
+/// AC_IT055_1 en Arquitectura).
 /// </summary>
 public static class TablasDeSincronizacion
 {
