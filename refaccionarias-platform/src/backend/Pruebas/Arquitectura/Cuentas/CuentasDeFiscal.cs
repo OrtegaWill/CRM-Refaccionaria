@@ -18,6 +18,7 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
         "0005_cancelacion_y_sustitucion:bf8f030ca90c",
         "0006_reintento_de_nota_de_credito:031636c5bbc5",
         "0007_solicitud_al_proveedor:9fe17eb5324c",
+        "0008_tolerancia_de_centavos:6af430dfbabf",
     ],
 
     // Revisar antes de facturar (IT-132) es de solo lectura y por contrato no pide idempotencia (SPEC-FIS-001 §6.1 punto 6).
