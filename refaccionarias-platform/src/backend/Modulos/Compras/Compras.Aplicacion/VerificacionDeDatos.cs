@@ -23,6 +23,8 @@ public sealed class VerificacionDeDatosDeCompras(IConexionOperacion operacion, C
         new("com_devolucion_linea", "devolucion_id", "com_devolucion"),
         new("com_devolucion_linea", "recepcion_linea_id", "com_recepcion_linea"),
         new("com_costo_historial", "recepcion_linea_id", "com_recepcion_linea"),
+        new("com_orden_linea", "orden_id", "com_orden"),
+        new("com_orden", "compra_id", "com_compra"),
     ];
 
     private static readonly (string Tabla, string Tipo)[] Folios =
@@ -30,6 +32,7 @@ public sealed class VerificacionDeDatosDeCompras(IConexionOperacion operacion, C
         ("com_compra", FoliosDeCompras.Compra),
         ("com_recepcion", FoliosDeCompras.Recepcion),
         ("com_devolucion", FoliosDeCompras.Devolucion),
+        ("com_orden", FoliosDeCompras.Orden),
     ];
 
     public string Modulo => "com";

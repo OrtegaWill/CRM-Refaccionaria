@@ -52,6 +52,13 @@ public static class ErroresCompras
     public const string CodigoCotizacionYaRegistrada = "com.cotizacion_proveedor.ya_registrada";
     public const string CodigoCotizacionEstadoNoValido = "com.cotizacion_proveedor.estado_no_valido";
 
+    public const string CodigoOrdenSinLineas = "com.orden.sin_lineas";
+    public const string CodigoOrdenYaRegistrada = "com.orden.ya_registrada";
+    public const string CodigoOrdenEstadoNoValido = "com.orden.estado_no_valido";
+    public const string CodigoOrdenConRecepciones = "com.orden.con_recepciones";
+    public const string CodigoOrdenLineaNoValida = "com.orden.linea_no_valida";
+    public const string CodigoCompraDeOrden = "com.compra.de_orden";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
 
     public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
@@ -165,4 +172,30 @@ public static class ErroresCompras
     /// <summary>Una cotización descartada no se descarta otra vez ni entra a la comparación (SPEC-COM-002 §5.2). El estado va al nivel del error.</summary>
     public static ErrorRegla CotizacionEstadoNoValido(string estado) =>
         new(CodigoCotizacionEstadoNoValido, $"La cotización está {estado}: la acción no es válida en ese estado.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
+
+    public static ErrorRegla OrdenSinLineas() => new(CodigoOrdenSinLineas, "La orden necesita al menos una línea.");
+
+    public static ErrorRegla OrdenYaRegistrada(Guid id) =>
+        new(CodigoOrdenYaRegistrada, "Ya hay una orden con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    /// <summary>La acción no vale en ese estado de la orden (SPEC-COM-002 §5.3 y §8). El estado va al nivel del error y, si ya tiene compra, también <c>compraId</c>.</summary>
+    public static ErrorRegla OrdenEstadoNoValido(string estado, Guid? compraId = null)
+    {
+        var datos = new Dictionary<string, object?> { ["estado"] = estado };
+        if (compraId is { } c)
+        {
+            datos["compraId"] = c;
+        }
+
+        return new(CodigoOrdenEstadoNoValido, $"La orden está {estado}: la acción no es válida en ese estado.") { Datos = datos };
+    }
+
+    public static ErrorRegla OrdenConRecepciones() => new(CodigoOrdenConRecepciones, "La orden enviada ya tiene recepciones: no se puede cancelar.");
+
+    /// <summary>La línea cita una línea de requisición o de cotización que no existe en la sucursal, no es de la requisición o cotización indicada o es de otro concepto.</summary>
+    public static ErrorRegla OrdenLineaNoValida(string campo, string mensaje) => new(CodigoOrdenLineaNoValida, "Una línea cita una línea de requisición o de cotización que no corresponde.", [new DetalleError(campo, mensaje)]);
+
+    /// <summary>La compra que nació de una orden solo cambia desde su orden (RP-COM-03).</summary>
+    public static ErrorRegla CompraDeOrden(Guid ordenId) =>
+        new(CodigoCompraDeOrden, "La compra nació de una orden: se cambia, cancela o cierra desde la orden.") { Datos = new Dictionary<string, object?> { ["ordenId"] = ordenId } };
 }
