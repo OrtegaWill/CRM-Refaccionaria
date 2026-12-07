@@ -43,6 +43,13 @@ const PANTALLAS_COM: readonly Pantalla[] = [
     cargar: () => import('./requisiciones').then((m) => m.Requisiciones),
   },
   {
+    ruta: 'ordenes',
+    titulo: 'Órdenes de compra',
+    permiso: P.compra,
+    condicion: con(P.compra),
+    cargar: () => import('./ordenes').then((m) => m.Ordenes),
+  },
+  {
     ruta: 'cotizaciones',
     titulo: 'Cotizaciones de proveedor',
     permiso: P.compra,
