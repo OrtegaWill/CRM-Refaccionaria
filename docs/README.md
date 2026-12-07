@@ -29,6 +29,7 @@ y se avisa al coordinador.
 | Cómo se hace un módulo o una pantalla | Skills `modulo-backend` y `pantalla-frontend` | |
 | Guiones del coordinador (lanzar, subir, revisar, integrar) | `docs/herramientas/` | `antes-de-lanzar.sh`, `antes-de-subir.sh`, `antes-de-revisar.sh`, `ver-pr.sh`, `armar-tanda.sh` |
 | Roles y carriles de agentes | `.claude/agents/*.md`, `docs/control-uso-sesion.md` (carriles, DEC-180) | `docs/estrategia-agentes.md` es el diseño original: ver §3 |
+| Política de productividad y paralelismo (MP-OIR, DEC-249) | `docs/politica-mp-oir.md` | `CLAUDE.md` (Reglas operativas) |
 
 ## 2. Mapa de vigencia de `docs/`
 

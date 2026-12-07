@@ -223,6 +223,10 @@ Resumen obligatorio. El detalle y los comandos están en las skills
     página por módulo; y sesión nueva del coordinador en cada ola.
 
 ## Reglas operativas
+- **Política MP-OIR (DEC-249):** máxima productividad y paralelismo sin
+  recortar trabajo por ahorrar tokens; el tope de agentes se fija por
+  medición de recursos, no por un número fijo. Resumen operativo y
+  equivalencias: `docs/politica-mp-oir.md`.
 - **Modelos (DEC-177):** Sonnet para lo diario; Opus para planear y
   cerrar olas, trabajos grandes y encargos complicados, tanto del
   coordinador como de los programadores. Precisa la tabla de «Agentes».
