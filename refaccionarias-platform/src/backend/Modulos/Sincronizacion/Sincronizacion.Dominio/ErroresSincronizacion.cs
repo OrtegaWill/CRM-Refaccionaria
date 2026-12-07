@@ -16,6 +16,17 @@ public static class ErroresSincronizacion
     public const string CodigoActivacionNoValida = "syn.activacion.no_valida";
     public const string CodigoDemasiadosDesafios = "syn.desafio.demasiados_intentos";
     public const string CodigoPeticionMalFormada = "syn.peticion_mal_formada";
+    public const string CodigoAltaNoValida = "syn.enlace.alta_no_valida";
+    public const string CodigoEnlaceNoValido = "syn.enlace.no_valido";
+    public const string CodigoEnlaceSuspendido = "syn.enlace.suspendido";
+    public const string CodigoEnlaceRevocado = "syn.enlace.revocado";
+    public const string CodigoTransicionDeEnlace = "syn.enlace.transicion_invalida";
+    public const string CodigoModoNoValido = "syn.enlace.modo_no_valido";
+    public const string CodigoYaEnlazada = "syn.enlace.ya_enlazada";
+    public const string CodigoUrlNoSegura = "syn.enlace.url_no_segura";
+    public const string CodigoCentralNoDisponible = "syn.enlace.central_no_disponible";
+    public const string CodigoAltaRechazada = "syn.enlace.alta_rechazada";
+    public const string CodigoDemasiadosDesafiosDeEnlace = "syn.enlace.demasiados_desafios";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -54,4 +65,39 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla PeticionMalFormada() =>
         new(CodigoPeticionMalFormada, "El cuerpo o los parámetros de la petición no tienen la forma esperada.");
+
+    /// <summary>Una sola respuesta para código usado, vencido, inexistente o mal formado, clave que no es P-256 o demasiados intentos (SPEC-SYN-002 §7.1; SC-034, T-b).</summary>
+    public static ErrorRegla AltaNoValida() =>
+        new(CodigoAltaNoValida, "El código de enlace no es válido: puede estar mal escrito, vencido, usado o con demasiados intentos, o la clave no es P-256 (SPEC-SYN-002 §7.1).");
+
+    /// <summary>Enlace desconocido, sin alta, desafío vencido o usado, o firma que no corresponde a la clave del enlace (ADR-016).</summary>
+    public static ErrorRegla EnlaceNoValido() =>
+        new(CodigoEnlaceNoValido, "El enlace no se reconoce o la prueba de posesión no es válida (SPEC-SYN-002 §7.1, ADR-016).");
+
+    public static ErrorRegla EnlaceSuspendido() =>
+        new(CodigoEnlaceSuspendido, "El administrador suspendió el enlace de esta sucursal con el central (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla EnlaceRevocado() =>
+        new(CodigoEnlaceRevocado, "El administrador revocó el enlace de esta sucursal con el central (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla TransicionDeEnlace(string accion, string estadoActual) =>
+        new(CodigoTransicionDeEnlace, $"No se puede {accion} un enlace en estado '{estadoActual}' (SPEC-SYN-002 §6).");
+
+    public static ErrorRegla ModoNoValido() =>
+        new(CodigoModoNoValido, "El modo del enlace debe ser 'adoptar' o 'nueva' (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla YaEnlazada() =>
+        new(CodigoYaEnlazada, "Esta sucursal ya tiene un enlace con el central; no se cambió nada (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla UrlNoSegura() =>
+        new(CodigoUrlNoSegura, "La dirección del central debe ser absoluta y usar https:// (SPEC-SYN-002 §10: TLS obligatorio).");
+
+    public static ErrorRegla CentralNoDisponible() =>
+        new(CodigoCentralNoDisponible, "No se pudo hablar con el central, o su certificado no es válido; no se cambió nada (SPEC-SYN-002 §10).");
+
+    public static ErrorRegla AltaRechazada(string codigoDelCentral) =>
+        new(CodigoAltaRechazada, $"El central rechazó el alta ({codigoDelCentral}); no se cambió nada (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla DemasiadosDesafiosDeEnlace() =>
+        new(CodigoDemasiadosDesafiosDeEnlace, "Se pidieron demasiados desafíos sin contestar desde este origen; espere 15 minutos (SPEC-SYN-002 §7.1, DEC-212).");
 }

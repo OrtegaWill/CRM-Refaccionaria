@@ -82,6 +82,9 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `ter_unidad_propietario` | Un propietario vigente por unidad | BR-TER-004 |
 | `cat_concepto` | `empresa_id, codigo` | BR-CAT-001 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
+| `syn_sucursal_enlace` | Un enlace no revocado por sucursal (columna generada `sucursal_vigente`) | SPEC-SYN-002 §6 |
+| `syn_enlace` | Un enlace no revocado en la sucursal (columna generada `vigente`) | SPEC-SYN-002 §6 |
+| `syn_codigo_enlace`, `syn_desafio_enlace`, `syn_token_enlace` | `resumen` (SHA-256; el secreto en claro nunca se guarda) | SPEC-SYN-002 §10 |
 
 Donde la unicidad es condicional ("un turno abierto por caja") y MySQL no ofrece índice único parcial, se usa una columna generada que vale la llave cuando la condición se cumple y nulo cuando no; los nulos no chocan.
 
