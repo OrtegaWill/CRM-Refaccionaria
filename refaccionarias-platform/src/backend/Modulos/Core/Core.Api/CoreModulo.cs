@@ -115,6 +115,9 @@ public sealed class CoreModulo : IModulo
         servicios.TryAddSingleton<IMedidorDeDisco, MedidorDeDisco>();
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
+        servicios.AddScoped<IAvisos, ServicioDeAvisos>();
+        servicios.AddScoped<ConsultarAvisos>();
+        servicios.AddScoped<MarcarAvisosLeidos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
         servicios.AddOptions<OpcionesDePurgaDeIdempotencia>().Bind(configuracion.GetSection(OpcionesDePurgaDeIdempotencia.Seccion));
         servicios.AddScoped<PurgarIdempotencia>();
@@ -138,6 +141,7 @@ public sealed class CoreModulo : IModulo
         RutasDeUsuarios.Mapear(grupo);
         RutasDeRoles.Mapear(grupo);
         RutasTransversales.Mapear(grupo);
+        RutasDeAvisos.Mapear(grupo);
     }
 
     /// <summary>
