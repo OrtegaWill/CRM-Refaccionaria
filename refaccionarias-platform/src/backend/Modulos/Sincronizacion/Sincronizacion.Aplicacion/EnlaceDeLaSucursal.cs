@@ -14,17 +14,30 @@ public sealed record RespuestaDeAltaDelCentral(AltaDeEnlaceDto? Alta, int Estado
 
 /// <summary>
 /// Cliente HTTP del enlace (SPEC-SYN-002 §10). Solo HTTPS y sin ninguna opción para ignorar el certificado: el manejador lo da
-/// <see cref="IManejadorDelCentral"/>, y las pruebas inyectan uno en proceso. Un fallo de red o de certificado lanza <see cref="HttpRequestException"/>.
+/// el manejador de Infraestructura, y las pruebas inyectan uno en proceso. Un fallo de red o de certificado lanza <see cref="CentralNoDisponibleException"/>:
+/// Aplicación no conoce los tipos de red (AC-SYN-03 precisado, SPEC-SYN-002 §7).
 /// </summary>
 public interface IClienteDelCentral
 {
     Task<RespuestaDeAltaDelCentral> AltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion);
 }
 
-/// <summary>El manejador HTTP con el que la sucursal habla al central. En producción valida el certificado como el sistema; no se configura.</summary>
-public interface IManejadorDelCentral
+/// <summary>El central no respondió: falla de red, de certificado o de dirección. La lanza el cliente del enlace en lugar de los tipos de red.</summary>
+public sealed class CentralNoDisponibleException : Exception
 {
-    HttpMessageHandler Manejador { get; }
+    public CentralNoDisponibleException()
+    {
+    }
+
+    public CentralNoDisponibleException(string message)
+        : base(message)
+    {
+    }
+
+    public CentralNoDisponibleException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 /// <summary>Donde vive la clave privada del enlace: un archivo protegido del servidor, como los demás secretos del instalador (SPEC-INS-001 §6). Nunca la base.</summary>
@@ -73,7 +86,7 @@ public sealed class EnlazarSucursal(
         {
             respuesta = await cliente.AltaAsync(central, new PeticionDeAltaAlCentral(codigo?.Trim() ?? string.Empty, "EC", "P-256", x, y, VersionDeLaAplicacion), cancelacion);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or System.Text.Json.JsonException)
         {
             return Resultado.Fallo<EnlaceDeLaSucursalDto>(ErroresSincronizacion.CentralNoDisponible());
         }

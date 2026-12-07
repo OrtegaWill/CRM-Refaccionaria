@@ -13,6 +13,7 @@ using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Sincronizacion.Aplicacion;
+using Plataforma.Sincronizacion.Infraestructura;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion.Central;
 

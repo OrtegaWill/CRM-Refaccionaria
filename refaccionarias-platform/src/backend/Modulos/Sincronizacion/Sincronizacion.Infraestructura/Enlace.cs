@@ -6,6 +6,12 @@ using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Sincronizacion.Infraestructura;
 
+/// <summary>El manejador HTTP con el que la sucursal habla al central. En producción valida el certificado como el sistema; no se configura.</summary>
+public interface IManejadorDelCentral
+{
+    HttpMessageHandler Manejador { get; }
+}
+
 /// <summary>
 /// El manejador de producción: valida el certificado del central como el sistema operativo (SPEC-SYN-002 §10). No expone ni acepta ningún
 /// ajuste de validación: no hay forma de ignorar un certificado inválido.
@@ -26,11 +32,24 @@ internal sealed class ClienteDelCentral(IManejadorDelCentral manejador) : IClien
 
     public async Task<RespuestaDeAltaDelCentral> AltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion)
     {
+        try
+        {
+            return await EnviarAltaAsync(central, peticion, cancelacion);
+        }
+        catch (HttpRequestException ex)
+        {
+            // Los tipos de red no salen de Infraestructura (AC-SYN-03 precisado, SPEC-SYN-002 §7).
+            throw new CentralNoDisponibleException("El central no está disponible.", ex);
+        }
+    }
+
+    private async Task<RespuestaDeAltaDelCentral> EnviarAltaAsync(Uri central, PeticionDeAltaAlCentral peticion, CancellationToken cancelacion)
+    {
         ArgumentNullException.ThrowIfNull(central);
         ArgumentNullException.ThrowIfNull(peticion);
         if (central.Scheme != Uri.UriSchemeHttps)
         {
-            throw new HttpRequestException("El central solo se llama por HTTPS (SPEC-SYN-002 §10).");
+            throw new CentralNoDisponibleException("El central solo se llama por HTTPS (SPEC-SYN-002 §10).");
         }
 
         using var http = new HttpClient(manejador.Manejador, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(30) };

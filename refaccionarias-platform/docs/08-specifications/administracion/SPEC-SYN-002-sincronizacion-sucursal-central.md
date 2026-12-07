@@ -173,6 +173,12 @@ En el central, las aplicaciones de eventos no publican eventos nuevos en la band
 porque el central guarda varias; y `ISeccionDeVersion.ValidarAsync(parte)` devuelve la lista de motivos por los que la parte no
 se puede activar (vacía si el bloque es válido). La «parte» de la tabla se llama `BloqueDeVersion` y `BloqueDeLineaBase` en el código (parámetro `bloque`), porque «parte» es palabra del giro y no puede aparecer en CORE (regla 2).
 
+**AC-SYN-03 precisado (IT-406, DEC-240).** El criterio «enrolar sin internet» (SPEC-SYN-001) sigue exigiendo que el alta y la
+activación de PC no usen red. El enlace con el central usa HTTPS por definición (§7.1), así que la prueba admite `System.Net.Http`
+solo en `Plataforma.Sincronizacion.Infraestructura` y solo en los tipos del cliente del enlace; Aplicación y Dominio no referencian
+tipos de red (el cliente traduce la falla a `CentralNoDisponibleException`), y los casos de uso de la activación de PC no dependen
+del cliente del enlace.
+
 ### 7.3 Contenido mínimo de los eventos
 
 **Regla del evento completo.** Un evento de un hecho lleva **todas las filas que ese hecho insertó o cambió**, con sus valores de copia. El central debe poder escribir esas filas sin preguntar nada. Si un dato está en el diccionario como «copia», va en el evento.
