@@ -128,7 +128,7 @@ public sealed class RolesDeTerceroEnProceso(
             cancelacion);
 
     public async Task<IReadOnlyList<string>?> RolesAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
-        await _lector.UnoAsync(empresaId, terceroId, cancelacion) is { } t ? [.. t.Roles] : null;
+        empresaId == contexto.SesionRequerida.EmpresaId && await _lector.UnoAsync(empresaId, terceroId, cancelacion) is { } t ? [.. t.Roles] : null;
 
     private static string SoloDigitos(string texto) => new([.. texto.Where(char.IsAsciiDigit)]);
 

@@ -30,7 +30,7 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True(r.EsCorrecto, r.Error?.Mensaje);
         Assert.False(r.Valor!.EsDuplicado);
         var id = r.Valor.TerceroId;
-        Assert.Equal(["prospecto"], await e.EnOperacionAsync(s => s.GetRequiredService<IRolesDeTercero>().RolesAsync(E1, id, default)));
+        Assert.Equal(["prospecto"], await RolesAsync(e, admin, E1, id));
         Assert.Equal(1, await e.ContarAsync("ter_tercero_rol", $"tercero_id = UUID_TO_BIN('{id}') AND rol = 'prospecto'"));
         Assert.Equal(1, await e.ContarAsync("ter_tercero", $"id = UUID_TO_BIN('{id}') AND nombre = 'Prospecto Uno' AND incompleto = 1"));
         Assert.Equal(1, await e.ContarAsync("ter_contacto", $"tercero_id = UUID_TO_BIN('{id}') AND telefono = '5550001111' AND es_principal = 1"));
@@ -169,10 +169,12 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var deOtra = await AgregarRolAsync(e, admin, ajeno, "cliente");
         var inexistente = await AgregarRolAsync(e, admin, Guid.NewGuid(), "cliente");
         var conEmpresaAjena = await ComoAsync(e, admin, s => s.GetRequiredService<IRolesDeTercero>().AgregarRolAsync(E2, ajeno, "cliente", default));
-        var roles = await e.EnOperacionAsync(s => s.GetRequiredService<IRolesDeTercero>().RolesAsync(E1, ajeno, default));
+        var roles = await RolesAsync(e, admin, E1, ajeno);
+        var rolesConEmpresaAjena = await RolesAsync(e, admin, E2, ajeno);
 
         Assert.Equal(["core.no_existe", "core.no_existe", "core.no_existe"], [deOtra.Error!.Codigo, inexistente.Error!.Codigo, conEmpresaAjena.Error!.Codigo]);
         Assert.Null(roles);
+        Assert.Null(rolesConEmpresaAjena); // core.no_existe: la empresa se compara con la de la sesión
         Assert.Equal(0, await e.ContarAsync("ter_tercero_rol", $"tercero_id = UUID_TO_BIN('{ajeno}')"));
     }
 
@@ -213,7 +215,7 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
             var r = await s.GetRequiredService<IRolesDeTercero>().RegistrarProspectoAsync(E1, new DatosMinimosDeProspecto("Prospecto Uno", "5550001111", null), default);
             // La segunda alta arranca con la primera sin confirmar: debe quedar esperando.
             segundo = Task.Run(() => RegistrarAsync(e, admin, "Prospecto Dos", "555 000 1111"));
-            // Espera a que MySQL la muestre esperando un bloqueo: así no depende de cuánto tarde en arrancar con el servidor cargado.
+            // Espera a que MySQL muestre esperando un bloqueo a una conexión de ESTA base (el MySQL de pruebas es compartido): así no depende de cuánto tarde en arrancar con el servidor cargado.
             Assert.True(await EsperarBloqueoAsync(e, segundo), "La segunda alta no quedó esperando un bloqueo.");
             return r;
         });
@@ -226,19 +228,22 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task BR_TER_001_la_alta_con_telefono_espera_el_bloqueo_por_empresa_aunque_nadie_haya_insertado_todavia()
+    public async Task BR_TER_001_la_alta_con_telefono_pide_el_bloqueo_exclusivo_de_la_ficha_por_empresa_aunque_nadie_haya_insertado()
     {
         using var e = await EscenarioAsync();
         var admin = await e.UsuarioAsync("admin");
         Task<Resultado<ResultadoDeProspecto>>? alta = null;
+        // La ficha ya confirmada: si la creara el retenedor sin confirmar, la espera vendría de su llave única y no del FOR UPDATE.
+        _ = await ComoAsync(e, admin, async s => Resultado.Correcto((await s.GetRequiredService<ITerceros>().PublicoEnGeneralAsync(E1, default)).Id));
 
         var retenedor = await ComoAsync(e, admin, async s =>
         {
-            // Quien retiene la ficha «público en general» de la empresa sin haber insertado nada: la alta debe esperar igual.
+            // Quien retiene la ficha «público en general» con FOR SHARE, sin haber insertado nada. La lectura del duplicado (FOR SHARE) es compatible
+            // con ese bloqueo en cualquier plan; solo el FOR UPDATE explícito de la alta choca con él: sin ese bloqueo la alta no espera (determinista).
             var ficha = (await s.GetRequiredService<ITerceros>().PublicoEnGeneralAsync(E1, default)).Id;
-            _ = await s.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM ter_tercero WHERE id = @i FOR UPDATE", default, ("@i", ficha));
+            _ = await s.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM ter_tercero WHERE id = @i FOR SHARE", default, ("@i", ficha));
             alta = Task.Run(() => RegistrarAsync(e, admin, "Prospecto Uno", "5550001111"));
-            // Espera a que MySQL la muestre esperando un bloqueo: así no depende de cuánto tarde en arrancar con el servidor cargado.
+            // Espera a que MySQL muestre esperando un bloqueo a una conexión de ESTA base (el MySQL de pruebas es compartido): así no depende de cuánto tarde en arrancar con el servidor cargado.
             Assert.True(await EsperarBloqueoAsync(e, alta), "La segunda alta no quedó esperando un bloqueo.");
             return Resultado.Correcto(0);
         });
@@ -246,15 +251,20 @@ public sealed class RolesDeTerceroPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var r = await alta!;
         Assert.True(retenedor.EsCorrecto);
         Assert.False(r.Valor!.EsDuplicado);
-        Assert.Equal(1, await e.ContarAsync("ter_tercero", "es_publico_general = 0"));
+        Assert.Equal(1, await e.ContarAsync("ter_tercero", "nombre = 'Prospecto Uno'"));
     }
+
+    private static async Task<IReadOnlyList<string>?> RolesAsync(EscenarioDeSesion e, string token, Guid empresa, Guid tercero) =>
+        (await ComoAsync(e, token, async s => Resultado.Correcto(await s.GetRequiredService<IRolesDeTercero>().RolesAsync(empresa, tercero, default)))).Valor;
 
     private static async Task<bool> EsperarBloqueoAsync(EscenarioDeSesion e, Task espera)
     {
         var limite = DateTime.UtcNow.AddSeconds(30);
         while (DateTime.UtcNow < limite && !espera.IsCompleted)
         {
-            if (await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT' AND trx_query LIKE '%ter_%'") > 0)
+            if (await e.ConsultarEscalarAsync<long>(
+                "SELECT COUNT(*) FROM information_schema.INNODB_TRX t JOIN information_schema.PROCESSLIST p ON p.id = t.trx_mysql_thread_id "
+                + "WHERE t.trx_state = 'LOCK WAIT' AND p.db = DATABASE()") > 0)
             {
                 return !espera.IsCompleted;
             }
