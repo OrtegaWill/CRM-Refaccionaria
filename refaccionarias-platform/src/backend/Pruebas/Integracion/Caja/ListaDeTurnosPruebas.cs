@@ -182,7 +182,11 @@ public sealed class ListaDeTurnosPruebas(MySqlDesechable mysql, ITestOutputHelpe
             Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllDataAndRecorded,
             ActivityStopped = a =>
             {
-                if (a.OperationName == "Execute" && a.TagObjects.Any(x => string.Equals(x.Value as string, baseDeDatos, StringComparison.Ordinal)))
+                // El envío al central (IT-411) corre en segundo plano contra la misma base: su lectura de syn_enlace y su candado (GET_LOCK/RELEASE_LOCK) caen a veces
+                // dentro de la medición (+3 en la CI) y no son de la petición. Se excluyen por su texto; las consultas de la petición (incluida syn_dispositivo) se cuentan.
+                var texto = a.GetTagItem("db.statement") as string ?? string.Empty;
+                var deSegundoPlano = texto.Contains("syn_enlace", StringComparison.Ordinal) || texto.Contains("_LOCK(", StringComparison.Ordinal);
+                if (!deSegundoPlano && a.OperationName == "Execute" && a.TagObjects.Any(x => string.Equals(x.Value as string, baseDeDatos, StringComparison.Ordinal)))
                 {
                     vistas.Enqueue(a.OperationName);
                 }

@@ -1,6 +1,8 @@
 # Roadmap
 
-Fase 4 — 2026-11-29 — Estado: PROPUESTO
+Fase 4 — 2026-11-29 — Estado: PROPUESTO en su redacción; la Fase 4 se aprobó como línea base (DEC-056).
+
+> **Aviso de la auditoría del 2026-12-07:** el roadmap fija el orden por dependencias y no se actualiza con el avance. Fechas y alcance vigentes: `docs/plan-19-dic/` (DEC-237 y siguientes); avance por módulo: `docs/estado-por-modulo.md`.
 
 ## 1. Lo que este roadmap es y no es
 
