@@ -205,6 +205,28 @@ public sealed class OrdenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal("core.autorizacion.no_valida", (await AccionAsync(m, gemela, "confirmar", new { version = 1, autorizacionId = solicitud })).Codigo);
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task AC_V1B_04_la_autorizacion_no_sirve_si_la_orden_cambio_aunque_el_importe_sea_el_mismo()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+
+        var (id, _, _) = await OrdenAsync(m, 10m, 100.01m);
+        var pide = await AccionAsync(m, id, "confirmar", new { version = 1 });
+        Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
+        var solicitud = pide.Propiedad("solicitudId")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", m.Jefe, new { motivo = "Autorizado en la prueba" })).Estado);
+
+        // Se cambia la orden sin tocar el importe (solo las observaciones): la huella es otra.
+        var cambio = await e.ConClaveAsync(HttpMethod.Put, $"/api/v1/com/ordenes/{id}", m.Comprador, new { observaciones = "Cambió tras autorizar", version = 1 }, Guid.NewGuid().ToString());
+        Assert.Equal(HttpStatusCode.OK, cambio.Estado);
+        var version = await VersionAsync(m, id);
+
+        var vieja = await AccionAsync(m, id, "confirmar", new { version, autorizacionId = solicitud });
+        Assert.Equal("core.autorizacion.no_valida", vieja.Codigo);
+        Assert.Equal("borrador", (await e.ObtenerAsync($"/api/v1/com/ordenes/{id}", m.Comprador)).Propiedad("estado"));
+    }
+
     private const System.Text.Json.JsonValueKind JsonValueKindNulo = System.Text.Json.JsonValueKind.Null;
 
     [Fact(Timeout = 240_000)]
