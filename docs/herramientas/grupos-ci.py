@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Grupos de integración del servidor que corre la CI (DEC-242, IT-413).
+
+Es la única lista de grupos: backend.yml arma su matriz con la salida de este guion.
+Los filtros se complementan (L20, L41): «core r-z» corre lo de Core que no está en los otros dos y «modulos», todo lo
+que no está en los demás; así una prueba nueva entra sola y ninguna queda fuera. Al agregar un grupo, su carpeta se
+excluye en «modulos» y se agrega a GRUPO_DE_MODULO o GRUPO_DE_CARPETA_DE_PRUEBAS.
+
+Selección por archivos cambiados (pull request):
+  - Salvaguarda: Core, Compartido, Anfitrion, la solución y los archivos comunes del servidor, la base de pruebas
+    de integración, .github, el instalador, migraciones de core y este guion corren TODOS los grupos.
+  - Modulos/<X>/** corre el grupo de X y el de cada módulo que depende de X (ProjectReference, transitivo).
+  - database/migrations/<x>/** corre el grupo del módulo de x y «migraciones y datos».
+  - Pruebas/Integracion/<Carpeta>/** corre el grupo de esa carpeta.
+  - Pruebas/Unitarias, Pruebas/Arquitectura, *.md, src/frontend y lo que está fuera del servidor no agregan grupos
+    (unitarias y Arquitectura corren siempre en «construir-y-probar» y «contadores»).
+  - Cualquier otra ruta del servidor o de database que no se reconoce corre TODOS (por omisión, lo seguro).
+
+Uso:
+  grupos-ci.py --archivos <lista|->     archivos cambiados, uno por línea
+  grupos-ci.py --modulo <X>             disparo manual: módulo (Ventas, ven), grupo («caja») o vacío/«todos»
+  grupos-ci.py --todos | --ninguno
+  Opciones: --raiz <repositorio> (por omisión, el actual), --salida-github (escribe grupos= y resumen= en $GITHUB_OUTPUT).
+Imprime en stdout el arreglo JSON de {grupo, filtro} para la matriz y en stderr el resumen.
+"""
+import argparse
+import json
+import os
+import re
+import sys
+
+S = "refaccionarias-platform/src/backend/"
+MIG = "refaccionarias-platform/database/migrations/"
+I = "FullyQualifiedName~Integracion."
+NO = "FullyQualifiedName!~Integracion."
+
+_CORE_DP = "DEFGHIJKLMNOP"
+_CORE_AP = "ABC" + _CORE_DP
+_FUERA_DE_MODULOS = ["Reportes", "Core", "Sincronizacion", "Transversales", "Anfitrion", "Base", "Migraciones", "Datos",
+                     "Ventas", "Caja", "Finanzas", "Inventarios", "Compras", "Fiscal", "Automotriz", "Terceros"]
+
+# Mismo orden y mismos filtros que la matriz anterior de backend.yml (C8 de IT-413 lo comprueba).
+GRUPOS = [
+    ("core a-c", "|".join(f"{I}Core.{c}" for c in "ABC")),
+    ("core d-p", "|".join(f"{I}Core.{c}" for c in _CORE_DP)),
+    ("core r-z", f"{I}Core.&" + "&".join(f"{NO}Core.{c}" for c in _CORE_AP)),
+    ("sincronizacion", f"{I}Sincronizacion."),
+    ("transversales", f"{I}Transversales.|{I}Anfitrion.|{I}Base."),
+    ("migraciones y datos", f"{I}Migraciones.|{I}Datos."),
+    ("ventas", f"{I}Ventas."),
+    ("caja", f"{I}Caja."),
+    ("finanzas", f"{I}Finanzas."),
+    ("inventario y compras", f"{I}Inventarios.|{I}Compras."),
+    ("reportes", f"{I}Reportes."),
+    ("fiscal", f"{I}Fiscal."),
+    ("automotriz y terceros", f"{I}Automotriz.|{I}Terceros."),
+    ("modulos", "&".join(f"{NO}{c}." for c in _FUERA_DE_MODULOS)),
+]
+NOMBRES = [g for g, _ in GRUPOS]
+TODOS = "*"
+
+# Grupo rápido que corre siempre, antes que nada: cuenta rutas, permisos, series, módulos, migraciones y cuentas.
+CONTADORES = "|".join(f"FullyQualifiedName~{c}" for c in [
+    "Integracion.Datos.CuentasDeBaseDeDatosPruebas.",
+    ".LecturaHistorica",
+    "Integracion.Core.CanalDePeticionesPruebas.",
+    "Integracion.Core.AdministracionDeUsuariosPruebas.",
+    "Integracion.Core.AdministracionDeRolesPruebas.",
+    "Integracion.Transversales.PrimeraConfiguracionPruebas.",
+    "Integracion.Transversales.SeriesDeFolioPruebas.",
+    "Integracion.Transversales.ModulosPruebas.",
+    "Integracion.Transversales.RolesDeOrigenPruebas.",
+    "Integracion.Sincronizacion.RegistroDePermisosPruebas.",
+])
+
+GRUPO_DE_MODULO = {
+    "Core": TODOS, "Sincronizacion": "sincronizacion", "Ventas": "ventas", "Caja": "caja", "Finanzas": "finanzas",
+    "Inventarios": "inventario y compras", "Compras": "inventario y compras", "Reportes": "reportes",
+    "Fiscal": "fiscal", "Automotriz": "automotriz y terceros", "Terceros": "automotriz y terceros",
+    "Catalogo": "modulos", "Crm": "modulos", "Taller": "modulos",
+}
+MODULO_DE_MIGRACION = {
+    "core": "Core", "syn": "Sincronizacion", "ter": "Terceros", "cat": "Catalogo", "inv": "Inventarios",
+    "com": "Compras", "ven": "Ventas", "pos": "Caja", "fin": "Finanzas", "crm": "Crm", "rep": "Reportes",
+    "fis": "Fiscal", "aut": "Automotriz", "tal": "Taller",
+}
+GRUPO_DE_CARPETA_DE_PRUEBAS = {
+    "Core": ["core a-c", "core d-p", "core r-z"], "Sincronizacion": ["sincronizacion"],
+    "Transversales": ["transversales"], "Anfitrion": ["transversales"],
+    "Migraciones": ["migraciones y datos"], "Datos": ["migraciones y datos"],
+    "Ventas": ["ventas"], "Caja": ["caja"], "Finanzas": ["finanzas"], "Inventarios": ["inventario y compras"],
+    "Compras": ["inventario y compras"], "Reportes": ["reportes"], "Fiscal": ["fiscal"],
+    "Automotriz": ["automotriz y terceros"], "Terceros": ["automotriz y terceros"],
+    "Catalogo": ["modulos"], "Crm": ["modulos"], "Taller": ["modulos"], "Rendimiento": ["modulos"],
+    "Verificacion": ["modulos"],
+}
+# Rutas que corren todo aunque estén fuera del servidor.
+SALVAGUARDA = (".github/", "refaccionarias-platform/instalador/", "docs/herramientas/grupos-ci.py")
+
+
+def dependencias(raiz):
+    """Módulo -> módulos de los que depende, leído de los ProjectReference de Modulos/<X>/**/*.csproj."""
+    base = os.path.join(raiz, S, "Modulos")
+    deps = {}
+    if not os.path.isdir(base):
+        return deps
+    for modulo in sorted(os.listdir(base)):
+        carpeta = os.path.join(base, modulo)
+        if not os.path.isdir(carpeta):
+            continue
+        usa = deps.setdefault(modulo, set())
+        for d, _, archivos in os.walk(carpeta):
+            for a in archivos:
+                if a.endswith(".csproj"):
+                    with open(os.path.join(d, a), encoding="utf-8-sig") as f:
+                        texto = f.read()
+                    for ref in re.findall(r'ProjectReference\s+Include="([^"]+)"', texto):
+                        # ../../Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj -> Ventas
+                        destino = os.path.relpath(os.path.normpath(os.path.join(d, ref.replace("\\", "/"))), base)
+                        otro = destino.split(os.sep)[0]
+                        if otro not in ("..", modulo) and os.path.isdir(os.path.join(base, otro)):
+                            usa.add(otro)
+    return deps
+
+
+def dependientes(modulo, deps):
+    """El módulo y todos los que dependen de él, directa o transitivamente."""
+    resultado, pendientes = {modulo}, [modulo]
+    while pendientes:
+        m = pendientes.pop()
+        for otro, usa in deps.items():
+            if m in usa and otro not in resultado:
+                resultado.add(otro)
+                pendientes.append(otro)
+    return resultado
+
+
+def grupos_de_modulo(modulo, deps):
+    g = set()
+    for m in dependientes(modulo, deps):
+        x = GRUPO_DE_MODULO.get(m, "modulos")  # un módulo nuevo entra en «modulos» (L41)
+        if x == TODOS:
+            return {TODOS}
+        g.add(x)
+    return g
+
+
+def clasificar(ruta, deps):
+    """Conjunto de grupos (o {TODOS}) que pide un archivo cambiado, y el motivo."""
+    if ruta.startswith(SALVAGUARDA):
+        return {TODOS}, "salvaguarda"
+    if ruta.endswith(".md"):
+        return set(), "documento"
+    if ruta.startswith(S):
+        resto = ruta[len(S):].split("/")
+        if resto[0] == "Modulos" and len(resto) > 2:
+            return grupos_de_modulo(resto[1], deps), f"módulo {resto[1]}"
+        if resto[0] == "Pruebas" and len(resto) > 2 and resto[1] in ("Unitarias", "Arquitectura"):
+            return set(), "corren siempre"
+        if resto[0] == "Pruebas" and len(resto) > 3 and resto[1] == "Integracion" and resto[2] in GRUPO_DE_CARPETA_DE_PRUEBAS:
+            return set(GRUPO_DE_CARPETA_DE_PRUEBAS[resto[2]]), f"pruebas {resto[2]}"
+        return {TODOS}, "común del servidor"
+    if ruta.startswith(MIG):
+        codigo = ruta[len(MIG):].split("/")[0]
+        modulo = MODULO_DE_MIGRACION.get(codigo)
+        if modulo is None or "/" not in ruta[len(MIG):]:
+            return {TODOS}, "migración desconocida"
+        return grupos_de_modulo(modulo, deps) | {"migraciones y datos"}, f"migración {codigo}"
+    if ruta.startswith("refaccionarias-platform/database/"):
+        return {TODOS}, "base de datos"
+    return set(), "fuera del servidor"
+
+
+def por_archivos(archivos, deps):
+    elegidos, motivos = set(), {}
+    for a in archivos:
+        g, motivo = clasificar(a, deps)
+        if g:
+            motivos.setdefault(motivo, 0)
+            motivos[motivo] += 1
+        elegidos |= g
+    if TODOS in elegidos:
+        elegidos = set(NOMBRES)
+    return elegidos, ", ".join(f"{m} ({n})" for m, n in sorted(motivos.items())) or "sin cambios de integración"
+
+
+def por_modulo(texto, deps):
+    t = (texto or "").strip()
+    if t in ("", "todos", "*"):
+        return set(NOMBRES), "suite completa"
+    if t in NOMBRES:
+        return {t}, f"grupo {t}"
+    modulos = {m.lower(): m for m in set(GRUPO_DE_MODULO) | set(deps)}
+    modulo = modulos.get(t.lower()) or MODULO_DE_MIGRACION.get(t.lower())
+    if modulo is None:
+        raise SystemExit(f"Módulo o grupo desconocido: {t!r}. Grupos: {', '.join(NOMBRES)}")
+    g = grupos_de_modulo(modulo, deps)
+    return (set(NOMBRES) if TODOS in g else g), f"módulo {modulo} y sus dependientes"
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    m = p.add_mutually_exclusive_group(required=True)
+    m.add_argument("--archivos")
+    m.add_argument("--modulo")
+    m.add_argument("--todos", action="store_true")
+    m.add_argument("--ninguno", action="store_true")
+    m.add_argument("--contadores", action="store_true", help="imprime el filtro del grupo de contadores")
+    p.add_argument("--raiz", default=".")
+    p.add_argument("--salida-github", action="store_true")
+    a = p.parse_args()
+    if a.contadores:
+        print(CONTADORES)
+        return
+    deps = dependencias(a.raiz)
+    if a.todos:
+        elegidos, motivo = set(NOMBRES), "suite completa"
+    elif a.ninguno:
+        elegidos, motivo = set(), "solo compilación, Arquitectura y contadores"
+    elif a.modulo is not None:
+        elegidos, motivo = por_modulo(a.modulo, deps)
+    else:
+        f = sys.stdin if a.archivos == "-" else open(a.archivos, encoding="utf-8")
+        archivos = [x.strip() for x in f if x.strip()]
+        elegidos, motivo = por_archivos(archivos, deps)
+    matriz = [{"grupo": g, "filtro": f} for g, f in GRUPOS if g in elegidos]
+    resumen = f"{len(matriz)} de {len(GRUPOS)} grupos ({motivo}): " + (", ".join(x["grupo"] for x in matriz) or "ninguno")
+    salida = json.dumps(matriz, ensure_ascii=False, separators=(",", ":"))
+    print(salida)
+    print(resumen, file=sys.stderr)
+    if a.salida_github:
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as o:
+            o.write(f"grupos={salida}\nresumen={resumen}\n")
+
+
+if __name__ == "__main__":
+    main()
