@@ -59,7 +59,7 @@ public static class ReglasDeRecuperacion
     /// prueba de no timbrado (o por la resolución manual).
     /// </summary>
     /// <param name="tomas">Renglones <c>enviando</c> de la bitácora con la huella vigente.</param>
-    /// <param name="sinSalir">De sus resultados, los <c>noEnviado</c> y <c>noDisponible</c>.</param>
+    /// <param name="sinSalir">De sus resultados, los que prueban que esa petición no se timbró: <c>noEnviado</c>, <c>noDisponible</c> y <c>rechazado</c> (R2).</param>
     /// <param name="total">Todos los renglones <c>enviar</c> con esa huella.</param>
     public static bool HuboEnvioIncierto(long tomas, long sinSalir, long total) => !(sinSalir == tomas - 1 && total == tomas + sinSalir);
 

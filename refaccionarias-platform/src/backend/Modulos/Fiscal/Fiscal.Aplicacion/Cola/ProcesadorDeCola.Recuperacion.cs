@@ -157,12 +157,14 @@ public sealed partial class ProcesadorDeCola
             return;
         }
 
-        // 3. No aparece: antes de las 70 horas se reenvían los mismos bytes al mismo proveedor (si ya estaba, contesta «ya timbrado»).
+        // 3. No aparece: antes de las 70 horas se reenvían los mismos bytes al mismo proveedor (si ya estaba, contesta «ya timbrado»). El primer reenvío va de inmediato; los siguientes, con
+        // espera creciente (409 en proceso, 500 o 503, búsqueda cortada: SPEC-FIS-002 §6.2.1 y §6.3), para no insistir en cada vuelta.
         if (!ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora))
         {
+            var proximo = intentos <= 1 ? ahora : ahora + EsperasDeLaCola.Siguiente(intentos - 1, (Random.Shared.NextDouble() * 2) - 1);
             _ = await sql.EjecutarAsync(
-                "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'porConfirmar'",
-                ct, ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+                "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @p, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'porConfirmar'",
+                ct, ("@p", proximo), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
             return;
         }
 
@@ -196,15 +198,21 @@ public sealed partial class ProcesadorDeCola
     }
 
     /// <summary>Renglones <c>enviar</c> de la bitácora con esa huella: todos, los que prueban que no salió y las tomas.</summary>
-    private async Task<(long Total, long SinSalir, long Tomas)> ConteoDeEnviosAsync(Entrada e, byte[] sha, CancellationToken ct)
+    /// <summary>
+    /// Renglones <c>enviar</c> de la bitácora con esa huella: todos, los que prueban que no salió, las tomas y los rechazos (el proveedor dice que esa solicitud no se timbró, R2). Dos armados
+    /// hechos en el mismo segundo dan los mismos bytes y comparten huella; sus rechazos no son envíos inciertos.
+    /// </summary>
+    private async Task<(long Total, long SinSalir, long Tomas, long Rechazados)> ConteoDeEnviosAsync(Entrada e, byte[] sha, CancellationToken ct)
     {
         var cuenta = PrimeraFila(await sql.ListarAsync(
-            "SELECT COUNT(*), COALESCE(SUM(resultado IN (@n1, @n2)), 0), COALESCE(SUM(resultado = 'enviando'), 0) FROM fis_bitacora " +
+            "SELECT COUNT(*), COALESCE(SUM(resultado IN (@n1, @n2)), 0), COALESCE(SUM(resultado = 'enviando'), 0), COALESCE(SUM(resultado = 'rechazado'), 0) FROM fis_bitacora " +
             "WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'enviar' AND xml_sha256 = @sha",
-            l => (Total: l.GetInt64(0), SinSalir: Convert.ToInt64(l.GetValue(1), System.Globalization.CultureInfo.InvariantCulture), Tomas: Convert.ToInt64(l.GetValue(2), System.Globalization.CultureInfo.InvariantCulture)),
+            l => (Total: l.GetInt64(0), SinSalir: Numero(l, 1), Tomas: Numero(l, 2), Rechazados: Numero(l, 3)),
             ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId), ("@sha", sha), ("@n1", ReglasDeRecuperacion.SinSalir[0]), ("@n2", ReglasDeRecuperacion.SinSalir[1])));
-        return cuenta ?? (0, 0, 0);
+        return cuenta ?? (0, 0, 0, 0);
     }
+
+    private static long Numero(System.Data.Common.DbDataReader l, int i) => Convert.ToInt64(l.GetValue(i), System.Globalization.CultureInfo.InvariantCulture);
 
     private async Task<Resultado> AporConfirmarAsync(Entrada e, string falla, string motivo, DateTimeOffset ahora, bool cambiaComprobante, bool atencion, CancellationToken ct)
     {

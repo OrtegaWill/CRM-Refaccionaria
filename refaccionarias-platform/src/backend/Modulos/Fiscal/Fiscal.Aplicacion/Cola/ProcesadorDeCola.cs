@@ -215,7 +215,7 @@ public sealed partial class ProcesadorDeCola(
                     "SELECT COUNT(*) FROM fis_bitacora WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'rearmar' AND resultado = 'rechazoFecha'",
                     ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)) > 0;
                 var envios = await ConteoDeEnviosAsync(e, envio.Sha256, ct);
-                switch (ReglasDeRecuperacion.TrasRechazoPorFecha(yaSeVolvioAFechar, capacidades.RechazoDefinitivo, ReglasDeRecuperacion.HuboEnvioIncierto(envios.Tomas, envios.SinSalir, envios.Total)))
+                switch (ReglasDeRecuperacion.TrasRechazoPorFecha(yaSeVolvioAFechar, capacidades.RechazoDefinitivo, ReglasDeRecuperacion.HuboEnvioIncierto(envios.Tomas, envios.SinSalir + envios.Rechazados, envios.Total)))
                 {
                     case DecisionTrasRechazoPorFecha.VolverAFechar:
                         await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, envio.Sha256, ahora, ct);
