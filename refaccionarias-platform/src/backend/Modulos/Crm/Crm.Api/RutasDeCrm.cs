@@ -124,8 +124,16 @@ internal static class RutasDeCrm
                 return RespuestasApi.PeticionMalFormada(http);
             }
 
-            return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, desde, hasta, ct));
+            if (!ParametrosDeConsulta.TryEntero(http, "diasSinCompra", out var dias) || !RespuestasApi.TryLeerPagina(http, out var pagina))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, desde, hasta, dias, pagina, ct));
         }).ConPermiso(PermisosDeCrm.ActividadConsultarTodas);
+
+        grupo.MapGet("/embudo", async (HttpContext http, IContextoOperacion c, ConsultarEmbudo caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, ct))).ConSesion();
 
         MapearEtapas(grupo, limite);
         MapearOportunidades(grupo, limite);
