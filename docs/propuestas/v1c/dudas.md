@@ -37,3 +37,6 @@ de prospectos. Las pruebas crean sus propios valores ficticios.
 
 AV1: T-01, T-02, T-03 · AV2: T-04 · TR1: T-05 · VS1: T-06 y TR1 integrada · CR1: T-07, T-09, T-10, N-01 ·
 CR2: TR1 · CR3, CR4: VS1 · CR5: AV1 y T-03 · CR6: T-08.
+
+## SC pendiente: avisos dirigidos a un rol semilla (hallazgo de la revisión de IT-418, 2026-12-07)
+La spec (SPEC-CORE-003 §5, T-02) manda usar el id fijo del rol semilla, pero los usuarios solo tienen copias con otro id (DEC-080) y `core_rol` no guarda de qué semilla salió cada copia: un aviso a un rol semilla se guarda y nadie lo ve. Recomendación de la revisión: SC que agregue `rol_origen_id` a `core_rol` (lo llena CopiarRol, también desde PrimeraConfiguracion) y que el filtro acepte el rol asignado o su origen; rechazar con 422 no basta. **Bloquea a CR5** (primer módulo que avisa a un rol), no a AV1. Menor: AvisosPublicacion.cs:113 comprueba que el rol exista sin filtrar por empresa. Decide el coordinador por delegación (cambio de contrato de CORE: pasa por SC).

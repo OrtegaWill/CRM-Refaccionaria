@@ -3,6 +3,12 @@
 > **Sin efecto en lo que toca al uso (DEC-210, 2026-12-04):** los controles, metas,
 > cortes y la bitácora de cuota ya no se aplican. Siguen valiendo la organización
 > por carriles y los límites físicos del servidor.
+>
+> **Rotación de sesiones (DEC-246, 2026-12-07):** cuándo y cómo se cambia de
+> sesión lo dice DEC-246 del registro de decisiones (se rota al cerrar módulo,
+> fase o hito, no por tiempo; traspaso evaluado hacia 60-70 % de contexto y
+> prioritario sobre 80 %; nunca a mitad de una operación crítica). Los pasos de
+> cierre e inicio que la aplican están en `docs/README.md` §3, §5 y §6.
 
 Regla permanente, vigente desde el ciclo que inicia el 2026-12-03 a las
 4:50 p.m. La aplica el coordinador sin que se le pida. Hora local de

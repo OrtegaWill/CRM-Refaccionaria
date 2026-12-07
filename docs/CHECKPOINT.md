@@ -1,5 +1,7 @@
 # Punto de control del proyecto
 
+> **Cómo leerlo (auditoría 2026-12-07):** desde el 2026-12-06 21:10 las entradas nuevas se agregan **al final** del archivo; la más reciente es la última. Lo de arriba es historial, en orden inverso hasta la sección «Dónde estamos, en una frase» (relevos del 2 al 3-dic). Índice y procedimientos de inicio y cierre: `docs/README.md`.
+
 ## 6 de diciembre, 15:05: nota de relevo del coordinador
 
 - **Delegación:** DEC-240 hasta las 8 p.m. del 6-dic (aprobar lo necesario); DEC-237 hasta el 19-dic 11:59 p.m. con exclusiones (fiscal real, datos y equipo reales, firmas, pagos, borrados, permisos, valores del negocio sin fuente).
