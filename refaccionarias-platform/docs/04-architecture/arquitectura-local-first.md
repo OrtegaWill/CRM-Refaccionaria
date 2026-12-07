@@ -12,9 +12,9 @@ La sucursal es autosuficiente. Todo lo que necesita para vender, cobrar, mover i
 |---|---|---|---|---|
 | 1 | Internet | Todo, salvo lo que exige un tercero: el timbrado se encola, la sincronización se acumula, la copia externa se difiere | E1 | Comprometido |
 | 2 | El servidor de la sucursal o la red local | Venta de contado en la terminal, con folio provisional y existencia no garantizada | V2 | Diseñado en líneas generales; no comprometido |
-| 3 | El servidor de la sucursal, con internet disponible | Operación contra el nivel central ("modo emergencia") | — | Fuera del producto comprometido (C-05) |
+| 3 | El servidor de la sucursal, con internet disponible | Operación contra el nivel central ("modo emergencia"): venta de contado, cobro, turno y consultas, con folio de la serie de emergencia, un solo escritor por sucursal y conciliación al volver (ADR-015; SPEC-SYN-005) | V2, después de V1-a operando | Aceptado (DEC-243, SC-036); valores del negocio «pendiente de dato» |
 
-Por qué no se compromete el nivel 3: exigiría que el nivel central tuviera el detalle completo y actual de la sucursal y pudiera emitir folios y mover existencias en su nombre. Dos fuentes de verdad para la misma existencia contradicen la regla de dueño del dato (BR-SYN-005). La continuidad ante la caída del servidor se cubre con recuperación rápida (sección 5).
+Por qué ADR-012 no lo comprometió: exigía que el nivel central tuviera el detalle completo y actual de la sucursal y pudiera emitir folios y mover existencias en su nombre, con dos fuentes de verdad para la misma existencia (BR-SYN-005). DEC-093 lo reabrió y ADR-015 (Aceptado, DEC-243) lo resuelve sin romper esa regla: solo escribe uno a la vez (el servidor de la sucursal o el central en emergencia), el central no mueve el libro de inventario de la sucursal y las salidas se registran en la sucursal al conciliar. La caída del servidor con internet disponible se cubre con el nivel 3; la caída total, y la de la red local sin salida a internet, siguen cubiertas con recuperación rápida y papel (sección 5). El nivel 2 no se construye con ADR-015 (DV2-01 = A).
 
 ## 3. Comportamiento en nivel 1
 

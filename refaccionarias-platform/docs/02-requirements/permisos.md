@@ -55,6 +55,8 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `syn.revision.resolver` | S | | | | | | | | | | | |
 | `syn.version.publicar` | S | | | | | | | | | | | |
 | `syn.estado.consultar` | S | | | | | | | | | | | |
+| `syn.emergencia.activar` (alcance de su sucursal; V2) | | S | | | | | | | | | | |
+| `syn.emergencia.operar` (alcance sucursal; V2) | | | | | S | | | | | | | |
 | `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.editar` | S | S | S | | | | | S | | | | |
@@ -70,6 +72,8 @@ Roles de un tercero (DEC-219 H-28 A; SPEC-TER-001 §5.1): agregar el rol «clien
 
 Sincronización con el central (SPEC-SYN-002 §10; SC-034, D-01): `syn.enlace.administrar`, `syn.revision.resolver`, `syn.version.publicar` y `syn.estado.consultar` los trae solo el Administrador de empresa, con alcance de empresa, igual que `syn.dispositivo.administrar`. Los roles del portal se agregan con SPEC-SYN-003.
 
+Modo emergencia, V2 (SC-036; DEC-243, ADR-015 punto 2 y 6, SPEC-SYN-005 §9): `syn.emergencia.activar` (abrir y pedir el cierre desde el portal, con segundo factor) lo trae el Gerente de sucursal con alcance de su sucursal (DV2-09 = A); `syn.emergencia.operar` lo trae el Cajero, con alcance sucursal, y solo opera quien además tiene dada de alta su credencial de emergencia propia (DV2-06 = B). Qué otros roles los llevan, incluido quien autoriza una excepción en emergencia (ADR-015 punto 4), no lo fijan ADR ni SPEC: pendiente de dato.
+
 Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` exige alcance de empresa y el código lo siembra solo en «Administrador de empresa». Para enviar un archivo se exigen además `ter.tercero.crear` y `ter.tercero.editar` y, si alguna columna de condiciones trae valor, `ter.tercero.condiciones`.
 
 ### 3.2 Catálogo e inventarios
@@ -79,6 +83,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | `cat.producto.administrar` | S | | | | | | S | | | | | |
 | `cat.precio.administrar` | S | L | | | | | | | | | | |
 | `cat.precio.consultar` | S | S | S | S | S | | | | | | | |
+| `cat.precio_sucursal.administrar` (alcance sucursal; V2) | | S | | | | | | | | | | |
 | `ven.cotizacion.consultar_todas` | S | S | S | | | | | | | | | |
 | `cat.producto.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
 | `cat.costo.consultar` | S | S | | | | | S | S | | | | C |
@@ -100,6 +105,8 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 `inv.existencia.consultar_red_cantidad` (SC-035, DEC-243 punto 2): alcance de empresa. Quien lo tiene ve el `disponible` exacto de otras sucursales; los demás, con `inv.existencia.consultar`, solo `hayExistencia`.
 
 `cat.precio.administrar` y el margen mínimo (DEC-209, H2; DEC-211): cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa y solo lo cambia el Administrador de empresa. La «L» del Gerente de sucursal no incluye cambiarlo. La exige el servidor (IT-215).
+
+Precios de sucursal, V2 (SC-036; DEC-243, SPEC-CAT-002 §5 y §9): `cat.precio_sucursal.administrar` (poner o cancelar el precio de su sucursal dentro de la política y ver los que quedaron fuera de ella) lo trae el Gerente de sucursal con alcance de su sucursal. Fijar la política de variación por lista sigue siendo `cat.precio.administrar` con alcance de empresa. Si el Administrador de empresa también lo lleva, no lo dice la SPEC: pendiente de dato.
 
 ### 3.3 Compras, ventas, caja y finanzas
 
