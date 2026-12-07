@@ -236,13 +236,11 @@ describe('Oportunidades (IT-432; SPEC-CRM-002 §6; US-CRM-011)', () => {
         .expectOne(`${FICHA}/avanzar`)
         .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
       await asentar(m.f);
-      m.ctl
-        .expectOne(FICHA)
-        .flush({
-          ...OPORTUNIDAD,
-          etapa: { id: 'e-2', nombre: 'Cotizada', tipo: 'abierta' },
-          version: 5,
-        });
+      m.ctl.expectOne(FICHA).flush({
+        ...OPORTUNIDAD,
+        etapa: { id: 'e-2', nombre: 'Cotizada', tipo: 'abierta' },
+        version: 5,
+      });
       await asentar(m.f);
       expect(capa().querySelector('[data-cambios]')).not.toBeNull();
       expect(accion('etapa')?.textContent).toContain('Cotizada');
@@ -328,19 +326,17 @@ describe('Oportunidades (IT-432; SPEC-CRM-002 §6; US-CRM-011)', () => {
       await abrirFicha(m);
       accion('perder')?.click();
       await asentar(m.f);
-      m.ctl
-        .expectOne(MOTIVOS)
-        .flush(
-          pag([
-            {
-              id: 'm-1',
-              clave: 'precio',
-              descripcion: 'Precio',
-              tipo: 'crm.oportunidad.perdida',
-              activo: true,
-            },
-          ]),
-        );
+      m.ctl.expectOne(MOTIVOS).flush(
+        pag([
+          {
+            id: 'm-1',
+            clave: 'precio',
+            descripcion: 'Precio',
+            tipo: 'crm.oportunidad.perdida',
+            activo: true,
+          },
+        ]),
+      );
       await asentar(m.f);
       await elegirOpcion(() => asentar(m.f), capa(), 'Motivo de la pérdida', 'Precio');
       (
