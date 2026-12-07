@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CAT (VEN solo consume el contrato `IPrecios`, sin cambiar su forma) |
 | Entrega | V2 |
-| Estado | **Borrador — no rige nada** (2026-12-06). Número por asignar |
+| Estado | **Trasladada** a `EXP/08-specifications/catalogos/SPEC-CAT-002-precios-sucursal.md` (Aprobada, DEC-243; SC-035); este borrador ya no rige. Texto original: **Borrador — no rige nada** (2026-12-06). Número por asignar |
 | Depende de | SPEC-CAT-001 (listas y precios, `IPrecios`), SPEC-CORE-002 (autorizaciones, bitácora), SPEC-SYN-002 (dueño del dato) |
 | Decisiones | BR-CAT-002, BR-CAT-003 (RN-26), BR-VEN-004 a 007, DEC-052, DEC-116, DEC-209; supuestos: DV2-10 a DV2-13 |
 

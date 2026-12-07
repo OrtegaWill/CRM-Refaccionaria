@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | INV (control); CAT (marca del producto); COM y VEN pasan el dato por contrato |
 | Entrega | V2 |
-| Estado | **Borrador — no rige nada** (2026-12-06). Número por asignar. **FR-INV-018 está PROPUESTO** y sin evidencia de necesidad en el primer escenario: antes de aprobar, confirmar que se construye (DV2-19) |
+| Estado | **Borrador, pospuesta** (DEC-243: DV2-19 = B, se pospone hasta que un cliente lo pida; SC-035). No se traslada al expediente ni se programa; DV2-20 a DV2-23 quedan sin efecto. Texto original: **Borrador — no rige nada** (2026-12-06). Número por asignar. **FR-INV-018 está PROPUESTO** y sin evidencia de necesidad en el primer escenario: antes de aprobar, confirmar que se construye (DV2-19) |
 | Depende de | SPEC-INV-001, SPEC-INV-002, SPEC-CAT-001, SPEC-COM-001, SPEC-VEN-001, SPEC-VEN-003 |
 | Decisiones | ADR-006 (libro de movimientos), BR-INV-001 a 009; supuestos: DV2-19 a DV2-23 |
 
