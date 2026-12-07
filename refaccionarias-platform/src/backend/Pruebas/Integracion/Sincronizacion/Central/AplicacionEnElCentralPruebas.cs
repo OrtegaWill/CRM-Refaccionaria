@@ -60,6 +60,15 @@ public sealed class AplicacionEnElCentralPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal("7253.89", await TextoAsync(c, "SELECT SUM(importe) FROM prueba_linea"));
         Assert.Equal(5, await NumeroAsync(c, "SELECT COUNT(*) FROM syn_bandeja_entrada WHERE estado = 'aplicado' AND aplicado_en IS NOT NULL"));
         Assert.Equal(5, await AplicadoHastaAsync(c, S1));
+
+        // Un aplicador que falla a media operación tampoco deja nada: el primer evento se revierte con ella.
+        var falla = G(3);
+        e.DocumentosQueFallan[falla] = true;
+        await EnviarAsync(c, token, S1, 6, [new(M.Linea, Importe(G(2), "1.11"), G(2, 0xa01)), new(M.Linea, Importe(falla, "2.22"), G(2, 0xa01))]);
+        Assert.Equal(1, (await c.AplicarAsync(S1)).Detenidas);
+        Assert.Equal(0, await NumeroAsync(c, $"SELECT COUNT(*) FROM prueba_linea WHERE documento_id = UUID_TO_BIN('{G(2)}')"));
+        Assert.Equal("enRevision/error", await RevisionAsync(c, 2));
+        Assert.Equal(5, await AplicadoHastaAsync(c, S1));
     }
 
     [Fact(Timeout = 180_000)]

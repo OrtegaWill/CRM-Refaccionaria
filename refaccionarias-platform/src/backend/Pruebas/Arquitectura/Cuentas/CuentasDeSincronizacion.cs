@@ -20,6 +20,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0010_modulos_de_taller_por_tipo_de_pc:d2eb4e472e1e",
         "0011_enlace_con_el_central:77d9dfc27022",
         "0012_recepcion_y_latido:8955e615154e",
+        "0013_aplicacion_y_cola_de_revision:069f80ba4556",
     ],
     EscriturasSinIdempotencia:
     [
