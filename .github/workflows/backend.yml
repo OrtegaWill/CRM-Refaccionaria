@@ -49,9 +49,12 @@ permissions:
   contents: read
 
 # IT-169: el grupo incluye el tipo de evento; así, la corrida programada no la cancela un push a main ni al revés.
-# Las corridas de pull request y de push se cancelan entre sí (DEC-242 punto 3); la programada y la manual no se cancelan.
+# IT-421 (P3): marcar el pull request «listo para revisión» (ready_for_review) abre una corrida propia, en otro grupo,
+# que solo corre Windows (los trabajos de Linux se omiten: ya corrieron sobre ese commit mientras era borrador). Así
+# no cancela la corrida de Linux en curso. Solo un push nuevo (synchronize), apertura o reapertura cancela la anterior
+# del mismo pull request; la programada y la manual no se cancelan.
 concurrency:
-  group: backend-${{ github.event_name }}-${{ github.ref }}
+  group: backend-${{ github.event_name }}-${{ github.ref }}-${{ github.event.action == 'ready_for_review' && 'listo' || 'cambios' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.event_name == 'push' }}
 
 env:
@@ -63,6 +66,8 @@ env:
 jobs:
   seleccion:
     name: "Servidor: elegir grupos de integración"
+    # IT-421 (P3): con ready_for_review solo corre Windows.
+    if: github.event.action != 'ready_for_review'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -103,6 +108,8 @@ jobs:
 
   compilar:
     name: "Servidor: compilar una vez (Release)"
+    # IT-421 (P3): con ready_for_review solo corre Windows.
+    if: github.event.action != 'ready_for_review'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
