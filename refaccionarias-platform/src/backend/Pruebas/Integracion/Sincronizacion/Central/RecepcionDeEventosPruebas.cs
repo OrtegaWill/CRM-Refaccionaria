@@ -110,11 +110,15 @@ public sealed class RecepcionDeEventosPruebas(MySqlDesechable mysql) : PruebaDeI
         using var _servidor = servidor;
         Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("eventos", token, Lote(1, 5))).Estado);
 
-        // Barrera: la prueba retiene la fila de la sucursal; las dos peticiones esperan en la base y se sueltan juntas.
+        // Barrera: la prueba retiene el hueco de secuencias que sigue a la 5 (bloqueo de rango en la llave única), así que nadie puede insertar.
+        // Con el arreglo, una petición lee el estado con la fila de la sucursal bloqueada y espera al insertar; la otra espera esa fila y, al soltarse,
+        // ve lo ya guardado. Sin el bloqueo de la fila (mutación), las dos leen recibido_hasta = 5, las dos esperan al insertar y, al soltarse, una
+        // choca con la otra: la prueba falla siempre, no por el orden en que lleguen.
         await using var retencion = new MySqlConnection(c.Cadena);
         await retencion.OpenAsync();
         var transaccion = await retencion.BeginTransactionAsync();
-        await using (var bloqueo = new MySqlCommand($"SELECT recibido_hasta FROM syn_estado_sucursal WHERE sucursal_id = UUID_TO_BIN('{Sucursal}') FOR UPDATE", retencion, transaccion))
+        await using (var bloqueo = new MySqlCommand(
+                         $"SELECT COUNT(*) FROM syn_bandeja_entrada WHERE sucursal_id = UUID_TO_BIN('{Sucursal}') AND epoca = 1 AND secuencia > 5 FOR UPDATE", retencion, transaccion))
         {
             _ = await bloqueo.ExecuteScalarAsync();
         }
@@ -129,8 +133,8 @@ public sealed class RecepcionDeEventosPruebas(MySqlDesechable mysql) : PruebaDeI
                        "SELECT COUNT(*) FROM information_schema.processlist p WHERE p.db = DATABASE() AND p.id <> CONNECTION_ID() AND p.command = 'Query' AND p.time >= 1"),
                    CultureInfo.InvariantCulture) < 2)
         {
-            Assert.True(DateTime.UtcNow < limite, "Las dos peticiones no llegaron a esperar la fila de la sucursal.");
-            Assert.False(a.IsCompleted || b.IsCompleted, "Una petición terminó sin esperar la fila de la sucursal.");
+            Assert.True(DateTime.UtcNow < limite, "Las dos peticiones no llegaron a esperar en la base.");
+            Assert.False(a.IsCompleted || b.IsCompleted, "Una petición terminó sin esperar en la base.");
             await Task.Delay(20);
         }
 
@@ -156,5 +160,51 @@ public sealed class RecepcionDeEventosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, reordenado.Cuerpo.GetProperty("recibidoHasta").GetInt64());
         Assert.Equal(1, await FilasAsync(c));
         Assert.Equal(0L, Convert.ToInt64(await c.EscalarAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'alerta_secuencia'"), CultureInfo.InvariantCulture));
+    }
+
+    private static string Latido(string version) =>
+        "{\"epoca\":1,\"version\":\"" + version + "\",\"secuenciaActual\":0,\"pendientes\":0,\"versiones\":[],\"reloj\":\"2026-11-30T12:00:00Z\",\"disco\":null,\"respaldo\":null}";
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT411_D2_con_version_minima_el_central_responde_422_con_version_minima_al_latido_y_a_los_eventos()
+    {
+        await using var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: new Dictionary<string, string?> { ["Plataforma:Sincronizacion:Enlace:VersionMinima"] = "3.1.0" });
+        var (_, token, servidor) = await c.EnlaceConTokenAsync(S1);
+        using var _servidor = servidor;
+
+        var viejo = await c.ConTokenAsync("latido", token, Latido("3.0.9"));
+        var alDia = await c.ConTokenAsync("latido", token, Latido("3.1.0"));
+        await c.EscalarAsync($"UPDATE syn_estado_sucursal SET version_aplicacion = '2.9.0' WHERE sucursal_id = UUID_TO_BIN('{Sucursal}')");
+        var eventos = await c.ConTokenAsync("eventos", token, Lote(1, 2));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, viejo.Estado);
+        Assert.Equal("syn.version.no_soportada", viejo.Cuerpo.GetProperty("codigo").GetString());
+        Assert.Equal("3.1.0", viejo.Cuerpo.GetProperty("versionMinima").GetString());
+        Assert.Equal(HttpStatusCode.OK, alDia.Estado);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, eventos.Estado);
+        Assert.Equal("3.1.0", eventos.Cuerpo.GetProperty("versionMinima").GetString());
+        Assert.Equal(0, await FilasAsync(c));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task IT411_D3_el_enlace_que_pasa_el_tope_de_llamadas_por_minuto_recibe_429_con_retry_after()
+    {
+        await using var c = await EscenarioCentral.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes: new Dictionary<string, string?> { ["Plataforma:Sincronizacion:Enlace:LlamadasPorMinutoPorEnlace"] = "3" });
+        var (_, token, servidor) = await c.EnlaceConTokenAsync(S1);
+        using var _servidor = servidor;
+        Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("latido", token, Latido("1.0.0"))).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("eventos", token, Lote(1, 2))).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("latido", token, Latido("1.0.0"))).Estado);
+
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/syn/enlace/eventos") { Content = new StringContent(Lote(3, 2), System.Text.Encoding.UTF8, "application/json") };
+        peticion.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        using var cuarta = await c.Cliente.SendAsync(peticion);
+
+        Assert.Equal(HttpStatusCode.TooManyRequests, cuarta.StatusCode);
+        Assert.Contains("syn.enlace.demasiadas_llamadas", await cuarta.Content.ReadAsStringAsync(), StringComparison.Ordinal);
+        Assert.InRange(cuarta.Headers.RetryAfter?.Delta?.TotalSeconds ?? 0, 1, 60);
+        Assert.Equal(2, await FilasAsync(c));
+        c.Reloj.Avanzar(TimeSpan.FromSeconds(60));
+        Assert.Equal(HttpStatusCode.OK, (await c.ConTokenAsync("eventos", token, Lote(3, 2))).Estado);
     }
 }

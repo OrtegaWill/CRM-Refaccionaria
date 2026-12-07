@@ -46,6 +46,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddOptions<OpcionesDelEnlace>().Bind(configuracion.GetSection(OpcionesDelEnlace.Seccion));
         servicios.AddScoped<RecibirEventos>();
         servicios.AddScoped<RecibirLatido>();
+        servicios.AddSingleton<TopeDeLlamadasDelEnlace>();
         servicios.AddSingleton<EstadoDelEnvio>();
         servicios.AddSingleton<SenalDeEnvio>();
         servicios.AddScoped<LlamadasDelEnlace>();

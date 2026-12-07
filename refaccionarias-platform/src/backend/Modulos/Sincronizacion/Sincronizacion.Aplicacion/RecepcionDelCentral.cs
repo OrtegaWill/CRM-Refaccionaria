@@ -28,10 +28,24 @@ public sealed class OpcionesDelEnlace
     public int DesfaseMaximoSegundos { get; set; } = 120;
 
     /// <summary>
-    /// Tope de la espera creciente ante falla (§8.1 punto 4). La especificación no da cifra (IT-411, D-411-1: pendiente de dato): por omisión es
-    /// el intervalo de envío, de modo que la espera no crece más allá de él hasta que haya dato.
+    /// Tope de la espera creciente ante falla (§8.1 punto 4; IT-411, D-411-1). Valor técnico revisable, no dato del negocio: la espera empieza en el
+    /// intervalo de envío, se duplica con cada falla seguida, lleva azar entre la mitad y el total, y no pasa de 15 minutos, para que una sucursal
+    /// que vuelve de una caída larga del central no tarde más de eso en notarlo ni lo golpee con todas las demás a la vez.
     /// </summary>
-    public int EsperaMaximaSegundos { get; set; } = 60;
+    public int EsperaMaximaSegundos { get; set; } = 900;
+
+    /// <summary>
+    /// Versión mínima de la aplicación de la sucursal que acepta el central (422 <c>syn.version.no_soportada</c> con <c>versionMinima</c>; IT-411,
+    /// D-411-2). Valor técnico revisable: vacía por omisión (no hay versiones publicadas hasta SYN-05), y entonces el central acepta cualquiera.
+    /// </summary>
+    public string VersionMinima { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Tope de llamadas de un enlace por minuto a <c>/eventos</c> y <c>/latido</c> (§10; IT-411, D-411-3); por encima, 429 con <c>Retry-After</c>.
+    /// Valor técnico revisable: una sucursal al día hace dos o tres por minuto; 600 deja ponerse al día tras días sin red (lotes seguidos) sin
+    /// dejar que un enlace robado o descompuesto acapare el central. 0 lo apaga.
+    /// </summary>
+    public int LlamadasPorMinutoPorEnlace { get; set; } = 600;
 
     /// <summary>Si la tarea del servidor envía sola. Las pruebas la apagan y llaman las vueltas a mano.</summary>
     public bool EnvioAutomatico { get; set; } = true;
@@ -59,7 +73,38 @@ public sealed record LoteDeEventos(int Epoca, long Desde, IReadOnlyList<SobreDeE
 public sealed record ConfirmacionDeLote(long RecibidoHasta, long AplicadoHasta, long PurgableHasta);
 
 /// <summary>Rechazo de un lote: estado HTTP, error y los datos que la sucursal necesita para seguir (§7.1).</summary>
-public sealed record RechazoDeLote(int Estado, ErrorRegla Error, long? RecibidoHasta = null, int? EpocaVigente = null);
+public sealed record RechazoDeLote(int Estado, ErrorRegla Error, long? RecibidoHasta = null, int? EpocaVigente = null, string? VersionMinima = null);
+
+/// <summary>Versión mínima de la sucursal (D-411-2): con mínimo configurado, una versión ausente, ilegible o menor no se acepta.</summary>
+public static class VersionDeLaSucursal
+{
+    public static bool NoSoportada(string? version, string minima) =>
+        !string.IsNullOrWhiteSpace(minima) && Version.TryParse(minima, out var minimo)
+        && (!Version.TryParse(version, out var actual) || actual < minimo);
+}
+
+/// <summary>
+/// Tope de llamadas por enlace en ventanas de un minuto (§10; D-411-3), en memoria del proceso del central: el central es un solo proceso, y
+/// al reiniciarse la cuenta vuelve a cero, lo que solo afloja el tope un minuto. Devuelve cuánto esperar si se pasó, o <c>null</c>.
+/// </summary>
+public sealed class TopeDeLlamadasDelEnlace(IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones)
+{
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, (long Minuto, int Llamadas)> _cuentas = new();
+
+    public TimeSpan? Contar(Guid enlaceId)
+    {
+        var tope = opciones.Value.LlamadasPorMinutoPorEnlace;
+        if (tope <= 0)
+        {
+            return null;
+        }
+
+        var ahora = reloj.Ahora;
+        var minuto = ahora.ToUnixTimeSeconds() / 60;
+        var cuenta = _cuentas.AddOrUpdate(enlaceId, (minuto, 1), (_, previa) => previa.Minuto == minuto ? (minuto, previa.Llamadas + 1) : (minuto, 1));
+        return cuenta.Llamadas <= tope ? null : TimeSpan.FromSeconds(((minuto + 1) * 60) - ahora.ToUnixTimeSeconds());
+    }
+}
 
 public sealed record RespuestaDeRecepcion(ConfirmacionDeLote? Confirmacion, RechazoDeLote? Rechazo);
 
@@ -117,7 +162,7 @@ internal static class EstadoDeLaSucursal
 /// </list>
 /// El resumen lo calcula MySQL sobre el sobre convertido a su JSON normalizado (§7.3: reordena las claves), nunca sobre el texto recibido.
 /// </summary>
-public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj)
+public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones)
 {
     public const string AlertaIdentidad = "alerta_identidad";
     public const string AlertaSecuencia = "alerta_secuencia";
@@ -170,8 +215,16 @@ public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj)
 
         // El bloqueo de la fila de la sucursal serializa sus lotes: dos copias del mismo lote a la vez se ven una a la otra.
         var estado = (await sql.ListarAsync(
-            "SELECT recibido_hasta, aplicado_hasta, purgable_hasta FROM syn_estado_sucursal WHERE sucursal_id = @s FOR UPDATE",
-            l => (Recibido: l.GetInt64(0), Aplicado: l.GetInt64(1), Purgable: l.GetInt64(2)), ct, ("@s", identidad.SucursalId)))[0];
+            "SELECT recibido_hasta, aplicado_hasta, purgable_hasta, version_aplicacion FROM syn_estado_sucursal WHERE sucursal_id = @s FOR UPDATE",
+            l => (Recibido: l.GetInt64(0), Aplicado: l.GetInt64(1), Purgable: l.GetInt64(2), Version: l.IsDBNull(3) ? null : l.GetString(3)), ct, ("@s", identidad.SucursalId)))[0];
+
+        // D-411-2: la versión es la que la sucursal informó en su último latido; sin latido todavía, no hay con qué compararla y se recibe.
+        var minima = opciones.Value.VersionMinima;
+        if (estado.Version is not null && VersionDeLaSucursal.NoSoportada(estado.Version, minima))
+        {
+            return Rechazo(new RechazoDeLote(422, ErroresSincronizacion.VersionNoSoportada(), VersionMinima: minima));
+        }
+
         if (lote.Epoca != identidad.Epoca)
         {
             return Rechazo(new RechazoDeLote(409, ErroresSincronizacion.LoteDeOtraEpoca(), EpocaVigente: identidad.Epoca));

@@ -32,6 +32,7 @@ public static class ErroresSincronizacion
     public const string CodigoLoteDeOtraEpoca = "syn.lote.epoca";
     public const string CodigoSecuenciaUsada = "syn.lote.secuencia_usada";
     public const string CodigoLoteNoValido = "syn.lote.no_valido";
+    public const string CodigoDemasiadasLlamadasDelEnlace = "syn.enlace.demasiadas_llamadas";
     public const string CodigoVersionNoSoportada = "syn.version.no_soportada";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
@@ -121,4 +122,10 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla LoteNoValido() =>
         new(CodigoLoteNoValido, "El lote está vacío o sus secuencias no son consecutivas desde 'desde' en una sola época (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla VersionNoSoportada() =>
+        new(CodigoVersionNoSoportada, "La aplicación de la sucursal es anterior a la versión mínima que acepta el central; actualícela (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla DemasiadasLlamadasDelEnlace() =>
+        new(CodigoDemasiadasLlamadasDelEnlace, "El enlace pasó el tope de llamadas por minuto; espere el tiempo de Retry-After (SPEC-SYN-002 §10).");
 }

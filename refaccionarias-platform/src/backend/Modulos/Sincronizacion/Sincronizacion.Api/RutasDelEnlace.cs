@@ -14,7 +14,7 @@ internal sealed record PeticionDeDesafioDeEnlace(string? EnlaceId);
 internal sealed record PeticionDeAccesoDeEnlace(string? EnlaceId, string? Desafio, string? Firma);
 
 /// <summary>Error de <c>POST /eventos</c>: el formato de <c>catalogo-api.md</c> más <c>recibidoHasta</c> (hueco) o <c>epocaVigente</c> (época), según el caso.</summary>
-internal sealed record ErrorDeLote(string Tipo, string Codigo, string Mensaje, string Correlacion, long? RecibidoHasta, int? EpocaVigente);
+internal sealed record ErrorDeLote(string Tipo, string Codigo, string Mensaje, string Correlacion, long? RecibidoHasta, int? EpocaVigente, string? VersionMinima = null);
 
 /// <summary>
 /// Rutas del enlace que sirve el central (SPEC-SYN-002 §7.1, ruta base <c>/api/v1/syn/enlace</c>). Solo las mapea <c>Anfitrion.Central</c>:
@@ -40,12 +40,18 @@ public static class RutasDelEnlace
     }
 
     private static async Task<IResult> EventosAsync(
-        HttpContext http, VerificarTokenDeEnlace verificar, RecibirEventos caso, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones, CancellationToken cancelacion)
+        HttpContext http, VerificarTokenDeEnlace verificar, TopeDeLlamadasDelEnlace topeDeLlamadas, RecibirEventos caso,
+        Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones, CancellationToken cancelacion)
     {
         http.Response.Headers.CacheControl = "no-store";
         if (await IdentificarAsync(http, verificar, cancelacion) is not { } identidad)
         {
             return http.Items[ClaveDelRechazo] as IResult ?? Results.StatusCode(StatusCodes.Status401Unauthorized);
+        }
+
+        if (PasoDelTope(http, topeDeLlamadas, identidad) is { } demasiadas)
+        {
+            return demasiadas;
         }
 
         // Tope del cuerpo descomprimido (SPEC-SYN-002 §10, §12): por encima, 413 y la sucursal parte el lote.
@@ -92,11 +98,14 @@ public static class RutasDelEnlace
             _ => RutasComunes.TipoRegla,
         };
         return Results.Json(
-            new ErrorDeLote(tipo, rechazo.Error.Codigo, rechazo.Error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), rechazo.RecibidoHasta, rechazo.EpocaVigente),
+            new ErrorDeLote(
+                tipo, rechazo.Error.Codigo, rechazo.Error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), rechazo.RecibidoHasta, rechazo.EpocaVigente, rechazo.VersionMinima),
             RutasComunes.OpcionesJson, statusCode: rechazo.Estado);
     }
 
-    private static async Task<IResult> LatidoAsync(HttpContext http, VerificarTokenDeEnlace verificar, RecibirLatido caso, CancellationToken cancelacion)
+    private static async Task<IResult> LatidoAsync(
+        HttpContext http, VerificarTokenDeEnlace verificar, TopeDeLlamadasDelEnlace topeDeLlamadas, RecibirLatido caso,
+        Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones, CancellationToken cancelacion)
     {
         http.Response.Headers.CacheControl = "no-store";
         if (await IdentificarAsync(http, verificar, cancelacion) is not { } identidad)
@@ -104,8 +113,40 @@ public static class RutasDelEnlace
             return http.Items[ClaveDelRechazo] as IResult ?? Results.StatusCode(StatusCodes.Status401Unauthorized);
         }
 
+        if (PasoDelTope(http, topeDeLlamadas, identidad) is { } demasiadas)
+        {
+            return demasiadas;
+        }
+
         var latido = await RutasComunes.LeerAsync<LatidoDeSucursal>(http, cancelacion);
-        return latido is null ? RutasComunes.PeticionMalFormada(http) : RutasComunes.Json(await caso.EjecutarAsync(identidad, latido, cancelacion));
+        if (latido is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        // D-411-2: el latido trae la versión de la aplicación; si es menor que la mínima, 422 con versionMinima y no se guarda nada.
+        var minima = opciones.Value.VersionMinima;
+        if (VersionDeLaSucursal.NoSoportada(latido.Version, minima))
+        {
+            var error = ErroresSincronizacion.VersionNoSoportada();
+            return Results.Json(
+                new ErrorDeLote(RutasComunes.TipoRegla, error.Codigo, error.Mensaje, http.Response.Headers["X-Correlacion"].ToString(), null, null, minima),
+                RutasComunes.OpcionesJson, statusCode: StatusCodes.Status422UnprocessableEntity);
+        }
+
+        return RutasComunes.Json(await caso.EjecutarAsync(identidad, latido, cancelacion));
+    }
+
+    /// <summary>Tope de llamadas por enlace (§10, D-411-3): por encima, 429 con <c>Retry-After</c>; la sucursal espera ese tiempo (§7.1).</summary>
+    private static IResult? PasoDelTope(HttpContext http, TopeDeLlamadasDelEnlace tope, IdentidadDelEnlace identidad)
+    {
+        if (tope.Contar(identidad.EnlaceId) is not { } espera)
+        {
+            return null;
+        }
+
+        http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(espera.TotalSeconds)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        return RutasComunes.Error(http, StatusCodes.Status429TooManyRequests, RutasComunes.TipoLimite, ErroresSincronizacion.DemasiadasLlamadasDelEnlace());
     }
 
     private const string ClaveDelRechazo = "syn.enlace.rechazo";
