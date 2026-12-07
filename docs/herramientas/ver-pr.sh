@@ -9,15 +9,26 @@ for p in "$@"; do
   solas=$(gh api "$R/actions/runs?head_sha=$H" --jq '[.workflow_runs[]|{n:.name,c:.conclusion}]|group_by(.n)[]|select(all(.c=="cancelled"))|.[0].n' | tr '\n' ' ')
   malos=$(awk '$3!="completed"||$4!="success"{print $2"="$3"/"$4}' <<<"$runs" | tr '\n' ' ')
   [ -z "$solas" ] || malos="$malos cancelada: $solas"
+  # IT-421 (P3): si la última corrida de un flujo está cancelada (reintentable) pero otra anterior del MISMO commit pasó en verde, no es roja ni «sin-pasar»: queda pendiente de reintento.
+  reint=$(gh api "$R/actions/runs?head_sha=$H" --jq '[.workflow_runs[]|{id,n:.name,c:.conclusion}]|group_by(.n)[]|sort_by(.id)|select(.[-1].c=="cancelled" and any(.[];.c=="success"))|.[0].n' | tr '\n' ' ')
+  [ -z "$reint" ] || malos="$malos reintento-pendiente(cancelada, hay corrida anterior en verde): $reint"
   # Windows se omite en borrador (DEC-109) y la corrida sale en verde: exige que sus trabajos hayan corrido y pasado en backend, instalador y frontend.
-  for r in $(awk '$2=="backend"||$2=="instalador"||$2=="frontend"{print $1":"$2}' <<<"$runs" | sort -t: -k2,2 -k1,1nr | awk -F: '!v[$2]++'); do
-    w=$(gh api "$R/actions/runs/${r%%:*}/jobs?per_page=100" --jq '[.jobs[]|select(.name|test("windows";"i"))|.conclusion]|if length==0 then "no-corrió" elif all(.=="success") then "ok" else "sin-pasar" end')
-    [ "$w" = ok ] || malos="$malos windows-${r##*:}=$w "
+  # IT-421 (P3): al marcar «listo» corre una corrida propia que solo trae Windows y omite los trabajos de Linux; por eso cada comprobación se hace sobre TODAS las corridas no canceladas del flujo para ese commit (basta una en verde; «skipped» no cuenta).
+  for n in backend instalador frontend; do
+    ids=$(awk -v n="$n" '$2==n{print $1}' <<<"$runs")
+    [ -n "$ids" ] || continue
+    jobs=$(for r in $ids; do gh api "$R/actions/runs/$r/jobs?per_page=100" --jq '.jobs[]|[.name,(.conclusion//"en-curso")]|@tsv'; done)
+    estado() {  # estado <expresión de nombre> : ok si algún trabajo pasó; sin-pasar si alguno falló o sigue en curso; no-corrió si ninguno corrió
+      local m; m=$(awk -F'\t' -v e="$1" 'tolower($1)~tolower(e) && $2!="skipped"{print $2}' <<<"$jobs")
+      if grep -qx success <<<"$m"; then echo ok; elif [ -n "$m" ]; then echo sin-pasar; else echo no-corrió; fi
+    }
+    w=$(estado 'windows'); [ "$w" = ok ] || malos="$malos windows-$n=$w "
     # DEC-242 (IT-413): el servidor corre solo los grupos de integración que le tocan; LISTO exige además el trabajo de contadores en verde.
-    if [ "${r##*:}" = backend ]; then
-      c=$(gh api "$R/actions/runs/${r%%:*}/jobs?per_page=100" --jq '([.jobs[]|select(.name|startswith("Servidor: contadores"))|.conclusion]|if length==0 then "no-corrió" elif all(.=="success") then "ok" else "sin-pasar" end)+" "+([.jobs[]|select((.name|startswith("Servidor: integración ("))and .conclusion!="skipped")]|length|tostring)')
-      [ "${c% *}" = ok ] || malos="$malos contadores=${c% *} "
-      grupos="grupos de integración: ${c##* } "
+    if [ "$n" = backend ]; then
+      c=$(estado '^Servidor: contadores')
+      [ "$c" = ok ] || malos="$malos contadores=$c "
+      g=$(awk -F'\t' '$1~/^Servidor: integración \(/ && $2!="skipped"{print $1}' <<<"$jobs" | sort -u | wc -l)
+      grupos="grupos de integración: $g "
     fi
   done
   falta=$(git diff --name-only "$H...origin/main" 2>/dev/null | grep -vE '^docs/|platform/docs/|^\.claude|^CLAUDE' | wc -l)

@@ -18,6 +18,9 @@ public static class ErroresCrm
     public const string CodigoTerceroPublicoGeneral = "crm.tercero.publico_general";
     public const string CodigoContactoNoValido = "crm.contacto.no_valido";
     public const string CodigoRelacionadoNoValido = "crm.relacionado.no_valido";
+    public const string CodigoMotivoRequerido = "crm.oportunidad.motivo_requerido";
+    public const string CodigoOportunidadTransicionInvalida = "crm.oportunidad.transicion_invalida";
+    public const string CodigoEtapaEnUso = "crm.etapa.en_uso";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-CRM-001 §6.1 punto 5).", detalle);
@@ -48,4 +51,11 @@ public static class ErroresCrm
 
     /// <summary>No dice cuál de las tres condiciones falló: quien pregunta no necesita saberlo (BR-CRM-004).</summary>
     public static ErrorRegla RelacionadoNoValido() => new(CodigoRelacionadoNoValido, "El documento relacionado no es válido para este tercero y este usuario (BR-CRM-004).");
+
+    public static ErrorRegla MotivoRequerido() => new(CodigoMotivoRequerido, "Para perder una oportunidad se necesita el motivo (BR-CRM-003).");
+
+    public static ErrorRegla OportunidadTransicionInvalida() =>
+        new(CodigoOportunidadTransicionInvalida, "La oportunidad ya está cerrada y no admite más cambios; se crea otra (SPEC-CRM-002 §6 punto 3).");
+
+    public static ErrorRegla EtapaEnUso() => new(CodigoEtapaEnUso, "La etapa tiene oportunidades abiertas y no se puede desactivar (SPEC-CRM-002 §7).");
 }
