@@ -507,6 +507,10 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         [("GET", "/api/v1/com/cotizaciones-proveedor")] = "cat.costo.consultar",
         [("GET", "/api/v1/com/cotizaciones-proveedor/comparacion")] = "cat.costo.consultar",
         [("GET", "/api/v1/com/cotizaciones-proveedor/{id:guid}")] = "cat.costo.consultar",
+        // Orden de compra (IT-404, SPEC-COM-002 §5.3): com.compra.registrar en la ruta; escribir un costo (alta y cambio) y confirmar (el 428 lleva el importe) exigen además cat.costo.consultar. Las lecturas no: omiten los costos.
+        [("POST", "/api/v1/com/ordenes")] = "cat.costo.consultar",
+        [("PUT", "/api/v1/com/ordenes/{id:guid}")] = "cat.costo.consultar",
+        [("POST", "/api/v1/com/ordenes/{id:guid}/confirmar")] = "cat.costo.consultar",
     };
 
     private sealed record RutaDeLaApi(string Metodo, string Patron, AccesoRuta Acceso)

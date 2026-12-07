@@ -46,6 +46,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<ConsultarCostosHistorial>();
         servicios.AddScoped<AdministrarRequisiciones>();
         servicios.AddScoped<AdministrarCotizaciones>();
+        servicios.AddScoped<AdministrarOrdenes>();
         servicios.AddScoped<ConsultarSugerenciaDeCompra>();
     }
 
@@ -55,5 +56,6 @@ public sealed class ComprasModulo : IModulo
         RutasDeCompras.Mapear(grupo);
         RutasDeRequisiciones.Mapear(grupo);
         RutasDeCotizaciones.Mapear(grupo);
+        RutasDeOrdenes.Mapear(grupo);
     }
 }

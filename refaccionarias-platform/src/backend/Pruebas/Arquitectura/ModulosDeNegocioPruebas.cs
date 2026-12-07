@@ -191,7 +191,7 @@ public sealed class ModulosDeNegocioPruebas
     })]
     [InlineData("pos", new[] { "pos.turno.abrir", "pos.cobro.registrar", "pos.movimiento.registrar", "pos.movimiento.autorizar_retiro", "pos.corte.realizar", "pos.corte.autorizar_diferencia", "pos.turno.reabrir" })]
     [InlineData("fin", new[] { "fin.credito.administrar", "fin.credito.autorizar_excedente", "fin.abono.registrar", "fin.abono.autorizar_reversa", "fin.saldo_inicial.cargar", "fin.saldo_inicial.autorizar_reversa", "fin.cxp.administrar", "fin.cxp.autorizar_reversa", "fin.cxp.consultar" })]
-    [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar" })]
+    [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar", "com.requisicion.registrar", "com.compra.autorizar" })]
     [InlineData("ven", new[]
     {
         "ven.cotizacion.crear", "ven.cotizacion.consultar_todas", "ven.venta.crear", "ven.descuento.manual", "ven.descuento.autorizar", "ven.precio.modificar", "ven.precio.autorizar", "ven.margen.autorizar",
@@ -210,11 +210,11 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void AC_IT037_2_solo_los_permisos_con_limite_de_permisos_md_lo_admiten()
     {
-        var conLimite = new[] { "ven", "fin", "tal" }
+        var conLimite = new[] { "ven", "fin", "tal", "com" }
             .SelectMany(c => Modulo(c).Declaracion.Permisos).Where(p => p.AdmiteLimite).Select(p => p.Codigo).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["fin.credito.autorizar_excedente", "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.orden.cancelar", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
-        Assert.All(new[] { "aut", "pos", "com" }.SelectMany(c => Modulo(c).Declaracion.Permisos), p => Assert.False(p.AdmiteLimite));
+        Assert.Equal(["com.compra.autorizar", "fin.credito.autorizar_excedente", "tal.mano_obra.precio_bajo_minimo.autorizar", "tal.orden.cancelar", "ven.descuento.autorizar", "ven.descuento.manual", "ven.precio.autorizar", "ven.precio.modificar"], conLimite);
+        Assert.All(new[] { "aut", "pos" }.SelectMany(c => Modulo(c).Declaracion.Permisos), p => Assert.False(p.AdmiteLimite));
     }
 
     [Fact]
@@ -241,6 +241,7 @@ public sealed class ModulosDeNegocioPruebas
                 "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",
                 "com.requisicion.registrada", "com.requisicion.actualizada", "com.requisicion.cancelada", "com.requisicion.rechazada",
                 "com.cotizacion_proveedor.registrada", "com.cotizacion_proveedor.descartada",
+                "com.orden.registrada", "com.orden.actualizada", "com.orden.autorizada", "com.orden.enviada", "com.orden.cancelada", "com.orden.cerrada",
             ], Constantes(typeof(EventosDeCompras)));
         Assert.Equal(
             [
