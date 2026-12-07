@@ -186,3 +186,11 @@ Con `fis` deshabilitado responden solo 6 `GET` marcados `.LecturaHistorica()`: `
 - `fis/0008`: parámetro `fis.tolerancia_centavos` (entero, empresa, 1). Nadie lo consume aún: la comparación con la vista previa es del adaptador (FX3).
 - Pendiente de dato (CE-13): nombres de campo de receptor, serie y folio, claves SAT y forma de pago; unidad de `ivaRate` (se escribe la fracción); formato de zona de `fecha`; redondeo por concepto del proveedor. Nota de crédito y global siguen `sellado` (FX8, CE-15).
 - Trampa: el simulador del puerto solo timbra XML; las pruebas de FX4 usan un proveedor propio que registra los cuerpos.
+
+## Cancelación por el adaptador (IT-429, FX5 de SPEC-FIS-002 §6.7)
+- `SolicitudDeCancelacion` lleva `Referencia` y `NumeroDeSolicitud` (`n`). El adaptador manda `Idempotency-Key = {referencia}-c{n}` (`AdaptadorDeCfdiExpress.ClaveDeCancelacion`): la misma clave repetida no cobra otra cancelación (R6); una clave nueva cuesta un timbre.
+- `n` lo calcula la cola: filas `fis_bitacora` con `operacion = 'cancelar'` y `resultado = 'solicitada'` del comprobante (una por `EncolarCancelacionAsync`, sin migración). Un reintento conserva `n`; la solicitud nueva tras un rechazo definitivo suma uno. Antes de cada `POST` la cola consulta el estado: ya cancelado o en proceso no se pide otra vez.
+- `cancel_pending` sin cambio al pasar `fis.alerta_cola_horas` (semilla 12) desde `cancelacion_solicitada_en`: `requiere_atencion = 1` (regla pura `ProcesadorDeCola.CancelacionPendienteAtrasada`); sigue `cancelacionEnProceso` y se sigue consultando. El acuse o el rechazo limpian la atención. `ProcesadorDeCola` recibe `IParametros`.
+- Acuse: se guarda al constar cancelado; con la liga de 15 minutos vencida se consulta el recurso y se baja de la liga nueva.
+- Pendiente de dato (no se inventó): aceptación del receptor y duración de `cancel_pending`; código de cuenta suspendida; si una cancelación rechazada consume timbre; relacionados que impiden cancelar (hoy `Rechazada` con `satStatus`).
+- Trampa: las pruebas de la cola con el simulador no cuentan `POST`; para ver `n` usan `ProveedorEspia.Cancelaciones`.
