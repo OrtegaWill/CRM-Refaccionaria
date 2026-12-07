@@ -21,7 +21,8 @@ y se avisa al coordinador.
 | Reservas de archivos de iteraciones abiertas | `docs/estado.md` + ficha de cada iteración | Ver §4, regla 3: comprobar contra `git` |
 | Estado por módulo (construido, en curso, aceptado) | `docs/estado-por-modulo.md` | Foto con evidencia; se actualiza al cerrar cada ola |
 | Plan técnico de una iteración | `docs/iteraciones/IT-nnn.md` | La ficha de una iteración abierta puede vivir solo en su rama `iter/IT-nnn-*` hasta integrarse |
-| Problemas conocidos y deuda | `docs/estado.md` §Cola, `docs/hallazgos/`, `docs/cierre-e1/pendientes-para-cerrar.md` | Ver pendiente de consolidación en la auditoría (hallazgo M-04) |
+| Problemas conocidos y deuda | `docs/estado.md` §Cola, `docs/hallazgos/`, `docs/cierre-e1/pendientes-para-cerrar.md` | Sin lista única todavía (hallazgo M-04 de la auditoría): leer las tres |
+| Pruebas hechas y pendientes | Por PR: `gh pr checks <n>`; por iteración: su ficha; para cerrar E1: `docs/cierre-e1/estado-del-cierre-e1.md` y `pendientes-para-cerrar.md`; método de CI: DEC-242 | La batería completa la corre la CI (CLAUDE.md, método 6) |
 | Lecciones y costos | `docs/lecciones.md` | L1 a L67 |
 | Actas internas de aprobación y auditorías | `docs/aceptacion/` | Son del aprobador; **no** son la aceptación de Ortega ni del cliente |
 | Cómo compilar, probar y leer la CI | `.claude/skills/pruebas-y-ci/SKILL.md`, `refaccionarias-platform/src/backend/LEEME.md` | |
@@ -56,11 +57,11 @@ revisor o aprobador: pasos 1, 6, 7 y 9 sobre su ficha y su worktree.
 7. Decisiones aplicables: buscar en el registro los DEC que cita la ficha y los diez más recientes (`grep -n '^| DEC-' EXP/00-governance/registro-decisiones.md | tail -10`).
 8. Pendientes y problemas: «Pendientes de Ortega» de la última entrada del checkpoint y `docs/estado.md` §Bloqueos.
 9. Estado real del repositorio:
-   - `git -C /root/CRM-Refaccionaria log --oneline -15 main` (qué se integró de verdad);
+   - `git log --oneline -15 main` desde la raíz del repositorio (qué se integró de verdad);
    - `gh pr list --state open` (qué espera CI o integración);
    - `git worktree list | grep /root/wt/IT-` y, por cada iteración que el checkpoint da «en curso», `git log -3 --oneline iter/IT-nnn-*`.
 10. Cambios sin confirmar: `git status --short` en el worktree propio (y en el principal si eres coordinador).
-11. Siguiente actividad autorizada: la que dice la última entrada del checkpoint, solo si su especificación está Aprobada y su ficha existe (regla dura 1). Si el checkpoint y `git` discrepan, manda `git` y se registra la discrepancia (ver §4).
+11. Siguiente actividad autorizada: la que dice la última entrada del checkpoint (si `git` muestra integraciones o ramas posteriores a esa entrada, se toma la cola que la entrada declara y se descuenta lo ya integrado), solo si su especificación está Aprobada y su ficha existe (regla dura 1). Si el checkpoint y `git` discrepan, manda `git` y se registra la discrepancia (ver §4).
 12. Resumen breve a quien te lanzó (o a Ortega): qué está integrado, qué está en curso y por quién, qué sigue y qué necesitas. Sin repetir investigación ya hecha.
 
 ## 4. Reglas de interpretación (para no equivocarse al retomar)
