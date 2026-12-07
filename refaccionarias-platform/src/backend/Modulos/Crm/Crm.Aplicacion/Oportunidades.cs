@@ -164,7 +164,12 @@ public sealed class AdministrarOportunidades(
                     "crm_oportunidad", id, "alta", null,
                     new Dictionary<string, object?>
                     {
-                        ["terceroId"] = terceroId, ["etapaId"] = etapa.Id, ["probabilidad"] = fila.Probabilidad, ["montoEstimado"] = monto, ["moneda"] = moneda, ["responsableId"] = sesion.UsuarioId,
+                        ["terceroId"] = terceroId,
+                        ["etapaId"] = etapa.Id,
+                        ["probabilidad"] = fila.Probabilidad,
+                        ["montoEstimado"] = monto,
+                        ["moneda"] = moneda,
+                        ["responsableId"] = sesion.UsuarioId,
                         ["estado"] = ReglasDeOportunidades.EstadoAbierta,
                     },
                     ct);
