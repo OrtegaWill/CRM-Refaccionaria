@@ -1,0 +1,173 @@
+using System.Globalization;
+using System.Text;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Herramientas.GeneradorDemo.Validacion;
+
+/// <summary>Lo que el validador concluyó: reglas propias y verificaciones del servidor (<c>verificar-datos</c>).</summary>
+public sealed record InformeDeValidacion(
+    DateOnly? Desde, DateOnly? Hasta, IReadOnlyList<ResultadoDeRegla> Reglas, IReadOnlyList<ResultadoDeRegla> Servidor, string VeredictoDelServidor)
+{
+    public int Violaciones => Reglas.Sum(r => r.Violaciones) + Servidor.Sum(r => r.Violaciones);
+
+    public int TotalDeReglas => Reglas.Count + Servidor.Count;
+
+    /// <summary>Lo que exigen <c>validar</c> y <c>volcar</c> (m3): cero violaciones y <c>verificar-datos</c> en PASA (que con ningún módulo es FALLA).</summary>
+    public bool Aprobado => Violaciones == 0 && VeredictoDelServidor == "PASA" && Servidor.Count > 0;
+
+    /// <summary>Por qué no se aprueba, o nulo si se aprueba.</summary>
+    public string? MotivoDeRechazo =>
+        Violaciones > 0 ? $"La validación tiene {Violaciones} violaciones (validacion.md)"
+        : Servidor.Count == 0 ? "verificar-datos no encontró ningún módulo"
+        : VeredictoDelServidor != "PASA" ? "verificar-datos dio " + VeredictoDelServidor
+        : null;
+}
+
+/// <summary>
+/// El mandato <c>validar</c> (SPEC-DEMO-001 §6.1, encargo §7): solo lee. Escribe <c>validacion.json</c> y <c>validacion.md</c>; código 5 si hay violaciones.
+/// </summary>
+public static class Validador
+{
+    private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
+
+    public static async Task<InformeDeValidacion> ValidarAsync(string cadena, string migraciones, string salida, CancellationToken cancelacion)
+    {
+        var (desde, hasta) = await HistorialDeclarado.LeerAsync(salida, cancelacion);
+        var datos = await LeerAsync(cadena, desde, hasta, cancelacion);
+        var reglas = ReglasDeConsistencia.Evaluar(datos);
+        var (servidor, veredicto) = await VerificarEnElServidorAsync(cadena, migraciones, cancelacion);
+        var informe = new InformeDeValidacion(desde, hasta, reglas, servidor, veredicto);
+        Directory.CreateDirectory(salida);
+        await File.WriteAllTextAsync(Path.Combine(salida, "validacion.json"), JsonSerializer.Serialize(new
+        {
+            violaciones = informe.Violaciones,
+            reglas = informe.TotalDeReglas,
+            verificarDatos = veredicto,
+            historial = new { desde = desde?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), hasta = hasta?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            resultados = reglas.Concat(servidor),
+        }, Indentado), cancelacion);
+        await File.WriteAllTextAsync(Path.Combine(salida, "validacion.md"), Markdown(informe), cancelacion);
+        return informe;
+    }
+
+    private static string Markdown(InformeDeValidacion i)
+    {
+        var t = new StringBuilder();
+        t.AppendLine("# Validación de la base DEMO (encargo §7)").AppendLine();
+        t.AppendLine(CultureInfo.InvariantCulture, $"Violaciones: **{i.Violaciones}** en {i.TotalDeReglas} reglas. verificar-datos: **{i.VeredictoDelServidor}**.").AppendLine();
+        t.AppendLine("| Regla | Descripción | Revisados | Violaciones | Muestras |").AppendLine("|---|---|---|---|---|");
+        foreach (var r in i.Reglas.Concat(i.Servidor))
+        {
+            t.AppendLine(CultureInfo.InvariantCulture, $"| {r.Codigo} | {r.Descripcion} | {r.Revisados} | {r.Violaciones} | {string.Join(", ", r.Muestras)} |");
+        }
+
+        return t.ToString();
+    }
+
+    /// <summary>Las verificaciones de datos de cada módulo, las mismas que corre el comando <c>verificar-datos</c>, en el servidor en proceso (solo leen).</summary>
+    private static async Task<(List<ResultadoDeRegla> Resultados, string Veredicto)> VerificarEnElServidorAsync(string cadena, string migraciones, CancellationToken cancelacion)
+    {
+        var resultados = new List<ResultadoDeRegla>();
+        await using var anfitrion = new AnfitrionDeGeneracion(cadena, migraciones, new RelojDeGeneracion(DateTimeOffset.UtcNow));
+        await using var alcance = anfitrion.Services.CreateAsyncScope();
+        var verificaciones = alcance.ServiceProvider.GetServices<IVerificacionDeDatos>().OrderBy(v => v.Modulo, StringComparer.Ordinal).ToList();
+        foreach (var verificacion in verificaciones)
+        {
+            foreach (var c in await verificacion.ComprobarAsync(cancelacion))
+            {
+                resultados.Add(new ResultadoDeRegla("verificar-datos." + c.Codigo, "verificar-datos del módulo " + verificacion.Modulo, (int)c.Revisados, c.Pasa ? 0 : Math.Max(1, (int)c.Fallas), [.. c.Muestras.Take(5)]));
+            }
+        }
+
+        var veredicto = verificaciones.Count == 0 ? "FALLA" : resultados.All(r => r.Violaciones == 0) ? "PASA" : "FALLA";
+        return (resultados, veredicto);
+    }
+
+    /// <summary>Las filas de la base DEMO, con sentencias SELECT (R1: nada se escribe).</summary>
+    public static async Task<DatosDeValidacion> LeerAsync(string cadena, DateOnly? desde, DateOnly? hasta, CancellationToken cancelacion)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync(cancelacion);
+
+        async Task<List<T>> Filas<T>(string sql, Func<MySqlDataReader, T> leer)
+        {
+            var filas = new List<T>();
+            await using var comando = new MySqlCommand(sql, conexion);
+            await using var lector = await comando.ExecuteReaderAsync(cancelacion);
+            while (await lector.ReadAsync(cancelacion))
+            {
+                filas.Add(leer(lector));
+            }
+
+            return filas;
+        }
+
+        static Guid G(MySqlDataReader l, int i) => Guid.Parse(l.GetString(i));
+        static Guid? GN(MySqlDataReader l, int i) => l.IsDBNull(i) ? null : Guid.Parse(l.GetString(i));
+        static DateTime? FN(MySqlDataReader l, int i) => l.IsDBNull(i) ? null : l.GetDateTime(i);
+
+        var sucursal = await Filas("SELECT BIN_TO_UUID(empresa_id), BIN_TO_UUID(id) FROM core_sucursal ORDER BY creado_en LIMIT 1", l => (G(l, 0), G(l, 1)));
+        var documentos = await Filas(
+            "SELECT BIN_TO_UUID(id), folio, estado, total, impuestos, importe_pagado, a_credito, fecha_local, creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM ven_documento",
+            l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10)));
+        var lineas = await Filas(
+            "SELECT BIN_TO_UUID(l.id), BIN_TO_UUID(l.documento_id), l.base, COALESCE(i.monto, 0) FROM ven_documento_linea l " +
+            "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
+            l => new LineaV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3)));
+        var pagos = await Filas(
+            "SELECT BIN_TO_UUID(id), BIN_TO_UUID(turno_id), importe, cambio, pagado_tipo, BIN_TO_UUID(pagado_id), BIN_TO_UUID(compensa_a_id), creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id), forma_pago_id FROM pos_pago",
+            l => new PagoV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3), l.GetString(4), G(l, 5), GN(l, 6), l.GetDateTime(7), G(l, 8), G(l, 9), l.GetString(10)));
+        var turnos = await Filas(
+            "SELECT BIN_TO_UUID(id), estado, abierto_en, cerrado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id), fondo_inicial FROM pos_turno",
+            l => new TurnoV(G(l, 0), l.GetString(1), l.GetDateTime(2), FN(l, 3), G(l, 4), G(l, 5), l.GetDecimal(6)));
+        var movimientos = await Filas(
+            "SELECT BIN_TO_UUID(id), secuencia, BIN_TO_UUID(concepto_id), BIN_TO_UUID(almacen_id), sentido, cantidad, existencia_resultante, creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM inv_movimiento",
+            l => new MovimientoV(G(l, 0), l.GetInt64(1), G(l, 2), G(l, 3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDateTime(7), G(l, 8), G(l, 9)));
+        var saldos = await Filas(
+            "SELECT BIN_TO_UUID(concepto_id), BIN_TO_UUID(almacen_id), existencia FROM inv_saldo",
+            l => new SaldoV(G(l, 0), G(l, 1), l.GetDecimal(2)));
+        static decimal? DN(MySqlDataReader l, int i) => l.IsDBNull(i) ? null : l.GetDecimal(i);
+        var cortes = await Filas(
+            "SELECT BIN_TO_UUID(id), BIN_TO_UUID(turno_id), COALESCE(diferencia_total, 0), COALESCE(tolerancia, 0), BIN_TO_UUID(autorizacion_id) FROM pos_corte WHERE tipo = 'corte' AND estado = 'vigente'",
+            l => new CorteV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3), GN(l, 4)));
+        var formas = await Filas(
+            "SELECT BIN_TO_UUID(f.corte_id), f.forma_pago_id, f.declarado, f.esperado, f.diferencia FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.tipo = 'corte' AND c.estado = 'vigente'",
+            l => new CorteFormaV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), DN(l, 4)));
+        var caja = await Filas("SELECT BIN_TO_UUID(turno_id), tipo, importe FROM pos_movimiento_caja", l => new MovimientoDeCajaV(G(l, 0), l.GetString(1), l.GetDecimal(2)));
+        var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
+        return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja);
+    }
+}
+
+/// <summary><c>historial.json</c>: lo que <c>generar</c> declara del historial (desde, hasta, días, semilla). Lo leen <c>validar</c> y <c>volcar</c>.</summary>
+public static class HistorialDeclarado
+{
+    public const string Archivo = "historial.json";
+
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+
+    public sealed record Datos(string Desde, string Hasta, int Dias, int Semilla);
+
+    public static async Task EscribirAsync(string salida, Opciones o, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(o);
+        var datos = new Datos(o.Fin.AddDays(1 - o.Dias).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), o.Fin.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), o.Dias, o.Semilla);
+        await File.WriteAllTextAsync(Path.Combine(salida, Archivo), JsonSerializer.Serialize(datos, Web), cancelacion);
+    }
+
+    public static async Task<Datos?> LeerDatosAsync(string salida, CancellationToken cancelacion)
+    {
+        var ruta = Path.Combine(salida, Archivo);
+        return File.Exists(ruta) ? JsonSerializer.Deserialize<Datos>(await File.ReadAllTextAsync(ruta, cancelacion), Web) : null;
+    }
+
+    public static async Task<(DateOnly? Desde, DateOnly? Hasta)> LeerAsync(string salida, CancellationToken cancelacion)
+    {
+        var d = await LeerDatosAsync(salida, cancelacion);
+        return d is null ? (null, null)
+            : (DateOnly.ParseExact(d.Desde, "yyyy-MM-dd", CultureInfo.InvariantCulture), DateOnly.ParseExact(d.Hasta, "yyyy-MM-dd", CultureInfo.InvariantCulture));
+    }
+}

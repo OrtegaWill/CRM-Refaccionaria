@@ -21,6 +21,13 @@ public sealed class AnfitrionDeGeneracion(string cadena, string migraciones, Rel
     {
         builder.UseEnvironment(Entorno);
         builder.UseContentRoot(AppContext.BaseDirectory);
+
+        // m9: estas claves se fijan también como configuración del anfitrión, que el servidor ya ve antes de Build(); la capa (b) solo actúa después.
+        foreach (var (clave, valor) in Fiscales)
+        {
+            builder.UseSetting(clave, valor);
+        }
+
         builder.ConfigureAppConfiguration(c =>
         {
             // R6, capa (b): ninguna fuente externa (appsettings*.json junto al ejecutable, variables de entorno con o sin DOTNET_ y ASPNETCORE_, línea de comandos)
@@ -57,5 +64,13 @@ public sealed class AnfitrionDeGeneracion(string cadena, string migraciones, Rel
             ["Plataforma:Crm:TareasProgramadas"] = "false",
             ["Plataforma:Finanzas:TareasProgramadas"] = "false",
             ["Plataforma:Fiscal:TareasProgramadas"] = "false",
+            ["Plataforma:Fiscal:CfdiExpress:Activo"] = "false",
         };
+
+    /// <summary>R9 y m9: el adaptador del PAC apagado y sin tareas fiscales, visibles desde antes de Build().</summary>
+    public static readonly (string Clave, string Valor)[] Fiscales =
+    [
+        ("Plataforma:Fiscal:CfdiExpress:Activo", "false"),
+        ("Plataforma:Fiscal:TareasProgramadas", "false"),
+    ];
 }

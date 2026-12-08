@@ -19,9 +19,14 @@ public static class CodigosDeSalida
 /// El mandato <c>generar</c> (SPEC-DEMO-001 §6.1). D1: <c>--solo-maestros</c>. Levanta el servidor real en proceso, activa la PC del generador con
 /// el mecanismo vigente y carga configuración, catálogos y datos maestros por rutas reales, con el reloj en el día 0.
 /// </summary>
-public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null)
+public sealed class Generador(
+    Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null)
 {
+    /// <summary>Variable que declara, como <c>servidor:puerto</c>, un MySQL no local admitido (m10). Sin ella solo vale un servidor local.</summary>
+    public const string VariableDeServidorDeclarado = "PLATAFORMA_DEMO_MYSQL_SERVIDOR";
+
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions IndentadoWeb = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     public const string RfcDePrueba = "XAXX010101000";
     public const string NombreDeLaOrganizacion = "DEMO Organización Ficticia";
@@ -33,6 +38,9 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
 
     /// <summary>Los secretos de la última corrida, solo para que las pruebas comprueben que no salieron (CP-DEMO-105).</summary>
     public Secretos? SecretosDeLaCorrida { get; private set; }
+
+    /// <summary>Solo pruebas (m6): corta la corrida tras esa venta de ese día, a media jornada, para probar la reanudación.</summary>
+    public (int Dia, int Venta)? InterrupcionDePrueba { get; init; }
 
     public async Task<int> EjecutarAsync(CancellationToken cancelacion = default)
     {
@@ -52,6 +60,14 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             return CodigosDeSalida.Proteccion;
         }
 
+        // m10: solo un MySQL local o el declarado explícitamente en PLATAFORMA_DEMO_MYSQL_SERVIDOR.
+        var entornoActual = entorno ?? EntornoDelProceso();
+        if (Protecciones.ServidorNoPermitido(cadenaDeAdministrador, entornoActual.GetValueOrDefault(VariableDeServidorDeclarado)) is { } rechazo)
+        {
+            await errores.WriteLineAsync(rechazo);
+            return CodigosDeSalida.Proteccion;
+        }
+
         var cadena = new MySqlConnectionStringBuilder(cadenaDeAdministrador) { Database = opciones.Base }.ConnectionString;
         var estado = await EstadoDeLaBaseAsync(cadena, cancelacion);
         if (estado == EstadoDeBase.Ajena)
@@ -60,12 +76,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             return CodigosDeSalida.Proteccion;
         }
 
-        if (estado == EstadoDeBase.DemoConDatos && !opciones.SoloMaestros)
-        {
-            await errores.WriteLineAsync($"La base «{opciones.Base}» ya tiene datos DEMO: solo se repite con --solo-maestros (D2 define la reanudación del historial).");
-            return CodigosDeSalida.Proteccion;
-        }
-
+        // Una base DEMO con datos se reanuda (D2): los pasos son deterministas y repiten sus claves de idempotencia, así que lo ya hecho se devuelve sin duplicarse.
         Directory.CreateDirectory(opciones.Salida);
         var secretos = new Secretos();
         SecretosDeLaCorrida = secretos;
@@ -85,17 +96,31 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             await using var anfitrion = new AnfitrionDeGeneracion(cadena, migraciones, reloj);
             var http = anfitrion.CreateClient();
             var api = new ClienteDeApi(http, reloj, registro, secretos, opciones.Semilla);
-            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena, Volumen = Volumen.Leer(opciones.Volumen) };
+            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena, Volumen = Volumen.Leer(opciones.Volumen), InterrupcionDePrueba = InterrupcionDePrueba };
             registro.Escribir("anfitrion", "arranque", "ok", 0, AnfitrionDeGeneracion.Entorno);
 
             var salud = await api.EnviarAsync(HttpMethod.Get, "anfitrion.salud", "/core/salud");
             _ = salud;
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
+            var rechazos = Path.Combine(opciones.Salida, "rechazos-esperados.json");
+            if (!opciones.SoloMaestros)
+            {
+                var escenarios = await Historial.Historia.GenerarAsync(contexto, cancelacion);
+                await Validacion.HistorialDeclarado.EscribirAsync(opciones.Salida, opciones, cancelacion);
+                if (escenarios.Count > 0)
+                {
+                    await File.WriteAllTextAsync(rechazos, JsonSerializer.Serialize(escenarios, IndentadoWeb), cancelacion);
+                }
+            }
+
             await PreparacionDeSesion.TerminarAsync(contexto, cancelacion);
-            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await ConteosDeLaBase.LeerAsync(cadena, cancelacion), Indentado), cancelacion);
-            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "rechazos-esperados.json"), "[]", cancelacion);
-            await salida.WriteLineAsync("Generación de datos maestros terminada.");
+            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await Historial.ConteosDelHistorial.LeerTodoAsync(cadena, cancelacion), Indentado), cancelacion);
+            if (!File.Exists(rechazos))
+            {
+                await File.WriteAllTextAsync(rechazos, "[]", cancelacion);
+            }
+            await salida.WriteLineAsync(opciones.SoloMaestros ? "Generación de datos maestros terminada." : "Generación del historial terminada.");
             return CodigosDeSalida.Correcto;
         }
         catch (FallaDeRutaException ex)
@@ -129,7 +154,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
     public static bool EsPcDelGenerador(string? nombre) =>
         nombre is not null && System.Text.RegularExpressions.Regex.IsMatch(nombre, @"^GENERADOR DEMO( [0-9]+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    private static Dictionary<string, string?> EntornoDelProceso() =>
+    internal static Dictionary<string, string?> EntornoDelProceso() =>
         Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal);
 
     private static bool NombreValido(string nombre) => nombre.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
@@ -174,7 +199,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
         return await Escalar("SELECT COUNT(*) FROM core_organizacion WHERE nombre NOT LIKE 'DEMO %'") == 0 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
     }
 
-    private static string? BuscarMigraciones()
+    internal static string? BuscarMigraciones()
     {
         var directorio = new DirectoryInfo(AppContext.BaseDirectory);
         while (directorio is not null)
@@ -220,6 +245,9 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
 
     public SortedDictionary<string, int> Conteos { get; } = new(StringComparer.Ordinal);
 
+    /// <summary>Solo pruebas: ver <see cref="Generador.InterrupcionDePrueba"/>.</summary>
+    public (int Dia, int Venta)? InterrupcionDePrueba { get; init; }
+
     /// <summary>La sesión del administrador sobre la PC activada del generador.</summary>
     public SesionDeApi Admin { get; set; } = null!;
 
@@ -236,8 +264,16 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
     public string ContrasenaAleatoria()
     {
         const string alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-        return Secretos.Agregar(RandomNumberGenerator.GetString(alfabeto, 8));
+        var contrasena = Secretos.Agregar(RandomNumberGenerator.GetString(alfabeto, 8));
+        PrimeraContrasenaAleatoria ??= contrasena;
+        return contrasena;
     }
+
+    /// <summary>
+    /// La primera contraseña aleatoria de la corrida: la del administrador, que <see cref="PreparacionDeSesion"/> pide antes que nadie al cambiar su temporal.
+    /// El historial la usa para volver a entrar como administrador cuando su sesión vence con el reloj de generación. Solo en memoria.
+    /// </summary>
+    public string? PrimeraContrasenaAleatoria { get; private set; }
 
     public void Contar(string concepto, int cantidad = 1) =>
         Conteos[concepto] = Conteos.GetValueOrDefault(concepto) + cantidad;

@@ -1,0 +1,43 @@
+# Catálogo de la base DEMO (SPEC-DEMO-001; IT-444)
+
+Base `demo_*` generada por `GeneradorDemo generar`, con la semilla 1, 75 días y volumen «propuesta». Todo dato es ficticio y lleva «DEMO». Las
+cifras salen de `conteos.json` de la corrida completa del 2026-12-08 (`--fin 2026-12-07`). El historial va del 2026-09-24 al 2026-12-07.
+Generar tardó 347 s; validar dio 0 violaciones en 120 reglas, con `verificar-datos` en PASA, y `volcar` produjo `demo.sql.gz` de 2.5 MB.
+La versión que se va a entregar se vuelve a generar en D4.
+
+## Datos maestros (D1)
+| Módulo | Tablas | Contenido DEMO | Filas |
+|---|---|---|---|
+| CORE | `core_usuario`, `core_rol`, `core_asignacion_rol` | 9 usuarios: administrador, gerente, 2 cajeros, vendedor, almacenista, comprador, administrativo y un vendedor desactivado. Roles copiados de las semillas | 9 / 19 / 9 |
+| CORE | `core_motivo`, `core_serie_folio` | Dos motivos por tipo declarado; series de la primera configuración | 36 / 19 |
+| SYN | `syn_dispositivo` | `GENERADOR DEMO`, `DEMO Caja 1`, `DEMO Caja 2`, `DEMO Mostrador` y `DEMO PC Suspendida` (escenario) | 5 |
+| CAT | `cat_concepto`, `cat_categoria`, `cat_marca`, `cat_lista_precio`, `cat_precio` | 600 productos (12 inactivos, agotados, bajo mínimo, alto valor); listas Mostrador y Mayoreo | 600 / 12 / 15 / 2 / 1200 |
+| TER | `ter_tercero`, `ter_tercero_rol` | 40 clientes (8 con crédito, 3 inactivos), 8 proveedores y 20 prospectos del CRM | 69 / 69 |
+| FIN | `fin_linea_credito` | Líneas de crédito de 8 clientes | 8 |
+| INV | `inv_almacen`, `inv_saldo` | `DEMO Piso` (venta) y `DEMO Bodega` | 2 / 683 |
+| POS | `pos_caja` | `C1` y `C2`, cada una ligada a su PC | 2 |
+| CRM | `crm_etapa` | 6 etapas | 6 |
+| AUT | tablas `aut_*` | Paquete de versión ficticio: 5 marcas, 15 modelos, 60 partes y 240 aplicaciones | — |
+
+## Historial (D2)
+| Módulo | Tablas | Qué hay | Filas |
+|---|---|---|---|
+| VEN | `ven_documento`, `ven_documento_linea` | Ventas de contado y a crédito (69) | 848 / 1,496 |
+| VEN | `ven_devolucion`, `ven_cancelacion` | Devoluciones (parciales y totales) y cancelaciones, todas autorizadas por el gerente | 38 / 37 |
+| POS | `pos_turno`, `pos_corte`, `pos_pago`, `pos_movimiento_caja` | 2 turnos por día; 150 cortes (5 con diferencia autorizada) y 75 arqueos; pagos y reembolsos; retiros | 150 / 225 / 1,132 / 15 |
+| FIN | `fin_abono`, `fin_pago_proveedor` | Abonos por caja y pagos semanales a proveedores | 25 / 35 |
+| COM | `com_compra`, `com_recepcion`, `com_documento_proveedor` | 38 compras, de las que 13 se recibieron en dos partes; facturas de proveedor | 38 / 51 / 38 |
+| INV | `inv_movimiento`, `inv_ajuste`, `inv_traspaso`, `inv_conteo` | Solo inserciones; ajustes, mermas, 3 traspasos y 1 conteo cíclico | 2,384 / 22 / 3 / 1 |
+| CRM | `crm_oportunidad`, `crm_tarea`, `crm_interaccion` | Oportunidades abiertas, ganadas y perdidas; tareas e interacciones | 15 / 75 / 37 |
+| CORE | `core_autorizacion` | Autorizaciones de devoluciones, cancelaciones, diferencias de corte, ajustes, conteo y crédito excedido | 102 |
+| FIS, TAL | `fis_comprobante`, `tal_orden` | Vacías a propósito: no hay CFDI (DEMO-D2) y el taller está apagado | 0 / 0 |
+
+## Lo que no está y por qué
+- **CFDI:** no hay proveedor de timbrado en Release (R9, inventario-funcional §3.12).
+- **Taller:** solo existe la apertura de la orden; la bandera está apagada.
+- **Turno de un día anterior:** no se genera (ver `escenarios.md`).
+- **Bitácora de CORE y SYN:** algunas filas llevan la fecha real (limitación de SPEC-DEMO-001 §11).
+
+## Archivos que acompañan la base
+`conteos.json`, `historial.json`, `rechazos-esperados.json`, `validacion.json`/`.md`, `demo.sql.gz` y `manifiesto-demo.json` (§6.2). El
+manifiesto lleva la versión, el commit, `huellaMigraciones`, los usuarios sin contraseñas y `sha256Volcado`.
