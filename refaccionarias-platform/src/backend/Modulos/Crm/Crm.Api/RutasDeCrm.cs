@@ -138,6 +138,46 @@ internal static class RutasDeCrm
         MapearEtapas(grupo, limite);
         MapearOportunidades(grupo, limite);
         MapearProspectos(grupo, limite);
+        MapearSegmentos(grupo, limite);
+    }
+
+    private static void MapearSegmentos(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)
+    {
+        const string administrar = PermisosDeCrm.OportunidadAdministrar;
+        grupo.MapGet("/segmentos", async (HttpContext http, IContextoOperacion c, AdministrarSegmentos caso, CancellationToken ct) =>
+            !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, pagina, ct)))
+            .ConPermiso(administrar);
+
+        grupo.MapGet("/segmentos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarSegmentos caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(administrar);
+
+        grupo.MapPost("/segmentos", async (HttpContext http, IContextoOperacion c, AdministrarSegmentos caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeSegmento>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CrearAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/segmentos/{r.Valor.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPut("/segmentos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarSegmentos caso, CancellationToken ct) =>
+        {
+            var (p, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeCambioDeSegmento>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CambiarAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct));
+        }).ConPermiso(administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/segmentos/{id:guid}/terceros", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarTercerosDeSegmento caso, CancellationToken ct) =>
+        {
+            if (!ParametrosDeConsulta.TryEntero(http, "diasSinCompra", out var dias) || !RespuestasApi.TryLeerPagina(http, out var pagina))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, id, dias, pagina, ct));
+        }).ConPermiso(administrar);
     }
 
     private static void MapearEtapas(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)

@@ -22,6 +22,7 @@ public static class ErroresCrm
     public const string CodigoOportunidadTransicionInvalida = "crm.oportunidad.transicion_invalida";
     public const string CodigoEtapaEnUso = "crm.etapa.en_uso";
     public const string CodigoProspectoYaEsCliente = "crm.prospecto.ya_es_cliente";
+    public const string CodigoCriterioNoValido = "crm.segmento.criterio_no_valido";
     public const string CodigoProspectoPosibleDuplicado = "crm.prospecto.posible_duplicado";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
@@ -69,4 +70,8 @@ public static class ErroresCrm
         {
             Datos = new Dictionary<string, object?> { ["existente"] = existente },
         };
+
+    /// <summary>SPEC-CRM-002 §5 y §7: un criterio que el esquema no admite (clave desconocida, versión, tipo o valor malo). El detalle dice cuál.</summary>
+    public static ErrorRegla CriterioNoValido(IReadOnlyList<DetalleError> detalle) =>
+        new(CodigoCriterioNoValido, "Los criterios del segmento no son válidos para el esquema versión 1 (SPEC-CRM-002 §6 punto 6).", detalle);
 }
