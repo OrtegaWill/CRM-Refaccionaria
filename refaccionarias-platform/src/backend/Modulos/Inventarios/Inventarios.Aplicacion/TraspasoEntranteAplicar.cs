@@ -42,7 +42,14 @@ public sealed class AplicarTraspasoEntrante(ComandosSql sql, IConceptos concepto
         CargaTraspasoEnviadoRed? carga;
         try
         {
-            carga = JsonSerializer.Deserialize<CargaTraspasoEnviadoRed>(sobre.Datos, RespuestasApi.OpcionesJson);
+            // El envío entre almacenes de una sucursal usa el mismo tipo de evento y su foto no lleva sucursal de destino (nula): no es de red y aquí no hay nada que reflejar.
+            var raiz = JsonElement.Parse(sobre.Datos);
+            if (raiz.ValueKind == JsonValueKind.Object && (!raiz.TryGetProperty("sucursalDestinoId", out var destino) || destino.ValueKind == JsonValueKind.Null))
+            {
+                return ResultadoDeAplicacion.Aplicado;
+            }
+
+            carga = raiz.Deserialize<CargaTraspasoEnviadoRed>(RespuestasApi.OpcionesJson);
         }
         catch (JsonException ex)
         {
@@ -54,8 +61,7 @@ public sealed class AplicarTraspasoEntrante(ComandosSql sql, IConceptos concepto
             return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
         }
 
-        // El envío entre almacenes de una sucursal usa el mismo tipo de evento y no lleva sucursal de destino: no es de red y aquí no hay nada que reflejar.
-        if (carga.SucursalDestinoId == Guid.Empty || sobre.SucursalId == sucursalId)
+        if (sobre.SucursalId == sucursalId)
         {
             return ResultadoDeAplicacion.Aplicado;
         }
