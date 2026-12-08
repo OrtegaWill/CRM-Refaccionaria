@@ -113,3 +113,10 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 
 ## Precios por lote (IT-384, P-12b)
 `CalcularPrecios` pide a CAT las copias de todas las líneas de lista, las convenidas y las firmes de cotización en una petición por lista, y los márgenes mínimos en una sola; el resultado no cambia (`PreciosPorLoteEquivalenciaPruebas`: lista única, descuento mayor sin sumar, mínimo propio o de categoría, redondeo del total).
+
+## Compras por tercero (IT-431, VS1)
+- VEN implementa `IComprasDeTerceros` (puerto de `Terceros.Contratos`, T-06) con `ComprasDeTercerosDeVentas`, registrado en `VentasModulo`. CRM lo consume sin conocer a VEN.
+- Compra = `ven_documento` con `estado = 'confirmado'` (cancelada no cuenta; una devolución no la borra), por `fecha_local`. Ambas clases (`principal` y `complementario`) cuentan: pendiente de dato si el negocio quiere excluir las complementarias.
+- Métodos: `UltimasComprasAsync` (por lote, máximo 1000 terceros), `ComprasEnPeriodoAsync` (extremos incluidos, total por moneda, nunca sumadas), `SinCompraAsync` (N >= 1 sin valor por omisión; última compra a N días o antes; orden `última compra, tercero`, estable al paginar; `tomar = 0` solo total).
+- Sin sesión: empresa y sucursal llegan como datos y van en toda consulta (BR-CORE-002). Solo lectura: BR-VEN-007 intacto.
+- Trampas: quien nunca compró no sale de `SinCompraAsync` (VEN no conoce roles de TER; lo completa CRM). Sin índice nuevo: medir con volumen en CR4/X1. Pruebas: `Pruebas/Integracion/Ventas/ComprasDeTercerosPruebas.cs`.
