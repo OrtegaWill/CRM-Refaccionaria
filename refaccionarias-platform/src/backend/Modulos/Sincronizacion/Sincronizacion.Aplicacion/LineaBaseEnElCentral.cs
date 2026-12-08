@@ -239,6 +239,16 @@ public sealed class LineaBaseEnElCentral(
                     encontradas.AddRange(ComparadorDeTotales.Comparar(nombre, ComparadorDeTotales.Leer(modulo.GetProperty("totales")), delCentral.Totales));
                 }
 
+                // Un módulo con partes cargadas que no trae totales no se puede comprobar: se rechaza en vez de aceptarlo sin comparar.
+                var conTotales = JsonElement.Parse(linea.Totales).EnumerateArray().Select(m => m.GetProperty("modulo").GetString()).ToHashSet();
+                foreach (var modulo in partes.Select(p => p.Modulo).Distinct(StringComparer.Ordinal))
+                {
+                    if (!conTotales.Contains(modulo) && !encontradas.Any(d => d.Modulo == modulo))
+                    {
+                        encontradas.Add(new DiferenciaDeTotal(modulo, "sin_totales", null, null));
+                    }
+                }
+
                 if (encontradas.Count > 0)
                 {
                     // Se revierte la carga completa: el central no conserva nada de una línea base que no cuadra.

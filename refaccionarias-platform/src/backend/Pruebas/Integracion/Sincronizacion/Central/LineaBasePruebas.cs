@@ -259,4 +259,30 @@ public sealed class LineaBasePruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(2, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_bandeja_entrada"));
         Assert.Equal(5, await e.EnCentralAsync("SELECT recibido_hasta FROM syn_estado_sucursal"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT430_B2_si_el_central_ya_recibio_eventos_mientras_se_exportaba_la_base_se_abandona_y_el_envio_sigue()
+    {
+        await using var e = await EnlazadaAsync();
+        await VenderVariasAsync(e, 1, 3);
+        _ = await TomarAsync(e);
+        Assert.Equal(VueltaDelEnlace.EnEspera, await e.VueltaAsync());
+
+        // La carrera: el central ya tiene eventos de la sucursal (enviados mientras la base se exportaba, antes de que se viera la fila preparada).
+        // Se reproduce con el envío real: la fila preparada aún no se veía (la lectura consistente no había confirmado), el envío salió y la fila apareció después.
+        await e.Sucursal.EjecutarAsync("UPDATE syn_linea_base SET estado = 'abandonada'");
+        Assert.Equal(VueltaDelEnlace.Enviada, await e.VueltaAsync());
+        Assert.Equal(3, await e.EnCentralAsync("SELECT recibido_hasta FROM syn_estado_sucursal"));
+        await e.Sucursal.EjecutarAsync("UPDATE syn_linea_base SET estado = 'preparada'");
+
+        var subida = await SubirAsync(e);
+        Assert.Equal(VueltaDeLineaBase.Abandonada, subida.Vuelta);
+        Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_linea_base WHERE estado = 'abandonada'"));
+        Assert.Equal(0, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_linea_base_parte WHERE contenido <> ''"));
+        Assert.Equal(3, await e.EnSucursalAsync("SELECT COALESCE(recibido_hasta, 0) FROM syn_enlace WHERE vigente = 1"));
+
+        // Es un fin: no se reintenta y el envío ya no espera ninguna base.
+        Assert.Equal(VueltaDeLineaBase.SinLineaBase, (await SubirAsync(e)).Vuelta);
+        Assert.NotEqual(VueltaDelEnlace.EnEspera, await e.VueltaAsync());
+    }
 }

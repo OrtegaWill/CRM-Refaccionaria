@@ -101,6 +101,8 @@ public sealed class TomarLineaBase(
         _ = await sql.EjecutarAsync(
             "UPDATE syn_linea_base SET estado = 'abandonada', cerrada_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE sucursal_id = @s AND estado = 'preparada'",
             cancelacion, ("@ahora", ahora), ("@s", e.Sucursal));
+        _ = await sql.EjecutarAsync(
+            "UPDATE syn_linea_base_parte SET contenido = '' WHERE linea_base_id IN (SELECT id FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'abandonada')", cancelacion, ("@s", e.Sucursal));
 
         _ = await sql.EjecutarAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ", cancelacion);
         _ = await sql.EjecutarAsync("START TRANSACTION WITH CONSISTENT SNAPSHOT", cancelacion);
@@ -176,6 +178,7 @@ public enum VueltaDeLineaBase
     Falla,
     Aceptada,
     Rechazada,
+    Abandonada,
 }
 
 public sealed record ResultadoDeSubida(VueltaDeLineaBase Vuelta, long? Corte = null, string? Diferencias = null);
@@ -228,6 +231,14 @@ public sealed class SubirLineaBase(LlamadasDelEnlace llamadas, IOptions<Opciones
         var apertura = JsonSerializer.Serialize(
             new { id = local.Id, epoca = local.Epoca, corte = local.Corte, partes = local.Partes, totales = JsonElement.Parse(local.Totales) }, EnviarAlCentral.JsonOpciones);
         var abierta = await llamadas.LlamarAsync(enlace, "linea-base", apertura, cancelacion);
+        if (abierta is { Estado: 409, Codigo: ErroresSincronizacion.CodigoLineaBaseYaHayEnvio })
+        {
+            // El central ya recibió eventos de esta sucursal mientras se exportaba la base: la historia ya subió por eventos, la línea base no aplica.
+            // Es un fin, no una falla: se abandona en local (sin efectos) para que el envío siga y la tarea no reintente.
+            await CerrarLocalAsync(local, "abandonada", null, null, enlace, cancelacion);
+            return new ResultadoDeSubida(VueltaDeLineaBase.Abandonada);
+        }
+
         if (await FallaDeRespuestaAsync(enlace, abierta, 200, cancelacion) is { } falla)
         {
             return falla;
@@ -317,6 +328,11 @@ public sealed class SubirLineaBase(LlamadasDelEnlace llamadas, IOptions<Opciones
                 _ = await sql.EjecutarAsync(
                     "UPDATE syn_linea_base SET estado = @estado, diferencias = @d, cerrada_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE id = @id",
                     ct, ("@estado", estado), ("@d", diferencias), ("@ahora", ahora), ("@id", local.Id));
+                if (estado == "abandonada")
+                {
+                    _ = await sql.EjecutarAsync("UPDATE syn_linea_base_parte SET contenido = '' WHERE linea_base_id = @id", ct, ("@id", local.Id));
+                }
+
                 if (corte is { } c)
                 {
                     _ = await sql.EjecutarAsync(
@@ -343,9 +359,9 @@ public sealed class AbandonarLineaBase(IConexionOperacion operacion, IReloj relo
                 var ahora = reloj.Ahora;
                 var sql = new ComandosSql(operacion);
                 var n = await sql.EjecutarAsync(
-                    "UPDATE syn_linea_base SET estado = 'abandonada', cerrada_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE estado = 'preparada'", ct, ("@ahora", ahora));
+                    "UPDATE syn_linea_base SET estado = 'abandonada', cerrada_en = @ahora, actualizado_en = @ahora, version = version + 1 WHERE estado = 'preparada' AND sucursal_id = (SELECT sucursal_id FROM syn_enlace WHERE vigente = 1 LIMIT 1)", ct, ("@ahora", ahora));
                 _ = await sql.EjecutarAsync(
-                    "UPDATE syn_linea_base_parte SET contenido = '' WHERE linea_base_id IN (SELECT id FROM syn_linea_base WHERE estado = 'abandonada')", ct);
+                    "UPDATE syn_linea_base_parte SET contenido = '' WHERE linea_base_id IN (SELECT id FROM syn_linea_base WHERE estado = 'abandonada' AND sucursal_id = (SELECT sucursal_id FROM syn_enlace WHERE vigente = 1 LIMIT 1))", ct);
                 return Resultado.Correcto(n);
             },
             cancelacion)).Valor;
