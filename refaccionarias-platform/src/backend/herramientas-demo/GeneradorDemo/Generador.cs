@@ -80,7 +80,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
             await PreparacionDeSesion.TerminarAsync(contexto, cancelacion);
-            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(contexto.Conteos, Indentado), cancelacion);
+            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await ConteosDeLaBase.LeerAsync(cadena, cancelacion), Indentado), cancelacion);
             await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "rechazos-esperados.json"), "[]", cancelacion);
             await salida.WriteLineAsync("Generación de datos maestros terminada.");
             return CodigosDeSalida.Correcto;
