@@ -14,8 +14,50 @@ public sealed class CriteriosDeSegmentoEnProceso(ComandosSql sql) : ICriteriosDe
     public async Task<Resultado<PaginaDeTercerosDeSegmento>> ListarAsync(Guid empresaId, CriteriosDeTer criterios, int saltar, int tomar, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(criterios);
+        var armado = Armar(criterios, saltar, tomar, empresaId, validarSaltar: true);
+        if (armado.Error is { } error)
+        {
+            return Resultado.Fallo<PaginaDeTercerosDeSegmento>(error);
+        }
+
+        var (donde, parametros) = (armado.Donde, armado.Parametros);
+        var total = await sql.ContarAsync($"SELECT COUNT(*) FROM ter_tercero t WHERE {donde}", cancelacion, [.. parametros]);
+        var elementos = await sql.ListarAsync(
+            $"SELECT t.id, t.nombre FROM ter_tercero t WHERE {donde} ORDER BY t.nombre, t.id LIMIT {tomar} OFFSET {saltar}",
+            l => new TerceroDeSegmento(l.GetGuid(0), l.GetString(1)), cancelacion, [.. parametros]);
+        return Resultado.Correcto(new PaginaDeTercerosDeSegmento((int)total, elementos));
+    }
+
+    public async Task<Resultado<LoteDeTercerosDeSegmento>> ListarDespuesDeAsync(Guid empresaId, CriteriosDeTer criterios, Guid? despuesDeId, int tomar, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(criterios);
+        var armado = Armar(criterios, 0, tomar, empresaId, validarSaltar: false);
+        if (armado.Error is { } error)
+        {
+            return Resultado.Fallo<LoteDeTercerosDeSegmento>(error);
+        }
+
+        var donde = armado.Donde;
+        var parametros = armado.Parametros;
+        if (despuesDeId is { } llave)
+        {
+            donde += " AND t.id > @d";
+            parametros.Add(("@d", llave));
+        }
+
+        // Se pide uno de más para saber si hay otro lote sin contar.
+        var filas = await sql.ListarAsync(
+            $"SELECT t.id, t.nombre FROM ter_tercero t WHERE {donde} ORDER BY t.id LIMIT {tomar + 1}",
+            l => new TerceroDeSegmento(l.GetGuid(0), l.GetString(1)), cancelacion, [.. parametros]);
+        var hayMas = filas.Count > tomar;
+        var elementos = hayMas ? filas.Take(tomar).ToList() : filas;
+        return Resultado.Correcto(new LoteDeTercerosDeSegmento(elementos, hayMas ? elementos[^1].TerceroId : null));
+    }
+
+    private static (ErrorRegla? Error, string Donde, List<(string, object?)> Parametros) Armar(CriteriosDeTer criterios, int saltar, int tomar, Guid empresaId, bool validarSaltar)
+    {
         var errores = new List<DetalleError>();
-        if (saltar < 0)
+        if (validarSaltar && saltar < 0)
         {
             errores.Add(new DetalleError("saltar", "No puede ser negativo."));
         }
@@ -32,7 +74,7 @@ public sealed class CriteriosDeSegmentoEnProceso(ComandosSql sql) : ICriteriosDe
 
         if (errores.Count > 0)
         {
-            return Resultado.Fallo<PaginaDeTercerosDeSegmento>(ErroresTerceros.DatosInvalidos(errores));
+            return (ErroresTerceros.DatosInvalidos(errores), string.Empty, []);
         }
 
         var donde = "t.empresa_id = @e AND t.es_publico_general = 0 AND t.estado = 'activo'";
@@ -56,10 +98,6 @@ public sealed class CriteriosDeSegmentoEnProceso(ComandosSql sql) : ICriteriosDe
                 + "WHERE p.tercero_id = t.id AND p.empresa_id = @e AND p.hasta IS NULL AND u.estado = 'activa')";
         }
 
-        var total = await sql.ContarAsync($"SELECT COUNT(*) FROM ter_tercero t WHERE {donde}", cancelacion, [.. parametros]);
-        var elementos = await sql.ListarAsync(
-            $"SELECT t.id, t.nombre FROM ter_tercero t WHERE {donde} ORDER BY t.nombre, t.id LIMIT {tomar} OFFSET {saltar}",
-            l => new TerceroDeSegmento(l.GetGuid(0), l.GetString(1)), cancelacion, [.. parametros]);
-        return Resultado.Correcto(new PaginaDeTercerosDeSegmento((int)total, elementos));
+        return (null, donde, parametros);
     }
 }
