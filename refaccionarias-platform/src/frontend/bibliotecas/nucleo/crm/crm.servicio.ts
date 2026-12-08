@@ -6,11 +6,13 @@ import { ENTORNO } from '../configuracion/entorno';
 import { CODIGO_CRM_DESHABILITADO, MENSAJES_CRM, MENSAJE_CRM_DESHABILITADO } from './crm.mensajes';
 import type {
   AvanceDeOportunidad,
+  CambioDeOportunidad,
   CambioDeProspecto,
   CambioDeTarea,
   Cierre,
   ConsultaDeInteracciones,
   ConsultaDeOportunidades,
+  DatosDeOportunidad,
   ConsultaDeProspectos,
   ConsultaDeResponsables,
   ConsultaDeSeguimiento,
@@ -187,6 +189,22 @@ export class CrmServicio {
     const params = parametros(c, { estado: c.estado, etapaId: c.etapaId, terceroId: c.terceroId });
     return this.llamar(
       this.http.get<Pagina<Oportunidad>>(`${this.base}/oportunidades`, { params }),
+    );
+  }
+
+  crearOportunidad(d: DatosDeOportunidad, clave: string): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.post<Oportunidad>(`${this.base}/oportunidades`, d, conClave(clave)),
+    );
+  }
+
+  corregirOportunidad(
+    id: string,
+    d: CambioDeOportunidad,
+    clave: string,
+  ): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.put<Oportunidad>(`${this.base}/oportunidades/${seg(id)}`, d, conClave(clave)),
     );
   }
 

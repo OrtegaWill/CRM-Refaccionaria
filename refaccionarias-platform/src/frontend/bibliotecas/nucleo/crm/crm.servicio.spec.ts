@@ -205,6 +205,33 @@ describe('CrmServicio (IT-061; SPEC-CRM-001 §6.1, punto 5)', () => {
     p.flush({});
   });
 
+  it('AC-434-08: oportunidades POST y PUT con cuerpo exacto y clave; ganar con relacionado', () => {
+    const alta = { terceroId: 't-1', titulo: 'Pedido', montoEstimado: 10.5, moneda: 'MXN' };
+    void api.crearOportunidad(alta, K);
+    const c = ctl.expectOne(`${BASE}/oportunidades`);
+    expect(c.request.method).toBe('POST');
+    expect(c.request.body).toEqual(alta);
+    expect(c.request.headers.get('Idempotency-Key')).toBe(K);
+    c.flush({});
+    void api.corregirOportunidad('o-1', { titulo: 'Otro', fechaEsperada: null, version: 4 }, K);
+    const p = ctl.expectOne(`${BASE}/oportunidades/o-1`);
+    expect(p.request.method).toBe('PUT');
+    expect(p.request.body).toEqual({ titulo: 'Otro', fechaEsperada: null, version: 4 });
+    expect(p.request.headers.get('Idempotency-Key')).toBe(K);
+    p.flush({});
+    void api.ganarOportunidad(
+      'o-1',
+      { relacionado: { tipo: 'ven.cotizacion', id: 'c-1' }, version: 5 },
+      K,
+    );
+    const g = ctl.expectOne(`${BASE}/oportunidades/o-1/ganar`);
+    expect(g.request.body).toEqual({
+      relacionado: { tipo: 'ven.cotizacion', id: 'c-1' },
+      version: 5,
+    });
+    g.flush({});
+  });
+
   it('etapas y motivos: solo activas; motivos del tipo crm.oportunidad.perdida', async () => {
     void api.listarEtapas();
     ctl.expectOne(`${BASE}/etapas?pagina=1&tamano=100&activa=true`).flush({});
