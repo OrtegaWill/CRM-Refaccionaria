@@ -19,8 +19,12 @@ public static class CodigosDeSalida
 /// El mandato <c>generar</c> (SPEC-DEMO-001 §6.1). D1: <c>--solo-maestros</c>. Levanta el servidor real en proceso, activa la PC del generador con
 /// el mecanismo vigente y carga configuración, catálogos y datos maestros por rutas reales, con el reloj en el día 0.
 /// </summary>
-public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null)
+public sealed class Generador(
+    Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null, string? carpetaDelEjecutable = null)
 {
+    /// <summary>Variable que declara, como <c>servidor:puerto</c>, un MySQL no local admitido (m10). Sin ella solo vale un servidor local.</summary>
+    public const string VariableDeServidorDeclarado = "PLATAFORMA_DEMO_MYSQL_SERVIDOR";
+
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
 
     public const string RfcDePrueba = "XAXX010101000";
@@ -49,6 +53,23 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
         if (variables.Count > 0)
         {
             await errores.WriteLineAsync("Hay variables de entorno Plataforma__* (" + string.Join(", ", variables) + "): el generador se niega para que no cambien el servidor en proceso (R6). Quítelas y repita.");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        // m9: el servidor lee configuración antes de Build(), cuando Sources.Clear aún no se aplicó. Un appsettings*.json junto al ejecutable
+        // (por ejemplo con CfdiExpress:Activo=true) registraría el PAC real: el generador se niega.
+        var archivos = Protecciones.ArchivosDeConfiguracion(carpetaDelEjecutable ?? AppContext.BaseDirectory);
+        if (archivos.Count > 0)
+        {
+            await errores.WriteLineAsync("Hay archivos de configuración junto al ejecutable (" + string.Join(", ", archivos) + "): el generador se niega (R6, R9). Quítelos y repita.");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        // m10: solo un MySQL local o el declarado explícitamente en PLATAFORMA_DEMO_MYSQL_SERVIDOR.
+        var entornoActual = entorno ?? EntornoDelProceso();
+        if (Protecciones.ServidorNoPermitido(cadenaDeAdministrador, entornoActual.GetValueOrDefault(VariableDeServidorDeclarado)) is { } rechazo)
+        {
+            await errores.WriteLineAsync(rechazo);
             return CodigosDeSalida.Proteccion;
         }
 
@@ -129,7 +150,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
     public static bool EsPcDelGenerador(string? nombre) =>
         nombre is not null && System.Text.RegularExpressions.Regex.IsMatch(nombre, @"^GENERADOR DEMO( [0-9]+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
-    private static Dictionary<string, string?> EntornoDelProceso() =>
+    internal static Dictionary<string, string?> EntornoDelProceso() =>
         Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal);
 
     private static bool NombreValido(string nombre) => nombre.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
