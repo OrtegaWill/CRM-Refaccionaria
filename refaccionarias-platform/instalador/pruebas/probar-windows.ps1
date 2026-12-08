@@ -42,7 +42,7 @@ $lista = foreach ($n in 'FormaPago MetodoPago TipoDeComprobante Exportacion Regi
     [IO.File]::WriteAllText($archivoCsv, "clave,descripcion,vigente_desde,vigente_hasta`nX-1,Valor inventado,,`n")
     @{ catalogo = "c_$n"; archivo = "c_$n.csv"; filas = 1; sha256 = (Get-FileHash $archivoCsv -Algorithm SHA256).Hash }
 }
-$manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-11-20'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
+$manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-12-05'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $piezas 'manifiesto.json'), $manifiesto)
 New-Item -ItemType Directory (Join-Path $T 'v2\catalogos') | Out-Null
 Compress-Archive -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')

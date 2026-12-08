@@ -61,7 +61,7 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
 }
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
 
-# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15). El real lo produce herramientas-ci/catalogos-sat.
+# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15), publicado después del real para que la carga lo tome como más nuevo (si fuera anterior, el servidor lo ignora). El real lo produce herramientas-ci/catalogos-sat.
 mkdir -p "$T/v2/p/catalogos"
 python3 -I - "$T/v2/p/catalogos/catalogos-sat.zip" <<'PY'
 import hashlib, json, sys, zipfile
@@ -72,7 +72,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
     for n in nombres:
         z.writestr("c_" + n + ".csv", csv)
         catalogos.append({"catalogo": "c_" + n, "archivo": "c_" + n + ".csv", "filas": 1, "sha256": hashlib.sha256(csv).hexdigest()})
-    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-11-20", "catalogos": catalogos}))
+    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-12-05", "catalogos": catalogos}))
 PY
 "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/v2/p" --escribir > /dev/null
 
