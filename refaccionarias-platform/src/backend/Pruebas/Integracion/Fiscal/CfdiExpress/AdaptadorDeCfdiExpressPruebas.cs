@@ -351,13 +351,13 @@ public sealed class AdaptadorDeCfdiExpressPruebas
         using var e = new Escenario();
         Assert.IsType<ResultadoDeTimbrado.Timbrado>(await e.TimbrarAsync());
         var uuid = e.Falso.Facturas.Single().Uuid!;
-        var solicitud = new SolicitudDeCancelacion(uuid, "EKU9003173C9", Rfc, 2417.63m, "02", null, AmbientesFiscales.Pruebas);
+        var solicitud = new SolicitudDeCancelacion(uuid, "EKU9003173C9", Rfc, 2417.63m, "02", null, AmbientesFiscales.Pruebas, Referencia, 1);
 
         var cancelado = Assert.IsType<ResultadoDeCancelacion.Cancelado>(await e.Protegido.CancelarAsync(solicitud, CancellationToken.None));
         Assert.Contains("Motivo=\"02\"", Encoding.UTF8.GetString(cancelado.Acuse.Span), StringComparison.Ordinal);
         Assert.IsType<ResultadoDeCancelacion.Cancelado>(await e.Protegido.CancelarAsync(solicitud, CancellationToken.None));
         Assert.Equal(1, e.Falso.CancelacionesCobradas);
-        Assert.All(e.Espia.Vistas.Where(v => v.Metodo == "POST" && v.Uri.EndsWith("/cancel", StringComparison.Ordinal)), v => Assert.Equal(AdaptadorDeCfdiExpress.ClaveDeCancelacion(uuid), v.Clave));
+        Assert.All(e.Espia.Vistas.Where(v => v.Metodo == "POST" && v.Uri.EndsWith("/cancel", StringComparison.Ordinal)), v => Assert.Equal(AdaptadorDeCfdiExpress.ClaveDeCancelacion(Referencia, 1), v.Clave));
 
         using var otro = new Escenario();
         Assert.IsType<ResultadoDeTimbrado.Timbrado>(await otro.TimbrarAsync());

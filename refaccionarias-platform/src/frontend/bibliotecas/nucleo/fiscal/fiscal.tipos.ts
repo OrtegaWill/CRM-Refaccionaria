@@ -13,6 +13,8 @@ export interface Emisor {
   readonly proveedor?: string | null;
   readonly colaDetenida: boolean;
   readonly colaMotivo?: string | null;
+  /** Solo existencia y fecha por ambiente; la llave nunca llega (SPEC-FIS-002 §5.2). */
+  readonly credenciales?: readonly CredencialConfigurada[];
   readonly version: number;
 }
 
@@ -536,4 +538,39 @@ export interface Revision {
   readonly total?: number | null;
   readonly totalDocumento: number;
   readonly ajuste?: number | null;
+}
+
+// ---- proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2) ----
+
+/** Ambientes en los que se guarda una credencial: «simulado» no existe para el proveedor. */
+export type AmbienteDeProveedor = 'pruebas' | 'produccion';
+
+export interface CredencialConfigurada {
+  readonly proveedor: string;
+  readonly ambiente: AmbienteDeProveedor;
+  readonly configurada: boolean;
+  readonly actualizadaEn?: string | null;
+}
+
+/** Solo escritura: este cuerpo es lo único que lleva la llave y no se conserva tras enviarlo. */
+export interface DatosDeProveedor {
+  readonly proveedor: 'cfdiexpress';
+  readonly ambiente: AmbienteDeProveedor;
+  readonly credencial: { readonly llaveApi: string };
+  readonly version?: number;
+}
+
+export interface ProveedorConfigurado {
+  readonly proveedor: string;
+  readonly ambiente: AmbienteDeProveedor;
+  readonly configurada: boolean;
+  readonly actualizadaEn: string;
+  readonly version: number;
+}
+
+export type ResultadoDeLaPrueba = 'correcta' | 'cuentaDetenida' | 'noSeSabe';
+
+export interface PruebaDeProveedor {
+  readonly resultado: ResultadoDeLaPrueba;
+  readonly mensaje: string;
 }

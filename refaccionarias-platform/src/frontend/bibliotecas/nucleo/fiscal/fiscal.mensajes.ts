@@ -7,6 +7,9 @@ export const MENSAJES_FIS: Readonly<Record<string, string>> = {
   'fis.certificado.no_disponible':
     'No hay certificado de sello disponible o falta la llave maestra de la instalación. Se puede vender, pero no facturar.',
   'fis.proveedor.no_configurado': 'Falta configurar el proveedor de timbrado.',
+  'fis.proveedor.no_admitido': 'Ese proveedor de timbrado no está admitido.',
+  'fis.proveedor.credencial_incompleta':
+    'La llave está incompleta o no corresponde al ambiente: en pruebas empieza con sk_test_ y en producción con sk_live_.',
   'fis.catalogo.no_cargado':
     'Los catálogos del SAT no están cargados. Los carga el instalador de la sucursal.',
   'fis.certificado.no_corresponde': 'La llave no corresponde al certificado.',

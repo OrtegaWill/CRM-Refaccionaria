@@ -36,7 +36,8 @@ public sealed partial class ProcesadorDeCola(
     IEventos eventos,
     IEnumerable<IProveedorTimbrado> proveedores,
     AdministrarCertificados certificados,
-    ArranqueDeLaCola arranque)
+    ArranqueDeLaCola arranque,
+    IParametros parametros)
 {
     private static readonly JsonSerializerOptions OpcionesEvento = new(JsonSerializerDefaults.Web);
 
