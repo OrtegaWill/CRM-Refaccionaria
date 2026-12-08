@@ -15,7 +15,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     private static readonly (string Metodo, string Ruta, string? Permiso)[] Rutas =
     [
         ("GET", "/emisor", Emisor), ("PUT", "/emisor", Emisor), ("GET", "/sucursal", Emisor), ("PUT", "/sucursal", Emisor),
-        ("GET", "/emisor/certificados", Emisor), ("POST", "/emisor/certificados", Emisor), ("POST", "/emisor/certificados/00000000-0000-7000-8000-000000000001/retirar", Emisor),
+        ("PUT", "/emisor/proveedor", Emisor), ("POST", "/emisor/proveedor/probar", Emisor), ("GET", "/emisor/certificados", Emisor), ("POST", "/emisor/certificados", Emisor), ("POST", "/emisor/certificados/00000000-0000-7000-8000-000000000001/retirar", Emisor),
         ("GET", "/preparacion", null), ("GET", "/catalogos", null), ("GET", "/catalogos/c_Moneda", null),
         ("GET", "/claves-concepto", Claves), ("PUT", "/claves-concepto", Claves), ("GET", "/claves-concepto/faltantes", Claves),
         ("GET", "/unidades", Claves), ("PUT", "/unidades", Claves), ("GET", "/impuestos", Claves), ("PUT", "/impuestos", Claves), ("GET", "/formas-pago", Claves), ("PUT", "/formas-pago", Claves),

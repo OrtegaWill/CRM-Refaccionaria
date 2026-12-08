@@ -1,5 +1,7 @@
 # Punto de control del proyecto
 
+> **Cómo leerlo (auditoría 2026-12-07):** desde el 2026-12-06 21:10 las entradas nuevas se agregan **al final** del archivo; la más reciente es la última. Lo de arriba es historial, en orden inverso hasta la sección «Dónde estamos, en una frase» (relevos del 2 al 3-dic). Índice y procedimientos de inicio y cierre: `docs/README.md`.
+
 ## 6 de diciembre, 15:05: nota de relevo del coordinador
 
 - **Delegación:** DEC-240 hasta las 8 p.m. del 6-dic (aprobar lo necesario); DEC-237 hasta el 19-dic 11:59 p.m. con exclusiones (fiscal real, datos y equipo reales, firmas, pagos, borrados, permisos, valores del negocio sin fuente).
@@ -1140,3 +1142,20 @@ Reglas y criterios que deben conservarse al retomar:
 - En CI: PR 259 (IT-411 SYN-02, tras ciclo 2) y 261 (IT-415 FX2). Listas para subir: IT-416 (FX3, PASA, encima de FX2). En curso: IT-417 (CR1 CRM).
 - Datos fiscales del emisor guardados fuera del repositorio (/root/.secrets); llave sk_test_ del sandbox verificada.
 - Pendientes de Ortega: plazo del portal, margen de vigencia (10 min provisional), tolerancia y periodicidad según contador, claves SAT y tasas de los 389 productos, texto final del aviso de privacidad.
+
+## 2026-12-07 15:10 — Coordinador (sesión crm-refaccionaria-75)
+- **Fusionados hoy:** IT-420 (PR 265), IT-423 (PR 269), IT-419 SYN-03 (PR 268), IT-418 AV1 (PR 264), IT-417 CR1 (PR 263). `main` sin rojos conocidos.
+- **Políticas nuevas (Ortega):** DEC-247 mejora P1–P12; DEC-248 riesgo C-01 aceptado; DEC-249 MP-OIR (regla 5: nunca equipo sin agentes); DEC-250 GICRAS (revisión por eventos; al relevar, dar a Ortega el nombre de la sesión nueva).
+- **En CI / por fusionar (revisados PASA):** PR 266 IT-421 (P3, P5), 267 IT-422 (P1, P2), 270 IT-424 (FX4). Sin PR aún: IT-425 CR2 (PASA Opus, encadenada tras 263; la sube `sube-425.sh`), IT-427 rutas del proveedor (ciclo 2 verificado; encadenada tras 270).
+- **Activo:** IT-428 PA1 (pantalla de avisos, programador-2). Pausada: IT-426 FX6 (necesita IT-427 fusionada).
+- **Pendiente de Ortega:** hash sin sal de `IdempotenciaMiddleware` (observación de IT-427), reescritura del historial (C-01) al cerrar la ola, limpieza de worktrees (disco 89 %), claves SAT y tasas de 389 productos, aviso de privacidad.
+- **Siguiente paso:** fusionar 266, 267 y 270 en LISTO; subir IT-427 tras 270; lanzar IT-426, CR3 (si VS1 está integrada) y SYN-04 (pide ADR-017) según cupo. Relevo cuando cierre este bloque (GICRAS); nombre sugerido de la sesión nueva: `coordinador-20261207-<hhmm>-cierre-bloque-mejora`.
+
+## Entrada 7-dic 21:45 (coordinador)
+- Fusionados desde las 15:10: PR 270 (FX4), 272 (PA1), 271 (CR2), 273 (VS1), 274 (rutas proveedor), 275 (FX5), 278 (PC1), 279 (pantalla proveedor; reemplaza al 276 cerrado por literal de llave falsa, L71).
+- En CI: 277 (CR3), 280 (SYN-04, ciclo 2 verificado), 281 (AV2). En cola de subida: IT-434 (PC1b).
+- Entregadas con PASA ciclo 1, sin subir: IT-439 (PC2). En programación: IT-437 (CR4).
+- MySQL de pruebas recreado (volumen corrupto, autorizado por Ortega 16:5x): sin --skip-innodb-doublewrite; contraseña tomada de PLATAFORMA_MYSQL_PRUEBAS.
+- Ortega NO aprobó la propuesta de certificado de cliente; redactará cómo debe funcionar la autorización de PC. Documento descriptivo: docs/propuestas/autorizacion-de-dispositivos-como-funciona-hoy-2026-12-08.md. No tocar SPEC-SYN-001 ni ADR-016 hasta su redacción.
+- Pendiente: lecciones L71 (literales con forma de llave por partes desde el primer commit), `git add -A` en mutaciones (IT-436), antes-de-entregar se corre dentro del worktree.
+- Siguiente paso: subir IT-439 al fusionarse CR3 (277); lanzar CR5/PC3 al integrar CR4; SYN-05 espera V1A-K1; propuesta de «mis pendientes» de Ortega sin entregar.
