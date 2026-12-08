@@ -75,6 +75,7 @@ Archivos públicos del Servicio de Administración Tributaria, copiados sin camb
 
 - `Modulos/Fiscal/Fiscal.Dominio/Sat`: `cfdv40.xsd`, `tdCFDI.xsd`, `catCFDI.xsd` (unos 6 MB) y `TimbreFiscalDigitalv11.xsd`, incrustados en el ensamblado de producción para validar el XML sin red.
 - `Pruebas/Unitarias/Fiscal/Sat`: `cadenaoriginal_4_0.xslt` y las hojas que incluye, solo para pruebas; no se distribuyen con el producto.
+- `instalador/catalogos/catalogos-sat.zip` (IT-454, DEC-252): los 17 catálogos del anexo 20 (`catCFDI_V_4_20261204.xls`, publicado el 2026-12-04) convertidos a CSV por `herramientas-ci/catalogos-sat`, con las huellas del original y del ZIP en su `ORIGEN.md`. Se distribuyen con cada instalador y se cargan en la base al instalar. Datos públicos del SAT; no se atribuye aquí ninguna licencia.
 
 ## Protección de la llave en Windows (IT-064): System.Security.Cryptography.ProtectedData
 

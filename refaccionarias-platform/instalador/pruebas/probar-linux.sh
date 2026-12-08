@@ -61,7 +61,7 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
 }
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
 
-# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15). El real lo produce herramientas-ci/catalogos-sat.
+# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15), publicado después del real para que la carga lo tome como más nuevo (si fuera anterior, el servidor lo ignora). El real lo produce herramientas-ci/catalogos-sat.
 mkdir -p "$T/v2/p/catalogos"
 python3 -I - "$T/v2/p/catalogos/catalogos-sat.zip" <<'PY'
 import hashlib, json, sys, zipfile
@@ -72,7 +72,7 @@ with zipfile.ZipFile(sys.argv[1], "w") as z:
     for n in nombres:
         z.writestr("c_" + n + ".csv", csv)
         catalogos.append({"catalogo": "c_" + n, "archivo": "c_" + n + ".csv", "filas": 1, "sha256": hashlib.sha256(csv).hexdigest()})
-    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-11-20", "catalogos": catalogos}))
+    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-12-05", "catalogos": catalogos}))
 PY
 "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/v2/p" --escribir > /dev/null
 
@@ -129,6 +129,21 @@ instalar "$V1" 2>&1 | tee "$T/salida1.txt"
 grep -Eq 'Contraseña temporal: .{8}' "$T/salida1.txt" || falla "la instalación no mostró la contraseña temporal del administrador"; pasa "la instalación mostró la contraseña temporal del primer administrador"
 grep -Eq 'Código de activación: [0-9]{8}' "$T/salida1.txt" || falla "la instalación no mostró el código de la primera PC"; pasa "AC4: la instalación mostró el código de activación"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1" ] || falla "no quedó la versión"; pasa "AC1: instalación limpia"
+# IT-454 (DEC-252): el paquete sin --catalogos trae el ZIP del SAT versionado (AC-454-1) y la instalación lo carga completo (AC-454-3).
+SAT_ZIP="$(dirname "${BASH_SOURCE[0]}")/../catalogos/catalogos-sat.zip"
+[ "$(sha256sum "$V1/catalogos/catalogos-sat.zip" | cut -d' ' -f1)" = "$(sha256sum "$SAT_ZIP" | cut -d' ' -f1)" ] || falla "AC-454-1: el paquete no trae el ZIP de catálogos del SAT versionado"
+pasa "AC-454-1: el paquete trae el ZIP de catálogos del SAT idéntico al versionado"
+python3 -I -c 'import json, sys, zipfile
+m = json.loads(zipfile.ZipFile(sys.argv[1]).read("manifiesto.json"))
+print("total|" + str(sum(c["filas"] for c in m["catalogos"])))
+[print(c["catalogo"] + "|" + str(c["filas"])) for c in m["catalogos"]]' "$SAT_ZIP" > "$T/sat-esperado.txt"
+[ "$(wc -l < "$T/sat-esperado.txt")" = 18 ] || falla "AC-454-3: el manifiesto del ZIP versionado no tiene 17 catálogos"
+{ echo "total|$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")"; consulta "SELECT CONCAT(catalogo, '|', COUNT(*)) FROM fis_catalogo_valor GROUP BY catalogo"; } | LC_ALL=C sort > "$T/sat-real.txt"
+LC_ALL=C sort "$T/sat-esperado.txt" | diff - "$T/sat-real.txt" || falla "AC-454-3: tras instalar, los catálogos del SAT no son los del manifiesto"
+[ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] || falla "AC-454-3: debía haber una sola versión de catálogos"
+pasa "AC-454-3: tras instalar, una versión vigente con los 17 catálogos y sus filas del manifiesto"
+[ "$(consulta "SELECT COUNT(*) FROM fis_comprobante")" = 0 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_cola")" = 0 ] || falla "AC-454-5: la carga de catálogos creó comprobantes o cola fiscal"
+pasa "AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal"
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'")" = 1 ] || falla "la sucursal no se registró"; pasa "primera-configuracion: organización, empresa y sucursal desde parámetros"
 [ "$(consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6")" = 19 ] || falla "primera-configuracion no creó las 18 series de folio"; pasa "primera-configuracion: las 18 series de folio, con prefijo S1 + letra + guion"
 [ "$(consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1")" = 1 ] || falla "no se creó el administrador"; pasa "primer administrador con contraseña temporal"
@@ -236,6 +251,8 @@ instantanea > "$T/despues.txt"
 diff "$T/antes.txt" "$T/despues.txt" || falla "la reinstalación cambió archivos, el proceso o los datos"
 grep -q "no se cambian archivos" "$T/salida2.txt" && ! grep -q 'Código de activación' "$T/salida2.txt" || falla "la reinstalación debía avisar que no cambia nada y no emitir otro código"
 pasa "reinstalar la misma versión no cambia archivos, proceso, certificado ni datos"
+[ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'")" = 1 ] || falla "AC-454-4: reinstalar con el mismo ZIP creó otra versión de catálogos"
+pasa "AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos"
 PKI_ANTES="$(sha256sum "$CARPETA"/pki/* "$CARPETA"/secretos/autoridad-local.* | sha256sum)"
 if instalar "$V1" --direccion "otro-nombre.prueba" > "$T/n03.txt" 2>&1; then falla "N-03: con una dirección que la autoridad no admite, no se negó"; fi
 grep -q "N-03" "$T/n03.txt" && grep -q -- "--renovar-autoridad" "$T/n03.txt" || { tail -5 "$T/n03.txt"; falla "N-03: la negativa no explica cómo renovar la autoridad"; }
@@ -285,6 +302,8 @@ ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay resp
 [ -s "$(ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz | head -1)" ] || falla "el respaldo está vacío"
 [ "$(consulta "SELECT COUNT(*) FROM core_prueba_instalador")" = 0 ] || falla "la migración nueva no se aplicó"
 [ "$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")" = 17 ] || falla "la actualización no cargó los catálogos del SAT del paquete"; pasa "la actualización carga los catálogos del SAT que viajan con la versión"
+[ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'reemplazada'")" = 1 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 2 ] || falla "AC-454-4: con un ZIP nuevo la versión anterior debía quedar reemplazada"
+pasa "AC-454-4: con un ZIP nuevo, la versión anterior queda reemplazada"
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal")" = 1 ] || falla "se perdieron datos"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "tras migrar no volvió a solo verificar"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"
