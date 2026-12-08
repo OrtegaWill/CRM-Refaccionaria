@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Esqueleto del preparador de la demostración (SPEC-DEMO-001 §6.4). IT-445 lo completa. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Plataforma.Herramientas.PreparadorDemo</AssemblyName>
+    <RootNamespace>Plataforma.Herramientas.PreparadorDemo</RootNamespace>
+  </PropertyGroup>
+</Project>

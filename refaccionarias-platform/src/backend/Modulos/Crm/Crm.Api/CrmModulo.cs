@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Crm.Aplicacion;
@@ -20,6 +21,7 @@ public sealed class CrmModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.TryAddSingleton(new LimitesDeRecorrido());
         servicios.AddScoped<RegistroDeCrm>();
         servicios.AddScoped<ApoyoDeSeguimiento>();
         servicios.AddScoped<AdministrarTareas>();

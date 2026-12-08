@@ -23,6 +23,7 @@ public static class ErroresCrm
     public const string CodigoEtapaEnUso = "crm.etapa.en_uso";
     public const string CodigoProspectoYaEsCliente = "crm.prospecto.ya_es_cliente";
     public const string CodigoCriterioNoValido = "crm.segmento.criterio_no_valido";
+    public const string CodigoSegmentoDemasiadoGrande = "crm.segmento.demasiado_grande";
     public const string CodigoProspectoPosibleDuplicado = "crm.prospecto.posible_duplicado";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
@@ -74,4 +75,11 @@ public static class ErroresCrm
     /// <summary>SPEC-CRM-002 §5 y §7: un criterio que el esquema no admite (clave desconocida, versión, tipo o valor malo). El detalle dice cuál.</summary>
     public static ErrorRegla CriterioNoValido(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoCriterioNoValido, "Los criterios del segmento no son válidos para el esquema versión 1 (SPEC-CRM-002 §6 punto 6).", detalle);
+
+    /// <summary>IT-441 (SPEC-CRM-002 §6.6): un recorrido completo de terceros (compras o «sin compra») pasa del tope; no se evalúa a medias. 422.</summary>
+    public static ErrorRegla SegmentoDemasiadoGrande(int maximo) =>
+        new(CodigoSegmentoDemasiadoGrande, $"El recorrido abarca más de {maximo} terceros y no se evalúa en una consulta: acote los criterios del segmento (SPEC-CRM-002 §6 punto 6).")
+        {
+            Datos = new Dictionary<string, object?> { ["maximo"] = maximo },
+        };
 }

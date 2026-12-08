@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+# Regeneración de la instalación DEMO en un solo comando (SPEC-DEMO-001 §7.3). Usa el CLI congelado del generador (§6.1).
+# Uso: regenerar-demo.sh --semilla N --fin AAAA-MM-DD --version X --salida <carpeta fuera del repositorio> [--dias 75] [--volumen propuesta|archivo.json] [--rids "linux-x64 win-x64"] [--web <carpeta ya compilada>]
+# Pasos: compila Release; levanta un MySQL 8.4 de trabajo (proyecto de Compose propio, que borra al terminar; DEC-103); crea demo_gen_<fecha>;
+# generar; validar (falla con violaciones); volcar; arma el paquete normal con comun/empaquetar.sh y le agrega demo/. La contraseña del MySQL de trabajo
+# vive solo en el entorno de este proceso. Resultado: <salida>/instalacion-demo-<versión>-<rid>.{tar.gz|zip}.
+set -euo pipefail
+semilla=""; fin=""; version=""; salida=""; dias=75; volumen=propuesta; rids="linux-x64 win-x64"; web=""
+while [ $# -gt 0 ]; do
+  [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
+  case "$1" in
+    --semilla) semilla="$2";; --fin) fin="$2";; --version) version="$2";; --salida) salida="$2";; --dias) dias="$2";;
+    --volumen) volumen="$2";; --rids) rids="$2";; --web) web="$2";;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac; shift 2
+done
+[[ "$semilla" =~ ^[0-9]+$ ]] || { echo "Falta --semilla (entero)" >&2; exit 2; }
+[[ "$fin" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "Falta --fin AAAA-MM-DD" >&2; exit 2; }
+[[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo "Falta --version" >&2; exit 2; }
+[[ "$dias" =~ ^[0-9]+$ ]] || { echo "--dias no es válido" >&2; exit 2; }
+[ -n "$salida" ] || { echo "Falta --salida" >&2; exit 2; }
+for r in $rids; do case "$r" in linux-x64|win-x64) ;; *) echo "--rids: linux-x64 y/o win-x64" >&2; exit 2;; esac; done
+for c in dotnet docker python3 gzip; do command -v "$c" > /dev/null || { echo "Falta el programa '$c'." >&2; exit 2; }; done
+
+aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+plataforma="$(cd "$aqui/../.." && pwd)"
+raiz_repo="$(git -C "$plataforma" rev-parse --show-toplevel 2> /dev/null || echo "$plataforma")"
+mkdir -p "$salida"; salida="$(cd "$salida" && pwd)"
+case "$salida/" in "$raiz_repo"/*) echo "--salida debe estar FUERA del repositorio (el paquete DEMO no se versiona)." >&2; exit 2;; esac
+HD="$plataforma/src/backend/herramientas-demo"
+[ -f "$HD/GeneradorDemo/Plataforma.Herramientas.GeneradorDemo.csproj" ] || { echo "No está el generador ($HD/GeneradorDemo); lo entrega IT-443/IT-444." >&2; exit 1; }
+
+proyecto="demo-gen-$$"; trabajo="$(mktemp -d)"; base="demo_gen_${fin//-/}"
+limpiar() { set +e; docker compose -p "$proyecto" -f "$trabajo/compose.yml" down -v > /dev/null 2>&1; rm -rf "$trabajo"; }
+trap limpiar EXIT
+
+echo "== Compilación (Release)"
+dotnet build "$HD/GeneradorDemo/Plataforma.Herramientas.GeneradorDemo.csproj" --configuration Release -warnaserror --nologo -v quiet
+
+echo "== MySQL de trabajo (proyecto de Compose $proyecto)"
+MYSQL_ROOT_PASSWORD="$(openssl rand -hex 16)"; export MYSQL_ROOT_PASSWORD
+cat > "$trabajo/compose.yml" <<'YML'
+services:
+  mysql:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1::3306"
+YML
+docker compose -p "$proyecto" -f "$trabajo/compose.yml" up -d > /dev/null
+puerto="$(docker compose -p "$proyecto" -f "$trabajo/compose.yml" port mysql 3306 | awk -F: '{print $NF}')"
+listo=0
+for _ in $(seq 1 60); do
+  if docker compose -p "$proyecto" -f "$trabajo/compose.yml" exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql mysql -h127.0.0.1 -uroot -e "SELECT 1" > /dev/null 2>&1; then listo=1; break; fi
+  sleep 3
+done
+[ "$listo" = 1 ] || { echo "El MySQL de trabajo no arrancó." >&2; exit 1; }
+docker compose -p "$proyecto" -f "$trabajo/compose.yml" exec -T -e MYSQL_PWD="$MYSQL_ROOT_PASSWORD" mysql mysql -h127.0.0.1 -uroot \
+  -e "CREATE DATABASE \`$base\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci"
+PLATAFORMA_DEMO_MYSQL="Server=127.0.0.1;Port=$puerto;Database=$base;User ID=root;Password=$MYSQL_ROOT_PASSWORD;"; export PLATAFORMA_DEMO_MYSQL
+
+gen=(dotnet run --no-build --configuration Release --project "$HD/GeneradorDemo/Plataforma.Herramientas.GeneradorDemo.csproj" --)
+obra="$salida/trabajo-$base"; rm -rf "$obra"; mkdir -p "$obra"
+echo "== generar"; "${gen[@]}" generar --base "$base" --semilla "$semilla" --dias "$dias" --fin "$fin" --volumen "$volumen" --salida "$obra"
+echo "== validar";  "${gen[@]}" validar --base "$base" --salida "$obra" || { echo "La validación tiene violaciones (código $?); no se arma el paquete. Vea $obra/validacion.md" >&2; exit 5; }
+echo "== volcar";   "${gen[@]}" volcar --base "$base" --salida "$obra"
+[ -s "$obra/demo.sql.gz" ] && [ -s "$obra/manifiesto-demo.json" ] || { echo "El generador no dejó demo.sql.gz y manifiesto-demo.json en $obra" >&2; exit 1; }
+
+for rid in $rids; do
+  echo "== Paquete normal ($rid)"
+  args=(--rid "$rid" --version "$version" --salida "$obra/paquetes")
+  [ -z "$web" ] || args+=(--web "$web")
+  "$plataforma/instalador/comun/empaquetar.sh" "${args[@]}"
+  echo "== Preparador ($rid)"
+  dotnet publish "$HD/PreparadorDemo/Plataforma.Herramientas.PreparadorDemo.csproj" -c Release -r "$rid" --self-contained true \
+    -p:DebugType=None -p:DebugSymbols=false -o "$obra/preparador-$rid" --nologo -v quiet
+  [ "$rid" = linux-x64 ] && ext=tar.gz || ext=zip
+  "$aqui/empaquetar-demo.sh" --paquete "$obra/paquetes/plataforma-$version-$rid.$ext" --volcado "$obra/demo.sql.gz" \
+    --manifiesto "$obra/manifiesto-demo.json" --preparador "$obra/preparador-$rid" --salida "$salida"
+done
+echo "Listo. Paquetes en $salida (informes de generación en $obra)."
