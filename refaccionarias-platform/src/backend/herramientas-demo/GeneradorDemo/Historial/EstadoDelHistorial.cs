@@ -52,6 +52,8 @@ public sealed class EstadoDelHistorial
 
     public int Compras { get; set; }
 
+    public List<ResultadoDeEscenario> Escenarios { get; } = [];
+
     public decimal De(Guid concepto, Guid almacen) => Existencia.GetValueOrDefault((concepto, almacen));
 
     public void Mover(Guid concepto, Guid almacen, decimal cantidad) => Existencia[(concepto, almacen)] = De(concepto, almacen) + cantidad;

@@ -150,6 +150,19 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task SPEC_DEMO_001_5_Los_escenarios_responden_lo_esperado_y_los_rechazos_no_dejan_documentos()
+    {
+        var escenarios = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "rechazos-esperados.json")));
+        var nombres = escenarios.EnumerateArray().Select(x => x.GetProperty("escenario").GetString()).ToList();
+        foreach (var esperado in new[] { "Producto agotado", "Producto inactivo", "Descuento", "Operación sin permiso", "Duplicado por idempotencia", "Usuario inactivo", "Dispositivo no autorizado" })
+        {
+            Assert.Contains(esperado, nombres);
+        }
+
+        Assert.All(escenarios.EnumerateArray(), x => Assert.True(x.GetProperty("cumple").GetBoolean(), x.ToString()));
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task CP_DEMO_206_Manifiesto_sin_secretos_y_sha256_del_volcado()
     {
         Assert.Equal(0, h.CodigoVolcar);

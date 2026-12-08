@@ -29,7 +29,8 @@ public static class Historia
     internal static readonly string[] Accesos =
         ["demo.cajero1", "demo.cajero2", "demo.gerente", "demo.almacenista", "demo.comprador", "demo.vendedor", "demo.administrativo"];
 
-    public static async Task GenerarAsync(ContextoDeGeneracion c, CancellationToken cancelacion)
+    /// <summary>Genera el historial; devuelve los escenarios de §5 que se ejercieron (vacío si el último día ya estaba hecho).</summary>
+    public static async Task<IReadOnlyList<ResultadoDeEscenario>> GenerarAsync(ContextoDeGeneracion c, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(c);
         var e = await EstadoDelHistorial.PrepararAsync(c);
@@ -47,6 +48,8 @@ public static class Historia
         {
             await Personal.SalirAsync(c, p, "his.fin." + p.Acceso);
         }
+
+        return e.Escenarios;
     }
 
     private static async Task DiaAsync(Jornada j)
@@ -86,6 +89,9 @@ public static class Historia
                 case 9:
                     await OperacionesDeCrm.DelDiaAsync(j);
                     break;
+                case 10 when j.Actuar && j.Dia == c.Opciones.Dias - 1:
+                    await Escenarios.DeCajaAsync(j, e.Escenarios);
+                    break;
             }
         }
 
@@ -100,6 +106,11 @@ public static class Historia
         foreach (var p in e.Personal.Values)
         {
             await Personal.SalirAsync(c, p, $"his.{j.Dia:D3}.salir.{p.Acceso}");
+        }
+
+        if (j.Actuar && j.Dia == c.Opciones.Dias - 1)
+        {
+            await Escenarios.DeAccesoAsync(j, e.Escenarios);
         }
     }
 

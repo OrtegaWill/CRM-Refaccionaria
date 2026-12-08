@@ -26,6 +26,7 @@ public sealed class Generador(
     public const string VariableDeServidorDeclarado = "PLATAFORMA_DEMO_MYSQL_SERVIDOR";
 
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
+    private static readonly JsonSerializerOptions IndentadoWeb = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     public const string RfcDePrueba = "XAXX010101000";
     public const string NombreDeLaOrganizacion = "DEMO Organización Ficticia";
@@ -99,15 +100,23 @@ public sealed class Generador(
             _ = salud;
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
+            var rechazos = Path.Combine(opciones.Salida, "rechazos-esperados.json");
             if (!opciones.SoloMaestros)
             {
-                await Historial.Historia.GenerarAsync(contexto, cancelacion);
+                var escenarios = await Historial.Historia.GenerarAsync(contexto, cancelacion);
                 await Validacion.HistorialDeclarado.EscribirAsync(opciones.Salida, opciones, cancelacion);
+                if (escenarios.Count > 0)
+                {
+                    await File.WriteAllTextAsync(rechazos, JsonSerializer.Serialize(escenarios, IndentadoWeb), cancelacion);
+                }
             }
 
             await PreparacionDeSesion.TerminarAsync(contexto, cancelacion);
             await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await Historial.ConteosDelHistorial.LeerTodoAsync(cadena, cancelacion), Indentado), cancelacion);
-            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "rechazos-esperados.json"), "[]", cancelacion);
+            if (!File.Exists(rechazos))
+            {
+                await File.WriteAllTextAsync(rechazos, "[]", cancelacion);
+            }
             await salida.WriteLineAsync(opciones.SoloMaestros ? "Generación de datos maestros terminada." : "Generación del historial terminada.");
             return CodigosDeSalida.Correcto;
         }
