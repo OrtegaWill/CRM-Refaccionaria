@@ -46,6 +46,9 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_bandeja_entrada` | Eventos recibidos y aplicados (en el central): llave `id`, única sucursal-época-secuencia, resumen SHA-256 del sobre normalizado por MySQL | S | V1 | construida (`syn/0012`) |
 | `syn_revision` | Operaciones detenidas en el central (`enEspera`, `enRevision`, `cerrada`): motivo, referencia, intentos, resolución, quién, cuándo y nota; una por sucursal y operación | S | V1 | construida (`syn/0013`) |
 | `syn_revision_clave` | Documentos o registros que toca cada operación detenida (`IAplicadorDeEvento.Claves`): la posterior con una clave común espera detrás | S | V1 | construida (`syn/0013`) |
+| `syn_linea_base` | Línea base «adoptar»: corte, partes, totales de la sucursal por módulo, estado (`preparada`, `abierta`, `aceptada`, `rechazada`, `abandonada`) y diferencias; a lo más una `preparada` o `abierta` por sucursal | S | V1 | construida (`syn/0014`) |
+| `syn_linea_base_parte` | Partes de la línea base con su resumen SHA-256 y contenido (se vacía al aceptar) | S | V1 | construida (`syn/0014`) |
+| `syn_conciliacion` | Conciliación de un día local cerrado por módulo: totales de la sucursal y del central, diferencia, estado (`cuadra`, `alerta`, `repetir`) | S | V1 | construida (`syn/0014`) |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
 | `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
 | `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |

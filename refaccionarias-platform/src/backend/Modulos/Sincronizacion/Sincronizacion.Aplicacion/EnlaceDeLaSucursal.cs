@@ -26,6 +26,10 @@ public interface IClienteDelCentral
     /// estado, el código de error y <c>Retry-After</c>; una falla de red lanza <see cref="CentralNoDisponibleException"/>.
     /// </summary>
     Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion);
+
+    /// <summary>Como <see cref="LlamarAsync(Uri, string, string?, string, CancellationToken)"/> con otro verbo (<c>PUT</c> de las partes de la línea base, SYN-04).</summary>
+    Task<RespuestaDelCentral> LlamarAsync(Uri central, string metodo, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion) =>
+        throw new NotSupportedException("Este cliente solo llama con POST.");
 }
 
 /// <summary>El central no respondió: falla de red, de certificado o de dirección. La lanza el cliente del enlace en lugar de los tipos de red.</summary>
