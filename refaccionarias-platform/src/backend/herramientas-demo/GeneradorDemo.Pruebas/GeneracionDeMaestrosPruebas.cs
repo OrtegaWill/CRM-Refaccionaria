@@ -76,7 +76,7 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.Equal(2, c["inv_almacen"]);
         Assert.Equal(2, c["pos_caja"]);
         Assert.Equal(6, c["crm_etapa"]);
-        Assert.True(c["inv_movimiento"] >= 500, "la apertura crea un movimiento por producto con existencia");
+        Assert.True(c["inventario_movimientos"] >= 500, "la apertura crea un movimiento por producto con existencia");
 
         return Task.CompletedTask;
     }
@@ -87,11 +87,14 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         var dia0 = GeneracionDeMaestros.Fin.AddDays(-GeneracionDeMaestros.Dias);
         var desde = $"'{dia0:yyyy-MM-dd} 00:00:00'";
         var hasta = $"'{dia0.AddDays(1):yyyy-MM-dd} 12:00:00'";
-        foreach (var tabla in new[] { "cat_concepto", "cat_precio", "ter_tercero", "inv_movimiento", "inv_almacen", "pos_caja", "crm_etapa", "fin_linea_credito", "cat_lista_precio" })
+        foreach (var tabla in new[] { "cat_concepto", "cat_precio", "ter_tercero", "inv_almacen", "pos_caja", "crm_etapa", "fin_linea_credito", "cat_lista_precio" })
         {
             var fuera = await g.MySql.EscalarAsync(g.Base, $"SELECT COUNT(*) FROM `{tabla}` WHERE creado_en < {desde} OR creado_en > {hasta}");
             Assert.True(fuera == 0, $"{tabla}: {fuera} filas fuera del día 0 (el reloj real se coló)");
         }
+
+        var movimientos = await g.MySql.EscalarAsync(g.Base, $"SELECT COUNT(*) FROM inv_movimiento WHERE creado_en < {desde} OR creado_en > {hasta}");
+        Assert.Equal(0, movimientos);
     }
 
     [Fact(Timeout = 300_000)]
