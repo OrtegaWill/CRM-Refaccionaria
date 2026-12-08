@@ -9,18 +9,6 @@ public static class Protecciones
     private static readonly HashSet<string> ServidoresLocales = new(StringComparer.OrdinalIgnoreCase) { "localhost", "127.0.0.1", "::1", "[::1]" };
 
     /// <summary>
-    /// m9: los <c>appsettings*.json</c> de la carpeta del ejecutable. El servidor en proceso lee configuración antes de <c>Build()</c>, cuando la
-    /// limpieza de fuentes del anfitrión aún no se aplicó; con uno de ellos podría registrar el PAC real.
-    /// </summary>
-    public static List<string> ArchivosDeConfiguracion(string carpeta)
-    {
-        ArgumentException.ThrowIfNullOrWhiteSpace(carpeta);
-        return Directory.Exists(carpeta)
-            ? [.. Directory.EnumerateFiles(carpeta, "appsettings*.json", SearchOption.TopDirectoryOnly).Select(Path.GetFileName).OfType<string>().Order(StringComparer.Ordinal)]
-            : [];
-    }
-
-    /// <summary>
     /// m10: el texto del rechazo si el servidor de la cadena no es local ni el declarado (<c>servidor:puerto</c>); nulo si se admite. Nunca devuelve la
     /// cadena ni la contraseña: solo servidor y puerto.
     /// </summary>

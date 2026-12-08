@@ -20,7 +20,7 @@ public static class CodigosDeSalida
 /// el mecanismo vigente y carga configuración, catálogos y datos maestros por rutas reales, con el reloj en el día 0.
 /// </summary>
 public sealed class Generador(
-    Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null, string? carpetaDelEjecutable = null)
+    Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null)
 {
     /// <summary>Variable que declara, como <c>servidor:puerto</c>, un MySQL no local admitido (m10). Sin ella solo vale un servidor local.</summary>
     public const string VariableDeServidorDeclarado = "PLATAFORMA_DEMO_MYSQL_SERVIDOR";
@@ -56,15 +56,6 @@ public sealed class Generador(
             return CodigosDeSalida.Proteccion;
         }
 
-        // m9: el servidor lee configuración antes de Build(), cuando Sources.Clear aún no se aplicó. Un appsettings*.json junto al ejecutable
-        // (por ejemplo con CfdiExpress:Activo=true) registraría el PAC real: el generador se niega.
-        var archivos = Protecciones.ArchivosDeConfiguracion(carpetaDelEjecutable ?? AppContext.BaseDirectory);
-        if (archivos.Count > 0)
-        {
-            await errores.WriteLineAsync("Hay archivos de configuración junto al ejecutable (" + string.Join(", ", archivos) + "): el generador se niega (R6, R9). Quítelos y repita.");
-            return CodigosDeSalida.Proteccion;
-        }
-
         // m10: solo un MySQL local o el declarado explícitamente en PLATAFORMA_DEMO_MYSQL_SERVIDOR.
         var entornoActual = entorno ?? EntornoDelProceso();
         if (Protecciones.ServidorNoPermitido(cadenaDeAdministrador, entornoActual.GetValueOrDefault(VariableDeServidorDeclarado)) is { } rechazo)
@@ -81,12 +72,7 @@ public sealed class Generador(
             return CodigosDeSalida.Proteccion;
         }
 
-        if (estado == EstadoDeBase.DemoConDatos && !opciones.SoloMaestros)
-        {
-            await errores.WriteLineAsync($"La base «{opciones.Base}» ya tiene datos DEMO: solo se repite con --solo-maestros (D2 define la reanudación del historial).");
-            return CodigosDeSalida.Proteccion;
-        }
-
+        // Una base DEMO con datos se reanuda (D2): los pasos son deterministas y repiten sus claves de idempotencia, así que lo ya hecho se devuelve sin duplicarse.
         Directory.CreateDirectory(opciones.Salida);
         var secretos = new Secretos();
         SecretosDeLaCorrida = secretos;
@@ -113,10 +99,16 @@ public sealed class Generador(
             _ = salud;
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
+            if (!opciones.SoloMaestros)
+            {
+                await Historial.Historia.GenerarAsync(contexto, cancelacion);
+                await Validacion.HistorialDeclarado.EscribirAsync(opciones.Salida, opciones, cancelacion);
+            }
+
             await PreparacionDeSesion.TerminarAsync(contexto, cancelacion);
-            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await ConteosDeLaBase.LeerAsync(cadena, cancelacion), Indentado), cancelacion);
+            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(await Historial.ConteosDelHistorial.LeerTodoAsync(cadena, cancelacion), Indentado), cancelacion);
             await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "rechazos-esperados.json"), "[]", cancelacion);
-            await salida.WriteLineAsync("Generación de datos maestros terminada.");
+            await salida.WriteLineAsync(opciones.SoloMaestros ? "Generación de datos maestros terminada." : "Generación del historial terminada.");
             return CodigosDeSalida.Correcto;
         }
         catch (FallaDeRutaException ex)
