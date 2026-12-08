@@ -4,7 +4,7 @@ import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
 import { FuentesCrmServicio } from './fuentes';
-import { PERMISOS_CRM } from './permisos';
+import { PERMISOS_CRM, puedeVerElEmbudo } from './permisos';
 
 /**
  * Rutas de «Seguimiento» (IT-061; SPEC-CRM-001 §6.1, puntos 10 y 11), detrás de la bandera `crm`: apagada, `canMatch`
@@ -45,6 +45,13 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
     titulo: 'Oportunidades',
     permiso: PERMISOS_CRM.administrarOportunidades,
   },
+  {
+    ruta: 'embudo',
+    titulo: 'Embudo',
+    permiso: PERMISOS_CRM.administrarOportunidades,
+    condicion: puedeVerElEmbudo,
+  },
+  { ruta: 'etapas', titulo: 'Etapas', permiso: PERMISOS_CRM.administrarEtapas },
   { ruta: 'equipo', titulo: 'Equipo', permiso: PERMISOS_CRM.consultarTodas, condicion: conTodas },
   {
     ruta: 'indicadores',
@@ -88,6 +95,17 @@ export const HIJAS_CRM: Routes = [
     path: 'oportunidades',
     title: 'Oportunidades',
     loadComponent: () => import('./oportunidades').then((m) => m.Oportunidades),
+  },
+  {
+    path: 'embudo',
+    title: 'Embudo',
+    loadComponent: () => import('./embudo').then((m) => m.EmbudoDeOportunidades),
+  },
+  {
+    path: 'etapas',
+    title: 'Etapas',
+    canActivate: [guardiaDePermiso(PERMISOS_CRM.administrarEtapas, undefined, aSeccion)],
+    loadComponent: () => import('./etapas').then((m) => m.Etapas),
   },
   {
     path: 'equipo',

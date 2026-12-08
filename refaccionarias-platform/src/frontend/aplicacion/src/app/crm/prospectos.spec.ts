@@ -338,7 +338,8 @@ describe('Menú de Seguimiento (IT-432)', () => {
           ? s.condicion(permisosCrm(...nombres))
           : permisosCrm(...nombres).some((p) => p.permiso === s.permiso),
       ).map((s) => s.ruta);
-    expect(ver(ADMINISTRAR)).toEqual(['prospectos', 'oportunidades']);
+    // IT-439: con administrar también aparece «Embudo» (lo lee quien administra oportunidades).
+    expect(ver(ADMINISTRAR)).toEqual(['prospectos', 'oportunidades', 'embudo']);
     expect(ver(REGISTRAR)).not.toContain('prospectos');
     expect(HIJAS_CRM.map((r) => r.path)).toEqual(
       expect.arrayContaining(['prospectos', 'oportunidades']),

@@ -101,11 +101,32 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     const nombres = Array.from(con.el.querySelectorAll('nav.subsecciones a')).map((a) =>
       a.textContent?.trim(),
     );
-    expect(nombres).toEqual(['Mis tareas', 'Cotizaciones', 'Equipo', 'Indicadores']);
+    expect(nombres).toEqual(['Mis tareas', 'Cotizaciones', 'Embudo', 'Equipo', 'Indicadores']);
   });
 
   const subsecciones = (el: HTMLElement) =>
     Array.from(el.querySelectorAll('nav.subsecciones a')).map((a) => a.textContent?.trim());
+
+  it('IT-439: «Embudo» con administrar oportunidades', async () => {
+    const o = await abrir(true, permisos(REGISTRAR, 'crm.oportunidad.administrar'), '/seguimiento');
+    expect(subsecciones(o.el)).toEqual([
+      'Mis tareas',
+      'Cotizaciones',
+      'Prospectos',
+      'Oportunidades',
+      'Embudo',
+    ]);
+  });
+
+  it('IT-439: «Etapas» solo con crm.etapa.administrar', async () => {
+    const e = await abrir(true, permisos(REGISTRAR, 'crm.etapa.administrar'), '/seguimiento');
+    expect(subsecciones(e.el)).toEqual(['Mis tareas', 'Cotizaciones', 'Etapas']);
+  });
+
+  it('IT-439: sin crm.etapa.administrar, la dirección de «Etapas» vuelve a /seguimiento', async () => {
+    await abrir(true, permisos(REGISTRAR), '/seguimiento/etapas');
+    expect(TestBed.inject(Router).url).toBe('/seguimiento/tareas');
+  });
 
   it('sin fuentes de seguimiento, «Cotizaciones» no aparece', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'no');
