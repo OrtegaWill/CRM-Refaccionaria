@@ -72,7 +72,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             await using var anfitrion = new AnfitrionDeGeneracion(cadena, migraciones, reloj);
             var http = anfitrion.CreateClient();
             var api = new ClienteDeApi(http, reloj, registro, secretos, opciones.Semilla);
-            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena };
+            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena, Volumen = Volumen.Leer(opciones.Volumen) };
             registro.Escribir("anfitrion", "arranque", "ok", 0, AnfitrionDeGeneracion.Entorno);
 
             var salud = await api.EnviarAsync(HttpMethod.Get, "anfitrion.salud", "/core/salud");
@@ -167,6 +167,17 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
 
     public Secretos Secretos { get; } = secretos;
 
+    /// <summary>Identificadores que los pasos se pasan entre sí (almacenes, lista de precios, PCs…).</summary>
+    public Dictionary<string, Guid> Ids { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Contraseñas temporales de los usuarios creados en esta corrida; solo memoria (D2 abre sesiones con ellas).</summary>
+    public Dictionary<string, string> TemporalesDeUsuarios { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Los productos DEMO creados o encontrados, con lo que INV necesita para sus mínimos y la existencia inicial.</summary>
+    public List<ProductoDemo> Productos { get; } = [];
+
+    public Volumen Volumen { get; set; } = Volumen.Propuesta;
+
     public SortedDictionary<string, int> Conteos { get; } = new(StringComparer.Ordinal);
 
     /// <summary>La sesión del administrador sobre la PC activada del generador.</summary>
@@ -191,3 +202,6 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
     public void Contar(string concepto, int cantidad = 1) =>
         Conteos[concepto] = Conteos.GetValueOrDefault(concepto) + cantidad;
 }
+
+/// <summary>Un producto DEMO y su plan de existencias: mínimo, existencia inicial (cero si está agotado) y almacén de la existencia.</summary>
+public sealed record ProductoDemo(int Indice, Guid Id, string Codigo, decimal Costo, decimal PrecioMostrador, decimal Minimo, decimal Existencia, string Almacen, bool Inactivo);

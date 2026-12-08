@@ -81,9 +81,13 @@ public static class PreparacionDeSesion
 
         // 4. Las PCs de la demostración (se dan de alta y se activan igual; sus llaves se descartan al terminar).
         var existentes = await NombresDeDispositivosAsync(c);
+        foreach (var (nombreExistente, idExistente) in existentes)
+        {
+            c.Ids["pc." + nombreExistente] = idExistente;
+        }
         foreach (var (nombre, tipo) in new[] { ("DEMO Caja 1", "caja"), ("DEMO Caja 2", "caja"), ("DEMO Mostrador", "mostrador") })
         {
-            if (existentes.Contains(nombre))
+            if (existentes.ContainsKey(nombre))
             {
                 continue;
             }
@@ -92,9 +96,11 @@ public static class PreparacionDeSesion
             var codigo = await c.Api.EnviarAsync(HttpMethod.Post, "pc.codigo." + nombre, $"/syn/dispositivos/{alta.Id}/codigo", new { }, c.Admin);
             var texto = c.Secretos.Agregar(codigo.TextoDe("codigo")!);
             using var pc = await ActivarAsync(c, alta.Id, nombre, texto, "pc.activacion." + nombre);
+            c.Ids["pc." + nombre] = alta.Id;
         }
 
-        c.Contar("syn.dispositivos", 4);
+        c.Ids["pc." + nombreDelGenerador] = generador.Id;
+        c.Contar("syn.dispositivos", c.Ids.Keys.Count(k => k.StartsWith("pc.", StringComparison.Ordinal)));
     }
 
     private static async Task<PcEnMemoria> ActivarAsync(ContextoDeGeneracion c, Guid dispositivoId, string nombre, string codigo, string paso)
@@ -107,10 +113,10 @@ public static class PreparacionDeSesion
         return pc;
     }
 
-    private static async Task<HashSet<string>> NombresDeDispositivosAsync(ContextoDeGeneracion c)
+    private static async Task<Dictionary<string, Guid>> NombresDeDispositivosAsync(ContextoDeGeneracion c)
     {
         var lista = await c.Api.GetAsync("pc.listar", "/syn/dispositivos", c.Admin);
-        var nombres = new HashSet<string>(StringComparer.Ordinal);
+        var nombres = new Dictionary<string, Guid>(StringComparer.Ordinal);
         if (lista.Cuerpo is { } cuerpo)
         {
             var filas = cuerpo.ValueKind == JsonValueKind.Array ? cuerpo : cuerpo.TryGetProperty("datos", out var d) ? d : default;
@@ -118,9 +124,9 @@ public static class PreparacionDeSesion
             {
                 foreach (var fila in filas.EnumerateArray())
                 {
-                    if (fila.TryGetProperty("nombre", out var n) && n.GetString() is { } texto)
+                    if (fila.Cadena("nombre") is { } texto)
                     {
-                        nombres.Add(texto);
+                        nombres[texto] = fila.IdDe();
                     }
                 }
             }
