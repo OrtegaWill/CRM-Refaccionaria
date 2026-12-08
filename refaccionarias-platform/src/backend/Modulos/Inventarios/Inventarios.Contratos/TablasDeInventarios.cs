@@ -33,8 +33,8 @@ public static class TablasDeInventarios
         new("inv_solicitud_red_recibida_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("inv_traspaso", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("inv_traspaso_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("inv_traspaso_entrante", OperacionesDeTabla.Leer),
-        new("inv_traspaso_entrante_linea", OperacionesDeTabla.Leer),
+        new("inv_traspaso_entrante", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("inv_traspaso_entrante_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("inv_ubicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("inv_verificacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
