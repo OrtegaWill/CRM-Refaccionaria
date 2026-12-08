@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | Transversal (herramientas y operación); no agrega funciones al producto |
 | Entrega | Apoyo a E1 (demostración y pruebas) |
-| Estado | **Borrador** (D0, IT-442, 2026-12-08). Pasa a Aprobada cuando Ortega resuelva §12 o acepte las recomendaciones |
+| Estado | **Aprobada para D1 a D4** (2026-12-08, coordinador bajo DEC-251 y DEC-243): se aceptan las recomendaciones de §12 (D1 a D6). Ortega puede revocarlas. D1 se confirma con Ortega si cambia el volumen |
 | Depende de | SPEC-INS-001 (instalador), SPEC-CORE-001/002, SPEC-SYN-001 (activación de PCs), especificaciones de los módulos poblados |
 | Decisiones | DEC-251 (encargo y excepción DEMO), DEC-126 y DEC-128 (repositorio público, nada del cliente), DEC-110 (mutaciones), DEC-103 (limpieza) |
 | Encargo | `docs/Demo-BD/PROMPT-instalacion-demo-v2.md` (manda); borrador original `docs/Demo-BD/generacion base de datos de pruebas.md` |
