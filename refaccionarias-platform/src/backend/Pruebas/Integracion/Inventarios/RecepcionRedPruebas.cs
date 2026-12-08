@@ -166,6 +166,27 @@ public sealed class RecepcionRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task AC_INV_12_30_el_costo_de_envio_de_cuatro_decimales_entra_exacto_y_el_promedio_del_destino_cuadra_en_dos_entregas()
+    {
+        var m = await PrepararAsync(costo: 12.3457m);
+        using var e = m.E;
+        // S2 ya tiene 5 a 20.1234. Literales propios: (5 x 20.1234 + 1 x 12.3457) / 6 = 18.8271 y (6 x 18.8271 + 3 x 12.3457) / 9 = 16.6666.
+        Assert.True((await e.EntradaAsync(m.Admin2, m.Producto, m.Almacen2, 5m, 20.1234m)).EsCorrecto);
+        var (id, linea) = await EnviadoYEnS2Async(m);
+        Assert.Equal(12.3457m, await e.ConsultarEscalarAsync<decimal>("SELECT costo_envio FROM inv_traspaso_entrante_linea"));
+        string Costo() => $"SELECT costo_promedio FROM inv_costo WHERE sucursal_id = UUID_TO_BIN('{S2}') AND concepto_id = UUID_TO_BIN('{m.Producto}')";
+
+        Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, Recepcion(linea, 1m, almacen: m.Almacen2))).Estado);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", $"tipo = 'entrada_traspaso' AND sucursal_id = UUID_TO_BIN('{S2}') AND cantidad = 1 AND costo_unitario = 12.3457"));
+        Assert.Equal(18.8271m, await e.ConsultarEscalarAsync<decimal>(Costo()));
+
+        Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, Recepcion(linea, 3m, version: 2))).Estado);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", $"tipo = 'entrada_traspaso' AND sucursal_id = UUID_TO_BIN('{S2}') AND cantidad = 3 AND costo_unitario = 12.3457"));
+        Assert.Equal(16.6666m, await e.ConsultarEscalarAsync<decimal>(Costo()));
+        Assert.Equal(9m, await ExistenciaDeS2Async(m));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task AC_INV_12_31_y_12_34_varias_entregas_con_dano_y_el_origen_las_refleja_sin_duplicar_aunque_lleguen_repetidas_o_desordenadas()
     {
         var m = await PrepararAsync();
