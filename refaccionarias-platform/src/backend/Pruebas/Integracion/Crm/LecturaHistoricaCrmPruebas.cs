@@ -98,8 +98,8 @@ public sealed class LecturaHistoricaCrmPruebas(MySqlDesechable mysql) : PruebaDe
             Assert.True(ajena.Estado == HttpStatusCode.NotFound, $"{ruta}: {ajena.Numero} {ajena.Texto}");
         }
 
-        // Todo lo demás de CRM (escrituras (H1), responsables, pendientes e indicadores (P4), etapas y escrituras de oportunidades (IT-417)) sigue negado.
-        Assert.Equal(16, await ModulosApagados.ExigirRutasNegadasAsync(e, lector.Token, "crm"));
+        // Todo lo demás de CRM (escrituras (H1), responsables, pendientes e indicadores (P4), etapas y escrituras de oportunidades (IT-417) y prospectos (IT-425)) sigue negado.
+        Assert.Equal(21, await ModulosApagados.ExigirRutasNegadasAsync(e, lector.Token, "crm"));
     }
 
     [Fact(Timeout = 120_000)]

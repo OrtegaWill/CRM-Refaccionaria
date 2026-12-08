@@ -131,6 +131,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Tareas de un responsable | `crm_tarea (responsable_id, estado, fecha_compromiso)` |
 | Oportunidades de un responsable | `crm_oportunidad (empresa_id, sucursal_id, responsable_id, estado, creado_en, id)` |
 | Historial de etapas de una oportunidad | `crm_oportunidad_historial (oportunidad_id, version_resultante)` |
+| Prospectos de una sucursal | `crm_prospecto_dato (empresa_id, sucursal_id, convertido_en, creado_en)` |
 | Bitácora por entidad | `core_bitacora (entidad, entidad_id, creado_en)` |
 | Eventos pendientes | `syn_bandeja_salida (estado, secuencia)` |
 

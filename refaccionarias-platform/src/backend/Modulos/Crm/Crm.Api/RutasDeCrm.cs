@@ -129,6 +129,7 @@ internal static class RutasDeCrm
 
         MapearEtapas(grupo, limite);
         MapearOportunidades(grupo, limite);
+        MapearProspectos(grupo, limite);
     }
 
     private static void MapearEtapas(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)
@@ -214,6 +215,45 @@ internal static class RutasDeCrm
             var p = await RespuestasApi.LeerAsync<PeticionDePerdida>(http, ct);
             return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.PerderAsync(c.SesionRequerida, id, p, ct));
         }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+    }
+
+    private static void MapearProspectos(RouteGroupBuilder grupo, RequestSizeLimitAttribute limite)
+    {
+        const string Administrar = PermisosDeCrm.OportunidadAdministrar;
+
+        grupo.MapPost("/prospectos", async (HttpContext http, IContextoOperacion c, AdministrarProspectos caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeProspecto>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CrearAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/prospectos/{r.Valor.Tercero.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/prospectos", async (HttpContext http, IContextoOperacion c, AdministrarProspectos caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryBooleano(http, "convertido", out var convertido))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeProspectos(convertido), pagina, ct));
+        }).ConSesion();
+
+        grupo.MapGet("/prospectos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarProspectos caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+
+        grupo.MapPut("/prospectos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarProspectos caso, CancellationToken ct) =>
+        {
+            var (p, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeCorreccionDeProspecto>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CorregirAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct));
+        }).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/prospectos/{id:guid}/convertir", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarProspectos caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ConvertirAsync(c.SesionRequerida, id, ct))).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
     }
 
     /// <summary>Una fecha de calendario <c>AAAA-MM-DD</c>; ausente es válido (la regla de obligatoria la aplica el caso de uso con un 422), ilegible no.</summary>
