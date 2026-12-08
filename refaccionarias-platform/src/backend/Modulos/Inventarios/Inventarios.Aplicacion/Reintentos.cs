@@ -60,6 +60,7 @@ public sealed class FoliosDeInventarios(IFolios folios)
     public const string Conteo = "inv.conteo";
     public const string Ajuste = "inv.ajuste";
     public const string Traspaso = "inv.traspaso";
+    public const string SolicitudRed = "inv.solicitud_red";
 
     public Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion) =>
         folios.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);

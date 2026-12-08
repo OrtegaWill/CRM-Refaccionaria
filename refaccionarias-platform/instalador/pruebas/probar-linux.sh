@@ -145,7 +145,7 @@ pasa "AC-454-3: tras instalar, una versión vigente con los 17 catálogos y sus 
 [ "$(consulta "SELECT COUNT(*) FROM fis_comprobante")" = 0 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_cola")" = 0 ] || falla "AC-454-5: la carga de catálogos creó comprobantes o cola fiscal"
 pasa "AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal"
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'")" = 1 ] || falla "la sucursal no se registró"; pasa "primera-configuracion: organización, empresa y sucursal desde parámetros"
-[ "$(consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6")" = 19 ] || falla "primera-configuracion no creó las 18 series de folio"; pasa "primera-configuracion: las 18 series de folio, con prefijo S1 + letra + guion"
+[ "$(consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6")" = 20 ] || falla "primera-configuracion no creó las 20 series de folio"; pasa "primera-configuracion: las 20 series de folio, con prefijo S1 + letra + guion"
 [ "$(consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1")" = 1 ] || falla "no se creó el administrador"; pasa "primer administrador con contraseña temporal"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "el servidor no quedó en solo verificar"; pasa "en operación normal el servidor solo verifica (ADR-014 D5)"
 systemctl is-enabled --quiet "$SERVICIO.service" || falla "el servicio no arranca con el sistema"; pasa "el servicio queda habilitado para arrancar con el sistema"
