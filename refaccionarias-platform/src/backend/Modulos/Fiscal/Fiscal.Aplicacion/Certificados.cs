@@ -312,13 +312,17 @@ public sealed class AdministrarCertificados(
         new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.Fecha(l, 4), Utiles.Fecha(l, 5), l.GetString(6), l.GetInt32(7));
 }
 
+/// <summary>Lo que se sabe de una credencial guardada: nunca su contenido.</summary>
+public sealed record EstadoDeCredencial(Guid Id, string Proveedor, string Ambiente, DateTimeOffset ActualizadaEn, int Version);
+
 /// <summary>
-/// Credenciales del proveedor de timbrado, cifradas igual que la llave (punto 14). Esta iteración solo ofrece el guardado y la lectura internos; su ruta llega con el adaptador del
-/// proveedor [PAC]. Nada de su contenido sale en respuestas, bitácora ni mensajes.
+/// Credenciales del proveedor de timbrado, cifradas igual que la llave (punto 14). Su ruta es <c>PUT /emisor/proveedor</c> (<see cref="Proveedores.AdministrarProveedor"/>, SPEC-FIS-002 §5.2).
+/// Nada de su contenido sale en respuestas, bitácora ni mensajes: solo se sabe que existe y desde cuándo.
 /// </summary>
 public sealed class AdministrarCredenciales(IConexionOperacion operacion, ComandosSql sql, RegistroFiscal registro, IReloj reloj, IGeneradorIdentificador identificadores, ProtectorDeSecretos protector)
 {
-    public Task<Resultado> GuardarAsync(SesionActual sesion, string proveedor, string ambiente, byte[] contenido, CancellationToken cancelacion)
+    /// <summary>Guarda la credencial. Con <paramref name="versionEsperada"/>, falla con <c>core.version_obsoleta</c> si la fila ya cambió (o no existe todavía).</summary>
+    public Task<Resultado<EstadoDeCredencial>> GuardarAsync(SesionActual sesion, string proveedor, string ambiente, byte[] contenido, CancellationToken cancelacion, int? versionEsperada = null)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(contenido);
@@ -327,18 +331,24 @@ public sealed class AdministrarCredenciales(IConexionOperacion operacion, Comand
             {
                 if (string.IsNullOrWhiteSpace(proveedor) || ambiente is not ("simulado" or "pruebas" or "produccion") || contenido.Length == 0)
                 {
-                    return Resultado.Fallo(ErroresFiscales.DatosInvalidos([new DetalleError("proveedor", "Proveedor, ambiente y contenido son obligatorios.")]));
+                    return Resultado.Fallo<EstadoDeCredencial>(ErroresFiscales.DatosInvalidos([new DetalleError("proveedor", "Proveedor, ambiente y contenido son obligatorios.")]));
                 }
 
                 var cifrado = protector.Cifrar(contenido, sesion.EmpresaId, Identificador(proveedor, ambiente), TiposDeSecreto.CredencialDeProveedor);
                 if (cifrado is null)
                 {
-                    return Resultado.Fallo(ErroresFiscales.CertificadoNoDisponible());
+                    return Resultado.Fallo<EstadoDeCredencial>(ErroresFiscales.CertificadoNoDisponible());
                 }
 
                 var ahora = Utiles.Truncar(reloj.Ahora);
-                var id = Utiles.Primero(await sql.ListarAsync(
-                    "SELECT id FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a FOR UPDATE", l => Tuple.Create(l.GetGuid(0)), ct, ("@e", sesion.EmpresaId), ("@p", proveedor), ("@a", ambiente)))?.Item1;
+                var actual = Utiles.Primero(await sql.ListarAsync(
+                    "SELECT id, version FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a FOR UPDATE", l => Tuple.Create(l.GetGuid(0), l.GetInt32(1)), ct, ("@e", sesion.EmpresaId), ("@p", proveedor), ("@a", ambiente)));
+                if (versionEsperada is not null && versionEsperada != actual?.Item2)
+                {
+                    return Resultado.Fallo<EstadoDeCredencial>(ErroresFiscales.VersionObsoleta("Credencial"));
+                }
+
+                var id = actual?.Item1;
                 if (id is null)
                 {
                     id = identificadores.Nuevo();
@@ -355,10 +365,18 @@ public sealed class AdministrarCredenciales(IConexionOperacion operacion, Comand
                 }
 
                 await registro.BitacoraAsync("fis_credencial", id.Value, "guardar", null, new Dictionary<string, object?> { ["proveedor"] = proveedor, ["ambiente"] = ambiente }, ct);
-                return Resultado.Correcto();
+                return Resultado.Correcto((await LeerEstadoAsync(sesion.EmpresaId, proveedor, ambiente, ct))!);
             },
             cancelacion);
     }
+
+    /// <summary>Que existe la credencial y desde cuándo; nunca su contenido.</summary>
+    public Task<EstadoDeCredencial?> EstadoAsync(Guid empresaId, string proveedor, string ambiente, CancellationToken cancelacion) => LeerEstadoAsync(empresaId, proveedor, ambiente, cancelacion);
+
+    private async Task<EstadoDeCredencial?> LeerEstadoAsync(Guid empresaId, string proveedor, string ambiente, CancellationToken cancelacion) =>
+        Utiles.Primero(await sql.ListarAsync(
+            "SELECT id, COALESCE(actualizado_en, creado_en), version FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a",
+            l => new EstadoDeCredencial(l.GetGuid(0), proveedor, ambiente, Utiles.Fecha(l, 1), l.GetInt32(2)), cancelacion, ("@e", empresaId), ("@p", proveedor), ("@a", ambiente)));
 
     /// <summary>El contenido en claro de la credencial, o nulo si no existe, no hay llave maestra o no abre para esa empresa. Quien lo recibe lo limpia.</summary>
     public async Task<byte[]?> LeerAsync(Guid empresaId, string proveedor, string ambiente, CancellationToken cancelacion)

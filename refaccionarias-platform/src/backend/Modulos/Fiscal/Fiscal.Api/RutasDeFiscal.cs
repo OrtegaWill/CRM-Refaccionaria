@@ -318,6 +318,19 @@ internal static class RutasDeFiscal
             return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.GuardarSucursalAsync(c.SesionRequerida, p, ct));
         }).ConPermiso(Emisor).Idempotente().WithMetadata(limite);
 
+        // Credencial del proveedor (SPEC-FIS-002 §5.2): solo escritura; probar no timbra, no guarda y no lleva clave de idempotencia (repetirla debe probar de nuevo).
+        grupo.MapPut("/emisor/proveedor", async (HttpContext http, IContextoOperacion c, Plataforma.Fiscal.Aplicacion.Proveedores.AdministrarProveedor caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<Plataforma.Fiscal.Aplicacion.Proveedores.PeticionDeProveedor>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.GuardarAsync(c.SesionRequerida, p, ct));
+        }).ConPermiso(Emisor).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/emisor/proveedor/probar", async (HttpContext http, IContextoOperacion c, Plataforma.Fiscal.Aplicacion.Proveedores.AdministrarProveedor caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<Plataforma.Fiscal.Aplicacion.Proveedores.PeticionDePrueba>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ProbarAsync(c.SesionRequerida, p, ct));
+        }).ConPermiso(Emisor).WithMetadata(limite);
+
         grupo.MapGet("/emisor/certificados", async (HttpContext http, IContextoOperacion c, AdministrarCertificados caso, CancellationToken ct) =>
             RespuestasApi.Json(new { datos = await caso.ListarAsync(c.SesionRequerida.EmpresaId, ct) })).ConPermiso(Emisor);
 
