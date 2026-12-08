@@ -20,6 +20,7 @@ public static class ConteosDelHistorial
         ("com_compra", "SELECT COUNT(*) FROM com_compra"),
         ("com_compra.parcial", "SELECT COUNT(*) FROM com_compra WHERE estado = 'parcial'"),
         ("com_recepcion", "SELECT COUNT(*) FROM com_recepcion"),
+        ("com_compra.con_recepcion_parcial", "SELECT COUNT(*) FROM (SELECT compra_id FROM com_recepcion GROUP BY compra_id HAVING COUNT(*) > 1) r"),
         ("com_documento_proveedor", "SELECT COUNT(*) FROM com_documento_proveedor"),
         ("fin_pago_proveedor", "SELECT COUNT(*) FROM fin_pago_proveedor"),
         ("fin_abono", "SELECT COUNT(*) FROM fin_abono"),

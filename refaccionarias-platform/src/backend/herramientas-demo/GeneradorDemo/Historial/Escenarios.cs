@@ -112,16 +112,22 @@ public static class Escenarios
     private static async Task<ResultadoDeEscenario> VentaRechazadaAsync(Jornada j, TurnoDelDia turno, string paso, string escenario, Guid concepto, int esperado, string nota)
     {
         var documento = j.Id(paso);
+        var lineas = new[] { new { lineaId = j.Id(paso + ".l0"), conceptoId = concepto, cantidad = 1m } };
+
+        // El total vigente primero: así el rechazo es por la regla del escenario y no por un total desactualizado.
+        var calculo = await j.C.Api.EnviarAsync(HttpMethod.Post, paso + ".calcular", "/ven/precios/calcular", new { lineas, incluirExistencia = false },
+            await Personal.SesionAsync(j.C, turno.Persona, paso), exigirExito: false);
+        var total = Historia.Numero(calculo.Cuerpo, "totales", "total") is var t && t > 0 ? t : 100m;
         var r = await j.C.Api.EnviarAsync(HttpMethod.Post, paso, "/pos/ventas", new
         {
             documentoId = documento,
-            lineas = new[] { new { lineaId = j.Id(paso + ".l0"), conceptoId = concepto, cantidad = 1m } },
-            totalEsperado = 100m,
-            pagos = new[] { new { pagoId = j.Id(paso + ".p1"), formaPagoId = "efectivo", importe = 100m } },
+            lineas,
+            totalEsperado = total,
+            pagos = new[] { new { pagoId = j.Id(paso + ".p1"), formaPagoId = "efectivo", importe = Math.Ceiling(total / 10m) * 10m } },
         }, await Personal.SesionAsync(j.C, turno.Persona, paso), j.C.Api.ClaveDe(paso), exigirExito: false);
         var documentos = await ContarAsync(j.C, "SELECT COUNT(*) FROM ven_documento WHERE id = UUID_TO_BIN(@d)", documento);
         var resultado = Resultado(escenario, "POST /pos/ventas", esperado, null, r, nota);
-        return resultado with { Cumple = resultado.Cumple && documentos == 0 };
+        return resultado with { Cumple = resultado.Cumple && documentos == 0 && r.CodigoDeError != "ven.calculo.desactualizado" };
     }
 
     private static ResultadoDeEscenario Resultado(string escenario, string ruta, int estado, string? codigo, Respuesta r, string nota) =>

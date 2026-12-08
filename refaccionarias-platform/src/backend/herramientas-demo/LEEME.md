@@ -12,13 +12,14 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - Secretos: `Secretos` registra contraseñas, tokens y códigos; `RegistroDeGeneracion` se niega a escribir una línea que los contenga.
 
 ## D2 (IT-444): historial, validar, volcar
-- `generar` sin `--solo-maestros`: maestros y luego `Historial/Historia.cs` del día `fin − días + 1` al `fin`; por día y caja: sesión del cajero (se renueva cada 5 min: el acceso vence a los 15 min del reloj), turno 09:00, 12 ventas por `POST /pos/ventas` (efectivo o tarjeta + efectivo), corte 19:00 con lo esperado. Escribe `historial.json` (desde, hasta, días, semilla).
-- Contraseñas de cajeros: el administrador las restablece en el día 0 (`/core/usuarios/{id}/restablecer-contrasena`) y el cajero la cambia por una aleatoria en memoria.
-- **Reanudación:** repetir `generar` sobre la misma base repite pasos con los mismos identificadores (UUIDv7 deterministas, `Historia.IdDeterminista`) y claves; el corte de un turno ya cerrado se salta.
+- `generar` sin `--solo-maestros`: maestros y luego `Historial/` del día `fin − días + 1` al `fin` (`historial.json`: desde, hasta, días, semilla). Por día: turnos 09:00 (caja 2 la opera el gerente un día de cada cinco), 12 ventas (contado, tarjeta + efectivo, una a crédito), a media mañana almacén y compras, a media tarde arqueo, devolución o cancelación con autorización, abonos y retiro, CRM, a las 18:45 facturas y pagos de proveedor (administrador), corte a las 19:00 (faltante autorizado cada 15 días).
+- Personal (`Historial/Personal.cs`): en el día 0 el administrador restablece las contraseñas de cajeros, gerente, almacenista, comprador, vendedor y administrativo, y cada quien la cambia por una aleatoria en memoria. El administrador usa la suya de la corrida (`ContextoDeGeneracion.PrimeraContrasenaAleatoria`). Las sesiones se renuevan cada 5 minutos del reloj (el acceso vence a los 15).
+- Autorizaciones (428): `Personal.ConAutorizacionAsync`. Otra persona aprueba en `/core/autorizaciones/{id}/aprobar` y se repite con la misma clave (un 428 no queda guardado).
+- Escenarios de §5: `Historial/Escenarios.cs`, el último día. Se registran en `rechazos-esperados.json` y se describen en `docs/Demo-BD/escenarios.md`.
+- **Reanudación por día:** un día con sus dos turnos cortados se recorre sin escrituras; solo se aplica su plan al estado (existencias, compras, deudas). El primer día incompleto se repite con las mismas claves. Si un día quedó a medias después de una autorización, la clave guarda el cuerpo con `autorizacionIds`: hay que usar una base nueva.
 - `validar --base --salida`: reglas RC-01 a RC-11 (`Validacion/ReglasDeConsistencia.cs`, puras) + las `IVerificacionDeDatos` del servidor en proceso (= `verificar-datos`) → `validacion.json`/`.md`; código 5 con violaciones.
 - `volcar --base --salida`: valida, `mysqldump` (§6.3, contraseña en archivo de opciones 0600 temporal) a `demo.sql.gz` y `manifiesto-demo.json` (§6.2; `huellaMigraciones` = `huella.sh`).
 - m9: `Plataforma:Fiscal:CfdiExpress:Activo=false` y tareas fiscales apagadas también con `UseSetting` (el servidor lee configuración antes de `Build()`). m10: MySQL local o el declarado en `PLATAFORMA_DEMO_MYSQL_SERVIDOR` (`servidor:puerto`).
-- Pendiente (ver ficha): escenarios §5, compras, devoluciones, cancelaciones, ajustes, traspasos, conteo, retiros, arqueo, diferencias, crédito/abonos, CRM.
 
 ## Excepciones a R1 (aprobadas por el coordinador)
 - Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`) en proceso.

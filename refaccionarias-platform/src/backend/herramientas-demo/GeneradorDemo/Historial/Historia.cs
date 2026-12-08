@@ -19,7 +19,7 @@ public static class Historia
 {
     public const decimal Fondo = 1000m;
     public const int VentasPorDia = 12;
-    public const decimal Abono = 300m;
+    public const decimal Abono = 800m;
     public const decimal Retiro = 500m;
     public const decimal Faltante = 20m;
     private static readonly TimeOnly Apertura = new(9, 0);

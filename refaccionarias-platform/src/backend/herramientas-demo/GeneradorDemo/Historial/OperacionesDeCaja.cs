@@ -54,7 +54,16 @@ public static class OperacionesDeCaja
         var total = Historia.Numero(calculo.Cuerpo, "totales", "total") is var t && t > 0 ? t : Historia.Numero(calculo.Cuerpo, "total");
         if (clienteACredito is not null)
         {
-            await Personal.PostAsync(j.C, turno.Persona, paso, "/pos/ventas", new { documentoId, clienteId = clienteACredito, lineas = cuerpoLineas, totalEsperado = total, aCredito = true });
+            // Sobre el disponible o con saldo vencido, FIN pide autorización (428 fin.credito.autorizar_excedente): la da el administrador.
+            await Personal.ConAutorizacionAsync(j.C, turno.Persona, e.Personal[Generador.AdminNombreAcceso], paso, "/pos/ventas", ids => new
+            {
+                documentoId,
+                clienteId = clienteACredito,
+                lineas = cuerpoLineas,
+                totalEsperado = total,
+                aCredito = true,
+                autorizacionCreditoId = ids.Count > 0 ? ids[^1] : (Guid?)null,
+            }, "Crédito DEMO autorizado por la administración");
             return;
         }
 
