@@ -81,6 +81,29 @@ public sealed class ProtectorDeSecretos(IConfiguration configuracion)
         }
     }
 
+    /// <summary>
+    /// Una llave de 32 bytes derivada de la llave maestra con HKDF-SHA256 para un <paramref name="proposito"/> (por ejemplo <c>core.idempotencia.v2</c>, IT-450 y DEC-252):
+    /// nunca es la llave que cifra los secretos ni otra derivada con otro propósito. Nulo si no hay llave maestra utilizable. Quien la usa debe limpiarla después.
+    /// </summary>
+    public byte[]? DerivarLlave(string proposito)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(proposito);
+        var llave = LeerLlave();
+        if (llave is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            return HKDF.DeriveKey(HashAlgorithmName.SHA256, llave, TamanoDeLlave, salt: [], info: Encoding.UTF8.GetBytes("plataforma|" + proposito));
+        }
+        finally
+        {
+            CryptographicOperations.ZeroMemory(llave);
+        }
+    }
+
     /// <summary>Crea el archivo de la llave maestra con 32 bytes al azar y permisos solo del servicio. Lo usa el instalador; no sobrescribe.</summary>
     public static void CrearArchivoDeLlave(string ruta)
     {

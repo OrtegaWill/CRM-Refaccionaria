@@ -26,6 +26,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0016_roles_semilla_de_la_segunda_entrega:3683dec47a06",
         "0017_avisos:331e56f70708",
         "0018_parametro_dias_de_avisos:6eab21b69af5",
+        "0019_idempotencia_version_resumen:f557f5d0743d",
     ],
     EscriturasSinIdempotencia:
     [

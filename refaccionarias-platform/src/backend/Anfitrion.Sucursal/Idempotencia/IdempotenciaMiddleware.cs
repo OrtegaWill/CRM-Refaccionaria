@@ -1,5 +1,4 @@
 using System.Security.Cryptography;
-using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Metadata;
@@ -9,6 +8,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion;
 
 namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 
@@ -29,6 +29,11 @@ namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 /// capturada vacía y el estado en memoria limpio (<see cref="ReintentoDeOperacion"/>). Una operación que ya empezó a escribir su respuesta al cliente no se repite.
 /// Agotados los intentos responde 409 <c>core.operacion.reintentable</c> sin guardar nada bajo la clave.
 /// </para>
+/// <para>
+/// El resumen del cuerpo es un HMAC con una llave derivada de la llave maestra del servidor (versión 2; IT-450 y DEC-252, <see cref="ResumenDePeticion"/>). Una fila se verifica
+/// con la versión con que se guardó: las de SHA-256 legado (versión 1) se siguen reconociendo hasta vencer. Sin llave maestra las nuevas se guardan en la versión 1; una fila
+/// de la versión 2 que no se puede verificar responde 503 <c>core.idempotencia.llave_no_disponible</c> sin ejecutar nada. La comparación es de tiempo constante.
+/// </para>
 /// </summary>
 public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 {
@@ -41,7 +46,35 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
     [GeneratedRegex("^[\\x21-\\x7E]{1,64}$")]
     private static partial Regex FormatoDeClave();
 
-    private sealed record Guardada(byte[] Resumen, int? Estado, string? TipoDeContenido, byte[]? Cuerpo);
+    private static int _avisoSinLlave;
+
+    private sealed record Guardada(byte[] Resumen, byte Version, int? Estado, string? TipoDeContenido, byte[]? Cuerpo);
+
+    /// <summary>Calcula el resumen de la petición en la versión que pida la fila guardada; la llave derivada se limpia al desecharlo.</summary>
+    private sealed class Resumidor(byte[]? llave, Guid usuarioId, string ruta, string? consulta, string? tipoDeContenido, MemoryStream cuerpo) : IDisposable
+    {
+        private ReadOnlySpan<byte> Bytes => cuerpo.GetBuffer().AsSpan(0, (int)cuerpo.Length);
+
+        public byte VersionNueva => llave is null ? ResumenDePeticion.VersionLegada : ResumenDePeticion.VersionHmac;
+
+        public byte[] Nuevo() => Para(VersionNueva)!;
+
+        /// <returns>Nulo si la versión no se conoce o pide una llave que no hay.</returns>
+        public byte[]? Para(byte version) => version switch
+        {
+            ResumenDePeticion.VersionLegada => ResumenDePeticion.Legado(consulta, tipoDeContenido, Bytes),
+            ResumenDePeticion.VersionHmac when llave is not null => ResumenDePeticion.Hmac(llave, usuarioId, ruta, consulta, tipoDeContenido, Bytes),
+            _ => null,
+        };
+
+        public void Dispose()
+        {
+            if (llave is not null)
+            {
+                CryptographicOperations.ZeroMemory(llave);
+            }
+        }
+    }
 
     public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores)
     {
@@ -112,20 +145,28 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string clave, MemoryStream memoria)
     {
         var peticion = contexto.Request;
-        var resumen = Resumir(peticion.QueryString.Value, peticion.ContentType, memoria);
         var ruta = (peticion.Method + " " + peticion.Path.Value);
         ruta = ruta.Length > 255 ? ruta[..255] : ruta;
+        var llave = contexto.RequestServices.GetService<ProtectorDeSecretos>()?.DerivarLlave(ResumenDePeticion.Proposito);
+        if (llave is null && Interlocked.Exchange(ref _avisoSinLlave, 1) == 0)
+        {
+            contexto.RequestServices.GetService<ILogger<IdempotenciaMiddleware>>()?.LogWarning(
+                "Sin llave maestra del servidor: la idempotencia guarda el resumen del cuerpo en la versión legada (SHA-256), no en HMAC (IT-450).");
+        }
+
+        using var resumidor = new Resumidor(llave, sesion.UsuarioId, ruta, peticion.QueryString.Value, peticion.ContentType, memoria);
+        var resumen = resumidor.Nuevo();
         var cancelacion = contexto.RequestAborted;
 
         for (var intento = 0; intento < 3; intento++)
         {
             if (await BuscarAsync(sql, sesion.UsuarioId, ruta, clave, reloj.Ahora, cancelacion) is { } previa)
             {
-                await ResponderGuardadaAsync(contexto, previa, resumen);
+                await ResponderGuardadaAsync(contexto, previa, resumidor.Para(previa.Version));
                 return;
             }
 
-            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, ruta, clave, resumen);
+            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, ruta, clave, resumen, resumidor.VersionNueva);
             if (terminada)
             {
                 return;
@@ -138,58 +179,9 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
             contexto, StatusCodes.Status409Conflict, "conflicto", new ErrorRegla("core.idempotencia.en_proceso", "Otra petición con la misma clave está en proceso; reintente."));
     }
 
-    /// <summary>
-    /// Resumen de la petición: consulta, salto de línea y cuerpo. En <c>multipart/form-data</c> el navegador genera otro separador (<c>boundary</c>) en cada envío,
-    /// así que cada aparición del separador del <c>Content-Type</c> cuenta como un valor fijo; el resto del cuerpo (archivo, campos y nombres) cuenta byte por byte.
-    /// Sin separador, o con uno vacío, se resume como cualquier otro cuerpo.
-    /// </summary>
-    internal static byte[] Resumir(string? consulta, string? tipoDeContenido, MemoryStream cuerpo)
-    {
-        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(Encoding.UTF8.GetBytes(consulta ?? string.Empty));
-        hash.AppendData("\n"u8);
-        var bytes = cuerpo.GetBuffer().AsSpan(0, (int)cuerpo.Length);
-        var separador = SeparadorMultipart(tipoDeContenido);
-        if (separador is null)
-        {
-            hash.AppendData(bytes);
-            return hash.GetHashAndReset();
-        }
-
-        var marca = "\0multipart-boundary\0"u8;
-        while (true)
-        {
-            var i = bytes.IndexOf(separador);
-            if (i < 0)
-            {
-                hash.AppendData(bytes);
-                break;
-            }
-
-            hash.AppendData(bytes[..i]);
-            hash.AppendData(marca);
-            bytes = bytes[(i + separador.Length)..];
-        }
-
-        return hash.GetHashAndReset();
-    }
-
-    private static byte[]? SeparadorMultipart(string? tipoDeContenido)
-    {
-        if (string.IsNullOrWhiteSpace(tipoDeContenido)
-            || !Microsoft.Net.Http.Headers.MediaTypeHeaderValue.TryParse(tipoDeContenido, out var tipo)
-            || !tipo.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase))
-        {
-            return null;
-        }
-
-        var valor = Microsoft.Net.Http.Headers.HeaderUtilities.RemoveQuotes(tipo.Boundary).ToString();
-        return valor.Length == 0 ? null : Encoding.UTF8.GetBytes(valor);
-    }
-
     /// <returns>Falso si la clave la ganó otra petición y hay que leer su respuesta.</returns>
     private async Task<bool> EjecutarAsync(
-        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string ruta, string clave, byte[] resumen)
+        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string ruta, string clave, byte[] resumen, byte version)
     {
         var cancelacion = contexto.RequestAborted;
         var original = contexto.Response.Body;
@@ -236,8 +228,9 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                             try
                             {
                                 _ = await sql.EjecutarAsync(
-                                    "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @ahora, @vence)",
-                                    ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@ahora", ahora), ("@vence", ahora + Vigencia));
+                                    "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, version_resumen, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @v, @ahora, @vence)",
+                                    ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@v", version), ("@ahora", ahora),
+                                    ("@vence", ahora + Vigencia));
                             }
                             catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                             {
@@ -283,8 +276,8 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                                 "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
                                 ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
                             _ = await sql.EjecutarAsync(
-                                "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, estado_http, tipo_contenido, respuesta, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @e, @t, @b, @ahora, @vence)",
-                                ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@e", e), ("@t", tipo), ("@b", cuerpo),
+                                "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, version_resumen, estado_http, tipo_contenido, respuesta, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @v, @e, @t, @b, @ahora, @vence)",
+                                ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@v", version), ("@e", e), ("@t", tipo), ("@b", cuerpo),
                                 ("@ahora", ahora), ("@vence", ahora + Vigencia));
                         }
                         catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
@@ -349,16 +342,25 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
     private static async Task<Guardada?> BuscarAsync(ComandosSql sql, Guid usuarioId, string ruta, string clave, DateTimeOffset ahora, CancellationToken cancelacion)
     {
         var filas = await sql.ListarAsync(
-            "SELECT resumen_cuerpo, estado_http, tipo_contenido, respuesta FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en > @ahora",
-            l => new Guardada((byte[])l[0], l.IsDBNull(1) ? null : l.GetInt32(1), ComandosSql.TextoONulo(l, 2), l.IsDBNull(3) ? null : (byte[])l[3]),
+            "SELECT resumen_cuerpo, version_resumen, estado_http, tipo_contenido, respuesta FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en > @ahora",
+            l => new Guardada((byte[])l[0], l.GetByte(1), l.IsDBNull(2) ? null : l.GetInt32(2), ComandosSql.TextoONulo(l, 3), l.IsDBNull(4) ? null : (byte[])l[4]),
             cancelacion,
             ("@u", usuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
         return filas.Count > 0 && filas[0].Estado is not null ? filas[0] : null;
     }
 
-    private static async Task ResponderGuardadaAsync(HttpContext contexto, Guardada previa, byte[] resumen)
+    /// <summary>Responde con la fila guardada. <c>resumen</c> es el de esta petición en la versión de la fila; nulo si no se puede calcular (versión desconocida o sin llave).</summary>
+    private static async Task ResponderGuardadaAsync(HttpContext contexto, Guardada previa, byte[]? resumen)
     {
-        if (!previa.Resumen.AsSpan().SequenceEqual(resumen))
+        if (resumen is null)
+        {
+            await RespuestaDeError.EscribirAsync(
+                contexto, StatusCodes.Status503ServiceUnavailable, "servicio-no-disponible",
+                new ErrorRegla("core.idempotencia.llave_no_disponible", "No se puede verificar la clave de idempotencia sin la llave del servidor; reintente cuando esté disponible (IT-450)."));
+            return;
+        }
+
+        if (!ResumenDePeticion.Coinciden(previa.Resumen, resumen))
         {
             await RespuestaDeError.EscribirAsync(
                 contexto, StatusCodes.Status422UnprocessableEntity, "regla-negocio",
