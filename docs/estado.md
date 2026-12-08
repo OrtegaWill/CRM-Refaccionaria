@@ -7,6 +7,15 @@ Lo mantiene el coordinador. `EXP/` es `refaccionarias-platform/docs/`.
 > y las de IT-416 en adelante, en su ficha (en su rama). Reserva vigente = anotada aquí o en la ficha **y** con la rama sin
 > integrar (`docs/README.md` §4). Estado actual: última entrada de `docs/CHECKPOINT.md`; por módulo: `docs/estado-por-modulo.md`.
 
+## Foto del 8 de diciembre de 2026 (coordinador)
+
+Las reservas de IT-416 en adelante viven en su ficha (`docs/iteraciones/IT-nnn.md`); aquí solo el estado. Detalle y siguiente paso: última entrada de `docs/CHECKPOINT.md`.
+
+- **Fusionadas (PR 263 a 289):** CRM CR1 a CR4 y CR4b (IT-417, IT-437, IT-441), TER por llave (IT-440), SYN-04 (IT-430), fiscal FX6b (IT-433), instalador de demostración fase A (IT-445), generador de la demo D1 (IT-443), tope de `contadores` a 40 min (IT-447), demo D0 (IT-442).
+- **En CI:** PR 290 (D2 historial, IT-444), PR 291 (fase B preparador, IT-445b), PR 292 (la CI corre `herramientas-demo`, IT-449).
+- **En cola:** D4 validación integral (IT-446, tras 290 y 291). Sin lanzar: SYN-05 (espera V1A-K1), V1-d, V2 y T1 (especificación en borrador).
+- **Autorización de equipos:** en pausa por orden de Ortega; análisis en `docs/propuestas/analisis-autorizacion-dispositivos-v2-2026-12-08.md`.
+
 Prototipo de interfaz del POS y Design System (`Prototipo/`) aprobados como línea de diseño de toda la plataforma (DEC-065). Design System normativo en el expediente: `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md` (SC-003).
 
 ## Dónde estamos
