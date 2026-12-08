@@ -1184,3 +1184,9 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-08 ~10:15 — Prueba de la demo fuera de pendientes (Ortega)
 - Ortega pidió quitar de sus tareas pendientes la prueba de la demo en Windows. Ya no se lista como pendiente suyo ni se le recuerda en los controles.
 - Los paquetes siguen en `/root/demo-paquete-2/` y el guion en `docs/Demo-BD/guion-prueba-10-pasos.md`, por si decide probarla. El coordinador no instala ni prueba la demo.
+
+## 2026-12-08 ~11:45 — Datos fiscales de los 389 productos confirmados (DEC-253)
+- El contador confirma (vía Ortega): clave `25172000`, unidad `H87`, IVA 16 % sin frontera ni tasa 0 % para los 389 productos del catálogo inicial. Validado con `AsignacionFiscal`: 0 huecos, 0 inválidas, 0 duplicados. CSV listo fuera del repo (`/root/catalogos-sat-salida/catalogo-con-datos-fiscales-normalizado.csv`); quita el pendiente «claves SAT y tasas de 389 productos» de Ortega.
+- Catálogos del SAT: ZIP real convertido (17 catálogos, 151,001 filas); carga probada en una base de prueba (repetir = sin cambios). IT-454 (PR 295) los precarga en todo instalador; en CI.
+- En curso: IT-452 (V1D-IN1), IT-453 (CQ1, ciclo 2), PR 295.
+- Pendientes de Ortega: revisión legal del aviso de privacidad; importar el CSV fiscal al catálogo de su instalación cuando quiera; autorización de equipos (en pausa); reescritura de historial C-01 (solo con su orden).
