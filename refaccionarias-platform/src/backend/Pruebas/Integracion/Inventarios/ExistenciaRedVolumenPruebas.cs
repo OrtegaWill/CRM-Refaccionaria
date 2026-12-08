@@ -1,11 +1,11 @@
 using System.Diagnostics;
 using System.Net;
+using MySqlConnector;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
-using Plataforma.Inventarios.Contratos;
-using MySqlConnector;
 using Xunit;
 using Xunit.Abstractions;
 
