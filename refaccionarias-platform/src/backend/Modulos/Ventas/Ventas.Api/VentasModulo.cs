@@ -33,6 +33,7 @@ public sealed class VentasModulo : IModulo
         servicios.AgregarIntegracionOpcional<IReservas>("inv");
         servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
+        servicios.AgregarIntegracionOpcional<IExistenciaEnRed>("inv");
         servicios.AgregarIntegracionOpcional<ICredito>("fin");
         servicios.AgregarIntegracionOpcional<ISaldosFavor>("fin");
 
@@ -45,6 +46,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<ICalculoPorOrigen>(p => p.GetRequiredService<CalcularPrecios>());
         servicios.AddScoped<ConsultarDocumentos>();
         servicios.AddScoped<IConsultaDeDocumentos>(p => p.GetRequiredService<ConsultarDocumentos>());
+        servicios.AddScoped<ExistenciaEnRedDeFaltantes>();
         servicios.AddScoped<ConfirmarVenta>();
         servicios.AddScoped<IConfirmacionVentas>(p => p.GetRequiredService<ConfirmarVenta>());
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
