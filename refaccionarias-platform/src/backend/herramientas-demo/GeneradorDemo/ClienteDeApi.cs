@@ -101,14 +101,7 @@ public sealed class ClienteDeApi(HttpClient http, RelojDeGeneracion reloj, Regis
         JsonElement? cuerpoJson = null;
         if (texto.Length > 0 && texto[0] is '{' or '[')
         {
-            try
-            {
-                cuerpoJson = JsonDocument.Parse(texto).RootElement.Clone();
-            }
-            catch (JsonException)
-            {
-                cuerpoJson = null;
-            }
+            cuerpoJson = Analizar(texto);
         }
 
         var resultado = new Respuesta(respuesta.StatusCode, cuerpoJson, texto);
@@ -119,6 +112,20 @@ public sealed class ClienteDeApi(HttpClient http, RelojDeGeneracion reloj, Regis
         }
 
         return resultado;
+    }
+
+    /// <summary>Lee el JSON y devuelve una copia independiente del documento (que se libera); nulo si no es JSON válido.</summary>
+    private static JsonElement? Analizar(string texto)
+    {
+        try
+        {
+            using var documento = JsonDocument.Parse(texto);
+            return documento.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     /// <summary>Envío multiparte con un archivo (paquetes de AUT).</summary>
@@ -140,7 +147,7 @@ public sealed class ClienteDeApi(HttpClient http, RelojDeGeneracion reloj, Regis
         using var respuesta = await http.SendAsync(peticion);
         var texto = await respuesta.Content.ReadAsStringAsync();
         cronometro.Stop();
-        JsonElement? cuerpo = texto.Length > 0 && texto[0] == '{' ? JsonDocument.Parse(texto).RootElement.Clone() : null;
+        var cuerpo = texto.Length > 0 && texto[0] == '{' ? Analizar(texto) : null;
         var resultado = new Respuesta(respuesta.StatusCode, cuerpo, texto);
         registro.Escribir(paso, "POST " + Base + ruta, ((int)resultado.Estado).ToString(System.Globalization.CultureInfo.InvariantCulture), cronometro.ElapsedMilliseconds, resultado.Correcta ? null : resultado.CodigoDeError);
         return resultado.Correcta ? resultado : throw new FallaDeRutaException(paso, "POST " + Base + ruta, resultado.Estado, resultado.CodigoDeError);

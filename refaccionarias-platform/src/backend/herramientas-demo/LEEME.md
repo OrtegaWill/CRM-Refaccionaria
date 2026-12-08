@@ -5,7 +5,7 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 ## Generador (`GeneradorDemo`)
 - `generar --base demo_<n> --semilla <n> --dias 75 --fin AAAA-MM-DD --volumen propuesta|<json> --salida <carpeta> [--solo-maestros] [--migraciones <ruta>]`.
   La cadena de MySQL (administrador) solo por `PLATAFORMA_DEMO_MYSQL`. Salida: `generacion.log` (JSON por línea, sin cuerpos), `conteos.json` (de la base), `rechazos-esperados.json`.
-- Códigos: 0 correcto; 2 uso; 3 base sin `demo_`, o con datos que no son DEMO (nada se crea); 4 falla de una ruta (el registro dice paso y código); 5 reservado para D2.
+- Códigos: 0 correcto; 2 uso; 3 base sin `demo_`, con datos que no son DEMO, o con variables de entorno `Plataforma__*` (nada se crea); 4 falla de una ruta (el registro dice paso y código) o excepción inesperada (solo su tipo, sin traza); 5 reservado para D2.
 - Levanta el servidor real en proceso (`WebApplicationFactory<Program>`, Release, entorno `Demo`). Único reemplazo: `IReloj` (`RelojDeGeneracion`, día 0 a las 08:00 local, solo avanza). Tareas periódicas apagadas por su configuración.
 - Pasos: primera configuración y `codigo-primera-pc` (servicios de los comandos), `POST /syn/activacion` con ECDSA P-256 en memoria, sesión con desafío firmado, contraseña aleatoria en memoria; usuarios con roles copiados; motivos; parámetros; CAT, TER, FIN, INV (apertura simulada y aplicada), POS (cajas), CRM (etapas), AUT (paquete ZIP ficticio).
 - Idempotencia: `Idempotency-Key` determinista `demo-<semilla>-<paso>`; en rutas no idempotentes (usuarios, roles, PCs, parámetros) se consulta antes.

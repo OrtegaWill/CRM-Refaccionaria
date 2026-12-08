@@ -41,7 +41,7 @@ public static class MaestrosDeTerceros
                     identificadorFiscal = $"DEMO{i + 1:D3}FICT",
                     clasificacionId = clasif[grupo],
                     roles = RolCliente,
-                    telefono = $"55500{i + 1:D5}",
+                    telefono = $"0000000{i + 1:D3}",
                     confirmaDistinto = true,
                 },
                 c.Admin);
@@ -65,7 +65,7 @@ public static class MaestrosDeTerceros
                     nombre = $"DEMO Proveedor Ficticio {i + 1:D2}",
                     identificadorFiscal = $"DEMOPRV{i + 1:D2}FICT",
                     roles = RolProveedor,
-                    telefono = $"55501{i + 1:D5}",
+                    telefono = $"0000001{i + 1:D3}",
                     confirmaDistinto = true,
                 },
                 c.Admin);

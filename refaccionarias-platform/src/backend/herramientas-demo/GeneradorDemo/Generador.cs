@@ -19,7 +19,7 @@ public static class CodigosDeSalida
 /// El mandato <c>generar</c> (SPEC-DEMO-001 §6.1). D1: <c>--solo-maestros</c>. Levanta el servidor real en proceso, activa la PC del generador con
 /// el mecanismo vigente y carga configuración, catálogos y datos maestros por rutas reales, con el reloj en el día 0.
 /// </summary>
-public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores)
+public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores, IReadOnlyDictionary<string, string?>? entorno = null)
 {
     private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
 
@@ -40,6 +40,15 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
         if (!opciones.Base.StartsWith(Opciones.PrefijoDeBase, StringComparison.Ordinal) || !NombreValido(opciones.Base))
         {
             await errores.WriteLineAsync($"La base «{opciones.Base}» no empieza con «{Opciones.PrefijoDeBase}»: el generador se niega (R6).");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        // R6: una variable Plataforma__* del entorno (cadena de migrar, enlace con la central, llave, terminal de desarrollo…) se sumaría a la configuración del
+        // servidor en proceso y se saltaría la guarda del prefijo. El generador solo admite la cadena de PLATAFORMA_DEMO_MYSQL.
+        var variables = VariablesDePlataforma(entorno ?? EntornoDelProceso());
+        if (variables.Count > 0)
+        {
+            await errores.WriteLineAsync("Hay variables de entorno Plataforma__* (" + string.Join(", ", variables) + "): el generador se niega para que no cambien el servidor en proceso (R6). Quítelas y repita.");
             return CodigosDeSalida.Proteccion;
         }
 
@@ -94,7 +103,23 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
             await errores.WriteLineAsync(ex.Message);
             return CodigosDeSalida.FallaDeRuta;
         }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Solo el tipo: ni la traza ni el mensaje (podrían llevar cadenas de conexión o secretos).
+            await errores.WriteLineAsync($"Falla inesperada ({ex.GetType().Name}); consulte generacion.log.");
+            return CodigosDeSalida.FallaDeRuta;
+        }
     }
+
+    /// <summary>Los nombres (nunca los valores) de las variables de entorno que configuran la plataforma.</summary>
+    public static List<string> VariablesDePlataforma(IReadOnlyDictionary<string, string?> entorno)
+    {
+        ArgumentNullException.ThrowIfNull(entorno);
+        return [.. entorno.Keys.Where(k => k.StartsWith("Plataforma__", StringComparison.OrdinalIgnoreCase) || k.StartsWith("Plataforma:", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)];
+    }
+
+    private static Dictionary<string, string?> EntornoDelProceso() =>
+        Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal);
 
     private static bool NombreValido(string nombre) => nombre.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
 

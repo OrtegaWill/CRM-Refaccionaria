@@ -79,6 +79,12 @@ public static class PreparacionDeSesion
 
         c.Admin = sesion;
 
+        // Las PCs del generador de corridas anteriores ya no tienen llave: se revocan por la ruta real. Queda activa solo la de esta corrida.
+        foreach (var anterior in (await Ayudas.ListarTodoAsync(c, "pc.generadores", "/syn/dispositivos")).Where(f => f.Cadena("nombre") is { } n && n.StartsWith(Generador.NombreDelGenerador, StringComparison.Ordinal) && f.IdDe() != generador.Id && f.Cadena("estado") == "activa"))
+        {
+            await c.Api.PostAsync("pc.revocar." + anterior.Cadena("nombre"), $"/syn/dispositivos/{anterior.IdDe()}/revocar", new { version = anterior.Version() }, c.Admin, idempotente: false);
+        }
+
         // 4. Las PCs de la demostración (se dan de alta y se activan igual; sus llaves se descartan al terminar).
         var existentes = await NombresDeDispositivosAsync(c);
         foreach (var (nombreExistente, idExistente) in existentes)

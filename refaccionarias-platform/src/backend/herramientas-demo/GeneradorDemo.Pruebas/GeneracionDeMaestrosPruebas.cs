@@ -106,6 +106,11 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.Contains("POST /api/v1/syn/activacion", log, StringComparison.Ordinal);
         Assert.Contains("POST /api/v1/syn/desafios", log, StringComparison.Ordinal);
         Assert.Equal("Demo", AnfitrionDeGeneracion.Entorno); // sin la terminal de token fijo, que solo existe en Development y Pruebas
+
+        // En la base: toda PC activa se activó con su llave pública y toda sesión se abrió desde una PC registrada (no desde una terminal de desarrollo).
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE estado = 'activa' AND clave_publica IS NULL"));
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_sesion WHERE dispositivo_id IS NULL OR dispositivo_id NOT IN (SELECT id FROM syn_dispositivo)"));
+        Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM core_sesion") > 0);
     }
 
     [Fact(Timeout = 300_000)]
@@ -120,6 +125,13 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.Equal(g.ConteosPrimera["syn_dispositivo"] + 1, g.ConteosSegunda["syn_dispositivo"]); // la PC del generador de la nueva corrida
 
         return Task.CompletedTask;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_104_Queda_una_sola_PC_del_generador_activa()
+    {
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'activa'"));
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'revocada'"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -176,6 +188,20 @@ public sealed class ProteccionPruebas : IAsyncLifetime
         {
             await _mysql.EjecutarAsync($"DROP DATABASE IF EXISTS `{nombre}`");
         }
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_DEMO_101_Una_variable_Plataforma_del_entorno_se_niega_sin_crear_nada()
+    {
+        var nombre = await _mysql.CrearBaseAsync("entorno");
+        var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        var errores = new StringWriter();
+        var entorno = new Dictionary<string, string?> { ["Plataforma__BaseDatos__CadenaConexionMigrar"] = "Server=otro;Password=no-debe-salir-en-la-salida" };
+        var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), errores, entorno).EjecutarAsync();
+        Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+        Assert.Contains("Plataforma__BaseDatos__CadenaConexionMigrar", errores.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("no-debe-salir", errores.ToString(), StringComparison.Ordinal);
+        Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
     }
 
     [Fact(Timeout = 120_000)]
