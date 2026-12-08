@@ -236,12 +236,11 @@ public sealed class AdministrarSegmentos(IConexionOperacion operacion, ComandosS
 /// <summary>
 /// La lista de terceros de un segmento, calculada al consultar (SPEC-CRM-002 §6 punto 6; AC-CRM-07). Los terceros salen de <see cref="ICriteriosDeSegmento"/> (TER; solo de la empresa de la sesión, solo activos,
 /// nunca el «público en general»); las compras, de <see cref="IComprasDeTerceros"/> con el alcance de la empresa y la sucursal de la sesión. Sin criterio de compras ni N se pagina directo en TER;
-/// con alguno se recorre de 200 en 200 y se pagina lo que cumple (costo O(terceros del segmento), medido en CP-CRM-407). N (<c>diasSinCompra</c>) lo elige quien consulta y no tiene valor por omisión.
+/// con alguno se recorre por llave de 200 en 200 (sin desplazamiento: costo lineal, IT-441), se ordena por nombre e id y se pagina lo que cumple; pasado el tope, 422 <c>crm.segmento.demasiado_grande</c>. N (<c>diasSinCompra</c>) lo elige quien consulta y no tiene valor por omisión.
 /// </summary>
 public sealed class ConsultarTercerosDeSegmento(
-    ComandosSql sql, IPermisos permisos, ApoyoDeSeguimiento apoyo, ICriteriosDeSegmento terceros, IEnumerable<IComprasDeTerceros> compras, IModulosHabilitados habilitados)
+    ComandosSql sql, IPermisos permisos, ApoyoDeSeguimiento apoyo, ICriteriosDeSegmento terceros, IEnumerable<IComprasDeTerceros> compras, IModulosHabilitados habilitados, LimitesDeRecorrido limites)
 {
-    private const int Lote = 200;
 
     public async Task<Resultado<PaginaDeDatos<TerceroDeSegmentoDto>>> EjecutarAsync(SesionActual sesion, Guid id, int? diasSinCompra, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
@@ -310,20 +309,13 @@ public sealed class ConsultarTercerosDeSegmento(
         SesionActual sesion, IComprasDeTerceros fuente, CriteriosDeTer deTer, ComprasEnPeriodo? periodo, DateOnly? limiteSinCompra, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         var alcance = new AlcanceDeCompras(sesion.EmpresaId, sesion.SucursalId);
-        var elementos = new List<TerceroDeSegmentoDto>();
-        var total = 0;
-        for (var saltar = 0; ; saltar += Lote)
+        var cumplen = await RecorridoDeTerceros.RecorrerAsync<TerceroDeSegmentoDto>(terceros, sesion.EmpresaId, deTer, limites, async lote =>
         {
-            var lote = await terceros.ListarAsync(sesion.EmpresaId, deTer, saltar, Lote, cancelacion);
-            if (!lote.EsCorrecto)
-            {
-                return Resultado.Fallo<PaginaDeDatos<TerceroDeSegmentoDto>>(lote.Error!);
-            }
-
-            var ids = lote.Valor.Elementos.Select(t => t.TerceroId).ToList();
+            var ids = lote.Select(t => t.TerceroId).ToList();
             var ultimas = limiteSinCompra is null ? null : await fuente.UltimasComprasAsync(alcance, ids, cancelacion);
             var enPeriodo = periodo is null ? null : await fuente.ComprasEnPeriodoAsync(alcance, ids, periodo.Desde, periodo.Hasta, cancelacion);
-            foreach (var t in lote.Valor.Elementos)
+            var aceptados = new List<(TerceroDeSegmento, TerceroDeSegmentoDto)>();
+            foreach (var t in lote)
             {
                 CompraDeTercero? ultima = null;
                 if (ultimas is not null && ultimas.TryGetValue(t.TerceroId, out var u))
@@ -340,20 +332,13 @@ public sealed class ConsultarTercerosDeSegmento(
                     continue;
                 }
 
-                if (total >= pagina.Saltar && elementos.Count < pagina.Tamano)
-                {
-                    elementos.Add(new TerceroDeSegmentoDto(t.TerceroId, t.Nombre, ultima is null ? null : new UltimaCompraDto(ultima.Folio, ultima.Fecha, ultima.Total, ultima.Moneda)));
-                }
-
-                total++;
+                aceptados.Add((t, new TerceroDeSegmentoDto(t.TerceroId, t.Nombre, ultima is null ? null : new UltimaCompraDto(ultima.Folio, ultima.Fecha, ultima.Total, ultima.Moneda))));
             }
 
-            if (lote.Valor.Elementos.Count == 0 || saltar + Lote >= lote.Valor.Total)
-            {
-                break;
-            }
-        }
-
-        return Resultado.Correcto(new PaginaDeDatos<TerceroDeSegmentoDto>(elementos, pagina.Pagina, pagina.Tamano, total));
+            return aceptados;
+        }, cancelacion);
+        return cumplen.EsCorrecto
+            ? Resultado.Correcto(new PaginaDeDatos<TerceroDeSegmentoDto>([.. cumplen.Valor.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, cumplen.Valor.Count))
+            : Resultado.Fallo<PaginaDeDatos<TerceroDeSegmentoDto>>(cumplen.Error!);
     }
 }
