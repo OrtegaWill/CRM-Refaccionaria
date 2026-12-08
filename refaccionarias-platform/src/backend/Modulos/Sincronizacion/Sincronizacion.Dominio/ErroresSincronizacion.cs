@@ -40,6 +40,16 @@ public static class ErroresSincronizacion
     public const string CodigoLoteNoValido = "syn.lote.no_valido";
     public const string CodigoDemasiadasLlamadasDelEnlace = "syn.enlace.demasiadas_llamadas";
     public const string CodigoVersionNoSoportada = "syn.version.no_soportada";
+    public const string CodigoLineaBaseYaHayEnvio = "syn.linea_base.ya_hay_envio";
+    public const string CodigoLineaBaseSinExportadores = "syn.linea_base.sin_exportadores";
+    public const string CodigoLineaBaseNoAplica = "syn.linea_base.no_aplica";
+    public const string CodigoLineaBaseNoExiste = "syn.linea_base.no_existe";
+    public const string CodigoLineaBaseResumenDistinto = "syn.linea_base.resumen_distinto";
+    public const string CodigoLineaBaseParteDistinta = "syn.linea_base.parte_distinta";
+    public const string CodigoLineaBaseIncompleta = "syn.linea_base.incompleta";
+    public const string CodigoLineaBaseNoCuadra = "syn.linea_base.no_cuadra";
+    public const string CodigoLineaBaseCerrada = "syn.linea_base.cerrada";
+    public const string CodigoLineaBaseOcupada = "syn.linea_base.ocupada";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -152,4 +162,34 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla RevisionOcupada() =>
         new(CodigoRevisionOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
+
+    public static ErrorRegla LineaBaseYaHayEnvio() =>
+        new(CodigoLineaBaseYaHayEnvio, "La sucursal ya envió eventos al central: su historia no puede subir como línea base (SPEC-SYN-002 §8.6, ADR-017).");
+
+    public static ErrorRegla LineaBaseSinExportadores() =>
+        new(CodigoLineaBaseSinExportadores, "Ningún módulo exporta línea base; no se tomó nada (SPEC-SYN-002 §7.2, §8.6 paso 4).");
+
+    public static ErrorRegla LineaBaseNoAplica() =>
+        new(CodigoLineaBaseNoAplica, "La línea base solo se toma con un enlace vigente, enlazado y en modo 'adoptar' (SPEC-SYN-002 §8.6).");
+
+    public static ErrorRegla LineaBaseNoExiste() =>
+        new(CodigoLineaBaseNoExiste, "La línea base no existe o es de otra sucursal (SPEC-SYN-002 §7.1).");
+
+    public static ErrorRegla LineaBaseResumenDistinto() =>
+        new(CodigoLineaBaseResumenDistinto, "El resumen de la parte no coincide con su contenido; no se guardó (SPEC-SYN-002 §8.6 paso 4).");
+
+    public static ErrorRegla LineaBaseParteDistinta() =>
+        new(CodigoLineaBaseParteDistinta, "La parte ya se recibió con otro resumen; abra una línea base nueva (SPEC-SYN-002 §8.6 paso 4).");
+
+    public static ErrorRegla LineaBaseIncompleta() =>
+        new(CodigoLineaBaseIncompleta, "Faltan partes por recibir; suba las que faltan y cierre otra vez (SPEC-SYN-002 §8.6 paso 4).");
+
+    public static ErrorRegla LineaBaseNoCuadra() =>
+        new(CodigoLineaBaseNoCuadra, "Los totales del central no coinciden con los de la sucursal; la línea base no se aceptó y se puede repetir (SPEC-SYN-002 §8.6 paso 5).");
+
+    public static ErrorRegla LineaBaseCerrada() =>
+        new(CodigoLineaBaseCerrada, "La línea base ya no está abierta (SPEC-SYN-002 §8.6).");
+
+    public static ErrorRegla LineaBaseOcupada() =>
+        new(CodigoLineaBaseOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
 }

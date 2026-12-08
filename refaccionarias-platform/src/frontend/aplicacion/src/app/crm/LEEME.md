@@ -21,3 +21,10 @@ Código: `aplicacion/src/app/crm/` y `bibliotecas/nucleo/crm/` (`@nucleo/crm`). 
 - **Reglas**: un 409 de versión no se reenvía: se relee y se avisa. Cerrada es definitiva (sin acciones). Ganar no crea venta ni cotización. Montos con su moneda, sin sumar entre monedas.
 - **Pendiente de dato (no se inventa)**: lista de orígenes y escala de calificación (texto libre; largos 80 y 40), plazo de conservación de prospectos, etapas y motivos de pérdida (sin motivos configurados la pantalla lo dice y no deja perder).
 - **Fuera de PC1**: alta y corrección de oportunidades, embudo y etapas (PC2), segmentos (PC3), ganar con documento relacionado.
+
+## Embudo, etapas e indicadores ampliados (IT-439, PC2; SPEC-CRM-002, US-CRM-011 y 013)
+
+- **Pantallas** (subsecciones de Seguimiento): `embudo.ts` («Embudo»: con `crm.oportunidad.administrar` o `consultar_todas`; `registrar` solo no basta, el servidor da 403), `etapas.ts` + `etapa-ficha.ts` («Etapas»: solo `crm.etapa.administrar`, con guardia en la ruta) e `indicadores.ts` ampliado.
+- **Servicio**: `obtenerEmbudo`, `listarTodasLasEtapas` (activas y no; hasta 100), `crearEtapa`, `cambiarEtapa`, y `obtenerIndicadores(desde, hasta, sinCompra?)`.
+- **Reglas**: el embudo muestra una línea por etapa y moneda; **nunca** se suman ni se convierten monedas (no hay total general). El ponderado es estimación y lleva el `rotuloDelPonderado` del servidor, sin texto propio; importes exactos hasta 4 decimales (redondeo: pendiente de dato). Etapas: PUT con `version` y solo lo cambiado; 409 relee y no reenvía; 422 `crm.etapa.en_uso` visible; el tipo no se cambia. «Clientes sin compra»: N lo escribe la persona (entero de 1 a 6 cifras, sin coma); vacío = no se manda `diasSinCompra`; sin módulo de compras el servidor devuelve `null` y la pantalla lo dice.
+- **Pendiente de dato**: nombres, órdenes y probabilidades de etapas (nada sembrado), redondeo del ponderado. «Etapas» no es visible para quien solo tenga `crm.etapa.administrar` si la sección «Seguimiento» exige otro permiso (`cascaron/secciones.ts`, fuera de la reserva).

@@ -1,8 +1,7 @@
 # Encargo: instalación de pruebas y demostración con datos DEMO (versión 2, lista para ejecutar)
 
 Sustituye en la práctica a `generacion base de datos de pruebas.md` (se conserva como borrador original de Ortega).
-Estado: **LISTO, EN ESPERA.** No se ejecuta hasta que Ortega lo ordene; antes va el cambio de la autorización de
-equipos (§2, dependencia D-AUT). Decisiones: DEC-251.
+Estado: **EN EJECUCIÓN desde 2026-12-08** por orden de Ortega («solo procede con el demo_bd»). Decisiones: DEC-251.
 
 ## 1. Qué se entrega
 Un paquete descargable «INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN» de una sucursal, con la última versión funcional del
@@ -16,9 +15,9 @@ operación de una refaccionaria sin capturar nada a mano. Es **independiente** d
 3. **El paquete va fuera del repositorio** (repo público, DEC-126): artefacto de release o carpeta privada. En el repo solo
    el código del generador, los guiones y la documentación sin secretos.
 4. Nada del cliente real (DEC-128): ni nombres, ni montos, ni catálogo, ni contactos.
-5. **Dependencia D-AUT:** primero se cambia la autorización de equipos (redacción de Ortega pendiente). El paso de
-   activación de la PC del generador y de la instalación se redacta **después** de ese cambio; hoy se documenta el
-   mecanismo vigente (`docs/propuestas/autorizacion-de-dispositivos-como-funciona-hoy-2026-12-08.md`).
+5. **Autorización de equipos:** Ortega suspendió su cambio y ordenó proceder con la demo. La activación de PC del generador y de la
+   instalación usa el **mecanismo vigente** (`docs/propuestas/autorizacion-de-dispositivos-como-funciona-hoy-2026-12-08.md`). Si el
+   mecanismo cambia después, se ajusta el paso de activación. No se modifica nada de la autorización en esta tarea.
 
 ## 3. Reglas que no se rompen
 - Especificación aprobada y ficha antes de programar (DEC-032); el coordinador no escribe código; reservas exclusivas.
@@ -97,6 +96,6 @@ estructuras obsoletas.
 - [ ] Reporte de validación con ejecutadas, aprobadas, fallidas, pendientes y limitaciones.
 
 ## 11. Ejecución
-Se ordena por Ortega después de D-AUT. El coordinador lanza D0 con Opus, congela contratos y reservas, y paraleliza D1 y D3.
+Ordenado por Ortega el 2026-12-08 (sin esperar el cambio de autorización). El coordinador lanza D0 con Opus, congela contratos y reservas, y paraleliza D1 y D3.
 Mientras un agente trabaja, el coordinador anticipa la siguiente ficha (MP-OIR). Las decisiones que requieran a Ortega se
 detienen de forma aislada y el resto avanza.
