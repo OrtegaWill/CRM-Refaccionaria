@@ -249,7 +249,7 @@ try {
     Afirmar ((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') 'AC-454-3: una sola versión de catálogos'
     Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_comprobante') -eq '0') -and ((Consulta 'SELECT COUNT(*) FROM fis_cola') -eq '0')) 'AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'") -eq '1') 'organización, empresa y sucursal desde parámetros'
-    Afirmar ((Consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6") -eq '19') 'primera-configuracion: las 19 series de folio, con prefijo S1 + letra + guion'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6") -eq '20') 'primera-configuracion: las 20 series de folio, con prefijo S1 + letra + guion'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'primer administrador con contraseña temporal'
     $entorno = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment
     Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'

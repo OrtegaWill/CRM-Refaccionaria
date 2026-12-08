@@ -155,7 +155,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
 | `/aut/configuraciones/{id}/partes` | `GET` | `cat.producto.consultar` |
 | `/aut/busqueda` | `GET ?q&configuracionId&tipoParteId&marcaId&listaPrecioId&amplia` | `cat.producto.consultar` |
-| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar`; el precio solo con `cat.precio.consultar` |
+| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar`; el precio solo con `cat.precio.consultar`; `existenciaEnRed` (hay o no hay en otras sucursales, con el corte; IT-458) solo con `inv.existencia.consultar`, y su `disponible` solo con `inv.existencia.consultar_red_cantidad`; nunca precio ni costo de otra sucursal; se omite si no se conoce |
 | `/aut/aplicaciones` | `GET`, `POST`; `PUT /{id}`; `POST /{id}/revisar` | `aut.compatibilidad.revisar` |
 | `/aut/referencias-cruzadas`, `/aut/vinculos`, `/aut/numeros-alternos` | `GET`, `POST`, `PUT /{id}` | `aut.compatibilidad.revisar` |
 | `/aut/versiones` | `POST` (paquete, multiparte); `GET`; `GET /{id}`; `POST /{id}/activar`, `/descartar` | `aut.catalogo.importar` |
@@ -181,6 +181,7 @@ INV y COM: rutas construidas (§10).
 | `/inv/productos-almacen` | `GET`, `PUT` (mínimos y máximos) | `inv.movimiento.registrar` |
 | `/inv/resurtido`, `/inv/sin-movimiento` | `GET` | `inv.existencia.consultar` |
 | `/inv/existencia-red` | `GET ?conceptoId&q&sucursalId` (IT-452, SPEC-INV-003 §5.3): `{ conceptoId, codigo, nombre, disponibleEnRed, sucursales: [ { sucursalId, nombre, hayExistencia, disponible?, fechaCorte, antiguedadMin, estadoDato } ] }` de las demás sucursales de la empresa; con `q`, página de ese objeto. Sin costos ni la sucursal propia; `disponible` solo con `inv.existencia.consultar_red_cantidad`; `estadoDato` `vigente` o `atrasado` (`inv.red.minutos_atraso`, sin valor: siempre `vigente`); sin `conceptoId` ni `q`, 400 | `inv.existencia.consultar` |
+| `/inv/solicitudes-red` | `GET ?direccion=enviadas\|recibidas&estado&desde&hasta` (IT-455, SPEC-INV-003 §5.1; por omisión `enviadas`; cualquiera de los tres permisos de traspaso); `POST` `{ solicitudId?, sucursalOrigenId, almacenDestinoId, motivo?, lineas: [ { conceptoId, cantidad } ] }` → 201 con folio de la serie `inv.solicitud_red`; `POST /{id}/cancelar` (el destino sobre su original) y `/rechazar` (el origen sobre su copia recibida) `{ motivo, version }`. Errores: 422 `inv.traspaso.sucursal_no_valida`, 409 `inv.traspaso.ya_registrado`, 409 `inv.traspaso.transicion_invalida`, 409 `core.version_obsoleta`, 404 `core.no_existe`. No mueve existencias | `inv.traspaso.solicitar` (crear y cancelar), `inv.traspaso.autorizar` (rechazar) |
 | `/com/productos-proveedor` | `GET`, `POST`; `GET`, `PUT /{id}` | `com.compra.registrar` |
 | `/com/compras` | `POST` (con `recepcionInmediata` opcional), `GET`; `GET /{id}`; `PUT /{id}` solo `registrada` y sin recepciones; `POST /{id}/cancelar`, `/cerrar` (compra parcial que ya no llegará; motivo, sin movimientos) | `com.compra.registrar`; escribir costos exige además `cat.costo.consultar` |
 | `/com/compras/{id}/recepciones` | `POST`, `GET` | `com.recepcion.registrar`; recibir de más, 428 `com.recepcion.autorizar` |

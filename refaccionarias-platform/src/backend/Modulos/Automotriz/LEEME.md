@@ -72,3 +72,10 @@ Ofrece: `ICompatibilidad` (parte 3), permisos y eventos de `DeclaracionAutomotri
 
 ### Dos procesadores sobre la misma carga (ciclo 2)
 Bajo el cerrojo `version`, cada lote lee `estado` y `filas_procesadas` con `FOR UPDATE`: ya aplicado, se salta; si no es el siguiente, el procesador se retira sin contar. Lo mismo en el paso a «validada», al guardar errores y en el conteo de intentos (suma en SQL). La existencia negativa de INV se muestra como 0 y cuenta como no disponible (`ExistenciaDeSucursal`).
+
+## Existencia de otras sucursales en la ficha (IT-458, V1D-AU1; SPEC-INV-003 §5.3)
+- **Código:** `ExistenciaEnRedDeFicha` (`IExistenciaEnRedDeFicha`) pide a `IExistenciaEnRed` de INV, por `IIntegracionOpcional` (módulo `inv`), el concepto de la ficha y sus alternativas en **una sola consulta**. AUT nunca lee tablas de INV; INV no conoce a AUT.
+- **Respuesta:** `existenciaEnRed { hayEnOtrasSucursales, fechaCorte (el corte más viejo), sucursales [ { sucursalId, nombre, hayExistencia, disponible?, fechaCorte, antiguedadMin, estadoDato } ] }` en la raíz de la ficha y `enRed { hayEnOtrasSucursales, fechaCorte }` en cada alternativa. Se omite (no va en `null`) si no se conoce. Nunca precio, costo ni tiempo de entrega.
+- **Reglas:** exige `inv.existencia.consultar`; `disponible` solo con `inv.existencia.consultar_red_cantidad` (AUT lo quita aunque el contrato lo entregue); la sucursal propia nunca es «red» (el contrato la excluye y AUT lo repite). Hay en otras sucursales = alguna informa más de 0. La acción de la ficha (`vender`/`cotizar`) sigue por la existencia propia: que otra sucursal tenga no promete precio ni fecha (BR-AUT-006).
+- **Degradación:** sin permiso, sin INV, INV deshabilitado o una consulta que lanza (cualquier excepción menos la cancelación) devuelven nulo y la ficha responde igual. Trampa: no se registra la excepción porque `Automotriz.Aplicacion` no referencia el paquete de logging; si se agrega, registrarla ahí.
+- **Pruebas:** `Pruebas/Integracion/Automotriz/ExistenciaEnRedPruebas.cs` (reusa las ayudas de `ExistenciaRedEscenario` de INV: S1 publica, S2 aplica y consulta).

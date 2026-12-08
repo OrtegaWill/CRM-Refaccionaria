@@ -69,6 +69,7 @@ public static class ErroresInventarios
     public const string CodigoTraspasoRecibidoMayorEnviado = "inv.traspaso.recibido_mayor_enviado";
     public const string CodigoTraspasoMotivoRequerido = "inv.traspaso.motivo_requerido";
     public const string CodigoTraspasoYaRegistrado = "inv.traspaso.ya_registrado";
+    public const string CodigoTraspasoSucursalNoValida = "inv.traspaso.sucursal_no_valida";
 
     public const string CodigoProductoAlmacenRango = "inv.producto_almacen.rango_invalido";
 
@@ -222,6 +223,10 @@ public static class ErroresInventarios
     public static ErrorRegla AjusteYaRegistrado() => new(CodigoAjusteYaRegistrado, "Ese ajuste ya se registró: consúltelo (inv.ajuste.ya_registrado).");
 
     public static ErrorRegla TraspasoYaRegistrado() => new(CodigoTraspasoYaRegistrado, "Ese traspaso ya se registró: consúltelo (inv.traspaso.ya_registrado).");
+
+    /// <summary>RP-INV-02: el otro extremo de un documento de red debe ser otra sucursal activa de la misma empresa.</summary>
+    public static ErrorRegla TraspasoSucursalNoValida(string campo) =>
+        new(CodigoTraspasoSucursalNoValida, "La otra sucursal debe ser una sucursal activa de la empresa, distinta de la propia (RP-INV-02).", [new DetalleError(campo, "No es una sucursal válida.")]);
 
     /// <summary>El identificador que mandó la terminal está tomado fuera de la sucursal de la sesión: no se dice nada de ese documento, solo que genere otro.</summary>
     public static ErrorRegla IdentificadorNoUtilizable(string campo) => DatoInvalido(campo, "Ese identificador no se puede usar: genere otro.");
