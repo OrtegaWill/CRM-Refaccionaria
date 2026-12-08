@@ -179,7 +179,6 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         var (dia, venta) = HistorialReducido.Interrupcion;
         Assert.InRange(h.VentasAlInterrumpir, (dia * 10) + venta, (dia * Historia.VentasPorDia) + venta + 1);
         Assert.Equal(2, h.TurnosAbiertosAlInterrumpir);
-        Assert.True(File.Exists(Path.Combine(h.SalidaA, Personal.ArchivoDeAutorizaciones)), "el ajuste y el crédito del día cortado dejaron sus autorizaciones");
     }
 
     [Fact(Timeout = 600_000)]

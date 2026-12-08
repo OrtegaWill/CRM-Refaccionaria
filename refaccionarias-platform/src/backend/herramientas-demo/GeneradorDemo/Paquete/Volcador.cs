@@ -32,7 +32,18 @@ public static class Volcador
         ArgumentNullException.ThrowIfNull(errores);
         var cadena = new MySqlConnectionStringBuilder(cadenaDeAdministrador) { Database = baseDemo }.ConnectionString;
         Directory.CreateDirectory(salida);
-        var informe = await Validador.ValidarAsync(cadena, migraciones, salida, cancelacion);
+        return await VolcarAsync(cadenaDeAdministrador, baseDemo, migraciones, salida, errores, () => Validador.ValidarAsync(cadena, migraciones, salida, cancelacion), cancelacion);
+    }
+
+    /// <summary>Lo mismo con la validación dada: las pruebas comprueban con ella que no se vuelca sin aprobar (m3).</summary>
+    public static async Task<int> VolcarAsync(
+        string cadenaDeAdministrador, string baseDemo, string migraciones, string salida, TextWriter errores, Func<Task<InformeDeValidacion>> validar, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(errores);
+        ArgumentNullException.ThrowIfNull(validar);
+        var cadena = new MySqlConnectionStringBuilder(cadenaDeAdministrador) { Database = baseDemo }.ConnectionString;
+        Directory.CreateDirectory(salida);
+        var informe = await validar();
         if (informe.MotivoDeRechazo is { } motivo)
         {
             await errores.WriteLineAsync(motivo + ": no se vuelca.");

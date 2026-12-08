@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Plataforma.Herramientas.GeneradorDemo.Historial;
 using Plataforma.Herramientas.GeneradorDemo.Paquete;
+using Plataforma.Herramientas.GeneradorDemo.Validacion;
 using Xunit;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
@@ -30,5 +31,28 @@ public sealed class MenoresDelCiclo1Pruebas
         Assert.Null(Volcador.OpcionesDeCliente("demo_rol", "ab\npassword=x", "127.0.0.1", 3307));
         Assert.Null(Volcador.OpcionesDeCliente("demo\"rol", "ab", "127.0.0.1", 3307));
         Assert.Null(Volcador.OpcionesDeCliente("demo_rol", "ab", "local\rhost", 3307));
+    }
+
+    [Theory]
+    [InlineData("FALLA", false)]
+    [InlineData("FALLA", true)]
+    public async Task M3_Volcar_no_vuelca_sin_verificar_datos_en_PASA(string veredicto, bool conModulo)
+    {
+        var salida = Directory.CreateTempSubdirectory("demo-m3-").FullName;
+        try
+        {
+            IReadOnlyList<ResultadoDeRegla> servidor = conModulo ? [new ResultadoDeRegla("verificar-datos.inv.saldos", "x", 3, 0, [])] : [];
+            var informe = new InformeDeValidacion(new DateOnly(2026, 9, 1), new DateOnly(2026, 9, 7), [], servidor, veredicto);
+            var errores = new StringWriter();
+            var codigo = await Volcador.VolcarAsync("Server=127.0.0.1;Port=3399;User ID=demo_rol;Password=x", "demo_m3", salida, salida, errores, () => Task.FromResult(informe), default);
+            Assert.Equal(5, codigo);
+            Assert.False(File.Exists(Path.Combine(salida, Volcador.ArchivoDeVolcado)));
+            Assert.False(File.Exists(Path.Combine(salida, Volcador.ArchivoDeManifiesto)));
+            Assert.Contains("no se vuelca", errores.ToString(), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Directory.Delete(salida, true);
+        }
     }
 }

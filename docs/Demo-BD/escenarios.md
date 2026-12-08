@@ -29,4 +29,4 @@ esperados, estado y código obtenidos, `cumple` y nota. La prueba `HistorialRedu
 - Facturas de proveedor y pagos semanales; los registra el administrador, que es el único con esos permisos en las semillas.
 - CRM: 20 prospectos, 15 oportunidades (ganadas, perdidas y abiertas), una tarea diaria y una interacción cada dos días.
 
-Reanudación a media jornada: las autorizaciones ya usadas se guardan por paso en `autorizaciones-usadas.json` (carpeta de salida), para reenviar el mismo cuerpo con la misma clave. Reanudar exige la misma carpeta de salida.
+Reanudación a media jornada: el día cortado se repite con las mismas claves; las operaciones que pidieron autorización se reenvían y el servidor las resuelve sin duplicar (CP-DEMO-204 M6).

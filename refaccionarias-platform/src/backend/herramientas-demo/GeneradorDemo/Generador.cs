@@ -245,9 +245,6 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
 
     public SortedDictionary<string, int> Conteos { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Autorizaciones usadas por paso (ver <c>Personal.ArchivoDeAutorizaciones</c>); se cargan de la carpeta de salida al primer uso.</summary>
-    public Dictionary<string, List<Guid>>? AutorizacionesUsadas { get; set; }
-
     /// <summary>Solo pruebas: ver <see cref="Generador.InterrupcionDePrueba"/>.</summary>
     public (int Dia, int Venta)? InterrupcionDePrueba { get; init; }
 
