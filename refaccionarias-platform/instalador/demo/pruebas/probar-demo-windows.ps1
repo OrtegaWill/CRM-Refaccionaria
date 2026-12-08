@@ -18,6 +18,23 @@ $CarpetaGen = 'C:\PruebaDemoGen'; $ServicioGen = 'PruebaDemoGen'
 function Pasa([string]$t) { Write-Host "PASA   $t" }
 function Falla([string]$t) { throw "FALLA  $t" }
 function Afirmar([bool]$condicion, [string]$t) { if (-not $condicion) { Falla $t } else { Pasa $t } }
+# Desinstala con el guion real y reintenta (acotado): MySQL o un antivirus pueden tardar en soltar los archivos ("in use"). Detiene solo los
+# servicios y los procesos de ESTA carpeta, por nombre y por ruta. Si al final no se pudo borrar la carpeta y el servicio ya no existe, avisa y sigue.
+function Desinstalar-Con-Reintentos([string]$Dir, [string]$Carpeta, [string]$Servicio, [bool]$Obligatorio) {
+    $ultimo = $null
+    for ($i = 1; $i -le 6; $i++) {
+        try { & (Join-Path $Dir 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null; return }
+        catch {
+            $ultimo = "$_"
+            foreach ($n in @($Servicio, "$Servicio-mysql")) { Stop-Service -Name $n -Force -ErrorAction SilentlyContinue }
+            Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Seconds 10
+        }
+    }
+    $sigue = Get-Service -Name $Servicio, "$Servicio-mysql" -ErrorAction SilentlyContinue
+    if ($Obligatorio -and $sigue) { Falla "no se pudo desinstalar $Carpeta ($ultimo)" }
+    Write-Warning "No se pudo borrar $Carpeta tras los reintentos (no afecta a la prueba): $ultimo"
+}
 
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Paquete).Path, (Join-Path $T 'base'))
@@ -38,7 +55,7 @@ try {
     $volcado = Join-Path $T 'demo.sql.gz'
     Afirmar (Volcar-Base $cnf (Join-Path $CarpetaGen 'mysql\bin\mysqldump.exe') 'demo_gen' $volcado) 'volcado de prueba'
     Remove-Item $cnf -Force
-    & (Join-Path $M 'desinstalar.ps1') -Carpeta $CarpetaGen -NombreServicio $ServicioGen -BorrarTodo -ConfirmoBorrarTodo *> $null
+    Desinstalar-Con-Reintentos $M $CarpetaGen $ServicioGen $true
 
     # ---- Paquete DEMO de prueba (la misma forma que arma empaquetar-demo.sh)
     $raiz = Join-Path $T 'demo-paquete'; Copy-Item -Recurse $M $raiz
@@ -137,7 +154,7 @@ try {
     if ($ocupante) { $ocupante.Stop() }
     if ($sondeo) { Remove-Job $sondeo -Force -ErrorAction SilentlyContinue }
     foreach ($par in @(@($Carpeta, $Servicio), @($CarpetaGen, $ServicioGen))) {
-        if (Test-Path -LiteralPath $par[0]) { try { & (Join-Path $M 'desinstalar.ps1') -Carpeta $par[0] -NombreServicio $par[1] -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { } }
+        if (Test-Path -LiteralPath $par[0]) { try { Desinstalar-Con-Reintentos $M $par[0] $par[1] $false } catch { } }
     }
     if (Test-Path 'C:\PruebaDemoProd') { Remove-Item 'C:\PruebaDemoProd' -Recurse -Force -ErrorAction SilentlyContinue }
     if (Test-Path -LiteralPath $T) { Remove-Item $T -Recurse -Force -ErrorAction SilentlyContinue }
