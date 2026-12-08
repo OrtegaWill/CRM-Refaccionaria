@@ -121,6 +121,31 @@ public sealed class ClienteDeApi(HttpClient http, RelojDeGeneracion reloj, Regis
         return resultado;
     }
 
+    /// <summary>Envío multiparte con un archivo (paquetes de AUT).</summary>
+    public async Task<Respuesta> PostArchivoAsync(string paso, string ruta, SesionDeApi sesion, string archivo, byte[] contenido, IReadOnlyDictionary<string, string> campos)
+    {
+        using var forma = new MultipartFormDataContent();
+        foreach (var (k, v) in campos)
+        {
+            forma.Add(new StringContent(v), k);
+        }
+
+        forma.Add(new ByteArrayContent(contenido), "archivo", archivo);
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, Base + ruta) { Content = forma };
+        peticion.Headers.TryAddWithoutValidation("X-Dispositivo", sesion.Pc.Id.ToString());
+        peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + sesion.Acceso);
+        peticion.Headers.TryAddWithoutValidation("Idempotency-Key", ClaveDe(paso));
+        reloj.Avanzar(TimeSpan.FromMilliseconds(20));
+        var cronometro = Stopwatch.StartNew();
+        using var respuesta = await http.SendAsync(peticion);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        cronometro.Stop();
+        JsonElement? cuerpo = texto.Length > 0 && texto[0] == '{' ? JsonDocument.Parse(texto).RootElement.Clone() : null;
+        var resultado = new Respuesta(respuesta.StatusCode, cuerpo, texto);
+        registro.Escribir(paso, "POST " + Base + ruta, ((int)resultado.Estado).ToString(System.Globalization.CultureInfo.InvariantCulture), cronometro.ElapsedMilliseconds, resultado.Correcta ? null : resultado.CodigoDeError);
+        return resultado.Correcta ? resultado : throw new FallaDeRutaException(paso, "POST " + Base + ruta, resultado.Estado, resultado.CodigoDeError);
+    }
+
     public Task<Respuesta> PostAsync(string paso, string ruta, object? cuerpo, SesionDeApi sesion, bool idempotente = true, bool exigirExito = true) =>
         EnviarAsync(HttpMethod.Post, paso, ruta, cuerpo ?? new { }, sesion, idempotente ? ClaveDe(paso) : null, exigirExito);
 
