@@ -301,7 +301,12 @@ public sealed class AdministrarTraspasos(
                     "inv_traspaso", id, "solicitar", null,
                     new Dictionary<string, object?>
                     {
-                        ["folio"] = folio.Valor.Texto, ["origen"] = datos.AlmacenOrigenId, ["destino"] = datos.AlmacenDestinoId, ["sucursalDestino"] = sucursalDestino, ["solicitudId"] = datos.SolicitudId, ["lineas"] = lineas.Count,
+                        ["folio"] = folio.Valor.Texto,
+                        ["origen"] = datos.AlmacenOrigenId,
+                        ["destino"] = datos.AlmacenDestinoId,
+                        ["sucursalDestino"] = sucursalDestino,
+                        ["solicitudId"] = datos.SolicitudId,
+                        ["lineas"] = lineas.Count,
                     }, ct);
                 await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.TraspasoSolicitado, await FotoDeDocumento.TraspasoAsync(sql, Actor.De(sesion), id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
