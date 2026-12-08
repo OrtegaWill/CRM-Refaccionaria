@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Pruebas del preparador de la demostración (IT-445 fase B, SPEC-DEMO-001 §6.4): CP-DEMO-305, protección (M7) y secretos (M9).
+       Usa el generador (D1) para tener una base DEMO real con usuarios; no referencia las pruebas del generador. -->
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <NoWarn>$(NoWarn);CA1707</NoWarn>
+    <AssemblyName>Plataforma.Herramientas.PreparadorDemo.Pruebas</AssemblyName>
+    <RootNamespace>Plataforma.Herramientas.PreparadorDemo.Pruebas</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="Testcontainers.MySql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../PreparadorDemo/Plataforma.Herramientas.PreparadorDemo.csproj" />
+    <ProjectReference Include="../GeneradorDemo/Plataforma.Herramientas.GeneradorDemo.csproj" />
+  </ItemGroup>
+</Project>

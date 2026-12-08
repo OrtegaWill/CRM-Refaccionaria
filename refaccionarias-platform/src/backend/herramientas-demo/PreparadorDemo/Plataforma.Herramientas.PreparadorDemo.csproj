@@ -1,9 +1,16 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Esqueleto del preparador de la demostración (SPEC-DEMO-001 §6.4). IT-445 lo completa. -->
+  <!-- Preparador de la demostración (SPEC-DEMO-001 §6.4, IT-445 fase B): construye el anfitrión real con la configuración del servicio instalado,
+       sin abrir red, y asigna contraseñas temporales con RestablecerContrasena. Se publica autocontenido dentro del paquete DEMO. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
     <AssemblyName>Plataforma.Herramientas.PreparadorDemo</AssemblyName>
     <RootNamespace>Plataforma.Herramientas.PreparadorDemo</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MySqlConnector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
+  </ItemGroup>
 </Project>
