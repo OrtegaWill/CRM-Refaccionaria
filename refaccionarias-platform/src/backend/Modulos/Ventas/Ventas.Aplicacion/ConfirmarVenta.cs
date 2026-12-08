@@ -22,7 +22,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed class ConfirmarVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, CalcularPrecios calculo, ConsultarDocumentos consulta, IAutorizaciones autorizaciones, IParametros parametros,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IFolios folios, IZonaDeLaSucursal zona, RegistroDeVentas registro,
-    IGeneradorIdentificador identificadores, CotizacionDeOrigen deCotizacion)
+    IGeneradorIdentificador identificadores, CotizacionDeOrigen deCotizacion, ExistenciaEnRedDeFaltantes existenciaEnRed)
     : IConfirmacionVentas
 {
     public const string TipoDeFolio = "ven.documento";
@@ -30,6 +30,11 @@ public sealed class ConfirmarVenta(
     public const string DocumentoDeAutorizacion = "ven.documento";
     public const string TipoDeSalida = "salida_venta";
     public const int ObservacionesMaximo = 2000;
+
+    /// <summary>Tiempo máximo de la consulta de existencia en red para el 422 de faltante (IT-460): al vencer, el 422 sale igual con <c>enRed.consultada = false</c>.</summary>
+    public static readonly TimeSpan TopeDeConsultaEnRed = TimeSpan.FromSeconds(2);
+
+    public const string DatoEnRed = "enRed";
 
     public async Task<Resultado<VentaConfirmada>> ConfirmarAsync(ConfirmarVentaComando comando, CancellationToken cancelacion)
     {
@@ -147,7 +152,7 @@ public sealed class ConfirmarVenta(
         var conFaltante = venta.Lineas.Where(l => l.MueveInventario && l.Faltante > 0).ToList();
         if (conFaltante.Where(l => !l.Solicitud.AutorizaNegativo).ToList() is { Count: > 0 } sinDecidir)
         {
-            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)));
+            return Resultado.Fallo<VentaConfirmada>(await ConExistenciaEnRedAsync(ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)), sinDecidir, cancelacion));
         }
 
         if (conFaltante.Count > 0 && !await NegativoPermitidoAsync(cancelacion))
@@ -558,6 +563,28 @@ public sealed class ConfirmarVenta(
     {
         var parametro = await parametros.ObtenerAsync(ParametrosDeVentas.NegativoPermitido, cancelacion);
         return parametro.EsCorrecto && parametro.Valor.EsVerdadero;
+    }
+
+    /// <summary>
+    /// IT-460 (FR-VEN-006, SPEC-INV-003 §5.3): agrega al 422 BR-VEN-003 el bloque <c>enRed</c>, solo informativo. Es de solo lectura, sin transacción ni bloqueos propios, con tope de tiempo
+    /// (<see cref="TopeDeConsultaEnRed"/>): nunca cambia el código, el mensaje ni las líneas del error, ni lo retrasa más que el tope. La cancelación del cliente sí se propaga.
+    /// </summary>
+    private async Task<ErrorRegla> ConExistenciaEnRedAsync(ErrorRegla error, IEnumerable<LineaPreparada> lineas, CancellationToken cancelacion)
+    {
+        using var tope = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+        tope.CancelAfter(TopeDeConsultaEnRed);
+        FaltanteEnRed red;
+        try
+        {
+            red = await existenciaEnRed.ConsultarAsync([.. lineas.Select(l => l.Copia.ConceptoId)], tope.Token);
+        }
+        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        {
+            red = FaltanteEnRed.SinDato;
+        }
+
+        var datos = new Dictionary<string, object?>(error.Datos ?? new Dictionary<string, object?>()) { [DatoEnRed] = red };
+        return error with { Datos = datos };
     }
 
     internal static List<object> LineasConFaltante(IEnumerable<LineaPreparada> lineas) =>
