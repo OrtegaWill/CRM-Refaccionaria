@@ -1190,3 +1190,8 @@ Reglas y criterios que deben conservarse al retomar:
 - Catálogos del SAT: ZIP real convertido (17 catálogos, 151,001 filas); carga probada en una base de prueba (repetir = sin cambios). IT-454 (PR 295) los precarga en todo instalador; en CI.
 - En curso: IT-452 (V1D-IN1), IT-453 (CQ1, ciclo 2), PR 295.
 - Pendientes de Ortega: revisión legal del aviso de privacidad; importar el CSV fiscal al catálogo de su instalación cuando quiera; autorización de equipos (en pausa); reescritura de historial C-01 (solo con su orden).
+
+## 2026-12-08 ~15:30 (coordinador) — V1-d: IN1/IN2/IN3, VE1, AU1
+- Fusionados: PR 295 (catálogos SAT precargados) y 297 (IT-452 IN1). Windows en curso: PR 298 (IT-457 VE1, servicio sin consumidor; VE1b pendiente con Opus).
+- PR 299 (IT-455 IN2): serie `inv.solicitud_red` subió las series de 19 a 20; consumidores corregidos (lección: al añadir serie, grep del número en pruebas e instaladores). Un rojo de Fiscal (`DescartarYVerificarPruebas.Punto6`, deadlock en `ProcesadorDeCola.TomarAsync`, ajeno a IN2): se reintenta; si se repite, tarea para el dueño de FIS.
+- PR 300 (IT-458 AU1) en CI. IT-456 (IN3): 1.ª revisión Sonnet PASA, 2.ª Opus PASA con 3 menores; ciclo 2 aplicado (colisión de id entre orígenes y carrera reforzada); sin PR hasta fusionar IN2. Notas para IN6 en su ficha.
