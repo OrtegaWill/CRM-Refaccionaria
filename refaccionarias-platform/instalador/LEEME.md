@@ -6,7 +6,7 @@ Qué deja instalado: el servidor .NET (autocontenido), la aplicación web (el se
 
 ## Contenido del paquete
 
-`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Una versión que se entrega trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
+`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. Todo paquete trae además `catalogos/catalogos-sat.zip` (catálogos del SAT, ver abajo). **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
 
 Para armar un paquete (desarrollo o integración continua), desde la raíz del repositorio:
 
@@ -14,14 +14,16 @@ Para armar un paquete (desarrollo o integración continua), desde la raíz del r
 refaccionarias-platform/instalador/comun/empaquetar.sh --rid linux-x64 --version 1.0.0 --salida /ruta/paquetes   # o --rid win-x64
 ```
 
-**Catálogos del SAT en cada versión** (SPEC-FIS-001 §6.1 punto 15). Quien arma la versión descarga del sitio del SAT el `catCFDI_V_4_AAAAMMDD.xls` vigente (enlazado desde la página del anexo 20), lo convierte y lo pasa al empaquetador. Ni el `.xls` ni el ZIP se versionan en el repositorio. La conversión se detiene si el diseño de una hoja cambió.
+**Catálogos del SAT en cada versión** (SPEC-FIS-001 §6.1 punto 15; DEC-252). Todo paquete lleva por omisión `instalador/catalogos/catalogos-sat.zip`, versionado en el repositorio con su `ORIGEN.md` (archivo original, fecha, huellas, próxima revisión). El empaquetador verifica el SHA-256 del ZIP contra `ORIGEN.md` y se cancela si no coincide; nadie necesita pasar `--catalogos`. Al instalar y al actualizar, el instalador corre `cargar-catalogos-fiscales` con ese ZIP, con el servicio ya sano. Repetirlo con el mismo ZIP no cambia nada; con uno nuevo, la versión anterior queda `reemplazada`; si la carga falla, avisa y sigue la versión anterior.
+
+**Cuando el SAT publique un catálogo nuevo** (revisar en la fecha de «Próxima revisión»): descargue el `catCFDI_V_4_AAAAMMDD.xls` vigente de la página del anexo 20 del SAT, conviértalo (la conversión se detiene si el diseño de una hoja cambió), reemplace el ZIP versionado, y actualice `ORIGEN.md` (archivo, fecha, SHA-256 del original y del ZIP, próxima revisión) en el mismo cambio:
 
 ```bash
-dotnet run -c Release --project refaccionarias-platform/src/backend/herramientas-ci/catalogos-sat -- /ruta/catCFDI_V_4_AAAAMMDD.xls /ruta/catalogos.zip
-refaccionarias-platform/instalador/comun/empaquetar.sh --rid linux-x64 --version 1.0.0 --salida /ruta/paquetes --catalogos /ruta/catalogos.zip
+dotnet run -c Release --project refaccionarias-platform/src/backend/herramientas-ci/catalogos-sat -- /ruta/catCFDI_V_4_AAAAMMDD.xls refaccionarias-platform/instalador/catalogos/catalogos-sat.zip
+sha256sum refaccionarias-platform/instalador/catalogos/catalogos-sat.zip   # copiar en ORIGEN.md
 ```
 
-Al instalar y al actualizar, el instalador corre `cargar-catalogos-fiscales` con ese ZIP, con el servicio ya sano. Repetir el mismo archivo `.xls` no cambia nada; si la carga falla, avisa y sigue la versión anterior.
+Las instalaciones ya hechas lo reciben al actualizar con el paquete nuevo, o a mano: `sudo <carpeta>/comando.sh cargar-catalogos-fiscales <zip>`. Con `--catalogos <zip>` el empaquetador usa otro ZIP (sin la verificación de `ORIGEN.md`); sirve solo para pruebas.
 
 Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicación web con `npm ci`; con `--web <carpeta>` usa una ya compilada).
 

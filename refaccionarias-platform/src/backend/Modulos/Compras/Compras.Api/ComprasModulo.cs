@@ -53,6 +53,7 @@ public sealed class ComprasModulo : IModulo
         servicios.AddScoped<AdministrarOrdenes>();
         servicios.AddScoped<AdministrarDocumentosProveedor>();
         servicios.AddScoped<ConsultarSugerenciaDeCompra>();
+        servicios.AddScoped<IConsultasCompras, ConsultasComprasParaReportes>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

@@ -42,10 +42,11 @@ $lista = foreach ($n in 'FormaPago MetodoPago TipoDeComprobante Exportacion Regi
     [IO.File]::WriteAllText($archivoCsv, "clave,descripcion,vigente_desde,vigente_hasta`nX-1,Valor inventado,,`n")
     @{ catalogo = "c_$n"; archivo = "c_$n.csv"; filas = 1; sha256 = (Get-FileHash $archivoCsv -Algorithm SHA256).Hash }
 }
-$manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-11-20'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
+$manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-12-05'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $piezas 'manifiesto.json'), $manifiesto)
-New-Item -ItemType Directory (Join-Path $T 'v2\catalogos') | Out-Null
-Compress-Archive -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')
+# El paquete v2 ya trae catalogos\ con el ZIP real (viene del paquete v1): se sustituye por el inventado, de fecha posterior.
+New-Item -ItemType Directory -Force (Join-Path $T 'v2\catalogos') | Out-Null
+Compress-Archive -Force -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')
 [IO.File]::WriteAllText((Join-Path $T 'v2\HUELLA'), (Huella-Carpeta (Join-Path $T 'v2')) + "`n")
 Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
 
@@ -233,6 +234,20 @@ try {
     Afirmar ($script:UltimaSalida -match 'Código de activación: \d{8}') 'AC4: la instalación mostró el código de activación'
     $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) 'AC1: instalación limpia (servicio de Windows + MySQL)'
+    # IT-454 (DEC-252): el paquete sin -catalogos trae el ZIP del SAT versionado (AC-454-1) y la instalación lo carga completo (AC-454-3).
+    $satZip = Join-Path (Split-Path -Parent $PSScriptRoot) 'catalogos\catalogos-sat.zip'
+    Afirmar ((Get-FileHash (Join-Path $V1 'catalogos\catalogos-sat.zip') -Algorithm SHA256).Hash -eq (Get-FileHash $satZip -Algorithm SHA256).Hash) 'AC-454-1: el paquete trae el ZIP de catálogos del SAT idéntico al versionado'
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    $zipSat = [System.IO.Compression.ZipFile]::OpenRead($satZip)
+    try { $lector = New-Object System.IO.StreamReader(($zipSat.GetEntry('manifiesto.json')).Open()); $manSat = $lector.ReadToEnd() | ConvertFrom-Json; $lector.Dispose() } finally { $zipSat.Dispose() }
+    $esperadoSat = (@($manSat.catalogos | ForEach-Object { "$($_.catalogo)|$($_.filas)" }) | Sort-Object { ($_ -split '\|')[0] }) -join ';'
+    $totalSat = ($manSat.catalogos | Measure-Object -Property filas -Sum).Sum
+    Afirmar ($manSat.catalogos.Count -eq 17) 'AC-454-3: el manifiesto del ZIP versionado tiene 17 catálogos'
+    $realSat = (@((Consulta 'SELECT CONCAT(catalogo, CHAR(124), COUNT(*)) FROM fis_catalogo_valor GROUP BY catalogo') -split "`r?`n" | Where-Object { $_ }) | Sort-Object { ($_ -split '\|')[0] }) -join ';'
+    Afirmar ($realSat -ceq $esperadoSat) 'AC-454-3: tras instalar, los 17 catálogos del SAT traen las filas del manifiesto'
+    Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq "$totalSat") 'AC-454-3: una versión vigente con el total de filas del manifiesto'
+    Afirmar ((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') 'AC-454-3: una sola versión de catálogos'
+    Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_comprobante') -eq '0') -and ((Consulta 'SELECT COUNT(*) FROM fis_cola') -eq '0')) 'AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'") -eq '1') 'organización, empresa y sucursal desde parámetros'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_serie_folio WHERE prefijo REGEXP '^S1[A-Z]-$' AND siguiente = 1 AND longitud = 6") -eq '19') 'primera-configuracion: las 19 series de folio, con prefijo S1 + letra + guion'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'primer administrador con contraseña temporal'
@@ -385,6 +400,7 @@ try {
     Instalar $V1
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
+    Afirmar (((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '1') -and ((Consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '1')) 'AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos'
     Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
 
     Write-Host '== Registro del servicio cortado a medias (IT-300, H4)'
@@ -433,6 +449,7 @@ try {
     Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_prueba_instalador') -eq '0') 'la migración nueva se aplicó'
     Afirmar ((Consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'") -eq '17') 'la actualización carga los catálogos del SAT que viajan con la versión'
+    Afirmar (((Consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'reemplazada'") -eq '1') -and ((Consulta 'SELECT COUNT(*) FROM fis_catalogo_version') -eq '2')) 'AC-454-4: con un ZIP nuevo, la versión anterior queda reemplazada'
     Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
     Afirmar (Salud) 'salud tras actualizar'
     $verificacion = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('verificar-datos')
