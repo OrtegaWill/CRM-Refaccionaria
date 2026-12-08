@@ -1180,3 +1180,7 @@ Reglas y criterios que deben conservarse al retomar:
 - **Repositorio:** sigue público, decisión cerrada; no volver a solicitarlo.
 - **Pendientes de Ortega:** prueba de la demo en Windows; revisión legal del aviso; CSV de los 389 productos y contador (claves SAT y tasas) + catálogos SAT como CSV; autorización de equipos (en pausa); reescritura de historial C-01 (solo con su orden).
 - **Siguiente (mío):** documentar `core/0019` en `05-data-model`; CP-441-2; 12 worktrees sin PR ya resueltos. Agentes activos: 0, sin ficha libre.
+
+## 2026-12-08 ~10:15 — Prueba de la demo fuera de pendientes (Ortega)
+- Ortega pidió quitar de sus tareas pendientes la prueba de la demo en Windows. Ya no se lista como pendiente suyo ni se le recuerda en los controles.
+- Los paquetes siguen en `/root/demo-paquete-2/` y el guion en `docs/Demo-BD/guion-prueba-10-pasos.md`, por si decide probarla. El coordinador no instala ni prueba la demo.
