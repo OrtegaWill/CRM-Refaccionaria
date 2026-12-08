@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Asignación fiscal por familia (IT-451, DEC-245, DEC-252). Herramienta de consola fuera de los módulos: no toca la base ni el servidor,
+       solo lee y escribe archivos CSV. No viaja en el paquete de producción. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Plataforma.Herramientas.AsignacionFiscal</AssemblyName>
+    <RootNamespace>Plataforma.Herramientas.AsignacionFiscal</RootNamespace>
+  </PropertyGroup>
+</Project>

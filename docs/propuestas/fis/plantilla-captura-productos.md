@@ -23,3 +23,4 @@ va a la cola de facturación pendiente (BR-FIS-001).
 5. Periodicidad de la global confirmada por el contador (inicial mensual).
 
 Los datos reales se llenan en un archivo fuera del repositorio; esta plantilla va vacía.
+Herramienta para asignar las tres claves por familia, validarlas contra el catálogo SAT del contador y reportar huecos: `refaccionarias-platform/src/backend/herramientas-fiscal/AsignacionFiscal/LEEME.md` (IT-451).
