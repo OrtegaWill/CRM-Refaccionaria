@@ -3,12 +3,12 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Http.Metadata;
 using MySqlConnector;
-using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion;
 
 namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 
