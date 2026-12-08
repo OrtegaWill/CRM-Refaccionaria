@@ -1,15 +1,15 @@
 # CRM (seguimiento y oportunidades) — resumen
 
-SPEC-CRM-001 §6.1 (DEC-165) y SPEC-CRM-002 §4 a §9 (CR1, IT-417: etapas y oportunidades). Depende solo de TER. Servidor: `Crm.Api`, `Crm.Aplicacion` (SQL directo), `Crm.Dominio`, `Crm.Contratos`. Partes 1 y 2 hechas (IT-060): interacciones, tareas, seguimiento de cotizaciones e indicadores.
+SPEC-CRM-001 §6.1 (DEC-165) y SPEC-CRM-002 §4 a §9 (CR1, IT-417: etapas y oportunidades; CR2, IT-425: prospectos). Depende solo de TER. Servidor: `Crm.Api`, `Crm.Aplicacion` (SQL directo), `Crm.Dominio`, `Crm.Contratos`. Partes 1 y 2 hechas (IT-060): interacciones, tareas, seguimiento de cotizaciones e indicadores.
 
 ## Rutas (`/api/v1/crm`, todas `Cache-Control: no-store`)
-`POST|GET /interacciones`, `GET /interacciones/{id}`; `POST|GET /tareas`, `GET|PUT /tareas/{id}`, `POST /tareas/{id}/reasignar|cerrar`; `GET /responsables`; `GET /pendientes`; `GET /seguimiento` (sesión) y `GET /indicadores` (`crm.actividad.consultar_todas`, `desde` y `hasta` AAAA-MM-DD, hasta 366 días). `GET|POST /etapas`, `PUT /etapas/{id}`; `POST|GET /oportunidades`, `GET|PUT /oportunidades/{id}`, `POST /oportunidades/{id}/avanzar|ganar|perder` (IT-417). Sin DELETE. Lecturas con `.ConSesion()` y uno de los dos permisos (lo comprueba el caso de uso).
+`POST|GET /interacciones`, `GET /interacciones/{id}`; `POST|GET /tareas`, `GET|PUT /tareas/{id}`, `POST /tareas/{id}/reasignar|cerrar`; `GET /responsables`; `GET /pendientes`; `GET /seguimiento` (sesión) y `GET /indicadores` (`crm.actividad.consultar_todas`, `desde` y `hasta` AAAA-MM-DD, hasta 366 días). `GET|POST /etapas`, `PUT /etapas/{id}`; `POST|GET /oportunidades`, `GET|PUT /oportunidades/{id}`, `POST /oportunidades/{id}/avanzar|ganar|perder` (IT-417). `POST|GET /prospectos`, `GET|PUT /prospectos/{id}`, `POST /prospectos/{id}/convertir` (IT-425). Sin DELETE. Lecturas con `.ConSesion()` y uno de los dos permisos (lo comprueba el caso de uso).
 
 ## Contratos
-Usa: `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` y `IModulosDeEmpresa` (nuevos, CORE), `IParametros`, `IZonaDeLaSucursal`, `IBitacora`, `IEventos`. Ofrece `ISeccionHistorialTercero` («Seguimiento»; solo la empresa y la sucursal de la sesión, DEC-209; la sección «Crédito» de FIN es de empresa). Consume `IDocumentosPorSeguir` (TER; lo implementa VEN con `DocumentosPorSeguirDeCotizaciones`): una fuente sirve si su módulo está habilitado y el usuario tiene `PermisoRequerido`; `SoloResponsableId` es nulo solo con `crm.actividad.consultar_todas` y el `PermisoVerTodos` de la fuente. `relacionado` se valida contra la fuente (mismo 422 para tipo, visibilidad o tercero malos).
+Usa: `IRolesDeTercero` (nuevo, TER: alta de prospecto, rol `cliente`, roles), `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` y `IModulosDeEmpresa` (nuevos, CORE), `IParametros`, `IZonaDeLaSucursal`, `IBitacora`, `IEventos`. Ofrece `ISeccionHistorialTercero` («Seguimiento»; solo la empresa y la sucursal de la sesión, DEC-209; la sección «Crédito» de FIN es de empresa). Consume `IDocumentosPorSeguir` (TER; lo implementa VEN con `DocumentosPorSeguirDeCotizaciones`): una fuente sirve si su módulo está habilitado y el usuario tiene `PermisoRequerido`; `SoloResponsableId` es nulo solo con `crm.actividad.consultar_todas` y el `PermisoVerTodos` de la fuente. `relacionado` se valida contra la fuente (mismo 422 para tipo, visibilidad o tercero malos).
 
-## Tablas (`database/migrations/crm/0001` a `0003`)
-`crm_interaccion` (Leer, Insertar), `crm_tarea`, `crm_etapa` y `crm_oportunidad` (Leer, Insertar, Actualizar) y `crm_oportunidad_historial` (Leer, Insertar). Parámetros `crm.recordatorio_dias`, `crm.seguimiento_vencidas_dias`, `crm.tarea_automatica_por_vencer`.
+## Tablas (`database/migrations/crm/0001` a `0004`)
+`crm_interaccion` (Leer, Insertar), `crm_tarea`, `crm_etapa` y `crm_oportunidad` (Leer, Insertar, Actualizar) `crm_prospecto_dato` (Leer, Insertar, Actualizar) y `crm_oportunidad_historial` (Leer, Insertar). Parámetros `crm.recordatorio_dias`, `crm.seguimiento_vencidas_dias`, `crm.tarea_automatica_por_vencer`.
 
 ## Tarea programada `crm.tareas.revisar`
 `TareaDeRecordatoriosDeCrm` (`Plataforma:Crm:TareasProgramadas=false` la apaga). Paso 1: `crm.tarea.vencida` una vez por tarea y fecha, sin subir `version`. Paso 2 (solo con `crm.tarea_automatica_por_vencer`, que nace apagado): tarea automática por cotización por vencer sin interacción ni tarea abierta; `origen_clave` única. Paso 3 (siempre): cierra la automática si el documento quedó `convertida` o `perdida`; si venció, sigue abierta.
@@ -22,8 +22,15 @@ Usa: `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` 
 - Eventos: `crm.oportunidad.creada|actualizada|avanzada|ganada|perdida` con la foto completa de la fila (incluye `titulo`) y `versionAnterior`. La bitácora no lleva el texto del título.
 - Datos del negocio (etapas, `probabilidad_base`, motivos, monedas): nada se siembra; pendiente de dato.
 
+## Prospectos (IT-425)
+- Un prospecto es un tercero con el rol `prospecto` (TER); `crm_prospecto_dato` (PK `tercero_id`) guarda origen, interés, calificación (texto libre; lista de orígenes pendiente de dato), `sucursal_id` de registro y `convertido_en`. La ruta usa el id del tercero.
+- Alta (`AdministrarProspectos.CrearAsync`): `RegistrarProspectoAsync` y la fila, una transacción. «Duplicado» (mismo teléfono, BR-TER-001) → 409 `crm.prospecto.posible_duplicado` con `existente`; no se crea nada. Duplicado por RFC no aplica al alta mínima.
+- Convertir: `FOR UPDATE` de la fila, `AgregarRolAsync(cliente)`, `convertido_en`; el rol `prospecto` se conserva. Ya convertido o con rol `cliente` → 422 `crm.prospecto.ya_es_cliente`.
+- Visibilidad (T-09, en el SQL): registrados por el usuario en la sucursal, o con oportunidad o tarea a su cargo en ella; con `consultar_todas`, registrados en la sucursal o con oportunidad o tarea en ella. Ajeno: 404.
+- Eventos `crm.prospecto.registrado|actualizado|convertido` con la foto completa. La bitácora no lleva el texto de `interes`. Rutas negadas con CRM apagado.
+
 ## Orden de bloqueos
-Oportunidad: `FOR UPDATE` de la oportunidad (id, empresa, sucursal, responsable si no ve todas) y luego `FOR SHARE` de la etapa destino (crear, avanzar, ganar, perder). Cambiar una etapa: `FOR UPDATE` de la etapa y después cuenta las abiertas (`crm.etapa.en_uso`): quien crea o avanza a ella espera, y al confirmar la cuenta lo incluye. Nunca se toma la oportunidad después de la etapa.
+Prospecto: `FOR UPDATE` de la fila de `crm_prospecto_dato` y luego, por contrato, la ficha del tercero en TER (nunca al revés). Oportunidad: `FOR UPDATE` de la oportunidad (id, empresa, sucursal, responsable si no ve todas) y luego `FOR SHARE` de la etapa destino (crear, avanzar, ganar, perder). Cambiar una etapa: `FOR UPDATE` de la etapa y después cuenta las abiertas (`crm.etapa.en_uso`): quien crea o avanza a ella espera, y al confirmar la cuenta lo incluye. Nunca se toma la oportunidad después de la etapa.
 
 Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, sucursal); una sola fila.
 

@@ -17,7 +17,7 @@ public sealed partial class ProcesadorDeCola
     private async Task<Envio?> EnvioAsync(Entrada e, CancellationToken ct) =>
         Utiles.Primero(await sql.ListarAsync(
             "SELECT c.proveedor, c.ambiente, x.contenido, x.sha256, c.fecha, c.zona_horaria, c.armado_numero, c.proveedor_documento_id FROM fis_comprobante c " +
-            "JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo = 'sellado' " +
+            "JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo IN ('sellado', 'solicitud') " +
             "WHERE c.id = @c AND c.empresa_id = @e AND c.sucursal_id = @s ORDER BY x.numero DESC LIMIT 1",
             l => new Envio(l.GetString(0), l.GetString(1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetDateTime(4), l.GetString(5), l.GetInt32(6), l.IsDBNull(7) ? null : l.GetString(7)),
             ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
@@ -245,12 +245,17 @@ public sealed partial class ProcesadorDeCola
     private async Task<Resultado> RearmarAsync(Entrada e, string motivo, DateTimeOffset ahora, CancellationToken ct)
     {
         var actual = PrimeraFila(await sql.ListarAsync(
-            "SELECT c.zona_horaria, x.numero, x.contenido FROM fis_comprobante c JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo = 'sellado' " +
+            "SELECT c.zona_horaria, x.numero, x.contenido, x.tipo FROM fis_comprobante c JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo IN ('sellado', 'solicitud') " +
             "WHERE c.id = @c AND c.empresa_id = @e AND c.sucursal_id = @s AND c.estado IN ('pendiente', 'porConfirmar') ORDER BY x.numero DESC LIMIT 1 FOR UPDATE",
-            l => (Zona: l.GetString(0), Numero: l.GetInt32(1), Xml: Utiles.Bytes(l, 2)), ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
+            l => (Zona: l.GetString(0), Numero: l.GetInt32(1), Xml: Utiles.Bytes(l, 2), Tipo: l.GetString(3)), ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
         if (actual is not { } a)
         {
             return Resultado.Fallo(new ErrorRegla("fis.cola.no_se_puede_rearmar", "El comprobante ya no está pendiente."));
+        }
+
+        if (string.Equals(a.Tipo, "solicitud", StringComparison.Ordinal))
+        {
+            return await RearmarSolicitudAsync(e, motivo, a.Zona, a.Numero, a.Xml, ahora, ct);
         }
 
         var certificado = PrimeraFila(await sql.ListarAsync(
@@ -287,6 +292,42 @@ public sealed partial class ProcesadorDeCola
             "UPDATE fis_comprobante SET estado = 'pendiente', fecha = @f, armado_numero = armado_numero + 1, certificado_id = @cert, certificado_numero = @num, requiere_atencion = 0, " +
             "atencion_motivo = NULL, proveedor_documento_id = NULL, actualizado_en = @ahora, version = version + 1 WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
             ct, ("@f", fecha), ("@cert", cert.Id), ("@num", cert.Numero), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+        _ = await sql.EjecutarAsync(
+            "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @ahora, no_existe_veces = 0, no_existe_desde = NULL, clave_primer_envio_en = NULL, ultima_falla = @m, " +
+            "actualizado_en = @ahora, version = version + 1 " +
+            "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado IN ('pendiente', 'enviando', 'porConfirmar')",
+            ct, ("@m", motivo), ("@ahora", ahora), ("@id", e.Id), ("@e", e.EmpresaId), ("@s", e.SucursalId));
+        await BitacoraAsync(e, "rearmar", motivo, null, null, null, ReferenciaDeEnvio.De(e.ComprobanteId), sha, ahora, ct);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>
+    /// Volver a armar en modo «sella el proveedor» (SPEC-FIS-002 §6.1, IT-424): solo cambia <c>fecha</c> en la solicitud guardada; no hay certificado ni llave que tocar. Guarda la
+    /// <c>solicitud</c> siguiente, suma <c>armado_numero</c> (la clave de idempotencia pasa a la siguiente) y limpia el id del proveedor y la hora del primer envío.
+    /// </summary>
+    private async Task<Resultado> RearmarSolicitudAsync(Entrada e, string motivo, string zona, int numero, byte[] anterior, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var fecha = ReglasDeRecuperacion.FechaLocal(ahora, zona);
+        byte[] bytes;
+        try
+        {
+            bytes = ConvertidorDeSolicitud.ConFecha(anterior, fecha);
+        }
+        catch (System.Text.Json.JsonException)
+        {
+            return await SinRearmarAsync(e, "La solicitud guardada no se pudo leer para volver a armar.", ahora, ct);
+        }
+        catch (FormatException)
+        {
+            return await SinRearmarAsync(e, "La solicitud guardada no se pudo leer para volver a armar.", ahora, ct);
+        }
+
+        var sha = SHA256.HashData(bytes);
+        _ = await XmlAsync(e, "solicitud", numero + 1, bytes, sha, ahora, ct);
+        _ = await sql.EjecutarAsync(
+            "UPDATE fis_comprobante SET estado = 'pendiente', fecha = @f, armado_numero = armado_numero + 1, requiere_atencion = 0, " +
+            "atencion_motivo = NULL, proveedor_documento_id = NULL, actualizado_en = @ahora, version = version + 1 WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            ct, ("@f", fecha), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         _ = await sql.EjecutarAsync(
             "UPDATE fis_cola SET estado = 'pendiente', proximo_en = @ahora, no_existe_veces = 0, no_existe_desde = NULL, clave_primer_envio_en = NULL, ultima_falla = @m, " +
             "actualizado_en = @ahora, version = version + 1 " +

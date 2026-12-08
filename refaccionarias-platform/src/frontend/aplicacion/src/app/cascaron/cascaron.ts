@@ -48,6 +48,7 @@ import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
 import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
+import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { SECCIONES } from './menu';
 import { puedeLeerCrm } from '../crm/permisos';
@@ -122,6 +123,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     ConfirmarCierre,
     TerminalNoAutorizada,
     IndicadorRespaldo,
+    CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',
   styleUrl: './cascaron.css',
