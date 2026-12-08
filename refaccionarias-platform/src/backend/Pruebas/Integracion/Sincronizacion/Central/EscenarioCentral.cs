@@ -32,6 +32,9 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
 
     public int Llamadas { get; private set; }
 
+    /// <summary>Si devuelve verdadero para una petición que no es de <c>/eventos</c>, esa llamada no llega al central (corte de red a media subida, IT-430).</summary>
+    public Func<HttpRequestMessage, bool>? CortarSi { get; set; }
+
     /// <summary>Se completa cuando una petición llegó a la puerta de <see cref="Retraso"/> (barrera de las pruebas de carrera, IT-411).</summary>
     public TaskCompletionSource EnLaPuerta { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
@@ -64,7 +67,7 @@ public sealed class RedSimulada(HttpMessageHandler central) : DelegatingHandler(
             return await EventosAsync(request, cancellationToken);
         }
 
-        if (Cortada)
+        if (Cortada || CortarSi?.Invoke(request) == true)
         {
             throw new HttpRequestException("Red cortada (simulada).");
         }
@@ -307,9 +310,12 @@ public sealed class EscenarioCentral : IAsyncDisposable
     }
 
     /// <summary><c>POST</c> con el token del enlace en la cabecera; el cuerpo va tal cual (texto JSON), sin comprimir.</summary>
-    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> ConTokenAsync(string ruta, string token, string cuerpoJson)
+    public Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> ConTokenAsync(string ruta, string token, string cuerpoJson) =>
+        ConTokenAsync(HttpMethod.Post, ruta, token, cuerpoJson);
+
+    public async Task<(HttpStatusCode Estado, string Texto, JsonElement Cuerpo)> ConTokenAsync(HttpMethod metodo, string ruta, string token, string cuerpoJson)
     {
-        using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/syn/enlace/" + ruta) { Content = new StringContent(cuerpoJson, Encoding.UTF8, "application/json") };
+        using var peticion = new HttpRequestMessage(metodo, "/api/v1/syn/enlace/" + ruta) { Content = new StringContent(cuerpoJson, Encoding.UTF8, "application/json") };
         peticion.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
         using var respuesta = await Cliente.SendAsync(peticion);
         var texto = await respuesta.Content.ReadAsStringAsync();

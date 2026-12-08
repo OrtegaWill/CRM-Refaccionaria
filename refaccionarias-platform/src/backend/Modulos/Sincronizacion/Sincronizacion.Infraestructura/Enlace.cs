@@ -43,7 +43,10 @@ internal sealed class ClienteDelCentral(IManejadorDelCentral manejador) : IClien
         }
     }
 
-    public async Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion)
+    public Task<RespuestaDelCentral> LlamarAsync(Uri central, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion) =>
+        LlamarAsync(central, "POST", ruta, token, cuerpoJson, cancelacion);
+
+    public async Task<RespuestaDelCentral> LlamarAsync(Uri central, string metodo, string ruta, string? token, string cuerpoJson, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(central);
         if (central.Scheme != Uri.UriSchemeHttps)
@@ -54,7 +57,7 @@ internal sealed class ClienteDelCentral(IManejadorDelCentral manejador) : IClien
         try
         {
             using var http = new HttpClient(manejador.Manejador, disposeHandler: false) { Timeout = TimeSpan.FromSeconds(60) };
-            using var peticion = new HttpRequestMessage(HttpMethod.Post, new Uri(central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/') + "/api/v1/syn/enlace/" + ruta));
+            using var peticion = new HttpRequestMessage(new HttpMethod(metodo), new Uri(central.GetLeftPart(UriPartial.Authority) + central.AbsolutePath.TrimEnd('/') + "/api/v1/syn/enlace/" + ruta));
             using var comprimido = new MemoryStream();
             await using (var gzip = new System.IO.Compression.GZipStream(comprimido, System.IO.Compression.CompressionLevel.Fastest, leaveOpen: true))
             {
