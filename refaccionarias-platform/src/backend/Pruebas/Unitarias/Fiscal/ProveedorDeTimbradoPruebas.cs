@@ -94,7 +94,7 @@ public sealed class ProveedorDeTimbradoPruebas
 
         Assert.IsType<ResultadoDeTimbrado.NoSeSabe>(await p.TimbrarAsync(Solicitud(), CancellationToken.None));
         Assert.IsType<ResultadoDeBusqueda.NoSeSabe>(await p.BuscarAsync(Referencia, CancellationToken.None));
-        Assert.IsType<ResultadoDeCancelacion.NoSeSabe>(await p.CancelarAsync(new SolicitudDeCancelacion("U", "E", "R", 1.25m, "02", null, "simulado"), CancellationToken.None));
+        Assert.IsType<ResultadoDeCancelacion.NoSeSabe>(await p.CancelarAsync(new SolicitudDeCancelacion("U", "E", "R", 1.25m, "02", null, "simulado", Referencia, 1), CancellationToken.None));
         Assert.IsType<ResultadoDeEstado.NoSeSabe>(await p.ConsultarEstadoAsync(new DatosDeConsulta("U", "E", "R", 1.25m, "simulado"), CancellationToken.None));
         Assert.IsType<ResultadoDeDescarga.NoSeSabe>(await p.DescargarAsync("U", TipoDeArchivo.Xml, CancellationToken.None));
         Assert.IsType<ResultadoDePrueba.NoSeSabe>(await p.ProbarAsync(CancellationToken.None));

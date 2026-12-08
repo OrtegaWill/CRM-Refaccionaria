@@ -167,8 +167,12 @@ public abstract record ResultadoDeBusqueda
     public sealed record NoAdmitido : ResultadoDeBusqueda;
 }
 
-/// <summary>Lo que se pide cancelar. Motivo y sustituto con los valores de la especificación de cancelación (punto 13).</summary>
-public sealed record SolicitudDeCancelacion(string Uuid, string EmisorRfc, string ReceptorRfc, decimal Total, string Motivo, string? SustitutoUuid, string Ambiente);
+/// <summary>
+/// Lo que se pide cancelar. Motivo y sustituto con los valores de la especificación de cancelación (punto 13). Aditivo de SPEC-FIS-002 §6.7 (FX5): <paramref name="Referencia"/> y
+/// <paramref name="NumeroDeSolicitud"/> (<c>n</c>, desde 1) dan la clave de idempotencia <c>{referencia}-c{n}</c>: <c>n</c> solo sube cuando la solicitud anterior tuvo respuesta definitiva.
+/// </summary>
+public sealed record SolicitudDeCancelacion(
+    string Uuid, string EmisorRfc, string ReceptorRfc, decimal Total, string Motivo, string? SustitutoUuid, string Ambiente, ReferenciaDeEnvio Referencia, int NumeroDeSolicitud);
 
 public abstract record ResultadoDeCancelacion
 {
