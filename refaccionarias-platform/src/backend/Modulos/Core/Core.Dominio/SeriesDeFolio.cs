@@ -34,6 +34,7 @@ public static class SeriesDeFolio
         ("inv.conteo", 'N'),
         ("inv.ajuste", 'J'),
         ("inv.traspaso", 'T'),
+        ("inv.solicitud_red", 'M'),
         ("fis.ingreso", 'F'),
         ("fis.global", 'G'),
         ("fis.egreso", 'H'),
