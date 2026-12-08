@@ -113,7 +113,7 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_IT039_1_una_sucursal_nueva_por_administracion_nace_con_sus_16_series()
+    public async Task AC_IT039_1_una_sucursal_nueva_por_administracion_nace_con_sus_20_series()
     {
         using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
         var (_, _, admin) = await e.AdminCore002Async();
@@ -122,7 +122,7 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
 
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         var id = r.Propiedad("id")!;
-        Assert.Equal(19, await e.ContarAsync("core_serie_folio", $"sucursal_id = UUID_TO_BIN('{id}')"));
+        Assert.Equal(20, await e.ContarAsync("core_serie_folio", $"sucursal_id = UUID_TO_BIN('{id}')"));
         Assert.Equal("S8V-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'ven.documento'"));
         Assert.Equal("S8T-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'inv.traspaso'"));
     }
