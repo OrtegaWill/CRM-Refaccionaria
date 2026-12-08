@@ -25,7 +25,13 @@ public static partial class ReglasDeRfc
     public static bool EsGenerico(string rfc) => Genericos.Contains(rfc, StringComparer.Ordinal);
 }
 
-public sealed record EmisorDto(string Rfc, string Nombre, string RegimenFiscal, string Ambiente, string? Proveedor, bool ColaDetenida, string? ColaMotivo, int Version);
+public sealed record EmisorDto(string Rfc, string Nombre, string RegimenFiscal, string Ambiente, string? Proveedor, bool ColaDetenida, string? ColaMotivo, int Version)
+{
+    /// <summary>Por ambiente: si hay credencial del proveedor y desde cuándo (SPEC-FIS-002 §5.2). Nunca la llave.</summary>
+    public IReadOnlyList<CredencialConfiguradaDto> Credenciales { get; init; } = [];
+}
+
+public sealed record CredencialConfiguradaDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset? ActualizadaEn);
 
 public sealed record SucursalFiscalDto(string CodigoPostal, string ZonaHoraria, int Version);
 
@@ -326,10 +332,29 @@ public sealed class AdministrarEmisor(
             faltantes.Count == 0, faltantes, emisor?.Ambiente, emisor?.Proveedor, vence, new CondicionDeCola(emisor?.ColaDetenida ?? false, emisor?.ColaMotivo, pendientes, porConfirmar, masAntigua));
     }
 
-    private async Task<EmisorDto?> CargarEmisorAsync(Guid empresaId, bool bloquear, CancellationToken cancelacion) =>
-        Utiles.Primero(await sql.ListarAsync(
+    private async Task<EmisorDto?> CargarEmisorAsync(Guid empresaId, bool bloquear, CancellationToken cancelacion)
+    {
+        var emisor = Utiles.Primero(await sql.ListarAsync(
             $"SELECT {ColumnasEmisor} FROM fis_emisor WHERE empresa_id = @e" + (bloquear ? " FOR UPDATE" : string.Empty),
             l => new EmisorDto(l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetBoolean(5), Utiles.TextoONulo(l, 6), l.GetInt32(7)), cancelacion, ("@e", empresaId)));
+        if (emisor is null)
+        {
+            return null;
+        }
+
+        // Solo la existencia y la fecha de cada credencial: nunca columnas de contenido (SPEC-FIS-002 §5.2).
+        var guardadas = await sql.ListarAsync(
+            "SELECT ambiente, COALESCE(actualizado_en, creado_en) FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p",
+            l => Tuple.Create(l.GetString(0), Utiles.Fecha(l, 1)), cancelacion, ("@e", empresaId), ("@p", Proveedores.AdministrarProveedor.ClaveCfdiExpress));
+        return emisor with
+        {
+            Credenciales = [.. new[] { Proveedores.AmbientesFiscales.Pruebas, Proveedores.AmbientesFiscales.Produccion }.Select(a =>
+            {
+                var fila = guardadas.FirstOrDefault(g => g.Item1 == a);
+                return new CredencialConfiguradaDto(Proveedores.AdministrarProveedor.ClaveCfdiExpress, a, fila is not null, fila?.Item2);
+            })],
+        };
+    }
 
     private async Task<SucursalFiscalDto?> CargarSucursalAsync(SesionActual sesion, bool bloquear, CancellationToken cancelacion) =>
         Utiles.Primero(await sql.ListarAsync(

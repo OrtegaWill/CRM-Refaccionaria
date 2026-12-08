@@ -80,6 +80,8 @@ public static class ErroresFiscales
     public const string CodigoClavesFaltantes = "BR-FIS-005";
     public const string CodigoNoCuadra = "BR-CAT-006";
     public const string CodigoProveedorNoConfigurado = "fis.proveedor.no_configurado";
+    public const string CodigoProveedorNoAdmitido = "fis.proveedor.no_admitido";
+    public const string CodigoCredencialIncompleta = "fis.proveedor.credencial_incompleta";
     public const string CodigoComprobanteYaRegistrado = "fis.comprobante.ya_registrado";
     public const string CodigoReceptorNoEsElCliente = "fis.receptor.no_es_el_cliente";
     public const string CodigoReceptorPublicoEnGeneral = "fis.receptor.publico_en_general";
@@ -115,6 +117,11 @@ public static class ErroresFiscales
 
     public static ErrorRegla ProveedorNoConfigurado() =>
         Con(new(CodigoProveedorNoConfigurado, "No hay proveedor de timbrado configurado: se puede vender, pero no facturar (SPEC-FIS-001 §6.1 punto 8) [PAC]."), new Faltante("proveedor", "Configure el proveedor de timbrado."));
+
+    /// <summary>SPEC-FIS-002 §5.2. El mensaje nombra el campo y nunca repite lo que se recibió.</summary>
+    public static ErrorRegla ProveedorNoAdmitido() => new(CodigoProveedorNoAdmitido, "Ese proveedor de timbrado no está admitido (SPEC-FIS-002 §5.2).");
+
+    public static ErrorRegla CredencialIncompleta(string motivo) => new(CodigoCredencialIncompleta, "La credencial del proveedor está incompleta o no corresponde al ambiente: " + motivo + " (SPEC-FIS-002 §5.2).");
 
     public static ErrorRegla ComprobanteYaRegistrado() => new(CodigoComprobanteYaRegistrado, "Ese identificador de comprobante ya se usó con otros datos (SPEC-FIS-001 §6.1 punto 3).");
 
