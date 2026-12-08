@@ -899,6 +899,11 @@ De `Crm.Api/RutasDeCrm.cs` en `main` (revisado el 2026-12-04); no entran en el t
 | POST | `/oportunidades/{id}/avanzar` | `crm.oportunidad.administrar` (`etapaId`, `version`, `probabilidad?`) | Sí |
 | POST | `/oportunidades/{id}/ganar` | `crm.oportunidad.administrar` (`version`, `relacionado?`) | Sí |
 | POST | `/oportunidades/{id}/perder` | `crm.oportunidad.administrar` (`motivoId`, `version`) | Sí |
+| POST | `/prospectos` | `crm.oportunidad.administrar` (`nombre`, `telefono` o `correo`, `origen?`, `interes?`, `calificacion?`). Alta por `IRolesDeTercero`; duplicado → 409 `crm.prospecto.posible_duplicado` con `existente` (IT-425) | Sí |
+| GET | `/prospectos` | sesión; `crm.oportunidad.administrar`, `crm.actividad.registrar` o `consultar_todas`. `?convertido`; lo registrado o a cargo, o la sucursal con `consultar_todas` | No |
+| GET | `/prospectos/{id}` | igual; `id` es el del tercero | No |
+| PUT | `/prospectos/{id}` | `crm.oportunidad.administrar` (`origen`, `interes`, `calificacion`, `version`) | Sí |
+| POST | `/prospectos/{id}/convertir` | `crm.oportunidad.administrar`; agrega el rol `cliente`; 422 `crm.prospecto.ya_es_cliente` | Sí |
 
 ### FIS — `/api/v1/fis` (40 rutas)
 
