@@ -18,7 +18,39 @@ public static class Historia
     private static readonly TimeOnly Apertura = new(9, 0);
     private static readonly TimeOnly Cierre = new(19, 0);
 
-    private sealed record Cajero(string Acceso, string Caja, SesionDeApi Sesion);
+    private sealed class Cajero(string acceso, string caja, string contrasena)
+    {
+        public string Acceso { get; } = acceso;
+
+        public string Caja { get; } = caja;
+
+        public string Contrasena { get; } = contrasena;
+
+        public SesionDeApi Sesion { get; set; } = null!;
+
+        public DateTimeOffset IniciadaEn { get; set; }
+    }
+
+    /// <summary>Lapso tras el cual el generador vuelve a iniciar sesión: el token de acceso vence con el reloj de generación, que avanza horas en el día.</summary>
+    private static readonly TimeSpan Renovar = TimeSpan.FromMinutes(5);
+
+    /// <summary>La sesión del cajero vigente: si pasó <see cref="Renovar"/>, cierra la anterior y entra de nuevo por la ruta real (desafío firmado).</summary>
+    private static async Task<SesionDeApi> SesionAsync(ContextoDeGeneracion c, Cajero cajero, string paso)
+    {
+        if (cajero.Sesion is not null && c.Reloj.Ahora - cajero.IniciadaEn < Renovar)
+        {
+            return cajero.Sesion;
+        }
+
+        if (cajero.Sesion is not null)
+        {
+            await c.Api.EnviarAsync(HttpMethod.Delete, paso + ".salir", "/core/sesiones", null, cajero.Sesion, exigirExito: false);
+        }
+
+        (cajero.Sesion, _) = await c.Api.IniciarSesionAsync(paso + ".sesion", cajero.Acceso, cajero.Contrasena, c.Admin.Pc);
+        cajero.IniciadaEn = c.Reloj.Ahora;
+        return cajero.Sesion;
+    }
 
     private sealed class Turno(Guid id)
     {
@@ -37,7 +69,7 @@ public static class Historia
         var cajeros = new List<Cajero>();
         foreach (var (acceso, caja) in new[] { ("demo.cajero1", "C1"), ("demo.cajero2", "C2") })
         {
-            cajeros.Add(new Cajero(acceso, caja, await SesionDeAsync(c, acceso)));
+            cajeros.Add(new Cajero(acceso, caja, await ContrasenaDeAsync(c, acceso)));
         }
 
         // Existencia que el plan conoce: la inicial de cada producto activo en el almacén de venta; cada venta la descuenta (BR-INV-006: sin existencia no se vende).
@@ -53,6 +85,8 @@ public static class Historia
             var turnos = new List<Turno>();
             foreach (var cajero in cajeros)
             {
+                // Cada día el cajero entra de nuevo: la sesión del día anterior ya venció con el reloj de generación.
+                await SesionAsync(c, cajero, $"his.{dia:D3}.turno.{cajero.Caja}");
                 var paso = $"his.{dia:D3}.turno.{cajero.Caja}";
                 var r = await c.Api.EnviarAsync(HttpMethod.Post, paso, "/pos/turnos", new { cajaId = cajas[cajero.Caja].IdDe("cajaId") is var id && id != Guid.Empty ? id : cajas[cajero.Caja].IdDe(), fondoInicial = Fondo }, cajero.Sesion, c.Api.ClaveDe(paso));
                 turnos.Add(new Turno(r.Cuerpo!.Value.IdDe("turnoId") is var t && t != Guid.Empty ? t : r.Id));
@@ -73,12 +107,13 @@ public static class Historia
                 await CortarAsync(c, cajeros[k], turnos[k], $"his.{dia:D3}.corte.{cajeros[k].Caja}");
             }
 
-            c.Registro.Escribir("historial.dia", fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "ok", 0);
-        }
+            foreach (var cajero in cajeros)
+            {
+                await c.Api.EnviarAsync(HttpMethod.Delete, $"his.{dia:D3}.salir.{cajero.Caja}", "/core/sesiones", null, cajero.Sesion, exigirExito: false);
+                cajero.Sesion = null!;
+            }
 
-        foreach (var cajero in cajeros)
-        {
-            await c.Api.EnviarAsync(HttpMethod.Delete, "his.cerrar-sesion." + cajero.Acceso, "/core/sesiones", null, cajero.Sesion, exigirExito: false);
+            c.Registro.Escribir("historial.dia", fecha.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), "ok", 0);
         }
     }
 
@@ -97,6 +132,7 @@ public static class Historia
         ContextoDeGeneracion c, Cajero cajero, Turno turno, string paso, Random azar, List<ProductoDemo> productos, Dictionary<Guid, decimal> existencia, CancellationToken cancelacion)
     {
         _ = cancelacion;
+        await SesionAsync(c, cajero, paso);
         var renglones = 1 + azar.Next(3);
         var lineas = new List<object>();
         var elegidos = new HashSet<Guid>();
@@ -148,7 +184,14 @@ public static class Historia
 
     private static async Task CortarAsync(ContextoDeGeneracion c, Cajero cajero, Turno turno, string paso)
     {
+        await SesionAsync(c, cajero, paso);
         var actual = await c.Api.GetAsync(paso + ".turno", $"/pos/turnos/{turno.Id}", cajero.Sesion);
+        if (actual.TextoDe("estado") == "cerrado")
+        {
+            // Reanudación: el corte ya se hizo en una corrida anterior (su versión cambió, así que no se repite la petición).
+            return;
+        }
+
         var declarado = new List<object> { new { formaPagoId = "efectivo", importe = turno.Efectivo } };
         if (turno.Tarjeta > 0)
         {
@@ -166,23 +209,25 @@ public static class Historia
         : throw new FallaDeRutaException("calcular", "/ven/precios/calcular", System.Net.HttpStatusCode.OK, "sin total");
 
     /// <summary>
-    /// Sesión de un cajero por rutas reales: el administrador restablece su contraseña (<c>/core/usuarios/{id}/restablecer-contrasena</c>), el cajero
-    /// entra con la temporal y la cambia por una aleatoria en memoria. Vale igual en una corrida nueva y al reanudar.
+    /// Contraseña de un cajero por rutas reales, en el día 0 con la sesión del administrador vigente: el administrador la restablece
+    /// (<c>/core/usuarios/{id}/restablecer-contrasena</c>), el cajero entra con la temporal y la cambia por una aleatoria que solo vive en memoria.
+    /// Vale igual en una corrida nueva y al reanudar.
     /// </summary>
-    private static async Task<SesionDeApi> SesionDeAsync(ContextoDeGeneracion c, string acceso)
+    private static async Task<string> ContrasenaDeAsync(ContextoDeGeneracion c, string acceso)
     {
         var usuarios = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "his.usuarios", "/core/usuarios"), "nombreAcceso");
         var restablecida = await c.Api.EnviarAsync(HttpMethod.Post, "his.restablecer." + acceso, $"/core/usuarios/{usuarios[acceso].IdDe()}/restablecer-contrasena", new { }, c.Admin);
         var temporal = c.Secretos.Agregar(restablecida.TextoDe("contrasenaTemporal") ?? throw new FallaDeRutaException("his.restablecer." + acceso, "restablecer-contrasena", restablecida.Estado, "sin temporal"));
         var (sesion, debeCambiar) = await c.Api.IniciarSesionAsync("his.sesion." + acceso, acceso, temporal, c.Admin.Pc);
-        if (debeCambiar)
+        if (!debeCambiar)
         {
-            var nueva = c.ContrasenaAleatoria();
-            await c.Api.EnviarAsync(HttpMethod.Post, "his.contrasena." + acceso, "/core/sesiones/contrasena", new { contrasenaActual = temporal, contrasenaNueva = nueva }, sesion);
-            (sesion, _) = await c.Api.IniciarSesionAsync("his.sesion.nueva." + acceso, acceso, nueva, c.Admin.Pc);
+            await c.Api.EnviarAsync(HttpMethod.Delete, "his.salir." + acceso, "/core/sesiones", null, sesion, exigirExito: false);
+            return temporal;
         }
 
-        return sesion;
+        var nueva = c.ContrasenaAleatoria();
+        await c.Api.EnviarAsync(HttpMethod.Post, "his.contrasena." + acceso, "/core/sesiones/contrasena", new { contrasenaActual = temporal, contrasenaNueva = nueva }, sesion);
+        return nueva;
     }
 
     /// <summary>

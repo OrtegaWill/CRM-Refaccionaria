@@ -187,7 +187,7 @@ public sealed class Generador(
         return await Escalar("SELECT COUNT(*) FROM core_organizacion WHERE nombre NOT LIKE 'DEMO %'") == 0 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
     }
 
-    private static string? BuscarMigraciones()
+    internal static string? BuscarMigraciones()
     {
         var directorio = new DirectoryInfo(AppContext.BaseDirectory);
         while (directorio is not null)
