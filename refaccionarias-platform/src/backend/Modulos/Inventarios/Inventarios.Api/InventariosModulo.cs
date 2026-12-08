@@ -38,6 +38,8 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<AplicarSolicitudRed>();
         servicios.AddScoped<AplicarTraspasoEntrante>();
         servicios.AddScoped<ConsultarTraspasosEntrantes>();
+        servicios.AddScoped<AdministrarRecepcionesRed>();
+        servicios.AddScoped<ReflejarRecepcion>();
         servicios.AddScoped<TareasDeInventarios>();
         servicios.AddScoped<ConsultarVerificacion>();
         servicios.AddScoped<VerificarAhora>();
