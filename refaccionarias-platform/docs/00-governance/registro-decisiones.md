@@ -296,3 +296,5 @@ Alcance de DEC-056: aprueba los documentos como línea base; desde hoy todo camb
 Nota a DEC-085: el dueño del producto indicó que «en modo emergencia aplican los mismos valores (10 horas), con tokens emitidos por el servidor central». El modo emergencia está **fuera del producto comprometido** (DEC-038); ese punto no se incorpora hasta que el dueño del producto decida si reabre DEC-038. **Actualización:** se reabre (DEC-093, SC-009).
 
 Alcance de DEC-058: confirma las decisiones, no los datos. Siguen PENDIENTES los puntos del párrafo final de la sección 5 (PAC, devoluciones, RPO y RTO, descuentos y márgenes, licenciamiento, nombre, comisiones, M-14), los datos reales del cliente de validación y los documentos de origen (DEC-039, DEC-041). Los requisitos que el análisis propuso sin apoyo en una decisión del registro conservan su estado PROPUESTO. Los ADR se aceptaron después, con DEC-059.
+
+**DEC-251 (confirmación, 2026-12-08):** Ortega confirma el volumen de la demo (600 productos, 40 clientes, 8 proveedores, 9 usuarios, 75 días), el RFC genérico `XAXX010101000` y que la historia termine en la fecha de generación, regenerada por versión.

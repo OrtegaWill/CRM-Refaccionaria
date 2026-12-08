@@ -202,3 +202,5 @@ en la fecha de generación; sin CFDI; taller parcial y apagado; sin franja visua
   [Por omisión se niega; con `--junto-a-otra-instalacion` coexiste sin tocar la otra.]
 
 - **Excepción aceptada (coordinador, 2026-12-08, DEC-251):** el generador (herramienta de demo, no expuesta por HTTP) puede llamar `RestablecerContrasena` en proceso para recuperar la sesión del administrador al reanudar; la contraseña queda solo en memoria. Complementa la R1 del preparador.
+
+- **Confirmado por Ortega (2026-12-08):** volumen 600 productos, 40 clientes, 8 proveedores, 9 usuarios y 75 días; RFC genérico `XAXX010101000`; la historia termina en la fecha de generación y se regenera por versión (DEMO-D1 a D3). Ya no son propuesta.
