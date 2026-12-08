@@ -13,17 +13,23 @@ import {
   PendientesCrmServicio,
   type ErrorDeApi,
   type Indicadores as DatosDeIndicadores,
+  type ClienteSinCompra,
+  type OportunidadesDeEtapa,
 } from '@nucleo/crm';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { ColumnaTabla, Tabla } from '@ui/pesados';
+import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { fechaCorta } from './etiquetas';
 import { diasEntre, esFechaReal, mesDeFecha, mesEnCurso } from './fechas';
+import { dinero } from './oportunidad-ficha';
 import { PERMISOS_CRM } from './permisos';
 
 /** Máximo del periodo (punto 5, ruta 13): más de eso el servidor responde 422; aquí se avisa antes. */
 const DIAS_MAXIMOS = 366;
+/** Tamaño de página de «clientes sin compra». */
+export const TAMANO_SIN_COMPRA = 50;
 type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
 
 /**
@@ -33,7 +39,7 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
  */
 @Component({
   selector: 'app-crm-indicadores',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Tabla],
+  imports: [Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-indicadores">
       <header class="encabezado">
@@ -48,6 +54,11 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
         <form class="herramientas" novalidate (submit)="aplicar($event)">
           <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
           <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+          <ui-campo
+            etiqueta="Clientes sin compra en (días; vacío: no se consulta)"
+            [(valor)]="dias"
+            [error]="errorDias()"
+          />
           <button uiBoton type="submit" [disabled]="cargando()">Consultar</button>
         </form>
 
@@ -97,6 +108,49 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
               accionVacio=""
             />
           </div>
+          <h3 id="titulo-por-etapa">Oportunidades abiertas por etapa</h3>
+          <div class="contenedor-tabla" data-por-etapa>
+            <ui-tabla
+              etiqueta="Oportunidades abiertas por etapa"
+              [columnas]="columnasPorEtapa"
+              [filas]="d.oportunidadesPorEtapa"
+              [claveFila]="claveEtapa"
+              [cargando]="cargando()"
+              tituloVacio="No hay oportunidades abiertas."
+              accionVacio=""
+            />
+          </div>
+          @if (pidioSinCompra()) {
+            <h3 id="titulo-sin-compra">Clientes sin compra</h3>
+            @if (d.clientesSinCompra; as c) {
+              <p class="texto" data-sin-compra-resumen>
+                {{ c.total }} clientes sin compra en {{ c.dias }} días o más.
+              </p>
+              <div class="contenedor-tabla" data-sin-compra>
+                <ui-tabla
+                  etiqueta="Clientes sin compra"
+                  [columnas]="columnasSinCompra"
+                  [filas]="c.elementos"
+                  [claveFila]="claveCliente"
+                  [cargando]="cargando()"
+                  tituloVacio="Todos los clientes compraron en ese plazo."
+                  accionVacio=""
+                />
+              </div>
+              <app-pie-paginacion
+                [pagina]="c.pagina"
+                [total]="c.total"
+                [tamano]="tamanoSinCompra"
+                [cargando]="cargando()"
+                elementos="clientes"
+                (ir)="irASinCompra($event)"
+              />
+            } @else {
+              <p class="texto" data-sin-compra-no-disponible>
+                No hay un módulo de compras habilitado para medir los clientes sin compra.
+              </p>
+            }
+          }
         }
       }
     </section>
@@ -127,6 +181,12 @@ export class Indicadores {
   protected readonly hasta = signal(this.mes.hasta);
   protected readonly errorDesde = signal<string | null>(null);
   protected readonly errorHasta = signal<string | null>(null);
+  /** N de «clientes sin compra»: lo escribe la persona; no hay valor por omisión. */
+  protected readonly dias = signal('');
+  protected readonly errorDias = signal<string | null>(null);
+  protected readonly pidioSinCompra = signal(false);
+  protected readonly tamanoSinCompra = TAMANO_SIN_COMPRA;
+  private paginaSinCompra = 1;
   protected readonly datos = signal<DatosDeIndicadores | null>(null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -143,6 +203,25 @@ export class Indicadores {
     { clave: 'vencidas', encabezado: 'Vencidas', tipo: 'cifra' },
   ];
   protected readonly claveFila = (r: Responsable) => r.responsable.id;
+  protected readonly columnasPorEtapa: ColumnaTabla<OportunidadesDeEtapa>[] = [
+    { clave: 'etapa', encabezado: 'Etapa', peso: 3, valor: (o) => o.etapa.nombre },
+    { clave: 'oportunidades', encabezado: 'Oportunidades', tipo: 'cifra' },
+  ];
+  protected readonly claveEtapa = (o: OportunidadesDeEtapa) => o.etapa.id;
+  protected readonly columnasSinCompra: ColumnaTabla<ClienteSinCompra>[] = [
+    { clave: 'nombre', encabezado: 'Cliente', peso: 3 },
+    {
+      clave: 'ultima',
+      encabezado: 'Última compra',
+      peso: 3,
+      tipo: 'codigo',
+      valor: (c) =>
+        c.ultimaCompra
+          ? `${fechaCorta(c.ultimaCompra.fecha)} · ${c.ultimaCompra.folio} · ${dinero(c.ultimaCompra.total, c.ultimaCompra.moneda)}`
+          : 'Nunca compró',
+    },
+  ];
+  protected readonly claveCliente = (c: ClienteSinCompra) => c.terceroId;
 
   constructor() {
     effect(() => {
@@ -168,7 +247,26 @@ export class Indicadores {
 
   protected aplicar(evento: Event): void {
     evento.preventDefault();
+    this.paginaSinCompra = 1;
     void this.cargar();
+  }
+
+  protected irASinCompra(pagina: number): void {
+    if (pagina < 1) return;
+    this.paginaSinCompra = pagina;
+    void this.cargar();
+  }
+
+  /** N vacío: no se consulta. Con valor, un entero de 1 en adelante (el servidor pone la cota superior). */
+  private validarDias(): number | null | false {
+    const t = this.dias().trim();
+    this.errorDias.set(null);
+    if (t === '') return null;
+    if (!/^[1-9]\d{0,5}$/.test(t)) {
+      this.errorDias.set('Escriba un número entero de días, de 1 en adelante, sin comas.');
+      return false;
+    }
+    return Number(t);
   }
 
   private validar(): boolean {
@@ -184,15 +282,22 @@ export class Indicadores {
   }
 
   protected async cargar(): Promise<void> {
-    if (!this.validar()) return;
+    const n = this.validarDias();
+    if (!this.validar() || n === false) return;
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.obtenerIndicadores(this.desde().trim(), this.hasta().trim());
+    const r = await this.api.obtenerIndicadores(
+      this.desde().trim(),
+      this.hasta().trim(),
+      n === null ? undefined : { dias: n, pagina: this.paginaSinCompra, tamano: TAMANO_SIN_COMPRA },
+    );
     if (mia !== this.consulta) return;
     this.cargando.set(false);
-    if (r.ok) this.datos.set(r.valor);
-    else {
+    if (r.ok) {
+      this.pidioSinCompra.set(n !== null);
+      this.datos.set(r.valor);
+    } else {
       // Un error nunca se pinta como ceros: se retiran las cifras viejas.
       this.datos.set(null);
       this.error.set(r.error);

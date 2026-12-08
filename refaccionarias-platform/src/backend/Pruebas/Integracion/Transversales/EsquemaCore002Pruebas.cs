@@ -82,7 +82,8 @@ public sealed class EsquemaCore002Pruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(["MXN", "USD"], await Leer(cadena, "SELECT clave FROM core_moneda ORDER BY clave"));
         Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM core_forma_pago WHERE empresa_id IS NULL"));
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM core_moneda WHERE descripcion NOT LIKE '%valor de prueba%'"));
-        Assert.Equal(["core.archivo.tamano_maximo_mb", "core.autorizacion.autoautorizacion_permitida", "core.autorizacion.vigencia_minutos"], await Leer(cadena, "SELECT codigo FROM core_parametro_definicion ORDER BY codigo"));
+        // IT-436 (AV2): core/0018 suma el parámetro core.avisos.dias_leidos (sin valor por omisión) a los tres de core/0005.
+        Assert.Equal(["core.archivo.tamano_maximo_mb", "core.autorizacion.autoautorizacion_permitida", "core.autorizacion.vigencia_minutos", "core.avisos.dias_leidos"], await Leer(cadena, "SELECT codigo FROM core_parametro_definicion ORDER BY codigo"));
         Assert.Equal(["false"], await Leer(cadena, "SELECT valor_por_omision FROM core_parametro_definicion WHERE codigo = 'core.autorizacion.autoautorizacion_permitida'"));
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1"));
         Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos));
