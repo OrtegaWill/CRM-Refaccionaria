@@ -171,11 +171,12 @@ jobs:
 
   # DEC-242 punto 2: corre siempre y falla en minutos si cambió un conteo de rutas, permisos, series, módulos,
   # migraciones o cuentas. Los grupos de integración no lo esperan; el pull request no se fusiona sin él (ver-pr.sh).
+  # La suite de contadores tarda 14 a 18 min en CI; con 20 se cancelaba (IT-447).
   contadores:
     name: "Servidor: contadores (Arquitectura, rutas, permisos, series, módulos y cuentas)"
     needs: compilar
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
