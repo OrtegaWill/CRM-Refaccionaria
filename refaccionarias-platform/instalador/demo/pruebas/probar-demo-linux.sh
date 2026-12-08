@@ -32,7 +32,7 @@ limpiar() {
       [ -n "$b" ] && [ -d "${c%%:*}" ] && "$b/desinstalar.sh" --carpeta "${c%%:*}" --nombre-servicio "${c##*:}" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
     done
   fi
-  rm -rf /opt/prueba-demo-prod "${T:?}"
+  rm -f /usr/lib/systemd/system/prueba-demo-unidad.service; rm -rf /opt/prueba-demo-prod "${T:?}"
 }
 trap limpiar EXIT
 
@@ -114,6 +114,13 @@ niega "carpeta de producción por omisión (M8)" "es la de una instalación de p
 niega "servicio de producción por omisión" "es el de omisión de producción" "${BASICOS[@]}" "${JUNTO[@]}" --nombre-servicio plataforma-sucursal
 mkdir -p /opt/prueba-demo-prod/configuracion; printf 'BASE=plataforma\nSERVICIO=plataforma-sucursal\n' > /opt/prueba-demo-prod/configuracion/parametros-instalacion.env
 niega "carpeta con una instalación cuya base no es DEMO (M8)" "no es DEMO" "${BASICOS[@]}" "${JUNTO[@]}" --carpeta /opt/prueba-demo-prod
+niega "carpeta de producción con // y . (se normaliza antes de comparar)" "es la de una instalación de producción" "${BASICOS[@]}" "${JUNTO[@]}" --carpeta //opt//plataforma/.
+niega "carpeta raíz" "no puede ser el destino" "${BASICOS[@]}" "${JUNTO[@]}" --carpeta //
+niega "carpeta existente con contenido (/etc)" "no está vacía" "${BASICOS[@]}" "${JUNTO[@]}" --carpeta /etc
+niega "carpeta existente con contenido (/root)" "no está vacía" "${BASICOS[@]}" "${JUNTO[@]}" --carpeta /root
+printf '[Service]\n' > /usr/lib/systemd/system/prueba-demo-unidad.service
+niega "servicio ya definido en /usr/lib/systemd/system" "ya existe el servicio" "${BASICOS[@]}" "${JUNTO[@]}" --nombre-servicio prueba-demo-unidad
+rm -f /usr/lib/systemd/system/prueba-demo-unidad.service
 python3 -c "import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',$PUERTO)); s.listen(); time.sleep(600)" &
 PID_OCUPANTE=$!; sleep 1
 niega "puerto HTTPS ocupado" "está ocupado" "${BASICOS[@]}" "${JUNTO[@]}"

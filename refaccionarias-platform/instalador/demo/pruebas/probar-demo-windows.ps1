@@ -78,6 +78,9 @@ try {
     Niega 'base sin demo_ (M7)' 'no empieza con demo_' $raiz @{ BaseDatos = 'plataforma' }
     Niega 'carpeta de producción (M8)' 'es la de una instalación de producción' $raiz @{ Carpeta = 'C:\Plataforma' }
     Niega 'servicio de producción' 'es el de omisión de producción' $raiz @{ NombreServicio = 'PlataformaSucursal' }
+    Niega 'carpeta de producción con .\ y mayúsculas (se normaliza)' 'es la de una instalación de producción' $raiz @{ Carpeta = 'C:\PLATAFORMA\.' }
+    Niega 'carpeta existente con contenido (Windows)' 'no está vacía' $raiz @{ Carpeta = 'C:\Windows' }
+    Niega 'servicio ya existente (ej. Spooler)' 'ya existe el servicio' $raiz @{ NombreServicio = 'Spooler' }
     $prod = 'C:\PruebaDemoProd'; New-Item -ItemType Directory (Join-Path $prod 'configuracion') -Force | Out-Null
     [IO.File]::WriteAllText((Join-Path $prod 'configuracion\parametros-instalacion.env'), "BASE=plataforma`nSERVICIO=PlataformaSucursal`n")
     Niega 'carpeta con una base que no es DEMO (M8)' 'no es DEMO' $raiz @{ Carpeta = $prod }

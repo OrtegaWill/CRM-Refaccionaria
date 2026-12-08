@@ -48,7 +48,7 @@ done
 [[ "$SERVICIO" =~ ^[a-z][a-z0-9-]{1,24}$ ]] || { echo "--nombre-servicio: minúsculas, números y guion (2 a 25)" >&2; exit 2; }
 [[ "$BASE" =~ ^[A-Za-z][A-Za-z0-9_]{0,40}$ ]] || { echo "--base-datos: letras, números y guion bajo" >&2; exit 2; }
 [[ "$CARPETA" = /* ]] && [[ "$CARPETA" =~ ^[A-Za-z0-9_./-]+$ ]] && [[ "$CARPETA" != *'..'* ]] || { echo "--carpeta: ruta absoluta con letras, números y . _ / -" >&2; exit 2; }
-CARPETA="${CARPETA%/}"
+CARPETA="$(realpath -m -- "$CARPETA")"   # sin // ni ./ antes de comparar con las rutas de producción
 case "$PC_TIPO" in caja|mostrador|almacen|administracion) ;; *) echo "--primera-pc-tipo: caja, mostrador, almacen o administracion" >&2; exit 2;; esac
 
 # ---------------------------------------------------------------- verificaciones: NINGUNA cambia nada (§7.1 paso 1, §7.2)

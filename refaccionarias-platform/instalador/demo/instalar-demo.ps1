@@ -29,7 +29,7 @@ if ($Puerto -lt 1 -or $Puerto -gt 65535 -or $MysqlPuerto -lt 1 -or $MysqlPuerto 
 if ($NombreServicio -notmatch '^[A-Za-z][A-Za-z0-9]{1,24}$') { [Console]::Error.WriteLine('-NombreServicio: letras y números (2 a 25).'); exit 2 }
 if ($BaseDatos -notmatch '^[A-Za-z][A-Za-z0-9_]{0,40}$') { [Console]::Error.WriteLine('-BaseDatos: letras, números y guion bajo.'); exit 2 }
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$' -or $Carpeta -match '\.\.') { [Console]::Error.WriteLine('-Carpeta debe ser una ruta absoluta sin espacios (por ejemplo C:\PlataformaDemo).'); exit 2 }
-$Carpeta = $Carpeta.TrimEnd('\')
+$Carpeta = [IO.Path]::GetFullPath($Carpeta).TrimEnd('\')   # normaliza (.\, \\, mayúsculas) antes de comparar con producción
 
 # ---------------------------------------------------------------- verificaciones: NINGUNA cambia nada (§7.1 paso 1, §7.2)
 Demo-VerificarRequisitos

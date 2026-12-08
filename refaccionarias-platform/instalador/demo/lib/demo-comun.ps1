@@ -49,6 +49,7 @@ function Demo-VerificarPaquete([string]$Paquete, [string]$Demo) {
 # §7.2: cada caso se niega sin cambiar nada.
 function Demo-VerificarProteccion {
     if ($BaseDatos -cnotlike 'demo_*') { Demo-Niega "la base '$BaseDatos' no empieza con demo_ (R6)." }
+    if ($Carpeta -match '^[A-Za-z]:\\?$') { Demo-Niega "la carpeta '$Carpeta' no puede ser el destino de una instalación." }
     if ($Carpeta -ieq 'C:\Plataforma' -or $Carpeta -ilike 'C:\Plataforma\*') { Demo-Niega "la carpeta '$Carpeta' es la de una instalación de producción." }
     if (@('PlataformaSucursal', 'Plataforma') -contains $NombreServicio) { Demo-Niega "el servicio '$NombreServicio' es el de omisión de producción." }
     $env_ = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
@@ -58,6 +59,11 @@ function Demo-VerificarProteccion {
         Demo-Niega "la carpeta '$Carpeta' tiene una instalación cuya base ('$b') no es DEMO."
     }
     if (Test-Path -LiteralPath (Join-Path $Carpeta 'VERSION')) { Demo-Niega "la carpeta '$Carpeta' ya tiene una instalación." }
+    # Debe ser una carpeta propia: inexistente o vacía.
+    if (Test-Path -LiteralPath $Carpeta) {
+        if (-not (Test-Path -LiteralPath $Carpeta -PathType Container)) { Demo-Niega "'$Carpeta' existe y no es una carpeta." }
+        if (@(Get-ChildItem -LiteralPath $Carpeta -Force -ErrorAction SilentlyContinue).Count -gt 0) { Demo-Niega "la carpeta '$Carpeta' no está vacía: la demo solo se instala en una carpeta nueva o vacía." }
+    }
     if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) { Demo-Niega "ya existe el servicio '$NombreServicio'." }
     if (-not $JuntoAOtraInstalacion) {
         $otras = @(Get-CimInstance Win32_Service -ErrorAction SilentlyContinue | Where-Object { $_.PathName -like '*Plataforma.Anfitrion.Sucursal.exe*' } | ForEach-Object { $_.Name })

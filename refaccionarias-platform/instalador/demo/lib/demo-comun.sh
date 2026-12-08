@@ -74,6 +74,7 @@ for u in d["usuarios"]:
 # §7.2: cada caso se niega sin cambiar nada.
 demo_verificar_proteccion() {
   case "$BASE" in demo_*) ;; *) demo_niega "la base '$BASE' no empieza con demo_ (R6).";; esac
+  [ "$CARPETA" != / ] || demo_niega "la carpeta '/' no puede ser el destino de una instalación."
   case "$CARPETA" in /opt/plataforma|/opt/plataforma/*) demo_niega "la carpeta '$CARPETA' es la de una instalación de producción.";; esac
   case "$SERVICIO" in plataforma-sucursal|plataforma) demo_niega "el servicio '$SERVICIO' es el de omisión de producción.";; esac
   local env="$CARPETA/configuracion/parametros-instalacion.env" b
@@ -83,10 +84,18 @@ demo_verificar_proteccion() {
                  *) demo_niega "la carpeta '$CARPETA' tiene una instalación cuya base ('$b') no es DEMO.";; esac
   fi
   [ ! -e "$CARPETA/VERSION" ] || demo_niega "la carpeta '$CARPETA' ya tiene una instalación."
-  [ ! -e "/etc/systemd/system/$SERVICIO.service" ] || demo_niega "ya existe el servicio '$SERVICIO'."
+  # Debe ser una carpeta propia: inexistente o vacía (nunca /etc, /root ni una carpeta con contenido).
+  if [ -e "$CARPETA" ]; then
+    [ -d "$CARPETA" ] || demo_niega "'$CARPETA' existe y no es una carpeta."
+    [ -z "$(ls -A -- "$CARPETA" 2> /dev/null)" ] || demo_niega "la carpeta '$CARPETA' no está vacía: la demo solo se instala en una carpeta nueva o vacía."
+  fi
+  local dir_unidad
+  for dir_unidad in /etc/systemd/system /usr/lib/systemd/system /lib/systemd/system; do
+    [ ! -e "$dir_unidad/$SERVICIO.service" ] || demo_niega "ya existe el servicio '$SERVICIO' ($dir_unidad)."
+  done
   if [ "$JUNTO" != 1 ]; then
     local otras="" u
-    for u in /etc/systemd/system/*.service; do
+    for u in /etc/systemd/system/*.service /usr/lib/systemd/system/*.service /lib/systemd/system/*.service; do
       [ -f "$u" ] || continue
       grep -q 'Plataforma\.Anfitrion\.Sucursal' "$u" 2> /dev/null && otras="$otras $(basename "$u")"
     done
