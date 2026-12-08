@@ -224,6 +224,81 @@ export interface Indicadores {
     readonly porResponsable: readonly TareasDeResponsable[];
   };
   readonly documentos: readonly IndicadorDeDocumento[];
+  /** Oportunidades abiertas de la sucursal por etapa, al momento (IT-435). */
+  readonly oportunidadesPorEtapa: readonly OportunidadesDeEtapa[];
+  /** `null` si no se pidió N (`diasSinCompra`): no hay valor por omisión. */
+  readonly clientesSinCompra: ClientesSinCompra | null;
+}
+
+export interface OportunidadesDeEtapa {
+  readonly etapa: EtapaResumen;
+  readonly orden: number;
+  readonly oportunidades: number;
+}
+
+export interface UltimaCompra {
+  readonly folio: string;
+  readonly fecha: string;
+  readonly total: number;
+  readonly moneda: string;
+}
+
+export interface ClienteSinCompra {
+  readonly terceroId: string;
+  readonly nombre: string;
+  /** `null`: nunca compró. */
+  readonly ultimaCompra: UltimaCompra | null;
+}
+
+export interface ClientesSinCompra {
+  readonly dias: number;
+  readonly total: number;
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly elementos: readonly ClienteSinCompra[];
+}
+
+/** N y la página de «clientes sin compra»; N lo escribe la persona. */
+export interface ConsultaSinCompra extends Paginacion {
+  readonly dias: number;
+}
+
+// ---- Embudo y etapas (SPEC-CRM-002 §5 y §6; IT-435) ----
+
+/** Lo de una moneda dentro de una etapa. Las monedas nunca se suman. `ponderado` es una estimación. */
+export interface TotalDeEmbudo {
+  readonly moneda: string;
+  readonly oportunidades: number;
+  readonly montoEstimado: number;
+  readonly ponderado: number;
+}
+
+export interface EtapaDeEmbudo {
+  readonly etapa: EtapaResumen;
+  readonly orden: number;
+  readonly totales: readonly TotalDeEmbudo[];
+}
+
+export interface Embudo {
+  readonly etapas: readonly EtapaDeEmbudo[];
+  /** Texto del servidor que rotula el ponderado como estimación. */
+  readonly rotuloDelPonderado: string;
+}
+
+export interface DatosDeEtapa {
+  readonly nombre: string;
+  readonly orden: number;
+  readonly probabilidadBase: number;
+  readonly tipo: TipoDeEtapa;
+}
+
+/** `version` y solo lo que cambió (nombre, orden, probabilidadBase, activa). */
+export interface CambioDeEtapa {
+  readonly version: number;
+  readonly nombre?: string;
+  readonly orden?: number;
+  readonly probabilidadBase?: number;
+  readonly activa?: boolean;
 }
 
 // ---- Prospectos y oportunidades (SPEC-CRM-002 §4 a §7; IT-417 e IT-425) ----

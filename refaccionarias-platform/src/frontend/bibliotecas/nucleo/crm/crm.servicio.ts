@@ -19,6 +19,10 @@ import type {
   ConsultaDeTareas,
   DatosDeInteraccion,
   DatosDeProspecto,
+  CambioDeEtapa,
+  ConsultaSinCompra,
+  DatosDeEtapa,
+  Embudo,
   Etapa,
   GanarOportunidad,
   DatosDeTarea,
@@ -142,8 +146,18 @@ export class CrmServicio {
     return this.llamar(this.http.get<Seguimiento>(`${this.base}/seguimiento`, { params }));
   }
 
-  obtenerIndicadores(desde: string, hasta: string): Promise<ResultadoApi<Indicadores>> {
-    const params = new HttpParams().set('desde', desde).set('hasta', hasta);
+  /** Sin `sinCompra` no se manda `diasSinCompra`: N no tiene valor por omisión. */
+  obtenerIndicadores(
+    desde: string,
+    hasta: string,
+    sinCompra?: ConsultaSinCompra,
+  ): Promise<ResultadoApi<Indicadores>> {
+    let params = new HttpParams().set('desde', desde).set('hasta', hasta);
+    if (sinCompra)
+      params = params
+        .set('diasSinCompra', sinCompra.dias)
+        .set('pagina', sinCompra.pagina)
+        .set('tamano', sinCompra.tamano);
     return this.llamar(this.http.get<Indicadores>(`${this.base}/indicadores`, { params }));
   }
 
@@ -258,6 +272,25 @@ export class CrmServicio {
   listarEtapas(): Promise<ResultadoApi<Pagina<Etapa>>> {
     const params = parametros({ pagina: 1, tamano: 100 }, { activa: true });
     return this.llamar(this.http.get<Pagina<Etapa>>(`${this.base}/etapas`, { params }));
+  }
+
+  /** Todas las etapas de la empresa (activas y no), para administrarlas. */
+  listarTodasLasEtapas(): Promise<ResultadoApi<Pagina<Etapa>>> {
+    const params = parametros({ pagina: 1, tamano: 100 }, {});
+    return this.llamar(this.http.get<Pagina<Etapa>>(`${this.base}/etapas`, { params }));
+  }
+
+  crearEtapa(d: DatosDeEtapa, clave: string): Promise<ResultadoApi<Etapa>> {
+    return this.llamar(this.http.post<Etapa>(`${this.base}/etapas`, d, conClave(clave)));
+  }
+
+  cambiarEtapa(id: string, d: CambioDeEtapa, clave: string): Promise<ResultadoApi<Etapa>> {
+    return this.llamar(this.http.put<Etapa>(`${this.base}/etapas/${seg(id)}`, d, conClave(clave)));
+  }
+
+  /** El embudo: oportunidades abiertas por etapa y moneda; el servidor decide lo que se ve. */
+  obtenerEmbudo(): Promise<ResultadoApi<Embudo>> {
+    return this.llamar(this.http.get<Embudo>(`${this.base}/embudo`));
   }
 
   /** Los motivos activos de pérdida: son del negocio y no se siembran ni se proponen. */
