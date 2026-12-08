@@ -31,6 +31,7 @@ caso C4-desconocido TODOS $S/otra-carpeta/x.json
 caso C4-pruebas-nueva-carpeta TODOS $S/Pruebas/Integracion/Nueva/XPruebas.cs
 caso solo-pruebas-caja "caja" $S/Pruebas/Integracion/Caja/XPruebas.cs
 caso solo-pruebas-core "core a-c,core d-p,core r-z" $S/Pruebas/Integracion/Core/XPruebas.cs
+caso D5-herramientas-sin-grupos ninguno $S/herramientas-demo/GeneradorDemo/Generador.cs
 caso unitarias-y-arquitectura ninguno $S/Pruebas/Unitarias/X.cs $S/Pruebas/Arquitectura/X.cs
 caso documentos ninguno $S/Modulos/Caja/LEEME.md docs/estado.md refaccionarias-platform/src/frontend/x.ts
 # IT-422 (P2): consumidores por tabla. Sin la regla, el primer caso daría solo «sincronizacion» (PR 259).
@@ -58,6 +59,25 @@ s = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util
 y = yaml.safe_load(subprocess.check_output(["git", "show", "a004d30c:.github/workflows/backend.yml"]))
 antes = [(x["grupo"], x["filtro"]) for x in y["jobs"]["integracion"]["strategy"]["matrix"]["include"]]
 sys.exit(0 if antes == g.GRUPOS else 1)' "$G" && echo "pasa  C8: los 14 filtros son idénticos a los de main" || { echo "FALLA C8: los filtros cambiaron"; fallas=$((fallas+1)); }
+# IT-449: la salida «demo» decide el trabajo de las herramientas de demostración.
+demo() {  # demo <id> <esperado true|false> <archivo>...
+  local id=$1 esperado=$2; shift 2
+  local obtenido; obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - --imprimir-demo 2>/dev/null)
+  [ "$obtenido" = "$esperado" ] && echo "pasa  $id: demo=$obtenido" || { echo "FALLA $id: esperado «$esperado», obtenido «$obtenido»"; fallas=$((fallas+1)); }
+}
+demo D1-herramientas true $S/herramientas-demo/GeneradorDemo/Generador.cs
+demo D1-pruebas-herramientas true $S/herramientas-demo/PreparadorDemo.Pruebas/XPruebas.cs
+demo D2-solucion true $S/Plataforma.sln
+demo D2-core true $S/Modulos/Core/Core.Contratos/X.cs
+demo D2-workflow true .github/workflows/backend.yml
+demo D3-hoja-caja false $S/Modulos/Caja/Caja.Api/X.cs
+demo D3-documento-de-herramientas false $S/herramientas-demo/LEEME.md
+demo D3-documentos false docs/estado.md
+demo D3-unitarias false $S/Pruebas/Unitarias/X.cs
+for m in "--ninguno|true" "--todos|true" "--modulo Caja|false" "--modulo todos|true"; do
+  n=$(python3 "$G" ${m%%|*} --imprimir-demo 2>/dev/null)
+  [ "$n" = "${m##*|}" ] && echo "pasa  D4 «${m%%|*}»: demo=$n" || { echo "FALLA D4 «${m%%|*}»: $n"; fallas=$((fallas+1)); }
+done
 echo
 echo "| PR | Rama | Archivos | Grupos que corre |"
 echo "|---|---|---|---|"

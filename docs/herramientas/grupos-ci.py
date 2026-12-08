@@ -20,6 +20,10 @@ Selección por archivos cambiados (pull request):
   - Pruebas/Unitarias, Pruebas/Arquitectura, *.md, src/frontend y lo que está fuera del servidor no agregan grupos
     (unitarias y Arquitectura corren siempre en «construir-y-probar» y «contadores»).
   - Cualquier otra ruta del servidor o de database que no se reconoce corre TODOS (por omisión, lo seguro).
+  - herramientas-demo/** no agrega grupos de integración (nadie depende de ella). Herramientas de demostración (IT-449): además de los grupos, la salida «demo» (true/false) decide el trabajo
+    «Servidor: herramientas de demostración» (GeneradorDemo.Pruebas y PreparadorDemo.Pruebas). Es true si cambia
+    herramientas-demo/**, la solución o cualquier cosa que corre TODOS los grupos (Core, Compartido, .github, este guion),
+    en el push a main (--ninguno), en --todos y en el disparo manual completo; false en los demás casos.
 
 Uso:
   grupos-ci.py --archivos <lista|->     archivos cambiados, uno por línea
@@ -104,6 +108,8 @@ GRUPO_DE_CARPETA_DE_PRUEBAS = {
 CONSUMIDORES_POR_TABLA = {"Sincronizacion": {"transversales"}}
 USAR_CONSUMIDORES = True
 
+HERRAMIENTAS_DEMO = S + "herramientas-demo/"
+
 # Rutas que corren todo aunque estén fuera del servidor.
 SALVAGUARDA = (".github/", "refaccionarias-platform/instalador/", "docs/herramientas/grupos-ci.py")
 
@@ -168,6 +174,8 @@ def clasificar(ruta, deps):
         resto = ruta[len(S):].split("/")
         if resto[0] == "Modulos" and len(resto) > 2:
             return grupos_de_modulo(resto[1], deps), f"módulo {resto[1]}"
+        if resto[0] == "herramientas-demo":  # nadie del servidor depende de ellas; las prueba su propio trabajo (IT-449)
+            return set(), "herramientas de demostración"
         if resto[0] == "Pruebas" and len(resto) > 2 and resto[1] in ("Unitarias", "Arquitectura"):
             return set(), "corren siempre"
         if resto[0] == "Pruebas" and len(resto) > 3 and resto[1] == "Integracion" and resto[2] in GRUPO_DE_CARPETA_DE_PRUEBAS:
@@ -185,6 +193,16 @@ def clasificar(ruta, deps):
     if ruta.startswith("refaccionarias-platform/database/"):
         return {TODOS}, "base de datos"
     return set(), "fuera del servidor"
+
+
+def pide_demo(archivos, deps):
+    """True si algún archivo cambiado pide el trabajo de las herramientas de demostración (IT-449)."""
+    for a in archivos:
+        if a.startswith(HERRAMIENTAS_DEMO) and not a.endswith(".md"):
+            return True
+        if TODOS in clasificar(a, deps)[0]:
+            return True
+    return False
 
 
 def por_archivos(archivos, deps):
@@ -224,6 +242,7 @@ def main():
     m.add_argument("--contadores", action="store_true", help="imprime el filtro del grupo de contadores")
     p.add_argument("--raiz", default=".")
     p.add_argument("--sin-consumidores", action="store_true", help="no agrega los consumidores por tabla (IT-422)")
+    p.add_argument("--imprimir-demo", action="store_true", help="imprime true/false (¿corre el trabajo de herramientas de demostración?) en vez de la matriz")
     p.add_argument("--salida-github", action="store_true")
     a = p.parse_args()
     global USAR_CONSUMIDORES
@@ -233,23 +252,28 @@ def main():
         return
     deps = dependencias(a.raiz)
     if a.todos:
-        elegidos, motivo = set(NOMBRES), "suite completa"
+        elegidos, motivo, demo = set(NOMBRES), "suite completa", True
     elif a.ninguno:
-        elegidos, motivo = set(), "solo compilación, Arquitectura y contadores"
+        elegidos, motivo, demo = set(), "solo compilación, Arquitectura y contadores", True  # push a main (IT-449)
     elif a.modulo is not None:
         elegidos, motivo = por_modulo(a.modulo, deps)
+        demo = len(elegidos) == len(NOMBRES)
     else:
         f = sys.stdin if a.archivos == "-" else open(a.archivos, encoding="utf-8")
         archivos = [x.strip() for x in f if x.strip()]
         elegidos, motivo = por_archivos(archivos, deps)
+        demo = pide_demo(archivos, deps)
+    if a.imprimir_demo:
+        print("true" if demo else "false")
+        return
     matriz = [{"grupo": g, "filtro": f} for g, f in GRUPOS if g in elegidos]
-    resumen = f"{len(matriz)} de {len(GRUPOS)} grupos ({motivo}): " + (", ".join(x["grupo"] for x in matriz) or "ninguno")
+    resumen = f"{len(matriz)} de {len(GRUPOS)} grupos ({motivo}): " + (", ".join(x["grupo"] for x in matriz) or "ninguno") + ("; herramientas de demostración" if demo else "")
     salida = json.dumps(matriz, ensure_ascii=False, separators=(",", ":"))
     print(salida)
     print(resumen, file=sys.stderr)
     if a.salida_github:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as o:
-            o.write(f"grupos={salida}\nresumen={resumen}\n")
+            o.write(f"grupos={salida}\nresumen={resumen}\ndemo={str(demo).lower()}\n")
 
 
 if __name__ == "__main__":
