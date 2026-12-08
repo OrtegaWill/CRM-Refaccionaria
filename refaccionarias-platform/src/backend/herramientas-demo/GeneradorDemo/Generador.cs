@@ -1,0 +1,193 @@
+using System.Globalization;
+using System.Text.Json;
+using MySqlConnector;
+using System.Security.Cryptography;
+
+namespace Plataforma.Herramientas.GeneradorDemo;
+
+/// <summary>Los códigos de salida del generador (SPEC-DEMO-001 §6.1).</summary>
+public static class CodigosDeSalida
+{
+    public const int Correcto = 0;
+    public const int UsoIncorrecto = 2;
+    public const int Proteccion = 3;
+    public const int FallaDeRuta = 4;
+    public const int Violaciones = 5;
+}
+
+/// <summary>
+/// El mandato <c>generar</c> (SPEC-DEMO-001 §6.1). D1: <c>--solo-maestros</c>. Levanta el servidor real en proceso, activa la PC del generador con
+/// el mecanismo vigente y carga configuración, catálogos y datos maestros por rutas reales, con el reloj en el día 0.
+/// </summary>
+public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, TextWriter salida, TextWriter errores)
+{
+    private static readonly JsonSerializerOptions Indentado = new() { WriteIndented = true };
+
+    public const string RfcDePrueba = "XAXX010101000";
+    public const string NombreDeLaOrganizacion = "DEMO Organización Ficticia";
+    public const string RazonSocial = "DEMO Refaccionaria Ficticia S.A. de C.V.";
+    public const string NombreDeLaSucursal = "DEMO Matriz";
+    public const string CodigoDeSucursal = "S1";
+    public const string AdminNombreAcceso = "demo.admin";
+    public const string NombreDelGenerador = "GENERADOR DEMO";
+
+    public async Task<int> EjecutarAsync(CancellationToken cancelacion = default)
+    {
+        // R6: protección contra producción, antes de tocar nada.
+        if (!opciones.Base.StartsWith(Opciones.PrefijoDeBase, StringComparison.Ordinal) || !NombreValido(opciones.Base))
+        {
+            await errores.WriteLineAsync($"La base «{opciones.Base}» no empieza con «{Opciones.PrefijoDeBase}»: el generador se niega (R6).");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        var cadena = new MySqlConnectionStringBuilder(cadenaDeAdministrador) { Database = opciones.Base }.ConnectionString;
+        var estado = await EstadoDeLaBaseAsync(cadena, cancelacion);
+        if (estado == EstadoDeBase.Ajena)
+        {
+            await errores.WriteLineAsync($"La base «{opciones.Base}» no está vacía ni es una base DEMO: el generador se niega y no cambia nada (R6).");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        if (estado == EstadoDeBase.DemoConDatos && !opciones.SoloMaestros)
+        {
+            await errores.WriteLineAsync($"La base «{opciones.Base}» ya tiene datos DEMO: solo se repite con --solo-maestros (D2 define la reanudación del historial).");
+            return CodigosDeSalida.Proteccion;
+        }
+
+        Directory.CreateDirectory(opciones.Salida);
+        var secretos = new Secretos();
+        using var registro = new RegistroDeGeneracion(Path.Combine(opciones.Salida, "generacion.log"), secretos);
+        var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
+        var inicio = new DateTimeOffset(opciones.Dia0.ToDateTime(new TimeOnly(8, 0)), zona.GetUtcOffset(opciones.Dia0.ToDateTime(new TimeOnly(8, 0)))).ToUniversalTime();
+        var reloj = new RelojDeGeneracion(inicio);
+        var migraciones = opciones.Migraciones ?? Environment.GetEnvironmentVariable("PLATAFORMA_DEMO_MIGRACIONES") ?? BuscarMigraciones();
+        if (migraciones is null || !Directory.Exists(migraciones))
+        {
+            await errores.WriteLineAsync("No se encontró la carpeta database/migrations; indíquela con --migraciones o PLATAFORMA_DEMO_MIGRACIONES.");
+            return CodigosDeSalida.UsoIncorrecto;
+        }
+
+        try
+        {
+            await using var anfitrion = new AnfitrionDeGeneracion(cadena, migraciones, reloj);
+            var http = anfitrion.CreateClient();
+            var api = new ClienteDeApi(http, reloj, registro, secretos, opciones.Semilla);
+            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena };
+            registro.Escribir("anfitrion", "arranque", "ok", 0, AnfitrionDeGeneracion.Entorno);
+
+            var salud = await api.EnviarAsync(HttpMethod.Get, "anfitrion.salud", "/core/salud");
+            _ = salud;
+            await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
+            await Maestros.CargarAsync(contexto, cancelacion);
+            await PreparacionDeSesion.TerminarAsync(contexto, cancelacion);
+            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "conteos.json"), JsonSerializer.Serialize(contexto.Conteos, Indentado), cancelacion);
+            await File.WriteAllTextAsync(Path.Combine(opciones.Salida, "rechazos-esperados.json"), "[]", cancelacion);
+            await salida.WriteLineAsync("Generación de datos maestros terminada.");
+            return CodigosDeSalida.Correcto;
+        }
+        catch (FallaDeRutaException ex)
+        {
+            await errores.WriteLineAsync(ex.Message);
+            return CodigosDeSalida.FallaDeRuta;
+        }
+    }
+
+    private static bool NombreValido(string nombre) => nombre.All(c => c is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_');
+
+    private enum EstadoDeBase { Vacia, DemoConDatos, Ajena }
+
+    private static async Task<EstadoDeBase> EstadoDeLaBaseAsync(string cadena, CancellationToken cancelacion)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        try
+        {
+            await conexion.OpenAsync(cancelacion);
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.UnknownDatabase)
+        {
+            return EstadoDeBase.Vacia;
+        }
+
+        async Task<long> Escalar(string sql)
+        {
+            await using var comando = new MySqlCommand(sql, conexion);
+            return Convert.ToInt64(await comando.ExecuteScalarAsync(cancelacion), CultureInfo.InvariantCulture);
+        }
+
+        var tablas = await Escalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()");
+        if (tablas == 0)
+        {
+            return EstadoDeBase.Vacia;
+        }
+
+        if (await Escalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'core_organizacion'") == 0)
+        {
+            return EstadoDeBase.Ajena;
+        }
+
+        var organizaciones = await Escalar("SELECT COUNT(*) FROM core_organizacion");
+        if (organizaciones == 0)
+        {
+            return EstadoDeBase.Vacia;
+        }
+
+        return await Escalar("SELECT COUNT(*) FROM core_organizacion WHERE nombre NOT LIKE 'DEMO %'") == 0 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
+    }
+
+    private static string? BuscarMigraciones()
+    {
+        var directorio = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directorio is not null)
+        {
+            var candidata = Path.Combine(directorio.FullName, "database", "migrations");
+            if (Directory.Exists(candidata) && File.Exists(Path.Combine(directorio.FullName, "src", "backend", "Plataforma.sln")))
+            {
+                return candidata;
+            }
+
+            directorio = directorio.Parent;
+        }
+
+        return null;
+    }
+}
+
+/// <summary>Lo que comparten los pasos de la generación.</summary>
+public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider servicios, ClienteDeApi api, RelojDeGeneracion reloj, RegistroDeGeneracion registro, Secretos secretos)
+{
+    public Opciones Opciones { get; } = opciones;
+
+    public IServiceProvider Servicios { get; } = servicios;
+
+    public ClienteDeApi Api { get; } = api;
+
+    public RelojDeGeneracion Reloj { get; } = reloj;
+
+    public RegistroDeGeneracion Registro { get; } = registro;
+
+    public Secretos Secretos { get; } = secretos;
+
+    public SortedDictionary<string, int> Conteos { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>La sesión del administrador sobre la PC activada del generador.</summary>
+    public SesionDeApi Admin { get; set; } = null!;
+
+    /// <summary>La cadena de la base DEMO; solo para lecturas (R1 prohíbe escribir por SQL).</summary>
+    public string Cadena { get; set; } = string.Empty;
+
+    public Guid OrganizacionId { get; set; }
+
+    public Guid EmpresaId { get; set; }
+
+    public Guid SucursalId { get; set; }
+
+    /// <summary>Contraseña aleatoria de 8 caracteres (la política de DEC-085 admite de 4 a 8, sin exigir símbolos); solo en memoria.</summary>
+    public string ContrasenaAleatoria()
+    {
+        const string alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+        return Secretos.Agregar(RandomNumberGenerator.GetString(alfabeto, 8));
+    }
+
+    public void Contar(string concepto, int cantidad = 1) =>
+        Conteos[concepto] = Conteos.GetValueOrDefault(concepto) + cantidad;
+}
