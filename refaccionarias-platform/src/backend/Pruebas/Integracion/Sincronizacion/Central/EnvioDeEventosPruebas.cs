@@ -32,9 +32,10 @@ internal sealed class SucursalEnlazada : IAsyncDisposable
 
     public RedSimulada Red => Central.Red;
 
-    public static async Task<SucursalEnlazada> CrearAsync(MySqlDesechable mysql, string migraciones, IReadOnlyDictionary<string, string?>? central = null, IReadOnlyDictionary<string, string?>? sucursal = null)
+    public static async Task<SucursalEnlazada> CrearAsync(MySqlDesechable mysql, string migraciones, IReadOnlyDictionary<string, string?>? central = null, IReadOnlyDictionary<string, string?>? sucursal = null,
+        Action<IServiceCollection>? serviciosCentral = null, Action<IServiceCollection>? serviciosSucursal = null)
     {
-        var c = await EscenarioCentral.CrearAsync(mysql, migraciones, ajustes: central);
+        var c = await EscenarioCentral.CrearAsync(mysql, migraciones, ajustes: central, servicios: serviciosCentral);
         var archivo = Path.Combine(Path.GetTempPath(), "it411-" + Guid.NewGuid().ToString("N") + ".key");
         var ajustes = new Dictionary<string, string?>
         {
@@ -46,7 +47,12 @@ internal sealed class SucursalEnlazada : IAsyncDisposable
             ajustes[clave] = valor;
         }
 
-        var s = await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: c.ServiciosDeSucursal());
+        var delEnlace = c.ServiciosDeSucursal();
+        var s = await EscenarioDeSesion.CrearAsync(mysql, migraciones, ajustes, servicios: x =>
+        {
+            delEnlace(x);
+            serviciosSucursal?.Invoke(x);
+        });
         var codigo = await c.CodigoAsync(EscenarioDeSesion.SucursalId);
         await using var alcance = s.Servicios.CreateAsyncScope();
         var enlace = await alcance.ServiceProvider.GetRequiredService<EnlazarSucursal>().EjecutarAsync(EscenarioCentral.Url, codigo.Codigo, CancellationToken.None);

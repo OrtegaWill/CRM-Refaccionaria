@@ -37,6 +37,71 @@ public static class RutasDelEnlace
         // SYN-02 (IT-411): el token del enlace va en la cabecera Authorization (Bearer); la identidad sale del enlace, nunca del cuerpo.
         grupo.MapPost("/eventos", EventosAsync);
         grupo.MapPost("/latido", LatidoAsync).WithMetadata(limite);
+
+        // SYN-04 (IT-430): línea base «adoptar» y conciliación diaria (SPEC-SYN-002 §7.1, §8.6, §8.10). Mismo token del enlace. Las partes pueden ser grandes.
+        grupo.MapPost("/linea-base", (HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, LineaBaseEnElCentral c, CancellationToken ct) =>
+            ConLineaBaseAsync<AperturaDeLineaBase>(http, v, t, (i, p) => c.AbrirAsync(i, p, ct), ct)).WithMetadata(new RequestSizeLimitAttribute(1024 * 1024));
+        grupo.MapPut("/linea-base/{id:guid}/partes/{n:int}", (Guid id, int n, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, LineaBaseEnElCentral c, CancellationToken ct) =>
+            ConLineaBaseAsync<ParteDeLineaBase>(http, v, t, (i, p) => c.RecibirParteAsync(i, id, n, p, ct), ct)).WithMetadata(new RequestSizeLimitAttribute(LimiteDeParte));
+        grupo.MapPost("/linea-base/{id:guid}/cerrar", (Guid id, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, LineaBaseEnElCentral c, CancellationToken ct) =>
+            ConLineaBaseAsync<object>(http, v, t, (i, _) => c.CerrarAsync(i, id, ct), ct, leerCuerpo: false)).WithMetadata(limite);
+        grupo.MapPost("/conciliaciones", (HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirConciliacion c, CancellationToken ct) =>
+            ConLineaBaseAsync<ConciliacionDeSucursal>(http, v, t, (i, p) => c.EjecutarAsync(i, p, ct), ct)).WithMetadata(new RequestSizeLimitAttribute(1024 * 1024));
+    }
+
+    /// <summary>Tope del cuerpo de una parte de la línea base (descomprimido). Parámetro técnico: los exportadores parten sus bloques por debajo.</summary>
+    public const long LimiteDeParte = 64L * 1024 * 1024;
+
+    private static async Task<IResult> ConLineaBaseAsync<T>(
+        HttpContext http, VerificarTokenDeEnlace verificar, TopeDeLlamadasDelEnlace topeDeLlamadas, Func<IdentidadDelEnlace, T, Task<RespuestaDeLineaBase>> caso,
+        CancellationToken cancelacion, bool leerCuerpo = true)
+        where T : class
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        if (await IdentificarAsync(http, verificar, cancelacion) is not { } identidad)
+        {
+            return http.Items[ClaveDelRechazo] as IResult ?? Results.StatusCode(StatusCodes.Status401Unauthorized);
+        }
+
+        if (PasoDelTope(http, topeDeLlamadas, identidad) is { } demasiadas)
+        {
+            return demasiadas;
+        }
+
+        T? peticion = null;
+        if (leerCuerpo)
+        {
+            try
+            {
+                peticion = await http.Request.ReadFromJsonAsync<T>(RutasComunes.OpcionesJson, cancelacion);
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                peticion = null;
+            }
+
+            if (peticion is null)
+            {
+                return RutasComunes.PeticionMalFormada(http);
+            }
+        }
+
+        var respuesta = await caso(identidad, peticion!);
+        if (respuesta.Rechazo is not { } rechazo)
+        {
+            return RutasComunes.Json(respuesta.Valor!);
+        }
+
+        var tipo = rechazo.Estado switch
+        {
+            StatusCodes.Status400BadRequest => RutasComunes.TipoPeticion,
+            StatusCodes.Status404NotFound => RutasComunes.TipoNoEncontrado,
+            StatusCodes.Status409Conflict => RutasComunes.TipoConflicto,
+            _ => RutasComunes.TipoRegla,
+        };
+        return Results.Json(
+            new { tipo, codigo = rechazo.Error.Codigo, mensaje = rechazo.Error.Mensaje, detalle = rechazo.Error.Detalle, correlacion = http.Response.Headers["X-Correlacion"].ToString(), diferencias = rechazo.Diferencias },
+            RutasComunes.OpcionesJson, statusCode: rechazo.Estado);
     }
 
     private static async Task<IResult> EventosAsync(

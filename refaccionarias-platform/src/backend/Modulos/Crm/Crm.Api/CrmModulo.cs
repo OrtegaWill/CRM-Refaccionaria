@@ -27,6 +27,8 @@ public sealed class CrmModulo : IModulo
         servicios.AddScoped<AdministrarEtapas>();
         servicios.AddScoped<AdministrarOportunidades>();
         servicios.AddScoped<AdministrarProspectos>();
+        servicios.AddScoped<AdministrarSegmentos>();
+        servicios.AddScoped<ConsultarTercerosDeSegmento>();
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCrm>();
         servicios.AddScoped<ConsultarPendientes>();
         servicios.AddScoped<ConsultarSeguimiento>();
