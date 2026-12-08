@@ -5,7 +5,9 @@ import {
   API,
   asentar,
   boton,
+  campoPorEtiqueta,
   conSesion,
+  escribir,
   limpiar,
   respuestaDeInicio,
   simularMedidasDeTabla,
@@ -38,6 +40,25 @@ const DATOS = {
       cerradas: 4,
       conversion: 75,
     },
+  ],
+  oportunidadesPorEtapa: [
+    { etapa: { id: 'e-1', nombre: 'Contacto', tipo: 'abierta' }, orden: 1, oportunidades: 5 },
+    { etapa: { id: 'e-2', nombre: 'Cotizada', tipo: 'abierta' }, orden: 2, oportunidades: 2 },
+  ],
+  clientesSinCompra: null,
+};
+const SIN_COMPRA = {
+  dias: 45,
+  total: 2,
+  pagina: 1,
+  tamano: 50,
+  elementos: [
+    {
+      terceroId: 'c-1',
+      nombre: 'Ana Pérez',
+      ultimaCompra: { folio: 'V-000007', fecha: '2026-09-10', total: 1250.5, moneda: 'MXN' },
+    },
+    { terceroId: 'c-2', nombre: 'Mario Prueba', ultimaCompra: null },
   ],
 };
 
@@ -165,6 +186,91 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     await asentar(m.f);
     m.ctl.expectNone((r) => r.url === `${CRM}/indicadores`);
     expect(m.el.textContent).toContain('El periodo no puede pasar de 366 días.');
+  });
+
+  // ---- IT-439 (PC2; SPEC-CRM-002 §6 puntos 5 y 6; IT-435): literales de `RutasDeCrm.cs` y `Seguimiento.cs` ----
+  const campoN = (el: HTMLElement) => campoPorEtiqueta(el, 'Clientes sin compra en');
+  const consultarN = async (m: Awaited<ReturnType<typeof montar>>, n: string) => {
+    m.ctl.expectOne(URL1).flush(DATOS);
+    await asentar(m.f);
+    escribir(campoN(m.el), n);
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+  };
+
+  it('CP-PC2-05: muestra las oportunidades abiertas por etapa', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(DATOS);
+    await asentar(m.f);
+    const t = m.el.querySelector('[data-por-etapa]')?.textContent ?? '';
+    expect(t).toContain('Contacto');
+    expect(t).toContain('Cotizada');
+    expect(t).toContain('5');
+    expect(m.el.querySelector('[data-sin-compra]')).toBeNull();
+  });
+
+  it('CP-CRM-304: sin N, la primera consulta no manda diasSinCompra ni paginación y N no tiene valor por omisión', async () => {
+    const m = await montar();
+    const r = m.ctl.expectOne(URL1);
+    expect(r.request.params.has('diasSinCompra')).toBe(false);
+    expect(r.request.params.has('pagina')).toBe(false);
+    r.flush(DATOS);
+    await asentar(m.f);
+    expect(campoN(m.el)?.value).toBe('');
+  });
+
+  it('CP-CRM-304: N con valor manda diasSinCompra, pagina y tamano', async () => {
+    const m = await montar();
+    await consultarN(m, '45');
+    const r = m.ctl.expectOne(`${URL1}&diasSinCompra=45&pagina=1&tamano=50`);
+    r.flush({ ...DATOS, clientesSinCompra: SIN_COMPRA });
+    await asentar(m.f);
+    const t = m.el.querySelector('[data-sin-compra]')?.textContent ?? '';
+    expect(t).toContain('Ana Pérez');
+    expect(t).toContain('V-000007');
+    expect(t).toContain('1,250.50 MXN');
+    expect(t).toContain('10/09/2026');
+    expect(t).toContain('Mario Prueba');
+    expect(t).toContain('Nunca compró');
+    expect(m.el.querySelector('[data-sin-compra-resumen]')?.textContent).toContain('2 clientes');
+  });
+
+  it('CP-CRM-304: N en blanco, 0, negativo, con coma o decimal no sale y se explica', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(DATOS);
+    await asentar(m.f);
+    for (const malo of ['0', '-5', '1,5', '2.5', 'abc']) {
+      escribir(campoN(m.el), malo);
+      boton(m.el, 'Consultar')?.click();
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.url === `${CRM}/indicadores`);
+      expect(m.el.textContent).toContain('Escriba un número entero de días');
+    }
+    // En blanco: vuelve a la consulta sin N.
+    escribir(campoN(m.el), '');
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(URL1).request.params.has('diasSinCompra')).toBe(false);
+  });
+
+  it('CP-PC2-05: sin módulo de compras (clientesSinCompra nulo) lo dice y no inventa una lista', async () => {
+    const m = await montar();
+    await consultarN(m, '30');
+    m.ctl.expectOne(`${URL1}&diasSinCompra=30&pagina=1&tamano=50`).flush(DATOS);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-sin-compra-no-disponible]')).not.toBeNull();
+    expect(m.el.querySelector('[data-sin-compra]')).toBeNull();
+  });
+
+  it('CP-PC2-05: un error al pedir N no pinta cifras viejas', async () => {
+    const m = await montar();
+    await consultarN(m, '30');
+    m.ctl
+      .expectOne(`${URL1}&diasSinCompra=30&pagina=1&tamano=50`)
+      .flush({ codigo: 'core.datos_invalidos' }, { status: 422, statusText: 'Unprocessable' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+    expect(m.el.querySelector('[data-por-etapa]')).toBeNull();
   });
 
   it('sin consultar_todas no se consulta nada', async () => {

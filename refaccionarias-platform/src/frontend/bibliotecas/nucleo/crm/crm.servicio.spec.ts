@@ -252,6 +252,36 @@ describe('CrmServicio (IT-061; SPEC-CRM-001 §6.1, punto 5)', () => {
     const r = await m;
     expect(r.ok && r.valor.map((x) => x.id)).toEqual(['m-1']);
   });
+
+  it('IT-439: embudo, etapas e indicadores con N, con sus literales (AC-CRM-06, CP-CRM-304)', async () => {
+    void api.obtenerEmbudo();
+    ctl.expectOne(`${BASE}/embudo`).flush({});
+    void api.listarTodasLasEtapas();
+    ctl.expectOne(`${BASE}/etapas?pagina=1&tamano=100`).flush({});
+    void api.obtenerIndicadores('2026-12-01', '2026-12-31', { dias: 45, pagina: 2, tamano: 50 });
+    ctl
+      .expectOne(
+        `${BASE}/indicadores?desde=2026-12-01&hasta=2026-12-31&diasSinCompra=45&pagina=2&tamano=50`,
+      )
+      .flush({});
+    void api.crearEtapa({ nombre: 'Cotizada', orden: 2, probabilidadBase: 40, tipo: 'abierta' }, K);
+    const c = ctl.expectOne(`${BASE}/etapas`);
+    expect(c.request.method).toBe('POST');
+    expect(c.request.headers.get('Idempotency-Key')).toBe(K);
+    expect(c.request.body).toEqual({
+      nombre: 'Cotizada',
+      orden: 2,
+      probabilidadBase: 40,
+      tipo: 'abierta',
+    });
+    c.flush({});
+    void api.cambiarEtapa('e-1', { version: 3, activa: false }, K);
+    const u = ctl.expectOne(`${BASE}/etapas/e-1`);
+    expect(u.request.method).toBe('PUT');
+    expect(u.request.headers.get('Idempotency-Key')).toBe(K);
+    expect(u.request.body).toEqual({ version: 3, activa: false });
+    u.flush({});
+  });
 });
 
 describe('PendientesCrmServicio (IT-061; punto 10, «Avisos»)', () => {
