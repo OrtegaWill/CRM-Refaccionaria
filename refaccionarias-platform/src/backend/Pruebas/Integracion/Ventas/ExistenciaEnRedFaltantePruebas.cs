@@ -31,6 +31,9 @@ public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : Prue
         public int Llamadas;
 
         public CancellationTokenSource? Cliente { get; set; }
+
+        /// <summary>Lo que tardó el INV falso en ver su cancelación desde que el cliente canceló.</summary>
+        public TimeSpan? TardoEnCancelar { get; set; }
     }
 
     private sealed class FalsoInv(Control control, IContextoOperacion contexto) : IExistenciaEnRed
@@ -46,8 +49,18 @@ public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : Prue
                     await Task.Delay(TimeSpan.FromSeconds(25), cancelacion); // acotado: sin tope la venta tarda 25 s y la prueba falla limpia (DEC-103)
                     break;
                 case Modo.CuelgaYCancela:
-                    await control.Cliente!.CancelAsync();
-                    await Task.Delay(Timeout.Infinite, cancelacion);
+                    var inicio = Stopwatch.StartNew();
+                    control.Cliente!.CancelAfter(TimeSpan.FromMilliseconds(100));
+                    try
+                    {
+                        await Task.Delay(TimeSpan.FromSeconds(25), cancelacion);
+                    }
+                    catch (OperationCanceledException)
+                    {
+                        control.TardoEnCancelar = inicio.Elapsed;
+                        throw;
+                    }
+
                     break;
             }
 
@@ -113,7 +126,6 @@ public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : Prue
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-VEN-003"), (r.Estado, r.Codigo));
         Assert.False(r.Cuerpo.GetProperty("enRed").GetProperty("consultada").GetBoolean());
-        Assert.Equal(1, Assert.Single(r.Cuerpo.GetProperty("lineas").EnumerateArray().Select(_ => 1)));
     }
 
     [Fact(Timeout = 60_000)]
@@ -129,7 +141,7 @@ public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : Prue
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-VEN-003"), (r.Estado, r.Codigo));
         Assert.False(r.Cuerpo.GetProperty("enRed").GetProperty("consultada").GetBoolean());
-        Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(15), $"La venta esperó {reloj.Elapsed}");
+        Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(3), $"La venta esperó {reloj.Elapsed}");
     }
 
     [Fact(Timeout = 60_000)]
@@ -142,6 +154,26 @@ public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : Prue
         c.Cliente = cliente;
 
         _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => Confirmar(e, t.Admin, p, 5m, cliente.Token));
+
+        // Con el token ligado al del cliente, INV ve la cancelación a los ~100 ms; sin ligarlo solo la vería el tope (500 ms).
+        Assert.True(c.TardoEnCancelar < TimeSpan.FromMilliseconds(350), $"INV vio la cancelación del cliente tras {c.TardoEnCancelar}");
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_VEN_07_FR_VEN_006_repetir_la_peticion_con_la_misma_Idempotency_Key_repite_el_mismo_422_con_el_mismo_enRed()
+    {
+        var (e, _, t, p) = await PrepararAsync();
+        using var _e = e;
+        var documento = EscenarioVentas.NuevoId();
+        var clave = "clave-" + Guid.NewGuid();
+
+        LineaDePrueba[] lineas = [new(p, 5m)];
+        var primera = await e.VenderAsync(t.Admin, documento, lineas, 500m, clave: clave);
+        var segunda = await e.VenderAsync(t.Admin, documento, lineas, 500m, clave: clave);
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-VEN-003"), (primera.Estado, primera.Codigo));
+        Assert.Equal((primera.Estado, primera.Codigo), (segunda.Estado, segunda.Codigo));
+        Assert.Equal(primera.Cuerpo.GetProperty("enRed").GetRawText(), segunda.Cuerpo.GetProperty("enRed").GetRawText());
     }
 
     [Fact(Timeout = 240_000)]

@@ -27,7 +27,7 @@ public sealed record FaltanteEnRed(bool Consultada, IReadOnlyList<FaltanteEnRedD
 /// Existencia en otras sucursales para el faltante de VEN (IT-457, FR-VEN-006, SPEC-INV-003 §5.3). Solo lee por <see cref="IExistenciaEnRed"/> (VEN → INV, sin tablas ajenas) y nunca
 /// decide ni retrasa la venta: ante cualquier falla de la consulta responde <see cref="FaltanteEnRed.SinDato"/>. La sucursal de la sesión se descarta aunque INV la enviara (defensa de BR-CORE-001/002).
 /// </summary>
-public sealed class ExistenciaEnRedDeFaltantes(IIntegracionOpcional<IExistenciaEnRed> existenciaEnRed, IContextoOperacion contexto)
+public sealed class ExistenciaEnRedDeFaltantes(IIntegracionOpcional<IExistenciaEnRed> existenciaEnRed, IContextoOperacion contexto, IPermisos permisos)
 {
     public async Task<FaltanteEnRed> ConsultarAsync(IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
     {
@@ -40,6 +40,12 @@ public sealed class ExistenciaEnRedDeFaltantes(IIntegracionOpcional<IExistenciaE
 
         try
         {
+            // IT-460 (MENOR-3): como la ficha de AUT, la consulta exige inv.existencia.consultar; sin él no se llama a INV y el faltante sigue sin dato de red.
+            if (!await permisos.TieneAsync(PermisosDeInventarios.ExistenciaConsultar, cancelacion))
+            {
+                return FaltanteEnRed.SinDato;
+            }
+
             if (await existenciaEnRed.ObtenerAsync(cancelacion) is not { } contrato)
             {
                 return FaltanteEnRed.SinDato;

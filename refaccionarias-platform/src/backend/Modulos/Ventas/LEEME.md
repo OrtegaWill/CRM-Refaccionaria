@@ -130,6 +130,8 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 
 ## Existencia en red en el faltante (IT-457, IT-460; FR-VEN-006, SPEC-INV-003 §5.3)
 - `ExistenciaEnRedDeFaltantes` (IT-457) consulta `IExistenciaEnRed` (INV, opcional) y descarta la sucursal de la sesión. `ConfirmarVenta` lo llama solo en el paso 7 (BR-VEN-003, faltante sin decidir) y agrega el bloque `enRed` a `Datos` del 422 (`consultada`, y por concepto `hayEnOtraSucursal` con sucursal, `fechaCorte`, `estadoDato` y `cantidad` solo si INV la dio). Sin ruta nueva. Vale igual en `POST /ven/documentos` y `/pos/ventas`.
-- **No cambia el 422:** mismo código, mensaje y `lineas`. Tope `ConfirmarVenta.TopeDeConsultaEnRed` = 2 s (token ligado al del cliente); al vencer, o si INV falta o falla, `consultada = false`. La cancelación del cliente sí se propaga. Solo lectura, sin transacción ni bloqueos propios.
+- **No cambia el 422:** mismo código, mensaje y `lineas`. Tope `ConfirmarVenta.TopeDeConsultaEnRed` = 500 ms (lecturas sin bloqueo; token ligado al del cliente); al vencer, o si INV falta o falla, `consultada = false`. La cancelación del cliente sí se propaga. Solo lectura, sin transacción ni bloqueos propios.
 - **No se consulta** si la venta procede, en `BR-INV-006` ni en los 422 «al momento» (carrera por la última pieza, con saldos de INV ya bloqueados: esperar el tope los retendría). Ahí `enRed` falta y la pantalla lo trata como «no consultada».
 - Trampa de prueba: el INV de mentira que «cuelga» debe acotarse (25 s) para que, sin tope, la prueba falle limpia y no por cuelgue.
+- El servicio exige `inv.existencia.consultar` (como AUT): sin él no llama a INV y responde `consultada = false`.
+- **Pantalla:** `hayEnOtraSucursal: false` no es definitivo (no se distingue «nadie tiene» de «réplica sin llegar» y no hay fecha de corte); mostrar «según la última réplica».

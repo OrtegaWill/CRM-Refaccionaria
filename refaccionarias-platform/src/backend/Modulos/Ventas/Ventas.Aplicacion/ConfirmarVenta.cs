@@ -32,7 +32,7 @@ public sealed class ConfirmarVenta(
     public const int ObservacionesMaximo = 2000;
 
     /// <summary>Tiempo máximo de la consulta de existencia en red para el 422 de faltante (IT-460): al vencer, el 422 sale igual con <c>enRed.consultada = false</c>.</summary>
-    public static readonly TimeSpan TopeDeConsultaEnRed = TimeSpan.FromSeconds(2);
+    public static readonly TimeSpan TopeDeConsultaEnRed = TimeSpan.FromMilliseconds(500);
 
     public const string DatoEnRed = "enRed";
 
