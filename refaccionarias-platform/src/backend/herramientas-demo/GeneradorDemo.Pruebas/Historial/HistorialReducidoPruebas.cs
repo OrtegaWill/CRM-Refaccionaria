@@ -36,6 +36,15 @@ public sealed class HistorialReducido : IAsyncLifetime
 
     public long VentasAntesDeReanudar { get; private set; }
 
+    /// <summary>Día y venta tras la que se corta la primera corrida sobre A (m6): a media jornada, después del almacén con su ajuste autorizado y de la venta a crédito.</summary>
+    public static readonly (int Dia, int Venta) Interrupcion = (3, 6);
+
+    public bool InterrumpidaAMediaJornada { get; private set; }
+
+    public long VentasAlInterrumpir { get; private set; }
+
+    public long TurnosAbiertosAlInterrumpir { get; private set; }
+
     public async Task InitializeAsync()
     {
         await MySql.InitializeAsync();
@@ -50,6 +59,19 @@ public sealed class HistorialReducido : IAsyncLifetime
             """);
         var errores = new StringWriter();
         using var limite = new CancellationTokenSource(TimeSpan.FromMinutes(8));
+        // m6: la primera corrida sobre A se corta a media jornada; la segunda la reanuda desde ese día y la tercera (día completo) no hace nada.
+        var interrumpida = new Generador(new Opciones(BaseA, 7, Dias, Fin, volumen, SalidaA, false, null), MySql.Cadena, TextWriter.Null, errores) { InterrupcionDePrueba = Interrupcion };
+        try
+        {
+            await interrumpida.EjecutarAsync(limite.Token);
+        }
+        catch (OperationCanceledException) when (!limite.IsCancellationRequested)
+        {
+            InterrumpidaAMediaJornada = true;
+        }
+
+        VentasAlInterrumpir = await MySql.EscalarAsync(BaseA, "SELECT COUNT(*) FROM ven_documento");
+        TurnosAbiertosAlInterrumpir = await MySql.EscalarAsync(BaseA, "SELECT COUNT(*) FROM pos_turno WHERE estado = 'abierto'");
         var a = new Generador(new Opciones(BaseA, 7, Dias, Fin, volumen, SalidaA, false, null), MySql.Cadena, TextWriter.Null, errores);
         var b = new Generador(new Opciones(BaseB, 7, Dias, Fin, volumen, SalidaB, false, null), MySql.Cadena, TextWriter.Null, errores);
         var codigoA = await a.EjecutarAsync(limite.Token);
@@ -58,7 +80,7 @@ public sealed class HistorialReducido : IAsyncLifetime
         var reanudada = new Generador(new Opciones(BaseA, 7, Dias, Fin, volumen, SalidaA, false, null), MySql.Cadena, TextWriter.Null, errores);
         var codigoReanudada = await reanudada.EjecutarAsync(limite.Token);
         Codigos = [codigoA, codigoB, codigoReanudada];
-        Secretos = [.. a.SecretosDeLaCorrida?.Todos() ?? [], .. b.SecretosDeLaCorrida?.Todos() ?? [], .. reanudada.SecretosDeLaCorrida?.Todos() ?? []];
+        Secretos = [.. interrumpida.SecretosDeLaCorrida?.Todos() ?? [], .. a.SecretosDeLaCorrida?.Todos() ?? [], .. b.SecretosDeLaCorrida?.Todos() ?? [], .. reanudada.SecretosDeLaCorrida?.Todos() ?? []];
         var vacio = new Dictionary<string, string?>();
         CodigoValidar = await Entrada.LecturaAsync("validar", ["--base", BaseA, "--salida", SalidaA], MySql.Cadena, TextWriter.Null, errores, vacio);
         CodigoVolcar = await Entrada.LecturaAsync("volcar", ["--base", BaseA, "--salida", SalidaA], MySql.Cadena, TextWriter.Null, errores, vacio);
@@ -150,6 +172,17 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task CP_DEMO_204_M6_Reanudar_a_media_jornada_termina_igual_que_una_corrida_sin_cortes()
+    {
+        await Task.CompletedTask;
+        Assert.True(h.InterrumpidaAMediaJornada, h.Errores);
+        var (dia, venta) = HistorialReducido.Interrupcion;
+        Assert.InRange(h.VentasAlInterrumpir, (dia * 10) + venta, (dia * Historia.VentasPorDia) + venta + 1);
+        Assert.Equal(2, h.TurnosAbiertosAlInterrumpir);
+        Assert.True(File.Exists(Path.Combine(h.SalidaA, Personal.ArchivoDeAutorizaciones)), "el ajuste y el crédito del día cortado dejaron sus autorizaciones");
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task SPEC_DEMO_001_5_Los_escenarios_responden_lo_esperado_y_los_rechazos_no_dejan_documentos()
     {
         var escenarios = JsonElement.Parse(await File.ReadAllTextAsync(Path.Combine(h.SalidaA, "rechazos-esperados.json")));
@@ -176,6 +209,44 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         Assert.All(h.Secretos, s => Assert.DoesNotContain(s, texto, StringComparison.Ordinal));
         Assert.DoesNotContain("password", texto, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("contrasena", texto, StringComparison.OrdinalIgnoreCase);
+
+        // m6: tampoco en el volcado (las contraseñas solo quedan como resumen; los códigos de activación, como SHA-256).
+        await using (var archivo = File.OpenRead(Path.Combine(h.SalidaA, Volcador.ArchivoDeVolcado)))
+        await using (var gz = new System.IO.Compression.GZipStream(archivo, System.IO.Compression.CompressionMode.Decompress))
+        using (var lector = new StreamReader(gz))
+        {
+            var volcado = await lector.ReadToEndAsync();
+            Assert.Contains("INSERT INTO `ven_documento`", volcado, StringComparison.Ordinal);
+            Assert.All(h.Secretos, s => Assert.DoesNotContain(s, volcado, StringComparison.Ordinal));
+        }
+
+        // m6: la huella de migraciones del manifiesto es la que da huella.sh del instalador sobre la misma carpeta.
+        if (OperatingSystem.IsLinux())
+        {
+            var raiz = Raiz();
+            var inicio = new System.Diagnostics.ProcessStartInfo("bash") { RedirectStandardOutput = true, UseShellExecute = false };
+            inicio.ArgumentList.Add(Path.Combine(raiz, "instalador", "comun", "huella.sh"));
+            inicio.ArgumentList.Add(Path.Combine(raiz, "database", "migrations"));
+            using var proceso = System.Diagnostics.Process.Start(inicio)!;
+            var huella = (await proceso.StandardOutput.ReadToEndAsync()).Trim();
+            await proceso.WaitForExitAsync();
+            Assert.Equal(0, proceso.ExitCode);
+            Assert.Equal(huella, manifiesto.GetProperty("huellaMigraciones").GetString());
+        }
+    }
+
+    /// <summary>La carpeta <c>refaccionarias-platform</c> (la que tiene <c>database/migrations</c> e <c>instalador</c>).</summary>
+    private static string Raiz()
+    {
+        for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)
+        {
+            if (Directory.Exists(Path.Combine(d.FullName, "database", "migrations")) && Directory.Exists(Path.Combine(d.FullName, "instalador")))
+            {
+                return d.FullName;
+            }
+        }
+
+        throw new DirectoryNotFoundException("refaccionarias-platform");
     }
 
     private async Task<string> Texto(string sql)

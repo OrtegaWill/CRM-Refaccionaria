@@ -105,7 +105,7 @@ public static class Entrada
 
             var informe = await Validador.ValidarAsync(new MySqlConnectionStringBuilder(cadena) { Database = baseDemo }.ConnectionString, migraciones, carpeta, CancellationToken.None);
             await salida.WriteLineAsync($"Violaciones: {informe.Violaciones} en {informe.TotalDeReglas} reglas; verificar-datos: {informe.VeredictoDelServidor}.");
-            return informe.Violaciones == 0 && informe.VeredictoDelServidor == "PASA" ? CodigosDeSalida.Correcto : CodigosDeSalida.Violaciones;
+            return informe.Aprobado ? CodigosDeSalida.Correcto : CodigosDeSalida.Violaciones;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {

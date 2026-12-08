@@ -4,9 +4,18 @@ public sealed record DocumentoV(Guid Id, string Folio, string Estado, decimal To
 
 public sealed record LineaV(Guid Id, Guid DocumentoId, decimal Base, decimal Impuestos);
 
-public sealed record PagoV(Guid Id, Guid TurnoId, decimal Importe, decimal Cambio, string PagadoTipo, Guid PagadoId, Guid? CompensaA, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
+public sealed record PagoV(Guid Id, Guid TurnoId, decimal Importe, decimal Cambio, string PagadoTipo, Guid PagadoId, Guid? CompensaA, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId, string FormaPagoId = "efectivo");
 
-public sealed record TurnoV(Guid Id, string Estado, DateTime AbiertoEnUtc, DateTime? CerradoEnUtc, Guid EmpresaId, Guid SucursalId);
+public sealed record TurnoV(Guid Id, string Estado, DateTime AbiertoEnUtc, DateTime? CerradoEnUtc, Guid EmpresaId, Guid SucursalId, decimal FondoInicial = 0m);
+
+/// <summary>Un corte vigente (<c>pos_corte</c>, tipo <c>corte</c>) con su diferencia total, su tolerancia y la autorización que la cubrió.</summary>
+public sealed record CorteV(Guid Id, Guid TurnoId, decimal DiferenciaTotal, decimal Tolerancia, Guid? AutorizacionId);
+
+/// <summary>Un renglón de <c>pos_corte_forma</c>.</summary>
+public sealed record CorteFormaV(Guid CorteId, string FormaPagoId, decimal Declarado, decimal? Esperado, decimal? Diferencia);
+
+/// <summary>Una entrada, salida o retiro de <c>pos_movimiento_caja</c>.</summary>
+public sealed record MovimientoDeCajaV(Guid TurnoId, string Tipo, decimal Importe);
 
 public sealed record MovimientoV(Guid Id, long Secuencia, Guid ConceptoId, Guid AlmacenId, int Sentido, decimal Cantidad, decimal ExistenciaResultante, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
 
@@ -24,7 +33,11 @@ public sealed record DatosDeValidacion(
     Guid SucursalId,
     DateOnly? Desde,
     DateOnly? Hasta,
-    string ZonaHoraria = "America/Mexico_City");
+    string ZonaHoraria = "America/Mexico_City",
+    IReadOnlyList<CorteV>? Cortes = null,
+    IReadOnlyList<CorteFormaV>? FormasDeCorte = null,
+    IReadOnlyList<MovimientoDeCajaV>? MovimientosDeCaja = null,
+    string ClaveDeEfectivo = "efectivo");
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -75,8 +88,10 @@ public static class ReglasDeConsistencia
             Regla("RC-10", "Coherencia de empresa y sucursal", Pertenencias(d), p => p.EmpresaId != d.EmpresaId || p.SucursalId != d.SucursalId, p => p.Clave),
             Regla("RC-11", "Fechas del historial: fecha local de la venta = la de su creación y dentro de desde/hasta; nada con el reloj real (AC-DEMO-05)", Fechas(d), f =>
                 Local(f.CreadoEnUtc) != f.FechaLocal
+                || ((d.Desde is null || d.Hasta is null) && !f.PermiteDia0)
                 || (d.Desde is { } desde && Local(f.CreadoEnUtc) < desde.AddDays(f.PermiteDia0 ? -1 : 0))
-                || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => f.Clave),
+                || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => d.Desde is null || d.Hasta is null ? "sin historial.json (desde/hasta): " + f.Clave : f.Clave),
+            Regla("RC-12", "Cortes = operaciones del turno: esperado por forma = fondo + cobros − cambio ± movimientos; diferencia = declarado − esperado; fuera de tolerancia solo con autorización; todo turno cerrado tiene su corte", Cortes(d), k => k.Roto, k => k.Clave),
         ];
     }
 
@@ -106,6 +121,53 @@ public static class ReglasDeConsistencia
             .. d.Turnos.Select(t => new Fecha("turno " + t.Id, t.AbiertoEnUtc, Local(t.AbiertoEnUtc), false)),
             .. d.Movimientos.Select(m => new Fecha("mov " + m.Id, m.CreadoEnUtc, Local(m.CreadoEnUtc), true)),
         ];
+    }
+
+    /// <summary>
+    /// RC-12 (encargo §7, m2): rehace el esperado de cada corte vigente con los pagos y los movimientos de su turno, sin usar lo que calculó el
+    /// servidor, y lo compara con lo guardado. Una diferencia fuera de tolerancia sin autorización, o un turno cerrado sin corte, también viola.
+    /// </summary>
+    private static List<Tramo> Cortes(DatosDeValidacion d)
+    {
+        var cortes = d.Cortes ?? [];
+        var formas = (d.FormasDeCorte ?? []).ToLookup(f => f.CorteId);
+        var movimientos = (d.MovimientosDeCaja ?? []).ToLookup(m => m.TurnoId);
+        var pagos = d.Pagos.ToLookup(p => p.TurnoId);
+        var turnos = d.Turnos.ToDictionary(t => t.Id);
+        var tramos = new List<Tramo>();
+        foreach (var corte in cortes)
+        {
+            if (!turnos.TryGetValue(corte.TurnoId, out var turno))
+            {
+                tramos.Add(new Tramo("corte sin turno " + corte.Id, true));
+                continue;
+            }
+
+            var esperado = pagos[turno.Id].GroupBy(p => p.FormaPagoId, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(p => p.Importe - p.Cambio), StringComparer.Ordinal);
+            var caja = movimientos[turno.Id].ToList();
+            esperado[d.ClaveDeEfectivo] = esperado.GetValueOrDefault(d.ClaveDeEfectivo) + turno.FondoInicial
+                + caja.Where(m => m.Tipo == "entrada").Sum(m => m.Importe) - caja.Where(m => m.Tipo is "salida" or "retiro").Sum(m => m.Importe);
+            var renglones = formas[corte.Id].ToDictionary(f => f.FormaPagoId, StringComparer.Ordinal);
+            var claves = esperado.Where(kv => kv.Value != 0m).Select(kv => kv.Key).Union(renglones.Keys, StringComparer.Ordinal);
+            var roto = false;
+            var diferencias = new List<decimal>();
+            foreach (var clave in claves)
+            {
+                var r = renglones.GetValueOrDefault(clave);
+                var calculado = esperado.GetValueOrDefault(clave);
+                var declarado = r?.Declarado ?? 0m;
+                roto |= r is null || r.Esperado != calculado || r.Diferencia != declarado - calculado;
+                diferencias.Add(declarado - calculado);
+            }
+
+            roto |= corte.DiferenciaTotal != diferencias.Sum();
+            roto |= diferencias.Any(x => Math.Abs(x) > corte.Tolerancia) && corte.AutorizacionId is null;
+            tramos.Add(new Tramo("corte " + corte.Id, roto));
+        }
+
+        var cortados = cortes.Select(k => k.TurnoId).ToHashSet();
+        tramos.AddRange(d.Turnos.Where(t => t.Estado == "cerrado" && !cortados.Contains(t.Id)).Select(t => new Tramo("turno sin corte " + t.Id, true)));
+        return tramos;
     }
 
     private static List<Tramo> Kardex(IReadOnlyList<MovimientoV> movimientos)

@@ -78,6 +78,11 @@ public static class Historia
             var turno = j.Turnos[n % 2];
             var credito = n == 5 && e.ClientesConCredito.Count > 0;
             await OperacionesDeCaja.VenderAsync(j, turno, $"his.{j.Dia:D3}.v{n:D3}", credito ? e.ClientesConCredito[j.Dia % e.ClientesConCredito.Count] : null);
+            if (j.Actuar && c.InterrupcionDePrueba == (j.Dia, n))
+            {
+                throw new OperationCanceledException("Interrupción de prueba a media jornada (m6).");
+            }
+
             switch (n)
             {
                 case 3:

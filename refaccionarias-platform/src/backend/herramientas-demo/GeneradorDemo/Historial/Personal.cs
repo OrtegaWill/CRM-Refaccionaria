@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Net;
+using System.Text.Json;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 
@@ -90,28 +92,66 @@ public static class Personal
     public static async Task<Respuesta> GetAsync(ContextoDeGeneracion c, Persona p, string paso, string ruta) =>
         await c.Api.GetAsync(paso, ruta, await SesionAsync(c, p, paso));
 
+    /// <summary>Archivo, en la carpeta de salida, con las autorizaciones ya usadas por paso: al reanudar a media jornada se reenvía el mismo cuerpo.</summary>
+    public const string ArchivoDeAutorizaciones = "autorizaciones-usadas.json";
+
     /// <summary>
     /// Una operación que puede pedir autorización (428): <paramref name="autoriza"/> la aprueba con motivo y se repite con los identificadores
     /// aprobados (la misma clave: un 428 no queda guardado bajo ella). Hasta tres autorizaciones encadenadas (diferencia, tanteo, plazo).
+    /// Cada aprobación queda en el registro con su acción y su valor (m2). Si <paramref name="prevista"/> se da, la solicitud, leída por quien
+    /// autoriza, debe ser la del plan: una que no lo es no se aprueba y la corrida falla. Los identificadores usados se guardan por paso en
+    /// <see cref="ArchivoDeAutorizaciones"/>: al reanudar, el reenvío lleva el mismo cuerpo y el servidor devuelve la respuesta guardada.
     /// </summary>
     public static async Task<Respuesta> ConAutorizacionAsync(
-        ContextoDeGeneracion c, Persona solicita, Persona autoriza, string paso, string ruta, Func<IReadOnlyList<Guid>, object> cuerpo, string motivo, bool exigirExito = true)
+        ContextoDeGeneracion c, Persona solicita, Persona autoriza, string paso, string ruta, Func<IReadOnlyList<Guid>, object> cuerpo, string motivo,
+        bool exigirExito = true, Func<JsonElement, bool>? prevista = null)
     {
         ArgumentNullException.ThrowIfNull(c);
         ArgumentNullException.ThrowIfNull(cuerpo);
-        var ids = new List<Guid>();
+        var usadas = await UsadasAsync(c);
+        var ids = new List<Guid>(usadas.GetValueOrDefault(paso) ?? []);
         for (var intento = 0; ; intento++)
         {
             var r = await c.Api.EnviarAsync(HttpMethod.Post, paso, ruta, cuerpo(ids), await SesionAsync(c, solicita, paso), c.Api.ClaveDe(paso), exigirExito: false);
             if (r.Estado != HttpStatusCode.PreconditionRequired || intento == 3)
             {
+                if (r.Correcta && ids.Count > 0 && !usadas.ContainsKey(paso))
+                {
+                    usadas[paso] = ids;
+                    await File.WriteAllTextAsync(Path.Combine(c.Opciones.Salida, ArchivoDeAutorizaciones), JsonSerializer.Serialize(usadas));
+                }
+
                 return r.Correcta || !exigirExito ? r : throw new FallaDeRutaException(paso, "POST " + ruta, r.Estado, r.CodigoDeError);
             }
 
             var solicitud = r.Cuerpo!.Value.IdDe("solicitudId");
-            await c.Api.EnviarAsync(HttpMethod.Post, $"{paso}.aprobar{intento}", $"/core/autorizaciones/{solicitud}/aprobar", new { motivo }, await SesionAsync(c, autoriza, paso + ".aprobar"));
+            var sesion = await SesionAsync(c, autoriza, paso + ".aprobar");
+            var leida = await c.Api.GetAsync($"{paso}.solicitud{intento}", $"/core/autorizaciones/{solicitud}", sesion);
+            var accion = leida.TextoDe("accion");
+            var valor = Historia.Numero(leida.Cuerpo, "valorSolicitado").ToString(CultureInfo.InvariantCulture);
+            if (prevista is not null && (leida.Cuerpo is not { } datos || !prevista(datos)))
+            {
+                c.Registro.Escribir(paso + ".autorizacion", accion ?? "?", "no-prevista", 0, valor);
+                throw new FallaDeRutaException(paso, "autorización no prevista: " + accion, r.Estado, "valor " + valor);
+            }
+
+            await c.Api.EnviarAsync(HttpMethod.Post, $"{paso}.aprobar{intento}", $"/core/autorizaciones/{solicitud}/aprobar", new { motivo }, sesion);
+            c.Registro.Escribir(paso + ".autorizacion", accion ?? "?", "aprobada", 0, valor);
             c.Contar("historial.autorizaciones");
             ids.Add(solicitud);
         }
+    }
+
+    private static async Task<Dictionary<string, List<Guid>>> UsadasAsync(ContextoDeGeneracion c)
+    {
+        if (c.AutorizacionesUsadas is null)
+        {
+            var archivo = Path.Combine(c.Opciones.Salida, ArchivoDeAutorizaciones);
+            c.AutorizacionesUsadas = File.Exists(archivo)
+                ? JsonSerializer.Deserialize<Dictionary<string, List<Guid>>>(await File.ReadAllTextAsync(archivo)) ?? []
+                : [];
+        }
+
+        return c.AutorizacionesUsadas;
     }
 }

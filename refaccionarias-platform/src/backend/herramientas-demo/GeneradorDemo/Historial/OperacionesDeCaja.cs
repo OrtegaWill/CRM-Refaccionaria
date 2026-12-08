@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Historial;
 
@@ -230,6 +231,16 @@ public static class OperacionesDeCaja
     /// El corte de cada turno con lo esperado. Cada quince días (desde el día 5) la caja 1 declara un faltante fuera de tolerancia: 428 reservado y
     /// el gerente lo autoriza con motivo (diferencia autorizada). Un turno ya cerrado (reanudación) no se repite.
     /// </summary>
+    /// <summary>
+    /// m2: la única diferencia de corte que se autoriza es la del plan (el faltante DEMO de la caja 1): la solicitud es de
+    /// <c>pos.corte.autorizar_diferencia</c> y su valor es exactamente el faltante. Cualquier otra diferencia hace fallar la corrida.
+    /// </summary>
+    public static bool DiferenciaPrevista(bool faltante, JsonElement solicitud) =>
+        faltante
+        && solicitud.ValueKind == JsonValueKind.Object
+        && solicitud.TryGetProperty("accion", out var accion) && accion.ValueKind == JsonValueKind.String && accion.GetString() == "pos.corte.autorizar_diferencia"
+        && Historia.Numero(solicitud, "valorSolicitado") == Historia.Faltante;
+
     public static async Task CortarAsync(Jornada j, TurnoDelDia t)
     {
         j.C.Contar("historial.cortes");
@@ -265,7 +276,7 @@ public static class OperacionesDeCaja
             version,
             observaciones = faltante ? "Faltante DEMO" : null,
             autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null,
-        }, "Faltante DEMO revisado con el cajero");
+        }, "Faltante DEMO revisado con el cajero", prevista: solicitud => DiferenciaPrevista(faltante, solicitud));
         if (r.Estado != HttpStatusCode.Created && r.Estado != HttpStatusCode.OK)
         {
             throw new FallaDeRutaException(paso, "corte", r.Estado, r.CodigoDeError);

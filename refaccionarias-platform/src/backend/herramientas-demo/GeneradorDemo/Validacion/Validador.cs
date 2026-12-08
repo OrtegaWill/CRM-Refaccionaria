@@ -14,6 +14,16 @@ public sealed record InformeDeValidacion(
     public int Violaciones => Reglas.Sum(r => r.Violaciones) + Servidor.Sum(r => r.Violaciones);
 
     public int TotalDeReglas => Reglas.Count + Servidor.Count;
+
+    /// <summary>Lo que exigen <c>validar</c> y <c>volcar</c> (m3): cero violaciones y <c>verificar-datos</c> en PASA (que con ningún módulo es FALLA).</summary>
+    public bool Aprobado => Violaciones == 0 && VeredictoDelServidor == "PASA" && Servidor.Count > 0;
+
+    /// <summary>Por qué no se aprueba, o nulo si se aprueba.</summary>
+    public string? MotivoDeRechazo =>
+        Violaciones > 0 ? $"La validación tiene {Violaciones} violaciones (validacion.md)"
+        : Servidor.Count == 0 ? "verificar-datos no encontró ningún módulo"
+        : VeredictoDelServidor != "PASA" ? "verificar-datos dio " + VeredictoDelServidor
+        : null;
 }
 
 /// <summary>
@@ -108,19 +118,27 @@ public static class Validador
             "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
             l => new LineaV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3)));
         var pagos = await Filas(
-            "SELECT BIN_TO_UUID(id), BIN_TO_UUID(turno_id), importe, cambio, pagado_tipo, BIN_TO_UUID(pagado_id), BIN_TO_UUID(compensa_a_id), creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM pos_pago",
-            l => new PagoV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3), l.GetString(4), G(l, 5), GN(l, 6), l.GetDateTime(7), G(l, 8), G(l, 9)));
+            "SELECT BIN_TO_UUID(id), BIN_TO_UUID(turno_id), importe, cambio, pagado_tipo, BIN_TO_UUID(pagado_id), BIN_TO_UUID(compensa_a_id), creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id), forma_pago_id FROM pos_pago",
+            l => new PagoV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3), l.GetString(4), G(l, 5), GN(l, 6), l.GetDateTime(7), G(l, 8), G(l, 9), l.GetString(10)));
         var turnos = await Filas(
-            "SELECT BIN_TO_UUID(id), estado, abierto_en, cerrado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM pos_turno",
-            l => new TurnoV(G(l, 0), l.GetString(1), l.GetDateTime(2), FN(l, 3), G(l, 4), G(l, 5)));
+            "SELECT BIN_TO_UUID(id), estado, abierto_en, cerrado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id), fondo_inicial FROM pos_turno",
+            l => new TurnoV(G(l, 0), l.GetString(1), l.GetDateTime(2), FN(l, 3), G(l, 4), G(l, 5), l.GetDecimal(6)));
         var movimientos = await Filas(
             "SELECT BIN_TO_UUID(id), secuencia, BIN_TO_UUID(concepto_id), BIN_TO_UUID(almacen_id), sentido, cantidad, existencia_resultante, creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM inv_movimiento",
             l => new MovimientoV(G(l, 0), l.GetInt64(1), G(l, 2), G(l, 3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDateTime(7), G(l, 8), G(l, 9)));
         var saldos = await Filas(
             "SELECT BIN_TO_UUID(concepto_id), BIN_TO_UUID(almacen_id), existencia FROM inv_saldo",
             l => new SaldoV(G(l, 0), G(l, 1), l.GetDecimal(2)));
+        static decimal? DN(MySqlDataReader l, int i) => l.IsDBNull(i) ? null : l.GetDecimal(i);
+        var cortes = await Filas(
+            "SELECT BIN_TO_UUID(id), BIN_TO_UUID(turno_id), COALESCE(diferencia_total, 0), COALESCE(tolerancia, 0), BIN_TO_UUID(autorizacion_id) FROM pos_corte WHERE tipo = 'corte' AND estado = 'vigente'",
+            l => new CorteV(G(l, 0), G(l, 1), l.GetDecimal(2), l.GetDecimal(3), GN(l, 4)));
+        var formas = await Filas(
+            "SELECT BIN_TO_UUID(f.corte_id), f.forma_pago_id, f.declarado, f.esperado, f.diferencia FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.tipo = 'corte' AND c.estado = 'vigente'",
+            l => new CorteFormaV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), DN(l, 4)));
+        var caja = await Filas("SELECT BIN_TO_UUID(turno_id), tipo, importe FROM pos_movimiento_caja", l => new MovimientoDeCajaV(G(l, 0), l.GetString(1), l.GetDecimal(2)));
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
-        return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta);
+        return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja);
     }
 }
 

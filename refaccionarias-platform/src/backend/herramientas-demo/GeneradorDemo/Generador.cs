@@ -39,6 +39,9 @@ public sealed class Generador(
     /// <summary>Los secretos de la última corrida, solo para que las pruebas comprueben que no salieron (CP-DEMO-105).</summary>
     public Secretos? SecretosDeLaCorrida { get; private set; }
 
+    /// <summary>Solo pruebas (m6): corta la corrida tras esa venta de ese día, a media jornada, para probar la reanudación.</summary>
+    public (int Dia, int Venta)? InterrupcionDePrueba { get; init; }
+
     public async Task<int> EjecutarAsync(CancellationToken cancelacion = default)
     {
         // R6: protección contra producción, antes de tocar nada.
@@ -93,7 +96,7 @@ public sealed class Generador(
             await using var anfitrion = new AnfitrionDeGeneracion(cadena, migraciones, reloj);
             var http = anfitrion.CreateClient();
             var api = new ClienteDeApi(http, reloj, registro, secretos, opciones.Semilla);
-            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena, Volumen = Volumen.Leer(opciones.Volumen) };
+            var contexto = new ContextoDeGeneracion(opciones, anfitrion.Services, api, reloj, registro, secretos) { Cadena = cadena, Volumen = Volumen.Leer(opciones.Volumen), InterrupcionDePrueba = InterrupcionDePrueba };
             registro.Escribir("anfitrion", "arranque", "ok", 0, AnfitrionDeGeneracion.Entorno);
 
             var salud = await api.EnviarAsync(HttpMethod.Get, "anfitrion.salud", "/core/salud");
@@ -241,6 +244,12 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
     public Volumen Volumen { get; set; } = Volumen.Propuesta;
 
     public SortedDictionary<string, int> Conteos { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>Autorizaciones usadas por paso (ver <c>Personal.ArchivoDeAutorizaciones</c>); se cargan de la carpeta de salida al primer uso.</summary>
+    public Dictionary<string, List<Guid>>? AutorizacionesUsadas { get; set; }
+
+    /// <summary>Solo pruebas: ver <see cref="Generador.InterrupcionDePrueba"/>.</summary>
+    public (int Dia, int Venta)? InterrupcionDePrueba { get; init; }
 
     /// <summary>La sesión del administrador sobre la PC activada del generador.</summary>
     public SesionDeApi Admin { get; set; } = null!;

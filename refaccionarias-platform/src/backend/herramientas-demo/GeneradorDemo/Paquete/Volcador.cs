@@ -26,29 +26,41 @@ public static class Volcador
     public static readonly string[] OpcionesDeMysqldump =
         ["--single-transaction", "--no-create-db", "--routines", "--triggers", "--set-gtid-purged=OFF", "--no-tablespaces"];
 
-    /// <summary>Devuelve el código de salida: 0, 5 si la validación tiene violaciones (no vuelca) o 4 si <c>mysqldump</c> falla.</summary>
+    /// <summary>Devuelve el código de salida: 0, 5 si la validación no se aprueba (violaciones, o verificar-datos en FALLA o sin módulos: no vuelca) o 4 si <c>mysqldump</c> falla.</summary>
     public static async Task<int> VolcarAsync(string cadenaDeAdministrador, string baseDemo, string migraciones, string salida, TextWriter errores, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(errores);
         var cadena = new MySqlConnectionStringBuilder(cadenaDeAdministrador) { Database = baseDemo }.ConnectionString;
         Directory.CreateDirectory(salida);
         var informe = await Validador.ValidarAsync(cadena, migraciones, salida, cancelacion);
-        if (informe.Violaciones > 0)
+        if (informe.MotivoDeRechazo is { } motivo)
         {
-            await errores.WriteLineAsync($"La validación tiene {informe.Violaciones} violaciones (validacion.md): no se vuelca.");
+            await errores.WriteLineAsync(motivo + ": no se vuelca.");
             return CodigosDeSalida.Violaciones;
         }
 
         var volcado = Path.Combine(salida, ArchivoDeVolcado);
         if (!await MysqldumpAsync(cadenaDeAdministrador, baseDemo, volcado, cancelacion))
         {
-            await errores.WriteLineAsync("mysqldump falló; no se escribió el manifiesto.");
+            await errores.WriteLineAsync("mysqldump falló, o el usuario, la contraseña o el servidor de MySQL llevan comillas dobles o saltos de línea (cliente.cnf no los admite); no se escribió el manifiesto.");
             return CodigosDeSalida.FallaDeRuta;
         }
 
         var manifiesto = await ManifiestoAsync(cadena, migraciones, salida, informe, Sha256DeArchivo(volcado), cancelacion);
         await File.WriteAllTextAsync(Path.Combine(salida, ArchivoDeManifiesto), JsonSerializer.Serialize(manifiesto, Indentado), cancelacion);
         return CodigosDeSalida.Correcto;
+    }
+
+    /// <summary>
+    /// El <c>cliente.cnf</c> de mysqldump (m5). En un archivo de opciones de MySQL la barra invertida es escape: se duplica. Una comilla doble o un
+    /// salto de línea no tienen escape fiable: con ellos se devuelve nulo y no se vuelca (el mensaje lo da quien llama).
+    /// </summary>
+    public static string? OpcionesDeCliente(string usuario, string contrasena, string servidor, uint puerto)
+    {
+        string? Valor(string v) => v.IndexOfAny(['"', '\n', '\r']) >= 0 ? null : v.Replace("\\", "\\\\", StringComparison.Ordinal);
+        return Valor(usuario) is { } u && Valor(contrasena) is { } c && Valor(servidor) is { } s
+            ? string.Create(CultureInfo.InvariantCulture, $"[client]\nuser=\"{u}\"\npassword=\"{c}\"\nhost=\"{s}\"\nport={puerto}\n")
+            : null;
     }
 
     private static async Task<bool> MysqldumpAsync(string cadenaDeAdministrador, string baseDemo, string destino, CancellationToken cancelacion)
@@ -64,10 +76,16 @@ public static class Volcador
                 modo.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
             }
 
+            var contenido = OpcionesDeCliente(datos.UserID, datos.Password, datos.Server, datos.Port);
+            if (contenido is null)
+            {
+                return false;
+            }
+
             await using (var flujo = new FileStream(opciones, modo))
             await using (var texto = new StreamWriter(flujo, new UTF8Encoding(false)))
             {
-                await texto.WriteAsync(string.Create(CultureInfo.InvariantCulture, $"[client]\nuser=\"{datos.UserID}\"\npassword=\"{datos.Password}\"\nhost=\"{datos.Server}\"\nport={datos.Port}\n"));
+                await texto.WriteAsync(contenido);
             }
 
             var inicio = new ProcessStartInfo(Environment.GetEnvironmentVariable("PLATAFORMA_DEMO_MYSQLDUMP") ?? "mysqldump")

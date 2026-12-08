@@ -12,6 +12,8 @@ public sealed class ReglasDeConsistenciaPruebas
     private static readonly Guid Venta = Guid.Parse("0193a000-0000-7000-8000-000000000004");
     private static readonly Guid Producto = Guid.Parse("0193a000-0000-7000-8000-000000000005");
     private static readonly Guid Piso = Guid.Parse("0193a000-0000-7000-8000-000000000006");
+    private static readonly Guid Corte = Guid.Parse("0193a000-0000-7000-8000-000000000007");
+    private static readonly Guid Autorizacion = Guid.Parse("0193a000-0000-7000-8000-000000000008");
     private static readonly DateOnly Desde = new(2026, 9, 1);
     private static readonly DateOnly Hasta = new(2026, 9, 7);
 
@@ -25,13 +27,17 @@ public sealed class ReglasDeConsistenciaPruebas
             new PagoV(Guid.NewGuid(), Turno, 1500m, 0m, "ven.documento", Venta, null, Cobro, Empresa, Sucursal),
             new PagoV(Guid.NewGuid(), Turno, 1000m, 82.37m, "ven.documento", Venta, null, Cobro, Empresa, Sucursal),
         ],
-        [new TurnoV(Turno, "cerrado", Cobro.AddHours(-2), Cobro.AddHours(8), Empresa, Sucursal)],
+        [new TurnoV(Turno, "cerrado", Cobro.AddHours(-2), Cobro.AddHours(8), Empresa, Sucursal, 500m)],
         [
             new MovimientoV(Guid.NewGuid(), 10, Producto, Piso, 1, 12m, 12m, new DateTime(2026, 8, 31, 14, 0, 0, DateTimeKind.Utc), Empresa, Sucursal),
             new MovimientoV(Guid.NewGuid(), 11, Producto, Piso, -1, 3m, 9m, Cobro, Empresa, Sucursal),
         ],
         [new SaldoV(Producto, Piso, 9m)],
-        Empresa, Sucursal, Desde, Hasta);
+        Empresa, Sucursal, Desde, Hasta,
+        // Corte con faltante de 20 autorizado: efectivo esperado = 500 de fondo + 1500 + (1000 − 82.37) − 400 de retiro = 2517.63.
+        Cortes: [new CorteV(Corte, Turno, -20m, 5m, Autorizacion)],
+        FormasDeCorte: [new CorteFormaV(Corte, "efectivo", 2497.63m, 2517.63m, -20m)],
+        MovimientosDeCaja: [new MovimientoDeCajaV(Turno, "retiro", 400m)]);
 
     private static ResultadoDeRegla De(DatosDeValidacion d, string codigo) => ReglasDeConsistencia.Evaluar(d).Single(r => r.Codigo == codigo);
 
@@ -39,7 +45,7 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(11, reglas.Count);
+        Assert.Equal(12, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
     }
 
@@ -116,5 +122,51 @@ public sealed class ReglasDeConsistenciaPruebas
         Assert.Equal(1, De(fechaLocalDistinta, "RC-11").Violaciones);
         var movimientoReal = d with { Movimientos = [d.Movimientos[0], d.Movimientos[1] with { CreadoEnUtc = real }] };
         Assert.Equal(1, De(movimientoReal, "RC-11").Violaciones);
+    }
+
+    [Fact]
+    public void CP_DEMO_205_M4b_Sin_historial_json_RC_11_falla_en_lugar_de_omitir()
+    {
+        var r = De(Consistentes() with { Desde = null, Hasta = null }, "RC-11");
+        Assert.Equal(4, r.Violaciones);
+        Assert.All(r.Muestras, m => Assert.StartsWith("sin historial.json", m, StringComparison.Ordinal));
+        var soloMaestros = Consistentes() with { Desde = null, Hasta = null, Documentos = [], Lineas = [], Pagos = [], Turnos = [], Cortes = [], FormasDeCorte = [] };
+        Assert.Equal(0, De(soloMaestros, "RC-11").Violaciones);
+    }
+
+    [Fact]
+    public void RC_12_M2_Corte_distinto_de_las_operaciones_del_turno()
+    {
+        var d = Consistentes();
+        Assert.Equal(1, De(d with { MovimientosDeCaja = [] }, "RC-12").Violaciones);
+        Assert.Equal(1, De(d with { MovimientosDeCaja = [new MovimientoDeCajaV(Turno, "entrada", 400m)] }, "RC-12").Violaciones);
+        Assert.Equal(1, De(d with { FormasDeCorte = [d.FormasDeCorte![0] with { Diferencia = -25m }] }, "RC-12").Violaciones);
+        Assert.Equal(1, De(d with { Cortes = [d.Cortes![0] with { DiferenciaTotal = 0m }] }, "RC-12").Violaciones);
+        Assert.Equal(1, De(d with { Pagos = [d.Pagos[0] with { FormaPagoId = "tarjeta" }, d.Pagos[1]] }, "RC-12").Violaciones);
+    }
+
+    [Fact]
+    public void RC_12_M2_Diferencia_fuera_de_tolerancia_sin_autorizacion_o_turno_cerrado_sin_corte()
+    {
+        var d = Consistentes();
+        Assert.Equal(1, De(d with { Cortes = [d.Cortes![0] with { AutorizacionId = null }] }, "RC-12").Violaciones);
+        Assert.Equal(0, De(d with { Cortes = [d.Cortes![0] with { AutorizacionId = null, Tolerancia = 20m }] }, "RC-12").Violaciones);
+        var sinCorte = De(d with { Cortes = [], FormasDeCorte = [] }, "RC-12");
+        Assert.Equal(1, sinCorte.Violaciones);
+        Assert.StartsWith("turno sin corte", sinCorte.Muestras[0], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void M3_Volcar_y_validar_exigen_verificar_datos_en_PASA_con_al_menos_un_modulo()
+    {
+        var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
+        var sinModulos = new InformeDeValidacion(Desde, Hasta, reglas, [], "FALLA");
+        Assert.Equal(0, sinModulos.Violaciones);
+        Assert.False(sinModulos.Aprobado);
+        Assert.Equal("verificar-datos no encontró ningún módulo", sinModulos.MotivoDeRechazo);
+        var conModulo = new InformeDeValidacion(Desde, Hasta, reglas, [new ResultadoDeRegla("verificar-datos.inv.saldos", "x", 3, 0, [])], "PASA");
+        Assert.True(conModulo.Aprobado);
+        Assert.Null(conModulo.MotivoDeRechazo);
+        Assert.False((conModulo with { VeredictoDelServidor = "FALLA" }).Aprobado);
     }
 }
