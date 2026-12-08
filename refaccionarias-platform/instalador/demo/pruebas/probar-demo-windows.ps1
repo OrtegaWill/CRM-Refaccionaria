@@ -84,8 +84,11 @@ try {
         $a = @{ Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio; BaseDatos = $Base; MysqlPuerto = $MysqlPuerto }
         foreach ($k in $Extra.Keys) { $a[$k] = $Extra[$k] }
         $antes = Foto
-        $salida = (& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Dir 'demo\instalar-demo.ps1') @(foreach ($k in $a.Keys) { if ($a[$k] -is [bool]) { if ($a[$k]) { "-$k" } } else { "-$k"; "$($a[$k])" } }) 2>&1 | Out-String)
-        $rc = $LASTEXITCODE
+        # Invoke-Nativo corre con $ErrorActionPreference='Continue' y vuelve texto el stderr: en Windows PowerShell 5.1 la negativa esperada (que escribe por stderr)
+        # no se vuelve un error terminante. Vale igual en 5.1 y en 7.
+        $argumentos = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Dir 'demo\instalar-demo.ps1')) + @(foreach ($k in $a.Keys) { if ($a[$k] -is [bool]) { if ($a[$k]) { "-$k" } } else { "-$k"; "$($a[$k])" } })
+        $r = Invoke-Nativo 'powershell.exe' $argumentos
+        $salida = $r.Salida; $rc = $r.Codigo
         Afirmar ($rc -eq 3) "$Descripcion`: sale con código 3 (salió con $rc)"
         Afirmar ($salida.Contains($Texto)) "$Descripcion`: se niega por la razón esperada ('$Texto')"
         Afirmar ($antes -ceq (Foto)) "$Descripcion`: no cambia nada en el equipo"
