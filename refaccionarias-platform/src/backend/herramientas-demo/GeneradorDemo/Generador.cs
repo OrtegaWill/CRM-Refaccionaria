@@ -31,6 +31,9 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
     public const string AdminNombreAcceso = "demo.admin";
     public const string NombreDelGenerador = "GENERADOR DEMO";
 
+    /// <summary>Los secretos de la última corrida, solo para que las pruebas comprueben que no salieron (CP-DEMO-105).</summary>
+    public Secretos? SecretosDeLaCorrida { get; private set; }
+
     public async Task<int> EjecutarAsync(CancellationToken cancelacion = default)
     {
         // R6: protección contra producción, antes de tocar nada.
@@ -56,6 +59,7 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
 
         Directory.CreateDirectory(opciones.Salida);
         var secretos = new Secretos();
+        SecretosDeLaCorrida = secretos;
         using var registro = new RegistroDeGeneracion(Path.Combine(opciones.Salida, "generacion.log"), secretos);
         var zona = TimeZoneInfo.FindSystemTimeZoneById("America/Mexico_City");
         var inicio = new DateTimeOffset(opciones.Dia0.ToDateTime(new TimeOnly(8, 0)), zona.GetUtcOffset(opciones.Dia0.ToDateTime(new TimeOnly(8, 0)))).ToUniversalTime();

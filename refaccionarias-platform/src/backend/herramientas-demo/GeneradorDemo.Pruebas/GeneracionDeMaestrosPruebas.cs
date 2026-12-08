@@ -1,0 +1,188 @@
+using System.Text.Json;
+using Xunit;
+
+namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
+
+/// <summary>Una generación de maestros y su repetición sobre la misma base, compartidas por las pruebas CP-DEMO-102 a 106.</summary>
+public sealed class GeneracionDeMaestros : IAsyncLifetime
+{
+    public static readonly DateOnly Fin = new(2026, 12, 8);
+    public const int Dias = 75;
+
+    public MySqlDeLasPruebas MySql { get; } = new();
+
+    public string Base { get; private set; } = string.Empty;
+
+    public string Salida { get; private set; } = string.Empty;
+
+    public int CodigoPrimera { get; private set; }
+
+    public int CodigoSegunda { get; private set; }
+
+    public string SalidaEstandar { get; private set; } = string.Empty;
+
+    public string[] Secretos { get; private set; } = [];
+
+    public Dictionary<string, long> ConteosPrimera { get; private set; } = [];
+
+    public Dictionary<string, long> ConteosSegunda { get; private set; } = [];
+
+    public async Task InitializeAsync()
+    {
+        await MySql.InitializeAsync();
+        Base = await MySql.CrearBaseAsync("max");
+        Salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        using var limite = new CancellationTokenSource(TimeSpan.FromMinutes(4));
+        var salida = new StringWriter();
+        var opciones = new Opciones(Base, 1, Dias, Fin, "propuesta", Salida, true, null);
+        var primero = new Generador(opciones, MySql.Cadena, salida, salida);
+        CodigoPrimera = await primero.EjecutarAsync(limite.Token);
+        Secretos = primero.SecretosDeLaCorrida!.Todos();
+        ConteosPrimera = Leer();
+        var segundo = new Generador(opciones, MySql.Cadena, salida, salida);
+        CodigoSegunda = await segundo.EjecutarAsync(limite.Token);
+        Secretos = [.. Secretos, .. segundo.SecretosDeLaCorrida!.Todos()];
+        ConteosSegunda = Leer();
+        SalidaEstandar = salida.ToString();
+    }
+
+    private Dictionary<string, long> Leer() =>
+        JsonSerializer.Deserialize<Dictionary<string, long>>(File.ReadAllText(Path.Combine(Salida, "conteos.json")))!;
+
+    public async Task DisposeAsync()
+    {
+        await MySql.DisposeAsync();
+        if (Directory.Exists(Salida))
+        {
+            Directory.Delete(Salida, true);
+        }
+    }
+}
+
+public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClassFixture<GeneracionDeMaestros>
+{
+    [Fact(Timeout = 300_000)]
+    public Task CP_DEMO_102_Los_conteos_de_maestros_son_los_de_la_especificacion()
+    {
+        Assert.Equal(0, g.CodigoPrimera);
+        var c = g.ConteosPrimera;
+        Assert.Equal(9, c["core_usuario"]);
+        Assert.Equal(600, c["cat_concepto"]);
+        Assert.Equal(1200, c["cat_precio"]);
+        Assert.Equal(12, c["cat_categoria"]);
+        Assert.Equal(2, c["cat_lista_precio"]);
+        Assert.Equal(48, c["ter_tercero"]);
+        Assert.Equal(8, c["fin_linea_credito"]);
+        Assert.Equal(2, c["inv_almacen"]);
+        Assert.Equal(2, c["pos_caja"]);
+        Assert.Equal(6, c["crm_etapa"]);
+        Assert.True(c["inv_movimiento"] >= 500, "la apertura crea un movimiento por producto con existencia");
+
+        return Task.CompletedTask;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_102_Todo_lo_creado_lleva_el_dia_cero()
+    {
+        var dia0 = GeneracionDeMaestros.Fin.AddDays(-GeneracionDeMaestros.Dias);
+        var desde = $"'{dia0:yyyy-MM-dd} 00:00:00'";
+        var hasta = $"'{dia0.AddDays(1):yyyy-MM-dd} 12:00:00'";
+        foreach (var tabla in new[] { "cat_concepto", "cat_precio", "ter_tercero", "inv_movimiento", "inv_almacen", "pos_caja", "crm_etapa", "fin_linea_credito", "cat_lista_precio" })
+        {
+            var fuera = await g.MySql.EscalarAsync(g.Base, $"SELECT COUNT(*) FROM `{tabla}` WHERE creado_en < {desde} OR creado_en > {hasta}");
+            Assert.True(fuera == 0, $"{tabla}: {fuera} filas fuera del día 0 (el reloj real se coló)");
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_103_La_sesion_del_generador_usa_una_PC_activada_por_la_ruta_real()
+    {
+        var activas = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL");
+        Assert.True(activas >= 1);
+        var log = File.ReadAllText(Path.Combine(g.Salida, "generacion.log"));
+        Assert.Contains("POST /api/v1/syn/activacion", log, StringComparison.Ordinal);
+        Assert.Contains("POST /api/v1/syn/desafios", log, StringComparison.Ordinal);
+        Assert.Equal("Demo", AnfitrionDeGeneracion.Entorno); // sin la terminal de token fijo, que solo existe en Development y Pruebas
+    }
+
+    [Fact(Timeout = 300_000)]
+    public Task CP_DEMO_104_Repetir_no_crea_nada_nuevo()
+    {
+        Assert.Equal(0, g.CodigoSegunda);
+        foreach (var (tabla, cantidad) in g.ConteosPrimera.Where(p => p.Key != "syn_dispositivo"))
+        {
+            Assert.True(g.ConteosSegunda[tabla] == cantidad, $"{tabla}: {cantidad} -> {g.ConteosSegunda[tabla]}");
+        }
+
+        Assert.Equal(g.ConteosPrimera["syn_dispositivo"] + 1, g.ConteosSegunda["syn_dispositivo"]); // la PC del generador de la nueva corrida
+
+        return Task.CompletedTask;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public Task CP_DEMO_105_El_registro_y_la_salida_no_llevan_secretos()
+    {
+        Assert.True(g.Secretos.Length >= 10, "la prueba no sería nada si no hubo secretos");
+        var log = File.ReadAllText(Path.Combine(g.Salida, "generacion.log"));
+        foreach (var secreto in g.Secretos)
+        {
+            Assert.DoesNotContain(secreto, log, StringComparison.Ordinal);
+            Assert.DoesNotContain(secreto, g.SalidaEstandar, StringComparison.Ordinal);
+        }
+
+        return Task.CompletedTask;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_106_Todo_lleva_DEMO()
+    {
+        foreach (var (tabla, columna) in new[] { ("cat_concepto", "nombre"), ("ter_tercero", "nombre"), ("inv_almacen", "nombre"), ("pos_caja", "nombre"), ("cat_lista_precio", "nombre"), ("core_organizacion", "nombre") })
+        {
+            var sinMarca = await g.MySql.EscalarAsync(g.Base, $"SELECT COUNT(*) FROM `{tabla}` WHERE `{columna}` NOT LIKE '%DEMO%'");
+            Assert.True(sinMarca == 0, $"{tabla}: {sinMarca} filas sin DEMO");
+        }
+
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre NOT LIKE '%DEMO%'"));
+    }
+}
+
+public sealed class ProteccionPruebas : IAsyncLifetime
+{
+    private readonly MySqlDeLasPruebas _mysql = new();
+
+    public Task InitializeAsync() => _mysql.InitializeAsync();
+
+    public Task DisposeAsync() => _mysql.DisposeAsync();
+
+    private static Opciones Con(string baseDeDatos, string salida) => new(baseDeDatos, 1, 75, new DateOnly(2026, 12, 8), "propuesta", salida, true, null);
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_DEMO_101_Una_base_sin_prefijo_demo_se_niega_sin_crear_nada()
+    {
+        var nombre = $"pl_{Guid.NewGuid().ToString("N")[..10]}";
+        await _mysql.EjecutarAsync($"CREATE DATABASE `{nombre}`");
+        try
+        {
+            var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+            var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+            Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+            Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+            Assert.False(File.Exists(Path.Combine(salida, "generacion.log")));
+        }
+        finally
+        {
+            await _mysql.EjecutarAsync($"DROP DATABASE IF EXISTS `{nombre}`");
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_DEMO_101_Una_base_demo_no_vacia_y_ajena_se_niega_sin_crear_nada()
+    {
+        var nombre = await _mysql.CrearBaseAsync("ajena");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.otra_aplicacion (id INT PRIMARY KEY)");
+        var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+        Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+        Assert.Equal(1, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+    }
+}

@@ -16,6 +16,13 @@ public static class MaestrosDeAutomotriz
 
     public static async Task CargarAsync(ContextoDeGeneracion c)
     {
+        // El cuerpo multiparte lleva una frontera al azar: no sirve de clave de idempotencia. Si la versión ya está, se consulta y no se repite.
+        var existentes = await Ayudas.ListarTodoAsync(c, "aut.version.listar", "/aut/versiones");
+        if (existentes.Any(v => v.TryGetProperty("numero", out var n) && n.TryGetInt32(out var numero) && numero == 1 && v.Cadena("estado") is "activa" or "validada"))
+        {
+            return;
+        }
+
         var paquete = Construir(c.Productos);
         var carga = await c.Api.PostArchivoAsync("aut.version.cargar", "/aut/versiones", c.Admin, "demo-catalogo.zip", paquete, new Dictionary<string, string> { ["numero"] = "1" });
         var id = carga.Id;
@@ -67,7 +74,7 @@ public static class MaestrosDeAutomotriz
                 })),
             ],
             ["referenciasCruzadas"] = [["numeroOrigen", "numeroDestino", "tipo", "fuente"], .. Enumerable.Range(1, 10).Select(n => new[] { $"DEMOP-{n:D4}", $"DEMOP-{n + 10:D4}", "equivalente", Fuente })],
-            ["vinculos"] = [["codigoConcepto", "numeroParte", "tipoOpcion"], .. Enumerable.Range(1, Math.Min(Partes, productos.Count)).Select(n => new[] { productos[n - 1].Codigo, $"DEMOP-{n:D4}", "original" })],
+            ["vinculos"] = [["codigoConcepto", "numeroParte", "tipoOpcion"], .. productos.Where(p => !p.Inactivo).Take(Partes).Select((p, n) => new[] { p.Codigo, $"DEMOP-{n + 1:D4}", "original" })],
         };
         using var memoria = new MemoryStream();
         using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, leaveOpen: true))
