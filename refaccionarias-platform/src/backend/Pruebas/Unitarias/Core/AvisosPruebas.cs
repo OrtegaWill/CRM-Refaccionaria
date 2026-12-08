@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Xunit;
@@ -68,4 +69,26 @@ public sealed class AvisosPruebas
     [InlineData("solo", "solo")]
     public void DEC_204_el_modulo_emisor_es_el_primer_segmento_del_tipo(string tipo, string modulo) =>
         Assert.Equal(modulo, ValidacionDeAviso.ModuloEmisor(tipo));
+
+    /// <summary>SPEC-CORE-003 §4 (SC-035, T-04; IT-436): el único código que borra avisos es la purga; ningún otro archivo del servidor escribe esos DELETE.</summary>
+    [Fact]
+    public void AC_AV2_7_solo_el_archivo_de_la_purga_borra_de_core_aviso_y_core_aviso_lectura()
+    {
+        var raiz = new DirectoryInfo(AppContext.BaseDirectory);
+        while (raiz is not null && !Directory.Exists(Path.Combine(raiz.FullName, "Modulos", "Core")))
+        {
+            raiz = raiz.Parent;
+        }
+
+        Assert.NotNull(raiz);
+        var borran = Directory.EnumerateFiles(raiz.FullName, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                && !f.Contains($"{Path.DirectorySeparatorChar}Pruebas{Path.DirectorySeparatorChar}", StringComparison.Ordinal))
+            .Where(f => Regex.IsMatch(File.ReadAllText(f), @"DELETE\s+FROM\s+`?core_aviso", RegexOptions.IgnoreCase))
+            .Select(Path.GetFileName)
+            .ToArray();
+
+        Assert.Equal(new[] { "AvisosPurga.cs" }, borran);
+    }
 }
