@@ -4,5 +4,6 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
   </ItemGroup>
 </Project>
