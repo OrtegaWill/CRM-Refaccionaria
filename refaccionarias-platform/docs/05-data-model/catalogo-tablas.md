@@ -73,7 +73,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 |---|---|---|---|---|
 | `ter_tercero` | Persona o empresa, una sola vez | E | E1 | construida (`ter/0001`) |
 | `ter_tercero_rol` | Roles: cliente, proveedor, prospecto | E | E1 | construida (`ter/0001`) |
-| `ter_contacto` | Personas de contacto | E | E1 | construida (`ter/0001`) |
+| `ter_contacto` | Personas de contacto (`ter/0003` agrega `telefono_clave` y `telefono_alterno_clave`, solo dígitos, generadas) | E | E1 | construida (`ter/0001`) |
+| `ter_importacion` | Carga masiva de terceros: archivo, huella, conteos, errores y avance; `simulada`, `aplicada`, `procesando`, `fallida` | S | E1 | construida (`ter/0002`) |
 | `ter_direccion` | Direcciones por tipo | E | E1 | construida (`ter/0001`) |
 | `ter_clasificacion` | Clasificaciones de cliente configurables | E | E1 | construida (`ter/0001`) |
 | `ter_condicion_cliente` | Lista de precios, descuento, vigencia, tope, vendedor | E | E1 | construida (`ter/0001`) |
@@ -133,9 +134,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `com_compra`, `com_compra_linea` | Compra directa | S | E1 | construida (`com/0001`) |
 | `com_recepcion`, `com_recepcion_linea` | Lo recibido contra una compra | S | E1 | construida (`com/0001`) |
 | `com_devolucion`, `com_devolucion_linea` | Devolución a proveedor | S | E1 | construida (`com/0001`) |
-| `com_requisicion`, `com_requisicion_linea` | Solicitudes de compra | S | V1 | planeado |
-| `com_cotizacion_proveedor`, `com_cotizacion_proveedor_linea` | Cotizaciones recibidas | E | V1 | planeado |
-| `com_orden`, `com_orden_linea` | Orden de compra con autorización | S | V1 | planeado |
+| `com_requisicion`, `com_requisicion_linea` | Solicitudes de compra | S | V1 | construida (`com/0003`, IT-395) |
+| `com_cotizacion_proveedor`, `com_cotizacion_proveedor_linea` | Cotizaciones recibidas | E | V1 | construida (`com/0004`, IT-400) |
+| `com_orden`, `com_orden_linea` | Orden de compra con autorización | S | V1 | construida (`com/0005`, IT-404; agrega `com_compra.orden_id`) |
+| `com_documento_proveedor`, `com_documento_proveedor_origen` | Factura o nota de crédito del proveedor y las recepciones o devoluciones que cubre; una vigente por folio (SPEC-COM-002 §5.4; BR-COM-003 por verificar como justificación) | S | V1 | construida (`com/0006`, IT-408) |
 | `com_costo_adicional` | Fletes y otros costos de una compra | S | V1 | planeado |
 
 ## VEN
@@ -182,8 +184,11 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `fin_abono`, `fin_abono_aplicacion` | Abonos y su aplicación | S | E1 | construida (`fin/0001`) |
 | `fin_saldo_favor` | Saldos a favor de clientes | E | E1 | construida (`fin/0001`) |
 | `fin_saldo_favor_aplicacion` | Uso de un saldo a favor y su reversa (SC-016) | E | E1 | construida (`fin/0001`) |
-| `fin_documento_pagar` | Adeudo con proveedor | S | V1 | planeado |
-| `fin_pago_proveedor`, `fin_pago_proveedor_aplicacion` | Pagos y su aplicación | S | V1 | planeado |
+| `fin_documento_pagar` | Adeudo con proveedor | S | V1 | construida (`fin/0008`, IT-394) |
+| `fin_proveedor_candado` | Candado por proveedor para serializar su saldo (empresa, tercero) | E | V1 | construida (`fin/0008`) |
+| `fin_saldo_favor_proveedor`, `fin_saldo_favor_proveedor_aplicacion` | Saldo a favor del proveedor y su aplicación o reversa a documentos por pagar (BR-FIN-004) | S | V1 | construida (`fin/0008`; reversa en `fin/0010`, IT-407) |
+| `fin_pago_proveedor`, `fin_pago_proveedor_aplicacion` | Pagos y su aplicación (la aplicación se crea en `fin/0008`) | S | V1 | construida (`fin/0009`, IT-401; aplicación `fin/0008`) |
+| `fin_devolucion_de_abono` | Importe devuelto de un abono por origen; una fila por (empresa, origen_tipo, origen_id) | S | V1 | construida (`fin/0006`) |
 | `fin_cuenta`, `fin_movimiento_cuenta` | Tesorería | E | V1 | planeado |
 | `fin_gestion_cobranza` | Gestiones y compromisos | E | V1 | planeado |
 | `fin_saldo_inicial_carga`, `fin_saldo_inicial_partida` | Carga de saldos iniciales de cartera y sus partidas | S | E1 | construida (`fin/0003`, `fin/0004`) |
@@ -199,7 +204,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `crm_tarea` | Pendiente con responsable y fecha | E | E1 | construida (`crm/0001`) |
 | `crm_etapa`, `crm_oportunidad`, `crm_oportunidad_historial` | Embudo, oportunidades y su historial de etapas | E | V1 | construida (`crm/0003`, IT-417) |
 | `crm_prospecto_dato` | Origen, interés y calificación del prospecto, y cuándo se convirtió (el prospecto es un tercero con rol `prospecto`) | E | V1 | construida (`crm/0004`, IT-425) |
-| `crm_segmento` | Criterios de agrupación guardados | E | V1 | planeado |
+| `crm_segmento` | Criterios de agrupación guardados (JSON objeto; nombre único por empresa) | E | V1 | construida (`crm/0005`, IT-437) |
 | `crm_comunicacion` | Mensajes por canales externos | E | V2 | planeado |
 
 ## REP
@@ -273,9 +278,9 @@ El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recep
 | `tal_presupuesto_linea` | Qué líneas y con qué valores formaban cada versión | S | E2 | planeado |
 | `tal_presupuesto_linea_impuesto`, `tal_presupuesto_linea_autorizacion` | Impuestos y autorizaciones internas de la copia enviada | S | E2 | planeado |
 | `tal_autorizacion`, `tal_autorizacion_linea` | Evidencia de lo que el cliente autorizó o rechazó | S | E2 | planeado |
-| `tal_tecnico` | Técnicos y especialidades | S | E2 | planeado |
-| `tal_bahia` | Espacios de trabajo | S | E2 | planeado |
-| `tal_asignacion` | Técnico y bahía de una orden o actividad | S | E2 | planeado |
+| `tal_tecnico` | Técnicos y especialidades | S | E2 | construida (`tal/0002`, IT-399) |
+| `tal_bahia` | Espacios de trabajo | S | E2 | construida (`tal/0002`, IT-399) |
+| `tal_asignacion` | Técnico y bahía de una orden o actividad | S | E2 | construida (`tal/0002`, IT-399) |
 | `tal_actividad` | Trabajo ejecutado, con tiempos | S | E2 | planeado |
 | `tal_entrega_refaccion` | Entrega al técnico o devolución, con el movimiento generado | S | E2 | planeado |
 | `tal_linea_surtido` | Solicitud de surtido de una línea | S | E2 | planeado |
@@ -293,6 +298,8 @@ El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recep
 | `tal_comision` | Comisiones calculadas | S | V1 | planeado |
 
 ## Resumen
+
+> Nota 2026-12-08: las filas de COM, FIN, CRM, TER y TAL de arriba se pusieron al día contra `database/migrations/` (main `565c0327`), pero los conteos de la tabla siguiente son los del 2026-12-04 y están **por recalcular**: no se rehicieron en esta pasada.
 
 Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04; CORE puesto al día en IT-418 con `core_aviso` y `core_aviso_lectura`, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista. SC-036 suma a «planeadas», sin recontar contra las migraciones, siete tablas: `core_aviso_lectura`, `core_credencial_central`, `syn_emergencia`, `syn_emergencia_paso`, `syn_emergencia_local`, `cat_politica_precio_sucursal` e `inv_solicitud_red_recibida`.
 

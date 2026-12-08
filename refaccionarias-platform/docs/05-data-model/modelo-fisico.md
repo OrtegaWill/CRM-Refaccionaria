@@ -59,6 +59,27 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
 | `core_aviso` | `empresa_id, clave_unica` (los nulos no chocan) | SPEC-CORE-003 §8: el mismo hecho no avisa dos veces |
 | `core_aviso_lectura` | `aviso_id, usuario_id` | SPEC-CORE-003 §8: leer es idempotente |
+| `core_autorizacion` | `clave_pendiente` (columna virtual: huella SHA-256 de empresa, sucursal, solicitante, acción, documento, valor y unidad, solo si `estado = 'pendiente'`; `core/0007`) | BR-CORE-004: una sola solicitud pendiente igual por solicitante; antes de crear la llave, las duplicadas previas pasaron a `vencida` |
+| `com_requisicion`, `com_orden` | `sucursal_id, folio` (`com/0003`, `com/0005`); `com_orden.compra_id` y `com_compra.orden_id` únicos | BR-CORE-006; una orden da una compra a lo más |
+| `com_requisicion_linea`, `com_cotizacion_proveedor_linea`, `com_orden_linea` | `(padre_id, orden)` | Una posición por línea |
+| `com_documento_proveedor` | `empresa_id, proveedor_id, tipo, folio_vigente` (generada: el folio solo mientras `estado = 'vigente'`; `com/0006`) | Un folio de proveedor vigente una vez; el cancelado libera el folio |
+| `com_documento_proveedor_origen` | `origen_tipo, origen_id, vigente` (`vigente` es 1 o NULL; `com/0006`) | Una recepción o devolución se cubre con un solo documento vigente. Regla BR por verificar (SPEC-COM-002 §5.4) |
+| `fin_documento_pagar` | `empresa_id, origen_tipo, origen_id` (`fin/0008`) | Un adeudo por documento de origen (BR-FIN-004) |
+| `fin_saldo_favor_proveedor` | `empresa_id, origen_tipo, origen_id` (`fin/0008`) | Un saldo a favor por origen |
+| `fin_saldo_favor_proveedor_aplicacion` | `compensa_a_id`; `empresa_id, operacion_id` (`fin/0008`, `fin/0010`) | Una reversa compensa una aplicación una sola vez; la operación es idempotente. Compensar y no editar (BR-FIN-004) |
+| `fin_pago_proveedor` | `sucursal_id, folio_serie, folio_numero`; `empresa_id, reversa_operacion_id` (`fin/0009`) | BR-CORE-006; la reversa de un pago es idempotente |
+| `fin_pago_proveedor_aplicacion` | `compensa_a_id` (`fin/0008`) | Una compensación por aplicación |
+| `fin_devolucion_de_abono` | `empresa_id, origen_tipo, origen_id` (llave primaria, `fin/0006`) | Un abono se devuelve una vez por origen |
+| `fis_comprobante` | `global_viva_sucursal, periodo_desde, periodo_hasta, parte` (columna generada: sucursal solo si `tipo = 'global'` y el estado no es rechazado, descartado ni cancelado; `fis/0003`); `cancelacion_id` (`fis/0005`) | BR-FIS-002 (una factura global viva por sucursal, periodo y parte); la cancelación tiene identificador único |
+| `ven_documento` | `empresa_id, sucursal_id, origen_tipo, origen_vigente, clase` (`origen_vigente` generada: `origen_id` si hay origen que no es cotización y `estado = 'confirmado'`; `ven/0010`) | BR-TAL-012: un documento confirmado por origen y clase |
+| `ter_tercero` | `empresa_id, clave_externa` (`ter/0002`; sensible a mayúsculas) | Carga masiva idempotente por clave del sistema de origen |
+| `crm_segmento` | `empresa_id, nombre` (`crm/0005`) | Un nombre de segmento por empresa |
+| `tal_tecnico` | `sucursal_id, usuario_id` (`tal/0002`) | Un técnico por usuario y sucursal |
+| `tal_bahia` | `sucursal_id, codigo` (`tal/0002`) | Código de bahía único por sucursal |
+| `tal_asignacion` | `vigente_clave, papel` (`vigente_clave` generada: `orden_id` si `hasta` es nulo y el papel no es `apoyo`; `tal/0002`) | Un solo diagnóstico y un solo responsable vigentes por orden; el apoyo puede repetirse |
+| `syn_revision` | `sucursal_id, operacion_id` (`syn/0013`) | Una operación detenida por sucursal |
+| `syn_linea_base` | `abierta_sucursal` (generada: sucursal si `estado` es `preparada` o `abierta`; `syn/0014`) | A lo más una línea base abierta por sucursal |
+| `syn_conciliacion` | `sucursal_id, dia, modulo` (`syn/0014`) | Una conciliación por día y módulo |
 | `fis_comprobante_documento` | `documento_venta_id, tipo_comprobante` entre comprobantes vigentes | BR-FIS-002 |
 | `tal_entrega_refaccion` (planeado) | `movimiento_id` (nulo solo sin INV) | Un movimiento por entrega. Las demás llaves de TAL, en §11 |
 | `ven_documento` | `origen_tipo, origen_id, clase` cuando el origen no es una cotización (una cotización se convierte en varios documentos) | BR-TAL-012 |

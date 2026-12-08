@@ -1715,3 +1715,91 @@ Restricciones: única (reintento_de_id); llave foránea a `fis_comprobante.id`; 
 3. `folio_serie` guarda el prefijo con el que se asignó el folio.
 4. `fin_abono`: `reversa_id`, `reversa_motivo_id`, `reversa_autorizacion_id` y `revertido_en`. El saldo a favor que generó se retira con una fila de aplicación con destino `fin.abono`.
 5. `com_recepcion_linea`: `recepcion_linea_origen_id` en las correctivas, con cantidad negativa.
+
+## 20. Altas posteriores al 2026-12-04, tomadas de las migraciones (2026-12-08)
+
+Se leyeron las migraciones de `database/migrations/` en `main` (`565c0327`). Los tipos son los del DDL; «por verificar» marca lo que el código no permite confirmar. Las columnas de auditoría (`creado_en`, `creado_por`, `dispositivo_id`, `actualizado_*`, `version`) siguen la convención de la sección 19 y no se repiten.
+
+### 20.1 CORE: política de acceso, autorizaciones, avisos y parámetros
+
+`core_usuario` (`core/0004`, política de acceso; BR-CORE-003 y bitácora de acciones sensibles, por verificar la regla exacta en SPEC-CORE-002):
+
+| Columna | Tipo | Descripción |
+|---|---|---|
+| `resumen_contrasena_anterior` | VARCHAR(255) bin, nulo | Resumen de la contraseña previa, para impedir su reutilización inmediata |
+| `contrasena_temporal_vence_en` | DATETIME(3), nulo | Vencimiento de la contraseña temporal |
+| `bloqueos_del_dia` | INT, 0 por omisión, `>= 0` | Bloqueos por intentos fallidos acumulados en `dia_de_bloqueos` |
+| `dia_de_bloqueos` | DATE, nulo | Día al que corresponde el contador |
+| `bloqueado_por_intentos` | TINYINT(1), 0 por omisión | 1 si el bloqueo vigente es por intentos |
+| `empresa_origen_id` | BINARY(16), nulo, índice | Empresa de origen del usuario; la migración la llena con la de su primer rol, o la de quien lo creó |
+
+`core_autorizacion` (BR-CORE-004):
+
+| Columna | Tipo | Migración | Descripción |
+|---|---|---|---|
+| `clave_pendiente` | BINARY(32), virtual, única | `core/0007` | SHA-256 de empresa, sucursal, solicitante, acción, documento, valor y unidad; solo con `estado = 'pendiente'`. Impide solicitudes pendientes idénticas |
+| `descripcion` | VARCHAR(300), nulo | `core/0008` | Texto para quien autoriza |
+| `detalles` | JSON, nulo | `core/0008` | Datos de contexto de la solicitud |
+| `motivo_requerido` | TINYINT(1), 0 por omisión | `core/0008` | 1 si quien autoriza debe dar motivo |
+| `reservada` | TINYINT(1), 0 por omisión | `core/0011` | Solicitud reservada (significado exacto por verificar en SPEC-CORE) |
+| `excluidos` | JSON, nulo | `core/0015` | Lista de excluidos de la solicitud (contenido por verificar) |
+
+Parámetros nuevos en `core_parametro_definicion` (sin tabla nueva):
+
+| Código | Migración | Tipo, mínimo, nivel, valor por omisión | Regla |
+|---|---|---|---|
+| `core.avisos.dias_leidos` | `core/0018` (IT-436, AV2) | entero, mínimo 1, empresa, vacío | SPEC-CORE-003 §6.5: días que se conservan los avisos leídos por todos sus destinatarios, contados desde la última lectura; vacío = solo se purgan los caducados |
+| `fis.global_periodicidad`, `fis.global_automatica`, `fis.global_maximo_documentos` | `fis/0003` | lista (`diaria`, `mensual`) vacío; lógico `false`; entero mín. 1, `1000`; todos de empresa | BR-FIS-001 y factura global (SPEC-FIS) |
+| `fis.tolerancia_centavos` | `fis/0008` | entero, mínimo 0, empresa, `1` | SPEC-FIS-002 §6.1: diferencia máxima entre el total del proveedor y el del armado |
+| `com.tolerancia_documento_proveedor` | `com/0006` | decimal, mínimo 0, sucursal | RP-COM-05: diferencia de subtotal sin autorización; 0 = toda diferencia pide autorización |
+
+Otras migraciones de CORE sin tablas nuevas y no revisadas a fondo: `core/0006` (módulo TER requiere CAT), `core/0010` (tipo y referencia de forma de pago), `core/0012` (series y roles semilla), `core/0013` (índice de excepciones para reportes), `core/0014` (parámetro de referencia), `core/0016` (roles semilla de taller): por verificar.
+
+### 20.2 COM
+
+| Tabla | Columnas principales | Llaves y verificaciones |
+|---|---|---|
+| `com_requisicion` (`com/0003`) | `folio_serie`, `folio_numero`, `folio`, `area` (100), `observaciones`, `estado_accion` (`cancelada`/`rechazada`/nulo), `motivo_id`, `motivo` (300), `huella` CHAR(64) | única `(sucursal_id, folio)` |
+| `com_requisicion_linea` | `requisicion_id`, `orden` SMALLINT, `concepto_id`, `cantidad` DECIMAL(14,4) `> 0`, `fecha_requerida`, `nota` | única `(requisicion_id, orden)` |
+| `com_cotizacion_proveedor` (`com/0004`) | `proveedor_id`, `requisicion_id` nulo, `referencia_proveedor`, `fecha`, `vigente_hasta`, `plazo_entrega_dias` `>= 0`, `moneda` CHAR(3), `descartada` 0/1, `huella` | |
+| `com_cotizacion_proveedor_linea` | `cotizacion_id`, `orden`, `concepto_id`, `cantidad` `> 0`, `costo_unitario` DECIMAL(14,4) `>= 0`, `requisicion_linea_id` nulo | única `(cotizacion_id, orden)` |
+| `com_orden` (`com/0005`) | folio (serie, número, texto), `proveedor_id`, `cotizacion_id`, `almacen_id`, `fecha_entrega_esperada`, `importe_total` DECIMAL(14,2), `moneda`, `estado` (`borrador`, `autorizada`, `enviada`, `cancelada`, `cerrada`), `autorizacion_id`, `huella_autorizada`, `autorizado_por`, `autorizado_en`, `compra_id`, `motivo_id`, `motivo`, `huella` | única `(sucursal_id, folio)` y `compra_id`. BR-COM-004 |
+| `com_orden_linea` | `orden_id`, `orden`, `concepto_id`, `cantidad`, `costo_unitario`, `importe`, `requisicion_linea_id`, `cotizacion_linea_id` | única `(orden_id, orden)` |
+| `com_compra` | columna nueva `orden_id` BINARY(16) nulo, única; verificación: `documento_proveedor` o `orden_id` presente | `com/0005` |
+| `com_documento_proveedor` (`com/0006`) | `tipo` (`factura`, `notaCredito`), `proveedor_id`, `folio_proveedor` (50, binario), `fecha_documento`, `vence` (obligatorio solo en factura), `subtotal`, `impuestos`, `total` (= subtotal + impuestos), `importe_referencia`, `diferencia`, `moneda`, `observaciones`, `autorizacion_id`, `por_pagar_id`, `estado` (`vigente`, `cancelado`), `motivo_id`, `motivo`, `folio_vigente` (generada), `huella` | única `(empresa_id, proveedor_id, tipo, folio_vigente)` |
+| `com_documento_proveedor_origen` | `documento_id`, `origen_tipo` (`com.recepcion`, `com.devolucion`), `origen_id`, `importe_referencia`, `vigente` (1 o nulo) | única `(origen_tipo, origen_id, vigente)` |
+
+### 20.3 FIN
+
+| Tabla | Columnas principales | Llaves y verificaciones |
+|---|---|---|
+| `fin_devolucion_de_abono` (`fin/0006`) | `empresa_id`, `origen_tipo`, `origen_id`, `sucursal_id`, `documento_cobrar_id`, `importe` `> 0`, `creado_*` | PK `(empresa_id, origen_tipo, origen_id)` (sin columnas de actualización) |
+| `fin_proveedor_candado` (`fin/0008`) | `empresa_id`, `tercero_id`, `creado_en` | PK `(empresa_id, tercero_id)` |
+| `fin_documento_pagar` (`fin/0008`) | `proveedor_id`, `origen_tipo`, `origen_id`, `folio_proveedor` (60), `fecha_documento`, `vence` (`>= fecha_documento`), `fecha_programada`, `importe` `> 0`, `saldo` (`0 <= saldo <= importe`), `estado` (`abierto`, `saldado`, `cancelado`), `moneda` (solo `MXN`) | única `(empresa_id, origen_tipo, origen_id)` |
+| `fin_pago_proveedor_aplicacion` (`fin/0008`) | `documento_pagar_id`, `tipo` (`pago`, `saldoFavor`, `cancelacion`, `reversa`, `saldoInicial`), `origen_tipo`, `origen_id`, `importe` `> 0`, `compensa_a_id`, `saldo_despues` | única `compensa_a_id`; sin columnas de actualización (BR-FIN-004) |
+| `fin_saldo_favor_proveedor` (`fin/0008`) | `proveedor_id`, `origen_tipo`, `origen_id`, `importe`, `saldo` (`0 <= saldo <= importe`), `estado` (`vigente`, `cancelado`) | única `(empresa_id, origen_tipo, origen_id)` |
+| `fin_saldo_favor_proveedor_aplicacion` (`fin/0008`, `fin/0010`) | `saldo_favor_id`, `documento_pagar_id`, `importe` `> 0`, `compensa_a_id`, `operacion_id`, y desde `fin/0010` `motivo_id` y `autorizacion_id` (nulos) | únicas `compensa_a_id` y `(empresa_id, operacion_id)` |
+| `fin_pago_proveedor` (`fin/0009`) | folio (serie, número, texto), `proveedor_id`, `fecha_pago`, `forma_pago_id`, `referencia` (100), `importe` `> 0`, `estado` (`vigente`, `revertido`), `observaciones` (500), `reversa_operacion_id`, `reversa_motivo_id`, `reversa_autorizacion_id`, `reversa_en` | únicas `(sucursal_id, folio_serie, folio_numero)` y `(empresa_id, reversa_operacion_id)` |
+
+### 20.4 FIS, TER, VEN, CRM, TAL, SYN
+
+| Tabla o columna | Detalle | Migración |
+|---|---|---|
+| `fis_comprobante.parte` INT nulo; `global_viva_sucursal` generada | `parte >= 1` y periodo obligatorios si `tipo = 'global'`; nulo en otros tipos. Única `(global_viva_sucursal, periodo_desde, periodo_hasta, parte)` | `fis/0003` |
+| `fis_comprobante.cancelacion_id` BINARY(16) nulo, único; `cancelacion_rechazo` VARCHAR(500) nulo | Identificador de la solicitud de cancelación y motivo de rechazo del proveedor | `fis/0005` |
+| `fis_comprobante.proveedor_documento_id` VARCHAR(64) binario nulo; `fis_cola.clave_primer_envio_en` DATETIME(3) nulo; `fis_comprobante_xml.tipo` admite también `solicitud` y `noReconocido` | Consulta antes de reenviar (SPEC-FIS-002); valores del tipo: `sellado`, `solicitud`, `timbrado`, `acuse`, `noReconocido` | `fis/0007` |
+| `ter_tercero.clave_externa` VARCHAR(50), nulo, única por empresa | Clave del sistema de origen; no vacía | `ter/0002` |
+| `ter_importacion` | `nombre_archivo`, `estado` (`simulada`, `aplicada`, `procesando`, `fallida`), `simular`, `huella` CHAR(64), conteos (`total_filas`, `filas_correctas`, `filas_con_error`, `filas_con_advertencia`, `terceros_creados`, `terceros_actualizados`, `filas_sin_cambio`), `errores` y `advertencias` JSON, `contenido` LONGBLOB nulo, `intentos`, `detalle`, `avance` 0-100, `aplicada_en`. Índice `(estado, creado_en)`. El archivo cargado puede traer datos personales: inventario de la sección 18 por actualizar (por verificar) | `ter/0002` |
+| `ter_contacto.telefono_clave`, `telefono_alterno_clave` VARCHAR(30) generadas | Solo dígitos del teléfono; índices `(empresa_id, telefono_clave)` y `(empresa_id, telefono_alterno_clave)` | `ter/0003` |
+| `ven_documento.origen_vigente` generada | Ver `modelo-fisico.md` §4 | `ven/0010` |
+| `crm_segmento` | `nombre` (120), `criterios` JSON objeto válido; única `(empresa_id, nombre)` | `crm/0005` |
+| `tal_tecnico` | `usuario_id`, `especialidades` (300), `activo` | `tal/0002` |
+| `tal_bahia` | `codigo` (50), `nombre` (200), `tipos_unidad` JSON nulo, `activa` | `tal/0002` |
+| `tal_asignacion` | `orden_id`, `actividad_id` nulo, `papel` (`diagnostico`, `responsable`, `apoyo`), `tecnico_id`, `bahia_id` nulo, `desde`, `hasta` (`>= desde`), `motivo_cambio` (300), `vigente_clave` generada | `tal/0002` |
+| `syn_desafio.origen` VARCHAR(64) nulo; `syn_intento_activacion.resumen_codigo` BINARY(32) nulo | Límites por origen y por código de activación; índices por `(origen, creado_en)` y `(resumen_codigo, ocurrido_en)` | `syn/0009` |
+| `syn_enlace`: `aplicado_hasta` BIGINT, `desfase_segundos` INT, `envio_detenido` VARCHAR(40), `fallos_seguidos` INT (0), `reintentar_en` | Estado del latido y reintento del envío | `syn/0012` |
+| `syn_bandeja_entrada`, `syn_estado_sucursal` | Recepción en el central (`estado` `recibido`, `aplicado`, `enEspera`, `enRevision`, `descartado`; única `(sucursal_id, epoca, secuencia)`). Columnas de `syn_estado_sucursal` por verificar | `syn/0012` |
+| `syn_revision`, `syn_revision_clave` | Cola de revisión: `estado` (`enEspera`, `enRevision`, `cerrada`), `motivo` (`falta`, `detras`, `esperaVencida`, `otraEmpresa`, `error`, `version`, `sinAplicador`), `resolucion` (`aplicada`, `descartada`) | `syn/0013` |
+| `syn_linea_base`, `syn_linea_base_parte`, `syn_conciliacion` | Ver `catalogo-tablas.md` y `modelo-fisico.md` §4. `syn_linea_base.estado`: `preparada`, `abierta`, `aceptada`, `rechazada`, `abandonada`; `syn_conciliacion.estado`: `cuadra`, `alerta`, `repetir` | `syn/0014` |
+
+Sin verificar en esta pasada (por verificar): CRM `crm/0002` (índices del historial por sucursal), `inv/0003` y `inv/0004` y `pos/0005` y `ven/0005`, `ven/0007`, `ven/0011` (índices para reportes), `ven/0006` y `com/0002` (parámetros de referencia), `ven/0008` (devolución de importe cero), `pos/0002` (motivo del corte), `rep/0001` y `syn/0004` a `syn/0008` y `syn/0010` (módulos por tipo de PC). No se documenta `core/0019` (aún no fusionada).
