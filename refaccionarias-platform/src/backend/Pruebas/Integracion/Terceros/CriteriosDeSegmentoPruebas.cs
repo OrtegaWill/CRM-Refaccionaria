@@ -128,6 +128,8 @@ public sealed class CriteriosDeSegmentoPruebas(MySqlDesechable mysql, ITestOutpu
         using var e = await EscenarioAsync();
         _ = await e.UsuarioAsync("admin");
         await SembrarAsync(e, 120, repetidos: true);
+        // Los nombres no deben seguir el orden de los ids: si el recorrido ordenara por nombre, se vería.
+        await e.EjecutarAsync($"UPDATE ter_tercero SET nombre = MD5(CONCAT('x', BIN_TO_UUID(id))) WHERE empresa_id = UUID_TO_BIN('{E1}') AND es_publico_general = 0");
 
         var vistos = await RecorrerAsync(e, new CriteriosDeTer(null, ["cliente"], null), 50);
         var referencia = await ListarAsync(e, new CriteriosDeTer(null, ["cliente"], null), 0, 200);
