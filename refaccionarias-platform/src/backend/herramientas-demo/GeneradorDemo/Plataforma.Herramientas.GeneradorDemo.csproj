@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Generador de la instalación de demostración (SPEC-DEMO-001 §6.1, DEC-251). Herramienta de consola: corre el servidor real en proceso
+       con el reloj sustituido y habla con sus rutas. No viaja en el paquete de producción ni en el de la demostración. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <AssemblyName>Plataforma.Herramientas.GeneradorDemo</AssemblyName>
+    <RootNamespace>Plataforma.Herramientas.GeneradorDemo</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="MySqlConnector" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
+  </ItemGroup>
+</Project>
