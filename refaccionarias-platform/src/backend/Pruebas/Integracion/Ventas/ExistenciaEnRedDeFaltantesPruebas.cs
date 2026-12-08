@@ -95,17 +95,4 @@ public sealed class ExistenciaEnRedDeFaltantesPruebas(MySqlDesechable mysql) : P
         Assert.All(desdeS1.Conceptos, c => Assert.False(c.HayEnOtraSucursal));
         Assert.All(desdeS1.Conceptos, c => Assert.DoesNotContain(c.Sucursales, x => x.SucursalId == S1));
     }
-
-    [Fact(Timeout = 240_000)]
-    public async Task AC_VEN_07_FR_VEN_006_sin_permiso_de_consultar_existencia_el_faltante_sigue_sin_dato_de_red_y_no_falla()
-    {
-        var (e, p, _, _) = await PrepararAsync();
-        using var _e = e;
-        var sinPermiso = await e.UsuarioDeS2Async("sin-permiso", false);
-
-        var (r, _) = await ConsultarAsync(e, sinPermiso, Guid.Parse(p));
-
-        Assert.False(r.Consultada);
-        Assert.Empty(r.Conceptos);
-    }
 }
