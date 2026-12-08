@@ -21,6 +21,8 @@ public static class ErroresCrm
     public const string CodigoMotivoRequerido = "crm.oportunidad.motivo_requerido";
     public const string CodigoOportunidadTransicionInvalida = "crm.oportunidad.transicion_invalida";
     public const string CodigoEtapaEnUso = "crm.etapa.en_uso";
+    public const string CodigoProspectoYaEsCliente = "crm.prospecto.ya_es_cliente";
+    public const string CodigoProspectoPosibleDuplicado = "crm.prospecto.posible_duplicado";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-CRM-001 §6.1 punto 5).", detalle);
@@ -58,4 +60,13 @@ public static class ErroresCrm
         new(CodigoOportunidadTransicionInvalida, "La oportunidad ya está cerrada y no admite más cambios; se crea otra (SPEC-CRM-002 §6 punto 3).");
 
     public static ErrorRegla EtapaEnUso() => new(CodigoEtapaEnUso, "La etapa tiene oportunidades abiertas y no se puede desactivar (SPEC-CRM-002 §7).");
+
+    public static ErrorRegla ProspectoYaEsCliente() => new(CodigoProspectoYaEsCliente, "El prospecto ya es cliente: no se convierte otra vez (BR-CRM-001).");
+
+    /// <summary>BR-TER-001: ya hay un tercero con ese teléfono; la respuesta lo devuelve en <c>existente</c> para ofrecer usarlo y no se crea nada.</summary>
+    public static ErrorRegla ProspectoPosibleDuplicado(Guid existente) =>
+        new(CodigoProspectoPosibleDuplicado, "Ya existe un tercero con ese teléfono; úselo en lugar de duplicarlo (BR-TER-001).")
+        {
+            Datos = new Dictionary<string, object?> { ["existente"] = existente },
+        };
 }

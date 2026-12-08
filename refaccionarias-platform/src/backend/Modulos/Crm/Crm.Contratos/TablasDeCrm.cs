@@ -15,5 +15,6 @@ public static class TablasDeCrm
         new("crm_etapa", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("crm_oportunidad", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("crm_oportunidad_historial", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("crm_prospecto_dato", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
     ]);
 }

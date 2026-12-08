@@ -31,6 +31,9 @@ public static class EventosDeCrm
     public const string OportunidadAvanzada = "crm.oportunidad.avanzada";
     public const string OportunidadGanada = "crm.oportunidad.ganada";
     public const string OportunidadPerdida = "crm.oportunidad.perdida";
+    public const string ProspectoRegistrado = "crm.prospecto.registrado";
+    public const string ProspectoActualizado = "crm.prospecto.actualizado";
+    public const string ProspectoConvertido = "crm.prospecto.convertido";
 }
 
 /// <summary>Parámetros de CRM (se siembran en <c>database/migrations/crm</c>).</summary>
