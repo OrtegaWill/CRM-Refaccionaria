@@ -28,7 +28,9 @@ case "$base" in
   *) echo "El nombre del paquete debe ser plataforma-<versión>-{linux-x64.tar.gz|win-x64.zip}" >&2; exit 2;;
 esac
 if [ "$formato" = tar ]; then tar -xzf "$paquete" -C "$trabajo"; else unzip -q "$paquete" -d "$trabajo"; fi
-raiz="$trabajo/$nombre"
+# La carpeta raíz del paquete es la única que trae el archivo (no se deduce del nombre del archivo: puede haberse renombrado).
+raiz="$(find "$trabajo" -mindepth 1 -maxdepth 1 -type d | head -1)"
+[ "$(find "$trabajo" -mindepth 1 -maxdepth 1 | wc -l)" = 1 ] && [ -d "$raiz" ] || { echo "El paquete de origen debe traer una sola carpeta raíz." >&2; exit 1; }
 [ -f "$raiz/VERSION" ] && [ -d "$raiz/migraciones" ] || { echo "El paquete de origen no tiene la forma esperada." >&2; exit 1; }
 version="$(tr -d '[:space:]' < "$raiz/VERSION")"
 

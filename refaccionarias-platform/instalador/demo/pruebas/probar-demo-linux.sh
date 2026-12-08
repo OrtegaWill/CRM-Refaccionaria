@@ -77,14 +77,14 @@ paquete_demo_desde() {  # carpeta-del-paquete-normal volcado: deja el paquete DE
   tar -C "$(dirname "$1")" --owner=0 --group=0 -czf "$T/plataforma-9.9.9-linux-x64.tar.gz" "$(basename "$1")"
   "$INSTALADOR/demo/empaquetar-demo.sh" --paquete "$T/plataforma-9.9.9-linux-x64.tar.gz" --volcado "$2" --manifiesto "$T/manifiesto-demo.json" \
     --preparador "$T/prep" --salida "$T/demo-paquete" > /dev/null
-  mkdir -p "$T/demo-extraido"; tar -xzf "$T/demo-paquete/instalacion-demo-9.9.9-linux-x64.tar.gz" -C "$T/demo-extraido"
+  mkdir -p "$T/demo-extraido"; tar -xzf "$(ls "$T"/demo-paquete/instalacion-demo-*-linux-x64.tar.gz)" -C "$T/demo-extraido"
   DEMO_RAIZ="$(ls -d "$T"/demo-extraido/*/ | head -1)"; DEMO_RAIZ="${DEMO_RAIZ%/}"
 }
 
 if [ "$SOLO_NEG" = 1 ]; then
   echo "== Paquete mínimo de prueba (sin servidor real): solo para las negativas"
-  M="$T/minimo/plataforma-9.9.9-linux-x64"; mkdir -p "$M/servidor" "$M/lib" "$M/migraciones/core" "$M/wwwroot"
-  echo "9.9.9" > "$M/VERSION"; cp "$INSTALADOR/linux/instalar.sh" "$INSTALADOR/linux/desinstalar.sh" "$M/"; cp "$INSTALADOR/linux/lib/"*.sh "$M/lib/"
+  M="$T/minimo/plataforma-0.0.0-ci.7-linux-x64"; mkdir -p "$M/servidor" "$M/lib" "$M/migraciones/core" "$M/wwwroot"
+  echo "0.0.0-ci.7" > "$M/VERSION"; cp "$INSTALADOR/linux/instalar.sh" "$INSTALADOR/linux/desinstalar.sh" "$M/"; cp "$INSTALADOR/linux/lib/"*.sh "$M/lib/"
   echo "SELECT 1;" > "$M/migraciones/core/0001_prueba.sql"; echo x > "$M/servidor/Plataforma.Anfitrion.Sucursal"; echo "<html></html>" > "$M/wwwroot/index.html"
   huella_de "$M"
   printf 'volcado de prueba\n' | gzip > "$T/volcado.sql.gz"
