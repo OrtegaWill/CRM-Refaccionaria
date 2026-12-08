@@ -24,6 +24,7 @@ public sealed class AutomotrizModulo : IModulo
 
         // Integración opcional (arquitectura-modular §4): INV puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeAutomotriz.
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
+        servicios.AgregarIntegracionOpcional<IExistenciaEnRed>("inv");
 
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<ConsultarVehiculos>();
@@ -38,6 +39,7 @@ public sealed class AutomotrizModulo : IModulo
         servicios.AddHostedService<ProcesadorDeVersiones>();
         servicios.AddScoped<ConsultaDeNumeros>();
         servicios.AddScoped<IExistenciaDeSucursal, ExistenciaDeSucursal>();
+        servicios.AddScoped<IExistenciaEnRedDeFicha, ExistenciaEnRedDeFicha>();
         servicios.AddScoped<BuscarPartes>();
         servicios.AddScoped<ConsultarFicha>();
 
