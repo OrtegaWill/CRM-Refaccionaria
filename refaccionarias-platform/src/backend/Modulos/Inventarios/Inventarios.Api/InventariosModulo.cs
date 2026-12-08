@@ -38,6 +38,10 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<ConsultarVerificacion>();
         servicios.AddScoped<VerificarAhora>();
         servicios.AddScoped<RecalcularSaldos>();
+        servicios.AddScoped<PublicarExistenciaRed>();
+        servicios.AddScoped<AplicarExistenciaRed>();
+        servicios.AddScoped<ConsultarExistenciaRed>();
+        servicios.AddScoped<IExistenciaEnRed>(p => p.GetRequiredService<ConsultarExistenciaRed>());
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeInventarios>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeInventariosAbiertos>();
         servicios.AddHostedService<TareasPeriodicasDeInventarios>();
@@ -61,5 +65,6 @@ public sealed class InventariosModulo : IModulo
         RutasDeConteosYAjustes.Mapear(grupo);
         RutasDeTraspasosYReposicion.Mapear(grupo);
         RutasDeVerificacion.Mapear(grupo);
+        RutasDeExistenciaRed.Mapear(grupo);
     }
 }
