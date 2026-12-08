@@ -59,7 +59,7 @@ public sealed class SegmentosRecorridoPruebas(MySqlDesechable mysql, ITestOutput
         }
     }
 
-    /// <summary>Siembra clientes ficticios «Cliente 000000» en la empresa dada, del número <paramref name="desde"/> al <paramref name="hasta"/> (sin incluirlo).</summary>
+    /// <summary>Siembra clientes ficticios «Cliente 000000» en la empresa dada, con ids sin relación con el nombre (hash; UUID() sale en orden de tiempo y taparía una mutación de orden), del número <paramref name="desde"/> al <paramref name="hasta"/> (sin incluirlo).</summary>
     private static async Task SembrarAsync(EscenarioDeSesion e, Guid empresa, int desde, int hasta, string prefijo = "Cliente ")
     {
         for (var paso = desde; paso < hasta; paso += 1000)
@@ -67,7 +67,7 @@ public sealed class SegmentosRecorridoPruebas(MySqlDesechable mysql, ITestOutput
             var fin = Math.Min(hasta, paso + 1000);
             await e.EjecutarAsync(
                 "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, nombre_busqueda, creado_en) "
-                + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{empresa}'), 'fisica', CONCAT('{prefijo}', LPAD(n, 6, '0')), LOWER(CONCAT('{prefijo}', LPAD(n, 6, '0'))), UTC_TIMESTAMP(3) "
+                + $"SELECT UNHEX(MD5(CONCAT('{empresa}{prefijo}', n))), UUID_TO_BIN('{empresa}'), 'fisica', CONCAT('{prefijo}', LPAD(n, 6, '0')), LOWER(CONCAT('{prefijo}', LPAD(n, 6, '0'))), UTC_TIMESTAMP(3) "
                 + $"FROM (WITH RECURSIVE s(n) AS (SELECT {paso} UNION ALL SELECT n + 1 FROM s WHERE n + 1 < {fin}) SELECT n FROM s) x");
         }
 
