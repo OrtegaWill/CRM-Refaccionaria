@@ -119,11 +119,15 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `inv_reserva` | Cantidad comprometida para la línea de un documento | S | E1 | construida (`inv/0001`) |
 | `inv_ajuste`, `inv_ajuste_linea` | Documento de ajuste o merma | S | E1 | construida (`inv/0002`) |
 | `inv_conteo`, `inv_conteo_linea` | Conteo físico y sus diferencias | S | E1 | construida (`inv/0002`) |
-| `inv_traspaso`, `inv_traspaso_linea` | Traspaso con estados | S | E1 | construida (`inv/0002`) |
+| `inv_traspaso`, `inv_traspaso_linea` | Traspaso con estados; gana destino de sucursal en `inv/0006` | S | E1 | construida (`inv/0002`, `inv/0006`) |
 | `inv_negativo_pendiente` | Salidas sin existencia por regularizar | S | E1 | construida (`inv/0001`) |
 | `inv_verificacion` | Resultado de la comparación diaria de saldos | S | E1 | construida (`inv/0001`) |
-| `inv_existencia_red` | Último resumen conocido de otras sucursales | S | V1 | planeado |
-| `inv_solicitud_red_recibida` | Copia de solo lectura de la solicitud de traspaso vista desde la sucursal de origen (SPEC-INV-003 §4, D-T03; SC-035) | S | V1 | planeado |
+| `inv_existencia_red` | Último resumen conocido de otras sucursales, con su fecha; sin costos (SPEC-INV-003 §4) | S | V1 | construida (`inv/0006`) |
+| `inv_existencia_publicada` | Lo último que esta sucursal publicó de cada concepto, para publicar solo lo que cambió (interna; IT-452, D-T04) | S | V1 | construida (`inv/0006`) |
+| `inv_solicitud_red`, `inv_solicitud_red_linea` | Solicitud que el destino hace a otra sucursal (SPEC-INV-003 §4) | S | V1 | construida (`inv/0006`) |
+| `inv_solicitud_red_recibida`, `inv_solicitud_red_recibida_linea` | Copia de solo lectura de la solicitud de traspaso vista desde la sucursal de origen (SPEC-INV-003 §4, D-T03; SC-035) | S | V1 | construida (`inv/0006`) |
+| `inv_traspaso_entrante`, `inv_traspaso_entrante_linea` | Copia de solo lectura, en el destino, del traspaso que llegó por evento, con el costo de envío (SPEC-INV-003 §4) | S | V1 | construida (`inv/0006`) |
+| `inv_recepcion_red`, `inv_recepcion_red_linea` | Cada recepción del destino (SPEC-INV-003 §4) | S | V1 | construida (`inv/0006`) |
 
 ## COM
 

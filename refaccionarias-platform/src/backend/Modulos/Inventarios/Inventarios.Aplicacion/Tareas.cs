@@ -108,7 +108,7 @@ public sealed class TareasDeInventarios(IConexionOperacion operacion, ComandosSq
                 FROM inv_reserva WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'activa' GROUP BY concepto_id, almacen_id
               UNION ALL
               SELECT l.concepto_id, t.almacen_destino_id, 0, 0, 0, 0, 0, SUM(l.cantidad_enviada - l.cantidad_recibida - l.cantidad_danada - l.cantidad_liberada), 0
-                FROM inv_traspaso_linea l JOIN inv_traspaso t ON t.id = l.traspaso_id WHERE t.empresa_id = @e AND t.sucursal_id = @s GROUP BY l.concepto_id, t.almacen_destino_id
+                FROM inv_traspaso_linea l JOIN inv_traspaso t ON t.id = l.traspaso_id WHERE t.empresa_id = @e AND t.sucursal_id = @s AND t.sucursal_destino_id IS NULL GROUP BY l.concepto_id, t.almacen_destino_id
             ) u
             GROUP BY u.concepto_id, u.almacen_id
             HAVING (@solo = 0 OR MAX(u.con_saldo) = 1)
