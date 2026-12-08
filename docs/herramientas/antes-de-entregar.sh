@@ -68,7 +68,7 @@ for f in "${revisar[@]}"; do
   case "$b" in nice|*.orig|*.rej|*.log|*.swp|*~|nohup.out) falla "archivo suelto sospechoso: $f"; continue ;; esac
   [ ! -s "$f" ] && { case "$b" in .gitkeep|__init__.py) ;; *) falla "archivo vacío: $f" ;; esac; continue; }
   if ! git diff --no-index --numstat /dev/null "$f" 2>/dev/null | grep -qv '^-'; then
-    case "$f" in *.png|*.jpg|*.ico|*.woff*|*.svg) ;; *) falla "archivo binario: $f" ;; esac
+    case "$f" in *.png|*.jpg|*.ico|*.woff*|*.svg|*/instalador/catalogos/catalogos-sat.zip) ;; *) falla "archivo binario: $f" ;; esac
   fi
 done
 
