@@ -61,10 +61,7 @@ Nota: el repositorio tiene dos copias idénticas de la propuesta: `autorizacion_
 | Instalador | No lo trata | Existe `confiar-pc.ps1`. No existe `activar-pc.ps1`. La guía dice: «Las tabletas y teléfonos no se cubren aquí» (`refaccionarias-platform/instalador/LEEME.md:104`) | Falta para los móviles |
 
 ## (C) Cómo se realizaría (si Ortega decide «terminal = dispositivo con varias instalaciones», la opción recomendada en D-1)
-Reglas comunes:
-- SYN no lee `core_sesion` ni `pos_turno`. Las consultas a otros módulos van por puertos definidos en `Core.Contratos` (mismo patrón que `IDispositivoDeLaSucursal` e `IImpedimentoSuspension`).
-- La migración libre es **syn/0015**: syn/0014 y el `LEEME.md` de SYN están en la rama abierta IT-430. Hay que esperar su fusión o coordinar la reserva.
-- Los trabajos de seguridad son complejos: integración .NET, revisor Sonnet y segunda revisión con Opus (DEC-170).
+Reglas comunes: SYN no lee `core_sesion` ni `pos_turno`; las consultas a otros módulos van por puertos de `Core.Contratos` (patrón de `IDispositivoDeLaSucursal` e `IImpedimentoSuspension`). La migración libre es **syn/0015**: syn/0014 y el `LEEME.md` de SYN están en la rama abierta IT-430 (esperar su fusión o coordinar la reserva). Lo de seguridad es complejo: integración .NET, revisor Sonnet y segunda revisión con Opus (DEC-170).
 
 | It. | Contenido | Archivos reservados (principales) | Clase / revisor | Orden |
 |---|---|---|---|---|
@@ -78,22 +75,8 @@ Reglas comunes:
 | AUT-7 | Instalador (opcional, D-2): `activar-pc.ps1` con acceso directo en modo aplicación y perfil propio; guía para la autoridad HTTPS en iOS y Android | `refaccionarias-platform/instalador/windows/*`, `instalador/LEEME.md` | Simple; Sonnet | En paralelo desde el 3.º |
 | AUT-8 | Verificación manual: laptop y un teléfono real | Ninguno | Coordinador y Ortega | Al final |
 
-**Pruebas de integración exigidas (AUT-3, AUT-4 y AUT-5):**
-- El código se usa una sola vez y dos consumos a la vez no producen dos instalaciones.
-- El código vencido, usado o de una PC no activa recibe el 422 uniforme.
-- El código para agregar instalación solo sirve para su dispositivo.
-- La firma hecha con la clave de otra instalación, o de una instalación revocada en un dispositivo activo, recibe 403.
-- Revocar el dispositivo revoca todas sus instalaciones y cierra sus sesiones (con `core_sesion` en estado `cerrada`).
-- Revocar una instalación deja vivas las demás.
-- Las PC ya activadas siguen entrando después de la migración, sin código.
-- Mover un dispositivo con turno abierto se rechaza.
-- El rol no interviene en la autorización.
-- Siguen pasando `PosesionYCanalPruebas.cs` y `ActivacionPruebas.cs`.
-
-**Mutaciones que deben morir:**
-- quitar la verificación de estado de la instalación;
-- omitir el cierre de sesiones;
-- aceptar un código ligado a otro dispositivo.
+**Pruebas de integración exigidas (AUT-3 a AUT-5):** el código se usa una sola vez y dos consumos a la vez no producen dos instalaciones; el código vencido, usado o de una PC no activa recibe el 422 uniforme; el código para agregar instalación solo sirve para su dispositivo; la firma con la clave de otra instalación, o de una instalación revocada en un dispositivo activo, recibe 403; revocar el dispositivo revoca todas sus instalaciones y cierra sus sesiones (`core_sesion` en `cerrada`); revocar una instalación deja vivas las demás; las PC ya activadas siguen entrando tras la migración, sin código; mover con turno abierto se rechaza; el rol no interviene; siguen pasando `PosesionYCanalPruebas.cs` y `ActivacionPruebas.cs`.
+**Mutaciones que deben morir:** quitar la verificación de estado de la instalación; omitir el cierre de sesiones; aceptar un código ligado a otro dispositivo.
 
 ## (D) Contradicciones y decisiones para Ortega
 **D-1. ¿Qué es una «terminal»?**
@@ -115,19 +98,12 @@ Opciones reales para cumplirlo:
 - Servicio local con DPAPI o TPM. Es lo único que identifica la máquina física. Contras: hay que instalar software en cada PC, solo sirve en Windows, no está aprobado y son unas 3 o más iteraciones.
 
 **D-3. Móviles y tabletas:**
-- Cada equipo debe confiar en la autoridad HTTPS local. Sin eso, el navegador no tiene contexto seguro y WebCrypto no funciona (`dispositivo.servicio.ts:140`). Pasos:
-  - iOS: instalar el perfil y activar la confianza completa.
-  - Android: instalar un certificado de usuario.
-  - El instalador no cubre teléfonos ni tabletas.
-- Hoy no hay manifiesto: Android no puede «instalar» la app.
-- En iOS, la app agregada a la pantalla de inicio tiene un almacenamiento separado de Safari: hay que activar dentro de ella.
-- iOS y Android pueden borrar los datos de sitios que no se usan. Hay que verificarlo en equipos reales antes de prometerlo.
-- Por cada tipo nuevo hay que decidir qué módulos admite (BR-SYN-003 filtra por tipo en el canal).
-- No se verificó si las pantallas, pensadas para teclado completo, sirven en un teléfono.
+- Cada equipo debe confiar en la autoridad HTTPS local; sin eso no hay contexto seguro y WebCrypto no funciona (`dispositivo.servicio.ts:140`). En iOS: instalar el perfil y activar la confianza completa; en Android: instalar un certificado de usuario. El instalador no cubre teléfonos ni tabletas.
+- Hoy no hay manifiesto: Android no puede «instalar» la app. En iOS, la app agregada a la pantalla de inicio tiene almacenamiento separado de Safari: hay que activar dentro de ella.
+- iOS y Android pueden borrar los datos de sitios sin uso: verificarlo en equipos reales antes de prometerlo.
+- Por cada tipo nuevo hay que decidir qué módulos admite (BR-SYN-003). No se verificó si las pantallas, pensadas para teclado completo, sirven en un teléfono.
 
-**D-4. PC ya activadas.**
-- Con (c): la migración pasa su clave a la primera instalación y **nadie repite la activación**.
-- Con (a) o (b): hay que crear terminales automáticamente o fijar un periodo de gracia. Si no, todas las PC dejan de operar.
+**D-4. PC ya activadas.** Con (c), la migración pasa su clave a la primera instalación y **nadie repite la activación**. Con (a) o (b), hay que crear terminales automáticamente o fijar un periodo de gracia; si no, todas las PC dejan de operar.
 
 **D-5. Seguridad:**
 - (i) Una **pista de 4 caracteres en un código de 8 dígitos deja solo 10,000 combinaciones**. En el ejemplo el código era alfanumérico (36^4, unos 1.7 millones restantes). Recomendación: sin pista, o con 2 dígitos, y mostrar la terminal y la hora.
@@ -135,16 +111,8 @@ Opciones reales para cumplirlo:
 - (iii) Mantener el límite actual (5 fallos en 15 minutos por origen y por código). El límite de 10 por minuto del ejemplo es más débil.
 - (iv) Las sesiones viven en `core_sesion` (CORE). Cerrarlas al revocar exige un puerto de CORE dentro de la misma transacción. Hoy ya quedan inútiles en la petición siguiente.
 
-**D-6. Choques con lo aprobado.** Ortega decide si se enmiendan:
-- 422 con motivo frente al uniforme (DEC-094);
-- reactivar un dispositivo revocado frente a «revocar es definitivo» (ADR-016 p.6);
-- revocar la PC propia con confirmación frente a DEC-091;
-- 10 intentos por minuto frente a 5 en 15 minutos;
-- borrar datos locales al mover: no aplica, porque la PWA no los guarda.
+**D-6. Choques con lo aprobado** (Ortega decide si se enmiendan): 422 con motivo frente al uniforme (DEC-094); reactivar un revocado frente a «revocar es definitivo» (ADR-016 p.6); revocar la PC propia con confirmación frente a DEC-091; 10 intentos por minuto frente a 5 en 15 minutos. Borrar datos locales al mover no aplica: la PWA no los guarda.
 
 **D-7. La propuesta no menciona** que el **tipo** del dispositivo limita los módulos (canal, paso 6). «Sin importar el rol» se mantiene, pero el tipo sigue filtrando. ¿Se conserva ese filtro?
 
-**D-8. Costo estimado:**
-- Opción (c) sin certificado: 6 iteraciones de código (AUT-1 a AUT-6), más AUT-0 y la verificación manual. AUT-7 es opcional.
-- Opción (a): de 1 a 2 iteraciones más.
-- Servicio local o certificado: 3 o más iteraciones aparte, con su propio ADR.
+**D-8. Costo estimado.** Opción (c) sin certificado: 6 iteraciones de código (AUT-1 a AUT-6), más AUT-0 y la verificación manual; AUT-7 es opcional. Opción (a): de 1 a 2 más. Servicio local o certificado: 3 o más aparte, con su propio ADR.
