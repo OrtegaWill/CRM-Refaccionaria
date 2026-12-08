@@ -1,5 +1,6 @@
 using System.Globalization;
 using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using MySqlConnector;
@@ -29,15 +30,44 @@ public static class Preparador
     public const string Encabezado = "usuario · rol · contraseña temporal · vence";
     private const string Uso = "Uso: preparar --manifiesto <archivo>. La configuración (cadena de la base demo_) solo por el entorno del servicio instalado.";
 
-    private static readonly string[] ClavesVacias =
-    [
-        "Plataforma:BaseDatos:CadenaConexionMigrar",
-        "Plataforma:BaseDatos:CadenaConexionOperar",
-        "Plataforma:Sincronizacion:Enlace:Url",
-        "Plataforma:Sincronizacion:Enlace:Codigo",
-        "Plataforma:Dispositivo:Desarrollo:Token",
-        "Plataforma:Fiscal:CatalogosZip",
-    ];
+    /// <summary>Claves fijas, como las del generador (<c>AnfitrionDeGeneracion.Fijas</c>): vacías las cuentas, enlaces, llaves y terminal de desarrollo que el preparador no usa.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> Fijas = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase)
+    {
+        ["Plataforma:BaseDatos:CadenaConexionMigrar"] = string.Empty,
+        ["Plataforma:BaseDatos:CadenaConexionOperar"] = string.Empty,
+        ["Plataforma:Sincronizacion:Enlace:Url"] = string.Empty,
+        ["Plataforma:Sincronizacion:Enlace:Codigo"] = string.Empty,
+        ["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"] = string.Empty,
+        ["Plataforma:Dispositivo:Desarrollo:Token"] = string.Empty,
+        ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = string.Empty,
+        ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = string.Empty,
+        ["Plataforma:Fiscal:CatalogosZip"] = string.Empty,
+        ["Plataforma:Fiscal:CfdiExpress:Activo"] = "false",
+        ["Logging:LogLevel:Default"] = "Warning",
+        // La salida estándar es solo para la tabla: cualquier registro del anfitrión va a la de errores.
+        ["Logging:Console:LogToStandardErrorThreshold"] = "Trace",
+    };
+
+    /// <summary>
+    /// R6, capa (b), como el generador: se quitan todas las fuentes (appsettings*.json, entorno con o sin prefijos, línea de comandos) y solo quedan
+    /// las variables permitidas del servicio (<see cref="GuardaDeEntorno.Permitidas"/>) y las claves <see cref="Fijas"/>.
+    /// </summary>
+    public static void Configurar(IConfigurationBuilder configuracion, IReadOnlyDictionary<string, string?> entorno)
+    {
+        ArgumentNullException.ThrowIfNull(configuracion);
+        ArgumentNullException.ThrowIfNull(entorno);
+        var valores = new Dictionary<string, string?>(Fijas, StringComparer.OrdinalIgnoreCase);
+        foreach (var nombre in GuardaDeEntorno.Permitidas)
+        {
+            if (entorno.TryGetValue(nombre, out var valor) && valor is not null)
+            {
+                valores[nombre.Replace("__", ":", StringComparison.Ordinal)] = valor;
+            }
+        }
+
+        configuracion.Sources.Clear();
+        configuracion.AddInMemoryCollection(valores);
+    }
 
     public static async Task<int> EjecutarAsync(string[] args, TextWriter salida, TextWriter errores, CancellationToken cancelacion = default)
     {
@@ -66,16 +96,9 @@ public static class Preparador
             return UsoIncorrecto;
         }
 
-        // Sin argumentos: la configuración es la del servicio (appsettings de la carpeta del servidor y el entorno).
+        // Sin argumentos; la configuración, solo la del servicio (las variables permitidas) más las claves fijas.
         var constructor = WebApplication.CreateBuilder();
-        constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
-        // La salida estándar es solo para la tabla: cualquier registro del anfitrión va a la de errores.
-        constructor.Configuration["Logging:Console:LogToStandardErrorThreshold"] = "Trace";
-        // Defensa adicional: vacías las cuentas y enlaces que el preparador no usa (las variables ya se rechazaron arriba; esto cubre un appsettings).
-        foreach (var clave in ClavesVacias)
-        {
-            constructor.Configuration[clave] = string.Empty;
-        }
+        Configurar(constructor.Configuration, GuardaDeEntorno.EntornoDelProceso());
 
         var cadena = constructor.Configuration[ClavesConfiguracion.CadenaConexion];
         if (GuardaDeEntorno.BaseDemo(cadena) is not { } baseDemo)

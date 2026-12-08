@@ -42,14 +42,14 @@ public sealed class BaseDemoGenerada : IAsyncLifetime
         EscribirManifiesto(Manifiesto, Generador.NombreDeLaOrganizacion);
     }
 
-    public static void EscribirManifiesto(string archivo, string organizacion) =>
+    public static void EscribirManifiesto(string archivo, string organizacion, IEnumerable<(string Nombre, string Rol, bool Activo)>? usuarios = null) =>
         File.WriteAllText(archivo, JsonSerializer.Serialize(new
         {
             formato = 1,
             huellaMigraciones = "prueba",
             organizacion = new { nombre = organizacion, razonSocial = Generador.RazonSocial, identificadorFiscal = Generador.RfcDePrueba, zonaHoraria = "America/Mexico_City", moneda = "MXN", preciosConImpuesto = true },
             sucursal = new { codigo = Generador.CodigoDeSucursal, nombre = Generador.NombreDeLaSucursal },
-            usuarios = Usuarios.Select(u => new { nombreAcceso = u.Nombre, nombre = u.Nombre, rol = u.Rol, activo = u.Activo }),
+            usuarios = (usuarios ?? Usuarios).Select(u => new { nombreAcceso = u.Nombre, nombre = u.Nombre, rol = u.Rol, activo = u.Activo }),
         }));
 
     private static string BuscarMigraciones()
@@ -271,6 +271,67 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         var corrida = await PrepararAsync(EntornoDelServicio(), args);
         Assert.Equal(Preparador.UsoIncorrecto, corrida.Codigo);
         Assert.Equal(string.Empty, corrida.Salida);
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("demo.vendedor2", null)] // desactivado en la base
+    [InlineData("demo.almacenista", "bloqueado")]
+    public async Task R6_Un_usuario_activo_en_el_manifiesto_pero_no_en_la_base_se_niega_sin_cambiar_nada(string usuario, string? estadoEnLaBase)
+    {
+        if (estadoEnLaBase is not null)
+        {
+            await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_usuario SET estado = '{estadoEnLaBase}' WHERE nombre_acceso = '{usuario}'");
+        }
+
+        try
+        {
+            var antes = await HuellaAsync();
+            var manifiesto = Path.Combine(g.Carpeta, "manifiesto-" + usuario + ".json");
+            // El usuario de la prueba, activo en el manifiesto, va al final para que, sin la guarda, los anteriores sí cambiarían.
+            BaseDemoGenerada.EscribirManifiesto(manifiesto, Generador.NombreDeLaOrganizacion,
+                [.. BaseDemoGenerada.Usuarios.Where(u => u.Nombre != usuario).Select(u => (u.Nombre, u.Rol, u.Activo)), (usuario, "Vendedor", true)]);
+            var corrida = await PrepararAsync(EntornoDelServicio(), ["preparar", "--manifiesto", manifiesto]);
+            Assert.Equal(Preparador.Proteccion, corrida.Codigo);
+            Assert.Contains($"{usuario} del manifiesto no está activo", corrida.Errores, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, corrida.Salida);
+            Assert.Equal(antes, await HuellaAsync());
+        }
+        finally
+        {
+            if (estadoEnLaBase is not null)
+            {
+                await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_usuario SET estado = 'activo' WHERE nombre_acceso = '{usuario}'");
+            }
+        }
+    }
+
+    [Fact]
+    public void R6_La_configuracion_solo_lleva_las_variables_permitidas_y_las_claves_fijas()
+    {
+        var builder = new Microsoft.Extensions.Configuration.ConfigurationBuilder();
+        // Lo que traería otra fuente (un appsettings junto al ejecutable): no debe sobrevivir.
+        Microsoft.Extensions.Configuration.MemoryConfigurationBuilderExtensions.AddInMemoryCollection(builder, new Dictionary<string, string?>
+        {
+            ["Plataforma:BaseDatos:CadenaConexion"] = "Server=otro;Database=pl_produccion",
+            ["Plataforma:Fiscal:CfdiExpress:Activo"] = "true",
+            ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = "11111111-1111-1111-1111-111111111111",
+            ["Plataforma:Otra:Clave"] = "x",
+        });
+        Preparador.Configurar(builder, new Dictionary<string, string?>
+        {
+            ["Plataforma__BaseDatos__CadenaConexion"] = "Server=127.0.0.1;Database=demo_x",
+            ["Plataforma__Web__Ruta"] = "/opt/plataforma-demo/wwwroot",
+            ["OTRA"] = "y",
+        });
+        var configuracion = builder.Build();
+        Assert.Equal("Server=127.0.0.1;Database=demo_x", configuracion["Plataforma:BaseDatos:CadenaConexion"]);
+        Assert.Equal("/opt/plataforma-demo/wwwroot", configuracion["Plataforma:Web:Ruta"]);
+        Assert.Equal("false", configuracion["Plataforma:Fiscal:CfdiExpress:Activo"]);
+        Assert.Equal(string.Empty, configuracion["Plataforma:Dispositivo:Desarrollo:SucursalId"]);
+        Assert.Equal(string.Empty, configuracion["Plataforma:Dispositivo:Desarrollo:DispositivoId"]);
+        Assert.Equal(string.Empty, configuracion["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"]);
+        Assert.Null(configuracion["Plataforma:Otra:Clave"]);
+        Assert.Null(configuracion["OTRA"]);
     }
 
     [Fact]
