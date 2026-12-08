@@ -109,9 +109,9 @@ public sealed class ConfiguracionDeCfdiExpressPruebas
     }
 
     [Fact]
-    public void La_clave_de_cancelacion_provisional_es_determinista_por_folio_fiscal()
+    public void CP_FIS_129a_la_clave_de_cancelacion_es_referencia_guion_c_n()
     {
-        Assert.Equal("6f1e2c3a4b5d4e6f8a9b0c1d2e3f4a5b-c1", AdaptadorDeCfdiExpress.ClaveDeCancelacion("6F1E2C3A-4B5D-4E6F-8A9B-0C1D2E3F4A5B"));
+        Assert.Equal("6f1e2c3a4b5d4e6f8a9b0c1d2e3f4a5b-c3", AdaptadorDeCfdiExpress.ClaveDeCancelacion(new ReferenciaDeEnvio("6f1e2c3a4b5d4e6f8a9b0c1d2e3f4a5b"), 3));
     }
 
     [Fact]

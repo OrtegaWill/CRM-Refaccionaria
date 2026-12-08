@@ -10,6 +10,13 @@ export const MENSAJES_CRM: Readonly<Record<string, string>> = {
     'No se da seguimiento al público en general: elija un cliente concreto.',
   'crm.contacto.no_valido': 'El contacto no existe, está inactivo o es de otro cliente.',
   'crm.relacionado.no_valido': 'El documento relacionado no es válido.',
+  'crm.oportunidad.motivo_requerido': 'Elija el motivo para perder la oportunidad.',
+  'crm.oportunidad.transicion_invalida':
+    'La oportunidad ya está cerrada y no admite más cambios; se crea otra.',
+  'crm.etapa.en_uso': 'La etapa tiene oportunidades abiertas y no se puede desactivar.',
+  'crm.prospecto.ya_es_cliente': 'El prospecto ya es cliente: no se convierte otra vez.',
+  'crm.prospecto.posible_duplicado':
+    'Ya existe un tercero con ese teléfono. Úselo en lugar de duplicarlo.',
   'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
 };
 

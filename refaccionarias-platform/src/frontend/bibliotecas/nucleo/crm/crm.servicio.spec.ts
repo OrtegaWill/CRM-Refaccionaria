@@ -145,6 +145,86 @@ describe('CrmServicio (IT-061; SPEC-CRM-001 §6.1, punto 5)', () => {
     const rb = await b;
     if (!rb.ok) expect(rb.error.mensaje).toBe('Escriba el resultado para cerrar la tarea.');
   });
+
+  // ---- IT-432: prospectos y oportunidades (SPEC-CRM-002 §5; literales del servidor) ----
+
+  it('prospectos: POST con clave y cuerpo exacto; GET con paginación y convertido', () => {
+    void api.crearProspecto(
+      { nombre: 'Prueba Uno', telefono: '5550000001', origen: 'mostrador' },
+      K,
+    );
+    const c = ctl.expectOne(`${BASE}/prospectos`);
+    expect(c.request.method).toBe('POST');
+    expect(c.request.headers.get('Idempotency-Key')).toBe(K);
+    expect(c.request.body).toEqual({
+      nombre: 'Prueba Uno',
+      telefono: '5550000001',
+      origen: 'mostrador',
+    });
+    c.flush({});
+    void api.listarProspectos({ pagina: 2, tamano: 50, convertido: false });
+    const l = ctl.expectOne(`${BASE}/prospectos?pagina=2&tamano=50&convertido=false`);
+    expect(l.request.method).toBe('GET');
+    l.flush({});
+  });
+
+  it('prospectos: PUT /{id} lleva solo lo que cambió y version; null vacía', () => {
+    void api.corregirProspecto('t-1', { interes: null, version: 3 }, K);
+    const r = ctl.expectOne(`${BASE}/prospectos/t-1`);
+    expect(r.request.method).toBe('PUT');
+    expect(r.request.body).toEqual({ interes: null, version: 3 });
+    r.flush({});
+  });
+
+  it('prospectos: POST /{id}/convertir con su clave', () => {
+    void api.convertirProspecto('t-1', K);
+    const r = ctl.expectOne(`${BASE}/prospectos/t-1/convertir`);
+    expect(r.request.method).toBe('POST');
+    expect(r.request.headers.get('Idempotency-Key')).toBe(K);
+    r.flush({});
+  });
+
+  it('oportunidades: GET lista y ficha; avanzar, ganar y perder con cuerpo exacto y clave', () => {
+    void api.listarOportunidades({ pagina: 1, tamano: 50, estado: 'abierta', etapaId: 'e-1' });
+    ctl.expectOne(`${BASE}/oportunidades?pagina=1&tamano=50&estado=abierta&etapaId=e-1`).flush({});
+    void api.obtenerOportunidad('o-1');
+    ctl.expectOne(`${BASE}/oportunidades/o-1`).flush({});
+    void api.avanzarOportunidad('o-1', { etapaId: 'e-2', probabilidad: 60, version: 4 }, K);
+    const a = ctl.expectOne(`${BASE}/oportunidades/o-1/avanzar`);
+    expect(a.request.method).toBe('POST');
+    expect(a.request.body).toEqual({ etapaId: 'e-2', probabilidad: 60, version: 4 });
+    expect(a.request.headers.get('Idempotency-Key')).toBe(K);
+    a.flush({});
+    void api.ganarOportunidad('o-1', { version: 5 }, K);
+    const g = ctl.expectOne(`${BASE}/oportunidades/o-1/ganar`);
+    expect(g.request.body).toEqual({ version: 5 });
+    g.flush({});
+    void api.perderOportunidad('o-1', { motivoId: 'm-1', version: 5 }, K);
+    const p = ctl.expectOne(`${BASE}/oportunidades/o-1/perder`);
+    expect(p.request.body).toEqual({ motivoId: 'm-1', version: 5 });
+    p.flush({});
+  });
+
+  it('etapas y motivos: solo activas; motivos del tipo crm.oportunidad.perdida', async () => {
+    void api.listarEtapas();
+    ctl.expectOne(`${BASE}/etapas?pagina=1&tamano=100&activa=true`).flush({});
+    const m = api.listarMotivosDePerdida();
+    ctl
+      .expectOne(
+        '/api/v1/core/catalogos/motivos?pagina=1&tamano=200&activo=true&tipo=crm.oportunidad.perdida',
+      )
+      .flush({
+        datos: [
+          { id: 'm-1', clave: 'precio', descripcion: 'Precio', tipo: 'crm.oportunidad.perdida' },
+          { id: 'm-2', clave: 'otro', descripcion: 'Otro', tipo: 'ven.cotizacion.perdida' },
+        ],
+        pagina: 1,
+        tamano: 200,
+        total: 2,
+      });
+    const r = await m;
+    expect(r.ok && r.valor.map((x) => x.id)).toEqual(['m-1']);
+  });
 });
 
 describe('PendientesCrmServicio (IT-061; punto 10, «Avisos»)', () => {

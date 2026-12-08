@@ -19,11 +19,13 @@ import { SeccionCertificados } from './seccion-certificados';
 import { SeccionClaves } from './seccion-claves';
 import { SeccionCorrespondencias } from './seccion-correspondencias';
 import { SeccionEmisor } from './seccion-emisor';
+import { SeccionProveedor } from './seccion-proveedor';
 import { estadoDeVigencia, tonoDeVigencia } from './vigencia';
 
 const DE_EMISOR: Pestana[] = [
   { clave: 'emisor', etiqueta: 'Emisor' },
   { clave: 'certificados', etiqueta: 'Certificados' },
+  { clave: 'proveedor', etiqueta: 'Proveedor de timbrado' },
 ];
 const DE_CLAVES: Pestana[] = [
   { clave: 'claves', etiqueta: 'Claves' },
@@ -34,8 +36,7 @@ const DE_CLAVES: Pestana[] = [
 
 /**
  * Configuración fiscal (IT-068, parte 1; SPEC-FIS-001 §6.1 punto 17): lista de preparación, ambiente siempre visible y
- * las secciones que el permiso deja usar. El proveedor de timbrado y sus credenciales dependen del PAC y no se capturan
- * aquí.
+ * las secciones que el permiso deja usar. La pestaña «Proveedor de timbrado» (IT-433) guarda la llave del proveedor, solo escritura.
  */
 @Component({
   selector: 'app-configuracion-fiscal',
@@ -51,6 +52,7 @@ const DE_CLAVES: Pestana[] = [
     SeccionClaves,
     SeccionCorrespondencias,
     SeccionEmisor,
+    SeccionProveedor,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-configuracion-fiscal">
@@ -130,6 +132,9 @@ const DE_CLAVES: Pestana[] = [
                 [diasDeAlerta]="preparacion()?.certificadoAlertaDias"
                 (cambio)="cargar(true)"
               />
+            }
+            @case ('proveedor') {
+              <app-seccion-proveedor (cambio)="cargar(true)" />
             }
             @case ('claves') {
               <app-seccion-claves />

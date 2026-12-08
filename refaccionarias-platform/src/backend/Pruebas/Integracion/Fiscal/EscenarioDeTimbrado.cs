@@ -66,7 +66,18 @@ internal sealed class ProveedorEspia(ProveedorSimulado real) : IProveedorTimbrad
 
     public Task<ResultadoDeBusqueda> BuscarAsync(ReferenciaDeEnvio r, CancellationToken c) => Real.BuscarAsync(r, c);
 
-    public Task<ResultadoDeCancelacion> CancelarAsync(SolicitudDeCancelacion s, CancellationToken c) => Real.CancelarAsync(s, c);
+    /// <summary>Las solicitudes de cancelación que recibió, en orden (FX5): con ellas se ve la clave <c>{referencia}-c{n}</c> que la cola pidió.</summary>
+    public List<SolicitudDeCancelacion> Cancelaciones { get; } = [];
+
+    public Task<ResultadoDeCancelacion> CancelarAsync(SolicitudDeCancelacion s, CancellationToken c)
+    {
+        lock (_candado)
+        {
+            Cancelaciones.Add(s);
+        }
+
+        return Real.CancelarAsync(s, c);
+    }
 
     public Task<ResultadoDeEstado> ConsultarEstadoAsync(DatosDeConsulta d, CancellationToken c) => Real.ConsultarEstadoAsync(d, c);
 

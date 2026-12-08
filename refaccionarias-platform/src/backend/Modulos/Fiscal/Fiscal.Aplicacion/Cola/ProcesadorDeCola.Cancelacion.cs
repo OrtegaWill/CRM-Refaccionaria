@@ -91,9 +91,10 @@ public sealed partial class ProcesadorDeCola
 
         var c = Utiles.Primero(await sql.ListarAsync(
             "SELECT estado, CONVERT(uuid USING utf8mb4), emisor_rfc, receptor_rfc, total, ambiente, proveedor, cancelacion_motivo, CONVERT(cancelacion_sustituto_uuid USING utf8mb4), " +
-            "cancelacion_solicitada_en FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            "cancelacion_solicitada_en, (SELECT COUNT(*) FROM fis_bitacora b WHERE b.comprobante_id = fis_comprobante.id AND b.empresa_id = fis_comprobante.empresa_id AND b.sucursal_id = fis_comprobante.sucursal_id " +
+            "AND b.operacion = 'cancelar' AND b.resultado = 'solicitada') FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
             l => new ACancelar(l.GetString(0), Utiles.TextoONulo(l, 1), l.GetString(2), l.GetString(3), l.GetDecimal(4), l.GetString(5), l.GetString(6), Utiles.TextoONulo(l, 7),
-                Utiles.TextoONulo(l, 8), Utiles.FechaONula(l, 9) ?? ahora),
+                Utiles.TextoONulo(l, 8), Utiles.FechaONula(l, 9) ?? ahora, Math.Max(1, (int)l.GetInt64(10))),
             cancelacion, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
         if (c is not { Estado: "cancelacionEnProceso", Uuid: not null, Motivo: not null })
         {
@@ -145,7 +146,7 @@ public sealed partial class ProcesadorDeCola
                 new ResultadoDeCancelacion.Rechazada("receptor", "El receptor rechazó la cancelación o no procedió."),
             ResultadoDeEstado.NoSeSabe n => new ResultadoDeCancelacion.NoSeSabe(n.Motivo),
             ResultadoDeEstado.Vigente or ResultadoDeEstado.CancelacionRechazada or ResultadoDeEstado.NoEncontrado =>
-                await protegido.CancelarAsync(new SolicitudDeCancelacion(c.Uuid, c.EmisorRfc, c.ReceptorRfc, c.Total, c.Motivo, c.SustitutoUuid, c.Ambiente), cancelacion),
+                await protegido.CancelarAsync(new SolicitudDeCancelacion(c.Uuid, c.EmisorRfc, c.ReceptorRfc, c.Total, c.Motivo, c.SustitutoUuid, c.Ambiente, referencia, c.Numero), cancelacion),
             _ => new ResultadoDeCancelacion.NoSeSabe("Estado no reconocido."),
         };
 
@@ -185,6 +186,15 @@ public sealed partial class ProcesadorDeCola
                 var espera = ahora - c.SolicitadaEn < TimeSpan.FromHours(24) ? TimeSpan.FromHours(1) : TimeSpan.FromHours(6);
                 await ColaDeCancelacionAsync(e, EnProceso, ahora + espera, ahora, ct);
                 await BitacoraAsync(e, "cancelar", EnProceso, null, null, duracion, referencia, null, ahora, ct);
+
+                // Un cancel_pending que no cambia pasa a atención a las fis.alerta_cola_horas (§6.7); se sigue consultando.
+                var horas = ReglasDeAvisos.HorasDeCola(
+                    await parametros.ObtenerAsync(ParametrosDeFiscal.AlertaColaHoras, e.SucursalId, ct) is { EsCorrecto: true } ph ? ph.Valor.Valor : null);
+                if (CancelacionPendienteAtrasada(c.SolicitadaEn, ahora, horas))
+                {
+                    await AtencionAsync(e.EmpresaId, e.SucursalId, [e.ComprobanteId], string.Create(CultureInfo.InvariantCulture, $"La cancelación sigue pendiente después de {horas} horas: revísela con el proveedor."), ahora, ct);
+                }
+
                 return;
 
             case ResultadoDeCancelacion.Rechazada r:
@@ -216,6 +226,9 @@ public sealed partial class ProcesadorDeCola
                 return;
         }
     }
+
+    /// <summary>Regla pura (§6.7): la cancelación en proceso pide atención al cumplirse las horas de alerta de la cola, no antes.</summary>
+    public static bool CancelacionPendienteAtrasada(DateTimeOffset solicitadaEn, DateTimeOffset ahora, int horas) => ReglasDeAvisos.Atrasada(solicitadaEn, ahora, horas);
 
     private async Task CanceladoAsync(Entrada e, ACancelar c, byte[]? acuse, int duracion, ReferenciaDeEnvio referencia, DateTimeOffset ahora, CancellationToken ct)
     {
@@ -267,7 +280,7 @@ public sealed partial class ProcesadorDeCola
     private async Task NoProcedeAsync(Entrada e, ACancelar c, string codigo, string mensaje, int duracion, ReferenciaDeEnvio referencia, DateTimeOffset ahora, CancellationToken ct)
     {
         var filas = await sql.EjecutarAsync(
-            "UPDATE fis_comprobante SET estado = 'timbrado', cancelacion_rechazo = @m, actualizado_en = @ahora, version = version + 1 " +
+            "UPDATE fis_comprobante SET estado = 'timbrado', cancelacion_rechazo = @m, requiere_atencion = 0, atencion_motivo = NULL, actualizado_en = @ahora, version = version + 1 " +
             "WHERE id = @c AND empresa_id = @e AND sucursal_id = @s AND estado = 'cancelacionEnProceso'",
             ct, ("@m", mensaje), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
         if (filas == 0)
@@ -342,5 +355,5 @@ public sealed partial class ProcesadorDeCola
     }
 
     private sealed record ACancelar(
-        string Estado, string? Uuid, string EmisorRfc, string ReceptorRfc, decimal Total, string Ambiente, string Proveedor, string? Motivo, string? SustitutoUuid, DateTimeOffset SolicitadaEn);
+        string Estado, string? Uuid, string EmisorRfc, string ReceptorRfc, decimal Total, string Ambiente, string Proveedor, string? Motivo, string? SustitutoUuid, DateTimeOffset SolicitadaEn, int Numero);
 }

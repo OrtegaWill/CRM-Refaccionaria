@@ -46,7 +46,7 @@ public sealed class SimuladorPruebas
 
     private static DatosDeConsulta Consulta(string uuid) => new(uuid, "EKU9003173C9", "XAXX010101000", 116m, "simulado");
 
-    private static SolicitudDeCancelacion Cancelacion(string uuid) => new(uuid, "EKU9003173C9", "XAXX010101000", 116m, "02", null, "simulado");
+    private static SolicitudDeCancelacion Cancelacion(string uuid) => new(uuid, "EKU9003173C9", "XAXX010101000", 116m, "02", null, "simulado", Referencia, 1);
 
     [Fact]
     public void Punto8_el_simulador_se_declara_de_desarrollo_con_la_clave_simulado()
