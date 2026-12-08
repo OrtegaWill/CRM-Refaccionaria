@@ -102,7 +102,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
         }
 
         var bytes = JsonSerializer.SerializeToUtf8Bytes(cuerpo);
-        var (transporte, r) = await EnviarAsync(llave, HttpMethod.Post, "v1/invoices/" + Uri.EscapeDataString(recurso!.Id) + "/cancel", bytes, ClaveDeCancelacion(s.Uuid), c);
+        var (transporte, r) = await EnviarAsync(llave, HttpMethod.Post, "v1/invoices/" + Uri.EscapeDataString(recurso!.Id) + "/cancel", bytes, ClaveDeCancelacion(s.Referencia, s.NumeroDeSolicitud), c);
         if (r is null)
         {
             return transporte == Transporte.NoAbrio
@@ -184,13 +184,14 @@ public sealed partial class AdaptadorDeCfdiExpress(
     }
 
     /// <summary>
-    /// Clave de cancelación provisional: determinista por folio fiscal, así que repetir no cobra otra (R6). La de la especificación es <c>{referencia}-c{n}</c> (§6.7) y la pone FX5, que lleva
-    /// la referencia y <c>n</c> al puerto.
+    /// Clave de idempotencia de la cancelación: <c>{referencia}-c{n}</c> (§6.7). Con la misma clave el proveedor no cobra otra cancelación (R6); una clave nueva cuesta un timbre, así que la cola
+    /// solo sube <c>n</c> tras una respuesta definitiva.
     /// </summary>
-    public static string ClaveDeCancelacion(string uuid)
+    public static string ClaveDeCancelacion(ReferenciaDeEnvio referencia, int numero)
     {
-        ArgumentNullException.ThrowIfNull(uuid);
-        return uuid.Replace("-", string.Empty, StringComparison.Ordinal).ToLowerInvariant() + "-c1";
+        ArgumentNullException.ThrowIfNull(referencia);
+        ArgumentOutOfRangeException.ThrowIfLessThan(numero, 1);
+        return string.Create(CultureInfo.InvariantCulture, $"{referencia.Valor}-c{numero}");
     }
 
     // ---------- timbrar ----------

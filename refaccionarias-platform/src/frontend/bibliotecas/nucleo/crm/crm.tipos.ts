@@ -225,3 +225,148 @@ export interface Indicadores {
   };
   readonly documentos: readonly IndicadorDeDocumento[];
 }
+
+// ---- Prospectos y oportunidades (SPEC-CRM-002 §4 a §7; IT-417 e IT-425) ----
+
+export type EstadoDeOportunidad = 'abierta' | 'ganada' | 'perdida';
+export type TipoDeEtapa = 'abierta' | 'ganada' | 'perdida';
+
+export interface EtapaResumen {
+  readonly id: string;
+  readonly nombre: string;
+  readonly tipo: TipoDeEtapa;
+}
+
+export interface Etapa {
+  readonly id: string;
+  readonly nombre: string;
+  readonly orden: number;
+  readonly probabilidadBase: number;
+  readonly tipo: TipoDeEtapa;
+  readonly activa: boolean;
+  readonly version: number;
+}
+
+export interface HistorialDeOportunidad {
+  readonly versionResultante: number;
+  readonly etapaAnterior: EtapaResumen | null;
+  readonly etapaNueva: EtapaResumen | null;
+  readonly momento: string;
+  readonly usuario: Persona;
+}
+
+export interface Oportunidad {
+  readonly id: string;
+  readonly tercero: Persona;
+  readonly titulo: string;
+  readonly montoEstimado: number;
+  /** Código de tres letras; no hay tipo de cambio. */
+  readonly moneda: string;
+  readonly etapa: EtapaResumen | null;
+  /** 0 a 100. */
+  readonly probabilidad: number;
+  readonly fechaEsperada: string | null;
+  readonly responsable: Persona;
+  readonly estado: EstadoDeOportunidad;
+  readonly motivoCierreId: string | null;
+  readonly cerradaEn: string | null;
+  readonly relacionado: Relacionado | null;
+  readonly creadaPor: Persona | null;
+  readonly creadaEn: string;
+  readonly version: number;
+  /** Solo viaja en la ficha (`GET /oportunidades/{id}`). */
+  readonly historial?: readonly HistorialDeOportunidad[] | null;
+}
+
+export interface ConsultaDeOportunidades extends Paginacion {
+  readonly estado?: EstadoDeOportunidad;
+  readonly etapaId?: string;
+  readonly terceroId?: string;
+}
+
+/** Cuerpo de `POST /oportunidades` (`PeticionDeOportunidad`). Opcionales sin valor no se mandan. */
+export interface DatosDeOportunidad {
+  readonly terceroId: string;
+  readonly titulo: string;
+  readonly montoEstimado: number;
+  /** Tres letras mayúsculas. */
+  readonly moneda: string;
+  /** `AAAA-MM-DD`; no puede ser anterior a hoy. */
+  readonly fechaEsperada?: string;
+  /** 0 a 100. */
+  readonly probabilidad?: number;
+}
+
+/** Cuerpo de `PUT /oportunidades/{id}`: lo ausente no cambia; `null` solo vacía la fecha esperada. */
+export interface CambioDeOportunidad {
+  readonly titulo?: string;
+  readonly montoEstimado?: number;
+  readonly moneda?: string;
+  readonly fechaEsperada?: string | null;
+  readonly probabilidad?: number;
+  readonly version: number;
+}
+
+/** Cuerpo de `POST /oportunidades/{id}/avanzar`. */
+export interface AvanceDeOportunidad {
+  readonly etapaId: string;
+  readonly probabilidad?: number;
+  readonly version: number;
+}
+
+/** Cuerpo de `POST /oportunidades/{id}/ganar`. */
+export interface GanarOportunidad {
+  readonly relacionado?: DatosRelacionado;
+  readonly version: number;
+}
+
+/** Cuerpo de `POST /oportunidades/{id}/perder`. El motivo es obligatorio (BR-CRM-003). */
+export interface PerderOportunidad {
+  readonly motivoId: string;
+  readonly version: number;
+}
+
+/** Un motivo activo del catálogo `motivos` (`GET /core/catalogos/motivos`). Son del negocio: no se siembran. */
+export interface MotivoDeCrm {
+  readonly id: string;
+  readonly clave: string;
+  readonly descripcion: string;
+  readonly tipo: string;
+  readonly activo?: boolean;
+}
+
+export interface Prospecto {
+  /** El prospecto es un tercero con el rol `prospecto`: su id es el del tercero. */
+  readonly tercero: Persona;
+  readonly origen: string | null;
+  readonly interes: string | null;
+  readonly calificacion: string | null;
+  readonly roles: readonly string[];
+  readonly convertidoEn: string | null;
+  readonly convertidoPor: Persona | null;
+  readonly registradoPor: Persona | null;
+  readonly registradoEn: string;
+  readonly version: number;
+}
+
+export interface ConsultaDeProspectos extends Paginacion {
+  readonly convertido?: boolean;
+}
+
+/** Cuerpo de `POST /prospectos`: nombre y un medio de contacto (teléfono o correo); lo demás es opcional. */
+export interface DatosDeProspecto {
+  readonly nombre: string;
+  readonly telefono?: string;
+  readonly correo?: string;
+  readonly origen?: string;
+  readonly interes?: string;
+  readonly calificacion?: string;
+}
+
+/** Cuerpo de `PUT /prospectos/{id}`: lo ausente no cambia, `null` lo vacía. */
+export interface CambioDeProspecto {
+  readonly origen?: string | null;
+  readonly interes?: string | null;
+  readonly calificacion?: string | null;
+  readonly version: number;
+}

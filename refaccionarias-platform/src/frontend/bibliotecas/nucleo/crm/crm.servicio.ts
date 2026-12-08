@@ -5,18 +5,31 @@ import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-a
 import { ENTORNO } from '../configuracion/entorno';
 import { CODIGO_CRM_DESHABILITADO, MENSAJES_CRM, MENSAJE_CRM_DESHABILITADO } from './crm.mensajes';
 import type {
+  AvanceDeOportunidad,
+  CambioDeOportunidad,
+  CambioDeProspecto,
   CambioDeTarea,
   Cierre,
   ConsultaDeInteracciones,
+  ConsultaDeOportunidades,
+  DatosDeOportunidad,
+  ConsultaDeProspectos,
   ConsultaDeResponsables,
   ConsultaDeSeguimiento,
   ConsultaDeTareas,
   DatosDeInteraccion,
+  DatosDeProspecto,
+  Etapa,
+  GanarOportunidad,
   DatosDeTarea,
   Indicadores,
   Interaccion,
+  MotivoDeCrm,
+  Oportunidad,
   Pendientes,
+  PerderOportunidad,
   Persona,
+  Prospecto,
   Reasignacion,
   RespuestaDeInteraccion,
   Seguimiento,
@@ -132,5 +145,138 @@ export class CrmServicio {
   obtenerIndicadores(desde: string, hasta: string): Promise<ResultadoApi<Indicadores>> {
     const params = new HttpParams().set('desde', desde).set('hasta', hasta);
     return this.llamar(this.http.get<Indicadores>(`${this.base}/indicadores`, { params }));
+  }
+
+  // ---- prospectos (SPEC-CRM-002 §5) ----
+
+  crearProspecto(d: DatosDeProspecto, clave: string): Promise<ResultadoApi<Prospecto>> {
+    return this.llamar(this.http.post<Prospecto>(`${this.base}/prospectos`, d, conClave(clave)));
+  }
+
+  listarProspectos(c: ConsultaDeProspectos): Promise<ResultadoApi<Pagina<Prospecto>>> {
+    const params = parametros(c, { convertido: c.convertido });
+    return this.llamar(this.http.get<Pagina<Prospecto>>(`${this.base}/prospectos`, { params }));
+  }
+
+  obtenerProspecto(id: string): Promise<ResultadoApi<Prospecto>> {
+    return this.llamar(this.http.get<Prospecto>(`${this.base}/prospectos/${seg(id)}`));
+  }
+
+  corregirProspecto(
+    id: string,
+    d: CambioDeProspecto,
+    clave: string,
+  ): Promise<ResultadoApi<Prospecto>> {
+    return this.llamar(
+      this.http.put<Prospecto>(`${this.base}/prospectos/${seg(id)}`, d, conClave(clave)),
+    );
+  }
+
+  /** Sin cuerpo útil: el servidor toma el prospecto de la ruta. */
+  convertirProspecto(id: string, clave: string): Promise<ResultadoApi<Prospecto>> {
+    return this.llamar(
+      this.http.post<Prospecto>(
+        `${this.base}/prospectos/${seg(id)}/convertir`,
+        {},
+        conClave(clave),
+      ),
+    );
+  }
+
+  // ---- oportunidades y etapas (SPEC-CRM-002 §5) ----
+
+  listarOportunidades(c: ConsultaDeOportunidades): Promise<ResultadoApi<Pagina<Oportunidad>>> {
+    const params = parametros(c, { estado: c.estado, etapaId: c.etapaId, terceroId: c.terceroId });
+    return this.llamar(
+      this.http.get<Pagina<Oportunidad>>(`${this.base}/oportunidades`, { params }),
+    );
+  }
+
+  crearOportunidad(d: DatosDeOportunidad, clave: string): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.post<Oportunidad>(`${this.base}/oportunidades`, d, conClave(clave)),
+    );
+  }
+
+  corregirOportunidad(
+    id: string,
+    d: CambioDeOportunidad,
+    clave: string,
+  ): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.put<Oportunidad>(`${this.base}/oportunidades/${seg(id)}`, d, conClave(clave)),
+    );
+  }
+
+  obtenerOportunidad(id: string): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(this.http.get<Oportunidad>(`${this.base}/oportunidades/${seg(id)}`));
+  }
+
+  avanzarOportunidad(
+    id: string,
+    d: AvanceDeOportunidad,
+    clave: string,
+  ): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.post<Oportunidad>(
+        `${this.base}/oportunidades/${seg(id)}/avanzar`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  ganarOportunidad(
+    id: string,
+    d: GanarOportunidad,
+    clave: string,
+  ): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.post<Oportunidad>(
+        `${this.base}/oportunidades/${seg(id)}/ganar`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  perderOportunidad(
+    id: string,
+    d: PerderOportunidad,
+    clave: string,
+  ): Promise<ResultadoApi<Oportunidad>> {
+    return this.llamar(
+      this.http.post<Oportunidad>(
+        `${this.base}/oportunidades/${seg(id)}/perder`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Las etapas activas de la empresa, para elegir adónde avanzar. */
+  listarEtapas(): Promise<ResultadoApi<Pagina<Etapa>>> {
+    const params = parametros({ pagina: 1, tamano: 100 }, { activa: true });
+    return this.llamar(this.http.get<Pagina<Etapa>>(`${this.base}/etapas`, { params }));
+  }
+
+  /** Los motivos activos de pérdida: son del negocio y no se siembran ni se proponen. */
+  async listarMotivosDePerdida(): Promise<ResultadoApi<readonly MotivoDeCrm[]>> {
+    const r = await this.llamar(
+      this.http.get<Pagina<MotivoDeCrm>>(`${this.entorno.urlApi}/core/catalogos/motivos`, {
+        params: parametros(
+          { pagina: 1, tamano: 200 },
+          { activo: true, tipo: 'crm.oportunidad.perdida' },
+        ),
+      }),
+    );
+    return r.ok
+      ? {
+          ok: true,
+          valor: r.valor.datos.filter(
+            (m) => m.activo !== false && m.tipo === 'crm.oportunidad.perdida',
+          ),
+        }
+      : r;
   }
 }
