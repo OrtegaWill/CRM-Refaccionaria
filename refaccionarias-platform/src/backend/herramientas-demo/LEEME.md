@@ -34,4 +34,4 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - Pruebas: `GeneradorDemo.Pruebas`, contra `PLATAFORMA_MYSQL_PRUEBAS`, base `demo_*` propia que se borra.
 
 ## Preparador (`PreparadorDemo`)
-Esqueleto: devuelve 2. IT-445 lo completa.
+Implementado en IT-445 fase B: ver `PreparadorDemo/LEEME.md`.

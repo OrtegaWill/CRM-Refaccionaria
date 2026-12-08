@@ -30,4 +30,4 @@ refaccionarias-platform/instalador/demo/regenerar-demo.sh --semilla 1 --fin 2026
 Compila, genera con los flujos reales, valida (se detiene si hay violaciones), vuelca y arma los paquetes Linux y Windows. El paquete no se versiona en el repositorio. Necesita Docker y el SDK de .NET.
 
 ## Pendiente
-El preparador real de contraseñas (fase B, tras IT-443) y la validación integral con la base generada (IT-446).
+Hecho: el preparador real de contraseñas (IT-445 fase B) y la validación integral (IT-446, `reporte-validacion.md`). Pendiente: Windows con el preparador real (la CI lo ve al marcar listo un PR que toque `instalador/demo`), recorrido en navegador y cerrar el puerto del cortafuegos al desinstalar (el instalador abre el 8461 y no lo cierra; ciérralo a mano).
