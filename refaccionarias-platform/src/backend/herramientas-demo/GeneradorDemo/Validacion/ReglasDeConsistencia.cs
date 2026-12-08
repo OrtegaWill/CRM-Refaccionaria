@@ -1,0 +1,132 @@
+namespace Plataforma.Herramientas.GeneradorDemo.Validacion;
+
+public sealed record DocumentoV(Guid Id, string Folio, string Estado, decimal Total, decimal Impuestos, decimal ImportePagado, bool ACredito, DateOnly FechaLocal, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
+
+public sealed record LineaV(Guid Id, Guid DocumentoId, decimal Base, decimal Impuestos);
+
+public sealed record PagoV(Guid Id, Guid TurnoId, decimal Importe, decimal Cambio, string PagadoTipo, Guid PagadoId, Guid? CompensaA, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
+
+public sealed record TurnoV(Guid Id, string Estado, DateTime AbiertoEnUtc, DateTime? CerradoEnUtc, Guid EmpresaId, Guid SucursalId);
+
+public sealed record MovimientoV(Guid Id, long Secuencia, Guid ConceptoId, Guid AlmacenId, int Sentido, decimal Cantidad, decimal ExistenciaResultante, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
+
+public sealed record SaldoV(Guid ConceptoId, Guid AlmacenId, decimal Existencia);
+
+/// <summary>Las filas que el validador revisa, leídas con consultas de solo lectura (o sembradas por las pruebas, CP-DEMO-205).</summary>
+public sealed record DatosDeValidacion(
+    IReadOnlyList<DocumentoV> Documentos,
+    IReadOnlyList<LineaV> Lineas,
+    IReadOnlyList<PagoV> Pagos,
+    IReadOnlyList<TurnoV> Turnos,
+    IReadOnlyList<MovimientoV> Movimientos,
+    IReadOnlyList<SaldoV> Saldos,
+    Guid EmpresaId,
+    Guid SucursalId,
+    DateOnly? Desde,
+    DateOnly? Hasta,
+    string ZonaHoraria = "America/Mexico_City");
+
+/// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
+public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
+
+/// <summary>
+/// Reglas de consistencia del encargo §7 (SPEC-DEMO-001 AC-DEMO-04 y AC-DEMO-05), puras sobre <see cref="DatosDeValidacion"/>. Complementan
+/// las verificaciones del servidor (<c>verificar-datos</c>), que además revisan totales de VEN, saldos de FIN, huérfanos y folios por módulo.
+/// </summary>
+public static class ReglasDeConsistencia
+{
+    public const string PagoDeVenta = "ven.documento";
+    private const int MaximoDeMuestras = 5;
+
+    public static IReadOnlyList<ResultadoDeRegla> Evaluar(DatosDeValidacion d)
+    {
+        ArgumentNullException.ThrowIfNull(d);
+        var zona = TimeZoneInfo.FindSystemTimeZoneById(d.ZonaHoraria);
+        DateOnly Local(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona));
+        var lineasPorDocumento = d.Lineas.ToLookup(l => l.DocumentoId);
+        var documentos = d.Documentos.ToDictionary(x => x.Id);
+        var turnos = d.Turnos.ToDictionary(t => t.Id);
+
+        return
+        [
+            Regla("RC-01", "Toda venta tiene detalle", d.Documentos, x => !lineasPorDocumento[x.Id].Any(), x => x.Folio),
+            Regla("RC-02", "Ningún detalle sin encabezado", d.Lineas, l => !documentos.ContainsKey(l.DocumentoId), l => l.Id.ToString()),
+            Regla("RC-03", "Total e impuestos = suma de partidas (base + impuestos, a centavos una vez)", d.Documentos, x =>
+            {
+                var lineas = lineasPorDocumento[x.Id].ToList();
+                return x.Total != Math.Round(lineas.Sum(l => l.Base + l.Impuestos), 2, MidpointRounding.AwayFromZero)
+                    || x.Impuestos != Math.Round(lineas.Sum(l => l.Impuestos), 2, MidpointRounding.AwayFromZero);
+            }, x => x.Folio),
+            Regla("RC-04", "Pagos recibidos (importe − cambio) = importe pagado de la venta; de contado, pagado = total", d.Documentos, x =>
+            {
+                var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio);
+                return recibido != x.ImportePagado || (!x.ACredito && x.Estado == "confirmado" && x.ImportePagado != x.Total);
+            }, x => x.Folio),
+            Regla("RC-05", "Existencia de cada producto y almacén = suma de sus movimientos (BR-INV-002)", d.Saldos, s =>
+                s.Existencia != d.Movimientos.Where(m => m.ConceptoId == s.ConceptoId && m.AlmacenId == s.AlmacenId).Sum(m => m.Sentido * m.Cantidad),
+                s => $"{s.ConceptoId}/{s.AlmacenId}"),
+            Regla("RC-06", "Kardex: cada existencia resultante = acumulado de los movimientos en orden", Kardex(d.Movimientos), k => k.Roto, k => k.Clave),
+            Regla("RC-07", "Todo pago cae dentro de un turno válido", d.Pagos, p =>
+                !turnos.TryGetValue(p.TurnoId, out var t) || p.CreadoEnUtc < t.AbiertoEnUtc || (t.CerradoEnUtc is { } c && p.CreadoEnUtc > c), p => p.Id.ToString()),
+            Regla("RC-08", "Cada día cierra sus turnos: ninguno abierto y ninguno cruza de día (R3)", d.Turnos, t =>
+                t.Estado != "cerrado" || t.CerradoEnUtc is not { } c || Local(c) != Local(t.AbiertoEnUtc), t => t.Id.ToString()),
+            Regla("RC-09", "Estados válidos", d.Documentos.Select(x => (x.Folio, Valido: x.Estado is "confirmado" or "cancelado"))
+                .Concat(d.Turnos.Select(t => (Folio: t.Id.ToString(), Valido: t.Estado is "abierto" or "cerrado"))).ToList(), e => !e.Valido, e => e.Folio),
+            Regla("RC-10", "Coherencia de empresa y sucursal", Pertenencias(d), p => p.EmpresaId != d.EmpresaId || p.SucursalId != d.SucursalId, p => p.Clave),
+            Regla("RC-11", "Fechas del historial: fecha local de la venta = la de su creación y dentro de desde/hasta; nada con el reloj real (AC-DEMO-05)", Fechas(d), f =>
+                Local(f.CreadoEnUtc) != f.FechaLocal
+                || (d.Desde is { } desde && Local(f.CreadoEnUtc) < desde.AddDays(f.PermiteDia0 ? -1 : 0))
+                || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => f.Clave),
+        ];
+    }
+
+    private sealed record Pertenencia(string Clave, Guid EmpresaId, Guid SucursalId);
+
+    private sealed record Fecha(string Clave, DateTime CreadoEnUtc, DateOnly FechaLocal, bool PermiteDia0);
+
+    private sealed record Tramo(string Clave, bool Roto);
+
+    private static List<Pertenencia> Pertenencias(DatosDeValidacion d) =>
+    [
+        .. d.Documentos.Select(x => new Pertenencia("ven " + x.Folio, x.EmpresaId, x.SucursalId)),
+        .. d.Pagos.Select(p => new Pertenencia("pago " + p.Id, p.EmpresaId, p.SucursalId)),
+        .. d.Turnos.Select(t => new Pertenencia("turno " + t.Id, t.EmpresaId, t.SucursalId)),
+        .. d.Movimientos.Select(m => new Pertenencia("mov " + m.Id, m.EmpresaId, m.SucursalId)),
+    ];
+
+    /// <summary>Las fechas que revisa RC-11. La venta compara su <c>fecha_local</c>; pagos, turnos y movimientos, la de su creación (los movimientos admiten el día 0, el de la apertura).</summary>
+    private static List<Fecha> Fechas(DatosDeValidacion d)
+    {
+        var zona = TimeZoneInfo.FindSystemTimeZoneById(d.ZonaHoraria);
+        DateOnly Local(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), zona));
+        return
+        [
+            .. d.Documentos.Select(x => new Fecha("ven " + x.Folio, x.CreadoEnUtc, x.FechaLocal, false)),
+            .. d.Pagos.Select(p => new Fecha("pago " + p.Id, p.CreadoEnUtc, Local(p.CreadoEnUtc), false)),
+            .. d.Turnos.Select(t => new Fecha("turno " + t.Id, t.AbiertoEnUtc, Local(t.AbiertoEnUtc), false)),
+            .. d.Movimientos.Select(m => new Fecha("mov " + m.Id, m.CreadoEnUtc, Local(m.CreadoEnUtc), true)),
+        ];
+    }
+
+    private static List<Tramo> Kardex(IReadOnlyList<MovimientoV> movimientos)
+    {
+        var tramos = new List<Tramo>();
+        foreach (var grupo in movimientos.GroupBy(m => (m.ConceptoId, m.AlmacenId)))
+        {
+            var acumulado = 0m;
+            foreach (var m in grupo.OrderBy(m => m.Secuencia))
+            {
+                acumulado += m.Sentido * m.Cantidad;
+                tramos.Add(new Tramo(m.Id.ToString(), acumulado != m.ExistenciaResultante));
+            }
+        }
+
+        return tramos;
+    }
+
+    private static ResultadoDeRegla Regla<T>(string codigo, string descripcion, IReadOnlyCollection<T> filas, Func<T, bool> viola, Func<T, string> muestra)
+    {
+        var malas = filas.Where(viola).ToList();
+        return new ResultadoDeRegla(codigo, descripcion, filas.Count, malas.Count, [.. malas.Take(MaximoDeMuestras).Select(muestra)]);
+    }
+}
