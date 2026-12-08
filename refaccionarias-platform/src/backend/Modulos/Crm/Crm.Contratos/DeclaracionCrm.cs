@@ -34,6 +34,7 @@ public static class EventosDeCrm
     public const string ProspectoRegistrado = "crm.prospecto.registrado";
     public const string ProspectoActualizado = "crm.prospecto.actualizado";
     public const string ProspectoConvertido = "crm.prospecto.convertido";
+    public const string SegmentoGuardado = "crm.segmento.guardado";
 }
 
 /// <summary>Parámetros de CRM (se siembran en <c>database/migrations/crm</c>).</summary>
