@@ -58,6 +58,8 @@ jobs:
         run: |
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 -n1 bash -n
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
+      - name: Catálogos del SAT versionados (huella contra ORIGEN.md, AC-454-1 y AC-454-2)
+        run: "$INSTALADOR/pruebas/probar-empaquetado-catalogos.sh"
       - name: PowerShell (el analizador lee cada guion sin ejecutarlo)
         shell: pwsh
         run: |
@@ -103,6 +105,18 @@ jobs:
         run: |
           "$INSTALADOR/comun/empaquetar.sh" --rid win-x64 --version "$VERSION" --salida "$RUNNER_TEMP/paquetes" \
             --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+      - name: Los dos paquetes traen el ZIP de catálogos del SAT versionado (AC-454-1)
+        run: |
+          esperado="$(sha256sum "$INSTALADOR/catalogos/catalogos-sat.zip" | cut -d' ' -f1)"
+          mkdir "$RUNNER_TEMP/revision"
+          tar -xzf "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz -C "$RUNNER_TEMP/revision" --wildcards '*/catalogos/catalogos-sat.zip'
+          unzip -q "$RUNNER_TEMP"/paquetes/plataforma-*-win-x64.zip '*/catalogos/catalogos-sat.zip' -d "$RUNNER_TEMP/revision"
+          n=0
+          for z in "$RUNNER_TEMP"/revision/*/catalogos/catalogos-sat.zip; do
+            [ "$(sha256sum "$z" | cut -d' ' -f1)" = "$esperado" ] || { echo "El paquete no trae el ZIP versionado: $z" >&2; exit 1; }
+            n=$((n + 1))
+          done
+          [ "$n" = 2 ] || { echo "Se esperaban 2 paquetes con catálogos, hay $n" >&2; exit 1; }
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: paquetes

@@ -78,5 +78,13 @@ for rid in $rids; do
   [ "$rid" = linux-x64 ] && ext=tar.gz || ext=zip
   "$aqui/empaquetar-demo.sh" --paquete "$obra/paquetes/plataforma-$version-$rid.$ext" --volcado "$obra/demo.sql.gz" \
     --manifiesto "$obra/manifiesto-demo.json" --preparador "$obra/preparador-$rid" --salida "$salida"
+  # IT-454 (DEC-252, AC-454-5): la demo también lleva los catálogos del SAT (solo datos de catálogo; lo fiscal sigue apagado). El paquete normal ya los trae
+  # por omisión; aquí se comprueba que el ZIP que viaja en la demo es idéntico al versionado.
+  esperado="$(sha256sum "$aqui/../catalogos/catalogos-sat.zip" | cut -d' ' -f1)"
+  verif="$(mktemp -d)"
+  if [ "$rid" = linux-x64 ]; then tar -xzf "$salida/instalacion-demo-$version-$rid.tar.gz" -C "$verif" --wildcards '*/catalogos/catalogos-sat.zip'
+  else unzip -q "$salida/instalacion-demo-$version-$rid.zip" '*/catalogos/catalogos-sat.zip' -d "$verif"; fi
+  [ "$(sha256sum "$verif"/*/catalogos/catalogos-sat.zip | cut -d' ' -f1)" = "$esperado" ] || { echo "El paquete DEMO ($rid) no lleva el ZIP de catálogos del SAT versionado (IT-454)." >&2; rm -rf "$verif"; exit 1; }
+  rm -rf "$verif"
 done
 echo "Listo. Paquetes en $salida (informes de generación en $obra)."
