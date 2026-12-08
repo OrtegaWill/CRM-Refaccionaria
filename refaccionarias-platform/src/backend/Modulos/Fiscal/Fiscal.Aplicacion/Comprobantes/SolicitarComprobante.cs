@@ -228,7 +228,11 @@ public sealed partial class SolicitarComprobante(
         var certificado = Utiles.Primero(await sql.ListarAsync(
             "SELECT id, numero, certificado FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo'",
             l => Tuple.Create(l.GetGuid(0), l.GetString(1), Utiles.Bytes(l, 2)), ct, ("@e", sesion.EmpresaId)));
-        var llave = await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
+
+        // Modo «sella el proveedor» (SPEC-FIS-002 §6.1): no se sella, así que basta el certificado público; la llave no se toca. Armado a precio neto si no hay descuento por concepto.
+        var capacidades = proveedores.First(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal)).Capacidades;
+        var sellaElProveedor = !capacidades.SellaElEmisor;
+        var llave = sellaElProveedor ? Resultado.Correcto(Array.Empty<byte>()) : await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
         if (certificado is null || !llave.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.CertificadoNoDisponible());
@@ -259,7 +263,7 @@ public sealed partial class SolicitarComprobante(
         var encabezado = new EncabezadoDeComprobante(
             ValoresDeLaGlobal.TipoDeComprobante, serie, numeroDeFolio, fecha, forma.Valor.Forma, forma.Valor.Metodo, sucursal.Item1, ValoresDeLaGlobal.Exportacion,
             new Emisor(emisor.Rfc, emisor.Nombre, emisor.Regimen), new Receptor(receptor.Rfc, receptor.Nombre, receptor.CodigoPostal, receptor.Regimen, p.UsoCfdi!), relacionados, null);
-        var armado = ArmadorDeIngreso.Armar(encabezado, preparadas.Valor, doc.Total, doc.PreciosConImpuesto, tope);
+        var armado = ArmadorDeIngreso.Armar(encabezado, preparadas.Valor, doc.Total, doc.PreciosConImpuesto, tope, capacidades.DescuentoPorConcepto);
         if (armado.Error is { } errorDeArmado)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(errorDeArmado.Codigo == ErroresFiscales.CodigoNoCuadra
@@ -268,13 +272,28 @@ public sealed partial class SolicitarComprobante(
         }
 
         var comprobante = armado.Comprobante!;
-        var sellado = Sellar(comprobante, certificado.Item3, llave.Valor);
-        if (sellado.Sellado is null)
+        byte[] xml;
+        if (sellaElProveedor)
         {
-            return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
+            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante);
+            if (solicitud.Error is { } errorDeSolicitud)
+            {
+                return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(errorDeSolicitud.Codigo, errorDeSolicitud.Mensaje));
+            }
+
+            xml = solicitud.Bytes!;
+        }
+        else
+        {
+            var sellado = Sellar(comprobante, certificado.Item3, llave.Valor);
+            if (sellado.Sellado is null)
+            {
+                return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
+            }
+
+            xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
         }
 
-        var xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
         var sha = SHA256.HashData(xml);
 
         // ---------- escritura ----------
@@ -317,8 +336,8 @@ public sealed partial class SolicitarComprobante(
 
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en, creado_por, dispositivo_id) " +
-            "VALUES (@id, @e, @s, @c, 'sellado', 1, @x, @sha, @ahora, @u, @dsp)",
-            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@x", xml), ("@sha", sha)]);
+            "VALUES (@id, @e, @s, @c, @tipoxml, 1, @x, @sha, @ahora, @u, @dsp)",
+            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@tipoxml", sellaElProveedor ? "solicitud" : "sellado"), ("@x", xml), ("@sha", sha)]);
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_cola (id, empresa_id, sucursal_id, operacion, comprobante_id, estado, intentos, proximo_en, creado_en, creado_por, dispositivo_id, version) " +
             "VALUES (@id, @e, @s, 'timbrar', @c, 'pendiente', 0, @ahora, @ahora, @u, @dsp, 1)",

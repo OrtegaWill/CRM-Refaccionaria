@@ -1191,3 +1191,29 @@ describe('Rótulos del riel (IT-052, menús por rol)', () => {
     expect(s?.titulo).toBe('Existencias');
   });
 });
+
+describe('Campana de avisos en la barra superior (IT-428, SPEC-CORE-003 §6.2)', () => {
+  afterEach(limpiar);
+  const RESUMEN = `${API}/core/avisos/resumen`;
+
+  it('con core002 apagada la barra no cambia: ni campana ni consulta', async () => {
+    const { f, el, ctl } = await montar();
+    f.detectChanges();
+    await tick();
+    expect(el.querySelector('app-campana-de-avisos')).toBeNull();
+    ctl.expectNone(RESUMEN);
+  });
+
+  it('con core002 la campana está en la barra y muestra el contador del servidor', async () => {
+    const { f, el, ctl } = await montar(undefined, { banderas: { core002: true } });
+    f.detectChanges();
+    await tick();
+    ctl.expectOne(RESUMEN).flush({ noLeidos: 4, criticosNoLeidos: 0 });
+    await tick();
+    f.detectChanges();
+    expect(el.querySelector('header [data-contador]')?.textContent).toBe('4');
+    expect(el.querySelector('header [data-campana]')?.getAttribute('aria-label')).toBe(
+      'Avisos, 4 sin leer',
+    );
+  });
+});

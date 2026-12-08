@@ -2,6 +2,8 @@
 
 Fase 5 — 2026-11-29
 
+> **Aviso de la auditoría del 2026-12-07:** este índice conserva el texto de la Fase 5. Al corte, las 36 especificaciones de las carpetas tienen la fila «Estado» en **Aprobada** (o «Aprobada como diseño», SPEC-FIS-002; «Implementada» en lo de su §14, SPEC-POS-001), y SPEC-TAL-005 (DEC-209) no aparece en la tabla. El estado vigente es la fila «Estado» de cada especificación; la sección «Qué impide aprobar hoy» es histórica.
+
 21 especificaciones. Las tres de la Etapa 1 (SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001) están **Aprobadas** desde el 2026-11-30 (DEC-060); las otras dieciocho siguen en **Borrador — pendiente de aprobación**. Cubren las entregas E1 y E2. Las de V1 se escriben al acercarse esa etapa, con la plantilla de `10-sdd/plantillas.md` §1.
 
 Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo comercial y extensión automotriz). `clientes` contiene terceros (clientes y proveedores son una sola entidad). `administracion` reúne dispositivos, finanzas, fiscal y reportes.

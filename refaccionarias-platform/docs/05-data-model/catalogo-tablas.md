@@ -30,8 +30,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `core_modulo_habilitado` | Habilitación por empresa o sucursal | E/S | E1 | construida (`core/0005`) |
 | `core_archivo` | Metadatos de un archivo guardado | E (se ve según la entidad, DEC-212; `sucursal_id` = sucursal que lo subió) | E1 | construida (`core/0005`) |
 | `core_archivo_vinculo` | Relación del archivo con una entidad (genérica) | E (igual que `core_archivo`) | E1 | construida (`core/0005`) |
-| `core_aviso` | Avisos a usuarios o a un rol (`destino_rol_id` con FK a `core_rol`; SPEC-CORE-003, T-02; SC-035) | S | V1 | planeado |
-| `core_aviso_lectura` | Lectura de un aviso por persona; solo inserción (SPEC-CORE-003; SC-035) | S | V1 | planeado |
+| `core_aviso` | Avisos a usuarios o a un rol (`destino_rol_id` con FK a `core_rol`; SPEC-CORE-003, T-02; SC-035) | S | V1 | construida (`core/0017`) |
+| `core_aviso_lectura` | Lectura de un aviso por persona; solo inserción (SPEC-CORE-003; SC-035) | S | V1 | construida (`core/0017`) |
 | `core_credencial_central` (nombre provisional) | Credencial de emergencia propia del usuario, en el central (SPEC-SYN-005 §4; ADR-015 punto 6, DV2-06 = B; SC-036) | S | V2 | planeado |
 | `core_tarea_ejecucion` | Resultado de cada ejecución de una tarea programada | S | E1 | construida (`core/0005`) |
 | `core_idempotencia` | Clave de idempotencia y resultado guardado | S | E1 | construida (`core/0005`) |
@@ -44,7 +44,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 | `syn_dispositivo` | Terminales, tipo y estado | S | E1 | construida (`syn/0001`) |
 | `syn_bandeja_salida` | Eventos por enviar | S | E1 | construida (`syn/0002`) |
 | `syn_bandeja_entrada` | Eventos recibidos y aplicados (en el central): llave `id`, única sucursal-época-secuencia, resumen SHA-256 del sobre normalizado por MySQL | S | V1 | construida (`syn/0012`) |
-| `syn_revision` | Eventos que no pudieron aplicarse y su resolución | S | V1 | planeado |
+| `syn_revision` | Operaciones detenidas en el central (`enEspera`, `enRevision`, `cerrada`): motivo, referencia, intentos, resolución, quién, cuándo y nota; una por sucursal y operación | S | V1 | construida (`syn/0013`) |
+| `syn_revision_clave` | Documentos o registros que toca cada operación detenida (`IAplicadorDeEvento.Claves`): la posterior con una clave común espera detrás | S | V1 | construida (`syn/0013`) |
 | `syn_version_recibida` | Versiones de catálogo y configuración activas | S | V1 | planeado |
 | `syn_estado_sucursal` | Última conexión y pendientes (en el central): recibido, aplicado y purgable hasta, latido, desfase del reloj y su marca, última alerta | O | V1 | construida (`syn/0012`) |
 | `syn_emergencia` | Emergencia de una sucursal: estado, época, quién la abrió y resultado de la verificación; vive en el central (SPEC-SYN-005 §4; ADR-015; SC-036) | S | V2 | planeado |
@@ -290,11 +291,11 @@ El módulo existe desde IT-388 (OC-06): `tal/0001` crea las diez tablas de recep
 
 ## Resumen
 
-Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista. SC-036 suma a «planeadas», sin recontar contra las migraciones, siete tablas: `core_aviso_lectura`, `core_credencial_central`, `syn_emergencia`, `syn_emergencia_paso`, `syn_emergencia_local`, `cat_politica_precio_sucursal` e `inv_solicitud_red_recibida`.
+Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04; CORE puesto al día en IT-418 con `core_aviso` y `core_aviso_lectura`, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista. SC-036 suma a «planeadas», sin recontar contra las migraciones, siete tablas: `core_aviso_lectura`, `core_credencial_central`, `syn_emergencia`, `syn_emergencia_paso`, `syn_emergencia_local`, `cat_politica_precio_sucursal` e `inv_solicitud_red_recibida`.
 
 | Módulo | Tablas construidas | Tablas planeadas |
 |---|---|---|
-| CORE | 24 | 4 |
+| CORE | 26 | 2 |
 | SYN | 8 | 7 |
 | TER | 10 | 1 |
 | CAT | 15 | 5 |
@@ -308,4 +309,4 @@ Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f4
 | FIS | 19 | 0 |
 | AUT | 16 | 0 |
 | TAL | 0 | 38 |
-| **Total** | **153** | **78** |
+| **Total** | **155** | **76** |

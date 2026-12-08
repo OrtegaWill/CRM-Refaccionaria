@@ -15,3 +15,7 @@ TestResults/
 
 __pycache__/
 *.pyc
+
+# Respuestas y documentos de proveedores o del cliente: nunca al repositorio publico (C-01, DEC-248)
+docs/respuestas*
+docs/**/respuestas_*

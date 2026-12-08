@@ -309,6 +309,12 @@ public sealed class FoliosEventosEIdempotenciaPruebas(MySqlDesechable mysql) : P
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 91 DAY, ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 91 DAY WHERE secuencia = 1");
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 500 DAY WHERE secuencia = 2");
 
+        // IT-411/IT-420: solo se purga lo que el central ya confirmó (secuencia <= purgable_hasta). Se confirma hasta la 1: el 2 sigue sin borrarse por viejo que sea.
+        await e.EjecutarAsync(
+            "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, purgable_hasta, creado_en, actualizado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), 'https://central.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), "
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'adoptar', UNHEX(SHA2('prueba', 256)), 1, 'enlazado', 1, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+
         // El reloj de la prueba está en 2026-11-30; los eventos se escribieron con la hora real: se purga lo anterior a 90 días del reloj.
         e.Reloj.Ahora = DateTimeOffset.UtcNow;
         var borrados = await e.EnOperacionAsync(s => s.GetRequiredService<PurgarBandejaDeSalida>().EjecutarAsync(CancellationToken.None));
