@@ -139,9 +139,15 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
     {
         Assert.Equal("2026-09-24", (await Texto("SELECT DATE_FORMAT(MIN(fecha_local), '%Y-%m-%d') FROM ven_documento")));
         Assert.Equal("2026-09-30", (await Texto("SELECT DATE_FORMAT(MAX(fecha_local), '%Y-%m-%d') FROM ven_documento")));
-        foreach (var tabla in new[] { "ven_documento", "pos_pago", "pos_turno", "inv_movimiento" })
+        foreach (var sentencia in new[]
         {
-            Assert.Equal(0, await h.MySql.EscalarAsync(h.BaseA, $"SELECT COUNT(*) FROM {tabla} WHERE creado_en >= '2026-10-02'"));
+            "SELECT COUNT(*) FROM ven_documento WHERE creado_en >= '2026-10-02'",
+            "SELECT COUNT(*) FROM pos_pago WHERE creado_en >= '2026-10-02'",
+            "SELECT COUNT(*) FROM pos_turno WHERE creado_en >= '2026-10-02'",
+            "SELECT COUNT(*) FROM inv_movimiento WHERE creado_en >= '2026-10-02'",
+        })
+        {
+            Assert.Equal(0, await h.MySql.EscalarAsync(h.BaseA, sentencia));
         }
     }
 
