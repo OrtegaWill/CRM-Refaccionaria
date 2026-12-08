@@ -37,6 +37,6 @@ Windows y navegador real sin ejecutar; instalación en el servidor con systemd (
 1. Compras 38 y ventas 848 por debajo de la propuesta de §4 (40 y ~900); agotados 8 en total (44 en Piso).
 2. `herramientas-demo/LEEME.md` dice que el preparador es «esqueleto» y `guia-instalacion-demo.md` que el preparador real está pendiente; ya está fusionado.
 3. Marcas de tiempo de la última jornada posteriores al momento real de generación.
-4. Corte con autorización pedida con valor 0,0 tras un arqueo con diferencia.
+4. Corte con autorización pedida con valor 0,0 tras un arqueo con diferencia. **Aclarado por el coordinador (2026-12-08, lectura del código, sin ejecutar):** no es defecto del producto. El corte ciego del cajero (DEC-153, `Cortes.cs`) genera una solicitud reservada y el 428 no lleva `valorSolicitado` (`ManejoErroresMiddleware`, `Autorizaciones.Ocultar`); lo ve quien autoriza (gerente). El recorrido leyó un campo ausente como 0. Para repetirlo: leer el valor con la sesión del gerente y tratar un campo ausente como «oculto».
 
 Limpieza: instalación desinstalada, bases de comparación borradas, regla de cortafuegos cerrada, sin contenedores ni procesos propios.
