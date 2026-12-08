@@ -176,7 +176,7 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         // El recálculo y la verificación de S2 no lo tocan ni dan diferencias.
         var verificacion = await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/inv/verificaciones", m.Admin2, new { });
         Assert.Equal(HttpStatusCode.Created, verificacion.Estado);
-        Assert.Equal(0, verificacion.Cuerpo.GetProperty("diferencias").GetInt32());
+        Assert.Equal(0, verificacion.Cuerpo.GetProperty("verificacion").GetProperty("diferencias").GetInt32());
         var recalculo = await e.DesdeLaSegundaAsync(
             HttpMethod.Post, "/api/v1/inv/verificaciones/recalcular", m.Admin2, new { motivo = "Revisión tras recibir el aviso", lineas = new[] { new { conceptoId = m.Producto, almacenId = m.Almacen2 } } });
         Assert.True(recalculo.Estado is HttpStatusCode.OK or HttpStatusCode.Created, recalculo.Texto);
