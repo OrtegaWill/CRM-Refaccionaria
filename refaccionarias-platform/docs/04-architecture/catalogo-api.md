@@ -180,6 +180,7 @@ INV y COM: rutas construidas (§10).
 | `/inv/traspasos` | `GET`, `GET /{id}`, `POST`; `POST /{id}/autorizar`, `/rechazar`, `/enviar`, `/recibir`, `/cerrar` | `inv.traspaso.solicitar` (también `/enviar`), `inv.traspaso.autorizar`, `inv.traspaso.recibir` (también `/cerrar`) |
 | `/inv/productos-almacen` | `GET`, `PUT` (mínimos y máximos) | `inv.movimiento.registrar` |
 | `/inv/resurtido`, `/inv/sin-movimiento` | `GET` | `inv.existencia.consultar` |
+| `/inv/existencia-red` | `GET ?conceptoId&q&sucursalId` (IT-452, SPEC-INV-003 §5.3): `{ conceptoId, codigo, nombre, disponibleEnRed, sucursales: [ { sucursalId, nombre, hayExistencia, disponible?, fechaCorte, antiguedadMin, estadoDato } ] }` de las demás sucursales de la empresa; con `q`, página de ese objeto. Sin costos ni la sucursal propia; `disponible` solo con `inv.existencia.consultar_red_cantidad`; `estadoDato` `vigente` o `atrasado` (`inv.red.minutos_atraso`, sin valor: siempre `vigente`); sin `conceptoId` ni `q`, 400 | `inv.existencia.consultar` |
 | `/com/productos-proveedor` | `GET`, `POST`; `GET`, `PUT /{id}` | `com.compra.registrar` |
 | `/com/compras` | `POST` (con `recepcionInmediata` opcional), `GET`; `GET /{id}`; `PUT /{id}` solo `registrada` y sin recepciones; `POST /{id}/cancelar`, `/cerrar` (compra parcial que ya no llegará; motivo, sin movimientos) | `com.compra.registrar`; escribir costos exige además `cat.costo.consultar` |
 | `/com/compras/{id}/recepciones` | `POST`, `GET` | `com.recepcion.registrar`; recibir de más, 428 `com.recepcion.autorizar` |

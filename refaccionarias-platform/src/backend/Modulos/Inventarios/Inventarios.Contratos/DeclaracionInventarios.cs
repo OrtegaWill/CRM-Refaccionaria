@@ -6,6 +6,9 @@ namespace Plataforma.Inventarios.Contratos;
 public static class PermisosDeInventarios
 {
     public const string ExistenciaConsultar = "inv.existencia.consultar";
+
+    /// <summary>La cantidad exacta que otras sucursales dicen tener (SPEC-INV-003 §5.3, B-01, DEC-243 punto 2). Sin él, la existencia en red solo dice «hay» o «no hay». Alcance de empresa.</summary>
+    public const string ExistenciaConsultarRedCantidad = "inv.existencia.consultar_red_cantidad";
     public const string MovimientoRegistrar = "inv.movimiento.registrar";
     public const string ReservaLiberar = "inv.reserva.liberar";
     public const string NegativoAutorizar = "inv.negativo.autorizar";
@@ -44,6 +47,10 @@ public static class EventosDeInventarios
     public const string TraspasoEnviado = "inv.traspaso.enviado";
     public const string TraspasoRecibido = "inv.traspaso.recibido";
     public const string TraspasoCerrado = "inv.traspaso.cerrado";
+    public const string ExistenciaPublicada = "inv.existencia.publicada";
+    public const string SolicitudRedRegistrada = "inv.solicitud_red.registrada";
+    public const string SolicitudRedCancelada = "inv.solicitud_red.cancelada";
+    public const string SolicitudRedRechazada = "inv.solicitud_red.rechazada";
     public const string AlmacenRegistrado = "inv.almacen.registrado";
     public const string AlmacenActualizado = "inv.almacen.actualizado";
     public const string UbicacionRegistrada = "inv.ubicacion.registrada";
@@ -78,6 +85,7 @@ public static class DeclaracionInventarios
         Permisos:
         [
             new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion, Asesor, Jefe, Mecanico]),
+            new(PermisosDeInventarios.ExistenciaConsultarRedCantidad, "Ver la cantidad exacta que otras sucursales dicen tener (sin él, solo «hay» o «no hay»)", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
             new(PermisosDeInventarios.MovimientoRegistrar, "Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
             new(PermisosDeInventarios.ReservaLiberar, "Liberar una reserva a mano", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Almacenista]),
             new(PermisosDeInventarios.NegativoAutorizar, "Autorizar una salida sin existencia disponible", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),

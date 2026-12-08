@@ -1560,7 +1560,9 @@ Restricciones: valores: `sentido IN (1, -1)`.
 |---|---|---|---|
 | `folio` | varchar(40) | Sí | comparación binaria |
 | `almacen_origen_id` | id | Sí |  |
-| `almacen_destino_id` | id | Sí |  |
+| `almacen_destino_id` | id | No | nulo si hay `sucursal_destino_id` (`inv/0006`, D-T08) |
+| `sucursal_destino_id` | id | No | otro extremo del traspaso entre sucursales; nunca el alcance (`inv/0006`) |
+| `solicitud_id` | id | No | solicitud del destino que atiende; opaco (`inv/0006`) |
 | `estado` | varchar(20) | No | por omisión `solicitado` |
 | `motivo` | varchar(500) | No |  |
 | `solicitado_por` | id | Sí |  |
@@ -1576,7 +1578,7 @@ Restricciones: valores: `sentido IN (1, -1)`.
 | `cerrado_en` | datetime(3) | No |  |
 | `ajuste_id` | id | No |  |
 
-Restricciones: única (sucursal_id, folio); valores: `estado IN ('solicitado', 'autorizado', 'rechazado', 'enviado', 'recibido_parcial', 'recibido', 'cerrado')`.
+Restricciones: única (sucursal_id, folio); valores: `estado IN ('solicitado', 'autorizado', 'rechazado', 'enviado', 'recibido_parcial', 'recibido', 'cerrado')`; `ck_inv_traspaso_destino` (`inv/0006`): almacén destino distinto del de origen y sin sucursal destino, o sucursal destino distinta de la propia y sin almacén destino.
 
 **`inv_traspaso_linea`** (`inv/0002`)
 
@@ -1592,6 +1594,19 @@ Restricciones: única (sucursal_id, folio); valores: `estado IN ('solicitado', '
 | `costo_envio` | decimal(14,4) | No |  |
 
 Restricciones: única (traspaso_id, concepto_id).
+
+**Red de sucursales (`inv/0006`, SPEC-INV-003 §4; IT-452).** Todas con `id`, `empresa_id` y `sucursal_id` (la dueña de la fila). Ninguna lleva costo salvo `inv_traspaso_entrante_linea.costo_envio` (RP-INV-07).
+
+| Tabla | Columnas propias | Restricciones |
+|---|---|---|
+| `inv_existencia_red` | `sucursal_origen_id`, `concepto_id`, `disponible` decimal(14,4), `fecha_corte`, `recibido_en`; `version` | única (empresa_id, sucursal_id, sucursal_origen_id, concepto_id); `disponible >= 0`; origen distinto de la propia |
+| `inv_existencia_publicada` | `concepto_id`, `disponible`, `fecha_corte` | llave (sucursal_id, concepto_id); interna |
+| `inv_solicitud_red` (+ `_linea`: `concepto_id`, `cantidad`) | `folio`, `sucursal_origen_id`, `almacen_destino_id`, `estado`, `traspaso_id` (opaco), `motivo`, `rechazo_motivo`, `cancelacion_motivo`, `solicitado_por`, `solicitado_en`, `resuelto_en` | única (sucursal_id, folio); `estado IN ('solicitada', 'atendida', 'rechazada', 'cancelada')` |
+| `inv_solicitud_red_recibida` (+ `_linea`) | `sucursal_destino_id`, `folio_destino`, `almacen_destino_id` (opaco), `estado`, `traspaso_id`, `motivo`, `rechazo_motivo`, `solicitada_en`, `recibido_en`, `version_origen` | única (sucursal_id, sucursal_destino_id, folio_destino); su `id` es el de la solicitud original |
+| `inv_traspaso_entrante` (+ `_linea`: `concepto_id`, `cantidad_enviada`, `costo_envio`, `cantidad_recibida`, `cantidad_danada`) | `sucursal_origen_id`, `folio_origen`, `solicitud_id`, `almacen_destino_id`, `estado`, `enviado_en`, `cerrado_en`, `ajuste_origen_id`, `recibido_en`, `version_origen` | única (sucursal_id, sucursal_origen_id, folio_origen); `estado IN ('enviado', 'recibido_parcial', 'recibido', 'cerrado')`; recibido + dañado no pasa de lo enviado; su `id` es el del traspaso de origen |
+| `inv_recepcion_red` (+ `_linea`: `traspaso_entrante_linea_id`, `concepto_id`, `cantidad_recibida`, `cantidad_danada`, `movimiento_id`) | `traspaso_entrante_id`, `almacen_id`, `recibido_por`, `recibido_en` | única (recepcion_id, traspaso_entrante_linea_id) en la línea |
+
+Parámetro `inv.red.minutos_atraso` (entero, nivel empresa, sin valor por omisión: pendiente de dato).
 
 ### VEN
 
