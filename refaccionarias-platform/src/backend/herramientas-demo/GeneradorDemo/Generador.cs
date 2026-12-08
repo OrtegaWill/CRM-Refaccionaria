@@ -249,8 +249,16 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
     public string ContrasenaAleatoria()
     {
         const string alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
-        return Secretos.Agregar(RandomNumberGenerator.GetString(alfabeto, 8));
+        var contrasena = Secretos.Agregar(RandomNumberGenerator.GetString(alfabeto, 8));
+        PrimeraContrasenaAleatoria ??= contrasena;
+        return contrasena;
     }
+
+    /// <summary>
+    /// La primera contraseña aleatoria de la corrida: la del administrador, que <see cref="PreparacionDeSesion"/> pide antes que nadie al cambiar su temporal.
+    /// El historial la usa para volver a entrar como administrador cuando su sesión vence con el reloj de generación. Solo en memoria.
+    /// </summary>
+    public string? PrimeraContrasenaAleatoria { get; private set; }
 
     public void Contar(string concepto, int cantidad = 1) =>
         Conteos[concepto] = Conteos.GetValueOrDefault(concepto) + cantidad;

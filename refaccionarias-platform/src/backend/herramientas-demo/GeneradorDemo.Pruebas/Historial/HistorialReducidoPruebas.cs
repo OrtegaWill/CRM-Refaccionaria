@@ -92,6 +92,17 @@ public sealed class HistorialReducidoPruebas(HistorialReducido h) : IClassFixtur
         var c = Conteos(h.SalidaA);
         Assert.Equal(2 * HistorialReducido.Dias, c["pos_turno"]);
         Assert.Equal(2 * HistorialReducido.Dias, c["pos_corte"]);
+        Assert.Equal(HistorialReducido.Dias, c["pos_corte.arqueo"]);
+        Assert.Equal(1, c["pos_corte.con_diferencia_autorizada"]);
+        Assert.Equal(4, c["com_compra"]);
+        Assert.True(c["com_compra.parcial"] >= 1, "la compra 4 queda con recepción parcial");
+        Assert.Equal(3, c["inv_traspaso"]);
+        Assert.Equal(1, c["inv_conteo"]);
+        Assert.InRange(c["ven_devolucion"] + c["ven_cancelacion"], HistorialReducido.Dias - 2, HistorialReducido.Dias);
+        Assert.InRange(c["ven_documento.a_credito"], HistorialReducido.Dias - 2, HistorialReducido.Dias);
+        Assert.True(c["fin_abono"] >= 2 && c["fin_pago_proveedor"] >= 1 && c["com_documento_proveedor"] >= 2);
+        Assert.True(c["crm_tarea"] >= HistorialReducido.Dias && c["crm_oportunidad"] >= 2 && c["crm_interaccion"] >= 3);
+        Assert.True(c["inv_ajuste"] >= 2, "un ajuste, una merma y el del conteo");
         Assert.InRange(c["ven_documento"], 10 * HistorialReducido.Dias, Historia.VentasPorDia * HistorialReducido.Dias);
         Assert.Equal(0, c["fis_comprobante"]);
         Assert.Equal(0, c["tal_orden"]);
