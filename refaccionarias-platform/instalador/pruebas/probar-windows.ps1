@@ -44,8 +44,9 @@ $lista = foreach ($n in 'FormaPago MetodoPago TipoDeComprobante Exportacion Regi
 }
 $manifiesto = @{ archivoOriginal = 'inventado.xls'; sha256 = ('ab' * 32); publicadoEn = '2026-12-05'; catalogos = @($lista) } | ConvertTo-Json -Depth 4
 [IO.File]::WriteAllText((Join-Path $piezas 'manifiesto.json'), $manifiesto)
-New-Item -ItemType Directory (Join-Path $T 'v2\catalogos') | Out-Null
-Compress-Archive -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')
+# El paquete v2 ya trae catalogos\ con el ZIP real (viene del paquete v1): se sustituye por el inventado, de fecha posterior.
+New-Item -ItemType Directory -Force (Join-Path $T 'v2\catalogos') | Out-Null
+Compress-Archive -Force -Path (Join-Path $piezas '*') -DestinationPath (Join-Path $T 'v2\catalogos\catalogos-sat.zip')
 [IO.File]::WriteAllText((Join-Path $T 'v2\HUELLA'), (Huella-Carpeta (Join-Path $T 'v2')) + "`n")
 Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
 
