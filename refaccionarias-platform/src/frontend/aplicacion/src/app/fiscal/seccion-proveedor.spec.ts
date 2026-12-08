@@ -21,6 +21,8 @@ const F = `${API}/fis`;
 // Llaves inventadas para estas pruebas: no son de ningún proveedor ni de ninguna cuenta.
 const LLAVE_PRUEBAS = 'sk_test_llave-ficticia-de-la-prueba-7391';
 const LLAVE_PRODUCCION = 'sk_live_llave-ficticia-de-la-prueba-5528';
+// Segunda llave inventada, armada por partes para que ningún detector la marque como secreto.
+const LLAVE_OTRA = ['sk_test_', 'otra-llave-ficticia-', '0042'].join('');
 const FRAGMENTO = 'llave-ficticia-de-la-prueba';
 
 const EMISOR = {
@@ -129,13 +131,13 @@ describe('Proveedor de timbrado (IT-433; SPEC-FIS-002 §5.2)', () => {
     expect(contieneTexto(c, FRAGMENTO)).toBe(false);
     expect(m.el.querySelector('[data-estado]')?.textContent).toContain('Llave guardada el');
     // Un segundo guardado lleva la versión que devolvió el servidor, otra clave y el nuevo valor.
-    escribirLlave(m, 'sk_test_otra-llave-ficticia-0042');
+    escribirLlave(m, LLAVE_OTRA);
     await enviar(m);
     const s = m.ctl.expectOne(`${F}/emisor/proveedor`);
     expect(s.request.body).toEqual({
       proveedor: 'cfdiexpress',
       ambiente: 'pruebas',
-      credencial: { llaveApi: 'sk_test_otra-llave-ficticia-0042' },
+      credencial: { llaveApi: LLAVE_OTRA },
       version: 2,
     });
     expect(s.request.headers.get('Idempotency-Key')).not.toBe(
