@@ -21,6 +21,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0011_enlace_con_el_central:77d9dfc27022",
         "0012_recepcion_y_latido:8955e615154e",
         "0013_aplicacion_y_cola_de_revision:069f80ba4556",
+        "0014_linea_base_y_conciliacion:84d3b6cf52ce",
     ],
     EscriturasSinIdempotencia:
     [

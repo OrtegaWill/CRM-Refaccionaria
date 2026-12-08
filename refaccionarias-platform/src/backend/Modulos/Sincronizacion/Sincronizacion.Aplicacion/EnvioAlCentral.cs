@@ -103,6 +103,19 @@ public sealed class LlamadasDelEnlace(
 
     internal IConexionOperacion Operacion => operacion;
 
+    /// <summary>Eventos de la bandeja que la sucursal aún no envía (la conciliación espera a que lleguen al central).</summary>
+    internal async Task<long> EventosSinEnviarAsync(Guid sucursalId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync(
+                "SELECT COUNT(*) FROM syn_bandeja_salida WHERE sucursal_id = @s AND estado = 'pendiente'", ct, ("@s", sucursalId))),
+            cancelacion)).Valor;
+
+    internal async Task<bool> HayLineaBaseSinResolverAsync(Guid sucursalId, CancellationToken cancelacion) =>
+        (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await new ComandosSql(operacion).ContarAsync(
+                "SELECT COUNT(*) FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'preparada'", ct, ("@s", sucursalId))),
+            cancelacion)).Valor > 0;
+
     internal async Task<EnlaceVigente?> LeerAsync(CancellationToken cancelacion) =>
         (await operacion.EjecutarAsync(
             async ct => Resultado.Correcto(await new ComandosSql(operacion).PrimeroAsync(
@@ -115,7 +128,7 @@ public sealed class LlamadasDelEnlace(
             cancelacion)).Valor;
 
     /// <summary>Llama al central con el token; ante 401 pide otro y repite una vez. Nulo si el enlace quedó suspendido o revocado al pedir el token.</summary>
-    internal async Task<RespuestaDelCentral?> LlamarAsync(EnlaceVigente enlace, string ruta, string cuerpo, CancellationToken cancelacion)
+    internal async Task<RespuestaDelCentral?> LlamarAsync(EnlaceVigente enlace, string ruta, string cuerpo, CancellationToken cancelacion, string metodo = "POST")
     {
         for (var intento = 0; intento < 2; intento++)
         {
@@ -125,7 +138,9 @@ public sealed class LlamadasDelEnlace(
                 return null;
             }
 
-            var respuesta = await cliente.LlamarAsync(enlace.Url, ruta, token, cuerpo, cancelacion);
+            var respuesta = metodo == "POST"
+                ? await cliente.LlamarAsync(enlace.Url, ruta, token, cuerpo, cancelacion)
+                : await cliente.LlamarAsync(enlace.Url, metodo, ruta, token, cuerpo, cancelacion);
             if (respuesta.Estado != 401)
             {
                 return respuesta;
@@ -256,6 +271,13 @@ public sealed class EnviarAlCentral(LlamadasDelEnlace llamadas, ICandadoPorClave
         }
 
         if (enlace.ReintentarEn is { } cuando && cuando > llamadas.Reloj.Ahora)
+        {
+            return VueltaDelEnlace.EnEspera;
+        }
+
+        // SYN-04 (SPEC-SYN-002 §8.6): con una línea base preparada o en subida, lo de secuencia ≤ corte ya viaja en ella; el envío espera a que el central
+        // la acepte (entonces empieza en corte + 1) o a que se abandone, para no duplicar la historia.
+        if (await llamadas.HayLineaBaseSinResolverAsync(enlace.SucursalId, cancelacion))
         {
             return VueltaDelEnlace.EnEspera;
         }
