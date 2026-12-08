@@ -200,3 +200,5 @@ en la fecha de generación; sin CFDI; taller parcial y apagado; sin franja visua
 - **DEMO-D5** Marca DEMO solo en los datos, sin franja en la interfaz (la franja sería cambio de producto, otra ficha). [Aceptar.]
 - **DEMO-D6** ¿Puede la demo instalarse en un equipo que ya tiene una instalación (con carpeta, servicio, puerto y MySQL propios)?
   [Por omisión se niega; con `--junto-a-otra-instalacion` coexiste sin tocar la otra.]
+
+- **Excepción aceptada (coordinador, 2026-12-08, DEC-251):** el generador (herramienta de demo, no expuesta por HTTP) puede llamar `RestablecerContrasena` en proceso para recuperar la sesión del administrador al reanudar; la contraseña queda solo en memoria. Complementa la R1 del preparador.
