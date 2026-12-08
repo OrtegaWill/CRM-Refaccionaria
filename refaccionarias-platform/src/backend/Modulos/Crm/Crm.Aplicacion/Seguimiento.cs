@@ -117,17 +117,33 @@ public sealed record IndicadoresDeTareasDto(int Abiertas, int Vencidas, IReadOnl
 
 public sealed record IndicadorDeDocumentoDto(string Tipo, string Titulo, int Convertidas, int Vencidas, int Perdidas, int Cerradas, decimal? Conversion);
 
-public sealed record IndicadoresDto(PeriodoDeIndicadoresDto Periodo, IndicadoresDeTareasDto Tareas, IReadOnlyList<IndicadorDeDocumentoDto> Documentos);
+public sealed record OportunidadesDeEtapaDto(EtapaResumenDto Etapa, int Orden, int Oportunidades);
+
+public sealed record UltimaCompraDto(string Folio, DateOnly Fecha, decimal Total, string Moneda);
+
+public sealed record ClienteSinCompraDto(Guid TerceroId, string Nombre, UltimaCompraDto? UltimaCompra);
+
+/// <summary>Clientes sin compra en <c>Dias</c> días (N lo eligió quien consultó): <c>UltimaCompra</c> nula = nunca compró. <c>Total</c> es de todas las páginas.</summary>
+public sealed record ClientesSinCompraDto(int Dias, int Total, int Pagina, int Tamano, IReadOnlyList<ClienteSinCompraDto> Elementos);
+
+/// <summary><c>ClientesSinCompra</c> es nulo cuando no llegó N o ningún módulo ofrece compras (sin valor por omisión).</summary>
+public sealed record IndicadoresDto(
+    PeriodoDeIndicadoresDto Periodo, IndicadoresDeTareasDto Tareas, IReadOnlyList<IndicadorDeDocumentoDto> Documentos, IReadOnlyList<OportunidadesDeEtapaDto> OportunidadesPorEtapa,
+    ClientesSinCompraDto? ClientesSinCompra);
 
 /// <summary>
 /// Indicadores (SPEC-CRM-001 §6.1 punto 5, ruta 13): las tareas son «al momento» y de la sucursal de la sesión; los documentos, del periodo, con sus dos fechas obligatorias e inclusivas.
 /// Solo con <c>crm.actividad.consultar_todas</c>; cada fuente solo con su <c>PermisoVerTodos</c>.
 /// </summary>
-public sealed class ConsultarIndicadores(ComandosSql sql, IUsuarios usuarios, ITerceros terceros, IPeriodosDeReporte periodos, ApoyoDeSeguimiento apoyo)
+public sealed class ConsultarIndicadores(
+    ComandosSql sql, IUsuarios usuarios, ITerceros terceros, IPeriodosDeReporte periodos, ApoyoDeSeguimiento apoyo, ICriteriosDeSegmento clientes, IEnumerable<IComprasDeTerceros> compras,
+    IModulosHabilitados habilitados)
 {
+    private const int LoteDeClientes = 200;
+
     public const int MaximoDias = 366;
 
-    public async Task<Resultado<IndicadoresDto>> EjecutarAsync(SesionActual sesion, DateOnly? desde, DateOnly? hasta, CancellationToken cancelacion)
+    public async Task<Resultado<IndicadoresDto>> EjecutarAsync(SesionActual sesion, DateOnly? desde, DateOnly? hasta, int? diasSinCompra, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         if (!await apoyo.PuedeVerTodasAsync(cancelacion))
@@ -151,13 +167,18 @@ public sealed class ConsultarIndicadores(ComandosSql sql, IUsuarios usuarios, IT
             errores.Add(new DetalleError("hasta", $"Debe ser igual o posterior a desde y el periodo no puede pasar de {MaximoDias} días."));
         }
 
+        var hoy = await apoyo.HoyAsync(cancelacion);
+        if (diasSinCompra is { } n && (n < 1 || n > hoy.DayNumber))
+        {
+            errores.Add(new DetalleError("diasSinCompra", "Debe ser un número de días de 1 en adelante y no remontarse antes del año 1."));
+        }
+
         if (errores.Count > 0)
         {
             return Resultado.Fallo<IndicadoresDto>(ErroresCrm.DatosInvalidos(errores));
         }
 
         var periodo = await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, desde!.Value, hasta!.Value, cancelacion);
-        var hoy = await apoyo.HoyAsync(cancelacion);
         var porResponsable = await sql.ListarAsync(
             "SELECT responsable_id, COUNT(*), COALESCE(SUM(fecha_compromiso < @hoy), 0) FROM crm_tarea WHERE empresa_id = @e AND sucursal_id = @s AND estado = 'abierta' GROUP BY responsable_id",
             l => (Id: l.GetGuid(0), Abiertas: Convert.ToInt32(l.GetValue(1)), Vencidas: Convert.ToInt32(l.GetValue(2))), cancelacion,
@@ -177,7 +198,87 @@ public sealed class ConsultarIndicadores(ComandosSql sql, IUsuarios usuarios, IT
             documentos.Add(new IndicadorDeDocumentoDto(fuente.Tipo, fuente.Titulo, c.Convertidos, c.Vencidos, c.Perdidos, cerradas, conversion));
         }
 
+        var porEtapa = await OportunidadesPorEtapaAsync(sesion, cancelacion);
+        ClientesSinCompraDto? sinCompra = null;
+        if (diasSinCompra is { } dias)
+        {
+            var r = await ClientesSinCompraAsync(sesion, hoy, dias, pagina, cancelacion);
+            if (!r.EsCorrecto)
+            {
+                return Resultado.Fallo<IndicadoresDto>(r.Error!);
+            }
+
+            sinCompra = r.Valor;
+        }
+
         return Resultado.Correcto(new IndicadoresDto(
-            new PeriodoDeIndicadoresDto(periodo.Desde, periodo.Hasta, periodo.Zona), new IndicadoresDeTareasDto(filas.Sum(f => f.Abiertas), filas.Sum(f => f.Vencidas), filas), documentos));
+            new PeriodoDeIndicadoresDto(periodo.Desde, periodo.Hasta, periodo.Zona), new IndicadoresDeTareasDto(filas.Sum(f => f.Abiertas), filas.Sum(f => f.Vencidas), filas), documentos, porEtapa, sinCompra));
+    }
+
+    /// <summary>Oportunidades abiertas de la sucursal por etapa (toda la sucursal: la ruta exige <c>consultar_todas</c>). Cuántas, no cuánto: no suma dinero.</summary>
+    private async Task<IReadOnlyList<OportunidadesDeEtapaDto>> OportunidadesPorEtapaAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        var filas = await ConsultasDeEmbudo.AbiertasPorEtapaAsync(sql, sesion, true, cancelacion);
+        var etapas = await ConsultasDeEmbudo.EtapasAbiertasAsync(sql, sesion.EmpresaId, [.. filas.Select(f => f.EtapaId).Distinct()], cancelacion);
+        return [.. etapas.Select(e => new OportunidadesDeEtapaDto(new EtapaResumenDto(e.Id, e.Nombre, e.Tipo), e.Orden, filas.Where(f => f.EtapaId == e.Id).Sum(f => f.Oportunidades)))];
+    }
+
+    /// <summary>
+    /// Terceros con rol <c>cliente</c> (TER) cuya última compra (por el puerto de compras, en la empresa y la sucursal de la sesión) fue hace <paramref name="dias"/> días o más, o que nunca compraron.
+    /// Sin ningún módulo que ofrezca compras habilitado, no hay dato y la sección no se calcula (nulo), nunca se inventa.
+    /// </summary>
+    private async Task<Resultado<ClientesSinCompraDto?>> ClientesSinCompraAsync(SesionActual sesion, DateOnly hoy, int dias, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        IComprasDeTerceros? fuente = null;
+        foreach (var candidata in compras.OrderBy(c => c.Modulo, StringComparer.Ordinal))
+        {
+            if (await habilitados.EstaHabilitadoAsync(candidata.Modulo, sesion, cancelacion))
+            {
+                fuente = candidata;
+                break;
+            }
+        }
+
+        if (fuente is null)
+        {
+            return Resultado.Correcto<ClientesSinCompraDto?>(null);
+        }
+
+        var alcance = new AlcanceDeCompras(sesion.EmpresaId, sesion.SucursalId);
+        var limite = hoy.AddDays(-dias);
+        var elementos = new List<ClienteSinCompraDto>();
+        var total = 0;
+        for (var saltar = 0; ; saltar += LoteDeClientes)
+        {
+            var lote = await clientes.ListarAsync(sesion.EmpresaId, new CriteriosDeTer(null, [ReglasDeProspectos.RolCliente], null), saltar, LoteDeClientes, cancelacion);
+            if (!lote.EsCorrecto)
+            {
+                return Resultado.Fallo<ClientesSinCompraDto?>(lote.Error!);
+            }
+
+            var ultimas = await fuente.UltimasComprasAsync(alcance, [.. lote.Valor.Elementos.Select(t => t.TerceroId)], cancelacion);
+            foreach (var cliente in lote.Valor.Elementos)
+            {
+                var compro = ultimas.TryGetValue(cliente.TerceroId, out var ultima);
+                if (compro && ultima!.Fecha > limite)
+                {
+                    continue;
+                }
+
+                if (total >= pagina.Saltar && elementos.Count < pagina.Tamano)
+                {
+                    elementos.Add(new ClienteSinCompraDto(cliente.TerceroId, cliente.Nombre, compro ? new UltimaCompraDto(ultima!.Folio, ultima.Fecha, ultima.Total, ultima.Moneda) : null));
+                }
+
+                total++;
+            }
+
+            if (lote.Valor.Elementos.Count == 0 || saltar + LoteDeClientes >= lote.Valor.Total)
+            {
+                break;
+            }
+        }
+
+        return Resultado.Correcto<ClientesSinCompraDto?>(new ClientesSinCompraDto(dias, total, pagina.Pagina, pagina.Tamano, elementos));
     }
 }
