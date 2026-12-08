@@ -67,7 +67,8 @@ public sealed partial class ProcesadorDeCola
                 _ = await sql.EjecutarAsync(
                     "UPDATE fis_cola SET no_existe_veces = @v, no_existe_desde = @d, actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'porConfirmar'",
                     ct, ("@v", veces), ("@d", desde), ("@ahora", ahora), ("@id", colaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-                if (ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora) && ReglasDeRecuperacion.ConstaPorBusqueda(veces))
+                // Con id del proveedor no se rearma: el recurso existe y solo se consulta (SPEC-FIS-002 §6.2.1 paso 2; mismo candado que la vuelta de la cola).
+                if (envio.ProveedorDocumentoId is null && ReglasDeRecuperacion.VencidoParaLosMismosBytes(envio.Fecha, envio.Zona, ahora) && ReglasDeRecuperacion.ConstaPorBusqueda(veces))
                 {
                     _ = await RearmarAsync(e, "vencido", ahora, ct);
                 }

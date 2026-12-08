@@ -162,7 +162,8 @@ internal static class EstadoDeLaSucursal
 /// </list>
 /// El resumen lo calcula MySQL sobre el sobre convertido a su JSON normalizado (§7.3: reordena las claves), nunca sobre el texto recibido.
 /// </summary>
-public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones)
+public sealed class RecibirEventos(
+    IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones, SenalDeAplicacion aplicacion)
 {
     public const string AlertaIdentidad = "alerta_identidad";
     public const string AlertaSecuencia = "alerta_secuencia";
@@ -196,6 +197,12 @@ public sealed class RecibirEventos(IConexionOperacion operacion, IReloj reloj, M
         }
 
         var respuesta = (await operacion.EjecutarAsync(async ct => Resultado.Correcto(await RecibirAsync(identidad, lote, ahora, ct)), cancelacion)).Valor;
+        if (respuesta.Rechazo is null)
+        {
+            // Recibido no es aplicado (§4 punto 4): la tarea del central aplica después; se le avisa para que no espere el intervalo.
+            aplicacion.Avisar();
+        }
+
         if (respuesta.Rechazo?.Error.Codigo == ErroresSincronizacion.CodigoSecuenciaUsada)
         {
             await EstadoDeLaSucursal.AlertarAsync(

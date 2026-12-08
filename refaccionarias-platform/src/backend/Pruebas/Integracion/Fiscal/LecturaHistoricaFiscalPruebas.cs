@@ -102,7 +102,7 @@ public sealed class LecturaHistoricaFiscalPruebas(MySqlDesechable mysql) : Prueb
         }
 
         // Todo lo demás de FIS (escrituras, cola, preparación y configuración) sigue negado, aunque comparta permiso con una lectura (H1).
-        Assert.Equal(34, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "fis"));
+        Assert.Equal(36, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "fis"));
     }
 
     private static async Task ExigirLecturasAsync(EscenarioDeSesion e, IEnumerable<string> rutas, string lector, string sinPermisos)
