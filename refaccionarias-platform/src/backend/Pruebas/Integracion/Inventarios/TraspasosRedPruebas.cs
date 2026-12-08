@@ -243,28 +243,67 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
-    [Fact(Timeout = 240_000)]
+    [Fact(Timeout = 270_000)]
     public async Task AC_INV_12_20_dos_envios_del_mismo_traspaso_en_carrera_uno_gana_y_el_otro_es_409_con_una_sola_salida()
+    {
+        var m = await PrepararAsync(50m);
+        using var e = m.E;
+
+        // Cinco rondas con traspasos nuevos; ambos envíos esperan en una barrera para llegar juntos.
+        for (var ronda = 1; ronda <= 5; ronda++)
+        {
+            var (id, _) = await AutorizadoAsync(m);
+            var salto = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var listos = 0;
+            async Task<RespuestaHttp> SincronizadoAsync()
+            {
+                if (Interlocked.Increment(ref listos) == 2)
+                {
+                    salto.SetResult();
+                }
+
+                await salto.Task;
+                return await EnviarAsync(m, id);
+            }
+
+            var r = await Task.WhenAll(Task.Run(SincronizadoAsync), Task.Run(SincronizadoAsync));
+            Assert.Single(r, x => x.Estado == HttpStatusCode.OK);
+            var perdedor = Assert.Single(r, x => x.Estado == HttpStatusCode.Conflict);
+            Assert.Contains(perdedor.Codigo, new[] { "inv.traspaso.transicion_invalida", "core.version_obsoleta" });
+            Assert.Equal(ronda, await e.ContarAsync("inv_movimiento", "tipo = 'salida_traspaso'"));
+            Assert.Equal(50m - (4m * ronda), await e.ExistenciaAsync(m.Producto, m.Almacen1));
+            Assert.Equal(ronda, (await EventosAsync(e, "inv.traspaso.enviado")).Count);
+
+            // Enviado, un segundo intento con la versión vigente es una transición inválida.
+            var otra = await EnviarAsync(m, id, 3);
+            Assert.Equal("inv.traspaso.transicion_invalida", otra.Codigo);
+            Assert.Equal(ronda, await e.ContarAsync("inv_movimiento", "tipo = 'salida_traspaso'"));
+        }
+
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_12_15_colision_de_id_entre_origenes_distintos_es_error_y_no_se_pierde_en_silencio_y_el_repetido_legitimo_es_idempotente()
     {
         var m = await PrepararAsync();
         using var e = m.E;
         var (id, _) = await AutorizadoAsync(m);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(m, id)).Estado);
+        var cuerpo = Assert.Single(await EventosAsync(e, "inv.traspaso.enviado"));
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, SobreDeEnvio(cuerpo), S2)).Tipo);
 
-        var a = Task.Run(() => EnviarAsync(m, id));
-        var b = Task.Run(() => EnviarAsync(m, id));
-        var r = await Task.WhenAll(a, b);
+        // Mismo id desde otro origen (literal propio): no es un repetido, es una colisión.
+        var otroOrigen = Guid.Parse("0f0f0f0f-0000-4000-8000-00000000abcd");
+        var colision = await AplicarAsync(e, SobreDeEnvio(cuerpo, null, otroOrigen), S2);
+        Assert.Equal(TipoDeAplicacion.Error, colision.Tipo);
+        Assert.Contains("colisión de id", colision.Detalle);
+        Assert.Equal(1, await e.ContarAsync("inv_traspaso_entrante"));
+        Assert.Equal(S1.ToString(), (await e.DesdeLaSegundaAsync(HttpMethod.Get, $"{RutaEntrantes}/{id}", m.Admin2)).Cuerpo.GetProperty("sucursalOrigenId").GetString());
 
-        Assert.Single(r, x => x.Estado == HttpStatusCode.OK);
-        var perdedor = Assert.Single(r, x => x.Estado == HttpStatusCode.Conflict);
-        Assert.Contains(perdedor.Codigo, new[] { "inv.traspaso.transicion_invalida", "core.version_obsoleta" });
-        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_traspaso'"));
-        Assert.Equal(6m, await e.ExistenciaAsync(m.Producto, m.Almacen1));
-        Assert.Single(await EventosAsync(e, "inv.traspaso.enviado"));
-
-        // Enviado, un segundo intento con la versión vigente es una transición inválida.
-        var otra = await EnviarAsync(m, id, 3);
-        Assert.Equal("inv.traspaso.transicion_invalida", otra.Codigo);
-        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_traspaso'"));
+        // El repetido legítimo (mismo id, origen y folio) sigue siendo Aplicado sin escribir.
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, SobreDeEnvio(cuerpo), S2)).Tipo);
+        Assert.Equal(1, await e.ContarAsync("inv_traspaso_entrante"));
     }
 
     private static async Task<(string Id, string Evento)> SolicitudEnS1Async(Marco m, decimal cantidad = 4m)

@@ -17,6 +17,7 @@ namespace Plataforma.Inventarios.Aplicacion;
 public sealed class AplicarTraspasoEntrante(ComandosSql sql, IConceptos conceptos, IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private sealed record SolicitudPropia(Guid Almacen, string Estado);
+    private sealed record CopiaExistente(Guid Origen, string Folio);
 
     public static IReadOnlyList<string> Tipos { get; } = [EventosDeInventarios.TraspasoEnviado];
 
@@ -79,10 +80,14 @@ public sealed class AplicarTraspasoEntrante(ComandosSql sql, IConceptos concepto
 
         // Una copia que ya existe (evento repetido) no se toca: ni su estado, ni sus líneas, ni el tránsito.
         var existe = await sql.PrimeroAsync(
-            "SELECT estado FROM inv_traspaso_entrante WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => l.GetString(0), cancelacion, ("@id", carga.TraspasoId), ("@e", empresaId), ("@s", sucursalId));
+            "SELECT sucursal_origen_id, folio_origen FROM inv_traspaso_entrante WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => new CopiaExistente(l.GetGuid(0), l.GetString(1)), cancelacion,
+            ("@id", carga.TraspasoId), ("@e", empresaId), ("@s", sucursalId));
         if (existe is not null)
         {
-            return ResultadoDeAplicacion.Aplicado;
+            // Repetido legítimo: mismo id, mismo origen y mismo folio. Otro origen con el mismo id es una colisión: no se da por aplicado en silencio.
+            return existe.Origen == sobre.SucursalId && existe.Folio == carga.Folio
+                ? ResultadoDeAplicacion.Aplicado
+                : ResultadoDeAplicacion.Error($"El traspaso {carga.TraspasoId} ya existe en esta sucursal con otro origen o folio (colisión de id entre orígenes distintos).");
         }
 
         var conocidos = await conceptos.ObtenerVariosAsync(empresaId, [.. carga.Lineas.Select(l => l.ConceptoId)], cancelacion);
