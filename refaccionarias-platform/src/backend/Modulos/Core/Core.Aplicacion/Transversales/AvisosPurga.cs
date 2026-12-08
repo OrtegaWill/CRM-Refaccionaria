@@ -39,7 +39,7 @@ public sealed class PurgarAvisos(IConexionOperacion operacion, ComandosSql sql, 
 
     private const string Caducado = "(a.vence_en IS NOT NULL AND a.vence_en <= @ahora)";
 
-    private const string LeidoHaceMasDeN = LeidoPorTodos + " OR a.creado_en < @corte";
+    private const string LeidoHaceMasDeN = LeidoPorTodos + " AND (SELECT MAX(l.leido_en) FROM core_aviso_lectura l WHERE l.aviso_id = a.id) < @corte";
 
     /// <summary>Purga todas las empresas que tienen avisos y devuelve cuántos avisos borró. Una empresa con falla no detiene a las demás; al final la falla se propaga para que la tarea quede «fallida».</summary>
     public async Task<int> EjecutarAsync(CancellationToken cancelacion)
