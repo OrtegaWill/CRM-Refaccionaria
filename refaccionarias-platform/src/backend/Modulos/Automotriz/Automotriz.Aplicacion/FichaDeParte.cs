@@ -25,7 +25,8 @@ public sealed record CompatibilidadDeFichaDto(string Estado, [property: JsonIgno
 public sealed record AlternativaDeFichaDto(
     Guid ConceptoId, string Codigo, string Nombre, string Relacion, string TipoOpcion,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Existencia,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExistenciaEnRedResumenDto? EnRed = null);
 
 public sealed record SustitutoVigenteDto(Guid ConceptoId, string Codigo, string Nombre);
 
@@ -39,7 +40,8 @@ public sealed record FichaDeParteDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DisponibilidadDto? Disponibilidad,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio,
     string Accion,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListaDePrecioResumen? Lista = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListaDePrecioResumen? Lista = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExistenciaEnRedDeFichaDto? ExistenciaEnRed = null);
 
 public sealed record FiltroDeFicha(Guid? ConfiguracionId, Guid? ListaPrecioId, int AplicacionesPagina, int AplicacionesTamano);
 
@@ -49,7 +51,7 @@ public sealed record FiltroDeFicha(Guid? ConfiguracionId, Guid? ListaPrecioId, i
 /// conocida el precio no se oculta; con existencia cero no se devuelve (BR-AUT-006).
 /// </summary>
 public sealed class ConsultarFicha(
-    ComandosSql sql, ConsultaDeNumeros numeros, IConceptos conceptos, IPrecios precios, IListasPrecio listas, IExistenciaDeSucursal existencia, IPermisos permisos, IReloj reloj)
+    ComandosSql sql, ConsultaDeNumeros numeros, IConceptos conceptos, IPrecios precios, IListasPrecio listas, IExistenciaDeSucursal existencia, IExistenciaEnRedDeFicha existenciaEnRed, IPermisos permisos, IReloj reloj)
 {
     private const int TopeDeAlternativas = 50;
 
@@ -139,12 +141,15 @@ public sealed class ConsultarFicha(
             .Select(id => (Id: id, Clave: new ClaveDeOrden(null, disponible is null ? null : !info[id].ManejaExistencias || disponible.GetValueOrDefault(id) > 0, 0, tipos.GetValueOrDefault(id, "generica"), info[id].Codigo, id)))
             .OrderBy(x => relaciones[x.Id] == "mismaParte" ? 2 : relaciones[x.Id] == "equivalente" ? 1 : 0).ThenBy(x => x.Clave, OrdenDeOpciones.Instancia).Take(TopeDeAlternativas).ToList();
         var ahora = reloj.Ahora;
+        // Existencia de otras sucursales: una sola consulta para el concepto y sus alternativas; nula si no se conoce (la ficha responde igual).
+        var enRed = await existenciaEnRed.ConsultarAsync(sesion, [conceptoId, .. ordenadas.Select(o => o.Id)], cancelacion);
         var alternativas = new List<AlternativaDeFichaDto>();
         foreach (var (id, _) in ordenadas)
         {
             var r = info[id];
             var stock = disponible is null || !r.ManejaExistencias ? (decimal?)null : disponible.GetValueOrDefault(id);
-            alternativas.Add(new AlternativaDeFichaDto(id, r.Codigo, r.Nombre, relaciones[id], tipos.GetValueOrDefault(id, "generica"), stock, await PrecioAsync(sesion.EmpresaId, verPrecio, filtro.ListaPrecioId, id, stock, ahora, cancelacion)));
+            alternativas.Add(new AlternativaDeFichaDto(id, r.Codigo, r.Nombre, relaciones[id], tipos.GetValueOrDefault(id, "generica"), stock, await PrecioAsync(sesion.EmpresaId, verPrecio, filtro.ListaPrecioId, id, stock, ahora, cancelacion),
+                enRed is not null && enRed.TryGetValue(id, out var red) ? new ExistenciaEnRedResumenDto(red.HayEnOtrasSucursales, red.FechaCorte) : null));
         }
 
         // Sustituto vigente: el que dice CAT o, si no, el destino de una sustitución direccional que parte de sus números.
@@ -164,7 +169,8 @@ public sealed class ConsultarFicha(
         var precio = await PrecioAsync(sesion.EmpresaId, verPrecio, filtro.ListaPrecioId, conceptoId, disponible is null || !concepto.ManejaExistencias ? null : propia, ahora, cancelacion);
         return Resultado.Correcto(new FichaDeParteDto(
             new ConceptoDeFichaDto(concepto.Id, concepto.Codigo, concepto.Nombre, concepto.Estado, concepto.MarcaNombre), [.. partes.Select(p => p.Dto)], [.. alternos.Select(a => new NumeroAlternoDeFichaDto(a.Numero))],
-            aplicaciones, compatibilidad, alternativas, sustituto, disponibilidad, precio, vender ? "vender" : "cotizar", lista));
+            aplicaciones, compatibilidad, alternativas, sustituto, disponibilidad, precio, vender ? "vender" : "cotizar", lista,
+            enRed is not null && concepto.ManejaExistencias && enRed.TryGetValue(conceptoId, out var propiaEnRed) ? propiaEnRed : null));
     }
 
     /// <summary>El precio vigente en la lista, solo con permiso y lista, y nunca si se sabe que no hay existencia (BR-AUT-006).</summary>

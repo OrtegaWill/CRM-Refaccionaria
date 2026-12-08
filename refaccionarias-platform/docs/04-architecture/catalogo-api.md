@@ -155,7 +155,7 @@ TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PU
 | `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
 | `/aut/configuraciones/{id}/partes` | `GET` | `cat.producto.consultar` |
 | `/aut/busqueda` | `GET ?q&configuracionId&tipoParteId&marcaId&listaPrecioId&amplia` | `cat.producto.consultar` |
-| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar`; el precio solo con `cat.precio.consultar` |
+| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar`; el precio solo con `cat.precio.consultar`; `existenciaEnRed` (hay o no hay en otras sucursales, con el corte; IT-458) solo con `inv.existencia.consultar`, y su `disponible` solo con `inv.existencia.consultar_red_cantidad`; nunca precio ni costo de otra sucursal; se omite si no se conoce |
 | `/aut/aplicaciones` | `GET`, `POST`; `PUT /{id}`; `POST /{id}/revisar` | `aut.compatibilidad.revisar` |
 | `/aut/referencias-cruzadas`, `/aut/vinculos`, `/aut/numeros-alternos` | `GET`, `POST`, `PUT /{id}` | `aut.compatibilidad.revisar` |
 | `/aut/versiones` | `POST` (paquete, multiparte); `GET`; `GET /{id}`; `POST /{id}/activar`, `/descartar` | `aut.catalogo.importar` |
