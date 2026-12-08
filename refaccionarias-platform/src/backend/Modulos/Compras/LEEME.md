@@ -43,7 +43,7 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`, `cancelacionRequisicion`, `rechazoRequisicion`, `cancelacionOrden`, `cierreOrden`, `cancelacionDocumentoProveedor`.
 
 ## Contratos
-Usa: `IPorPagar` (FIN, opcional: `Finanzas.Contratos`), `IMovimientosPorDocumento`, `IExistencias`, `IResurtido` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. No ofrece ninguno.
+Usa: `IPorPagar` (FIN, opcional: `Finanzas.Contratos`), `IMovimientosPorDocumento`, `IExistencias`, `IResurtido` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. Ofrece `IConsultasCompras` (IT-453, solo lectura para REP; ver abajo).
 `IAlmacenes` (nuevo, `Inventarios.Contratos/Almacenes.cs`): `ObtenerAsync(id)` → existe / activo / vendible (de la sucursal de la sesión) y `UnicoVendibleAsync()`. Sin almacén en la recepción ni en la compra, se usa el único vendible activo; si no es uno solo, 422 `com.almacen.no_definido`. Con `com.danados_destino = noVendible`, el destino de lo dañado es el de la línea, el de `com.almacen_danados` o el único almacén no vendible activo (`UnicoNoVendibleAsync`); sin ninguno, 422 `com.almacen.no_definido`. Debe ser un almacén activo no vendible (`com.almacen.no_valido`).
 
 ## Migraciones y tablas (`database/migrations/com`)
@@ -90,3 +90,6 @@ Sugerencia de compra (`sugerencia.ts`, `/compras/sugerencia`): su servicio y su 
 ## Verificacion de datos (IT-137)
 
 `Compras.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.
+
+## Consultas para REP (IT-453, CQ1; SPEC-REP-002 §5.1 y §6.2)
+`Compras.Contratos/ConsultasParaReportes.cs` (`IConsultasCompras`) y `Compras.Aplicacion/ConsultasComprasParaReportes.cs` (registrada en `ComprasModulo`). El alcance (empresa, sucursales, `ConCosto`) llega como dato; no lee la sesión ni tablas de otro módulo. `ComprasPorProveedorAsync`: Σ `cantidad_recibida × costo` de recepciones (correcciones en negativo) menos devoluciones (`cantidad × costo_recepcion`) del periodo, por sucursal, proveedor, concepto y almacén de la recepción. `PendientesDeRecibirAsync`: líneas de órdenes `enviada`, ordenado − recibido; canceladas y cerradas no cuentan. `OrdenesAbiertasAsync`: requisiciones `registrada`/`enAtencion` y órdenes `borrador`/`autorizada`/`enviada`. Sin `ConCosto`, los importes van nulos. Marca y nombres los cruza REP con CAT y TER. Pruebas: `Pruebas/Integracion/Compras/ConsultasParaReportesPruebas.cs`.
