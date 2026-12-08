@@ -1,6 +1,6 @@
 # CRM (seguimiento y oportunidades) — resumen
 
-SPEC-CRM-001 §6.1 (DEC-165) y SPEC-CRM-002 §4 a §9 (CR1, IT-417: etapas y oportunidades; CR2, IT-425: prospectos). Depende solo de TER. Servidor: `Crm.Api`, `Crm.Aplicacion` (SQL directo), `Crm.Dominio`, `Crm.Contratos`. Partes 1 y 2 hechas (IT-060): interacciones, tareas, seguimiento de cotizaciones e indicadores.
+SPEC-CRM-001 §6.1 (DEC-165) y SPEC-CRM-002 §4 a §9 (CR1, IT-417: etapas y oportunidades; CR2, IT-425: prospectos; CR3, IT-435: embudo e indicadores). Depende solo de TER. Servidor: `Crm.Api`, `Crm.Aplicacion` (SQL directo), `Crm.Dominio`, `Crm.Contratos`. Partes 1 y 2 hechas (IT-060): interacciones, tareas, seguimiento de cotizaciones e indicadores.
 
 ## Rutas (`/api/v1/crm`, todas `Cache-Control: no-store`)
 `POST|GET /interacciones`, `GET /interacciones/{id}`; `POST|GET /tareas`, `GET|PUT /tareas/{id}`, `POST /tareas/{id}/reasignar|cerrar`; `GET /responsables`; `GET /pendientes`; `GET /seguimiento` (sesión) y `GET /indicadores` (`crm.actividad.consultar_todas`, `desde` y `hasta` AAAA-MM-DD, hasta 366 días). `GET|POST /etapas`, `PUT /etapas/{id}`; `POST|GET /oportunidades`, `GET|PUT /oportunidades/{id}`, `POST /oportunidades/{id}/avanzar|ganar|perder` (IT-417). `POST|GET /prospectos`, `GET|PUT /prospectos/{id}`, `POST /prospectos/{id}/convertir` (IT-425). Sin DELETE. Lecturas con `.ConSesion()` y uno de los dos permisos (lo comprueba el caso de uso).
@@ -28,6 +28,12 @@ Usa: `IRolesDeTercero` (nuevo, TER: alta de prospecto, rol `cliente`, roles), `I
 - Convertir: `FOR UPDATE` de la fila, `AgregarRolAsync(cliente)`, `convertido_en`; el rol `prospecto` se conserva. Ya convertido o con rol `cliente` → 422 `crm.prospecto.ya_es_cliente`.
 - Visibilidad (T-09, en el SQL): registrados por el usuario en la sucursal, o con oportunidad o tarea a su cargo en ella; con `consultar_todas`, registrados en la sucursal o con oportunidad o tarea en ella. Ajeno: 404.
 - Eventos `crm.prospecto.registrado|actualizado|convertido` con la foto completa. La bitácora no lleva el texto de `interes`. Rutas negadas con CRM apagado.
+
+## Embudo e indicadores (IT-435)
+- `GET /embudo` (sesión; `crm.oportunidad.administrar` o `consultar_todas`, lo comprueba el caso de uso; 403 sin ellos; negada con CRM apagado). Por etapa de tipo abierta (activas, y desactivadas que aún tienen abiertas) y por moneda: `oportunidades`, `montoEstimado` y `ponderado` (Σ monto × probabilidad ÷ 100, exacto, sin redondear: redondeo pendiente de dato) más `rotuloDelPonderado`. Nunca suma monedas; solo `estado = 'abierta'`. Empresa y sucursal de la sesión; sin `consultar_todas`, solo las del responsable (en el SQL, `ConsultasDeEmbudo`).
+- `GET /indicadores` añade `oportunidadesPorEtapa` (conteo de abiertas de la sucursal) y `clientesSinCompra`, que solo se calcula si llega `diasSinCompra` (N, sin valor por omisión; 0 o mayor que el día número del calendario: 422; ilegible o negativo: 400) y hay un `IComprasDeTerceros` de un módulo habilitado (si no, `null`). Pagina con `pagina` y `tamano`.
+- Clientes sin compra: recorre `ICriteriosDeSegmento` (TER, rol `cliente`, de 200 en 200) y pide `UltimasComprasAsync` (alcance = empresa y sucursal de la sesión). Sin compra = nunca compró o su última fue hace N días o más. No usa `SinCompraAsync` (no conoce roles). Costo O(clientes): medirlo con volumen es de CR4.
+- Pendiente de dato: redondeo del ponderado; si `oportunidadesPorEtapa` debe incluir cerradas del periodo.
 
 ## Orden de bloqueos
 Prospecto: `FOR UPDATE` de la fila de `crm_prospecto_dato` y luego, por contrato, la ficha del tercero en TER (nunca al revés). Oportunidad: `FOR UPDATE` de la oportunidad (id, empresa, sucursal, responsable si no ve todas) y luego `FOR SHARE` de la etapa destino (crear, avanzar, ganar, perder). Cambiar una etapa: `FOR UPDATE` de la etapa y después cuenta las abiertas (`crm.etapa.en_uso`): quien crea o avanza a ella espera, y al confirmar la cuenta lo incluye. Nunca se toma la oportunidad después de la etapa.
