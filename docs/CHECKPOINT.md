@@ -1171,3 +1171,12 @@ Reglas y criterios que deben conservarse al retomar:
 - **Fusionados:** PR 289 (D1), 290 (D2 historial de 75 días), 291 (preparador de la demo). Volumen, RFC genérico y fecha de la historia confirmados por Ortega (DEC-251). PR 292 (IT-449, la CI corre `herramientas-demo`) listo, esperando Windows.
 - **D4 (IT-446):** validación integral en curso (revisor Sonnet en clon propio); entrega `docs/Demo-BD/reporte-validacion.md` y `notas-de-version.md`. Lo no ejecutado no se marca aprobado; Windows se cita de la CI.
 - **Limpieza de worktrees aprobada por Ortega:** 292 worktrees y sus ramas locales integradas borrados; disco del 80 % al 36 %. Conservados: IT-036 (cambios sin confirmar), IT-186, IT-413, IT-414 (commits propios), IT-449 (PR abierto), 12 sin PR (APR-pos, DOC-guia-pos, DOC-traz, DOC-traz-fis, IT-228, IT-231, IT-242, IT-244, IT-266, IT-271, IT-281, UNION-0512) a revisar uno por uno, y `demo-h8`/`demo-rev`.
+
+## 2026-12-08 ~10:00 — Estado tras DEC-252 (coordinador)
+- **Fusionados:** PR 293 (IT-450, HMAC en la idempotencia: `core/0019`, llave HKDF de la llave maestra, revisión Opus PASA ciclo 1) y PR 294 (IT-451, herramienta `AsignacionFiscal`: hoja por familia, expandir, reporte; revisión Sonnet PASA ciclo 1). Documentación de datos AV2/COM/FIN/FIS/TER/TAL/SYN al día en `05-data-model` (sin `core/0019`, por documentar).
+- **Limpieza aprobada por Ortega ejecutada:** 18 worktrees borrados; IT-036 archivado en `/root/archivo-wt/`, IT-244 en el tag `archivo/IT-244-ciclo2`; 411 bases `pl_*` borradas (quedan solo las de uso reciente).
+- **Demo:** paquetes 1.0.0-demo en `/root/demo-paquete-2/` (win-x64 y linux-x64, con `.sha256`); Ortega los prueba en Windows con `docs/Demo-BD/guion-prueba-10-pasos.md`; el coordinador NO los instala ni prueba.
+- **Aviso de privacidad:** borrador en `docs/propuestas/aviso-de-privacidad-borrador-2026-12-08.md` para revisión legal.
+- **Repositorio:** sigue público, decisión cerrada; no volver a solicitarlo.
+- **Pendientes de Ortega:** prueba de la demo en Windows; revisión legal del aviso; CSV de los 389 productos y contador (claves SAT y tasas) + catálogos SAT como CSV; autorización de equipos (en pausa); reescritura de historial C-01 (solo con su orden).
+- **Siguiente (mío):** documentar `core/0019` en `05-data-model`; CP-441-2; 12 worktrees sin PR ya resueltos. Agentes activos: 0, sin ficha libre.
