@@ -111,12 +111,23 @@ public sealed class Generador(Opciones opciones, string cadenaDeAdministrador, T
         }
     }
 
-    /// <summary>Los nombres (nunca los valores) de las variables de entorno que configuran la plataforma.</summary>
+    /// <summary>
+    /// Los nombres (nunca los valores) de las variables de entorno que configuran la plataforma: <c>Plataforma__*</c>, con o sin los prefijos
+    /// <c>DOTNET_</c> y <c>ASPNETCORE_</c> que el host de ASP.NET también lee, sin distinguir mayúsculas.
+    /// </summary>
     public static List<string> VariablesDePlataforma(IReadOnlyDictionary<string, string?> entorno)
     {
         ArgumentNullException.ThrowIfNull(entorno);
-        return [.. entorno.Keys.Where(k => k.StartsWith("Plataforma__", StringComparison.OrdinalIgnoreCase) || k.StartsWith("Plataforma:", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)];
+        static string SinPrefijo(string nombre) =>
+            nombre.StartsWith("DOTNET_", StringComparison.OrdinalIgnoreCase) ? nombre[7..]
+            : nombre.StartsWith("ASPNETCORE_", StringComparison.OrdinalIgnoreCase) ? nombre[11..]
+            : nombre;
+        return [.. entorno.Keys.Where(k => SinPrefijo(k).StartsWith("Plataforma__", StringComparison.OrdinalIgnoreCase) || SinPrefijo(k).StartsWith("Plataforma:", StringComparison.OrdinalIgnoreCase)).Order(StringComparer.Ordinal)];
     }
+
+    /// <summary>El nombre exacto de una PC del generador: <c>GENERADOR DEMO</c> o <c>GENERADOR DEMO &lt;n&gt;</c>, no cualquiera que empiece igual.</summary>
+    public static bool EsPcDelGenerador(string? nombre) =>
+        nombre is not null && System.Text.RegularExpressions.Regex.IsMatch(nombre, @"^GENERADOR DEMO( [0-9]+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     private static Dictionary<string, string?> EntornoDelProceso() =>
         Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal);

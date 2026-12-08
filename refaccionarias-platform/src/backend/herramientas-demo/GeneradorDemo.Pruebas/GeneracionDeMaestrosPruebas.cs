@@ -59,6 +59,7 @@ public sealed class GeneracionDeMaestros : IAsyncLifetime
     }
 }
 
+[Collection("GeneradorDemo")]
 public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClassFixture<GeneracionDeMaestros>
 {
     [Fact(Timeout = 300_000)]
@@ -100,7 +101,7 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     [Fact(Timeout = 300_000)]
     public async Task CP_DEMO_103_La_sesion_del_generador_usa_una_PC_activada_por_la_ruta_real()
     {
-        var activas = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL");
+        var activas = await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'activa' AND clave_publica IS NOT NULL AND activada_en IS NOT NULL");
         Assert.True(activas >= 1);
         var log = File.ReadAllText(Path.Combine(g.Salida, "generacion.log"));
         Assert.Contains("POST /api/v1/syn/activacion", log, StringComparison.Ordinal);
@@ -130,8 +131,8 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     [Fact(Timeout = 300_000)]
     public async Task CP_DEMO_104_Queda_una_sola_PC_del_generador_activa()
     {
-        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'activa'"));
-        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE 'GENERADOR DEMO%' AND estado = 'revocada'"));
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'activa'"));
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP '^GENERADOR DEMO( [0-9]+)?$' AND estado = 'revocada'"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -161,6 +162,7 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
     }
 }
 
+[Collection("GeneradorDemo")]
 public sealed class ProteccionPruebas : IAsyncLifetime
 {
     private readonly MySqlDeLasPruebas _mysql = new();
@@ -203,6 +205,62 @@ public sealed class ProteccionPruebas : IAsyncLifetime
         Assert.DoesNotContain("no-debe-salir", errores.ToString(), StringComparison.Ordinal);
         Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
     }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("")]
+    [InlineData("DOTNET_")]
+    [InlineData("ASPNETCORE_")]
+    [InlineData("dotnet_")]
+    public async Task CP_DEMO_101_Una_variable_Plataforma_del_entorno_real_se_niega_sin_crear_tablas(string prefijo)
+    {
+        var nombre = await _mysql.CrearBaseAsync("envreal");
+        var variable = prefijo + "Plataforma__BaseDatos__CadenaConexionMigrar";
+        Environment.SetEnvironmentVariable(variable, "Server=otro;Password=no-debe-salir");
+        try
+        {
+            var errores = new StringWriter();
+            var codigo = await new Generador(Con(nombre, Directory.CreateTempSubdirectory("demo-gen-").FullName), _mysql.Cadena, new StringWriter(), errores).EjecutarAsync();
+            Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+            Assert.DoesNotContain("no-debe-salir", errores.ToString(), StringComparison.Ordinal);
+            Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(variable, null);
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task CP_DEMO_101_Un_appsettings_Demo_junto_al_ejecutable_no_cambia_la_cuenta_ni_la_base()
+    {
+        var objetivo = await _mysql.CrearBaseAsync("objetivo");
+        var ajena = await _mysql.CrearBaseAsync("otra");
+        var archivo = Path.Combine(AppContext.BaseDirectory, "appsettings.Demo.json");
+        var cadenaAjena = _mysql.CadenaDe(ajena).Replace("\\", "\\\\", StringComparison.Ordinal);
+        await File.WriteAllTextAsync(archivo, "{\"Plataforma\":{\"BaseDatos\":{\"CadenaConexionMigrar\":\"" + cadenaAjena + "\",\"CadenaConexionOperar\":\"" + cadenaAjena + "\"}}}");
+        try
+        {
+            var codigo = await new Generador(Con(objetivo, Directory.CreateTempSubdirectory("demo-gen-").FullName), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+            Assert.Equal(0, codigo);
+            Assert.Equal(0, await _mysql.EscalarAsync(ajena, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+            Assert.True(await _mysql.EscalarAsync(objetivo, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()") > 100);
+        }
+        finally
+        {
+            File.Delete(archivo);
+        }
+    }
+
+    [Theory]
+    [InlineData("GENERADOR DEMO", true)]
+    [InlineData("GENERADOR DEMO 2", true)]
+    [InlineData("GENERADOR DEMO 12", true)]
+    [InlineData("GENERADOR DEMOX", false)]
+    [InlineData("GENERADOR DEMO 2X", false)]
+    [InlineData("MI GENERADOR DEMO", false)]
+    [InlineData("GENERADOR DEMO ", false)]
+    public void CP_DEMO_104_Solo_el_nombre_exacto_es_una_PC_del_generador(string nombre, bool esperado) =>
+        Assert.Equal(esperado, Generador.EsPcDelGenerador(nombre));
 
     [Fact(Timeout = 120_000)]
     public async Task CP_DEMO_101_Una_base_demo_no_vacia_y_ajena_se_niega_sin_crear_nada()

@@ -80,7 +80,7 @@ public static class PreparacionDeSesion
         c.Admin = sesion;
 
         // Las PCs del generador de corridas anteriores ya no tienen llave: se revocan por la ruta real. Queda activa solo la de esta corrida.
-        foreach (var anterior in (await Ayudas.ListarTodoAsync(c, "pc.generadores", "/syn/dispositivos")).Where(f => f.Cadena("nombre") is { } n && n.StartsWith(Generador.NombreDelGenerador, StringComparison.Ordinal) && f.IdDe() != generador.Id && f.Cadena("estado") == "activa"))
+        foreach (var anterior in (await Ayudas.ListarTodoAsync(c, "pc.generadores", "/syn/dispositivos")).Where(f => Generador.EsPcDelGenerador(f.Cadena("nombre")) && f.IdDe() != generador.Id && f.Cadena("estado") == "activa"))
         {
             await c.Api.PostAsync("pc.revocar." + anterior.Cadena("nombre"), $"/syn/dispositivos/{anterior.IdDe()}/revocar", new { version = anterior.Version() }, c.Admin, idempotente: false);
         }
@@ -145,8 +145,8 @@ public static class PreparacionDeSesion
     {
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync(cancelacion);
-        await using var comando = new MySqlCommand("SELECT COUNT(*) FROM syn_dispositivo WHERE nombre LIKE @n", conexion);
-        comando.Parameters.AddWithValue("@n", Generador.NombreDelGenerador + "%");
+        await using var comando = new MySqlCommand("SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP @n", conexion);
+        comando.Parameters.AddWithValue("@n", "^GENERADOR DEMO( [0-9]+)?$");
         return Convert.ToInt64(await comando.ExecuteScalarAsync(cancelacion), System.Globalization.CultureInfo.InvariantCulture);
     }
 

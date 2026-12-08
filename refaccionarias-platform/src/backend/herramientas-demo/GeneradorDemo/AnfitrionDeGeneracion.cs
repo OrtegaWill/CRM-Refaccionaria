@@ -21,8 +21,34 @@ public sealed class AnfitrionDeGeneracion(string cadena, string migraciones, Rel
     {
         builder.UseEnvironment(Entorno);
         builder.UseContentRoot(AppContext.BaseDirectory);
-        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(new Dictionary<string, string?>
+        builder.ConfigureAppConfiguration(c =>
         {
+            // R6, capa (b): ninguna fuente externa (appsettings*.json junto al ejecutable, variables de entorno con o sin DOTNET_ y ASPNETCORE_, línea de comandos)
+            // puede cambiar lo que el servidor en proceso usa: solo vale lo que fija el generador. Las claves sensibles además se dejan vacías de forma explícita.
+            c.Sources.Clear();
+            c.AddInMemoryCollection(Fijas(cadena, migraciones));
+        });
+        builder.ConfigureLogging(l => l.ClearProviders());
+        builder.ConfigureServices(servicios =>
+        {
+            servicios.RemoveAll<IReloj>();
+            servicios.AddSingleton<IReloj>(reloj);
+        });
+    }
+
+    /// <summary>La configuración completa del servidor en proceso: la cadena de la base DEMO, las tareas apagadas y vacías las claves de otras cuentas, enlace, llaves y terminal de desarrollo.</summary>
+    internal static Dictionary<string, string?> Fijas(string cadena, string migraciones) =>
+        new()
+        {
+            ["Plataforma:BaseDatos:CadenaConexionMigrar"] = string.Empty,
+            ["Plataforma:BaseDatos:CadenaConexionOperar"] = string.Empty,
+            ["Plataforma:Sincronizacion:Enlace:Url"] = string.Empty,
+            ["Plataforma:Sincronizacion:Enlace:Codigo"] = string.Empty,
+            ["Plataforma:Sincronizacion:ArchivoDeClaveDelEnlace"] = string.Empty,
+            ["Plataforma:Secretos:ArchivoDeLlave"] = string.Empty,
+            ["Plataforma:Dispositivo:Desarrollo:Token"] = string.Empty,
+            ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = string.Empty,
+            ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = string.Empty,
             ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
             ["Plataforma:Migraciones:Ruta"] = migraciones,
             ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
@@ -31,12 +57,5 @@ public sealed class AnfitrionDeGeneracion(string cadena, string migraciones, Rel
             ["Plataforma:Crm:TareasProgramadas"] = "false",
             ["Plataforma:Finanzas:TareasProgramadas"] = "false",
             ["Plataforma:Fiscal:TareasProgramadas"] = "false",
-        }));
-        builder.ConfigureLogging(l => l.ClearProviders());
-        builder.ConfigureServices(servicios =>
-        {
-            servicios.RemoveAll<IReloj>();
-            servicios.AddSingleton<IReloj>(reloj);
-        });
-    }
+        };
 }
