@@ -1,0 +1,142 @@
+name: instalador-demo
+
+# Integración continua de la variante «INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN» del instalador (SPEC-DEMO-001 §7, IT-445). Envuelve al instalador real sin
+# modificarlo: arma un paquete normal, le agrega un volcado de prueba (instalación real con una organización DEMO) y un preparador SIMULADO, e instala
+# la demo de verdad (CP-DEMO-301 a 304). El preparador real y el paquete con la base generada se prueban en IT-446 (D4).
+# Linux corre siempre; Windows corre solo cuando el pull request no es borrador (DEC-109), con Windows PowerShell 5.1 y PowerShell 7.
+# Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (como en instalador.yml).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'refaccionarias-platform/instalador/**'
+      - '.github/workflows/instalador-demo.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'refaccionarias-platform/instalador/**'
+      - '.github/workflows/instalador-demo.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-demo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PLATAFORMA: refaccionarias-platform
+  INSTALADOR: refaccionarias-platform/instalador
+
+jobs:
+  guiones:
+    name: "Guiones DEMO: sintaxis, análisis y pruebas negativas"
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bash (sintaxis y shellcheck)
+        run: |
+          find "$INSTALADOR/demo" -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          find "$INSTALADOR/demo" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
+      - name: PowerShell (el analizador lee cada guion sin ejecutarlo)
+        shell: pwsh
+        run: |
+          $errores = 0
+          Get-ChildItem "$env:INSTALADOR\demo" -Recurse -Filter *.ps1 | ForEach-Object {
+            $t = $null; $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$t, [ref]$e)
+            if ($e) { $e | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" }; $errores++ }
+          }
+          if ($errores) { exit 1 }
+      - name: Negativas (CP-DEMO-302 y 304, sin servidor ni MySQL)
+        run: sudo "$INSTALADOR/demo/pruebas/probar-demo-linux.sh" --solo-negativas
+
+  paquetes:
+    name: "Paquetes de la versión (para la prueba DEMO)"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Aplicación web
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build
+          npm run salida
+      - name: Paquetes normales de Linux y de Windows
+        env:
+          VERSION: 0.0.0-ci.${{ github.run_number }}
+        run: |
+          for rid in linux-x64 win-x64; do
+            "$INSTALADOR/comun/empaquetar.sh" --rid "$rid" --version "$VERSION" --salida "$RUNNER_TEMP/paquetes" \
+              --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes/*
+          retention-days: 3
+
+  linux:
+    name: "Linux: instalación DEMO de punta a punta"
+    needs: paquetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes
+      - name: Bibliotecas que MySQL pide al sistema
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
+          [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+      - name: Instalación DEMO (CP-DEMO-301 a 304)
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          sudo "$INSTALADOR/demo/pruebas/probar-demo-linux.sh" --paquete "$paquete" --puerto 8445 --mysql-puerto 3397
+
+  windows:
+    name: "Windows: instalación DEMO de punta a punta (${{ matrix.shell }})"
+    needs: paquetes
+    # DEC-109: en borrador no corre; corre al marcar el pull request como listo.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes
+      # "shell" no admite expresiones: un paso por intérprete.
+      - name: Instalación DEMO (Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\demo\pruebas\probar-demo-windows.ps1" -Paquete $paquete -Puerto 8445 -MysqlPuerto 3397
+      - name: Instalación DEMO (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\demo\pruebas\probar-demo-windows.ps1" -Paquete $paquete -Puerto 8445 -MysqlPuerto 3397

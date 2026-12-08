@@ -137,10 +137,8 @@ public sealed record IndicadoresDto(
 /// </summary>
 public sealed class ConsultarIndicadores(
     ComandosSql sql, IUsuarios usuarios, ITerceros terceros, IPeriodosDeReporte periodos, ApoyoDeSeguimiento apoyo, ICriteriosDeSegmento clientes, IEnumerable<IComprasDeTerceros> compras,
-    IModulosHabilitados habilitados)
+    IModulosHabilitados habilitados, LimitesDeRecorrido limites)
 {
-    private const int LoteDeClientes = 200;
-
     public const int MaximoDias = 366;
 
     public async Task<Resultado<IndicadoresDto>> EjecutarAsync(SesionActual sesion, DateOnly? desde, DateOnly? hasta, int? diasSinCompra, ParametrosDePagina pagina, CancellationToken cancelacion)
@@ -246,18 +244,11 @@ public sealed class ConsultarIndicadores(
 
         var alcance = new AlcanceDeCompras(sesion.EmpresaId, sesion.SucursalId);
         var limite = hoy.AddDays(-dias);
-        var elementos = new List<ClienteSinCompraDto>();
-        var total = 0;
-        for (var saltar = 0; ; saltar += LoteDeClientes)
+        var cumplen = await RecorridoDeTerceros.RecorrerAsync<ClienteSinCompraDto>(clientes, sesion.EmpresaId, new CriteriosDeTer(null, [ReglasDeProspectos.RolCliente], null), limites, async lote =>
         {
-            var lote = await clientes.ListarAsync(sesion.EmpresaId, new CriteriosDeTer(null, [ReglasDeProspectos.RolCliente], null), saltar, LoteDeClientes, cancelacion);
-            if (!lote.EsCorrecto)
-            {
-                return Resultado.Fallo<ClientesSinCompraDto?>(lote.Error!);
-            }
-
-            var ultimas = await fuente.UltimasComprasAsync(alcance, [.. lote.Valor.Elementos.Select(t => t.TerceroId)], cancelacion);
-            foreach (var cliente in lote.Valor.Elementos)
+            var ultimas = await fuente.UltimasComprasAsync(alcance, [.. lote.Select(t => t.TerceroId)], cancelacion);
+            var aceptados = new List<(TerceroDeSegmento, ClienteSinCompraDto)>();
+            foreach (var cliente in lote)
             {
                 var compro = ultimas.TryGetValue(cliente.TerceroId, out var ultima);
                 if (compro && ultima!.Fecha > limite)
@@ -265,20 +256,18 @@ public sealed class ConsultarIndicadores(
                     continue;
                 }
 
-                if (total >= pagina.Saltar && elementos.Count < pagina.Tamano)
-                {
-                    elementos.Add(new ClienteSinCompraDto(cliente.TerceroId, cliente.Nombre, compro ? new UltimaCompraDto(ultima!.Folio, ultima.Fecha, ultima.Total, ultima.Moneda) : null));
-                }
-
-                total++;
+                aceptados.Add((cliente, new ClienteSinCompraDto(cliente.TerceroId, cliente.Nombre, compro ? new UltimaCompraDto(ultima!.Folio, ultima.Fecha, ultima.Total, ultima.Moneda) : null)));
             }
 
-            if (lote.Valor.Elementos.Count == 0 || saltar + LoteDeClientes >= lote.Valor.Total)
-            {
-                break;
-            }
+            return aceptados;
+        }, cancelacion);
+        if (!cumplen.EsCorrecto)
+        {
+            return Resultado.Fallo<ClientesSinCompraDto?>(cumplen.Error!);
         }
 
+        var elementos = cumplen.Valor.Skip(pagina.Saltar).Take(pagina.Tamano).ToList();
+        var total = cumplen.Valor.Count;
         return Resultado.Correcto<ClientesSinCompraDto?>(new ClientesSinCompraDto(dias, total, pagina.Pagina, pagina.Tamano, elementos));
     }
 }
