@@ -35,6 +35,16 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
     permiso: PERMISOS_CRM.registrar,
     condicion: conCualquiera,
   },
+  {
+    ruta: 'prospectos',
+    titulo: 'Prospectos',
+    permiso: PERMISOS_CRM.administrarOportunidades,
+  },
+  {
+    ruta: 'oportunidades',
+    titulo: 'Oportunidades',
+    permiso: PERMISOS_CRM.administrarOportunidades,
+  },
   { ruta: 'equipo', titulo: 'Equipo', permiso: PERMISOS_CRM.consultarTodas, condicion: conTodas },
   {
     ruta: 'indicadores',
@@ -68,6 +78,16 @@ export const HIJAS_CRM: Routes = [
     path: 'cotizaciones',
     title: 'Cotizaciones',
     loadComponent: () => import('./cotizaciones').then((m) => m.Cotizaciones),
+  },
+  {
+    path: 'prospectos',
+    title: 'Prospectos',
+    loadComponent: () => import('./prospectos').then((m) => m.Prospectos),
+  },
+  {
+    path: 'oportunidades',
+    title: 'Oportunidades',
+    loadComponent: () => import('./oportunidades').then((m) => m.Oportunidades),
   },
   {
     path: 'equipo',
