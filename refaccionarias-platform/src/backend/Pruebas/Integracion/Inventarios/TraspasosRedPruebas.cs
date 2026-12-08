@@ -177,9 +177,9 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var verificacion = await e.DesdeLaSegundaAsync(HttpMethod.Post, "/api/v1/inv/verificaciones", m.Admin2, new { });
         Assert.Equal(HttpStatusCode.Created, verificacion.Estado);
         Assert.Equal(0, verificacion.Cuerpo.GetProperty("verificacion").GetProperty("diferencias").GetInt32());
-        var recalculo = await e.DesdeLaSegundaAsync(
-            HttpMethod.Post, "/api/v1/inv/verificaciones/recalcular", m.Admin2, new { motivo = "Revisión tras recibir el aviso", lineas = new[] { new { conceptoId = m.Producto, almacenId = m.Almacen2 } } });
-        Assert.True(recalculo.Estado is HttpStatusCode.OK or HttpStatusCode.Created, recalculo.Texto);
+        // S2 no tiene fila de saldo del par: el recálculo no tiene nada que corregir (404) y el tránsito derivado no depende de él.
+        Assert.Equal(HttpStatusCode.NotFound, (await e.DesdeLaSegundaAsync(
+            HttpMethod.Post, "/api/v1/inv/verificaciones/recalcular", m.Admin2, new { motivo = "Revisión tras recibir el aviso", lineas = new[] { new { conceptoId = m.Producto, almacenId = m.Almacen2 } } })).Estado);
         Assert.Equal(0m, await EnTransitoDeSaldosAsync(e));
         var detalle = await e.DesdeLaSegundaAsync(HttpMethod.Get, $"{RutaEntrantes}/{id}", m.Admin2);
         Assert.Equal(4m, detalle.Cuerpo.GetProperty("lineas")[0].GetProperty("enTransito").GetDecimal());
