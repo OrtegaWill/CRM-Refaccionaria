@@ -73,7 +73,7 @@ public sealed class AplicarExistenciaRed(ComandosSql sql, IConceptos conceptos, 
 
         var corte = Utiles.Truncar(carga.FechaCorte);
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var valores = string.Join(", ", porConcepto.Select((_, i) => $"(@id{i}, @e, @s, @o, @c{i}, @d{i}, @f, @ahora)"));
+        var valores = string.Join(", ", porConcepto.Select((_, i) => $"(@id{i}, @e, @s, @o, @c{i}, @d{i}, @f, @ahora, @ahora)"));
         var parametros = new List<(string, object?)> { ("@e", empresaId), ("@s", sucursalId), ("@o", sobre.SucursalId), ("@f", corte), ("@ahora", ahora) };
         for (var i = 0; i < porConcepto.Count; i++)
         {

@@ -29,7 +29,7 @@ public sealed class ExistenciaRedPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var (admin, almacen, p) = await e.SembrarAsync();
         // Lo que no es disponible no cuenta: tránsito hacia la sucursal (BR-INV-007) y un almacén que no es vendible.
         await e.EjecutarAsync($"UPDATE inv_saldo SET en_transito = 3 WHERE almacen_id = UUID_TO_BIN('{almacen}')");
-        var danado = await e.AlmacenAsync(admin, "DANADO", "no_vendible");
+        var danado = await e.AlmacenAsync(admin, "DANADO", "noVendible");
         Assert.True((await e.EntradaAsync(admin, p, danado, 4m, 10m)).EsCorrecto);
 
         Assert.Equal(1, await e.PublicarS1Async());
