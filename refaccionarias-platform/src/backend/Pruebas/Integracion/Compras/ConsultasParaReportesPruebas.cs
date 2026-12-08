@@ -3,7 +3,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Terceros;
 using Xunit;
 
@@ -70,9 +72,12 @@ public sealed class ConsultasParaReportesPruebas(MySqlDesechable mysql) : Prueba
         return id;
     }
 
+    private MarcoDeCompras? _marco;
+
     private async Task<Datos> SembrarAsync()
     {
         var m = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        _marco = m;
         var e = m.E;
         var p2 = await e.TerceroOkAsync(m.Admin, "Proveedor Ficticio Dos", "DEF010101XX2", ["proveedor"]);
         var usuario = Guid.Parse(await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario LIMIT 1"));
@@ -196,23 +201,20 @@ public sealed class ConsultasParaReportesPruebas(MySqlDesechable mysql) : Prueba
         var enAtencion = await Requisicion(null, 10m);
         var atendida = await Requisicion(null, 4m);
         var cancelada = await Requisicion("cancelada", 4m);
-        _ = await Requisicion("rechazada", 4m);
-        var citante = Guid.CreateVersion7();
+        var rechazada = await Requisicion("rechazada", 4m);
         var o1 = await OrdenAsync(d, S1, d.P1, "borrador", 4m, null);
         var o2 = await OrdenAsync(d, S1, d.P1, "cancelada", 4m, null);
         await d.E.EjecutarAsync($"UPDATE com_orden_linea SET requisicion_linea_id = {B(enAtencion.Linea)}, cantidad = 4 WHERE orden_id = {B(o1)}");
         await d.E.EjecutarAsync($"UPDATE com_orden_linea SET requisicion_linea_id = {B(registrada.Linea)}, cantidad = 4 WHERE orden_id = {B(o2)}");
         var o3 = await OrdenAsync(d, S1, d.P1, "cerrada", 4m, null);
         await d.E.EjecutarAsync($"UPDATE com_orden_linea SET requisicion_linea_id = {B(atendida.Linea)}, cantidad = 4 WHERE orden_id = {B(o3)}");
-        _ = citante;
-        _ = cancelada;
 
         var ahora = new DateTimeOffset(2026, 3, 20, 12, 0, 0, TimeSpan.Zero);
         var filas = await En(d.E, c => c.OrdenesAbiertasAsync(Alcance(true, S1), ahora, CancellationToken.None));
         var requisiciones = filas.Where(f => f.Tipo == "requisicion").ToList();
         Assert.Equal("registrada", requisiciones.Single(f => f.Id == registrada.Id).Estado);
         Assert.Equal("enAtencion", requisiciones.Single(f => f.Id == enAtencion.Id).Estado);
-        Assert.DoesNotContain(requisiciones, f => f.Id == atendida.Id);
+        Assert.DoesNotContain(requisiciones, f => f.Id == atendida.Id || f.Id == cancelada.Id || f.Id == rechazada.Id);
         Assert.Equal(2, requisiciones.Count);
         var ordenes = filas.Where(f => f.Tipo == "orden").Select(f => f.Id).ToHashSet();
         Assert.Contains(borrador, ordenes);
@@ -222,5 +224,35 @@ public sealed class ConsultasParaReportesPruebas(MySqlDesechable mysql) : Prueba
         Assert.DoesNotContain(d.OrdenCerrada, ordenes);
         Assert.DoesNotContain(d.OrdenAjena, ordenes);
         Assert.All(filas, f => Assert.Equal(38, f.AntiguedadEnDias));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task CP_REP_55_el_resultado_sale_en_orden_total_por_sucursal_proveedor_concepto_y_almacen()
+    {
+        var d = await SembrarAsync();
+        using var marco = d.E;
+        var m = _marco!;
+        var segundo = Guid.Parse(await d.E.ProductoAsync(m.Admin, await d.E.UnidadAsync(m.Admin, "PZB"), "COM-2"));
+        // Cada proveedor recibe cada concepto en cada sucursal: 2 x 2 x 2 = 8 filas (las 2 del escenario base ya existen y se suman a su misma clave).
+        foreach (var sucursal in new[] { S2, S1 })
+        {
+            foreach (var proveedor in new[] { d.P2, d.P1 })
+            {
+                foreach (var concepto in new[] { segundo, d.Producto })
+                {
+                    var compra = await CompraAsync(d.E, sucursal, proveedor, null, concepto, 3m);
+                    _ = await RecepcionAsync(d, sucursal, compra, 3m, 2m, Dentro);
+                }
+            }
+        }
+
+        var filas = await En(d.E, c => c.ComprasPorProveedorAsync(Alcance(true, S2, S1), new FiltroDeComprasParaReporte(), Periodo(), CancellationToken.None));
+        Assert.Equal(8, filas.Count);
+        Assert.All(filas.Take(4), f => Assert.Equal(S1, f.SucursalId));
+        Assert.All(filas.Skip(4), f => Assert.Equal(S2, f.SucursalId));
+        var esperado = filas.OrderBy(f => f.SucursalId.ToString(), StringComparer.Ordinal).ThenBy(f => f.ProveedorId.ToString(), StringComparer.Ordinal).ThenBy(f => f.ConceptoId.ToString(), StringComparer.Ordinal).ToList();
+        Assert.Equal(esperado.Select(f => (f.SucursalId, f.ProveedorId, f.ConceptoId)), filas.Select(f => (f.SucursalId, f.ProveedorId, f.ConceptoId)));
+        var otra = await En(d.E, c => c.ComprasPorProveedorAsync(Alcance(true, S1, S2), new FiltroDeComprasParaReporte(), Periodo(), CancellationToken.None));
+        Assert.Equal(filas.Select(f => (f.SucursalId, f.ProveedorId, f.ConceptoId)), otra.Select(f => (f.SucursalId, f.ProveedorId, f.ConceptoId)));
     }
 }

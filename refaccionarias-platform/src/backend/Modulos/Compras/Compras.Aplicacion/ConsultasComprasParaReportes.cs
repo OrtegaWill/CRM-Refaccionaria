@@ -98,6 +98,8 @@ public sealed class ConsultasComprasParaReportes(ComandosSql sql) : IConsultasCo
                 c.Item1, c.Item2, c.Item3, c.Item4, r.Cantidad, d.Cantidad, conCosto ? r.Importe : null, conCosto ? d.Importe : null, conCosto ? r.Importe - d.Importe : null));
         }
 
+        // Orden total y determinista (REP pagina sobre él): sucursal, proveedor, concepto y almacén, comparados por su texto (el orden de los bytes del identificador).
+        resultado.Sort((a, b) => string.CompareOrdinal(Clave(a), Clave(b)));
         return resultado;
     }
 
@@ -175,6 +177,8 @@ public sealed class ConsultasComprasParaReportes(ComandosSql sql) : IConsultasCo
             cancelacion, [.. po]);
         return [.. requisiciones.Concat(ordenes).Select(f => f with { AntiguedadEnDias = Math.Max(0, (int)Math.Floor((ahora - f.Creado).TotalDays)) })];
     }
+
+    private static string Clave(FilaDeCompraPorProveedor f) => $"{f.SucursalId}|{f.ProveedorId}|{f.ConceptoId}|{f.AlmacenId}";
 
     private static DateTimeOffset Fecha(DateTime utc) => new(DateTime.SpecifyKind(utc, DateTimeKind.Utc), TimeSpan.Zero);
 }
