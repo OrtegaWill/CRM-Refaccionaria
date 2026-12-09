@@ -2,7 +2,7 @@
 # Regeneración de la instalación DEMO en un solo comando (SPEC-DEMO-001 §7.3). Usa el CLI congelado del generador (§6.1).
 # Uso: regenerar-demo.sh --semilla N --fin AAAA-MM-DD --version X --salida <carpeta fuera del repositorio> [--dias 75] [--volumen propuesta|archivo.json] [--rids "linux-x64 win-x64"] [--web <carpeta ya compilada>]
 # Pasos: compila Release; levanta un MySQL 8.4 de trabajo (proyecto de Compose propio, que borra al terminar; DEC-103); crea demo_gen_<fecha>;
-# generar; validar (falla con violaciones); volcar; arma el paquete normal con comun/empaquetar.sh y le agrega demo/. La contraseña del MySQL de trabajo
+# generar (carga también los catálogos del SAT dentro de la base, IT-471; el ZIP sigue viajando en el paquete para el instalador normal); validar (falla con violaciones, también si faltan catálogos); volcar; arma el paquete normal con comun/empaquetar.sh y le agrega demo/. La contraseña del MySQL de trabajo
 # vive solo en el entorno de este proceso. Resultado: <salida>/instalacion-demo-<versión>-<rid>.{tar.gz|zip}.
 set -euo pipefail
 semilla=""; fin=""; version=""; salida=""; dias=75; volumen=propuesta; rids="linux-x64 win-x64"; web=""
@@ -66,6 +66,13 @@ echo "== generar"; "${gen[@]}" generar --base "$base" --semilla "$semilla" --dia
 echo "== validar";  "${gen[@]}" validar --base "$base" --salida "$obra" || { echo "La validación tiene violaciones (código $?); no se arma el paquete. Vea $obra/validacion.md" >&2; exit 5; }
 echo "== volcar";   "${gen[@]}" volcar --base "$base" --salida "$obra"
 [ -s "$obra/demo.sql.gz" ] && [ -s "$obra/manifiesto-demo.json" ] || { echo "El generador no dejó demo.sql.gz y manifiesto-demo.json en $obra" >&2; exit 1; }
+
+# IT-471 (orden de Ortega, 2026-12-09): el volcado lleva los catálogos del SAT dentro de la base; el manifiesto lo declara (17 catálogos, filas > 0).
+python3 - "$obra/manifiesto-demo.json" <<'PY' || { echo "El manifiesto no declara los 17 catálogos del SAT dentro de la base (IT-471)." >&2; exit 1; }
+import json, sys
+c = json.load(open(sys.argv[1], encoding="utf-8")).get("catalogosSat")
+sys.exit(0 if c and len(c["catalogos"]) == 17 and all(v > 0 for v in c["catalogos"].values()) and sum(c["catalogos"].values()) == c["filas"] else 1)
+PY
 
 for rid in $rids; do
   echo "== Paquete normal ($rid)"
