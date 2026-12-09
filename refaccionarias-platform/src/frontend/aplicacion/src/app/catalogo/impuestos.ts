@@ -15,12 +15,17 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi, Impuesto } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { ImpuestoFormulario } from './impuesto-formulario';
-
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Impuestos del catálogo (IT-029, C6; SPEC-CAT-001 §5.1, FR-CAT-008): clave, nombre y tasa en porcentaje. Se asignan a
@@ -29,7 +34,16 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-impuestos',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-impuestos">
       <header class="encabezado">
@@ -51,8 +65,10 @@ export const TAMANO_DE_PAGINA = 50;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="fila-controles"><ui-interruptor-filas /></div>
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Impuestos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -69,7 +85,7 @@ export const TAMANO_DE_PAGINA = 50;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="impuestos"
             (ir)="irA($event)"
@@ -106,7 +122,7 @@ export class Impuestos {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.consultarConceptos),
   );
@@ -139,6 +155,11 @@ export class Impuestos {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -148,7 +169,10 @@ export class Impuestos {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarImpuestos({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarImpuestos({
+      pagina: this.pagina(),
+      tamano: this.filas.tamano(),
+    });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {

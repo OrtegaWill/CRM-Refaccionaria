@@ -1252,3 +1252,9 @@ Reglas y criterios que deben conservarse al retomar:
 - PASA: IT-476 (ciclo 2), IT-480 (pantalla; contraste con servidor real en curso), IT-483 (rangos contiguos). DEC-255 (fila 36 px, sin lista virtual) y DEC-256 (decisiones de Ortega sobre pendientes).
 - Prototipo de colores/tabla/logo aprobado por Ortega (rama proto/colores-tabla-logo, publicado fuera del repo con el nombre real; el repo no lo contiene).
 - Lanzado: IT-482 (organización con empresa dueña, core/0022), cierre de IT-480. En cola: IT-485 (switch en ~20 pantallas con tabla directa, tras IT-481), ficha de servidor para exponer el nombre de la empresa a todos los usuarios, PR de IT-470, 473, 474→475, 477, 478, 483.
+
+## 2026-12-09 ~23:00 (coordinador, control horario)
+- Fusionados: PR 314 (IT-469), 315 (IT-481: tema, tabla compacta de 36 px sin visor virtual, scroll de página, logo y favicon; DEC-255), 316 (IT-480), 317 (IT-485: interruptor «Ver 50 filas» en 19 pantallas más; excepciones: etapas de CRM y resultados de partes del catálogo automotriz). Cambio del prototipo aprobado por Ortega aplicado en `main`.
+- Abiertos: 318 (IT-470, CI roja por `compras/rutas.spec.ts:105`, en corrección), 319 (IT-474, listo), 320 (IT-482 organización con dueña, borrador).
+- PASA: IT-482 (ciclo 1, carrera de la dueña cerrada con FOR UPDATE), IT-483 (rangos contiguos, sin PR). Decisiones: DEC-256 (pendientes), DEC-257/258 (instalador con modos 1/2/3; demo dentro del paquete; marca de instalación; «restablecer a limpia»).
+- En programación: IT-489 (marca de instalación, core/0023; reserva ampliada a ModeloContraEsquemaPruebas). Fichas listas: IT-486 a IT-490. Pendiente de lanzar: IT-490, IT-486, IT-487, IT-471 (PR) e IT-488.

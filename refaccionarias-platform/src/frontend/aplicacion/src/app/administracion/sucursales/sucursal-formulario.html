@@ -34,6 +34,26 @@
       [error]="errorNombre()"
       [deshabilitado]="deBaja()"
     />
+    @if (zonas) {
+      <ui-selector
+        etiqueta="Zona horaria"
+        [opciones]="opcionesZona()"
+        [(valor)]="zona"
+        [buscable]="true"
+        [error]="errorZona()"
+        [deshabilitado]="deBaja()"
+      />
+    } @else {
+      <ui-campo
+        etiqueta="Zona horaria (vacío: hereda de la empresa)"
+        [(valor)]="zonaTexto"
+        [error]="errorZona()"
+        [deshabilitado]="deBaja()"
+      />
+    }
+    @if (sucursal()?.zonaEfectiva; as efectiva) {
+      <p class="texto" data-zona-efectiva>Zona que rige hoy: {{ efectiva }}</p>
+    }
     <div class="acciones">
       <button uiBoton type="button" variante="fantasma" (click)="cerrar()">
         {{ deBaja() ? 'Cerrar' : 'Cancelar' }}
@@ -43,9 +63,9 @@
           uiBoton
           type="submit"
           variante="primario"
-          [disabled]="ocupado() || (!nueva && !nombreCambiado())"
+          [disabled]="ocupado() || (!nueva && !hayCambios())"
         >
-          {{ nueva ? 'Crear sucursal' : 'Guardar nombre' }}
+          {{ nueva ? 'Crear sucursal' : 'Guardar cambios' }}
         </button>
       }
     </div>

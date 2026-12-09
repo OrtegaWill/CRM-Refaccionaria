@@ -14,13 +14,19 @@ import { SesionServicio, formatearFechaHora, tienePermiso } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, RegistroDeBitacora } from '@nucleo/control';
 import { Aviso, Boton, Campo, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PERMISO_BITACORA } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { BitacoraDetalle } from './bitacora-detalle';
 import { DIAS_MAXIMOS_DE_BITACORA, aTextoDeFecha, validarRango } from './rango';
 
-export const TAMANO_DE_PAGINA = 50;
 /** Rango con el que abre la pantalla: los últimos 7 días. */
 const DIAS_INICIALES = 7;
 
@@ -32,7 +38,7 @@ const DIAS_INICIALES = 7;
  */
 @Component({
   selector: 'app-bitacora',
-  imports: [Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-bitacora">
       <header class="encabezado">
@@ -69,6 +75,7 @@ const DIAS_INICIALES = 7;
           <button uiBoton type="submit" variante="primario" [disabled]="cargando()">
             Consultar
           </button>
+          <ui-interruptor-filas />
         </form>
         <p class="ayuda">El rango es obligatorio y de {{ dias }} días como máximo.</p>
         @if (errorRango(); as e) {
@@ -82,8 +89,9 @@ const DIAS_INICIALES = 7;
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla">
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Registros de bitácora"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -100,7 +108,7 @@ const DIAS_INICIALES = 7;
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
-          [tamano]="tamano"
+          [tamano]="filas.tamano()"
           [cargando]="cargando()"
           elementos="registros"
           (ir)="irA($event)"
@@ -129,7 +137,7 @@ export class Bitacora {
   private readonly sesion = inject(SesionServicio);
 
   protected readonly dias = DIAS_MAXIMOS_DE_BITACORA;
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISO_BITACORA),
   );
@@ -176,6 +184,11 @@ export class Bitacora {
   } | null = null;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => this.consultarInicial());
     });
@@ -221,7 +234,7 @@ export class Bitacora {
       entidad: f.entidad || undefined,
       accion: f.accion || undefined,
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);

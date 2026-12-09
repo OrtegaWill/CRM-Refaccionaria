@@ -37,7 +37,16 @@ import {
   SuperposicionServicio,
   Tecla,
 } from '@ui';
-import { Busqueda, ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
@@ -47,7 +56,6 @@ import { ConceptoFormulario, DatosDeFormularioDeConcepto } from './concepto-form
 import { ConceptoImagenes, DatosDeImagenesDeConcepto } from './concepto-imagenes';
 import { ConceptoHistorial } from './concepto-historial';
 
-export const TAMANO_DE_PAGINA = 50;
 type FiltroTipo = 'todos' | TipoDeConcepto;
 
 export const ETIQUETA_ESTADO: Readonly<Record<EstadoDeConcepto, string>> = {
@@ -77,7 +85,19 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
  */
 @Component({
   selector: 'app-conceptos',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla, Tecla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+    Tecla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-conceptos">
       <header class="encabezado">
@@ -119,6 +139,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             />
             Incluir inactivos
           </label>
+          <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -126,8 +147,9 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Conceptos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -148,7 +170,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="conceptos"
             (ir)="irA($event)"
@@ -241,7 +263,7 @@ export class Conceptos {
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly busqueda = viewChild(Busqueda);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected textoEstado = (c: Concepto) => ETIQUETA_ESTADO[c.estado];
   protected tonoEstado = (c: Concepto) =>
     c.estado === 'activo' ? 'correcto' : c.estado === 'inactivo' ? 'neutra' : 'advertencia';
@@ -312,6 +334,11 @@ export class Conceptos {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     const atajos = inject(AtajosServicio);
     const destino = inject(DestroyRef);
     destino.onDestroy(
@@ -341,7 +368,7 @@ export class Conceptos {
     this.error.set(null);
     const r = await this.api.listarConceptos({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
       tipo: this.tipo() === 'todos' ? null : (this.tipo() as TipoDeConcepto),
       estado: this.verInactivos() ? 'inactivo' : null,

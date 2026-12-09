@@ -170,14 +170,28 @@ export class AdministracionServicio {
     );
   }
 
-  crearSucursal(codigo: string, nombre: string): Promise<Resultado<Sucursal>> {
-    return this.llamar(this.http.post<Sucursal>(`${this.base}/sucursales`, { codigo, nombre }));
+  /** `zonaHoraria` solo viaja si se eligió una; sin ella la sucursal hereda la de la empresa (IT-476). */
+  crearSucursal(
+    codigo: string,
+    nombre: string,
+    zonaHoraria: string | null = null,
+  ): Promise<Resultado<Sucursal>> {
+    const cuerpo = zonaHoraria ? { codigo, nombre, zonaHoraria } : { codigo, nombre };
+    return this.llamar(this.http.post<Sucursal>(`${this.base}/sucursales`, cuerpo));
   }
 
-  /** El código de una sucursal no se edita: `PUT` solo cambia el nombre. */
-  editarSucursal(id: string, nombre: string, version: number): Promise<Resultado<Sucursal>> {
+  /**
+   * El código de una sucursal no se edita. `zonaHoraria` siempre viaja: `null` quita la propia y la sucursal vuelve a
+   * heredar la de la empresa (IT-476, D2).
+   */
+  editarSucursal(
+    id: string,
+    nombre: string,
+    version: number,
+    zonaHoraria: string | null,
+  ): Promise<Resultado<Sucursal>> {
     return this.llamar(
-      this.http.put<Sucursal>(`${this.base}/sucursales/${id}`, { nombre, version }),
+      this.http.put<Sucursal>(`${this.base}/sucursales/${id}`, { nombre, zonaHoraria, version }),
     );
   }
 

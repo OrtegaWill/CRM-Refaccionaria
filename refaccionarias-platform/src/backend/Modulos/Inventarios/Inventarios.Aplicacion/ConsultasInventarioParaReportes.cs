@@ -203,5 +203,128 @@ public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsulta
             cancelacion, [.. p]);
     }
 
+    /// <summary>Alcance de empresa y sucursales sobre la tabla con alias <paramref name="t"/> (SPEC-REP-002 §5.2: el alcance llega como dato, nunca del cliente).</summary>
+    private static (string Sql, List<(string, object?)> Parametros) Alcance(AlcanceDeReporte alcance, string t)
+    {
+        var parametros = new List<(string, object?)> { ("@e", alcance.EmpresaId) };
+        var nombres = alcance.SucursalIds.Select((_, i) => "@s" + i.ToString(CultureInfo.InvariantCulture)).ToList();
+        parametros.AddRange(alcance.SucursalIds.Select((s, i) => (nombres[i], (object?)s)));
+        return ($"{t}.empresa_id = @e AND {t}.sucursal_id IN ({string.Join(", ", nombres)})", parametros);
+    }
+
+    public async Task<IReadOnlyList<FilaDeTraspaso>> TraspasosAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, PeriodoDeReporte? periodo, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(filtro);
+        var (c, p) = Alcance(alcance, "t");
+        c += " AND t.sucursal_destino_id IS NOT NULL AND t.enviado_en IS NOT NULL";
+        if (filtro.Estado is { } estado)
+        {
+            c += " AND t.estado = @estado";
+            p.Add(("@estado", estado));
+        }
+
+        if (filtro.SucursalDestinoId is { } destino)
+        {
+            c += " AND t.sucursal_destino_id = @dest";
+            p.Add(("@dest", destino));
+        }
+
+        if (filtro.ConceptoId is { } concepto)
+        {
+            c += " AND EXISTS (SELECT 1 FROM inv_traspaso_linea f WHERE f.traspaso_id = t.id AND f.empresa_id = t.empresa_id AND f.sucursal_id = t.sucursal_id AND f.concepto_id = @conc)";
+            p.Add(("@conc", concepto));
+        }
+
+        if (periodo is not null)
+        {
+            c += " AND t.enviado_en >= @ini AND t.enviado_en < @fin";
+            p.Add(("@ini", Truncar(periodo.Inicio)));
+            p.Add(("@fin", Truncar(periodo.FinExcluido)));
+        }
+
+        return await sql.ListarAsync(
+            "SELECT t.id, t.sucursal_id, t.sucursal_destino_id, t.folio, t.estado, t.enviado_en, t.cerrado_en, SUM(l.cantidad_enviada), SUM(l.cantidad_recibida), SUM(l.cantidad_danada) "
+            + "FROM inv_traspaso t JOIN inv_traspaso_linea l ON l.traspaso_id = t.id AND l.empresa_id = t.empresa_id AND l.sucursal_id = t.sucursal_id "
+            + $"WHERE {c} GROUP BY t.id, t.sucursal_id, t.sucursal_destino_id, t.folio, t.estado, t.enviado_en, t.cerrado_en ORDER BY t.enviado_en, t.folio, t.id",
+            l =>
+            {
+                var enviadoEn = ComandosSql.FechaONula(l, 5);
+                var cerradoEn = ComandosSql.FechaONula(l, 6);
+                var enviado = l.GetDecimal(7);
+                var recibido = l.GetDecimal(8);
+                int? dias = enviadoEn is { } e && cerradoEn is null && l.GetString(4) != "cerrado" ? Math.Max(0, (int)Math.Floor((ahora - e).TotalDays)) : null;
+                return new FilaDeTraspaso(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), enviadoEn, cerradoEn, enviado, recibido, l.GetDecimal(9), enviado - recibido, dias);
+            },
+            cancelacion, [.. p]);
+    }
+
+    public async Task<IReadOnlyList<FilaEnTransito>> EnTransitoAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(filtro);
+        var (ce, p) = Alcance(alcance, "e");
+        var (cs, _) = Alcance(alcance, "s");
+        var extra = string.Empty;
+        if (filtro.SucursalDestinoId is { } destino)
+        {
+            extra += " AND {t}.sucursal_id = @dest";
+            p.Add(("@dest", destino));
+        }
+
+        if (filtro.ConceptoId is { } concepto)
+        {
+            extra += " AND l.concepto_id = @conc";
+            p.Add(("@conc", concepto));
+        }
+
+        // Lo que viene en camino de otra sucursal es derivado de las líneas abiertas de la copia del destino (D-T06); lo de entre almacenes de la misma sucursal, de inv_saldo.en_transito. Los dos son disjuntos.
+        var entrantes = await sql.ListarAsync(
+            "SELECT e.sucursal_id, l.concepto_id, SUM(l.cantidad_enviada - l.cantidad_recibida - l.cantidad_danada) FROM inv_traspaso_entrante e "
+            + "JOIN inv_traspaso_entrante_linea l ON l.traspaso_entrante_id = e.id AND l.empresa_id = e.empresa_id AND l.sucursal_id = e.sucursal_id "
+            + $"WHERE {ce} AND e.estado <> 'cerrado'{extra.Replace("{t}", "e", StringComparison.Ordinal)} GROUP BY e.sucursal_id, l.concepto_id",
+            l => new FilaEnTransito(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2)), cancelacion, [.. p]);
+        var locales = await sql.ListarAsync(
+            "SELECT s.sucursal_id, s.concepto_id, SUM(s.en_transito) FROM inv_saldo s "
+            + $"WHERE {cs} AND s.en_transito <> 0{extra.Replace("{t}", "s", StringComparison.Ordinal).Replace("l.concepto_id", "s.concepto_id", StringComparison.Ordinal)} GROUP BY s.sucursal_id, s.concepto_id",
+            l => new FilaEnTransito(l.GetGuid(0), l.GetGuid(1), l.GetDecimal(2)), cancelacion, [.. p]);
+        return [.. entrantes.Concat(locales).GroupBy(f => (f.SucursalDestinoId, f.ConceptoId))
+            .Select(g => new FilaEnTransito(g.Key.SucursalDestinoId, g.Key.ConceptoId, g.Sum(f => f.EnTransito))).Where(f => f.EnTransito > 0)
+            .OrderBy(f => f.SucursalDestinoId).ThenBy(f => f.ConceptoId)];
+    }
+
+    public async Task<IReadOnlyList<FilaDeDiferenciaDeTraspaso>> DiferenciasDeTraspasoAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, PeriodoDeReporte periodo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentNullException.ThrowIfNull(periodo);
+        var (c, p) = Alcance(alcance, "t");
+        c += " AND t.sucursal_destino_id IS NOT NULL AND t.estado = 'cerrado' AND t.cerrado_en >= @ini AND t.cerrado_en < @fin AND l.cantidad_enviada - l.cantidad_recibida > 0";
+        p.Add(("@ini", Truncar(periodo.Inicio)));
+        p.Add(("@fin", Truncar(periodo.FinExcluido)));
+        if (filtro.SucursalDestinoId is { } destino)
+        {
+            c += " AND t.sucursal_destino_id = @dest";
+            p.Add(("@dest", destino));
+        }
+
+        if (filtro.ConceptoId is { } concepto)
+        {
+            c += " AND l.concepto_id = @conc";
+            p.Add(("@conc", concepto));
+        }
+
+        var costo = alcance.ConCosto ? "l.costo_envio" : "NULL";
+        return await sql.ListarAsync(
+            $"SELECT t.id, t.folio, t.sucursal_id, t.sucursal_destino_id, l.concepto_id, l.cantidad_enviada, l.cantidad_recibida, l.cantidad_danada, {costo}, a.id, a.folio, a.estado, t.cerrado_en "
+            + "FROM inv_traspaso t JOIN inv_traspaso_linea l ON l.traspaso_id = t.id AND l.empresa_id = t.empresa_id AND l.sucursal_id = t.sucursal_id "
+            + "LEFT JOIN inv_ajuste a ON a.id = t.ajuste_id AND a.empresa_id = t.empresa_id AND a.sucursal_id = t.sucursal_id "
+            + $"WHERE {c} ORDER BY t.cerrado_en, t.folio, l.concepto_id, l.id",
+            l => new FilaDeDiferenciaDeTraspaso(
+                l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetGuid(3), l.GetGuid(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), l.GetDecimal(5) - l.GetDecimal(6) - l.GetDecimal(7), DecimalONulo(l, 8),
+                ComandosSql.GuidONulo(l, 9), l.IsDBNull(10) ? null : l.GetString(10), l.IsDBNull(11) ? null : l.GetString(11), ComandosSql.Fecha(l, 12)),
+            cancelacion, [.. p]);
+    }
+
     private static DateTimeOffset Truncar(DateTimeOffset f) => new(f.UtcTicks - (f.UtcTicks % TimeSpan.TicksPerMillisecond), TimeSpan.Zero);
 }

@@ -66,6 +66,11 @@ export class Sucursales {
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo' },
     { clave: 'nombre', encabezado: 'Nombre', peso: 3 },
     { clave: 'estado', encabezado: 'Estado', valor: (s) => ETIQUETA_ESTADO_SUCURSAL[s.estado] },
+    {
+      clave: 'zona',
+      encabezado: 'Zona horaria',
+      valor: (s) => (s.zonaEfectiva ? `${s.zonaEfectiva}${s.zonaHoraria ? '' : ' (hereda)'}` : ''),
+    },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAbrir() },
   ]);
   protected readonly claveFila = (s: Sucursal) => s.id;
