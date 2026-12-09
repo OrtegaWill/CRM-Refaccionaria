@@ -116,6 +116,17 @@ Tras actualizar una instalación anterior (sin marca), ejecutar `comando.sh carg
 
 `demo/instalar-demo.sh|ps1` es el modo 3 y conserva su interfaz. Pruebas: `pruebas/probar-modos-linux.sh` y `pruebas/probar-modos-windows.ps1`.
 
+## Restablecer una instalación demo a limpia (IT-487, DEC-257)
+`restablecer-limpia.sh` (Windows `restablecer-limpia.ps1`, desde la carpeta del paquete, como administrador; `--carpeta` indica la instalación) convierte una
+instalación **demo** en productiva **sin convertir datos: los borra**. Barreras: (1) solo si la marca de la instalación es `tipo=demo` (productiva, sin marca o
+ilegible: código 3); (2) hay que escribir exactamente `RESTABLECER` (se pide con terminal; sin terminal, `--palabra RESTABLECER`; otra cosa: código 3);
+(3) antes de borrar se hace un respaldo cifrado en `<carpeta>/respaldos-previos/` (la historia de la demo) y se **verifica**; si falla, no se borra nada (código 1).
+Luego recrea la base configurada (nunca otra) con migraciones y catálogos del SAT, la marca productiva y arranca el servicio. Queda **sin organización**: con
+`--organizacion --razon-social --identificador-fiscal --sucursal-codigo --sucursal-nombre --zona-horaria --precios-con-impuesto --admin-nombre-acceso --admin-nombre`
+corre la primera configuración; sin ellos imprime el comando. Si el SAT falla: código 4, marca `pendientes` y aviso con el comando para repetir. Si algo falla
+después de borrar, queda `restablecer-en-curso` y el mensaje lo dice: repetir el comando (con la palabra) continúa con el mismo respaldo. Si la instalación no
+tenía clave de recuperación, se muestra una sola vez la del respaldo: guárdela fuera del servidor. El respaldo previo nunca se borra solo.
+
 ## Confianza en las PCs (HTTPS)
 
 Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su par de claves (contexto seguro), si confía en la autoridad local. Copie **solo** `autoridad-local.crt` (en `<carpeta>/pki/`) a la PC —nunca el contenido de `secretos/`— y corra, como administrador, el guion de su sistema; compare la huella con la que mostró el instalador:
