@@ -15,7 +15,15 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, ElementoDeCatalogo, NombreDeCatalogo } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PERMISO_CATALOGOS } from '../compartido/permisos';
 import { ReferenciasServicio } from '../compartido/referencias.servicio';
 import { PiePaginacion } from '../compartido/pie-paginacion';
@@ -26,7 +34,6 @@ import {
   TIPOS_DE_FORMA_DE_PAGO,
 } from './catalogo-elemento';
 
-export const TAMANO_DE_PAGINA = 50;
 type FiltroActivo = 'todos' | 'activos' | 'inactivos';
 
 /**
@@ -36,7 +43,16 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
  */
 @Component({
   selector: 'app-catalogos',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Segmentado, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-catalogos">
       <header class="encabezado">
@@ -71,6 +87,7 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
             [valor]="filtro()"
             (valorChange)="cambiarFiltro($event)"
           />
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -80,8 +97,9 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla">
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             [etiqueta]="'Catálogo de ' + etiqueta()"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -98,7 +116,7 @@ type FiltroActivo = 'todos' | 'activos' | 'inactivos';
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
-          [tamano]="tamano"
+          [tamano]="filas.tamano()"
           [cargando]="cargando()"
           elementos="elementos"
           (ir)="irA($event)"
@@ -129,7 +147,7 @@ export class Catalogos {
   /** Nombre de cada tipo de motivo que declaran los módulos: la tabla no muestra la clave interna. */
   private readonly nombresDeTipo = signal<ReadonlyMap<string, string>>(new Map());
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISO_CATALOGOS),
   );
@@ -194,6 +212,11 @@ export class Catalogos {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -206,7 +229,7 @@ export class Catalogos {
     const f = this.filtro();
     const r = await this.api.listarCatalogo(this.nombre(), {
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       activo: f === 'todos' ? null : f === 'activos',
     });
     if (mia !== this.consulta) return;

@@ -4,12 +4,18 @@ import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { TallerServicio, type ErrorDeApi, type OrdenResumen } from '@nucleo/taller';
 import { Aviso, Boton } from '@ui';
-import { Busqueda, ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { estadoLegible, fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
-
-export const TAMANO_DE_ORDENES = 50;
 
 /**
  * Lista mínima de órdenes para llegar a la ficha (SPEC-TAL-001 §6.1, punto 8; el tablero es de OC-27). Busca con `q`
@@ -17,7 +23,7 @@ export const TAMANO_DE_ORDENES = 50;
  */
 @Component({
   selector: 'app-taller-ordenes',
-  imports: [Aviso, Boton, Busqueda, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, Busqueda, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-ordenes">
       <header class="encabezado">
@@ -43,8 +49,10 @@ export const TAMANO_DE_ORDENES = 50;
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="fila-controles"><ui-interruptor-filas /></div>
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Órdenes de servicio"
               [columnas]="columnas"
               [filas]="datos()"
@@ -60,7 +68,7 @@ export const TAMANO_DE_ORDENES = 50;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="órdenes"
             (ir)="irA($event)"
@@ -77,7 +85,7 @@ export class Ordenes {
   private readonly router = inject(Router);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_ORDENES;
+  protected readonly filas = inject(FilasServicio);
   protected readonly q = signal('');
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
@@ -115,6 +123,10 @@ export class Ordenes {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      this.pagina.set(1);
+      void this.cargar();
+    });
     void this.cargar();
   }
 
@@ -125,7 +137,7 @@ export class Ordenes {
     const q = this.q().trim();
     const r = await this.api.listarOrdenes({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_ORDENES,
+      tamano: this.filas.tamano(),
       ...(q ? { q } : {}),
     });
     if (mia !== this.consulta) return;

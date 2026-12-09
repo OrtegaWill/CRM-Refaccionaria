@@ -111,6 +111,9 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
     'El rol tiene permisos que exigen alcance de toda la empresa. Asígnalo con alcance de empresa.',
   'core.empresa.zona_con_operacion':
     'La zona horaria no se cambia cuando la empresa ya tiene operación fechada.',
+  'core.sucursal.zona_con_operacion':
+    'La zona horaria de esta sucursal no se cambia cuando la empresa ya tiene operación fechada.',
+  'core.sucursal.zona_invalida': 'La zona horaria no es un identificador IANA válido.',
   'core.serie.retroceso_no_permitido':
     'El siguiente folio no puede ser menor que el actual: los folios no se reutilizan.',
   'core.modulo.dependencia_faltante':

@@ -15,7 +15,15 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi } from '@nucleo/terceros';
 import { TercerosServicio } from '@nucleo/terceros';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import {
@@ -24,8 +32,6 @@ import {
   FormularioDeClasificacionTer,
   VistaTer,
 } from './clasificacion-ter-formulario';
-
-export const TAMANO_DE_PAGINA = 50;
 
 const SINGULAR: Readonly<Record<VistaTer, string>> = {
   clasificaciones: 'clasificación',
@@ -44,7 +50,17 @@ const PLURAL: Readonly<Record<VistaTer, string>> = {
  */
 @Component({
   selector: 'app-clasificaciones-ter',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-clasificaciones-ter">
       <header class="encabezado">
@@ -67,6 +83,7 @@ const PLURAL: Readonly<Record<VistaTer, string>> = {
             [valor]="vista()"
             (valorChange)="cambiar($event)"
           />
+          <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -74,8 +91,9 @@ const PLURAL: Readonly<Record<VistaTer, string>> = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               [etiqueta]="'Lista de ' + plural()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -92,7 +110,7 @@ const PLURAL: Readonly<Record<VistaTer, string>> = {
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             [elementos]="plural()"
             (ir)="irA($event)"
@@ -129,7 +147,7 @@ export class ClasificacionesTer {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly opciones = [
     { valor: 'clasificaciones' as VistaTer, etiqueta: 'Clasificaciones de clientes' },
     { valor: 'tipos' as VistaTer, etiqueta: 'Tipos de unidad' },
@@ -188,6 +206,11 @@ export class ClasificacionesTer {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -204,7 +227,7 @@ export class ClasificacionesTer {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const p = { pagina: this.pagina(), tamano: TAMANO_DE_PAGINA };
+    const p = { pagina: this.pagina(), tamano: this.filas.tamano() };
     const r =
       this.vista() === 'tipos'
         ? await this.api.listarTiposDeUnidad(p)
