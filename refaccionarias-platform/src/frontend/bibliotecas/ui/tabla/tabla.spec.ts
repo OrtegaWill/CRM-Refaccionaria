@@ -236,12 +236,12 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(css).toMatch(
         /\[_nghost[^{}]*\]\s*\{[^}]*border-radius:\s*var\(--radius-lg\)[^}]*overflow:\s*hidden/,
       );
-      expect(css).toMatch(/\.envoltura-encabezado\s*\{[^}]*background:\s*var\(--surface-2\)/);
+      expect(css).toMatch(/\.envoltura-encabezado[^{}]*\{[^}]*background:\s*var\(--surface-2\)/);
       expect(css).toMatch(
-        /\.envoltura-encabezado\s*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
+        /\.envoltura-encabezado[^{}]*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
       );
       expect(css).toMatch(
-        /\.encabezado\s*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
+        /\.encabezado[^{}]*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
       );
       expect(css).not.toMatch(/nth-child\(even\)|nth-child\(2n\)/); // sin cebra
       const envoltura = el().querySelector('.envoltura-encabezado') as HTMLElement;
