@@ -1235,3 +1235,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Cola de PR (de uno en uno, tope 2 en CI, rama actualizada con main): IT-462 → IT-465; IT-468 → IT-472 → IT-473; IT-470; IT-467 → IT-469; IT-471 (demo en pausa por orden de Ortega).
 - Lanzado: IT-474 (INV publica consultas de traspasos para REP, programador-1). Siguiente encadenada: REP reportes de traspasos §5.2.
 - Orden de Ortega: no regenerar paquete demo ni avanzar nada del demo por ahora. Política del control horario en `docs/politica-control-horario.md` y viñeta en CLAUDE.md.
+
+## 2026-12-09 ~14:00 (coordinador, control horario)
+- Fusionados: PR 306 (IT-463), PR 307 (IT-464, core/0020 y exportador). Abiertos: 308 (IT-462, listo, Windows), 309 (IT-467, borrador), 310 (IT-468, borrador).
+- PASA: IT-474, IT-475 (REP traspasos), IT-477 (devoluciones, front). Discrepancia: el servidor de devoluciones nunca manda costo y la spec lo permite con `cat.costo.consultar` (sin fuga; decidir).
+- En programación: IT-476 (zona horaria por sucursal, tras IT-464 ya fusionada: actualizar rama con main), IT-478 (pantallas de traspasos, programador-2).
+- Demo: cancelado por orden de Ortega; IT-471 sin PR.
