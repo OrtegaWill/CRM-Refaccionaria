@@ -228,6 +228,31 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
 
         await ComprobarAjenosAsync(raiz, "series", "core_serie_folio", "sucursal_id", c.SucursalId, motivos, ct);
         await ComprobarAjenosAsync(raiz, "usuarios", "core_usuario", "organizacion_id", c.OrganizacionId, motivos, ct);
+        // B1-bis: un usuario ya existente solo se acepta si ya tiene una asignación en la empresa de la sucursal (el exportador solo manda esos); uno nuevo sí.
+        foreach (var u in Json.Lista(raiz, "usuarios"))
+        {
+            var id = Json.G(u, "id");
+            var deOtraEmpresa = await sql.ContarAsync(
+                "SELECT COUNT(*) FROM core_usuario u WHERE u.id = @id AND NOT EXISTS (SELECT 1 FROM core_asignacion_rol a JOIN core_rol r ON r.id = a.rol_id WHERE a.usuario_id = u.id AND r.empresa_id = @e)",
+                ct, ("@id", id), ("@e", c.EmpresaId));
+            if (deOtraEmpresa > 0)
+            {
+                motivos.Add("core.linea_base.otra_empresa: usuario " + id);
+            }
+        }
+
+        // m5: de las sucursales solo se modifica la propia; las hermanas se aceptan si no existen o si no cambian.
+        foreach (var s in Json.Lista(raiz, "sucursales").Where(s => Json.G(s, "id") != c.SucursalId))
+        {
+            var cambia = await sql.ContarAsync(
+                "SELECT COUNT(*) FROM core_sucursal WHERE id = @id AND NOT (codigo <=> @c AND nombre <=> @n AND estado <=> @e)",
+                ct, ("@id", Json.G(s, "id")), ("@c", Json.S(s, "codigo")), ("@n", Json.S(s, "nombre")), ("@e", Json.S(s, "estado")));
+            if (cambia > 0)
+            {
+                motivos.Add("core.linea_base.otra_sucursal: " + Json.G(s, "id"));
+            }
+        }
+
         foreach (var a in Json.Lista(raiz, "asignaciones"))
         {
             var ajena = await sql.ContarAsync(

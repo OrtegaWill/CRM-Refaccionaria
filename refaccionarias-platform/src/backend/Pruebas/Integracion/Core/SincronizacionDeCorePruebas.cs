@@ -298,6 +298,10 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
             ["serie de otra sucursal"] = b => Alterar(b, o => { if (o["series"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["sucursalId"] = S1B; } }),
             ["serie de otra empresa"] = b => Alterar(b, o => { if (o["series"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["empresaId"] = E3; } }),
             ["usuario de otra organización"] = b => Alterar(b, o => { if (o["usuarios"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["organizacionId"] = O2; } }),
+            // B1-bis: U3 es de la misma organización pero solo tiene asignación en E3; una sucursal de E1 no puede cambiarlo.
+            ["usuario de otra empresa de la misma organización"] = b => Alterar(b, o => { if (o["usuarios"] is System.Text.Json.Nodes.JsonArray a) { a.Add(System.Text.Json.Nodes.JsonNode.Parse($"{{\"id\":\"{U3}\",\"organizacionId\":\"{O1}\",\"nombreAcceso\":\"usuario-tres\",\"nombre\":\"Secuestrado\",\"estado\":\"bloqueado\"}}")); } }),
+            // m5: la sucursal hermana S1B no se modifica desde S1.
+            ["sucursal hermana"] = b => Alterar(b, o => { if (o["sucursales"] is System.Text.Json.Nodes.JsonArray a) { foreach (var f in a.Where(f => f!["id"]!.GetValue<string>() == S1B)) { f!["nombre"] = "Hermana Secuestrada"; } } }),
             ["moneda de otra empresa"] = b => Alterar(b, o => { if (o["monedas"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["empresaId"] = E3; } }),
         };
         var rechazados = 0;
