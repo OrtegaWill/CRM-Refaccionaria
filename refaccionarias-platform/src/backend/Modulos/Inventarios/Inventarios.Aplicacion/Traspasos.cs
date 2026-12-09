@@ -658,6 +658,14 @@ public sealed class AdministrarTraspasos(
             operacion,
             async ct =>
             {
+                // La ruta solo pide sesión: entre almacenes se cierra con recibir, hacia otra sucursal con autorizar (SPEC-INV-003 §5.1). Sin ninguno de los dos, 403 antes de mirar nada.
+                var puedeRecibir = await permisos.TieneAsync(PermisosDeInventarios.TraspasoRecibir, ct);
+                var puedeAutorizar = await permisos.TieneAsync(PermisosDeInventarios.TraspasoAutorizar, ct);
+                if (!puedeRecibir && !puedeAutorizar)
+                {
+                    return Resultado.Fallo<TraspasoDto>(ErroresInventarios.PermisoDenegado());
+                }
+
                 var errores = new List<DetalleError>();
                 var motivo = Validacion.TextoOpcional("motivo", datos.Motivo, 200, errores);
                 if (datos.Version is null)
@@ -675,6 +683,16 @@ public sealed class AdministrarTraspasos(
                 if (t is null)
                 {
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.NoExiste());
+                }
+
+                if (t.SucursalDestino is { } sucursalDestino)
+                {
+                    return puedeAutorizar ? await CerrarEnRedAsync(sesion, actor, t, sucursalDestino, datos.Version.GetValueOrDefault(), motivo, ct) : Resultado.Fallo<TraspasoDto>(ErroresInventarios.PermisoDenegado());
+                }
+
+                if (!puedeRecibir)
+                {
+                    return Resultado.Fallo<TraspasoDto>(ErroresInventarios.PermisoDenegado());
                 }
 
                 if (t.Version != datos.Version)
@@ -747,5 +765,88 @@ public sealed class AdministrarTraspasos(
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// Cierre del origen de un traspaso a otra sucursal (SPEC-INV-003 §6.6, IT-461). La diferencia por línea es lo enviado menos lo recibido (incluye lo dañado). Con diferencia exige motivo y deja un ajuste
+    /// <c>solicitado</c> que documenta una pérdida que ya salió del inventario: no se aplica solo, no genera movimientos (DEC-122 punto 3) y lo autoriza quien tenga el permiso y el límite (BR-CORE-004). No
+    /// toca saldos ni movimientos (BR-INV-001) ni el tránsito, que el destino deriva de su copia. Publica <c>inv.traspaso.cerrado</c> con la carga congelada y, si hubo diferencia, <c>inv.ajuste.solicitado</c>.
+    /// </summary>
+    private async Task<Resultado<TraspasoDto>> CerrarEnRedAsync(SesionActual sesion, Actor actor, Fila t, Guid sucursalDestino, int version, string? motivo, CancellationToken ct)
+    {
+        if (t.Version != version)
+        {
+            return Resultado.Fallo<TraspasoDto>(ErroresInventarios.VersionObsoleta());
+        }
+
+        // El enviado sin nada recibido también se cierra: es la diferencia total (§6 paso 7 y §8, no hay cancelar tras enviar).
+        if (t.Estado is not ("enviado" or "recibido_parcial" or "recibido"))
+        {
+            return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoTransicion());
+        }
+
+        var lineas = (await sql.ListarAsync(
+            SeleccionDeLinea + "WHERE traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s AND cantidad_enviada > 0 ORDER BY creado_en, id FOR UPDATE", MapaDeLinea, ct,
+            ("@t", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).ToList();
+        var conDiferencia = lineas.Where(l => l.Enviada - l.Recibida > 0).ToList();
+        if (conDiferencia.Count > 0 && motivo is null)
+        {
+            return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoMotivoRequerido());
+        }
+
+        Guid? ajusteId = null;
+        if (conDiferencia.Count > 0)
+        {
+            var creado = await CrearAjusteDeCierreAsync(sesion, actor, t, conDiferencia, motivo, ct);
+            if (!creado.EsCorrecto)
+            {
+                return Resultado.Fallo<TraspasoDto>(creado.Error!);
+            }
+
+            ajusteId = creado.Valor;
+            await registro.BitacoraAsync(
+                "inv_ajuste", ajusteId.Value, "solicitar", null,
+                new Dictionary<string, object?> { ["clase"] = "merma", ["almacenId"] = t.Origen, ["traspasoId"] = t.Id, ["lineas"] = conDiferencia.Count }, ct);
+            await registro.EventoAsync(actor, EventosDeInventarios.AjusteSolicitado, await FotoDeDocumento.AjusteAsync(sql, actor, ajusteId.Value, ct), ct);
+        }
+
+        _ = await CambiarAsync(actor, t.Id, "estado = 'cerrado', cerrado_por = @u, cerrado_en = @ahora, ajuste_id = @aj", ct, ("@aj", ajusteId));
+        await registro.BitacoraAsync(
+            "inv_traspaso", t.Id, "cerrar", new Dictionary<string, object?> { ["estado"] = t.Estado },
+            new Dictionary<string, object?> { ["estado"] = "cerrado", ["ajusteId"] = ajusteId, ["motivo"] = motivo }, ct);
+        var cerradoEn = (await sql.ListarAsync(
+            "SELECT cerrado_en FROM inv_traspaso WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => ComandosSql.Fecha(l, 0), ct, ("@id", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).Single();
+        await registro.EventoAsync(
+            actor, EventosDeInventarios.TraspasoCerrado,
+            new CargaTraspasoCerradoRed(
+                t.Id, sucursalDestino, t.SolicitudId, "cerrado", ajusteId, cerradoEn,
+                [.. lineas.Select(l => new LineaDeTraspasoCerrado(l.Id, l.ConceptoId, Utiles.Cuatro(l.Enviada), Utiles.Cuatro(l.Recibida), Utiles.Cuatro(l.Danada), Utiles.Cuatro(l.Enviada - l.Recibida)))]),
+            ct);
+        return await ObtenerInternoAsync(sesion, t.Id, ct);
+    }
+
+    /// <summary>El ajuste por autorizar que documenta la diferencia (faltante y dañado) como merma del almacén de origen del traspaso (DEC-127 punto 2).</summary>
+    private async Task<Resultado<Guid>> CrearAjusteDeCierreAsync(SesionActual sesion, Actor actor, Fila t, List<LineaFila> conDiferencia, string? motivo, CancellationToken ct)
+    {
+        var folio = await folios.SiguienteAsync(sesion.SucursalId, "inv.ajuste", ct);
+        if (!folio.EsCorrecto)
+        {
+            return Resultado.Fallo<Guid>(folio.Error!);
+        }
+
+        var ajusteId = identificadores.Nuevo();
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO inv_ajuste (id, empresa_id, sucursal_id, folio, clase, almacen_id, observaciones, estado, traspaso_id, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
+            + "VALUES (@id, @e, @s, @folio, 'merma', @a, @obs, 'solicitado', @t, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
+            ct, Utiles.Origen(actor, ahora).Con(("@id", ajusteId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@a", t.Origen), ("@obs", "Traspaso " + t.Folio + ": " + motivo), ("@t", t.Id)));
+        foreach (var l in conDiferencia)
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO inv_ajuste_linea (id, empresa_id, sucursal_id, ajuste_id, concepto_id, sentido, cantidad, creado_en) VALUES (@i, @e, @s, @aj, @c, -1, @q, @ahora)", ct,
+                ("@i", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@aj", ajusteId), ("@c", l.ConceptoId), ("@q", l.Enviada - l.Recibida), ("@ahora", ahora));
+        }
+
+        return Resultado.Correcto(ajusteId);
     }
 }
