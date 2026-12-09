@@ -2,7 +2,7 @@ import { HttpHeaders, HttpResponse, provideHttpClient } from '@angular/common/ht
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ENTORNO } from '../configuracion/entorno';
-import { claveVisible } from './costos';
+import { claveVisible, claveVisibleEn } from './costos';
 import { periodoDe, periodoEnPalabras } from './periodos';
 import { nombreDeArchivo, ReportesServicio } from './reportes.servicio';
 
@@ -179,6 +179,18 @@ describe('Claves de costo (criterio 2)', () => {
       expect(claveVisible(k, false)).toBe(false);
     expect(claveVisible('precioLista', false)).toBe(true);
     expect(claveVisible('margen', true)).toBe(true);
+  });
+
+  it('IT-472: los importes de compras se ocultan solo en los reportes de compras', () => {
+    for (const r of ['compras-proveedor', 'pendientes-recibir', 'ordenes-abiertas'])
+      for (const k of ['importeRecibido', 'importeDevuelto', 'importe'])
+        expect(claveVisibleEn(r, k, false)).toBe(false);
+    // `importe` es genérico: en otro reporte se ve aunque no haya permiso de costo.
+    expect(claveVisibleEn('ventas-por-dia', 'importe', false)).toBe(true);
+    expect(claveVisibleEn('ventas-por-dia', 'importeRecibido', false)).toBe(true);
+    // Con permiso de costo se ven en todos; el costo común sigue oculto en cualquier reporte sin permiso.
+    expect(claveVisibleEn('compras-proveedor', 'importe', true)).toBe(true);
+    expect(claveVisibleEn('ventas-por-dia', 'costoUnitario', false)).toBe(false);
   });
 
   describe('nombreDeArchivo', () => {
