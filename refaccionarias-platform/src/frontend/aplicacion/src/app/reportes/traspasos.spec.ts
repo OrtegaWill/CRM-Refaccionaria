@@ -1,0 +1,170 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { SesionServicio } from '@nucleo';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import {
+  DEF_DIFERENCIAS,
+  DEF_EN_TRANSITO,
+  DEF_TRASPASOS,
+  DEF_VENTAS,
+  DIFERENCIAS,
+  LISTA,
+  REP,
+  TRASPASOS,
+} from './datos-de-prueba';
+import { rutasReportes } from './rutas';
+
+async function montar(url: string, concedidos: string[], lista: object) {
+  const ctl = configurar(rutasReportes, { banderas: { rep: true } });
+  const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+  await p;
+  ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: permisos(...concedidos) });
+  await Promise.resolve();
+  const h = await RouterTestingHarness.create();
+  const nav = h.navigateByUrl(url);
+  for (let i = 0; i < 400; i++) {
+    await new Promise((r) => setTimeout(r));
+    const q = ctl.match(REP);
+    if (q.length) {
+      q[0].flush(lista);
+      break;
+    }
+  }
+  await nav;
+  await asentar(h.fixture);
+  return { ctl, el: h.fixture.nativeElement as HTMLElement, f: h.fixture };
+}
+
+const TODOS = LISTA(DEF_VENTAS, DEF_TRASPASOS, DEF_EN_TRANSITO, DEF_DIFERENCIAS);
+const INV = ['rep.inventario.consultar'];
+const de = (ctl: HttpTestingController, r: string) => ctl.match((q) => q.url === `${REP}/${r}`);
+const hayColumna = (el: HTMLElement, t: string) =>
+  [...el.querySelectorAll('th')].some((x) => x.textContent?.includes(t));
+
+describe('Reportes de traspasos (IT-478, SPEC-REP-002 §5.2)', () => {
+  afterEach(limpiar);
+
+  it('la lista muestra los tres en el grupo Inventario con rep.inventario.consultar', async () => {
+    const { el } = await montar('/reportes', INV, TODOS);
+    for (const t of [
+      'Traspasos entre sucursales',
+      'Existencias en tránsito',
+      'Diferencias de traspaso',
+    ])
+      expect(el.textContent).toContain(t);
+    expect([...el.querySelectorAll('h3')].map((h) => h.textContent?.trim())).toEqual([
+      'Ventas',
+      'Inventario',
+    ]);
+  });
+
+  it('solo rep.inventario.consultar basta para entrar a la sección', async () => {
+    const { el } = await montar('/reportes', INV, LISTA(DEF_TRASPASOS));
+    expect(el.textContent).toContain('Traspasos entre sucursales');
+  });
+
+  it('traspasos: manda estado tal cual; sucursal destino y producto (sin opciones) no aparecen', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/traspasos?desde=2026-12-01&hasta=2026-12-03&estado=recibido_parcial',
+      INV,
+      TODOS,
+    );
+    const q = de(ctl, 'traspasos');
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.get('estado')).toBe('recibido_parcial');
+    expect(q[0].request.params.has('sucursalDestinoId')).toBe(false);
+    q[0].flush(TRASPASOS);
+    await asentar(f);
+    expect(el.textContent).toContain('TR-0001');
+    expect(el.textContent).toContain('Estado');
+    expect(el.textContent).not.toContain('Sucursal destino *');
+    expect(el.querySelector('[data-filtro="sucursalDestinoId"]')).toBeNull();
+  });
+
+  it('el periodo termina hoy: «hasta» igual a hoy se manda', async () => {
+    const { ctl } = await montar(
+      '/reportes/traspasos?desde=2026-12-03&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    expect(de(ctl, 'traspasos').length).toBe(1);
+  });
+
+  it('una fecha futura en el periodo no se manda y se avisa', async () => {
+    const { ctl, el } = await montar(
+      '/reportes/traspasos?desde=2026-12-01&hasta=2999-01-01',
+      INV,
+      TODOS,
+    );
+    expect(de(ctl, 'traspasos').length).toBe(0);
+    expect(el.querySelector('[data-error-filtros]')?.textContent ?? '').toContain(
+      'no puede ser futura',
+    );
+  });
+
+  it('en-transito: consulta al momento sin filtros de id', async () => {
+    const { ctl } = await montar('/reportes/en-transito', INV, TODOS);
+    const q = de(ctl, 'en-transito');
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.has('sucursalDestinoId')).toBe(false);
+  });
+
+  it('CP-REP-61: sin cat.costo.consultar no hay columna ni total de costo aunque el servidor lo mande', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    de(ctl, 'diferencias-traspaso')[0].flush(DIFERENCIAS);
+    await asentar(f);
+    expect(el.textContent).toContain('TR-0002');
+    for (const t of ['Costo de envío', 'Valor del faltante', 'Valor dañado'])
+      expect(hayColumna(el, t)).toBe(false);
+    for (const n of ['2,417.63', '2417.63', '531.29', '12.34'])
+      expect(el.textContent).not.toContain(n);
+  });
+
+  it('CP-REP-61: con cat.costo.consultar aparecen costo de envío, valor del faltante y valor dañado', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03',
+      [...INV, 'cat.costo.consultar'],
+      TODOS,
+    );
+    de(ctl, 'diferencias-traspaso')[0].flush(DIFERENCIAS);
+    await asentar(f);
+    for (const t of ['Costo de envío', 'Valor del faltante', 'Valor dañado'])
+      expect(hayColumna(el, t)).toBe(true);
+    expect(el.textContent).toContain('2,417.63');
+    expect(el.textContent).toContain('531.29');
+  });
+
+  it('error del servidor: 404 core.no_existe se muestra en su lugar', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/traspasos?desde=2026-12-01&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    de(ctl, 'traspasos')[0].flush(
+      { codigo: 'core.no_existe', mensaje: 'No existe.' },
+      { status: 404, statusText: 'Not Found' },
+    );
+    await asentar(f);
+    expect(el.querySelector('[role="alert"]')).not.toBeNull();
+    expect(el.textContent).not.toContain('TR-0001');
+  });
+
+  it('accesible (axe)', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/traspasos?desde=2026-12-01&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    de(ctl, 'traspasos')[0].flush(TRASPASOS);
+    await asentar(f);
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+});

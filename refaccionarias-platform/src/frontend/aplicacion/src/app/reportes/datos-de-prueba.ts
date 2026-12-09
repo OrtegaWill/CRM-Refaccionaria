@@ -342,3 +342,89 @@ export const ANTIGUEDAD: RespuestaDeReporte = {
   ],
   totales: { registros: 1 },
 };
+
+/** Los tres reportes de traspasos de IT-475 (forma de `ReportesDeTraspasosDefinidos.cs`): grupo «Inventario», sin fuente de opciones para los id. */
+export const DEF_TRASPASOS: DefinicionDeReporte = {
+  reporte: 'traspasos',
+  titulo: 'Traspasos entre sucursales',
+  grupo: 'Inventario',
+  tiempo: 'periodo',
+  filtros: [
+    ...FILTRO_PERIODO,
+    FC('estado', 'Estado', 'lista', ['enviado', 'recibido_parcial', 'recibido', 'cerrado']),
+    FC('sucursalDestinoId', 'Sucursal destino', 'id'),
+    FC('conceptoId', 'Producto', 'id'),
+  ],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_EN_TRANSITO: DefinicionDeReporte = {
+  reporte: 'en-transito',
+  titulo: 'Existencias en tránsito',
+  grupo: 'Inventario',
+  tiempo: 'momento',
+  filtros: [FC('sucursalDestinoId', 'Sucursal destino', 'id'), FC('q', 'Buscar', 'texto')],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_DIFERENCIAS: DefinicionDeReporte = {
+  reporte: 'diferencias-traspaso',
+  titulo: 'Diferencias de traspaso',
+  grupo: 'Inventario',
+  tiempo: 'periodo',
+  filtros: [...FILTRO_PERIODO, FC('conceptoId', 'Producto', 'id'), FC('q', 'Buscar', 'texto')],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+const BASE_TRASPASOS: RespuestaDeReporte = {
+  ...POR_PAGAR,
+  periodo: { desde: '2026-12-01', hasta: '2026-12-03', zona: 'America/Mexico_City' },
+};
+export const TRASPASOS: RespuestaDeReporte = {
+  ...BASE_TRASPASOS,
+  reporte: 'traspasos',
+  columnas: [
+    { clave: 'folio', titulo: 'Folio', tipo: 'codigo' },
+    { clave: 'origen', titulo: 'Sucursal origen', tipo: 'texto' },
+    { clave: 'destino', titulo: 'Sucursal destino', tipo: 'texto' },
+    { clave: 'estado', titulo: 'Estado', tipo: 'texto' },
+    { clave: 'enviado', titulo: 'Enviado (cant.)', tipo: 'cantidad' },
+    { clave: 'recibido', titulo: 'Recibido', tipo: 'cantidad' },
+  ],
+  datos: [
+    {
+      folio: 'TR-0001',
+      origen: 'Matriz',
+      destino: 'Norte',
+      estado: 'enviado',
+      enviado: 5,
+      recibido: 0,
+    },
+  ],
+  totales: { registros: 1, traspasos: 1, enviado: 5, recibido: 0 },
+};
+/** Con costo: se manda así para probar que sin `cat.costo.consultar` la pantalla igual lo esconde. */
+export const DIFERENCIAS: RespuestaDeReporte = {
+  ...BASE_TRASPASOS,
+  reporte: 'diferencias-traspaso',
+  columnas: [
+    { clave: 'folio', titulo: 'Traspaso', tipo: 'codigo' },
+    { clave: 'faltante', titulo: 'Faltante', tipo: 'cantidad' },
+    { clave: 'costoEnvio', titulo: 'Costo de envío', tipo: 'costo' },
+    { clave: 'valorFaltante', titulo: 'Valor del faltante', tipo: 'importe' },
+    { clave: 'valorDanado', titulo: 'Valor dañado', tipo: 'importe' },
+  ],
+  datos: [
+    {
+      folio: 'TR-0002',
+      faltante: 2,
+      costoEnvio: 12.34,
+      valorFaltante: 2417.63,
+      valorDanado: 531.29,
+    },
+  ],
+  totales: { registros: 1, lineas: 1, faltante: 2, valorFaltante: 2417.63, valorDanado: 531.29 },
+};
