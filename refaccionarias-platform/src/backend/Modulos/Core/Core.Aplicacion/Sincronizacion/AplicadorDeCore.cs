@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Core.Aplicacion.Sincronizacion;
 
