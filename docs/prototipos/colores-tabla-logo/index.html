@@ -132,35 +132,61 @@ body[data-dens="compacta"] .t-cuerpo .insignia{height:20px;padding:0 var(--space
 .t-celda[data-tipo="cifra"]{font-variant-numeric:tabular-nums;text-align:right}
 
 /* ===== PROPUESTO: solo cambia cómo se fija la altura (ver diagnóstico) ===== */
-body[data-alto="propuesto"] .cascaron{height:auto;min-height:calc(100vh - var(--proto-h,34px));grid-template-rows:var(--topbar-height) minmax(0,1fr) var(--statusbar-height)}
-body[data-alto="propuesto"] .barra-superior{position:sticky;top:var(--proto-h,34px);z-index:20}
-body[data-alto="propuesto"] .riel{position:sticky;top:calc(var(--topbar-height) + var(--proto-h,34px));align-self:start;height:calc(100vh - var(--topbar-height) - var(--proto-h,34px))}
-body[data-alto="propuesto"] .area-trabajo{overflow:visible}           /* el scroll es de la página */
-body[data-alto="propuesto"] .barra-estado{position:sticky;bottom:0;z-index:20}
-body[data-alto="propuesto"] .admin{height:auto;min-height:100%}
-body[data-alto="propuesto"] .pagina{height:auto;min-height:0}
-body[data-alto="propuesto"] .contenedor-tabla{flex:0 0 auto;min-height:0}
-body[data-alto="propuesto"] .tabla{height:auto;min-height:0;overflow:hidden}  /* conserva radio: el fondo del encabezado llega a las esquinas redondeadas */
-body[data-alto="propuesto"] .t-contenedor{flex:0 0 auto;min-height:auto;overflow-x:auto}
-body[data-alto="propuesto"] .t-interior{flex:0 0 auto;min-height:auto}
-body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:visible}
+body[data-modo="cincuenta"] .cascaron{height:auto;min-height:calc(100vh - var(--proto-h,34px));grid-template-rows:var(--topbar-height) minmax(0,1fr) var(--statusbar-height)}
+body[data-modo="cincuenta"] .barra-superior{position:sticky;top:var(--proto-h,34px);z-index:20}
+body[data-modo="cincuenta"] .riel{position:sticky;top:calc(var(--topbar-height) + var(--proto-h,34px));align-self:start;height:calc(100vh - var(--topbar-height) - var(--proto-h,34px))}
+body[data-modo="cincuenta"] .area-trabajo{overflow:visible}           /* el scroll es de la página */
+body[data-modo="cincuenta"] .barra-estado{position:sticky;bottom:0;z-index:20}
+body[data-modo="cincuenta"] .admin{height:auto;min-height:100%}
+body[data-modo="cincuenta"] .pagina{height:auto;min-height:0}
+body[data-modo="cincuenta"] .contenedor-tabla{flex:0 0 auto;min-height:0}
+body[data-modo="cincuenta"] .tabla{height:auto;min-height:0;overflow:hidden}  /* conserva radio: el fondo del encabezado llega a las esquinas redondeadas */
+body[data-modo="cincuenta"] .t-contenedor{flex:0 0 auto;min-height:auto;overflow-x:auto}
+body[data-modo="cincuenta"] .t-interior{flex:0 0 auto;min-height:auto}
+body[data-modo="cincuenta"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:visible}
 
 /* ===== Logo (propuesta 4) ===== */
 /* Emblema directo sobre la cabecera, sin recuadro: alto = cabecera menos margen (52 - 8 = 44 px); no la agranda */
 .empresa{flex:0 1 auto;min-width:0;max-width:320px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--text-heading);color:var(--text)}  /* mismo estilo que .marca; no altera el alto de 52 px */
 .marca-logo{display:flex;align-items:center;flex:none;height:calc(var(--topbar-height) - var(--space-2))}
 .marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
+
+/* Switch "Ver 50 filas" */
+.proto .sw{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.proto .sw input{position:absolute;opacity:0}
+.proto .sw .pista{width:34px;height:18px;border-radius:999px;background:#4b5563;position:relative;transition:background .12s}
+.proto .sw .pista::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .12s}
+.proto .sw input:checked+.pista{background:#2563eb}
+.proto .sw input:checked+.pista::after{transform:translateX(16px)}
+.proto .sw input:focus-visible+.pista{outline:2px solid #93c5fd}
+.proto .sw input:disabled+.pista{opacity:.4}
+.proto{position:sticky;top:0}
+
+/* Esquinas de la tarjeta (4): el fondo del encabezado cubre las dos esquinas superiores; sin fondo propio en la envoltura del gutter */
+.tabla{overflow:hidden}
+.t-envoltura{background:var(--surface-2);border-top-left-radius:calc(var(--radius-lg) - 1px);border-top-right-radius:calc(var(--radius-lg) - 1px)}
+.t-encabezado{border-top-left-radius:calc(var(--radius-lg) - 1px);border-top-right-radius:calc(var(--radius-lg) - 1px)}
+.t-encabezado .t-celda:first-child{background:transparent}
+
+/* AJUSTADO (switch apagado): la tarjeta llena la altura visible y las filas se reparten el alto sin franja; sin scroll interno ni de página */
+body[data-modo="ajustado"] .t-cuerpo{overflow:hidden;display:flex;flex-direction:column}
+body[data-modo="ajustado"] .t-cuerpo .t-fila{flex:1 1 0;height:auto;min-height:var(--alto-fila)}
+body[data-modo="ajustado"] .area-trabajo{overflow:hidden}
+/* CINCUENTA (switch encendido): scroll de la PÁGINA; encabezado de tabla pegajoso bajo la cabecera */
+body[data-modo="cincuenta"] .tabla{overflow:clip}
+body[data-modo="cincuenta"] .t-contenedor{overflow:visible}
+body[data-modo="cincuenta"] .t-envoltura{position:sticky;top:calc(var(--topbar-height) + var(--proto-h,34px));z-index:5}
 </style>
 </head>
-<body data-color="propuesto" data-alto="actual" >
+<body data-color="propuesto" data-alto="propuesto" data-dens="compacta" data-modo="ajustado">
 
 <div class="proto" id="proto">
   <b>PROTOTIPO (no es el sistema)</b>
   <span>Colores:
     <span class="grupo" data-grupo="color"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
   <span>Altura de tabla:
-    <span class="grupo" data-grupo="alto"><button data-v="actual" aria-pressed="true">actual</button><button data-v="propuesto">propuesto</button></span></span>
-  <span>Densidad: <span class="grupo" data-grupo="dens"><button data-v="actual" aria-pressed="true">actual 56 px</button><button data-v="compacta">compacta = encabezado</button></span></span>
+    <span class="grupo" data-grupo="alto"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
+  <label class="sw" title="Apagado: las filas que caben sin scroll. Encendido: 50 filas y scroll de la página"><input type="checkbox" role="switch" id="ver50"><span class="pista"></span> Ver 50 filas</label>
   <label>Filas en la página <select id="filas"><option value="50">50 (página llena)</option><option value="12">12</option><option value="5">5 (pocas)</option></select></label>
   <span id="medida"></span><span id="capacidad" style="flex-basis:100%"></span>
 </div>
@@ -168,6 +194,7 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 <div class="cascaron">
   <header class="barra-superior">
     <a class="marca-logo" href="#" aria-label="Logo"><img src="emblema.png" alt="Logo"></a>
+    <span class="empresa" id="empresa"></span>
     <span class="relleno"></span>
     <span class="insignia correcto">Conectado</span>
     <button class="btn fantasma" type="button">Comandos <kbd>Ctrl K</kbd></button>
@@ -185,7 +212,8 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 </div>
 
 <script>
-const NOMBRE_EMPRESA = "Empresa de ejemplo"; /* en el sistema: razón social de la empresa de la sesión (GET /core/empresas) */
+const NOMBRE_EMPRESA = "Empresa de ejemplo";
+document.getElementById("empresa").textContent=NOMBRE_EMPRESA;document.getElementById("empresa").title=NOMBRE_EMPRESA; /* en el sistema: razón social de la empresa de la sesión (GET /core/empresas) */
 /* Secciones del riel: secciones.ts / menu.ts (orden y rótulos reales; íconos aproximados a Lucide). */
 const I={
  carrito:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -228,13 +256,11 @@ let mod='ventas';
 const riel=document.getElementById('riel'),trabajo=document.getElementById('trabajo');
 riel.innerHTML=SECC.map(([id,t,ic])=>`<li><a class="seccion ${id===mod?'activa':''}" data-id="${id}" aria-label="${t.replace(/­/g,'')}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[ic]}</svg><span class="rotulo">${t}</span></a></li>`).join('');
 riel.addEventListener('click',e=>{const a=e.target.closest('.seccion');if(!a||!MOD[a.dataset.id])return;mod=a.dataset.id;pintar()});
-function pintar(){
-  riel.querySelectorAll('.seccion').forEach(a=>a.classList.toggle('activa',a.dataset.id===mod));
-  const m=MOD[mod],p=m.pant,n=+document.getElementById('filas').value;
-  const plantilla=p.cols.map(c=>c[1]).join(' ');
+const TOTAL_REG=()=>MOD[mod].pant.total;
+function html(n,pags){
+  const m=MOD[mod],p=m.pant,plantilla=p.cols.map(c=>c[1]).join(' ');
   let filas='';for(let i=1;i<=n;i++){filas+='<div class="t-fila" role="row">'+p.fila(i).map(([v,t])=>t==='h'?`<div class="t-celda">${v}</div>`:`<div class="t-celda" data-tipo="${t||'texto'}">${v}</div>`).join('')+'</div>'}
-  const pags=Math.ceil(p.total/50);
-  trabajo.innerHTML=`<section class="admin"><div class="fila-titulo"><h1 class="titulo">${m.titulo}</h1><span class="empresa" id="empresa" title="${NOMBRE_EMPRESA}">${NOMBRE_EMPRESA}</span></div>
+  return `<section class="admin"><div class="fila-titulo"><h1 class="titulo">${m.titulo}</h1></div>
    <nav class="subsecciones" aria-label="Subsecciones"><ul>${m.subs.map((s,i)=>`<li><a href="#" class="${i===0?'activa':''}">${s}</a></li>`).join('')}</ul></nav>
    <section class="pagina"><header class="encabezado-p"><h2>${p.t}</h2></header>
     <div class="herramientas">${p.filtros}</div>
@@ -243,6 +269,25 @@ function pintar(){
       <div class="t-cuerpo">${filas}</div></div></div></div></div>
     <footer class="pie"><span>Página 1 de ${pags} · ${p.total} ${p.et}</span><span class="botones"><button class="btn" disabled>Anterior</button><button class="btn">Siguiente</button></span></footer>
    </section></section>`;
+}
+function modo(){const alto=document.body.dataset.alto;document.body.dataset.modo=alto==='actual'?'actual':(document.getElementById('ver50').checked?'cincuenta':'ajustado');document.getElementById('ver50').disabled=alto==='actual';document.getElementById('filas').disabled=document.body.dataset.modo==='ajustado'}
+/* Devuelve el número de filas pintadas y deja trabajo.innerHTML listo */
+function construir(n){
+  modo();
+  const tot=TOTAL_REG();
+  if(document.body.dataset.modo==='ajustado'){
+    trabajo.innerHTML=html(1,1);                        /* una fila: el cuerpo toma el alto sobrante */
+    const enc=trabajo.querySelector('.t-encabezado').offsetHeight;
+    document.body.style.setProperty('--alto-fila',enc+'px');
+    const libre=trabajo.querySelector('.t-cuerpo').clientHeight;
+    n=Math.max(1,Math.floor(libre/enc));
+  }
+  trabajo.innerHTML=html(n,Math.ceil(tot/n));
+  return n;
+}
+function pintar(){
+  riel.querySelectorAll('.seccion').forEach(a=>a.classList.toggle('activa',a.dataset.id===mod));
+  construir(+document.getElementById('filas').value);
   medir();
 }
 function medir(){
@@ -251,15 +296,16 @@ function medir(){
   if(document.body.dataset.dens==='compacta')document.body.style.setProperty('--alto-fila',enc+'px');else document.body.style.removeProperty('--alto-fila');
   const a=trabajo.getBoundingClientRect(),pie=trabajo.querySelector('.pie').getBoundingClientRect(),t=trabajo.querySelector('.tabla').getBoundingClientRect(),c=trabajo.querySelector('.t-cuerpo');
   const filasPx=c.scrollHeight;
-  const f=trabajo.querySelector('.t-cuerpo .t-fila').getBoundingClientRect(),alto=f.height;
+  const f=trabajo.querySelector('.t-cuerpo .t-fila').getBoundingClientRect(),alto=enc;
   const topRel=f.top-trabajo.getBoundingClientRect().top, chrome=topRel+parseFloat(getComputedStyle(trabajo).paddingTop)+52+(+getComputedStyle(trabajo).paddingBottom.replace('px',''))+30+trabajo.querySelector('.pie').offsetHeight+16;
   const cab=n=>Math.max(0,Math.floor((n-chrome)/alto));
   document.getElementById('capacidad').textContent=`Filas visibles sin scroll (cabecera, filtros, pie y barras descontados): ahora ${cab(innerHeight)} | 1478×885: ${cab(885)} | 1920×1080: ${cab(1080)} (fila de ${Math.round(alto)} px)`;
   document.getElementById('medida').textContent=`viewport ${innerWidth}×${innerHeight} · tabla ${Math.round(t.height)} px · filas ${filasPx} px · scroll interno: ${c.scrollHeight>c.clientHeight+1?'SÍ':'no'} · scroll de página: ${document.documentElement.scrollHeight>innerHeight+1?'sí':'no'} · vacío bajo la última fila: ${Math.max(0,Math.round(c.clientHeight-filasPx))} px`;
 }
-document.querySelectorAll('.proto .grupo').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset[g.dataset.grupo]=b.dataset.v;medir()}));
+document.querySelectorAll('.proto .grupo').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset[g.dataset.grupo]=b.dataset.v;pintar()}));
+document.getElementById('ver50').addEventListener('change',pintar);
 document.getElementById('filas').addEventListener('change',pintar);
-addEventListener('resize',medir);
+let rz;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(pintar)});
 document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px');
 addEventListener('resize',()=>document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px'));
 pintar();
