@@ -41,9 +41,22 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
     public async Task AplicarAsync(JsonElement raiz, bool reemplazar, CancellationToken ct)
     {
         var ahora = reloj.Ahora;
-        foreach (var o in Json.Lista(raiz, "organizacion"))
+
+        // IT-482 (m4): la fila de la organización y sus parámetros de nivel organización los escribe solo la empresa dueña (la primera registrada). Una
+        // organización sin dueña aún la reclama esta empresa, al final de la carga de su fila. El validador ya rechazó a una no dueña que trae algo distinto.
+        var organizaciones = Json.Lista(raiz, "organizacion").ToList();
+        Guid? empresaDelBloque = Json.Lista(raiz, "empresas").Select(e => (Guid?)Json.G(e, "id")).FirstOrDefault();
+        Guid? duena = null;
+        var esDuena = true;
+        if (organizaciones.Count == 1 && empresaDelBloque is { } deEsteBloque)
         {
-            await UpsertAsync("core_organizacion", Json.G(o, "id"), ahora, [("nombre", Json.S(o, "nombre")), ("activo", Json.B(o, "activo"))], [], ct);
+            duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o", ct, ("@o", Json.G(organizaciones[0], "id"))) as Guid?;
+            esDuena = duena is null || duena == deEsteBloque;
+        }
+
+        foreach (var o in organizaciones.Where(_ => esDuena))
+        {
+            await AplicarOrganizacionAsync(o, empresaDelBloque, ahora, ct);
         }
 
         foreach (var e in Json.Lista(raiz, "empresas"))
@@ -76,7 +89,13 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         }
 
         await AplicarAsignacionesAsync(raiz, reemplazar, ahora, ct);
-        await AplicarParametrosAsync(raiz, reemplazar, ahora, ct);
+        if (duena is null && organizaciones.Count == 1 && empresaDelBloque is { } reclama)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE core_organizacion SET empresa_duena_id = @e WHERE id = @o AND empresa_duena_id IS NULL", ct, ("@e", reclama), ("@o", Json.G(organizaciones[0], "id")));
+        }
+
+        await AplicarParametrosAsync(raiz, reemplazar, esDuena, empresaDelBloque, ahora, ct);
 
         foreach (var m in Json.Lista(raiz, "monedas"))
         {
@@ -190,7 +209,28 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         }
     }
 
-    private async Task AplicarParametrosAsync(JsonElement raiz, bool reemplazar, DateTimeOffset ahora, CancellationToken ct)
+    /// <summary>Escribe la fila de la organización solo si cambia, y deja en la bitácora el valor anterior y el nuevo (BR-CORE-003).</summary>
+    private async Task AplicarOrganizacionAsync(JsonElement o, Guid? empresaId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var id = Json.G(o, "id");
+        var nombre = Json.S(o, "nombre");
+        var activo = Json.B(o, "activo");
+        var anterior = (await sql.ListarAsync("SELECT nombre, activo FROM core_organizacion WHERE id = @id", l => (Nombre: l.GetString(0), Activo: l.GetBoolean(1)), ct, ("@id", id))).Select(x => ((string, bool)?)x).FirstOrDefault();
+        if (anterior is not { } previo || previo.Item1 != nombre || previo.Item2 != activo)
+        {
+            await BitacoraAsync("organizacion", id, empresaId, anterior is { } p ? JsonSerializer.Serialize(new { nombre = p.Item1, activo = p.Item2 }) : null, JsonSerializer.Serialize(new { nombre, activo }), ahora, ct);
+        }
+
+        await UpsertAsync("core_organizacion", id, ahora, [("nombre", nombre), ("activo", activo)], [], ct);
+    }
+
+    private async Task BitacoraAsync(string entidad, Guid entidadId, Guid? empresaId, string? anteriores, string nuevos, DateTimeOffset ahora, CancellationToken ct) =>
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO core_bitacora (id, empresa_id, entidad, entidad_id, accion, valores_anteriores, valores_nuevos, correlacion, creado_en) "
+            + "VALUES (@id, @e, @ent, @eid, 'sincronizar', CAST(@a AS JSON), CAST(@n AS JSON), 'sincronizacion-core', @ahora)", ct,
+            ("@id", identificadores.Nuevo()), ("@e", empresaId), ("@ent", entidad), ("@eid", entidadId), ("@a", anteriores), ("@n", nuevos), ("@ahora", ahora));
+
+    private async Task AplicarParametrosAsync(JsonElement raiz, bool reemplazar, bool esDuena, Guid? empresaId, DateTimeOffset ahora, CancellationToken ct)
     {
         var querido = new HashSet<(string, string, Guid)>();
         foreach (var p in Json.Lista(raiz, "parametros"))
@@ -198,8 +238,24 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
             var codigo = Json.S(p, "codigo");
             var nivel = Json.S(p, "nivel");
             var nivelId = Json.G(p, "nivelId");
+            if (nivel == "organizacion" && !esDuena)
+            {
+                continue;
+            }
+
             _ = querido.Add((codigo, nivel, nivelId));
             var definicion = await sql.EscalarAsync("SELECT id FROM core_parametro_definicion WHERE codigo = @c", ct, ("@c", codigo)) as Guid? ?? throw new InvalidOperationException("core.version.parametro_desconocido: " + codigo);
+            if (nivel == "organizacion")
+            {
+                var valor = Json.S(p, "valor");
+                var previo = (await sql.ListarAsync(
+                    "SELECT valor FROM core_parametro_valor WHERE parametro_id = @d AND nivel = 'organizacion' AND nivel_id = @ni", l => l.GetString(0), ct, ("@d", definicion), ("@ni", nivelId))).Select(x => (string?)x).FirstOrDefault();
+                if (previo != valor)
+                {
+                    await BitacoraAsync("parametro_organizacion", nivelId, empresaId, previo is null ? null : JsonSerializer.Serialize(new { codigo, valor = previo }), JsonSerializer.Serialize(new { codigo, valor }), ahora, ct);
+                }
+            }
+
             _ = await sql.EjecutarAsync(
                 "INSERT INTO core_parametro_valor (id, parametro_id, nivel, nivel_id, valor, creado_en, version) SELECT @id, @d, @n, @ni, @v, @ahora, 1 FROM DUAL "
                 + "WHERE NOT EXISTS (SELECT 1 FROM core_parametro_valor WHERE parametro_id = @d AND nivel = @n AND nivel_id = @ni)", ct,
@@ -215,7 +271,7 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         }
 
         // Los valores de organización y de empresa son del central; los de sucursal son de la sucursal y no entran en la versión.
-        var niveles = Json.Lista(raiz, "organizacion").Select(o => ("organizacion", Json.G(o, "id"))).Concat(Json.Lista(raiz, "empresas").Select(e => ("empresa", Json.G(e, "id"))));
+        var niveles = Json.Lista(raiz, "organizacion").Where(_ => esDuena).Select(o => ("organizacion", Json.G(o, "id"))).Concat(Json.Lista(raiz, "empresas").Select(e => ("empresa", Json.G(e, "id"))));
         foreach (var (nivel, nivelId) in niveles)
         {
             var existentes = await sql.ListarAsync(

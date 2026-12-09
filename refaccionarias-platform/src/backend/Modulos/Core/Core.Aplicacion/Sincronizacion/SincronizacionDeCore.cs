@@ -216,9 +216,48 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         }
     }
 
+    /// <summary>
+    /// IT-482 (m4, BR-CORE-001): una empresa que no es la dueña de la organización solo puede traer su fila y sus parámetros de nivel organización iguales a los
+    /// guardados; si traen otra cosa se rechaza todo el bloque (la aplicación ignora esas listas para quien no es dueña).
+    /// </summary>
+    private async Task ComprobarDuenaAsync(JsonElement raiz, string prefijo, List<string> motivos, CancellationToken ct)
+    {
+        var organizaciones = Json.Lista(raiz, "organizacion").ToList();
+        var empresas = Json.Lista(raiz, "empresas").ToList();
+        if (organizaciones.Count != 1 || empresas.Count != 1)
+        {
+            return;
+        }
+
+        var organizacionId = Json.G(organizaciones[0], "id");
+        var duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o", ct, ("@o", organizacionId)) as Guid?;
+        if (duena is null || duena == Json.G(empresas[0], "id"))
+        {
+            return;
+        }
+
+        if (await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_organizacion WHERE id = @o AND nombre <=> @n AND activo <=> @a", ct,
+            ("@o", organizacionId), ("@n", Json.S(organizaciones[0], "nombre")), ("@a", Json.B(organizaciones[0], "activo"))) == 0)
+        {
+            motivos.Add($"core.{prefijo}.organizacion_ajena: organizacion");
+        }
+
+        foreach (var p in Json.Lista(raiz, "parametros").Where(p => Json.S(p, "nivel") == "organizacion"))
+        {
+            if (await sql.ContarAsync(
+                "SELECT COUNT(*) FROM core_parametro_valor v JOIN core_parametro_definicion d ON d.id = v.parametro_id WHERE d.codigo = @c AND v.nivel = 'organizacion' AND v.nivel_id = @o AND v.valor <=> @v",
+                ct, ("@c", Json.S(p, "codigo")), ("@o", organizacionId), ("@v", Json.S(p, "valor"))) == 0)
+            {
+                motivos.Add($"core.{prefijo}.organizacion_ajena: parametro " + Json.S(p, "codigo"));
+            }
+        }
+    }
+
     private async Task ComprobarLineaBaseAsync(JsonElement raiz, ContextoDeCarga c, List<string> motivos, CancellationToken ct)
     {
         ComprobarZonas(raiz, motivos);
+        await ComprobarDuenaAsync(raiz, "linea_base", motivos, ct);
         foreach (var o in Json.Lista(raiz, "organizacion").Where(o => Json.G(o, "id") != c.OrganizacionId))
         {
             motivos.Add("core.linea_base.otra_organizacion: " + Json.G(o, "id"));
@@ -387,6 +426,7 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         }
 
         ComprobarZonas(raiz, motivos);
+        await ComprobarDuenaAsync(raiz, "version", motivos, ct);
 
         if (organizacion.Count != 1 || empresas.Count != 1)
         {
