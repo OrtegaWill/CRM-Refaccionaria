@@ -29,7 +29,7 @@ $parametros = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
 $comando = Join-Path $Carpeta 'comando.ps1'
 if (-not (Test-Path -LiteralPath $parametros) -or -not (Test-Path -LiteralPath $comando)) { [Console]::Error.WriteLine("ERROR: $Carpeta no es una instalación. No se cambió nada."); exit 3 }
 $script:ArchivoRegistro = Join-Path $Carpeta 'registro\restablecer.log'
-function Niega([string]$Texto) { Escribir-Registro "SE NIEGA: $Texto"; [Console]::Error.WriteLine("ERROR: $Texto No se cambió nada."); exit 3 }
+function Niega([string]$Texto) { if ($script:tmp -and (Test-Path -LiteralPath $script:tmp)) { Remove-Item -LiteralPath $script:tmp -Recurse -Force -ErrorAction SilentlyContinue }; Escribir-Registro "SE NIEGA: $Texto"; [Console]::Error.WriteLine("ERROR: $Texto No se cambió nada."); exit 3 }
 
 # La base, el servicio y el MySQL salen SOLO de la configuración guardada.
 $g = Leer-Guardados $parametros
@@ -39,18 +39,29 @@ if ($base -notmatch '^[A-Za-z][A-Za-z0-9_]{0,40}$') { Niega 'El nombre de la bas
 $sec = Join-Path $Carpeta 'secretos'; $previos = Join-Path $Carpeta 'respaldos-previos'; $enCurso = Join-Path $Carpeta 'restablecer-en-curso'
 if (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso')) { Niega 'Hay una actualización sin resolver.' }
 
-function Marca-Salida { $r = Invoke-Nativo $comando @('marca-instalacion', 'leer'); return $r }
+# Barrera 1: la marca se lee SIEMPRE (también si hay un restablecimiento sin terminar). Primera línea 'tipo=' exacta, sin recortes (igual que el .sh).
+$tipo = ''
+try {
+    $r = Invoke-Nativo $comando @('marca-instalacion', 'leer')
+    if ($r.Codigo -eq 0) { foreach ($l in ($r.Salida -split "`r?`n")) { if ($l.StartsWith('tipo=')) { $tipo = $l.Substring(5); break } } }
+} catch { $tipo = '' }   # una excepción de comando.ps1 es "ilegible": se niega con 3
 $reanuda = $false; $respaldo = ''
-if (Test-Path -LiteralPath $enCurso) {
-    # Un restablecimiento anterior se cortó DESPUÉS de verificar el respaldo y de empezar a borrar: se continúa con ese mismo respaldo.
+if ((Test-Path -LiteralPath $enCurso) -and $tipo -ceq 'productiva') {
+    # Un archivo viejo no puede autorizar el borrado de una base productiva.
+    Move-Item -LiteralPath $enCurso -Destination "$enCurso.obsoleto" -Force -ErrorAction SilentlyContinue
+    Niega "Había una marca de restablecimiento sin terminar, pero la base ya es productiva: se apartó como $enCurso.obsoleto y NO se borró nada."
+}
+if ($tipo -ceq 'demo') {
+    # Base demo: un restablecimiento sin terminar (falló antes de borrar) se ignora: se hace un respaldo NUEVO y verificado antes de borrar.
+    if (Test-Path -LiteralPath $enCurso) { Move-Item -LiteralPath $enCurso -Destination "$enCurso.obsoleto" -Force -ErrorAction SilentlyContinue }
+} elseif (Test-Path -LiteralPath $enCurso) {
+    # Sin marca: solo es la reanudación de un restablecimiento cortado DESPUÉS de borrar (se comprueba más abajo que la base no tiene sucursales).
     $respaldo = [string](Leer-Guardados $enCurso)['RESPALDO']
     if (-not $respaldo -or -not (Test-Path -LiteralPath $respaldo)) { Niega "Hay un restablecimiento sin terminar y su respaldo previo ($respaldo) no está." }
     $reanuda = $true
 } else {
-    # Barrera 1: la marca. Productiva, sin marca o ilegible = se niega.
-    $r = Marca-Salida; $tipo = ''
-    if ($r.Codigo -eq 0) { foreach ($l in ($r.Salida -split "`r?`n")) { if ($l.StartsWith('tipo=')) { $tipo = $l.Substring(5).Trim() } } }
-    if ($tipo -cne 'demo') { $mostrado = $tipo; if (-not $mostrado) { $mostrado = 'ilegible o ausente' }; Niega "Solo se restablece una base marcada demo (la marca es '$mostrado')." }
+    $mostrado = $tipo; if (-not $mostrado) { $mostrado = 'ilegible o ausente' }
+    Niega "Solo se restablece una base marcada demo (la marca es '$mostrado')."
 }
 # Barrera 2: la palabra exacta.
 if (-not $palabraDada) {
@@ -80,6 +91,17 @@ function Falla-SinBorrar([string]$Texto) { [Console]::Error.WriteLine("ERROR: $T
 try {
     $cnf = Join-Path $tmp 'migracion.cnf'
     [IO.File]::WriteAllText($cnf, ("[client]`nhost={0}`nport={1}`nuser=plataforma_mig`npassword={2}`n" -f $anf, $mysqlPuerto, (Leer-Protegido $archivoMig)))
+    if ($reanuda) {
+        $q = Invoke-Nativo $cliente @("--defaults-extra-file=$cnf", '-N', '-e', "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_sucursal'")
+        if ($q.Codigo -ne 0 -or $q.Salida -notmatch '^[0-9]+$') { Niega "No se pudo comprobar el estado de la base '$base' para continuar el restablecimiento." }
+        if ([int]$q.Salida -gt 0) {
+            $f = Invoke-Nativo $cliente @("--defaults-extra-file=$cnf", '-N', '-e', "SELECT COUNT(*) FROM ``$base``.core_sucursal")
+            if ($f.Codigo -ne 0 -or $f.Salida -notmatch '^[0-9]+$' -or [int]$f.Salida -ne 0) {
+                Move-Item -LiteralPath $enCurso -Destination "$enCurso.obsoleto" -Force -ErrorAction SilentlyContinue
+                Niega "La base '$base' tiene sucursales y no está marcada demo: no es un restablecimiento a medias (se apartó $enCurso como obsoleto)."
+            }
+        }
+    }
 
     # ------------------------------------------------------------ Barrera 3: respaldo previo, escrito y verificado ANTES de borrar nada
     if (-not $reanuda) {
@@ -110,7 +132,7 @@ try {
         Move-Item -LiteralPath $parcial -Destination (Join-Path $previos $nombre) -Force; $respaldo = Join-Path $previos $nombre
         Info "Respaldo previo verificado (con la historia de la demo): $respaldo"
         if ($claveNueva) {
-            Write-Host '== CLAVE DE ESTE RESPALDO (se muestra una sola vez; no se guarda). Guárdela FUERA de este servidor: sin ella no se puede abrir. =='
+            Write-Host '== CLAVE DE ESTE RESPALDO: es la ÚNICA copia (se muestra una sola vez y no se guarda). El respaldo contiene secretos\ de la instalación: guarde la clave FUERA de este servidor, o no se podrá abrir. =='
             Write-Host ('   ' + (Clave-ParaMostrar $clave))
         }
         [IO.File]::WriteAllText($enCurso, "RESPALDO=$respaldo`n")

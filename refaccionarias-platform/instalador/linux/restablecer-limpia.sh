@@ -53,30 +53,16 @@ UNIDAD="$SERVICIO.service"; SEC="$CARPETA/secretos"; PREVIOS="$CARPETA/respaldos
 [ ! -e "$CARPETA/actualizacion-en-curso" ] || niega "Hay una actualización sin resolver ($CARPETA/actualizacion-en-curso)."
 
 REANUDA=0; RESPALDO=""
+# Barrera 1: la marca se lee SIEMPRE (también si hay un restablecimiento sin terminar). Productiva, sin marca o ilegible = se niega, salvo la reanudación de abajo.
+marca="$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null)" || marca=""
+tipo="$(printf '%s\n' "$marca" | sed -n 's/^tipo=//p' | head -1)"
 if [ -f "$EN_CURSO" ]; then
-  # Un restablecimiento anterior se cortó DESPUÉS de verificar el respaldo y de empezar a borrar: la base puede estar vacía o a medias. Se continúa con ese mismo respaldo.
-  RESPALDO="$(guardado "$EN_CURSO" RESPALDO)"
-  [ -s "$RESPALDO" ] || niega "Hay un restablecimiento sin terminar y su respaldo previo ($RESPALDO) no está. No se continúa; vea el LEEME, sección Recuperación."
-  REANUDA=1
-else
-  # Barrera 1: la marca. Productiva, sin marca o ilegible = se niega.
-  marca="$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null)" || marca=""
-  tipo="$(printf '%s\n' "$marca" | sed -n 's/^tipo=//p' | head -1)"
-  [ "$tipo" = demo ] || niega "Solo se restablece una base marcada demo (la marca es '${tipo:-ilegible o ausente}')."
-fi
-
-# Barrera 2: la palabra exacta.
-if [ "$PALABRA_DADA" = 0 ]; then
-  if [ -t 0 ] && [ -t 1 ]; then
-    echo "Se va a BORRAR la base '$BASE' (demostración) y a crearla de nuevo, vacía y productiva. Antes se hace un respaldo cifrado."
-    printf 'Escriba exactamente RESTABLECER para continuar: '
-    read -r PALABRA || niega "Entrada cerrada."
-  else
-    niega "Sin terminal, la palabra va en --palabra RESTABLECER."
+  if [ "$tipo" = productiva ]; then
+    # Un archivo viejo (un restablecimiento que terminó pero no pudo quitarlo, o una restauración) no puede autorizar el borrado de una base productiva.
+    mv -f "$EN_CURSO" "$EN_CURSO.obsoleto" 2> /dev/null || true
+    niega "Había una marca de restablecimiento sin terminar, pero la base ya es productiva: se apartó como $EN_CURSO.obsoleto y NO se borró nada."
   fi
 fi
-[ "$PALABRA" = "RESTABLECER" ] || niega "La palabra no es exactamente RESTABLECER."
-
 CLIENTE="$CARPETA/mysql/bin/mysql"; [ -x "$CLIENTE" ] || CLIENTE="$(command -v mysql || true)"
 DUMP="$CARPETA/mysql/bin/mysqldump"; [ -x "$DUMP" ] || DUMP="$(command -v mysqldump || true)"
 [ -n "$CLIENTE" ] && [ -n "$DUMP" ] || { echo "ERROR: faltan mysql y mysqldump. No se cambió nada." >&2; exit 1; }
@@ -86,6 +72,35 @@ limpiar() { ignorar_senales; [ -z "${TMP:-}" ] || rm -rf "${TMP:?}"; }
 trap limpiar EXIT
 MY_MIG="$TMP/migracion.cnf"
 printf '[client]\nhost=%s\nport=%s\nuser=plataforma_mig\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$SEC/mysql-migracion.clave")" > "$MY_MIG"; chmod 600 "$MY_MIG"
+if [ "$tipo" = demo ]; then
+  # Base demo: si había un restablecimiento sin terminar (falló antes de borrar), se ignora: se hace un respaldo NUEVO y verificado antes de borrar.
+  [ ! -f "$EN_CURSO" ] || mv -f "$EN_CURSO" "$EN_CURSO.obsoleto" 2> /dev/null || true
+elif [ -f "$EN_CURSO" ]; then
+  # Sin marca: solo es la reanudación de un restablecimiento cortado DESPUÉS de borrar si la base ya no tiene organización ni sucursales (y su respaldo previo está).
+  RESPALDO="$(guardado "$EN_CURSO" RESPALDO)"
+  [ -s "$RESPALDO" ] || niega "Hay un restablecimiento sin terminar y su respaldo previo ($RESPALDO) no está. No se continúa; vea el LEEME, sección Recuperación."
+  hay="$("$CLIENTE" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_sucursal'" 2> /dev/null || true)"
+  [[ "$hay" =~ ^[0-9]+$ ]] || niega "No se pudo comprobar el estado de la base '$BASE' para continuar el restablecimiento."
+  if [ "$hay" -gt 0 ]; then
+    filas="$("$CLIENTE" --defaults-extra-file="$MY_MIG" -N -e "SELECT COUNT(*) FROM \`$BASE\`.core_sucursal" 2> /dev/null || true)"
+    [[ "$filas" =~ ^[0-9]+$ ]] && [ "$filas" -eq 0 ] || { mv -f "$EN_CURSO" "$EN_CURSO.obsoleto" 2> /dev/null || true; niega "La base '$BASE' tiene sucursales y no está marcada demo: no es un restablecimiento a medias (se apartó $EN_CURSO como obsoleto)."; }
+  fi
+  REANUDA=1
+else
+  niega "Solo se restablece una base marcada demo (la marca es '${tipo:-ilegible o ausente}')."
+fi
+
+# Barrera 2: la palabra exacta.
+if [ "$PALABRA_DADA" = 0 ]; then
+  if [ -t 0 ] && [ -t 1 ]; then
+    echo "Se va a BORRAR la base '$BASE' (demostración) y a crearla de nuevo, vacía y productiva. Antes se hace un respaldo cifrado."
+    printf 'Escriba exactamente RESTABLECER para continuar: '
+    IFS= read -r PALABRA || niega "Entrada cerrada."
+  else
+    niega "Sin terminal, la palabra va en --palabra RESTABLECER."
+  fi
+fi
+[ "$PALABRA" = "RESTABLECER" ] || niega "La palabra no es exactamente RESTABLECER."
 
 # ---------------------------------------------------------------- Barrera 3: respaldo previo, escrito y verificado ANTES de borrar nada
 if [ "$REANUDA" = 0 ]; then
@@ -114,7 +129,7 @@ if [ "$REANUDA" = 0 ]; then
   registrar "respaldo previo verificado: $RESPALDO"
   echo "Respaldo previo verificado (con la historia de la demo): $RESPALDO"
   if [ "$CLAVE_NUEVA" = 1 ]; then
-    echo "== CLAVE DE ESTE RESPALDO (se muestra una sola vez; no se guarda). Guárdela FUERA de este servidor: sin ella no se puede abrir. =="
+    echo "== CLAVE DE ESTE RESPALDO: es la ÚNICA copia (se muestra una sola vez y no se guarda). El respaldo contiene secretos/ de la instalación: guarde la clave FUERA de este servidor, o no se podrá abrir. =="
     echo "   $(clave_para_mostrar "$CLAVE")"
   fi
   # Desde aquí puede quedar la base vacía o a medias: la marca permite repetir el comando con la misma palabra.
