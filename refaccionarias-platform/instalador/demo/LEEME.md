@@ -25,3 +25,26 @@ Variante del instalador que **envuelve** al real sin modificarlo (`instalador/{l
 - Los `.ps1` llevan BOM UTF-8 (Windows PowerShell 5.1 lee los acentos así).
 - `huellaMigraciones` se calcula igual que `comun/huella.sh` sobre `migraciones/`; el paquete DEMO debe armarse del mismo commit que el volcado.
 - El PR en borrador no corre Windows (DEC-109): marcarlo listo para CP-DEMO-306.
+
+## Medidas de `regenerar-demo.sh` (IT-488, datos reales; semilla 42, `--fin 2026-12-09`, 75 días, volumen `propuesta`, servidor de 4 núcleos y 7 GB)
+Una corrida contó 516 s hasta fallar al armar el paquete (la comprobación de secretos de `empaquetar-demo.sh` tomaba por secreto la clave `c_ClaveProdServ` del manifiesto; corregido en esta iteración) y lo que faltaba se midió aparte sin repetir la generación; no es una sola corrida continua.
+| Paso | Tiempo |
+|---|---|
+| Compilación Release del generador | 49 s |
+| MySQL de trabajo (Docker, imagen ya descargada) | 11 s |
+| Generar el historial (los flujos reales) | 404 s |
+| Validar (122 reglas, 0 violaciones) · volcar | 4 s · 6 s |
+| Paquete normal linux-x64 (servidor autocontenido + web ya compilada) | 30 s |
+| Preparador linux-x64 · empaquetar-demo | ~10 s · ~16 s |
+| win-x64: paquete normal · preparador · empaquetar-demo | 21 s · 9 s · 9 s |
+| **Total aproximado (suma de las tandas)** | **~580 s (≈ 9,7 min)**; la generación es el 70 % |
+| Tamaños | |
+|---|---|
+| Volcado `demo.sql.gz` (41,8 MB sin comprimir) | 5,5 MB |
+| Paquete normal Linux (`.tar.gz`) · Windows (`.zip`) | 60 MB · 61 MB |
+| **Paquete DEMO Linux** (`.tar.gz`, 293 MB descomprimido) | **123,7 MB** |
+| **Paquete DEMO Windows** (`.zip`, 305 MB descomprimido, 1 317 archivos) | **125,8 MB** |
+La aplicación web usada (4,3 MB) es la compilación existente del árbol principal, no una recompilación (`--web`); con `npm ci && npm run build` el tiempo sube. El volcado trae 17 catálogos del SAT y 151 001 filas; `huellaMigraciones` coincide con `migraciones/` del paquete.
+
+## Validación de los modos (IT-488)
+`pruebas/probar-modos-paquete-demo-linux.sh` y `probar-modos-paquete-demo-windows.ps1` (en `instalador/pruebas/`) instalan con el paquete regenerado los modos 1, 2 y 3, el SAT roto (salida 4 y reintento) y restablecer a limpia. Corren en los trabajos manuales `demo-regenerada` y `demo-regenerada-windows` de `instalador.yml` (workflow_dispatch; no en cada pull request).

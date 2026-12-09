@@ -53,6 +53,10 @@ def claves(x):
     elif isinstance(x, list):
         for v in x:
             yield from claves(v)
+# IT-488: «catalogosSat.catalogos» solo trae NOMBRES de catálogos del SAT (c_ClaveProdServ…) con su conteo de filas (enteros): no son secretos; se excluyen solo si todo ahí son enteros.
+sat = m.get("catalogosSat")
+if isinstance(sat, dict) and isinstance(sat.get("catalogos"), dict) and all(isinstance(v, int) and not isinstance(v, bool) for v in sat["catalogos"].values()):
+    m = {k: v for k, v in m.items() if k != "catalogosSat"}
 for k in claves(m):
     if any(p in k for p in ("contrase", "password", "secreto", "llave", "token", "clave", "activacion")):
         sys.exit("El manifiesto contiene un campo que parece un secreto: " + k)
