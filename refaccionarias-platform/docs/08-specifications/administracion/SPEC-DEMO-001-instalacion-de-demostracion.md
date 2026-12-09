@@ -5,6 +5,7 @@
 | Módulo | Transversal (herramientas y operación); no agrega funciones al producto |
 | Entrega | Apoyo a E1 (demostración y pruebas) |
 | Estado | **Aprobada para D1 a D4** (2026-12-08, coordinador bajo DEC-251 y DEC-243): se aceptan las recomendaciones de §12 (D1 a D6). Ortega puede revocarlas. D1 se confirma con Ortega si cambia el volumen |
+| **Enmienda DEC-257 y DEC-258 (2026-12-09)** | La demo es el modo 3 del instalador único, dentro del mismo paquete (§6.5, §7.1, §7.2, R6); la base se marca demo sin caducidad y solo deja de serlo con «restablecer a limpia». El estado **Aprobada** se conserva |
 | Depende de | SPEC-INS-001 (instalador), SPEC-CORE-001/002, SPEC-SYN-001 (activación de PCs), especificaciones de los módulos poblados |
 | Decisiones | DEC-251 (encargo y excepción DEMO), DEC-126 y DEC-128 (repositorio público, nada del cliente), DEC-110 (mutaciones), DEC-103 (limpieza) |
 | Encargo | `docs/Demo-BD/PROMPT-instalacion-demo-v2.md` (manda); borrador original `docs/Demo-BD/generacion base de datos de pruebas.md` |
@@ -41,6 +42,7 @@ contraseñas aleatorias al instalar; guion único de regeneración; documentaci�
   muestran una vez (DEC-251.2).
 - **R6 Protección contra producción.** El generador, el validador, el preparador y el instalador DEMO se niegan si la base no
   empieza con `demo_`; el instalador DEMO además se niega ante una carpeta, servicio o base de una instalación no DEMO (§7.2).
+  *(Enmienda DEC-257/258: en el modo 3 del instalador la protección es: base vacía, marca `tipo=demo` y las negativas de §7.2 que sigan siendo aplicables. `instalar-demo.*` pasa a ser un envoltorio de `instalar --modo 3` y conserva el prefijo `demo_` como nombre por omisión; la herramienta «restablecer a limpia» se niega ante una base que no esté marcada demo.)*
 - **R7 Solo lo implementado.** Se generan datos solo de lo marcado «se puede» en el inventario §4. Lo parcial se documenta, no se simula.
 - **R8 Reproducible.** Misma versión del código + misma semilla + misma fecha de fin = mismos conteos y mismos totales por día.
 - **R9 Fiscal.** Sin timbrado; sin PAC; RFC genéricos de prueba; ningún certificado ni llave.
@@ -123,6 +125,7 @@ completa (incluida la tabla de migraciones aplicadas); sin `CREATE USER` ni `GRA
   **solo en la salida estándar**, una vez. Códigos: `0`, `2`, `3` (protección), `4` (falla del caso de uso).
 
 ### 6.5 Instalador DEMO (D3)
+> **Enmienda DEC-257/258:** la demo se instala con el instalador único (`instalar.sh --modo 3` · `instalar.ps1 -Modo 3`), cuyo paquete lleva `demo/` siempre. `instalar-demo.sh|ps1` quedan como envoltorios delgados con la misma interfaz. Los parámetros de abajo siguen valiendo, y el modo 3 no acepta parámetros de negocio.
 `refaccionarias-platform/instalador/demo/instalar-demo.sh` · `instalar-demo.ps1`; parámetros: `--direccion`, `--puerto` (8443),
 `--carpeta` (`/opt/plataforma-demo` · `C:\PlataformaDemo`), `--nombre-servicio` (`plataforma-demo` · `PlataformaDemo`),
 `--base-datos` (`demo_plataforma`), `--mysql-puerto` (3307, pendiente de verificar con `--mysql instalar`),
@@ -130,6 +133,7 @@ completa (incluida la tabla de migraciones aplicadas); sin `CREATE USER` ni `GRA
 
 ## 7. Diseño de la variante del instalador (D3)
 ### 7.1 Secuencia
+> **Enmienda DEC-257/258:** el paso 2 ya no "llama al instalador sin modificarlo": la secuencia es parte del instalador, en modo 3 y solo sobre base vacía en instalación nueva. Al terminar: `marca-instalacion fijar --tipo demo --catalogos-sat cargados` (el volcado ya trae los catálogos, IT-471) y la base queda marcada demo **sin caducidad**. Reinstalar o actualizar no vuelve a cargar la demo.
 1. Verificaciones (§7.2) y comprobación del paquete: `HUELLA` y `sha256Volcado`; `huellaMigraciones` del manifiesto = huella de
    `migraciones/` del paquete, si no **se rechaza** (respaldo de otra versión, encargo §9).
 2. Llama al instalador real (`linux/instalar.sh` · `windows/instalar.ps1`, sin modificarlos) con los datos del manifiesto, la base
@@ -142,11 +146,13 @@ completa (incluida la tabla de migraciones aplicadas); sin `CREATE USER` ni `GRA
 5. Pantalla final: URL, aviso «DEMO, no usar en operación», tabla de usuarios y contraseñas temporales, código de la PC, huella
    de la autoridad local. Registro `registro/instalacion-demo.log` con pasos y resultados, **sin** contraseñas ni código.
 ### 7.2 Protección contra producción
+> **Enmienda DEC-257/258:** además de lo que sigue, el modo 3 se niega si la base tiene datos (no solo organización DEMO) y la herramienta «restablecer a limpia» exige la palabra `RESTABLECER`, respaldo verificado y marca demo (SPEC-INS-001 §4.1).
 Se niega (sin cambiar nada) si: la base no empieza con `demo_`; la base existe con tablas y su organización no empieza con «DEMO»;
 la carpeta tiene `configuracion/parametros-instalacion.env` con una base sin `demo_`; la carpeta o el servicio son los de omisión
 de producción (`/opt/plataforma`, `C:\Plataforma`, `plataforma-sucursal`, `PlataformaSucursal`); existe otra instalación en el
 equipo y no se dio `--junto-a-otra-instalacion` (DEMO-D6); el puerto está ocupado.
 ### 7.3 Regeneración en un comando
+> **Enmienda DEC-258:** el paquete resultante es el instalador normal con `demo/` incluido (todo en uno); IT-488 mide tiempo y tamaño reales.
 `instalador/demo/regenerar-demo.sh --semilla N --fin AAAA-MM-DD --version X --salida <carpeta fuera del repo>`: compila Release,
 crea una base `demo_gen_<fecha>` en un MySQL de trabajo (proyecto de Compose propio, que borra al terminar; DEC-103), `generar`,
 `validar` (falla con violaciones), `volcar`, arma el paquete normal con `comun/empaquetar.sh` y le agrega `demo/`
