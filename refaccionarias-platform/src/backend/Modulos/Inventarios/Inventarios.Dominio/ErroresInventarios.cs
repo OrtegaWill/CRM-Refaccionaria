@@ -70,6 +70,8 @@ public static class ErroresInventarios
     public const string CodigoTraspasoMotivoRequerido = "inv.traspaso.motivo_requerido";
     public const string CodigoTraspasoYaRegistrado = "inv.traspaso.ya_registrado";
     public const string CodigoTraspasoSucursalNoValida = "inv.traspaso.sucursal_no_valida";
+    public const string CodigoTraspasoAunNoLlega = "inv.traspaso.aun_no_llega";
+    public const string CodigoRecepcionYaRegistrada = "inv.recepcion.ya_registrada";
 
     public const string CodigoProductoAlmacenRango = "inv.producto_almacen.rango_invalido";
 
@@ -227,6 +229,12 @@ public static class ErroresInventarios
     /// <summary>RP-INV-02: el otro extremo de un documento de red debe ser otra sucursal activa de la misma empresa.</summary>
     public static ErrorRegla TraspasoSucursalNoValida(string campo) =>
         new(CodigoTraspasoSucursalNoValida, "La otra sucursal debe ser una sucursal activa de la empresa, distinta de la propia (RP-INV-02).", [new DetalleError(campo, "No es una sucursal válida.")]);
+
+    /// <summary>SPEC-INV-003 §8: el destino pide recibir un traspaso cuyo envío aún no le ha llegado (o que no es suyo; no se distingue).</summary>
+    public static ErrorRegla TraspasoAunNoLlega() =>
+        new(CodigoTraspasoAunNoLlega, "Ese traspaso aún no llega a esta sucursal: espere a que se sincronice (inv.traspaso.aun_no_llega).");
+
+    public static ErrorRegla RecepcionYaRegistrada() => new(CodigoRecepcionYaRegistrada, "Esa recepción ya se registró: consúltela (inv.recepcion.ya_registrada).");
 
     /// <summary>El identificador que mandó la terminal está tomado fuera de la sucursal de la sesión: no se dice nada de ese documento, solo que genere otro.</summary>
     public static ErrorRegla IdentificadorNoUtilizable(string campo) => DatoInvalido(campo, "Ese identificador no se puede usar: genere otro.");
