@@ -189,6 +189,8 @@ INV y COM: rutas construidas (§10).
 | `/com/compras/{id}/recepciones` | `POST`, `GET` | `com.recepcion.registrar`; recibir de más, 428 `com.recepcion.autorizar` |
 | `/com/recepciones/{id}` | `GET`; `POST /{id}/corregir` (solo hacia menos; recepción correctiva) | `com.recepcion.registrar`; corregir, además la autorización `com.recepcion.autorizar` |
 | `/com/devoluciones` | `POST`, `GET`; `GET /{id}` | `com.devolucion.registrar` |
+| `/com/documentos-proveedor` | `POST` (factura o nota de crédito; liga recepciones o devoluciones; 428 `com.documento_proveedor.autorizar_diferencia` si excede la tolerancia); `GET` (`proveedorId, tipo, estado, desde, hasta`); `GET /{id}`; `POST /{id}/cancelar` `{motivoId, version}` | `com.documento_proveedor.registrar` (alta y cancelar); lecturas también con `fin.cxp.administrar`; importes de referencia y diferencia solo con `cat.costo.consultar` |
+| `/com/recepciones` | `GET ?proveedorId&sinDocumento=true` (sin `sinDocumento`, 400) | como las lecturas de documentos del proveedor |
 | `/com/costos-historial` | `GET ?proveedorId&conceptoId&desde&hasta` | `cat.costo.consultar` |
 | `/com/sugerencia-compra` | `GET ?almacenId&categoriaId` (resurtido de INV menos lo pendiente de recibir) | `com.compra.registrar` |
 
