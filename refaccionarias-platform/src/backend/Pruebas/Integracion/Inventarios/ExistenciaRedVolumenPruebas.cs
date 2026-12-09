@@ -32,9 +32,8 @@ public sealed class ExistenciaRedVolumenPruebas(MySqlDesechable mysql, ITestOutp
         var admin = await e.AdminAsync();
         var unidad = await e.UnidadAsync(admin);
         var mostrador = await e.UsuarioDeS2Async("mostrador", true, PermisosDeInventarios.ExistenciaConsultar);
-        await e.EjecutarAsync("SET SESSION cte_max_recursion_depth = 2000000");
         await e.EjecutarAsync(
-            "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
+            "SET SESSION cte_max_recursion_depth = 2000000; INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
             + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'producto', CONCAT('RED-', LPAD(n.i, 6, '0')), CONCAT('Producto de red ', n.i), UUID_TO_BIN('{unidad}'), 1, 'activo', UTC_TIMESTAMP(3) "
             + $"FROM (WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {Conceptos}) SELECT i FROM n) n");
         for (var i = 1; i <= 4; i++)

@@ -12,7 +12,7 @@ namespace Plataforma.Inventarios.Api;
 
 /// <summary>
 /// Traspasos entre almacenes, mínimos y máximos, resurtido y productos sin movimiento (SPEC-INV-002 §5.1, DEC-129 punto 7): enviar pide <c>inv.traspaso.solicitar</c>, rechazar,
-/// <c>inv.traspaso.autorizar</c>; recibir y cerrar, <c>inv.traspaso.recibir</c>. Leer un traspaso pide cualquiera de los tres. Sin <c>DELETE</c>: 405.
+/// <c>inv.traspaso.autorizar</c>; recibir y cerrar, <c>inv.traspaso.recibir</c> (cerrar un traspaso a otra sucursal pide <c>inv.traspaso.autorizar</c> y lo revisa el caso de uso). Leer un traspaso pide cualquiera de los tres. Sin <c>DELETE</c>: 405.
 /// </summary>
 internal static class RutasDeTraspasosYReposicion
 {
@@ -30,7 +30,7 @@ internal static class RutasDeTraspasosYReposicion
             .ConPermiso(PermisosDeInventarios.TraspasoAutorizar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/traspasos/{id:guid}/enviar", EnviarAsync).ConPermiso(PermisosDeInventarios.TraspasoSolicitar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/traspasos/{id:guid}/recibir", RecibirAsync).ConPermiso(PermisosDeInventarios.TraspasoRecibir).Idempotente().WithMetadata(limite);
-        grupo.MapPost("/traspasos/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeInventarios.TraspasoRecibir).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/traspasos/{id:guid}/cerrar", CerrarAsync).ConSesion().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/productos-almacen", ListarProductosAsync).ConPermiso(PermisosDeInventarios.MovimientoRegistrar);
         grupo.MapPut("/productos-almacen", GuardarProductoAsync).ConPermiso(PermisosDeInventarios.MovimientoRegistrar).Idempotente().WithMetadata(limite);
