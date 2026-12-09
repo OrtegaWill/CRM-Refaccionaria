@@ -38,19 +38,21 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
     public const string ResumenSinContrasena = "sin-contrasena";
 
     /// <summary>Aplica el bloque. Con <paramref name="reemplazar"/> (versión completa) también quita lo que el central ya no trae de permisos de rol, asignaciones y parámetros.</summary>
-    public async Task AplicarAsync(JsonElement raiz, bool reemplazar, CancellationToken ct)
+    public async Task AplicarAsync(JsonElement raiz, bool reemplazar, CancellationToken ct, ContextoDeCarga? contexto = null)
     {
         var ahora = reloj.Ahora;
 
         // IT-482 (m4): la fila de la organización y sus parámetros de nivel organización los escribe solo la empresa dueña (la primera registrada). Una
         // organización sin dueña aún la reclama esta empresa, al final de la carga de su fila. El validador ya rechazó a una no dueña que trae algo distinto.
         var organizaciones = Json.Lista(raiz, "organizacion").ToList();
-        Guid? empresaDelBloque = Json.Lista(raiz, "empresas").Select(e => (Guid?)Json.G(e, "id")).FirstOrDefault();
+        // La línea base llega en varios bloques y solo uno trae la organización y la empresa: quién carga lo dice el contexto autenticado, no el bloque.
+        Guid? empresaDelBloque = contexto?.EmpresaId ?? Json.Lista(raiz, "empresas").Select(e => (Guid?)Json.G(e, "id")).FirstOrDefault();
+        Guid? organizacionDelBloque = contexto?.OrganizacionId ?? (organizaciones.Count == 1 ? Json.G(organizaciones[0], "id") : null);
         Guid? duena = null;
         var esDuena = true;
-        if (organizaciones.Count == 1 && empresaDelBloque is { } deEsteBloque)
+        if (organizacionDelBloque is { } org && empresaDelBloque is { } deEsteBloque)
         {
-            duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o", ct, ("@o", Json.G(organizaciones[0], "id"))) as Guid?;
+            duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o", ct, ("@o", org)) as Guid?;
             esDuena = duena is null || duena == deEsteBloque;
         }
 
@@ -89,10 +91,10 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         }
 
         await AplicarAsignacionesAsync(raiz, reemplazar, ahora, ct);
-        if (duena is null && organizaciones.Count == 1 && empresaDelBloque is { } reclama)
+        if (duena is null && organizacionDelBloque is { } deLaOrganizacion && empresaDelBloque is { } reclama)
         {
             _ = await sql.EjecutarAsync(
-                "UPDATE core_organizacion SET empresa_duena_id = @e WHERE id = @o AND empresa_duena_id IS NULL", ct, ("@e", reclama), ("@o", Json.G(organizaciones[0], "id")));
+                "UPDATE core_organizacion SET empresa_duena_id = @e WHERE id = @o AND empresa_duena_id IS NULL AND EXISTS (SELECT 1 FROM core_empresa WHERE id = @e)", ct, ("@e", reclama), ("@o", deLaOrganizacion));
         }
 
         await AplicarParametrosAsync(raiz, reemplazar, esDuena, empresaDelBloque, ahora, ct);
