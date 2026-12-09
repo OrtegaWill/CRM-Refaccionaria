@@ -5,7 +5,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Inventarios (inv): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
 public sealed record CuentasDeInventarios() : CuentasDelModulo(
     "inv",
-    Rutas: 53,
+    Rutas: 54,
     Permisos: 12,
     Migraciones: [
         "0001_almacenes_movimientos_saldos_reservas:c2235acd4597",

@@ -49,6 +49,14 @@ public sealed class ConsultaDeSucursales(IRepositorioSucursales sucursales) : IS
             ? new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado)
             : null;
 
+    /// <summary>Filtra en memoria la lista de la empresa (pocas sucursales por empresa): no agrega método al repositorio.</summary>
+    public async Task<IReadOnlyList<SucursalConsultada>> ListarActivasAsync(Guid empresaId, CancellationToken cancelacion) =>
+        [.. (await sucursales.ListarAsync(empresaId, cancelacion))
+            .Where(s => s.EmpresaId == empresaId && s.Estado == EstadoSucursal.Activa)
+            .OrderBy(s => s.Nombre, StringComparer.Ordinal)
+            .ThenBy(s => s.Id)
+            .Select(s => new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado))];
+
     public async Task<IReadOnlyList<SucursalConsultada>> ListarTodasAsync(CancellationToken cancelacion) =>
         [.. (await sucursales.ListarTodasAsync(cancelacion)).Select(s => new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado))];
 }

@@ -135,7 +135,8 @@ public sealed class LineaBasePruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     {
         await using var e = await EnlazadaAsync();
         await VenderVariasAsync(e, 1, 10);
-        Assert.Equal(5, (await TomarAsync(e)).Valor.Partes);
+        // 5 partes de ventas de prueba y 6 de CORE (IT-464): el módulo real también se exporta en el anfitrión completo.
+        Assert.Equal(11, (await TomarAsync(e)).Valor.Partes);
         e.Red.CortarSi = r => r.Method == HttpMethod.Put && r.RequestUri!.AbsolutePath.EndsWith("/partes/3", StringComparison.Ordinal);
 
         Assert.Equal(VueltaDeLineaBase.Falla, (await SubirAsync(e)).Vuelta);
@@ -146,7 +147,7 @@ public sealed class LineaBasePruebas(MySqlDesechable mysql) : PruebaDeIntegracio
 
         // La primera subida llegó a la 3 (cortada); la segunda solo repite desde la 3.
         var puestas = e.Red.Rutas.Where(r => r.Contains("/partes/", StringComparison.Ordinal)).Select(r => r[(r.LastIndexOf('/') + 1)..]).ToArray();
-        Assert.Equal(["1", "2", "3", "3", "4", "5"], puestas);
+        Assert.Equal(["1", "2", "3", "3", "4", "5", "6", "7", "8", "9", "10", "11"], puestas);
         Assert.Equal(10, await e.EnCentralAsync("SELECT COUNT(*) FROM prueba_venta"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_linea_base WHERE estado = 'aceptada'"));
     }
