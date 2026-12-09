@@ -34,7 +34,7 @@ describe('errorUi: códigos de CORE sin texto (IT-345)', () => {
     [
       422,
       'core.sucursal.zona_con_operacion',
-      'La zona horaria de esta sucursal no se cambia cuando ya hay operación fechada.',
+      'La zona horaria de esta sucursal no se cambia cuando la empresa ya tiene operación fechada.',
     ],
   ];
 

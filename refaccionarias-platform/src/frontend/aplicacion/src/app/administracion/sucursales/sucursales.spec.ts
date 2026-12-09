@@ -376,9 +376,26 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
           { status: 422, statusText: 'x' },
         );
       await asentar(m.f);
-      expect(panel().textContent).toContain('ya hay operación fechada');
+      expect(panel().textContent).toContain('la empresa ya tiene operación fechada');
       expect(panel().textContent).not.toContain('interno');
       expect(panel().querySelector('[data-error]')).toBeNull();
+      expect(panel().querySelector('[data-zona-efectiva]')?.textContent).toContain(ZONA_A);
+    });
+
+    it('AC-SYN-T6-03: zona no IANA (422 core.datos_invalidos con detalle de zonaHoraria) enseña el motivo del servidor y no guarda', async () => {
+      const m = await abrirConZona({ ...CON_ZONA, zonaHoraria: ZONA_A, zonaEfectiva: ZONA_A });
+      await elegir(m, ZONA_B);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}/s-1`).flush(
+        {
+          codigo: 'core.datos_invalidos',
+          detalle: [{ campo: 'zonaHoraria', mensaje: 'Debe ser un identificador de zona horaria IANA válido.' }],
+        },
+        { status: 422, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(panel().textContent).toContain('identificador de zona horaria IANA válido');
       expect(panel().querySelector('[data-zona-efectiva]')?.textContent).toContain(ZONA_A);
     });
 
