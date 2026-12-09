@@ -15,6 +15,7 @@ public static class ErroresReportes
     public const string CodigoPeriodoExcedeMaximo = "rep.periodo.excede_maximo";
     public const string CodigoConsultaDemasiadoAmplia = "rep.consulta.demasiado_amplia";
     public const string CodigoMonedaMezclada = "rep.moneda.mezclada";
+    public const string CodigoAntiguedadSinRangos = "rep.antiguedad.sin_rangos";
 
     public const string CodigoAlcanceDemasiadasFilas = "rep.alcance.demasiadas_filas";
     public const string CodigoDemasiadasFilas = "rep.exportacion.demasiadas_filas";
@@ -55,6 +56,8 @@ public static class ErroresReportes
         new(CodigoPeriodoExcedeMaximo, $"El periodo pasa de {maximoDias} días. Acórtelo{(exportable ? " o expórtelo" : string.Empty)}.", null) { Datos = new Dictionary<string, object?> { ["maximoDias"] = maximoDias, ["exportable"] = exportable } };
 
     public static ErrorRegla ConsultaDemasiadoAmplia() => new(CodigoConsultaDemasiadoAmplia, "La consulta tardó demasiado. Acote el periodo o exporte el reporte.");
+
+    public static ErrorRegla AntiguedadSinRangos() => new(CodigoAntiguedadSinRangos, "No hay rangos de antigüedad configurados (o no son válidos). Pida al administrador que los defina.");
 
     public static ErrorRegla MonedaMezclada() => new(CodigoMonedaMezclada, "El filtro contiene más de una moneda y no se suman monedas.");
 
