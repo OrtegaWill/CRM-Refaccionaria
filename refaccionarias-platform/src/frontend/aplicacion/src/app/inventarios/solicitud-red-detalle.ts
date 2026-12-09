@@ -233,7 +233,7 @@ export class SolicitudRedDetalle {
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Cancelar solicitud',
       mensaje: 'La otra sucursal ya no verá esta solicitud como pendiente.',
-      textoConfirmar: 'Cancelar solicitud',
+      textoConfirmar: 'Confirmar cancelación',
       obligatorio: true,
       destructiva: true,
     });
@@ -249,7 +249,7 @@ export class SolicitudRedDetalle {
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Rechazar solicitud',
       mensaje: 'Explica por qué no se puede surtir; la sucursal que pidió lo verá.',
-      textoConfirmar: 'Rechazar solicitud',
+      textoConfirmar: 'Confirmar rechazo',
       obligatorio: true,
       destructiva: true,
     });
