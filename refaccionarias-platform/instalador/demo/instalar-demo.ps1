@@ -64,6 +64,7 @@ $ocultar = $false
 $satPendiente = $false
 try {
     $global:LASTEXITCODE = 0
+    $env:PLATAFORMA_DEMO_ENVOLTORIO = '1'
     & (Join-Path $Paquete 'instalar.ps1') @parametros *>&1 | ForEach-Object { Write-Host (Demo-FiltrarLinea "$_" ([ref]$ocultar)) }
     $rcReal = $LASTEXITCODE
     if ($rcReal -eq 3) { Demo-Log 'instalador real: se niega (3)'; [Console]::Error.WriteLine('ERROR: el instalador se negó a instalar la demo (la base no está vacía); no se cambió nada.'); exit 3 }
