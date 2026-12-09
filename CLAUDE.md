@@ -243,24 +243,6 @@ Resumen obligatorio. El detalle y los comandos están en las skills
   choquen, con calidad. Siguen los límites físicos del servidor.
 - **Organización del equipo (DEC-180):** carriles, controles de riesgo
   y qué hacer con saturación, en `docs/control-uso-sesion.md`.
-- **Control horario silencioso del coordinador (orden de Ortega,
-  2026-12-09):** toda sesión de coordinador programa, al iniciar, una
-  tarea recurrente **cada hora** (la tarea vive solo en la sesión: se
-  vuelve a crear en cada sesión o relevo y se registra en la nota de
-  relevo). Cada vuelta **solo verifica y actúa, sin escribir informe
-  ni mensaje a Ortega**: agentes activos, carga y RAM (tope: carga ≤ 6 y
-  ≥ 2 GB libres); PR y su CI (fusionar solo con Linux y Windows en
-  verde, comprobado con `gh pr view`; marcar listos los borradores con
-  Linux verde; abrir el PR de la siguiente rama lista, de uno en uno,
-  tope 2 backends en CI, y actualizada con `main`); si un programador
-  está libre y la infraestructura lo permite, lanzar la siguiente ficha
-  que no choque o escribirla (`docs/propuestas/anticipacion-de-fichas.md`:
-  siempre una ficha lista por programador). Nadie queda sin trabajo por
-  esperar CI (MP-OIR). Solo se escribe a Ortega lo urgente (un fallo que
-  bloquea) o una decisión suya; los cambios de estado reales van al
-  checkpoint en pocas líneas, y el resumen lo da cuando Ortega lo pide.
-  No se toca el `angular.json` de la raíz si Ortega tiene cambios sin
-  confirmar en él.
 
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
