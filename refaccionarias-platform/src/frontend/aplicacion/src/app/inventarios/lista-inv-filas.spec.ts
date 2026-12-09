@@ -4,7 +4,8 @@ import type { ResultadoApi } from '@nucleo/inventarios';
 import type { ColumnaTabla } from '@ui/pesados';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, configurar, limpiar, simularMedidasDeTabla } from '../../pruebas/aplicacion';
-import { ListaInv, ver50Filas } from './lista-inv';
+import { FilasServicio } from '@ui/pesados';
+import { ListaInv } from './lista-inv';
 
 interface Fila {
   id: string;
@@ -45,12 +46,10 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
   let restaurar: () => void;
   beforeEach(() => {
     restaurar = simularMedidasDeTabla();
-    ver50Filas.set(false);
   });
   afterEach(() => {
     limpiar();
     restaurar();
-    ver50Filas.set(false);
   });
 
   async function montar() {
@@ -59,9 +58,7 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
     const el = f.nativeElement as HTMLElement;
     document.body.appendChild(el);
     await asentar(f);
-    const lista = f.componentInstance.lista() as unknown as {
-      ajustarA(alto: number): void;
-    };
+    const lista = TestBed.inject(FilasServicio);
     return { f, a: f.componentInstance, el, lista };
   }
   const interruptor = (el: HTMLElement) => el.querySelector('[data-ver-50]') as HTMLInputElement;
@@ -75,7 +72,9 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
     const etiqueta = fila.querySelector('.interruptor-filas') as HTMLElement;
     expect(etiqueta.textContent?.trim()).toBe('Ver 50 filas');
     expect(interruptor(el).getAttribute('role')).toBe('switch');
-    expect(etiqueta.previousElementSibling?.classList).toContain('herramientas');
+    expect(fila.querySelector('ui-interruptor-filas')!.previousElementSibling?.classList).toContain(
+      'herramientas',
+    );
     expect(interruptor(el).checked).toBe(false);
     expect(await violacionesAxe(el)).toEqual([]);
   });

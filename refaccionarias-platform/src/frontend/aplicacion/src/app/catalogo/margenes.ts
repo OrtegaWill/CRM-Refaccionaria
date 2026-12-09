@@ -15,12 +15,17 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { Clasificacion, ErrorDeApi, MargenMinimo } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { DatosDeFormularioDeMargen, MargenFormulario } from './margen-formulario';
-
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Margen mínimo por producto o por categoría (IT-029, C6; SPEC-CAT-001 §5 y §9, FR-CAT-011). Revela el costo: leerlo
@@ -31,7 +36,7 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-margenes',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-margenes">
       <header class="encabezado">
@@ -64,8 +69,10 @@ export const TAMANO_DE_PAGINA = 50;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="fila-controles"><ui-interruptor-filas /></div>
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Márgenes mínimos"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -86,7 +93,7 @@ export const TAMANO_DE_PAGINA = 50;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="márgenes"
             (ir)="irA($event)"
@@ -115,7 +122,7 @@ export class Margenes {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.consultarCosto),
   );
@@ -168,6 +175,11 @@ export class Margenes {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       // Sin `cat.costo.consultar` no se pide nada: el margen revela el costo.
       if (this.puedeVer()) untracked(() => void this.iniciar());
@@ -190,7 +202,7 @@ export class Margenes {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarMargenes({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarMargenes({ pagina: this.pagina(), tamano: this.filas.tamano() });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (!r.ok) {

@@ -17,12 +17,17 @@ import { CatalogoServicio } from '@nucleo/catalogo';
 import { AdministracionServicio } from '@nucleo/administracion';
 import { ControlServicio } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { DatosDeFormularioDeLista, ListaFormulario } from './lista-formulario';
-
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Listas de precios (IT-024; SPEC-CAT-001 §5.1): lista, alta y edición. Nunca se borran: se desactivan. Se leen
@@ -31,7 +36,16 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-listas',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-listas">
       <header class="encabezado">
@@ -56,8 +70,10 @@ export const TAMANO_DE_PAGINA = 50;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="fila-controles"><ui-interruptor-filas /></div>
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Listas de precios"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -74,7 +90,7 @@ export const TAMANO_DE_PAGINA = 50;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="listas"
             (ir)="irA($event)"
@@ -113,7 +129,7 @@ export class Listas {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_CAT.consultarPrecios),
   );
@@ -146,6 +162,11 @@ export class Listas {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -155,7 +176,7 @@ export class Listas {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarListas({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarListas({ pagina: this.pagina(), tamano: this.filas.tamano() });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {
