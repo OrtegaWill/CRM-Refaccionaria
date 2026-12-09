@@ -425,7 +425,12 @@ export interface Traspaso {
   readonly id: string;
   readonly folio: string;
   readonly almacenOrigenId: string;
-  readonly almacenDestinoId: string;
+  /** Nulo en un traspaso a otra sucursal (IT-456): ahí el destino es `sucursalDestinoId`. */
+  readonly almacenDestinoId: string | null;
+  /** Solo en un traspaso a otra sucursal (IT-456). */
+  readonly sucursalDestinoId?: string | null;
+  /** La solicitud recibida de la que nació (IT-456). */
+  readonly solicitudId?: string | null;
   readonly estado: EstadoDeTraspaso;
   readonly motivo: string | null;
   readonly solicitadoPor: Persona;
@@ -452,9 +457,14 @@ export interface DatosDeTraspasoNuevo {
   /** UUID v7 de la terminal: pasa a ser el id del documento (IT-167). */
   readonly traspasoId?: string;
   readonly almacenOrigenId: string;
-  readonly almacenDestinoId: string;
+  /** Entre almacenes de la sucursal. Excluyente con `sucursalDestinoId` y `solicitudId` (IT-456). */
+  readonly almacenDestinoId?: string;
+  /** A otra sucursal (IT-456). */
+  readonly sucursalDestinoId?: string;
+  /** Desde una solicitud recibida (IT-456): sin `lineas`. */
+  readonly solicitudId?: string;
   readonly motivo?: string;
-  readonly lineas: readonly { readonly conceptoId: string; readonly cantidad: number }[];
+  readonly lineas?: readonly { readonly conceptoId: string; readonly cantidad: number }[];
 }
 
 export interface EnvioDeTraspaso {
@@ -469,6 +479,59 @@ export interface RecepcionDeTraspaso {
     readonly cantidadDanada?: number;
   }[];
   readonly version: number;
+}
+
+// ---- solicitudes entre sucursales (IT-455, IT-463) ----
+
+/** Una sucursal de la empresa distinta de la propia: solo id y nombre (`GET /inv/sucursales-red`, pendiente de IT-463). */
+export interface SucursalDeRed {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+export type EstadoDeSolicitudRed = 'solicitada' | 'atendida' | 'cancelada' | 'rechazada';
+export type DireccionDeSolicitudRed = 'enviadas' | 'recibidas';
+
+export interface LineaDeSolicitudRed {
+  readonly conceptoId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly cantidad: number;
+}
+
+export interface SolicitudRed {
+  readonly id: string;
+  readonly folio: string;
+  readonly direccion: DireccionDeSolicitudRed;
+  readonly sucursalOrigenId: string;
+  readonly sucursalDestinoId: string;
+  readonly almacenDestinoId: string | null;
+  readonly estado: EstadoDeSolicitudRed;
+  readonly motivo: string | null;
+  readonly rechazoMotivo: string | null;
+  readonly cancelacionMotivo: string | null;
+  readonly solicitadaEn: string;
+  readonly resueltaEn: string | null;
+  readonly lineas: readonly LineaDeSolicitudRed[];
+  readonly version: number;
+}
+
+export interface ConsultaDeSolicitudesRed {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly direccion?: DireccionDeSolicitudRed | null;
+  readonly estado?: EstadoDeSolicitudRed | null;
+  readonly desde?: string;
+  readonly hasta?: string;
+}
+
+export interface DatosDeSolicitudRed {
+  /** UUID v7 de la terminal: pasa a ser el id del documento (IT-167). */
+  readonly solicitudId?: string;
+  readonly sucursalOrigenId: string;
+  readonly almacenDestinoId: string;
+  readonly motivo?: string;
+  readonly lineas: readonly { readonly conceptoId: string; readonly cantidad: number }[];
 }
 
 // ---- mínimos, máximos, resurtido y sin movimiento ----

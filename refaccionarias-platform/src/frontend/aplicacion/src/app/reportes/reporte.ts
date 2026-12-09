@@ -16,7 +16,6 @@ import {
   REPORTES_DE_MARGEN,
   ReportesServicio,
   claveDeOrden,
-  claveVisible,
   periodoDe,
   periodoEnPalabras,
 } from '@nucleo/reportes';
@@ -39,6 +38,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
+import { claveVisibleEn } from './costos-compras';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { aFechaIso } from '../ter-cat/comun';
 import { descargarArchivo } from './descargar';
@@ -387,12 +387,14 @@ export class Reporte {
 
   /** Las columnas del servidor, sin las de costo ni margen si no hay permiso (criterio 2). */
   protected readonly columnas = computed(() =>
-    (this.respuesta()?.columnas ?? []).filter((c) => claveVisible(c.clave, this.conCosto())),
+    (this.respuesta()?.columnas ?? []).filter((c) =>
+      claveVisibleEn(this.clave, c.clave, this.conCosto()),
+    ),
   );
   protected readonly totales = computed(() =>
     Object.fromEntries(
       Object.entries(this.respuesta()?.totales ?? {}).filter(([k]) =>
-        claveVisible(k, this.conCosto()),
+        claveVisibleEn(this.clave, k, this.conCosto()),
       ),
     ),
   );
@@ -402,7 +404,7 @@ export class Reporte {
     const t = this.totales();
     return (this.definicion()?.totales ?? [])
       .filter((d) => d.clave !== 'redondeo' && !claves.has(d.clave) && d.clave in t)
-      .filter((d) => claveVisible(d.clave, this.conCosto()))
+      .filter((d) => claveVisibleEn(this.clave, d.clave, this.conCosto()))
       .map((d) => ({
         clave: d.clave,
         titulo: d.titulo,
@@ -470,7 +472,8 @@ export class Reporte {
     if (agrupar && !b['agrupar']) b['agrupar'] = agrupar.opciones?.[0] ?? '';
     this.borrador.set(b);
     const orden = q.get('orden');
-    if (orden && claveVisible(claveDeOrden(orden), this.conCosto())) this.orden.set(orden);
+    if (orden && claveVisibleEn(this.clave, claveDeOrden(orden), this.conCosto()))
+      this.orden.set(orden);
     if (this.validar() === null) void this.consultar();
   }
 
@@ -569,7 +572,7 @@ export class Reporte {
 
   private ordenPedido(): string | null {
     const o = this.orden();
-    return o && claveVisible(claveDeOrden(o), this.conCosto()) ? o : null;
+    return o && claveVisibleEn(this.clave, claveDeOrden(o), this.conCosto()) ? o : null;
   }
 
   private async pedir(pagina: number): Promise<void> {
@@ -597,7 +600,7 @@ export class Reporte {
   }
 
   protected ordenar(clave: string): void {
-    if (!claveVisible(clave, this.conCosto())) return;
+    if (!claveVisibleEn(this.clave, clave, this.conCosto())) return;
     const o = this.orden();
     this.orden.set(o === clave ? `-${clave}` : o === `-${clave}` ? null : clave);
     void this.pedir(1);
