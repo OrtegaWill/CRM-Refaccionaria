@@ -390,7 +390,12 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
       m.ctl.expectOne(`${LISTA}/s-1`).flush(
         {
           codigo: 'core.datos_invalidos',
-          detalle: [{ campo: 'zonaHoraria', mensaje: 'Debe ser un identificador de zona horaria IANA válido.' }],
+          detalle: [
+            {
+              campo: 'zonaHoraria',
+              mensaje: 'Debe ser un identificador de zona horaria IANA válido.',
+            },
+          ],
         },
         { status: 422, statusText: 'x' },
       );
