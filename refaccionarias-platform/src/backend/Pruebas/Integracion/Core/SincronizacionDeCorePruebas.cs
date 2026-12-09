@@ -569,6 +569,37 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal("7", await central.ConsultarEscalarAsync<string>($"SELECT valor FROM core_parametro_valor WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"));
     }
 
+    [Fact(Timeout = 280_000)]
+    public async Task AC_SYN_M4_06_la_carga_lee_la_duena_bloqueando_la_fila_de_la_organizacion_y_espera_a_quien_la_tiene()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, await LineaBaseAsync(origen));
+        var hermana = await LineaBaseAsync(origen, E3, S3);
+        await CargarAsync(central, hermana, O1, E3, S3);
+        // Un cambio en la sucursal de la hermana, para que la segunda carga no se salte por repetida.
+        await SqlAsync(origen, [$"UPDATE core_sucursal SET nombre = 'Sucursal Tres Renombrada' WHERE id = {Id(S3)}"]);
+        hermana = await LineaBaseAsync(origen, E3, S3);
+
+        // Otra transacción tiene la fila de la organización (como una carga en curso de otra empresa). La hermana ya está cargada y no es dueña: no escribe esa fila,
+        // así que solo espera si LEE la dueña bloqueando (con una lectura sin bloqueo terminaría de inmediato).
+        await using var conexion = new MySqlConnection(central.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        await using (var bloqueo = new MySqlCommand($"SELECT empresa_duena_id FROM core_organizacion WHERE id = {Id(O1)} FOR UPDATE", conexion, transaccion))
+        {
+            _ = await bloqueo.ExecuteScalarAsync();
+        }
+
+        var carga = CargarAsync(central, hermana, O1, E3, S3);
+        var terminoSola = await Task.WhenAny(carga, Task.Delay(TimeSpan.FromSeconds(4))) == carga;
+        Assert.False(terminoSola, "La carga no esperó la fila bloqueada de la organización: lee la dueña sin bloquear. " + (carga.IsFaulted ? carga.Exception!.GetBaseException().Message : "terminó sin error"));
+
+        await transaccion.CommitAsync();
+        await carga.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(E1, (await central.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(empresa_duena_id) FROM core_organizacion")).ToLowerInvariant());
+    }
+
     private static Task<long> ContarAsync(EscenarioCore e, string tabla) => e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM {tabla}");
 
     [Fact(Timeout = 280_000)]

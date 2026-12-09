@@ -53,7 +53,8 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         var esDuena = true;
         if (organizacionDelBloque is { } org && empresaDelBloque is { } deEsteBloque)
         {
-            duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o", ct, ("@o", org)) as Guid?;
+            // Con FOR UPDATE: dos empresas que cargan a la vez en una base sin dueña se turnan; la segunda ya ve a la primera como dueña (no escriben las dos).
+            duena = await sql.EscalarAsync("SELECT empresa_duena_id FROM core_organizacion WHERE id = @o FOR UPDATE", ct, ("@o", org)) as Guid?;
             esDuena = duena is null || duena == deEsteBloque;
         }
 
