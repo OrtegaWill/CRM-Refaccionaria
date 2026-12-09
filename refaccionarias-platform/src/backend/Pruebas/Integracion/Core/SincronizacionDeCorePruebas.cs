@@ -144,7 +144,7 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
             return 0;
         });
 
-    private static Task CargarAsync(EscenarioCore e, IEnumerable<BloqueDeLineaBase> bloques) =>
+    private static Task CargarAsync(EscenarioCore e, IEnumerable<BloqueDeLineaBase> bloques, string organizacion = O1, string empresa = E1, string sucursal = S1) =>
         e.EnOperacionAsync(async s =>
         {
             var operacion = s.GetRequiredService<IConexionOperacion>();
@@ -153,7 +153,7 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
             {
                 foreach (var b in bloques)
                 {
-                    await exportador.CargarAsync(b, ct);
+                    await exportador.CargarAsync(b, new ContextoDeCarga(Guid.Parse(organizacion), Guid.Parse(empresa), Guid.Parse(sucursal)), ct);
                 }
 
                 return Resultado.Correcto();
@@ -243,6 +243,104 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
 
         await SqlAsync(b, [$"UPDATE core_rol SET nombre = 'Rol Ficticio Cambiado' WHERE id = {Id(R1)}"]);
         Assert.NotEqual(VersionDeCore.Resumen(va), VersionDeCore.Resumen(await VersionAsync(b)));
+    }
+
+    private static BloqueDeLineaBase Alterar(BloqueDeLineaBase b, Action<System.Text.Json.Nodes.JsonObject> cambio)
+    {
+        var nodo = System.Text.Json.Nodes.JsonNode.Parse(b.Contenido)!.AsObject();
+        cambio(nodo);
+        return b with { Contenido = nodo.ToJsonString() };
+    }
+
+    private static async Task<string> FotoAsync(EscenarioCore e) =>
+        string.Join("|", await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_rol"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_serie_folio"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_usuario"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_asignacion_rol"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_empresa"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_sucursal"),
+            await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) + COALESCE(SUM(version), 0) FROM core_organizacion"));
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_un_bloque_de_otra_empresa_u_organizacion_se_rechaza_y_no_cambia_nada()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        var antes = await FotoAsync(central);
+
+        // El central sabe que la sucursal autenticada es S1 de E1: la línea base de S3 (otra empresa) y la de S2 (otra organización) no entran.
+        var deTres = await LineaBaseAsync(origen, E3, S3);
+        var deDos = await LineaBaseAsync(origen, E2, S2);
+        foreach (var ajena in new[] { deTres, deDos })
+        {
+            var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, ajena));
+            Assert.StartsWith("core.linea_base.rechazada", ex.Message, StringComparison.Ordinal);
+        }
+
+        Assert.Equal(antes, await FotoAsync(central));
+        Assert.Equal(0, await central.ContarAsync("core_empresa"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_una_fila_ajena_dentro_de_un_bloque_propio_se_rechaza_y_no_cambia_nada()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync();
+        var propia = await LineaBaseAsync(origen);
+        var antes = await FotoAsync(central);
+        var nombreDeTres = await central.ConsultarEscalarAsync<string>($"SELECT nombre FROM core_rol WHERE id = {Id(R3)}");
+
+        var alteraciones = new Dictionary<string, Func<BloqueDeLineaBase, BloqueDeLineaBase>>
+        {
+            // Un rol con el UUID de otra empresa y datos nuevos, declarado como de E1: no debe tocar el rol R3 de E3.
+            ["rol de otra empresa"] = b => Alterar(b, o => { if (o["roles"] is System.Text.Json.Nodes.JsonArray a) { a.Add(System.Text.Json.Nodes.JsonNode.Parse($"{{\"id\":\"{R3}\",\"empresaId\":\"{E3}\",\"nombre\":\"Rol Secuestrado\",\"esSemilla\":false}}")); } }),
+            ["rol con el UUID ajeno pero empresa propia"] = b => Alterar(b, o => { if (o["roles"] is System.Text.Json.Nodes.JsonArray a) { a.Add(System.Text.Json.Nodes.JsonNode.Parse($"{{\"id\":\"{R3}\",\"empresaId\":\"{E1}\",\"nombre\":\"Rol Secuestrado\",\"esSemilla\":false}}")); } }),
+            ["serie de otra sucursal"] = b => Alterar(b, o => { if (o["series"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["sucursalId"] = S1B; } }),
+            ["serie de otra empresa"] = b => Alterar(b, o => { if (o["series"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["empresaId"] = E3; } }),
+            ["usuario de otra organización"] = b => Alterar(b, o => { if (o["usuarios"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["organizacionId"] = O2; } }),
+            ["moneda de otra empresa"] = b => Alterar(b, o => { if (o["monedas"] is System.Text.Json.Nodes.JsonArray a) { a[0]!["empresaId"] = E3; } }),
+        };
+        var rechazados = 0;
+        foreach (var (nombre, alterar) in alteraciones)
+        {
+            var bloques = propia.Select(alterar).ToList();
+            if (bloques.Select(b => b.Contenido).SequenceEqual(propia.Select(b => b.Contenido)))
+            {
+                continue;
+            }
+
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => CargarAsync(central, bloques));
+            Assert.True(antes == await FotoAsync(central), nombre);
+            rechazados++;
+        }
+
+        Assert.Equal(alteraciones.Count, rechazados);
+        Assert.Equal(nombreDeTres, await central.ConsultarEscalarAsync<string>($"SELECT nombre FROM core_rol WHERE id = {Id(R3)}"));
+
+        // La línea base legítima de la sucursal sigue pasando.
+        await CargarAsync(central, propia);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_validar_rechaza_otra_empresa_filas_ajenas_y_claves_repetidas_dentro_del_mismo_bloque()
+    {
+        using var origen = await NuevoAsync();
+        using var limpia = await NuevoAsync(sembrar: false);
+        var version = await VersionAsync(origen);
+        Task<IReadOnlyList<string>> Validar(EscenarioCore e, Action<System.Text.Json.Nodes.JsonObject> cambio) =>
+            SeccionAsync(e, x => x.ValidarAsync(new BloqueDeVersion(version.Ambito, Alterar(new BloqueDeLineaBase("core", 1, version.Contenido), cambio).Contenido), CancellationToken.None));
+
+        Assert.Empty(await Validar(origen, _ => { }));
+
+        // m1: la empresa del bloque no es la de esta base, o una fila trae otra empresa.
+        var otraEmpresa = await Validar(origen, o => o["empresas"]![0]!["id"] = "00000000-0000-7000-8000-00000b0000ff");
+        Assert.Contains(otraEmpresa, m => m.StartsWith("core.version.otra_empresa", StringComparison.Ordinal));
+        var filaAjena = await Validar(origen, o => o["roles"]![0]!["empresaId"] = E3);
+        Assert.Contains(filaAjena, m => m.StartsWith("core.linea_base.otra_empresa: roles", StringComparison.Ordinal));
+
+        // m3: dos roles del mismo bloque con el mismo nombre y distinto id chocan aunque la base no tenga ninguno.
+        var repetida = await Validar(limpia, o => ((System.Text.Json.Nodes.JsonArray)o["roles"]!).Add(System.Text.Json.Nodes.JsonNode.Parse($"{{\"id\":\"{R2}\",\"empresaId\":\"{E1}\",\"nombre\":\"Rol Ficticio Uno\",\"esSemilla\":false}}")));
+        Assert.Contains(repetida, m => m.StartsWith("core.version.clave_repetida: roles", StringComparison.Ordinal));
     }
 
     [Fact(Timeout = 240_000)]

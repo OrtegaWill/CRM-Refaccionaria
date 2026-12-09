@@ -25,14 +25,22 @@ public sealed class ExportadorDeLineaBaseDeCore(ComandosSql sql, IReloj reloj, I
         }
     }
 
-    public async Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion)
+    public async Task CargarAsync(BloqueDeLineaBase bloque, ContextoDeCarga contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(bloque);
+        ArgumentNullException.ThrowIfNull(contexto);
         using var documento = JsonDocument.Parse(bloque.Contenido);
         var raiz = documento.RootElement;
         if (raiz.GetProperty("formato").GetInt32() != CapturaDeCore.Formato || Array.IndexOf(CapturaDeCore.SeccionesDeLineaBase, raiz.GetProperty("seccion").GetString()) < 0)
         {
             throw new InvalidOperationException("core.linea_base.formato_no_soportado");
+        }
+
+        // BR-CORE-001: el bloque debe ser de la organización, la empresa y la sucursal autenticadas; si no, se rechaza sin escribir nada.
+        var motivos = await new ValidadorDeCore(sql).ValidarLineaBaseAsync(raiz, contexto, cancelacion);
+        if (motivos.Count > 0)
+        {
+            throw new InvalidOperationException("core.linea_base.rechazada: " + string.Join(" | ", motivos));
         }
 
         await new AplicadorDeCore(sql, reloj, identificadores).AplicarAsync(raiz, reemplazar: false, cancelacion);
@@ -169,6 +177,152 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         }
     }
 
+    /// <summary>
+    /// Los motivos por los que un bloque de línea base no se puede cargar en el central (BR-CORE-001): secretos, organización o empresa distintas de las de la sucursal
+    /// autenticada, una fila de otra empresa o sucursal, referencias que faltan y un identificador que ya es de otra empresa en la base (no se toca aunque se conozca su UUID).
+    /// </summary>
+    public async Task<IReadOnlyList<string>> ValidarLineaBaseAsync(JsonElement raiz, ContextoDeCarga contexto, CancellationToken ct)
+    {
+        var motivos = new List<string>();
+        if (ContieneSecretos(raiz))
+        {
+            motivos.Add("core.version.dato_secreto: el bloque trae contraseñas, llaves o tokens.");
+        }
+
+#pragma warning disable CA1031 // Cualquier propiedad con otro tipo o valor ilegible es «formato inválido», no una falla del servidor.
+        try
+        {
+            await ComprobarLineaBaseAsync(raiz, contexto, motivos, ct);
+        }
+        catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or JsonException)
+        {
+            motivos.Add("core.version.formato_invalido: " + ex.GetType().Name);
+        }
+#pragma warning restore CA1031
+
+        return motivos;
+    }
+
+    private async Task ComprobarLineaBaseAsync(JsonElement raiz, ContextoDeCarga c, List<string> motivos, CancellationToken ct)
+    {
+        foreach (var o in Json.Lista(raiz, "organizacion").Where(o => Json.G(o, "id") != c.OrganizacionId))
+        {
+            motivos.Add("core.linea_base.otra_organizacion: " + Json.G(o, "id"));
+        }
+
+        foreach (var e in Json.Lista(raiz, "empresas").Where(e => Json.G(e, "id") != c.EmpresaId || Json.G(e, "organizacionId") != c.OrganizacionId))
+        {
+            motivos.Add("core.linea_base.otra_empresa: " + Json.G(e, "id"));
+        }
+
+        ComprobarDuenio(raiz, ["sucursales", "roles", "monedas", "formasDePago", "motivos", "series"], "empresaId", c.EmpresaId, motivos);
+        ComprobarDuenio(raiz, ["usuarios"], "organizacionId", c.OrganizacionId, motivos);
+        ComprobarDuenio(raiz, ["series"], "sucursalId", c.SucursalId, motivos);
+
+        // Un identificador que ya existe en la base como de otra empresa u organización no se toca, aunque el bloque lo traiga con los datos de la empresa propia.
+        await ComprobarAjenosAsync(raiz, "empresas", "core_empresa", "organizacion_id", c.OrganizacionId, motivos, ct);
+        foreach (var (lista, tabla) in new[] { ("sucursales", "core_sucursal"), ("roles", "core_rol"), ("monedas", "core_moneda"), ("formasDePago", "core_forma_pago"), ("motivos", "core_motivo"), ("series", "core_serie_folio") })
+        {
+            await ComprobarAjenosAsync(raiz, lista, tabla, "empresa_id", c.EmpresaId, motivos, ct);
+        }
+
+        await ComprobarAjenosAsync(raiz, "series", "core_serie_folio", "sucursal_id", c.SucursalId, motivos, ct);
+        await ComprobarAjenosAsync(raiz, "usuarios", "core_usuario", "organizacion_id", c.OrganizacionId, motivos, ct);
+        foreach (var a in Json.Lista(raiz, "asignaciones"))
+        {
+            var ajena = await sql.ContarAsync(
+                "SELECT COUNT(*) FROM core_asignacion_rol a LEFT JOIN core_rol r ON r.id = a.rol_id LEFT JOIN core_usuario u ON u.id = a.usuario_id "
+                + "WHERE a.id = @id AND (r.empresa_id <> @e OR u.organizacion_id <> @o)", ct, ("@id", Json.G(a, "id")), ("@e", c.EmpresaId), ("@o", c.OrganizacionId));
+            if (ajena > 0)
+            {
+                motivos.Add("core.linea_base.otra_empresa: asignacion " + Json.G(a, "id"));
+            }
+        }
+
+        // Referencias: lo que el bloque no trae debe existir ya en la empresa de la sucursal (los bloques llegan en orden: estructura, roles, usuarios…).
+        var roles = Json.Lista(raiz, "roles").Select(r => Json.G(r, "id")).ToHashSet();
+        var usuarios = Json.Lista(raiz, "usuarios").Select(u => Json.G(u, "id")).ToHashSet();
+        foreach (var rp in Json.Lista(raiz, "rolPermisos"))
+        {
+            if (!roles.Contains(Json.G(rp, "rolId")))
+            {
+                motivos.Add("core.version.referencia_falta: rol de un permiso");
+            }
+        }
+
+        foreach (var a in Json.Lista(raiz, "asignaciones"))
+        {
+            var rol = Json.G(a, "rolId");
+            var alcance = Json.G(a, "alcanceId");
+            var rolPropio = roles.Contains(rol) || await sql.ContarAsync("SELECT COUNT(*) FROM core_rol WHERE id = @r AND empresa_id = @e", ct, ("@r", rol), ("@e", c.EmpresaId)) > 0;
+            var alcancePropio = Json.S(a, "tipoAlcance") switch
+            {
+                "organizacion" => alcance == c.OrganizacionId,
+                "empresa" => alcance == c.EmpresaId,
+                "sucursal" => await sql.ContarAsync("SELECT COUNT(*) FROM core_sucursal WHERE id = @s AND empresa_id = @e", ct, ("@s", alcance), ("@e", c.EmpresaId)) > 0,
+                _ => false,
+            };
+            if (!usuarios.Contains(Json.G(a, "usuarioId")) || !rolPropio || !alcancePropio)
+            {
+                motivos.Add("core.linea_base.otra_empresa: asignacion " + Json.G(a, "id"));
+            }
+        }
+
+        foreach (var p in Json.Lista(raiz, "parametros"))
+        {
+            var nivelId = Json.G(p, "nivelId");
+            var propio = Json.S(p, "nivel") switch
+            {
+                "organizacion" => nivelId == c.OrganizacionId,
+                "empresa" => nivelId == c.EmpresaId,
+                "sucursal" => nivelId == c.SucursalId,
+                _ => false,
+            };
+            if (!propio)
+            {
+                motivos.Add("core.linea_base.otra_empresa: parametro " + Json.S(p, "codigo"));
+            }
+
+            if (await sql.ContarAsync("SELECT COUNT(*) FROM core_parametro_definicion WHERE codigo = @c", ct, ("@c", Json.S(p, "codigo"))) == 0)
+            {
+                motivos.Add("core.version.parametro_desconocido: " + Json.S(p, "codigo"));
+            }
+        }
+
+        if (Json.Lista(raiz, "rolPermisos").Any())
+        {
+            var permisos = (await sql.ListarAsync("SELECT codigo FROM core_permiso", l => l.GetString(0), ct)).ToHashSet(StringComparer.Ordinal);
+            foreach (var rp in Json.Lista(raiz, "rolPermisos").Where(rp => !permisos.Contains(Json.S(rp, "permiso"))))
+            {
+                motivos.Add("core.version.permiso_desconocido: " + Json.S(rp, "permiso"));
+            }
+        }
+    }
+
+    private static void ComprobarDuenio(JsonElement raiz, string[] listas, string propiedad, Guid esperado, List<string> motivos)
+    {
+        foreach (var lista in listas)
+        {
+            foreach (var fila in Json.Lista(raiz, lista).Where(f => Json.G(f, propiedad) != esperado))
+            {
+                motivos.Add($"core.linea_base.otra_empresa: {lista} {Json.G(fila, "id")}");
+            }
+        }
+    }
+
+    private async Task ComprobarAjenosAsync(JsonElement raiz, string lista, string tabla, string columnaDuenio, Guid esperado, List<string> motivos, CancellationToken ct)
+    {
+        foreach (var fila in Json.Lista(raiz, lista))
+        {
+            var id = Json.G(fila, "id");
+            var ajeno = await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla} WHERE id = @id AND {columnaDuenio} <> @d", ct, ("@id", id), ("@d", esperado));
+            if (ajeno > 0)
+            {
+                motivos.Add($"core.linea_base.otra_empresa: {lista} {id}");
+            }
+        }
+    }
+
     private static bool ContieneSecretos(JsonElement e) => e.ValueKind switch
     {
         JsonValueKind.Object => e.EnumerateObject().Any(p => NombresSecretos.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase)) || ContieneSecretos(p.Value)),
@@ -196,6 +350,18 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         if (organizacion.Count != 1 || empresas.Count != 1)
         {
             motivos.Add("core.version.formato_invalido: una organización y una empresa por bloque");
+        }
+
+        // m1: la empresa del bloque es la empresa local (si la base ya tiene empresa) y cada fila es de la empresa del bloque.
+        if (empresas.Count == 1)
+        {
+            var empresa = empresas.Single();
+            if (await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa", ct) > 0 && await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa WHERE id = @e", ct, ("@e", empresa)) == 0)
+            {
+                motivos.Add("core.version.otra_empresa: la empresa del bloque no es la de esta base");
+            }
+
+            ComprobarDuenio(raiz, ["sucursales", "roles", "monedas", "formasDePago", "motivos"], "empresaId", empresa, motivos);
         }
 
         var permisos = (await sql.ListarAsync("SELECT codigo FROM core_permiso", l => l.GetString(0), ct)).ToHashSet(StringComparer.Ordinal);
@@ -248,6 +414,13 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
     private async Task ClavesRepetidasAsync(
         JsonElement raiz, string lista, string tabla, string columnaDuenio, string propiedadDuenio, string columnaClave, string propiedadClave, List<string> motivos, CancellationToken ct)
     {
+        // m3: dos filas del mismo bloque con la misma clave y otro id también chocan, aunque la base aún no tenga ninguna.
+        var repetidas = Json.Lista(raiz, lista).GroupBy(f => (Json.G(f, propiedadDuenio), Json.S(f, propiedadClave).ToUpperInvariant())).Where(g => g.Select(f => Json.G(f, "id")).Distinct().Count() > 1);
+        foreach (var grupo in repetidas)
+        {
+            motivos.Add($"core.version.clave_repetida: {lista} {Json.S(grupo.First(), propiedadClave)}");
+        }
+
         foreach (var fila in Json.Lista(raiz, lista))
         {
             var otra = await sql.ContarAsync(
