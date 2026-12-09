@@ -2,6 +2,7 @@ using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion.Sincronizacion;
 
@@ -203,8 +204,21 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         return motivos;
     }
 
+    /// <summary>T6: la zona propia de una sucursal, si viene, es IANA conocida (nula o ausente = hereda).</summary>
+    private static void ComprobarZonas(JsonElement raiz, List<string> motivos)
+    {
+        foreach (var o in Json.Lista(raiz, "sucursales"))
+        {
+            if (Json.SONulo(o, "zonaHoraria") is { } zona && !Validaciones.EsZonaIanaConocida(zona))
+            {
+                motivos.Add("core.sucursal.zona_invalida: " + Json.G(o, "id"));
+            }
+        }
+    }
+
     private async Task ComprobarLineaBaseAsync(JsonElement raiz, ContextoDeCarga c, List<string> motivos, CancellationToken ct)
     {
+        ComprobarZonas(raiz, motivos);
         foreach (var o in Json.Lista(raiz, "organizacion").Where(o => Json.G(o, "id") != c.OrganizacionId))
         {
             motivos.Add("core.linea_base.otra_organizacion: " + Json.G(o, "id"));
@@ -245,8 +259,8 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
         foreach (var s in Json.Lista(raiz, "sucursales").Where(s => Json.G(s, "id") != c.SucursalId))
         {
             var cambia = await sql.ContarAsync(
-                "SELECT COUNT(*) FROM core_sucursal WHERE id = @id AND NOT (codigo <=> @c AND nombre <=> @n AND estado <=> @e)",
-                ct, ("@id", Json.G(s, "id")), ("@c", Json.S(s, "codigo")), ("@n", Json.S(s, "nombre")), ("@e", Json.S(s, "estado")));
+                "SELECT COUNT(*) FROM core_sucursal WHERE id = @id AND NOT (codigo <=> @c AND nombre <=> @n AND zona_horaria <=> @z AND estado <=> @e)",
+                ct, ("@id", Json.G(s, "id")), ("@c", Json.S(s, "codigo")), ("@n", Json.S(s, "nombre")), ("@z", Json.SONulo(s, "zonaHoraria")), ("@e", Json.S(s, "estado")));
             if (cambia > 0)
             {
                 motivos.Add("core.linea_base.otra_sucursal: " + Json.G(s, "id"));
@@ -371,6 +385,8 @@ internal sealed class ValidadorDeCore(ComandosSql sql)
                 motivos.Add($"core.version.id_repetido: {lista}");
             }
         }
+
+        ComprobarZonas(raiz, motivos);
 
         if (organizacion.Count != 1 || empresas.Count != 1)
         {

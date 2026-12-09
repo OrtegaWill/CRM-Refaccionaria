@@ -18,7 +18,7 @@ public sealed class CrearSucursal(
     SeriesDeSucursal series)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion, string? zonaHoraria = null) =>
         operacion.EjecutarAsync(
             async ct =>
             {
@@ -27,7 +27,7 @@ public sealed class CrearSucursal(
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Empresa"));
                 }
 
-                var creada = Sucursal.Crear(identificadores.Nuevo(), empresaId, codigo, nombre, reloj.Ahora, origen);
+                var creada = Sucursal.Crear(identificadores.Nuevo(), empresaId, codigo, nombre, reloj.Ahora, origen, zonaHoraria);
                 if (!creada.EsCorrecto)
                 {
                     return Resultado.Fallo<SucursalDto>(creada.Error!);
@@ -50,7 +50,7 @@ public sealed class CrearSucursal(
 
                 // DEC-143: una sucursal nueva nace con sus 12 series, en la misma transacción: si algo falla no queda ni sucursal ni series.
                 _ = await series.CompletarAsync(sucursal.Id, null, ct);
-                return Resultado.Correcto(SucursalDto.De(sucursal));
+                return Resultado.Correcto(SucursalDto.De(sucursal, await sucursales.ZonaDeLaEmpresaAsync(empresaId, ct)));
             },
             cancelacion);
 }
@@ -59,23 +59,42 @@ public sealed class CrearSucursal(
 public sealed class EditarSucursal(
     IConexionOperacion operacion,
     IRepositorioSucursales sucursales,
-    IReloj reloj)
+    IRepositorioEmpresas empresas,
+    IReloj reloj,
+    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones)
 {
+    // zonaHoraria: zona IANA propia; nula o vacía la quita y la sucursal hereda la de su empresa (IT-476, D2).
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid empresaId, Guid sucursalId, int versionEsperada, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid empresaId, Guid sucursalId, int versionEsperada, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion, string? zonaHoraria = null) =>
         operacion.EjecutarAsync(
             async ct =>
             {
+                // Misma exclusión que la zona de la empresa: la fila de la empresa se bloquea antes de leer, y un documento que se
+                // guarda al mismo tiempo toma un bloqueo compartido sobre ella (BR-CORE-001; SPEC-REP-001 §6.1).
+                await empresas.BloquearAsync(empresaId, ct);
                 var sucursal = await sucursales.BuscarParaModificarAsync(empresaId, sucursalId, ct);
                 if (sucursal is null)
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
                 }
 
-                var editada = sucursal.Editar(versionEsperada, nombre, reloj.Ahora, origen);
+                var zonaEmpresa = await sucursales.ZonaDeLaEmpresaAsync(empresaId, ct) ?? string.Empty;
+                var efectivaAntes = Sucursal.ZonaEfectiva(sucursal.ZonaHoraria, zonaEmpresa);
+                var editada = sucursal.Editar(versionEsperada, nombre, reloj.Ahora, origen, zonaHoraria);
                 if (!editada.EsCorrecto)
                 {
                     return Resultado.Fallo<SucursalDto>(editada.Error!);
+                }
+
+                if (Sucursal.ZonaEfectiva(sucursal.ZonaHoraria, zonaEmpresa) != efectivaAntes)
+                {
+                    foreach (var modulo in operaciones)
+                    {
+                        if (await modulo.TieneOperacionFechadaAsync(empresaId, ct))
+                        {
+                            return Resultado.Fallo<SucursalDto>(ErroresCore.ZonaDeSucursalConOperacion());
+                        }
+                    }
                 }
 
                 return await GuardarAsync(sucursales, sucursal, ct);
@@ -93,7 +112,7 @@ public sealed class EditarSucursal(
             return Resultado.Fallo<SucursalDto>(ErroresCore.VersionObsoleta("Sucursal"));
         }
 
-        return Resultado.Correcto(SucursalDto.De(sucursal));
+        return Resultado.Correcto(SucursalDto.De(sucursal, await sucursales.ZonaDeLaEmpresaAsync(sucursal.EmpresaId, cancelacion)));
     }
 }
 

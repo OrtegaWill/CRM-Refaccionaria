@@ -62,8 +62,8 @@ internal static class CapturaDeCore
             new("empresas", "SELECT id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo FROM core_empresa WHERE id = @e ORDER BY id",
                 [new("id", TipoDeColumna.Guid), new("organizacionId", TipoDeColumna.Guid), new("razonSocial", TipoDeColumna.Texto), new("identificadorFiscal", TipoDeColumna.Texto),
                  new("moneda", TipoDeColumna.Texto), new("zonaHoraria", TipoDeColumna.Texto), new("preciosConImpuesto", TipoDeColumna.Logico), new("activo", TipoDeColumna.Logico)]),
-            new("sucursales", "SELECT id, empresa_id, codigo, nombre, estado FROM core_sucursal WHERE empresa_id = @e ORDER BY id",
-                [new("id", TipoDeColumna.Guid), new("empresaId", TipoDeColumna.Guid), new("codigo", TipoDeColumna.Texto), new("nombre", TipoDeColumna.Texto), new("estado", TipoDeColumna.Texto)]),
+            new("sucursales", "SELECT id, empresa_id, codigo, nombre, zona_horaria, estado FROM core_sucursal WHERE empresa_id = @e ORDER BY id",
+                [new("id", TipoDeColumna.Guid), new("empresaId", TipoDeColumna.Guid), new("codigo", TipoDeColumna.Texto), new("nombre", TipoDeColumna.Texto), new("zonaHoraria", TipoDeColumna.Texto), new("estado", TipoDeColumna.Texto)]),
         ],
         "roles" =>
         [
