@@ -554,7 +554,7 @@ export class Reporte {
         return `«${f.titulo}» debe ser un número entero.`;
     }
     const corte = (b['corte'] ?? '').trim();
-    if (this.clave === 'antiguedad' && corte && this.hoy && (aFechaIso(corte) ?? corte) > this.hoy)
+    if (this.clave === 'antiguedad' && corte && this.hoy && corte.slice(0, 10) > this.hoy)
       return 'La fecha de corte no puede ser futura.';
     if (this.clave === 'antiguedad' && b['tipo'] === 'cobrar' && !this.puedeCobrar())
       return 'No tienes permiso para la antigüedad por cobrar.';
