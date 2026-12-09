@@ -71,6 +71,9 @@ public interface IRepositorioSucursales
     Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion);
 
     /// <summary>Dónde está una sucursal en la jerarquía, sin acotar: la usan el inicio de sesión y la asignación de roles.</summary>
+    /// <summary>La zona horaria de la empresa (para resolver la zona efectiva de una sucursal que hereda), o nulo si no existe.</summary>
+    Task<string?> ZonaDeLaEmpresaAsync(Guid empresaId, CancellationToken cancelacion);
+
     Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion);
 
     /// <summary>Todas las sucursales de la base, sin acotar: solo para los comandos del servidor, que no tienen sesión (DEC-101).</summary>
