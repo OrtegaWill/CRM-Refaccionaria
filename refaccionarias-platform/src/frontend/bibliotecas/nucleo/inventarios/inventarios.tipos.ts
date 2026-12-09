@@ -674,3 +674,73 @@ export interface LineaRecalculada {
 export interface Recalculo {
   readonly lineas: readonly LineaRecalculada[];
 }
+
+// ---- recepción y existencia en red (IT-465, SPEC-INV-003 §5.1 y §5.3) ----
+
+export type EstadoDeEntrante = 'enviado' | 'recibidoParcial' | 'recibido' | 'cerrado';
+
+/** `enTransito` es derivado (enviado - recibido - dañado; 0 al cerrar). `costoEnvio` solo con `cat.costo.consultar`. */
+export interface LineaDeTraspasoEntrante {
+  readonly id: string;
+  readonly conceptoId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly cantidadEnviada: number;
+  readonly cantidadRecibida: number;
+  readonly cantidadDanada: number;
+  readonly enTransito: number;
+  readonly costoEnvio?: number | null;
+}
+
+/** Lo que otra sucursal envió y esta ya conoce (`GET /inv/traspasos-entrantes`). */
+export interface TraspasoEntrante {
+  readonly id: string;
+  readonly folio: string;
+  readonly sucursalOrigenId: string;
+  readonly solicitudId: string | null;
+  readonly almacenDestinoId: string | null;
+  readonly estado: EstadoDeEntrante;
+  readonly motivo: string | null;
+  readonly enviadoEn: string;
+  readonly recibidoEn: string;
+  readonly lineas: readonly LineaDeTraspasoEntrante[];
+  readonly version: number;
+}
+
+export interface ConsultaDeTraspasosEntrantes {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly estado?: EstadoDeEntrante | null;
+}
+
+/** Cuerpo de `POST /inv/traspasos-entrantes/{id}/recibir`: cada cantidad es de esta entrega, no acumulada. */
+export interface RecepcionDeEntrante {
+  readonly recepcionId: string;
+  /** Solo la primera vez, si el entrante no trae almacén de destino. */
+  readonly almacenId?: string;
+  readonly lineas: readonly {
+    readonly lineaId: string;
+    readonly cantidadRecibida: number;
+    readonly cantidadDanada?: number;
+  }[];
+  readonly version: number;
+}
+
+export interface SucursalConExistencia {
+  readonly sucursalId: string;
+  readonly nombre: string;
+  readonly hayExistencia: boolean;
+  /** Solo con `inv.existencia.consultar_red_cantidad`: sin ese permiso el servidor no lo manda. */
+  readonly disponible?: number;
+  readonly fechaCorte: string;
+  readonly antiguedadMin: number;
+  readonly estadoDato: 'vigente' | 'atrasado';
+}
+
+export interface ExistenciaRed {
+  readonly conceptoId: string;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly disponibleEnRed: boolean;
+  readonly sucursales: readonly SucursalConExistencia[];
+}

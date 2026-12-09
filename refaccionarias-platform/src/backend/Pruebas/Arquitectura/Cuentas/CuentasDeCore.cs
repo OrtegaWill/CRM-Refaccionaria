@@ -28,6 +28,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0018_parametro_dias_de_avisos:6eab21b69af5",
         "0019_idempotencia_version_resumen:f557f5d0743d",
         "0020_organizacion_nombre_no_unico:71e5681ba0b3",
+        "0021_sucursal_zona_horaria:5c391a81c391",
     ],
     EscriturasSinIdempotencia:
     [
