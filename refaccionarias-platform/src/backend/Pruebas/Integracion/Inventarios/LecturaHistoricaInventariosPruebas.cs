@@ -204,7 +204,7 @@ public sealed class LecturaHistoricaInventariosPruebas(MySqlDesechable mysql) : 
         }
 
         // Las 7 lecturas «No» (la 7.ª, `/existencia-red`, IT-452: nace sin marca) y las 24 escrituras siguen negadas, aunque compartan permiso con una lectura marcada (H1).
-        Assert.Equal(35, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "inv"));
+        Assert.Equal(37, await ModulosApagados.ExigirRutasNegadasAsync(e, lector, "inv"));
     }
 
     [Fact(Timeout = 120_000)]

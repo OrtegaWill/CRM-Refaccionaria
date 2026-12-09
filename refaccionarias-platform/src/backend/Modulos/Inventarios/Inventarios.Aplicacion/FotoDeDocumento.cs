@@ -18,7 +18,7 @@ internal static class FotoDeDocumento
     public static Task<Dictionary<string, object?>> TraspasoAsync(ComandosSql sql, Actor actor, Guid id, CancellationToken cancelacion) =>
         LeerAsync(
             sql, actor, id, "traspasoId",
-            "SELECT id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, solicitado_en, autorizado_por, autorizado_en, rechazado_por, rechazado_en, "
+            "SELECT id, folio, almacen_origen_id, almacen_destino_id, sucursal_destino_id, solicitud_id, estado, motivo, solicitado_por, solicitado_en, autorizado_por, autorizado_en, rechazado_por, rechazado_en, "
             + "rechazo_motivo, enviado_por, enviado_en, cerrado_por, cerrado_en, ajuste_id, creado_en, creado_por, dispositivo_id, actualizado_en, actualizado_por, version FROM inv_traspaso",
             "SELECT id, concepto_id, cantidad_solicitada, cantidad_enviada, cantidad_recibida, cantidad_danada, cantidad_liberada, costo_envio, creado_en FROM inv_traspaso_linea WHERE traspaso_id = @id",
             cancelacion);

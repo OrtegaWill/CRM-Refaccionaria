@@ -13,13 +13,13 @@ public sealed record LineaDeTraspasoDto(
     Guid Id, Guid ConceptoId, string Codigo, string Nombre, decimal CantidadSolicitada, decimal CantidadEnviada, decimal CantidadRecibida, decimal CantidadDanada, decimal Diferencia);
 
 public sealed record TraspasoDto(
-    Guid Id, string Folio, Guid AlmacenOrigenId, Guid AlmacenDestinoId, string Estado, string? Motivo, PersonaDto SolicitadoPor, PersonaDto? AutorizadoPor, PersonaDto? EnviadoPor,
+    Guid Id, string Folio, Guid AlmacenOrigenId, Guid? AlmacenDestinoId, Guid? SucursalDestinoId, Guid? SolicitudId, string Estado, string? Motivo, PersonaDto SolicitadoPor, PersonaDto? AutorizadoPor, PersonaDto? EnviadoPor,
     DateTimeOffset? EnviadoEn, DateTimeOffset? CerradoEn, Guid? AjusteId, IReadOnlyList<LineaDeTraspasoDto> Lineas, int Version);
 
 public sealed record LineaDeTraspasoNueva(Guid? ConceptoId, decimal? Cantidad);
 
 /// <summary><c>TraspasoId</c> (opcional) es el identificador que genera la terminal y pasa a ser el del documento: con él se evita duplicar un envío sin respuesta (IT-167).</summary>
-public sealed record PeticionDeTraspaso(Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, string? Motivo, IReadOnlyList<LineaDeTraspasoNueva>? Lineas, Guid? TraspasoId = null);
+public sealed record PeticionDeTraspaso(Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, string? Motivo, IReadOnlyList<LineaDeTraspasoNueva>? Lineas, Guid? TraspasoId = null, Guid? SucursalDestinoId = null, Guid? SolicitudId = null);
 
 public sealed record LineaAEnviar(Guid? LineaId, decimal? Cantidad);
 
@@ -39,18 +39,21 @@ public sealed record FiltroDeTraspasos(string? Estado, Guid? AlmacenOrigenId, Gu
 /// tránsito que no llegó y crea un ajuste por autorizar. El costo viaja con la mercancía (SC-013).
 /// </summary>
 public sealed class AdministrarTraspasos(
-    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, FoliosDeInventarios folios, IPermisos permisos, LibroDeMovimientos libro, RegistroDeCambios registro,
+    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, ISucursales sucursales, FoliosDeInventarios folios, IPermisos permisos, LibroDeMovimientos libro, RegistroDeCambios registro,
     IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private const string Seleccion =
-        "SELECT id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, autorizado_por, enviado_por, enviado_en, cerrado_en, ajuste_id, version FROM inv_traspaso t ";
+        "SELECT id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, autorizado_por, enviado_por, enviado_en, cerrado_en, ajuste_id, version, sucursal_destino_id, solicitud_id FROM inv_traspaso t ";
 
     private sealed record Fila(
-        Guid Id, string Folio, Guid Origen, Guid Destino, string Estado, string? Motivo, Guid SolicitadoPor, Guid? AutorizadoPor, Guid? EnviadoPor, DateTimeOffset? EnviadoEn, DateTimeOffset? CerradoEn, Guid? AjusteId, int Version);
+        Guid Id, string Folio, Guid Origen, Guid? Destino, string Estado, string? Motivo, Guid SolicitadoPor, Guid? AutorizadoPor, Guid? EnviadoPor, DateTimeOffset? EnviadoEn, DateTimeOffset? CerradoEn, Guid? AjusteId, int Version,
+        Guid? SucursalDestino, Guid? SolicitudId);
 
     private static Fila Mapa(DbDataReader l) => new(
-        l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetGuid(3), l.GetString(4), Lectura.TextoONulo(l, 5), l.GetGuid(6), Lectura.GuidONulo(l, 7), Lectura.GuidONulo(l, 8), Lectura.FechaONula(l, 9),
-        Lectura.FechaONula(l, 10), Lectura.GuidONulo(l, 11), l.GetInt32(12));
+        l.GetGuid(0), l.GetString(1), l.GetGuid(2), Lectura.GuidONulo(l, 3), l.GetString(4), Lectura.TextoONulo(l, 5), l.GetGuid(6), Lectura.GuidONulo(l, 7), Lectura.GuidONulo(l, 8), Lectura.FechaONula(l, 9),
+        Lectura.FechaONula(l, 10), Lectura.GuidONulo(l, 11), l.GetInt32(12), Lectura.GuidONulo(l, 13), Lectura.GuidONulo(l, 14));
+
+    private sealed record CopiaDeSolicitud(string Estado, Guid Destino);
 
     private sealed record LineaFila(Guid Id, Guid ConceptoId, decimal Solicitada, decimal Enviada, decimal Recibida, decimal Danada, decimal Liberada, decimal? Costo);
 
@@ -70,7 +73,7 @@ public sealed class AdministrarTraspasos(
         var nombres = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, [.. lineas.Select(l => l.ConceptoId).Distinct()], ct);
         var personas = await usuarios.ObtenerAsync(new[] { f.SolicitadoPor, f.AutorizadoPor, f.EnviadoPor }.OfType<Guid>(), ct);
         return new TraspasoDto(
-            f.Id, f.Folio, f.Origen, f.Destino, DeBaseAApi(f.Estado), f.Motivo, Nombres.Persona(personas, f.SolicitadoPor), Nombres.PersonaONula(personas, f.AutorizadoPor), Nombres.PersonaONula(personas, f.EnviadoPor),
+            f.Id, f.Folio, f.Origen, f.Destino, f.SucursalDestino, f.SolicitudId, DeBaseAApi(f.Estado), f.Motivo, Nombres.Persona(personas, f.SolicitadoPor), Nombres.PersonaONula(personas, f.AutorizadoPor), Nombres.PersonaONula(personas, f.EnviadoPor),
             f.EnviadoEn, f.CerradoEn, f.AjusteId,
             [.. lineas.Where(l => nombres.ContainsKey(l.ConceptoId)).Select(l => new LineaDeTraspasoDto(
                 l.Id, l.ConceptoId, nombres[l.ConceptoId].Codigo, nombres[l.ConceptoId].Nombre, l.Solicitada, l.Enviada, l.Recibida, l.Danada, l.Enviada - l.Recibida))],
@@ -139,9 +142,20 @@ public sealed class AdministrarTraspasos(
                     errores.Add(new DetalleError("almacenOrigenId", "Es obligatorio."));
                 }
 
-                if (datos.AlmacenDestinoId is null)
+                // A otra sucursal (directo o desde una solicitud) no hay almacén de destino: lo elige quien recibe (SPEC-INV-003 §5.1, D-T08).
+                var aSucursal = datos.SucursalDestinoId is not null || datos.SolicitudId is not null;
+                if (aSucursal && datos.AlmacenDestinoId is not null)
+                {
+                    errores.Add(new DetalleError("almacenDestinoId", "No se envía junto con sucursalDestinoId o solicitudId."));
+                }
+                else if (!aSucursal && datos.AlmacenDestinoId is null)
                 {
                     errores.Add(new DetalleError("almacenDestinoId", "Es obligatorio."));
+                }
+
+                if (datos.SolicitudId is not null && datos.Lineas is { Count: > 0 })
+                {
+                    errores.Add(new DetalleError("lineas", "Con solicitudId las líneas son las de la solicitud."));
                 }
 
                 var motivo = Validacion.TextoOpcional("motivo", datos.Motivo, 500, errores);
@@ -164,6 +178,40 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.DatosInvalidos(errores));
                 }
 
+                // Igual que en el ajuste (IT-167): el reenvío con otra clave de idempotencia no crea otro traspaso, y se dice antes de revisar lo que pudo cambiar desde el primer envío.
+                if (datos.TraspasoId is { } repetido && await ExisteEnLaSucursalAsync(sesion, repetido, string.Empty, ct))
+                {
+                    return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoYaRegistrado());
+                }
+
+                // Desde una solicitud: la copia recibida (la única que el origen puede leer, BR-SYN-005) se bloquea y debe estar solicitada. Una cancelada, rechazada, o ya atendida, no da traspaso.
+                Guid? sucursalDestino = datos.SucursalDestinoId;
+                if (datos.SolicitudId is { } solicitudId)
+                {
+                    var copia = await sql.PrimeroAsync(
+                        "SELECT estado, sucursal_destino_id FROM inv_solicitud_red_recibida WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => new CopiaDeSolicitud(l.GetString(0), l.GetGuid(1)), ct,
+                        ("@id", solicitudId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    if (copia is null)
+                    {
+                        return Resultado.Fallo<TraspasoDto>(ErroresInventarios.NoExiste());
+                    }
+
+                    if (copia.Estado != "solicitada")
+                    {
+                        return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoTransicion());
+                    }
+
+                    if (datos.SucursalDestinoId is { } indicada && indicada != copia.Destino)
+                    {
+                        return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoSucursalNoValida("sucursalDestinoId"));
+                    }
+
+                    sucursalDestino = copia.Destino;
+                    lineas = [.. (await sql.ListarAsync(
+                        "SELECT concepto_id, cantidad FROM inv_solicitud_red_recibida_linea WHERE solicitud_recibida_id = @i AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id",
+                        l => (Concepto: l.GetGuid(0), Cantidad: l.GetDecimal(1)), ct, ("@i", solicitudId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))];
+                }
+
                 if (lineas.Count == 0)
                 {
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoSinLineas());
@@ -179,16 +227,20 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoOrigenIgualDestino());
                 }
 
-                // Igual que en el ajuste (IT-167): el reenvío con otra clave de idempotencia no crea otro traspaso, y se dice antes de revisar lo que pudo cambiar desde el primer envío.
-                if (datos.TraspasoId is { } repetido && await ExisteEnLaSucursalAsync(sesion, repetido, string.Empty, ct))
+                // RP-INV-02: el otro extremo es una sucursal activa de la misma empresa y distinta de la propia. CORE trata la de otra empresa como inexistente.
+                if (sucursalDestino is { } otra)
                 {
-                    return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoYaRegistrado());
+                    var destinoValido = otra == sesion.SucursalId ? null : await sucursales.ConsultarAsync(sesion.EmpresaId, otra, ct);
+                    if (destinoValido is null || !destinoValido.AceptaOperaciones)
+                    {
+                        return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoSucursalNoValida("sucursalDestinoId"));
+                    }
                 }
 
                 var almacenes = await sql.ContarAsync(
                     "SELECT COUNT(*) FROM inv_almacen WHERE empresa_id = @e AND sucursal_id = @s AND activo = 1 AND id IN (@o, @d)", ct,
-                    ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId));
-                if (almacenes != 2)
+                    ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId ?? datos.AlmacenOrigenId));
+                if (almacenes != (sucursalDestino is null ? 2 : 1))
                 {
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.NoExiste());
                 }
@@ -216,9 +268,11 @@ public sealed class AdministrarTraspasos(
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO inv_traspaso (id, empresa_id, sucursal_id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
-                        + "VALUES (@id, @e, @s, @folio, @o, @d, 'solicitado', @mot, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
-                        ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId), ("@mot", motivo)));
+                        "INSERT INTO inv_traspaso (id, empresa_id, sucursal_id, folio, almacen_origen_id, almacen_destino_id, sucursal_destino_id, solicitud_id, estado, motivo, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
+                        + "VALUES (@id, @e, @s, @folio, @o, @d, @sd, @sol, 'solicitado', @mot, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
+                        ct, Utiles.Origen(Actor.De(sesion), ahora).Con(
+                            ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId), ("@sd", sucursalDestino), ("@sol", datos.SolicitudId),
+                            ("@mot", motivo)));
                 }
                 catch (Exception ex) when (datos.TraspasoId is not null && Utiles.EsLlavePrimaria(ex))
                 {
@@ -233,9 +287,27 @@ public sealed class AdministrarTraspasos(
                         ("@i", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", id), ("@c", l.Concepto), ("@q", l.Cantidad), ("@ahora", ahora));
                 }
 
+                if (datos.SolicitudId is { } atendida)
+                {
+                    // La copia pasa a atendida y guarda el traspaso (opaco para el destino, que se entera con el envío).
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE inv_solicitud_red_recibida SET estado = 'atendida', traspaso_id = @t, actualizado_en = @ahora, version = version + 1 WHERE id = @i AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'", ct,
+                        ("@t", id), ("@ahora", ahora), ("@i", atendida), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    await registro.BitacoraAsync(
+                        "inv_solicitud_red_recibida", atendida, "atender", new Dictionary<string, object?> { ["estado"] = "solicitada" }, new Dictionary<string, object?> { ["estado"] = "atendida", ["traspasoId"] = id }, ct);
+                }
+
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, "solicitar", null,
-                    new Dictionary<string, object?> { ["folio"] = folio.Valor.Texto, ["origen"] = datos.AlmacenOrigenId, ["destino"] = datos.AlmacenDestinoId, ["lineas"] = lineas.Count }, ct);
+                    new Dictionary<string, object?>
+                    {
+                        ["folio"] = folio.Valor.Texto,
+                        ["origen"] = datos.AlmacenOrigenId,
+                        ["destino"] = datos.AlmacenDestinoId,
+                        ["sucursalDestino"] = sucursalDestino,
+                        ["solicitudId"] = datos.SolicitudId,
+                        ["lineas"] = lineas.Count,
+                    }, ct);
                 await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.TraspasoSolicitado, await FotoDeDocumento.TraspasoAsync(sql, Actor.De(sesion), id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
@@ -373,7 +445,8 @@ public sealed class AdministrarTraspasos(
 
                 var unidad = libro.Nueva(actor);
                 var enviadas = lineas.Where(l => envio.ContainsKey(l.Id)).ToList();
-                var bloqueo = await unidad.BloquearAsync(enviadas.SelectMany(l => new[] { (l.ConceptoId, t.Origen), (l.ConceptoId, t.Destino) }), true, ct);
+                // A otra sucursal solo se toca el saldo del origen: el destino lo conocerá por el evento y su tránsito es derivado (D-T06, BR-INV-002).
+                var bloqueo = await unidad.BloquearAsync(enviadas.SelectMany(l => t.Destino is { } d ? new[] { (l.ConceptoId, t.Origen), (l.ConceptoId, d) } : [(l.ConceptoId, t.Origen)]), true, ct);
                 if (!bloqueo.EsCorrecto)
                 {
                     return Resultado.Fallo<TraspasoDto>(bloqueo.Error!);
@@ -400,9 +473,13 @@ public sealed class AdministrarTraspasos(
                         return Resultado.Fallo<TraspasoDto>(aplicado.Error!);
                     }
 
-                    var destino = unidad.Saldo(l.ConceptoId, t.Destino);
-                    destino.EnTransito += q;
-                    destino.Sucio = true;
+                    if (t.Destino is { } almacenDeDestino)
+                    {
+                        var destino = unidad.Saldo(l.ConceptoId, almacenDeDestino);
+                        destino.EnTransito += q;
+                        destino.Sucio = true;
+                    }
+
                     _ = await sql.EjecutarAsync(
                         "UPDATE inv_traspaso_linea SET cantidad_enviada = @q, costo_envio = @k WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", ct,
                         ("@q", q), ("@k", aplicado.Valor.Resultado.CostoUnitario), ("@id", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
@@ -411,10 +488,30 @@ public sealed class AdministrarTraspasos(
                 await unidad.GuardarAsync(ct);
                 _ = await CambiarAsync(actor, id, "estado = 'enviado', enviado_por = @u, enviado_en = @ahora", ct);
                 await registro.BitacoraAsync("inv_traspaso", id, "enviar", new Dictionary<string, object?> { ["estado"] = "autorizado" }, new Dictionary<string, object?> { ["estado"] = "enviado", ["lineas"] = enviadas.Count }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoEnviado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
+                if (t.SucursalDestino is { } sucursalDestino)
+                {
+                    await registro.EventoAsync(actor, EventosDeInventarios.TraspasoEnviado, await CargaDeEnvioAsync(sesion, t, sucursalDestino, ct), ct);
+                }
+                else
+                {
+                    await registro.EventoAsync(actor, EventosDeInventarios.TraspasoEnviado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
+                }
+
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
+    }
+
+    /// <summary>La carga congelada de <c>inv.traspaso.enviado</c> entre sucursales (IT-452), leída de lo ya guardado en la transacción: solo las líneas con algo enviado, con el costo promedio con que salieron.</summary>
+    private async Task<CargaTraspasoEnviadoRed> CargaDeEnvioAsync(SesionActual sesion, Fila t, Guid sucursalDestino, CancellationToken ct)
+    {
+        var enviadoEn = (await sql.ListarAsync(
+            "SELECT enviado_en FROM inv_traspaso WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", l => ComandosSql.Fecha(l, 0), ct, ("@id", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).Cast<DateTimeOffset?>().FirstOrDefault();
+        var lineas = await sql.ListarAsync(
+            "SELECT id, concepto_id, cantidad_solicitada, cantidad_enviada, costo_envio FROM inv_traspaso_linea WHERE traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s AND cantidad_enviada > 0 ORDER BY id",
+            l => new LineaDeTraspasoEnviado(l.GetGuid(0), l.GetGuid(1), Utiles.Cuatro(l.GetDecimal(2)), Utiles.Cuatro(l.GetDecimal(3)), Utiles.Cuatro(l.GetDecimal(4))), ct,
+            ("@t", t.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        return new CargaTraspasoEnviadoRed(t.Id, t.Folio, sucursalDestino, t.SolicitudId, "enviado", t.Motivo, enviadoEn ?? Utiles.Truncar(reloj.Ahora), lineas);
     }
 
     // ---- recibir ----
@@ -470,7 +567,8 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.VersionObsoleta());
                 }
 
-                if (t.Estado is not ("enviado" or "recibido_parcial"))
+                // Un traspaso a otra sucursal no se recibe aquí: lo recibe el destino y el origen solo lo refleja (IN4).
+                if (t.Destino is not { } almacenDestino || t.Estado is not ("enviado" or "recibido_parcial"))
                 {
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoTransicion());
                 }
@@ -497,7 +595,7 @@ public sealed class AdministrarTraspasos(
                 }
 
                 var unidad = libro.Nueva(actor);
-                var bloqueo = await unidad.BloquearAsync(recepcion.Select(r => (lineas[r.Linea].ConceptoId, t.Destino)), true, ct);
+                var bloqueo = await unidad.BloquearAsync(recepcion.Select(r => (lineas[r.Linea].ConceptoId, almacenDestino)), true, ct);
                 if (!bloqueo.EsCorrecto)
                 {
                     return Resultado.Fallo<TraspasoDto>(bloqueo.Error!);
@@ -515,7 +613,7 @@ public sealed class AdministrarTraspasos(
                                 Tipo = TiposDeMovimiento.EntradaTraspaso,
                                 Sentido = 1,
                                 ConceptoId = l.ConceptoId,
-                                AlmacenId = t.Destino,
+                                AlmacenId = almacenDestino,
                                 Cantidad = buena,
 
                                 // La entrada del destino usa el costo de su salida (SC-013).
@@ -528,7 +626,7 @@ public sealed class AdministrarTraspasos(
                         }
                     }
 
-                    var destino = unidad.Saldo(l.ConceptoId, t.Destino);
+                    var destino = unidad.Saldo(l.ConceptoId, almacenDestino);
                     destino.EnTransito -= buena + danada;
                     destino.Sucio = true;
                     _ = await sql.EjecutarAsync(
@@ -584,7 +682,7 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.VersionObsoleta());
                 }
 
-                if (t.Estado is not ("recibido" or "recibido_parcial"))
+                if (t.Destino is not { } almacenDestino || t.Estado is not ("recibido" or "recibido_parcial"))
                 {
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoTransicion());
                 }
@@ -601,7 +699,7 @@ public sealed class AdministrarTraspasos(
                 if (conDiferencia.Count > 0)
                 {
                     var unidad = libro.Nueva(actor);
-                    var bloqueo = await unidad.BloquearAsync(conDiferencia.Select(l => (l.ConceptoId, t.Destino)), false, ct);
+                    var bloqueo = await unidad.BloquearAsync(conDiferencia.Select(l => (l.ConceptoId, almacenDestino)), false, ct);
                     if (!bloqueo.EsCorrecto)
                     {
                         return Resultado.Fallo<TraspasoDto>(bloqueo.Error!);
@@ -619,7 +717,7 @@ public sealed class AdministrarTraspasos(
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO inv_ajuste (id, empresa_id, sucursal_id, folio, clase, almacen_id, observaciones, estado, traspaso_id, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
                         + "VALUES (@id, @e, @s, @folio, 'merma', @a, @obs, 'solicitado', @t, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
-                        ct, Utiles.Origen(actor, ahora).Con(("@id", ajusteId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@a", t.Destino), ("@obs", "Traspaso " + t.Folio + ": " + motivo), ("@t", id)));
+                        ct, Utiles.Origen(actor, ahora).Con(("@id", ajusteId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@a", almacenDestino), ("@obs", "Traspaso " + t.Folio + ": " + motivo), ("@t", id)));
                     foreach (var l in conDiferencia)
                     {
                         _ = await sql.EjecutarAsync(
@@ -630,7 +728,7 @@ public sealed class AdministrarTraspasos(
                         var faltante = l.Enviada - l.Recibida - l.Danada;
                         if (faltante > 0)
                         {
-                            var saldo = unidad.Saldo(l.ConceptoId, t.Destino);
+                            var saldo = unidad.Saldo(l.ConceptoId, almacenDestino);
                             saldo.EnTransito -= faltante;
                             saldo.Sucio = true;
                             _ = await sql.EjecutarAsync(
