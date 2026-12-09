@@ -74,7 +74,7 @@ ARGS=(--sucursal-nombre "$M_SUC_NOMBRE" --sucursal-codigo "$M_SUC_CODIGO" --dire
       --modo 3 --restaurar-base "$AQUI/demo.sql.gz")
 echo "== Instalador real (con la base DEMO precargada)"
 rc=0
-( cd "$PAQUETE" && ./instalar.sh "${ARGS[@]}" ) 2>&1 | demo_filtrar_salida || rc=${PIPESTATUS[0]}
+( cd "$PAQUETE" && PLATAFORMA_DEMO_ENVOLTORIO=1 ./instalar.sh "${ARGS[@]}" ) 2>&1 | demo_filtrar_salida || rc=${PIPESTATUS[0]}
 SAT_PENDIENTE=0
 [ "$rc" -ne 4 ] || { SAT_PENDIENTE=1; rc=0; echo "AVISO: la instalación sigue, pero los catálogos del SAT quedaron pendientes (ver el aviso de arriba)." >&2; demo_log "catálogos SAT: pendientes"; }
 [ "$rc" -ne 3 ] || { demo_log "instalador real: se niega (3)"; echo "ERROR: el instalador se negó a instalar la demo (la base no está vacía); no se cambió nada." >&2; exit 3; }

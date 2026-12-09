@@ -171,6 +171,12 @@ if ($modo -eq 'nueva') {
     if ($RestaurarBase) {
         # restaurar.ps1 (equipo nuevo desde un respaldo) no lleva modo; instalar-demo.ps1 pasa -Modo 3 con su volcado.
         if ($modoInst -ne '' -and $modoInst -ne '3') { [Console]::Error.WriteLine('-RestaurarBase solo admite -Modo 3 (o ningún modo).'); exit 2 }
+        # Con -Modo 3 los datos del negocio los trae el envoltorio de la demo (instalar-demo.ps1 marca PLATAFORMA_DEMO_ENVOLTORIO); a mano, no se admiten.
+        if ($modoInst -eq '3' -and -not $env:PLATAFORMA_DEMO_ENVOLTORIO) {
+            foreach ($k in @('SucursalNombre', 'SucursalCodigo', 'Organizacion', 'RazonSocial', 'IdentificadorFiscal', 'ZonaHoraria', 'PreciosConImpuesto', 'AdminNombreAcceso', 'AdminNombre', 'Moneda')) {
+                if ($PSBoundParameters.ContainsKey($k)) { [Console]::Error.WriteLine("El modo 3 trae su propia organización: no admite -$k (datos del negocio)."); exit 2 }
+            }
+        }
     } elseif (-not $modoInst) {
         if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
             while (-not $modoInst) {
@@ -293,7 +299,8 @@ if ($modo -eq 'nueva' -and (-not $RestaurarBase -or $modoInst -eq '3')) {   # el
     $g = Leer-Guardados $parametrosGuardados
     if (Destino-Guardado $g $BaseDatos $Mysql $MysqlAnfitrion $MysqlPuerto) {
         $destinoConocido = $true
-        if (Sucursal-Guardada $g $SucursalCodigo $IdentificadorFiscal) { $comprobarBase = $false }
+        # El modo 3 (demo) nunca se salta la comprobación de base vacía.
+        if ($modoInst -ne '3' -and (Sucursal-Guardada $g $SucursalCodigo $IdentificadorFiscal)) { $comprobarBase = $false }
     }
 }
 function Comprobar-BaseElegida([string]$Cnf, [string]$Cliente, [string]$Temporal) {  # sigue o termina con la negativa; no cambia nada

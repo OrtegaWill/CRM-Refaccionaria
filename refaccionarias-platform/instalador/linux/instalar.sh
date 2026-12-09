@@ -192,13 +192,20 @@ if [ "$MODO" = nueva ]; then
   if [ -n "$RESTAURAR_BASE" ]; then
     # restaurar.sh (equipo nuevo desde un respaldo) no lleva modo; el instalador de la demo (instalar-demo.sh) pasa --modo 3 con su volcado.
     case "$MODO_INST" in ""|3) ;; *) echo "--restaurar-base solo admite --modo 3 (o ningún modo)." >&2; exit 2;; esac
+    # Con --modo 3 el que trae los datos del negocio es el envoltorio de la demo (instalar-demo.sh, que marca PLATAFORMA_DEMO_ENVOLTORIO); a mano, no se admiten.
+    if [ "$MODO_INST" = 3 ] && [ -z "${PLATAFORMA_DEMO_ENVOLTORIO:-}" ]; then
+      for o in "${OPCIONES_DADAS[@]}"; do
+        case "$o" in --organizacion|--razon-social|--identificador-fiscal|--zona-horaria|--precios-con-impuesto|--sucursal-nombre|--sucursal-codigo|--admin-nombre-acceso|--admin-nombre|--moneda)
+          echo "El modo 3 trae su propia organización: no admite $o (datos del negocio)." >&2; exit 2;; esac
+      done
+    fi
   elif [ -z "$MODO_INST" ]; then
     if [ -t 0 ] && [ -t 1 ]; then
       while :; do
         printf '%s\n' "Modo de instalación:" "  1) Base limpia" "  2) Base limpia con los catálogos del SAT" \
           "  3) Base de DEMOSTRACIÓN completa (datos ficticios; incluye los catálogos del SAT)"
         printf '%s' "Elija 1, 2 o 3: "
-        respuesta=""; read -r respuesta || { echo; echo "Entrada cerrada: no se cambió nada." >&2; exit 3; }
+        respuesta=""; IFS= read -r respuesta || { echo; echo "Entrada cerrada: no se cambió nada." >&2; exit 3; }
         case "$respuesta" in 1|2|3) MODO_INST="$respuesta"; break;; *) echo "Respuesta no válida: escriba solo 1, 2 o 3." >&2;; esac
       done
     else
@@ -304,7 +311,8 @@ if [ "$MODO" = nueva ] && { [ -z "$RESTAURAR_BASE" ] || [ "$MODO_INST" = 3 ]; };
   COMPROBAR_BASE=1
   if destino_guardado "$PARAMETROS_GUARDADOS" "$BASE" "$MYSQL_MODO" "$MYSQL_ANF" "$MYSQL_PUERTO"; then
     DESTINO_CONOCIDO=1
-    ! sucursal_guardada "$PARAMETROS_GUARDADOS" "$SUC_CODIGO" "$FISCAL" || COMPROBAR_BASE=0
+    # El modo 3 (demo) nunca se salta la comprobación: solo va sobre base vacía, aunque una instalación previa fallada dejara la configuración guardada.
+    [ "$MODO_INST" = 3 ] || ! sucursal_guardada "$PARAMETROS_GUARDADOS" "$SUC_CODIGO" "$FISCAL" || COMPROBAR_BASE=0
   fi
 fi
 comprobar_base_elegida() {  # CNF CLIENTE: sigue o termina con la negativa; no cambia nada
