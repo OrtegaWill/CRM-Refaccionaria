@@ -15,25 +15,32 @@ Autoridad local (DEC-212, N-03): solo admite los nombres de -Direccion, localhos
 -RenovarAutoridad crea una autoridad nueva (con otros nombres, o para limitar una creada antes de DEC-212); después hay que volver a correr
 confiar-pc.ps1 en CADA PC: la autoridad anterior deja de servir.
 
+.DESCRIPTION
+Modo de instalación (solo en una instalación nueva; DEC-257 y DEC-258): -Modo 1|2|3. 1 = base limpia; 2 = base limpia con los catálogos del SAT;
+3 = base de DEMOSTRACIÓN completa (datos ficticios, incluye los catálogos del SAT; solo sobre base vacía; trae su propia organización: no admite los
+datos del negocio). Sin -Modo y con consola, se pregunta; sin consola se detiene (código 2). Al reinstalar o actualizar nunca se pregunta y -Modo se ignora.
+Códigos de salida: 0 correcto; 1 falló un paso ya iniciado; 2 uso (parámetros); 3 se niega sin cambiar nada; 4 instalada con aviso (los catálogos del SAT no
+se cargaron: el aviso final trae el comando para repetir).
+
 .EXAMPLE
 .\instalar.ps1 -SucursalNombre "Matriz" -SucursalCodigo S1 -Direccion "servidor,192.168.1.10" -Organizacion "..." -RazonSocial "..." `
   -IdentificadorFiscal "..." -Moneda MXN -ZonaHoraria America/Mexico_City -PreciosConImpuesto si -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
 #>
 [CmdletBinding()]
 param(
-    [Parameter(Mandatory)][string]$SucursalNombre,
-    [Parameter(Mandatory)][string]$SucursalCodigo,
+    [string]$SucursalNombre = '',
+    [string]$SucursalCodigo = '',
     [Parameter(Mandatory)][string]$Direccion,
-    [Parameter(Mandatory)][string]$Organizacion,
-    [Parameter(Mandatory)][string]$RazonSocial,
-    [Parameter(Mandatory)][string]$IdentificadorFiscal,
+    [string]$Organizacion = '',
+    [string]$RazonSocial = '',
+    [string]$IdentificadorFiscal = '',
     [string]$Moneda = '',
-    [Parameter(Mandatory)][string]$ZonaHoraria,
-    [Parameter(Mandatory)][ValidateSet('si', 'no')][string]$PreciosConImpuesto,
-    [Parameter(Mandatory)][string]$AdminNombreAcceso,
-    [Parameter(Mandatory)][string]$AdminNombre,
-    [Parameter(Mandatory)][string]$PrimeraPcNombre,
-    [Parameter(Mandatory)][string]$PrimeraPcTipo,
+    [string]$ZonaHoraria = '',
+    [string]$PreciosConImpuesto = '',
+    [string]$AdminNombreAcceso = '',
+    [string]$AdminNombre = '',
+    [string]$PrimeraPcNombre = '',
+    [string]$PrimeraPcTipo = '',
     [int]$Puerto = 443,
     [ValidateSet('existente', 'instalar')][string]$Mysql = 'instalar',
     [string]$Carpeta = 'C:\Plataforma',
@@ -55,12 +62,31 @@ param(
     [string]$RespaldoHora = '02:00',
     [int]$RespaldoDias = 14,
     # Lo usa restaurar.ps1: carga este volcado en la base nueva y no crea la configuración inicial.
-    [string]$RestaurarBase = ''
+    [string]$RestaurarBase = '',
+    # DEC-257 y DEC-258: modo de instalación nueva: 1 = base limpia, 2 = base limpia con los catálogos del SAT, 3 = demostración completa (solo sobre
+    # base vacía; trae su propia organización y no admite los datos del negocio). Sin -Modo y con consola se pregunta; sin consola se detiene (código 2).
+    # (El nombre real es ModoInstalacion porque PowerShell no distingue $Modo de la variable interna $modo; se llama con -Modo por el alias.)
+    [Alias('Modo')][string]$ModoInstalacion = '',
+    # Solo el modo 3: permite instalar la demo en un equipo que ya tiene otra instalación (no se toca la otra).
+    [switch]$JuntoAOtraInstalacion
 )
 $ErrorActionPreference = 'Stop'
 $Paquete = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $Paquete 'lib\comun.ps1')
 . (Join-Path $Paquete 'lib\cifrado.ps1')
+
+# DEC-257: -Modo debe ser exactamente 1, 2 o 3 (nada de espacios, ceros a la izquierda ni palabras).
+$modoDado = $PSBoundParameters.ContainsKey('ModoInstalacion')
+if ($modoDado -and $ModoInstalacion -cnotmatch '^[123]\z') { [Console]::Error.WriteLine("-Modo debe ser 1, 2 o 3 (dado: '$ModoInstalacion')"); exit 2 }
+# Los datos del negocio se exigen después de saber el modo: el modo 3 trae su propia organización y no los admite.
+function Exigir-Negocio {
+    $faltan = @()
+    foreach ($par in @('SucursalNombre', 'SucursalCodigo', 'Organizacion', 'RazonSocial', 'IdentificadorFiscal', 'ZonaHoraria', 'PreciosConImpuesto', 'AdminNombreAcceso', 'AdminNombre', 'PrimeraPcNombre', 'PrimeraPcTipo')) {
+        if (-not (Get-Variable -Name $par -ValueOnly -Scope Script)) { $faltan += "-$par" }
+    }
+    if ($faltan.Count -gt 0) { [Console]::Error.WriteLine("Faltan parámetros: $($faltan -join ' ') (use Get-Help)"); exit 2 }
+    if ($script:PreciosConImpuesto -cnotin @('si', 'no')) { [Console]::Error.WriteLine("-PreciosConImpuesto debe ser si o no"); exit 2 }
+}
 
 # ---------------------------------------------------------------- validaciones (§5)
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -137,6 +163,55 @@ if (Test-Path -LiteralPath $marcaActualizacion) {
         $modo = 'recuperar'
     }
 }
+# ---------------------------------------------------------------- modo de instalación (DEC-257, DEC-258)
+# Solo una instalación NUEVA elige modo, antes de cambiar nada. Reinstalar, actualizar o recuperar nunca preguntan ni cargan la demo.
+$modoInst = ''
+if ($modo -eq 'nueva') {
+    if ($modoDado) { $modoInst = $ModoInstalacion }
+    if ($RestaurarBase) {
+        # restaurar.ps1 (equipo nuevo desde un respaldo) no lleva modo; instalar-demo.ps1 pasa -Modo 3 con su volcado.
+        if ($modoInst -ne '' -and $modoInst -ne '3') { [Console]::Error.WriteLine('-RestaurarBase solo admite -Modo 3 (o ningún modo).'); exit 2 }
+    } elseif (-not $modoInst) {
+        if ([Environment]::UserInteractive -and -not [Console]::IsInputRedirected -and -not [Console]::IsOutputRedirected) {
+            while (-not $modoInst) {
+                Write-Host 'Modo de instalación:'
+                Write-Host '  1) Base limpia'
+                Write-Host '  2) Base limpia con los catálogos del SAT'
+                Write-Host '  3) Base de DEMOSTRACIÓN completa (datos ficticios; incluye los catálogos del SAT)'
+                $respuesta = Read-Host 'Elija 1, 2 o 3'
+                if ($null -eq $respuesta) { [Console]::Error.WriteLine('Entrada cerrada: no se cambió nada.'); exit 3 }
+                if ($respuesta -cmatch '^[123]\z') { $modoInst = $respuesta } else { [Console]::Error.WriteLine('Respuesta no válida: escriba solo 1, 2 o 3.') }
+            }
+        } else {
+            [Console]::Error.WriteLine('Indique -Modo 1|2|3 (no hay consola para preguntar).'); exit 2
+        }
+    }
+} elseif ($modoDado) {
+    Write-Host 'AVISO: -Modo se ignora al reinstalar o actualizar: no se pregunta el modo ni se carga la demo.'
+}
+if ($modoInst -eq '3' -and -not $RestaurarBase) {
+    # Modo 3: la demo completa la instala instalar-demo (misma lógica y mismas negativas, §7 de SPEC-DEMO-001). No admite datos del negocio.
+    $comunes = @([System.Management.Automation.PSCmdlet]::CommonParameters) + @([System.Management.Automation.PSCmdlet]::OptionalCommonParameters)
+    $negocio = @('SucursalNombre', 'SucursalCodigo', 'Organizacion', 'RazonSocial', 'IdentificadorFiscal', 'ZonaHoraria', 'PreciosConImpuesto', 'AdminNombreAcceso', 'AdminNombre', 'Moneda')
+    $permitidos = @('Direccion', 'Puerto', 'Carpeta', 'NombreServicio', 'BaseDatos', 'MysqlPuerto', 'PrimeraPcNombre', 'PrimeraPcTipo', 'JuntoAOtraInstalacion', 'ModoInstalacion')
+    $paraDemo = @{}
+    foreach ($k in $PSBoundParameters.Keys) {
+        if ($comunes -contains $k) { continue }
+        if ($negocio -contains $k) { [Console]::Error.WriteLine("El modo 3 trae su propia organización: no admite -$k (datos del negocio)."); exit 2 }
+        if ($permitidos -notcontains $k) { [Console]::Error.WriteLine("El modo 3 no admite -$k."); exit 2 }
+        if ($k -ne 'ModoInstalacion') { $paraDemo[$k] = $PSBoundParameters[$k] }
+    }
+    $demoInstalar = Join-Path $Paquete 'demo\instalar-demo.ps1'
+    if (-not (Test-Path -LiteralPath $demoInstalar) -or -not (Test-Path -LiteralPath (Join-Path $Paquete 'demo\demo.sql.gz'))) {
+        [Console]::Error.WriteLine('ERROR: este paquete no trae la demo (carpeta demo\). No se cambió nada.'); exit 3
+    }
+    $global:LASTEXITCODE = 0
+    & $demoInstalar @paraDemo
+    exit $LASTEXITCODE
+}
+Exigir-Negocio
+$script:baseVaciaVerificada = $false; $script:satFallo = $false; $script:satDestino = ''
+
 # IT-155 (A6): al reinstalar, actualizar o recuperar, la base y su MySQL deben ser los guardados por la instalación. Un parámetro omitido toma su
 # valor de omisión y, si no es el guardado, se prepararía otra base (vacía) con la misma carpeta. Se niega antes de cambiar nada.
 $parametrosGuardados = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
@@ -213,7 +288,7 @@ if (-not $RenovarAutoridad -and (Test-Path -LiteralPath $caCrt) -and (Test-Path 
 # ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
 # Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
 $comprobarBase = $false; $destinoConocido = $false
-if ($modo -eq 'nueva' -and -not $RestaurarBase) {
+if ($modo -eq 'nueva' -and (-not $RestaurarBase -or $modoInst -eq '3')) {   # el modo 3 (demo) también comprueba que la base esté vacía
     $comprobarBase = $true
     $g = Leer-Guardados $parametrosGuardados
     if (Destino-Guardado $g $BaseDatos $Mysql $MysqlAnfitrion $MysqlPuerto) {
@@ -226,6 +301,11 @@ function Comprobar-BaseElegida([string]$Cnf, [string]$Cliente, [string]$Temporal
     $estado = Clasificar-Base $Cnf $Cliente $BaseDatos $SucursalCodigo $IdentificadorFiscal $Temporal
     # Estructura sin sucursales: solo es propia si es el resto de una instalación de esta carpeta sobre esta base que falló a medias.
     if ($estado -eq 'sin_sucursal') { if ($destinoConocido) { $estado = 'vacia' } else { $estado = 'otra_sucursal' } }
+    # DEC-257: el modo 3 (demo) solo va sobre base vacía; cualquier otra cosa se niega con código 3 sin cambiar nada.
+    if ($modoInst -eq '3' -and $estado -ne 'vacia') {
+        Escribir-Registro "ERROR: modo 3: la base '$BaseDatos' no está vacía (estado: $estado)"
+        [Console]::Error.WriteLine("ERROR: el modo 3 (demostración) solo se instala sobre una base vacía y la base '$BaseDatos' tiene datos (o no se pudo comprobar). $sinCambios"); exit 3
+    }
     switch ($estado) {
         'vacia' { }
         'ajena' { Fallar "SPEC-INS-001 §5.1: la base '$BaseDatos' tiene datos de otra aplicación; no se instala sobre ella. $sinCambios Elija una base vacía con -BaseDatos." }
@@ -781,20 +861,49 @@ function Migrar-Base {  # comando "migrar": aplica las migraciones pendientes y 
     Escribir-Registro 'migrar: migraciones al día'
     return $true
 }
-# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15): se cargan al instalar y al actualizar, con la cuenta de operar. Repetir el
-# mismo archivo no cambia nada. Un fallo no deshace la instalación: el servidor deja vigente la versión anterior y facturación dice qué falta.
+# Marca de la instalación (IT-489, DEC-257 y DEC-258): tipo (productiva|demo) y estado de los catálogos (no_solicitados|cargados|pendientes).
+function Marca-Leer([string]$Clave) {
+    $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('marca-instalacion', 'leer')
+    if ($r.Codigo -ne 0) { return '' }
+    foreach ($l in ($r.Salida -split "`r?`n")) { if ($l.StartsWith("$Clave=")) { return $l.Substring($Clave.Length + 1).Trim() } }
+    return ''
+}
+function Marca-Fijar([string[]]$Argumentos) {
+    $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') (@('marca-instalacion', 'fijar') + $Argumentos)
+    if ($r.Codigo -ne 0) { Write-Host $r.Salida; Escribir-Registro "marca-instalacion fijar $($Argumentos -join ' '): falló"; return $false }
+    Escribir-Registro "marca-instalacion fijar $($Argumentos -join ' ')"
+    return $true
+}
+# Solo una base que ESTA corrida comprobó vacía y cargó se marca demo: nunca se fija el tipo sobre una base con datos que no corresponda.
+function Marcar-Demo {
+    if (-not $script:baseVaciaVerificada) { Fallar 'No se marcó la base como demo porque esta corrida no comprobó que estuviera vacía (no se fija el tipo sobre datos ajenos).' }
+    if (-not (Marca-Fijar @('--tipo', 'demo'))) { Fallar 'No se pudo marcar la base como demostración.' }
+}
+# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15; DEC-257, DEC-258). Se cargan en una instalación nueva con modo 2 o 3, y al
+# reinstalar o actualizar SOLO si la marca de la instalación es 'cargados' (nunca si es 'pendientes' o 'no solicitados'). Repetir el mismo archivo no
+# cambia nada. Un fallo no deshace la instalación: sigue la versión anterior, la marca queda 'pendientes', se avisa al final y el código de salida es 4.
 function Cargar-Catalogos {
     $origen = Join-Path $Paquete 'catalogos\catalogos-sat.zip'
-    if (-not (Test-Path -LiteralPath $origen)) { Info 'Este paquete no trae catálogos del SAT: no se cargan.'; return }
+    $destino = Join-Path (Join-Path $Carpeta 'catalogos') 'catalogos-sat.zip'
+    $quiero = $false
+    if ($modo -eq 'nueva' -and $modoInst) { $quiero = ($modoInst -ne '1') }
+    else { $quiero = ((Marca-Leer 'catalogos') -eq 'cargados') }
+    if (-not $quiero) { Info 'Catálogos del SAT: no se cargan en esta corrida.'; return }
+    $script:satDestino = $destino
+    if (-not (Test-Path -LiteralPath $origen)) {
+        Info 'Este paquete no trae catálogos del SAT: no se cargan.'
+        if ($modo -eq 'nueva') { [void](Marca-Fijar @('--catalogos', 'pendientes')); $script:satFallo = $true }
+        return
+    }
     $carpetaCatalogos = Join-Path $Carpeta 'catalogos'
     if (-not (Test-Path -LiteralPath $carpetaCatalogos)) { New-Item -ItemType Directory $carpetaCatalogos | Out-Null }
-    $destino = Join-Path $carpetaCatalogos 'catalogos-sat.zip'
     Copy-Item -LiteralPath $origen -Destination $destino -Force
     $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('cargar-catalogos-fiscales', $destino)
-    if ($r.Codigo -eq 0) { Escribir-Registro 'catálogos del SAT: al día'; Info 'Catálogos del SAT al día.'; return }
+    if ($r.Codigo -eq 0) { Escribir-Registro 'catálogos del SAT: al día'; Info 'Catálogos del SAT al día.'; [void](Marca-Fijar @('--catalogos', 'cargados')); return }
     Write-Host $r.Salida
     Escribir-Registro 'catálogos del SAT: no se cargaron'
-    Write-Warning "No se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: $Carpeta\comando.ps1 cargar-catalogos-fiscales $destino"
+    $script:satFallo = $true
+    if ($modo -eq 'nueva') { [void](Marca-Fijar @('--catalogos', 'pendientes')) }
 }
 # DEC-212 (N-01): una instalación nueva sobre una base que ya tiene datos la respalda antes de migrar, como la actualización; si la migración
 # falla, se devuelve ese respaldo y la base queda como estaba. Deja la ruta en $script:respaldoInstalacion ($null si la base no tenía nada).
@@ -909,6 +1018,7 @@ switch ($modo) {
             # Equipo nuevo desde un respaldo (restaurar.ps1): la base debe estar vacía; el volcado ya trae la configuración inicial.
             Info 'Cargando la base de datos del respaldo'
             $rcCarga = Cargar-EnBaseVacia $cnfMig $clienteMysql $BaseDatos $RestaurarBase $tmpMysql
+            if ($rcCarga -eq 0) { $script:baseVaciaVerificada = $true }
             if ($rcCarga -eq 1) { Fallar "La base '$BaseDatos' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con -BaseDatos." }
             if ($rcCarga -eq 2) { Fallar "No se pudo comprobar si la base '$BaseDatos' está vacía; no se tocó." }
             if ($rcCarga -ne 0) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
@@ -920,6 +1030,7 @@ switch ($modo) {
         if (-not $RestaurarBase) { Configurar-PrimeraVez }
         if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         Anotar-Version
+        if ($modoInst -eq '3') { Marcar-Demo }
         if (-not $RestaurarBase) { $codigoPendiente = $true }
     }
     'igual' {
@@ -1019,4 +1130,14 @@ $script:instalacionTerminada = $true
         try { [void](Vaciar-Base $cnfMig $clienteMysql $BaseDatos) } catch { }
     }
     if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
+}
+# DEC-257: instalada con aviso (código 4) si los catálogos del SAT no se cargaron; después del bloque finally, que ya limpió lo temporal.
+if ($script:satFallo) {
+    [Console]::Error.WriteLine('')
+    [Console]::Error.WriteLine('================================================================')
+    [Console]::Error.WriteLine('AVISO: CATÁLOGOS SAT PENDIENTES. La instalación terminó, pero los catálogos del SAT no se cargaron (la aplicación avisa al administrador).')
+    $sat = $script:satDestino; if (-not $sat) { $sat = Join-Path $Carpeta 'catalogos\catalogos-sat.zip' }
+    [Console]::Error.WriteLine("Para repetir la carga: $Carpeta\comando.ps1 cargar-catalogos-fiscales $sat")
+    [Console]::Error.WriteLine('================================================================')
+    exit 4
 }

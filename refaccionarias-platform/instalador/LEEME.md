@@ -96,6 +96,24 @@ Al confirmar sobre datos de esta sucursal: se conserva la organización registra
 
 **Aviso sobre la clave de recuperación:** ese error corta antes de mostrarla. Si en esa corrida se programó el respaldo por primera vez en la carpeta (con `--respaldo-destino` · `-RespaldoDestino`), la clave no se mostró y repetir el instalador tampoco la muestra. Borre `<carpeta>/secretos/respaldo.clave` (Windows: `<carpeta>\secretos\respaldo.clave.dpapi`) y repita el instalador con la misma versión y el destino, sin `--emitir-codigo`: genera una clave nueva, la muestra y respalda con ella. El respaldo hecho antes con la clave que no se mostró no se puede restaurar en otro equipo.
 
+## Modos de instalación y códigos de salida (DEC-257, DEC-258)
+En una instalación **nueva** se elige un modo: `--modo 1|2|3` (Windows `-Modo`). **1** base limpia; **2** base limpia con los catálogos del SAT; **3** base de
+DEMOSTRACIÓN completa (datos ficticios, incluye el SAT; solo sobre base **vacía**; trae su propia organización, por lo que no admite `--organizacion`,
+`--razon-social` ni los demás datos del negocio; la marca queda como demo, sin caducidad). Solo se acepta `1`, `2` o `3` exactos. Sin `--modo` y con terminal
+aparece un menú numérico (sin opción por omisión; Enter vacío o una respuesta inválida repiten; fin de entrada = código 3); sin terminal se detiene (código 2).
+Reinstalar y actualizar **nunca** preguntan ni cargan la demo y ignoran `--modo`; el SAT solo se recarga si la marca de la instalación dice `cargados`.
+Si el SAT no se carga, la instalación continúa, la marca queda `pendientes` y al final un aviso trae el comando para repetir (código 4).
+
+| Código | Significado |
+|---|---|
+| 0 | correcto |
+| 1 | falló un paso ya iniciado |
+| 2 | uso (parámetros o modo inválidos, sin terminal) |
+| 3 | se niega sin cambiar nada (modo 3 sobre base con datos, paquete sin `demo/`, entrada cerrada en el menú) |
+| 4 | instalada con aviso: catálogos del SAT pendientes |
+
+`demo/instalar-demo.sh|ps1` es el modo 3 y conserva su interfaz. Pruebas: `pruebas/probar-modos-linux.sh` y `pruebas/probar-modos-windows.ps1`.
+
 ## Confianza en las PCs (HTTPS)
 
 Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su par de claves (contexto seguro), si confía en la autoridad local. Copie **solo** `autoridad-local.crt` (en `<carpeta>/pki/`) a la PC —nunca el contenido de `secretos/`— y corra, como administrador, el guion de su sistema; compare la huella con la que mostró el instalador:

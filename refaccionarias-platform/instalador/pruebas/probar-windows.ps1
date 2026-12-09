@@ -60,7 +60,7 @@ Variante (Join-Path $T 'v2') "$ver1-e" (Join-Path $T 'v5') @{ '9005_prueba_buena
 $args1 = @{
     SucursalNombre = 'Sucursal de prueba'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
     BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'; AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'
-    ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto
+    ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto; ModoInstalacion = '2'
 }
 if ($PaqueteMysql) { $args1['PaqueteMysql'] = $PaqueteMysql }
 
