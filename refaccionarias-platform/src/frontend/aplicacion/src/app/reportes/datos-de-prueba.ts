@@ -201,3 +201,65 @@ export const REP_REAL = {
     },
   ],
 };
+
+/** Los tres reportes de compras de IT-466 (forma de `ReportesDeComprasDefinidos.cs`); datos inventados. */
+const FC = (clave: string, titulo: string, tipo: string, opciones?: string[]) => ({
+  clave,
+  titulo,
+  tipo,
+  obligatorio: false,
+  ...(opciones ? { opciones } : {}),
+});
+export const DEF_COMPRAS_PROVEEDOR: DefinicionDeReporte = {
+  reporte: 'compras-proveedor',
+  titulo: 'Compras por proveedor',
+  grupo: 'Compras',
+  tiempo: 'periodo',
+  filtros: [...FILTRO_PERIODO, FC('proveedorId', 'Proveedor', 'id'), FC('q', 'Buscar', 'texto')],
+  agrupaciones: null,
+  formatos: ['xlsx', 'pdf'],
+  admiteEmpresa: false,
+};
+export const DEF_PENDIENTES: DefinicionDeReporte = {
+  reporte: 'pendientes-recibir',
+  titulo: 'Pendientes de recibir',
+  grupo: 'Compras',
+  tiempo: 'momento',
+  filtros: [FC('almacenId', 'Almacén', 'id'), FC('q', 'Buscar', 'texto')],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_ABIERTAS: DefinicionDeReporte = {
+  reporte: 'ordenes-abiertas',
+  titulo: 'Requisiciones y órdenes abiertas',
+  grupo: 'Compras',
+  tiempo: 'momento',
+  filtros: [
+    FC('proveedorId', 'Proveedor', 'id'),
+    FC('tipo', 'Tipo', 'lista', ['requisicion', 'orden']),
+  ],
+  agrupaciones: null,
+  totales: [
+    { clave: 'requisiciones', titulo: 'Requisiciones', tipo: 'entero' },
+    { clave: 'ordenes', titulo: 'Órdenes', tipo: 'entero' },
+    { clave: 'importe', titulo: 'Importe', tipo: 'importe' },
+  ],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+/** Con importe: se manda así para probar que sin `cat.costo.consultar` la pantalla igual lo esconde. */
+export const ABIERTAS: RespuestaDeReporte = {
+  ...VENTAS_POR_DIA,
+  reporte: 'ordenes-abiertas',
+  periodo: null,
+  agrupar: null,
+  columnas: [
+    { clave: 'tipo', titulo: 'Tipo', tipo: 'texto' },
+    { clave: 'folio', titulo: 'Folio', tipo: 'codigo' },
+    { clave: 'importe', titulo: 'Importe', tipo: 'importe' },
+  ],
+  datos: [{ tipo: 'orden', folio: 'OC-0001', importe: 2417.63 }],
+  totales: { registros: 1, requisiciones: 0, ordenes: 1, importe: 2417.63 },
+  total: 1,
+};

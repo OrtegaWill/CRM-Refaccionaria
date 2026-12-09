@@ -11,6 +11,10 @@ internal static class Json
 
     public static string S(JsonElement e, string n) => e.GetProperty(n).GetString()!;
 
+    /// <summary>Texto opcional: propiedad ausente o nula = nulo (un bloque anterior sin la propiedad se lee como «hereda»).</summary>
+    public static string? SONulo(JsonElement e, string n) =>
+        e.TryGetProperty(n, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
     public static bool B(JsonElement e, string n) => e.GetProperty(n).GetBoolean();
 
     public static int I(JsonElement e, string n) => e.GetProperty(n).GetInt32();
@@ -54,7 +58,7 @@ internal sealed class AplicadorDeCore(ComandosSql sql, IReloj reloj, IGeneradorI
         foreach (var s in Json.Lista(raiz, "sucursales"))
         {
             await UpsertAsync("core_sucursal", Json.G(s, "id"), ahora,
-                [("empresa_id", Json.G(s, "empresaId")), ("codigo", Json.S(s, "codigo")), ("nombre", Json.S(s, "nombre")), ("estado", Json.S(s, "estado"))], [], ct);
+                [("empresa_id", Json.G(s, "empresaId")), ("codigo", Json.S(s, "codigo")), ("nombre", Json.S(s, "nombre")), ("zona_horaria", Json.SONulo(s, "zonaHoraria")), ("estado", Json.S(s, "estado"))], [], ct);
         }
 
         foreach (var r in Json.Lista(raiz, "roles"))

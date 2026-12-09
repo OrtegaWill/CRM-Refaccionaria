@@ -464,4 +464,47 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
 
         Assert.Equal(2, await e.ContarAsync("core_organizacion WHERE nombre = 'Mismo Nombre Ficticio'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_SYN_T6_08_la_zona_de_la_sucursal_viaja_en_la_linea_base_y_en_la_version_sin_duplicar_y_cambia_la_huella()
+    {
+        using var origen = await NuevoAsync();
+        var versionSinZona = await VersionAsync(origen);
+        await SqlAsync(origen, [$"UPDATE core_sucursal SET zona_horaria = 'America/Bogota' WHERE id = {Id(S1B)}"]);
+
+        var bloques = await LineaBaseAsync(origen);
+        var version = await VersionAsync(origen);
+
+        // Solo la sucursal con zona propia la lleva; la otra hereda (propiedad ausente).
+        Assert.Contains("\"codigo\":\"S1B\",\"nombre\":\"Sucursal Uno B\",\"zonaHoraria\":\"America/Bogota\"", string.Join("\n", bloques.Select(b => b.Contenido)));
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(version.Contenido, "zonaHoraria\":\"America/Bogota"));
+        Assert.NotEqual(versionSinZona.Contenido, version.Contenido);
+
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, bloques);
+        await CargarAsync(central, bloques);
+        Assert.Equal(bloques.Select(b => b.Contenido), (await LineaBaseAsync(central)).Select(b => b.Contenido));
+        Assert.Equal("America/Bogota", await central.ConsultarEscalarAsync<string>($"SELECT zona_horaria FROM core_sucursal WHERE id = {Id(S1B)}"));
+        Assert.Equal(0, await central.ContarAsync($"core_sucursal WHERE id = {Id(S1)} AND zona_horaria IS NOT NULL"));
+        Assert.Equal(1, await central.ConsultarEscalarAsync<long>($"SELECT version FROM core_sucursal WHERE id = {Id(S1B)}"));
+
+        using var limpia = await NuevoAsync(sembrar: false);
+        await ActivarAsync(limpia, version);
+        Assert.Equal("America/Bogota", await limpia.ConsultarEscalarAsync<string>($"SELECT zona_horaria FROM core_sucursal WHERE id = {Id(S1B)}"));
+        Assert.Equal(0, await limpia.ContarAsync($"core_sucursal WHERE id = {Id(S1)} AND zona_horaria IS NOT NULL"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_SYN_T6_08_un_bloque_sin_zona_hereda_y_una_zona_que_no_es_iana_se_rechaza()
+    {
+        using var origen = await NuevoAsync();
+        var version = await VersionAsync(origen);
+        Task<IReadOnlyList<string>> Validar(Action<System.Text.Json.Nodes.JsonObject> cambio) =>
+            SeccionAsync(origen, x => x.ValidarAsync(new BloqueDeVersion(version.Ambito, Alterar(new BloqueDeLineaBase("core", 1, version.Contenido), cambio).Contenido), CancellationToken.None));
+
+        Assert.Empty(await Validar(_ => { }));
+        Assert.Empty(await Validar(o => o["sucursales"]![0]!.AsObject().Remove("zonaHoraria")));
+        var invalida = await Validar(o => o["sucursales"]![0]!["zonaHoraria"] = "No/Existe");
+        Assert.Contains(invalida, m => m.StartsWith("core.sucursal.zona_invalida", StringComparison.Ordinal));
+    }
 }
