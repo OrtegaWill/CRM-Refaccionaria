@@ -40,11 +40,16 @@ Modo único: filas pintadas directamente (sin visor virtual), scroll de la PÁGI
 
 ---
 # Densidad compacta de tabla (propuesta; NO aplicada)
-Hoy la fila mide `ALTO_FILA_BASE = 56` px (`bibliotecas/ui/tabla/alto-fila.ts:8`, validado 50 a 62) y se fija con `[style.height.px]="alto()"` en `tabla.html` (fila) y `[itemSize]`. Compacta = 32 px: no requiere reglas nuevas de altura, solo:
-- `alto-fila.ts`: `ALTO_FILA_BASE = 32` y ampliar el rango válido de `altoDeFilaValido` (hoy 50-62) a 28-62; `tabla.spec.ts` (pruebas del rango) y `diseno-interfaz.md` (--row-height 56px, «50 a 62», SC-006) deben actualizarse: es cambio de Design System, decide Ortega.
+Hoy la fila mide `ALTO_FILA_BASE = 56` px (`bibliotecas/ui/tabla/alto-fila.ts:8`, validado 50 a 62) y se fija con `[style.height.px]="alto()"` en `tabla.html` (fila) y `[itemSize]`. Compacta = alto del encabezado = `--control-md` = 36 px (`tabla.css:50-58` `.encabezado{height:var(--control-md)}`; el prototipo lo mide con `offsetHeight`). Compacta = 36 px: no requiere reglas nuevas de altura, solo:
+- `alto-fila.ts`: `ALTO_FILA_BASE = 36` y ampliar el rango válido de `altoDeFilaValido` (hoy 50-62) a 32-62; `tabla.spec.ts` (pruebas del rango) y `diseno-interfaz.md` (--row-height 56px, «50 a 62», SC-006) deben actualizarse: es cambio de Design System, decide Ortega.
 - `tabla.css:86-92` `.celda`: `padding: 0 var(--space-3)` -> `0 var(--space-2)`.
 - `tabla.css:42-48` `.fila`: separador `border-bottom: 1px solid var(--border)` -> `var(--border-strong)` en `.cuerpo .fila`, y cebra opcional `.cuerpo .fila:nth-child(even){background:var(--surface-2)}`.
 - Controles dentro de la fila (botón «Ver», insignias): `Boton` tamaño compacto (`data-tamano='compacto'` = 28 px, ya existe en `boton.css`) en las plantillas de celdas, o regla `.cuerpo .celda .btn`; insignia 24 -> 20 px (`insignia.css`, `height`).
-- Tipografía: sin cambio (13 px `--text-body`); en 32 px queda holgada.
+- Tipografía: sin cambio (13 px `--text-body`); en 36 px queda holgada.
 - Objetivo táctil: `@media (pointer: coarse)` debe conservar `--control-touch` 44 px: no compactar en táctil. Las filas de `Esqueleto` (`altoFila`) heredan el valor.
 - Efecto en pantallas con `ALTO` propio: cualquier `[altoFila]` explícito en pantallas (revisar `grep altoFila`). El prototipo calcula las filas que caben en 1478×885 y 1920×1080.
+
+---
+# Nombre de empresa en la cabecera y paginación compacta (propuesta; NO aplicada)
+- **Dato:** la sesión (`bibliotecas/nucleo/sesion/sesion.servicio.ts`) solo expone `usuario` y `usuarioId`; hoy el cascarón no muestra empresa. El nombre lo entrega `AdministracionServicio.obtenerEmpresaPropia()` (`bibliotecas/nucleo/administracion/administracion.servicio.ts:188`, `GET /core/empresas`, devuelve solo la empresa de la sesión): campo `razonSocial` (`administracion.tipos.ts:116-119`). Requiere permiso/ruta de CORE accesible a todo usuario: si `core.empresa.*` no lo permite, hace falta un dato en la respuesta de `GET /core/sesiones/permisos`; decide el coordinador. En `cascaron.html:2` va `<span class="empresa">{{ nombreEmpresa() }}</span>` antes del logo, con `.empresa{max-width:260px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font:var(--text-heading)}`.
+- **Paginación:** `administracion/compartido/pie-paginacion.ts` y `estilos.css`: `.pagina{gap:var(--space-3)}` o `.pie{margin-top:calc(var(--space-2) * -1)}` (16 -> 8 px entre tabla y pie), y botones `Anterior`/`Siguiente` con `data-tamano="compacto"` (`Boton`, 28 px, padding 0 12 px) o `.pie .btn{padding:0 var(--space-2)}`.

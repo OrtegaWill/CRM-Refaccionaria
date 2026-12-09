@@ -34,7 +34,7 @@
   --fila-fuente:13px;
 }
 /* Con el conmutador de color en "actual" se usan los valores del sistema hoy */
-body[data-dens="compacta"]{--alto-fila:32px}
+body[data-dens="compacta"]{--alto-fila:36px}  /* = alto del encabezado (.t-encabezado = --control-md); el script lo mide y lo reemplaza */
 body[data-color="actual"]{--riel-fondo:var(--surface);--panel-fondo:var(--bg);}
 
 *,*::before,*::after{box-sizing:border-box}
@@ -109,6 +109,8 @@ kbd{font:var(--text-code);padding:1px 6px;border:1px solid var(--border-strong);
 .contenedor-tabla{flex:1 1 auto;min-height:calc(var(--space-12) * 6)}                                       /* compartido/estilos.css:38-41 */
 .pie{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;justify-content:space-between;color:var(--text-2)}
 .pie .botones{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+.pie{margin-top:calc(var(--space-2) * -1)}   /* gap de .pagina 16 px -> 8 px entre tabla y pie */
+.pie .btn{height:var(--control-sm);min-width:0;padding:0 var(--space-2);border-radius:var(--radius-sm)}
 
 /* ===== ui-tabla (bibliotecas/ui/tabla/tabla.css) ===== */
 .tabla{display:flex;flex-direction:column;height:100%;min-height:calc(var(--space-12) * 6);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-card);overflow:hidden}   /* :host, líneas 1-13 */
@@ -121,7 +123,7 @@ kbd{font:var(--text-code);padding:1px 6px;border:1px solid var(--border-strong);
 .t-cuerpo .t-fila{height:var(--alto-fila)}
 body[data-dens="compacta"] .t-celda{padding:0 var(--space-2)}
 body[data-dens="compacta"] .t-cuerpo .t-fila{border-bottom-color:var(--border-strong)}  /* separador más claro */
-body[data-dens="compacta"] .t-cuerpo .btn{height:var(--control-sm);padding:0 var(--space-2)}
+body[data-dens="compacta"] .t-cuerpo .btn{height:var(--control-sm);padding:0 var(--space-2);line-height:1}
 body[data-dens="compacta"] .t-cuerpo .insignia{height:20px;padding:0 var(--space-2)}
 body[data-dens="compacta"] .t-cuerpo .t-fila:nth-child(even){background:var(--surface-2)}
 .t-cuerpo .t-fila:hover{background:var(--surface-2)}
@@ -145,6 +147,7 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 
 /* ===== Logo (propuesta 4) ===== */
 /* Emblema directo sobre la cabecera, sin recuadro: alto = cabecera menos margen (52 - 8 = 44 px); no la agranda */
+.empresa{flex:0 1 auto;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--text-heading);color:var(--text)}  /* mismo estilo que .marca; no altera el alto de 52 px */
 .marca-logo{display:flex;align-items:center;flex:none;height:calc(var(--topbar-height) - var(--space-2))}
 .marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
 </style>
@@ -157,14 +160,15 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
     <span class="grupo" data-grupo="color"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
   <span>Altura de tabla:
     <span class="grupo" data-grupo="alto"><button data-v="actual" aria-pressed="true">actual</button><button data-v="propuesto">propuesto</button></span></span>
-  <span>Densidad: <span class="grupo" data-grupo="dens"><button data-v="actual" aria-pressed="true">actual 56 px</button><button data-v="compacta">compacta 32 px</button></span></span>
+  <span>Densidad: <span class="grupo" data-grupo="dens"><button data-v="actual" aria-pressed="true">actual 56 px</button><button data-v="compacta">compacta = encabezado</button></span></span>
   <label>Filas en la página <select id="filas"><option value="50">50 (página llena)</option><option value="12">12</option><option value="5">5 (pocas)</option></select></label>
   <span id="medida"></span><span id="capacidad" style="flex-basis:100%"></span>
 </div>
 
 <div class="cascaron">
   <header class="barra-superior">
-    <a class="marca-logo" href="#" aria-label="REFAX"><img src="emblema.png" alt="REFAX"></a>
+    <span class="empresa" id="empresa"></span>
+    <a class="marca-logo" href="#" aria-label="Logo"><img src="emblema.png" alt="Logo"></a>
     <span class="relleno"></span>
     <span class="insignia correcto">Conectado</span>
     <button class="btn fantasma" type="button">Comandos <kbd>Ctrl K</kbd></button>
@@ -182,6 +186,9 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 </div>
 
 <script>
+const NOMBRE_EMPRESA = "Empresa de ejemplo"; /* en el sistema: razón social de la empresa de la sesión (GET /core/empresas) */
+document.getElementById("empresa").textContent = NOMBRE_EMPRESA;
+document.getElementById("empresa").title = NOMBRE_EMPRESA;
 /* Secciones del riel: secciones.ts / menu.ts (orden y rótulos reales; íconos aproximados a Lucide). */
 const I={
  carrito:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -242,6 +249,9 @@ function pintar(){
   medir();
 }
 function medir(){
+  const enc=trabajo.querySelector('.t-encabezado').offsetHeight;
+  document.documentElement.style.setProperty('--alto-fila-compacta',enc+'px');
+  if(document.body.dataset.dens==='compacta')document.body.style.setProperty('--alto-fila',enc+'px');else document.body.style.removeProperty('--alto-fila');
   const a=trabajo.getBoundingClientRect(),pie=trabajo.querySelector('.pie').getBoundingClientRect(),t=trabajo.querySelector('.tabla').getBoundingClientRect(),c=trabajo.querySelector('.t-cuerpo');
   const filasPx=c.scrollHeight;
   const f=trabajo.querySelector('.t-cuerpo .t-fila').getBoundingClientRect(),alto=f.height;
