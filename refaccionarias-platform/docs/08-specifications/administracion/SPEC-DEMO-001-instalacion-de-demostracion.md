@@ -133,7 +133,7 @@ completa (incluida la tabla de migraciones aplicadas); sin `CREATE USER` ni `GRA
 
 ## 7. Diseño de la variante del instalador (D3)
 ### 7.1 Secuencia
-> **Enmienda DEC-257/258:** el paso 2 ya no "llama al instalador sin modificarlo": la secuencia es parte del instalador, en modo 3 y solo sobre base vacía en instalación nueva. Al terminar: `marca-instalacion fijar --tipo demo --catalogos-sat cargados` (el volcado ya trae los catálogos, IT-471) y la base queda marcada demo **sin caducidad**. Reinstalar o actualizar no vuelve a cargar la demo.
+> **Enmienda DEC-257/258:** el paso 2 ya no "llama al instalador sin modificarlo": la secuencia es parte del instalador, en modo 3 y solo sobre base vacía en instalación nueva. Al terminar: `marca-instalacion fijar --tipo demo --catalogos cargados` (el volcado ya trae los catálogos, IT-471) y la base queda marcada demo **sin caducidad**. Reinstalar o actualizar no vuelve a cargar la demo.
 1. Verificaciones (§7.2) y comprobación del paquete: `HUELLA` y `sha256Volcado`; `huellaMigraciones` del manifiesto = huella de
    `migraciones/` del paquete, si no **se rechaza** (respaldo de otra versión, encargo §9).
 2. Llama al instalador real (`linux/instalar.sh` · `windows/instalar.ps1`, sin modificarlos) con los datos del manifiesto, la base
