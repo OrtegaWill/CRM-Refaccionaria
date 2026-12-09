@@ -1202,3 +1202,8 @@ Reglas y criterios que deben conservarse al retomar:
 - IT-461 (IN5 cierre con diferencia): entregada; ajuste `merma` en `solicitado`; cierre `enviado` sin recibir = diferencia total con motivo (aprobado). Falta arreglar `TraspasosRedPruebas` y la prueba de volumen AC-INV-14.12 (sin medir; carga < 4), luego revisor Sonnet + Opus.
 - IT-462 (PI1 pantallas): Sonnet PASA. Depende de IT-463 (GET `/inv/sucursales-red`, permisos `inv.traspaso.solicitar|autorizar`; contrato `[{id,nombre}]`, sin la propia); IT-462 no se fusiona antes. IT-463 se lanza al liberar IT-461 `InventariosModulo.cs`.
 - Lecciones: al añadir serie, grep del número en pruebas e instaladores (IT-455); al añadir campo a un error, buscar pruebas de contrato exactas (IT-460). Notas para IN6 en fichas IT-456/IT-459.
+
+## 2026-12-08 ~21:20 (coordinador) — ORDEN DE ORTEGA: no lanzar más actividades
+- Ortega ordena: **no lanzar más actividades (agentes, revisores, PR, tareas nuevas) hasta que él lo indique; las que están en curso continúan.** En curso: verificación Opus de IT-461 (ciclo 3) e IT-464 (V1A-K1, programador).
+- En espera, sin lanzar: PR de IT-461, IT-463 e IT-462 (en cadena); segunda revisión de IT-464; IN6/PI2; regenerar paquete demo con catálogos SAT y V1-d; estimación del central web (cruce de V1-a).
+- Siguen los controles de 20 min solo para observar y registrar; no se lanza nada.
