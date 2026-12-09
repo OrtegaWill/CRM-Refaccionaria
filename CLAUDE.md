@@ -245,11 +245,9 @@ Resumen obligatorio. El detalle y los comandos están en las skills
   y qué hacer con saturación, en `docs/control-uso-sesion.md`.
 - **Control horario silencioso del coordinador (orden de Ortega,
   2026-12-09):** toda sesión de coordinador programa, al iniciar, una
-  tarea recurrente **cada hora** (`CronCreate`, `17 * * * *`). La tarea
-  vive solo en su sesión, así que el hook `SessionStart` de
-  `.claude/settings.json` (`.claude/hooks/control-horario.sh`) recuerda
-  la regla y su prompt estándar en cada inicio, reanudación o relevo; si
-  `CronList` no la muestra, el coordinador la crea de inmediato. Cada vuelta **solo verifica y actúa, sin escribir informe
+  tarea recurrente **cada hora** (la tarea vive solo en la sesión: se
+  vuelve a crear en cada sesión o relevo y se registra en la nota de
+  relevo). Cada vuelta **solo verifica y actúa, sin escribir informe
   ni mensaje a Ortega**: agentes activos, carga y RAM (tope: carga ≤ 6 y
   ≥ 2 GB libres); PR y su CI (fusionar solo con Linux y Windows en
   verde, comprobado con `gh pr view`; marcar listos los borradores con
