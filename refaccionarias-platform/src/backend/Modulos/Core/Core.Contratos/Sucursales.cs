@@ -30,6 +30,12 @@ public interface ISucursales
     Task<SucursalConsultada?> ConsultarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
 
     /// <summary>
+    /// Solo las sucursales ACTIVAS de esa empresa, en orden por nombre y luego por identificador (IT-463, SPEC-INV-003 §5.1). Una suspendida, una dada de baja
+    /// o una de otra empresa no aparece. La empresa la toma quien llama de su sesión, nunca del cliente.
+    /// </summary>
+    Task<IReadOnlyList<SucursalConsultada>> ListarActivasAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <summary>
     /// Todas las sucursales de la base, sin acotar por empresa. Solo para los comandos del servidor (por ejemplo, el de la primera
     /// PC), que se ejecutan sin sesión: quien los corre ya tiene acceso al servidor (DEC-101).
     /// </summary>

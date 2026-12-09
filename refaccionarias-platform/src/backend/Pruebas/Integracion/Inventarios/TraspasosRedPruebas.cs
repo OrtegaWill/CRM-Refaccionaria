@@ -471,7 +471,7 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task El_envio_entre_almacenes_no_es_de_red_y_el_origen_no_recibe_ni_cierra_un_traspaso_a_otra_sucursal()
+    public async Task El_envio_entre_almacenes_no_es_de_red_y_el_origen_no_recibe_un_traspaso_a_otra_sucursal()
     {
         var m = await PrepararAsync();
         using var e = m.E;
@@ -491,8 +491,9 @@ public sealed class TraspasosRedPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var linea = (await e.ObtenerAsync($"{Ruta}/{id}", m.Admin1)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString();
         var recibe = await e.PublicarAsync($"{Ruta}/{id}/recibir", m.Admin1, new { lineas = new[] { new { lineaId = linea, cantidadRecibida = 1m, cantidadDanada = 0m } }, version = 3 });
         Assert.Equal("inv.traspaso.transicion_invalida", recibe.Codigo);
+        // Desde IN5 el origen sí cierra: un enviado sin recibir es una diferencia total y pide motivo (lo demás, en CierreRedPruebas).
         var cierra = await e.PublicarAsync($"{Ruta}/{id}/cerrar", m.Admin1, new { version = 3 });
-        Assert.Equal("inv.traspaso.transicion_invalida", cierra.Codigo);
+        Assert.Equal("inv.traspaso.motivo_requerido", cierra.Codigo);
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'entrada_traspaso'"));
     }
 }
