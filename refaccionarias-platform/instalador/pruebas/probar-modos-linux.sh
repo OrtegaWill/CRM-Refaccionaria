@@ -93,6 +93,10 @@ rc=0; SALIDA="$T/s.txt" terminal "3" "${BASICOS[@]}" || rc=$?
 [ "$rc" -eq 3 ] || falla "menú: la respuesta 3 en un paquete sin demo debía salir con 3 y salió con $rc"
 grep -q "no trae la demo" "$T/s.txt" || falla "menú: la respuesta 3 debía llegar al modo 3 (sin demo en este paquete mínimo)"
 pasa "AC-INS-257-03: la respuesta 3 del menú entra al modo 3 (y se niega sin demo, código 3)"
+rc=0; SALIDA="$T/s.txt" terminal " 1|1 | 2 |	3|EOF" "${NEGOCIO[@]}" "${BASICOS[@]}" || rc=$?
+[ "$rc" -eq 3 ] && [ "$(grep -c "Respuesta no válida" "$T/s.txt")" -ge 4 ] || falla "menú: ' 1', '1 ', ' 2 ' y tabulador debían rechazarse (paridad exacta con -Modo) y repetir la pregunta (rc=$rc)"
+grep -q "Entrada cerrada" "$T/s.txt" && [ ! -e "$CARPETA" ] || falla "menú: con respuestas con espacios debía seguir preguntando hasta Ctrl+D sin cambiar nada"
+pasa "AC-INS-257-03: el menú no recorta espacios: ' 1', '1 ', ' 2 ' se rechazan y se repite la pregunta"
 
 echo "== AC-INS-257-05 y 08: modo 3"
 correr 3 "no trae la demo" --modo 3 "${BASICOS[@]}"
@@ -107,6 +111,19 @@ echo "== --restaurar-base solo admite --modo 3"
 : | gzip > "$T/v.sql.gz"
 correr 2 "--restaurar-base solo admite --modo 3" --modo 1 "${NEGOCIO[@]}" "${BASICOS[@]}" --restaurar-base "$T/v.sql.gz"
 pasa "--restaurar-base con --modo 1 o 2 sale con 2"
+echo "== Revisor de IT-486: --modo 3 --restaurar-base con datos del negocio, a mano, sale con 2; el envoltorio de la demo sí los pasa"
+: > "$T/vacio.sql.gz"
+rc=0; ( cd "$M" && ./instalar.sh "${NEGOCIO[@]}" "${BASICOS[@]}" --modo 3 --restaurar-base "$T/vacio.sql.gz" ) < /dev/null > "$T/s.txt" 2>&1 || rc=$?
+[ "$rc" -eq 2 ] && grep -q "trae su propia organización" "$T/s.txt" || falla "--modo 3 --restaurar-base con datos del negocio debía salir con 2 (salió con $rc)"
+grep -q 'PLATAFORMA_DEMO_ENVOLTORIO=1 ./instalar.sh' "$INSTALADOR/demo/instalar-demo.sh" || falla "el envoltorio de la demo debe marcar PLATAFORMA_DEMO_ENVOLTORIO para pasar los datos de su manifiesto"
+pasa "--modo 3 con --restaurar-base a mano rechaza los datos del negocio (2); solo el envoltorio de la demo los pasa"
+BLOQUE="$(sed -n '/^COMPROBAR_BASE=0; DESTINO_CONOCIDO=0$/,/^fi$/p' "$INSTALADOR/linux/instalar.sh")"; [ -n "$BLOQUE" ] || falla "no se encontró el bloque COMPROBAR_BASE"
+for m in 3 2; do
+  r="$(BLOQUE="$BLOQUE" MODO_INST=$m bash -c 'destino_guardado() { return 0; }; sucursal_guardada() { return 0; }; MODO=nueva; RESTAURAR_BASE=x; PARAMETROS_GUARDADOS=p; BASE=b; MYSQL_MODO=i; MYSQL_ANF=a; MYSQL_PUERTO=1; SUC_CODIGO=S; FISCAL=F; eval "$BLOQUE"; echo $COMPROBAR_BASE')"
+  [ "$m" = 3 ] && esperado=1 || esperado=0
+  [ "$r" = "$esperado" ] || falla "modo $m con la configuración de la misma sucursal guardada: COMPROBAR_BASE debía ser $esperado y es $r"
+done
+pasa "el modo 3 siempre comprueba la base vacía, aunque haya una configuración guardada de la misma sucursal (instalación previa fallada)"
 echo "== Revisor de IT-489 (menor 1): la demo solo sobre base vacía; el tipo solo se fija sobre una base que esta corrida comprobó vacía"
 INST="$INSTALADOR/linux/instalar.sh"
 FUN="$(sed -n '/^comprobar_base_elegida() {/,/^}$/p' "$INST")"; [ -n "$FUN" ] || falla "no se encontró comprobar_base_elegida"
