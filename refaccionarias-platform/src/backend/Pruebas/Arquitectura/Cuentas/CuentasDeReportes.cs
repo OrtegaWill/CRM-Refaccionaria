@@ -10,4 +10,5 @@ public sealed record CuentasDeReportes() : CuentasDelModulo(
     Migraciones: [
         "0001_parametros_de_reportes:9b4da0e3bbd2",
         "0002_exportaciones:1ad96b03bba9",
+        "0003_parametro_rangos_de_antiguedad:ac637b23a935",
     ]);
