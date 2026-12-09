@@ -243,6 +243,10 @@ Resumen obligatorio. El detalle y los comandos están en las skills
   choquen, con calidad. Siguen los límites físicos del servidor.
 - **Organización del equipo (DEC-180):** carriles, controles de riesgo
   y qué hacer con saturación, en `docs/control-uso-sesion.md`.
+- **Control horario silencioso del coordinador (orden de Ortega,
+  2026-12-09):** al iniciar o recibir un relevo, el coordinador crea una
+  tarea recurrente cada hora que solo verifica y actúa, sin informes a
+  Ortega. Prompt estándar y detalle: `docs/politica-control-horario.md`.
 
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.

@@ -309,6 +309,21 @@ public sealed class AdministrarAjustes(
                     return Resultado.Fallo<AjusteDto>(ErroresInventarios.AjusteTransicion());
                 }
 
+                // IT-461 ciclo 2 (B1): el ajuste de un traspaso cerrado dio por perdido enviado - recibido; si desde entonces el origen reflejó más recepción, sobrevalúa la pérdida y no se autoriza.
+                if (ajuste.TraspasoId is { } traspasoDelAjuste)
+                {
+                    var recibidoDespues = await sql.ListarAsync(
+                        "SELECT concepto_id, cantidad_enviada - cantidad_recibida FROM inv_traspaso_linea WHERE traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+                        l => (Concepto: l.GetGuid(0), Diferencia: l.GetDecimal(1)), ct, ("@t", traspasoDelAjuste), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    var delAjuste = await sql.ListarAsync(
+                        "SELECT concepto_id, cantidad FROM inv_ajuste_linea WHERE ajuste_id = @a AND empresa_id = @e AND sucursal_id = @s",
+                        l => (Concepto: l.GetGuid(0), Cantidad: l.GetDecimal(1)), ct, ("@a", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    if (delAjuste.Any(a => a.Cantidad > recibidoDespues.Where(r => r.Concepto == a.Concepto).Sum(r => r.Diferencia)))
+                    {
+                        return Resultado.Fallo<AjusteDto>(ErroresInventarios.AjusteRecepcionPosterior());
+                    }
+                }
+
                 // Quien solicitó el ajuste solo lo autoriza si el parámetro de CORE lo permite (BR-CORE-011).
                 var autoautorizada = ajuste.SolicitadoPor == sesion.UsuarioId;
                 if (autoautorizada)

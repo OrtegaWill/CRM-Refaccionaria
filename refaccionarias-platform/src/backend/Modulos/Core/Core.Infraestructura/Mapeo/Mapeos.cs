@@ -43,7 +43,6 @@ internal sealed class MapeoDeOrganizacion : IEntityTypeConfiguration<Organizacio
         ColumnasComunes.Configurar(e, "core_organizacion");
         e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(Organizacion.LongitudNombre).IsRequired();
         e.Property(x => x.Activo).HasColumnName("activo").HasColumnType("tinyint(1)");
-        e.HasIndex(x => x.Nombre).IsUnique().HasDatabaseName("uq_core_organizacion_nombre");
         e.ToTable(t =>
         {
             t.HasCheckConstraint("ck_core_organizacion_activo", "activo IN (0, 1)");

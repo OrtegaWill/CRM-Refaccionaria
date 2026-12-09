@@ -101,6 +101,12 @@ public interface ISeccionDeVersion
 /// <summary>Un bloque de la línea base de un módulo: el módulo, su número consecutivo y su contenido JSON.</summary>
 public sealed record BloqueDeLineaBase(string Modulo, int Numero, string Contenido);
 
+/// <summary>
+/// La sucursal autenticada que carga una línea base en el central (BR-CORE-001): su organización, su empresa y ella misma. El módulo que carga rechaza,
+/// sin escribir nada, un bloque que no sea de esa organización y empresa o que traiga una fila de otra empresa o sucursal.
+/// </summary>
+public sealed record ContextoDeCarga(Guid OrganizacionId, Guid EmpresaId, Guid SucursalId);
+
 /// <summary>Totales de un módulo para la conciliación (SPEC-SYN-002 §8.10): nombre del total y valor.</summary>
 public sealed record TotalesDeModulo(string Modulo, IReadOnlyDictionary<string, decimal> Totales);
 
@@ -115,7 +121,7 @@ public interface IExportadorDeLineaBase
 
     IAsyncEnumerable<BloqueDeLineaBase> ExportarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
 
-    Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion);
+    Task CargarAsync(BloqueDeLineaBase bloque, ContextoDeCarga contexto, CancellationToken cancelacion);
 
     Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion);
 }
