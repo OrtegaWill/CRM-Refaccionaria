@@ -112,6 +112,8 @@ Si el SAT no se carga, la instalación continúa, la marca queda `pendientes` y 
 | 3 | se niega sin cambiar nada (modo 3 sobre base con datos, paquete sin `demo/`, entrada cerrada en el menú) |
 | 4 | instalada con aviso: catálogos del SAT pendientes |
 
+Tras actualizar una instalación anterior (sin marca), ejecutar `comando.sh cargar-catalogos-fiscales <zip>` (Windows `comando.ps1`) si faltan los catálogos del SAT: la actualización solo los recarga con marca `cargados` (DEC-258).
+
 `demo/instalar-demo.sh|ps1` es el modo 3 y conserva su interfaz. Pruebas: `pruebas/probar-modos-linux.sh` y `pruebas/probar-modos-windows.ps1`.
 
 ## Confianza en las PCs (HTTPS)
