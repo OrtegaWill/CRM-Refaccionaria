@@ -16,14 +16,23 @@ import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, Parametro } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { Busqueda, ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  OpcionSelector,
+  Selector,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { ETIQUETA_NIVEL, simplificarTexto, textoDeValor } from '../compartido/etiquetas';
 import { PERMISO_PARAMETROS } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { ReferenciasServicio, TEXTO_DE_REFERENCIA } from '../compartido/referencias.servicio';
 import { ParametroEdicion } from './parametro-edicion';
 
-export const TAMANO_DE_PAGINA = 50;
 /** El máximo que admite el servidor (catalogo-api §1): para buscar hay que leer la lista completa. */
 const TAMANO_AL_BUSCAR = 200;
 const TODOS = '';
@@ -38,7 +47,17 @@ const TODOS = '';
  */
 @Component({
   selector: 'app-parametros',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, PiePaginacion, Selector, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    PiePaginacion,
+    Selector,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-parametros">
       <header class="encabezado">
@@ -67,6 +86,7 @@ const TODOS = '';
             [valor]="modulo()"
             (valorChange)="cambiarModulo($event)"
           />
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -76,8 +96,9 @@ const TODOS = '';
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla">
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Parámetros"
             [columnas]="columnas()"
             [filas]="visibles()"
@@ -101,7 +122,7 @@ const TODOS = '';
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="parámetros"
             (ir)="irA($event)"
@@ -135,7 +156,7 @@ export class Parametros {
   /** Por parámetro: si ya se leyeron sus opciones o si la consulta falló. */
   private readonly leidos = signal<ReadonlyMap<string, boolean>>(new Map());
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISO_PARAMETROS),
   );
@@ -190,6 +211,11 @@ export class Parametros {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     const quitarAtajo = inject(AtajosServicio).registrar({
       tecla: 'Alt+B',
       alcance: 'pantalla',
@@ -212,7 +238,7 @@ export class Parametros {
     for (;;) {
       const r = await this.api.listarParametros({
         pagina,
-        tamano: completa ? TAMANO_AL_BUSCAR : TAMANO_DE_PAGINA,
+        tamano: completa ? TAMANO_AL_BUSCAR : this.filas.tamano(),
         modulo: this.modulo() || undefined,
       });
       if (mia !== this.consulta) return;

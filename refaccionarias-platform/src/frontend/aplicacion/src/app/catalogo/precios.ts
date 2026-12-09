@@ -22,7 +22,16 @@ import {
   NotificacionServicio,
   SuperposicionServicio,
 } from '@ui';
-import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  OpcionSelector,
+  Selector,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
@@ -31,7 +40,6 @@ import { CambioMasivoPanel, DatosDeCambioMasivo } from './cambio-masivo';
 import { DatosDeFormularioDePrecio, PrecioFormulario } from './precio-formulario';
 import { SelectorConcepto } from './selector-concepto';
 
-export const TAMANO_DE_PAGINA = 50;
 export type EstadoDePrecio = 'vigente' | 'programado' | 'cerrado' | 'cancelado';
 
 /** El estado de un precio en `ahora`: un precio programado todavía no entró en vigor y es el único que se cancela. */
@@ -63,7 +71,18 @@ const TONO = {
  */
 @Component({
   selector: 'app-precios',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, SelectorConcepto, Selector, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    SelectorConcepto,
+    Selector,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-precios">
       <header class="encabezado">
@@ -112,8 +131,10 @@ const TONO = {
             </button>
           </ui-estado-vacio>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="fila-controles"><ui-interruptor-filas /></div>
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Precios"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -129,7 +150,7 @@ const TONO = {
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="precios"
             (ir)="irA($event)"
@@ -166,7 +187,7 @@ export class Precios {
   private readonly sesion = inject(SesionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly etiqueta = ETIQUETA;
   protected readonly tono = TONO;
   protected readonly puedeVer = computed(() =>
@@ -234,6 +255,11 @@ export class Precios {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (!this.puedeVer()) return;
       untracked(() => void this.iniciar());
@@ -273,7 +299,7 @@ export class Precios {
     this.ahora.set(new Date());
     const r = await this.api.listarPrecios({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       conceptoId: this.conceptoId(),
       listaPrecioId: this.listaPrecioId(),
     });

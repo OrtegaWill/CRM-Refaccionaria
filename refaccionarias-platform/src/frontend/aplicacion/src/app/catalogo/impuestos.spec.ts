@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FilasServicio } from '@ui/pesados';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -119,6 +120,19 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
     const el = f.nativeElement as HTMLElement;
     expect(el.querySelector('[data-error]')).not.toBeNull();
     expect(el.textContent).not.toContain('Todavía no hay');
+  });
+
+  it('IT-485: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
+    const { f, ctl, el } = await montar();
+    expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    f.detectChanges();
+    ctl.expectOne(`${I}?pagina=1&tamano=13`).flush(pagina([]));
+    await asentar(f);
+    (el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    f.detectChanges();
+    ctl.expectOne(`${I}?pagina=1&tamano=50`).flush(pagina([]));
+    await asentar(f);
   });
 
   it('axe', async () => {

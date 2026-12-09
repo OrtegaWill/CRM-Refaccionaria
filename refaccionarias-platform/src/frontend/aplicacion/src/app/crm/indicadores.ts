@@ -19,7 +19,13 @@ import {
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { fechaCorta } from './etiquetas';
 import { diasEntre, esFechaReal, mesDeFecha, mesEnCurso } from './fechas';
@@ -29,7 +35,6 @@ import { PERMISOS_CRM } from './permisos';
 /** Máximo del periodo (punto 5, ruta 13): más de eso el servidor responde 422; aquí se avisa antes. */
 const DIAS_MAXIMOS = 366;
 /** Tamaño de página de «clientes sin compra». */
-export const TAMANO_SIN_COMPRA = 50;
 type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
 
 /**
@@ -39,7 +44,7 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
  */
 @Component({
   selector: 'app-crm-indicadores',
-  imports: [Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
+  imports: [InterruptorFilas, Aviso, Boton, Campo, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-indicadores">
       <header class="encabezado">
@@ -126,6 +131,7 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
               <p class="texto" data-sin-compra-resumen>
                 {{ c.total }} clientes sin compra en {{ c.dias }} días o más.
               </p>
+              <div class="fila-controles"><ui-interruptor-filas /></div>
               <div class="contenedor-tabla" data-sin-compra>
                 <ui-tabla
                   etiqueta="Clientes sin compra"
@@ -140,7 +146,7 @@ type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
               <app-pie-paginacion
                 [pagina]="c.pagina"
                 [total]="c.total"
-                [tamano]="tamanoSinCompra"
+                [tamano]="filas.tamano()"
                 [cargando]="cargando()"
                 elementos="clientes"
                 (ir)="irASinCompra($event)"
@@ -185,7 +191,7 @@ export class Indicadores {
   protected readonly dias = signal('');
   protected readonly errorDias = signal<string | null>(null);
   protected readonly pidioSinCompra = signal(false);
-  protected readonly tamanoSinCompra = TAMANO_SIN_COMPRA;
+  protected readonly filas = inject(FilasServicio);
   private paginaSinCompra = 1;
   protected readonly datos = signal<DatosDeIndicadores | null>(null);
   protected readonly cargando = signal(false);
@@ -224,6 +230,11 @@ export class Indicadores {
   protected readonly claveCliente = (c: ClienteSinCompra) => c.terceroId;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.pidioSinCompra()) return;
+      this.paginaSinCompra = 1;
+      void this.cargar();
+    });
     effect(() => {
       // Con el cambio de contraseña obligatorio pendiente el servidor niega las consultas (IT-319, IT-326): se espera.
       if (this.puedeVer() && !this.sesion.debeCambiarContrasena())
@@ -290,7 +301,9 @@ export class Indicadores {
     const r = await this.api.obtenerIndicadores(
       this.desde().trim(),
       this.hasta().trim(),
-      n === null ? undefined : { dias: n, pagina: this.paginaSinCompra, tamano: TAMANO_SIN_COMPRA },
+      n === null
+        ? undefined
+        : { dias: n, pagina: this.paginaSinCompra, tamano: this.filas.tamano() },
     );
     if (mia !== this.consulta) return;
     this.cargando.set(false);
