@@ -98,6 +98,7 @@ kbd{font:var(--text-code);padding:1px 6px;border:1px solid var(--border-strong);
 /* ===== Pantalla: administracion.css + administracion/compartido/estilos.css ===== */
 .admin{display:flex;flex-direction:column;gap:var(--space-4);height:100%}                 /* administracion.css:1-6 */
 .titulo{margin:0;font:var(--text-title)}
+.fila-titulo{display:flex;align-items:baseline;justify-content:space-between;gap:var(--space-4);min-width:0}
 .subsecciones ul{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0;padding:0;list-style:none}
 .subsecciones a{display:inline-flex;align-items:center;min-height:var(--control-md);padding:0 var(--space-4);border:1px solid var(--border);border-radius:var(--radius-pill);color:var(--text);font:var(--text-label);text-decoration:none;background:transparent}
 .subsecciones a:hover{background:var(--surface-2)}
@@ -122,10 +123,9 @@ kbd{font:var(--text-code);padding:1px 6px;border:1px solid var(--border-strong);
 .t-cuerpo{flex:1 1 auto;min-height:0;scrollbar-gutter:stable;overflow:auto}   /* .cuerpo 66-70 + CDK: overflow:auto; contain:strict */
 .t-cuerpo .t-fila{height:var(--alto-fila)}
 body[data-dens="compacta"] .t-celda{padding:0 var(--space-2)}
-body[data-dens="compacta"] .t-cuerpo .t-fila{border-bottom-color:var(--border-strong)}  /* separador más claro */
 body[data-dens="compacta"] .t-cuerpo .btn{height:var(--control-sm);padding:0 var(--space-2);line-height:1}
 body[data-dens="compacta"] .t-cuerpo .insignia{height:20px;padding:0 var(--space-2)}
-body[data-dens="compacta"] .t-cuerpo .t-fila:nth-child(even){background:var(--surface-2)}
+
 .t-cuerpo .t-fila:hover{background:var(--surface-2)}
 .t-celda{min-width:0;padding:0 var(--space-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .t-celda[data-tipo="codigo"]{font:var(--text-code)}
@@ -140,14 +140,14 @@ body[data-alto="propuesto"] .barra-estado{position:sticky;bottom:0;z-index:20}
 body[data-alto="propuesto"] .admin{height:auto;min-height:100%}
 body[data-alto="propuesto"] .pagina{height:auto;min-height:0}
 body[data-alto="propuesto"] .contenedor-tabla{flex:0 0 auto;min-height:0}
-body[data-alto="propuesto"] .tabla{height:auto;min-height:0;overflow:visible}
+body[data-alto="propuesto"] .tabla{height:auto;min-height:0;overflow:hidden}  /* conserva radio: el fondo del encabezado llega a las esquinas redondeadas */
 body[data-alto="propuesto"] .t-contenedor{flex:0 0 auto;min-height:auto;overflow-x:auto}
 body[data-alto="propuesto"] .t-interior{flex:0 0 auto;min-height:auto}
 body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:visible}
 
 /* ===== Logo (propuesta 4) ===== */
 /* Emblema directo sobre la cabecera, sin recuadro: alto = cabecera menos margen (52 - 8 = 44 px); no la agranda */
-.empresa{flex:0 1 auto;min-width:0;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--text-heading);color:var(--text)}  /* mismo estilo que .marca; no altera el alto de 52 px */
+.empresa{flex:0 1 auto;min-width:0;max-width:320px;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:var(--text-heading);color:var(--text)}  /* mismo estilo que .marca; no altera el alto de 52 px */
 .marca-logo{display:flex;align-items:center;flex:none;height:calc(var(--topbar-height) - var(--space-2))}
 .marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
 </style>
@@ -168,7 +168,6 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 <div class="cascaron">
   <header class="barra-superior">
     <a class="marca-logo" href="#" aria-label="Logo"><img src="emblema.png" alt="Logo"></a>
-    <span class="empresa" id="empresa"></span>
     <span class="relleno"></span>
     <span class="insignia correcto">Conectado</span>
     <button class="btn fantasma" type="button">Comandos <kbd>Ctrl K</kbd></button>
@@ -187,8 +186,6 @@ body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 
 <script>
 const NOMBRE_EMPRESA = "Empresa de ejemplo"; /* en el sistema: razón social de la empresa de la sesión (GET /core/empresas) */
-document.getElementById("empresa").textContent = NOMBRE_EMPRESA;
-document.getElementById("empresa").title = NOMBRE_EMPRESA;
 /* Secciones del riel: secciones.ts / menu.ts (orden y rótulos reales; íconos aproximados a Lucide). */
 const I={
  carrito:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
@@ -237,7 +234,7 @@ function pintar(){
   const plantilla=p.cols.map(c=>c[1]).join(' ');
   let filas='';for(let i=1;i<=n;i++){filas+='<div class="t-fila" role="row">'+p.fila(i).map(([v,t])=>t==='h'?`<div class="t-celda">${v}</div>`:`<div class="t-celda" data-tipo="${t||'texto'}">${v}</div>`).join('')+'</div>'}
   const pags=Math.ceil(p.total/50);
-  trabajo.innerHTML=`<section class="admin"><h1 class="titulo">${m.titulo}</h1>
+  trabajo.innerHTML=`<section class="admin"><div class="fila-titulo"><h1 class="titulo">${m.titulo}</h1><span class="empresa" id="empresa" title="${NOMBRE_EMPRESA}">${NOMBRE_EMPRESA}</span></div>
    <nav class="subsecciones" aria-label="Subsecciones"><ul>${m.subs.map((s,i)=>`<li><a href="#" class="${i===0?'activa':''}">${s}</a></li>`).join('')}</ul></nav>
    <section class="pagina"><header class="encabezado-p"><h2>${p.t}</h2></header>
     <div class="herramientas">${p.filtros}</div>
