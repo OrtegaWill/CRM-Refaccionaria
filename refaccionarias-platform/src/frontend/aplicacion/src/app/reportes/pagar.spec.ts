@@ -144,6 +144,11 @@ describe('Reportes de por pagar y antigüedad (IT-473, SPEC-REP-002)', () => {
     expect(f).toBeTruthy();
   });
 
+  it('CP-REP-73: un corte igual a hoy (2026-12-03) sí se manda', async () => {
+    const { ctl } = await montar('/reportes/antiguedad?corte=2026-12-03', PAGAR, TODOS);
+    expect(de(ctl, 'antiguedad')[0].request.params.get('corte')).toBe('2026-12-03');
+  });
+
   it('corte pasado se manda tal cual', async () => {
     const { ctl } = await montar('/reportes/antiguedad?corte=2020-01-31', PAGAR, TODOS);
     expect(de(ctl, 'antiguedad')[0].request.params.get('corte')).toBe('2020-01-31');
