@@ -1258,3 +1258,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Abiertos: 318 (IT-470, CI roja por `compras/rutas.spec.ts:105`, en corrección), 319 (IT-474, listo), 320 (IT-482 organización con dueña, borrador).
 - PASA: IT-482 (ciclo 1, carrera de la dueña cerrada con FOR UPDATE), IT-483 (rangos contiguos, sin PR). Decisiones: DEC-256 (pendientes), DEC-257/258 (instalador con modos 1/2/3; demo dentro del paquete; marca de instalación; «restablecer a limpia»).
 - En programación: IT-489 (marca de instalación, core/0023; reserva ampliada a ModeloContraEsquemaPruebas). Fichas listas: IT-486 a IT-490. Pendiente de lanzar: IT-490, IT-486, IT-487, IT-471 (PR) e IT-488.
+
+## 2026-12-10 ~01:00 (coordinador, control horario)
+- Fusionados: PR 318 (IT-470, pantallas de COM) y 319 (IT-474, consultas de traspasos para REP). PR 320 (IT-482) listo, esperando Windows.
+- Veredictos PASA: IT-489 (marca de instalación), IT-490 (aviso en la barra), IT-486 (ciclo 2), IT-487 (ciclo 2, Opus), IT-488 (ciclo 1, con M1 cerrado). Cadena del instalador IT-482→489→486→487→488 e IT-490 al día con main, sin PR salvo 320; se abren de uno en uno por el tope de 2 backends.
+- DEC-259: el paquete «todo en uno» es el de demostración (~124 MB); el normal no lleva demo/. Análisis del código de autorización de dispositivos en docs/propuestas/analisis-codigo-autorizacion-de-dispositivos-2026-12-09.md.
+- Por verificar en CI/Windows: AC-DEMO-488-03 (matriz de modos con demo real), todos los .ps1 del instalador y el borrado real de restablecer.
