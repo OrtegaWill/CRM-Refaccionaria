@@ -23,9 +23,12 @@ public sealed record EmpresaDto(
         new(e.Id, e.OrganizacionId, e.RazonSocial, e.IdentificadorFiscal, e.Moneda, e.ZonaHoraria, e.PreciosConImpuesto, e.Activo, e.Version);
 }
 
-public sealed record SucursalDto(Guid Id, Guid EmpresaId, string Codigo, string Nombre, EstadoSucursal Estado, int Version)
+public sealed record SucursalDto(
+    Guid Id, Guid EmpresaId, string Codigo, string Nombre, EstadoSucursal Estado, int Version, string? ZonaHoraria = null, string? ZonaEfectiva = null)
 {
-    public static SucursalDto De(Sucursal s) => new(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado, s.Version);
+    /// <summary><paramref name="zonaDeLaEmpresa"/> resuelve la zona efectiva de una sucursal que hereda; sin ella, la efectiva es la propia.</summary>
+    public static SucursalDto De(Sucursal s, string? zonaDeLaEmpresa = null) =>
+        new(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado, s.Version, s.ZonaHoraria, s.ZonaHoraria ?? zonaDeLaEmpresa);
 }
 
 /// <summary>Lo que se sabe de un usuario hacia afuera. Nunca lleva el resumen de la contraseña ni contadores internos.</summary>

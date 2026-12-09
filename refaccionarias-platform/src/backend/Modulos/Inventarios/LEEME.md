@@ -7,6 +7,7 @@ SPEC-INV-001 y SPEC-INV-002. Servidor: `Inventarios.Api` (rutas), `Inventarios.A
 - Saldos y movimientos: `GET /saldos`, `GET /movimientos[/{id}]`, `POST /movimientos` (movimiento manual), `GET /valuacion`, `GET /negativos`.
 - Reservas: `GET /reservas[/{id}]`, `POST /reservas/{id}/liberar`.
 - Traspasos: `GET|POST /traspasos`, `POST /traspasos/{id}/autorizar|rechazar|enviar|recibir|cerrar`. Mínimos y resurtido: `GET|PUT /productos-almacen`, `GET /resurtido`, `GET /sin-movimiento`.
+- Sucursales de la red (IT-463): `GET /sucursales-red` → `[ { id, nombre } ]`, activas de la empresa de la sesión sin la propia, por nombre. Pide `inv.traspaso.solicitar` o `inv.traspaso.autorizar`. Usa `ISucursales.ListarActivasAsync` (CORE, filtro en memoria).
 - Conteos y ajustes: `GET|POST /conteos`, `/conteos/{id}/capturar|cerrar|cancelar|autorizar`; `GET|POST /ajustes`, `/ajustes/{id}/autorizar|rechazar`.
 
 - Envíos sin respuesta (IT-167, H2): `POST /ajustes` y `/traspasos` aceptan `ajusteId` / `traspasoId` (llave primaria). Repetido en la sucursal: 409 `.ya_registrado`; tomado en otra empresa o sucursal: 422 `core.datos_invalidos` sin revelar nada; se consulta con `GET /{id}`.

@@ -53,41 +53,43 @@
     </div>
 
     @if (mostrarFilas()) {
-      <cdk-virtual-scroll-viewport class="cuerpo" role="rowgroup" [itemSize]="alto()">
-        <div
-          *cdkVirtualFor="let fila of filas(); let i = index; trackBy: pista"
-          class="fila"
-          role="row"
-          [id]="idFila(i)"
-          [attr.data-indice]="i"
-          [attr.aria-rowindex]="i + 2"
-          [attr.aria-selected]="conSeleccion() ? estaSeleccionada(fila) : null"
-          [class.seleccionada]="estaSeleccionada(fila)"
-          [class.activa]="i === activa()"
-          [style.height.px]="alto()"
-        >
-          @if (multiple()) {
-            <div class="celda casilla" role="gridcell">
-              <input
-                type="checkbox"
-                aria-label="Seleccionar fila"
-                tabindex="-1"
-                [checked]="estaSeleccionada(fila)"
-                (change)="alAlternarFila(fila, $any($event.target).checked)"
-              />
-            </div>
-          }
-          @for (c of columnas(); track c.clave) {
-            <div class="celda" role="gridcell" [attr.data-tipo]="c.tipo ?? 'texto'">
-              @if (c.plantilla; as p) {
-                <ng-container *ngTemplateOutlet="p; context: contexto(fila)" />
-              } @else {
-                {{ valorDe(fila, c) }}
-              }
-            </div>
-          }
-        </div>
-      </cdk-virtual-scroll-viewport>
+      <div class="cuerpo" role="rowgroup">
+        @for (fila of filas(); track pista($index, fila); let i = $index) {
+          <div
+            class="fila"
+            role="row"
+            [id]="idFila(i)"
+            [attr.data-indice]="i"
+            [attr.aria-rowindex]="i + 2"
+            [attr.aria-selected]="conSeleccion() ? estaSeleccionada(fila) : null"
+            [class.seleccionada]="estaSeleccionada(fila)"
+            [class.activa]="i === activa()"
+            [style.height.px]="ajustar() ? null : alto()"
+            [style.min-height.px]="alto()"
+          >
+            @if (multiple()) {
+              <div class="celda casilla" role="gridcell">
+                <input
+                  type="checkbox"
+                  aria-label="Seleccionar fila"
+                  tabindex="-1"
+                  [checked]="estaSeleccionada(fila)"
+                  (change)="alAlternarFila(fila, $any($event.target).checked)"
+                />
+              </div>
+            }
+            @for (c of columnas(); track c.clave) {
+              <div class="celda" role="gridcell" [attr.data-tipo]="c.tipo ?? 'texto'">
+                @if (c.plantilla; as p) {
+                  <ng-container *ngTemplateOutlet="p; context: contexto(fila)" />
+                } @else {
+                  {{ valorDe(fila, c) }}
+                }
+              </div>
+            }
+          </div>
+        }
+      </div>
     }
   </div>
 

@@ -7,7 +7,9 @@
     'superior superior'
     'riel trabajo'
     'estado estado';
-  height: 100%;
+  /* DEC-255: el cascarón crece con el contenido; la barra vertical es la de la página, a la derecha, y la horizontal solo bajo el ancho mínimo. */
+  min-height: 100vh;
+  min-width: var(--ancho-minimo);
   background: var(--bg);
   color: var(--text);
 }
@@ -21,10 +23,29 @@
   padding: 0 var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--surface);
+  /* Cabecera siempre a la vista. */
+  position: sticky;
+  top: 0;
+  z-index: var(--z-barras);
 }
 
-.marca {
+/* Emblema directo sobre la cabecera: nunca más alto que ella menos un margen. */
+.logo {
+  display: block;
+  flex: none;
+  max-height: calc(var(--topbar-height) - var(--space-2));
+  width: auto;
+  aspect-ratio: 1 / 1;
+  object-fit: contain;
+}
+
+.empresa {
+  min-width: 0;
+  max-width: calc(var(--space-12) * 6);
+  overflow: hidden;
   font: var(--text-heading);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .relleno {
@@ -36,12 +57,18 @@
   font: var(--text-body);
 }
 
+/* Pegajoso, con su propio desplazamiento vertical si los items no caben: nunca se corta. */
 .riel {
+  position: sticky;
+  top: var(--topbar-height);
   grid-area: riel;
+  align-self: start;
   width: var(--rail-width);
+  height: calc(100vh - var(--topbar-height) - var(--statusbar-height));
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-right: 1px solid var(--border);
-  background: var(--surface);
+  background: var(--riel-fondo);
 }
 
 .secciones {
@@ -88,14 +115,27 @@
   text-align: center;
 }
 
+/* Hover y activo: el mismo fondo y el texto normal; el activo se distingue por la negrita y la barra lateral. */
 .seccion:hover {
-  background: var(--surface-3);
+  background: var(--riel-hover);
+  color: var(--text);
 }
 
 .seccion.activa {
-  background: var(--surface-3);
+  background: var(--riel-hover);
   color: var(--text);
   font-weight: 600;
+}
+
+.seccion.activa::before {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  width: calc(var(--space-1) - 1px);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
 }
 
 .seccion:focus-visible {
@@ -111,15 +151,19 @@
   text-align: center;
 }
 
+/* Sin overflow: la pantalla enrutada (`router-outlet + *`, en styles.css) llena el alto libre y el desplazamiento es el de la página. */
 .area-trabajo {
+  display: flex;
+  flex-direction: column;
   grid-area: trabajo;
   min-width: 0;
-  overflow: auto;
   padding: var(--space-6);
+  background: var(--panel-fondo);
 }
 
 .area-trabajo > ui-aviso {
   display: block;
+  flex: none;
   margin-bottom: var(--space-4);
 }
 
@@ -137,4 +181,8 @@
   background: var(--surface-2);
   color: var(--text-3);
   font: var(--text-small);
+  /* Barra de estado siempre a la vista. */
+  position: sticky;
+  bottom: 0;
+  z-index: var(--z-barras);
 }

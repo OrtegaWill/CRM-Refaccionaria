@@ -17,6 +17,22 @@ export const CLAVES_DE_COSTO: ReadonlySet<string> = new Set([
   'margenPorcentaje',
 ]);
 
+/**
+ * Importes de los reportes de compras (SPEC-REP-002 §5.1, IT-466; IT-472): son costo y sin `cat.costo.consultar` no hay columna,
+ * total ni orden. Sus claves son genéricas (`importe` es otra cosa en otros reportes), así que se esconden por reporte y no en
+ * `CLAVES_DE_COSTO`.
+ */
+export const REPORTES_DE_COMPRAS: ReadonlySet<string> = new Set([
+  'compras-proveedor',
+  'pendientes-recibir',
+  'ordenes-abiertas',
+]);
+export const IMPORTES_DE_COMPRAS: ReadonlySet<string> = new Set([
+  'importeRecibido',
+  'importeDevuelto',
+  'importe',
+]);
+
 /** Los reportes que solo abre quien tiene `rep.margen.consultar`. */
 export const REPORTES_DE_MARGEN: ReadonlySet<string> = new Set(['margenes', 'ventas-bajo-margen']);
 
@@ -26,6 +42,12 @@ export const PERMISO_DE_MARGEN = 'rep.margen.consultar';
 /** ¿Se puede mostrar esta clave? Sin permiso de costo, las de costo y margen no. */
 export const claveVisible = (clave: string, conCosto: boolean): boolean =>
   conCosto || !CLAVES_DE_COSTO.has(clave);
+
+/** Segunda llave, además del servidor: sin permiso de costo, ni columna, ni total, ni orden de importe de compras. */
+export const claveVisibleEn = (reporte: string, clave: string, conCosto: boolean): boolean =>
+  conCosto ||
+  (claveVisible(clave, conCosto) &&
+    !(REPORTES_DE_COMPRAS.has(reporte) && IMPORTES_DE_COMPRAS.has(clave)));
 
 /** La clave de un orden (`-ventaNeta` → `ventaNeta`). */
 export const claveDeOrden = (orden: string): string =>

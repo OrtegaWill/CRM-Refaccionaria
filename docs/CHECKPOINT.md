@@ -1228,3 +1228,27 @@ Reglas y criterios que deben conservarse al retomar:
 - Lanzados: revisor Sonnet de IT-464; programador-2 **IT-465** (PI2 pantallas, encadenada sobre IT-462, `/root/wt/IT-465`); programador-1 **IT-466** (REP-002 §5.1 compras y por pagar, `/root/wt/IT-466`). Fichas en `docs/iteraciones/`.
 - Sin lanzar por dependencia: T6 (CORE, tras IT-464), IN6 (SYN), documentar `core/0020` (tras revisión de IT-464), regenerar paquete demo (tras fusionar 461/463/462).
 - Paquete DEMO vigente de las 23:28 en `/root/paquete-demo/` (commit b5c0fa38, con catálogos SAT; sin IT-461 a 464); no probado.
+
+## 2026-12-09 ~12:30 (coordinador, control horario)
+- Fusionados: PR 304 (IT-461), 305 (IT-466). En CI: 306 (IT-463, listo, Windows), 307 (IT-464, listo, Linux verde).
+- PASA (revisor Sonnet; IT-464 también Opus tras B1, B1-bis y m5; DEC-254): IT-464, IT-465, IT-467, IT-468, IT-469, IT-470, IT-471, IT-472; IT-473 con ajustes aplicados. Pendientes menores en sus fichas (m2, m4, m6, m7 de IT-464; rangos con huecos de IT-469; DN-R-02, DN-11, DN-25, DN-07 son datos de Ortega).
+- Cola de PR (de uno en uno, tope 2 en CI, rama actualizada con main): IT-462 → IT-465; IT-468 → IT-472 → IT-473; IT-470; IT-467 → IT-469; IT-471 (demo en pausa por orden de Ortega).
+- Lanzado: IT-474 (INV publica consultas de traspasos para REP, programador-1). Siguiente encadenada: REP reportes de traspasos §5.2.
+- Orden de Ortega: no regenerar paquete demo ni avanzar nada del demo por ahora. Política del control horario en `docs/politica-control-horario.md` y viñeta en CLAUDE.md.
+
+## 2026-12-09 ~14:00 (coordinador, control horario)
+- Fusionados: PR 306 (IT-463), PR 307 (IT-464, core/0020 y exportador). Abiertos: 308 (IT-462, listo, Windows), 309 (IT-467, borrador), 310 (IT-468, borrador).
+- PASA: IT-474, IT-475 (REP traspasos), IT-477 (devoluciones, front). Discrepancia: el servidor de devoluciones nunca manda costo y la spec lo permite con `cat.costo.consultar` (sin fuga; decidir).
+- En programación: IT-476 (zona horaria por sucursal, tras IT-464 ya fusionada: actualizar rama con main), IT-478 (pantallas de traspasos, programador-2).
+- Demo: cancelado por orden de Ortega; IT-471 sin PR.
+
+## 2026-12-09 ~16:00 (coordinador, control horario)
+- Fusionados: PR 308 (IT-462), PR 310 (IT-468). Abiertos en borrador: 311 (IT-465), 312 (IT-472); 309 (IT-467) listo, en CI.
+- PASA: IT-478 (cerrados sus menores), IT-480 con contraste pendiente contra IT-476. IT-476 entregada, en revisión (3 integraciones de CORE colgadas en local: la revisión decide si es del cambio o del entorno).
+- Cola: IT-470, IT-469 (tras 309), IT-473, IT-474→IT-475, IT-477, IT-478, IT-480 (tras IT-476). IT-471 y todo lo del demo: cancelado por Ortega.
+
+## 2026-12-09 ~21:00 (coordinador, control horario)
+- Fusionados: PR 312 (IT-472), 313 (IT-476, zona horaria por sucursal, core/0021), 311 (IT-465). Abiertos: 314 (IT-469, listo), 315 (IT-481 tema/tabla/logo, listo; revisión PASA tras retirar un archivo residual).
+- PASA: IT-476 (ciclo 2), IT-480 (pantalla; contraste con servidor real en curso), IT-483 (rangos contiguos). DEC-255 (fila 36 px, sin lista virtual) y DEC-256 (decisiones de Ortega sobre pendientes).
+- Prototipo de colores/tabla/logo aprobado por Ortega (rama proto/colores-tabla-logo, publicado fuera del repo con el nombre real; el repo no lo contiene).
+- Lanzado: IT-482 (organización con empresa dueña, core/0022), cierre de IT-480. En cola: IT-485 (switch en ~20 pantallas con tabla directa, tras IT-481), ficha de servidor para exponer el nombre de la empresa a todos los usuarios, PR de IT-470, 473, 474→475, 477, 478, 483.

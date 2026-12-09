@@ -12,12 +12,22 @@ import {
   viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
+import { ALTO_FILA_BASE, filasQueCaben } from '@ui/pesados';
 import type { ErrorDeApi, ResultadoApi } from '@nucleo/inventarios';
 import { Aviso, Boton, EstadoVacio } from '@ui';
 import { ColumnaTabla, Tabla } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 
 export const TAMANO_DE_PAGINA = 50;
+
+/**
+ * Interruptor «Ver 50 filas» (DEC-255): una sola preferencia para todas las listas, mientras dura la sesión de la pantalla (sin almacenamiento). Apagado (por omisión): tantas filas como
+ * quepan en la ventana sin desplazar, y el tamaño de página se recalcula al redimensionar. Encendido: 50 filas y la
+ * página crece.
+ */
+export const ver50Filas = signal(false);
+/** Alto del encabezado de la tabla y de sus dos bordes: lo que no es cuerpo dentro de la tarjeta (`--control-md` + 2 px). */
+const ALTO_FUERA_DEL_CUERPO = 36 + 2;
 
 let siguiente = 0;
 
@@ -47,7 +57,19 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
-        <ng-content select="[filtros]" />
+        <div class="fila-controles">
+          <ng-content select="[filtros]" />
+          <label class="interruptor-filas">
+            <span>Ver 50 filas</span>
+            <input
+              type="checkbox"
+              role="switch"
+              data-ver-50
+              [checked]="ver50()"
+              (change)="alternarVer50($any($event.target).checked)"
+            />
+          </label>
+        </div>
         @if (!habilitada()) {
           <ui-aviso tono="informacion" data-falta-filtro>{{ mensajeSinFiltro() }}</ui-aviso>
         } @else if (!vigente() && error(); as e) {
@@ -62,8 +84,9 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
               <button uiBoton type="button" #reintentar (click)="recargar()">Reintentar</button>
             </ui-aviso>
           }
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" [class.ajustada]="!ver50()" #contenedor>
             <ui-tabla
+              [ajustar]="!ver50()"
               [etiqueta]="etiquetaTabla()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -81,7 +104,7 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="tamano()"
             [cargando]="cargando()"
             [elementos]="elementos()"
             (ir)="irA($event)"
@@ -121,8 +144,16 @@ export class ListaInv<T> {
   readonly elementos = input('elementos');
   readonly activar = output<T>();
 
+  protected readonly ver50 = ver50Filas;
+  /** Filas que caben sin desplazar (se mide con el contenedor de la tabla); sin medida (sin `ResizeObserver`), 50. */
+  protected readonly ajustadas = signal(TAMANO_DE_PAGINA);
+  /** Tamaño de página que se pide al servidor. */
+  protected readonly tamano = computed(() => (this.ver50() ? TAMANO_DE_PAGINA : this.ajustadas()));
+  /** Esperar la primera medida evita pedir una página con un tamaño que enseguida cambia. */
+  private readonly medida = signal(typeof ResizeObserver === 'undefined');
+  private readonly contenedor = viewChild<ElementRef<HTMLElement>>('contenedor');
+
   protected readonly idTitulo = `titulo-inv-${siguiente++}`;
-  protected readonly tamano = TAMANO_DE_PAGINA;
   protected readonly datos = signal<readonly T[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -140,7 +171,7 @@ export class ListaInv<T> {
   constructor() {
     effect(() => {
       this.revision();
-      if (this.puedeVer() && this.habilitada()) {
+      if (this.puedeVer() && this.habilitada() && (this.medida() || untracked(this.ver50))) {
         untracked(() => {
           this.pagina.set(1);
           this.vigente.set(false);
@@ -148,6 +179,39 @@ export class ListaInv<T> {
         });
       }
     });
+    // Cambia el tamaño de página (interruptor o redimensionado): vuelve a la página 1 y se pide de nuevo.
+    let anterior = this.tamano();
+    effect(() => {
+      const t = this.tamano();
+      if (t === anterior) return;
+      anterior = t;
+      untracked(() => {
+        if (!this.puedeVer() || !this.habilitada() || !(this.medida() || this.ver50())) return;
+        this.pagina.set(1);
+        this.vigente.set(false);
+        void this.cargar();
+      });
+    });
+    // Mide el contenedor de la tabla mientras el interruptor está apagado.
+    effect((limpiar) => {
+      const el = this.contenedor()?.nativeElement;
+      if (!el || this.ver50() || typeof ResizeObserver === 'undefined') return;
+      const observador = new ResizeObserver(() => this.ajustarA(el.clientHeight));
+      observador.observe(el);
+      limpiar(() => observador.disconnect());
+    });
+  }
+
+  /** El interruptor se guarda y cambia el tamaño de página: se vuelve a la página 1. */
+  protected alternarVer50(marcado: boolean): void {
+    this.ver50.set(marcado);
+  }
+
+  /** Cuántas filas caben dado el alto del contenedor de la tabla (DEC-255). Público para las pruebas. */
+  ajustarA(altoDelContenedor: number): void {
+    if (altoDelContenedor <= 0) return;
+    this.ajustadas.set(filasQueCaben(altoDelContenedor - ALTO_FUERA_DEL_CUERPO, ALTO_FILA_BASE));
+    this.medida.set(true);
   }
 
   /** Vuelve a pedir la página actual (después de una acción o de un error). */
@@ -160,7 +224,7 @@ export class ListaInv<T> {
     this.cargando.set(true);
     // Al releer lo conservado el aviso se queda hasta la respuesta: quitarlo se llevaría el foco de «Reintentar».
     if (!this.vigente()) this.error.set(null);
-    const r = await this.consulta()({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.consulta()({ pagina: this.pagina(), tamano: this.tamano() });
     if (mia !== this.consultaNumero) return;
     this.cargando.set(false);
     if (r.ok) {

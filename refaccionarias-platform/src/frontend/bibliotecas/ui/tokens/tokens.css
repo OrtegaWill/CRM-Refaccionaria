@@ -53,7 +53,8 @@
   --statusbar-height: 30px;
   --ticket-width: 400px;
   --panel-width: 400px;    /* panel lateral y diálogo (SC-006) */
-  --row-height: 56px;      /* fila de tabla por omisión: 50 a 62 px (SC-006) */
+  --row-height: 36px;      /* fila de tabla por omisión: 32 a 62 px, igual al encabezado (SC-006, DEC-255) */
+  --ancho-minimo: 960px;   /* ancho mínimo del cascarón: riel 76 px + área de trabajo; por debajo aparece la barra horizontal de la página (DEC-255) */
 
   /* Movimiento: corto y solo para dar continuidad */
   --motion-fast: 120ms;
@@ -61,6 +62,7 @@
 
   /* Capas (DEC-076): de menor a mayor. La superposición es la del overlay del CDK (panel y
      diálogo); la notificación va encima y el bloqueo de pantalla sobre todo. */
+  --z-barras: 10;          /* cabecera y barra de estado pegajosas del cascarón (DEC-255): bajo toda superposición */
   --z-superposicion: 1000;
   --z-notificacion: 1100;
   --z-bloqueo: 1200;
@@ -104,6 +106,10 @@
   --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, .10), 0 16px 32px -6px rgba(16, 24, 40, .16);
   --shadow-panel: -1px 0 3px rgba(16, 24, 40, .06), -10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la derecha */
   --shadow-panel-r: 1px 0 3px rgba(16, 24, 40, .06), 10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la izquierda */
+  /* Cascarón (IT-481): riel, panel de trabajo y hover/activo del riel */
+  --riel-fondo: #EBEBEB;
+  --panel-fondo: #F8F8F8;
+  --riel-hover: #DEDEDE;
 }
 
 .theme-dark {
@@ -136,6 +142,9 @@
   --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, .50), 0 16px 34px -6px rgba(0, 0, 0, .60);
   --shadow-panel: -1px 0 3px rgba(0, 0, 0, .40), -10px 0 30px -8px rgba(0, 0, 0, .55);
   --shadow-panel-r: 1px 0 3px rgba(0, 0, 0, .40), 10px 0 30px -8px rgba(0, 0, 0, .55);
+  --riel-fondo: var(--surface);
+  --panel-fondo: var(--bg);
+  --riel-hover: var(--surface-3);
 }
 
 /* Cifras tabulares en todo importe */

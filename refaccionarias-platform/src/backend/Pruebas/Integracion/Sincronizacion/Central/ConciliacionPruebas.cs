@@ -43,7 +43,9 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
         var unico = Assert.Single(resultados);
         Assert.Equal((VueltaDeConciliacion.Cuadra, 0, Dia), (unico.Vuelta, unico.Diferencias, unico.Dia!.Value));
-        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'cuadra' AND dia = '2026-11-29'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'cuadra' AND dia = '2026-11-29' AND modulo = 'pruebad'"));
+        // IT-464: CORE también se exporta en el anfitrión completo y concilia su propia fila (una por módulo).
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'cuadra' AND dia = '2026-11-29' AND modulo = 'core'"));
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_estado_sucursal WHERE alerta IS NOT NULL"));
     }
 
@@ -57,7 +59,7 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
         Assert.Equal(VueltaDeConciliacion.Alerta, r.Vuelta);
         Assert.True(r.Diferencias > 0);
-        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'alerta'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'alerta' AND modulo = 'pruebad'"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_estado_sucursal WHERE alerta = 'alerta_conciliacion'"));
         Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'alerta_conciliacion'"));
     }
@@ -76,7 +78,7 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var r = await ConciliarAsync(e, Dia);
 
         Assert.Equal(VueltaDeConciliacion.Repetir, r.Vuelta);
-        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'repetir'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE estado = 'repetir' AND modulo = 'pruebad'"));
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_estado_sucursal WHERE alerta IS NOT NULL"));
         Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM core_bitacora WHERE accion = 'alerta_conciliacion'"));
 
@@ -97,7 +99,7 @@ public sealed class ConciliacionPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var resultados = await e.EnAlcanceAsync(p => p.GetRequiredService<ConciliarDelDia>().EjecutarDelDiaCerradoAsync(CancellationToken.None));
 
         Assert.Equal(new DateOnly(2026, 11, 30), Assert.Single(resultados).Dia);
-        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE dia = '2026-11-30'"));
-        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE dia = '2026-11-29'"));
+        Assert.Equal(1, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE dia = '2026-11-30' AND modulo = 'pruebad'"));
+        Assert.Equal(0, await e.EnCentralAsync("SELECT COUNT(*) FROM syn_conciliacion WHERE dia = '2026-11-29' AND modulo = 'pruebad'"));
     }
 }

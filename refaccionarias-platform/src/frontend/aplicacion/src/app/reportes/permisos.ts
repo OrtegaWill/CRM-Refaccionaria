@@ -11,6 +11,7 @@ export const PERMISOS_REP = {
   cajaPropios: 'rep.caja.consultar_propios',
   inventario: 'rep.inventario.consultar',
   margen: 'rep.margen.consultar',
+  compras: 'rep.compras.consultar',
   bitacora: 'core.bitacora.consultar',
   costo: 'cat.costo.consultar',
   /** Con estos dos se abre la pantalla de documentos de VEN: el mismo criterio abre el documento de una fila. */
@@ -29,6 +30,7 @@ export const algunoDeRep = (p: Permisos): boolean =>
     PERMISOS_REP.cajaPropios,
     PERMISOS_REP.inventario,
     PERMISOS_REP.margen,
+    PERMISOS_REP.compras,
     PERMISOS_REP.bitacora,
   ].some((x) => tiene(p, x));
 

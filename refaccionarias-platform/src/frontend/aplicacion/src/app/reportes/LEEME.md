@@ -17,6 +17,12 @@ Detrás de la bandera `rep`, encendida desde que pasó el recorrido contra el se
 - Los totales que no son columna salen de `definicion.totales` (`clave`, `titulo`, `tipo`); sin definición no se muestran.
 - La entrada del riel también se abre con `core.bitacora.consultar` (`cascaron/secciones.ts`).
 
+## Compras (IT-468, SPEC-REP-002 §5.1)
+
+- `compras-proveedor`, `pendientes-recibir`, `ordenes-abiertas`: salen de `GET /rep` (grupo «Compras», después de Inventario); la lista los vuelve a filtrar con `rep.compras.consultar` (`permisos.ts`, también abre la sección).
+- Importes (`importeRecibido`, `importeDevuelto`, `importe`): sin `cat.costo.consultar` no hay columna, total ni orden; la lista común de `nucleo/reportes/costos.ts` no los trae, así que `costos-compras.ts` los esconde por reporte (`claveVisibleEn`). Si IT futura los pasa a `CLAVES_DE_COSTO`, se puede quitar.
+- Filtros por id (proveedor, almacén, producto, categoría, marca): sin fuente de opciones en el servidor, la pantalla no los muestra (regla de `conOpciones`). Quedan el periodo, `q` y `tipo` (requisicion|orden).
+
 ## Reglas de la pantalla
 
 - No suma nada: filas, totales, redondeo y «N registros» son del servidor (criterio 1).

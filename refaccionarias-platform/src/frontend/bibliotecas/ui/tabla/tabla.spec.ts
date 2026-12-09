@@ -1,9 +1,14 @@
-import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { By } from '@angular/platform-browser';
 import { violacionesAxe } from '../pruebas/axe';
 import { textoDeEstilos } from '../pruebas/estilos';
+import {
+  ALTO_FILA_BASE,
+  ALTO_FILA_MAX,
+  ALTO_FILA_MIN,
+  altoDeFilaValido,
+  filasQueCaben,
+} from './alto-fila';
 import {
   ClaveFila,
   ColumnaTabla,
@@ -44,6 +49,7 @@ function filasDe(n: number): Fila[] {
         [cargando]="cargando()"
         [conservarFilas]="conservar()"
         [altoFila]="altoFila()"
+        [ajustar]="ajustar()"
         [varianteVacio]="variante()"
         tituloVacio="Sin artículos"
         accionVacio="Agregar el primero"
@@ -62,7 +68,8 @@ class Anfitrion {
   readonly modo = signal<ModoSeleccion>('ninguna');
   readonly cargando = signal(false);
   readonly conservar = signal(false);
-  readonly altoFila = signal(56);
+  readonly altoFila = signal(36);
+  readonly ajustar = signal(false);
   readonly variante = signal<VarianteVacioTabla>('sin-datos');
   readonly columnas = signal<ColumnaTabla<Fila>[]>([
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', ordenable: true },
@@ -82,30 +89,20 @@ class Anfitrion {
   clave = (f: Fila) => f.id;
 }
 
-/** jsdom no mide: se le dice al CDK que la lista visible mide 560 px (10 filas de 56). */
+/** jsdom no mide ni implementa scrollIntoView: se imita para comprobar que la fila activa se lleva a la vista. */
 function simularMedidas() {
-  const alto = Object.getOwnPropertyDescriptor(Element.prototype, 'clientHeight');
   const ancho = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetWidth');
-  Object.defineProperty(Element.prototype, 'clientHeight', {
-    configurable: true,
-    get(this: Element) {
-      return this.tagName === 'CDK-VIRTUAL-SCROLL-VIEWPORT' ? 560 : 0;
-    },
-  });
   Object.defineProperty(HTMLElement.prototype, 'offsetWidth', { configurable: true, get: () => 1 });
-  // jsdom no implementa scrollTo: se imita con scrollTop y el evento scroll.
-  Element.prototype.scrollTo = function (this: Element, opciones?: ScrollToOptions | number) {
-    const top = typeof opciones === 'object' ? (opciones.top ?? 0) : 0;
-    this.scrollTop = top;
-    this.dispatchEvent(new Event('scroll'));
-  } as Element['scrollTo'];
+  Element.prototype.scrollIntoView = function (this: Element) {
+    visibles.push((this as HTMLElement).dataset['indice'] ?? '');
+  };
   return () => {
-    delete (Element.prototype as unknown as Record<string, unknown>)['scrollTo'];
-    if (alto) Object.defineProperty(Element.prototype, 'clientHeight', alto);
+    delete (Element.prototype as unknown as Record<string, unknown>)['scrollIntoView'];
     if (ancho) Object.defineProperty(HTMLElement.prototype, 'offsetWidth', ancho);
     else delete (HTMLElement.prototype as unknown as Record<string, unknown>)['offsetWidth'];
   };
 }
+const visibles: string[] = [];
 
 describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () => {
   let restaurar: () => void;
@@ -119,7 +116,6 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
   const estable = async () => {
     f.detectChanges();
     await f.whenStable();
-    // La lista virtual del CDK se actualiza en el siguiente cuadro de animación.
     await new Promise((r) => setTimeout(r, 25));
     f.detectChanges();
     await f.whenStable();
@@ -169,14 +165,39 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       ]);
     });
 
-    it('las filas miden lo configurado y se ajustan al rango de 50 a 62 px', async () => {
-      expect(filasPintadas()[0].style.height).toBe('56px');
+    it('DEC-255: la fila mide 36 px por omisión y se ajusta al rango de 32 a 62 px', async () => {
+      expect(filasPintadas()[0].style.height).toBe('36px');
       a.altoFila.set(80);
       await estable();
       expect(filasPintadas()[0].style.height).toBe('62px');
       a.altoFila.set(10);
       await estable();
-      expect(filasPintadas()[0].style.height).toBe('50px');
+      expect(filasPintadas()[0].style.height).toBe('32px');
+    });
+
+    it('DEC-255: ALTO_FILA_BASE es 36 y el rango es de 32 a 62 (regla de 36 px)', () => {
+      expect([ALTO_FILA_MIN, ALTO_FILA_BASE, ALTO_FILA_MAX]).toEqual([32, 36, 62]);
+      expect(altoDeFilaValido(31)).toBe(32);
+      expect(altoDeFilaValido(63)).toBe(62);
+    });
+
+    it('DEC-255: filasQueCaben divide el alto libre entre el alto de fila, entre 1 y 50', () => {
+      expect(filasQueCaben(36 * 13 + 20, 36)).toBe(13);
+      expect(filasQueCaben(36 * 13 - 1, 36)).toBe(12);
+      expect(filasQueCaben(10, 36)).toBe(1);
+      expect(filasQueCaben(36 * 80, 36)).toBe(50);
+      expect(filasQueCaben(Number.NaN, 36)).toBe(1);
+      expect(filasQueCaben(320, 10)).toBe(10); // alto pedido 10 se ajusta a 32
+    });
+
+    it('DEC-255: ajustar reparte el alto entre las filas; sin ajustar las filas miden su alto', async () => {
+      expect(el().querySelector('ui-tabla')!.classList).not.toContain('ajustar');
+      expect(filasPintadas()[0].style.height).toBe('36px');
+      a.ajustar.set(true);
+      await estable();
+      expect(el().querySelector('ui-tabla')!.classList).toContain('ajustar');
+      expect(filasPintadas()[0].style.height).toBe('');
+      expect(filasPintadas()[0].style.minHeight).toBe('36px');
     });
 
     it('una columna puede traer su propia plantilla de celda', async () => {
@@ -210,13 +231,21 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(columnas[3]).not.toContain('ch');
     });
 
-    it('H-1: encabezado y visor reservan el mismo hueco de barra de desplazamiento', () => {
+    it('DEC-255: la tarjeta recorta a sus esquinas y el color del encabezado llega a las dos superiores', () => {
       const css = textoDeEstilos();
-      expect(css).toMatch(/\.envoltura-encabezado[^{}]*\{[^}]*scrollbar-gutter:\s*stable/);
-      expect(css).toMatch(/\.cuerpo[^{}]*\{[^}]*scrollbar-gutter:\s*stable/);
+      expect(css).toMatch(
+        /\[_nghost[^{}]*\]\s*\{[^}]*border-radius:\s*var\(--radius-lg\)[^}]*overflow:\s*hidden/,
+      );
+      expect(css).toMatch(/\.envoltura-encabezado[^{}]*\{[^}]*background:\s*var\(--surface-2\)/);
+      expect(css).toMatch(
+        /\.envoltura-encabezado[^{}]*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
+      );
+      expect(css).toMatch(
+        /\.encabezado[^{}]*\{[^}]*border-top-left-radius[^}]*border-top-right-radius/,
+      );
+      expect(css).not.toMatch(/nth-child\(even\)|nth-child\(2n\)/); // sin cebra
       const envoltura = el().querySelector('.envoltura-encabezado') as HTMLElement;
       expect(envoltura.querySelector('.encabezado')).not.toBeNull();
-      expect(el().querySelector('cdk-virtual-scroll-viewport')!.classList).toContain('cuerpo');
     });
 
     it('en pantallas angostas se desplaza en horizontal', () => {
@@ -226,33 +255,15 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
     });
   });
 
-  describe('lista virtual (criterio 5)', () => {
-    it('con 10,000 filas solo se dibujan las visibles', async () => {
-      a.filas.set(filasDe(10000));
+  describe('filas directas, sin lista virtual (DEC-255)', () => {
+    it('no usa el visor virtual del CDK y pinta todas las filas', async () => {
+      a.filas.set(filasDe(50));
       await estable();
-      const n = filasPintadas().length;
-      expect(n).toBeGreaterThanOrEqual(10);
-      expect(n).toBeLessThan(40);
-      expect(rejilla().getAttribute('aria-rowcount')).toBe('10001');
-      expect(el().querySelectorAll('[role="gridcell"]').length).toBeLessThan(40 * 3);
+      expect(el().querySelector('cdk-virtual-scroll-viewport')).toBeNull();
+      expect(el().querySelector('.cuerpo')!.getAttribute('role')).toBe('rowgroup');
+      expect(filasPintadas().length).toBe(50);
+      expect(rejilla().getAttribute('aria-rowcount')).toBe('51');
       expect(await violacionesAxe(el())).toEqual([]);
-    });
-
-    it('al desplazarse se dibujan otras filas, siempre pocas', async () => {
-      a.filas.set(filasDe(10000));
-      await estable();
-      // La lista virtual dibuja en el siguiente cuadro: en un ejecutor lento tarda más de 25 ms (IT-019, CI).
-      await vi.waitFor(async () => {
-        // Se repite el desplazamiento: si el CDK aún no había medido el visor, ignora el primero.
-        const vp = f.debugElement.query(By.directive(CdkVirtualScrollViewport))
-          .componentInstance as CdkVirtualScrollViewport;
-        vp.checkViewportSize();
-        vp.scrollToOffset(56 * 5000);
-        await estable();
-        const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
-        expect(indices.length).toBeLessThan(40);
-        expect(Math.min(...indices)).toBeGreaterThan(4000);
-      });
     });
   });
 
@@ -362,35 +373,24 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(filasPintadas()[0].classList).toContain('activa');
     });
 
-    it('Inicio, Fin, RePág y AvPág, con la fila activa siempre dibujada', async () => {
-      a.filas.set(filasDe(10000));
+    it('Inicio, Fin, RePág y AvPág mueven la fila activa y la llevan a la vista', async () => {
+      a.filas.set(filasDe(50));
       await estable();
       rejilla().focus();
       await estable();
-      // Cada salto espera a que la lista virtual dibuje la fila activa (cuadro siguiente; más lento en la CI).
-      const activa = (i: string, tecleo?: string) =>
-        vi.waitFor(async () => {
-          if (tecleo) {
-            f.debugElement
-              .query(By.directive(CdkVirtualScrollViewport))
-              .injector.get(CdkVirtualScrollViewport)
-              .checkViewportSize();
-            await tecla(tecleo);
-            await estable();
-          }
-          const fila = filasPintadas().find((r) => r.dataset['indice'] === i);
-          expect(fila?.classList).toContain('activa');
-          return fila;
-        });
-      const ultima = await activa('9999', 'End');
-      await vi.waitFor(() =>
-        expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id),
-      );
-      await activa('0', 'Home');
+      visibles.length = 0;
+      await tecla('End');
+      expect(filasPintadas()[49].classList).toContain('activa');
+      expect(rejilla().getAttribute('aria-activedescendant')).toBe(filasPintadas()[49].id);
+      expect(visibles.at(-1)).toBe('49');
+      await tecla('Home');
+      expect(filasPintadas()[0].classList).toContain('activa');
+      expect(visibles.at(-1)).toBe('0');
       await tecla('PageDown');
-      await activa('9');
+      const salto = filasPintadas().findIndex((r) => r.classList.contains('activa'));
+      expect(salto).toBeGreaterThan(1);
       await tecla('PageUp');
-      await activa('0');
+      expect(filasPintadas()[0].classList).toContain('activa');
       expect(await violacionesAxe(el())).toEqual([]);
     });
 
