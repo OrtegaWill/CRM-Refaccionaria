@@ -151,7 +151,17 @@ body[data-modo="cincuenta"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 .marca-logo{display:flex;align-items:center;flex:none;height:calc(var(--topbar-height) - var(--space-2))}
 .marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
 
-/* Switch "Ver 50 filas" */
+/* Switch "Ver 50 filas": barra sobre la tarjeta, a la izquierda; texto a la derecha del interruptor */
+.barra-tabla{display:flex;align-items:center;justify-content:flex-start;flex:none;min-height:var(--control-sm)}
+.sw{display:inline-flex;gap:var(--space-2);align-items:center;cursor:pointer;color:var(--text);font:var(--text-body);line-height:1}
+.sw input{position:absolute;opacity:0}
+.sw .pista{width:34px;height:18px;border-radius:999px;background:var(--border-strong);position:relative;transition:background var(--motion-fast)}
+.sw .pista::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:var(--shadow-1,0 1px 2px rgba(16,24,40,.25));transition:transform var(--motion-fast)}
+.sw input:checked+.pista{background:var(--primary)}
+.sw input:checked+.pista::after{transform:translateX(16px)}
+.sw input:focus-visible+.pista{outline:2px solid var(--focus);outline-offset:2px}
+.sw input:disabled+.pista{opacity:.4}
+/* (barra del prototipo) */
 .proto .sw{display:inline-flex;gap:6px;align-items:center;cursor:pointer}
 .proto .sw input{position:absolute;opacity:0}
 .proto .sw .pista{width:34px;height:18px;border-radius:999px;background:#4b5563;position:relative;transition:background .12s}
@@ -186,7 +196,6 @@ body[data-modo="cincuenta"] .t-envoltura{position:sticky;top:calc(var(--topbar-h
     <span class="grupo" data-grupo="color"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
   <span>Altura de tabla:
     <span class="grupo" data-grupo="alto"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
-  <label class="sw" title="Apagado: las filas que caben sin scroll. Encendido: 50 filas y scroll de la página"><input type="checkbox" role="switch" id="ver50"><span class="pista"></span> Ver 50 filas</label>
   <label>Filas en la página <select id="filas"><option value="50">50 (página llena)</option><option value="12">12</option><option value="5">5 (pocas)</option></select></label>
   <span id="medida"></span><span id="capacidad" style="flex-basis:100%"></span>
 </div>
@@ -264,13 +273,15 @@ function html(n,pags){
    <nav class="subsecciones" aria-label="Subsecciones"><ul>${m.subs.map((s,i)=>`<li><a href="#" class="${i===0?'activa':''}">${s}</a></li>`).join('')}</ul></nav>
    <section class="pagina"><header class="encabezado-p"><h2>${p.t}</h2></header>
     <div class="herramientas">${p.filtros}</div>
+    <div class="barra-tabla"><label class="sw"><input type="checkbox" role="switch" id="ver50" ${ver50?'checked':''} ${document.body.dataset.alto==='actual'?'disabled':''}><span class="pista"></span><span>Ver 50 filas</span></label></div>
     <div class="contenedor-tabla"><div class="tabla"><div class="t-contenedor"><div class="t-interior" role="grid" style="--plantilla:${plantilla}">
       <div class="t-envoltura"><div class="t-fila t-encabezado">${p.cols.map(c=>`<div class="t-celda">${c[0]}</div>`).join('')}</div></div>
       <div class="t-cuerpo">${filas}</div></div></div></div></div>
     <footer class="pie"><span>Página 1 de ${pags} · ${p.total} ${p.et}</span><span class="botones"><button class="btn" disabled>Anterior</button><button class="btn">Siguiente</button></span></footer>
    </section></section>`;
 }
-function modo(){const alto=document.body.dataset.alto;document.body.dataset.modo=alto==='actual'?'actual':(document.getElementById('ver50').checked?'cincuenta':'ajustado');document.getElementById('ver50').disabled=alto==='actual';document.getElementById('filas').disabled=document.body.dataset.modo==='ajustado'}
+let ver50=false;
+function modo(){const alto=document.body.dataset.alto;document.body.dataset.modo=alto==='actual'?'actual':(ver50?'cincuenta':'ajustado');document.getElementById('filas').disabled=document.body.dataset.modo==='ajustado'}
 /* Devuelve el número de filas pintadas y deja trabajo.innerHTML listo */
 function construir(n){
   modo();
@@ -303,7 +314,7 @@ function medir(){
   document.getElementById('medida').textContent=`viewport ${innerWidth}×${innerHeight} · tabla ${Math.round(t.height)} px · filas ${filasPx} px · scroll interno: ${c.scrollHeight>c.clientHeight+1?'SÍ':'no'} · scroll de página: ${document.documentElement.scrollHeight>innerHeight+1?'sí':'no'} · vacío bajo la última fila: ${Math.max(0,Math.round(c.clientHeight-filasPx))} px`;
 }
 document.querySelectorAll('.proto .grupo').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset[g.dataset.grupo]=b.dataset.v;pintar()}));
-document.getElementById('ver50').addEventListener('change',pintar);
+trabajo.addEventListener('change',e=>{if(e.target.id==='ver50'){ver50=e.target.checked;pintar()}});
 document.getElementById('filas').addEventListener('change',pintar);
 let rz;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(pintar)});
 document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px');
