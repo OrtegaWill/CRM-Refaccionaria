@@ -6,6 +6,7 @@
 export { Busqueda } from './busqueda/busqueda';
 export type { TamanoBusqueda } from './busqueda/busqueda';
 export { Tabla } from './tabla/tabla';
+export { ALTO_FILA_BASE, filasQueCaben } from './tabla/alto-fila';
 export type {
   ClaveFila,
   ColumnaTabla,
