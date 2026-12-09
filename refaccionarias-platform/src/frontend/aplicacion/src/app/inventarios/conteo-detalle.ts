@@ -43,7 +43,7 @@ import { ETIQUETA_DE_CONTEO, TONO_DE_CONTEO } from './conteos';
 import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
-export const TAMANO_DE_LINEAS = 100;
+export const TAMANO_DE_LINEAS = 50;
 
 /**
  * Una captura por guardar, como INTENCIÓN y no como total (IT-030, revisión): «sumar N» (cada lectura del lector) o

@@ -216,7 +216,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     const m = await montar([{ ...VERSION_A, estado: 'conErrores', filasConError: 130 }]);
     boton(m.el, 'Ver el detalle de la versión 3')?.click();
     await asentar(m.f);
-    peticion(m.ctl, 'versiones/v-1', { pagina: '1', tamano: '100' }).flush({
+    peticion(m.ctl, 'versiones/v-1', { pagina: '1', tamano: '50' }).flush({
       ...VERSION_A,
       estado: 'conErrores',
       filasConError: 130,

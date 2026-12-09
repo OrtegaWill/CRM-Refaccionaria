@@ -5,7 +5,7 @@ import { Aviso, Boton, DATOS_SUPERPOSICION, Esqueleto } from '@ui';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { TablaDeResumen } from './tabla-de-resumen';
 
-const TAMANO = 100;
+const TAMANO = 50;
 
 /**
  * Detalle de una versión del catálogo (SPEC-AUT-001 §5.1): su resumen por sección y **todos** los errores por fila,

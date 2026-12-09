@@ -5,7 +5,9 @@ No se usó ningún navegador (no hay uno autorizado en el servidor). Lo que sí 
 - **Comportamiento** (`tabla.spec.ts`, `lista-inv-filas.spec.ts`): fila de 36 px por omisión y rango 32–62; 50 filas pintadas sin `cdk-virtual-scroll-viewport`; interruptor «Ver 50 filas» en la fila de controles; apagado = `floor(alto libre / 36)` filas, página 1 y pie recalculado; encendido = 50 filas; teclado y axe.
 - **No comprobado en ninguna prueba:** que en pantalla haya ancho completo, altura completa, ausencia de franja vacía o de scroll interno. Todas las celdas siguientes están «por verificar en navegador» (1478×885, 1920×1080, 1280×720 y 1024×600; switch apagado y encendido).
 
-Pantallas con interruptor «Ver 50 filas» (las que usan `ListaInv`, 40 en INV, VEN, POS, COM, FIN, REP, etc.): las demás con `ui-tabla` directo (CAT, TER, CRM, TAL, AUT, administración) tienen fila compacta, sin lista virtual y scroll de página, **sin interruptor** (su tamaño de página es propio de cada pantalla).
+Pantallas con interruptor «Ver 50 filas» (las que usan `ListaInv`, 40 en INV, VEN, POS, COM, FIN, REP, etc.): las demás con `ui-tabla` directo (CAT, TER, CRM, TAL, AUT, administración) tienen fila compacta, sin lista virtual y scroll de página, **sin interruptor** (su tamaño de página es propio de cada pantalla; irán en IT-485).
+
+**Tabla nueva sin interruptor** (rutas con `ui-tabla` directo, todas «por verificar en navegador»): `/catalogo/conceptos`, `/catalogo/clasificaciones`, `/catalogo/impuestos`, `/catalogo/margenes`, `/catalogo/listas`, `/catalogo/precios`, `/catalogo/buscar` (resultados de partes), `/clientes/terceros`, `/clientes/unidades`, `/clientes/clasificaciones`, `/taller/ordenes`, `/seguimiento/cotizaciones`, `/seguimiento/oportunidades`, `/seguimiento/etapas`, `/seguimiento/indicadores`, `/seguimiento/tareas`, `/administracion/catalogos`, `/administracion/series`, `/administracion/bitacora`, `/administracion/parametros`, `/administracion/autorizaciones`.
 
 | Módulo | Pantalla | Ruta | ¿Ancho completo? | ¿Altura completa? | ¿Franja vacía? | ¿Scroll interno? |
 |---|---|---|---|---|---|---|
