@@ -78,3 +78,8 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **Regla de cambio:** `EditarSucursal` bloquea la fila de la empresa (`FOR UPDATE`) y, si la zona efectiva cambia, pregunta a cada `IOperacionFechadaDeLaEmpresa` por la empresa (conservador, D3): `core.sucursal.zona_con_operacion` (422). Orden de bloqueos: empresa, luego sucursal.
 - **Sincronización:** `zonaHoraria` por sucursal en la línea base y en la versión (se omite si es nula; un bloque sin ella hereda). El validador rechaza una zona no IANA (`core.sucursal.zona_invalida`). `fis_sucursal.zona_horaria` (FIS) es otro dato y no se unifica.
 - **Trampas:** una columna nula no viaja en el JSON; `ConsultarEscalarAsync<string?>` devuelve `""` para NULL en pruebas (usa `COALESCE`).
+
+## Empresa dueña de la organización (IT-464 m4, IT-482)
+- **Tabla:** `core_organizacion.empresa_duena_id` (`core/0022`, FK a `core_empresa`): la primera empresa registrada. `CrearEmpresa` la fija si falta; la migración rellena con la empresa más antigua; una carga de sincronización en una base sin dueña la reclama.
+- **Regla:** solo la dueña escribe, por sincronización, la fila de la organización y los parámetros de nivel `organizacion` (con bitácora `organizacion` / `parametro_organizacion`, acción `sincronizar`, solo si cambian). Una hermana que trae algo distinto: `core.linea_base.organizacion_ajena` / `core.version.organizacion_ajena`; iguales: se acepta y no se tocan. Quién carga lo dice el `ContextoDeCarga` autenticado, no el bloque (la línea base llega en varios bloques y solo uno trae organización y empresa).
+- **m2:** `RegistrarOrganizacion` permite nombres repetidos (el identificador distingue). Sin ruta para cambiar la dueña.
