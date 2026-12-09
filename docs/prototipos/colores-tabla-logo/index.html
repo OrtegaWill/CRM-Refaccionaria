@@ -30,6 +30,7 @@
   --riel-fondo:#EBEBEB;      /* antes var(--surface) = #FFFFFF */
   --panel-fondo:#F8F8F8;     /* antes var(--bg) = #F4F5F7 */
   --riel-hover:#DEDEDE;     /* hover y activo del riel */
+  --ancho-minimo:960px;      /* riel 76 + área de trabajo 884 (836 útiles); por debajo aparece la barra horizontal de la PÁGINA */
   --alto-fila:56px;          /* actual; compacta = 32px */
   --fila-fuente:13px;
 }
@@ -183,7 +184,16 @@ body[data-modo="cincuenta"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 /* AJUSTADO (switch apagado): la tarjeta llena la altura visible y las filas se reparten el alto sin franja; sin scroll interno ni de página */
 body[data-modo="ajustado"] .t-cuerpo{overflow:hidden;display:flex;flex-direction:column}
 body[data-modo="ajustado"] .t-cuerpo .t-fila{flex:1 1 0;height:auto;min-height:var(--alto-fila)}
-body[data-modo="ajustado"] .area-trabajo{overflow:hidden}
+/* REGLA DE SCROLL (ajustado y cincuenta): una sola barra vertical, la de la PÁGINA, a la derecha. Cascarón con min-height (crece si el contenido no cabe);
+   cabecera y barra de estado pegajosas; riel pegajoso con su propio scroll vertical si no cabe; .area-trabajo sin overflow. */
+body:is([data-modo="ajustado"],[data-modo="cincuenta"]) .cascaron{height:auto;min-width:var(--ancho-minimo);min-height:calc(100vh - var(--proto-h,34px));grid-template-rows:var(--topbar-height) minmax(0,1fr) var(--statusbar-height)}
+body:is([data-modo="ajustado"],[data-modo="cincuenta"]) .barra-superior{position:sticky;top:var(--proto-h,34px);z-index:20}
+body:is([data-modo="ajustado"],[data-modo="cincuenta"]) .riel{position:sticky;top:calc(var(--topbar-height) + var(--proto-h,34px));align-self:start;height:calc(100vh - var(--topbar-height) - var(--statusbar-height) - var(--proto-h,34px));overflow-y:auto;overscroll-behavior:contain}
+body:is([data-modo="ajustado"],[data-modo="cincuenta"]) .area-trabajo{overflow:visible}
+body:is([data-modo="ajustado"],[data-modo="cincuenta"]) .barra-estado{position:sticky;bottom:0;z-index:20}
+/* Desplazamiento horizontal SOLO si las columnas no caben (el script pone data-hscroll); en ese caso el encabezado deja de ser pegajoso (sticky no convive con overflow-x) */
+body[data-modo="cincuenta"][data-hscroll] .t-contenedor{overflow-x:auto}
+body[data-modo="cincuenta"][data-hscroll] .t-envoltura{position:static}
 /* CINCUENTA (switch encendido): scroll de la PÁGINA; encabezado de tabla pegajoso bajo la cabecera */
 body[data-modo="cincuenta"] .tabla{overflow:clip}
 body[data-modo="cincuenta"] .t-contenedor{overflow:visible}
@@ -303,6 +313,8 @@ function pintar(){
   medir();
 }
 function medir(){
+  const _t=trabajo.querySelector('.tabla'),_i=trabajo.querySelector('.t-interior');
+  if(_i.offsetWidth>_t.clientWidth+1)document.body.setAttribute('data-hscroll','');else document.body.removeAttribute('data-hscroll');
   const enc=trabajo.querySelector('.t-encabezado').offsetHeight||36;
   document.documentElement.style.setProperty('--alto-fila-compacta',enc+'px');
   if(document.body.dataset.dens==='compacta')document.body.style.setProperty('--alto-fila',enc+'px');else document.body.style.removeProperty('--alto-fila');
@@ -320,7 +332,38 @@ document.getElementById('filas').addEventListener('change',pintar);
 let rz;addEventListener('resize',()=>{cancelAnimationFrame(rz);rz=requestAnimationFrame(pintar)});
 document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px');
 addEventListener('resize',()=>document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px'));
-pintar();
+/* ===== Gancho de validación (solo prototipo): index.html?m=ventas&v50=1&limpio=1&medir=1 ===== */
+(function(){
+  const q=new URLSearchParams(location.search);
+  if(q.get('limpio')){document.getElementById('proto').style.display='none';document.documentElement.style.setProperty('--proto-h','0px')}
+  if(q.get('m')&&MOD[q.get('m')])mod=q.get('m');
+  if(q.get('v50')==='1')ver50=true;
+  if(q.get('alto'))document.body.dataset.alto=q.get('alto');
+  pintar();
+  if(!q.get('medir'))return;
+  const R=(e)=>e.getBoundingClientRect();
+  setTimeout(()=>{
+    const tabla=trabajo.querySelector('.tabla'),pie=trabajo.querySelector('.pie'),est=document.querySelector('.barra-estado'),cab=document.querySelector('.barra-superior');
+    const cs=getComputedStyle(trabajo),pad=parseFloat(cs.paddingLeft);
+    const internos=[];
+    document.querySelectorAll('.cascaron *').forEach(e=>{const c=getComputedStyle(e);if(/(auto|scroll)/.test(c.overflowY)&&e.scrollHeight>e.clientHeight+1)internos.push((e.className||e.tagName)+':'+e.scrollHeight+'>'+e.clientHeight)});
+    const filas=trabajo.querySelectorAll('.t-cuerpo .t-fila');
+    const sTop=window.scrollY,H=document.documentElement.scrollHeight;
+    window.scrollTo(0,H);
+    const finTabla=R(pie).bottom,finEst=R(est).top;
+    const o={vw:innerWidth,vh:innerHeight,modo:document.body.dataset.modo,mod,
+      anchoCompleto:Math.abs(R(tabla).width-(trabajo.clientWidth-2*pad))<=1.5,
+      cascaronAncho:Math.abs(R(document.querySelector('.cascaron')).width-Math.max(document.documentElement.clientWidth,960))<=1,
+      scrollPaginaV:H>innerHeight+1,scrollPaginaH:document.documentElement.scrollWidth>innerWidth+1,
+      scrollInterno:internos,
+      huecoBajoPie:Math.round(finEst-finTabla-pad),   /* px entre el pie y la barra de estado menos el padding: >2 = franja */
+      huecoBajoUltimaFila:Math.round(trabajo.querySelector('.t-cuerpo').clientHeight-filas.length*filas[0].getBoundingClientRect().height),
+      filas:filas.length,altoFila:Math.round(R(filas[0]).height*10)/10,pie:pie.firstElementChild.textContent,
+      cabeceraVisible:R(cab).top>=0&&R(cab).height===52,rielAlto:Math.round(R(document.querySelector('.riel')).height),rielTope:Math.round(R(document.querySelector('.riel')).bottom)<=innerHeight+1,
+      hscroll:document.body.hasAttribute('data-hscroll'),totalAlto:H};
+    const pre=document.createElement('pre');pre.id='res';pre.textContent=JSON.stringify(o);document.body.appendChild(pre);
+  },300);
+})();
 </script>
 </body>
 </html>
