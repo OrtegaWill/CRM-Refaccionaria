@@ -1,3 +1,4 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
@@ -39,7 +40,7 @@ async function montar(url: string, concedidos: string[], lista: object) {
 
 const TODOS = LISTA(DEF_VENTAS, DEF_COMPRAS_PROVEEDOR, DEF_PENDIENTES, DEF_ABIERTAS);
 const BASE = ['rep.ventas.consultar'];
-const consulta = (ctl: { match: (f: (r: { url: string }) => boolean) => any[] }) =>
+const consulta = (ctl: HttpTestingController) =>
   ctl.match((r) => r.url === `${REP}/ordenes-abiertas`);
 
 describe('Reportes de compras (IT-468, SPEC-REP-002 §5.1)', () => {
