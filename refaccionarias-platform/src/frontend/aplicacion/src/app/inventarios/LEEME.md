@@ -28,3 +28,12 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 - «Agregar» con espera de por medio (`agregando`) bloquea otra línea y «Solicitar». En mínimos, el alta no deja escribir ni guardar hasta leer el registro vigente de la pareja.
 - Corte del conteo (IT-358, H-46, DEC-226): `movimientosDurante` es de la apertura a la captura de la línea; sin contar o sin corte se muestra «—». Cerrar puede responder 422 `inv.conteo.recaptura_requerida` con `lineas`: se listan y se recapturan escribiendo el total (una lectura suelta sumaría sobre lo anterior).
 - Verificación (IT-377): el diálogo de recálculo usa `operacionEnDialogo` y `releer`. Desde IT-379, `operacionEnDialogo` se exporta también en `@ui` y `soltada()` queda en falso tras `cerrarTodo`; la pantalla además comprueba la sesión antes de avisar (`avisarTarde`).
+
+## Red entre sucursales (IT-462, SPEC-INV-003 §5.1, US-INV-020)
+
+- Rutas `solicitudes-red` (`solicitud-red.ts`) y `traspasos-red` (`traspaso-red.ts`), con los permisos de traspaso (`inv.traspaso.solicitar|autorizar|recibir` para ver; crear y cancelar piden `solicitar`, rechazar y autorizar piden `autorizar`, enviar pide `solicitar`). No hay bandera propia: cuelgan de la de `inv`.
+- Contratos: `/inv/solicitudes-red*` (IT-455), `/inv/traspasos` con `sucursalDestinoId` o `solicitudId` (IT-456) y `GET /inv/sucursales-red` (`[{ id, nombre }]`, **pendiente de IT-463**: hasta que exista el servidor, el selector de sucursal muestra el error de red). Tipos y llamadas en `bibliotecas/nucleo/inventarios`.
+- `solicitud-red-sucursales.ts`: `SucursalesDeRed` (lee una vez) y `app-selector-sucursal-red` (vacío «No hay otras sucursales»). Solo id y nombre; nunca costos, precios, datos fiscales ni de contacto.
+- Desde una solicitud recibida (`solicitud-red-detalle.ts` → «Crear traspaso») el cuerpo lleva `solicitudId` y **no** `lineas` ni destino. La lista de traspasos no tiene filtro «solo a sucursal»: se muestran todos y los de almacén abren el detalle de siempre.
+- Detalle de la solicitud: no hay `GET /solicitudes-red/{id}`; se abre con la fila de la lista. Un 409 `core.version_obsoleta` cierra y la lista se relee.
+- Fuera de alcance (PI2): recibir, cerrar, por recibir y existencia en red. Enviar manda lo solicitado completo (sin `lineas`).

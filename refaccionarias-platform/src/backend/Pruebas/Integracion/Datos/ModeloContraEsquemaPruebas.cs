@@ -89,11 +89,11 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
     public async Task AC_IT004_7_control_sin_una_llave_unica_hace_fallar_la_comparacion()
     {
         using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        await EjecutarAsync(escenario, "ALTER TABLE core_organizacion DROP INDEX uq_core_organizacion_nombre");
+        await EjecutarAsync(escenario, "ALTER TABLE core_permiso DROP INDEX uq_core_permiso_codigo");
 
         var diferencias = await CompararAsync(escenario);
 
-        Assert.Contains(diferencias, d => d.StartsWith("Índice core_organizacion.uq_core_organizacion_nombre", StringComparison.Ordinal));
+        Assert.Contains(diferencias, d => d.StartsWith("Índice core_permiso.uq_core_permiso_codigo", StringComparison.Ordinal));
     }
 
     [Fact]

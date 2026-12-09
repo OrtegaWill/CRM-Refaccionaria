@@ -39,6 +39,7 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<AplicarTraspasoEntrante>();
         servicios.AddScoped<ConsultarTraspasosEntrantes>();
         servicios.AddScoped<AdministrarRecepcionesRed>();
+        servicios.AddScoped<ConsultarSucursalesRed>();
         servicios.AddScoped<ReflejarRecepcion>();
         servicios.AddScoped<AplicarTraspasoCerrado>();
         servicios.AddScoped<TareasDeInventarios>();
@@ -75,5 +76,6 @@ public sealed class InventariosModulo : IModulo
         RutasDeExistenciaRed.Mapear(grupo);
         RutasDeSolicitudesRed.Mapear(grupo);
         RutasDeTraspasosEntrantes.Mapear(grupo);
+        RutasDeSucursalesRed.Mapear(grupo);
     }
 }
