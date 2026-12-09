@@ -36,6 +36,7 @@ Crédito a clientes, documentos por cobrar, abonos y saldos a favor (SPEC-FIN-00
 
 ## Contratos
 - Ofrece (`Finanzas.Contratos`): `ICredito` (validar y crear documento, folio, saldo, devolución, declarar abonos pasados a saldo a favor, cancelación), `ISaldosFavor` (registrar, aplicar, revertir, consultar), `IAbonos` (registrar, revertir). Se llaman dentro de la transacción de VEN o POS.
+- Ofrece a REP (`ConsultasParaReportes.cs`): `IConsultasCartera` (cartera por cobrar) e `IConsultasPorPagar` (IT-467: `PorPagarAsync` por proveedor con saldo a favor aparte; `AntiguedadAsync(alcance, corte, rangos, "pagar"|"cobrar")`). Alcance (empresa y sucursales) como dato, nunca de la sesión; sin rangos (lista vacía) todo lo vencido sale en `FueraDeRango`; rangos traslapados o tipo desconocido lanzan `ArgumentException`. `corte` fija los días de vencido y deja fuera lo emitido después; el saldo es el vigente, no una reconstrucción histórica.
 - Usa: TER (`ITerceros`), CORE (parámetros, autorizaciones, motivos, folios, bitácora, eventos).
 - Eventos: línea actualizada, crédito bloqueado, documento por cobrar registrado (versión 2: `origenTipo` y `referenciaAnterior`), saldo inicial aplicado y revertido, aplicación registrada, abono revertido, saldo a favor movido.
 
