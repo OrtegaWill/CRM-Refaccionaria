@@ -12,6 +12,9 @@ export const PERMISOS_COM = {
   devolver: 'com.devolucion.registrar',
   /** Requisiciones (IT-402; SPEC-COM-002 §9): las pide quien necesita mercancía, sin costos. */
   requisicion: 'com.requisicion.registrar',
+  /** Documento del proveedor (IT-470; SPEC-COM-002 §9). Las lecturas valen también con `fin.cxp.administrar`. */
+  documentoProveedor: 'com.documento_proveedor.registrar',
+  cuentasPorPagar: 'fin.cxp.administrar',
   costo: 'cat.costo.consultar',
   consultarConceptos: 'cat.producto.consultar',
   consultarTerceros: 'ter.tercero.consultar',
