@@ -152,9 +152,10 @@ body[data-modo="cincuenta"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:vis
 .marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
 
 /* Switch "Ver 50 filas": barra sobre la tarjeta, a la izquierda; texto a la derecha del interruptor */
-.barra-tabla{display:flex;align-items:center;justify-content:flex-start;flex:none;min-height:var(--control-sm)}
+.barra-tabla{display:flex;align-items:center;justify-content:flex-end;flex:none;min-height:var(--control-sm)}
 .sw{display:inline-flex;gap:var(--space-2);align-items:center;cursor:pointer;color:var(--text);font:var(--text-body);line-height:1}
 .sw input{position:absolute;opacity:0}
+.sw>span:last-child{order:-1}  /* texto a la izquierda del interruptor; el interruptor queda en el borde derecho */
 .sw .pista{width:34px;height:18px;border-radius:999px;background:var(--border-strong);position:relative;transition:background var(--motion-fast)}
 .sw .pista::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;box-shadow:var(--shadow-1,0 1px 2px rgba(16,24,40,.25));transition:transform var(--motion-fast)}
 .sw input:checked+.pista{background:var(--primary)}
