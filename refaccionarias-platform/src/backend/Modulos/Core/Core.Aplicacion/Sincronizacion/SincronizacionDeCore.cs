@@ -1,0 +1,262 @@
+using System.Text.Json;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Core.Aplicacion.Sincronizacion;
+
+/// <summary>
+/// Línea base de CORE (SPEC-SYN-002 §7.2, §8.6; IT-464). <c>ExportarAsync</c> (sucursal) entrega seis bloques con la misma lectura de la conexión de la operación
+/// (la lectura consistente que abre SYN); <c>CargarAsync</c> (central) aplica un bloque por identificador sin duplicar; <c>TotalesAsync</c> cuenta lo mismo en los
+/// dos lados. Los datos son de la empresa de la sucursal y nunca incluyen contraseñas ni nada que las derive (§7.3).
+/// </summary>
+public sealed class ExportadorDeLineaBaseDeCore(ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores) : IExportadorDeLineaBase
+{
+    public string Modulo => "core";
+
+    public async IAsyncEnumerable<BloqueDeLineaBase> ExportarAsync(Guid empresaId, Guid sucursalId, [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancelacion)
+    {
+        await CapturaDeCore.ComprobarAsync(sql, empresaId, sucursalId, cancelacion);
+        var numero = 0;
+        foreach (var seccion in CapturaDeCore.SeccionesDeLineaBase)
+        {
+            numero++;
+            yield return new BloqueDeLineaBase(Modulo, numero, await CapturaDeCore.EscribirAsync(sql, seccion, [seccion], empresaId, sucursalId, cancelacion));
+        }
+    }
+
+    public async Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(bloque);
+        using var documento = JsonDocument.Parse(bloque.Contenido);
+        var raiz = documento.RootElement;
+        if (raiz.GetProperty("formato").GetInt32() != CapturaDeCore.Formato || Array.IndexOf(CapturaDeCore.SeccionesDeLineaBase, raiz.GetProperty("seccion").GetString()) < 0)
+        {
+            throw new InvalidOperationException("core.linea_base.formato_no_soportado");
+        }
+
+        await new AplicadorDeCore(sql, reloj, identificadores).AplicarAsync(raiz, reemplazar: false, cancelacion);
+    }
+
+    public async Task<TotalesDeModulo> TotalesAsync(Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)
+    {
+        // Sin fechas en los datos de CORE: el día o rango de la conciliación no cambia nada.
+        var empresa = await sql.EscalarAsync("SELECT empresa_id FROM core_sucursal WHERE id = @s", cancelacion, ("@s", sucursalId)) as Guid?;
+        var totales = new SortedDictionary<string, decimal>(StringComparer.Ordinal);
+        if (empresa is { } e)
+        {
+            foreach (var seccion in CapturaDeCore.SeccionesDeLineaBase)
+            {
+                foreach (var lista in CapturaDeCore.ListasDe(seccion, conSucursal: true))
+                {
+                    totales[lista.Nombre] = await sql.ContarAsync($"SELECT COUNT(*) FROM ({lista.Consulta}) t", cancelacion, CapturaDeCore.Parametros(e, sucursalId));
+                }
+            }
+
+            totales["foliosEmitidos"] = Convert.ToDecimal(
+                await sql.EscalarAsync("SELECT COALESCE(SUM(folios_emitidos), 0) FROM core_serie_folio WHERE empresa_id = @e AND sucursal_id = @s", cancelacion, ("@e", e), ("@s", sucursalId)),
+                System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        return new TotalesDeModulo(Modulo, totales);
+    }
+}
+
+/// <summary>
+/// La sección de CORE de la versión de ámbito <c>empresa</c> (SPEC-SYN-002 §8.5; IT-464). <c>ExportarAsync</c> (central) arma el bloque canónico <c>{ formato, seccion: "core", … }</c>
+/// y rechaza publicar si dos sucursales de la empresa repiten un prefijo de serie para el mismo tipo de documento (§6, efectos). <c>ValidarAsync</c> y <c>ActivarAsync</c>
+/// (sucursal) ignoran los bloques de otra sección (CAT, VEN…): cada módulo valida y activa lo suyo dentro del mismo ámbito. La versión de CORE es
+/// <see cref="VersionDeCore.Resumen"/>.
+/// </summary>
+public sealed class SeccionDeVersionDeCore(ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores) : ISeccionDeVersion
+{
+    public string Ambito => "empresa";
+
+    public async Task<BloqueDeVersion> ExportarAsync(Guid empresaId, CancellationToken cancelacion)
+    {
+        await CapturaDeCore.ComprobarAsync(sql, empresaId, null, cancelacion);
+        var repetidos = await sql.ListarAsync(
+            "SELECT tipo_documento, prefijo FROM core_serie_folio WHERE empresa_id = @e AND prefijo <> '' GROUP BY tipo_documento, prefijo HAVING COUNT(DISTINCT sucursal_id) > 1 ORDER BY tipo_documento, prefijo",
+            l => l.GetString(0) + ":" + l.GetString(1), cancelacion, ("@e", empresaId));
+        if (repetidos.Count > 0)
+        {
+            throw new InvalidOperationException("core.serie.prefijo_repetido: " + string.Join("; ", repetidos));
+        }
+
+        return new BloqueDeVersion(Ambito, await CapturaDeCore.EscribirAsync(sql, CapturaDeCore.Version, CapturaDeCore.SeccionesDeVersion, empresaId, null, cancelacion));
+    }
+
+    public Task<IReadOnlyList<string>> ValidarAsync(BloqueDeVersion bloque, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(bloque);
+        return new ValidadorDeCore(sql).ValidarAsync(bloque.Contenido, cancelacion);
+    }
+
+    public async Task ActivarAsync(BloqueDeVersion bloque, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(bloque);
+        using var documento = JsonDocument.Parse(bloque.Contenido);
+        if (!ValidadorDeCore.EsDeCore(documento.RootElement))
+        {
+            return;
+        }
+
+        await new AplicadorDeCore(sql, reloj, identificadores).AplicarAsync(documento.RootElement, reemplazar: true, cancelacion);
+    }
+}
+
+/// <summary>Los motivos por los que un bloque de CORE no se puede activar (SPEC-SYN-002 §8.5 punto 2): formato, secretos, permisos y parámetros desconocidos, referencias y claves repetidas.</summary>
+internal sealed class ValidadorDeCore(ComandosSql sql)
+{
+    private static readonly string[] NombresSecretos = ["contrasena", "resumen", "token", "llave", "secreto", "password", "intentos", "bloqueado"];
+
+    private static readonly string[] ListasRequeridas =
+        ["organizacion", "empresas", "sucursales", "roles", "rolPermisos", "usuarios", "asignaciones", "parametros", "monedas", "formasDePago", "motivos"];
+
+    public static bool EsDeCore(JsonElement raiz) =>
+        raiz.ValueKind == JsonValueKind.Object && raiz.TryGetProperty("seccion", out var s) && s.ValueKind == JsonValueKind.String && s.GetString() == CapturaDeCore.Version;
+
+    public async Task<IReadOnlyList<string>> ValidarAsync(string contenido, CancellationToken ct)
+    {
+        JsonDocument documento;
+        try
+        {
+            documento = JsonDocument.Parse(contenido);
+        }
+        catch (JsonException)
+        {
+            return ["core.version.formato_invalido: el bloque no es JSON."];
+        }
+
+        using (documento)
+        {
+            var raiz = documento.RootElement;
+            if (!EsDeCore(raiz))
+            {
+                return [];
+            }
+
+            var motivos = new List<string>();
+            if (!raiz.TryGetProperty("formato", out var formato) || formato.ValueKind != JsonValueKind.Number || formato.GetInt32() != CapturaDeCore.Formato)
+            {
+                return ["core.version.formato_no_soportado"];
+            }
+
+            if (ContieneSecretos(raiz))
+            {
+                motivos.Add("core.version.dato_secreto: el bloque trae contraseñas, llaves o tokens.");
+            }
+
+            var faltantes = ListasRequeridas.Where(n => !raiz.TryGetProperty(n, out var l) || l.ValueKind != JsonValueKind.Array).ToList();
+            if (faltantes.Count > 0)
+            {
+                motivos.Add("core.version.formato_invalido: faltan " + string.Join(", ", faltantes));
+                return motivos;
+            }
+
+#pragma warning disable CA1031 // Cualquier propiedad con otro tipo o valor ilegible es «formato inválido», no una falla del servidor.
+            try
+            {
+                await ComprobarReferenciasAsync(raiz, motivos, ct);
+            }
+            catch (Exception ex) when (ex is KeyNotFoundException or InvalidOperationException or FormatException or JsonException)
+            {
+                motivos.Add("core.version.formato_invalido: " + ex.GetType().Name);
+            }
+#pragma warning restore CA1031
+
+            return motivos;
+        }
+    }
+
+    private static bool ContieneSecretos(JsonElement e) => e.ValueKind switch
+    {
+        JsonValueKind.Object => e.EnumerateObject().Any(p => NombresSecretos.Any(n => p.Name.Contains(n, StringComparison.OrdinalIgnoreCase)) || ContieneSecretos(p.Value)),
+        JsonValueKind.Array => e.EnumerateArray().Any(ContieneSecretos),
+        _ => false,
+    };
+
+    private async Task ComprobarReferenciasAsync(JsonElement raiz, List<string> motivos, CancellationToken ct)
+    {
+        var organizacion = Json.Lista(raiz, "organizacion").Select(o => Json.G(o, "id")).ToHashSet();
+        var empresas = Json.Lista(raiz, "empresas").Select(o => Json.G(o, "id")).ToHashSet();
+        var sucursales = Json.Lista(raiz, "sucursales").Select(o => Json.G(o, "id")).ToHashSet();
+        var roles = Json.Lista(raiz, "roles").Select(o => Json.G(o, "id")).ToHashSet();
+        var usuarios = Json.Lista(raiz, "usuarios").Select(o => Json.G(o, "id")).ToHashSet();
+
+        foreach (var lista in new[] { "organizacion", "empresas", "sucursales", "roles", "usuarios", "asignaciones", "monedas", "formasDePago", "motivos" })
+        {
+            var ids = Json.Lista(raiz, lista).Select(o => Json.G(o, "id")).ToList();
+            if (ids.Count != ids.Distinct().Count())
+            {
+                motivos.Add($"core.version.id_repetido: {lista}");
+            }
+        }
+
+        if (organizacion.Count != 1 || empresas.Count != 1)
+        {
+            motivos.Add("core.version.formato_invalido: una organización y una empresa por bloque");
+        }
+
+        var permisos = (await sql.ListarAsync("SELECT codigo FROM core_permiso", l => l.GetString(0), ct)).ToHashSet(StringComparer.Ordinal);
+        foreach (var rp in Json.Lista(raiz, "rolPermisos"))
+        {
+            if (!roles.Contains(Json.G(rp, "rolId")))
+            {
+                motivos.Add("core.version.referencia_falta: rol de un permiso");
+            }
+
+            if (!permisos.Contains(Json.S(rp, "permiso")))
+            {
+                motivos.Add("core.version.permiso_desconocido: " + Json.S(rp, "permiso"));
+            }
+        }
+
+        foreach (var a in Json.Lista(raiz, "asignaciones"))
+        {
+            var alcance = Json.G(a, "alcanceId");
+            var existe = Json.S(a, "tipoAlcance") switch
+            {
+                "organizacion" => organizacion.Contains(alcance),
+                "empresa" => empresas.Contains(alcance),
+                "sucursal" => sucursales.Contains(alcance),
+                _ => false,
+            };
+            if (!usuarios.Contains(Json.G(a, "usuarioId")) || !roles.Contains(Json.G(a, "rolId")) || !existe)
+            {
+                motivos.Add("core.version.referencia_falta: asignación " + Json.G(a, "id"));
+            }
+        }
+
+        foreach (var p in Json.Lista(raiz, "parametros"))
+        {
+            if (await sql.ContarAsync("SELECT COUNT(*) FROM core_parametro_definicion WHERE codigo = @c", ct, ("@c", Json.S(p, "codigo"))) == 0)
+            {
+                motivos.Add("core.version.parametro_desconocido: " + Json.S(p, "codigo"));
+            }
+        }
+
+        // Una clave que ya usa otra fila de la base de la sucursal haría fallar la activación: se avisa antes.
+        await ClavesRepetidasAsync(raiz, "sucursales", "core_sucursal", "empresa_id", "empresaId", "codigo", "codigo", motivos, ct);
+        await ClavesRepetidasAsync(raiz, "roles", "core_rol", "empresa_id", "empresaId", "nombre", "nombre", motivos, ct);
+        await ClavesRepetidasAsync(raiz, "usuarios", "core_usuario", "organizacion_id", "organizacionId", "nombre_acceso", "nombreAcceso", motivos, ct);
+        await ClavesRepetidasAsync(raiz, "monedas", "core_moneda", "empresa_id", "empresaId", "clave", "clave", motivos, ct);
+        await ClavesRepetidasAsync(raiz, "formasDePago", "core_forma_pago", "empresa_id", "empresaId", "clave", "clave", motivos, ct);
+        await ClavesRepetidasAsync(raiz, "motivos", "core_motivo", "empresa_id", "empresaId", "clave", "clave", motivos, ct);
+    }
+
+    private async Task ClavesRepetidasAsync(
+        JsonElement raiz, string lista, string tabla, string columnaDuenio, string propiedadDuenio, string columnaClave, string propiedadClave, List<string> motivos, CancellationToken ct)
+    {
+        foreach (var fila in Json.Lista(raiz, lista))
+        {
+            var otra = await sql.ContarAsync(
+                $"SELECT COUNT(*) FROM {tabla} WHERE {columnaDuenio} = @d AND {columnaClave} = @k AND id <> @id", ct,
+                ("@d", Json.G(fila, propiedadDuenio)), ("@k", Json.S(fila, propiedadClave)), ("@id", Json.G(fila, "id")));
+            if (otra > 0)
+            {
+                motivos.Add($"core.version.clave_repetida: {lista} {Json.S(fila, propiedadClave)}");
+            }
+        }
+    }
+}

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Aplicacion.Sincronizacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Infraestructura;
@@ -86,6 +87,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IUsuarios, ConsultaDeUsuarios>();
         servicios.AddScoped<IConfiguracionDeEmpresa, ConsultaDeConfiguracionDeEmpresa>();
         servicios.AddScoped<IMotivos, ConsultaDeMotivos>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCore>();
+        servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCore>();
         servicios.AddScoped<IFormasDePago, ConsultaDeFormasDePago>();
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
