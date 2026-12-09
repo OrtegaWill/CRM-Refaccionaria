@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prototipo: colores, tabla responsiva en altura y logo</title>
+<style>
+/* ===== Tokens reales (bibliotecas/ui/tokens/tokens.css, tema claro) ===== */
+:root{
+  --font-sans:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SFMono-Regular',monospace;
+  --text-title:700 20px/1.25 var(--font-sans);
+  --text-heading:600 15px/1.35 var(--font-sans);
+  --text-body:400 13px/1.45 var(--font-sans);
+  --text-small:400 11.5px/1.4 var(--font-sans);
+  --text-label:600 11px/1.3 var(--font-sans);
+  --text-code:400 12px/1.4 var(--font-mono);
+  --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:20px;--space-6:24px;--space-8:32px;--space-12:48px;
+  --radius-sm:7px;--radius-md:8px;--radius-lg:12px;--radius-xl:16px;--radius-pill:999px;
+  --control-sm:28px;--control-md:36px;
+  --rail-width:76px;--topbar-height:52px;--statusbar-height:30px;
+  --motion-fast:120ms;
+  --bg:#F4F5F7;--surface:#FFFFFF;--surface-2:#F7F8FA;--surface-3:#EEF0F3;
+  --border:#E2E5EA;--border-strong:#CDD2D9;
+  --text:#111418;--text-2:#4B5563;--text-3:#5F6672;
+  --primary:#1F4FD1;--primary-hover:#1A43B3;--on-primary:#FFFFFF;--primary-soft:#EAF0FF;--primary-text:#1B44B8;
+  --ok:#13703A;--ok-soft:#E6F4EC;--warn:#8F4C00;--warn-soft:#FFF1DE;--focus:#3B82F6;--focus-soft:rgba(59,130,246,.22);
+  --shadow-card:0 1px 3px rgba(16,24,40,.08),0 8px 20px -4px rgba(16,24,40,.10);
+  /* ===== PETICIÓN DE ORTEGA: único cambio de color ===== */
+  --riel-fondo:#EBEBEB;      /* antes var(--surface) = #FFFFFF */
+  --panel-fondo:#F3F3F3;     /* antes var(--bg) = #F4F5F7 */
+}
+/* Con el conmutador de color en "actual" se usan los valores del sistema hoy */
+body[data-color="actual"]{--riel-fondo:var(--surface);--panel-fondo:var(--bg);}
+
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--text);font:var(--text-body);-webkit-font-smoothing:antialiased}
+button,input{font:inherit}
+
+/* ===== Barra de control del prototipo (NO es parte del sistema) ===== */
+.proto{position:relative;z-index:50;display:flex;flex-wrap:wrap;gap:var(--space-4);align-items:center;padding:6px 12px;background:#1f2937;color:#e5e7eb;font:12px/1.3 var(--font-sans)}
+.proto b{color:#fff}
+.proto label{display:inline-flex;gap:6px;align-items:center}
+.proto select{font:inherit}
+.proto .grupo{display:inline-flex;border:1px solid #4b5563;border-radius:6px;overflow:hidden}
+.proto .grupo button{border:0;background:transparent;color:#e5e7eb;padding:4px 10px;cursor:pointer}
+.proto .grupo button[aria-pressed="true"]{background:#2563eb;color:#fff}
+
+/* ===== Cascarón (cascaron.css): misma rejilla ===== */
+.cascaron{
+  display:grid;
+  grid-template-columns:var(--rail-width) minmax(0,1fr);
+  grid-template-rows:var(--topbar-height) minmax(0,1fr) var(--statusbar-height);
+  grid-template-areas:'superior superior' 'riel trabajo' 'estado estado';
+  height:calc(100vh - var(--proto-h,34px));   /* ACTUAL: height:100% de html/body/app-root */
+  background:var(--bg);color:var(--text);
+}
+.barra-superior{grid-area:superior;display:flex;align-items:center;gap:var(--space-3);height:var(--topbar-height);padding:0 var(--space-4);border-bottom:1px solid var(--border);background:var(--surface)}
+.marca{font:var(--text-heading)}
+.relleno{flex:1}
+.usuario-nombre{color:var(--text-2);font:var(--text-body)}
+.riel{grid-area:riel;width:var(--rail-width);overflow-y:auto;border-right:1px solid var(--border);background:var(--riel-fondo)}
+.secciones{display:flex;flex-direction:column;gap:var(--space-1);margin:0;padding:var(--space-1);list-style:none}
+.seccion{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-1);padding:var(--space-2) 2px;border-radius:var(--radius-md);color:var(--text-2);font:var(--text-small);text-decoration:none;cursor:pointer}
+.seccion svg{width:1.4em;height:1.4em;font-size:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.rotulo{max-width:100%;text-align:center;overflow-wrap:break-word;hyphens:auto}
+.seccion:hover{background:var(--surface-3)}
+.seccion.activa{background:var(--surface-3);color:var(--text);font-weight:600}
+.area-trabajo{grid-area:trabajo;min-width:0;overflow:auto;padding:var(--space-6);background:var(--panel-fondo)}
+.barra-estado{display:flex;align-items:center;grid-area:estado;height:var(--statusbar-height);padding:0 var(--space-4);border-top:1px solid var(--border);background:var(--surface-2);color:var(--text-3);font:var(--text-small)}
+.atajo{margin-right:var(--space-4)}
+kbd{font:var(--text-code);padding:1px 6px;border:1px solid var(--border-strong);border-radius:5px;background:var(--surface)}
+
+/* Botones, campos, insignias (bibliotecas/ui/*) */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--space-2);height:var(--control-md);padding:0 var(--space-4);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--text);font:var(--text-body);font-weight:500;white-space:nowrap;cursor:pointer}
+.btn:hover:not(:disabled){background:var(--surface-2);border-color:var(--border-strong)}
+.btn:disabled{color:var(--text-3);cursor:not-allowed;opacity:.6}
+.btn.fantasma{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn.fantasma:hover{background:var(--surface-3)}
+.btn.icono{width:var(--control-md);padding:0}
+.btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.insignia{display:inline-flex;align-items:center;gap:var(--space-2);height:var(--space-6);padding:0 var(--space-3);border-radius:var(--radius-pill);background:var(--surface-3);color:var(--text-2);font:var(--text-small);font-weight:600;white-space:nowrap}
+.insignia.correcto{background:var(--ok-soft);color:var(--ok)}
+.insignia.advertencia{background:var(--warn-soft);color:var(--warn)}
+.campo{display:flex;flex-direction:column;gap:var(--space-1)}
+.campo span{color:var(--text-2);font:var(--text-small);font-weight:600}
+.campo input{height:var(--control-md);padding:0 var(--space-3);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface);color:var(--text);font:var(--text-body)}
+.segmentado{display:inline-flex;gap:var(--space-1);padding:var(--space-1);border:1px solid var(--border);border-radius:var(--radius-md);background:var(--surface-2);box-shadow:var(--shadow-card)}
+.segmentado button{height:var(--control-md);padding:0 var(--space-3);border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-2);font:var(--text-body);font-weight:600;cursor:pointer}
+.segmentado button[aria-checked="true"]{background:var(--primary-soft);color:var(--primary-text)}
+
+/* ===== Pantalla: administracion.css + administracion/compartido/estilos.css ===== */
+.admin{display:flex;flex-direction:column;gap:var(--space-4);height:100%}                 /* administracion.css:1-6 */
+.titulo{margin:0;font:var(--text-title)}
+.subsecciones ul{display:flex;flex-wrap:wrap;gap:var(--space-2);margin:0;padding:0;list-style:none}
+.subsecciones a{display:inline-flex;align-items:center;min-height:var(--control-md);padding:0 var(--space-4);border:1px solid var(--border);border-radius:var(--radius-pill);color:var(--text);font:var(--text-label);text-decoration:none;background:transparent}
+.subsecciones a:hover{background:var(--surface-2)}
+.subsecciones a.activa{border-color:var(--primary);background:var(--primary-soft);color:var(--primary-text)}
+.pagina{display:flex;flex-direction:column;gap:var(--space-4);height:100%;min-height:calc(var(--space-12) * 8)}  /* compartido/estilos.css:5-11 */
+.encabezado-p{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;justify-content:space-between}
+.encabezado-p h2{margin:0;font:var(--text-heading)}
+.herramientas{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:end}
+.contenedor-tabla{flex:1 1 auto;min-height:calc(var(--space-12) * 6)}                                       /* compartido/estilos.css:38-41 */
+.pie{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:center;justify-content:space-between;color:var(--text-2)}
+.pie .botones{display:flex;flex-wrap:wrap;gap:var(--space-2)}
+
+/* ===== ui-tabla (bibliotecas/ui/tabla/tabla.css) ===== */
+.tabla{display:flex;flex-direction:column;height:100%;min-height:calc(var(--space-12) * 6);border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--surface);box-shadow:var(--shadow-card);overflow:hidden}   /* :host, líneas 1-13 */
+.t-contenedor{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;overflow-x:auto}               /* .contenedor, 16-22 */
+.t-interior{display:flex;flex:1 1 auto;flex-direction:column;width:100%;min-width:min-content;min-height:0}  /* .interior, 24-31 */
+.t-fila{display:grid;grid-template-columns:var(--plantilla);align-items:center;border-bottom:1px solid var(--border);border-left:2px solid transparent}
+.t-encabezado{flex:none;height:var(--control-md);background:var(--surface-2);color:var(--text-3);font:var(--text-label);letter-spacing:.04em;text-transform:uppercase}
+.t-envoltura{flex:none;overflow-y:hidden;scrollbar-gutter:stable}
+.t-cuerpo{flex:1 1 auto;min-height:0;scrollbar-gutter:stable;overflow:auto}   /* .cuerpo 66-70 + CDK: overflow:auto; contain:strict */
+.t-cuerpo .t-fila{height:56px}
+.t-cuerpo .t-fila:hover{background:var(--surface-2)}
+.t-celda{min-width:0;padding:0 var(--space-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-celda[data-tipo="codigo"]{font:var(--text-code)}
+.t-celda[data-tipo="cifra"]{font-variant-numeric:tabular-nums;text-align:right}
+
+/* ===== PROPUESTO: solo cambia cómo se fija la altura (ver diagnóstico) ===== */
+body[data-alto="propuesto"] .cascaron{height:auto;min-height:calc(100vh - var(--proto-h,34px));grid-template-rows:var(--topbar-height) minmax(0,1fr) var(--statusbar-height)}
+body[data-alto="propuesto"] .barra-superior{position:sticky;top:var(--proto-h,34px);z-index:20}
+body[data-alto="propuesto"] .riel{position:sticky;top:calc(var(--topbar-height) + var(--proto-h,34px));align-self:start;height:calc(100vh - var(--topbar-height) - var(--proto-h,34px))}
+body[data-alto="propuesto"] .area-trabajo{overflow:visible}           /* el scroll es de la página */
+body[data-alto="propuesto"] .barra-estado{position:sticky;bottom:0;z-index:20}
+body[data-alto="propuesto"] .admin{height:auto;min-height:100%}
+body[data-alto="propuesto"] .pagina{height:auto;min-height:0}
+body[data-alto="propuesto"] .contenedor-tabla{flex:0 0 auto;min-height:0}
+body[data-alto="propuesto"] .tabla{height:auto;min-height:0;overflow:visible}
+body[data-alto="propuesto"] .t-contenedor{flex:0 0 auto;min-height:auto;overflow-x:auto}
+body[data-alto="propuesto"] .t-interior{flex:0 0 auto;min-height:auto}
+body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:visible}
+
+/* ===== Logo (propuesta 4) ===== */
+.marca-logo{display:flex;align-items:center;height:100%;padding:0}             /* la altura la fija la cabecera */
+.marca-logo img{display:block;max-height:100%;height:100%;width:auto;max-width:var(--rail-width);object-fit:contain}
+body[data-logo="oscuro"] .marca-logo{background:#14171c;padding:0 var(--space-2);border-radius:var(--radius-md);height:calc(100% - 8px)}
+</style>
+</head>
+<body data-color="propuesto" data-alto="actual" data-logo="claro">
+
+<div class="proto" id="proto">
+  <b>PROTOTIPO (no es el sistema)</b>
+  <span>Colores:
+    <span class="grupo" data-grupo="color"><button data-v="actual">actual</button><button data-v="propuesto" aria-pressed="true">propuesto</button></span></span>
+  <span>Altura de tabla:
+    <span class="grupo" data-grupo="alto"><button data-v="actual" aria-pressed="true">actual</button><button data-v="propuesto">propuesto</button></span></span>
+  <label>Filas en la página <select id="filas"><option value="50">50 (página llena)</option><option value="12">12</option><option value="5">5 (pocas)</option></select></label>
+  <span>Logo: <span class="grupo" data-grupo="logo"><button data-v="claro" aria-pressed="true">tal cual</button><button data-v="oscuro">sobre fondo oscuro</button></span></span>
+  <span id="medida"></span>
+</div>
+
+<div class="cascaron">
+  <header class="barra-superior">
+    <a class="marca-logo" href="#" aria-label="REFAX"><img src="logo.png" alt="REFAX"></a>
+    <span class="relleno"></span>
+    <span class="insignia correcto">Conectado</span>
+    <button class="btn fantasma" type="button">Comandos <kbd>Ctrl K</kbd></button>
+    <span class="usuario-nombre">Administrador</span>
+    <button class="btn fantasma icono" aria-label="Cambiar tema"><svg viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
+    <button class="btn fantasma icono" aria-label="Bloquear pantalla"><svg viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg></button>
+    <button class="btn fantasma icono" aria-label="Cerrar sesión"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg></button>
+  </header>
+
+  <nav class="riel" aria-label="Navegación principal"><ul class="secciones" id="riel"></ul></nav>
+
+  <main class="area-trabajo" id="trabajo"></main>
+
+  <footer class="barra-estado"><span class="atajo"><kbd>Ctrl K</kbd> Comandos</span><span class="atajo"><kbd>F1</kbd> Ayuda</span></footer>
+</div>
+
+<script>
+/* Secciones del riel: secciones.ts / menu.ts (orden y rótulos reales; íconos aproximados a Lucide). */
+const I={
+ carrito:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+ recibo:'<path d="M4 2v20l3-2 3 2 3-2 3 2 3-2 2 2V2l-2 2-3-2-3 2-3-2-3 2z"/><path d="M8 8h8M8 12h8"/>',
+ cajas:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
+ paquete:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="m9 12 2 2 4-4"/>',
+ tarjeta:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+ llave:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.4 2.4-2.3-.7-.7-2.3z"/>',
+ cartera:'<path d="M19 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0 0 4h15v14H5a2 2 0 0 1-2-2V5"/><circle cx="16" cy="14" r="1"/>',
+ libro:'<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/><path d="M4 19.5V21h16"/>',
+ usuarios:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M17 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6"/>',
+ lista:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>',
+ barras:'<path d="M3 3v18h18M8 17v-5M13 17V7M18 17v-8"/>',
+ escudo:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>'
+};
+const SECC=[
+ ['venta','Venta','carrito'],['ventas','Ventas','recibo'],['existencias','Existen­cias','cajas'],['compras','Compras','paquete'],
+ ['credito','Crédito','tarjeta'],['taller','Taller','llave'],['caja','Caja','cartera'],['catalogo','Catálogo','libro'],
+ ['clientes','Clientes','usuarios'],['seguimiento','Segui­mien­to','lista'],['reportes','Reportes','barras'],['administracion','Admi­nis­tra­ción','escudo']
+];
+/* Tres módulos del prototipo, con subsecciones reales de app.routes.ts, ventas/rutas.ts y ter-cat/rutas.ts */
+const MOD={
+ administracion:{titulo:'Administración',subs:['Usuarios','Roles','Sucursales y empresa','PCs','Autorizaciones','Bitácora','Parámetros','Catálogos','Series de folios','Módulos'],
+  pant:{t:'Usuarios',et:'usuarios',total:136,
+   cols:[['Usuario','1.2fr'],['Nombre','1.6fr'],['Rol','1.2fr'],['Sucursal','1fr'],['Estado','110px'],['Acciones','90px']],
+   fila:i=>[['u'+String(i).padStart(3,'0'),'codigo'],['Usuario ficticio '+i],['Vendedor de mostrador'],['Matriz'],[i%7?'<span class="insignia correcto">Activo</span>':'<span class="insignia">Inactivo</span>','h'],['<button class="btn fantasma">Ver</button>','h']],
+   filtros:'<label class="campo"><span>Buscar</span><input placeholder="Nombre o usuario" style="min-width:240px"></label>'}},
+ ventas:{titulo:'Ventas',subs:['Documentos','Cotizaciones','Anticipos','En espera','Reglas de descuento','Facturas'],
+  pant:{t:'Documentos de venta',et:'documentos',total:848,
+   cols:[['Folio','130px'],['Cliente','1.6fr'],['Vendedor','1fr'],['Total','110px'],['Por cobrar','110px'],['Estado','1.2fr'],['Fecha','110px'],['Acciones','90px']],
+   fila:i=>[['S1V-'+String(900-i).padStart(6,'0'),'codigo'],['Cliente ficticio '+i],['Vendedor '+(1+i%4)],[(1250+i*37.5).toLocaleString('es-MX',{minimumFractionDigits:2}),'cifra'],[i%5?'0.00':'480.00','cifra'],['<span class="insignia correcto">Confirmado</span>'+(i%5?'':' <span class="insignia advertencia">Pendiente de cobro</span>'),'h'],['2026-12-'+String(1+i%9).padStart(2,'0')],['<button class="btn fantasma">Ver</button>','h']],
+   filtros:'<label class="campo"><span>Folio</span><input style="width:150px"></label><span class="segmentado" role="radiogroup" aria-label="Estado"><button aria-checked="true">Todos</button><button aria-checked="false">Confirmados</button><button aria-checked="false">Cancelados</button></span><label class="campo"><span>Desde (AAAA-MM-DD)</span><input style="width:150px"></label><label class="campo"><span>Hasta (AAAA-MM-DD)</span><input style="width:150px"></label><label style="display:flex;gap:8px;align-items:center;height:36px"><input type="checkbox"> Solo pendientes de cobro</label>'}},
+ catalogo:{titulo:'Catálogo',subs:['Conceptos','Clasificaciones','Impuestos','Margen mínimo','Listas de precios','Precios','Importación','Buscar partes','Partes por vehículo','Aplicaciones','Referencias cruzadas','Vínculos y números alternos','Versiones del catálogo'],
+  pant:{t:'Conceptos',et:'conceptos',total:1204,
+   cols:[['Código','150px'],['Descripción','2fr'],['Clasificación','1.2fr'],['Unidad','80px'],['Precio','110px'],['Estado','110px'],['Acciones','90px']],
+   fila:i=>[['CON-'+String(i).padStart(5,'0'),'codigo'],['Concepto ficticio '+i],['Clasificación '+(1+i%6)],['pza'],[(95+i*3.25).toLocaleString('es-MX',{minimumFractionDigits:2}),'cifra'],['<span class="insignia correcto">Activo</span>','h'],['<button class="btn fantasma">Ver</button>','h']],
+   filtros:'<label class="campo"><span>Buscar</span><input placeholder="Código o descripción" style="min-width:260px"></label>'}}
+};
+let mod='ventas';
+const riel=document.getElementById('riel'),trabajo=document.getElementById('trabajo');
+riel.innerHTML=SECC.map(([id,t,ic])=>`<li><a class="seccion ${id===mod?'activa':''}" data-id="${id}" aria-label="${t.replace(/­/g,'')}"><svg viewBox="0 0 24 24" aria-hidden="true">${I[ic]}</svg><span class="rotulo">${t}</span></a></li>`).join('');
+riel.addEventListener('click',e=>{const a=e.target.closest('.seccion');if(!a||!MOD[a.dataset.id])return;mod=a.dataset.id;pintar()});
+function pintar(){
+  riel.querySelectorAll('.seccion').forEach(a=>a.classList.toggle('activa',a.dataset.id===mod));
+  const m=MOD[mod],p=m.pant,n=+document.getElementById('filas').value;
+  const plantilla=p.cols.map(c=>c[1]).join(' ');
+  let filas='';for(let i=1;i<=n;i++){filas+='<div class="t-fila" role="row">'+p.fila(i).map(([v,t])=>t==='h'?`<div class="t-celda">${v}</div>`:`<div class="t-celda" data-tipo="${t||'texto'}">${v}</div>`).join('')+'</div>'}
+  const pags=Math.ceil(p.total/50);
+  trabajo.innerHTML=`<section class="admin"><h1 class="titulo">${m.titulo}</h1>
+   <nav class="subsecciones" aria-label="Subsecciones"><ul>${m.subs.map((s,i)=>`<li><a href="#" class="${i===0?'activa':''}">${s}</a></li>`).join('')}</ul></nav>
+   <section class="pagina"><header class="encabezado-p"><h2>${p.t}</h2></header>
+    <div class="herramientas">${p.filtros}</div>
+    <div class="contenedor-tabla"><div class="tabla"><div class="t-contenedor"><div class="t-interior" role="grid" style="--plantilla:${plantilla}">
+      <div class="t-envoltura"><div class="t-fila t-encabezado">${p.cols.map(c=>`<div class="t-celda">${c[0]}</div>`).join('')}</div></div>
+      <div class="t-cuerpo">${filas}</div></div></div></div></div>
+    <footer class="pie"><span>Página 1 de ${pags} · ${p.total} ${p.et}</span><span class="botones"><button class="btn" disabled>Anterior</button><button class="btn">Siguiente</button></span></footer>
+   </section></section>`;
+  medir();
+}
+function medir(){
+  const a=trabajo.getBoundingClientRect(),pie=trabajo.querySelector('.pie').getBoundingClientRect(),t=trabajo.querySelector('.tabla').getBoundingClientRect(),c=trabajo.querySelector('.t-cuerpo');
+  const filasPx=c.scrollHeight;
+  document.getElementById('medida').textContent=`viewport ${innerWidth}×${innerHeight} · tabla ${Math.round(t.height)} px · filas ${filasPx} px · scroll interno: ${c.scrollHeight>c.clientHeight+1?'SÍ':'no'} · scroll de página: ${document.documentElement.scrollHeight>innerHeight+1?'sí':'no'} · vacío bajo la última fila: ${Math.max(0,Math.round(c.clientHeight-filasPx))} px`;
+}
+document.querySelectorAll('.proto .grupo').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;g.querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));document.body.dataset[g.dataset.grupo]=b.dataset.v;medir()}));
+document.getElementById('filas').addEventListener('change',pintar);
+addEventListener('resize',medir);
+document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px');
+addEventListener('resize',()=>document.documentElement.style.setProperty('--proto-h',document.getElementById('proto').offsetHeight+'px'));
+pintar();
+</script>
+</body>
+</html>
