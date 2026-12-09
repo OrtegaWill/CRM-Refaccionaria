@@ -277,10 +277,10 @@ function construir(n){
   const tot=TOTAL_REG();
   if(document.body.dataset.modo==='ajustado'){
     trabajo.innerHTML=html(1,1);                        /* una fila: el cuerpo toma el alto sobrante */
-    const enc=trabajo.querySelector('.t-encabezado').offsetHeight;
+    const enc=trabajo.querySelector('.t-encabezado').offsetHeight||36;
     document.body.style.setProperty('--alto-fila',enc+'px');
     const libre=trabajo.querySelector('.t-cuerpo').clientHeight;
-    n=Math.max(1,Math.floor(libre/enc));
+    n=Math.max(1,Math.floor(libre/enc)||1);
   }
   trabajo.innerHTML=html(n,Math.ceil(tot/n));
   return n;
@@ -291,7 +291,7 @@ function pintar(){
   medir();
 }
 function medir(){
-  const enc=trabajo.querySelector('.t-encabezado').offsetHeight;
+  const enc=trabajo.querySelector('.t-encabezado').offsetHeight||36;
   document.documentElement.style.setProperty('--alto-fila-compacta',enc+'px');
   if(document.body.dataset.dens==='compacta')document.body.style.setProperty('--alto-fila',enc+'px');else document.body.style.removeProperty('--alto-fila');
   const a=trabajo.getBoundingClientRect(),pie=trabajo.querySelector('.pie').getBoundingClientRect(),t=trabajo.querySelector('.tabla').getBoundingClientRect(),c=trabajo.querySelector('.t-cuerpo');
