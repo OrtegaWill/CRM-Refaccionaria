@@ -23,8 +23,9 @@ public sealed class ZonaPorSucursalPruebas(MySqlDesechable mysql) : PruebaDeInte
         return (e, token);
     }
 
-    private static Task<string?> ZonaDeAsync(EscenarioDeSesion e, Guid sucursal) =>
-        e.ConsultarEscalarAsync<string?>($"SELECT zona_horaria FROM core_sucursal WHERE id = UUID_TO_BIN('{sucursal}')");
+    /// <summary>La zona propia guardada; «(hereda)» cuando la columna es nula.</summary>
+    private static Task<string> ZonaDeAsync(EscenarioDeSesion e, Guid sucursal) =>
+        e.ConsultarEscalarAsync<string>($"SELECT COALESCE(zona_horaria, '(hereda)') FROM core_sucursal WHERE id = UUID_TO_BIN('{sucursal}')");
 
     [Fact(Timeout = 240_000)]
     public async Task AC_SYN_T6_03_el_alta_y_la_edicion_guardan_la_zona_con_bitacora_y_una_invalida_responde_422()
@@ -46,7 +47,7 @@ public sealed class ZonaPorSucursalPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(HttpStatusCode.OK, edita.Estado);
         Assert.Equal(2, edita.Cuerpo.GetProperty("version").GetInt32());
         Assert.Equal("America/Bogota", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
-        Assert.True(await e.ContarAsync("core_bitacora", $"entidad = 'core_sucursal' AND empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')") > 0);
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'sucursal' AND accion = 'cambio' AND entidad_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') AND valores_nuevos LIKE '%America/Bogota%'"));
 
         var invalida = await e.ReemplazarAsync(RutaOtra, token, new { version = 2, nombre = "Dos Ficticia", zonaHoraria = "No/Existe" });
         Assert.Equal(HttpStatusCode.UnprocessableEntity, invalida.Estado);
@@ -98,7 +99,7 @@ public sealed class ZonaPorSucursalPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var quita = await e.ReemplazarAsync(RutaOtra, token, new { version = 2, nombre = "Dos Ficticia" });
         Assert.Equal(HttpStatusCode.OK, quita.Estado);
-        Assert.Null(await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+        Assert.Equal("(hereda)", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
         Assert.Equal("America/Mexico_City", quita.Cuerpo.GetProperty("zonaEfectiva").GetString());
     }
 
@@ -111,7 +112,7 @@ public sealed class ZonaPorSucursalPruebas(MySqlDesechable mysql) : PruebaDeInte
         var r = await e.ReemplazarAsync($"{Sucursales}/{EscenarioDeSesion.SucursalDeOtraEmpresaId}", token, new { version = 1, nombre = "Ajena", zonaHoraria = "America/Bogota" });
 
         Assert.Equal(HttpStatusCode.NotFound, r.Estado);
-        Assert.Null(await ZonaDeAsync(e, EscenarioDeSesion.SucursalDeOtraEmpresaId));
+        Assert.Equal("(hereda)", await ZonaDeAsync(e, EscenarioDeSesion.SucursalDeOtraEmpresaId));
     }
 
     [Fact(Timeout = 240_000)]
