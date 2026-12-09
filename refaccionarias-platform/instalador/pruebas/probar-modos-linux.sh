@@ -107,4 +107,25 @@ echo "== --restaurar-base solo admite --modo 3"
 : | gzip > "$T/v.sql.gz"
 correr 2 "--restaurar-base solo admite --modo 3" --modo 1 "${NEGOCIO[@]}" "${BASICOS[@]}" --restaurar-base "$T/v.sql.gz"
 pasa "--restaurar-base con --modo 1 o 2 sale con 2"
+echo "== Revisor de IT-489 (menor 1): la demo solo sobre base vacía; el tipo solo se fija sobre una base que esta corrida comprobó vacía"
+INST="$INSTALADOR/linux/instalar.sh"
+FUN="$(sed -n '/^comprobar_base_elegida() {/,/^}$/p' "$INST")"; [ -n "$FUN" ] || falla "no se encontró comprobar_base_elegida"
+for estado in misma_sucursal ajena otra_sucursal desconocido sin_sucursal; do
+  rc=0; LIB="$INSTALADOR/linux/lib/comun.sh" FUN="$FUN" ESTADO="$estado" bash -c 'set -euo pipefail; . "$LIB"; clasificar_base() { printf "%s" "$ESTADO"; }
+    BASE=b SUC_CODIGO=S1 FISCAL=X CONFIRMO_BASE=1 DESTINO_CONOCIDO=0 MODO_INST=3; eval "$FUN"; comprobar_base_elegida cnf cli' > "$T/s.txt" 2>&1 || rc=$?
+  [ "$rc" -eq 3 ] || falla "modo 3 con la base en estado '$estado' (aun con --confirmo-base-con-datos) debía salir con 3 y salió con $rc"
+  grep -q "solo se instala sobre una base vacía" "$T/s.txt" || falla "modo 3 con '$estado': falta el mensaje de base no vacía"
+done
+rc=0; LIB="$INSTALADOR/linux/lib/comun.sh" FUN="$FUN" ESTADO=vacia bash -c 'set -euo pipefail; . "$LIB"; clasificar_base() { printf "%s" "$ESTADO"; }
+  BASE=b SUC_CODIGO=S1 FISCAL=X CONFIRMO_BASE=0 DESTINO_CONOCIDO=0 MODO_INST=3; eval "$FUN"; comprobar_base_elegida cnf cli' > "$T/s.txt" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] || falla "modo 3 con la base vacía debía seguir (salió con $rc)"
+pasa "modo 3: base con datos de otra aplicación, de otra sucursal, de esta sucursal (aun con confirmación), sin sucursal o no comprobable sale con 3; la vacía sigue"
+MARCAR="$(sed -n '/^marca_fijar() {/,/^}$/p;/^marcar_demo() {/,/^}$/p' "$INST")"; [ -n "$MARCAR" ] || falla "no se encontraron marca_fijar y marcar_demo"
+mkdir -p "$T/falso"; printf '#!/usr/bin/env bash\necho "$@" >> "%s/llamadas.txt"\n' "$T" > "$T/falso/comando.sh"; chmod +x "$T/falso/comando.sh"; : > "$T/llamadas.txt"
+rc=0; LIB="$INSTALADOR/linux/lib/comun.sh" MARCAR="$MARCAR" bash -c 'set -euo pipefail; . "$LIB"; CARPETA="$1"; TMP_MYSQL="$2"; BASE_VACIA_VERIFICADA=0; eval "$MARCAR"; marcar_demo' _ "$T/falso" "$T" > "$T/s.txt" 2>&1 || rc=$?
+[ "$rc" -ne 0 ] && [ ! -s "$T/llamadas.txt" ] || falla "marcar_demo sin base comprobada vacía debía negarse sin llamar a marca-instalacion (rc=$rc)"
+LIB="$INSTALADOR/linux/lib/comun.sh" MARCAR="$MARCAR" bash -c 'set -euo pipefail; . "$LIB"; CARPETA="$1"; TMP_MYSQL="$2"; BASE_VACIA_VERIFICADA=1; eval "$MARCAR"; marcar_demo' _ "$T/falso" "$T" > "$T/s.txt" 2>&1 || falla "marcar_demo con la base comprobada vacía debía marcar"
+grep -qx "marca-instalacion fijar --tipo demo" "$T/llamadas.txt" || falla "marcar_demo no llamó a «marca-instalacion fijar --tipo demo»"
+[ "$(grep -c -- 'fijar --tipo' "$INST")" -le 2 ] && [ "$(grep -c 'marca_fijar --tipo' "$INST")" -eq 1 ] || falla "el instalador fija el tipo en más de un lugar (solo marcar_demo puede)"
+pasa "el tipo solo se fija con marcar_demo y esta se niega sin que la corrida haya comprobado la base vacía"
 echo "== Terminó bien"
