@@ -96,7 +96,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 | TAL | AUT | Opcional | Datos de vehículo y búsqueda por compatibilidad | Configuración vehicular de la unidad | La unidad se describe con datos generales |
 | TAL | CRM | Opcional (eventos) | Seguimiento | Eventos de la orden (tareas automáticas: V1, DEC-209 D19; en E2, la lista de seguimiento de SPEC-TAL-005; SC-026) | Sin tareas automáticas |
 | TAL | FIS | Ninguna directa | La factura se emite sobre el documento de venta | — | — |
-| REP | Todos | Opcional (lectura) | Consultas publicadas por cada módulo (COM: `IConsultasCompras`; TER: `ITerceros.NombresAsync`, IT-466) | Vistas de lectura | El reporte de ese módulo no está disponible |
+| REP | Todos | Opcional (lectura) | Consultas publicadas por cada módulo (COM: `IConsultasCompras`; TER: `ITerceros.NombresAsync`, IT-466; FIN: `IConsultasPorPagar`, IT-469) | Vistas de lectura | El reporte de ese módulo no está disponible |
 | SYN | Todos | Opcional (eventos) | Lee la bandeja de salida común | Eventos | Sin sincronización |
 
 Las diez dependencias que D-15 §3.3 pide analizar están en la matriz: CRM → clientes, ventas → inventarios, ventas → finanzas, taller → clientes, taller → vehículos (TER para la unidad, AUT opcional), taller → inventarios, taller → ventas, taller → CRM, compras → inventarios y compras → proveedores.

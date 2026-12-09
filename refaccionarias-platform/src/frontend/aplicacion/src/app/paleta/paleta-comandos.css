@@ -32,7 +32,7 @@
 .lista {
   display: flex;
   flex-direction: column;
-  max-height: calc(var(--row-height) * 6);
+  max-height: calc(var(--space-12) * 7);
   margin: 0;
   padding: 0;
   overflow: auto;

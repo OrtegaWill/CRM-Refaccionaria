@@ -1,5 +1,8 @@
 <header class="barra-superior" [attr.inert]="cubierto() ? '' : null">
-  <span class="marca">Plataforma</span>
+  <img class="logo" src="emblema.png" alt="Logotipo" />
+  @if (empresa(); as nombre) {
+    <span class="empresa" data-empresa [attr.title]="nombre">{{ nombre }}</span>
+  }
   <span class="relleno"></span>
   <ui-insignia
     data-conexion

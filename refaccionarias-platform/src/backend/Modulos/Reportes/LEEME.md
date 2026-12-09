@@ -89,3 +89,8 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - Trampa: el nombre del almacén solo se conoce si tuvo movimiento en el periodo (o saldo, en los reportes al momento); si no, sale «Sin nombre» y su id viaja en `almacenId`. Cerrarlo exige que INV publique una consulta de nombres.
 - Pendiente: los filtros `proveedorId`, `almacenId`, `conceptoId`, `categoriaId`, `marcaId` aún no tienen fuente de opciones (`conOpciones` falso) y un filtro de otra empresa devuelve vacío, no 404. Por pagar y antigüedad esperan `IConsultasPorPagar` de FIN.
 - Pruebas: `ReportesDeComprasPruebas` (cifras a mano, costo 7.37).
+
+## Por pagar y antigüedad (IT-469, SPEC-REP-002 §5.1)
+- `GET /rep/por-pagar` (`proveedorId`, `soloVencidos`) y `GET /rep/antiguedad` (`tipo=pagar|cobrar`, `corte=yyyy-MM-dd`, sin futura): módulo FIN, permiso `rep.pagar.consultar` (roles como `rep.caja.consultar`, DN-R-03). `tipo=cobrar` exige además `rep.caja.consultar` (403 si falta; sale de `ContextoDeEjecucion.TienePermiso`). Usa `IConsultasPorPagar` (FIN); ambos al momento, sin alcance propio.
+- **Rangos (DN-R-02, pendiente de dato):** parámetro `rep.antiguedad.rangos` (texto «1-30,31-60,61+»; solo el último abierto; en orden, sin traslape, desde 1, máximo 8). Sin valor, mal formado o parámetro inexistente: 422 `rep.antiguedad.sin_rangos`; nunca se inventa uno. Las columnas `rango1..rangoN` salen del ejecutor (sin orden); totales `rango1..rango8` declarados `Suma`. `corte` fija los días de vencido y excluye documentos posteriores; el saldo es el vigente.
+- Trampa: la definición del parámetro la siembra una migración `rep` (pendiente, fuera de IT-469); las pruebas la insertan por SQL.
