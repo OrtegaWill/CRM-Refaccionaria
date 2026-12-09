@@ -37,3 +37,14 @@ Modo único: filas pintadas directamente (sin visor virtual), scroll de la PÁGI
 10. **Logo** (`cascaron/cascaron.html:2` `<span class="marca">Plataforma</span>` → `<a class="marca-logo"><img src="..." alt="REFAX"></a>`; copiar `docs/iconos/icon-192.png` (o `Emblema-REFAX.png`) a `aplicacion/public/`; CSS en `cascaron.css` reemplazando `.marca` (línea 29-31): recuadro `height: calc(var(--topbar-height) - var(--space-2))`, fondo = `--surface` del tema oscuro (#15181D; si se quiere tokenizar, agregar `--logo-fondo` a `tokens.css`), `img{max-height:100%;object-fit:contain}`. Actualizar `favicon.ico` de `aplicacion/public/` con el de `docs/iconos/` si Ortega lo aprueba.
 11. **Colores** (`cascaron.css`): `.riel { background:#EBEBEB }` (línea ~42, hoy `var(--surface)`) y `.area-trabajo { background:#F3F3F3 }` (hoy hereda `var(--bg)` del `:host`). Tokenizar como `--riel-fondo`/`--panel-fondo` en `tokens.css` (tema claro); el tema oscuro no cambia.
 12. **Pruebas a actualizar**: `tabla.spec.ts`, `cascaron.spec.ts`, pruebas de contraste de tokens si se agregan, y las de pantallas que consulten el visor virtual. Validar con la tabla de `inventario-de-pantallas.md` en 1478x885 y 1920x1080.
+
+---
+# Densidad compacta de tabla (propuesta; NO aplicada)
+Hoy la fila mide `ALTO_FILA_BASE = 56` px (`bibliotecas/ui/tabla/alto-fila.ts:8`, validado 50 a 62) y se fija con `[style.height.px]="alto()"` en `tabla.html` (fila) y `[itemSize]`. Compacta = 32 px: no requiere reglas nuevas de altura, solo:
+- `alto-fila.ts`: `ALTO_FILA_BASE = 32` y ampliar el rango válido de `altoDeFilaValido` (hoy 50-62) a 28-62; `tabla.spec.ts` (pruebas del rango) y `diseno-interfaz.md` (--row-height 56px, «50 a 62», SC-006) deben actualizarse: es cambio de Design System, decide Ortega.
+- `tabla.css:86-92` `.celda`: `padding: 0 var(--space-3)` -> `0 var(--space-2)`.
+- `tabla.css:42-48` `.fila`: separador `border-bottom: 1px solid var(--border)` -> `var(--border-strong)` en `.cuerpo .fila`, y cebra opcional `.cuerpo .fila:nth-child(even){background:var(--surface-2)}`.
+- Controles dentro de la fila (botón «Ver», insignias): `Boton` tamaño compacto (`data-tamano='compacto'` = 28 px, ya existe en `boton.css`) en las plantillas de celdas, o regla `.cuerpo .celda .btn`; insignia 24 -> 20 px (`insignia.css`, `height`).
+- Tipografía: sin cambio (13 px `--text-body`); en 32 px queda holgada.
+- Objetivo táctil: `@media (pointer: coarse)` debe conservar `--control-touch` 44 px: no compactar en táctil. Las filas de `Esqueleto` (`altoFila`) heredan el valor.
+- Efecto en pantallas con `ALTO` propio: cualquier `[altoFila]` explícito en pantallas (revisar `grep altoFila`). El prototipo calcula las filas que caben en 1478×885 y 1920×1080.
