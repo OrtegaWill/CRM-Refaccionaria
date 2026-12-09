@@ -1220,3 +1220,11 @@ Reglas y criterios que deben conservarse al retomar:
 **No repetir:** (1) leer `ver-pr.sh`/`integra.sh` FIN como fusionado: verificar con `gh pr view`/`git log origin/main`; (2) al añadir serie o campo de error, grep de TODOS los consumidores del número y de los contratos exactos (IT-455, IT-460); (3) CI = máx. 2 backends; reintentar con `gh api -X POST .../actions/runs/<id>/rerun-failed-jobs` (esta `gh` no tiene `--failed`); (4) medir `uptime` antes de correr integración (se llegó a 15); (5) no decir estado sin comprobarlo.
 **Instrucción exacta para continuar (Ortega):** abrir la sesión `refac2` y escribir: «Lee CLAUDE.md, docs/README.md §3, la última entrada de docs/CHECKPOINT.md (relevo 22:20) y el estado real con git log, gh pr list y git status; confirma que seguimos sin lanzar nada y espera mi orden».
 - 22:40 Respaldo hecho por orden de Ortega: ramas **subidas al remoto sin PR** (ya NO son solo locales): IT-461 `34e91d15`, IT-462 `55f02997`, IT-463 `d37374b3`, IT-464 `9c977158` (iguales a sus worktrees). Una rama que no es `main` no dispara la CI pesada. Ortega confirma que no hace falta ningún cambio en CLAUDE.md. Siguen sin PR y sin lanzar nada.
+
+## 2026-12-09 ~00:25 (coordinador, sesión refac2) — Ortega levanta la orden de las 21:20
+- Ortega: «continúa con el trabajo, 3 o 4 programadores según permita la infraestructura». Medido: 4 núcleos, 7 GB (5 libres), carga 0.2 → tope práctico 2 programadores + 1 revisor + CI (máx. 2 backends); 3 programadores solo con uno en frontend.
+- Limpieza previa (Ortega): worktrees y ramas locales fusionadas borrados; quedan IT-461 a IT-464 y `/tmp/claude-0/rev*` (no míos, no tocados).
+- PR **304** (IT-461, borrador). Siguen IT-463 e IT-462 en cadena tras fusionar 304.
+- Lanzados: revisor Sonnet de IT-464; programador-2 **IT-465** (PI2 pantallas, encadenada sobre IT-462, `/root/wt/IT-465`); programador-1 **IT-466** (REP-002 §5.1 compras y por pagar, `/root/wt/IT-466`). Fichas en `docs/iteraciones/`.
+- Sin lanzar por dependencia: T6 (CORE, tras IT-464), IN6 (SYN), documentar `core/0020` (tras revisión de IT-464), regenerar paquete demo (tras fusionar 461/463/462).
+- Paquete DEMO vigente de las 23:28 en `/root/paquete-demo/` (commit b5c0fa38, con catálogos SAT; sin IT-461 a 464); no probado.
