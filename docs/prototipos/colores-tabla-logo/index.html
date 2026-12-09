@@ -29,6 +29,7 @@
   /* ===== PETICIÓN DE ORTEGA: colores (ajustar aquí) ===== */
   --riel-fondo:#EBEBEB;      /* antes var(--surface) = #FFFFFF */
   --panel-fondo:#F8F8F8;     /* antes var(--bg) = #F4F5F7 */
+  --riel-hover:#DEDEDE;     /* hover y activo del riel */
   --alto-fila:56px;          /* actual; compacta = 32px */
   --fila-fuente:13px;
 }
@@ -68,10 +69,9 @@ button,input{font:inherit}
 .seccion{position:relative;display:flex;flex-direction:column;align-items:center;gap:var(--space-1);padding:var(--space-2) 2px;border-radius:var(--radius-md);color:var(--text-2);font:var(--text-small);text-decoration:none;cursor:pointer}
 .seccion svg{width:1.4em;height:1.4em;font-size:13px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .rotulo{max-width:100%;text-align:center;overflow-wrap:break-word;hyphens:auto}
-/* Hover: acento sólido (contraste 6.8:1). Activo: gris + barra de acento a la izquierda, distinto del hover */
-.seccion:hover{background:var(--primary);color:var(--on-primary)}
-.seccion.activa{background:var(--surface-3);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
-.seccion.activa:hover{background:var(--primary);color:var(--on-primary)}
+/* Hover y activo: mismo fondo (--riel-hover) y color de texto normal. El activo se distingue por negrita + barra lateral existente (--primary) */
+.seccion:hover{background:var(--riel-hover);color:var(--text)}
+.seccion.activa{background:var(--riel-hover);color:var(--text);font-weight:600;box-shadow:inset 3px 0 0 var(--primary)}
 .area-trabajo{grid-area:trabajo;min-width:0;overflow:auto;padding:var(--space-6);background:var(--panel-fondo)}
 .barra-estado{display:flex;align-items:center;grid-area:estado;height:var(--statusbar-height);padding:0 var(--space-4);border-top:1px solid var(--border);background:var(--surface-2);color:var(--text-3);font:var(--text-small)}
 .atajo{margin-right:var(--space-4)}
@@ -144,9 +144,9 @@ body[data-alto="propuesto"] .t-interior{flex:0 0 auto;min-height:auto}
 body[data-alto="propuesto"] .t-cuerpo{flex:0 0 auto;min-height:auto;overflow:visible}
 
 /* ===== Logo (propuesta 4) ===== */
-/* Emblema 1254x1254 (cuadrado): recuadro cuadrado de 44 px dentro de la cabecera de 52 px; fondo = --surface del tema oscuro */
-.marca-logo{display:flex;align-items:center;justify-content:center;flex:none;height:calc(var(--topbar-height) - var(--space-2));aspect-ratio:1/1;padding:2px;border-radius:var(--radius-md);background:#15181D}
-.marca-logo img{display:block;width:100%;height:100%;object-fit:contain}
+/* Emblema directo sobre la cabecera, sin recuadro: alto = cabecera menos margen (52 - 8 = 44 px); no la agranda */
+.marca-logo{display:flex;align-items:center;flex:none;height:calc(var(--topbar-height) - var(--space-2))}
+.marca-logo img{display:block;max-height:100%;height:100%;width:auto;aspect-ratio:1/1;object-fit:contain}
 </style>
 </head>
 <body data-color="propuesto" data-alto="actual" >
