@@ -1,6 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import { SesionServicio } from '@nucleo';
+import {
+  API,
+  asentar,
+  conSesion,
+  configurar,
+  limpiar,
+  respuestaDeInicio,
+  responderPermisos,
+} from '../../pruebas/aplicacion';
 import { AvisoInstalacion } from './aviso-instalacion';
 
 const URL = `${API}/core/instalacion`;
@@ -66,5 +75,38 @@ describe('Aviso de instalación en la barra (IT-490; DEC-257 y DEC-258)', () => 
   it('AC-IT-490-06: una respuesta sin la forma del contrato no muestra nada', async () => {
     const { el } = await montar(ADMIN, { tipo: 'otra' });
     expect(el.children.length).toBe(0);
+  });
+
+  it('AC-IT-490-07: con el cambio de contraseña pendiente no se pide nada; al terminar, se pide una vez', async () => {
+    const ctl = configurar([]);
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'provisional');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    responderPermisos(ctl, ADMIN);
+    const f = TestBed.createComponent(AvisoInstalacion);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone(URL);
+    const q = TestBed.inject(SesionServicio).cambiarContrasena('provisional', 'abcd-1234-xyz');
+    ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(null, { status: 204, statusText: 'x' });
+    await q;
+    await asentar(f);
+    ctl.expectOne(URL).flush({ tipo: 'demo', catalogos: 'no_solicitados' });
+  });
+
+  it('AC-IT-490-08: con los permisos aún sin responder no se pide nada', async () => {
+    const ctl = configurar([]);
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    const f = TestBed.createComponent(AvisoInstalacion);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone(URL);
+    responderPermisos(ctl, ADMIN);
+    await asentar(f);
+    ctl.expectOne(URL).flush({ tipo: 'productiva', catalogos: 'cargados' });
   });
 });
