@@ -26,7 +26,7 @@
   /* Cabecera siempre a la vista. */
   position: sticky;
   top: 0;
-  z-index: 2;
+  z-index: var(--z-barras);
 }
 
 /* Emblema directo sobre la cabecera: nunca más alto que ella menos un margen. */
@@ -125,7 +125,17 @@
   background: var(--riel-hover);
   color: var(--text);
   font-weight: 600;
-  box-shadow: inset calc(var(--space-1) - 1px) 0 0 var(--primary);
+}
+
+.seccion.activa::before {
+  content: '';
+  position: absolute;
+  top: var(--space-1);
+  bottom: var(--space-1);
+  left: 0;
+  width: calc(var(--space-1) - 1px);
+  border-radius: var(--radius-pill);
+  background: var(--primary);
 }
 
 .seccion:focus-visible {
@@ -174,5 +184,5 @@
   /* Barra de estado siempre a la vista. */
   position: sticky;
   bottom: 0;
-  z-index: 2;
+  z-index: var(--z-barras);
 }

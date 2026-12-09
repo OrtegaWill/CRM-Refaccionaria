@@ -20,20 +20,12 @@ import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 
 export const TAMANO_DE_PAGINA = 50;
 
-const CLAVE_VER_50 = 'plataforma.listas.ver50';
-const leerVer50 = (): boolean => {
-  try {
-    return localStorage.getItem(CLAVE_VER_50) === '1';
-  } catch {
-    return false;
-  }
-};
 /**
- * Interruptor «Ver 50 filas» (DEC-255): una sola preferencia para todas las listas. Apagado (por omisión): tantas filas como
+ * Interruptor «Ver 50 filas» (DEC-255): una sola preferencia para todas las listas, mientras dura la sesión de la pantalla (sin almacenamiento). Apagado (por omisión): tantas filas como
  * quepan en la ventana sin desplazar, y el tamaño de página se recalcula al redimensionar. Encendido: 50 filas y la
  * página crece.
  */
-export const ver50Filas = signal(leerVer50());
+export const ver50Filas = signal(false);
 /** Alto del encabezado de la tabla y de sus dos bordes: lo que no es cuerpo dentro de la tarjeta (`--control-md` + 2 px). */
 const ALTO_FUERA_DEL_CUERPO = 36 + 2;
 
@@ -213,11 +205,6 @@ export class ListaInv<T> {
   /** El interruptor se guarda y cambia el tamaño de página: se vuelve a la página 1. */
   protected alternarVer50(marcado: boolean): void {
     this.ver50.set(marcado);
-    try {
-      localStorage.setItem(CLAVE_VER_50, marcado ? '1' : '0');
-    } catch {
-      // Sin almacenamiento: la preferencia vale hasta recargar.
-    }
   }
 
   /** Cuántas filas caben dado el alto del contenedor de la tabla (DEC-255). Público para las pruebas. */

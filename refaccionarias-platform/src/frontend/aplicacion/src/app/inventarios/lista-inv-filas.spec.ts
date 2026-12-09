@@ -45,13 +45,11 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
   let restaurar: () => void;
   beforeEach(() => {
     restaurar = simularMedidasDeTabla();
-    localStorage.removeItem('plataforma.listas.ver50');
     ver50Filas.set(false);
   });
   afterEach(() => {
     limpiar();
     restaurar();
-    localStorage.removeItem('plataforma.listas.ver50');
     ver50Filas.set(false);
   });
 
@@ -119,7 +117,7 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
     expect(a.pedidas).toEqual([]);
   });
 
-  it('encendido: pide 50 filas, lo recuerda y las medidas del contenedor dejan de importar', async () => {
+  it('encendido: pide 50 filas y las medidas del contenedor dejan de importar', async () => {
     const { f, a, el, lista } = await montar();
     lista.ajustarA(altoParaFilas(13));
     await asentar(f);
@@ -127,7 +125,6 @@ describe('ListaInv: «Ver 50 filas» (IT-481; DEC-255)', () => {
     interruptor(el).click();
     await asentar(f);
     expect(a.pedidas).toEqual([{ pagina: 1, tamano: 50 }]);
-    expect(localStorage.getItem('plataforma.listas.ver50')).toBe('1');
     expect(interruptor(el).checked).toBe(true);
     expect(el.querySelector('.contenedor-tabla')!.classList).not.toContain('ajustada');
     expect(el.querySelector('ui-tabla')!.classList).not.toContain('ajustar');
