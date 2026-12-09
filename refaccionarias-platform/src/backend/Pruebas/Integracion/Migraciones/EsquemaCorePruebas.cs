@@ -96,7 +96,8 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
 
         Assert.Contains("core_empresa|uq_core_empresa_organizacion_id_identificador_fiscal|organizacion_id,identificador_fiscal", unicos);
         Assert.Contains("core_sucursal|uq_core_sucursal_empresa_id_codigo|empresa_id,codigo", unicos);
-        Assert.Contains("core_organizacion|uq_core_organizacion_nombre|nombre", unicos);
+        // core/0020 (T-j, IT-464): el nombre de la organización deja de ser único para que el central guarde clientes con el mismo nombre.
+        Assert.DoesNotContain("core_organizacion|uq_core_organizacion_nombre|nombre", unicos);
     }
 
     [Fact]
