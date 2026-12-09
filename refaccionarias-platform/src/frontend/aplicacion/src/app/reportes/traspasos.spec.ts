@@ -206,8 +206,15 @@ describe('Reportes de traspasos (IT-478, SPEC-REP-002 §5.2)', () => {
     expect(q[0].request.params.has('orden')).toBe(false);
     q[0].flush(DIFERENCIAS);
     await asentar(f);
-    expect(el.querySelectorAll('th[aria-sort]').length).toBeGreaterThan(0);
-    expect(hayColumna(el, 'Valor del faltante')).toBe(false);
+    const cabeceras = [...el.querySelectorAll('th')].map((t) => t.textContent ?? '');
+    expect(cabeceras.length).toBeGreaterThan(0);
+    for (const t of ['Costo de envío', 'Valor del faltante', 'Valor dañado'])
+      expect(cabeceras.some((c) => c.includes(t))).toBe(false);
+    // Ninguna cabecera ordenable (con botón o aria-sort) es de costo: no hay con qué pedir ese orden.
+    const ordenables = [...el.querySelectorAll('th[aria-sort], th button')].map(
+      (t) => t.textContent ?? '',
+    );
+    expect(ordenables.some((c) => /Valor|Costo/.test(c))).toBe(false);
   });
 
   it('con cat.costo.consultar el orden por costo se manda', async () => {
@@ -219,7 +226,7 @@ describe('Reportes de traspasos (IT-478, SPEC-REP-002 §5.2)', () => {
     expect(de(ctl, 'diferencias-traspaso')[0].request.params.get('orden')).toBe('-valorFaltante');
   });
 
-  it('teclado: el formulario se envía con Enter en un filtro y las flechas mueven el foco entre filas', async () => {
+  it('teclado: el envío del formulario (lo que hace Enter en un filtro) consulta con el valor escrito y las flechas mueven el foco entre filas', async () => {
     const { ctl, el, f } = await montar(
       '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03',
       INV,
@@ -237,8 +244,19 @@ describe('Reportes de traspasos (IT-478, SPEC-REP-002 §5.2)', () => {
     filas[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await asentar(f);
     expect(document.activeElement).toBe(filas[1]);
-    const campo = el.querySelector<HTMLInputElement>('input[type="text"], input:not([type])');
-    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
-    expect(el.querySelector('button[type="submit"]')).not.toBeNull();
+    const campo = [...el.querySelectorAll('label, ui-campo')]
+      .find((x) => x.textContent?.includes('Buscar'))
+      ?.querySelector('input');
+    expect(campo).toBeTruthy();
+    campo!.value = 'pieza';
+    campo!.dispatchEvent(new Event('input', { bubbles: true }));
+    await asentar(f);
+    expect(de(ctl, 'diferencias-traspaso').length).toBe(0);
+    // Enter en un campo envía su formulario (envío implícito del navegador, que jsdom no simula): se pide igual.
+    campo!.form!.requestSubmit();
+    await asentar(f);
+    const q = de(ctl, 'diferencias-traspaso');
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.get('q')).toBe('pieza');
   });
 });
