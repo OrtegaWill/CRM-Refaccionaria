@@ -88,7 +88,7 @@ variante "$T/v2/p" "$VER1-d" "$T/v4/p" "9004_prueba_migra_bien.sql=CREATE TABLE 
 sin_web "$T/v4/p"
 variante "$T/v2/p" "$VER1-e" "$T/v5/p" "9005_prueba_buena.sql=CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;"
 
-ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
+ARGS=(--modo 2 --sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
       --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "Administrador de prueba" --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
 [ "$MODO" = instalar ] && [ -n "$PQ_MYSQL" ] && ARGS+=(--paquete-mysql "$PQ_MYSQL")
@@ -141,6 +141,9 @@ print("total|" + str(sum(c["filas"] for c in m["catalogos"])))
 { echo "total|$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")"; consulta "SELECT CONCAT(catalogo, '|', COUNT(*)) FROM fis_catalogo_valor GROUP BY catalogo"; } | LC_ALL=C sort > "$T/sat-real.txt"
 LC_ALL=C sort "$T/sat-esperado.txt" | diff - "$T/sat-real.txt" || falla "AC-454-3: tras instalar, los catálogos del SAT no son los del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] || falla "AC-454-3: debía haber una sola versión de catálogos"
+marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' '; }
+[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-06: con --modo 2 la marca debía ser productiva y catálogos cargados (es: $(marca_actual))"
+pasa "AC-INS-257-06: el modo 2 deja la base productiva con los catálogos del SAT cargados"
 pasa "AC-454-3: tras instalar, una versión vigente con los 17 catálogos y sus filas del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_comprobante")" = 0 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_cola")" = 0 ] || falla "AC-454-5: la carga de catálogos creó comprobantes o cola fiscal"
 pasa "AC-454-5: cargar catálogos no crea comprobantes ni cola fiscal"
@@ -250,6 +253,9 @@ instalar "$V1" > "$T/salida2.txt" 2>&1 || { cat "$T/salida2.txt"; falla "la rein
 instantanea > "$T/despues.txt"
 diff "$T/antes.txt" "$T/despues.txt" || falla "la reinstalación cambió archivos, el proceso o los datos"
 grep -q "no se cambian archivos" "$T/salida2.txt" && ! grep -q 'Código de activación' "$T/salida2.txt" || falla "la reinstalación debía avisar que no cambia nada y no emitir otro código"
+instalar "$V1" --modo 3 < /dev/null > "$T/salida-modo.txt" 2>&1 || { cat "$T/salida-modo.txt"; falla "AC-INS-257-04: reinstalar con --modo 3 falló"; }
+grep -q -- "--modo se ignora" "$T/salida-modo.txt" && [ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-04: reinstalar debía ignorar --modo 3 y conservar la marca"
+pasa "AC-INS-257-04: reinstalar no pregunta el modo, ignora --modo 3 (no carga la demo) y conserva la marca"
 pasa "reinstalar la misma versión no cambia archivos, proceso, certificado ni datos"
 [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'")" = 1 ] || falla "AC-454-4: reinstalar con el mismo ZIP creó otra versión de catálogos"
 pasa "AC-454-4: reinstalar con el mismo ZIP no crea otra versión de catálogos"
@@ -559,5 +565,17 @@ if instalar "$T/v7/p" --base-datos "$MEDIA" > "$T/media.txt" 2>&1; then falla "l
 grep -q "Las migraciones fallaron" "$T/media.txt" || { tail -30 "$T/media.txt"; falla "la instalación a medias no llegó a migrar"; }
 instalar "$T/v5/p" --base-datos "$MEDIA" > "$T/media2.txt" 2>&1 || { tail -30 "$T/media2.txt"; falla "D-P5: repetir una instalación limpia que falló a medias no funcionó sin confirmación"; }
 pasa "D-P5: una instalación limpia que falló a medias se repite sin confirmación"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
+echo "== AC-INS-257-07: catálogos del SAT dañados en una instalación nueva (modo 2): continúa, marca pendientes, código 4, reintento"
+variante "$T/v5/p" "$VER1-sat" "$T/v9/p"
+printf 'esto no es un zip' > "$T/v9/p/catalogos/catalogos-sat.zip"; "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/v9/p" --escribir > /dev/null
+rc=0; instalar "$T/v9/p" --base-datos prueba_sat > "$T/sat-roto.txt" 2>&1 || rc=$?
+[ "$rc" -eq 4 ] || { tail -20 "$T/sat-roto.txt"; falla "AC-INS-257-07: con el ZIP dañado debía salir con 4 y salió con $rc"; }
+grep -q "CATÁLOGOS SAT PENDIENTES" "$T/sat-roto.txt" && grep -q "cargar-catalogos-fiscales" "$T/sat-roto.txt" || falla "AC-INS-257-07: falta el aviso final con el comando para repetir"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "AC-INS-257-07: la instalación con aviso debía quedar funcionando"
+[ "$(marca_actual)" = "tipo=productiva catalogos=pendientes " ] || falla "AC-INS-257-07: la marca debía quedar en catálogos pendientes (es: $(marca_actual))"
+"$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT_ZIP" > "$T/sat-reintento.txt" 2>&1 || { cat "$T/sat-reintento.txt"; falla "AC-INS-257-07: el reintento con el ZIP bueno falló"; }
+[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-07: el reintento debía dejar los catálogos cargados (es: $(marca_actual))"
+pasa "AC-INS-257-07: ZIP dañado = instalada, salida 4, catálogos pendientes y aviso; el reintento los deja cargados"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
 echo "RESULTADO: todo pasa"

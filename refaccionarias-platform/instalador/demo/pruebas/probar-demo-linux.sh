@@ -92,7 +92,7 @@ else
   echo "== Volcado de prueba: instalación real con una organización DEMO, volcado y desinstalación"
   mkdir -p "$T/base"; tar -xzf "$PAQUETE_TGZ" -C "$T/base"
   M="$(ls -d "$T"/base/*/ | head -1)"; M="${M%/}"
-  ( cd "$M" && ./instalar.sh --sucursal-nombre "DEMO Matriz" --sucursal-codigo S1 --direccion "localhost" --puerto $((PUERTO + 1)) --carpeta /opt/prueba-demo-gen \
+  ( cd "$M" && ./instalar.sh --modo 1 --sucursal-nombre "DEMO Matriz" --sucursal-codigo S1 --direccion "localhost" --puerto $((PUERTO + 1)) --carpeta /opt/prueba-demo-gen \
       --nombre-servicio prueba-demo-gen --base-datos demo_gen --organizacion "DEMO Organizacion de prueba" --razon-social "DEMO Empresa de prueba SA de CV" \
       --identificador-fiscal XAXX010101000 --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso demo.admin \
       --admin-nombre "DEMO Administrador" --primera-pc-nombre "DEMO PC" --primera-pc-tipo administracion --mysql instalar --mysql-puerto $((MYSQL_PUERTO + 1)) ) > "$T/gen.txt" 2>&1 \
@@ -152,6 +152,8 @@ kill "$PID_PS" 2> /dev/null; wait "$PID_PS" 2> /dev/null || true; PID_PS=0
 cat "$T/salida.txt"
 [ "$rc" -eq 0 ] || falla "la instalación DEMO salió con código $rc"; pasa "instalación DEMO: código 0"
 grep -q 'verificar-datos: PASA' "$T/salida.txt" || falla "verificar-datos no pasó"; pasa "verificar-datos: PASA"
+[ "$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' ')" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-05: la demo debía quedar marcada demo y con los catálogos cargados"
+pasa "AC-INS-257-05: el modo 3 deja la base marcada demo, con los catálogos del SAT cargados"
 curl -fsS --max-time 10 --cacert "$CARPETA/pki/autoridad-local.crt" --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "la salud no es ok"; pasa "salud: ok"
 grep -q 'INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN' "$T/salida.txt" || falla "faltan las advertencias DEMO en pantalla"; pasa "advertencias DEMO visibles"
 
@@ -172,4 +174,8 @@ grep -q 'verificar-datos: PASA' "$CARPETA/registro/instalacion-demo.log" || fall
 echo "== Otra instalación en el equipo y carpeta ya instalada (§7.2, DEMO-D6)"
 niega "segunda demo sin --junto-a-otra-instalacion (D6)" "ya tiene otra instalación" --direccion localhost --puerto $((PUERTO + 10)) --carpeta /opt/prueba-demo-2 --nombre-servicio prueba-demo-2 --base-datos demo_prueba2 --mysql-puerto $((MYSQL_PUERTO + 10))
 niega "carpeta ya instalada" "ya tiene una instalación" "${BASICOS[@]}" --junto-a-otra-instalacion
+# IT-486: el modo 3 del instalador único es esta misma demo; sobre una carpeta ya instalada también se niega (código 3) sin cambiar nada.
+rc=0; ( cd "$DEMO_RAIZ" && ./instalar.sh --modo 3 "${BASICOS[@]}" --junto-a-otra-instalacion ) < /dev/null > "$T/modo3.txt" 2>&1 || rc=$?
+[ "$rc" -eq 3 ] && grep -q "ya tiene una instalación" "$T/modo3.txt" || { tail -5 "$T/modo3.txt" >&2; falla "AC-INS-257-05: instalar.sh --modo 3 sobre una carpeta instalada debía salir con 3 (salió con $rc)"; }
+pasa "AC-INS-257-05: instalar.sh --modo 3 llega a la demo y se niega con 3 si la carpeta ya está instalada"
 echo "== Terminó bien"

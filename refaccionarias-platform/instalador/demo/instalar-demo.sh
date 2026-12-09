@@ -3,7 +3,8 @@
 # comprueba el paquete y se niega ante cualquier instalación, carpeta o base que no sea DEMO (R6, §7.2); carga la base precargada con la
 # opción --restaurar-base del instalador real; asigna contraseñas temporales aleatorias con el preparador y las muestra UNA sola vez, por pantalla (R5).
 # Corre desde la carpeta demo/ del paquete DEMO, como administrador. Ayuda: ./instalar-demo.sh --ayuda
-# Códigos de salida: 0 correcto; 2 uso incorrecto; 3 se niega (no cambió nada); 1 falló un paso después de empezar.
+# Códigos de salida: 0 correcto; 2 uso incorrecto; 3 se niega (no cambió nada); 1 falló un paso después de empezar; 4 instalada con aviso (los catálogos del SAT no
+# se cargaron; DEC-257). IT-486: es el MODO 3 del instalador (`instalar.sh --modo 3` llama a este guion); marca la base como demo, sin caducidad.
 set -euo pipefail
 AQUI="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PAQUETE="$(cd "$AQUI/.." && pwd)"
@@ -70,10 +71,13 @@ ARGS=(--sucursal-nombre "$M_SUC_NOMBRE" --sucursal-codigo "$M_SUC_CODIGO" --dire
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "$M_ORG" --razon-social "$M_RAZON" --identificador-fiscal "$M_FISCAL"
       --moneda "$M_MONEDA" --zona-horaria "$M_ZONA" --precios-con-impuesto "$M_PRECIOS" --admin-nombre-acceso "$M_ADMIN_ACCESO" --admin-nombre "$M_ADMIN_NOMBRE"
       --primera-pc-nombre "$PC_NOMBRE" --primera-pc-tipo "$PC_TIPO" --mysql instalar --mysql-puerto "$MYSQL_PUERTO"
-      --restaurar-base "$AQUI/demo.sql.gz")
+      --modo 3 --restaurar-base "$AQUI/demo.sql.gz")
 echo "== Instalador real (con la base DEMO precargada)"
 rc=0
 ( cd "$PAQUETE" && ./instalar.sh "${ARGS[@]}" ) 2>&1 | demo_filtrar_salida || rc=${PIPESTATUS[0]}
+SAT_PENDIENTE=0
+[ "$rc" -ne 4 ] || { SAT_PENDIENTE=1; rc=0; echo "AVISO: la instalación sigue, pero los catálogos del SAT quedaron pendientes (ver el aviso de arriba)." >&2; demo_log "catálogos SAT: pendientes"; }
+[ "$rc" -ne 3 ] || { demo_log "instalador real: se niega (3)"; echo "ERROR: el instalador se negó a instalar la demo (la base no está vacía); no se cambió nada." >&2; exit 3; }
 [ "$rc" -eq 0 ] || { demo_log "instalador real: falló ($rc)"; echo "ERROR: el instalador real falló (código $rc). Vea $CARPETA/registro/instalacion.log. Corrija la causa; para empezar de cero use desinstalar.sh --borrar-todo." >&2; exit 1; }
 demo_log "instalador real: correcto"
 
@@ -117,3 +121,4 @@ echo " Autoridad local: $CARPETA/pki/autoridad-local.crt   Huella SHA-256: $huel
 echo " Las contraseñas y el código de arriba no se volverán a mostrar. Para regenerarlas: desinstalar y volver a instalar."
 echo "================================================================"
 demo_log "fin: correcto"
+[ "$SAT_PENDIENTE" = 0 ] || exit 4
