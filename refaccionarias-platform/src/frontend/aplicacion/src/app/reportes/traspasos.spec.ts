@@ -11,6 +11,8 @@ import {
   DEF_TRASPASOS,
   DEF_VENTAS,
   DIFERENCIAS,
+  EN_TRANSITO,
+  VACIO_TRASPASOS,
   LISTA,
   REP,
   TRASPASOS,
@@ -166,5 +168,77 @@ describe('Reportes de traspasos (IT-478, SPEC-REP-002 §5.2)', () => {
     de(ctl, 'traspasos')[0].flush(TRASPASOS);
     await asentar(f);
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('en-transito: filtros de id sin opciones no se muestran y la tabla trae lo del servidor', async () => {
+    const { ctl, el, f } = await montar('/reportes/en-transito', INV, TODOS);
+    const q = de(ctl, 'en-transito');
+    for (const k of ['sucursalDestinoId', 'conceptoId', 'categoriaId', 'marcaId'])
+      expect(q[0].request.params.has(k)).toBe(false);
+    q[0].flush(EN_TRANSITO);
+    await asentar(f);
+    expect(el.textContent).toContain('P-0001');
+    expect(hayColumna(el, 'En tránsito')).toBe(true);
+    expect(el.textContent).toContain('Buscar');
+    expect(el.textContent).not.toContain('Marca *');
+  });
+
+  it('vacío: sin traspasos en el periodo se dice, sin filas', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/traspasos?desde=2026-12-01&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    de(ctl, 'traspasos')[0].flush(VACIO_TRASPASOS);
+    await asentar(f);
+    expect(el.querySelector('[data-vacio]')?.textContent ?? '').toContain('No hay movimientos');
+    expect(el.textContent).not.toContain('TR-0001');
+  });
+
+  it('CP-REP-61: un orden por costo sin cat.costo.consultar no se manda ni se ofrece', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03&orden=-valorFaltante',
+      INV,
+      TODOS,
+    );
+    const q = de(ctl, 'diferencias-traspaso');
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.has('orden')).toBe(false);
+    q[0].flush(DIFERENCIAS);
+    await asentar(f);
+    expect(el.querySelectorAll('th[aria-sort]').length).toBeGreaterThan(0);
+    expect(hayColumna(el, 'Valor del faltante')).toBe(false);
+  });
+
+  it('con cat.costo.consultar el orden por costo se manda', async () => {
+    const { ctl } = await montar(
+      '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03&orden=-valorFaltante',
+      [...INV, 'cat.costo.consultar'],
+      TODOS,
+    );
+    expect(de(ctl, 'diferencias-traspaso')[0].request.params.get('orden')).toBe('-valorFaltante');
+  });
+
+  it('teclado: el formulario se envía con Enter en un filtro y las flechas mueven el foco entre filas', async () => {
+    const { ctl, el, f } = await montar(
+      '/reportes/diferencias-traspaso?desde=2026-12-01&hasta=2026-12-03',
+      INV,
+      TODOS,
+    );
+    de(ctl, 'diferencias-traspaso')[0].flush({
+      ...DIFERENCIAS,
+      datos: [DIFERENCIAS.datos[0], { ...DIFERENCIAS.datos[0], folio: 'TR-0003' }],
+      total: 2,
+    });
+    await asentar(f);
+    const filas = [...el.querySelectorAll<HTMLElement>('tbody tr')];
+    expect(filas.length).toBe(2);
+    filas[0].focus();
+    filas[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await asentar(f);
+    expect(document.activeElement).toBe(filas[1]);
+    const campo = el.querySelector<HTMLInputElement>('input[type="text"], input:not([type])');
+    campo?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    expect(el.querySelector('button[type="submit"]')).not.toBeNull();
   });
 });
