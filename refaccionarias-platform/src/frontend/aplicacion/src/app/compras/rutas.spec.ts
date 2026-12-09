@@ -88,4 +88,20 @@ describe('Rutas de COM detrás de la bandera com (IT-038)', () => {
     const con = await ir('/compras/sugerencia', ['com.compra.registrar'], true);
     expect(con.url()).toBe('/compras/sugerencia');
   });
+
+  it('IT-470: documentos del proveedor se ofrece y se abre con com.documento_proveedor.registrar', async () => {
+    const sin = await ir('/compras/documentos-proveedor', RECIBE, true);
+    expect(sin.url()).not.toBe('/compras/documentos-proveedor');
+    TestBed.resetTestingModule();
+    const con = await ir(
+      '/compras/documentos-proveedor',
+      ['com.documento_proveedor.registrar'],
+      true,
+    );
+    expect(con.url()).toBe('/compras/documentos-proveedor');
+    TestBed.resetTestingModule();
+    // La sección Compras pide algún permiso `com.`: con solo fin.cxp.administrar no se entra por aquí.
+    const cxp = await ir('/compras/documentos-proveedor', ['fin.cxp.administrar'], true);
+    expect(cxp.url()).not.toBe('/compras/documentos-proveedor');
+  });
 });

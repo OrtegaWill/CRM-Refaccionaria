@@ -211,13 +211,7 @@ const aImporte = (texto: string): number | null =>
           Cancelar
         </button>
         @if (puedeCapturar()) {
-          <button
-            uiBoton
-            type="submit"
-            variante="primario"
-            data-registrar
-            [disabled]="bloqueado()"
-          >
+          <button uiBoton type="submit" variante="primario" data-registrar [disabled]="bloqueado()">
             Registrar documento
           </button>
         }
@@ -278,9 +272,10 @@ export class DocumentoProveedorFormulario {
   protected readonly errorSubtotal = signal<string | null>(null);
   protected readonly errorImpuestos = signal<string | null>(null);
   protected readonly errorOrigenes = signal<string | null>(null);
-  protected readonly error = signal<{ mensaje: string; cuerpo?: Readonly<Record<string, unknown>> } | null>(
-    null,
-  );
+  protected readonly error = signal<{
+    mensaje: string;
+    cuerpo?: Readonly<Record<string, unknown>>;
+  } | null>(null);
   /** Con un envío sin confirmar no se edita nada: se repite ese mismo envío. */
   protected readonly bloqueado = computed(
     () => this.envio.porConfirmar() || this.operacion.enVuelo(),
@@ -434,7 +429,8 @@ export class DocumentoProveedorFormulario {
     if (!proveedor) this.errorProveedor.set('Elige el proveedor.');
     if (!folio) this.errorFolio.set('Escribe el folio del documento del proveedor.');
     if (!esFecha(fecha)) this.errorFecha.set('Escribe la fecha como AAAA-MM-DD.');
-    if (tipo === 'factura' && !esFecha(vence)) this.errorVence.set('Escribe el vencimiento como AAAA-MM-DD.');
+    if (tipo === 'factura' && !esFecha(vence))
+      this.errorVence.set('Escribe el vencimiento como AAAA-MM-DD.');
     if (subtotal === null)
       this.errorSubtotal.set('Escribe el subtotal con punto decimal y a lo más dos decimales.');
     if (impuestos === null)

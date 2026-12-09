@@ -126,7 +126,13 @@ type Respuesta = ResultadoApi<DocumentoProveedor>;
         </table>
         @if (puedeCancelar() && !cancelando()) {
           <div class="acciones">
-            <button uiBoton type="button" variante="destructivo" data-cancelar-documento (click)="elegir()">
+            <button
+              uiBoton
+              type="button"
+              variante="destructivo"
+              data-cancelar-documento
+              (click)="elegir()"
+            >
               Cancelar el documento
             </button>
           </div>
@@ -136,7 +142,8 @@ type Respuesta = ResultadoApi<DocumentoProveedor>;
         <form class="formulario" novalidate (submit)="confirmarCancelacion($event)">
           <h3>Cancelar el documento</h3>
           <p data-explicacion>
-            Se libera lo recibido o devuelto para documentarlo de nuevo. Con pagos o aplicaciones no se puede cancelar.
+            Se libera lo recibido o devuelto para documentarlo de nuevo. Con pagos o aplicaciones no
+            se puede cancelar.
           </p>
           @if (envio.porConfirmar()) {
             <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>

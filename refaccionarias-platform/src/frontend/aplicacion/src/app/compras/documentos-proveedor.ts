@@ -13,11 +13,7 @@ import { ColumnaTabla, OpcionSelector, Selector } from '@ui/pesados';
 import { importe } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
-import {
-  ETIQUETA_DE_ESTADO,
-  ETIQUETA_DE_TIPO,
-  TONO_DE_ESTADO,
-} from './documento-proveedor-comun';
+import { ETIQUETA_DE_ESTADO, ETIQUETA_DE_TIPO, TONO_DE_ESTADO } from './documento-proveedor-comun';
 import { DocumentoProveedorDetalle } from './documento-proveedor-detalle';
 import { DocumentoProveedorFormulario } from './documento-proveedor-formulario';
 import { DocumentosProveedorServicio } from './documento-proveedor.servicio';
@@ -119,11 +115,17 @@ export class DocumentosProveedor {
   protected etiqueta = (e: EstadoDeDocumento) => ETIQUETA_DE_ESTADO[e];
   protected tono = (e: EstadoDeDocumento) => TONO_DE_ESTADO[e];
 
-  private readonly celdaFolio = viewChild<TemplateRef<{ $implicit: DocumentoProveedor }>>('celdaFolio');
+  private readonly celdaFolio =
+    viewChild<TemplateRef<{ $implicit: DocumentoProveedor }>>('celdaFolio');
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: DocumentoProveedor }>>('celdaEstado');
   protected readonly columnas = computed<ColumnaTabla<DocumentoProveedor>[]>(() => [
-    { clave: 'folio', encabezado: 'Folio del proveedor', tipo: 'codigo', plantilla: this.celdaFolio() },
+    {
+      clave: 'folio',
+      encabezado: 'Folio del proveedor',
+      tipo: 'codigo',
+      plantilla: this.celdaFolio(),
+    },
     { clave: 'tipo', encabezado: 'Tipo', valor: (d) => ETIQUETA_DE_TIPO[d.tipo] },
     { clave: 'proveedor', encabezado: 'Proveedor', peso: 2, valor: (d) => d.proveedor.nombre },
     { clave: 'fecha', encabezado: 'Fecha', valor: (d) => d.fechaDocumento },
