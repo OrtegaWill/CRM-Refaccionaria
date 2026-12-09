@@ -1,5 +1,4 @@
 import { TestBed } from '@angular/core/testing';
-import { SesionServicio } from '@nucleo';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
