@@ -5,6 +5,7 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Compras;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Terceros;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Reportes;
