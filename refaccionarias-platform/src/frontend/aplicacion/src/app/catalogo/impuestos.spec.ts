@@ -135,6 +135,22 @@ describe('Impuestos (IT-029 C6; SPEC-CAT-001 §5.1, FR-CAT-008)', () => {
     await asentar(f);
   });
 
+  it('IT-485: al cambiar el tamaño de página se vuelve a la página 1', async () => {
+    const { f, ctl, el } = await montar();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    f.detectChanges();
+    ctl.expectOne(`${I}?pagina=1&tamano=13`).flush({ ...pagina([IVA], 13), total: 100 });
+    await asentar(f);
+    (el.querySelector('[data-siguiente]') as HTMLButtonElement).click();
+    f.detectChanges();
+    ctl.expectOne(`${I}?pagina=2&tamano=13`).flush({ ...pagina([IVA], 13), total: 100, pagina: 2 });
+    await asentar(f);
+    (el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    f.detectChanges();
+    ctl.expectOne(`${I}?pagina=1&tamano=50`).flush(pagina([IVA]));
+    await asentar(f);
+  });
+
   it('axe', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);
