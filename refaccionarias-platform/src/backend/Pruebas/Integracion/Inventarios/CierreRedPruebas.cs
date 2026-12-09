@@ -362,26 +362,150 @@ public sealed class CierreRedPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(0m, await e.ExistenciaAsync(m.Producto, m.Almacen2));
     }
 
-    [Fact(Timeout = 240_000)]
-    public async Task AC_INV_12_49_la_recepcion_que_llega_al_origen_despues_del_cierre_no_cambia_nada()
+    /// <summary>Envía 4; S2 recibe 1 (S1 lo refleja) y luego 2 más que S1 aún no sabe. S1 cierra con lo que tiene: ajuste de 3, aunque el destino ya tiene 3 y lo perdido real es 1.</summary>
+    private static async Task<(string Id, string Cierre, string Tardio, string Ajuste)> CierreConRecepcionEnCaminoAsync(Marco m)
     {
-        var m = await PrepararAsync();
-        using var e = m.E;
         var (id, linea) = await EnviadoYEnS2Async(m);
         Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, linea, 1m)).Estado);
         await ReflejarTodosAsync(m);
         Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, linea, 2m, version: 2)).Estado);
-        var tardio = (await EventosAsync(e, "inv.traspaso.recibido")).Last();
+        var tardio = (await EventosAsync(m.E, "inv.traspaso.recibido")).Last();
         var version = (await DeS1Async(m, id)).GetProperty("version").GetInt32();
-        Assert.Equal(HttpStatusCode.OK, (await CerrarAsync(m, id, version, "Faltan tres")).Estado);
-        var cerrado = await DeS1Async(m, id);
+        var cierre = await CerrarAsync(m, id, version, "Faltan tres");
+        Assert.Equal(HttpStatusCode.OK, cierre.Estado);
+        Assert.Equal(3m, cierre.Cuerpo.GetProperty("lineas")[0].GetProperty("diferencia").GetDecimal());
+        return (id, Assert.Single(await EventosAsync(m.E, "inv.traspaso.cerrado")), tardio, cierre.Propiedad("ajusteId")!);
+    }
 
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_12_49_si_el_destino_recibio_mas_de_lo_que_el_origen_cerro_el_destino_cierra_con_bitacora_y_el_ajuste_no_se_autoriza()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, cierre, tardio, ajuste) = await CierreConRecepcionEnCaminoAsync(m);
+
+        // El destino ya tiene 3 y el cierre da por recibida 1: no es Error (atascaría la cola); su copia se cierra, conserva sus 3 y la discrepancia queda en bitácora.
+        var movimientos = await HuellaDeMovimientosAsync(m);
+        var saldos = await HuellaDeSaldosAsync(m);
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarCierreAsync(m, cierre, S1, S2)).Tipo);
+        var copia = (await m.E.DesdeLaSegundaAsync(HttpMethod.Get, $"{RutaEntrantes}/{id}", m.Admin2)).Cuerpo;
+        Assert.Equal("cerrado", copia.GetProperty("estado").GetString());
+        Assert.Equal(3m, copia.GetProperty("lineas")[0].GetProperty("cantidadRecibida").GetDecimal());
+        Assert.Equal(0m, copia.GetProperty("lineas")[0].GetProperty("enTransito").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'inv_traspaso' AND accion = 'cierre_con_discrepancia_de_recepcion'"));
+        Assert.Equal(movimientos, await HuellaDeMovimientosAsync(m));
+        Assert.Equal(saldos, await HuellaDeSaldosAsync(m));
+        Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(en_transito), 0) FROM inv_saldo"));
+
+        // La recepción llega tarde al origen: no reabre ni cambia el cierre, pero queda rastro y el ajuste no se autoriza.
+        var cerrado = await DeS1Async(m, id);
         Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync<ReflejarRecepcion>(m.E, Sobre(tardio, null, S2, EventosDeInventarios.TraspasoRecibido), S1)).Tipo);
         var despues = await DeS1Async(m, id);
-        Assert.Equal(cerrado.GetProperty("version").GetInt32(), despues.GetProperty("version").GetInt32());
         Assert.Equal("cerrado", despues.GetProperty("estado").GetString());
-        Assert.Equal(1m, despues.GetProperty("lineas")[0].GetProperty("cantidadRecibida").GetDecimal());
-        Assert.Equal(3m, despues.GetProperty("lineas")[0].GetProperty("diferencia").GetDecimal());
+        Assert.Equal(ajuste, despues.GetProperty("ajusteId").GetString());
+        Assert.Equal(3m, despues.GetProperty("lineas")[0].GetProperty("cantidadRecibida").GetDecimal());
+        Assert.Equal(cerrado.GetProperty("version").GetInt32() + 1, despues.GetProperty("version").GetInt32());
+        Assert.Single(await EventosAsync(e, "inv.traspaso.cerrado"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'inv_traspaso' AND accion = 'recepcion_posterior_al_cierre'"));
+        // Repetido: sin cambios ni más rastro.
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync<ReflejarRecepcion>(m.E, Sobre(tardio, null, S2, EventosDeInventarios.TraspasoRecibido), S1)).Tipo);
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'inv_traspaso' AND accion = 'recepcion_posterior_al_cierre'"));
+
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar, PermisosDeInventarios.ExistenciaConsultar], null);
+        var autoriza = await e.PublicarAsync($"/api/v1/inv/ajustes/{ajuste}/autorizar", jefe, new { version = 1 });
+        Assert.Equal("inv.ajuste.recepcion_posterior_sin_conciliar", autoriza.Codigo);
+        Assert.Equal("solicitado", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM inv_ajuste WHERE id = UUID_TO_BIN('{ajuste}')"));
+        // Se puede rechazar para conciliarlo.
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/ajustes/{ajuste}/rechazar", jefe, new { motivo = "El destino sí recibió", version = 1 })).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_12_51_el_destino_recibio_todo_antes_del_cierre_lo_cierra_sin_Error_la_cola_sigue_y_el_ajuste_solo_se_rechaza()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, linea) = await EnviadoYEnS2Async(m);
+        Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, linea, 4m)).Estado);
+        var tardio = Assert.Single(await EventosAsync(e, "inv.traspaso.recibido"));
+        // El origen no se ha enterado: cierra con diferencia 4.
+        var version = (await DeS1Async(m, id)).GetProperty("version").GetInt32();
+        var cierre = await CerrarAsync(m, id, version, "No sabemos si llegó");
+        Assert.Equal(4m, cierre.Cuerpo.GetProperty("lineas")[0].GetProperty("diferencia").GetDecimal());
+
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarCierreAsync(m, Assert.Single(await EventosAsync(e, "inv.traspaso.cerrado")), S1, S2)).Tipo);
+        var copia = (await m.E.DesdeLaSegundaAsync(HttpMethod.Get, $"{RutaEntrantes}/{id}", m.Admin2)).Cuerpo;
+        Assert.Equal("cerrado", copia.GetProperty("estado").GetString());
+        Assert.Equal(4m, copia.GetProperty("lineas")[0].GetProperty("cantidadRecibida").GetDecimal());
+        Assert.Equal(0m, copia.GetProperty("lineas")[0].GetProperty("enTransito").GetDecimal());
+        Assert.Equal(4m, await e.ExistenciaAsync(m.Producto, m.Almacen2));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'inv_traspaso' AND accion = 'cierre_con_discrepancia_de_recepcion'"));
+
+        // La cola no se atasca: el siguiente envío del origen se aplica.
+        _ = await EnviadoYEnS2Async(m, 1m);
+
+        // La recepción llega al origen: el ajuste de 4 ya no se puede autorizar, solo rechazar.
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync<ReflejarRecepcion>(m.E, Sobre(tardio, null, S2, EventosDeInventarios.TraspasoRecibido), S1)).Tipo);
+        var ajuste = cierre.Propiedad("ajusteId")!;
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar, PermisosDeInventarios.ExistenciaConsultar], null);
+        Assert.Equal("inv.ajuste.recepcion_posterior_sin_conciliar", (await e.PublicarAsync($"/api/v1/inv/ajustes/{ajuste}/autorizar", jefe, new { version = 1 })).Codigo);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/ajustes/{ajuste}/rechazar", jefe, new { motivo = "El destino sí recibió", version = 1 })).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_12_52_lo_danado_en_el_destino_no_bloquea_el_cierre_ni_el_ajuste_de_lo_que_el_origen_tenia_como_faltante()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, linea) = await EnviadoYEnS2Async(m);
+        Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, linea, 3m)).Estado);
+        await ReflejarTodosAsync(m);
+        // El destino marca como dañada la cuarta, pero el origen aún no lo sabe y cierra con diferencia 1.
+        Assert.Equal(HttpStatusCode.OK, (await RecibirAsync(m, id, linea, 0m, 1m, version: 2)).Estado);
+        var tardio = (await EventosAsync(e, "inv.traspaso.recibido")).Last();
+        var version = (await DeS1Async(m, id)).GetProperty("version").GetInt32();
+        var cierre = await CerrarAsync(m, id, version, "Falta una");
+        Assert.Equal(1m, cierre.Cuerpo.GetProperty("lineas")[0].GetProperty("diferencia").GetDecimal());
+
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarCierreAsync(m, Assert.Single(await EventosAsync(e, "inv.traspaso.cerrado")), S1, S2)).Tipo);
+        var copia = (await m.E.DesdeLaSegundaAsync(HttpMethod.Get, $"{RutaEntrantes}/{id}", m.Admin2)).Cuerpo;
+        Assert.Equal("cerrado", copia.GetProperty("estado").GetString());
+        Assert.Equal(1m, copia.GetProperty("lineas")[0].GetProperty("cantidadDanada").GetDecimal());
+
+        // El reflejo tardío del daño no hace el ajuste de 1 mayor que lo perdido (4 - 3): se autoriza.
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync<ReflejarRecepcion>(m.E, Sobre(tardio, null, S2, EventosDeInventarios.TraspasoRecibido), S1)).Tipo);
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar, PermisosDeInventarios.ExistenciaConsultar], null);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/ajustes/{cierre.Propiedad("ajusteId")}/autorizar", jefe, new { version = 1 })).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_13_la_red_conserva_lo_enviado_con_dano_recibido_2_danado_1_perdido_1()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, _, version) = await ConRecepcionAsync(m, 2m, 1m);
+        Assert.Equal(HttpStatusCode.OK, (await CerrarAsync(m, id, version, "Una dañada y una perdida")).Estado);
+        var linea = (await DeS1Async(m, id)).GetProperty("lineas")[0];
+        var (enviado, recibido, danado) = (linea.GetProperty("cantidadEnviada").GetDecimal(), linea.GetProperty("cantidadRecibida").GetDecimal(), linea.GetProperty("cantidadDanada").GetDecimal());
+        var perdido = enviado - recibido - danado;
+        Assert.Equal((4m, 2m, 1m, 1m), (enviado, recibido, danado, perdido));
+        Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen1) + await e.ExistenciaAsync(m.Producto, m.Almacen2) + danado + perdido);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_INV_13_la_red_conserva_lo_enviado_aunque_la_recepcion_llegue_despues_del_cierre()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, _, tardio, _) = await CierreConRecepcionEnCaminoAsync(m);
+        Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync<ReflejarRecepcion>(m.E, Sobre(tardio, null, S2, EventosDeInventarios.TraspasoRecibido), S1)).Tipo);
+        var linea = (await DeS1Async(m, id)).GetProperty("lineas")[0];
+        var enviado = linea.GetProperty("cantidadEnviada").GetDecimal();
+        var recibido = linea.GetProperty("cantidadRecibida").GetDecimal();
+        var danado = linea.GetProperty("cantidadDanada").GetDecimal();
+        var perdidoReal = enviado - recibido - danado;
+        // Enviado 4 = recibido 3 + dañado 0 + perdido real 1; con eso las existencias suman lo que había (10 = 6 + 3 + 1).
+        Assert.Equal((4m, 3m, 0m, 1m), (enviado, recibido, danado, perdidoReal));
+        Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen1) + await e.ExistenciaAsync(m.Producto, m.Almacen2) + danado + perdidoReal);
     }
 
     [Fact(Timeout = 240_000)]

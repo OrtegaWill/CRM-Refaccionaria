@@ -340,7 +340,7 @@ Respuesta 201, con `Location: /api/v1/ven/documentos/{id}`:
 }
 ```
 
-Errores: 409 `ven.documento.ya_confirmado` (mismo `documentoId` con otro contenido u otros pagos; con `documentoId` y `folio`); 409 `pos.pago.ya_registrado`; 422 `ven.calculo.desactualizado`; 422 `BR-VEN-003` (faltante sin decidir, con las líneas afectadas); 422 `BR-INV-006`; 422 `BR-POS-001`, `BR-POS-002`; 428 (requiere autorización, de una en una); 422 `core.autorizacion.no_valida`. Si se pierde la respuesta: la misma clave y el mismo cuerpo devuelven el mismo 201, y con otra clave el mismo `documentoId`, contenido y pagos devuelven la misma venta sin cobrar otra vez (§5, identificador repetido); para solo consultar, `GET /api/v1/ven/documentos/{documentoId}` (200: se confirmó; 404: no).
+Errores: 409 `ven.documento.ya_confirmado` (mismo `documentoId` con otro contenido u otros pagos; con `documentoId` y `folio`); 409 `pos.pago.ya_registrado`; 422 `ven.calculo.desactualizado`; 422 `BR-VEN-003` (faltante sin decidir, con las líneas afectadas y, solo como información, `enRed`: `consultada` y, por concepto, `hayEnOtraSucursal` con sucursal, fecha de corte y la cantidad solo con `inv.existencia.consultar_red_cantidad`; nunca precio, costo ni fecha prometida; con tope de 500 ms y solo con `inv.existencia.consultar`;  `hayEnOtraSucursal: false` no es definitivo (mostrar «según la última réplica»), y `consultada: false` si INV falta, falla o tarda; no cambia el código ni las líneas; falta en el 422 de la última pieza «al momento»); 422 `BR-INV-006`; 422 `BR-POS-001`, `BR-POS-002`; 428 (requiere autorización, de una en una); 422 `core.autorizacion.no_valida`. Si se pierde la respuesta: la misma clave y el mismo cuerpo devuelven el mismo 201, y con otra clave el mismo `documentoId`, contenido y pagos devuelven la misma venta sin cobrar otra vez (§5, identificador repetido); para solo consultar, `GET /api/v1/ven/documentos/{documentoId}` (200: se confirmó; 404: no).
 
 ## 6. CRM y taller
 
@@ -974,6 +974,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
 18 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8). `cartera` trae además `saldoDeSaldosIniciales` (columna y total): la parte de `saldo` que viene de saldos iniciales (SPEC-FIN-001 T-SI-4).
+IT-466 (REP-002 §5.1, parte de compras; 3 reportes más, módulo `com`, permiso `rep.compras.consultar`): `compras-proveedor` (periodo), `pendientes-recibir` y `ordenes-abiertas` (al momento; `tipo=requisicion|orden`, otro valor da 422). Los importes llevan `cat.costo.consultar`. `por-pagar` y `antiguedad` siguen sin construir: FIN aún no publica su consulta.
 
 ## 11. Códigos de error construidos, por módulo
 

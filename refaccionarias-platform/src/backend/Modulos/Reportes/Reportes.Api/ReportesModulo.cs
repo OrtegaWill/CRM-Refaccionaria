@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Compras.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Reportes.Aplicacion;
@@ -56,6 +57,10 @@ public sealed class ReportesModulo : IModulo
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeKardexResumido(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeNegativos(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.IResolucionesParaReportes>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeReservas(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        // Compras (IT-466, SPEC-REP-002 §5.1).
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeComprasPorProveedor(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<IConsultasInventario>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDePendientesDeRecibir(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeOrdenesAbiertas(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         // Caja y cartera (IT-056 parte 2).
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCortes(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IResolucionesParaReportes>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCobros(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IFormasDePago>()));

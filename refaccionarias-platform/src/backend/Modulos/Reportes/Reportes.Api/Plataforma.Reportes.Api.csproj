@@ -11,6 +11,8 @@
     <ProjectReference Include="../../Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
     <ProjectReference Include="../../Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
     <ProjectReference Include="../../Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />
+    <ProjectReference Include="../../Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
     <ProjectReference Include="../../Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
   </ItemGroup>
 </Project>

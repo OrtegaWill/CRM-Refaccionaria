@@ -33,7 +33,15 @@ public sealed class ExistenciaEnRedDeFaltantesUnidadPruebas
 
     private static SucursalConExistencia Fila(Guid id, bool hay, decimal? disponible = null) => new(id, "Sucursal " + id.ToString()[^1], hay, disponible, Corte, 3, "vigente");
 
-    private static ExistenciaEnRedDeFaltantes Servicio(IExistenciaEnRed? contrato, bool conSesion = true) => new(new Opcional(contrato), new Contexto(conSesion));
+    private sealed class Permisos(bool tiene) : IPermisos
+    {
+        public Task<ConjuntoDePermisos> DeLaSesionAsync(CancellationToken cancelacion) => throw new NotSupportedException();
+
+        public Task<bool> TieneAsync(string permiso, CancellationToken cancelacion) => Task.FromResult(tiene && permiso == "inv.existencia.consultar");
+    }
+
+    private static ExistenciaEnRedDeFaltantes Servicio(IExistenciaEnRed? contrato, bool conSesion = true, bool conPermiso = true) =>
+        new(new Opcional(contrato), new Contexto(conSesion), new Permisos(conPermiso));
 
     [Fact(Timeout = 30_000)]
     public async Task FR_VEN_006_si_la_consulta_falla_el_faltante_sigue_sin_dato_de_red()
@@ -42,6 +50,25 @@ public sealed class ExistenciaEnRedDeFaltantesUnidadPruebas
 
         Assert.False(r.Consultada);
         Assert.Empty(r.Conceptos);
+    }
+
+    [Fact(Timeout = 30_000)]
+    public async Task FR_VEN_006_sin_inv_existencia_consultar_no_se_llama_a_INV_y_el_faltante_sigue_sin_dato_de_red()
+    {
+        var llamadas = 0;
+        var contrato = new Falso(() =>
+        {
+            llamadas++;
+            return [new ExistenciaEnRedDeConcepto(Concepto, "X-1", "Pieza ficticia", true, [Fila(Otra, true)])];
+        });
+
+        var sin = await Servicio(contrato, conPermiso: false).ConsultarAsync([Concepto], CancellationToken.None);
+        Assert.False(sin.Consultada);
+        Assert.Empty(sin.Conceptos);
+        Assert.Equal(0, llamadas);
+
+        Assert.True((await Servicio(contrato).ConsultarAsync([Concepto], CancellationToken.None)).Consultada);
+        Assert.Equal(1, llamadas);
     }
 
     [Fact(Timeout = 30_000)]
