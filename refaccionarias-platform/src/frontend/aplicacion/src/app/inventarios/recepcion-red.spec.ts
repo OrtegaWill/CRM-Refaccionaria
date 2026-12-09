@@ -231,7 +231,9 @@ describe('Traspasos por recibir (IT-465; SPEC-INV-003 §5.1, AC-INV-12, US-INV-0
     escribir(campo('En buen estado de COD-001'), '2');
     await m.esperar();
     await enviar(m);
-    m.ctl.expectOne(RECIBIR).flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    m.ctl
+      .expectOne(RECIBIR)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
     await m.esperar();
     m.ctl
       .expectOne(DETALLE)
@@ -247,7 +249,9 @@ describe('Traspasos por recibir (IT-465; SPEC-INV-003 §5.1, AC-INV-12, US-INV-0
     escribir(campo('En buen estado de COD-001'), '2');
     await m.esperar();
     await enviar(m);
-    m.ctl.expectOne(RECIBIR).flush({ codigo: 'inv.traspaso.aun_no_llega' }, { status: 409, statusText: 'x' });
+    m.ctl
+      .expectOne(RECIBIR)
+      .flush({ codigo: 'inv.traspaso.aun_no_llega' }, { status: 409, statusText: 'x' });
     await m.esperar();
     expect(panel().querySelector('[data-error]')?.textContent).toContain('todavía no llega');
     await enviar(m);

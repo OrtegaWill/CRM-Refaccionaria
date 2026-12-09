@@ -55,7 +55,12 @@ async function consultar(m: Awaited<ReturnType<typeof montar>>) {
   await m.esperar();
   m.ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=COD`).flush(pagina([CONCEPTO_A], 20));
   await m.esperar();
-  await elegirOpcion(m.esperar, m.el.querySelector('app-selector-concepto') as HTMLElement, 'Producto', 'COD-001');
+  await elegirOpcion(
+    m.esperar,
+    m.el.querySelector('app-selector-concepto') as HTMLElement,
+    'Producto',
+    'COD-001',
+  );
   (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
   await m.esperar();
 }
@@ -81,7 +86,9 @@ describe('Existencia en otras sucursales (IT-465; SPEC-INV-003 §5.3, AC-INV-14,
   it('sin el permiso de cantidad no hay columna, aunque la respuesta traiga disponible', async () => {
     const m = await montar();
     await consultar(m);
-    m.ctl.expectOne(URL).flush({ ...RESPUESTA, sucursales: [{ ...SUCURSAL_HAY, disponible: 17.5 }] });
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...RESPUESTA, sucursales: [{ ...SUCURSAL_HAY, disponible: 17.5 }] });
     await m.esperar();
     expect(m.el.textContent).not.toContain('17.5');
     expect(m.el.querySelector('th.cifra')).toBeNull();
@@ -90,7 +97,9 @@ describe('Existencia en otras sucursales (IT-465; SPEC-INV-003 §5.3, AC-INV-14,
   it('con el permiso de cantidad y el dato, muestra la cantidad exacta', async () => {
     const m = await montar([...BASE, 'inv.existencia.consultar_red_cantidad']);
     await consultar(m);
-    m.ctl.expectOne(URL).flush({ ...RESPUESTA, sucursales: [{ ...SUCURSAL_HAY, disponible: 17.5 }] });
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...RESPUESTA, sucursales: [{ ...SUCURSAL_HAY, disponible: 17.5 }] });
     await m.esperar();
     expect(m.el.textContent).toContain('17.5');
   });

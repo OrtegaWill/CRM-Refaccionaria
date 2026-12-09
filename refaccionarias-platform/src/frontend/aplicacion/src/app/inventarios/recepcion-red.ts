@@ -91,7 +91,8 @@ export class RecepcionRed {
   protected etiqueta = (e: EstadoDeEntrante) => ETIQUETA_DE_ENTRANTE[e];
   protected tono = (e: EstadoDeEntrante) => TONO_DE_ENTRANTE[e];
 
-  private readonly celdaFolio = viewChild<TemplateRef<{ $implicit: TraspasoEntrante }>>('celdaFolio');
+  private readonly celdaFolio =
+    viewChild<TemplateRef<{ $implicit: TraspasoEntrante }>>('celdaFolio');
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: TraspasoEntrante }>>('celdaEstado');
   protected readonly columnas = computed<ColumnaTabla<TraspasoEntrante>[]>(() => [
@@ -108,7 +109,10 @@ export class RecepcionRed {
   ]);
   protected readonly claveFila = (t: TraspasoEntrante) => t.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
-    this.api.listarTraspasosEntrantes({ ...p, estado: (this.estado() as EstadoDeEntrante) || null });
+    this.api.listarTraspasosEntrantes({
+      ...p,
+      estado: (this.estado() as EstadoDeEntrante) || null,
+    });
 
   constructor() {
     void this.sucursales.asegurar();

@@ -80,8 +80,8 @@ function leerEntrada(texto: string): { n: number; error: string | null } {
         </dl>
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
-            No sabemos si la recepción quedó registrada. Reintenta: se vuelve a enviar exactamente lo
-            mismo y no se duplica.
+            No sabemos si la recepción quedó registrada. Reintenta: se vuelve a enviar exactamente
+            lo mismo y no se duplica.
             <button
               uiBoton
               type="button"
@@ -128,7 +128,11 @@ function leerEntrada(texto: string): { n: number; error: string | null } {
                 <td class="cifra">{{ cant(l.cantidadDanada) }}</td>
                 <td class="cifra">{{ cant(l.enTransito) }}</td>
                 @if (verCosto()) {
-                  <td class="cifra">{{ l.costoEnvio === null || l.costoEnvio === undefined ? '' : cant(l.costoEnvio) }}</td>
+                  <td class="cifra">
+                    {{
+                      l.costoEnvio === null || l.costoEnvio === undefined ? '' : cant(l.costoEnvio)
+                    }}
+                  </td>
                 }
                 @if (puedeCapturar()) {
                   <td>
@@ -156,7 +160,12 @@ function leerEntrada(texto: string): { n: number; error: string | null } {
           <p class="ayuda" role="alert" data-error-lineas>{{ errorLineas() }}</p>
         }
         <div class="acciones">
-          <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(huboCambio())">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            (click)="ref.intentarCerrar(huboCambio())"
+          >
             Cerrar
           </button>
           @if (puedeCapturar()) {
@@ -250,7 +259,10 @@ export class RecepcionRedDetalle {
   }
 
   protected cambiar(lineaId: string, campo: 'buena' | 'danada', texto: string): void {
-    this.entradas.update((e) => ({ ...e, [lineaId]: { ...this.entrada(lineaId), [campo]: texto } }));
+    this.entradas.update((e) => ({
+      ...e,
+      [lineaId]: { ...this.entrada(lineaId), [campo]: texto },
+    }));
   }
 
   /** Lo capturado, ya validado contra lo que falta por llegar; `null` si algo no es válido (y lo dice). */
@@ -282,7 +294,9 @@ export class RecepcionRedDetalle {
     this.errorLineas.set(otro);
     if (Object.keys(errores).length > 0) return null;
     if (lineas.length === 0) {
-      this.errorLineas.set('No hay nada que recibir: escribe lo recibido o lo dañado de alguna línea.');
+      this.errorLineas.set(
+        'No hay nada que recibir: escribe lo recibido o lo dañado de alguna línea.',
+      );
       return null;
     }
     if (!t.almacenDestinoId && !this.almacen()) {
@@ -319,9 +333,7 @@ export class RecepcionRedDetalle {
     await this.alResolver(await this.operacion.enviar(() => this.congelado.reintentar()));
   }
 
-  private async alResolver(
-    e: EnvioResuelto<string, ResultadoDeRecepcion> | null,
-  ): Promise<void> {
+  private async alResolver(e: EnvioResuelto<string, ResultadoDeRecepcion> | null): Promise<void> {
     if (!e || e.destino === 'por-confirmar') return;
     if (this.operacion.soltada()) {
       this.avisarTarde();
@@ -357,7 +369,9 @@ export class RecepcionRedDetalle {
     const estado = this.sesion.estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
-    this.notificaciones.mostrar('La recepción que cerraste pudo quedar registrada: revisa la lista.');
+    this.notificaciones.mostrar(
+      'La recepción que cerraste pudo quedar registrada: revisa la lista.',
+    );
   }
 }
 

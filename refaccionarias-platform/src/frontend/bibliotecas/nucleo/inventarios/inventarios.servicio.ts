@@ -462,7 +462,9 @@ export class InventariosServicio {
   }
 
   obtenerTraspasoEntrante(id: string): Promise<ResultadoApi<TraspasoEntrante>> {
-    return this.llamar(this.http.get<TraspasoEntrante>(`${this.base}/traspasos-entrantes/${seg(id)}`));
+    return this.llamar(
+      this.http.get<TraspasoEntrante>(`${this.base}/traspasos-entrantes/${seg(id)}`),
+    );
   }
 
   recibirTraspasoEntrante(

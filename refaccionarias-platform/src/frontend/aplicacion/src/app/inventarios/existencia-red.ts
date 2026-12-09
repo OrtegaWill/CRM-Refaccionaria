@@ -2,7 +2,11 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { InventariosServicio } from '@nucleo/inventarios';
-import type { ErrorDeApi, ExistenciaRed as Consulta, SucursalConExistencia } from '@nucleo/inventarios';
+import type {
+  ErrorDeApi,
+  ExistenciaRed as Consulta,
+  SucursalConExistencia,
+} from '@nucleo/inventarios';
 import { Aviso, Boton, EstadoVacio, Insignia } from '@ui';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -38,7 +42,11 @@ const PERMISO_CANTIDAD = PERMISOS_INV.consultarRedCantidad;
           </ui-aviso>
         } @else {
           <form class="formulario" novalidate (submit)="consultar($event)">
-            <app-selector-concepto etiqueta="Producto" [error]="errorConcepto()" [(valor)]="concepto" />
+            <app-selector-concepto
+              etiqueta="Producto"
+              [error]="errorConcepto()"
+              [(valor)]="concepto"
+            />
             <div class="acciones">
               <button
                 uiBoton
@@ -72,7 +80,9 @@ const PERMISO_CANTIDAD = PERMISOS_INV.consultarRedCantidad;
             }
           </ui-aviso>
           @if (r.sucursales.length === 0) {
-            <p class="texto" data-sin-sucursales>No hay otras sucursales con datos de este producto.</p>
+            <p class="texto" data-sin-sucursales>
+              No hay otras sucursales con datos de este producto.
+            </p>
           } @else {
             <table class="tabla-simple" aria-label="Existencia por sucursal" data-sucursales>
               <thead>

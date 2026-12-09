@@ -31,7 +31,9 @@ export const MOTIVO_MAXIMO = 500;
  * Diferencia de una línea al cerrar: lo enviado menos lo recibido, que incluye lo dañado (SPEC-INV-003 §6.6-6.7;
  * IT-461). Nunca es negativa en pantalla: lo recibido de más no la compensa.
  */
-export function diferenciaDeLinea(l: Pick<LineaDeTraspaso, 'cantidadEnviada' | 'cantidadRecibida'>): number {
+export function diferenciaDeLinea(
+  l: Pick<LineaDeTraspaso, 'cantidadEnviada' | 'cantidadRecibida'>,
+): number {
   const d = restar(l.cantidadEnviada, l.cantidadRecibida);
   return esMenor(d, 0) ? 0 : d;
 }
@@ -92,9 +94,9 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
         }
         @if (t.estado === 'cerrado' && t.ajusteId) {
           <ui-aviso tono="informacion" data-ajuste>
-            El cierre dejó diferencia: se creó un ajuste de merma pendiente de autorizar en «Ajustes y
-            mermas». Si después del cierre llega una recepción, ese ajuste no se podrá autorizar: se
-            rechaza y se concilia la diferencia.
+            El cierre dejó diferencia: se creó un ajuste de merma pendiente de autorizar en «Ajustes
+            y mermas». Si después del cierre llega una recepción, ese ajuste no se podrá autorizar:
+            se rechaza y se concilia la diferencia.
           </ui-aviso>
         }
         <table class="tabla-simple" aria-label="Productos del traspaso" data-lineas>
@@ -151,11 +153,18 @@ export const hayDiferencia = (lineas: readonly LineaDeTraspaso[]): boolean =>
               [(valor)]="motivo"
             />
           } @else {
-            <p class="texto" data-sin-diferencia>Lo enviado y lo recibido coinciden: se cierra sin ajuste.</p>
+            <p class="texto" data-sin-diferencia>
+              Lo enviado y lo recibido coinciden: se cierra sin ajuste.
+            </p>
           }
         }
         <div class="acciones">
-          <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(huboCambio())">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            (click)="ref.intentarCerrar(huboCambio())"
+          >
             Cerrar ventana
           </button>
           @if (puedeEnviarAhora()) {
@@ -281,7 +290,9 @@ export class CierreRedDetalle {
     this.erroresEnvio.set(errores);
     if (Object.keys(errores).length > 0) return;
     if (lineas.length === 0) {
-      this.errorLineas.set('No hay nada que enviar: escribe una cantidad mayor que cero en alguna línea.');
+      this.errorLineas.set(
+        'No hay nada que enviar: escribe una cantidad mayor que cero en alguna línea.',
+      );
       return;
     }
     await this.aplicar('Traspaso enviado', (k) =>
@@ -314,9 +325,7 @@ export class CierreRedDetalle {
     exito: string,
     llamada: (clave: string) => Promise<ResultadoDeTraspaso>,
   ): Promise<void> {
-    await this.alResolver(
-      await this.operacion.enviar(() => this.congelado.enviar(exito, llamada)),
-    );
+    await this.alResolver(await this.operacion.enviar(() => this.congelado.enviar(exito, llamada)));
   }
 
   protected async reintentar(): Promise<void> {
@@ -357,6 +366,8 @@ export class CierreRedDetalle {
     const estado = this.sesion.estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
     if (this.sesion.usuario() !== this.usuario) return;
-    this.notificaciones.mostrar('Lo que cerraste pudo quedar guardado: revisa el traspaso en la lista.');
+    this.notificaciones.mostrar(
+      'Lo que cerraste pudo quedar guardado: revisa el traspaso en la lista.',
+    );
   }
 }

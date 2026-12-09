@@ -87,9 +87,27 @@ describe('La diferencia al cerrar (IT-465; SPEC-INV-003 §6.6-6.7, AC-INV-12)', 
 
   it('casos negativos: lo recibido de más no compensa a otra línea ni da diferencia', () => {
     expect(diferenciaDeLinea(l(2, 3))).toBe(0);
-    const base = { id: 'x', conceptoId: 'c', codigo: 'A', nombre: 'A', cantidadSolicitada: 0, cantidadDanada: 0, diferencia: 0 };
-    expect(hayDiferencia([{ ...base, ...l(2, 3) }, { ...base, ...l(4, 4) }])).toBe(false);
-    expect(hayDiferencia([{ ...base, ...l(2, 3) }, { ...base, ...l(4, 3.9999) }])).toBe(true);
+    const base = {
+      id: 'x',
+      conceptoId: 'c',
+      codigo: 'A',
+      nombre: 'A',
+      cantidadSolicitada: 0,
+      cantidadDanada: 0,
+      diferencia: 0,
+    };
+    expect(
+      hayDiferencia([
+        { ...base, ...l(2, 3) },
+        { ...base, ...l(4, 4) },
+      ]),
+    ).toBe(false);
+    expect(
+      hayDiferencia([
+        { ...base, ...l(2, 3) },
+        { ...base, ...l(4, 3.9999) },
+      ]),
+    ).toBe(true);
     expect(hayDiferencia([])).toBe(false);
   });
 
@@ -141,7 +159,11 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
 
   it('cierre con diferencia: pide el motivo, lo manda y explica el ajuste de merma', async () => {
     const m = await montar();
-    await abrir(m, { ...TRASPASO, estado: 'recibidoParcial', lineas: [{ ...L1, cantidadRecibida: 3 }] });
+    await abrir(m, {
+      ...TRASPASO,
+      estado: 'recibidoParcial',
+      lineas: [{ ...L1, cantidadRecibida: 3 }],
+    });
     expect(panel().querySelector('[data-diferencia]')?.textContent).toContain('2');
     expect(panel().querySelector('[data-con-diferencia]')).not.toBeNull();
     await pulsar(m, 'data-cerrar-traspaso');
@@ -173,11 +195,17 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
 
   it('un motivo ya escrito no viaja si, al releer, la diferencia desapareció', async () => {
     const m = await montar();
-    await abrir(m, { ...TRASPASO, estado: 'recibidoParcial', lineas: [{ ...L1, cantidadRecibida: 3 }] });
+    await abrir(m, {
+      ...TRASPASO,
+      estado: 'recibidoParcial',
+      lineas: [{ ...L1, cantidadRecibida: 3 }],
+    });
     escribir(campoPorEtiqueta(panel(), 'Motivo del cierre'), 'Faltaron dos piezas');
     await m.esperar();
     await pulsar(m, 'data-cerrar-traspaso');
-    m.ctl.expectOne(`${DETALLE}/cerrar`).flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    m.ctl
+      .expectOne(`${DETALLE}/cerrar`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
     await m.esperar();
     m.ctl.expectOne(DETALLE).flush({ ...TRASPASO, version: 7 });
     await m.esperar();
@@ -199,7 +227,9 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
       .expectOne(`${DETALLE}/cerrar`)
       .flush({ codigo: 'inv.traspaso.transicion_invalida' }, { status: 409, statusText: 'x' });
     await m.esperar();
-    expect(panel().querySelector('[data-error]')?.textContent).toContain('no es válida en el estado');
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'no es válida en el estado',
+    );
   });
 
   it('cerrar pide inv.traspaso.autorizar: con solo solicitar no aparece', async () => {
@@ -230,7 +260,12 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
 
   it('enviar parcial: más de lo solicitado, coma y todo en cero no envían', async () => {
     const m = await montar();
-    await abrir(m, { ...TRASPASO, estado: 'autorizado', version: 3, lineas: [{ ...L1, cantidadEnviada: 0 }] });
+    await abrir(m, {
+      ...TRASPASO,
+      estado: 'autorizado',
+      version: 3,
+      lineas: [{ ...L1, cantidadEnviada: 0 }],
+    });
     escribir(campoPorEtiqueta(panel(), 'Cantidad a enviar de COD-001'), '6');
     await m.esperar();
     await pulsar(m, 'data-enviar-parcial');
@@ -260,7 +295,9 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
     q.error(new ProgressEvent('error'));
     await m.esperar();
     expect(panel().querySelector('[data-por-confirmar]')).not.toBeNull();
-    expect((panel().querySelector('[data-cerrar-traspaso]') as HTMLButtonElement).disabled).toBe(true);
+    expect((panel().querySelector('[data-cerrar-traspaso]') as HTMLButtonElement).disabled).toBe(
+      true,
+    );
     await pulsar(m, 'data-reintentar');
     const r = m.ctl.expectOne(`${DETALLE}/cerrar`);
     expect(r.request.body).toEqual(q.request.body);
@@ -271,7 +308,9 @@ describe('Seguimiento de traspasos a sucursal (IT-465; SPEC-INV-003 §5.1, AC-IN
     const m = await montar();
     await abrir(m);
     await pulsar(m, 'data-cerrar-traspaso');
-    m.ctl.expectOne(`${DETALLE}/cerrar`).flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    m.ctl
+      .expectOne(`${DETALLE}/cerrar`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
     await m.esperar();
     m.ctl.expectOne(DETALLE).flush({ ...TRASPASO, version: 7 });
     await m.esperar();

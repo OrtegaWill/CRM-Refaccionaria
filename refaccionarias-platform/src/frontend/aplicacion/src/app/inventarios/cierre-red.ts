@@ -126,7 +126,10 @@ export class CierreRed {
       estado: (this.estado() as EstadoDeTraspaso) || null,
     });
     if (!r.ok) return r;
-    return { ...r, valor: { ...r.valor, datos: r.valor.datos.filter((t) => !!t.sucursalDestinoId) } };
+    return {
+      ...r,
+      valor: { ...r.valor, datos: r.valor.datos.filter((t) => !!t.sucursalDestinoId) },
+    };
   };
 
   constructor() {
