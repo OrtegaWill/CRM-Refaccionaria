@@ -267,8 +267,8 @@ export const ABIERTAS: RespuestaDeReporte = {
 /** Reportes de por pagar y antigüedad (IT-469, SPEC-REP-002); datos inventados. */
 export const DEF_POR_PAGAR: DefinicionDeReporte = {
   reporte: 'por-pagar',
-  titulo: 'Cuentas por pagar',
-  grupo: 'Compras',
+  titulo: 'Por pagar por proveedor',
+  grupo: 'Por pagar',
   tiempo: 'momento',
   filtros: [
     { clave: 'proveedorId', titulo: 'Proveedor', tipo: 'id', obligatorio: false },
@@ -281,7 +281,7 @@ export const DEF_POR_PAGAR: DefinicionDeReporte = {
 export const DEF_ANTIGUEDAD: DefinicionDeReporte = {
   reporte: 'antiguedad',
   titulo: 'Antigüedad de saldos',
-  grupo: 'Compras',
+  grupo: 'Por pagar',
   tiempo: 'momento',
   filtros: [
     FC('tipo', 'Tipo', 'lista', ['pagar', 'cobrar']),

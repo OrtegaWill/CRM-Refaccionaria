@@ -57,20 +57,36 @@ describe('Reportes de por pagar y antigüedad (IT-473, SPEC-REP-002)', () => {
 
   it('CP-REP-71: la lista los muestra con rep.pagar.consultar', async () => {
     const con = await montar('/reportes', PAGAR, TODOS);
-    expect(con.el.textContent).toContain('Cuentas por pagar');
+    expect(con.el.textContent).toContain('Por pagar por proveedor');
     expect(con.el.textContent).toContain('Antigüedad de saldos');
   });
 
   it('CP-REP-71: sin rep.pagar.consultar la lista no los trae', async () => {
     const sin = await montar('/reportes', BASE, TODOS);
     expect(sin.el.textContent).toContain('Ventas por periodo');
-    expect(sin.el.textContent).not.toContain('Cuentas por pagar');
+    expect(sin.el.textContent).not.toContain('Por pagar por proveedor');
     expect(sin.el.textContent).not.toContain('Antigüedad de saldos');
+  });
+
+  it('el grupo «Por pagar» sale justo después de «Compras»', async () => {
+    const compras = {
+      ...DEF_POR_PAGAR,
+      reporte: 'otro',
+      titulo: 'Otro de compras',
+      grupo: 'Compras',
+    };
+    const { el } = await montar(
+      '/reportes',
+      [...PAGAR, 'rep.compras.consultar'],
+      LISTA(DEF_VENTAS, DEF_POR_PAGAR, compras),
+    );
+    const grupos = [...el.querySelectorAll('h3')].map((h) => h.textContent?.trim());
+    expect(grupos).toEqual(['Ventas', 'Compras', 'Por pagar']);
   });
 
   it('solo rep.pagar.consultar basta para entrar a la sección', async () => {
     const { el } = await montar('/reportes', ['rep.pagar.consultar'], LISTA(DEF_POR_PAGAR));
-    expect(el.textContent).toContain('Cuentas por pagar');
+    expect(el.textContent).toContain('Por pagar por proveedor');
   });
 
   it('por-pagar: manda soloVencidos tal cual, sin filtro de proveedor (sin opciones), y muestra lo del servidor', async () => {

@@ -13,6 +13,7 @@ const ORDEN_DE_GRUPOS = [
   'Ventas',
   'Inventario',
   'Compras',
+  'Por pagar',
   'Caja y cartera',
   'Márgenes',
   'Control',
