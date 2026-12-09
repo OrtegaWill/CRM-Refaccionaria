@@ -65,16 +65,31 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
     }
 
     [Fact]
-    public async Task FR_CORE_001_el_nombre_de_organizacion_no_se_repite_ni_siquiera_con_otras_mayusculas()
+    public async Task AC_SYN_K1_09_m2_dos_organizaciones_con_el_mismo_nombre_se_registran_por_la_aplicacion()
     {
         using var e = await NuevoEscenarioAsync();
-        await RegistrarOrganizacionAsync(e, "Organización Ficticia");
+        var primera = await RegistrarOrganizacionAsync(e, "Organización Ficticia");
 
-        var repetida = await RegistrarOrganizacionAsync(e, "ORGANIZACIÓN FICTICIA");
+        var segunda = await RegistrarOrganizacionAsync(e, "ORGANIZACIÓN FICTICIA");
 
-        Assert.False(repetida.EsCorrecto);
-        Assert.Equal(ErroresCore.CodigoNombreOrganizacionRepetido, repetida.Error!.Codigo);
-        Assert.Equal(1, await e.ContarAsync("core_organizacion"));
+        Assert.True(primera.EsCorrecto);
+        Assert.True(segunda.EsCorrecto, segunda.Error?.Codigo);
+        Assert.NotEqual(primera.Valor.Id, segunda.Valor.Id);
+        Assert.Equal(2, await e.ContarAsync("core_organizacion"));
+    }
+
+    [Fact]
+    public async Task AC_SYN_M4_05_la_primera_empresa_registrada_es_la_duena_de_la_organizacion_y_la_segunda_no_la_cambia()
+    {
+        using var e = await NuevoEscenarioAsync();
+        var organizacion = (await RegistrarOrganizacionAsync(e, "Organización Ficticia")).Valor;
+        Assert.Equal(0, await e.ContarAsync("core_organizacion WHERE empresa_duena_id IS NOT NULL"));
+
+        var primera = (await CrearEmpresaAsync(e, organizacion.Id, DatosValidos)).Valor;
+        var segunda = (await CrearEmpresaAsync(e, organizacion.Id, DatosValidos with { IdentificadorFiscal = "XYZ 020202 AB2", RazonSocial = "Otra Empresa Ficticia" })).Valor;
+
+        Assert.NotEqual(primera.Id, segunda.Id);
+        Assert.Equal(primera.Id.ToString(), await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(empresa_duena_id) FROM core_organizacion"));
     }
 
     [Fact]

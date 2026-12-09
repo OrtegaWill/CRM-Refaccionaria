@@ -41,6 +41,15 @@ internal sealed class RepositorioOrganizaciones(CoreContexto contexto) : IReposi
     public Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancelacion) =>
         contexto.Organizaciones.AsNoTracking().AnyAsync(o => o.Nombre == nombre, cancelacion);
 
+    public async Task AsignarDuenaSiFaltaAsync(Guid organizacionId, Guid empresaId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion)
+    {
+        var organizacion = await contexto.Organizaciones.SingleOrDefaultAsync(o => o.Id == organizacionId, cancelacion);
+        if (organizacion is not null && organizacion.AsignarDuenaSiFalta(empresaId, ahora, origen))
+        {
+            await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+        }
+    }
+
     public async Task AgregarAsync(Organizacion organizacion, CancellationToken cancelacion)
     {
         contexto.Organizaciones.Add(organizacion);

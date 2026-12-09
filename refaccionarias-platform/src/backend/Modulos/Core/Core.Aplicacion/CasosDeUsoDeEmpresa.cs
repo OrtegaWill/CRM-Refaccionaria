@@ -63,6 +63,8 @@ public sealed class CrearEmpresa(
                     return Resultado.Fallo<EmpresaDto>(ErroresCore.IdentificadorFiscalRepetido());
                 }
 
+                // IT-482: la primera empresa registrada de la organización es su dueña.
+                await organizaciones.AsignarDuenaSiFaltaAsync(organizacionId, empresa.Id, reloj.Ahora, origen, ct);
                 return Resultado.Correcto(EmpresaDto.De(empresa));
             },
             cancelacion);

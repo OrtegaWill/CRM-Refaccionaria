@@ -22,20 +22,8 @@ public sealed class RegistrarOrganizacion(
                 }
 
                 var organizacion = creada.Valor;
-                if (await organizaciones.ExisteNombreAsync(organizacion.Nombre, ct))
-                {
-                    return Resultado.Fallo<OrganizacionDto>(ErroresCore.NombreOrganizacionRepetido());
-                }
-
-                try
-                {
-                    await organizaciones.AgregarAsync(organizacion, ct);
-                }
-                catch (ConflictoDeUnicidadException)
-                {
-                    return Resultado.Fallo<OrganizacionDto>(ErroresCore.NombreOrganizacionRepetido());
-                }
-
+                // IT-482 (m2): core/0020 quitó la unicidad del nombre; el identificador distingue a dos organizaciones con el mismo nombre.
+                await organizaciones.AgregarAsync(organizacion, ct);
                 return Resultado.Correcto(OrganizacionDto.De(organizacion));
             },
             cancelacion);
