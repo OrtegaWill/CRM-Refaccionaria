@@ -843,8 +843,8 @@ public sealed class AdministrarTraspasos(
         foreach (var l in conDiferencia)
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO inv_ajuste_linea (id, empresa_id, sucursal_id, ajuste_id, concepto_id, sentido, cantidad, creado_en) VALUES (@i, @e, @s, @aj, @c, -1, @q, @ahora)", ct,
-                ("@i", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@aj", ajusteId), ("@c", l.ConceptoId), ("@q", l.Enviada - l.Recibida), ("@ahora", ahora));
+                "INSERT INTO inv_ajuste_linea (id, empresa_id, sucursal_id, ajuste_id, concepto_id, sentido, cantidad, costo_unitario, creado_en) VALUES (@i, @e, @s, @aj, @c, -1, @q, @k, @ahora)", ct,
+                ("@i", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@aj", ajusteId), ("@c", l.ConceptoId), ("@q", l.Enviada - l.Recibida), ("@k", l.Costo), ("@ahora", ahora));
         }
 
         return Resultado.Correcto(ajusteId);

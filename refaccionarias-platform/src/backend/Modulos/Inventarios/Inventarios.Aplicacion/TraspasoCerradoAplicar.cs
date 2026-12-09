@@ -17,7 +17,7 @@ public sealed class AplicarTraspasoCerrado(ComandosSql sql, IReloj reloj)
 {
     private sealed record Cabecera(string Estado, Guid Origen);
 
-    private sealed record Linea(Guid ConceptoId, decimal Enviada);
+    private sealed record Linea(Guid ConceptoId, decimal Enviada, decimal Recibida, decimal Danada);
 
     public static IReadOnlyList<string> Tipos { get; } = [EventosDeInventarios.TraspasoCerrado];
 
@@ -99,14 +99,27 @@ public sealed class AplicarTraspasoCerrado(ComandosSql sql, IReloj reloj)
 
         // Lo enviado de cada línea debe coincidir con lo que el destino conoce: si no, el cierre es de otro documento.
         var lineas = await sql.ListarAsync(
-            "SELECT concepto_id, cantidad_enviada FROM inv_traspaso_entrante_linea WHERE traspaso_entrante_id = @t AND empresa_id = @e AND sucursal_id = @s ORDER BY id FOR UPDATE",
-            l => new Linea(l.GetGuid(0), l.GetDecimal(1)), cancelacion, ("@t", carga.TraspasoId), ("@e", empresaId), ("@s", sucursalId));
+            "SELECT concepto_id, cantidad_enviada, cantidad_recibida, cantidad_danada FROM inv_traspaso_entrante_linea WHERE traspaso_entrante_id = @t AND empresa_id = @e AND sucursal_id = @s ORDER BY id FOR UPDATE",
+            l => new Linea(l.GetGuid(0), l.GetDecimal(1), l.GetDecimal(2), l.GetDecimal(3)), cancelacion, ("@t", carga.TraspasoId), ("@e", empresaId), ("@s", sucursalId));
         foreach (var l in carga.Lineas)
         {
             var propia = lineas.FirstOrDefault(x => x.ConceptoId == l.ConceptoId);
             if (propia is null || propia.Enviada != l.CantidadEnviada)
             {
                 return ResultadoDeAplicacion.Error($"La línea del concepto {l.ConceptoId} no coincide con lo enviado del traspaso {carga.TraspasoId}.");
+            }
+        }
+
+        // IT-461 ciclo 2 (B1): lo que el origen da por recibido y dañado debe ser lo que el destino ya tiene. Si no, el ajuste merma del origen declara una pérdida que no ocurrió:
+        // no se cierra la copia en silencio, el sobre va a revisión humana y el destino conserva su recepción.
+        foreach (var propia in lineas)
+        {
+            var dada = carga.Lineas.FirstOrDefault(x => x.ConceptoId == propia.ConceptoId);
+            if ((dada?.CantidadRecibida ?? 0m) != propia.Recibida || (dada?.CantidadDanada ?? 0m) != propia.Danada)
+            {
+                return ResultadoDeAplicacion.Error(
+                    $"Discrepancia de recepción al cerrar el traspaso {carga.TraspasoId}: el origen cerró con {dada?.CantidadRecibida ?? 0m} recibidas y {dada?.CantidadDanada ?? 0m} dañadas del concepto {propia.ConceptoId} "
+                    + $"y el destino tiene {propia.Recibida} y {propia.Danada}. Revise el ajuste del origen (puede estar sobrevaluado).");
             }
         }
 

@@ -59,6 +59,7 @@ public static class ErroresInventarios
     public const string CodigoAjusteAutoautorizacion = "inv.ajuste.autoautorizacion_no_permitida";
     public const string CodigoAjusteMotivoRequerido = "inv.ajuste.motivo_requerido";
     public const string CodigoAjusteYaRegistrado = "inv.ajuste.ya_registrado";
+    public const string CodigoAjusteRecepcionPosterior = "inv.ajuste.recepcion_posterior_sin_conciliar";
 
     public const string CodigoTraspasoOrigenIgualDestino = "inv.traspaso.origen_igual_destino";
     public const string CodigoTraspasoSinLineas = "inv.traspaso.sin_lineas";
@@ -221,6 +222,9 @@ public static class ErroresInventarios
 
     public static ErrorRegla AjusteMotivoRequerido() =>
         new(CodigoAjusteMotivoRequerido, "Rechazar un ajuste exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla AjusteRecepcionPosterior() =>
+        new(CodigoAjusteRecepcionPosterior, "El destino recibió después del cierre: el ajuste del traspaso declara una pérdida mayor que la real y no se autoriza hasta conciliarlo (recházalo y registra lo que corresponda).");
 
     public static ErrorRegla AjusteYaRegistrado() => new(CodigoAjusteYaRegistrado, "Ese ajuste ya se registró: consúltelo (inv.ajuste.ya_registrado).");
 
