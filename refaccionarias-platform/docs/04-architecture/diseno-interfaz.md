@@ -86,7 +86,7 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 | Espaciado (escala de 4) | 4, 8, 12, 16, 20, 24, 32, 48 |
 | Radios | 7 (controles pequeños), 8 (controles), 12 (tarjetas y tablas), 16 (tarjetas táctiles), píldora |
 | Tamaños de control | 28 (compacto), 36 (normal), 44 (táctil), 54 (acción principal del POS); búsqueda principal 52 (`--control-search`) y de lista 34 (`--control-search-sm`) (SC-006) |
-| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px; panel lateral y diálogo 400 px (`--panel-width`); fila de tabla 56 px por omisión, entre 50 y 62 (`--row-height`; la lista virtual lo refleja en TypeScript y una prueba vigila que coincidan) (SC-006) |
+| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px; panel lateral y diálogo 400 px (`--panel-width`); fila de tabla 36 px por omisión (igual al encabezado, `--control-md`), entre 32 y 62 (`--row-height`; DEC-255; la lista virtual lo refleja en TypeScript y una prueba vigila que coincidan) (SC-006) |
 | Movimiento | 120 a 180 ms, solo para dar continuidad; se desactiva con «reducir movimiento» |
 
 Elevación, con sombra en dos capas: una de contacto y una difusa.
@@ -123,7 +123,7 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 | Notificación breve | Neutra | Confirmaciones no críticas: 3 segundos, en una región `aria-live`. Se pausa mientras el cursor o el foco están sobre ella (SC-007, DEC-084) |
 | Diálogo | Centrado | Para decidir o confirmar, como un descuento o un cobro. Atrapa el foco y se cierra con `Esc` |
 | Panel lateral | Derecho | Para consultar o editar algo relacionado, como un producto o un cliente. Conserva la pantalla de fondo |
-| Tabla de datos | Encabezado, fila, fila seleccionada, selección múltiple, vacía, cargando | Filas de 50 a 62 px. Cifras a la derecha, códigos en monoespaciada. Lista virtual para catálogos grandes. Desplazamiento horizontal en pantallas angostas |
+| Tabla de datos | Encabezado, fila, fila seleccionada, selección múltiple, vacía, cargando | Filas de 36 px (igual al encabezado), entre 32 y 62 px (DEC-255). Cifras a la derecha, códigos en monoespaciada. Las páginas de hasta 50 filas se pintan directamente, sin lista virtual, y el desplazamiento es el de la página (DEC-255). Desplazamiento horizontal en pantallas angostas |
 | Tarjeta | De dato, de producto, de acceso rápido | Elevada con `--shadow-card`; la interactiva sube al pasar el cursor |
 | Navegación | Riel (POS), barra lateral (módulos), paleta de comandos | La paleta es común a toda la plataforma |
 | Indicador de conexión | En línea, sin internet, sincronizando, error de sincronización, sin servidor de sucursal | Con un clic muestra el detalle y los pendientes |

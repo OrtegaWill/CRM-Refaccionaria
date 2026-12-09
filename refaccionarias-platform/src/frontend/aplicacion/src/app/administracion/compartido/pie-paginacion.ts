@@ -13,6 +13,7 @@ import { Boton } from '@ui';
       <span class="botones">
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           data-anterior
           [disabled]="pagina() <= 1 || cargando()"
@@ -22,6 +23,7 @@ import { Boton } from '@ui';
         </button>
         <button
           uiBoton
+          tamano="compacto"
           type="button"
           data-siguiente
           [disabled]="pagina() >= paginas() || cargando()"

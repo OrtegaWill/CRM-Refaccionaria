@@ -29,7 +29,15 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     prefijosConBandera: [{ prefijo: 'fis.comprobante.', bandera: 'fis' }],
   },
   { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.' },
-  { id: 'compras', titulo: 'Compras', ruta: '/compras', prefijo: 'com.' },
+  {
+    id: 'compras',
+    titulo: 'Compras',
+    ruta: '/compras',
+    prefijo: 'com.',
+    // Los documentos del proveedor también los lee quien solo administra cuentas por pagar (IT-470, IT-472): entra a la sección,
+    // pero cada subpantalla conserva su propia condición y las demás siguen pidiendo permiso `com.`.
+    prefijosConBandera: [{ prefijo: 'fin.cxp.administrar', bandera: 'com' }],
+  },
   { id: 'credito', titulo: 'Crédito', ruta: '/credito', prefijo: 'fin.' },
   { id: 'taller', titulo: 'Taller', ruta: '/taller', prefijo: 'tal.', bandera: 'taller' },
   { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },

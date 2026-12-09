@@ -15,6 +15,7 @@ public static class PermisosDeReportes
     public const string CajaConsultar = "rep.caja.consultar";
     public const string CajaConsultarPropios = "rep.caja.consultar_propios";
     public const string ComprasConsultar = "rep.compras.consultar";
+    public const string PagarConsultar = "rep.pagar.consultar";
 }
 
 /// <summary>Parámetros de REP (nivel empresa, valores técnicos; SPEC-REP-001 §6.1 punto 1). Se siembran en <c>database/migrations/rep</c>.</summary>
@@ -26,6 +27,9 @@ public static class ParametrosDeReportes
     public const string FilasMaximasHoja = "rep.filas_maximas_hoja";
     public const string FilasMaximasPdf = "rep.filas_maximas_pdf";
     public const string ExportacionHoras = "rep.exportacion_horas";
+
+    /// <summary>Rangos de días de vencido de <c>antiguedad</c> (SPEC-REP-002 DN-R-02, pendiente de dato): texto «1-30,31-60,61+». Sin valor, el reporte responde 422 <c>rep.antiguedad.sin_rangos</c>.</summary>
+    public const string RangosDeAntiguedad = "rep.antiguedad.rangos";
 }
 
 /// <summary>
@@ -58,5 +62,6 @@ public static class DeclaracionReportes
             new(PermisosDeReportes.CajaConsultar, "Consultar los reportes de caja y cartera de la sucursal", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
             new(PermisosDeReportes.CajaConsultarPropios, "Consultar los reportes de caja propios (solo los turnos del usuario)", RolesSemilla: [Administrador, Cajero]),
             new(PermisosDeReportes.ComprasConsultar, "Consultar los reportes de compras", RolesSemilla: [Administrador, Gerente, Supervisor, Almacenista, Comprador, Direccion]),
+            new(PermisosDeReportes.PagarConsultar, "Consultar por pagar y la antigüedad de saldos", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
         ]);
 }
