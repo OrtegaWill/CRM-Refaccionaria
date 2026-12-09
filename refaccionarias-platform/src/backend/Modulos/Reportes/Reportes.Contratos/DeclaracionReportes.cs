@@ -14,6 +14,7 @@ public static class PermisosDeReportes
     public const string MargenConsultar = "rep.margen.consultar";
     public const string CajaConsultar = "rep.caja.consultar";
     public const string CajaConsultarPropios = "rep.caja.consultar_propios";
+    public const string ComprasConsultar = "rep.compras.consultar";
 }
 
 /// <summary>Parámetros de REP (nivel empresa, valores técnicos; SPEC-REP-001 §6.1 punto 1). Se siembran en <c>database/migrations/rep</c>.</summary>
@@ -56,5 +57,6 @@ public static class DeclaracionReportes
             new(PermisosDeReportes.MargenConsultar, "Consultar los reportes de márgenes", RolesSemilla: [Administrador, Gerente, Direccion]),
             new(PermisosDeReportes.CajaConsultar, "Consultar los reportes de caja y cartera de la sucursal", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
             new(PermisosDeReportes.CajaConsultarPropios, "Consultar los reportes de caja propios (solo los turnos del usuario)", RolesSemilla: [Administrador, Cajero]),
+            new(PermisosDeReportes.ComprasConsultar, "Consultar los reportes de compras", RolesSemilla: [Administrador, Gerente, Supervisor, Almacenista, Comprador, Direccion]),
         ]);
 }
