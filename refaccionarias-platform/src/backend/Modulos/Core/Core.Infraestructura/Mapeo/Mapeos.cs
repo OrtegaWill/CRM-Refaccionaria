@@ -46,6 +46,8 @@ internal sealed class MapeoDeOrganizacion : IEntityTypeConfiguration<Organizacio
         e.Property(x => x.EmpresaDuenaId).HasColumnName("empresa_duena_id").HasColumnType("binary(16)");
         e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaDuenaId)
             .HasConstraintName("fk_core_organizacion_empresa_duena_id").OnDelete(DeleteBehavior.Restrict);
+        // MySQL crea para la llave foránea un índice con el nombre de la restricción; el modelo lo declara igual para que coincida con la base.
+        e.HasIndex(x => x.EmpresaDuenaId).HasDatabaseName("fk_core_organizacion_empresa_duena_id");
         e.ToTable(t =>
         {
             t.HasCheckConstraint("ck_core_organizacion_activo", "activo IN (0, 1)");
