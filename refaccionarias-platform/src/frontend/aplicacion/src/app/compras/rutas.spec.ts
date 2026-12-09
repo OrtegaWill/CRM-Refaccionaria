@@ -100,8 +100,12 @@ describe('Rutas de COM detrás de la bandera com (IT-038)', () => {
     );
     expect(con.url()).toBe('/compras/documentos-proveedor');
     TestBed.resetTestingModule();
-    // La sección Compras pide algún permiso `com.`: con solo fin.cxp.administrar no se entra por aquí.
+    // IT-472 abrió la sección Compras a `fin.cxp.administrar`: este solo permiso lee los documentos del proveedor
+    // (la condición de la ruta lo admite), pero las demás subpantallas siguen pidiendo `com.`.
     const cxp = await ir('/compras/documentos-proveedor', ['fin.cxp.administrar'], true);
-    expect(cxp.url()).not.toBe('/compras/documentos-proveedor');
+    expect(cxp.url()).toBe('/compras/documentos-proveedor');
+    TestBed.resetTestingModule();
+    const otra = await ir('/compras/sugerencia', ['fin.cxp.administrar'], true);
+    expect(otra.url()).not.toBe('/compras/sugerencia');
   });
 });
