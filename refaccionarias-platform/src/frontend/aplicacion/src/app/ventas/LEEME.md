@@ -4,7 +4,9 @@ Detalle por tema: `LEEME-anticipos.md`, `LEEME-correcciones.md` y `LEEME-cotizac
 
 ## Rutas
 
-`/venta` (mostrador) y, bajo ventas y caja, `documentos`, `cotizaciones`, `anticipos`, `en-espera`, `reglas`, `facturas`, `turno`, `pendientes`, `turnos` y `cajas` (`rutas.ts`).
+`/venta` (mostrador) y, bajo ventas y caja, `documentos`, `cotizaciones`, `anticipos`, `devoluciones`, `en-espera`, `reglas`, `facturas`, `turno`, `pendientes`, `turnos` y `cajas` (`rutas.ts`).
+
+- **Devoluciones (IT-477):** `/ventas/devoluciones` (`devoluciones.ts`, `devolucion-detalle.ts`), solo lectura; con `ven.devolucion.registrar` o `rep.ventas.consultar` y la bandera `devoluciones`. Filtros: folio y fechas (sin futuras). El detalle muestra costo unitario solo con `cat.costo.consultar`, aunque el servidor lo mandara. Trampa: el servidor devuelve `autorizaciones` como lista de identificadores, no como objetos.
 
 ## Contratos que usa
 
