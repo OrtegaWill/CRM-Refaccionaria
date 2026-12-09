@@ -21,7 +21,15 @@ import {
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { SITUACION, fechaCorta } from './etiquetas';
 import { PanelDeNuevaTarea } from './panel-nueva-tarea';
@@ -29,7 +37,6 @@ import { PanelDeTarea } from './panel-tarea';
 import { SelectorResponsable } from './selector-responsable';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 
-export const TAMANO_DE_TAREAS = 50;
 type Estado = 'abierta' | 'cerrada';
 type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
 
@@ -43,6 +50,8 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
 @Component({
   selector: 'app-crm-tareas',
   imports: [
+    AjusteFilas,
+    InterruptorFilas,
     Aviso,
     Boton,
     EstadoVacio,
@@ -108,6 +117,7 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
               </label>
             }
           }
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -116,8 +126,9 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Tareas"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -133,7 +144,7 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="tareas"
             (ir)="irA($event)"
@@ -161,7 +172,7 @@ export class Tareas {
   protected readonly equipo =
     (inject(ActivatedRoute).snapshot.data as { alcance?: string }).alcance === 'equipo';
 
-  protected readonly tamano = TAMANO_DE_TAREAS;
+  protected readonly filas = inject(FilasServicio);
   protected readonly situacionDe = (v: VencimientoDeTarea) => SITUACION[v];
   protected readonly sinPermiso = computed(
     () =>
@@ -250,6 +261,11 @@ export class Tareas {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) {
         untracked(() => {
@@ -271,7 +287,7 @@ export class Tareas {
     const v = this.vencimiento();
     const r = await this.api.listarTareas({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_TAREAS,
+      tamano: this.filas.tamano(),
       alcance: this.equipo ? 'equipo' : 'mias',
       estado: this.estado(),
       ...(this.estado() === 'abierta' && v !== 'todas' ? { vencimiento: v } : {}),

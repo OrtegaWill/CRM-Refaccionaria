@@ -15,12 +15,17 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, SerieDeFolio } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PERMISO_SERIES } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { DatosDeSerie, SerieFormulario } from './serie-formulario';
-
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Series de folios de la sucursal de la sesión (IT-020, alcance 7; SPEC-CORE-002 §5.1 y §6.2): lista,
@@ -29,7 +34,7 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-series',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-series">
       <header class="encabezado">
@@ -57,8 +62,10 @@ export const TAMANO_DE_PAGINA = 50;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         }
-        <div class="contenedor-tabla">
+        <div class="fila-controles"><ui-interruptor-filas /></div>
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Series de folios"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -75,7 +82,7 @@ export const TAMANO_DE_PAGINA = 50;
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
-          [tamano]="tamano"
+          [tamano]="filas.tamano()"
           [cargando]="cargando()"
           elementos="series"
           (ir)="irA($event)"
@@ -103,7 +110,7 @@ export class Series {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISO_SERIES),
   );
@@ -128,6 +135,11 @@ export class Series {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -137,7 +149,7 @@ export class Series {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarSeries({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarSeries({ pagina: this.pagina(), tamano: this.filas.tamano() });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {

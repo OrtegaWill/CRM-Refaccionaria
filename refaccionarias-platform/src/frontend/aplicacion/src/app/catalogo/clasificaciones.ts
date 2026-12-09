@@ -15,7 +15,15 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import type { Clasificacion, ErrorDeApi, NombreDeClasificacion } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import {
@@ -23,7 +31,6 @@ import {
   DatosDeFormularioDeClasificacion,
 } from './clasificacion-formulario';
 
-export const TAMANO_DE_PAGINA = 50;
 const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
   categorias: 'categoría',
   marcas: 'marca',
@@ -37,7 +44,17 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
  */
 @Component({
   selector: 'app-clasificaciones',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-clasificaciones">
       <header class="encabezado">
@@ -60,6 +77,7 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
             [valor]="nombre()"
             (valorChange)="cambiar($event)"
           />
+          <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -67,8 +85,9 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               [etiqueta]="'Lista de ' + etiquetaPlural()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -85,7 +104,7 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             [elementos]="etiquetaPlural()"
             (ir)="irA($event)"
@@ -122,7 +141,7 @@ export class Clasificaciones {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly opciones = [
     { valor: 'categorias' as NombreDeClasificacion, etiqueta: 'Categorías' },
     { valor: 'marcas' as NombreDeClasificacion, etiqueta: 'Marcas' },
@@ -187,6 +206,11 @@ export class Clasificaciones {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -206,7 +230,7 @@ export class Clasificaciones {
     const n = this.nombre();
     const r = await this.api.listarClasificacion(n, {
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
