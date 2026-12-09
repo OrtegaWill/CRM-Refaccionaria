@@ -25,8 +25,19 @@ public sealed class Sucursal : EntidadDeCore
 
     public EstadoSucursal Estado { get; private set; } = EstadoSucursal.Activa;
 
+    /// <summary>Zona horaria IANA propia de la sucursal; nula = hereda la de su empresa (SPEC-SYN-002 T6). La zona efectiva la resuelve <see cref="ZonaEfectiva"/>.</summary>
+    public string? ZonaHoraria { get; private set; }
+
+    /// <summary>La zona de la sucursal si la tiene; si no, la de su empresa.</summary>
+    public static string ZonaEfectiva(string? zonaDeLaSucursal, string zonaDeLaEmpresa) =>
+        string.IsNullOrWhiteSpace(zonaDeLaSucursal) ? zonaDeLaEmpresa : zonaDeLaSucursal;
+
+    /// <summary>Valida una zona opcional: vacío o nulo es «hereda» (nulo); si trae valor, debe ser IANA conocida.</summary>
+    private static string? ZonaOpcional(string? valor, List<DetalleError> errores) =>
+        string.IsNullOrWhiteSpace(valor) ? null : Validaciones.ZonaHoraria(valor, errores);
+
     public static Resultado<Sucursal> Crear(
-        Guid id, Guid empresaId, string? codigo, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
+        Guid id, Guid empresaId, string? codigo, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen, string? zonaHoraria = null)
     {
         var errores = new List<DetalleError>();
         var sucursal = new Sucursal
@@ -34,6 +45,7 @@ public sealed class Sucursal : EntidadDeCore
             EmpresaId = empresaId,
             Codigo = Validaciones.Texto("codigo", codigo, LongitudCodigoNuevo, errores),
             Nombre = Validaciones.Texto("nombre", nombre, LongitudNombre, errores),
+            ZonaHoraria = ZonaOpcional(zonaHoraria, errores),
         };
         if (errores.Count > 0)
         {
@@ -45,7 +57,7 @@ public sealed class Sucursal : EntidadDeCore
     }
 
     /// <summary>Cambia el nombre. Exige la versión que el cliente leyó; si no cambia nada, no se toca la versión.</summary>
-    public Resultado Editar(int versionEsperada, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
+    public Resultado Editar(int versionEsperada, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen, string? zonaHoraria = null)
     {
         if (Estado == EstadoSucursal.Baja)
         {
@@ -59,14 +71,16 @@ public sealed class Sucursal : EntidadDeCore
 
         var errores = new List<DetalleError>();
         var nuevoNombre = Validaciones.Texto("nombre", nombre, LongitudNombre, errores);
+        var nuevaZona = ZonaOpcional(zonaHoraria, errores);
         if (errores.Count > 0)
         {
             return Resultado.Fallo(ErroresCore.DatosInvalidos(errores));
         }
 
-        if (nuevoNombre != Nombre)
+        if (nuevoNombre != Nombre || nuevaZona != ZonaHoraria)
         {
             Nombre = nuevoNombre;
+            ZonaHoraria = nuevaZona;
             MarcarCambiada(ahora, origen);
         }
 

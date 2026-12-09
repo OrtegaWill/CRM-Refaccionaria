@@ -1246,3 +1246,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Fusionados: PR 308 (IT-462), PR 310 (IT-468). Abiertos en borrador: 311 (IT-465), 312 (IT-472); 309 (IT-467) listo, en CI.
 - PASA: IT-478 (cerrados sus menores), IT-480 con contraste pendiente contra IT-476. IT-476 entregada, en revisión (3 integraciones de CORE colgadas en local: la revisión decide si es del cambio o del entorno).
 - Cola: IT-470, IT-469 (tras 309), IT-473, IT-474→IT-475, IT-477, IT-478, IT-480 (tras IT-476). IT-471 y todo lo del demo: cancelado por Ortega.
+
+## 2026-12-09 ~21:00 (coordinador, control horario)
+- Fusionados: PR 312 (IT-472), 313 (IT-476, zona horaria por sucursal, core/0021), 311 (IT-465). Abiertos: 314 (IT-469, listo), 315 (IT-481 tema/tabla/logo, listo; revisión PASA tras retirar un archivo residual).
+- PASA: IT-476 (ciclo 2), IT-480 (pantalla; contraste con servidor real en curso), IT-483 (rangos contiguos). DEC-255 (fila 36 px, sin lista virtual) y DEC-256 (decisiones de Ortega sobre pendientes).
+- Prototipo de colores/tabla/logo aprobado por Ortega (rama proto/colores-tabla-logo, publicado fuera del repo con el nombre real; el repo no lo contiene).
+- Lanzado: IT-482 (organización con empresa dueña, core/0022), cierre de IT-480. En cola: IT-485 (switch en ~20 pantallas con tabla directa, tras IT-481), ficha de servidor para exponer el nombre de la empresa a todos los usuarios, PR de IT-470, 473, 474→475, 477, 478, 483.

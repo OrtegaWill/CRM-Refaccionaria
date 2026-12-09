@@ -148,3 +148,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 
 
 - 2026-12-09: en el PR 311 (IT-465) falló una vez `abono-formulario.spec.ts` («SPEC-POS-001, IT-192: con dos abonos en duda…», 31 ms) sin que la rama toque crédito. Se relanzó el job. Si se repite en otra rama, es una prueba intermitente del frontend y se abre una ficha.
+
+- 2026-12-09: PR 316 (IT-480) falló en CI solo por `npm run formato` (prettier --check) en un spec. Antes de entregar cualquier cambio de frontend se corre `npm run formato` completo, además de lint, build y pruebas filtradas.

@@ -195,6 +195,7 @@ Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órd
 | `rep.ventas.consultar_propias` (solo las del usuario; SPEC-REP-001 §6.1) | | | | S | | | | | | | | |
 | `rep.inventario.consultar` | S | S | S | | | S | S | | | | | S |
 | `rep.compras.consultar` | S | S | S | | | S | S | | | | | S |
+| `rep.pagar.consultar` | S | S | S | | | | | S | | | | S |
 | `rep.margen.consultar` | S | S | | | | | | | | | | S |
 | `rep.caja.consultar` | S | S | S | | | | | S | | | | S |
 | `rep.caja.consultar_propios` (solo los turnos del usuario; SPEC-REP-001 §6.1) | | | | | S | | | | | | | |
