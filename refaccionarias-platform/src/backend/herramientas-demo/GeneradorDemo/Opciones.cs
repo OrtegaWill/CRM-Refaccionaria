@@ -11,7 +11,8 @@ public sealed record Opciones(
     string Volumen,
     string Salida,
     bool SoloMaestros,
-    string? Migraciones)
+    string? Migraciones,
+    string? Catalogos = null)
 {
     public const string VariableDeConexion = "PLATAFORMA_DEMO_MYSQL";
     public const string PrefijoDeBase = "demo_";
@@ -29,7 +30,7 @@ public sealed record Opciones(
             {
                 soloMaestros = true;
             }
-            else if (clave is "--base" or "--semilla" or "--dias" or "--fin" or "--volumen" or "--salida" or "--migraciones" && i + 1 < args.Count)
+            else if (clave is "--base" or "--semilla" or "--dias" or "--fin" or "--volumen" or "--salida" or "--migraciones" or "--catalogos" && i + 1 < args.Count)
             {
                 valores[clave] = args[++i];
             }
@@ -63,7 +64,7 @@ public sealed record Opciones(
             return (null, "--fin debe tener la forma AAAA-MM-DD.");
         }
 
-        return (new Opciones(valores["--base"], semilla, dias, fin, valores.GetValueOrDefault("--volumen") ?? "propuesta", valores["--salida"], soloMaestros, valores.GetValueOrDefault("--migraciones")), null);
+        return (new Opciones(valores["--base"], semilla, dias, fin, valores.GetValueOrDefault("--volumen") ?? "propuesta", valores["--salida"], soloMaestros, valores.GetValueOrDefault("--migraciones"), valores.GetValueOrDefault("--catalogos")), null);
     }
 
     /// <summary>El día 0 del historial: <c>fin − días</c>.</summary>

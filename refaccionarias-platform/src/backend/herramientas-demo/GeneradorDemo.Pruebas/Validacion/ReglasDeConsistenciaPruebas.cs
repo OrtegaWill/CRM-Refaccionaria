@@ -20,6 +20,15 @@ public sealed class ReglasDeConsistenciaPruebas
     // 2026-09-03 10:15 en la Ciudad de México (UTC−6) = 16:15 UTC.
     private static readonly DateTime Cobro = new(2026, 9, 3, 16, 15, 0, DateTimeKind.Utc);
 
+    // Los 17 nombres de catálogo, con literales propios (L4); las filas son inventadas (suman 170).
+    private static readonly string[] Diecisiete =
+    [
+        "c_FormaPago", "c_MetodoPago", "c_TipoDeComprobante", "c_Exportacion", "c_RegimenFiscal", "c_UsoCFDI", "c_ClaveProdServ", "c_ClaveUnidad", "c_ObjetoImp",
+        "c_Impuesto", "c_TipoFactor", "c_TasaOCuota", "c_TipoRelacion", "c_Periodicidad", "c_Meses", "c_Moneda", "c_CodigoPostal",
+    ];
+
+    private static CatalogosSatV CatalogosCompletos() => new(1, 170, [.. Diecisiete.Select(n => (n, 10))]);
+
     private static DatosDeValidacion Consistentes() => new(
         [new DocumentoV(Venta, "V-000417", "confirmado", 2417.63m, 333.47m, 2417.63m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal)],
         [new LineaV(Guid.NewGuid(), Venta, 1500.10m, 206.91m), new LineaV(Guid.NewGuid(), Venta, 584.06m, 126.56m)],
@@ -37,7 +46,8 @@ public sealed class ReglasDeConsistenciaPruebas
         // Corte con faltante de 20 autorizado: efectivo esperado = 500 de fondo + 1500 + (1000 − 82.37) − 400 de retiro = 2517.63.
         Cortes: [new CorteV(Corte, Turno, -20m, 5m, Autorizacion)],
         FormasDeCorte: [new CorteFormaV(Corte, "efectivo", 2497.63m, 2517.63m, -20m)],
-        MovimientosDeCaja: [new MovimientoDeCajaV(Turno, "retiro", 400m)]);
+        MovimientosDeCaja: [new MovimientoDeCajaV(Turno, "retiro", 400m)],
+        CatalogosSat: CatalogosCompletos());
 
     private static ResultadoDeRegla De(DatosDeValidacion d, string codigo) => ReglasDeConsistencia.Evaluar(d).Single(r => r.Codigo == codigo);
 
@@ -45,8 +55,34 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(12, reglas.Count);
+        Assert.Equal(13, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
+    }
+
+    [Fact]
+    public void CP_DEMO_471_RC13_Una_base_sin_catalogos_del_SAT_viola()
+    {
+        Assert.Equal(19, De(Consistentes() with { CatalogosSat = null }, "RC-13").Revisados);
+        Assert.Equal(19, De(Consistentes() with { CatalogosSat = null }, "RC-13").Violaciones);
+        Assert.Equal(0, De(Consistentes(), "RC-13").Violaciones);
+    }
+
+    [Fact]
+    public void CP_DEMO_471_RC13_Falta_un_catalogo_o_quedo_vacio()
+    {
+        var sinMeses = new CatalogosSatV(1, 160, [.. Diecisiete.Where(n => n != "c_Meses").Select(n => (n, 10))]);
+        var r = De(Consistentes() with { CatalogosSat = sinMeses }, "RC-13");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Equal("c_Meses", Assert.Single(r.Muestras));
+        var vacio = new CatalogosSatV(1, 160, [.. Diecisiete.Select(n => (n, n == "c_Moneda" ? 0 : 10))]);
+        Assert.Equal("c_Moneda", Assert.Single(De(Consistentes() with { CatalogosSat = vacio }, "RC-13").Muestras));
+    }
+
+    [Fact]
+    public void CP_DEMO_471_RC13_Version_vigente_repetida_o_suma_distinta()
+    {
+        Assert.Equal(1, De(Consistentes() with { CatalogosSat = CatalogosCompletos() with { VersionesVigentes = 2 } }, "RC-13").Violaciones);
+        Assert.Equal(1, De(Consistentes() with { CatalogosSat = CatalogosCompletos() with { FilasDeLaVersion = 171 } }, "RC-13").Violaciones);
     }
 
     [Fact]

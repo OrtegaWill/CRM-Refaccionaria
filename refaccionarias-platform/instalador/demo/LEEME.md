@@ -8,7 +8,7 @@ Variante del instalador que **envuelve** al real sin modificarlo (`instalador/{l
 | `instalar-demo.sh` · `instalar-demo.ps1` | Verifica, se niega ante lo no DEMO, llama al instalador real con `--restaurar-base demo.sql.gz` (carga el volcado, migra, verifica), corre `verificar-datos`, comprueba la salud, ejecuta el preparador y emite el código de la PC |
 | `lib/demo-comun.sh` · `lib/demo-comun.ps1` | Verificaciones (§7.1-§7.2), registro sin secretos, filtro en memoria de la salida |
 | `empaquetar-demo.sh` | Paquete normal + `demo/` (volcado, manifiesto, preparador, guiones); recalcula `HUELLA`; rechaza volcado o migraciones que no coinciden con el manifiesto |
-| `regenerar-demo.sh` | Un comando: compila, MySQL de trabajo (Compose propio, se borra), `generar`, `validar`, `volcar`, paquetes Linux y Windows |
+| `regenerar-demo.sh` | Un comando (IT-471: la base generada ya lleva los 17 catálogos del SAT y `manifiesto-demo.json` trae `catalogosSat`; el ZIP sigue en el paquete porque el instalador normal lo necesita y repetir su carga no cambia nada): compila, MySQL de trabajo (Compose propio, se borra), `generar`, `validar`, `volcar`, paquetes Linux y Windows |
 | `pruebas/probar-demo-linux.sh` · `probar-demo-windows.ps1` | CP-DEMO-301 a 304 y 306; `--solo-negativas` (Linux) corre sin servidor ni MySQL |
 
 ## Contratos
