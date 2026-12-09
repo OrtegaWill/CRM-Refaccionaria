@@ -18,6 +18,7 @@ export const MENSAJES_REP: Readonly<Record<string, string>> = {
     'Ya tienes varias exportaciones en curso. Espera a que terminen.',
   'rep.exportacion.no_lista': 'El archivo todavía se está preparando.',
   'rep.exportacion.caducada': 'El archivo caducó. Vuelve a pedirlo.',
+  'rep.antiguedad.sin_rangos': 'Aún no hay rangos de antigüedad configurados.',
   'core.permiso.denegado': 'No tienes permiso para este reporte o para lo que pediste.',
   'core.modulo.deshabilitado': 'El módulo de este reporte no está habilitado.',
   'core.no_existe': 'El reporte, el filtro o la exportación no existe.',

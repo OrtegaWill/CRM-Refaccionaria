@@ -263,3 +263,82 @@ export const ABIERTAS: RespuestaDeReporte = {
   totales: { registros: 1, requisiciones: 0, ordenes: 1, importe: 2417.63 },
   total: 1,
 };
+
+/** Reportes de por pagar y antigüedad (IT-469, SPEC-REP-002); datos inventados. */
+export const DEF_POR_PAGAR: DefinicionDeReporte = {
+  reporte: 'por-pagar',
+  titulo: 'Cuentas por pagar',
+  grupo: 'Compras',
+  tiempo: 'momento',
+  filtros: [
+    { clave: 'proveedorId', titulo: 'Proveedor', tipo: 'id', obligatorio: false },
+    { clave: 'soloVencidos', titulo: 'Solo vencidos', tipo: 'logico', obligatorio: false },
+  ],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_ANTIGUEDAD: DefinicionDeReporte = {
+  reporte: 'antiguedad',
+  titulo: 'Antigüedad de saldos',
+  grupo: 'Compras',
+  tiempo: 'momento',
+  filtros: [
+    FC('tipo', 'Tipo', 'lista', ['pagar', 'cobrar']),
+    { clave: 'corte', titulo: 'Corte', tipo: 'fecha', obligatorio: false },
+  ],
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const POR_PAGAR: RespuestaDeReporte = {
+  ...VENTAS_POR_DIA,
+  reporte: 'por-pagar',
+  periodo: null,
+  agrupar: null,
+  columnas: [
+    { clave: 'proveedor', titulo: 'Proveedor', tipo: 'texto' },
+    { clave: 'documentos', titulo: 'Documentos', tipo: 'entero' },
+    { clave: 'saldo', titulo: 'Saldo', tipo: 'importe' },
+    { clave: 'porVencer', titulo: 'Por vencer', tipo: 'importe' },
+    { clave: 'vencido', titulo: 'Vencido', tipo: 'importe' },
+    { clave: 'diasMaximo', titulo: 'Días máximo', tipo: 'entero' },
+    { clave: 'saldoAFavor', titulo: 'Saldo a favor', tipo: 'importe' },
+  ],
+  datos: [
+    {
+      proveedor: 'Proveedor Ficticio',
+      documentos: 2,
+      saldo: 1830.47,
+      porVencer: 900.25,
+      vencido: 930.22,
+      diasMaximo: 12,
+      saldoAFavor: 0,
+    },
+  ],
+  totales: { registros: 1 },
+  total: 1,
+};
+export const ANTIGUEDAD: RespuestaDeReporte = {
+  ...POR_PAGAR,
+  reporte: 'antiguedad',
+  columnas: [
+    { clave: 'tercero', titulo: 'Tercero', tipo: 'texto' },
+    { clave: 'porVencer', titulo: 'Por vencer', tipo: 'importe' },
+    { clave: 'rango1', titulo: 'Rango A', tipo: 'importe' },
+    { clave: 'rango2', titulo: 'Rango B', tipo: 'importe' },
+    { clave: 'fueraDeRango', titulo: 'Fuera de rango', tipo: 'importe' },
+    { clave: 'saldo', titulo: 'Saldo', tipo: 'importe' },
+  ],
+  datos: [
+    {
+      tercero: 'Proveedor Ficticio',
+      porVencer: 100.5,
+      rango1: 210.25,
+      rango2: 33.1,
+      fueraDeRango: 7.7,
+      saldo: 351.55,
+    },
+  ],
+  totales: { registros: 1 },
+};
