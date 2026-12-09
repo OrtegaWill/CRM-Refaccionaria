@@ -1,5 +1,6 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
@@ -141,5 +142,111 @@ public sealed class ZonaPorSucursalPruebas(MySqlDesechable mysql) : PruebaDeInte
         var otros = await e.ReemplazarAsync(RutaOtra, t.Admin, new { version = 2, nombre = "Nombre Nuevo", zonaHoraria = "America/Bogota" });
         Assert.Equal(HttpStatusCode.OK, otros.Estado);
         Assert.Equal("Nombre Nuevo", otros.Cuerpo.GetProperty("nombre").GetString());
+    }
+
+    private static async Task<(MySqlConnection Conexion, MySqlTransaction Transaccion)> VentaSinConfirmarAsync(EscenarioDeSesion e, Tienda t, string codigo)
+    {
+        var producto = await e.ProductoAsync(t, codigo, 20m, existencia: 10m, costo: 8m);
+        var primera = await e.CalcularYVenderAsync(t.Admin, EscenarioVentas.NuevoId(), [new(producto, 1m)]);
+        Assert.Equal(HttpStatusCode.Created, primera.Estado);
+        var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        var columnas = new List<string>();
+        await using (var lista = new MySqlCommand(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ven_documento' AND COALESCE(GENERATION_EXPRESSION, '') = '' ORDER BY ORDINAL_POSITION", conexion))
+        await using (var lector = await lista.ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                columnas.Add($"`{lector.GetString(0)}`");
+            }
+        }
+
+        var todas = string.Join(", ", columnas);
+        await using (var molde = new MySqlCommand($"CREATE TEMPORARY TABLE tmp_doc AS SELECT {todas} FROM ven_documento LIMIT 1", conexion))
+        {
+            _ = await molde.ExecuteNonQueryAsync();
+        }
+
+        await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; DELETE FROM ven_documento WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        var transaccion = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        foreach (var sql in new[] { "UPDATE tmp_doc SET id = UUID_TO_BIN(UUID()), folio = 'AJ-2', folio_numero = 2", $"INSERT INTO ven_documento ({todas}) SELECT {todas} FROM tmp_doc" })
+        {
+            await using var comando = new MySqlCommand(sql, conexion, transaccion);
+            _ = await comando.ExecuteNonQueryAsync();
+        }
+
+        return (conexion, transaccion);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_SYN_T6_05_EditarSucursal_toma_el_bloqueo_de_la_empresa_y_espera_al_documento_sin_confirmar_que_luego_se_confirma()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var (conexion, transaccion) = await VentaSinConfirmarAsync(e, t, "ZS-C1");
+        await using var _c = conexion;
+        await using var _t = transaccion;
+
+        var cambio = e.ReemplazarAsync(RutaOtra, t.Admin, new { version = 1, nombre = "Sucursal Dos", zonaHoraria = "America/Bogota" });
+        // El cambio debe esperar al documento sin confirmar: si termina antes del plazo, no tomó el bloqueo de la empresa.
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => cambio.WaitAsync(TimeSpan.FromMilliseconds(2500)));
+        Assert.Equal("(hereda)", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+
+        await transaccion.CommitAsync();
+        var r = await cambio;
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+        Assert.Equal("core.sucursal.zona_con_operacion", r.Codigo);
+        Assert.Equal("(hereda)", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_SYN_T6_05_EditarSucursal_espera_al_documento_sin_confirmar_y_si_se_revierte_el_cambio_se_acepta()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var (conexion, transaccion) = await VentaSinConfirmarAsync(e, t, "ZS-C2");
+        await using var _c = conexion;
+        await using var _t = transaccion;
+
+        var cambio = e.ReemplazarAsync(RutaOtra, t.Admin, new { version = 1, nombre = "Sucursal Dos", zonaHoraria = "America/Bogota" });
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => cambio.WaitAsync(TimeSpan.FromMilliseconds(2500)));
+
+        await transaccion.RollbackAsync();
+        var r = await cambio;
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Equal("America/Bogota", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_SYN_T6_05_una_venta_simultanea_al_cambio_de_zona_de_sucursal_termina_sin_bloqueo_mutuo_y_con_un_solo_ganador()
+    {
+        for (var intento = 0; intento < 3; intento++)
+        {
+            using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+            var t = await e.TiendaAsync();
+            var producto = await e.ProductoAsync(t, "ZS-R", 20m, existencia: 10m, costo: 8m);
+            var calculo = await e.CalcularAsync(t.Admin, [new(producto, 1m)]);
+            var total = calculo.Cuerpo.GetProperty("totales").GetProperty("total").GetDecimal();
+
+            var venta = e.VenderAsync(t.Admin, EscenarioVentas.NuevoId(), [new(producto, 1m)], total);
+            var cambio = e.ReemplazarAsync(RutaOtra, t.Admin, new { version = 1, nombre = "Sucursal Dos", zonaHoraria = "America/Bogota" });
+            var (ventaR, cambioR) = (await venta, await cambio);
+
+            Assert.Equal(HttpStatusCode.Created, ventaR.Estado);
+            Assert.Contains(cambioR.Estado, new[] { HttpStatusCode.OK, HttpStatusCode.UnprocessableEntity });
+            if (cambioR.Estado == HttpStatusCode.UnprocessableEntity)
+            {
+                Assert.Equal("core.sucursal.zona_con_operacion", cambioR.Codigo);
+                Assert.Equal("(hereda)", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+            }
+            else
+            {
+                // El cambio ganó: la venta esperó a que terminara; una segunda zona ya no cambia.
+                Assert.Equal("America/Bogota", await ZonaDeAsync(e, EscenarioDeSesion.OtraSucursalId));
+                var otra = await e.ReemplazarAsync(RutaOtra, t.Admin, new { version = 2, nombre = "Sucursal Dos", zonaHoraria = "Asia/Tokyo" });
+                Assert.Equal("core.sucursal.zona_con_operacion", otra.Codigo);
+            }
+        }
     }
 }
