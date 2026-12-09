@@ -1195,3 +1195,10 @@ Reglas y criterios que deben conservarse al retomar:
 - Fusionados: PR 295 (catálogos SAT precargados) y 297 (IT-452 IN1). Windows en curso: PR 298 (IT-457 VE1, servicio sin consumidor; VE1b pendiente con Opus).
 - PR 299 (IT-455 IN2): serie `inv.solicitud_red` subió las series de 19 a 20; consumidores corregidos (lección: al añadir serie, grep del número en pruebas e instaladores). Un rojo de Fiscal (`DescartarYVerificarPruebas.Punto6`, deadlock en `ProcesadorDeCola.TomarAsync`, ajeno a IN2): se reintenta; si se repite, tarea para el dueño de FIS.
 - PR 300 (IT-458 AU1) en CI. IT-456 (IN3): 1.ª revisión Sonnet PASA, 2.ª Opus PASA con 3 menores; ciclo 2 aplicado (colisión de id entre orígenes y carrera reforzada); sin PR hasta fusionar IN2. Notas para IN6 en su ficha.
+
+## 2026-12-08 ~19:35 (coordinador) — V1-d: IN3 fusionada; IN4, VE1b en Windows; IN5 y PI1 entregadas
+- Fusionadas: IT-455 (IN2), IT-457 (VE1), IT-458 (AU1), IT-456 (IN3). En Windows: PR 303 (IT-459 IN4) y 302 (IT-460 VE1b: 422 con `enRed`, tope 500 ms, permiso `inv.existencia.consultar`).
+- IT-459: Opus NO PASA por prueba débil (4 decimales de costo); corregida en ciclo 2, mutación muerta. RespuestasApi.cs: `.aun_no_llega` → 409 (reserva ampliada).
+- IT-461 (IN5 cierre con diferencia): entregada; ajuste `merma` en `solicitado`; cierre `enviado` sin recibir = diferencia total con motivo (aprobado). Falta arreglar `TraspasosRedPruebas` y la prueba de volumen AC-INV-14.12 (sin medir; carga < 4), luego revisor Sonnet + Opus.
+- IT-462 (PI1 pantallas): Sonnet PASA. Depende de IT-463 (GET `/inv/sucursales-red`, permisos `inv.traspaso.solicitar|autorizar`; contrato `[{id,nombre}]`, sin la propia); IT-462 no se fusiona antes. IT-463 se lanza al liberar IT-461 `InventariosModulo.cs`.
+- Lecciones: al añadir serie, grep del número en pruebas e instaladores (IT-455); al añadir campo a un error, buscar pruebas de contrato exactas (IT-460). Notas para IN6 en fichas IT-456/IT-459.
