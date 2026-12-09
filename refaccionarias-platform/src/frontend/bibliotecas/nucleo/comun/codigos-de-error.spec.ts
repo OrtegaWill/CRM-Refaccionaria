@@ -145,6 +145,7 @@ const CODIGOS_DEL_SERVIDOR: readonly string[] = [
   'core.empresa.identificador_fiscal_repetido',
   'core.empresa.ultimo_administrador',
   'core.empresa.zona_con_operacion',
+  'core.sucursal.zona_con_operacion',
   'core.idempotencia.cuerpo_distinto',
   'core.modulo.dependencia_faltante',
   'core.modulo.deshabilitado',
@@ -480,9 +481,9 @@ function textoDe(codigo: string): string | undefined {
 }
 
 describe('P-19: todo código de error del contrato tiene mensaje en español', () => {
-  it('la lista del contrato no se achica sin querer (419 códigos únicos)', () => {
+  it('la lista del contrato no se achica sin querer (420 códigos únicos)', () => {
     expect(new Set(CODIGOS_DEL_SERVIDOR).size).toBe(CODIGOS_DEL_SERVIDOR.length);
-    expect(CODIGOS_DEL_SERVIDOR.length).toBe(419);
+    expect(CODIGOS_DEL_SERVIDOR.length).toBe(420);
   });
 
   it('los códigos sin texto, todos juntos (la lista debe quedar vacía)', () => {

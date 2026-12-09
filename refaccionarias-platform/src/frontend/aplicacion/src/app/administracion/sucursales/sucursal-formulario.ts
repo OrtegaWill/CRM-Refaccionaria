@@ -11,8 +11,10 @@ import {
   RefSuperposicion,
   SuperposicionServicio,
 } from '@ui';
+import { Selector } from '@ui/pesados';
 import { confirmar } from '../compartido/confirmacion';
 import { ETIQUETA_ESTADO_SUCURSAL, TONO_ESTADO_SUCURSAL } from '../compartido/etiquetas';
+import { HEREDA, opcionesDeZona, zonasDelMotor } from './zona-horaria';
 
 /** `null`: sucursal nueva. */
 export type DatosDeSucursalFormulario = Sucursal | null;
@@ -25,7 +27,7 @@ export type DatosDeSucursalFormulario = Sucursal | null;
  */
 @Component({
   selector: 'app-sucursal-formulario',
-  imports: [Aviso, Boton, Campo, Insignia],
+  imports: [Aviso, Boton, Campo, Insignia, Selector],
   templateUrl: './sucursal-formulario.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +42,11 @@ export class SucursalFormulario {
   protected readonly sucursal = signal<Sucursal | null>(this.inicial);
   protected readonly codigo = signal(this.inicial?.codigo ?? '');
   protected readonly nombre = signal(this.inicial?.nombre ?? '');
+  /** La zona elegida: `HEREDA` (o vacío en texto libre) = sin zona propia (IT-476). */
+  protected readonly zona = signal<string | null>(this.inicial?.zonaHoraria || HEREDA);
+  protected readonly zonaTexto = signal(this.inicial?.zonaHoraria ?? '');
+  protected readonly zonas = zonasDelMotor();
+  protected readonly errorZona = signal<string | null>(null);
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly errorCodigo = signal<string | null>(null);
   protected readonly errorNombre = signal<string | null>(null);
@@ -57,9 +64,27 @@ export class SucursalFormulario {
     const s = this.sucursal();
     return TONO_ESTADO_SUCURSAL[s?.estado ?? 'activa'];
   });
+  /** La zona que se mandaría: `null` = heredar. */
+  protected readonly zonaElegida = computed<string | null>(() => {
+    const z = this.zonas ? this.zona() : this.zonaTexto().trim();
+    return !z || z === HEREDA ? null : z;
+  });
+  protected readonly etiquetaHereda = computed(() => {
+    const e = this.sucursal()?.zonaEfectiva;
+    return this.sucursal()?.zonaHoraria || !e
+      ? 'Hereda de la empresa'
+      : `Hereda de la empresa (${e})`;
+  });
+  protected readonly opcionesZona = computed(() =>
+    opcionesDeZona(this.zonas ?? [], this.etiquetaHereda(), this.sucursal()?.zonaHoraria ?? null),
+  );
+  protected readonly zonaCambiada = computed(
+    () => this.zonaElegida() !== (this.sucursal()?.zonaHoraria || null),
+  );
   protected readonly nombreCambiado = computed(
     () => this.nombre().trim() !== '' && this.nombre().trim() !== this.sucursal()?.nombre,
   );
+  protected readonly hayCambios = computed(() => this.nombreCambiado() || this.zonaCambiada());
 
   protected cerrar(): void {
     this.ref.cerrar(this.cambio);
@@ -69,6 +94,7 @@ export class SucursalFormulario {
     evento.preventDefault();
     if (this.ocupado() || this.deBaja()) return;
     this.error.set(null);
+    this.errorZona.set(null);
     this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre de la sucursal.');
     const actual = this.sucursal();
     this.errorCodigo.set(
@@ -77,11 +103,23 @@ export class SucursalFormulario {
     if (this.errorNombre() || this.errorCodigo()) return;
     this.ocupado.set(true);
     const r = actual
-      ? await this.api.editarSucursal(actual.id, this.nombre().trim(), actual.version)
-      : await this.api.crearSucursal(this.codigo().trim(), this.nombre().trim());
+      ? await this.api.editarSucursal(
+          actual.id,
+          this.nombre().trim(),
+          actual.version,
+          this.zonaElegida(),
+        )
+      : await this.api.crearSucursal(
+          this.codigo().trim(),
+          this.nombre().trim(),
+          this.zonaElegida(),
+        );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      // Esta regla es de la zona: se explica junto a su campo y el valor anterior se conserva.
+      if (r.error.codigo === 'core.sucursal.zona_con_operacion')
+        this.errorZona.set(r.error.mensaje);
+      else this.error.set(r.error);
       return;
     }
     this.notificaciones.mostrar(actual ? 'Sucursal guardada' : 'Sucursal creada');
@@ -90,7 +128,13 @@ export class SucursalFormulario {
       this.cambio = true;
       this.sucursal.set(r.valor);
       this.nombre.set(r.valor.nombre);
+      this.ponerZona(r.valor);
     }
+  }
+
+  private ponerZona(s: Sucursal): void {
+    this.zona.set(s.zonaHoraria || HEREDA);
+    this.zonaTexto.set(s.zonaHoraria ?? '');
   }
 
   /** Tras un 409 de versión: vuelve a leer la lista y toma esta sucursal, descartando lo escrito. */
@@ -104,6 +148,8 @@ export class SucursalFormulario {
     if (r.ok && fresca) {
       this.sucursal.set(fresca);
       this.nombre.set(fresca.nombre);
+      this.ponerZona(fresca);
+      this.errorZona.set(null);
       this.error.set(null);
       this.cambio = true;
     } else {

@@ -24,6 +24,8 @@ const CEN: Sucursal = {
   estado: 'activa',
   version: 2,
 };
+const ZONA_A = 'Zona/Prueba_A';
+const ZONA_B = 'Zona/Prueba_B';
 const NOR: Sucursal = {
   id: 's-2',
   empresaId: 'e-1',
@@ -120,18 +122,18 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
       .flush({ datos: [CEN], pagina: 1, tamano: 50, total: 1 });
   });
 
-  it('edición: el código no se edita; PUT solo con nombre y version', async () => {
+  it('edición: el código no se edita; PUT con nombre, zonaHoraria (nula: hereda) y version', async () => {
     const m = await conLista();
     boton(m.el, 'Abrir la sucursal CEN')?.click();
     await asentar(m.f);
     expect(campoPorEtiqueta(panel(), 'Código')?.disabled).toBe(true);
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Centro 2');
     await asentar(m.f);
-    boton(panel(), 'Guardar nombre')?.click();
+    boton(panel(), 'Guardar cambios')?.click();
     await asentar(m.f);
     const q = m.ctl.expectOne(`${LISTA}/s-1`);
     expect(q.request.method).toBe('PUT');
-    expect(q.request.body).toEqual({ nombre: 'Centro 2', version: 2 });
+    expect(q.request.body).toEqual({ nombre: 'Centro 2', zonaHoraria: null, version: 2 });
   });
 
   it('criterio 5: 409 de versión ofrece recargar (lee la lista, no reenvía) y la siguiente edición usa la versión nueva', async () => {
@@ -140,7 +142,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
     await asentar(m.f);
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Mío');
     await asentar(m.f);
-    boton(panel(), 'Guardar nombre')?.click();
+    boton(panel(), 'Guardar cambios')?.click();
     await asentar(m.f);
     m.ctl
       .expectOne(`${LISTA}/s-1`)
@@ -159,10 +161,11 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
     expect(campoPorEtiqueta(panel(), 'Nombre')?.value).toBe('Del otro');
     escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Acordado');
     await asentar(m.f);
-    boton(panel(), 'Guardar nombre')?.click();
+    boton(panel(), 'Guardar cambios')?.click();
     await asentar(m.f);
     expect(m.ctl.expectOne(`${LISTA}/s-1`).request.body).toEqual({
       nombre: 'Acordado',
+      zonaHoraria: null,
       version: 8,
     });
   });
@@ -232,7 +235,7 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
       // De baja es de solo consulta: ya no hay acciones ni edición.
       expect(panel().querySelector('[data-solo-lectura]')).not.toBeNull();
       expect(accion('baja')).toBeNull();
-      expect(boton(panel(), 'Guardar nombre')).toBeNull();
+      expect(boton(panel(), 'Guardar cambios')).toBeNull();
     });
 
     it('una sucursal de baja se abre solo para consulta', async () => {
@@ -262,6 +265,168 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
         'en la que estás trabajando',
       );
       expect(panel().textContent).not.toContain('interno');
+    });
+  });
+
+  describe('zona horaria (IT-480, contrato de IT-476; AC-SYN-T6-03, 04, 05)', () => {
+    let motor: unknown;
+    beforeEach(() => {
+      motor = (Intl as unknown as Record<string, unknown>)['supportedValuesOf'];
+      (Intl as unknown as Record<string, unknown>)['supportedValuesOf'] = () => [ZONA_B, ZONA_A];
+    });
+    afterEach(() => {
+      (Intl as unknown as Record<string, unknown>)['supportedValuesOf'] = motor;
+    });
+    const CON_ZONA: Sucursal = { ...CEN, zonaHoraria: null, zonaEfectiva: 'Zona/Empresa' };
+    const abrirConZona = async (s: Sucursal) => {
+      const m = await montar();
+      m.ctl
+        .expectOne(`${LISTA}?pagina=1&tamano=50`)
+        .flush({ datos: [s], pagina: 1, tamano: 50, total: 1 });
+      await asentar(m.f);
+      boton(m.el, `Abrir la sucursal ${s.codigo}`)?.click();
+      await asentar(m.f);
+      return m;
+    };
+    const valorZona = () =>
+      (panel().querySelector('ui-selector [role="combobox"]') as HTMLInputElement).value;
+    const elegir = async (m: Awaited<ReturnType<typeof montar>>, texto: string) => {
+      (panel().querySelector('ui-selector [role="combobox"]') as HTMLElement).click();
+      await asentar(m.f);
+      Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+        .find((o) => o.textContent?.trim() === texto)
+        ?.click();
+      await asentar(m.f);
+    };
+
+    it('la lista muestra la zona efectiva y «(hereda)» cuando no es propia', async () => {
+      const m = await montar();
+      m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush({
+        datos: [CON_ZONA, { ...NOR, zonaHoraria: ZONA_A, zonaEfectiva: ZONA_A }],
+        pagina: 1,
+        tamano: 50,
+        total: 2,
+      });
+      await asentar(m.f);
+      expect(m.el.textContent).toContain('Zona/Empresa (hereda)');
+      expect(m.el.textContent).toContain(ZONA_A);
+      expect(m.el.textContent).not.toContain(`${ZONA_A} (hereda)`);
+    });
+
+    it('alta sin elegir zona: el POST no lleva zonaHoraria y se ofrece heredar', async () => {
+      const m = await conLista();
+      boton(m.el, 'Nueva sucursal')?.click();
+      await asentar(m.f);
+      expect(valorZona()).toBe('Hereda de la empresa');
+      escribir(campoPorEtiqueta(panel(), 'Código'), 'SUR');
+      escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Sur');
+      await asentar(m.f);
+      boton(panel(), 'Crear sucursal')?.click();
+      await asentar(m.f);
+      expect(m.ctl.expectOne(LISTA).request.body).toEqual({ codigo: 'SUR', nombre: 'Sur' });
+    });
+
+    it('AC-SYN-T6-03: alta con zona elegida de la lista del motor', async () => {
+      const m = await conLista();
+      boton(m.el, 'Nueva sucursal')?.click();
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(panel(), 'Código'), 'SUR');
+      escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Sur');
+      await elegir(m, ZONA_A);
+      boton(panel(), 'Crear sucursal')?.click();
+      await asentar(m.f);
+      expect(m.ctl.expectOne(LISTA).request.body).toEqual({
+        codigo: 'SUR',
+        nombre: 'Sur',
+        zonaHoraria: ZONA_A,
+      });
+    });
+
+    it('AC-SYN-T6-04: editar muestra la zona efectiva; elegir una la manda; volver a heredar manda null', async () => {
+      const m = await abrirConZona(CON_ZONA);
+      expect(panel().querySelector('[data-zona-efectiva]')?.textContent).toContain('Zona/Empresa');
+      expect(valorZona()).toBe('Hereda de la empresa (Zona/Empresa)');
+      expect(boton(panel(), 'Guardar cambios')?.disabled).toBe(true);
+      await elegir(m, ZONA_B);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${LISTA}/s-1`);
+      expect(q.request.body).toEqual({ nombre: 'Centro', zonaHoraria: ZONA_B, version: 2 });
+      q.flush({ ...CON_ZONA, zonaHoraria: ZONA_B, zonaEfectiva: ZONA_B, version: 3 });
+      await asentar(m.f);
+      await elegir(m, 'Hereda de la empresa');
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      expect(m.ctl.expectOne(`${LISTA}/s-1`).request.body).toEqual({
+        nombre: 'Centro',
+        zonaHoraria: null,
+        version: 3,
+      });
+    });
+
+    it('AC-SYN-T6-05: 422 zona_con_operacion se explica junto al campo y la zona anterior se conserva', async () => {
+      const m = await abrirConZona({ ...CON_ZONA, zonaHoraria: ZONA_A, zonaEfectiva: ZONA_A });
+      await elegir(m, ZONA_B);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(`${LISTA}/s-1`)
+        .flush(
+          { codigo: 'core.sucursal.zona_con_operacion', mensaje: 'interno' },
+          { status: 422, statusText: 'x' },
+        );
+      await asentar(m.f);
+      expect(panel().textContent).toContain('ya hay operación fechada');
+      expect(panel().textContent).not.toContain('interno');
+      expect(panel().querySelector('[data-error]')).toBeNull();
+      expect(panel().querySelector('[data-zona-efectiva]')?.textContent).toContain(ZONA_A);
+    });
+
+    it('respuesta perdida: la repetición del PUT con la misma captura lleva el mismo cuerpo', async () => {
+      const m = await abrirConZona(CON_ZONA);
+      await elegir(m, ZONA_B);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}/s-1`).error(new ProgressEvent('error'));
+      await asentar(m.f);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      expect(m.ctl.expectOne(`${LISTA}/s-1`).request.body).toEqual({
+        nombre: 'Centro',
+        zonaHoraria: ZONA_B,
+        version: 2,
+      });
+    });
+
+    it('una sucursal de baja no deja cambiar la zona', async () => {
+      const m = await abrirConZona({ ...BAJ, zonaHoraria: ZONA_A, zonaEfectiva: ZONA_A });
+      expect(panel().querySelector('ui-selector [role="combobox"]')?.hasAttribute('disabled')).toBe(
+        true,
+      );
+      expect(boton(panel(), 'Guardar cambios')).toBeFalsy();
+      expect(m.f).toBeTruthy();
+    });
+
+    it('sin lista del motor, la zona es texto libre y vacío significa heredar', async () => {
+      (Intl as unknown as Record<string, unknown>)['supportedValuesOf'] = undefined;
+      const m = await abrirConZona({ ...CON_ZONA, zonaHoraria: ZONA_A, zonaEfectiva: ZONA_A });
+      const campo = campoPorEtiqueta(panel(), 'Zona horaria (vacío: hereda de la empresa)');
+      expect(campo?.value).toBe(ZONA_A);
+      escribir(campo, '');
+      await asentar(m.f);
+      boton(panel(), 'Guardar cambios')?.click();
+      await asentar(m.f);
+      expect(m.ctl.expectOne(`${LISTA}/s-1`).request.body).toEqual({
+        nombre: 'Centro',
+        zonaHoraria: null,
+        version: 2,
+      });
+    });
+
+    it('axe sin violaciones con el panel de edición abierto', async () => {
+      const m = await abrirConZona(CON_ZONA);
+      expect(await violacionesAxe(panel())).toEqual([]);
+      expect(m.f).toBeTruthy();
     });
   });
 
