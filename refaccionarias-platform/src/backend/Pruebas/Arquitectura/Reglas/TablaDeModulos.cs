@@ -28,7 +28,7 @@ public static class TablaDeModulos
         new("pos", "Caja", ["ven"], ["fin"]),
         new("fin", "Finanzas", ["ter"]),
         new("crm", "Crm", ["ter"]),
-        new("rep", "Reportes", ["core"], ["ven", "inv", "pos", "fin", "cat"]),
+        new("rep", "Reportes", ["core"], ["ven", "inv", "pos", "fin", "cat", "com", "ter"]),
         new("fis", "Fiscal", ["ven"]),
         new("aut", "Automotriz", ["cat", "ter"], ["inv"]),
         new("tal", "Taller", ["ter", "cat", "ven"], ["inv", "aut"]),

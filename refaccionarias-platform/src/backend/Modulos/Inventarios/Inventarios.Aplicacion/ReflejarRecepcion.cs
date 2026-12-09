@@ -13,7 +13,7 @@ namespace Plataforma.Inventarios.Aplicacion;
 /// inventario (la salida ya ocurrió al enviar). Idempotente y tolerante al desorden **sin tabla de eventos vistos**: aplica el máximo entre lo guardado y lo acumulado que trae el evento, así que repetirlo o
 /// recibir uno viejo después de uno nuevo no cambia nada ni duplica. Se llama dentro de la transacción de quien aplica los cambios (INV no abre otra ni conoce a SYN).
 /// </summary>
-public sealed class ReflejarRecepcion(ComandosSql sql, IReloj reloj)
+public sealed class ReflejarRecepcion(ComandosSql sql, IReloj reloj, RegistroDeCambios registro)
 {
     private sealed record Cabecera(string Estado, Guid? Destino, int Version);
 
@@ -93,13 +93,8 @@ public sealed class ReflejarRecepcion(ComandosSql sql, IReloj reloj)
             return ResultadoDeAplicacion.Error($"El traspaso {carga.TraspasoId} no es para la sucursal que publicó {sobre.Tipo}.");
         }
 
-        if (cabecera.Estado == "cerrado")
-        {
-            // Llegó después de cerrar: no hay nada que reflejar (el cierre ya tomó lo que había).
-            return ResultadoDeAplicacion.Aplicado;
-        }
-
-        if (cabecera.Estado is not ("enviado" or "recibido_parcial" or "recibido"))
+        var cerrado = cabecera.Estado == "cerrado";
+        if (!cerrado && cabecera.Estado is not ("enviado" or "recibido_parcial" or "recibido"))
         {
             return ResultadoDeAplicacion.Error($"El traspaso {carga.TraspasoId} no estaba enviado: no puede tener una recepción.");
         }
@@ -126,6 +121,37 @@ public sealed class ReflejarRecepcion(ComandosSql sql, IReloj reloj)
         }
 
         var cambio = lineas.Where(l => nuevos[l.Id] != (l.Recibida, l.Danada)).ToList();
+        if (cerrado)
+        {
+            // IT-461 ciclo 2 (B1): una recepción posterior al cierre no reabre ni cambia el cierre (estado, ajuste y evento quedan), pero deja rastro y sus cantidades en las líneas,
+            // de modo que autorizar el ajuste merma, que dio por perdido lo que ya llegó, se bloquea hasta que alguien lo concilie.
+            if (cambio.Count == 0)
+            {
+                return ResultadoDeAplicacion.Aplicado;
+            }
+
+            var ahoraTardia = Utiles.Truncar(reloj.Ahora);
+            foreach (var l in cambio)
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE inv_traspaso_linea SET cantidad_recibida = @b, cantidad_danada = @d WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", cancelacion,
+                    ("@b", nuevos[l.Id].Recibida), ("@d", nuevos[l.Id].Danada), ("@id", l.Id), ("@e", empresaId), ("@s", sucursalId));
+            }
+
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_traspaso SET actualizado_en = @ahora, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", cancelacion,
+                ("@ahora", ahoraTardia), ("@id", carga.TraspasoId), ("@e", empresaId), ("@s", sucursalId));
+            await registro.BitacoraAsync(
+                "inv_traspaso", carga.TraspasoId, "recepcion_posterior_al_cierre", null,
+                new Dictionary<string, object?>
+                {
+                    ["aviso"] = "Recepción posterior al cierre: el ajuste merma puede estar sobrevaluado.",
+                    ["lineas"] = cambio.Select(l => new Dictionary<string, object?> { ["conceptoId"] = l.ConceptoId, ["acumuladaRecibida"] = nuevos[l.Id].Recibida, ["acumuladaDanada"] = nuevos[l.Id].Danada }).ToList(),
+                },
+                cancelacion);
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
         var completo = lineas.All(l => nuevos[l.Id].Recibida + nuevos[l.Id].Danada >= l.Enviada);
         var estado = completo ? "recibido" : "recibido_parcial";
         if (cambio.Count == 0 && estado == cabecera.Estado)
