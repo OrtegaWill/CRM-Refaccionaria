@@ -1241,3 +1241,8 @@ Reglas y criterios que deben conservarse al retomar:
 - PASA: IT-474, IT-475 (REP traspasos), IT-477 (devoluciones, front). Discrepancia: el servidor de devoluciones nunca manda costo y la spec lo permite con `cat.costo.consultar` (sin fuga; decidir).
 - En programación: IT-476 (zona horaria por sucursal, tras IT-464 ya fusionada: actualizar rama con main), IT-478 (pantallas de traspasos, programador-2).
 - Demo: cancelado por orden de Ortega; IT-471 sin PR.
+
+## 2026-12-09 ~16:00 (coordinador, control horario)
+- Fusionados: PR 308 (IT-462), PR 310 (IT-468). Abiertos en borrador: 311 (IT-465), 312 (IT-472); 309 (IT-467) listo, en CI.
+- PASA: IT-478 (cerrados sus menores), IT-480 con contraste pendiente contra IT-476. IT-476 entregada, en revisión (3 integraciones de CORE colgadas en local: la revisión decide si es del cambio o del entorno).
+- Cola: IT-470, IT-469 (tras 309), IT-473, IT-474→IT-475, IT-477, IT-478, IT-480 (tras IT-476). IT-471 y todo lo del demo: cancelado por Ortega.
