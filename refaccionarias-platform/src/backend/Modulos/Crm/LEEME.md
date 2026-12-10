@@ -8,7 +8,7 @@ SPEC-CRM-001 §6.1 (DEC-165) y SPEC-CRM-002 §4 a §9 (CR1, IT-417: etapas y opo
 ## Contratos
 Usa: `IAvisos` (CORE, recordatorios), `IRolesDeTercero` (nuevo, TER: alta de prospecto, rol `cliente`, roles), `ITerceros`, `IContactos` (nuevo, TER), `IUsuarios`, `IUsuariosConPermiso` y `IModulosDeEmpresa` (nuevos, CORE), `IParametros`, `IZonaDeLaSucursal`, `IBitacora`, `IEventos`. Ofrece `ISeccionHistorialTercero` («Seguimiento»; solo la empresa y la sucursal de la sesión, DEC-209; la sección «Crédito» de FIN es de empresa). Consume `IDocumentosPorSeguir` (TER; lo implementa VEN con `DocumentosPorSeguirDeCotizaciones`): una fuente sirve si su módulo está habilitado y el usuario tiene `PermisoRequerido`; `SoloResponsableId` es nulo solo con `crm.actividad.consultar_todas` y el `PermisoVerTodos` de la fuente. `relacionado` se valida contra la fuente (mismo 422 para tipo, visibilidad o tercero malos).
 
-## Tablas (`database/migrations/crm/0001` a `0005`)
+## Tablas (`database/migrations/crm/0001` a `0006`)
 `crm_interaccion` (Leer, Insertar), `crm_tarea`, `crm_etapa` y `crm_oportunidad` (Leer, Insertar, Actualizar) `crm_prospecto_dato` y `crm_segmento` (Leer, Insertar, Actualizar) y `crm_oportunidad_historial` (Leer, Insertar). Parámetros `crm.recordatorio_dias`, `crm.seguimiento_vencidas_dias`, `crm.tarea_automatica_por_vencer`.
 
 ## Tarea programada `crm.tareas.revisar`
@@ -18,7 +18,7 @@ Usa: `IAvisos` (CORE, recordatorios), `IRolesDeTercero` (nuevo, TER: alta de pro
 - Tipos (`AvisosDeCrm`): `crm.tarea.por_vencer|vencida` y `crm.oportunidad.por_vencer|vencida`; enlace `crm.tarea` o `crm.oportunidad` con su id; destino, el responsable. Sin asunto, título ni monto en el texto.
 - Por vencer: abierta con fecha de hoy a hoy + `crm.recordatorio_dias`. Vencida: fecha anterior a hoy. Clave única `tipo:id:fecha`: reasignar no vuelve a avisar la misma fecha; volver a una fecha ya avisada tampoco.
 - El aviso de tarea vencida va en la transacción que marca `vencida_avisada_para` y publica `crm.tarea.vencida`: o todo o nada. Las vencidas marcadas antes de IT-502 no reciben aviso.
-- Límite: los otros tres avisos solo recuerdan que ya salieron por la clave en `core_aviso`. Si la empresa define `core.avisos.dias_leidos` y CORE purga un aviso leído cuya fila sigue en el mismo estado y fecha, sale otra vez. Quitarlo pide columnas de marca en `crm_tarea` y `crm_oportunidad` (migración).
+- «Una sola vez» no depende de `core_aviso` (que se purga): cada fila guarda la fecha avisada en `por_vencer_avisada_para` o `vencida_avisada_para` (tarea y oportunidad; migración 0006), en la transacción del aviso y sin subir `version`. Las ya marcadas no se leen ni se bloquean.
 
 ## Etapas y oportunidades (IT-417)
 - Permisos: `crm.oportunidad.administrar` (escribir; leer también con `consultar_todas`) y `crm.etapa.administrar` (solo Administrador de empresa; las etapas son de empresa). Motivo de pérdida: tipo `crm.oportunidad.perdida` (`TiposDeMotivoDeCrm`); `motivo_cierre_id` es opaco (sin FK a CORE, modelo-logico §8) y se valida con `IMotivos`.
@@ -50,7 +50,7 @@ Usa: `IAvisos` (CORE, recordatorios), `IRolesDeTercero` (nuevo, TER: alta de pro
 - Volumen anterior (`PLATAFORMA_VOLUMEN_SEGMENTOS=1`, `SegmentosPruebas`, fuera de la CI; hoy la ruta con compras ya no es la medida de entonces): página directa 133 ms con 20,000 y 223 ms con 50,000 clientes.
 
 ## Orden de bloqueos
-Recordatorios: `FOR UPDATE` de la sola fila (tarea u oportunidad) y luego la inserción del aviso en CORE.
+Recordatorios: `FOR UPDATE` de la sola fila (tarea u oportunidad), la inserción del aviso en CORE y la marca en la misma fila.
 Prospecto: `FOR UPDATE` de la fila de `crm_prospecto_dato` y luego, por contrato, la ficha del tercero en TER (nunca al revés). Segmento: `FOR UPDATE` de la fila (cambiar) y nada más. Oportunidad: `FOR UPDATE` de la oportunidad (id, empresa, sucursal, responsable si no ve todas) y luego `FOR SHARE` de la etapa destino (crear, avanzar, ganar, perder). Cambiar una etapa: `FOR UPDATE` de la etapa y después cuenta las abiertas (`crm.etapa.en_uso`): quien crea o avanza a ella espera, y al confirmar la cuenta lo incluye. Nunca se toma la oportunidad después de la etapa.
 
 Corregir, reasignar y cerrar: `SELECT … FOR UPDATE` de la tarea (id, empresa, sucursal); una sola fila.

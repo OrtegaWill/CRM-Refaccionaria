@@ -8,23 +8,23 @@ namespace Plataforma.Crm.Aplicacion;
 /// <summary>
 /// Recordatorios por la bandeja (SPEC-CRM-002 §6 punto 7, AC-CRM-08): un aviso al responsable cuando una tarea abierta, o una oportunidad abierta con fecha esperada, está por
 /// vencer (de hoy a hoy + <c>crm.recordatorio_dias</c>) y otro cuando ya venció. Se publica por <see cref="IAvisos"/> con una clave única por asunto, registro y fecha:
-/// repetir la vuelta no duplica y cambiar la fecha vuelve a avisar. El texto no lleva el asunto ni el título (NFR-PRO-01) ni montos (BR-CORE-003).
+/// la fila guarda en una columna propia la fecha ya avisada, en la misma transacción que el aviso, así que repetir la vuelta no duplica aunque CORE purgue el aviso, y cambiar la fecha vuelve a avisar. El texto no lleva el asunto ni el título (NFR-PRO-01) ni montos (BR-CORE-003).
 /// </summary>
 public sealed partial class RevisarTareasDeCrm
 {
-    private sealed record Recordatorio(string Tipo, string Titulo, string Mensaje, string Severidad, string Enlace)
+    private sealed record Recordatorio(string Tipo, string Titulo, string Mensaje, string Severidad, string Enlace, string Marca)
     {
         public static readonly Recordatorio TareaPorVencer = new(
-            AvisosDeCrm.TareaPorVencer, "Tarea por vencer", "Una tarea de seguimiento a su cargo vence el {0}.", SeveridadDeAviso.Info, AvisosDeCrm.EnlaceTarea);
+            AvisosDeCrm.TareaPorVencer, "Tarea por vencer", "Una tarea de seguimiento a su cargo vence el {0}.", SeveridadDeAviso.Info, AvisosDeCrm.EnlaceTarea, "por_vencer_avisada_para");
 
         public static readonly Recordatorio TareaVencida = new(
-            AvisosDeCrm.TareaVencida, "Tarea vencida", "Una tarea de seguimiento a su cargo venció el {0}.", SeveridadDeAviso.Atencion, AvisosDeCrm.EnlaceTarea);
+            AvisosDeCrm.TareaVencida, "Tarea vencida", "Una tarea de seguimiento a su cargo venció el {0}.", SeveridadDeAviso.Atencion, AvisosDeCrm.EnlaceTarea, "vencida_avisada_para");
 
         public static readonly Recordatorio OportunidadPorVencer = new(
-            AvisosDeCrm.OportunidadPorVencer, "Oportunidad por vencer", "Una oportunidad a su cargo tiene fecha esperada el {0}.", SeveridadDeAviso.Info, AvisosDeCrm.EnlaceOportunidad);
+            AvisosDeCrm.OportunidadPorVencer, "Oportunidad por vencer", "Una oportunidad a su cargo tiene fecha esperada el {0}.", SeveridadDeAviso.Info, AvisosDeCrm.EnlaceOportunidad, "por_vencer_avisada_para");
 
         public static readonly Recordatorio OportunidadVencida = new(
-            AvisosDeCrm.OportunidadVencida, "Oportunidad vencida", "Una oportunidad a su cargo pasó su fecha esperada, el {0}.", SeveridadDeAviso.Atencion, AvisosDeCrm.EnlaceOportunidad);
+            AvisosDeCrm.OportunidadVencida, "Oportunidad vencida", "Una oportunidad a su cargo pasó su fecha esperada, el {0}.", SeveridadDeAviso.Atencion, AvisosDeCrm.EnlaceOportunidad, "vencida_avisada_para");
     }
 
     /// <summary>Corre en la transacción del que llama. Un rechazo de la bandeja es un error de este módulo: se lanza para que no quede nada a medias.</summary>
@@ -52,13 +52,14 @@ public sealed partial class RevisarTareasDeCrm
     }
 
     /// <summary>
-    /// Recorre por llave, en lotes, las filas abiertas con fecha entre <paramref name="desde"/> (nulo: sin límite) y <paramref name="hasta"/>, cada una en su transacción:
-    /// bloquea la fila, vuelve a comprobar y publica. <paramref name="tabla"/> y <paramref name="columna"/> son constantes de este archivo, nunca datos de fuera.
+    /// Recorre por llave, en lotes, las filas abiertas con fecha entre <paramref name="desde"/> (nulo: sin límite) y <paramref name="hasta"/> que aún no tienen la marca de esa
+    /// fecha (las ya avisadas no se recorren ni se bloquean), cada una en su transacción: bloquea la fila, vuelve a comprobar, publica y marca. <paramref name="tabla"/>,
+    /// <paramref name="columna"/> y la marca son constantes de este archivo, nunca datos de fuera. No sube la versión.
     /// </summary>
     private async Task<int> RecordarAsync(
         Recordatorio r, string tabla, string columna, DateOnly? desde, DateOnly hasta, Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
     {
-        var condicion = $"empresa_id = @e AND sucursal_id = @s AND estado = 'abierta' AND {columna} <= @hasta" + (desde is null ? string.Empty : $" AND {columna} >= @desde");
+        var condicion = $"empresa_id = @e AND sucursal_id = @s AND estado = 'abierta' AND {columna} <= @hasta AND ({r.Marca} IS NULL OR {r.Marca} <> {columna})" + (desde is null ? string.Empty : $" AND {columna} >= @desde");
         (string, object?)[] p =
         [
             ("@e", empresaId), ("@s", sucursalId), ("@hasta", Utiles.Dia(hasta)), ("@desde", desde is { } d ? Utiles.Dia(d) : null),
@@ -86,6 +87,7 @@ public sealed partial class RevisarTareasDeCrm
                             if (fila.Count > 0)
                             {
                                 await PublicarAvisoAsync(r, id, fila[0].Responsable, fila[0].Fecha, empresaId, sucursalId, ct);
+                                _ = await sql.EjecutarAsync($"UPDATE {tabla} SET {r.Marca} = {columna} WHERE id = @i", ct, ("@i", id));
                             }
 
                             return Resultado.Correcto(true);

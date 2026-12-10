@@ -1,5 +1,7 @@
+using System.Globalization;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Crm.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -106,6 +108,56 @@ public sealed class RecordatoriosPruebas(MySqlDesechable mysql) : PruebaDeCrm(my
         Assert.Equal(1, await AvisosAsync(e, "crm.oportunidad.vencida", abierta, ana.Id));
         Assert.Equal(2, await e.ContarAsync("core_aviso", "1 = 1"));
         Assert.Equal(0, await e.ContarAsync("core_aviso", "mensaje LIKE '%TITULO-RESERVADO%'"));
+    }
+
+    /// <summary>Todos leen todo hace dos días y la purga de CORE (con un día de plazo) lo borra.</summary>
+    private static async Task LeerYPurgarAsync(EscenarioDeSesion e)
+    {
+        var haceDosDias = e.Reloj.Ahora.UtcDateTime.AddDays(-2).ToString("yyyy-MM-dd HH:mm:ss.fff", CultureInfo.InvariantCulture);
+        await e.EjecutarAsync($"INSERT INTO core_aviso_lectura (aviso_id, usuario_id, leido_en) SELECT id, destino_usuario_id, '{haceDosDias}' FROM core_aviso");
+        await using (var alcance = e.Servicios.CreateAsyncScope())
+        {
+            _ = await alcance.ServiceProvider.GetRequiredService<PurgarAvisos>().EjecutarAsync(CancellationToken.None);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("core_aviso", "1 = 1"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_CRM_08_ninguno_de_los_cuatro_avisos_se_repite_despues_de_que_se_purgan_los_leidos()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.VendedorOpAsync("ana");
+        var configurador = await e.ConfiguradorAsync("configurador");
+        _ = await e.EtapasAsync(configurador);
+        var beto = await e.VendedorAsync("beto");
+        var cliente = await e.NuevoTerceroAsync(ana, "Cliente Purga");
+        var tarea = await e.TareaOkAsync(beto, cliente, "Hoy", 0);
+        var oportunidad = await e.OportunidadOkAsync(ana, cliente, "A treinta días");
+        await e.EjecutarAsync(
+            "INSERT INTO core_parametro_valor (id, parametro_id, nivel, nivel_id, valor, creado_en) "
+            + $"SELECT UUID_TO_BIN(UUID()), id, 'empresa', UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), '1', UTC_TIMESTAMP(3) FROM core_parametro_definicion WHERE codigo = 'core.avisos.dias_leidos'");
+
+        _ = await RevisarAsync(e);
+        Assert.Equal(1, await AvisosAsync(e, "crm.tarea.por_vencer", tarea));
+        await LeerYPurgarAsync(e);
+        await DosVueltasAsync(e);
+        Assert.Equal(0, await e.ContarAsync("core_aviso", "1 = 1"));
+
+        e.Reloj.Avanzar(TimeSpan.FromDays(29));
+        _ = await RevisarAsync(e);
+        Assert.Equal(1, await AvisosAsync(e, "crm.tarea.vencida", tarea));
+        Assert.Equal(1, await AvisosAsync(e, "crm.oportunidad.por_vencer", oportunidad));
+        await LeerYPurgarAsync(e);
+        await DosVueltasAsync(e);
+        Assert.Equal(0, await e.ContarAsync("core_aviso", "1 = 1"));
+
+        e.Reloj.Avanzar(TimeSpan.FromDays(2));
+        _ = await RevisarAsync(e);
+        Assert.Equal(1, await AvisosAsync(e, "crm.oportunidad.vencida", oportunidad));
+        await LeerYPurgarAsync(e);
+        await DosVueltasAsync(e);
+        Assert.Equal(0, await e.ContarAsync("core_aviso", "1 = 1"));
     }
 
     [Fact(Timeout = 120_000)]
