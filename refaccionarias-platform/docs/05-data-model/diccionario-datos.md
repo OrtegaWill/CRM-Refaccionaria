@@ -625,7 +625,8 @@ Excepción razonada a BR-CORE-002 (DEC-258): describe la base y no un dato de op
 |---|---|---|---|
 | `empresa_id` | Identificador | Sí | Llave foránea a la empresa |
 | `codigo` | Texto 50 | Sí | Único por empresa. No distingue mayúsculas ni acentos. Inmutable una vez creada (DEC-075) |
-| `nombre` | Texto 200 | Sí | Único campo editable |
+| `nombre` | Texto 200 | Sí | Editable, igual que `zona_horaria` |
+| `zona_horaria` | Texto 64 | No | Zona horaria IANA propia de la sucursal, agregada en `core/0021` (IT-476). Nula: hereda la de la empresa. Si tiene valor no puede estar en blanco (CHECK `ck_core_sucursal_zona_horaria`). No se siembra ninguna |
 | `estado` | Texto 20 | Sí | `activa`, `suspendida` o `baja`. La baja es definitiva: conserva la historia en solo lectura y no se reactiva (DEC-075). Su operación se construye con el canal y los permisos |
 
 ## 17c. `core_usuario`, `core_sesion`, `core_rol` y `core_asignacion_rol` (IT-005, migración `core/0002`)
