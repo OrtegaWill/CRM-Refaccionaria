@@ -16,7 +16,16 @@ import { AtajosServicio, ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { EstadoUsuario, Usuario } from '@nucleo/administracion';
 import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
-import { Busqueda, ColumnaTabla, Tabla, Segmentado } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { ContrasenaTemporal, DatosDeTemporal } from '../compartido/contrasena-temporal';
 import { ETIQUETA_ESTADO_USUARIO, simplificarTexto } from '../compartido/etiquetas';
 import { UsuarioDetalle } from './usuario-detalle';
@@ -25,8 +34,6 @@ import { UsuarioNuevo, UsuarioNuevoResultado } from './usuario-nuevo';
 type FiltroDeEstado = 'todos' | EstadoUsuario;
 
 export const PERMISO_USUARIOS = 'core.usuario.administrar';
-/** Tamaño de página de la lista; el servidor admite hasta 200 (catalogo-api §1). */
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Usuarios (IT-016, alcance 2): lista paginada con filtro por estado y búsqueda, alta, y la ficha
@@ -35,7 +42,17 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-usuarios',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, Segmentado, Tabla, Tecla],
+  imports: [
+    AjusteFilas,
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    InterruptorFilas,
+    Segmentado,
+    Tabla,
+    Tecla,
+  ],
   templateUrl: './usuarios.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -49,6 +66,7 @@ export class Usuarios {
   private readonly busqueda = viewChild(Busqueda);
   private readonly banderas = inject(ENTORNO).banderas;
 
+  protected readonly filas = inject(FilasServicio);
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !tienePermiso(this.sesion.permisos(), PERMISO_USUARIOS),
   );
@@ -65,7 +83,7 @@ export class Usuarios {
   protected readonly texto = signal('');
 
   protected readonly paginas = computed(() =>
-    Math.max(1, Math.ceil(this.total() / TAMANO_DE_PAGINA)),
+    Math.max(1, Math.ceil(this.total() / this.filas.tamano())),
   );
   protected readonly visibles = computed(() => {
     const q = simplificarTexto(this.texto().trim());
@@ -116,6 +134,11 @@ export class Usuarios {
         accion: () => this.busqueda()?.enfocar(),
       }),
     );
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     // Los permisos llegan después de montar la pantalla: se carga cuando ya se sabe que hay acceso.
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
@@ -128,7 +151,7 @@ export class Usuarios {
     this.error.set(null);
     const r = await this.api.listarUsuarios({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       estado: this.estado() === 'todos' ? null : (this.estado() as EstadoUsuario),
     });
     if (mia !== this.consulta) return;
