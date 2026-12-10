@@ -119,6 +119,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
         servicios.AddScoped<IAvisos, ServicioDeAvisos>();
+        servicios.AddScoped<IMarcaDeInstalacion, ServicioDeMarcaDeInstalacion>();
         servicios.AddScoped<ConsultarAvisos>();
         servicios.AddScoped<MarcarAvisosLeidos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
@@ -147,6 +148,7 @@ public sealed class CoreModulo : IModulo
         RutasDeRoles.Mapear(grupo);
         RutasTransversales.Mapear(grupo);
         RutasDeAvisos.Mapear(grupo);
+        RutasDeInstalacion.Mapear(grupo);
     }
 
     /// <summary>

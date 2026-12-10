@@ -22,7 +22,7 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
     [
         "core_bitacora", "core_idempotencia", "core_autorizacion", "core_parametro_definicion", "core_parametro_valor", "core_moneda", "core_forma_pago",
         "core_motivo", "core_division_territorial", "core_serie_folio", "core_modulo", "core_modulo_habilitado", "core_archivo", "core_archivo_vinculo", "core_tarea_ejecucion",
-        "core_aviso", "core_aviso_lectura",
+        "core_aviso", "core_aviso_lectura", "core_instalacion_marca",
     ];
 
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)
