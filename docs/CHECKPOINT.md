@@ -1312,3 +1312,8 @@ Reglas y criterios que deben conservarse al retomar:
 - Cola en pausa por orden de Ortega; solo revisores y cierre de lo abierto.
 - PR 345 (IT-503) fusionado: revisor PASA ciclo 2; el fallo previo de contadores fue por tiempo y pasó al relanzar.
 - IT-508 (PR 347): revisor PASA ciclo 2; falla CanalDePeticiones (404 en vez de 403), en corrección. IT-509 (PR 348): revisor PASA, en CI.
+
+## 2026-12-10 ~11:50 (coordinador)
+- PR 347 (IT-508) fusionado.
+- PR 348 (IT-509) bloqueado: Finanzas `OrdenDeBloqueosPruebas.BR_FIN_004_aplicar_y_revertir_una_aplicacion...` falla en sus dos casos (esperado 30, real 25.00), también al relanzar. El PR no toca Finanzas; causa sin diagnosticar. Espera permiso de Ortega (cola en pausa).
+- PR 349 (IT-507): revisor PASA, en CI.
