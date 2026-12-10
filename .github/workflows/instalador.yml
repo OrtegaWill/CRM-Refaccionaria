@@ -157,6 +157,13 @@ jobs:
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
       - name: Modos de instalación y menú (IT-486, DEC-257)
         run: sudo timeout 300 "$INSTALADOR/pruebas/probar-modos-linux.sh"
+      - name: Restablecer a limpia con servidor simulado (IT-487)
+        run: sudo timeout 300 "$INSTALADOR/pruebas/probar-restablecer-linux.sh"
+      - name: Restablecer a limpia con instalación real (IT-487, AC-12 a 15)
+        if: matrix.mysql == 'instalar'
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          sudo timeout 900 "$INSTALADOR/pruebas/probar-restablecer-linux.sh" --real "$paquete" --puerto 8446 --mysql-puerto 3395
       - name: Prueba de punta a punta
         env:
           MODO: ${{ matrix.mysql }}
@@ -201,6 +208,14 @@ jobs:
           $dest = Join-Path $env:RUNNER_TEMP 'modos-paquete'; Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
           $dir = (Get-ChildItem $dest -Recurse -Filter instalar.ps1 | Select-Object -First 1).DirectoryName
           & "$env:INSTALADOR\pruebas\probar-modos-windows.ps1" -Paquete $dir
+      - name: Restablecer a limpia, negativas (IT-487, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $zip = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          $dest = Join-Path $env:RUNNER_TEMP 'restablecer-paquete'; Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
+          $dir = (Get-ChildItem $dest -Recurse -Filter restablecer-limpia.ps1 | Select-Object -First 1).DirectoryName
+          & "$env:INSTALADOR\pruebas\probar-restablecer-windows.ps1" -Paquete $dir
       - name: Prueba de punta a punta (Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell
@@ -225,3 +240,68 @@ jobs:
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-respaldo-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8444 -MysqlPuerto 3398
+
+  # IT-488 (DEC-257, DEC-258): regenera el paquete DEMO con lo nuevo (generador + MySQL de trabajo con Docker), mide tiempo y tamaños y valida con ese paquete
+  # los modos 1, 2 y 3, el SAT roto (salida 4 y reintento) y restablecer a limpia. Solo a mano o de noche (workflow_dispatch): no corre en cada pull request.
+  demo-regenerada:
+    name: "Demo regenerada: modos 1/2/3, SAT roto y restablecer (Linux)"
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Aplicación web
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build
+          npm run salida
+      - name: Bibliotecas que MySQL pide al sistema
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
+          [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
+      - name: Regenerar la demo (tiempo y tamaños en el resumen)
+        run: |
+          inicio=$(date +%s)
+          "$INSTALADOR/demo/regenerar-demo.sh" --semilla 42 --fin "$(date -u +%F)" --version "0.0.0-demo.${{ github.run_number }}" --salida "$RUNNER_TEMP/demo" \
+            --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+          {
+            echo "### Regenerar la demo"
+            echo "Tiempo de reloj: $(( $(date +%s) - inicio )) s"
+            echo '```'; ls -l "$RUNNER_TEMP"/demo/instalacion-demo-*; ls -l "$RUNNER_TEMP"/demo/trabajo-*/demo.sql.gz; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes-demo
+          path: ${{ runner.temp }}/demo/instalacion-demo-*
+          retention-days: 3
+      - name: Modos 1, 2 y 3, SAT roto y restablecer con el paquete regenerado
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/demo/instalacion-demo-*-linux-x64.tar.gz)"
+          sudo timeout 1800 "$INSTALADOR/pruebas/probar-modos-paquete-demo-linux.sh" --paquete "$paquete" --puerto 8447 --mysql-puerto 3394
+
+  demo-regenerada-windows:
+    name: "Demo regenerada: modos 1/2/3, SAT roto y restablecer (Windows PowerShell 5.1)"
+    needs: demo-regenerada
+    if: ${{ github.event_name == 'workflow_dispatch' }}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquetes-demo
+          path: ${{ runner.temp }}/demo
+      - name: Modos 1, 2 y 3, SAT roto y restablecer con el paquete regenerado
+        shell: powershell
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\demo\instalacion-demo-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-modos-paquete-demo-windows.ps1" -Paquete $paquete -Puerto 8447 -MysqlPuerto 3394

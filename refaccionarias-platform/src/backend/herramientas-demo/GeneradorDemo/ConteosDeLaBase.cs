@@ -29,6 +29,10 @@ public static class ConteosDeLaBase
         ("inventario_movimientos", "SELECT COUNT(*) FROM inv_movimiento"),
         ("pos_caja", "SELECT COUNT(*) FROM pos_caja"),
         ("crm_etapa", "SELECT COUNT(*) FROM crm_etapa"),
+        // IT-471: catálogos del SAT dentro de la base (solo la versión vigente).
+        ("fis_catalogo_version.vigente", "SELECT COUNT(*) FROM fis_catalogo_version WHERE estado = 'vigente'"),
+        ("fis_catalogo_valor", "SELECT COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente'"),
+        ("fis_catalogo_valor.catalogos", "SELECT COUNT(DISTINCT v.catalogo) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente'"),
     ];
 
     public static async Task<SortedDictionary<string, long>> LeerAsync(string cadena, CancellationToken cancelacion)

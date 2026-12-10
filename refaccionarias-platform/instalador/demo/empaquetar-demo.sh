@@ -53,9 +53,29 @@ def claves(x):
     elif isinstance(x, list):
         for v in x:
             yield from claves(v)
-for k in claves(m):
+# IT-488: SOLO «catalogosSat.catalogos» (nombres de catálogos del SAT como c_ClaveProdServ, con su conteo de filas ENTERO) se excluye del escaneo de nombres; el resto de
+# catalogosSat y todo lo demás se escanea. Además se rechazan valores de texto con forma de secreto, en cualquier ruta.
+def sin_nombres_de_catalogos(x):
+    sat = x.get("catalogosSat")
+    if isinstance(sat, dict) and isinstance(sat.get("catalogos"), dict) and all(isinstance(v, int) and not isinstance(v, bool) for v in sat["catalogos"].values()):
+        x = dict(x); sat = dict(sat); sat["catalogos"] = {}; x["catalogosSat"] = sat
+    return x
+import re
+def valores(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from valores(v)
+    elif isinstance(x, list):
+        for v in x:
+            yield from valores(v)
+    elif isinstance(x, str):
+        yield x
+for k in claves(sin_nombres_de_catalogos(m)):
     if any(p in k for p in ("contrase", "password", "secreto", "llave", "token", "clave", "activacion")):
         sys.exit("El manifiesto contiene un campo que parece un secreto: " + k)
+for v in valores(m):
+    if re.search(r"sk_(live|test)_|-----BEGIN [A-Z ]*PRIVATE KEY|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20}|xox[bp]-", v):
+        sys.exit("El manifiesto contiene un valor que parece un secreto.")
 PY
 
 echo "== Carpeta demo/"
