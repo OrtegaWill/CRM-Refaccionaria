@@ -26,8 +26,12 @@ export const RESOLUCIONES_DE_DEVOLUCION: Readonly<Record<ResolucionDeDevolucion,
   saldoFavor: 'Saldo a favor',
 };
 
-/** Lo que el servidor agrega al leer (SPEC-VEN-003 §5.1): las autorizaciones. */
-export type DevolucionConsultada = ElementoDeDevolucion & {
+/** Línea devuelta con su descripción, que el servidor agrega al leer (IT-501; SPEC-VEN-003 §5.1). */
+type LineaConsultada = ElementoDeDevolucion['lineas'][number] & { readonly descripcion: string };
+
+/** Lo que el servidor agrega al leer (SPEC-VEN-003 §5.1): las autorizaciones, y la descripción de cada línea. */
+export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
+  readonly lineas: readonly LineaConsultada[];
   readonly autorizaciones?: readonly string[];
 };
 
@@ -106,7 +110,7 @@ export type DevolucionConsultada = ElementoDeDevolucion & {
           <tbody>
             @for (l of d.lineas; track l.lineaId) {
               <tr>
-                <td>{{ l.lineaId }}</td>
+                <td>{{ l.descripcion }}</td>
                 <td class="cifra">{{ cantidad(l.cantidad) }}</td>
                 <td class="cifra">{{ importe(l.importe) }}</td>
                 <td>{{ destino(l.destino) }}</td>
