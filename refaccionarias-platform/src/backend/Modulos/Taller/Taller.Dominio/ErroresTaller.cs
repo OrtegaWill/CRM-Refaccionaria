@@ -42,10 +42,25 @@ public static class ErroresTaller
     public const string AsignacionNoRetirable = "tal.asignacion.no_retirable";
     public const string OrdenEstadoNoAdmitido = "tal.orden.estado_no_admitido";
 
+    // IT-498 (OC-09; SPEC-TAL-002 §6.1 puntos 1 y 4). «ya_registrado» y «no_abierto» son códigos propuestos (la especificación no da el del identificador repetido ni el del hallazgo cerrado).
+    public const string HallazgoYaPresupuestado = "tal.hallazgo.ya_presupuestado";
+    public const string HallazgoYaRegistrado = "tal.hallazgo.ya_registrado";
+    public const string HallazgoNoAbierto = "tal.hallazgo.no_abierto";
+    public const string PresupuestoEstadoNoValido = "tal.presupuesto.estado_no_valido";
+    public const string PresupuestoBorradorAbierto = "tal.presupuesto.borrador_abierto";
+    public const string PresupuestoSinBorrador = "tal.presupuesto.sin_borrador";
+    public const string PresupuestoYaRegistrado = "tal.presupuesto.ya_registrado";
+    public const string LineaPrecioNoAdmitido = "tal.linea.precio_no_admitido";
+    public const string LineaManoObraLibreNoConfigurada = "tal.linea.mano_obra_libre_no_configurada";
+    public const string LineaYaRegistrada = "tal.linea.ya_registrada";
+    public const string LineaNoEditable = "tal.linea.no_editable";
+    public const string AlmacenNoDefinido = "tal.almacen.no_definido";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
-            or TecnicoYaRegistrado or AsignacionYaRegistrada;
+            or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
+            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -143,4 +158,34 @@ public static class ErroresTaller
     /// <summary>La operación no se admite en el estado de la orden (409). <c>estado</c> va al nivel del error, en camelCase.</summary>
     public static ErrorRegla EstadoNoAdmitido(string estado) =>
         new(OrdenEstadoNoAdmitido, $"La operación no se admite con la orden en «{EstadosDeOrden.ACamelCase(estado)}».") { Datos = new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.ACamelCase(estado) } };
+
+    public static ErrorRegla YaPresupuestado() => new(HallazgoYaPresupuestado, "El hallazgo ya está citado en un presupuesto enviado y no se edita.");
+
+    public static ErrorRegla HallazgoRepetido(object? guardado) => new(HallazgoYaRegistrado, "Ese hallazgo ya se registró.") { Datos = new Dictionary<string, object?> { ["hallazgo"] = guardado } };
+
+    public static ErrorRegla HallazgoCerrado(string estado) =>
+        new(HallazgoNoAbierto, $"El hallazgo está «{estado}»: solo se edita, descarta o atiende uno abierto.") { Datos = new Dictionary<string, object?> { ["estado"] = estado } };
+
+    public static ErrorRegla PresupuestoEnEstadoNoValido(string estadoDeOrden) =>
+        new(PresupuestoEstadoNoValido, $"Con la orden en «{EstadosDeOrden.ACamelCase(estadoDeOrden)}» no se crea esa versión del presupuesto.") { Datos = new Dictionary<string, object?> { ["estado"] = EstadosDeOrden.ACamelCase(estadoDeOrden) } };
+
+    public static ErrorRegla BorradorAbierto(int version) =>
+        new(PresupuestoBorradorAbierto, "La orden ya tiene una versión abierta del presupuesto.") { Datos = new Dictionary<string, object?> { ["version"] = version } };
+
+    public static ErrorRegla SinBorrador() => new(PresupuestoSinBorrador, "La orden no tiene un presupuesto en borrador: cree una versión antes de agregar líneas.");
+
+    public static ErrorRegla PresupuestoRepetido(object? guardado) => new(PresupuestoYaRegistrado, "Esa versión ya se creó.") { Datos = new Dictionary<string, object?> { ["presupuesto"] = guardado } };
+
+    public static ErrorRegla PrecioNoAdmitido() =>
+        new(LineaPrecioNoAdmitido, "Este tipo de línea toma el precio de lista: no admite precio convenido.", [new DetalleError("precioConvenido", "No se admite en este tipo de línea.")]);
+
+    public static ErrorRegla ManoObraLibreNoConfigurada() =>
+        new(LineaManoObraLibreNoConfigurada, "No hay concepto de mano de obra libre configurado (tal.concepto_mano_obra_libre).", [new DetalleError("conceptoId", "Elija un servicio del catálogo.")]);
+
+    public static ErrorRegla LineaRepetida() => new(LineaYaRegistrada, "Esa línea ya se registró.");
+
+    public static ErrorRegla LineaFueraDelBorrador() => new(LineaNoEditable, "Solo se cambia o retira una línea propuesta del borrador vigente.");
+
+    public static ErrorRegla SinAlmacen() =>
+        new(AlmacenNoDefinido, "No hay almacén de surtido: configure tal.almacen_surtido o ven.almacen_venta, o indique el almacén.", [new DetalleError("almacenId", "No hay almacén por omisión.")]);
 }
