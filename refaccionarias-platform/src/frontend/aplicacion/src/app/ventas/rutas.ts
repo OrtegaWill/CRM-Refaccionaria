@@ -46,6 +46,14 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     cargar: () => import('./anticipos').then((m) => m.Anticipos),
   },
   {
+    ruta: 'devoluciones',
+    titulo: 'Devoluciones',
+    permiso: P.devolver,
+    condicion: cualquiera(P.devolver, P.consultarVentas),
+    bandera: 'devoluciones',
+    cargar: () => import('./devoluciones').then((m) => m.Devoluciones),
+  },
+  {
     ruta: 'en-espera',
     titulo: 'En espera',
     permiso: P.vender,
