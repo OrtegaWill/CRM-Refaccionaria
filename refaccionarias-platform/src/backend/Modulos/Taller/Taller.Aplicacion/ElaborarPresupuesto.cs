@@ -190,7 +190,7 @@ public sealed class ElaborarPresupuesto(
 
         var lineas = await LineasAsync(ordenId, ct);
         var actual = lineas.FirstOrDefault(l => l.Id == lineaId);
-        if (existente is null && (actual is not null || await sql.ContarAsync("SELECT COUNT(*) FROM tal_orden_linea WHERE id = @l", ct, ("@l", lineaId)) > 0))
+        if (existente is null && (actual is not null || await sql.ContarAsync("SELECT COUNT(*) FROM tal_orden_linea WHERE id = @l AND empresa_id = @e", ct, ("@l", lineaId), ("@e", actor.EmpresaId)) > 0))
         {
             return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.LineaRepetida());
         }

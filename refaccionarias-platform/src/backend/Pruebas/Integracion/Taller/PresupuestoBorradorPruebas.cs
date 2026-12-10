@@ -151,7 +151,7 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         var x = await MarcoAsync();
         using var e = x.E;
-        var producto = await e.ProductoAsync(x.T, "TAL-REF2", 80m, existencia: 1m);
+        var producto = await e.ProductoAsync(x.T, "TAL-REF2", 87.43m, existencia: 1m);
         var servicio = await e.ProductoAsync(x.T, "TAL-MO2", 300m, tipo: "servicio");
         var alta = await e.PublicarAsync("/api/v1/cat/conceptos", x.T.Admin, new { tipo = "servicio", codigo = "TAL-LIBRE", nombre = "Mano de obra libre ficticia", unidadMedidaId = x.T.Unidad, impuestoIds = new[] { x.T.Iva } });
         Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
@@ -178,7 +178,7 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(("tal.linea.precio_no_admitido", (HttpStatusCode)422), (convenidoEnRefaccion.Codigo, convenidoEnRefaccion.Estado));
         var tipoEquivocado = await LineaAsync(x, Linea("refaccion", servicio, 1m));
         Assert.Equal("core.datos_invalidos", tipoEquivocado.Codigo);
-        var libreSinParametro = await LineaAsync(x, Linea("manoObra", null, 1m, convenido: 350m, descripcion: "Soldar soporte"));
+        var libreSinParametro = await LineaAsync(x, Linea("manoObra", null, 1m, convenido: 357.89m, descripcion: "Soldar soporte"));
         Assert.Equal("tal.linea.mano_obra_libre_no_configurada", libreSinParametro.Codigo);
         var tecnicoAjeno = await LineaAsync(x, new Dictionary<string, object?>(Linea("manoObra", servicio, 1m)) { ["tecnicoId"] = EscenarioTaller.NuevoId() });
         Assert.Equal("core.datos_invalidos", tecnicoAjeno.Codigo);
@@ -189,7 +189,7 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(0, await e.ContarAsync("tal_orden_linea"));
 
         await e.ParametroAsync(x.T.Admin, "tal.concepto_mano_obra_libre", "empresa", sinPrecio);
-        var libre = await LineaAsync(x, Linea("manoObra", null, 1m, convenido: 350m, descripcion: "Soldar soporte"));
+        var libre = await LineaAsync(x, Linea("manoObra", null, 1m, convenido: 357.89m, descripcion: "Soldar soporte"));
         Assert.True(libre.Estado == HttpStatusCode.Created, libre.Texto);
         var l = libre.Cuerpo.GetProperty("lineas")[0];
         Assert.True(l.GetProperty("libre").GetBoolean());
@@ -204,9 +204,14 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
         var sinImportes = await e.UsuarioConLimitesAsync("asesor-sin-importes", [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar"]);
         var oculto = await LineaAsync(x, Linea("refaccion", producto, 1m), token: sinImportes);
         Assert.True(oculto.Estado == HttpStatusCode.Created, oculto.Texto);
-        Assert.DoesNotContain("\"importe\"", oculto.Texto, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"total\"", oculto.Texto, StringComparison.Ordinal);
-        Assert.DoesNotContain("precioAplicado", oculto.Texto, StringComparison.Ordinal);
+        foreach (var campo in new[] { "precioLista", "precioConvenido", "precioAplicado", "descuento", "descuentoTotal", "impuestos", "importe", "subtotal", "total" })
+        {
+            Assert.DoesNotContain($"\"{campo}\"", oculto.Texto, StringComparison.Ordinal);
+        }
+
+        // Ni el valor bajo otro nombre: el precio de lista y el convenido de las líneas del borrador (L42).
+        Assert.DoesNotContain("87.43", oculto.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("357.89", oculto.Texto, StringComparison.Ordinal);
     }
 
     [Fact(Timeout = 300_000)]
