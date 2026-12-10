@@ -18,6 +18,7 @@ export const PERMISOS_INV = {
   recibirTraspaso: 'inv.traspaso.recibir',
   recalcularSaldos: 'inv.saldo.recalcular',
   administrarAlmacenes: 'core.sucursal.administrar',
+  consultarRedCantidad: 'inv.existencia.consultar_red_cantidad',
   costo: 'cat.costo.consultar',
   consultarConceptos: 'cat.producto.consultar',
 } as const;

@@ -1,9 +1,4 @@
-import {
-  CdkFixedSizeVirtualScroll,
-  CdkVirtualForOf,
-  CdkVirtualScrollViewport,
-} from '@angular/cdk/scrolling';
-import { NgTemplateOutlet } from '@angular/common';
+import { DOCUMENT, NgTemplateOutlet } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -11,6 +6,7 @@ import {
   TemplateRef,
   computed,
   effect,
+  inject,
   input,
   model,
   output,
@@ -99,18 +95,10 @@ function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): nu
  */
 @Component({
   selector: 'ui-tabla',
-  imports: [
-    Boton,
-    CdkFixedSizeVirtualScroll,
-    CdkVirtualForOf,
-    CdkVirtualScrollViewport,
-    EstadoVacio,
-    Esqueleto,
-    LucideDynamicIcon,
-    NgTemplateOutlet,
-  ],
+  imports: [Boton, EstadoVacio, Esqueleto, LucideDynamicIcon, NgTemplateOutlet],
   templateUrl: './tabla.html',
   styleUrl: './tabla.css',
+  host: { '[class.ajustar]': 'ajustar()' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Tabla<T> {
@@ -128,7 +116,12 @@ export class Tabla<T> {
   readonly cargando = input(false);
   /** Al releer la misma consulta: con `cargando`, las filas que ya hay se quedan (y con ellas el foco). */
   readonly conservarFilas = input(false);
-  /** Alto de fila en px (50 a 62). */
+  /**
+   * Interruptor «Ver 50 filas» apagado (DEC-255): la tarjeta llena el alto libre y las filas se reparten el sobrante.
+   * Apagado por omisión: la tarjeta mide lo que miden sus filas.
+   */
+  readonly ajustar = input(false);
+  /** Alto de fila en px (32 a 62; 36 por omisión). */
   readonly altoFila = input(ALTO_FILA_BASE);
   readonly tituloVacio = input('No hay nada que mostrar');
   readonly descripcionVacio = input<string | null>(null);
@@ -150,7 +143,7 @@ export class Tabla<T> {
   };
 
   private readonly rejilla = viewChild.required<ElementRef<HTMLElement>>('rejilla');
-  private readonly viewport = viewChild(CdkVirtualScrollViewport);
+  private readonly documento = inject(DOCUMENT);
   protected readonly alto = computed(() => altoDeFilaValido(this.altoFila()));
   protected readonly hayFilas = computed(() => this.filas().length > 0);
   protected readonly mostrarFilas = computed(
@@ -164,7 +157,6 @@ export class Tabla<T> {
 
   /** Índice de la fila activa (la que mueven las flechas); -1 si nadie la ha tocado. */
   protected readonly activa = signal(-1);
-  private readonly rango = signal({ start: 0, end: 0 });
 
   protected readonly plantilla = computed(() => {
     const filas = this.filas().slice(0, FILAS_QUE_SE_MIDEN);
@@ -188,11 +180,10 @@ export class Tabla<T> {
     return marcadas === this.filas().length ? 'todas' : 'algunas';
   });
 
-  /** `aria-activedescendant` solo apunta a una fila que ya está dibujada. */
+  /** `aria-activedescendant` apunta a la fila activa (todas las filas están dibujadas, sin lista virtual: DEC-255). */
   protected readonly idActivo = computed(() => {
     const i = this.activa();
-    const r = this.rango();
-    return i >= r.start && i < r.end && i < this.total() ? this.idFila(i) : null;
+    return i >= 0 && i < this.total() ? this.idFila(i) : null;
   });
 
   constructor() {
@@ -200,13 +191,6 @@ export class Tabla<T> {
     effect(() => {
       const n = this.total();
       if (this.activa() >= n) this.activa.set(n - 1);
-    });
-    // Qué filas están dibujadas, para que aria-activedescendant no apunte a una que no existe.
-    effect((limpiar) => {
-      const v = this.viewport();
-      if (!v) return;
-      const suscripcion = v.renderedRangeStream.subscribe((r) => this.rango.set(r));
-      limpiar(() => suscripcion.unsubscribe());
     });
   }
 
@@ -343,21 +327,17 @@ export class Tabla<T> {
     return { indice, dato: this.filas()[indice] };
   }
 
+  /** Cuántas filas son «una página» para RePág y AvPág: las que caben en la ventana (la página es la que se desplaza). */
   private filasVisibles(): number {
-    const v = this.viewport();
-    return v ? Math.floor(v.getViewportSize() / this.alto()) : 0;
+    const ventana = this.documento.defaultView?.innerHeight ?? 0;
+    return Math.floor(ventana / this.alto());
   }
 
-  /** Desplaza la lista lo mínimo para que la fila quede completa a la vista. */
+  /** Desplaza la página lo mínimo para que la fila activa quede completa a la vista. */
   private asegurarVisible(indice: number): void {
-    const v = this.viewport();
-    if (!v) return;
-    const arriba = indice * this.alto();
-    const tam = v.getViewportSize();
-    const desplazamiento = v.measureScrollOffset('top');
-    if (arriba < desplazamiento) v.scrollToOffset(arriba);
-    else if (arriba + this.alto() > desplazamiento + tam) {
-      v.scrollToOffset(arriba + this.alto() - tam);
-    }
+    const fila = this.rejilla().nativeElement.querySelector<HTMLElement>(
+      `[data-indice="${indice}"]`,
+    );
+    fila?.scrollIntoView?.({ block: 'nearest' });
   }
 }

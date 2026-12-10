@@ -11,7 +11,18 @@
 html,
 body {
   margin: 0;
-  height: 100%;
+}
+
+/* DEC-255: el desplazamiento es el de la página (una sola barra vertical a la derecha, y la horizontal solo bajo el ancho mínimo). */
+html {
+  min-height: 100%;
+}
+
+/* Toda pantalla enrutada llena el alto libre del área de trabajo (columna flexible) y crece con su contenido. */
+router-outlet + * {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
 }
 
 body {

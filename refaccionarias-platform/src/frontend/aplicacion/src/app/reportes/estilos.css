@@ -1,13 +1,16 @@
 :host {
-  display: block;
-  height: 100%;
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pagina {
   display: flex;
   flex-direction: column;
+  flex: 1 1 auto;
   gap: var(--space-3);
-  height: 100%;
   min-height: 0;
   min-width: 0;
 }

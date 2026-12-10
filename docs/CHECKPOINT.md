@@ -1228,3 +1228,39 @@ Reglas y criterios que deben conservarse al retomar:
 - Lanzados: revisor Sonnet de IT-464; programador-2 **IT-465** (PI2 pantallas, encadenada sobre IT-462, `/root/wt/IT-465`); programador-1 **IT-466** (REP-002 §5.1 compras y por pagar, `/root/wt/IT-466`). Fichas en `docs/iteraciones/`.
 - Sin lanzar por dependencia: T6 (CORE, tras IT-464), IN6 (SYN), documentar `core/0020` (tras revisión de IT-464), regenerar paquete demo (tras fusionar 461/463/462).
 - Paquete DEMO vigente de las 23:28 en `/root/paquete-demo/` (commit b5c0fa38, con catálogos SAT; sin IT-461 a 464); no probado.
+
+## 2026-12-09 ~12:30 (coordinador, control horario)
+- Fusionados: PR 304 (IT-461), 305 (IT-466). En CI: 306 (IT-463, listo, Windows), 307 (IT-464, listo, Linux verde).
+- PASA (revisor Sonnet; IT-464 también Opus tras B1, B1-bis y m5; DEC-254): IT-464, IT-465, IT-467, IT-468, IT-469, IT-470, IT-471, IT-472; IT-473 con ajustes aplicados. Pendientes menores en sus fichas (m2, m4, m6, m7 de IT-464; rangos con huecos de IT-469; DN-R-02, DN-11, DN-25, DN-07 son datos de Ortega).
+- Cola de PR (de uno en uno, tope 2 en CI, rama actualizada con main): IT-462 → IT-465; IT-468 → IT-472 → IT-473; IT-470; IT-467 → IT-469; IT-471 (demo en pausa por orden de Ortega).
+- Lanzado: IT-474 (INV publica consultas de traspasos para REP, programador-1). Siguiente encadenada: REP reportes de traspasos §5.2.
+- Orden de Ortega: no regenerar paquete demo ni avanzar nada del demo por ahora. Política del control horario en `docs/politica-control-horario.md` y viñeta en CLAUDE.md.
+
+## 2026-12-09 ~14:00 (coordinador, control horario)
+- Fusionados: PR 306 (IT-463), PR 307 (IT-464, core/0020 y exportador). Abiertos: 308 (IT-462, listo, Windows), 309 (IT-467, borrador), 310 (IT-468, borrador).
+- PASA: IT-474, IT-475 (REP traspasos), IT-477 (devoluciones, front). Discrepancia: el servidor de devoluciones nunca manda costo y la spec lo permite con `cat.costo.consultar` (sin fuga; decidir).
+- En programación: IT-476 (zona horaria por sucursal, tras IT-464 ya fusionada: actualizar rama con main), IT-478 (pantallas de traspasos, programador-2).
+- Demo: cancelado por orden de Ortega; IT-471 sin PR.
+
+## 2026-12-09 ~16:00 (coordinador, control horario)
+- Fusionados: PR 308 (IT-462), PR 310 (IT-468). Abiertos en borrador: 311 (IT-465), 312 (IT-472); 309 (IT-467) listo, en CI.
+- PASA: IT-478 (cerrados sus menores), IT-480 con contraste pendiente contra IT-476. IT-476 entregada, en revisión (3 integraciones de CORE colgadas en local: la revisión decide si es del cambio o del entorno).
+- Cola: IT-470, IT-469 (tras 309), IT-473, IT-474→IT-475, IT-477, IT-478, IT-480 (tras IT-476). IT-471 y todo lo del demo: cancelado por Ortega.
+
+## 2026-12-09 ~21:00 (coordinador, control horario)
+- Fusionados: PR 312 (IT-472), 313 (IT-476, zona horaria por sucursal, core/0021), 311 (IT-465). Abiertos: 314 (IT-469, listo), 315 (IT-481 tema/tabla/logo, listo; revisión PASA tras retirar un archivo residual).
+- PASA: IT-476 (ciclo 2), IT-480 (pantalla; contraste con servidor real en curso), IT-483 (rangos contiguos). DEC-255 (fila 36 px, sin lista virtual) y DEC-256 (decisiones de Ortega sobre pendientes).
+- Prototipo de colores/tabla/logo aprobado por Ortega (rama proto/colores-tabla-logo, publicado fuera del repo con el nombre real; el repo no lo contiene).
+- Lanzado: IT-482 (organización con empresa dueña, core/0022), cierre de IT-480. En cola: IT-485 (switch en ~20 pantallas con tabla directa, tras IT-481), ficha de servidor para exponer el nombre de la empresa a todos los usuarios, PR de IT-470, 473, 474→475, 477, 478, 483.
+
+## 2026-12-09 ~23:00 (coordinador, control horario)
+- Fusionados: PR 314 (IT-469), 315 (IT-481: tema, tabla compacta de 36 px sin visor virtual, scroll de página, logo y favicon; DEC-255), 316 (IT-480), 317 (IT-485: interruptor «Ver 50 filas» en 19 pantallas más; excepciones: etapas de CRM y resultados de partes del catálogo automotriz). Cambio del prototipo aprobado por Ortega aplicado en `main`.
+- Abiertos: 318 (IT-470, CI roja por `compras/rutas.spec.ts:105`, en corrección), 319 (IT-474, listo), 320 (IT-482 organización con dueña, borrador).
+- PASA: IT-482 (ciclo 1, carrera de la dueña cerrada con FOR UPDATE), IT-483 (rangos contiguos, sin PR). Decisiones: DEC-256 (pendientes), DEC-257/258 (instalador con modos 1/2/3; demo dentro del paquete; marca de instalación; «restablecer a limpia»).
+- En programación: IT-489 (marca de instalación, core/0023; reserva ampliada a ModeloContraEsquemaPruebas). Fichas listas: IT-486 a IT-490. Pendiente de lanzar: IT-490, IT-486, IT-487, IT-471 (PR) e IT-488.
+
+## 2026-12-10 ~01:00 (coordinador, control horario)
+- Fusionados: PR 318 (IT-470, pantallas de COM) y 319 (IT-474, consultas de traspasos para REP). PR 320 (IT-482) listo, esperando Windows.
+- Veredictos PASA: IT-489 (marca de instalación), IT-490 (aviso en la barra), IT-486 (ciclo 2), IT-487 (ciclo 2, Opus), IT-488 (ciclo 1, con M1 cerrado). Cadena del instalador IT-482→489→486→487→488 e IT-490 al día con main, sin PR salvo 320; se abren de uno en uno por el tope de 2 backends.
+- DEC-259: el paquete «todo en uno» es el de demostración (~124 MB); el normal no lleva demo/. Análisis del código de autorización de dispositivos en docs/propuestas/analisis-codigo-autorizacion-de-dispositivos-2026-12-09.md.
+- Por verificar en CI/Windows: AC-DEMO-488-03 (matriz de modos con demo real), todos los .ps1 del instalador y el borrado real de restablecer.

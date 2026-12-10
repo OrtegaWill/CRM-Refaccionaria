@@ -64,6 +64,13 @@ const PANTALLAS_COM: readonly Pantalla[] = [
     cargar: () => import('./cotizacion-comparacion').then((m) => m.CotizacionComparacion),
   },
   {
+    ruta: 'documentos-proveedor',
+    titulo: 'Documentos del proveedor',
+    permiso: P.documentoProveedor,
+    condicion: cualquiera(P.documentoProveedor, P.cuentasPorPagar),
+    cargar: () => import('./documentos-proveedor').then((m) => m.DocumentosProveedor),
+  },
+  {
     ruta: 'productos-proveedor',
     titulo: 'Productos por proveedor',
     permiso: P.compra,

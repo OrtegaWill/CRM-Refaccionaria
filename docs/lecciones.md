@@ -146,3 +146,7 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 - **L74 (8-dic, PR 285):** reintentar una corrida usa el workflow del commit original: tras cambiar el workflow en main (tope de `contadores` 20 a 40 min) el PR debe recibir un commit nuevo (merge de main) para usar el nuevo; un reintento repite el tope viejo. El tope de 20 min era una capacidad, no un cuelgue: se midió antes de buscar un defecto en el código.
 - **L75 (8-dic, IT-443):** una guarda de configuración incompleta es un bloqueante de seguridad. `WebApplication.CreateBuilder` también lee `DOTNET_*` y `ASPNETCORE_*` quitándoles el prefijo, y los `appsettings*.json` junto al ejecutable se cargan antes de poder vaciarlos. Regla: la herramienta que escribe en una base debe (a) negarse ante cualquier variable `Plataforma__*` con o sin esos prefijos, (b) vaciar las fuentes de configuración y fijar en memoria lo suyo, y (c) probarlo con la variable en el entorno real del proceso, no en un diccionario. Un revisor Opus lo reprodujo creando 219 tablas en una base ajena.
 
+
+- 2026-12-09: en el PR 311 (IT-465) falló una vez `abono-formulario.spec.ts` («SPEC-POS-001, IT-192: con dos abonos en duda…», 31 ms) sin que la rama toque crédito. Se relanzó el job. Si se repite en otra rama, es una prueba intermitente del frontend y se abre una ficha.
+
+- 2026-12-09: PR 316 (IT-480) falló en CI solo por `npm run formato` (prettier --check) en un spec. Antes de entregar cualquier cambio de frontend se corre `npm run formato` completo, además de lint, build y pruebas filtradas.

@@ -57,6 +57,14 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.traspaso.recibido_mayor_enviado': 'Lo recibido más lo dañado no puede exceder lo enviado.',
   'inv.traspaso.motivo_requerido': 'Con diferencia, escribe el motivo del cierre.',
   'inv.traspaso.transicion_invalida': 'Esta acción no es válida en el estado actual del traspaso.',
+  'inv.traspaso.sucursal_no_valida':
+    'La sucursal elegida no es válida: debe ser otra sucursal activa de tu empresa.',
+  'inv.traspaso.aun_no_llega':
+    'El envío todavía no llega a esta sucursal. Espera a que se sincronice e inténtalo de nuevo.',
+  'inv.recepcion.ya_registrada':
+    'Esa recepción ya estaba registrada y no se duplicó. Revisa lo recibido en el traspaso.',
+  'inv.ajuste.recepcion_posterior_sin_conciliar':
+    'Después del cierre llegó una recepción que no está conciliada con el ajuste. No se puede autorizar: la salida es rechazar el ajuste y conciliar la diferencia.',
   'inv.producto_almacen.rango_invalido': 'Se exige mínimo, punto de reorden y máximo en ese orden.',
   'inv.verificacion.producto_en_conteo':
     'Un producto está en un conteo sin terminar de ese almacén. Cancela el conteo y después recalcula. No se cambió ningún saldo.',

@@ -1,37 +1,48 @@
 :host {
-  /* Flex y no bloque: con solo `min-height` (alto no definido) el contenedor interior no podía tomar el alto con `height: 100%`,
-     la lista virtual quedaba en 0 px y las filas se veían vacías (IT-049, recorrido). */
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: calc(var(--space-12) * 6);
+  /* DEC-255: la tarjeta mide lo que miden sus filas (sin lista virtual, sin alto fijo); el desplazamiento es el de la página. */
+  display: block;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);
   box-shadow: var(--shadow-card);
+  /* Recorta a las esquinas redondeadas: el fondo del encabezado llega hasta ellas. */
   overflow: hidden;
 }
 
-/* Desplazamiento horizontal en pantallas angostas */
+/* «Ver 50 filas» apagado: la tarjeta llena el alto libre del contenedor y las filas se reparten el sobrante. */
+:host(.ajustar) {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: calc(var(--space-12) * 6);
+}
+
+/* Desplazamiento horizontal solo si las columnas no caben */
 .contenedor {
+  overflow-x: auto;
+}
+
+:host(.ajustar) .contenedor {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
   min-height: 0;
-  overflow-x: auto;
 }
 
 .interior {
+  width: 100%;
+  min-width: min-content;
+}
+
+:host(.ajustar) .interior {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  width: 100%;
-  min-width: min-content;
   min-height: 0;
 }
 
 /* Cargando o vacía: el encabezado no se estira; debajo va el esqueleto o el estado vacío */
-.interior.sin-filas {
+:host(.ajustar) .interior.sin-filas {
   flex: none;
 }
 
@@ -50,6 +61,9 @@
 .encabezado {
   flex: none;
   height: var(--control-md);
+  /* Radio interior de la tarjeta (borde de 1 px): el color llega a las dos esquinas superiores. */
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
   background: var(--surface-2);
   color: var(--text-3);
   font: var(--text-label);
@@ -60,13 +74,30 @@
 .envoltura-encabezado {
   flex: none;
   overflow-y: hidden;
-  scrollbar-gutter: stable;
+  /* Sin fondo propio no asoma el blanco de la tarjeta en las esquinas redondeadas. */
+  background: var(--surface-2);
+  border-top-left-radius: calc(var(--radius-lg) - 1px);
+  border-top-right-radius: calc(var(--radius-lg) - 1px);
 }
 
 .cuerpo {
+  display: block;
+}
+
+:host(.ajustar) .cuerpo {
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
   min-height: 0;
-  scrollbar-gutter: stable;
+}
+
+:host(.ajustar) .cuerpo .fila {
+  flex: 1 1 0;
+}
+
+/* La última fila no repite el separador con el borde de la tarjeta. */
+.cuerpo .fila:last-child {
+  border-bottom: 0;
 }
 
 .cuerpo .fila:hover {
@@ -85,7 +116,8 @@
 
 .celda {
   min-width: 0;
-  padding: 0 var(--space-3);
+  /* Fila compacta de 36 px (DEC-255): menos aire horizontal. */
+  padding: 0 var(--space-2);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
