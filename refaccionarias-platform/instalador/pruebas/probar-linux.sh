@@ -575,7 +575,11 @@ rc=0; instalar "$T/v9/p" --base-datos prueba_sat > "$T/sat-roto.txt" 2>&1 || rc=
 grep -q "CATÁLOGOS SAT PENDIENTES" "$T/sat-roto.txt" && grep -q "cargar-catalogos-fiscales" "$T/sat-roto.txt" || falla "AC-INS-257-07: falta el aviso final con el comando para repetir"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "AC-INS-257-07: la instalación con aviso debía quedar funcionando"
 [ "$(marca_actual)" = "tipo=productiva catalogos=pendientes " ] || falla "AC-INS-257-07: la marca debía quedar en catálogos pendientes (es: $(marca_actual))"
-"$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT_ZIP" > "$T/sat-reintento.txt" 2>&1 || { cat "$T/sat-reintento.txt"; falla "AC-INS-257-07: el reintento con el ZIP bueno falló"; }
+# El comando corre como el usuario del servicio: el ZIP bueno va en un directorio que ese usuario puede leer (el repositorio vive en un directorio personal cerrado).
+SAT_LEGIBLE="$(mktemp -d /tmp/sat-bueno.XXXXXX)"; chmod 755 "$SAT_LEGIBLE"; cp "$SAT_ZIP" "$SAT_LEGIBLE/catalogos-sat.zip"; chmod 644 "$SAT_LEGIBLE/catalogos-sat.zip"
+rc=0; "$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT_LEGIBLE/catalogos-sat.zip" > "$T/sat-reintento.txt" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] || { echo "salida cruda del reintento (código $rc):" >&2; cat "$T/sat-reintento.txt" >&2; rm -rf "${SAT_LEGIBLE:?}"; falla "AC-INS-257-07: el reintento con el ZIP bueno falló (código $rc)"; }
+rm -rf "${SAT_LEGIBLE:?}"
 [ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-07: el reintento debía dejar los catálogos cargados (es: $(marca_actual))"
 pasa "AC-INS-257-07: ZIP dañado = instalada, salida 4, catálogos pendientes y aviso; el reintento los deja cargados"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
