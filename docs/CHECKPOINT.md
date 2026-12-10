@@ -1270,3 +1270,6 @@ Reglas y criterios que deben conservarse al retomar:
 - Paquete generado desde main 3fb0ea9c en el servidor: /root/entrega-instalador/ (instalacion-demo-2026.12.10 linux-x64 y win-x64; no se versiona). Generación: 122 reglas, 0 violaciones; huellas SHA-256 OK. El paquete concreto no se ha instalado todavía.
 - No incluido: IT-493 (cabecera con nombre de empresa para todos; PASA, falta PR), IT-477, IT-483.
 - Pendiente: prueba intermitente de probar-respaldo-linux.sh (docs/lecciones.md).
+
+## 2026-12-10 (coordinador): PR 331 (IT-493) fusionado
+- El nombre de la empresa en la cabecera lo ven todos los usuarios. El paquete 2026.12.10 de /root/entrega-instalador es anterior y no lo incluye.
