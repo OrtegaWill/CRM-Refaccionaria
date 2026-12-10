@@ -24,6 +24,7 @@
         [valor]="tipo()"
         (valorChange)="cambiarTipo($event)"
       />
+      <ui-interruptor-filas />
     </div>
 
     @if (error(); as e) {
@@ -36,8 +37,9 @@
       <ui-aviso tono="peligro" data-error-accion>{{ texto }}</ui-aviso>
     }
 
-    <div class="contenedor-tabla">
+    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
       <ui-tabla
+        [ajustar]="filas.ajustar()"
         etiqueta="PCs"
         [columnas]="columnas()"
         [filas]="datos()"

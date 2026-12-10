@@ -316,9 +316,11 @@ export class CrmServicio {
     return this.llamar(this.http.get<Pagina<Etapa>>(`${this.base}/etapas`, { params }));
   }
 
-  /** Todas las etapas de la empresa (activas y no), para administrarlas. */
-  listarTodasLasEtapas(): Promise<ResultadoApi<Pagina<Etapa>>> {
-    const params = parametros({ pagina: 1, tamano: 100 }, {});
+  /** Todas las etapas de la empresa (activas y no), para administrarlas. Sin `c`, las primeras 100. */
+  listarTodasLasEtapas(
+    c: Paginacion = { pagina: 1, tamano: 100 },
+  ): Promise<ResultadoApi<Pagina<Etapa>>> {
+    const params = parametros(c, {});
     return this.llamar(this.http.get<Pagina<Etapa>>(`${this.base}/etapas`, { params }));
   }
 

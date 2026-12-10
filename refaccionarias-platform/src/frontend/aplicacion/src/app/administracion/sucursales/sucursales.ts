@@ -16,13 +16,21 @@ import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import { Sucursal } from '@nucleo/administracion';
 import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio, Tecla } from '@ui';
-import { ColumnaTabla, Tabla, Pestana, Pestanas } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Pestana,
+  Pestanas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { ETIQUETA_ESTADO_SUCURSAL } from '../compartido/etiquetas';
 import { Empresa } from './empresa';
 import { SucursalFormulario } from './sucursal-formulario';
 
 export const PERMISO_SUCURSALES = 'core.sucursal.administrar';
-const TAMANO_DE_PAGINA = 50;
 
 /**
  * Sucursales y empresa (IT-016, alcance 4): la lista de sucursales con alta y edición en un panel
@@ -30,7 +38,17 @@ const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-sucursales',
-  imports: [Aviso, Boton, Empresa, EstadoVacio, Pestanas, Tabla, Tecla],
+  imports: [
+    AjusteFilas,
+    Aviso,
+    Boton,
+    Empresa,
+    EstadoVacio,
+    InterruptorFilas,
+    Pestanas,
+    Tabla,
+    Tecla,
+  ],
   templateUrl: './sucursales.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -40,6 +58,7 @@ export class Sucursales {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  protected readonly filas = inject(FilasServicio);
 
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISO_SUCURSALES),
@@ -58,7 +77,7 @@ export class Sucursales {
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly paginas = computed(() =>
-    Math.max(1, Math.ceil(this.total() / TAMANO_DE_PAGINA)),
+    Math.max(1, Math.ceil(this.total() / this.filas.tamano())),
   );
 
   private readonly celdaAbrir = viewChild<TemplateRef<{ $implicit: Sucursal }>>('celdaAbrir');
@@ -89,6 +108,11 @@ export class Sucursales {
         },
       }),
     );
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -98,7 +122,10 @@ export class Sucursales {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarSucursales({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarSucursales({
+      pagina: this.pagina(),
+      tamano: this.filas.tamano(),
+    });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {

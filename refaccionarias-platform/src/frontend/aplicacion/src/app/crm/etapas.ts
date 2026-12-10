@@ -13,7 +13,15 @@ import { CrmServicio, type ErrorDeApi, type Etapa } from '@nucleo/crm';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
+import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { EtapaFicha, TIPOS_DE_ETAPA, type DatosDeEtapaFicha } from './etapa-ficha';
 import { PERMISOS_CRM } from './permisos';
 
@@ -24,7 +32,7 @@ import { PERMISOS_CRM } from './permisos';
  */
 @Component({
   selector: 'app-crm-etapas',
-  imports: [Aviso, Boton, EstadoVacio, Tabla],
+  imports: [AjusteFilas, Aviso, Boton, EstadoVacio, InterruptorFilas, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-etapas">
       <header class="encabezado">
@@ -46,8 +54,10 @@ import { PERMISOS_CRM } from './permisos';
           <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
         </ui-aviso>
       } @else {
-        <div class="contenedor-tabla">
+        <div class="fila-controles"><ui-interruptor-filas /></div>
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Etapas"
             [columnas]="columnas"
             [filas]="datos()"
@@ -58,6 +68,14 @@ import { PERMISOS_CRM } from './permisos';
             (activar)="abrir($event)"
           />
         </div>
+        <app-pie-paginacion
+          [pagina]="pagina()"
+          [total]="total()"
+          [tamano]="filas.tamano()"
+          [cargando]="cargando()"
+          elementos="etapas"
+          (ir)="irA($event)"
+        />
       }
     </section>
   `,
@@ -76,6 +94,9 @@ export class Etapas {
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeEscribir(),
   );
+  protected readonly filas = inject(FilasServicio);
+  protected readonly pagina = signal(1);
+  protected readonly total = signal(0);
   protected readonly datos = signal<readonly Etapa[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -101,6 +122,11 @@ export class Etapas {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeEscribir() || this.sesion.debeCambiarContrasena()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeEscribir() && !this.sesion.debeCambiarContrasena())
         untracked(() => void this.cargar());
@@ -111,14 +137,25 @@ export class Etapas {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarTodasLasEtapas();
+    const r = await this.api.listarTodasLasEtapas({
+      pagina: this.pagina(),
+      tamano: this.filas.tamano(),
+    });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
-    if (r.ok) this.datos.set(r.valor.datos);
-    else {
+    if (r.ok) {
+      this.datos.set(r.valor.datos);
+      this.total.set(r.valor.total);
+    } else {
       this.datos.set([]);
       this.error.set(r.error);
     }
+  }
+
+  protected irA(pagina: number): void {
+    if (pagina < 1 || pagina === this.pagina()) return;
+    this.pagina.set(pagina);
+    void this.cargar();
   }
 
   protected async nueva(): Promise<void> {

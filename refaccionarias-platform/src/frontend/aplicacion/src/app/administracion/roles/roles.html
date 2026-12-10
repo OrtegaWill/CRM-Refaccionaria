@@ -18,8 +18,11 @@
       </ui-aviso>
     }
 
-    <div class="contenedor-tabla">
+    <div class="fila-controles"><ui-interruptor-filas /></div>
+
+    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
       <ui-tabla
+        [ajustar]="filas.ajustar()"
         etiqueta="Roles"
         [columnas]="columnas()"
         [filas]="datos()"

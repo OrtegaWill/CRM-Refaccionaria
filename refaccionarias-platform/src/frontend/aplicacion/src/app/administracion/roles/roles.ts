@@ -16,11 +16,17 @@ import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import { Rol } from '@nucleo/administracion';
 import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio, Tecla } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { RolFormulario } from './rol-formulario';
 
 export const PERMISO_ROLES = 'core.rol.administrar';
-const TAMANO_DE_PAGINA = 50;
 
 /**
  * Roles (IT-016, alcance 3): los de la empresa y los semilla (plantillas de la plataforma, marcados),
@@ -28,7 +34,7 @@ const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-roles',
-  imports: [Aviso, Boton, EstadoVacio, Tabla, Tecla],
+  imports: [AjusteFilas, Aviso, Boton, EstadoVacio, InterruptorFilas, Tabla, Tecla],
   templateUrl: './roles.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -38,6 +44,7 @@ export class Roles {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  protected readonly filas = inject(FilasServicio);
 
   protected readonly puedeVer = computed(() => tienePermiso(this.sesion.permisos(), PERMISO_ROLES));
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
@@ -48,7 +55,7 @@ export class Roles {
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly paginas = computed(() =>
-    Math.max(1, Math.ceil(this.total() / TAMANO_DE_PAGINA)),
+    Math.max(1, Math.ceil(this.total() / this.filas.tamano())),
   );
 
   private readonly celdaAbrir = viewChild<TemplateRef<{ $implicit: Rol }>>('celdaAbrir');
@@ -73,6 +80,11 @@ export class Roles {
         accion: () => void this.abrir(null),
       }),
     );
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -82,7 +94,7 @@ export class Roles {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarRoles({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.api.listarRoles({ pagina: this.pagina(), tamano: this.filas.tamano() });
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {

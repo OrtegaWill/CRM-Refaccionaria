@@ -1,3 +1,4 @@
+import { FilasServicio } from '@ui/pesados';
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -18,7 +19,9 @@ import { Etapas } from './etapas';
 // IT-439 (PC2; SPEC-CRM-002 §4 y §9; US-CRM-013). Literales copiados de `Etapas.cs`, `RutasDeCrm.cs` y `ErroresCrm.cs`
 // (no de los tipos de la aplicación, L4). Datos ficticios.
 const ADMINISTRAR = 'crm.etapa.administrar';
-const LISTA = `${CRM}/etapas?pagina=1&tamano=100`;
+const LISTA = `${CRM}/etapas?pagina=1&tamano=50`;
+/** La ficha relee todas las etapas para hallar la suya, esté en la página que esté. */
+const TODAS = `${CRM}/etapas?pagina=1&tamano=100`;
 const ALTA = `${CRM}/etapas`;
 const CAMBIO = `${CRM}/etapas/e-1`;
 const ETAPA = {
@@ -201,7 +204,7 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
       .expectOne(CAMBIO)
       .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
     await m.esperar();
-    m.ctl.expectOne(LISTA).flush(pag([{ ...ETAPA, nombre: 'Nombre vigente', version: 4 }]));
+    m.ctl.expectOne(TODAS).flush(pag([{ ...ETAPA, nombre: 'Nombre vigente', version: 4 }]));
     await m.esperar();
     expect(capa().querySelector('[data-releida]')).not.toBeNull();
     expect(campoPorEtiqueta(capa(), 'Nombre')?.value).toBe('Nombre vigente');
@@ -218,5 +221,23 @@ describe('Etapas (IT-439; SPEC-CRM-002 §4 y §9; US-CRM-013)', () => {
     await ficha(m);
     expect(capa().querySelector('[data-tipo]')?.textContent).toContain('Abierta');
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
+    const m = await montar();
+    const el = m.f.nativeElement as HTMLElement;
+    expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    m.f.detectChanges();
+    m.ctl
+      .expectOne(`${CRM}/etapas?pagina=1&tamano=13`)
+      .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+    await asentar(m.f);
+    (el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    m.f.detectChanges();
+    m.ctl
+      .expectOne(`${CRM}/etapas?pagina=1&tamano=50`)
+      .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+    await asentar(m.f);
   });
 });

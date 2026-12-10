@@ -31,13 +31,21 @@ import {
 } from '@nucleo/dispositivo';
 import { ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
-import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  OpcionSelector,
+  Selector,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { confirmar } from '../compartido/confirmacion';
 import { CodigoPc, DatosDeCodigo } from './codigo-pc';
 import { PcNueva } from './pc-nueva';
 
 export const PERMISO_PCS = 'syn.dispositivo.administrar';
-export const TAMANO_DE_PAGINA = 50;
 
 type FiltroDeEstado = 'todos' | EstadoDispositivo;
 type FiltroDeTipo = 'todos' | TipoDispositivo;
@@ -85,7 +93,7 @@ const ACCIONES: Readonly<Record<AccionDeDispositivo, Textos>> = {
  */
 @Component({
   selector: 'app-pcs',
-  imports: [Aviso, Boton, EstadoVacio, Selector, Tabla, Tecla],
+  imports: [AjusteFilas, Aviso, Boton, EstadoVacio, InterruptorFilas, Selector, Tabla, Tecla],
   templateUrl: './pcs.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -97,6 +105,7 @@ export class Pcs {
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly dispositivo = inject(DispositivoServicio);
+  protected readonly filas = inject(FilasServicio);
 
   protected readonly puedeVer = computed(() => tienePermiso(this.sesion.permisos(), PERMISO_PCS));
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
@@ -113,7 +122,7 @@ export class Pcs {
   protected readonly tipo = signal<FiltroDeTipo | null>('todos');
 
   protected readonly paginas = computed(() =>
-    Math.max(1, Math.ceil(this.total() / TAMANO_DE_PAGINA)),
+    Math.max(1, Math.ceil(this.total() / this.filas.tamano())),
   );
   protected readonly hayFiltro = computed(
     () => (this.estado() ?? 'todos') !== 'todos' || (this.tipo() ?? 'todos') !== 'todos',
@@ -168,6 +177,11 @@ export class Pcs {
         accion: () => void this.registrar(),
       }),
     );
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -186,7 +200,7 @@ export class Pcs {
     const tipo = this.tipo() ?? 'todos';
     const r = await this.api.listar({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       estado: estado === 'todos' ? null : estado,
       tipo: tipo === 'todos' ? null : tipo,
     });

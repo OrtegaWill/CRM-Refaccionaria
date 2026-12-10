@@ -25,6 +25,7 @@
         [valor]="estado()"
         (valorChange)="cambiarEstado($event)"
       />
+      <ui-interruptor-filas />
     </div>
 
     @if (error(); as e) {
@@ -34,8 +35,9 @@
       </ui-aviso>
     }
 
-    <div class="contenedor-tabla">
+    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
       <ui-tabla
+        [ajustar]="filas.ajustar()"
         etiqueta="Usuarios"
         [columnas]="columnas()"
         [filas]="visibles()"

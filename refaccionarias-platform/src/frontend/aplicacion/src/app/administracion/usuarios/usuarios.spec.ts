@@ -1,3 +1,4 @@
+import { FilasServicio } from '@ui/pesados';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Banderas } from '@nucleo';
@@ -982,6 +983,24 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       { ...ANA, id: 'u-9', nombreAcceso: 'ficticia' },
       { status: 201, statusText: 'Created' },
     );
+    await asentar(m.f);
+  });
+
+  it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
+    const m = await conLista();
+    const el = m.f.nativeElement as HTMLElement;
+    expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    m.f.detectChanges();
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=13`)
+      .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+    await asentar(m.f);
+    (el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    m.f.detectChanges();
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50`)
+      .flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
     await asentar(m.f);
   });
 });

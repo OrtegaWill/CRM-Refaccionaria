@@ -14,15 +14,20 @@ import { CrmServicio, type ErrorDeApi, type Segmento } from '@nucleo/crm';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { fechaCorta } from './etiquetas';
 import { PERMISOS_CRM } from './permisos';
 import { resumenDeCriterios } from './segmento-etiquetas';
 import { SegmentoFicha, type DatosDeSegmentoFicha } from './segmento-ficha';
 import { SegmentoTerceros, type DatosDeSegmentoTerceros } from './segmento-terceros';
-
-export const TAMANO_DE_SEGMENTOS = 50;
 
 /**
  * Segmentos de la sucursal (SPEC-CRM-002 §6 punto 6; US-CRM-012). La lista muestra cada segmento con el resumen de sus
@@ -31,7 +36,7 @@ export const TAMANO_DE_SEGMENTOS = 50;
  */
 @Component({
   selector: 'app-crm-segmentos',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
+  imports: [AjusteFilas, Aviso, Boton, EstadoVacio, InterruptorFilas, PiePaginacion, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-segmentos">
       <header class="encabezado">
@@ -53,11 +58,13 @@ export const TAMANO_DE_SEGMENTOS = 50;
           <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
         </ui-aviso>
       } @else {
-        <div class="contenedor-tabla">
+        <div class="fila-controles"><ui-interruptor-filas /></div>
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Segmentos"
             [columnas]="columnas()"
-            [filas]="filas()"
+            [filas]="datos()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
             tituloVacio="Aún no hay segmentos."
@@ -69,7 +76,7 @@ export const TAMANO_DE_SEGMENTOS = 50;
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
-          [tamano]="tamano"
+          [tamano]="filas.tamano()"
           [cargando]="cargando()"
           elementos="segmentos"
           (ir)="irA($event)"
@@ -99,7 +106,6 @@ export class Segmentos {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly router = inject(Router);
 
-  protected readonly tamano = TAMANO_DE_SEGMENTOS;
   protected readonly puedeVer = computed(
     () =>
       this.sesion.permisosListos() &&
@@ -109,7 +115,8 @@ export class Segmentos {
 
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
-  protected readonly filas = signal<readonly Segmento[]>([]);
+  protected readonly filas = inject(FilasServicio);
+  protected readonly datos = signal<readonly Segmento[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   private consulta = 0;
@@ -134,6 +141,11 @@ export class Segmentos {
   protected readonly claveFila = (s: Segmento) => s.id;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -143,15 +155,18 @@ export class Segmentos {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarSegmentos({ pagina: this.pagina(), tamano: this.tamano });
+    const r = await this.api.listarSegmentos({
+      pagina: this.pagina(),
+      tamano: this.filas.tamano(),
+    });
     // Una respuesta vieja que llega tarde no pisa a la última consulta.
     if (mia !== this.consulta) return;
     this.cargando.set(false);
     if (r.ok) {
-      this.filas.set(r.valor.datos);
+      this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
     } else {
-      this.filas.set([]);
+      this.datos.set([]);
       this.error.set(r.error);
     }
   }
