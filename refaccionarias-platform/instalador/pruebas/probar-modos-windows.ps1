@@ -9,7 +9,7 @@ $inst = Join-Path $Paquete 'instalar.ps1'
 function Falla([string]$m) { throw "FALLA  $m" }
 function Pasa([string]$m) { Write-Host "PASA   $m" }
 function Correr([string[]]$Argumentos) {
-    $salida = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $inst @Argumentos 2>&1 < $null | Out-String
+    $salida = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $inst @Argumentos 2>&1 | Out-String
     return @{ Codigo = $LASTEXITCODE; Salida = $salida }
 }
 $basicos = @('-Direccion', 'localhost', '-Carpeta', 'C:\PruebaModosNoInstalar')

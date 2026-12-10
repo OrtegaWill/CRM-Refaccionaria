@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FilasServicio } from '@ui/pesados';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -215,5 +216,42 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     await asentar(m.f);
     expect(m.el.querySelector('[data-vehiculo]')).toBeNull();
     expect(m.el.textContent).not.toContain('Marca de prueba Modelo de prueba 2020');
+  });
+
+  it('AC-IT-491-02: «Ver 50 filas» pide las partes del vehículo con 50 y vuelve a la página 1; apagado, las de 76 px que caben', async () => {
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe(): void {
+          return;
+        }
+        disconnect(): void {
+          return;
+        }
+      },
+    );
+    try {
+      const m = await montar();
+      TestBed.inject(FilasServicio).ajustarA(38 + 15 * 36); // caben 7 filas de 76 px
+      peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1' }).flush(pagina([TIPO_LIBRE], 200));
+      await asentar(m.f);
+      boton(m.el, 'Elegir Tipo sin motor')?.click();
+      await asentar(m.f);
+      peticion(m.ctl, 'configuraciones/cf-1/partes', {
+        tipoParteId: 't-1',
+        pagina: '1',
+        tamano: '7',
+      }).flush(respuestaDeBusqueda([RES_APLICA]));
+      await asentar(m.f);
+      (m.el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+      await asentar(m.f);
+      peticion(m.ctl, 'configuraciones/cf-1/partes', {
+        tipoParteId: 't-1',
+        pagina: '1',
+        tamano: '50',
+      }).flush(respuestaDeBusqueda([RES_APLICA]));
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

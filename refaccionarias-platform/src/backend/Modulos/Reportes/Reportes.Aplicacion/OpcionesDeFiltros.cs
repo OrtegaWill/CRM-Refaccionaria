@@ -103,6 +103,27 @@ public sealed class OpcionesDeCaja(IConsultasCaja caja, IUsuarios usuarios) : IF
     }
 }
 
+/// <summary>
+/// Opciones de «Sucursal destino» de los reportes de traspasos (IT-475): las sucursales ACTIVAS de la empresa de la sesión (nunca las de otra empresa; BR-CORE-001), por nombre.
+/// </summary>
+public sealed class OpcionesDeSucursalDestino(ISucursales sucursales) : IFuenteDeOpciones
+{
+    private static readonly string[] Reportes = ["traspasos", "en-transito", "diferencias-traspaso"];
+
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return filtro == "sucursalDestinoId" && Reportes.Contains(definicion.Clave);
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var activas = await sucursales.ListarActivasAsync(contexto.Alcance.EmpresaId, cancelacion);
+        return [.. activas.Select(x => new OpcionDeFiltro(x.Id.ToString(), x.Nombre))];
+    }
+}
+
 /// <summary>Opciones de almacén (INV): con movimiento en el periodo (kardex) o con saldo (reportes al momento).</summary>
 public sealed class OpcionesDeAlmacen(IConsultasInventario inventario) : IFuenteDeOpciones
 {

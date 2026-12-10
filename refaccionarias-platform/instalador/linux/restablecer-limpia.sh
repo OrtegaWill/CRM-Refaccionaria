@@ -153,8 +153,10 @@ registrar "migrar: $(tail -1 "$TMP/migrar.txt")"
 SAT_FALLO=0
 SAT="$PAQUETE/catalogos/catalogos-sat.zip"; [ -f "$SAT" ] || SAT="$CARPETA/catalogos/catalogos-sat.zip"
 if [ -f "$SAT" ]; then
-  mkdir -p "$CARPETA/catalogos"
-  [ "$SAT" = "$CARPETA/catalogos/catalogos-sat.zip" ] || cp -f "$SAT" "$CARPETA/catalogos/catalogos-sat.zip"
+  # El comando corre como el usuario del servicio: con la umask 077 de este guion, hay que dar permisos de lectura explícitos (como instalar.sh).
+  install -d -m 755 "$CARPETA/catalogos"
+  [ "$SAT" = "$CARPETA/catalogos/catalogos-sat.zip" ] || install -m 644 "$SAT" "$CARPETA/catalogos/catalogos-sat.zip"
+  chmod 644 "$CARPETA/catalogos/catalogos-sat.zip"
   SAT="$CARPETA/catalogos/catalogos-sat.zip"
   if "$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT" > "$TMP/sat.txt" 2>&1; then info "Catálogos del SAT al día."; else cat "$TMP/sat.txt" >&2; SAT_FALLO=1; registrar "catálogos del SAT: no se cargaron"; fi
 else
