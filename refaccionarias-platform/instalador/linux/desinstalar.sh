@@ -29,23 +29,26 @@ systemctl daemon-reload
 
 # IT-496: cierra solo lo que instalar.sh anotó para este servicio. Se lee antes de borrar la carpeta. Ante cualquier duda no se toca nada.
 DIR_UNIDADES="${PLATAFORMA_DIR_UNIDADES:-/etc/systemd/system}"   # solo las pruebas la cambian
-puerto_en_uso() {  # puerto: lo usa otra instalación del equipo (aunque esté detenida) o algún programa
+puerto_en_uso() {  # puerto: 0 lo usa otra instalación del equipo (aunque esté detenida) o algún programa; 1 está libre; 2 no se pudo saber
   local unidad entorno escucha
   for unidad in "$DIR_UNIDADES"/*.service; do
     [ -f "$unidad" ] || continue
     entorno="$(sed -n 's/^EnvironmentFile=-\{0,1\}//p' "$unidad" | head -1)"
     [ -n "$entorno" ] && grep -qsE "^ASPNETCORE_URLS=.*:$1([;/\"]|\$)" "$entorno" && return 0
   done
-  escucha="$(ss -ltnH "sport = :$1" 2> /dev/null || true)"
+  escucha="$(ss -ltnH "sport = :$1" 2> /dev/null)" || return 2   # IT-504: ss falta o falló
   [ -n "$escucha" ]
 }
 cerrar_puertos() {
-  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona reglas cerrados=0 pendientes=0
+  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona reglas uso cerrados=0 pendientes=0
   if [ -f "$registro" ]; then
     while read -r gestor puerto servicio zona <&3; do
       [[ "$puerto" =~ ^[0-9]+$ ]] && [ "$servicio" = "$SERVICIO" ] || { pendientes=1; continue; }
-      if puerto_en_uso "$puerto"; then
+      uso=0; puerto_en_uso "$puerto" || uso=$?
+      if [ "$uso" = 0 ]; then
         echo "El puerto $puerto sigue en uso en este equipo (otra instalación u otro programa): no se cierra."; continue
+      elif [ "$uso" != 1 ]; then
+        echo "No se pudo comprobar con ss si el puerto $puerto está en uso: no se cierra."; pendientes=1; continue
       fi
       case "$gestor" in
         ufw)

@@ -10,7 +10,7 @@ falla() { echo "FALLA  $*" >&2; cat "$T/salida.txt" >&2 2> /dev/null || true; ex
 SERVICIO="prueba-it496-$$"
 mkdir -p "$T/bin"
 printf '#!/bin/sh\nexit 0\n' > "$T/bin/systemctl"; printf '#!/bin/sh\nexit 0\n' > "$T/bin/userdel"; printf '#!/bin/sh\necho 0\n' > "$T/bin/id"
-printf '#!/bin/sh\ncat "$SIM/escuchando" 2>/dev/null || true\n' > "$T/bin/ss"
+printf '#!/bin/sh\n[ ! -f "$SIM/ss_falla" ] || exit "$(cat "$SIM/ss_falla")"\ncat "$SIM/escuchando" 2>/dev/null || true\n' > "$T/bin/ss"
 # ufw simulado: las reglas viven en $SIM/ufw con el formato de "ufw show added".
 cat > "$T/bin/ufw" <<'SIM_UFW'
 #!/usr/bin/env bash
@@ -90,6 +90,14 @@ for g in ufw firewalld; do
   abierto $g 8443 || falla "$g: cerró un puerto en el que otro programa escucha"
   pasa "$g: no cierra un puerto en uso"
 
+  # IT-504: sin ss (127) o con ss fallando no se sabe si el puerto está en uso: no se cierra y se avisa.
+  for codigo in 127 1; do
+    nuevo $g; instalar 8443; echo $codigo > "$SIM/ss_falla"; desinstalar
+    abierto $g 8443 && avisa || falla "$g: con ss saliendo con $codigo debía dejarlo y avisar"
+    grep -q "^$g 8443 " "$SIM/plataforma/configuracion/cortafuegos.abierto" || falla "$g: borró la anotación sin cerrar"
+  done
+  pasa "$g: si ss falta o falla, no cierra y avisa"
+
   # Cambio de puerto al reinstalar: se cierran los dos, y uno de otra instalación en otro puerto no estorba.
   nuevo $g; instalar 8443; instalar 9443
   echo "ASPNETCORE_URLS=https://*:443" > "$SIM/otra.env"; echo "EnvironmentFile=$SIM/otra.env" > "$SIM/unidades/otra.service"
@@ -100,3 +108,18 @@ done
 nuevo ufw; instalar 8443; echo "ufw allow 8443/tcp comment 'otro-servicio'" > "$SIM/ufw"; desinstalar
 abierto ufw 8443 && avisa || falla "ufw: cerró una regla que ahora es de otro servicio"
 pasa "ufw: no cierra una regla que ya lleva el nombre de otro servicio"
+
+# IT-504: una regla previa limit, deny o reject del puerto es de otro: no se reemplaza ni se anota como propia (tampoco al reinstalar).
+for previa in "limit 8443/tcp" "deny 8443/tcp" "reject 8443/tcp comment 'manual'" "deny 8443" "limit log 8443/tcp"; do
+  nuevo ufw; echo "ufw $previa" > "$SIM/ufw"; cp "$SIM/ufw" "$SIM/antes"; instalar 8443
+  grep -q '^AVISO: ufw ya tiene una regla' "$T/salida.txt" || falla "ufw $previa: no avisó al instalar"
+  instalar 8443
+  [ ! -e "$SIM/plataforma/configuracion/cortafuegos.abierto" ] || falla "ufw $previa: anotó el puerto como propio"
+  desinstalar; cmp -s "$SIM/ufw" "$SIM/antes" || falla "ufw $previa: cambió la regla previa"
+  pasa "ufw: respeta la regla previa «$previa»"
+done
+
+# La regla de otro puerto o de udp no estorba.
+nuevo ufw; printf '%s\n' "ufw deny 84430/tcp" "ufw deny 8443/udp" > "$SIM/ufw"; instalar 8443
+abierto ufw 8443 && grep -qx "ufw 8443 $SERVICIO" "$SIM/plataforma/configuracion/cortafuegos.abierto" || falla "ufw: una regla ajena al puerto impidió abrirlo"
+pasa "ufw: las reglas de otro puerto o de udp no impiden abrirlo"

@@ -585,11 +585,15 @@ anotar_puerto() {
   grep -qxF "$1" "$CONF/cortafuegos.abierto" 2> /dev/null || ( umask 077; printf '%s\n' "$1" >> "$CONF/cortafuegos.abierto" )
 }
 abrir_puerto() {
-  local reglas regla zona
+  local reglas regla zona ajena
   if command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then
     reglas="$(ufw show added 2> /dev/null)" || { ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && info "ufw: puerto $PUERTO abierto."; return; }
     regla="$(grep -E "^ufw allow $PUERTO/tcp( |\$)" <<< "$reglas" || true)"
-    if [ -z "$regla" ]; then
+    # IT-504: un limit, deny o reject del mismo puerto lo puso otro; "ufw allow" lo reemplazaría y al desinstalar se perdería.
+    ajena="$(grep -E "^ufw (limit|deny|reject)( log(-all)?)? $PUERTO(/tcp)?( |\$)" <<< "$reglas" || true)"
+    if [ -z "$regla" ] && [ -n "$ajena" ]; then
+      info "AVISO: ufw ya tiene una regla limit, deny o reject para el puerto $PUERTO; no se cambió. Si las demás PC no llegan al servidor, revísela con ufw status."
+    elif [ -z "$regla" ]; then
       ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && anotar_puerto "ufw $PUERTO $SERVICIO" && info "ufw: puerto $PUERTO abierto."
     elif [ "$regla" = "ufw allow $PUERTO/tcp comment '$SERVICIO'" ]; then
       anotar_puerto "ufw $PUERTO $SERVICIO"; info "ufw: puerto $PUERTO abierto."
