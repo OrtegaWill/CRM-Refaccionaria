@@ -38,6 +38,12 @@ import type {
   RespuestaDeInteraccion,
   Seguimiento,
   Tarea,
+  CambioDeSegmento,
+  ConsultaDeTercerosDeSegmento,
+  DatosDeSegmento,
+  Paginacion,
+  Segmento,
+  TerceroDeSegmento,
 } from './crm.tipos';
 
 const seg = encodeURIComponent;
@@ -159,6 +165,42 @@ export class CrmServicio {
         .set('pagina', sinCompra.pagina)
         .set('tamano', sinCompra.tamano);
     return this.llamar(this.http.get<Indicadores>(`${this.base}/indicadores`, { params }));
+  }
+
+  // ---- segmentos (SPEC-CRM-002 §6 punto 6; US-CRM-012) ----
+
+  listarSegmentos(c: Paginacion): Promise<ResultadoApi<Pagina<Segmento>>> {
+    return this.llamar(
+      this.http.get<Pagina<Segmento>>(`${this.base}/segmentos`, { params: parametros(c) }),
+    );
+  }
+
+  obtenerSegmento(id: string): Promise<ResultadoApi<Segmento>> {
+    return this.llamar(this.http.get<Segmento>(`${this.base}/segmentos/${seg(id)}`));
+  }
+
+  crearSegmento(d: DatosDeSegmento, clave: string): Promise<ResultadoApi<Segmento>> {
+    return this.llamar(this.http.post<Segmento>(`${this.base}/segmentos`, d, conClave(clave)));
+  }
+
+  /** Manda solo lo que cambió y `version`; el servidor no vacía lo que no va. */
+  cambiarSegmento(id: string, d: CambioDeSegmento, clave: string): Promise<ResultadoApi<Segmento>> {
+    return this.llamar(
+      this.http.put<Segmento>(`${this.base}/segmentos/${seg(id)}`, d, conClave(clave)),
+    );
+  }
+
+  /** Terceros del segmento, con su última compra. `diasSinCompra` es un entero, sin coma. */
+  listarTercerosDeSegmento(
+    id: string,
+    c: ConsultaDeTercerosDeSegmento,
+  ): Promise<ResultadoApi<Pagina<TerceroDeSegmento>>> {
+    const params = parametros(c, { diasSinCompra: c.diasSinCompra });
+    return this.llamar(
+      this.http.get<Pagina<TerceroDeSegmento>>(`${this.base}/segmentos/${seg(id)}/terceros`, {
+        params,
+      }),
+    );
   }
 
   // ---- prospectos (SPEC-CRM-002 §5) ----

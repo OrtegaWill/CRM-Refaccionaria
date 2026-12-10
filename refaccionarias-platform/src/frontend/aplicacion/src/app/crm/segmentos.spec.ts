@@ -1,0 +1,97 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  escribir,
+} from '../../pruebas/aplicacion';
+import { CRM, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
+import { Segmentos } from './segmentos';
+
+// US-CRM-012 (PC3; SPEC-CRM-002 §6 punto 6). Literales copiados de `RutasDeCrm.cs` (`/segmentos`) y de
+// `ReglasDeSegmentos.cs` (esquema versión 1), no de los tipos de la aplicación (L4). Datos ficticios.
+const ADMINISTRAR = 'crm.oportunidad.administrar';
+const LISTA = `${CRM}/segmentos?pagina=1&tamano=50`;
+const ALTA = `${CRM}/segmentos`;
+const CLASIFICACIONES = '/api/v1/ter/clasificaciones';
+
+const SEGMENTO = {
+  id: 'seg-1',
+  nombre: 'Flotilleros',
+  criterios: { version: 1, roles: ['cliente'] },
+  creadoEn: '2026-12-07T10:00:00-06:00',
+  version: 1,
+};
+
+async function montar(permisos = permisosCrm(ADMINISTRAR)) {
+  const ctl = configurarCrm();
+  await conSesion(ctl, permisos);
+  const f = TestBed.createComponent(Segmentos);
+  f.detectChanges();
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement, esperar: () => asentar(f) };
+}
+
+describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
+  it('lista vacía: el estado dice que aún no hay segmentos y no es un error', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush(pag([]));
+    await m.esperar();
+    expect(m.el.querySelector('[data-error]')).toBeNull();
+    expect(m.el.textContent).toContain('Aún no hay segmentos.');
+    m.ctl.verify();
+  });
+
+  it('error del servidor: se muestra el aviso con reintentar y no como lista vacía', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush({ mensaje: 'Fallo' }, { status: 500, statusText: 'Error' });
+    await m.esperar();
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+    expect(m.el.querySelector('[data-reintentar]')).not.toBeNull();
+    m.ctl.verify();
+  });
+
+  it('sin permiso de administrar: no hay lista, ni botón de alta, y no se pide nada', async () => {
+    const m = await montar(permisosCrm('crm.actividad.registrar'));
+    await m.esperar();
+    expect(m.el.textContent).toContain('No tienes permiso para ver los segmentos');
+    expect(m.el.querySelector('[data-nuevo]')).toBeNull();
+    m.ctl.verify();
+  });
+
+  it('CP-SEG-10: alta sin criterios manda el cuerpo exacto y la clave de idempotencia', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
+    await m.esperar();
+    (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne((r) => r.url === CLASIFICACIONES)
+      .flush({ datos: [], pagina: 1, tamano: 200, total: 0 });
+    await m.esperar();
+
+    escribir(campoPorEtiqueta(capa(), 'Nombre'), 'Flotilleros');
+    boton(capa(), 'Guardar')?.click();
+    await m.esperar();
+    const r = m.ctl.expectOne(ALTA);
+    expect(r.request.method).toBe('POST');
+    expect(r.request.body).toEqual({ nombre: 'Flotilleros', criterios: { version: 1 } });
+    expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+    r.flush({ ...SEGMENTO, id: 'seg-2', nombre: 'Flotilleros' });
+    await m.esperar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
+    await m.esperar();
+    m.ctl.verify();
+  });
+
+  it('axe sin violaciones con la lista cargada', async () => {
+    const m = await montar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
+    await m.esperar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    m.ctl.verify();
+  });
+});
