@@ -461,8 +461,15 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
             var cuerpo = JsonSerializer.Serialize(
                 new
                 {
-                    epoca = enlace.Epoca, version = EnlazarSucursal.VersionDeLaAplicacion, secuenciaActual = secuencia, pendientes, versiones = versiones.Activas,
-                    rechazadas = versiones.Rechazadas, reloj = llamadas.Reloj.Ahora, disco = (object?)null, respaldo = (object?)null,
+                    epoca = enlace.Epoca,
+                    version = EnlazarSucursal.VersionDeLaAplicacion,
+                    secuenciaActual = secuencia,
+                    pendientes,
+                    versiones = versiones.Activas,
+                    rechazadas = versiones.Rechazadas,
+                    reloj = llamadas.Reloj.Ahora,
+                    disco = (object?)null,
+                    respaldo = (object?)null,
                 },
                 EnviarAlCentral.JsonOpciones);
             var respuesta = await llamadas.LlamarAsync(enlace, "latido", cuerpo, cancelacion);
