@@ -234,6 +234,22 @@ Resumen obligatorio. El detalle y los comandos están en las skills
   recortar trabajo por ahorrar tokens; el tope de agentes se fija por
   medición de recursos, no por un número fijo. Resumen operativo y
   equivalencias: `docs/politica-mp-oir.md`.
+- **FLUJO CONTINUO DE AGENTES, SIEMPRE VIGENTE (orden de Ortega,
+  2026-12-10, DEC-260):** el coordinador anticipa el trabajo para que
+  nunca haya que esperar a que Ortega lo pida. La cola está en
+  `docs/cola-de-trabajo.md`.
+  1. Al iniciar o recibir un relevo: leer la cola, contar agentes
+     activos, medir carga y memoria, y lanzar lo que quepa.
+  2. Cuando un agente entrega: lanzar de inmediato su revisor (si la
+     ficha es compleja) y la primera ficha de la cola cuya dependencia
+     esté cumplida y cuya reserva no choque con otra abierta.
+  3. Esperar la CI no detiene el trabajo: solo fusionar necesita verde.
+  4. Mantener al menos 3 fichas escritas por adelantado. Al lanzar una,
+     escribir la siguiente, solo de especificaciones aprobadas.
+  5. Tope por medición: carga ≤6 y ≥2 GB disponibles. Si no cabe otro
+     agente, la ficha queda en cola y se dice por qué.
+  6. Si lo que sigue depende de un dato o una decisión de Ortega, se le
+     pregunta y se avanza con lo demás.
 - **Modelos (DEC-177):** Sonnet para lo diario; Opus para planear y
   cerrar olas, trabajos grandes y encargos complicados, tanto del
   coordinador como de los programadores. Precisa la tabla de «Agentes».

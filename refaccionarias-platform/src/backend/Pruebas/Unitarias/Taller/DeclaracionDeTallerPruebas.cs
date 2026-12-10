@@ -21,9 +21,16 @@ public sealed class DeclaracionDeTallerPruebas
         var tablas = TablasDeTaller.Declaracion.Tablas.ToDictionary(t => t.Nombre);
 
         Assert.Equal(
-            ["tal_asignacion", "tal_bahia", "tal_cita", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento", "tal_pertenencia", "tal_recepcion", "tal_recepcion_borrador", "tal_recepcion_campo", "tal_tecnico", "tal_verificacion_respuesta"],
+            [
+                "tal_asignacion", "tal_autorizacion", "tal_autorizacion_linea", "tal_bahia", "tal_cita", "tal_hallazgo", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden", "tal_orden_evento",
+                "tal_orden_linea", "tal_pertenencia", "tal_presupuesto", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto", "tal_recepcion", "tal_recepcion_borrador",
+                "tal_recepcion_campo", "tal_tecnico", "tal_verificacion_respuesta",
+            ],
             tablas.Keys.Order(StringComparer.Ordinal));
-        Assert.Equal(Plataforma.Compartido.Datos.OperacionesDeTabla.Leer | Plataforma.Compartido.Datos.OperacionesDeTabla.Insertar, tablas["tal_orden_evento"].Operaciones);
+        // IT-498: la autorización del cliente y las copias del presupuesto enviado también son de solo inserción (SPEC-TAL-002 §9).
+        Assert.Equal(
+            ["tal_autorizacion", "tal_autorizacion_linea", "tal_orden_evento", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto"],
+            tablas.Values.Where(t => t.Operaciones == (Plataforma.Compartido.Datos.OperacionesDeTabla.Leer | Plataforma.Compartido.Datos.OperacionesDeTabla.Insertar)).Select(t => t.Nombre).Order(StringComparer.Ordinal));
         Assert.Equal(["tal_recepcion_borrador"], tablas.Values.Where(t => (t.Operaciones & Plataforma.Compartido.Datos.OperacionesDeTabla.Borrar) != 0).Select(t => t.Nombre));
     }
 }

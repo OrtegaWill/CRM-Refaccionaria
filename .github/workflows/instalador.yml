@@ -58,6 +58,8 @@ jobs:
         run: |
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 -n1 bash -n
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
+      - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
+        run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
       - name: Catálogos del SAT versionados (huella contra ORIGEN.md, AC-454-1 y AC-454-2)
         run: "$INSTALADOR/pruebas/probar-empaquetado-catalogos.sh"
       - name: PowerShell (el analizador lee cada guion sin ejecutarlo)

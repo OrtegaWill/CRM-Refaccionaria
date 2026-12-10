@@ -25,5 +25,14 @@ public static class TablasDeTaller
         new("tal_tecnico", LIA), // IT-399 (OC-08)
         new("tal_bahia", LIA),
         new("tal_asignacion", LIA), // solo se actualizan hasta, motivo_cambio y la versión (SPEC-TAL-003 §6.1 punto 3)
+        new("tal_hallazgo", LIA), // IT-498 (OC-09)
+        new("tal_presupuesto", LIA),
+        new("tal_orden_linea", LIA),
+        // Copias del presupuesto enviado y autorización del cliente: solo inserción (SPEC-TAL-002 §9). Las escriben OC-10 y OC-11; hasta entonces no se contrastan con el SQL.
+        new("tal_presupuesto_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        new("tal_presupuesto_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        new("tal_presupuesto_linea_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        new("tal_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        new("tal_autorizacion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
     ]);
 }
