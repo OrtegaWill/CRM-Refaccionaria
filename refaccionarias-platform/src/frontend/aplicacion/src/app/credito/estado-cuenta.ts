@@ -146,65 +146,69 @@ export function htmlDeEstadoDeCuenta(e: DatosDeEstadoDeCuenta): string {
               <dd data-vencido>{{ importe(e.vencido.importe, e.moneda) }}</dd>
             }
           </dl>
-          <table class="tabla-simple" aria-label="Movimientos" data-movimientos>
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Movimiento</th>
-                <th scope="col">Documento</th>
-                <th scope="col">Referencia</th>
-                <th scope="col" class="cifra">Cargo</th>
-                <th scope="col" class="cifra">Abono</th>
-                <th scope="col" class="cifra">Saldo</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (x of e.movimientos; track $index) {
-                <tr data-movimiento>
-                  <td>{{ dia(x.fecha) }}</td>
-                  <td>{{ tipo(x) }}</td>
-                  <td>{{ x.documento.folio }}</td>
-                  <td>{{ x.referencia ?? '' }}</td>
-                  <td class="cifra">{{ x.cargo ? importe(x.cargo, e.moneda) : '' }}</td>
-                  <td class="cifra">{{ x.abono ? importe(x.abono, e.moneda) : '' }}</td>
-                  <td class="cifra">{{ importe(x.saldo, e.moneda) }}</td>
-                </tr>
-              } @empty {
+          <div class="marco-tabla">
+            <table class="tabla-simple" aria-label="Movimientos" data-movimientos>
+              <thead>
                 <tr>
-                  <td colspan="7" data-sin-movimientos>No hay movimientos en ese periodo.</td>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Movimiento</th>
+                  <th scope="col">Documento</th>
+                  <th scope="col">Referencia</th>
+                  <th scope="col" class="cifra">Cargo</th>
+                  <th scope="col" class="cifra">Abono</th>
+                  <th scope="col" class="cifra">Saldo</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (x of e.movimientos; track $index) {
+                  <tr data-movimiento>
+                    <td>{{ dia(x.fecha) }}</td>
+                    <td>{{ tipo(x) }}</td>
+                    <td>{{ x.documento.folio }}</td>
+                    <td>{{ x.referencia ?? '' }}</td>
+                    <td class="cifra">{{ x.cargo ? importe(x.cargo, e.moneda) : '' }}</td>
+                    <td class="cifra">{{ x.abono ? importe(x.abono, e.moneda) : '' }}</td>
+                    <td class="cifra">{{ importe(x.saldo, e.moneda) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" data-sin-movimientos>No hay movimientos en ese periodo.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
           <h3>Documentos abiertos</h3>
-          <table class="tabla-simple" aria-label="Documentos abiertos" data-abiertos>
-            <thead>
-              <tr>
-                <th scope="col">Folio</th>
-                <th scope="col">Fecha</th>
-                <th scope="col">Vence</th>
-                <th scope="col" class="cifra">Importe</th>
-                <th scope="col" class="cifra">Saldo</th>
-                <th scope="col" class="cifra">Vencido hace</th>
-              </tr>
-            </thead>
-            <tbody>
-              @for (d of e.documentosAbiertos; track d.id) {
-                <tr data-abierto>
-                  <td>{{ d.folio }}</td>
-                  <td>{{ d.fechaDocumento.slice(0, 10) }}</td>
-                  <td>{{ d.vence.slice(0, 10) }}</td>
-                  <td class="cifra">{{ importe(d.importe, e.moneda) }}</td>
-                  <td class="cifra">{{ importe(d.saldo, e.moneda) }}</td>
-                  <td class="cifra">{{ dias(d.diasVencido) }}</td>
-                </tr>
-              } @empty {
+          <div class="marco-tabla">
+            <table class="tabla-simple" aria-label="Documentos abiertos" data-abiertos>
+              <thead>
                 <tr>
-                  <td colspan="6" data-sin-abiertos>No debe nada.</td>
+                  <th scope="col">Folio</th>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Vence</th>
+                  <th scope="col" class="cifra">Importe</th>
+                  <th scope="col" class="cifra">Saldo</th>
+                  <th scope="col" class="cifra">Vencido hace</th>
                 </tr>
-              }
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                @for (d of e.documentosAbiertos; track d.id) {
+                  <tr data-abierto>
+                    <td>{{ d.folio }}</td>
+                    <td>{{ d.fechaDocumento.slice(0, 10) }}</td>
+                    <td>{{ d.vence.slice(0, 10) }}</td>
+                    <td class="cifra">{{ importe(d.importe, e.moneda) }}</td>
+                    <td class="cifra">{{ importe(d.saldo, e.moneda) }}</td>
+                    <td class="cifra">{{ dias(d.diasVencido) }}</td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="6" data-sin-abiertos>No debe nada.</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
         }
       }
     </section>

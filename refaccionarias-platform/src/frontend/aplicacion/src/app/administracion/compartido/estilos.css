@@ -50,7 +50,7 @@
   display: flex;
   flex: 1 1 0;
   flex-direction: column;
-  min-height: calc(var(--space-12) * 6);
+  min-height: calc(var(--space-12) * 4);
 }
 
 .contenedor-tabla.ajustada ui-tabla {
