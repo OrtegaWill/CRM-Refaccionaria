@@ -592,8 +592,9 @@ Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actual
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
-| `nombre` | Texto 200 | Sí | Único |
+| `nombre` | Texto 200 | Sí | Puede repetirse entre organizaciones (m2 de IT-464; el índice único se quitó en `core/0020`) |
 | `activo` | Lógico | Sí | Se usa `activo` en lugar de `estado` (DEC-072); solo activa o inactiva, sin «suspendida» hasta el licenciamiento de V1 (DEC-075). Hoy no hay operación para desactivarla |
+| `empresa_duena_id` | Identificador | No | Llave foránea a `core_empresa`, agregada en `core/0022` (IT-482). Es la empresa que escribe la fila de organización y los parámetros de nivel organización en la sincronización; las demás empresas de la organización solo pueden traer valores iguales. Se rellena con la empresa más antigua de la organización; `CrearEmpresa` la fija si falta |
 
 **`core_empresa`**
 
