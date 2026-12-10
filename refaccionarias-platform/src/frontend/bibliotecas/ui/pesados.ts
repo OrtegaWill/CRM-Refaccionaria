@@ -6,6 +6,14 @@
 export { Busqueda } from './busqueda/busqueda';
 export type { TamanoBusqueda } from './busqueda/busqueda';
 export { Tabla } from './tabla/tabla';
+export { ALTO_FILA_BASE, filasQueCaben } from './tabla/alto-fila';
+export {
+  AjusteFilas,
+  FILAS_EN_PAGINA,
+  FilasServicio,
+  InterruptorFilas,
+  recargarAlCambiarTamano,
+} from './tabla/ajuste-filas';
 export type {
   ClaveFila,
   ColumnaTabla,

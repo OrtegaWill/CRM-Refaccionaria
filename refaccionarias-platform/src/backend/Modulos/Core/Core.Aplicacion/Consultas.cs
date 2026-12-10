@@ -31,14 +31,20 @@ public sealed class ConsultasDeOrganizacion(
 
     public async Task<Resultado<SucursalDto>> ObtenerSucursalAsync(Guid empresaId, Guid id, CancellationToken cancelacion) =>
         await sucursales.BuscarAsync(empresaId, id, cancelacion) is { } s
-            ? Resultado.Correcto(SucursalDto.De(s))
+            ? Resultado.Correcto(SucursalDto.De(s, await sucursales.ZonaDeLaEmpresaAsync(empresaId, cancelacion)))
             : Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
 
-    public async Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(Guid empresaId, CancellationToken cancelacion) =>
-        [.. (await sucursales.ListarAsync(empresaId, cancelacion)).Select(SucursalDto.De)];
+    public async Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(Guid empresaId, CancellationToken cancelacion)
+    {
+        var zona = await sucursales.ZonaDeLaEmpresaAsync(empresaId, cancelacion);
+        return [.. (await sucursales.ListarAsync(empresaId, cancelacion)).Select(s => SucursalDto.De(s, zona))];
+    }
 
-    public async Task<PaginaDeDatos<SucursalDto>> ListarSucursalesPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
-        (await sucursales.ListarPaginaAsync(empresaId, pagina, cancelacion)).Convertir(SucursalDto.De);
+    public async Task<PaginaDeDatos<SucursalDto>> ListarSucursalesPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        var zona = await sucursales.ZonaDeLaEmpresaAsync(empresaId, cancelacion);
+        return (await sucursales.ListarPaginaAsync(empresaId, pagina, cancelacion)).Convertir(s => SucursalDto.De(s, zona));
+    }
 }
 
 /// <summary>Implementa el contrato <see cref="ISucursales"/> que otros módulos usan para saber el estado de una sucursal.</summary>
@@ -48,6 +54,14 @@ public sealed class ConsultaDeSucursales(IRepositorioSucursales sucursales) : IS
         await sucursales.BuscarAsync(empresaId, sucursalId, cancelacion) is { } s
             ? new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado)
             : null;
+
+    /// <summary>Filtra en memoria la lista de la empresa (pocas sucursales por empresa): no agrega método al repositorio.</summary>
+    public async Task<IReadOnlyList<SucursalConsultada>> ListarActivasAsync(Guid empresaId, CancellationToken cancelacion) =>
+        [.. (await sucursales.ListarAsync(empresaId, cancelacion))
+            .Where(s => s.EmpresaId == empresaId && s.Estado == EstadoSucursal.Activa)
+            .OrderBy(s => s.Nombre, StringComparer.Ordinal)
+            .ThenBy(s => s.Id)
+            .Select(s => new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado))];
 
     public async Task<IReadOnlyList<SucursalConsultada>> ListarTodasAsync(CancellationToken cancelacion) =>
         [.. (await sucursales.ListarTodasAsync(cancelacion)).Select(s => new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado))];

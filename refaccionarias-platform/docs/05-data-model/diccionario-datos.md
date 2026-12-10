@@ -592,8 +592,20 @@ Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actual
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
-| `nombre` | Texto 200 | Sí | Único |
+| `nombre` | Texto 200 | Sí | Puede repetirse entre organizaciones (m2 de IT-464; el índice único se quitó en `core/0020`) |
 | `activo` | Lógico | Sí | Se usa `activo` en lugar de `estado` (DEC-072); solo activa o inactiva, sin «suspendida» hasta el licenciamiento de V1 (DEC-075). Hoy no hay operación para desactivarla |
+| `empresa_duena_id` | Identificador | No | Llave foránea a `core_empresa`, agregada en `core/0022` (IT-482). Es la empresa que escribe la fila de organización y los parámetros de nivel organización en la sincronización; las demás empresas de la organización solo pueden traer valores iguales. Se rellena con la empresa más antigua de la organización; `CrearEmpresa` la fija si falta |
+
+**`core_instalacion_marca`** (IT-489, migración `core/0023`; tabla global, sin empresa)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `clave` | Texto | Sí | Llave primaria. `tipo` o `catalogos` |
+| `valor` | Texto | Sí | `tipo`: `productiva` o `demo`. `catalogos`: `no_solicitados`, `cargados` o `pendientes`. El CHECK `ck_core_instalacion_marca_valor` fija el conjunto cerrado |
+| `version` | Entero | Sí | Desde 1; sube con cada cambio |
+| `actualizado_en` | Fecha y hora UTC | Sí | |
+
+Excepción razonada a BR-CORE-002 (DEC-258): describe la base y no un dato de operación, por eso no lleva empresa ni sucursal. Cada cambio deja bitácora `marca_instalacion` sin empresa ni usuario.
 
 **`core_empresa`**
 

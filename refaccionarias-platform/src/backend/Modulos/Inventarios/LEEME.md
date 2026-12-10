@@ -7,6 +7,7 @@ SPEC-INV-001 y SPEC-INV-002. Servidor: `Inventarios.Api` (rutas), `Inventarios.A
 - Saldos y movimientos: `GET /saldos`, `GET /movimientos[/{id}]`, `POST /movimientos` (movimiento manual), `GET /valuacion`, `GET /negativos`.
 - Reservas: `GET /reservas[/{id}]`, `POST /reservas/{id}/liberar`.
 - Traspasos: `GET|POST /traspasos`, `POST /traspasos/{id}/autorizar|rechazar|enviar|recibir|cerrar`. Mínimos y resurtido: `GET|PUT /productos-almacen`, `GET /resurtido`, `GET /sin-movimiento`.
+- Sucursales de la red (IT-463): `GET /sucursales-red` → `[ { id, nombre } ]`, activas de la empresa de la sesión sin la propia, por nombre. Pide `inv.traspaso.solicitar` o `inv.traspaso.autorizar`. Usa `ISucursales.ListarActivasAsync` (CORE, filtro en memoria).
 - Conteos y ajustes: `GET|POST /conteos`, `/conteos/{id}/capturar|cerrar|cancelar|autorizar`; `GET|POST /ajustes`, `/ajustes/{id}/autorizar|rechazar`.
 
 - Envíos sin respuesta (IT-167, H2): `POST /ajustes` y `/traspasos` aceptan `ajusteId` / `traspasoId` (llave primaria). Repetido en la sucursal: 409 `.ya_registrado`; tomado en otra empresa o sucursal: 422 `core.datos_invalidos` sin revelar nada; se consulta con `GET /{id}`.
@@ -122,3 +123,7 @@ Rutas: `GET /verificaciones/ultima` (`inv.existencia.consultar`, sin lectura his
 - **Recepción en camino al cerrar (B1):** el destino NUNCA da `Error` por cantidades (atascaría la cola): cierra su copia, conserva sus recepciones y deja bitácora `cierre_con_discrepancia_de_recepcion` si lo recibido o dañado difiere de la carga del cierre; `Error` solo para lo estructural. Una recepción que llega al origen después de cerrar actualiza las líneas (máximo acumulado) y la versión, escribe bitácora `recepcion_posterior_al_cierre` y NO cambia estado, ajuste ni evento; autorizar el ajuste de ese traspaso da 422 `inv.ajuste.recepcion_posterior_sin_conciliar` mientras ajuste > enviado − recibido (se rechaza). La línea del ajuste lleva `costo_unitario` = `costo_envio` (M1).
 - **Trampas:** el ajuste del cierre entre sucursales sale con almacén de origen (el único que el origen conoce).
 - Pruebas: `CierreRedPruebas` (11) y `ExtremoAExtremoRedPruebas` (2: AC-INV-12 y 13 con el arnés de dos sucursales).
+
+## Consultas de traspasos para REP (IT-474, SPEC-REP-002 §5.2)
+
+`IConsultasInventario` suma `TraspasosAsync`, `EnTransitoAsync` y `DiferenciasDeTraspasoAsync` (`ConsultasInventarioParaReportes.cs`; filtro `FiltroDeTraspasosParaReporte`). Alcance (empresa y sucursales) como dato. Traspasos y diferencias son del lado origen y solo entre sucursales (`sucursal_destino_id` no nulo); `Diferencia` = enviado − recibido (incluye dañado); `Faltante` = enviado − recibido − dañado; días en tránsito completos hasta `ahora`, nulos si está cerrado. En tránsito = líneas de `inv_traspaso_entrante` no cerrado (enviado − recibido − dañado, derivado) + `inv_saldo.en_transito` de traspasos entre almacenes. Diferencias: traspasos cerrados con `cerrado_en` en el periodo, con su ajuste; `CostoEnvio` solo con `ConCosto`. Sin rutas ni migraciones. Prueba: `ConsultasDeTraspasosParaReportesPruebas`.

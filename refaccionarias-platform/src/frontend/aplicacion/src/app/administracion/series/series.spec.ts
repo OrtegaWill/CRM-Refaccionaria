@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FilasServicio } from '@ui/pesados';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -161,5 +162,17 @@ describe('Series de folios (IT-020, alcance 7; SPEC-CORE-002 §5.1 y §6.2)', ()
     boton(el, 'Nueva serie')?.click();
     await asentar(f);
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+  it('IT-485: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
+    const { f, ctl, el } = await montar();
+    expect(el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=13`).flush(pag([]));
+    await asentar(f);
+    (el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([]));
+    await asentar(f);
   });
 });

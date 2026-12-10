@@ -22,7 +22,16 @@ import type {
 } from '@nucleo/terceros';
 import { TercerosServicio } from '@nucleo/terceros';
 import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
-import { Busqueda, ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -32,7 +41,6 @@ import { PropietariosDeUnidad } from './propietarios';
 import { SECCIONES_DE_UNIDAD } from './secciones-de-unidad';
 import type { SeccionDeUnidad } from './secciones-de-unidad';
 
-export const TAMANO_DE_PAGINA = 50;
 type Filtro = 'activa' | 'baja';
 
 /**
@@ -42,7 +50,18 @@ type Filtro = 'activa' | 'baja';
  */
 @Component({
   selector: 'app-unidades',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, PiePaginacion, Segmentado, Tabla, Tecla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+    Tecla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-unidades">
       <header class="encabezado">
@@ -78,6 +97,7 @@ type Filtro = 'activa' | 'baja';
             [valor]="estado()"
             (valorChange)="cambiarEstado($event)"
           />
+          <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -85,8 +105,9 @@ type Filtro = 'activa' | 'baja';
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Unidades"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -103,7 +124,7 @@ type Filtro = 'activa' | 'baja';
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="unidades"
             (ir)="irA($event)"
@@ -186,7 +207,7 @@ export class Unidades {
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly busqueda = viewChild(Busqueda);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.unidades),
   );
@@ -228,6 +249,11 @@ export class Unidades {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     const atajos = inject(AtajosServicio);
     const destino = inject(DestroyRef);
     destino.onDestroy(
@@ -257,7 +283,7 @@ export class Unidades {
     this.error.set(null);
     const r = await this.api.listarUnidades({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
       estado: this.estado() as EstadoDeUnidad,
     });

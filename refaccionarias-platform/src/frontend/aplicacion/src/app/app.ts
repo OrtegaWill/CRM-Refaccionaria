@@ -46,7 +46,7 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
   styles: `
     :host {
       display: block;
-      height: 100%;
+      min-height: 100vh;
     }
     .cargando {
       margin: 0;

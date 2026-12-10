@@ -22,7 +22,7 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
     [
         "core_bitacora", "core_idempotencia", "core_autorizacion", "core_parametro_definicion", "core_parametro_valor", "core_moneda", "core_forma_pago",
         "core_motivo", "core_division_territorial", "core_serie_folio", "core_modulo", "core_modulo_habilitado", "core_archivo", "core_archivo_vinculo", "core_tarea_ejecucion",
-        "core_aviso", "core_aviso_lectura",
+        "core_aviso", "core_aviso_lectura", "core_instalacion_marca",
     ];
 
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)
@@ -89,11 +89,11 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
     public async Task AC_IT004_7_control_sin_una_llave_unica_hace_fallar_la_comparacion()
     {
         using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        await EjecutarAsync(escenario, "ALTER TABLE core_organizacion DROP INDEX uq_core_organizacion_nombre");
+        await EjecutarAsync(escenario, "ALTER TABLE core_permiso DROP INDEX uq_core_permiso_codigo");
 
         var diferencias = await CompararAsync(escenario);
 
-        Assert.Contains(diferencias, d => d.StartsWith("Índice core_organizacion.uq_core_organizacion_nombre", StringComparison.Ordinal));
+        Assert.Contains(diferencias, d => d.StartsWith("Índice core_permiso.uq_core_permiso_codigo", StringComparison.Ordinal));
     }
 
     [Fact]

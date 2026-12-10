@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Aplicacion.Sincronizacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Infraestructura;
@@ -86,6 +87,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IUsuarios, ConsultaDeUsuarios>();
         servicios.AddScoped<IConfiguracionDeEmpresa, ConsultaDeConfiguracionDeEmpresa>();
         servicios.AddScoped<IMotivos, ConsultaDeMotivos>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeCore>();
+        servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCore>();
         servicios.AddScoped<IFormasDePago, ConsultaDeFormasDePago>();
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
@@ -116,6 +119,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
         servicios.AddScoped<IAvisos, ServicioDeAvisos>();
+        servicios.AddScoped<IMarcaDeInstalacion, ServicioDeMarcaDeInstalacion>();
         servicios.AddScoped<ConsultarAvisos>();
         servicios.AddScoped<MarcarAvisosLeidos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
@@ -144,6 +148,7 @@ public sealed class CoreModulo : IModulo
         RutasDeRoles.Mapear(grupo);
         RutasTransversales.Mapear(grupo);
         RutasDeAvisos.Mapear(grupo);
+        RutasDeInstalacion.Mapear(grupo);
     }
 
     /// <summary>
