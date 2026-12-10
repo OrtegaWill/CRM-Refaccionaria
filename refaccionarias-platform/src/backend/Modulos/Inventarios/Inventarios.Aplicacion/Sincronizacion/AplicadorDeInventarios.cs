@@ -501,6 +501,13 @@ public sealed class AplicadorDeEventosDeInventarios(
 
     private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
     {
+        // La solicitud que atiende llega con los eventos de la otra sucursal: sin su copia, el traspaso espera.
+        if (Opcional(c, "solicitudId") is { } pedida && await sql.ContarAsync(
+            "SELECT COUNT(*) FROM inv_solicitud_red_recibida WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", ct, ("@id", pedida), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId)) == 0)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.solicitud_red", pedida));
+        }
+
         var resultado = await DocumentoAsync(sobre, c, TablasReplicadas.Traspaso, TablasReplicadas.TraspasoLinea, "traspasoId", "traspaso_id", ct);
         if (resultado.Tipo != TipoDeAplicacion.Aplicado)
         {
@@ -574,6 +581,16 @@ public sealed class AplicadorDeEventosDeInventarios(
     private async Task<ResultadoDeAplicacion> RecepcionEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
     {
         var carga = c.Deserialize<CargaTraspasoRecibidoRed>(RespuestasApi.OpcionesJson)!;
+
+        // En el central las dos sucursales se aplican por separado: la recepción puede llegar antes que el envío del origen, y entonces espera.
+        var enOrigen = await sql.ListarAsync(
+            "SELECT estado FROM inv_traspaso WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => l.GetString(0), ct,
+            ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", carga.SucursalOrigenId));
+        if (enOrigen.Count > 0 && enOrigen[0] is "solicitado" or "autorizado")
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.traspaso", carga.TraspasoId));
+        }
+
         var reflejo = await recepciones.AplicarAsync(sobre.EmpresaId, carga.SucursalOrigenId, sobre, ct);
         if (reflejo.Tipo != TipoDeAplicacion.Aplicado)
         {

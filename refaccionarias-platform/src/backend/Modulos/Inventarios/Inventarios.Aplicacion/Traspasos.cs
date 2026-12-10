@@ -761,6 +761,13 @@ public sealed class AdministrarTraspasos(
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, "cerrar", new Dictionary<string, object?> { ["estado"] = t.Estado },
                     new Dictionary<string, object?> { ["estado"] = "cerrado", ["ajusteId"] = ajusteId, ["motivo"] = motivo }, ct);
+
+                // El ajuste que nace del cierre también viaja, antes que el traspaso que lo nombra (SPEC-SYN-002 §7.3: el evento completo; IT-507).
+                if (ajusteId is { } nacido)
+                {
+                    await registro.EventoAsync(actor, EventosDeInventarios.AjusteSolicitado, await FotoDeDocumento.AjusteAsync(sql, actor, nacido, ct), ct);
+                }
+
                 await registro.EventoAsync(actor, EventosDeInventarios.TraspasoCerrado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
