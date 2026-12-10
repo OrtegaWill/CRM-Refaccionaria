@@ -26,6 +26,7 @@ public sealed class TallerModulo : IModulo
         // Integraciones opcionales (arquitectura-modular §4): INV y AUT pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeTaller.
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICompatibilidad>("aut");
+        servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
 
         // Orden, recepción, listas y borradores (SPEC-TAL-001 §6.1; IT-398, OC-07).
         servicios.AddScoped<RegistroDeTaller>();
@@ -46,6 +47,10 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<ProcesosDeTallerAbiertos>();
         servicios.AddScoped<IProcesosAbiertos>(p => p.GetRequiredService<ProcesosDeTallerAbiertos>());
         servicios.AddScoped<IImpedimentoSuspension>(p => p.GetRequiredService<ProcesosDeTallerAbiertos>());
+
+        // Hallazgos, borrador del presupuesto y líneas con cálculo de VEN (SPEC-TAL-002 §6.1; IT-498, OC-09).
+        servicios.AddScoped<RegistrarHallazgos>();
+        servicios.AddScoped<ElaborarPresupuesto>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -54,5 +59,6 @@ public sealed class TallerModulo : IModulo
         RutasDeOrdenes.Mapear(grupo);
         RutasDeConfiguracionYBorradores.Mapear(grupo);
         RutasDeAsignaciones.Mapear(grupo);
+        RutasDePresupuesto.Mapear(grupo);
     }
 }

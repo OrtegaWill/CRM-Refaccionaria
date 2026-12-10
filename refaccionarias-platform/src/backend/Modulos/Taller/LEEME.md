@@ -66,3 +66,22 @@ También `GET /ordenes?tecnicoId=` (órdenes con asignación vigente de ese téc
 - `actividadId` se rechaza (422) hasta OC-15. `retirar` sobre un papel que no es `apoyo` o sobre una ya cerrada: 422 `tal.asignacion.no_retirable` (código propuesto; T-g sin cierre).
 - `ocupadaPor` lista solo órdenes abiertas (no entregadas ni canceladas) con asignación vigente, de la sucursal de la sesión.
 - Un cambio de rutas obliga a subir `Rutas` en `CuentasDeTaller.cs`; la migración nueva, su huella.
+
+## OC-09 (IT-498): hallazgos, borrador del presupuesto y líneas con cálculo (SPEC-TAL-002 §6.1 puntos 1 a 4)
+Tablas `tal/0003`: `tal_hallazgo`, `tal_presupuesto` (`abierto_clave` generada: una versión abierta por orden), `tal_orden_linea`, `tal_presupuesto_linea`, `_impuesto`, `_autorizacion`, `tal_autorizacion`, `tal_autorizacion_linea` (estas cinco, solo inserción y `NoContrastable` hasta OC-10/11), la llave que cierra el ciclo línea ↔ copia, y los siete parámetros `tal.*` del punto 1 (vacíos o con la recomendación).
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/hallazgos` | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/hallazgos`, `PUT …/{hallazgoId}`, `POST …/{hallazgoId}/descartar` | `tal.diagnostico.registrar` |
+| `POST /hallazgos/{hallazgoId}/atender` `{ ordenId }` | `tal.presupuesto.elaborar` |
+| `POST /ordenes/{id}/presupuestos`; `POST /ordenes/{id}/lineas`; `PUT`/`DELETE /ordenes/{id}/lineas/{lineaId}` (`DELETE` con `?version=`) | `tal.presupuesto.elaborar` |
+Usa: `ICalculoPorOrigen` (VEN, con el cliente de la orden: el propietario, 001 N6), `IConceptos` (tipo del concepto), `IParametros`, `IAlmacenes` e `ICompatibilidad` opcionales.
+
+## Trampas de OC-09
+- TAL no calcula: cada alta, cambio o retiro de línea recalcula **todo** el borrador con VEN y guarda la copia de precio en `tal_orden_linea` y los totales en `tal_presupuesto`. Un error de VEN sube tal cual y revierte la línea.
+- La descripción se fija al guardar la línea (la del usuario o el nombre del concepto); el recálculo solo refresca código, unidad y precios.
+- Almacén solo si el concepto maneja existencias y INV está habilitado: el de la línea, o `tal.almacen_surtido` → `ven.almacen_venta` → único vendible; sin ninguno, 422 `tal.almacen.no_definido`. No reserva (BR-INV-010).
+- «Ya presupuestado» = la línea que cita el hallazgo tiene copia en `tal_presupuesto_linea` (solo existe al enviar, OC-10).
+- Crear versión: solo el principal vacío en `recibida`/`en_diagnostico`; copiar líneas (desde `presupuestada`/`rechazada`) es OC-10 y el complementario, OC-13 (hoy 409 `tal.presupuesto.estado_no_valido`).
+- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales. Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
+- Códigos propuestos (sin nombre en la especificación): `tal.hallazgo.ya_registrado`, `tal.hallazgo.no_abierto`, `tal.presupuesto.ya_registrado`, `tal.linea.ya_registrada`, `tal.linea.no_editable`.
