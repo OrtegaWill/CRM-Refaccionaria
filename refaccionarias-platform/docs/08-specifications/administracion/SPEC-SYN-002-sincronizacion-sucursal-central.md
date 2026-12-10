@@ -479,7 +479,7 @@ Los cuerpos de INV y TER se completan **sin subir la versión del evento**: nadi
 - **T3.** Un solo número de versión para configuración, catálogo y precios. Recomendación: sí.
 - **T4.** Entrega de eventos a los módulos de la misma sucursal (CRM, FIS y TAL escuchan; `arquitectura-modular.md` §7). Hoy no existe el mecanismo. Recomendación: leer la misma bandeja con un cursor por módulo; la purga respeta también esos cursores.
 - **T5.** Conservar todos los conversores de evento. Recomendación: sí.
-- **T6.** Zona horaria por sucursal. Recomendación: sí, en V1.
+- **T6.** Zona horaria por sucursal. **Cerrada y construida** (IT-476, servidor y `core/0021`, PR 313; IT-480, pantalla, PR 316). La sucursal puede tener zona propia y, si no, hereda la de la empresa; editar sin zona quita la propia (D2 de IT-476); el cambio de zona efectiva se bloquea de forma conservadora por la operación fechada de la empresa (D3 de IT-476); hoy ninguna sucursal opera en otra zona, así que no se captura ninguna (D1; DEC-256 (4)).
 
 **De negocio** (para Ortega y el cliente)
 - **N1.** ¿Va a abrir otra sucursal antes de que exista el portal? Si sí, hay que avisar ya: dos sucursales instaladas por separado no se pueden juntar después sin un trabajo manual grande. Recomendación: esperar, o adelantar la parte de sincronización.

@@ -757,6 +757,36 @@ Contra `origin/main` en `cd0dd43b`. Puesta al día a mano con `git log`, las fic
 
 **Siguen sin evidencia o a medias:** FR-INV-005 (verificación y recálculo: servidor en IT-371 y pantalla en IT-377, sin integrar a este corte; H-40); AC-TER-01 (prueba omitida; H-28); AC-CORE-08 y AC-TER-02 en su parte de taller (E2); `recorridos` sin corrida en verde posterior a las correcciones; fiscal solo contra simulador. La tabla «Resultado de la verificación» (73 criterios) y la tabla «por clase» no se regeneraron.
 
+## Verificación de IT-473 a IT-495 (IT-499, 2026-12-10)
+
+Contra `origin/main` en `f320023a`. Puesta al día con las fichas, los archivos de cada PR y búsqueda por nombre en las pruebas: **no se compiló ni se corrió ninguna prueba**. FR-REP-009 y FR-REP-011 siguen como «planeado»: SPEC-REP-002 §5.1 y §5.2 están construidas, pero no el consolidado ni el tablero.
+
+| Iteración (PR) | Historia, requisito o regla | Especificación o decisión | Código | Prueba |
+|---|---|---|---|---|
+| IT-473 (321) | US-REP-003 (FR-REP-004 resto); CP-REP-71 a 73 | SPEC-REP-002 §5.1 | `aplicacion/src/app/reportes/` (`reporte.ts`, `lista-reportes.ts`, `permisos.ts`) | `reportes/pagar.spec.ts` (`CP-REP-71`, `72`, `73`) |
+| IT-474 (319) | BR-REP-001, BR-INV-002 (la ficha no cita historia) | SPEC-REP-002 §5.2; SPEC-INV-003 | `Inventarios.Contratos/ConsultasParaReportes.cs`; `Inventarios.Aplicacion/ConsultasInventarioParaReportes.cs` | `Integracion/Inventarios/ConsultasDeTraspasosParaReportesPruebas.cs`: `AC_REP_002_BR_INV_002_…` |
+| IT-475 (322) | BR-REP-001 (la ficha no cita historia) | SPEC-REP-002 §5.2 | `Reportes.Aplicacion/ReportesDeTraspasos.cs`; `Reportes.Dominio/ReportesDeTraspasosDefinidos.cs` | `Integracion/Reportes/ReportesDeTraspasosPruebas.cs`: `CP_REP_61_…`, `BR_REP_001_en_transito_…` |
+| IT-476 (313) | US-CORE-001 (FR-CORE-002, 003) | SPEC-SYN-002 §15 T6 | `database/migrations/core/0021`; `Core.Dominio/Sucursal.cs`; `Core.Aplicacion/Transversales/ZonaDeLaSucursal.cs` | `Integracion/Core/ZonaPorSucursalPruebas.cs` (`AC_SYN_T6_01` a `07`); `Unitarias/Core/ZonaDeSucursalPruebas.cs`; `Integracion/Core/SincronizacionDeCorePruebas.cs` (`AC_SYN_T6_08_…`) |
+| IT-477 (332) | FR-VEN-009, 010 (US-VEN-009, 010); BR-VEN-013 | SPEC-VEN-003 §5 | `aplicacion/src/app/ventas/devoluciones.ts`, `devolucion-detalle.ts` | `ventas/devoluciones.spec.ts`, `devolucion-detalle.spec.ts` (`AC-VEN-08`, `CP-VEN-08`) |
+| IT-478 (327) | la ficha no cita historia | SPEC-REP-002 §5.2 | `aplicacion/src/app/reportes/`; `bibliotecas/nucleo/reportes/costos.ts` | `reportes/traspasos.spec.ts` (`CP-REP-61`) |
+| IT-480 (316) | US-CORE-001 (FR-CORE-003) | SPEC-SYN-002 §15 T6 | `administracion/sucursales/` (`zona-horaria.ts`, `sucursal-formulario.ts`) | `administracion/sucursales/sucursales.spec.ts` (`AC-SYN-T6-03` a `05`) |
+| IT-481 (315) | sin historia | DEC-255; `diseno-interfaz.md` §4 | `bibliotecas/ui/tabla/`, `bibliotecas/ui/tokens/tokens.css`, `cascaron/` | `bibliotecas/ui/tabla/tabla.spec.ts`; `cascaron/logo-empresa.spec.ts`; la revisión visual en navegador quedó pendiente (`IT-481-validacion.md`) |
+| IT-482 (320) | BR-CORE-001, 003, 005 (sin historia) | SPEC-SYN-002 §7.2; DEC-256 (7) | `database/migrations/core/0022`; `Core.Aplicacion/CasosDeUsoDeOrganizacion.cs`, `Sincronizacion/AplicadorDeCore.cs` | `Integracion/Core/SincronizacionDeCorePruebas.cs` (`AC_SYN_M4_…`); `Integracion/Core/OrganizacionEmpresaSucursalPruebas.cs` (`AC_SYN_M4_05_…`) |
+| IT-483 (333) | BR-REP-001; FR-REP-004 resto (US-REP-003) | SPEC-REP-002 §5.1; DEC-256 (5) | `Reportes.Aplicacion/ReportesDePagar.cs` | `Integracion/Reportes/ReportesDePagarPruebas.cs`: `BR_REP_001_sin_rangos_validos_la_antiguedad_es_422_y_no_inventa_ninguno` |
+| IT-485 (317) | sin historia | DEC-255, DEC-256 (2) | `bibliotecas/ui/tabla/ajuste-filas.ts` y pantallas con tabla | `bibliotecas/ui/tabla/ajuste-filas.spec.ts` |
+| IT-486 (325) | sin historia | SPEC-INS-001; SPEC-DEMO-001; DEC-257, 258 | `instalador/linux/instalar.sh`, `instalador/windows/instalar.ps1` | `instalador/pruebas/probar-modos-linux.sh`, `probar-modos-windows.ps1` |
+| IT-487 (330) | BR-INV-001 (sin historia) | DEC-257 | `instalador/linux/restablecer-limpia.sh`, `instalador/windows/restablecer-limpia.ps1` | `instalador/pruebas/probar-restablecer-linux.sh`, `probar-restablecer-windows.ps1` |
+| IT-488 (330) | sin historia | SPEC-DEMO-001; DEC-257 a 259 | `instalador/demo/` (`empaquetar-demo.sh`, `regenerar-demo.sh`) | `instalador/pruebas/probar-modos-paquete-demo-linux.sh`, `probar-modos-paquete-demo-windows.ps1` |
+| IT-489 (324) | BR-CORE-002, 003 (sin historia) | DEC-257, 258 (4) | `database/migrations/core/0023`; `Core.Api/RutasDeInstalacion.cs`; `Core.Contratos/MarcaDeInstalacion.cs` | `Integracion/Core/MarcaDeInstalacionPruebas.cs` (`AC_INS_M_…`) |
+| IT-490 (329) | sin historia | DEC-257, 258 (5) | `aplicacion/src/app/instalacion/`; `cascaron/` | `instalacion/aviso-instalacion.spec.ts` (`AC-IT-490-01` a `07`) |
+| IT-491 (323) | sin historia | DEC-255 | `automotriz/resultados-de-partes.ts`, `busqueda-mostrador.ts`, `navegacion-por-vehiculo.ts` | `automotriz/busqueda-mostrador.spec.ts` (`AC-IT-491-01` a `03`); `navegacion-por-vehiculo.spec.ts` |
+| IT-492 (326) | BR-CORE-001, 002 (sin historia) | SPEC-CORE-001 | `Core.Api/RutasDeSesion.cs`; `Core.Aplicacion/ContextoDeSesion.cs` | `Integracion/Core/ContextoDeSesionPruebas.cs` (`AC_492_01` a `06`) |
+| IT-493 (331) | sin historia | Contrato de IT-492 | `cascaron/cascaron.ts`; `bibliotecas/nucleo/sesion/` | `cascaron/logo-empresa.spec.ts` (`AC-493-01` a `04`) |
+| IT-494 (334) | sin historia (sin ficha) | Lección L40 (commit `25b40bb9`) | — | `instalador/pruebas/probar-respaldo-linux.sh` |
+| IT-495 (335) | sin historia (sin ficha) | Solo documentación | `05-data-model/`; `04-architecture/catalogo-api.md` | — |
+
+IT-494 e IT-495 no tienen ficha en `docs/iteraciones/`; sus números sí se usaron (PR 334 y 335). IT-479 e IT-484 no tienen ficha, y no se halló commit, rama ni mención que use esos números.
+
 ## Criterios de aceptación de E1: tabla única (IT-323, 2026-12-05)
 
 Los 54 criterios de `criterios-aceptacion.md` fuera de taller (E2; eran 52 hasta que IT-356 agregó AC-INV-10 e IT-371 AC-INV-11). Contra `main` en `35d01c01`: se comprobó que cada prueba citada existe en su archivo; **no se compiló, no se corrió ninguna y no se consultó la integración continua**. Esta tabla vale sobre las secciones anteriores. Rutas bajo `src/backend/Pruebas/Integracion/` salvo `Unitarias/`. IT-333 cotejó después, leyendo las pruebas y sin correrlas, las 18 filas que estaban parciales o solo localizadas (`main` en `46f51e65`, sin cambios en `Pruebas/` desde `35d01c01`; no cuentan las ramas sin integrar de IT-322 e IT-327). AC-AUT-03 y AC-INV-02 se actualizaron con IT-303 e IT-304 ya integradas (`main` en `9fbbbbc8`): se comprobó que sus pruebas existen y no tienen `Skip`; tampoco se corrieron aquí.
