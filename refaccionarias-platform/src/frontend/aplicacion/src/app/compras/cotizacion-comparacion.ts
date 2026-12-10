@@ -71,62 +71,66 @@ const MODOS = [
             <p data-vacio>No hay cotizaciones para comparar.</p>
           }
           @if (r.renglones.length > 0) {
-            <table class="tabla-simple" aria-label="Cotizaciones vigentes" data-renglones>
-              <thead>
-                <tr>
-                  <th scope="col">Producto</th>
-                  <th scope="col">Proveedor</th>
-                  <th scope="col" class="cifra">Costo unitario sin IVA</th>
-                  <th scope="col">Plazo</th>
-                  <th scope="col">Vigente hasta</th>
-                  <th scope="col">Marcas</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (x of r.renglones; track x.cotizacionId + x.conceptoId) {
-                  <tr data-renglon>
-                    <td>{{ x.codigo }} · {{ x.nombre }}</td>
-                    <td>{{ x.proveedor.nombre }}</td>
-                    <td class="cifra">{{ costo(x.costoUnitario) }}</td>
-                    <td>{{ plazo(x.plazoEntregaDias) }}</td>
-                    <td>{{ x.vigenteHasta ?? 'Sin vigencia' }}</td>
-                    <td>
-                      @if (x.menorCosto) {
-                        <ui-insignia tono="correcto" texto="Menor costo" />
-                      }
-                      @if (x.menorPlazo) {
-                        <ui-insignia tono="informacion" texto="Menor plazo" />
-                      }
-                    </td>
+            <div class="marco-tabla">
+              <table class="tabla-simple" aria-label="Cotizaciones vigentes" data-renglones>
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col" class="cifra">Costo unitario sin IVA</th>
+                    <th scope="col">Plazo</th>
+                    <th scope="col">Vigente hasta</th>
+                    <th scope="col">Marcas</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (x of r.renglones; track x.cotizacionId + x.conceptoId) {
+                    <tr data-renglon>
+                      <td>{{ x.codigo }} · {{ x.nombre }}</td>
+                      <td>{{ x.proveedor.nombre }}</td>
+                      <td class="cifra">{{ costo(x.costoUnitario) }}</td>
+                      <td>{{ plazo(x.plazoEntregaDias) }}</td>
+                      <td>{{ x.vigenteHasta ?? 'Sin vigencia' }}</td>
+                      <td>
+                        @if (x.menorCosto) {
+                          <ui-insignia tono="correcto" texto="Menor costo" />
+                        }
+                        @if (x.menorPlazo) {
+                          <ui-insignia tono="informacion" texto="Menor plazo" />
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
           @if (r.vencidas.length > 0) {
             <h3>Vencidas (sin marca)</h3>
-            <table class="tabla-simple" aria-label="Cotizaciones vencidas" data-vencidas>
-              <thead>
-                <tr>
-                  <th scope="col">Producto</th>
-                  <th scope="col">Proveedor</th>
-                  <th scope="col" class="cifra">Costo unitario sin IVA</th>
-                  <th scope="col">Plazo</th>
-                  <th scope="col">Venció</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (x of r.vencidas; track x.cotizacionId + x.conceptoId) {
-                  <tr data-vencida>
-                    <td>{{ x.codigo }} · {{ x.nombre }}</td>
-                    <td>{{ x.proveedor.nombre }}</td>
-                    <td class="cifra">{{ costo(x.costoUnitario) }}</td>
-                    <td>{{ plazo(x.plazoEntregaDias) }}</td>
-                    <td>{{ x.vigenteHasta ?? '' }}</td>
+            <div class="marco-tabla">
+              <table class="tabla-simple" aria-label="Cotizaciones vencidas" data-vencidas>
+                <thead>
+                  <tr>
+                    <th scope="col">Producto</th>
+                    <th scope="col">Proveedor</th>
+                    <th scope="col" class="cifra">Costo unitario sin IVA</th>
+                    <th scope="col">Plazo</th>
+                    <th scope="col">Venció</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (x of r.vencidas; track x.cotizacionId + x.conceptoId) {
+                    <tr data-vencida>
+                      <td>{{ x.codigo }} · {{ x.nombre }}</td>
+                      <td>{{ x.proveedor.nombre }}</td>
+                      <td class="cifra">{{ costo(x.costoUnitario) }}</td>
+                      <td>{{ plazo(x.plazoEntregaDias) }}</td>
+                      <td>{{ x.vigenteHasta ?? '' }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         }
       }

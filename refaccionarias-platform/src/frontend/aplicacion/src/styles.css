@@ -43,6 +43,43 @@ body .pagina > :is(app-pie-paginacion, app-barra-de-pase) {
   flex: none;
 }
 
+/*
+ * IT-513: las tablas que no piden filas por alto (listas sin «Ver 50 filas», o con él encendido) también llegan al borde
+ * inferior: la tarjeta toma el alto libre y, si sus filas no caben, crece y la página se desplaza. Con varias tablas en la
+ * pantalla, solo la última.
+ */
+body .pagina .contenedor-tabla:not(.ajustada, :has(~ .contenedor-tabla)),
+body .pagina > ui-pestanas:has(.contenedor-tabla),
+body .pagina > ui-pestanas > .panel:has(> .contenedor-tabla) {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+body .pagina .contenedor-tabla:not(.ajustada, :has(~ .contenedor-tabla)) > ui-tabla {
+  flex: 1 0 auto;
+}
+
+/* IT-513: tarjeta de una tabla de resultados (`<table>`): llega al borde inferior; las filas conservan su alto. */
+body .pagina .marco-tabla:not(:has(~ .marco-tabla)),
+body .pagina > app-tabla-reporte {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+
+body .marco-tabla {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+body .pagina > app-tabla-reporte > .visor {
+  flex: 1 0 auto;
+}
+
 /* IT-500: al desplazar hasta una fila o un campo con foco, no queda bajo la cabecera ni la barra de estado pegajosas. */
 html {
   scroll-padding-block: var(--topbar-height) var(--statusbar-height);

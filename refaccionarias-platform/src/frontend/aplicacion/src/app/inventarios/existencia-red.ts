@@ -84,37 +84,39 @@ const PERMISO_CANTIDAD = PERMISOS_INV.consultarRedCantidad;
               No hay otras sucursales con datos de este producto.
             </p>
           } @else {
-            <table class="tabla-simple" aria-label="Existencia por sucursal" data-sucursales>
-              <thead>
-                <tr>
-                  <th scope="col">Sucursal</th>
-                  <th scope="col">Existencia</th>
-                  @if (verCantidad()) {
-                    <th scope="col" class="cifra">Cantidad</th>
-                  }
-                  <th scope="col">Dato al</th>
-                  <th scope="col">Estado del dato</th>
-                </tr>
-              </thead>
-              <tbody>
-                @for (s of r.sucursales; track s.sucursalId) {
-                  <tr data-sucursal>
-                    <td>{{ s.nombre }}</td>
-                    <td>{{ s.hayExistencia ? 'Hay' : 'No reporta existencia' }}</td>
+            <div class="marco-tabla">
+              <table class="tabla-simple" aria-label="Existencia por sucursal" data-sucursales>
+                <thead>
+                  <tr>
+                    <th scope="col">Sucursal</th>
+                    <th scope="col">Existencia</th>
                     @if (verCantidad()) {
-                      <td class="cifra">{{ cantidadDe(s) }}</td>
+                      <th scope="col" class="cifra">Cantidad</th>
                     }
-                    <td>{{ fecha(s.fechaCorte) }} · {{ antiguedad(s.antiguedadMin) }}</td>
-                    <td>
-                      <ui-insignia
-                        [tono]="s.estadoDato === 'atrasado' ? 'advertencia' : 'correcto'"
-                        [texto]="s.estadoDato === 'atrasado' ? 'Atrasado' : 'Vigente'"
-                      />
-                    </td>
+                    <th scope="col">Dato al</th>
+                    <th scope="col">Estado del dato</th>
                   </tr>
-                }
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  @for (s of r.sucursales; track s.sucursalId) {
+                    <tr data-sucursal>
+                      <td>{{ s.nombre }}</td>
+                      <td>{{ s.hayExistencia ? 'Hay' : 'No reporta existencia' }}</td>
+                      @if (verCantidad()) {
+                        <td class="cifra">{{ cantidadDe(s) }}</td>
+                      }
+                      <td>{{ fecha(s.fechaCorte) }} · {{ antiguedad(s.antiguedadMin) }}</td>
+                      <td>
+                        <ui-insignia
+                          [tono]="s.estadoDato === 'atrasado' ? 'advertencia' : 'correcto'"
+                          [texto]="s.estadoDato === 'atrasado' ? 'Atrasado' : 'Vigente'"
+                        />
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
           }
         }
       }

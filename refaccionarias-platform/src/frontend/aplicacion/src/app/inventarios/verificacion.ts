@@ -334,67 +334,69 @@ export class ConfirmacionDeRecalculo {
                 <button uiBoton accion type="button" (click)="cargar()">Actualizar</button>
               </ui-estado-vacio>
             } @else {
-              <table class="tabla-simple" aria-label="Diferencias de saldo">
-                <thead>
-                  <tr>
-                    @if (puedeRecalcular()) {
-                      <th scope="col">
-                        <input
-                          class="casilla"
-                          type="checkbox"
-                          data-todas
-                          aria-label="Marcar todas las que siguen con diferencia"
-                          [checked]="todasMarcadas()"
-                          [disabled]="!persistentes().length"
-                          (change)="marcarTodas($any($event.target).checked)"
-                        />
-                      </th>
-                    }
-                    <th scope="col">Producto</th>
-                    <th scope="col">Almacén</th>
-                    @for (m of medidas; track m.titulo) {
-                      <th scope="col">{{ m.titulo }}</th>
-                    }
-                    <th scope="col">Estado</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  @for (d of c.datos; track claveDe(d)) {
+              <div class="marco-tabla">
+                <table class="tabla-simple" aria-label="Diferencias de saldo">
+                  <thead>
                     <tr>
                       @if (puedeRecalcular()) {
-                        <td>
-                          @if (d.persiste) {
-                            <input
-                              class="casilla"
-                              type="checkbox"
-                              data-marca
-                              [attr.aria-label]="'Marcar ' + nombre(d) + ' en ' + d.almacenNombre"
-                              [checked]="marcadas().has(claveDe(d))"
-                              (change)="marcar(d, $any($event.target).checked)"
-                            />
-                          }
-                        </td>
+                        <th scope="col">
+                          <input
+                            class="casilla"
+                            type="checkbox"
+                            data-todas
+                            aria-label="Marcar todas las que siguen con diferencia"
+                            [checked]="todasMarcadas()"
+                            [disabled]="!persistentes().length"
+                            (change)="marcarTodas($any($event.target).checked)"
+                          />
+                        </th>
                       }
-                      <th scope="row">{{ nombre(d) }}</th>
-                      <td>{{ d.almacenNombre }}</td>
+                      <th scope="col">Producto</th>
+                      <th scope="col">Almacén</th>
                       @for (m of medidas; track m.titulo) {
-                        <td>
-                          {{ compara(m, d.vigente) }}
-                          @if (cambio(m, d)) {
-                            <span class="ayuda">Al verificar: {{ compara(m, d.detectado) }}</span>
-                          }
-                        </td>
+                        <th scope="col">{{ m.titulo }}</th>
                       }
-                      <td>
-                        <ui-insignia
-                          [tono]="d.persiste ? 'advertencia' : 'correcto'"
-                          [texto]="d.persiste ? 'Con diferencia' : 'Ya coincide'"
-                        />
-                      </td>
+                      <th scope="col">Estado</th>
                     </tr>
-                  }
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    @for (d of c.datos; track claveDe(d)) {
+                      <tr>
+                        @if (puedeRecalcular()) {
+                          <td>
+                            @if (d.persiste) {
+                              <input
+                                class="casilla"
+                                type="checkbox"
+                                data-marca
+                                [attr.aria-label]="'Marcar ' + nombre(d) + ' en ' + d.almacenNombre"
+                                [checked]="marcadas().has(claveDe(d))"
+                                (change)="marcar(d, $any($event.target).checked)"
+                              />
+                            }
+                          </td>
+                        }
+                        <th scope="row">{{ nombre(d) }}</th>
+                        <td>{{ d.almacenNombre }}</td>
+                        @for (m of medidas; track m.titulo) {
+                          <td>
+                            {{ compara(m, d.vigente) }}
+                            @if (cambio(m, d)) {
+                              <span class="ayuda">Al verificar: {{ compara(m, d.detectado) }}</span>
+                            }
+                          </td>
+                        }
+                        <td>
+                          <ui-insignia
+                            [tono]="d.persiste ? 'advertencia' : 'correcto'"
+                            [texto]="d.persiste ? 'Con diferencia' : 'Ya coincide'"
+                          />
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
               @if (puedeRecalcular() && persistentes().length) {
                 @if (faltaMarcar()) {
                   <p class="ayuda" role="alert" data-falta-marcar>Marca al menos una línea.</p>
