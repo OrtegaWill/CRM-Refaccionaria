@@ -846,11 +846,20 @@ function Escribir-Comando {
 #   $Carpeta\comando.ps1 desbloquear-usuario --nombre-acceso ana
 `$ErrorActionPreference = 'Stop'
 `$p = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio' -Name Environment
-foreach (`$linea in `$p.Environment) { `$i = `$linea.IndexOf('='); [Environment]::SetEnvironmentVariable(`$linea.Substring(0, `$i), `$linea.Substring(`$i + 1), 'Process') }
-if (@('migrar', 'primera-configuracion') -contains `$args[0]) { [Environment]::SetEnvironmentVariable('Plataforma__BaseDatos__CadenaConexionMigrar', ([IO.File]::ReadAllText('$sec\migrar.env')).Trim(), 'Process') }
-Push-Location '$Carpeta\servidor'
-`$ErrorActionPreference = 'Continue'
-try { & '$servidorExe' @args; `$codigo = `$LASTEXITCODE } finally { Pop-Location }
+# Este guion corre dentro del proceso de quien lo llama: las variables que ponga (incluida la cadena de migrar) se devuelven a como estaban al terminar.
+`$antes = @{}
+function Poner([string]`$nombre, [string]`$valor) { if (-not `$antes.ContainsKey(`$nombre)) { `$antes[`$nombre] = [Environment]::GetEnvironmentVariable(`$nombre, 'Process') }; [Environment]::SetEnvironmentVariable(`$nombre, `$valor, 'Process') }
+try {
+    foreach (`$linea in `$p.Environment) { `$i = `$linea.IndexOf('='); Poner `$linea.Substring(0, `$i) `$linea.Substring(`$i + 1) }
+    if (@('migrar', 'primera-configuracion') -contains `$args[0]) { Poner 'Plataforma__BaseDatos__CadenaConexionMigrar' ([IO.File]::ReadAllText('$sec\migrar.env')).Trim() }
+    Push-Location '$Carpeta\servidor'
+    `$ErrorActionPreference = 'Continue'
+    try { & '$servidorExe' @args; `$codigo = `$LASTEXITCODE } finally { Pop-Location }
+} finally {
+    foreach (`$nombre in @(`$antes.Keys)) {
+        if (`$null -eq `$antes[`$nombre]) { Remove-Item -LiteralPath "Env:\`$nombre" -ErrorAction SilentlyContinue } else { [Environment]::SetEnvironmentVariable(`$nombre, `$antes[`$nombre], 'Process') }
+    }
+}
 exit `$codigo
 "@
     [void](Escribir-SiCambia (Join-Path $Carpeta 'comando.ps1') $c)
