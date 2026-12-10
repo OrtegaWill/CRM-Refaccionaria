@@ -144,6 +144,8 @@ DEMO="$DEMO_SALVA"
 
 if [ "$SOLO_NEG" = 1 ]; then echo "== Solo negativas: terminó bien"; exit 0; fi
 
+# Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
+marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
 echo "== AC-DEMO-06 y AC-DEMO-07 / CP-DEMO-301: instalación limpia"
 ( while true; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
 PID_PS=$!
@@ -152,7 +154,7 @@ kill "$PID_PS" 2> /dev/null; wait "$PID_PS" 2> /dev/null || true; PID_PS=0
 cat "$T/salida.txt"
 [ "$rc" -eq 0 ] || falla "la instalación DEMO salió con código $rc"; pasa "instalación DEMO: código 0"
 grep -q 'verificar-datos: PASA' "$T/salida.txt" || falla "verificar-datos no pasó"; pasa "verificar-datos: PASA"
-[ "$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' ')" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-05: la demo debía quedar marcada demo y con los catálogos cargados"
+[ "$(marca_actual)" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-05: la demo debía quedar marcada demo y con los catálogos cargados | salida cruda: $("$CARPETA/comando.sh" marca-instalacion leer 2>&1 | head -8 | cat -A | tr '\n' '~')"
 pasa "AC-INS-257-05: el modo 3 deja la base marcada demo, con los catálogos del SAT cargados"
 curl -fsS --max-time 10 --cacert "$CARPETA/pki/autoridad-local.crt" --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "la salud no es ok"; pasa "salud: ok"
 grep -q 'INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN' "$T/salida.txt" || falla "faltan las advertencias DEMO en pantalla"; pasa "advertencias DEMO visibles"
@@ -178,6 +180,6 @@ niega "carpeta ya instalada" "ya tiene una instalación" "${BASICOS[@]}" --junto
 # como no es una instalación nueva exige los datos del negocio (código 2, sin cambiar nada). La negativa «ya tiene una instalación» es de instalar-demo.sh (arriba).
 rc=0; ( cd "$DEMO_RAIZ" && ./instalar.sh --modo 3 "${BASICOS[@]}" --junto-a-otra-instalacion ) < /dev/null > "$T/modo3.txt" 2>&1 || rc=$?
 { [ "$rc" -eq 2 ] && grep -q "AVISO: --modo se ignora al reinstalar o actualizar" "$T/modo3.txt" && grep -q "Faltan parámetros" "$T/modo3.txt"; } || { tail -5 "$T/modo3.txt" >&2; falla "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada debía ignorar el modo y salir con 2 por faltar los datos del negocio (salió con $rc)"; }
-[ "$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' ')" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-04: la marca de la demo cambió"
+[ "$(marca_actual)" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-04: la marca de la demo cambió"
 pasa "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada ignora el modo, no carga demo y no cambia nada"
 echo "== Terminó bien"

@@ -141,8 +141,9 @@ print("total|" + str(sum(c["filas"] for c in m["catalogos"])))
 { echo "total|$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")"; consulta "SELECT CONCAT(catalogo, '|', COUNT(*)) FROM fis_catalogo_valor GROUP BY catalogo"; } | LC_ALL=C sort > "$T/sat-real.txt"
 LC_ALL=C sort "$T/sat-esperado.txt" | diff - "$T/sat-real.txt" || falla "AC-454-3: tras instalar, los catálogos del SAT no son los del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] || falla "AC-454-3: debía haber una sola versión de catálogos"
-marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' '; }
-[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-06: con --modo 2 la marca debía ser productiva y catálogos cargados (es: $(marca_actual))"
+# Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
+marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
+[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-06: con --modo 2 la marca debía ser productiva y catálogos cargados (es: $(marca_actual)) | salida cruda: $("$CARPETA/comando.sh" marca-instalacion leer 2>&1 | head -8 | cat -A | tr '\n' '~')"
 pasa "AC-INS-257-06: el modo 2 deja la base productiva con los catálogos del SAT cargados"
 pasa "AC-454-3: tras instalar, una versión vigente con los 17 catálogos y sus filas del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_comprobante")" = 0 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_cola")" = 0 ] || falla "AC-454-5: la carga de catálogos creó comprobantes o cola fiscal"
