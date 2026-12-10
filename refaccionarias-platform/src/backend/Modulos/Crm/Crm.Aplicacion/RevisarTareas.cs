@@ -12,11 +12,11 @@ namespace Plataforma.Crm.Aplicacion;
 /// La tarea programada <c>crm.tareas.revisar</c> (SPEC-CRM-001 §6.1 punto 7), sin sesión. Paso 1: publica <c>crm.tarea.vencida</c> una vez por tarea y fecha compromiso. Recorre las
 /// sucursales activas con CRM habilitado, cada una con su fecha local, en lotes de 200 y cada tarea en su transacción: bloquea la fila, vuelve a comprobar, guarda la fecha avisada
 /// y publica. Paso 2: las tareas automáticas por vencer (solo con <c>crm.tarea_automatica_por_vencer</c>). Paso 3: cierra las automáticas cuyo documento quedó convertido o perdido, aunque el interruptor
-/// ya esté apagado. No sube la versión: no debe causar un 409 a quien la está editando. Un fallo en una sucursal o una tarea no detiene a las demás; repetir la vuelta no cambia nada.
+/// ya esté apagado. Paso 4: los avisos en la bandeja de lo que está por vencer y de las oportunidades vencidas (SPEC-CRM-002 §6 punto 7); el de la tarea vencida va en la transacción del paso 1. No sube la versión: no debe causar un 409 a quien la está editando. Un fallo en una sucursal o una tarea no detiene a las demás; repetir la vuelta no cambia nada.
 /// </summary>
-public sealed class RevisarTareasDeCrm(
+public sealed partial class RevisarTareasDeCrm(
     ISucursales sucursales, IModulosDeEmpresa modulos, IZonaDeLaSucursal zona, IConexionOperacion operacion, ComandosSql sql, IEventos eventos, IReloj reloj, IEnumerable<IDocumentosPorSeguir> fuentes,
-    IParametros parametros, ITerceros terceros, IUsuariosConPermiso responsables, IGeneradorIdentificador identificadores)
+    IParametros parametros, ITerceros terceros, IUsuariosConPermiso responsables, IGeneradorIdentificador identificadores, IAvisos avisos)
 {
     public const string Tarea = "crm.tareas.revisar";
 
@@ -56,6 +56,7 @@ public sealed class RevisarTareasDeCrm(
                 var (cierres, fallosAlCerrar) = await CerrarAutomaticasAsync(s.EmpresaId, s.Id, cancelacion);
                 cerradas += cierres;
                 fallos += fallosAlCerrar;
+                fallos += await AvisarRecordatoriosAsync(s.EmpresaId, s.Id, hoy, cancelacion);
                 revisadas++;
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -126,6 +127,7 @@ public sealed class RevisarTareasDeCrm(
         var avisada = fila with { VencidaAvisadaPara = fila.FechaCompromiso };
         _ = await eventos.PublicarAsync(
             new EventoNuevo(empresaId, sucursalId, EventosDeCrm.TareaVencida, RegistroDeCrm.VersionDeEvento, RegistroDeCrm.Cuerpo(avisada, null), reloj.Ahora), cancelacion);
+        await PublicarAvisoAsync(Recordatorio.TareaVencida, id, fila.ResponsableId, fila.FechaCompromiso, empresaId, sucursalId, cancelacion);
         return true;
     }
 

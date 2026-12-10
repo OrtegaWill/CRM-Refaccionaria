@@ -10,9 +10,10 @@
 | — | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | PR 346, en revisión |
 | 1 | IT-510 filtro «Hasta» en pendientes de cobro | servidor | PR 346 | en cola |
 | — | IT-506 nombre del producto en devoluciones | ligero | PR 339 y 340 | entregada (PR 344), en CI |
-| — | IT-508 TAL OC-10 | servidor | PR 341 | en curso |
-| 4 | IT-507 aplicador de INV | servidor | hueco | lista |
-| 5 | IT-509 indicadores de CRM | servidor | IT-502 | en cola |
+| — | IT-508 TAL OC-10 | servidor | PR 341 | PR 347, en revisión |
+| — | IT-507 aplicador de INV | servidor | hueco | en curso |
+| — | IT-509 indicadores de CRM | servidor | IT-502 | en curso |
+| 6 | IT-511 escritura cerrada (CORE y CAT) | servidor | IT-503 | por detallar |
 
 **Del coordinador:** regenerar el instalador y probarlo cuando estén fusionados los PR 339 y 340 (condición G2 del aprobador).
 
