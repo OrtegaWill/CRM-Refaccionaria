@@ -153,3 +153,6 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 
 ## Merge con conflictos: nunca `git add -A` sin buscar marcadores (2026-12-10)
 Al actualizar IT-475 con `main` resolví dos archivos y añadí todo con `git add -A`; `ReportesModulo.cs` seguía con `<<<<<<<` y el PR 322 falló en la compilación (CS8300). Regla: tras un merge con conflictos, `grep -rn '^<<<<<<< \|^>>>>>>> '` sobre el árbol antes de confirmar, y añadir solo los archivos resueltos.
+
+## Prueba intermitente del respaldo (2026-12-10, PR 330)
+`instalador/pruebas/probar-respaldo-linux.sh` («alterar el texto no falló en la etiqueta») escribe el byte fijo `0x5a` en la posición alterada: si ya valía `0x5a` (1 de 256, en bytes cifrados aleatorios) no altera nada y la prueba falla. Se relanzó el job. Arreglo pendiente: usar `alterar_byte` (XOR), como las comprobaciones de arriba; revisar la versión `.ps1`.
