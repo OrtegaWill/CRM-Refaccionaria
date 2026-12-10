@@ -144,11 +144,37 @@ public static class LineasDeOrden
 public static class Presupuestos
 {
     public const string Borrador = "borrador";
+    public const string Enviado = "enviado";
+    public const string Reemplazado = "reemplazado";
+    public const string Descartado = "descartado";
+    public const int ObservacionesMaximo = 1000;
+    public const int MotivoMaximo = 300;
+    public const int VigenciaMaxima = 365;
+    public const string DocumentoDeAutorizacion = "tal.presupuesto";
 
     /// <summary>
-    /// OC-09 crea el principal vacío en <c>recibida</c> (C1) o <c>en_diagnostico</c>. Las versiones que copian líneas (desde <c>presupuestada</c> o <c>rechazada</c>) son de OC-10
-    /// y el complementario, de OC-13: hasta entonces responden 409 <c>tal.presupuesto.estado_no_valido</c>.
+    /// El principal nace en <c>recibida</c> (C1) o <c>en_diagnostico</c> vacío (OC-09), en <c>presupuestada</c> con las líneas de la versión enviada y en <c>rechazada</c> (C2) con las
+    /// rechazadas (OC-10). El complementario es de OC-13: hasta entonces responde 409 <c>tal.presupuesto.estado_no_valido</c>.
     /// </summary>
     public static bool AdmiteCrear(string estadoDeOrden, bool esComplementario) =>
-        !esComplementario && estadoDeOrden is EstadosDeOrden.Recibida or EstadosDeOrden.EnDiagnostico;
+        !esComplementario && estadoDeOrden is EstadosDeOrden.Recibida or EstadosDeOrden.EnDiagnostico or EstadosDeOrden.Presupuestada or EstadosDeOrden.Rechazada;
+
+    /// <summary>Se descarta un borrador, o un complementario enviado sin respuesta. El principal enviado no: se rechaza, se reemplaza o se cancela la orden (SPEC-TAL-002 §6.1 punto 4).</summary>
+    public static bool AdmiteDescartar(string estado, bool esComplementario) => estado == Borrador || (esComplementario && estado == Enviado);
+
+    /// <summary>Los días de <c>tal.presupuesto_vigencia_dias</c> (entero de 1 a 365); nulo si está vacío o no es válido: sin él no se envía.</summary>
+    public static int? DiasDeVigencia(string? valor) =>
+        int.TryParse(valor, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var dias) && dias is >= 1 and <= VigenciaMaxima ? dias : null;
+
+    /// <summary>Último día vigente: hoy cuenta como el primero (SPEC-TAL-002 §6.1 punto 1). Con 1 día vale solo hoy.</summary>
+    public static DateOnly VigenteHasta(DateOnly hoyLocal, int dias) => hoyLocal.AddDays(dias - 1);
+
+    /// <summary>«Vencido» no es un estado: es un enviado cuyo último día vigente ya pasó en la fecha local de la sucursal (el último día todavía vale).</summary>
+    public static bool Vencido(string estado, DateOnly? vigenteHasta, DateOnly hoyLocal) => estado == Enviado && vigenteHasta is { } v && v < hoyLocal;
+
+    /// <summary>
+    /// Mano de obra bajo el mínimo de CAT (BR-TAL-014): el porcentaje por debajo, a 4 decimales, o nulo si no hay mínimo o el precio aplicado no queda por debajo. Igual al mínimo no pide nada.
+    /// </summary>
+    public static decimal? PorcentajeBajoMinimo(decimal precioAplicado, decimal? precioMinimo) =>
+        precioMinimo is { } minimo && minimo > 0m && precioAplicado < minimo ? Math.Round((minimo - precioAplicado) * 100m / minimo, 4, MidpointRounding.AwayFromZero) : null;
 }

@@ -56,6 +56,11 @@ public static class ErroresTaller
     public const string LineaNoEditable = "tal.linea.no_editable";
     public const string AlmacenNoDefinido = "tal.almacen.no_definido";
 
+    // SPEC-TAL-002 §6.1 punto 4 (IT-508, OC-10): enviar.
+    public const string PresupuestoSinLineas = "tal.presupuesto.sin_lineas";
+    public const string PresupuestoVigenciaNoConfigurada = "tal.presupuesto.vigencia_no_configurada";
+    public const string PresupuestoDesactualizado = "tal.presupuesto.desactualizado";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
@@ -185,6 +190,18 @@ public static class ErroresTaller
     public static ErrorRegla LineaRepetida() => new(LineaYaRegistrada, "Esa línea ya se registró.");
 
     public static ErrorRegla LineaFueraDelBorrador() => new(LineaNoEditable, "Solo se cambia o retira una línea propuesta del borrador vigente.");
+
+    public static ErrorRegla VersionNoEnviable(string estadoDelPresupuesto) =>
+        new(PresupuestoEstadoNoValido, $"La versión está «{estadoDelPresupuesto}»: no admite esta operación.") { Datos = new Dictionary<string, object?> { ["estadoPresupuesto"] = estadoDelPresupuesto } };
+
+    public static ErrorRegla SinLineas() => new(PresupuestoSinLineas, "El presupuesto no tiene líneas: agregue al menos una antes de enviarlo.");
+
+    public static ErrorRegla VigenciaNoConfigurada() =>
+        new(PresupuestoVigenciaNoConfigurada, "No hay vigencia de presupuestos configurada (tal.presupuesto_vigencia_dias, de 1 a 365 días): sin ella no se envía.");
+
+    /// <summary>El total recalculado con los precios de hoy no es el que se vio: nadie presenta un total que no vio. <c>calculo</c> lleva el presupuesto recalculado (con la visibilidad de quien pide).</summary>
+    public static ErrorRegla Desactualizado(object calculo) =>
+        new(PresupuestoDesactualizado, "Los precios cambiaron desde que se consultó el presupuesto: revise el total nuevo y vuelva a enviarlo.") { Datos = new Dictionary<string, object?> { ["calculo"] = calculo } };
 
     public static ErrorRegla SinAlmacen() =>
         new(AlmacenNoDefinido, "No hay almacén de surtido: configure tal.almacen_surtido o ven.almacen_venta, o indique el almacén.", [new DetalleError("almacenId", "No hay almacén por omisión.")]);
