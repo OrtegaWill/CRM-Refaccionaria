@@ -11,9 +11,10 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) �
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `core_organizacion` | Quien licencia la plataforma | O | E1 | construida (`core/0001`) |
+| `core_organizacion` | Quien licencia la plataforma | O | E1 | construida (`core/0001`; `core/0020`, `core/0022`) |
 | `core_empresa` | Razón social que opera y factura | O | E1 | construida (`core/0001`) |
-| `core_sucursal` | Punto de operación con ciclo de vida | E | E1 | construida (`core/0001`) |
+| `core_sucursal` | Punto de operación con ciclo de vida | E | E1 | construida (`core/0001`; `core/0021`) |
+| `core_instalacion_marca` | Marca de la instalación: tipo y catálogos (global, sin empresa; DEC-258) | P | E1 | construida (`core/0023`) |
 | `core_usuario` | Persona que inicia sesión | O | E1 | construida (`core/0002`) |
 | `core_rol` | Conjunto de permisos con nombre | E | E1 | construida (`core/0002`) |
 | `core_permiso` | Operaciones que los módulos declaran | P | E1 | construida (`core/0003`) |
