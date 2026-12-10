@@ -35,3 +35,9 @@ Detrás de la bandera `rep`, encendida desde que pasó el recorrido contra el se
 - La tabla (`tabla-reporte.ts`) maneja el teclado en cada `tr` (lint de accesibilidad); el foco se mueve con `closest('tbody')`.
 - Las pruebas de la pantalla son lentas en frío: con carga alta del servidor una puede fallar la primera vez por tiempo.
 - La muestra visual usa un simulador con datos inventados; no está en el repositorio.
+
+## Por pagar y antigüedad (IT-473, SPEC-REP-002)
+
+- `por-pagar` y `antiguedad` salen de `GET /rep`; la lista los filtra con `rep.pagar.consultar` (`permisos.ts`, también abre la sección). Sin fuente de opciones, el filtro de proveedor no se muestra; `soloVencidos` es lógico.
+- Antigüedad: `tipo` siempre se manda (`pagar` por omisión); `cobrar` solo se ofrece con `rep.caja.consultar` (el servidor igual responde 403). `corte` no admite fechas futuras (se compara con el `hoy` de `GET /rep`). Columnas `rango1..N` salen tal cual de `columnas`; los rangos reales son dato pendiente (DN-R-02), no se inventan.
+- `rep.antiguedad.sin_rangos` (422): «Aún no hay rangos de antigüedad configurados.»
