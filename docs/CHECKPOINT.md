@@ -1273,3 +1273,6 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-10 (coordinador): PR 331 (IT-493) fusionado
 - El nombre de la empresa en la cabecera lo ven todos los usuarios. El paquete 2026.12.10 de /root/entrega-instalador es anterior y no lo incluye.
+
+## 2026-12-10 (coordinador): PR 332, 333 y 334 fusionados
+- IT-477 (devoluciones), IT-483 (rangos contiguos) e IT-494 (prueba intermitente de respaldo corregida). Sin PR abiertos. El paquete 2026.12.10 es anterior a IT-493, IT-477 e IT-483.
