@@ -1337,3 +1337,8 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 350 (IT-512, prueba de Finanzas) y PR 348 (IT-509) fusionados con CI en verde. Sin PR abiertos. La cola sigue en pausa.
 - Pendiente de Ortega: regenerar el instalador y demo de aceptación.
 - Deuda: otras pruebas de Finanzas usan el reloj real con el reloj fijo del escenario (IT-512); revisar.
+
+## 2026-12-10 ~15:15 (coordinador)
+- PR 351 (IT-513, tablas a alto completo) fusionado. PR 352 (IT-514, «Ver 50 filas») en CI.
+- Análisis de la pantalla de venta entregado a Ortega (/root/analisis-venta/informe.md); espera su aprobación, sin programar.
+- No generar el instalador hasta que Ortega lo indique.
