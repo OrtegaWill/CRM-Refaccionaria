@@ -44,7 +44,7 @@ import { aFechaIso } from '../ter-cat/comun';
 import { descargarArchivo } from './descargar';
 import { ExportacionesPanel } from './exportaciones-panel';
 import { formatearValor, legible } from './formato';
-import { filtrosDePersonaVedados, puedeAbrirDocumento } from './permisos';
+import { filtrosDePersonaVedados, puedeAbrirDocumento, puedeVerCobrar } from './permisos';
 import { SelectorDeFiltro } from './selector-de-filtro';
 import { TablaReporte } from './tabla-reporte';
 
@@ -70,6 +70,8 @@ const ETIQUETAS: Readonly<Record<string, string>> = {
   cantidad: 'Cantidad',
   vendible: 'Vendible',
   noVendible: 'No vendible',
+  pagar: 'Por pagar',
+  cobrar: 'Por cobrar',
   true: 'Sí',
   false: 'No',
 };
@@ -468,13 +470,23 @@ export class Reporte {
     for (const f of this.filtros()) b[f.clave] = q.get(f.clave) ?? '';
     if (this.conPeriodo() && !b['desde'] && !b['hasta'])
       Object.assign(b, periodoDe('hoy', this.hoy));
+    // Antigüedad siempre lleva un tipo: `pagar` salvo que se pida `cobrar` y se pueda.
+    if (
+      this.clave === 'antiguedad' &&
+      'tipo' in b &&
+      !(b['tipo'] === 'cobrar' && this.puedeCobrar())
+    )
+      b['tipo'] = 'pagar';
     const agrupar = this.filtros().find((f) => f.clave === 'agrupar');
     if (agrupar && !b['agrupar']) b['agrupar'] = agrupar.opciones?.[0] ?? '';
     this.borrador.set(b);
     const orden = q.get('orden');
     if (orden && claveVisibleEn(this.clave, claveDeOrden(orden), this.conCosto()))
       this.orden.set(orden);
-    if (this.validar() === null) void this.consultar();
+    const mal = this.validar();
+    if (mal === null) void this.consultar();
+    // Una dirección con filtros mal puestos lo dice; abrir en blanco no regaña por lo que falta.
+    else if (q.keys.length > 0) this.errorDeFiltros.set(mal);
   }
 
   protected tipoDeControl(f: FiltroDeDefinicion): string {
@@ -484,8 +496,21 @@ export class Reporte {
   protected valorDe = (clave: string): string => this.borrador()[clave] ?? '';
 
   protected opciones(f: FiltroDeDefinicion): OpcionSelector[] {
-    const propias = (f.opciones ?? []).map((v) => ({ valor: v, etiqueta: etiquetaDe(v) }));
-    return f.clave === 'agrupar' ? propias : [{ valor: '', etiqueta: 'Todos' }, ...propias];
+    const propias = (f.opciones ?? [])
+      // Antigüedad por cobrar exige `rep.caja.consultar`: sin él la opción no se ofrece (IT-473).
+      .filter((v) => !(this.esTipoDeAntiguedad(f.clave) && v === 'cobrar' && !this.puedeCobrar()))
+      .map((v) => ({ valor: v, etiqueta: etiquetaDe(v) }));
+    return f.clave === 'agrupar' || this.esTipoDeAntiguedad(f.clave)
+      ? propias
+      : [{ valor: '', etiqueta: 'Todos' }, ...propias];
+  }
+
+  private esTipoDeAntiguedad(clave: string): boolean {
+    return this.clave === 'antiguedad' && clave === 'tipo';
+  }
+
+  private puedeCobrar(): boolean {
+    return puedeVerCobrar(this.permisos());
   }
 
   protected marcador(f: FiltroDeDefinicion): string {
@@ -528,6 +553,11 @@ export class Reporte {
       if (f.tipo === 'entero' && !/^\d+$/.test(v))
         return `«${f.titulo}» debe ser un número entero.`;
     }
+    const corte = (b['corte'] ?? '').trim();
+    if (this.clave === 'antiguedad' && corte && this.hoy && corte.slice(0, 10) > this.hoy)
+      return 'La fecha de corte no puede ser futura.';
+    if (this.clave === 'antiguedad' && b['tipo'] === 'cobrar' && !this.puedeCobrar())
+      return 'No tienes permiso para la antigüedad por cobrar.';
     if (b['desde'] && b['hasta'] && b['desde'] > b['hasta'])
       return 'La fecha final es anterior a la inicial.';
     return null;
