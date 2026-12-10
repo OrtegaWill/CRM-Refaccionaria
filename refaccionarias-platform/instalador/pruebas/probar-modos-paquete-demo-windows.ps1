@@ -75,4 +75,6 @@ try {
     if ($LASTEXITCODE -ne 0 -or (Marca) -ne 'tipo=productiva catalogos=cargados') { Falla 'SAT roto: el reintento debía dejar los catálogos cargados' }
     Pasa 'SAT roto: instalada con aviso (4), pendientes y el reintento los deja cargados'
     Write-Host 'RESULTADO: todo pasa'
+    # Las negativas dejan $LASTEXITCODE distinto de 0 y el paso de la integración continua lo tomaría como fallo.
+    exit 0
 } finally { Des; Remove-Item -LiteralPath $T -Recurse -Force -ErrorAction SilentlyContinue }
