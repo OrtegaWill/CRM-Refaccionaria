@@ -4,6 +4,7 @@
 |---|---|
 | **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §5.1 (D-23, con D-P1 a D-P6). Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | **Enmiendas DEC-212 (2026-12-04)** | N-01 (§5.1, respaldo antes de migrar), N-02 (§6, permisos de la carpeta raíz en Windows), N-03 (§2 y §4, autoridad con nombres limitados; con ADR-016 §10), N-04 (§2, aviso de vencimiento del instalador) y N-05 (§2, catálogos del SAT en la liberación). Programadas en IT-245 |
+| **Enmienda DEC-257 y DEC-258 (2026-12-09)** | Modos de instalación 1/2/3, marcas de la instalación, catálogos SAT en la instalación y la actualización, códigos de salida y herramienta «restablecer a limpia» (§4.1). Cambia §4 (parámetro `--modo`) y la carga del SAT al actualizar. El estado **Aprobada** se conserva |
 | Módulo | Transversal (operación) |
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
@@ -87,9 +88,20 @@ Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux 
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
 | `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Confirmación para instalar sobre datos de esta misma sucursal (§5.1) |
 | `--renovar-autoridad` · `-RenovarAutoridad` | Crea una autoridad local nueva con los nombres de `--direccion` (DEC-212, N-03); después hay que repetir la confianza en cada PC |
+| `--modo 1\|2\|3` · `-Modo 1\|2\|3` | Modo de instalación nueva (§4.1). Sin él y con terminal, se pregunta; sin terminal, se detiene |
 | `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
 
 Los datos del negocio (organización, empresa, sucursal y administrador) **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor (DEC-117), que los crea. El asistente de primera configuración de SPEC-CORE-001 se entrega así.
+
+### 4.1 Modos de instalación (enmienda DEC-257 y DEC-258, 2026-12-09)
+1. **Modos.** 1 = base limpia; 2 = base limpia con los catálogos del SAT; 3 = base de demostración completa (incluye los catálogos del SAT). El paquete lleva siempre la demo dentro (todo en uno, DEC-258); su tamaño real se mide en IT-488.
+2. **Cómo se elige.** Con `--modo` (solo el carácter `1`, `2` o `3`; otro valor, salida 2). Sin él y con terminal, menú numérico sin opción por omisión, que repite hasta una respuesta válida. Sin terminal y sin `--modo`, se detiene antes de cambiar nada (salida 2).
+3. **Solo en la instalación nueva.** Reinstalar la misma versión o actualizar **nunca** pregunta el modo, nunca carga la demo y conserva la base y sus marcas; un `--modo` dado en ese caso se ignora con un aviso. Al actualizar, los catálogos del SAT se recargan **solo si** la marca de la instalación dice «cargados» (SPEC-FIS-001 §6.1 punto 15), y nunca si dice «pendientes» o «no solicitados».
+4. **Modo 3** solo sobre base vacía (si no, se niega sin cambiar nada); trae su propia organización, por lo que no acepta los parámetros de negocio de §4 ni ejecuta `primera-configuracion`. Detalle de la secuencia: SPEC-DEMO-001 §7.
+5. **Marcas de la instalación** (tabla global `core_instalacion_marca`, core/0023; excepción razonada a BR-CORE-002 porque describe la base y no un dato de operación): `tipo` = `productiva` | `demo` y `catalogos` = `no_solicitados` | `cargados` | `pendientes`. Se leen por `GET /core/instalacion`, sin permiso nuevo. La aplicación muestra «Base de demostración» a todos y «Catálogos SAT pendientes» solo a quien tenga `core.sucursal.administrar`.
+6. **Si falla la carga del SAT** (modos 2 y 3) la instalación continúa: marca `pendientes`, aviso final con el comando exacto para reintentar (`cargar-catalogos-fiscales`) y salida 4. Un reintento correcto pasa la marca a «cargados».
+7. **Códigos de salida:** 0 correcto · 1 falló un paso ya iniciado · 2 uso (parámetros) · 3 se niega sin cambiar nada · 4 instalada con aviso.
+8. **Restablecer a limpia.** Una base demo solo se vuelve productiva con la herramienta `restablecer-limpia`: exige la palabra `RESTABLECER`, hace un respaldo verificado antes de borrar, recrea la base con migraciones y catálogos del SAT, la marca productiva y solo opera sobre bases marcadas demo. No se convierte sin borrar (BR-INV-001: los movimientos no se editan ni se borran).
 
 ## 5. Validaciones
 

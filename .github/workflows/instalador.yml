@@ -155,6 +155,8 @@ jobs:
           docker run -d --name mysql-existente -e MYSQL_ROOT_PASSWORD="$clave" -p 127.0.0.1:3307:3306 mysql:8.4
           # La imagen arranca un servidor temporal para inicializarse y luego lo reinicia: se espera a ver el definitivo por la red.
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
+      - name: Modos de instalación y menú (IT-486, DEC-257)
+        run: sudo timeout 300 "$INSTALADOR/pruebas/probar-modos-linux.sh"
       - name: Prueba de punta a punta
         env:
           MODO: ${{ matrix.mysql }}
@@ -191,6 +193,14 @@ jobs:
           name: paquetes
           path: ${{ runner.temp }}/paquetes
       # "shell" no admite expresiones: un paso por intérprete.
+      - name: Modos de instalación (IT-486, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $zip = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          $dest = Join-Path $env:RUNNER_TEMP 'modos-paquete'; Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
+          $dir = (Get-ChildItem $dest -Recurse -Filter instalar.ps1 | Select-Object -First 1).DirectoryName
+          & "$env:INSTALADOR\pruebas\probar-modos-windows.ps1" -Paquete $dir
       - name: Prueba de punta a punta (Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell

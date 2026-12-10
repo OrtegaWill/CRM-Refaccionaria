@@ -92,7 +92,7 @@ else
   echo "== Volcado de prueba: instalación real con una organización DEMO, volcado y desinstalación"
   mkdir -p "$T/base"; tar -xzf "$PAQUETE_TGZ" -C "$T/base"
   M="$(ls -d "$T"/base/*/ | head -1)"; M="${M%/}"
-  ( cd "$M" && ./instalar.sh --sucursal-nombre "DEMO Matriz" --sucursal-codigo S1 --direccion "localhost" --puerto $((PUERTO + 1)) --carpeta /opt/prueba-demo-gen \
+  ( cd "$M" && ./instalar.sh --modo 1 --sucursal-nombre "DEMO Matriz" --sucursal-codigo S1 --direccion "localhost" --puerto $((PUERTO + 1)) --carpeta /opt/prueba-demo-gen \
       --nombre-servicio prueba-demo-gen --base-datos demo_gen --organizacion "DEMO Organizacion de prueba" --razon-social "DEMO Empresa de prueba SA de CV" \
       --identificador-fiscal XAXX010101000 --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso demo.admin \
       --admin-nombre "DEMO Administrador" --primera-pc-nombre "DEMO PC" --primera-pc-tipo administracion --mysql instalar --mysql-puerto $((MYSQL_PUERTO + 1)) ) > "$T/gen.txt" 2>&1 \
@@ -144,6 +144,8 @@ DEMO="$DEMO_SALVA"
 
 if [ "$SOLO_NEG" = 1 ]; then echo "== Solo negativas: terminó bien"; exit 0; fi
 
+# Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
+marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
 echo "== AC-DEMO-06 y AC-DEMO-07 / CP-DEMO-301: instalación limpia"
 ( while true; do ps -eo args >> "$T/ps.txt"; sleep 0.2; done ) &
 PID_PS=$!
@@ -152,6 +154,8 @@ kill "$PID_PS" 2> /dev/null; wait "$PID_PS" 2> /dev/null || true; PID_PS=0
 cat "$T/salida.txt"
 [ "$rc" -eq 0 ] || falla "la instalación DEMO salió con código $rc"; pasa "instalación DEMO: código 0"
 grep -q 'verificar-datos: PASA' "$T/salida.txt" || falla "verificar-datos no pasó"; pasa "verificar-datos: PASA"
+[ "$(marca_actual)" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-05: la demo debía quedar marcada demo y con los catálogos cargados | salida cruda: $("$CARPETA/comando.sh" marca-instalacion leer 2>&1 | head -8 | cat -A | tr '\n' '~')"
+pasa "AC-INS-257-05: el modo 3 deja la base marcada demo, con los catálogos del SAT cargados"
 curl -fsS --max-time 10 --cacert "$CARPETA/pki/autoridad-local.crt" --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "la salud no es ok"; pasa "salud: ok"
 grep -q 'INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN' "$T/salida.txt" || falla "faltan las advertencias DEMO en pantalla"; pasa "advertencias DEMO visibles"
 
@@ -172,4 +176,10 @@ grep -q 'verificar-datos: PASA' "$CARPETA/registro/instalacion-demo.log" || fall
 echo "== Otra instalación en el equipo y carpeta ya instalada (§7.2, DEMO-D6)"
 niega "segunda demo sin --junto-a-otra-instalacion (D6)" "ya tiene otra instalación" --direccion localhost --puerto $((PUERTO + 10)) --carpeta /opt/prueba-demo-2 --nombre-servicio prueba-demo-2 --base-datos demo_prueba2 --mysql-puerto $((MYSQL_PUERTO + 10))
 niega "carpeta ya instalada" "ya tiene una instalación" "${BASICOS[@]}" --junto-a-otra-instalacion
+# IT-486 (AC-INS-257-04, DEC-257): sobre una carpeta ya instalada el instalador único NO es la demo: --modo se ignora con un AVISO, no se pregunta ni se carga demo, y
+# como no es una instalación nueva exige los datos del negocio (código 2, sin cambiar nada). La negativa «ya tiene una instalación» es de instalar-demo.sh (arriba).
+rc=0; ( cd "$DEMO_RAIZ" && ./instalar.sh --modo 3 "${BASICOS[@]}" --junto-a-otra-instalacion ) < /dev/null > "$T/modo3.txt" 2>&1 || rc=$?
+{ [ "$rc" -eq 2 ] && grep -q "AVISO: --modo se ignora al reinstalar o actualizar" "$T/modo3.txt" && grep -q "Faltan parámetros" "$T/modo3.txt"; } || { tail -5 "$T/modo3.txt" >&2; falla "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada debía ignorar el modo y salir con 2 por faltar los datos del negocio (salió con $rc)"; }
+[ "$(marca_actual)" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-04: la marca de la demo cambió"
+pasa "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada ignora el modo, no carga demo y no cambia nada"
 echo "== Terminó bien"
