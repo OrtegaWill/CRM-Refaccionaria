@@ -1284,3 +1284,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Aprobador: ACEPTADO CON CONDICIONES; G1 y estados de fichas atendidos en PR 337 (fusionado). Falta demo en vivo sobre main (G2).
 - IT-496 (PR 336): revisor PASA, 4 menores; esperando CI.
 - En curso: IT-497 (CRM segmentos), IT-498 (TAL presupuesto), prueba en navegador de pantallas.
+
+## 2026-12-10 ~07:35 (coordinador)
+- Fusionados PR 336 (IT-496) y 338 (IT-497).
+- Prueba en navegador: fallas de tablas (IT-500, PR 339) y de devoluciones (IT-501, PR 340, revisor PASA). En CI.
+- IT-498 (PR 341): revisor Opus NO PASA ciclo 1 (prueba débil de ocultar importes); en corrección.
+- Siguiente: el «Hasta» excluyente también en /ven/documentos, /ven/cotizaciones y pendientes de cobro (tras IT-501); pantalla de devoluciones con la descripción (tras IT-500 e IT-501).
