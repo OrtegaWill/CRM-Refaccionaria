@@ -26,6 +26,51 @@ for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.serv
   rm -f "/etc/systemd/system/$u"
 done
 systemctl daemon-reload
+
+# IT-496: cierra solo lo que instalar.sh anotó para este servicio. Se lee antes de borrar la carpeta. Ante cualquier duda no se toca nada.
+DIR_UNIDADES="${PLATAFORMA_DIR_UNIDADES:-/etc/systemd/system}"   # solo las pruebas la cambian
+puerto_en_uso() {  # puerto: lo usa otra instalación del equipo (aunque esté detenida) o algún programa
+  local unidad entorno escucha
+  for unidad in "$DIR_UNIDADES"/*.service; do
+    [ -f "$unidad" ] || continue
+    entorno="$(sed -n 's/^EnvironmentFile=-\{0,1\}//p' "$unidad" | head -1)"
+    [ -n "$entorno" ] && grep -qsE "^ASPNETCORE_URLS=.*:$1([;/\"]|\$)" "$entorno" && return 0
+  done
+  escucha="$(ss -ltnH "sport = :$1" 2> /dev/null || true)"
+  [ -n "$escucha" ]
+}
+cerrar_puertos() {
+  local registro="$CARPETA/configuracion/cortafuegos.abierto" gestor puerto servicio zona reglas cerrados=0 pendientes=0
+  if [ -f "$registro" ]; then
+    while read -r gestor puerto servicio zona <&3; do
+      [[ "$puerto" =~ ^[0-9]+$ ]] && [ "$servicio" = "$SERVICIO" ] || { pendientes=1; continue; }
+      if puerto_en_uso "$puerto"; then
+        echo "El puerto $puerto sigue en uso en este equipo (otra instalación u otro programa): no se cierra."; continue
+      fi
+      case "$gestor" in
+        ufw)
+          # La regla debe seguir siendo la de este servicio (mismo comentario).
+          reglas="$(ufw show added 2> /dev/null || true)"
+          if grep -qxF "ufw allow $puerto/tcp comment '$SERVICIO'" <<< "$reglas" && ufw delete allow "$puerto/tcp" > /dev/null; then
+            echo "ufw: puerto $puerto cerrado."; cerrados=1; sed -i "/^$gestor $puerto $servicio\( \|$\)/d" "$registro"
+          else pendientes=1; fi;;
+        firewalld)
+          if [ -n "$zona" ] && firewall-cmd --permanent --zone="$zona" --query-port="$puerto/tcp" > /dev/null 2>&1 \
+             && firewall-cmd --permanent --zone="$zona" --remove-port="$puerto/tcp" > /dev/null; then
+            # Sin --reload: recargar quitaría las reglas temporales de otros.
+            firewall-cmd --zone="$zona" --remove-port="$puerto/tcp" > /dev/null 2>&1 || true
+            echo "firewalld: puerto $puerto cerrado."; cerrados=1; sed -i "/^$gestor $puerto $servicio\( \|$\)/d" "$registro"
+          else pendientes=1; fi;;
+        *) pendientes=1;;
+      esac
+    done 3< "$registro"
+  fi
+  if [ "$pendientes" = 1 ] || { [ "$cerrados" = 0 ] && [ ! -s "$registro" ]; }; then
+    echo "AVISO: no se pudo confirmar qué puerto del cortafuegos abrió esta instalación; no se tocó. Si ya no se usa, ciérrelo con ufw delete allow <puerto>/tcp o firewall-cmd --remove-port."
+  fi
+}
+cerrar_puertos
+
 if [ "$BORRAR" = 1 ]; then
   rm -rf "$CARPETA"
   userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
@@ -40,4 +85,3 @@ else
   echo "Servicios quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $CARPETA."
   echo "Para volver a instalar, corra instalar.sh con la misma carpeta."
 fi
-echo "El puerto del cortafuegos que abrió el instalador no se cierra solo: ciérrelo con ufw delete allow <puerto>/tcp o firewall-cmd --remove-port."
