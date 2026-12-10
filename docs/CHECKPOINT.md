@@ -1307,3 +1307,8 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 346 (IT-505) fusionado. IT-510 destrabada (espera hueco).
 - IT-508 (PR 347): revisor Opus NO PASA ciclo 1 (el 428 muestra importes sin permiso); en corrección.
 - En curso: IT-507, IT-509, correcciones de IT-503 e IT-508.
+
+## 2026-12-10 ~11:00 (coordinador)
+- Cola en pausa por orden de Ortega; solo revisores y cierre de lo abierto.
+- PR 345 (IT-503) fusionado: revisor PASA ciclo 2; el fallo previo de contadores fue por tiempo y pasó al relanzar.
+- IT-508 (PR 347): revisor PASA ciclo 2; falla CanalDePeticiones (404 en vez de 403), en corrección. IT-509 (PR 348): revisor PASA, en CI.
