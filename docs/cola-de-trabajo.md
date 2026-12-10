@@ -1,5 +1,7 @@
 # Cola de trabajo (flujo continuo, orden de Ortega del 2026-12-10)
 
+**EN PAUSA (Ortega, 2026-12-10: «ya no lances mas tareas, vamos a esperar a que terminen»):** no lanzar fichas ni agentes nuevos, tampoco desde el control horario, hasta que Ortega lo indique.
+
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
 | Orden | Ficha | Tipo | Depende de | Estado |

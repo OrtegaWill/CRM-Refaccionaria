@@ -29,11 +29,11 @@ public sealed record CotizacionDetalle(
 /// <summary>Un renglón de <c>GET /ven/cotizaciones</c>.</summary>
 public sealed record ElementoDeCotizacion(Guid Id, string Folio, string Estado, PersonaNombrada Cliente, decimal Total, DateOnly VigenteHasta, PersonaNombrada CreadaPor, DateTimeOffset CreadaEn);
 
-/// <summary>Filtros de <c>GET /ven/cotizaciones</c>. <see cref="SoloDe"/> limita a las de un vendedor (quien no tiene <c>ven.cotizacion.consultar_todas</c>).</summary>
-public sealed record FiltroDeCotizaciones(string? Folio, Guid? ClienteId, string? Estado, bool PorVencer, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? CreadaPor, bool Ascendente, Guid? SoloDe);
+/// <summary>Filtros de <c>GET /ven/cotizaciones</c>. <c>Desde</c> y <c>Hasta</c> son instantes; <c>DiaDesde</c> y <c>DiaHasta</c>, días completos en la zona de la sucursal; todos incluidos. <see cref="SoloDe"/> limita a las de un vendedor (quien no tiene <c>ven.cotizacion.consultar_todas</c>).</summary>
+public sealed record FiltroDeCotizaciones(string? Folio, Guid? ClienteId, string? Estado, bool PorVencer, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? CreadaPor, bool Ascendente, Guid? SoloDe, DateOnly? DiaDesde = null, DateOnly? DiaHasta = null);
 
 /// <summary>Lectura de cotizaciones (SPEC-VEN-002 §5.1, «Consultar»). Siempre de la empresa y la sucursal de la sesión y con la visibilidad de §9: una ajena sin permiso no existe.</summary>
-public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IMotivos motivos, CotizacionDeOrigen origen)
+public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IMotivos motivos, CotizacionDeOrigen origen, IPeriodosDeReporte periodos)
 {
     public async Task<CotizacionDetalle?> ObtenerAsync(Guid id, CancellationToken cancelacion)
     {
@@ -105,6 +105,17 @@ public sealed class ConsultarCotizaciones(IContextoOperacion contexto, ComandosS
         if (filtro.CreadaPor is { } creada)
         {
             Y("creado_por = @creada", "@creada", creada);
+        }
+
+        var (inicio, finExcluido) = await DiasCompletos.ResolverAsync(periodos, sesion.EmpresaId, sesion.SucursalId, filtro.DiaDesde, filtro.DiaHasta, cancelacion);
+        if (inicio is not null)
+        {
+            Y("creado_en >= @diaDesde", "@diaDesde", inicio);
+        }
+
+        if (finExcluido is not null)
+        {
+            Y("creado_en < @diaHasta", "@diaHasta", finExcluido);
         }
 
         if (filtro.Desde is { } desde)

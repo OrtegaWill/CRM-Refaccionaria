@@ -125,8 +125,12 @@ internal static class RutasDeCotizaciones
 
         // Quien solo cotiza ve las suyas; con consultar_todas, todas las de la sucursal (SPEC-VEN-002 §9, duda T4).
         var todas = await permisos.TieneAsync(PermisosDeVentas.CotizacionConsultarTodas, ct);
+        // Una fecha sin hora es el día completo en la zona de la sucursal; con hora, el instante tal cual.
+        var diaDesde = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "desde"));
+        var diaHasta = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
         var filtro = new FiltroDeCotizaciones(
-            ParametrosDeConsulta.Texto(http, "folio"), cliente, estado, porVencer == true, desde, hasta, creadaPor, orden == "creadoEn", todas ? null : contexto.SesionRequerida.UsuarioId);
+            ParametrosDeConsulta.Texto(http, "folio"), cliente, estado, porVencer == true, diaDesde is null ? desde : null, diaHasta is null ? hasta : null, creadaPor, orden == "creadoEn",
+            todas ? null : contexto.SesionRequerida.UsuarioId, diaDesde, diaHasta);
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 }
