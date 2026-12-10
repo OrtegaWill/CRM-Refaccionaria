@@ -447,17 +447,23 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
 
         try
         {
-            var (secuencia, pendientes) = (await llamadas.Operacion.EjecutarAsync(
+            var (secuencia, pendientes, versiones) = (await llamadas.Operacion.EjecutarAsync(
                 async ct =>
                 {
                     var sql = new ComandosSql(llamadas.Operacion);
                     var ultima = await sql.ContarAsync("SELECT COALESCE(MAX(ultima_secuencia), 0) FROM syn_bandeja_contador WHERE sucursal_id = @s", ct, ("@s", enlace.SucursalId));
                     var sinEnviar = await sql.ContarAsync("SELECT COUNT(*) FROM syn_bandeja_salida WHERE sucursal_id = @s AND estado = 'pendiente'", ct, ("@s", enlace.SucursalId));
-                    return Resultado.Correcto((ultima, sinEnviar));
+                    return Resultado.Correcto((ultima, sinEnviar, await VersionesParaElLatido.LeerAsync(sql, enlace.SucursalId, ct)));
                 },
                 cancelacion)).Valor;
+
+            // Versiones (SYN-05, IT-503): la activa de cada ámbito y las rechazadas con su motivo, para que el portal las muestre (§8.5 punto 4).
             var cuerpo = JsonSerializer.Serialize(
-                new { epoca = enlace.Epoca, version = EnlazarSucursal.VersionDeLaAplicacion, secuenciaActual = secuencia, pendientes, versiones = Array.Empty<object>(), reloj = llamadas.Reloj.Ahora, disco = (object?)null, respaldo = (object?)null },
+                new
+                {
+                    epoca = enlace.Epoca, version = EnlazarSucursal.VersionDeLaAplicacion, secuenciaActual = secuencia, pendientes, versiones = versiones.Activas,
+                    rechazadas = versiones.Rechazadas, reloj = llamadas.Reloj.Ahora, disco = (object?)null, respaldo = (object?)null,
+                },
                 EnviarAlCentral.JsonOpciones);
             var respuesta = await llamadas.LlamarAsync(enlace, "latido", cuerpo, cancelacion);
             if (respuesta is null)
@@ -476,7 +482,7 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                 return VueltaDelEnlace.Falla;
             }
 
-            await GuardarAsync(enlace, JsonElement.Parse(respuesta.Cuerpo), cancelacion);
+            await GuardarAsync(enlace, JsonElement.Parse(respuesta.Cuerpo), versiones.Ids, cancelacion);
             return VueltaDelEnlace.Enviada;
         }
         catch (Exception ex) when (ex is CentralNoDisponibleException or TaskCanceledException or JsonException or KeyNotFoundException or InvalidOperationException)
@@ -486,7 +492,7 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
         }
     }
 
-    private Task<Resultado> GuardarAsync(EnlaceVigente enlace, JsonElement cuerpo, CancellationToken cancelacion) =>
+    private Task<Resultado> GuardarAsync(EnlaceVigente enlace, JsonElement cuerpo, IReadOnlyList<Guid> rechazadasInformadas, CancellationToken cancelacion) =>
         llamadas.Operacion.EjecutarAsync(
             async ct =>
             {
@@ -498,6 +504,7 @@ public sealed class EnviarLatido(LlamadasDelEnlace llamadas, IOptions<OpcionesDe
                     + "estado = IF(estado = 'suspendido', 'enlazado', estado), actualizado_en = @ahora WHERE id = @id",
                     ct, ("@a", cuerpo.GetProperty("aplicadoHasta").GetInt64()), ("@p", cuerpo.GetProperty("purgableHasta").GetInt64()), ("@d", marca ? desfase : null),
                     ("@ahora", ahora), ("@id", enlace.Id));
+                await VersionesParaElLatido.GuardarAsync(new ComandosSql(llamadas.Operacion), enlace.Id, rechazadasInformadas, cuerpo, ct);
                 if (marca)
                 {
                     await EscritorDeBitacora.EscribirAsync(

@@ -50,6 +50,14 @@ public static class ErroresSincronizacion
     public const string CodigoLineaBaseNoCuadra = "syn.linea_base.no_cuadra";
     public const string CodigoLineaBaseCerrada = "syn.linea_base.cerrada";
     public const string CodigoLineaBaseOcupada = "syn.linea_base.ocupada";
+    public const string CodigoVersionNoPublicable = "syn.version.no_publicable";
+    public const string CodigoVersionSinClaveDeFirma = "syn.version.sin_clave_de_firma";
+    public const string CodigoVersionNoExiste = "syn.version.no_existe";
+    public const string CodigoVersionFirmaNoValida = "syn.version.firma_no_valida";
+    public const string CodigoVersionIndiceNoValido = "syn.version.indice_no_valido";
+    public const string CodigoVersionResumenDistinto = "syn.version.resumen_distinto";
+    public const string CodigoVersionNoValida = "syn.version.no_valida";
+    public const string CodigoVersionActivacionFallida = "syn.version.activacion_fallida";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-SYN-001 §7).", detalle);
@@ -192,4 +200,13 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla LineaBaseOcupada() =>
         new(CodigoLineaBaseOcupada, "La sucursal se está aplicando en este momento; intente de nuevo (SPEC-SYN-002 §8.3).");
+
+    public static ErrorRegla VersionNoPublicable(IReadOnlyList<DetalleError> faltantes) =>
+        new(CodigoVersionNoPublicable, "La versión no se puede publicar; revise la lista de faltantes (SPEC-SYN-002 §8.5; SPEC-SYN-003).", faltantes);
+
+    public static ErrorRegla VersionSinClaveDeFirma() =>
+        new(CodigoVersionSinClaveDeFirma, "El central no tiene configurada la clave con que firma las versiones; no se publica nada (SPEC-SYN-002 §8.5).");
+
+    public static ErrorRegla VersionNoExiste() =>
+        new(CodigoVersionNoExiste, "La versión no existe o no es de la empresa (SPEC-SYN-002 §8.5).");
 }

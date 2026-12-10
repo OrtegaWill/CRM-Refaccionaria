@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
@@ -64,6 +65,14 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<LineaBaseEnElCentral>();
         servicios.AddScoped<RecibirConciliacion>();
         servicios.AddHostedService<TareaDeLineaBaseYConciliacion>();
+
+        // Versiones completas (SYN-05, IT-503): el central publica y sirve; la sucursal baja, valida y activa (la tarea del envío la llama tras el latido).
+        servicios.AddOptions<OpcionesDeVersiones>().Bind(configuracion.GetSection(OpcionesDeVersiones.Seccion));
+        servicios.TryAddSingleton<IFirmanteDeVersiones, FirmanteDeArchivo>();
+        servicios.TryAddSingleton<IVerificadorDeVersiones, VerificadorDeConfiguracion>();
+        servicios.AddScoped<PublicarVersion>();
+        servicios.AddScoped<ServirVersion>();
+        servicios.AddScoped<BajarVersiones>();
 
         // Aplicación en el central y cola de revisión (SYN-03, IT-419): la tarea la agrega solo Anfitrion.Central (AgregarAplicacionDelCentral).
         servicios.AddOptions<OpcionesDeAplicacion>().Bind(configuracion.GetSection(OpcionesDeAplicacion.Seccion));
