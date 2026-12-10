@@ -28,11 +28,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { PREGUNTA_DE_DESCARTE } from '../inventarios/captura-sesion';
 import { esFechaReal } from './fechas';
 import { PERMISOS_CRM } from './permisos';
-import {
-  ETIQUETA_ROL,
-  ROLES_DE_SEGMENTO,
-  canonicoDeCriterios,
-} from './segmento-etiquetas';
+import { ETIQUETA_ROL, ROLES_DE_SEGMENTO, canonicoDeCriterios } from './segmento-etiquetas';
 
 /** Datos del panel: sin `segmento` es un alta; con él, la ficha de cambio (lo último que se leyó de la lista). */
 export interface DatosDeSegmentoFicha {
@@ -130,7 +126,7 @@ const unidadesDe = (u: boolean | undefined): Unidades =>
         etiqueta="Con unidades"
         [opciones]="opcionesUnidades"
         [valor]="unidades()"
-        (valorChange)="unidades.set($event)"
+        (valorChange)="cambiarUnidades($event)"
       />
 
       <fieldset class="grupo" [disabled]="bloqueado() || !puedeEscribir()">
@@ -231,6 +227,11 @@ export class SegmentoFicha {
     const marcada = (evento.target as HTMLInputElement).checked;
     const actual = this.clasificaciones().filter((x) => x !== id);
     this.clasificaciones.set(marcada ? [...actual, id] : actual);
+  }
+
+  /** El control segmentado puede devolver `null`; sin opción elegida se queda como estaba. */
+  protected cambiarUnidades(valor: Unidades | null): void {
+    if (valor) this.unidades.set(valor);
   }
 
   protected alternarRol(rol: RolDeSegmento, evento: Event): void {

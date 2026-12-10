@@ -62,6 +62,7 @@ export const TAMANO_DE_SEGMENTOS = 50;
             [cargando]="cargando()"
             tituloVacio="Aún no hay segmentos."
             varianteVacio="sin-datos"
+            accionVacio=""
             (activar)="abrir($event)"
           />
         </div>

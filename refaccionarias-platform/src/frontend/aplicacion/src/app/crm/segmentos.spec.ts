@@ -68,7 +68,9 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
     await m.esperar();
     (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
     await m.esperar();
-    m.ctl.expectOne(CLASIFICACIONES).flush({ datos: [], pagina: 1, tamano: 200, total: 0 });
+    m.ctl
+      .expectOne((r) => r.url === CLASIFICACIONES)
+      .flush({ datos: [], pagina: 1, tamano: 200, total: 0 });
     await m.esperar();
 
     escribir(campoPorEtiqueta(capa(), 'Nombre'), 'Flotilleros');
@@ -79,6 +81,8 @@ describe('Segmentos (US-CRM-012; SPEC-CRM-002 §6 punto 6)', () => {
     expect(r.request.body).toEqual({ nombre: 'Flotilleros', criterios: { version: 1 } });
     expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
     r.flush({ ...SEGMENTO, id: 'seg-2', nombre: 'Flotilleros' });
+    await m.esperar();
+    m.ctl.expectOne(LISTA).flush(pag([SEGMENTO]));
     await m.esperar();
     m.ctl.verify();
   });

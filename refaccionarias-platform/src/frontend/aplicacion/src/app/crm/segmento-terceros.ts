@@ -34,11 +34,7 @@ export const TAMANO_DE_TERCEROS_DE_SEGMENTO = 50;
       <h2 id="titulo-segmento-terceros">Terceros de «{{ datos.nombre }}»</h2>
 
       <form class="herramientas" novalidate (submit)="aplicar($event)">
-        <ui-campo
-          etiqueta="Días sin compra (opcional)"
-          [(valor)]="dias"
-          [error]="errorDias()"
-        />
+        <ui-campo etiqueta="Días sin compra (opcional)" [(valor)]="dias" [error]="errorDias()" />
         <button uiBoton type="submit" variante="secundario">Aplicar</button>
       </form>
 
@@ -57,6 +53,7 @@ export const TAMANO_DE_TERCEROS_DE_SEGMENTO = 50;
             [cargando]="cargando()"
             tituloVacio="Ningún tercero cumple el segmento."
             varianteVacio="sin-resultados"
+            accionVacio=""
           />
         </div>
         <app-pie-paginacion
@@ -103,9 +100,8 @@ export class SegmentoTerceros {
   protected readonly error = signal<ErrorDeApi | null>(null);
   private consulta = 0;
 
-  private readonly celdaUltimaCompra = viewChild<TemplateRef<{ $implicit: TerceroDeSegmento }>>(
-    'celdaUltimaCompra',
-  );
+  private readonly celdaUltimaCompra =
+    viewChild<TemplateRef<{ $implicit: TerceroDeSegmento }>>('celdaUltimaCompra');
   protected readonly columnas = computed<ColumnaTabla<TerceroDeSegmento>[]>(() => [
     { clave: 'nombre', encabezado: 'Nombre', peso: 3, valor: (t) => t.nombre },
     {
