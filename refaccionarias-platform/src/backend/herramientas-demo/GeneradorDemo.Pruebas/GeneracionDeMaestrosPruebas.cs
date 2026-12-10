@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Microsoft.Extensions.Configuration;
 using Xunit;
 
 namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
@@ -80,6 +81,41 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.True(c["inventario_movimientos"] >= 500, "la apertura crea un movimiento por producto con existencia");
 
         return Task.CompletedTask;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_471_La_base_trae_los_17_catalogos_del_SAT_y_repetir_no_los_duplica()
+    {
+        // Literales de ORIGEN.md (2026-12-04): 17 catálogos, 151,001 filas.
+        foreach (var c in new[] { g.ConteosPrimera, g.ConteosSegunda })
+        {
+            Assert.Equal(1, c["fis_catalogo_version.vigente"]);
+            Assert.Equal(151001, c["fis_catalogo_valor"]);
+            Assert.Equal(17, c["fis_catalogo_valor.catalogos"]);
+        }
+
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_catalogo_version"));
+        Assert.Equal(0, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_catalogo_valor WHERE version_id NOT IN (SELECT id FROM fis_catalogo_version WHERE estado = 'vigente')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_DEMO_471_Despues_de_restaurar_el_instalador_carga_los_mismos_catalogos_sin_cambios()
+    {
+        var zip = CatalogosSatDeLaDemo.Localizar(null, null, Generador.BuscarMigraciones()!)!;
+        var texto = new StringWriter();
+        var codigo = await Plataforma.Anfitrion.Sucursal.Comandos.ComandosDelServidor.EjecutarAsync(["cargar-catalogos-fiscales", zip], texto, texto, c =>
+        {
+            c.Environment.EnvironmentName = "Production";
+            _ = c.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Plataforma:BaseDatos:CadenaConexion"] = g.MySql.CadenaDe(g.Base),
+                ["Plataforma:Migraciones:Ruta"] = Generador.BuscarMigraciones(),
+                ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+            });
+        });
+        Assert.True(codigo == 0 && texto.ToString().Contains("ya estaban cargados", StringComparison.Ordinal), texto.ToString());
+        Assert.Equal(1, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_catalogo_version"));
+        Assert.Equal(151001, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_catalogo_valor"));
     }
 
     [Fact(Timeout = 300_000)]
@@ -172,6 +208,30 @@ public sealed class ProteccionPruebas : IAsyncLifetime
     public Task DisposeAsync() => _mysql.DisposeAsync();
 
     private static Opciones Con(string baseDeDatos, string salida) => new(baseDeDatos, 1, 75, new DateOnly(2026, 12, 8), "propuesta", salida, true, null);
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_DEMO_471_Un_ZIP_de_catalogos_con_otra_huella_detiene_la_generacion_sin_cargar_nada()
+    {
+        var nombre = await _mysql.CrearBaseAsync("huella");
+        var carpeta = Directory.CreateTempSubdirectory("demo-cat-").FullName;
+        try
+        {
+            var zip = Path.Combine(carpeta, "catalogos-sat.zip");
+            await File.WriteAllBytesAsync(zip, [0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+            await File.WriteAllTextAsync(Path.Combine(carpeta, "ORIGEN.md"), "- SHA-256 del ZIP: `" + new string('a', 64) + "`\n");
+            var errores = new StringWriter();
+            var opciones = Con(nombre, Directory.CreateTempSubdirectory("demo-gen-").FullName) with { Catalogos = zip };
+            var codigo = await new Generador(opciones, _mysql.Cadena, new StringWriter(), errores).EjecutarAsync();
+            Assert.Equal(CodigosDeSalida.FallaDeRuta, codigo);
+            Assert.Contains("no coincide", errores.ToString(), StringComparison.Ordinal);
+            Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM fis_catalogo_version"));
+            Assert.Equal(0, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM core_organizacion"));
+        }
+        finally
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+    }
 
     [Fact(Timeout = 120_000)]
     public async Task CP_DEMO_101_Una_base_sin_prefijo_demo_se_niega_sin_crear_nada()
