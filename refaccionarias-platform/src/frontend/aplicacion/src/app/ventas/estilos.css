@@ -31,11 +31,76 @@
   gap: var(--space-2);
 }
 
+/* Cobro (IT-515): importe, «Poner lo que falta» y el folio de aprobación en la misma línea. */
 .renglon {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) max-content minmax(0, 1fr);
   gap: var(--space-2);
   align-items: end;
+}
+
+/* Recuadro grande del estado del cobro: falta, completo, cambio o se pasa. */
+.estado-cobro {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--space-2) var(--space-4);
+  align-items: baseline;
+  padding: var(--space-4);
+  border: 1px solid var(--warn);
+  border-radius: var(--radius-lg);
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+
+.estado-cobro[data-estado='completo'],
+.estado-cobro[data-estado='cambio'] {
+  border-color: var(--ok);
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+
+.estado-cobro[data-estado='se-pasa'] {
+  border-color: var(--danger);
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+
+.estado-etiqueta {
+  font: var(--text-heading);
+}
+
+.estado-cifra {
+  font: var(--text-display);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.estado-cobro .barra-avance,
+.estado-cobro .resumen,
+.estado-cobro .texto {
+  grid-column: 1 / -1;
+}
+
+.estado-cobro .resumen dt,
+.estado-cobro .texto {
+  color: var(--text-2);
+}
+
+.estado-cobro .resumen dd {
+  color: var(--text);
+}
+
+.barra-avance {
+  height: var(--space-2);
+  border-radius: var(--radius-lg);
+  background: var(--surface-3);
+  overflow: hidden;
+}
+
+.barra-avance > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
 }
 
 .resumen {
@@ -93,100 +158,6 @@
   font: var(--text-small);
 }
 
-/* Venta de mostrador: búsqueda y resultados a la izquierda, ticket fijo a la derecha. */
-.mostrador {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(var(--ticket-width), 40%);
-  gap: var(--space-4);
-  height: 100%;
-  /* DEC-255: el área de trabajo ya no tiene alto fijo; la venta de mostrador conserva su alto propio. */
-  min-height: calc(var(--space-12) * 10);
-}
-
-@media (max-width: 1023px) {
-  .mostrador {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.columna {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-
-.ticket {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  background: var(--surface);
-}
-
-.ticket h3 {
-  margin: 0;
-  font: var(--text-title);
-}
-
-.lineas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.linea {
-  display: grid;
-  grid-template-columns: 1fr max-content;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-2) 0;
-  border-bottom: 1px solid var(--border);
-}
-
-.linea .nombre {
-  font: var(--text-body);
-}
-
-.linea .codigo {
-  font: var(--text-code);
-  color: var(--text-2);
-}
-
-.linea .importe {
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.linea .controles {
-  grid-column: 1 / -1;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  align-items: end;
-}
-
-.totales {
-  display: grid;
-  grid-template-columns: 1fr max-content;
-  gap: var(--space-1) var(--space-4);
-  margin: 0;
-}
-
-.totales dd {
-  margin: 0;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.totales .gran-total {
-  font: var(--text-heading);
-}
-
 .resultados {
   display: flex;
   flex-direction: column;
@@ -208,6 +179,66 @@
   background: var(--surface);
 }
 
+/* Resultados de la búsqueda en tabla (IT-515, cambio 3), con la fila marcada por ↑↓. */
+.marco-resultados {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.tabla-resultados {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla-resultados th {
+  height: var(--row-height);
+  padding: 0 var(--space-3);
+  font: var(--text-label);
+  text-transform: uppercase;
+  text-align: left;
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabla-resultados td {
+  height: var(--row-height);
+  padding: var(--space-1) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.tabla-resultados .cifra {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.tabla-resultados td.accion {
+  width: 1%;
+  white-space: nowrap;
+}
+
+.tabla-resultados .nota {
+  color: var(--text-2);
+}
+
+.tabla-resultados tr.marcada td {
+  background: var(--primary-soft);
+}
+
+.tabla-resultados tr.marcada td:first-child {
+  box-shadow: inset 3px 0 0 var(--primary);
+}
+
+.marco-resultados .pista {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  font: var(--text-small);
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+
 /* Comprobante: la vista previa mide en columnas de su propia letra (32 en 58 mm, 48 en 80 mm), sin contar el relleno. */
 .papel {
   box-sizing: content-box;
@@ -226,12 +257,4 @@
 
 .papel[data-formato='80'] {
   width: calc(48ch + 1px);
-}
-
-/* Venta a crédito: la línea del cliente y el botón, sobre las acciones del ticket (IT-049). */
-.credito-venta {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  margin-block: var(--space-3);
 }

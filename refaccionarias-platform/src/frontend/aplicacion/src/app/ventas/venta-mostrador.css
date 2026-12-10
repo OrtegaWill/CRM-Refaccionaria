@@ -1,0 +1,236 @@
+/* Venta de mostrador (IT-033, IT-515): solo tokens. Lo común de venta y caja está en estilos.css. */
+/*
+ * Venta de mostrador: búsqueda y resultados a la izquierda, ticket a la derecha.
+ * IT-515 (DEC-262; excepción a DEC-255 registrada en diseno-interfaz §4): la venta ocupa el alto visible del área de trabajo,
+ * cada columna se desplaza dentro y el total y «Cobrar» quedan siempre a la vista.
+ */
+.pagina.venta {
+  height: calc(100vh - var(--topbar-height) - var(--statusbar-height) - 2 * var(--space-6));
+  min-height: calc(var(--space-12) * 9);
+  gap: var(--space-3);
+}
+
+.mostrador {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(var(--ticket-width), 40%);
+  gap: var(--space-4);
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+@media (max-width: 1023px) {
+  .mostrador {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.ticket {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.ticket-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-2);
+}
+
+.ticket h3 {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.tarjeta-cliente {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.tarjeta-cliente [data-cliente] {
+  max-width: 100%;
+}
+
+.nombre-cliente {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.resumen-credito {
+  font: var(--text-small);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.resumen-credito[data-tono='advertencia'] {
+  color: var(--warn);
+}
+
+/* Solo los renglones (y lo que va con ellos) se desplazan. */
+.ticket-cuerpo {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: calc(var(--space-12) * 2);
+  padding: 0 var(--space-4);
+  overflow-y: auto;
+}
+
+.ticket-pie {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+}
+
+.lineas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Renglón compacto de dos filas: descripción e importe; debajo cantidad, insignias, ajuste y quitar. */
+.linea {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  gap: var(--space-1) var(--space-3);
+  padding: var(--space-2) 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.linea .descripcion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-2);
+  min-width: 0;
+}
+
+.linea .nombre {
+  font: var(--text-body);
+  font-weight: 600;
+}
+
+.linea .codigo {
+  font: var(--text-code);
+  color: var(--text-2);
+}
+
+.linea .precio-unitario {
+  font: var(--text-small);
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.linea .importe {
+  text-align: right;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.linea .controles {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.linea .insignias {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.totales {
+  display: grid;
+  grid-template-columns: 1fr max-content;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+}
+
+.totales dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* El desglose en una línea y el total grande (--text-display) debajo. */
+.totales .desglose {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 var(--space-2);
+  font: var(--text-small);
+  color: var(--text-2);
+}
+
+.totales .desglose dd + dt::before {
+  content: '·';
+  margin-right: var(--space-2);
+}
+
+.totales .gran-total {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.totales .gran-total dt {
+  font: var(--text-heading);
+}
+
+.totales .gran-total dd {
+  font: var(--text-display);
+}
+
+/* Línea de crédito en una sola fila. */
+.totales.en-linea {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-2);
+  font: var(--text-small);
+}
+
+.totales.en-linea dt {
+  color: var(--text-2);
+}
+
+.boton-cobrar {
+  width: 100%;
+}
+
+/* Venta a crédito: la línea del cliente y el botón, sobre las acciones del ticket (IT-049). */
+.credito-venta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

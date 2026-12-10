@@ -129,24 +129,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
   ],
   providers: [],
   template: `
-    <section class="pagina" aria-labelledby="titulo-venta">
-      <header class="encabezado">
-        <h2 id="titulo-venta">Venta de mostrador</h2>
-        <div class="fila-acciones">
-          <button
-            uiBoton
-            type="button"
-            data-cliente
-            [disabled]="carrito.congelado()"
-            (click)="elegirCliente()"
-          >
-            {{ carrito.cliente()?.nombre ?? 'Público en general' }} <kbd uiTecla>F3</kbd>
-          </button>
-          <button uiBoton type="button" data-en-espera (click)="verEnEspera()">
-            Ventas en espera
-          </button>
-        </div>
-      </header>
+    <section class="pagina venta" aria-labelledby="titulo-venta">
+      <h2 id="titulo-venta" class="solo-lector">Venta de mostrador</h2>
 
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para vender">
@@ -260,6 +244,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
               [(valor)]="texto"
               (buscar)="alEscribir($event)"
               (accion)="alPulsarEnter($event)"
+              (keydown)="alMoverMarca($event)"
             />
             @if (errorDeBusqueda(); as e) {
               <ui-aviso tono="peligro" data-error-busqueda>{{ e.mensaje }}</ui-aviso>
@@ -352,257 +337,341 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
               </ui-estado-vacio>
             }
             @if (resultados().length > 0) {
-              <ul class="resultados" data-resultados aria-label="Resultados de la búsqueda">
-                @for (r of resultados(); track r.conceptoId) {
-                  <li>
-                    <span>
-                      <code>{{ r.codigo }}</code> {{ r.nombre }}
-                      @if (r.existencia !== undefined) {
-                        · hay {{ cantidad(r.existencia) }}
+              <div class="marco-resultados">
+                <table
+                  class="tabla-resultados"
+                  data-resultados
+                  aria-label="Resultados de la búsqueda"
+                >
+                  <thead>
+                    <tr>
+                      <th scope="col">Código</th>
+                      <th scope="col">Descripción</th>
+                      @if (conExistencia()) {
+                        <th scope="col" class="cifra">Existencia</th>
                       }
-                      @if (r.nota) {
-                        · {{ r.nota }}
+                      @if (conPrecio()) {
+                        <th scope="col" class="cifra">Precio</th>
                       }
-                    </span>
-                    <button
-                      uiBoton
-                      type="button"
-                      [disabled]="carrito.congelado()"
-                      [attr.aria-label]="'Agregar ' + r.nombre"
-                      (click)="agregar(r)"
-                    >
-                      Agregar
-                    </button>
-                  </li>
-                }
-              </ul>
+                      <th scope="col"><span class="solo-lector">Acción</span></th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (r of resultados(); track r.conceptoId; let i = $index) {
+                      <tr
+                        [attr.data-resultado]="r.conceptoId"
+                        [class.marcada]="marcada() === i"
+                        [attr.aria-current]="marcada() === i ? 'true' : null"
+                      >
+                        <td>
+                          <code>{{ r.codigo }}</code>
+                        </td>
+                        <td>
+                          {{ r.nombre }}
+                          @if (r.nota) {
+                            <span class="nota">· {{ r.nota }}</span>
+                          }
+                        </td>
+                        @if (conExistencia()) {
+                          <td class="cifra">
+                            {{ r.existencia !== undefined ? cantidad(r.existencia) : '' }}
+                          </td>
+                        }
+                        @if (conPrecio()) {
+                          <td class="cifra" data-precio-resultado>
+                            {{ r.precio !== undefined ? importe(r.precio) : '' }}
+                          </td>
+                        }
+                        <td class="accion">
+                          <button
+                            uiBoton
+                            type="button"
+                            tamano="compacto"
+                            [disabled]="carrito.congelado()"
+                            [attr.aria-label]="'Agregar ' + r.nombre"
+                            (click)="agregar(r)"
+                          >
+                            Agregar
+                          </button>
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                <p class="pista" data-pista-resultados>
+                  ↑↓ marca una fila · Enter agrega la marcada · F4 consulta el precio
+                </p>
+                <p class="solo-lector" aria-live="polite" data-marcada-anunciada>
+                  {{ marcadaAnunciada() }}
+                </p>
+              </div>
             }
           </div>
 
           <aside class="ticket" aria-labelledby="titulo-ticket">
-            <h3 id="titulo-ticket">Ticket</h3>
-            @if (carrito.lineas().length === 0) {
-              <p class="texto" data-ticket-vacio>
-                Escanea o escribe un código y pulsa Enter para agregar el primer resultado.
-              </p>
-            } @else {
-              <ul class="lineas" data-lineas>
-                @for (l of carrito.lineas(); track l.lineaId) {
-                  <li class="linea" [attr.data-linea]="l.lineaId">
-                    <span class="nombre">{{ l.nombre }}</span>
-                    <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
-                    <span class="codigo">{{ l.codigo }}</span>
-                    <span class="fila-acciones">
-                      @if (etiquetaDeDescuento(l); as d) {
-                        <ui-insignia tono="informacion" [texto]="d" />
-                      }
-                      @if (pideAutorizacion(l)) {
-                        <ui-insignia tono="advertencia" texto="Pide autorización" />
-                      }
-                      @if (faltanteDe(l); as f) {
-                        <ui-insignia tono="peligro" [texto]="'Faltan ' + cantidad(f)" />
-                      }
-                    </span>
-                    <div class="controles">
-                      <ui-campo
-                        [etiqueta]="'Cantidad de ' + l.codigo"
-                        [valor]="textoDeCantidad(l)"
-                        [error]="cantidadesInvalidas()[l.lineaId] ?? null"
-                        [deshabilitado]="carrito.congelado()"
-                        (valorChange)="cambiarCantidad(l, $event)"
-                        (focusout)="cerrarCaptura(l.lineaId)"
-                        (keydown.enter)="alTerminarCantidad(l, $event)"
-                      />
-                      @if (puedeAjustar() && !l.cotizacionLineaId) {
+            <div class="ticket-cabecera">
+              <h3 id="titulo-ticket">Ticket</h3>
+              <button
+                uiBoton
+                type="button"
+                tamano="compacto"
+                variante="fantasma"
+                data-en-espera
+                (click)="verEnEspera()"
+              >
+                Ventas en espera <kbd uiTecla>Alt+E</kbd>
+              </button>
+            </div>
+            <div class="tarjeta-cliente" data-tarjeta-cliente>
+              <button
+                uiBoton
+                type="button"
+                data-cliente
+                [disabled]="carrito.congelado()"
+                (click)="elegirCliente()"
+              >
+                <span class="nombre-cliente">{{
+                  carrito.cliente()?.nombre ?? 'Público en general'
+                }}</span>
+                <kbd uiTecla>F3</kbd>
+              </button>
+              @if (resumenDeCredito(); as rc) {
+                <span class="resumen-credito" [attr.data-tono]="rc.tono" data-credito-resumen>{{
+                  rc.texto
+                }}</span>
+              }
+            </div>
+            <div class="ticket-cuerpo" data-ticket-cuerpo>
+              @if (carrito.lineas().length === 0) {
+                <p class="texto" data-ticket-vacio>
+                  Escanea o escribe un código y pulsa Enter para agregar el primer resultado.
+                </p>
+              } @else {
+                <ul class="lineas" data-lineas>
+                  @for (l of carrito.lineas(); track l.lineaId) {
+                    <li class="linea" [attr.data-linea]="l.lineaId">
+                      <span class="descripcion">
+                        <span class="nombre">{{ l.nombre }}</span>
+                        <span class="codigo">{{ l.codigo }}</span>
+                        @if (precioDeLinea(l); as p) {
+                          <span class="precio-unitario" data-precio-linea>{{ p }} c/u</span>
+                        }
+                      </span>
+                      <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
+                      <div class="controles">
+                        <ui-campo
+                          class="cantidad"
+                          [etiqueta]="'Cantidad de ' + l.codigo"
+                          [valor]="textoDeCantidad(l)"
+                          [error]="cantidadesInvalidas()[l.lineaId] ?? null"
+                          [deshabilitado]="carrito.congelado()"
+                          (valorChange)="cambiarCantidad(l, $event)"
+                          (focusout)="cerrarCaptura(l.lineaId)"
+                          (keydown.enter)="alTerminarCantidad(l, $event)"
+                        />
+                        <span class="insignias">
+                          @if (etiquetaDeDescuento(l); as d) {
+                            <ui-insignia tono="informacion" [texto]="d" />
+                          }
+                          @if (pideAutorizacion(l)) {
+                            <ui-insignia tono="advertencia" texto="Pide autorización" />
+                          }
+                          @if (faltanteDe(l); as f) {
+                            <ui-insignia tono="peligro" [texto]="'Faltan ' + cantidad(f)" />
+                          }
+                        </span>
+                        @if (puedeAjustar() && !l.cotizacionLineaId) {
+                          <button
+                            uiBoton
+                            type="button"
+                            tamano="compacto"
+                            data-ajuste
+                            [disabled]="carrito.congelado()"
+                            [attr.aria-label]="'Descuento o precio de ' + l.nombre"
+                            (click)="ajustar(l)"
+                          >
+                            Descuento o precio
+                          </button>
+                        }
                         <button
                           uiBoton
                           type="button"
-                          data-ajuste
+                          tamano="compacto"
+                          variante="fantasma"
+                          data-quitar
                           [disabled]="carrito.congelado()"
-                          [attr.aria-label]="'Descuento o precio de ' + l.nombre"
-                          (click)="ajustar(l)"
+                          [attr.aria-label]="'Quitar ' + l.nombre"
+                          (click)="quitar(l.lineaId)"
                         >
-                          Descuento o precio
+                          Quitar
                         </button>
-                      }
-                      <button
-                        uiBoton
-                        type="button"
-                        variante="fantasma"
-                        data-quitar
-                        [disabled]="carrito.congelado()"
-                        [attr.aria-label]="'Quitar ' + l.nombre"
-                        (click)="quitar(l.lineaId)"
-                      >
-                        Quitar
-                      </button>
-                    </div>
-                  </li>
+                      </div>
+                    </li>
+                  }
+                </ul>
+                @if (carrito.errorDeCalculo(); as e) {
+                  <ui-aviso tono="peligro" data-error-calculo>{{ e.mensaje }}</ui-aviso>
                 }
-              </ul>
-              @if (carrito.errorDeCalculo(); as e) {
-                <ui-aviso tono="peligro" data-error-calculo>{{ e.mensaje }}</ui-aviso>
               }
-              @if (carrito.calculando()) {
-                <p class="texto" data-calculando role="status">Calculando…</p>
-              } @else if (totales(); as t) {
-                <dl class="totales" data-totales>
-                  <dt>Subtotal</dt>
-                  <dd>{{ importe(t.subtotal) }}</dd>
-                  <dt>Descuento</dt>
-                  <dd>{{ importe(t.descuentoTotal) }}</dd>
-                  <dt>Impuestos</dt>
-                  <dd>{{ importe(t.impuestos) }}</dd>
-                  <dt class="gran-total">Total</dt>
-                  <dd class="gran-total" data-total-venta>{{ importe(t.total) }}</dd>
-                </dl>
-              }
-            }
-            <!-- Las dos regiones están siempre: un lector de pantalla solo anuncia cambios en una región ya presente. -->
-            <p class="solo-lector" aria-live="polite" data-total-anunciado>
-              {{ totalAnunciado() }}
-            </p>
-            <div class="fila-acciones" data-quitada>
-              <p class="texto" role="status">{{ avisoDeQuitada() }}</p>
-              @if (carrito.quitada()) {
-                <button
-                  uiBoton
-                  type="button"
-                  data-deshacer
-                  [disabled]="carrito.congelado()"
-                  (click)="deshacerQuitar()"
-                >
-                  Deshacer
-                </button>
-              }
-            </div>
-            @if (motivoDicho() !== null && motivoDicho() === motivoSinCobro()) {
-              <ui-aviso tono="advertencia" data-motivo-sin-cobro>{{ motivoDicho() }}</ui-aviso>
-            }
-            @if (creditoDetenido()) {
-              <ui-aviso
-                tono="advertencia"
-                titulo="La venta a crédito se detuvo"
-                data-credito-detenido
-              >
-                El importe a crédito excede el disponible o el cliente tiene documentos vencidos. No
-                se registró. Pide la autorización o cobra la venta de contado.
-                <span class="fila-acciones">
+              <div class="fila-acciones" data-quitada>
+                <p class="texto" role="status">{{ avisoDeQuitada() }}</p>
+                @if (carrito.quitada()) {
                   <button
                     uiBoton
                     type="button"
-                    data-pedir-autorizacion
-                    [disabled]="!puedeVenderACredito() || sinPestana()"
-                    (click)="venderACredito()"
+                    data-deshacer
+                    [disabled]="carrito.congelado()"
+                    (click)="deshacerQuitar()"
                   >
-                    Pedir autorización
+                    Deshacer
                   </button>
-                  @if (puedeCobrar()) {
-                    <button
-                      uiBoton
-                      type="button"
-                      variante="primario"
-                      data-pagar-contado
-                      [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
-                      (click)="cobrar()"
-                    >
-                      Cobrar de contado
-                    </button>
-                  } @else {
-                    <button
-                      uiBoton
-                      type="button"
-                      variante="primario"
-                      data-contado-pendiente
-                      [disabled]="!cobrable()"
-                      (click)="dejarPendiente()"
-                    >
-                      Dejar de contado, pendiente de cobro
-                    </button>
-                  }
-                </span>
-              </ui-aviso>
-            } @else if (errorDeAccion(); as e) {
-              <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
-            }
-            @if (creditoEncendido() && puedeVender()) {
-              <section class="credito-venta" aria-label="Crédito del cliente" data-credito-venta>
-                @if (carrito.cliente(); as c) {
-                  @if (puedeVerLinea()) {
-                    @switch (credito.estado()) {
-                      @case ('cargando') {
-                        <p class="texto" role="status">Consultando el crédito de {{ c.nombre }}…</p>
-                      }
-                      @case ('con-linea') {
-                        @if (credito.linea(); as l) {
-                          <dl class="totales" data-linea-credito>
-                            <dt>Límite de crédito</dt>
-                            <dd>{{ importe(l.limite) }}</dd>
-                            <dt>Saldo</dt>
-                            <dd>{{ importe(l.saldo) }}</dd>
-                            <dt>Disponible</dt>
-                            <dd data-credito-disponible>{{ importe(l.disponible) }}</dd>
-                          </dl>
-                          @if (l.vencido.bloqueado) {
-                            <ui-aviso tono="advertencia" data-credito-vencido>
-                              El cliente tiene documentos vencidos: vender a crédito necesita la
-                              autorización de otra persona.
-                            </ui-aviso>
-                          } @else if (excedeElDisponible()) {
-                            <ui-aviso tono="advertencia" data-credito-excede>
-                              El total pasa del crédito disponible: vender a crédito necesita la
-                              autorización de otra persona.
-                            </ui-aviso>
+                }
+              </div>
+              @if (creditoEncendido() && puedeVender()) {
+                <section class="credito-venta" aria-label="Crédito del cliente" data-credito-venta>
+                  @if (carrito.cliente(); as c) {
+                    @if (puedeVerLinea()) {
+                      @switch (credito.estado()) {
+                        @case ('cargando') {
+                          <p class="texto" role="status">
+                            Consultando el crédito de {{ c.nombre }}…
+                          </p>
+                        }
+                        @case ('con-linea') {
+                          @if (credito.linea(); as l) {
+                            <dl class="totales en-linea" data-linea-credito>
+                              <dt>Límite</dt>
+                              <dd>{{ importe(l.limite) }}</dd>
+                              <dt>Saldo</dt>
+                              <dd>{{ importe(l.saldo) }}</dd>
+                              <dt>Disponible</dt>
+                              <dd data-credito-disponible>{{ importe(l.disponible) }}</dd>
+                            </dl>
+                            @if (l.vencido.bloqueado) {
+                              <ui-aviso tono="advertencia" data-credito-vencido>
+                                El cliente tiene documentos vencidos: vender a crédito necesita la
+                                autorización de otra persona.
+                              </ui-aviso>
+                            } @else if (excedeElDisponible()) {
+                              <ui-aviso tono="advertencia" data-credito-excede>
+                                El total pasa del crédito disponible: vender a crédito necesita la
+                                autorización de otra persona.
+                              </ui-aviso>
+                            }
                           }
                         }
-                      }
-                      @case ('sin-linea') {
-                        <ui-aviso tono="advertencia" data-credito-sin-linea>
-                          {{ c.nombre }} no tiene crédito asignado. Se puede asignar en Crédito.
-                        </ui-aviso>
-                      }
-                      @case ('error') {
-                        <ui-aviso tono="advertencia" data-credito-error>
-                          No se pudo consultar el crédito del cliente. El servidor decide al vender.
-                        </ui-aviso>
+                        @case ('sin-linea') {
+                          <ui-aviso tono="advertencia" data-credito-sin-linea>
+                            {{ c.nombre }} no tiene crédito asignado. Se puede asignar en Crédito.
+                          </ui-aviso>
+                        }
+                        @case ('error') {
+                          <ui-aviso tono="advertencia" data-credito-error>
+                            No se pudo consultar el crédito del cliente. El servidor decide al
+                            vender.
+                          </ui-aviso>
+                        }
                       }
                     }
+                  } @else {
+                    <p class="texto" data-credito-publico>
+                      Para vender a crédito elige un cliente (<kbd uiTecla>F3</kbd>). Al público en
+                      general no se le da crédito.
+                    </p>
                   }
-                } @else {
-                  <p class="texto" data-credito-publico>
-                    Para vender a crédito elige un cliente (<kbd uiTecla>F3</kbd>). Al público en
-                    general no se le da crédito.
-                  </p>
-                }
-                <button
-                  uiBoton
-                  type="button"
-                  data-a-credito
-                  [disabled]="!puedeVenderACredito() || sinPestana()"
-                  (click)="venderACredito()"
-                >
-                  Vender a crédito <kbd uiTecla>Alt+C</kbd>
-                </button>
-              </section>
-            }
-            @if (puedeElegirUnidad() && carrito.origen()?.modo !== 'conversion') {
-              @if (carrito.cliente(); as c) {
-                <app-unidad-de-cotizacion
-                  [clienteId]="c.id"
-                  [valor]="carrito.unidadId()"
-                  (valorChange)="carrito.unidadId.set($event)"
-                  [errorDeUnidad]="errorDeUnidad()"
-                  [deshabilitado]="carrito.congelado()"
-                />
+                </section>
               }
-            }
-            <div class="fila-acciones">
+              @if (puedeElegirUnidad() && carrito.origen()?.modo !== 'conversion') {
+                @if (carrito.cliente(); as c) {
+                  <app-unidad-de-cotizacion
+                    [clienteId]="c.id"
+                    [valor]="carrito.unidadId()"
+                    (valorChange)="carrito.unidadId.set($event)"
+                    [errorDeUnidad]="errorDeUnidad()"
+                    [deshabilitado]="carrito.congelado()"
+                  />
+                }
+              }
+            </div>
+            <div class="ticket-pie" data-ticket-pie>
+              @if (motivoDicho() !== null && motivoDicho() === motivoSinCobro()) {
+                <ui-aviso tono="advertencia" data-motivo-sin-cobro>{{ motivoDicho() }}</ui-aviso>
+              }
+              @if (creditoDetenido()) {
+                <ui-aviso
+                  tono="advertencia"
+                  titulo="La venta a crédito se detuvo"
+                  data-credito-detenido
+                >
+                  El importe a crédito excede el disponible o el cliente tiene documentos vencidos.
+                  No se registró. Pide la autorización o cobra la venta de contado.
+                  <span class="fila-acciones">
+                    <button
+                      uiBoton
+                      type="button"
+                      data-pedir-autorizacion
+                      [disabled]="!puedeVenderACredito() || sinPestana()"
+                      (click)="venderACredito()"
+                    >
+                      Pedir autorización
+                    </button>
+                    @if (puedeCobrar()) {
+                      <button
+                        uiBoton
+                        type="button"
+                        data-pagar-contado
+                        [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
+                        (click)="cobrar()"
+                      >
+                        Cobrar de contado
+                      </button>
+                    } @else {
+                      <button
+                        uiBoton
+                        type="button"
+                        data-contado-pendiente
+                        [disabled]="!cobrable()"
+                        (click)="dejarPendiente()"
+                      >
+                        Dejar de contado, pendiente de cobro
+                      </button>
+                    }
+                  </span>
+                </ui-aviso>
+              } @else if (errorDeAccion(); as e) {
+                <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
+              }
+              @if (carrito.lineas().length > 0) {
+                @if (carrito.calculando()) {
+                  <p class="texto" data-calculando role="status">Calculando…</p>
+                } @else if (totales(); as t) {
+                  <dl class="totales" data-totales>
+                    <div class="desglose">
+                      <dt>Subtotal</dt>
+                      <dd>{{ importe(t.subtotal) }}</dd>
+                      <dt>Descuento</dt>
+                      <dd>{{ importe(t.descuentoTotal) }}</dd>
+                      <dt>Impuestos</dt>
+                      <dd>{{ importe(t.impuestos) }}</dd>
+                    </div>
+                    <div class="gran-total">
+                      <dt>Total</dt>
+                      <dd data-total-venta>{{ importe(t.total) }}</dd>
+                    </div>
+                  </dl>
+                }
+              }
+              <!-- Las dos regiones están siempre: un lector de pantalla solo anuncia cambios en una región ya presente. -->
+              <p class="solo-lector" aria-live="polite" data-total-anunciado>
+                {{ totalAnunciado() }}
+              </p>
               @if (puedeCobrar()) {
                 <button
                   uiBoton
                   type="button"
                   variante="primario"
                   tamano="principal"
+                  class="boton-cobrar"
                   data-cobrar
                   [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                   (click)="cobrar()"
@@ -610,78 +679,101 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   Cobrar <kbd uiTecla>F9</kbd>
                 </button>
               }
-              @if (puedeCobrarConAnticipo()) {
+              <div class="fila-acciones secundarias">
+                @if (puedeCobrarConAnticipo()) {
+                  <button
+                    uiBoton
+                    type="button"
+                    tamano="compacto"
+                    data-con-anticipo
+                    [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
+                    (click)="cobrarConAnticipo()"
+                  >
+                    Cobrar con anticipo
+                  </button>
+                }
+                @if (creditoEncendido() && puedeVender()) {
+                  <button
+                    uiBoton
+                    type="button"
+                    tamano="compacto"
+                    data-a-credito
+                    [disabled]="!puedeVenderACredito() || sinPestana()"
+                    (click)="venderACredito()"
+                  >
+                    Vender a crédito <kbd uiTecla>Alt+C</kbd>
+                  </button>
+                }
                 <button
                   uiBoton
                   type="button"
-                  data-con-anticipo
-                  [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
-                  (click)="cobrarConAnticipo()"
+                  tamano="compacto"
+                  data-pendiente
+                  [disabled]="!cobrable()"
+                  (click)="dejarPendiente()"
                 >
-                  Cobrar con anticipo
+                  Dejar pendiente de cobro
                 </button>
-              }
-              <button
-                uiBoton
-                type="button"
-                data-pendiente
-                [disabled]="!cobrable()"
-                (click)="dejarPendiente()"
-              >
-                Dejar pendiente de cobro
-              </button>
-              @if (puedeCotizar()) {
+                @if (puedeCotizar()) {
+                  <button
+                    uiBoton
+                    type="button"
+                    tamano="compacto"
+                    data-guardar-cotizacion
+                    [disabled]="!puedeGuardarCotizacion"
+                    (click)="guardarCotizacion()"
+                  >
+                    {{
+                      carrito.origen()?.modo === 'edicion'
+                        ? 'Guardar cambios de la cotización'
+                        : 'Guardar como cotización'
+                    }}
+                    <kbd uiTecla>Alt+G</kbd>
+                  </button>
+                }
                 <button
                   uiBoton
                   type="button"
-                  data-guardar-cotizacion
-                  [disabled]="!puedeGuardarCotizacion"
-                  (click)="guardarCotizacion()"
+                  tamano="compacto"
+                  data-espera
+                  [disabled]="
+                    (!carrito.hayCaptura() && !cola.ocupada()) ||
+                    carrito.congelado() ||
+                    hayCantidadInvalida()
+                  "
+                  [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
+                  (click)="guardarEnEspera()"
                 >
-                  {{
-                    carrito.origen()?.modo === 'edicion'
-                      ? 'Guardar cambios de la cotización'
-                      : 'Guardar como cotización'
-                  }}
-                  <kbd uiTecla>Alt+G</kbd>
+                  En espera <kbd uiTecla>F8</kbd>
                 </button>
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  variante="fantasma"
+                  data-cancelar-venta
+                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                  (click)="cancelarVenta()"
+                >
+                  Cancelar venta
+                </button>
+              </div>
+              @if (hayCantidadInvalida()) {
+                <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
+                  En espera: {{ corrigeLasCantidades }}
+                </p>
               }
-              <button
-                uiBoton
-                type="button"
-                data-espera
-                [disabled]="
-                  (!carrito.hayCaptura() && !cola.ocupada()) ||
-                  carrito.congelado() ||
-                  hayCantidadInvalida()
-                "
-                [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
-                (click)="guardarEnEspera()"
-              >
-                En espera <kbd uiTecla>F8</kbd>
-              </button>
-              <button
-                uiBoton
-                type="button"
-                variante="fantasma"
-                data-cancelar-venta
-                [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
-                (click)="cancelarVenta()"
-              >
-                Cancelar venta
-              </button>
             </div>
-            @if (hayCantidadInvalida()) {
-              <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
-                En espera: {{ corrigeLasCantidades }}
-              </p>
-            }
           </aside>
         </div>
       }
     </section>
   `,
-  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css'],
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    './estilos.css',
+    './venta-mostrador.css',
+  ],
   styles: `
     .solo-lector {
       position: absolute;
@@ -798,6 +890,35 @@ export class VentaMostrador {
       this.carrito.cliente() !== null &&
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.anticipo),
   );
+  /** IT-515 (cambio 7): el crédito del cliente, resumido junto a su nombre. El detalle sigue en el cuerpo del ticket. */
+  protected readonly resumenDeCredito = computed<{
+    texto: string;
+    tono: 'normal' | 'advertencia';
+  } | null>(() => {
+    if (!this.creditoEncendido() || !this.puedeVender() || !this.puedeVerLinea()) return null;
+    if (!this.carrito.cliente()) return null;
+    switch (this.credito.estado()) {
+      case 'cargando':
+        return { texto: 'Consultando crédito…', tono: 'normal' };
+      case 'sin-linea':
+        return { texto: 'Sin crédito', tono: 'advertencia' };
+      case 'con-linea': {
+        const l = this.credito.linea();
+        if (!l) return null;
+        const aviso = l.vencido.bloqueado
+          ? ' · con vencidos'
+          : this.excedeElDisponible()
+            ? ' · el total lo excede'
+            : '';
+        return {
+          texto: `Crédito disponible ${this.importe(l.disponible)}${aviso}`,
+          tono: aviso ? 'advertencia' : 'normal',
+        };
+      }
+      default:
+        return null;
+    }
+  });
   protected readonly puedeAjustar = computed(
     () =>
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.descuentoManual) ||
@@ -806,6 +927,26 @@ export class VentaMostrador {
 
   protected readonly texto = signal('');
   protected readonly resultados = signal<readonly ResultadoDeMostrador[]>([]);
+  /** El texto con el que se buscaron los resultados que se ven: Enter solo usa la fila marcada si el campo dice lo mismo. */
+  private textoDeResultados = '';
+  /**
+   * IT-515 (DEC-262, cambio 3): la fila que se marcó con ↑↓. Sin marcar, Enter manda el código a la cola de lectura como
+   * siempre (el lector no pulsa flechas); con una fila marcada, Enter agrega esa fila.
+   */
+  protected readonly marcada = signal<number | null>(null);
+  protected readonly conExistencia = computed(() =>
+    this.resultados().some((r) => r.existencia !== undefined),
+  );
+  protected readonly conPrecio = computed(() =>
+    this.resultados().some((r) => r.precio !== undefined),
+  );
+  protected readonly marcadaAnunciada = computed(() => {
+    const i = this.marcada();
+    const r = i === null ? undefined : this.resultados()[i];
+    if (!r) return '';
+    const precio = r.precio !== undefined ? `, ${this.importe(r.precio)}` : '';
+    return `Marcado ${r.codigo}, ${r.nombre}${precio}. Enter lo agrega.`;
+  });
   protected readonly sinResultados = signal<string | null>(null);
   protected readonly errorDeBusqueda = signal<ErrorDeApi | null>(null);
   protected readonly errorDeAccion = signal<ErrorDeApi | null>(null);
@@ -942,7 +1083,7 @@ export class VentaMostrador {
       () => {
         this.empezarTicketNuevo();
         this.controlador.descartar();
-        this.resultados.set([]);
+        this.fijarResultados([]);
         this.texto.set('');
         this.ultima.set(null);
         this.diferenciaDeTotal.set(null);
@@ -979,7 +1120,7 @@ export class VentaMostrador {
         if (modo !== 'documento') {
           this.empezarTicketNuevo();
           this.texto.set('');
-          this.resultados.set([]);
+          this.fijarResultados([]);
           this.diferenciaDeTotal.set(null);
         }
         // Un documento pendiente no abre diálogo: queda a la vista y la pantalla sigue con otra venta.
@@ -1019,6 +1160,20 @@ export class VentaMostrador {
         accion: () => void this.cobrar(),
       }),
     ];
+    baja.push(
+      this.atajos.registrar({
+        tecla: 'Alt+E',
+        alcance: 'pantalla',
+        descripcion: 'Ventas en espera',
+        accion: () => void this.verEnEspera(),
+      }),
+      this.atajos.registrar({
+        tecla: 'Alt+D',
+        alcance: 'pantalla',
+        descripcion: 'Descuento o precio de la última línea',
+        accion: () => void this.ajustarUltima(),
+      }),
+    );
     if (this.creditoEncendido())
       baja.push(
         this.atajos.registrar({
@@ -1193,7 +1348,7 @@ export class VentaMostrador {
   protected async alEscribir(q: string): Promise<void> {
     const mio = ++this.numeroDeBusqueda;
     if (!q.trim()) {
-      this.resultados.set([]);
+      this.fijarResultados([]);
       this.sinResultados.set(null);
       return;
     }
@@ -1223,9 +1378,16 @@ export class VentaMostrador {
       });
       return;
     }
+    const i = this.marcada();
+    const fila = i === null ? undefined : this.resultados()[i];
+    if (fila && q.trim() === this.textoDeResultados.trim()) {
+      this.numeroDeBusqueda++;
+      this.agregar(fila);
+      return;
+    }
     // Las sugerencias que venían en camino ya no corresponden a lo que hay en el campo.
     this.numeroDeBusqueda++;
-    this.resultados.set([]);
+    this.fijarResultados([]);
     this.sinResultados.set(null);
     this.errorDeBusqueda.set(null);
     this.texto.set('');
@@ -1243,13 +1405,33 @@ export class VentaMostrador {
     this.ultima.set(null);
   }
 
+  private fijarResultados(r: readonly ResultadoDeMostrador[], q = ''): void {
+    this.resultados.set(r);
+    this.textoDeResultados = q;
+    this.marcada.set(null);
+  }
+
+  /** ↑↓ en la búsqueda marcan una fila de los resultados; el texto del campo no cambia. */
+  protected alMoverMarca(evento: KeyboardEvent): void {
+    if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
+    if (evento.altKey || evento.ctrlKey || evento.metaKey || evento.shiftKey) return;
+    const n = this.resultados().length;
+    if (n === 0) return;
+    evento.preventDefault();
+    const i = this.marcada();
+    const abajo = evento.key === 'ArrowDown';
+    this.marcada.set(
+      i === null ? (abajo ? 0 : n - 1) : abajo ? Math.min(i + 1, n - 1) : Math.max(i - 1, 0),
+    );
+  }
+
   private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {
     if (r.ok) {
       this.errorDeBusqueda.set(null);
-      this.resultados.set(r.valor.datos);
+      this.fijarResultados(r.valor.datos, q);
       this.sinResultados.set(r.valor.datos.length === 0 ? q : null);
     } else {
-      this.resultados.set([]);
+      this.fijarResultados([]);
       this.sinResultados.set(null);
       this.errorDeBusqueda.set(r.error);
     }
@@ -1258,7 +1440,7 @@ export class VentaMostrador {
   protected agregar(r: ResultadoDeMostrador): void {
     if (this.carrito.congelado()) return;
     this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
-    this.resultados.set([]);
+    this.fijarResultados([]);
     this.sinResultados.set(null);
     this.texto.set('');
     this.errorDeAccion.set(null);
@@ -1353,6 +1535,12 @@ export class VentaMostrador {
     return c && !this.carrito.calculando() ? this.importe(c.importe) : '';
   }
 
+  /** El precio unitario que aplicó el servidor; vacío mientras calcula. */
+  protected precioDeLinea(l: LineaCapturada): string {
+    const c = this.carrito.calculada(l.lineaId);
+    return c && !this.carrito.calculando() ? this.importe(c.precioAplicado) : '';
+  }
+
   protected etiquetaDeDescuento(l: LineaCapturada): string | null {
     const d = this.carrito.calculada(l.lineaId)?.descuento;
     if (!d || d.tipo === 'ninguno') return l.precioManual !== undefined ? 'Precio a mano' : null;
@@ -1384,6 +1572,13 @@ export class VentaMostrador {
     const r = await firstResult(ref.cerrado);
     if (r) this.carrito.fijarAjuste(l.lineaId, r);
     this.volverABusqueda();
+  }
+
+  /** `Alt+D`: «Descuento o precio» de la última línea, con las mismas condiciones que su botón. */
+  protected async ajustarUltima(): Promise<void> {
+    const l = this.carrito.lineas().at(-1);
+    if (!l || !this.puedeAjustar() || l.cotizacionLineaId || this.carrito.congelado()) return;
+    await this.ajustar(l);
   }
 
   protected async elegirCliente(): Promise<void> {
