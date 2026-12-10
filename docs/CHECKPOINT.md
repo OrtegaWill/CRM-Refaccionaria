@@ -1332,3 +1332,8 @@ Reglas y criterios que deben conservarse al retomar:
 - Cola en pausa por orden de Ortega; DEC-261 sin construir. Recrear el control horario en la sesión nueva (no debe lanzar fichas mientras dure la pausa).
 - No tocar angular.json ni /opt/plataforma-demo.
 - IT-512 diagnosticada: falla de la prueba (reloj mezclado), no del cálculo. PR 350 listo, en CI. Falta: revisión, fusionar 350, actualizar la rama del 348 y fusionar.
+
+## 2026-12-10 (coordinador): IT-512 cerrada y PR 348 fusionado
+- PR 350 (IT-512, prueba de Finanzas) y PR 348 (IT-509) fusionados con CI en verde. Sin PR abiertos. La cola sigue en pausa.
+- Pendiente de Ortega: regenerar el instalador y demo de aceptación.
+- Deuda: otras pruebas de Finanzas usan el reloj real con el reloj fijo del escenario (IT-512); revisar.
