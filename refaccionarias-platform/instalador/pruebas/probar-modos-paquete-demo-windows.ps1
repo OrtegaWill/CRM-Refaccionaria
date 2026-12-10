@@ -24,7 +24,7 @@ function Instalar([string]$Modo, [hashtable]$Extra = @{}) {
     $salida = & powershell.exe @linea 2>&1 < $null | Out-String
     return @{ Codigo = $LASTEXITCODE; Salida = $salida }
 }
-function Marca { $r = & (Join-Path $Car 'comando.ps1') marca-instalacion leer 2>$null; return (($r | ForEach-Object { "$_" }) -join ' ').Trim() }
+function Marca { $r = & (Join-Path $Car 'comando.ps1') marca-instalacion leer 2>$null; return (($r | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^(tipo|catalogos)=' }) -join ' ') }
 function Sql([string]$Consulta) {
     $cnf = Join-Path $T 'm.cnf'
     [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Car 'secretos\mysql-migracion.clave.dpapi'))`n")

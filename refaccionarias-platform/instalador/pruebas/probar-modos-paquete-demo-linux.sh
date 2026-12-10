@@ -21,7 +21,8 @@ inst() {  # modo, extras...: instala con el paquete; devuelve su código
   local modo="$1"; shift; RC=0
   ( cd "$R" && ./instalar.sh --modo "$modo" --carpeta "$CAR" --nombre-servicio "$SERV" --base-datos "$BASE" --puerto "$PUERTO" --direccion localhost --mysql instalar --mysql-puerto "$MPUERTO" "$@" ) < /dev/null > "$T/inst.txt" 2>&1 || RC=$?
 }
-marca() { "$CAR/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' '; }
+# Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
+marca() { "$CAR/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
 sql() { printf '[client]\nhost=127.0.0.1\nport=%s\nuser=plataforma_mig\npassword=%s\n' "$MPUERTO" "$(cat "$CAR/secretos/mysql-migracion.clave")" > "$T/m.cnf"; "$CAR/mysql/bin/mysql" --defaults-extra-file="$T/m.cnf" -N -e "$1" "$BASE"; }
 
 echo "== AC-DEMO-488-01: el paquete trae demo/ con la huella de las migraciones del manifiesto"
@@ -60,7 +61,11 @@ echo "== SAT roto en el modo 2: salida 4 y reintento"
 printf 'esto no es un zip' > "$R/catalogos/catalogos-sat.zip"; "$INSTALADOR/comun/huella.sh" "$R" --escribir > /dev/null
 inst 2 "${NEGOCIO[@]}"
 [ "$RC" -eq 4 ] && grep -q "CATÁLOGOS SAT PENDIENTES" "$T/inst.txt" && [ "$(marca)" = "tipo=productiva catalogos=pendientes " ] || { tail -25 "$T/inst.txt"; falla "SAT roto: debía salir con 4, avisar y dejar pendientes (rc=$RC, marca: $(marca))"; }
-"$CAR/comando.sh" cargar-catalogos-fiscales "$T/sat-bueno.zip" > /dev/null 2>&1 || falla "SAT roto: el reintento con el ZIP bueno falló"
+# El comando corre como el usuario del servicio: $T es privado (mktemp), así que el ZIP bueno va a un directorio que ese usuario pueda leer.
+SAT_LEGIBLE="$(mktemp -d /tmp/sat-bueno.XXXXXX)"; chmod 755 "$SAT_LEGIBLE"; cp "$T/sat-bueno.zip" "$SAT_LEGIBLE/catalogos-sat.zip"; chmod 644 "$SAT_LEGIBLE/catalogos-sat.zip"
+rc=0; "$CAR/comando.sh" cargar-catalogos-fiscales "$SAT_LEGIBLE/catalogos-sat.zip" > "$T/reintento.txt" 2>&1 || rc=$?
+rm -rf "${SAT_LEGIBLE:?}"
+[ "$rc" -eq 0 ] || { cat "$T/reintento.txt" >&2; falla "SAT roto: el reintento con el ZIP bueno falló (código $rc)"; }
 [ "$(marca)" = "tipo=productiva catalogos=cargados " ] || falla "SAT roto: el reintento debía dejar los catálogos cargados"
 pasa "SAT roto: instalada con aviso (4), pendientes y el reintento los deja cargados"
 echo "== Terminó bien"
