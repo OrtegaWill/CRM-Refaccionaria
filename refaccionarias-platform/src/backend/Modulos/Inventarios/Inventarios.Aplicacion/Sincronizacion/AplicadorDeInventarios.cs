@@ -1,0 +1,729 @@
+using System.Data.Common;
+using System.Globalization;
+using System.Text.Json;
+using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
+
+namespace Plataforma.Inventarios.Aplicacion.Sincronizacion;
+
+/// <summary>
+/// Escribe en el central lo que dicen los eventos de INV (SPEC-SYN-002 §7.2 y §6; IT-507). El central copia, no recalcula: las filas salen del evento y la secuencia de
+/// cada movimiento la asigna el central al aplicarlo en orden. Corre en la transacción que abre SYN; no abre otra ni publica eventos.
+/// <para><b>Idempotente.</b> Un movimiento ya escrito no se repite ni toca el saldo, y nunca se edita ni se borra (BR-INV-001, BR-INV-009); un documento o maestro solo avanza
+/// de versión; lo reservado y el tránsito se vuelven a sumar de su origen (BR-INV-002).</para>
+/// <para>En los traspasos y solicitudes entre sucursales escribe las dos copias que el central guarda: la de quien publicó y, con los mismos casos de uso de la sucursal
+/// receptora (SPEC-INV-003 §5.2), la de la otra. <c>inv.existencia.publicada</c> y <c>inv.saldo.bajo_minimo</c> son avisos: no hay fila que copiar.</para>
+/// Orden de bloqueos: el del libro (<c>inv_costo</c> y después <c>inv_saldo</c>); en un documento, su fila y luego sus líneas.
+/// </summary>
+public sealed class AplicadorDeEventosDeInventarios(
+    ComandosSql sql, IConceptos conceptos, IGeneradorIdentificador identificadores, AplicarSolicitudRed solicitudes, AplicarTraspasoEntrante entrantes,
+    ReflejarRecepcion recepciones, AplicarTraspasoCerrado cierres) : IAplicadorDeEvento
+{
+    private static readonly string[] Avisos = [EventosDeInventarios.SaldoBajoMinimo, EventosDeInventarios.ExistenciaPublicada];
+
+    public IReadOnlyList<string> Tipos { get; } =
+    [
+        EventosDeInventarios.MovimientoRegistrado, EventosDeInventarios.ReservaCreada, EventosDeInventarios.ReservaConsumida, EventosDeInventarios.ReservaLiberada,
+        EventosDeInventarios.SaldoBajoMinimo, EventosDeInventarios.SaldoRecalculado, EventosDeInventarios.ExistenciaPublicada,
+        EventosDeInventarios.AlmacenRegistrado, EventosDeInventarios.AlmacenActualizado, EventosDeInventarios.UbicacionRegistrada, EventosDeInventarios.UbicacionActualizada,
+        EventosDeInventarios.ProductoAlmacenActualizado,
+        EventosDeInventarios.TraspasoSolicitado, EventosDeInventarios.TraspasoAutorizado, EventosDeInventarios.TraspasoRechazado, EventosDeInventarios.TraspasoEnviado,
+        EventosDeInventarios.TraspasoRecibido, EventosDeInventarios.TraspasoCerrado,
+        EventosDeInventarios.AjusteSolicitado, EventosDeInventarios.AjusteAutorizado, EventosDeInventarios.AjusteRechazado,
+        EventosDeInventarios.ConteoCerrado, EventosDeInventarios.ConteoAutorizado, EventosDeInventarios.ConteoCancelado,
+        EventosDeInventarios.SolicitudRedRegistrada, EventosDeInventarios.SolicitudRedCancelada, EventosDeInventarios.SolicitudRedRechazada,
+    ];
+
+    public IReadOnlyList<int> Versiones { get; } = [RegistroDeCambios.VersionDeEvento];
+
+    /// <summary>
+    /// Lo que toca el evento: el documento y los productos. El producto ordena entre sí a los movimientos y reservas del mismo saldo y costo, de modo que si una operación se
+    /// detiene, las posteriores del mismo producto esperan. Un cuerpo ilegible no declara nada: el aplicador responde <c>Error</c>.
+    /// </summary>
+    public IReadOnlyList<ReferenciaDeEvento> Claves(SobreDeEvento sobre)
+    {
+        ArgumentNullException.ThrowIfNull(sobre);
+        var claves = new HashSet<ReferenciaDeEvento>();
+        try
+        {
+            var raiz = JsonElement.Parse(sobre.Datos);
+            foreach (var (propiedad, tipo) in new[]
+            {
+                ("movimientoId", "inv.movimiento"), ("reservaId", "inv.reserva"), ("traspasoId", "inv.traspaso"), ("ajusteId", "inv.ajuste"), ("conteoId", "inv.conteo"),
+                ("solicitudId", "inv.solicitud_red"), ("almacenId", "inv.almacen"), ("ubicacionId", "inv.ubicacion"), ("productoAlmacenId", "inv.producto_almacen"), ("conceptoId", "inv.concepto"),
+            })
+            {
+                // El almacén y la ubicación de un movimiento o de un documento no son lo que la operación cambia: no detienen a todo el almacén.
+                var propia = tipo is not ("inv.almacen" or "inv.ubicacion") || sobre.Tipo.StartsWith(tipo + ".", StringComparison.Ordinal);
+                if (propia && Opcional(raiz, propiedad) is { } id)
+                {
+                    _ = claves.Add(new ReferenciaDeEvento(tipo, id));
+                }
+            }
+
+            if (raiz.TryGetProperty("lineas", out var lineas) && lineas.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var linea in lineas.EnumerateArray())
+                {
+                    if (Opcional(linea, "conceptoId") is { } concepto)
+                    {
+                        _ = claves.Add(new ReferenciaDeEvento("inv.concepto", concepto));
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException)
+        {
+            return [];
+        }
+
+        return [.. claves];
+    }
+
+    public async Task<ResultadoDeAplicacion> AplicarAsync(SobreDeEvento sobre, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sobre);
+        if (!Tipos.Contains(sobre.Tipo) || !Versiones.Contains(sobre.Version))
+        {
+            return ResultadoDeAplicacion.Error($"Tipo o versión que INV no aplica: {sobre.Tipo} v{sobre.Version}.");
+        }
+
+        if (Avisos.Contains(sobre.Tipo))
+        {
+            return ResultadoDeAplicacion.Aplicado;
+        }
+
+        try
+        {
+            var raiz = JsonElement.Parse(sobre.Datos);
+            return sobre.Tipo switch
+            {
+                EventosDeInventarios.MovimientoRegistrado => await MovimientoAsync(sobre, raiz, cancelacion),
+                EventosDeInventarios.ReservaCreada or EventosDeInventarios.ReservaConsumida or EventosDeInventarios.ReservaLiberada => await ReservaAsync(sobre, raiz, cancelacion),
+                EventosDeInventarios.SaldoRecalculado => await SaldoRecalculadoAsync(sobre, raiz, cancelacion),
+                EventosDeInventarios.AlmacenRegistrado or EventosDeInventarios.AlmacenActualizado => await MaestroAsync(sobre, raiz, TablasReplicadas.Almacen, "almacenId", cancelacion),
+                EventosDeInventarios.UbicacionRegistrada or EventosDeInventarios.UbicacionActualizada => await MaestroAsync(sobre, raiz, TablasReplicadas.Ubicacion, "ubicacionId", cancelacion),
+                EventosDeInventarios.ProductoAlmacenActualizado => await MaestroAsync(sobre, raiz, TablasReplicadas.ProductoAlmacen, "productoAlmacenId", cancelacion),
+
+                // El envío, la recepción y el cierre entre sucursales tienen su propio cuerpo; entre almacenes viaja la foto del documento, que trae el almacén de origen.
+                EventosDeInventarios.TraspasoEnviado or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado when !raiz.TryGetProperty("almacenOrigenId", out _) =>
+                    sobre.Tipo switch
+                    {
+                        EventosDeInventarios.TraspasoEnviado => await EnvioEnRedAsync(sobre, raiz, cancelacion),
+                        EventosDeInventarios.TraspasoRecibido => await RecepcionEnRedAsync(sobre, raiz, cancelacion),
+                        _ => await CierreEnRedAsync(sobre, raiz, cancelacion),
+                    },
+                EventosDeInventarios.TraspasoSolicitado or EventosDeInventarios.TraspasoAutorizado or EventosDeInventarios.TraspasoRechazado or EventosDeInventarios.TraspasoEnviado
+                    or EventosDeInventarios.TraspasoRecibido or EventosDeInventarios.TraspasoCerrado => await TraspasoAsync(sobre, raiz, cancelacion),
+                EventosDeInventarios.AjusteSolicitado or EventosDeInventarios.AjusteAutorizado or EventosDeInventarios.AjusteRechazado =>
+                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Ajuste, TablasReplicadas.AjusteLinea, "ajusteId", "ajuste_id", cancelacion),
+                EventosDeInventarios.ConteoCerrado or EventosDeInventarios.ConteoAutorizado or EventosDeInventarios.ConteoCancelado =>
+                    await DocumentoAsync(sobre, raiz, TablasReplicadas.Conteo, TablasReplicadas.ConteoLinea, "conteoId", "conteo_id", cancelacion),
+                _ => await SolicitudAsync(sobre, raiz, cancelacion),
+            };
+        }
+        catch (Exception ex) when (ex is JsonException or KeyNotFoundException or FormatException or InvalidOperationException or ArgumentNullException)
+        {
+            return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
+        }
+        catch (DbException ex) when (ex.SqlState == "23000" && ex.Message.Contains("foreign key constraint fails", StringComparison.Ordinal))
+        {
+            // Una referencia que el central aún no tiene (un usuario, un documento anterior): el evento espera. SYN revierte lo escrito.
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.referencia", sobre.Id));
+        }
+    }
+
+    private static Guid? Opcional(JsonElement e, string propiedad) =>
+        e.ValueKind == JsonValueKind.Object && e.TryGetProperty(propiedad, out var v) && v.ValueKind == JsonValueKind.String ? v.GetGuid() : null;
+
+    private static Guid Id(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetGuid();
+
+    private static string? Texto(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+
+    private static ResultadoDeAplicacion Ajena(string tipo, Guid id) => ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(tipo, id));
+
+    private static bool Propia((Guid Empresa, Guid Sucursal) dueno, SobreDeEvento sobre) => dueno.Empresa == sobre.EmpresaId && dueno.Sucursal == sobre.SucursalId;
+
+    /// <summary>Nulo si la fila de INV que se nombra existe y es de la sucursal del evento.</summary>
+    private async Task<ResultadoDeAplicacion?> RequiereAsync(SobreDeEvento sobre, string tabla, string referencia, Guid id, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync($"SELECT empresa_id, sucursal_id FROM {tabla} WHERE id = @id", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", id));
+        return filas.Count == 0 ? ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(referencia, id)) : Propia(filas[0], sobre) ? null : Ajena(referencia, id);
+    }
+
+    /// <summary>Nulo si todos los productos son de la empresa; si no, falta el primero que el central no conoce.</summary>
+    private async Task<ResultadoDeAplicacion?> RequiereConceptosAsync(SobreDeEvento sobre, IReadOnlyCollection<Guid> ids, CancellationToken ct)
+    {
+        var conocidos = await conceptos.ObtenerVariosAsync(sobre.EmpresaId, [.. ids.Distinct()], ct);
+        return ids.Where(i => !conocidos.ContainsKey(i)).Select(i => ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("cat.concepto", i))).FirstOrDefault();
+    }
+
+    // ---- el libro ----
+
+    private async Task<ResultadoDeAplicacion> MovimientoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var id = Id(c, "movimientoId");
+        var concepto = Id(c, "conceptoId");
+        var almacen = Id(c, "almacenId");
+        var sentido = c.GetProperty("sentido").GetInt32();
+        var cantidad = c.GetProperty("cantidad").GetDecimal();
+        var tipo = Filas.Serpiente(c.GetProperty("tipo").GetString()!);
+        var promedio = c.GetProperty("costoPromedioResultante").GetDecimal();
+        var origen = c.GetProperty("origen");
+        if (sentido is not (1 or -1) || cantidad <= 0)
+        {
+            return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
+        }
+
+        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        {
+            return sinAlmacen;
+        }
+
+        if (await RequiereConceptosAsync(sobre, [concepto], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var costoId = await AsegurarCostoAsync(sobre, concepto, ct);
+        var saldoId = await AsegurarSaldoAsync(sobre, concepto, almacen, ct);
+
+        // BR-INV-001 y BR-INV-009: con el saldo bloqueado, un movimiento que ya está no se vuelve a sumar ni se toca.
+        var escrito = await sql.ListarAsync(
+            "SELECT empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad FROM inv_movimiento WHERE id = @id",
+            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Concepto: l.GetGuid(2), Almacen: l.GetGuid(3), Tipo: l.GetString(4), Sentido: Convert.ToInt32(l.GetValue(5), CultureInfo.InvariantCulture), Cantidad: l.GetDecimal(6)),
+            ct, ("@id", id));
+        if (escrito.Count > 0)
+        {
+            var m = escrito[0];
+            return !Propia((m.Empresa, m.Sucursal), sobre) ? Ajena("inv.movimiento", id)
+                : m.Concepto == concepto && m.Almacen == almacen && m.Tipo == tipo && m.Sentido == sentido && m.Cantidad == cantidad ? ResultadoDeAplicacion.Aplicado
+                : ResultadoDeAplicacion.Error($"El movimiento {id} ya existe con otros datos: el libro no se edita.");
+        }
+
+        var compensa = Opcional(c, "compensaAId");
+        if (compensa is { } original && await RequiereAsync(sobre, "inv_movimiento", "inv.movimiento", original, ct) is { } sinOriginal)
+        {
+            return sinOriginal;
+        }
+
+        var creadoEn = Utiles.Truncar(c.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime());
+        _ = await Filas.InsertarAsync(
+            sql, TablasReplicadas.Movimiento,
+            new Dictionary<string, object?>
+            {
+                ["id"] = id,
+                ["empresa_id"] = sobre.EmpresaId,
+                ["sucursal_id"] = sobre.SucursalId,
+                ["concepto_id"] = concepto,
+                ["almacen_id"] = almacen,
+                ["tipo"] = tipo,
+                ["sentido"] = sentido,
+                ["cantidad"] = cantidad,
+                ["costo_unitario"] = c.GetProperty("costoUnitario").GetDecimal(),
+                ["origen_tipo"] = origen.GetProperty("tipo").GetString(),
+                ["origen_id"] = Id(origen, "documentoId"),
+                ["origen_linea_id"] = Id(origen, "lineaId"),
+                ["compensa_a_id"] = compensa,
+                ["existencia_resultante"] = c.GetProperty("existenciaResultante").GetDecimal(),
+                ["costo_promedio_resultante"] = promedio,
+                ["autorizacion_id"] = Opcional(c, "autorizacionId"),
+                ["motivo_id"] = Opcional(c, "motivoId"),
+                ["observaciones"] = Texto(c, "observaciones"),
+                ["creado_en"] = creadoEn,
+                ["creado_por"] = sobre.UsuarioId,
+                ["dispositivo_id"] = sobre.DispositivoId,
+            },
+            ct);
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_saldo SET existencia = existencia + @q, ultimo_movimiento_id = @m, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            ct, ("@q", sentido * cantidad), ("@m", id), ("@en", creadoEn), ("@id", saldoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+
+        // Como en la sucursal, solo una entrada cambia el costo promedio (BR-INV-008).
+        if (sentido > 0)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_costo SET costo_promedio = @c, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@c", promedio), ("@en", creadoEn), ("@id", costoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    private async Task<Guid> AsegurarCostoAsync(SobreDeEvento sobre, Guid concepto, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO inv_costo (id, empresa_id, sucursal_id, concepto_id, costo_promedio, actualizado_en, version) VALUES (@id, @e, @s, @c, NULL, @en, 1) ON DUPLICATE KEY UPDATE version = version",
+            ct, ("@id", identificadores.Nuevo()), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@en", Utiles.Truncar(sobre.Ocurrio)));
+        return (await sql.ListarAsync(
+            "SELECT id FROM inv_costo WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c FOR UPDATE", l => l.GetGuid(0), ct,
+            ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto))).Single();
+    }
+
+    private async Task<Guid> AsegurarSaldoAsync(SobreDeEvento sobre, Guid concepto, Guid almacen, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO inv_saldo (id, empresa_id, sucursal_id, concepto_id, almacen_id, existencia, reservado, en_transito, actualizado_en, version) VALUES (@id, @e, @s, @c, @a, 0, 0, 0, @en, 1) "
+            + "ON DUPLICATE KEY UPDATE version = version",
+            ct, ("@id", identificadores.Nuevo()), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@a", almacen), ("@en", Utiles.Truncar(sobre.Ocurrio)));
+        return (await sql.ListarAsync(
+            "SELECT id FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a FOR UPDATE", l => l.GetGuid(0), ct,
+            ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@a", almacen))).Single();
+    }
+
+    // ---- reservas y saldos ----
+
+    private async Task<ResultadoDeAplicacion> ReservaAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var id = Id(c, "reservaId");
+        var concepto = Id(c, "conceptoId");
+        var almacen = Id(c, "almacenId");
+        var origen = c.GetProperty("origen");
+        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        {
+            return sinAlmacen;
+        }
+
+        if (await RequiereConceptosAsync(sobre, [concepto], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        _ = await AsegurarSaldoAsync(sobre, concepto, almacen, ct);
+        var ocurrio = Utiles.Truncar(sobre.Ocurrio);
+        var actual = await sql.ListarAsync(
+            "SELECT empresa_id, sucursal_id, COALESCE(actualizado_en, creado_en), version, creado_en, creado_por, vigente_hasta FROM inv_reserva WHERE id = @id FOR UPDATE",
+            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Cambio: ComandosSql.Fecha(l, 2), Version: l.GetInt32(3), CreadoEn: ComandosSql.Fecha(l, 4),
+                CreadoPor: Lectura.GuidONulo(l, 5), Vigente: l.IsDBNull(6) ? (DateTime?)null : l.GetDateTime(6)),
+            ct, ("@id", id));
+        if (actual.Count > 0 && !Propia((actual[0].Empresa, actual[0].Sucursal), sobre))
+        {
+            return Ajena("inv.reserva", id);
+        }
+
+        // Un evento más viejo que lo guardado no la regresa.
+        if (actual.Count == 0 || actual[0].Cambio <= ocurrio)
+        {
+            var estado = c.GetProperty("estado").GetString();
+            var valores = new Dictionary<string, object?>
+            {
+                ["id"] = id,
+                ["empresa_id"] = sobre.EmpresaId,
+                ["sucursal_id"] = sobre.SucursalId,
+                ["concepto_id"] = concepto,
+                ["almacen_id"] = almacen,
+                ["cantidad"] = c.GetProperty("cantidad").GetDecimal(),
+                ["cantidad_consumida"] = c.GetProperty("cantidadConsumida").GetDecimal(),
+                ["vigente_hasta"] = actual.Count == 0 ? null : actual[0].Vigente,
+                ["estado"] = estado,
+                ["origen_tipo"] = origen.GetProperty("tipo").GetString(),
+                ["origen_id"] = Id(origen, "documentoId"),
+                ["origen_linea_id"] = Id(origen, "lineaId"),
+                ["liberada_motivo"] = estado == "liberada" ? Texto(c, "motivo") : null,
+                ["creado_en"] = actual.Count == 0 ? ocurrio : actual[0].CreadoEn,
+                ["creado_por"] = actual.Count == 0 ? sobre.UsuarioId : actual[0].CreadoPor,
+                ["dispositivo_id"] = sobre.DispositivoId,
+                ["actualizado_en"] = ocurrio,
+                ["actualizado_por"] = sobre.UsuarioId,
+                ["version"] = actual.Count == 0 ? 1 : actual[0].Version + 1,
+            };
+            _ = actual.Count == 0
+                ? await Filas.InsertarAsync(sql, TablasReplicadas.Reserva, valores, ct)
+                : await Filas.ActualizarAsync(sql, TablasReplicadas.Reserva, valores, ct);
+        }
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_saldo SET reservado = (SELECT COALESCE(SUM(cantidad - cantidad_consumida), 0) FROM inv_reserva WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND estado = 'activa'), "
+            + "actualizado_en = @en, version = version + 1 WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a",
+            ct, ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@a", almacen), ("@en", ocurrio));
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    private async Task<ResultadoDeAplicacion> SaldoRecalculadoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var concepto = Id(c, "conceptoId");
+        var almacen = Id(c, "almacenId");
+        var despues = c.GetProperty("despues");
+        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        {
+            return sinAlmacen;
+        }
+
+        if (await RequiereConceptosAsync(sobre, [concepto], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var id = await AsegurarSaldoAsync(sobre, concepto, almacen, ct);
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_saldo SET existencia = @x, reservado = @r, en_transito = @t, ultimo_movimiento_id = @m, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            ct, ("@x", despues.GetProperty("existencia").GetDecimal()), ("@r", despues.GetProperty("reservado").GetDecimal()), ("@t", despues.GetProperty("enTransito").GetDecimal()),
+            ("@m", Opcional(c, "ultimoMovimientoId")), ("@en", Utiles.Truncar(sobre.Ocurrio)), ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    // ---- maestros ----
+
+    /// <summary>El registro completo después del cambio, con su versión (SPEC-SYN-002 §7.3): solo se escribe si es más nueva que la guardada.</summary>
+    private async Task<ResultadoDeAplicacion> MaestroAsync(SobreDeEvento sobre, JsonElement c, Tabla tabla, string propiedadId, CancellationToken ct)
+    {
+        var id = Id(c, propiedadId);
+        var valores = new Dictionary<string, object?> { ["id"] = id, ["empresa_id"] = sobre.EmpresaId, ["sucursal_id"] = sobre.SucursalId };
+        foreach (var columna in tabla.Columnas)
+        {
+            if (!valores.ContainsKey(columna.Nombre) && c.TryGetProperty(Nombres.Camel(columna.Nombre), out var v))
+            {
+                valores[columna.Nombre] = Filas.Valor(columna, v);
+            }
+        }
+
+        if (tabla == TablasReplicadas.Almacen)
+        {
+            valores["tipo"] = Filas.Serpiente((string)valores["tipo"]!);
+        }
+
+        if (valores.GetValueOrDefault("concepto_id") is Guid concepto && await RequiereConceptosAsync(sobre, [concepto], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var actual = await sql.ListarAsync(
+            $"SELECT empresa_id, sucursal_id, version, creado_en, creado_por, dispositivo_id FROM {tabla.Nombre} WHERE id = @id FOR UPDATE",
+            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Version: l.GetInt32(2), CreadoEn: ComandosSql.Fecha(l, 3), CreadoPor: Lectura.GuidONulo(l, 4), Dispositivo: Lectura.GuidONulo(l, 5)),
+            ct, ("@id", id));
+        if (actual.Count > 0)
+        {
+            if (!Propia((actual[0].Empresa, actual[0].Sucursal), sobre))
+            {
+                return Ajena(tabla.Nombre.Replace("inv_", "inv.", StringComparison.Ordinal), id);
+            }
+
+            if (actual[0].Version >= (int)Convert.ToInt64(valores["version"], CultureInfo.InvariantCulture))
+            {
+                return ResultadoDeAplicacion.Aplicado;
+            }
+
+            (valores["creado_en"], valores["creado_por"], valores["dispositivo_id"]) = (actual[0].CreadoEn, actual[0].CreadoPor, actual[0].Dispositivo);
+            valores["actualizado_en"] ??= Utiles.Truncar(sobre.Ocurrio);
+            valores["actualizado_por"] = sobre.UsuarioId;
+            _ = await Filas.ActualizarAsync(sql, tabla, valores, ct);
+        }
+        else
+        {
+            valores["creado_en"] = valores.GetValueOrDefault("creado_en") ?? valores.GetValueOrDefault("actualizado_en") ?? Utiles.Truncar(sobre.Ocurrio);
+            (valores["creado_por"], valores["dispositivo_id"]) = (sobre.UsuarioId, sobre.DispositivoId);
+            _ = await Filas.InsertarAsync(sql, tabla, valores, ct);
+        }
+
+        return await Filas.ApuntaAFueraAsync(sql, tabla, [id], sobre.EmpresaId, sobre.SucursalId, ct)
+            ? Ajena(tabla.Nombre.Replace("inv_", "inv.", StringComparison.Ordinal), id)
+            : ResultadoDeAplicacion.Aplicado;
+    }
+
+    // ---- documentos (la foto completa: cabecera y todas las líneas) ----
+
+    private static Dictionary<string, object?> Fila(SobreDeEvento sobre, Tabla tabla, JsonElement e, string propiedadId)
+    {
+        var fila = new Dictionary<string, object?>(StringComparer.Ordinal);
+        foreach (var columna in tabla.Columnas)
+        {
+            var propiedad = columna.Nombre == "id" ? propiedadId : Nombres.Camel(columna.Nombre);
+            if (e.TryGetProperty(propiedad, out var v))
+            {
+                fila[columna.Nombre] = Filas.Valor(columna, v);
+            }
+        }
+
+        (fila["empresa_id"], fila["sucursal_id"]) = (sobre.EmpresaId, sobre.SucursalId);
+        return fila;
+    }
+
+    private async Task<ResultadoDeAplicacion> DocumentoAsync(
+        SobreDeEvento sobre, JsonElement c, Tabla cabecera, Tabla detalle, string propiedadId, string columnaPadre, CancellationToken ct)
+    {
+        var id = Id(c, propiedadId);
+        var referencia = cabecera.Nombre.Replace("inv_", "inv.", StringComparison.Ordinal);
+        var lineas = c.GetProperty("lineas").EnumerateArray().Select(l => Fila(sobre, detalle, l, "lineaId")).ToList();
+        if (await RequiereConceptosAsync(sobre, [.. lineas.Select(l => (Guid)l["concepto_id"]!)], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var fila = Fila(sobre, cabecera, c, propiedadId);
+        var actual = await sql.ListarAsync(
+            $"SELECT empresa_id, sucursal_id, version FROM {cabecera.Nombre} WHERE id = @id FOR UPDATE",
+            l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Version: l.GetInt32(2)), ct, ("@id", id));
+        if (actual.Count > 0)
+        {
+            if (!Propia((actual[0].Empresa, actual[0].Sucursal), sobre))
+            {
+                return Ajena(referencia, id);
+            }
+
+            // Repetido o más viejo que lo guardado: no cambia nada.
+            if (actual[0].Version >= (int)(long)fila["version"]!)
+            {
+                return ResultadoDeAplicacion.Aplicado;
+            }
+
+            _ = await Filas.ActualizarAsync(sql, cabecera, fila, ct);
+        }
+        else
+        {
+            _ = await Filas.InsertarAsync(sql, cabecera, fila, ct);
+        }
+
+        var ids = new List<Guid>(lineas.Count);
+        foreach (var linea in lineas)
+        {
+            linea[columnaPadre] = id;
+            var lineaId = (Guid)linea["id"]!;
+            ids.Add(lineaId);
+            var dueno = await Filas.DuenoAsync(sql, detalle.Nombre, lineaId, ct);
+            if (dueno is { } d && !Propia(d, sobre))
+            {
+                return Ajena(referencia, lineaId);
+            }
+
+            _ = dueno is null ? await Filas.InsertarAsync(sql, detalle, linea, ct) : await Filas.ActualizarAsync(sql, detalle, linea, ct);
+        }
+
+        // Lo escrito no puede apuntar a filas de otra empresa o sucursal; SYN revierte la operación completa.
+        return await Filas.ApuntaAFueraAsync(sql, cabecera, [id], sobre.EmpresaId, sobre.SucursalId, ct)
+            || await Filas.ApuntaAFueraAsync(sql, detalle, ids, sobre.EmpresaId, sobre.SucursalId, ct)
+            ? Ajena(referencia, id)
+            : ResultadoDeAplicacion.Aplicado;
+    }
+
+    private async Task<ResultadoDeAplicacion> TraspasoAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var resultado = await DocumentoAsync(sobre, c, TablasReplicadas.Traspaso, TablasReplicadas.TraspasoLinea, "traspasoId", "traspaso_id", ct);
+        if (resultado.Tipo != TipoDeAplicacion.Aplicado)
+        {
+            return resultado;
+        }
+
+        // El tránsito del almacén destino es derivado de las líneas (BR-INV-002): se vuelve a sumar.
+        if (Opcional(c, "almacenDestinoId") is { } destino)
+        {
+            foreach (var concepto in c.GetProperty("lineas").EnumerateArray().Select(l => Id(l, "conceptoId")).Distinct().Order())
+            {
+                _ = await AsegurarSaldoAsync(sobre, concepto, destino, ct);
+                _ = await sql.EjecutarAsync(
+                    "UPDATE inv_saldo SET en_transito = (SELECT COALESCE(SUM(l.cantidad_enviada - l.cantidad_recibida - l.cantidad_danada - l.cantidad_liberada), 0) FROM inv_traspaso_linea l "
+                    + "JOIN inv_traspaso t ON t.id = l.traspaso_id WHERE t.empresa_id = @e AND t.sucursal_id = @s AND t.almacen_destino_id = @a AND l.concepto_id = @c), "
+                    + "actualizado_en = @en, version = version + 1 WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a",
+                    ct, ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@a", destino), ("@en", Utiles.Truncar(sobre.Ocurrio)));
+            }
+        }
+
+        // Un traspaso creado desde una solicitud deja atendida la copia que el origen recibió.
+        if (Opcional(c, "solicitudId") is { } solicitud)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_solicitud_red_recibida SET estado = 'atendida', traspaso_id = @t, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'",
+                ct, ("@t", Id(c, "traspasoId")), ("@en", Utiles.Truncar(sobre.Ocurrio)), ("@id", solicitud), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    // ---- entre sucursales (SPEC-INV-003 §5.2) ----
+
+    /// <summary>Nulo si el traspaso es de quien publica; devuelve su estado en <c>Estado</c>.</summary>
+    private async Task<(ResultadoDeAplicacion? Falla, string Estado)> TraspasoPropioAsync(SobreDeEvento sobre, Guid id, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT empresa_id, sucursal_id, estado FROM inv_traspaso WHERE id = @id FOR UPDATE", l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Estado: l.GetString(2)), ct, ("@id", id));
+        return filas.Count == 0 ? (ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.traspaso", id)), string.Empty)
+            : Propia((filas[0].Empresa, filas[0].Sucursal), sobre) ? (null, filas[0].Estado)
+            : (Ajena("inv.traspaso", id), string.Empty);
+    }
+
+    private async Task<ResultadoDeAplicacion> EnvioEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var carga = c.Deserialize<CargaTraspasoEnviadoRed>(RespuestasApi.OpcionesJson)!;
+        var (falla, estado) = await TraspasoPropioAsync(sobre, carga.TraspasoId, ct);
+        if (falla is not null)
+        {
+            return falla;
+        }
+
+        if (estado is "solicitado" or "autorizado")
+        {
+            var enviadoEn = Utiles.Truncar(carga.EnviadoEn);
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_traspaso SET estado = 'enviado', enviado_por = @u, enviado_en = @en, actualizado_en = @en, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@u", sobre.UsuarioId), ("@en", enviadoEn), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            foreach (var l in carga.Lineas)
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE inv_traspaso_linea SET cantidad_enviada = @q, costo_envio = @k WHERE id = @l AND traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s",
+                    ct, ("@q", l.CantidadEnviada), ("@k", l.CostoEnvio), ("@l", l.LineaId), ("@t", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            }
+        }
+
+        return await entrantes.AplicarAsync(sobre.EmpresaId, carga.SucursalDestinoId, sobre, ct);
+    }
+
+    /// <summary>La publica el destino: se refleja en el traspaso del origen y en las líneas de la copia del destino, con las cantidades acumuladas (repetirla no suma).</summary>
+    private async Task<ResultadoDeAplicacion> RecepcionEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var carga = c.Deserialize<CargaTraspasoRecibidoRed>(RespuestasApi.OpcionesJson)!;
+        var reflejo = await recepciones.AplicarAsync(sobre.EmpresaId, carga.SucursalOrigenId, sobre, ct);
+        if (reflejo.Tipo != TipoDeAplicacion.Aplicado)
+        {
+            return reflejo;
+        }
+
+        var filas = await sql.ListarAsync(
+            "SELECT estado FROM inv_traspaso_entrante WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", l => l.GetString(0), ct,
+            ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        if (filas.Count == 0)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.traspaso_entrante", carga.TraspasoId));
+        }
+
+        foreach (var l in carga.Lineas)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_traspaso_entrante_linea SET cantidad_recibida = GREATEST(cantidad_recibida, @r), cantidad_danada = GREATEST(cantidad_danada, @d) "
+                + "WHERE traspaso_entrante_id = @t AND concepto_id = @c AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@r", l.AcumuladaRecibida), ("@d", l.AcumuladaDanada), ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+
+        // Un entrante cerrado o ya completo no regresa a parcial.
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_traspaso_entrante SET estado = @est, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado IN ('enviado', 'recibido_parcial') AND estado <> @est",
+            ct, ("@est", Filas.Serpiente(carga.Estado)), ("@en", Utiles.Truncar(carga.RecibidoEn)), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        return ResultadoDeAplicacion.Aplicado;
+    }
+
+    private async Task<ResultadoDeAplicacion> CierreEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var carga = c.Deserialize<CargaTraspasoCerradoRed>(RespuestasApi.OpcionesJson)!;
+        var (falla, estado) = await TraspasoPropioAsync(sobre, carga.TraspasoId, ct);
+        if (falla is not null)
+        {
+            return falla;
+        }
+
+        if (estado != "cerrado")
+        {
+            var cerradoEn = Utiles.Truncar(carga.CerradoEn);
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_traspaso SET estado = 'cerrado', cerrado_por = @u, cerrado_en = @en, ajuste_id = @a, actualizado_en = @en, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@u", sobre.UsuarioId), ("@en", cerradoEn), ("@a", carga.AjusteId), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            foreach (var l in carga.Lineas)
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE inv_traspaso_linea SET cantidad_recibida = GREATEST(cantidad_recibida, @r), cantidad_danada = GREATEST(cantidad_danada, @d) WHERE id = @l AND traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s",
+                    ct, ("@r", l.CantidadRecibida), ("@d", l.CantidadDanada), ("@l", l.LineaId), ("@t", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            }
+        }
+
+        return await cierres.AplicarAsync(sobre.EmpresaId, carga.SucursalDestinoId, sobre, ct);
+    }
+
+    /// <summary>
+    /// Registrar y cancelar las publica el destino (se escribe su original y la copia del origen); rechazar, el origen (su copia y el original del destino).
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> SolicitudAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var carga = c.Deserialize<CargaSolicitudRed>(RespuestasApi.OpcionesJson)!;
+        var rechazo = sobre.Tipo == EventosDeInventarios.SolicitudRedRechazada;
+        var (emisor, receptor) = rechazo ? (carga.SucursalOrigenId, carga.SucursalDestinoId) : (carga.SucursalDestinoId, carga.SucursalOrigenId);
+        if (sobre.SucursalId != emisor || emisor == receptor || carga.Lineas is null || carga.Lineas.Count == 0)
+        {
+            return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
+        }
+
+        var tabla = rechazo ? "inv_solicitud_red_recibida" : "inv_solicitud_red";
+        var dueno = await Filas.DuenoAsync(sql, tabla, carga.SolicitudId, ct);
+        if (dueno is { } d && d.Empresa != sobre.EmpresaId)
+        {
+            return Ajena("inv.solicitud_red", carga.SolicitudId);
+        }
+
+        var ocurrio = Utiles.Truncar(carga.Ocurrio);
+        var motivo = carga.Motivo is { Length: > 0 } m ? m[..Math.Min(m.Length, sobre.Tipo == EventosDeInventarios.SolicitudRedRegistrada ? 500 : 200)] : null;
+        if (sobre.Tipo == EventosDeInventarios.SolicitudRedRegistrada)
+        {
+            if (dueno is null && await RegistrarSolicitudAsync(sobre, carga, motivo, ocurrio, ct) is { } falla)
+            {
+                return falla;
+            }
+        }
+        else
+        {
+            if (dueno is null)
+            {
+                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.solicitud_red", carga.SolicitudId));
+            }
+
+            var asignacion = rechazo ? "estado = 'rechazada', rechazo_motivo = @m" : "estado = 'cancelada', cancelacion_motivo = @m, resuelto_en = @en";
+            _ = await sql.EjecutarAsync(
+                $"UPDATE {tabla} SET {asignacion}, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'",
+                ct, ("@m", motivo), ("@en", ocurrio), ("@id", carga.SolicitudId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+
+        return await solicitudes.AplicarAsync(sobre.EmpresaId, receptor, sobre, ct);
+    }
+
+    private async Task<ResultadoDeAplicacion?> RegistrarSolicitudAsync(SobreDeEvento sobre, CargaSolicitudRed carga, string? motivo, DateTimeOffset ocurrio, CancellationToken ct)
+    {
+        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", carga.AlmacenDestinoId, ct) is { } sinAlmacen)
+        {
+            return sinAlmacen;
+        }
+
+        if (await RequiereConceptosAsync(sobre, [.. carga.Lineas.Select(l => l.ConceptoId)], ct) is { } sinConcepto)
+        {
+            return sinConcepto;
+        }
+
+        var actor = carga.ActorId ?? sobre.UsuarioId;
+        _ = await Filas.InsertarAsync(
+            sql, TablasReplicadas.SolicitudRed,
+            new Dictionary<string, object?>
+            {
+                ["id"] = carga.SolicitudId,
+                ["empresa_id"] = sobre.EmpresaId,
+                ["sucursal_id"] = sobre.SucursalId,
+                ["folio"] = carga.Folio,
+                ["sucursal_origen_id"] = carga.SucursalOrigenId,
+                ["almacen_destino_id"] = carga.AlmacenDestinoId,
+                ["estado"] = "solicitada",
+                ["motivo"] = motivo,
+                ["solicitado_por"] = actor,
+                ["solicitado_en"] = ocurrio,
+                ["creado_en"] = ocurrio,
+                ["creado_por"] = actor,
+                ["dispositivo_id"] = sobre.DispositivoId,
+                ["version"] = 1,
+            },
+            ct);
+        foreach (var l in carga.Lineas)
+        {
+            _ = await Filas.InsertarAsync(
+                sql, TablasReplicadas.SolicitudRedLinea,
+                new Dictionary<string, object?>
+                {
+                    ["id"] = identificadores.Nuevo(),
+                    ["empresa_id"] = sobre.EmpresaId,
+                    ["sucursal_id"] = sobre.SucursalId,
+                    ["solicitud_id"] = carga.SolicitudId,
+                    ["concepto_id"] = l.ConceptoId,
+                    ["cantidad"] = l.Cantidad,
+                    ["creado_en"] = ocurrio,
+                },
+                ct);
+        }
+
+        return null;
+    }
+}

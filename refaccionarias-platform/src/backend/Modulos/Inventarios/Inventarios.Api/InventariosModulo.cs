@@ -5,6 +5,7 @@ using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Aplicacion;
+using Plataforma.Inventarios.Aplicacion.Sincronizacion;
 using Plataforma.Inventarios.Contratos;
 
 namespace Plataforma.Inventarios.Api;
@@ -53,6 +54,10 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeInventarios>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeInventariosAbiertos>();
         servicios.AddHostedService<TareasPeriodicasDeInventarios>();
+
+        // Sincronización con el central (SPEC-SYN-002 §7.2; IT-507): INV escribe lo suyo, SYN no conoce sus tablas.
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeEventosDeInventarios>();
+        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeInventarios>();
         servicios.AddScoped<IResurtido>(p => p.GetRequiredService<AdministrarReposicion>());
 
         // Contratos en proceso para VEN, COM y TAL (SPEC-INV-001 §5.1) y la pregunta de CAT (DEC-116 punto 7).
