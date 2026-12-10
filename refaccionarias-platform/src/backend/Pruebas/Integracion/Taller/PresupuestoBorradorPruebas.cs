@@ -59,8 +59,14 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
 
     private static Dictionary<string, object?> Linea(string tipo, string? concepto, decimal cantidad, decimal? convenido = null, decimal? descuento = null, string? descripcion = null) => new()
     {
-        ["lineaId"] = EscenarioTaller.NuevoId(), ["tipo"] = tipo, ["conceptoId"] = concepto, ["cantidad"] = cantidad, ["precioConvenido"] = convenido, ["descuentoManual"] = descuento,
-        ["descripcion"] = descripcion, ["version"] = null,
+        ["lineaId"] = EscenarioTaller.NuevoId(),
+        ["tipo"] = tipo,
+        ["conceptoId"] = concepto,
+        ["cantidad"] = cantidad,
+        ["precioConvenido"] = convenido,
+        ["descuentoManual"] = descuento,
+        ["descripcion"] = descripcion,
+        ["version"] = null,
     };
 
     private static decimal Dec(RespuestaHttp r, string campo) => r.Cuerpo.GetProperty(campo).GetDecimal();

@@ -248,13 +248,27 @@ public sealed class ElaborarPresupuesto(
 
         var nuevos = new Dictionary<string, object?>
         {
-            ["tipo"] = d.Tipo, ["conceptoId"] = d.Concepto.Id, ["descripcion"] = d.Descripcion, ["cantidad"] = p.Cantidad, ["precioConvenido"] = p.PrecioConvenido, ["descuentoManual"] = p.DescuentoManual,
-            ["almacenId"] = d.AlmacenId, ["hallazgoId"] = p.HallazgoId, ["tecnicoId"] = p.TecnicoId,
+            ["tipo"] = d.Tipo,
+            ["conceptoId"] = d.Concepto.Id,
+            ["descripcion"] = d.Descripcion,
+            ["cantidad"] = p.Cantidad,
+            ["precioConvenido"] = p.PrecioConvenido,
+            ["descuentoManual"] = p.DescuentoManual,
+            ["almacenId"] = d.AlmacenId,
+            ["hallazgoId"] = p.HallazgoId,
+            ["tecnicoId"] = p.TecnicoId,
         };
         var anteriores = actual is null ? null : new Dictionary<string, object?>
         {
-            ["tipo"] = actual.Tipo, ["conceptoId"] = actual.ConceptoId, ["descripcion"] = actual.Descripcion, ["cantidad"] = actual.Cantidad, ["precioConvenido"] = actual.PrecioConvenido,
-            ["descuentoManual"] = actual.DescuentoManual, ["almacenId"] = actual.AlmacenId, ["hallazgoId"] = actual.HallazgoId, ["tecnicoId"] = actual.TecnicoId,
+            ["tipo"] = actual.Tipo,
+            ["conceptoId"] = actual.ConceptoId,
+            ["descripcion"] = actual.Descripcion,
+            ["cantidad"] = actual.Cantidad,
+            ["precioConvenido"] = actual.PrecioConvenido,
+            ["descuentoManual"] = actual.DescuentoManual,
+            ["almacenId"] = actual.AlmacenId,
+            ["hallazgoId"] = actual.HallazgoId,
+            ["tecnicoId"] = actual.TecnicoId,
         };
         return await RecalcularYCerrarAsync(actor, orden!, borrador!, existente is null ? "linea_agregada" : "linea_editada", lineaId, anteriores, nuevos, ahora, ct);
     }
