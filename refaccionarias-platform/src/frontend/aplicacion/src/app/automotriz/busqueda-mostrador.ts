@@ -25,9 +25,8 @@ import { DatosDeFicha, FichaDeParte } from './ficha-parte';
 import { BarraDePase, PaseACotizacion } from './pase-a-cotizacion';
 import { VehiculoElegido } from './pasos-de-vehiculo';
 import { PERMISOS_AUT } from './permisos';
-import { ResultadosDePartes } from './resultados-de-partes';
+import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
 
-export const TAMANO_DE_BUSQUEDA = 50;
 /** Largo mínimo de la búsqueda amplia: 4 caracteres normalizados (DEC-123, punto 7). */
 export const LARGO_BUSQUEDA_AMPLIA = 4;
 
@@ -235,7 +234,7 @@ interface Criterio {
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="tamano()"
             [cargando]="cargando()"
             elementos="partes"
             (ir)="irA($event)"
@@ -256,7 +255,10 @@ export class BusquedaMostrador {
   private readonly busqueda = viewChild(Busqueda);
   protected readonly pase = inject(PaseACotizacion);
 
-  protected readonly tamano = TAMANO_DE_BUSQUEDA;
+  protected readonly tamano = tamanoDePartes(() => {
+    this.pagina.set(1);
+    void this.consultar(false);
+  });
   protected readonly describir = (v: VehiculoElegido) => describirVehiculo(v);
   protected readonly textoLista = textoDeLista;
 
@@ -502,7 +504,7 @@ export class BusquedaMostrador {
     this.cargando.set(true);
     const r = await this.api.buscar({
       pagina: c.pagina,
-      tamano: TAMANO_DE_BUSQUEDA,
+      tamano: this.tamano(),
       q: c.q || undefined,
       configuracionId: c.vehiculo?.configuracionId,
       marcaId: c.marcaId,
