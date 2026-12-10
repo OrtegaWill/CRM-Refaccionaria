@@ -149,9 +149,9 @@ public sealed class AplicadorDeEventosDeInventarios(
     private static bool Propia((Guid Empresa, Guid Sucursal) dueno, SobreDeEvento sobre) => dueno.Empresa == sobre.EmpresaId && dueno.Sucursal == sobre.SucursalId;
 
     /// <summary>Nulo si la fila de INV que se nombra existe y es de la sucursal del evento.</summary>
-    private async Task<ResultadoDeAplicacion?> RequiereAsync(SobreDeEvento sobre, string tabla, string referencia, Guid id, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion?> RequiereAsync(SobreDeEvento sobre, Tabla tabla, string referencia, Guid id, CancellationToken ct)
     {
-        var filas = await sql.ListarAsync($"SELECT empresa_id, sucursal_id FROM {tabla} WHERE id = @id", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", id));
+        var filas = await sql.ListarAsync(tabla.Leer("empresa_id, sucursal_id") + " WHERE id = @id", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", id));
         return filas.Count == 0 ? ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(referencia, id)) : Propia(filas[0], sobre) ? null : Ajena(referencia, id);
     }
 
@@ -179,7 +179,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
         }
 
-        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", almacen, ct) is { } sinAlmacen)
         {
             return sinAlmacen;
         }
@@ -206,7 +206,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         }
 
         var compensa = Opcional(c, "compensaAId");
-        if (compensa is { } original && await RequiereAsync(sobre, "inv_movimiento", "inv.movimiento", original, ct) is { } sinOriginal)
+        if (compensa is { } original && await RequiereAsync(sobre, TablasReplicadas.Movimiento, "inv.movimiento", original, ct) is { } sinOriginal)
         {
             return sinOriginal;
         }
@@ -283,7 +283,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         var concepto = Id(c, "conceptoId");
         var almacen = Id(c, "almacenId");
         var origen = c.GetProperty("origen");
-        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", almacen, ct) is { } sinAlmacen)
         {
             return sinAlmacen;
         }
@@ -348,7 +348,7 @@ public sealed class AplicadorDeEventosDeInventarios(
         var concepto = Id(c, "conceptoId");
         var almacen = Id(c, "almacenId");
         var despues = c.GetProperty("despues");
-        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", almacen, ct) is { } sinAlmacen)
+        if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", almacen, ct) is { } sinAlmacen)
         {
             return sinAlmacen;
         }
@@ -483,7 +483,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             linea[columnaPadre] = id;
             var lineaId = (Guid)linea["id"]!;
             ids.Add(lineaId);
-            var dueno = await Filas.DuenoAsync(sql, detalle.Nombre, lineaId, ct);
+            var dueno = await Filas.DuenoAsync(sql, detalle, lineaId, ct);
             if (dueno is { } d && !Propia(d, sobre))
             {
                 return Ajena(referencia, lineaId);
@@ -659,8 +659,8 @@ public sealed class AplicadorDeEventosDeInventarios(
             return ResultadoDeAplicacion.Error($"El cuerpo de {sobre.Tipo} no es válido.");
         }
 
-        var tabla = rechazo ? "inv_solicitud_red_recibida" : "inv_solicitud_red";
-        var dueno = await Filas.DuenoAsync(sql, tabla, carga.SolicitudId, ct);
+        var destino = rechazo ? TablasReplicadas.SolicitudRecibida : TablasReplicadas.SolicitudRed;
+        var dueno = await Filas.DuenoAsync(sql, destino, carga.SolicitudId, ct);
         if (dueno is { } d && d.Empresa != sobre.EmpresaId)
         {
             return Ajena("inv.solicitud_red", carga.SolicitudId);
@@ -684,7 +684,7 @@ public sealed class AplicadorDeEventosDeInventarios(
 
             var asignacion = rechazo ? "estado = 'rechazada', rechazo_motivo = @m" : "estado = 'cancelada', cancelacion_motivo = @m, resuelto_en = @en";
             _ = await sql.EjecutarAsync(
-                $"UPDATE {tabla} SET {asignacion}, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'",
+                $"UPDATE {destino.Nombre} SET {asignacion}, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado = 'solicitada'",
                 ct, ("@m", motivo), ("@en", ocurrio), ("@id", carga.SolicitudId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         }
 
@@ -693,7 +693,7 @@ public sealed class AplicadorDeEventosDeInventarios(
 
     private async Task<ResultadoDeAplicacion?> RegistrarSolicitudAsync(SobreDeEvento sobre, CargaSolicitudRed carga, string? motivo, DateTimeOffset ocurrio, CancellationToken ct)
     {
-        if (await RequiereAsync(sobre, "inv_almacen", "inv.almacen", carga.AlmacenDestinoId, ct) is { } sinAlmacen)
+        if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", carga.AlmacenDestinoId, ct) is { } sinAlmacen)
         {
             return sinAlmacen;
         }

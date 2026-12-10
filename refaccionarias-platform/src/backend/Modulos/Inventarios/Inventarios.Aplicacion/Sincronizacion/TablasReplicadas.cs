@@ -14,10 +14,22 @@ internal sealed record Columna(string Nombre, char Tipo);
 internal sealed record Tabla(string Nombre, IReadOnlyList<Columna> Columnas, IReadOnlyList<(string Columna, string Tabla)> Referencias, string? Diferida = null)
 {
     public Columna Columna(string nombre) => Columnas.First(c => c.Nombre == nombre);
+
+    /// <summary>
+    /// <c>SELECT … FROM la tabla t</c>. El libro de movimientos es de solo inserción (BR-INV-001) y su nombre solo aparece dentro de sentencias completas que leen o insertan,
+    /// para que la prueba de arquitectura las pueda juzgar; por eso aquí se llama <c>libro</c>.
+    /// </summary>
+    public string Leer(string columnas) => Nombre == TablasReplicadas.Libro ? $"SELECT {columnas} FROM inv_movimiento t" : $"SELECT {columnas} FROM {Nombre} t";
+
+    public string Insertar(string columnas, string valores) =>
+        Nombre == TablasReplicadas.Libro ? $"INSERT INTO inv_movimiento ({columnas}) VALUES ({valores})" : $"INSERT INTO {Nombre} ({columnas}) VALUES ({valores})";
 }
 
 internal static class TablasReplicadas
 {
+    /// <summary>Cómo se nombra el libro de movimientos en la lista de tablas y en los bloques de la línea base.</summary>
+    public const string Libro = "libro";
+
     private const string Alcance = "id:g empresa_id:g sucursal_id:g ";
     private const string Alta = " creado_en:f creado_por:g dispositivo_id:g";
     private const string Cambio = " actualizado_en:f actualizado_por:g version:n";
@@ -40,14 +52,14 @@ internal static class TablasReplicadas
 
     /// <summary>Sin <c>secuencia</c>: la asigna quien carga, en el orden en que llegan (SPEC-SYN-002 §6, tabla de efectos).</summary>
     public static readonly Tabla Movimiento = Nueva(
-        "inv_movimiento",
+        Libro,
         "concepto_id:g almacen_id:g tipo:t sentido:n cantidad:d costo_unitario:d origen_tipo:t origen_id:g origen_linea_id:g compensa_a_id:g reserva_id:g existencia_resultante:d "
         + "costo_promedio_resultante:d autorizacion_id:g motivo_id:g observaciones:t" + Alta,
-        "almacen_id:inv_almacen compensa_a_id:inv_movimiento reserva_id:inv_reserva");
+        "almacen_id:inv_almacen compensa_a_id:libro reserva_id:inv_reserva");
 
     public static readonly Tabla Negativo = Nueva(
         "inv_negativo_pendiente", "concepto_id:g almacen_id:g cantidad:d cantidad_regularizada:d movimiento_id:g autorizacion_id:g estado:t creado_en:f creado_por:g regularizado_en:f version:n",
-        "almacen_id:inv_almacen movimiento_id:inv_movimiento");
+        "almacen_id:inv_almacen movimiento_id:libro");
 
     public static readonly Tabla Traspaso = Nueva(
         "inv_traspaso",
@@ -77,7 +89,7 @@ internal static class TablasReplicadas
         "almacen_id:inv_almacen conteo_id:inv_conteo traspaso_id:inv_traspaso");
 
     public static readonly Tabla AjusteLinea = Nueva(
-        "inv_ajuste_linea", "ajuste_id:g concepto_id:g sentido:n cantidad:d costo_unitario:d movimiento_id:g creado_en:f", "ajuste_id:inv_ajuste movimiento_id:inv_movimiento");
+        "inv_ajuste_linea", "ajuste_id:g concepto_id:g sentido:n cantidad:d costo_unitario:d movimiento_id:g creado_en:f", "ajuste_id:inv_ajuste movimiento_id:libro");
 
     public static readonly Tabla SolicitudRed = Nueva(
         "inv_solicitud_red",
@@ -106,7 +118,7 @@ internal static class TablasReplicadas
 
     public static readonly Tabla RecepcionLinea = Nueva(
         "inv_recepcion_red_linea", "recepcion_id:g traspaso_entrante_linea_id:g concepto_id:g cantidad_recibida:d cantidad_danada:d movimiento_id:g creado_en:f",
-        "recepcion_id:inv_recepcion_red traspaso_entrante_linea_id:inv_traspaso_entrante_linea movimiento_id:inv_movimiento");
+        "recepcion_id:inv_recepcion_red traspaso_entrante_linea_id:inv_traspaso_entrante_linea movimiento_id:libro");
 
     /// <summary>
     /// En el orden en que se cargan sin romper una llave foránea. No viajan: <c>inv_verificacion</c> (bitácora técnica de cada servidor), <c>inv_existencia_red</c> (copia de lo que
@@ -117,6 +129,8 @@ internal static class TablasReplicadas
         Almacen, Ubicacion, ProductoAlmacen, Costo, Saldo, Reserva, Movimiento, Negativo, Traspaso, TraspasoLinea, Conteo, ConteoLinea, Ajuste, AjusteLinea,
         SolicitudRed, SolicitudRedLinea, SolicitudRecibida, SolicitudRecibidaLinea, Entrante, EntranteLinea, Recepcion, RecepcionLinea,
     ];
+
+    public static Tabla Por(string nombre) => EnOrdenDeCarga.First(t => t.Nombre == nombre);
 
     private static Tabla Nueva(string nombre, string columnas, string referencias, string? diferida = null) => new(
         nombre,
@@ -147,7 +161,7 @@ internal static class Filas
 
     public static Task<int> InsertarAsync(ComandosSql sql, Tabla tabla, IReadOnlyDictionary<string, object?> valores, CancellationToken ct) =>
         sql.EjecutarAsync(
-            $"INSERT INTO {tabla.Nombre} ({string.Join(", ", tabla.Columnas.Select(c => c.Nombre))}) VALUES ({string.Join(", ", tabla.Columnas.Select(c => "@" + c.Nombre))})",
+            tabla.Insertar(string.Join(", ", tabla.Columnas.Select(c => c.Nombre)), string.Join(", ", tabla.Columnas.Select(c => "@" + c.Nombre))),
             ct, [.. tabla.Columnas.Select(c => ("@" + c.Nombre, valores.GetValueOrDefault(c.Nombre)))]);
 
     /// <summary>Reemplaza una fila de un documento o maestro. No sirve para el libro de movimientos, que nunca se edita (BR-INV-001).</summary>
@@ -165,9 +179,9 @@ internal static class Filas
     }
 
     /// <summary>De quién es la fila con ese identificador, bloqueada; nulo si no existe. Mira todas las empresas a propósito: un identificador ajeno no se toca.</summary>
-    public static async Task<(Guid Empresa, Guid Sucursal)?> DuenoAsync(ComandosSql sql, string tabla, Guid id, CancellationToken ct)
+    public static async Task<(Guid Empresa, Guid Sucursal)?> DuenoAsync(ComandosSql sql, Tabla tabla, Guid id, CancellationToken ct)
     {
-        var filas = await sql.ListarAsync($"SELECT empresa_id, sucursal_id FROM {tabla} WHERE id = @id FOR UPDATE", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", id));
+        var filas = await sql.ListarAsync(tabla.Leer("empresa_id, sucursal_id") + " WHERE id = @id FOR UPDATE", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", id));
         return filas.Count == 0 ? null : filas[0];
     }
 
@@ -184,7 +198,7 @@ internal static class Filas
         foreach (var (columna, referida) in tabla.Referencias)
         {
             var ajenas = await sql.ContarAsync(
-                $"SELECT COUNT(*) FROM {tabla.Nombre} t JOIN {referida} r ON r.id = t.{columna} WHERE t.id IN ({en}) AND (r.empresa_id <> @e OR r.sucursal_id <> @s)",
+                tabla.Leer("COUNT(*)") + $" JOIN ({TablasReplicadas.Por(referida).Leer("id, empresa_id, sucursal_id")}) r ON r.id = t.{columna} WHERE t.id IN ({en}) AND (r.empresa_id <> @e OR r.sucursal_id <> @s)",
                 ct, [("@e", empresa), ("@s", sucursal), .. lista]);
             if (ajenas > 0)
             {

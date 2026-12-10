@@ -82,7 +82,7 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
         {
             var id = (Guid)fila["id"]!;
             ids.Add(id);
-            var dueno = await Filas.DuenoAsync(sql, tabla.Nombre, id, cancelacion);
+            var dueno = await Filas.DuenoAsync(sql, tabla, id, cancelacion);
             if (dueno is { } d && (d.Empresa != contexto.EmpresaId || d.Sucursal != contexto.SucursalId))
             {
                 throw Rechazo("un identificador ya es de otra empresa o sucursal");
@@ -148,7 +148,7 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
         {
             foreach (var tabla in TablasReplicadas.EnOrdenDeCarga)
             {
-                totales["filas." + tabla.Nombre] = await sql.ContarAsync($"SELECT COUNT(*) FROM {tabla.Nombre} WHERE sucursal_id = @s", cancelacion, ("@s", sucursalId));
+                totales["filas." + tabla.Nombre] = await sql.ContarAsync(tabla.Leer("COUNT(*)") + " WHERE sucursal_id = @s", cancelacion, ("@s", sucursalId));
             }
 
             totales["saldoExistencia"] = await SumarAsync("SELECT COALESCE(SUM(existencia), 0) FROM inv_saldo WHERE sucursal_id = @s", sucursalId, null, cancelacion);
@@ -192,7 +192,7 @@ public sealed class ExportadorDeLineaBaseDeInventarios(ComandosSql sql, IConcept
         object? desde = null;
         while (true)
         {
-            var consulta = $"SELECT {columnas}, {llave} FROM {tabla.Nombre} WHERE empresa_id = @e AND sucursal_id = @s"
+            var consulta = tabla.Leer($"{columnas}, {llave}") + " WHERE empresa_id = @e AND sucursal_id = @s"
                 + (desde is null ? string.Empty : $" AND {llave} > @k")
                 + (enUnaVez
                     ? " ORDER BY FIELD(nivel, 'zona', 'pasillo', 'anaquel', 'nivel', 'posicion'), id"
