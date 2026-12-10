@@ -6,13 +6,14 @@ import { REPORTES_DE_MARGEN, PERMISO_DE_MARGEN } from '@nucleo/reportes';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { Aviso, Boton, Campo, EstadoVacio, Esqueleto } from '@ui';
 import { REPORTES_DE_COMPRAS } from './costos-compras';
-import { PERMISOS_REP } from './permisos';
+import { PERMISOS_REP, REPORTES_DE_PAGAR } from './permisos';
 
 /** Los grupos en el orden de SPEC-REP-001 §6.1 punto 6; uno nuevo del servidor va al final. */
 const ORDEN_DE_GRUPOS = [
   'Ventas',
   'Inventario',
   'Compras',
+  'Por pagar',
   'Caja y cartera',
   'Márgenes',
   'Control',
@@ -89,10 +90,12 @@ export class ListaReportes {
   protected readonly disponibles = computed(() => {
     const margen = tienePermiso(this.sesion.permisos(), PERMISO_DE_MARGEN);
     const compras = tienePermiso(this.sesion.permisos(), PERMISOS_REP.compras);
+    const pagar = tienePermiso(this.sesion.permisos(), PERMISOS_REP.pagar);
     return this.todos().filter(
       (r) =>
         (margen || !REPORTES_DE_MARGEN.has(r.reporte)) &&
-        (compras || !REPORTES_DE_COMPRAS.has(r.reporte)),
+        (compras || !REPORTES_DE_COMPRAS.has(r.reporte)) &&
+        (pagar || !REPORTES_DE_PAGAR.has(r.reporte)),
     );
   });
 

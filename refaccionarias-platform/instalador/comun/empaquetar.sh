@@ -83,12 +83,12 @@ cp "$instalador/LEEME.md" "$raiz/LEEME.md"
 cp "$aqui/descargas.txt" "$raiz/descargas.txt"
 if [ "$rid" = linux-x64 ]; then
   mkdir -p "$raiz/lib"
-  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$raiz/"
+  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$instalador/linux/respaldo.sh" "$instalador/linux/restaurar.sh" "$instalador/linux/restablecer-limpia.sh" "$raiz/"
   cp "$instalador/linux/lib/comun.sh" "$instalador/linux/lib/cifrado.sh" "$raiz/lib/"
   chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
 else
   mkdir -p "$raiz/lib"
-  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$raiz/"
+  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$instalador/windows/respaldo.ps1" "$instalador/windows/restaurar.ps1" "$instalador/windows/restablecer-limpia.ps1" "$raiz/"
   cp "$instalador/windows/lib/comun.ps1" "$instalador/windows/lib/cifrado.ps1" "$raiz/lib/"
 fi
 

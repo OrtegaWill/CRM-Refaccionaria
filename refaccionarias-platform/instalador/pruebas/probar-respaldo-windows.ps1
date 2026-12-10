@@ -37,7 +37,7 @@ $args1 = @{
     SucursalNombre = 'Sucursal de respaldo'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
     BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'
     AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'; ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'
-    PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto
+    PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto; ModoInstalacion = '2'
 }
 if ($PaqueteMysql) { $args1['PaqueteMysql'] = $PaqueteMysql }
 $restaurarExtra = @{ MysqlPuerto = $MysqlPuerto; Puerto = $Puerto; Mysql = 'instalar' }

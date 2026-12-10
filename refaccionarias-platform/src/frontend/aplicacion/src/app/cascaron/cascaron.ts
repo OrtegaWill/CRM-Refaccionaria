@@ -52,6 +52,7 @@ import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
 import { IndicadorRespaldo } from './indicador-respaldo';
+import { AvisoInstalacion } from '../instalacion/aviso-instalacion';
 import { SECCIONES } from './menu';
 import { puedeLeerCrm } from '../crm/permisos';
 import { moduloDeSeccion, prefijosDe, seccionHabilitada } from './secciones';
@@ -125,6 +126,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     ConfirmarCierre,
     TerminalNoAutorizada,
     IndicadorRespaldo,
+    AvisoInstalacion,
     CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',

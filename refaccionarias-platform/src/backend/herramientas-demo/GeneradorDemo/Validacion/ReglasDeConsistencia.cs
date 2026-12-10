@@ -21,6 +21,9 @@ public sealed record MovimientoV(Guid Id, long Secuencia, Guid ConceptoId, Guid 
 
 public sealed record SaldoV(Guid ConceptoId, Guid AlmacenId, decimal Existencia);
 
+/// <summary>Los catálogos del SAT de la versión vigente (IT-471): cuántas versiones vigentes hay, las filas que declara la versión y las filas reales por catálogo.</summary>
+public sealed record CatalogosSatV(int VersionesVigentes, int FilasDeLaVersion, IReadOnlyList<(string Catalogo, int Filas)> PorCatalogo);
+
 /// <summary>Las filas que el validador revisa, leídas con consultas de solo lectura (o sembradas por las pruebas, CP-DEMO-205).</summary>
 public sealed record DatosDeValidacion(
     IReadOnlyList<DocumentoV> Documentos,
@@ -37,7 +40,8 @@ public sealed record DatosDeValidacion(
     IReadOnlyList<CorteV>? Cortes = null,
     IReadOnlyList<CorteFormaV>? FormasDeCorte = null,
     IReadOnlyList<MovimientoDeCajaV>? MovimientosDeCaja = null,
-    string ClaveDeEfectivo = "efectivo");
+    string ClaveDeEfectivo = "efectivo",
+    CatalogosSatV? CatalogosSat = null);
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -92,6 +96,7 @@ public static class ReglasDeConsistencia
                 || (d.Desde is { } desde && Local(f.CreadoEnUtc) < desde.AddDays(f.PermiteDia0 ? -1 : 0))
                 || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => d.Desde is null || d.Hasta is null ? "sin historial.json (desde/hasta): " + f.Clave : f.Clave),
             Regla("RC-12", "Cortes = operaciones del turno: esperado por forma = fondo + cobros − cambio ± movimientos; diferencia = declarado − esperado; fuera de tolerancia solo con autorización; todo turno cerrado tiene su corte", Cortes(d), k => k.Roto, k => k.Clave),
+            Regla("RC-13", "Los 17 catálogos del SAT están cargados en la versión vigente, cada uno con filas, y suman las filas de la versión (IT-471)", CatalogosSat(d.CatalogosSat), c => c.Falla, c => c.Muestra),
         ];
     }
 
@@ -184,6 +189,18 @@ public static class ReglasDeConsistencia
         }
 
         return tramos;
+    }
+
+    private sealed record ComprobacionDeCatalogos(string Muestra, bool Falla);
+
+    /// <summary>Sin lectura de catálogos (<c>null</c>) la base no los trae: cuenta como violación, no como omisión.</summary>
+    private static List<ComprobacionDeCatalogos> CatalogosSat(CatalogosSatV? c)
+    {
+        var porCatalogo = (c?.PorCatalogo ?? []).GroupBy(x => x.Catalogo, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.Sum(x => x.Filas), StringComparer.Ordinal);
+        var comprobaciones = new List<ComprobacionDeCatalogos> { new("versión vigente única", c?.VersionesVigentes != 1) };
+        comprobaciones.AddRange(Plataforma.Fiscal.Aplicacion.CatalogosDelSat.Todos.Select(n => new ComprobacionDeCatalogos(n, porCatalogo.GetValueOrDefault(n) <= 0)));
+        comprobaciones.Add(new("suma de filas = filas de la versión", c is null || porCatalogo.Values.Sum() != c.FilasDeLaVersion));
+        return comprobaciones;
     }
 
     private static ResultadoDeRegla Regla<T>(string codigo, string descripcion, IReadOnlyCollection<T> filas, Func<T, bool> viola, Func<T, string> muestra)

@@ -62,7 +62,7 @@ mount -t tmpfs -o size=96k tmpfs "$D_PEQUENO"
 mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"
 mount -t tmpfs -o size=64m tmpfs "$D_SALTO"
 
-ARGS=(--sucursal-nombre "Sucursal de respaldo" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
+ARGS=(--modo 2 --sucursal-nombre "Sucursal de respaldo" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
       --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "Administrador de prueba"
       --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")

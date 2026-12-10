@@ -28,6 +28,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddDbContext<CoreContexto>((proveedor, opciones) =>
             opciones.UsarLaOperacion(proveedor.GetRequiredService<IConexionOperacion>()));
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
+        servicios.AddScoped<IConsultaDeContextoDeSesion, ConsultaDeContextoDeSesion>();
+        servicios.AddScoped<ConsultarContextoDeSesion>();
         servicios.AgregarRepositoriosDeCore();
 
         // Casos de uso y consultas (SPEC-CORE-001, pasos 2 a 6).
@@ -119,6 +121,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<IArchivosVinculados, ArchivosVinculados>();
         servicios.AddScoped<IAvisos, ServicioDeAvisos>();
+        servicios.AddScoped<IMarcaDeInstalacion, ServicioDeMarcaDeInstalacion>();
         servicios.AddScoped<ConsultarAvisos>();
         servicios.AddScoped<MarcarAvisosLeidos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
@@ -147,6 +150,7 @@ public sealed class CoreModulo : IModulo
         RutasDeRoles.Mapear(grupo);
         RutasTransversales.Mapear(grupo);
         RutasDeAvisos.Mapear(grupo);
+        RutasDeInstalacion.Mapear(grupo);
     }
 
     /// <summary>
