@@ -11,8 +11,8 @@ using Plataforma.Taller.Dominio;
 namespace Plataforma.Taller.Api;
 
 /// <summary>
-/// Hallazgos, borrador del presupuesto y sus líneas (SPEC-TAL-002 §6.1 punto 4; IT-498, OC-09). Leen, llaman al caso de uso y responden; sin reglas. Enviar, descartar, consultar e imprimir
-/// versiones son de OC-10; la autorización del cliente, de OC-11.
+/// Hallazgos, borrador del presupuesto y sus líneas (SPEC-TAL-002 §6.1 punto 4; IT-498, OC-09); enviar, descartar, consultar e imprimir versiones (IT-508, OC-10). Leen, llaman al caso de
+/// uso y responden; sin reglas. La autorización del cliente es de OC-11.
 /// </summary>
 internal static class RutasDePresupuesto
 {
@@ -27,6 +27,59 @@ internal static class RutasDePresupuesto
         grupo.MapPost("/ordenes/{id:guid}/lineas", AgregarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
         grupo.MapPut("/ordenes/{id:guid}/lineas/{lineaId:guid}", EditarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
         grupo.MapDelete("/ordenes/{id:guid}/lineas/{lineaId:guid}", RetirarLineaAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version:int}/enviar", EnviarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/presupuestos/{version:int}/descartar", DescartarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapGet("/ordenes/{id:guid}/presupuestos", ListarPresupuestosAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();
+        grupo.MapGet("/ordenes/{id:guid}/presupuestos/{version:int}", ObtenerPresupuestoAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();
+        grupo.MapGet("/ordenes/{id:guid}/presupuestos/{version:int}/pdf", ImprimirAsync).ConPermiso(PermisosDeTaller.ImporteConsultar).LecturaHistorica();
+    }
+
+    private static async Task<IResult> EnviarAsync(Guid id, int version, HttpContext http, IConexionOperacion operacion, EnviarPresupuesto caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<EnviarPresupuestoPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.presupuesto.enviar", c => caso.EnviarAsync(id, version, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> DescartarAsync(Guid id, int version, HttpContext http, IConexionOperacion operacion, EnviarPresupuesto caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<DescartarPresupuestoPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.presupuesto.descartar", c => caso.DescartarAsync(id, version, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> ListarPresupuestosAsync(Guid id, HttpContext http, ConsultarPresupuestos caso, CancellationToken ct)
+    {
+        var lista = await caso.ListarAsync(id, ct);
+        return lista is null ? RespuestasApi.ErrorDeRegla(http, ErroresTaller.NoExiste("La orden")) : RespuestasApi.Json(new { elementos = lista });
+    }
+
+    private static async Task<IResult> ObtenerPresupuestoAsync(Guid id, int version, HttpContext http, ConsultarPresupuestos caso, CancellationToken ct)
+    {
+        var r = await caso.ObtenerAsync(id, version, ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+    }
+
+    private static async Task<IResult> ImprimirAsync(Guid id, int version, HttpContext http, ConsultarPresupuestos caso, CancellationToken ct)
+    {
+        var r = await caso.PdfAsync(id, version, ct);
+        if (!r.EsCorrecto)
+        {
+            return RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }
+
+        http.Response.Headers.ContentDisposition = $"inline; filename=\"{r.Valor.NombreDeArchivo}\"";
+        return Results.Bytes(r.Valor.Contenido, "application/pdf");
     }
 
     private static async Task<IResult> ListarHallazgosAsync(Guid id, HttpContext http, RegistrarHallazgos caso, CancellationToken ct)

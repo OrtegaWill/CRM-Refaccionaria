@@ -51,6 +51,10 @@ public sealed class TallerModulo : IModulo
         // Hallazgos, borrador del presupuesto y líneas con cálculo de VEN (SPEC-TAL-002 §6.1; IT-498, OC-09).
         servicios.AddScoped<RegistrarHallazgos>();
         servicios.AddScoped<ElaborarPresupuesto>();
+
+        // Enviar, descartar, consultar e imprimir versiones del presupuesto (SPEC-TAL-002 §6.1; IT-508, OC-10).
+        servicios.AddScoped<ConsultarPresupuestos>();
+        servicios.AddScoped<EnviarPresupuesto>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
