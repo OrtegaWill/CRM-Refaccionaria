@@ -28,6 +28,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddDbContext<CoreContexto>((proveedor, opciones) =>
             opciones.UsarLaOperacion(proveedor.GetRequiredService<IConexionOperacion>()));
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
+        servicios.AddScoped<IConsultaDeContextoDeSesion, ConsultaDeContextoDeSesion>();
+        servicios.AddScoped<ConsultarContextoDeSesion>();
         servicios.AgregarRepositoriosDeCore();
 
         // Casos de uso y consultas (SPEC-CORE-001, pasos 2 a 6).

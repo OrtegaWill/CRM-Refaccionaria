@@ -92,3 +92,7 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **Comando** `marca-instalacion leer` \| `fijar [--tipo T] [--catalogos C]` (`ComandosDelServidor`): imprime `tipo=…` y `catalogos=…`; valor inválido o sin opciones, salida 2 sin escribir.
 - **Ruta** `GET /core/instalacion` (solo sesión, sin permiso): `{ tipo, catalogos }`. No hay ruta para escribirla.
 - **Trampas:** el volcado de la demo no trae la marca (la fija el instalador tras restaurar); una base restaurada de un respaldo conserva la suya.
+
+## Contexto de la sesión (IT-492)
+- **Ruta** `GET /core/sesiones/contexto` (`RutasDeSesion`, solo sesión, sin permiso, permitida con cambio de contraseña pendiente): `{ empresa{id,nombre}, sucursal{id,codigo,nombre} }`. `empresa.nombre` es `core_empresa.razon_social` (D1). Nada fiscal ni de otras empresas; lo que mande el cliente se ignora.
+- **Código:** `Core.Aplicacion/ContextoDeSesion.cs` (puerto `IConsultaDeContextoDeSesion` y caso `ConsultarContextoDeSesion`) y `Core.Infraestructura/ConsultaDeContextoDeSesion.cs` (join sucursal-empresa filtrado por ambas claves de la sesión). Error 404 `sesion_sin_contexto`. Sin escritura, bitácora ni evento.
