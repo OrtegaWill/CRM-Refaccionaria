@@ -9,7 +9,7 @@ namespace Plataforma.Reportes.Aplicacion;
 
 /// <summary>
 /// Rangos de antigüedad configurados (DN-R-02, pendiente de dato): texto «1-30,31-60,61+» en el parámetro <c>rep.antiguedad.rangos</c>. Cada rango es <c>desde-hasta</c> (ambos incluidos) y solo el último puede ser abierto (<c>desde+</c>);
-/// van en orden y sin traslaparse; el primero empieza en 1 o más. Vacío, mal formado o con más de <see cref="ReportesDePagarDefinidos.MaximoDeRangos"/> rangos es «sin rangos»: nunca se inventa uno.
+/// van en orden, sin traslaparse y sin huecos (cada uno empieza en el fin del anterior más uno); el primero empieza en 1 o más. Vacío, mal formado o con más de <see cref="ReportesDePagarDefinidos.MaximoDeRangos"/> rangos es «sin rangos»: nunca se inventa uno.
 /// </summary>
 internal static class RangosDeAntiguedadConfigurados
 {
@@ -52,7 +52,8 @@ internal static class RangosDeAntiguedadConfigurados
                 rango = new RangoDeAntiguedad(d, h);
             }
 
-            if (rango.Desde < 1 || rango.Desde <= anterior)
+            // Contiguos: cada rango empieza donde termina el anterior más uno (ni hueco ni traslape); el primero, en 1 o más.
+            if (rango.Desde < 1 || (i > 0 && rango.Desde != anterior + 1))
             {
                 return null;
             }

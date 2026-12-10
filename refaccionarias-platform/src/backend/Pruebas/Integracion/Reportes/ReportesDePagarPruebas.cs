@@ -149,12 +149,20 @@ public sealed class ReportesDePagarPruebas(MySqlDesechable mysql) : PruebaDeInte
     public async Task BR_REP_001_sin_rangos_validos_la_antiguedad_es_422_y_no_inventa_ninguno()
     {
         using var w = await MundoAsync();
-        foreach (var valor in new string?[] { null, "", "abc", "1-10,5-20", "10-1", "0-5", "1-10,11+,31-40", "1-2,3-4,5-6,7-8,9-10,11-12,13-14,15-16,17-18" })
+        foreach (var valor in new string?[] { null, "", "abc", "1-10,5-20", "1-10,10-20", "1-30,40-60", "1-10,12+", "10-1", "0-5", "1-10,11+,31-40", "1-2,3-4,5-6,7-8,9-10,11-12,13-14,15-16,17-18" })
         {
             await ParametroAsync(w.E, valor);
             var r = await w.E.ObtenerAsync("/api/v1/rep/antiguedad", w.Lector);
             Assert.True(r.Estado == HttpStatusCode.UnprocessableEntity, $"{valor}: {r.Texto}");
             Assert.Equal("rep.antiguedad.sin_rangos", r.Propiedad("codigo"));
+        }
+
+        // Contiguos (cada rango empieza en el fin anterior + 1) y el último abierto son válidos; el primero puede empezar después de 1.
+        foreach (var valido in new[] { "1-10,11-30", "5-10,11-20,21+" })
+        {
+            await ParametroAsync(w.E, valido);
+            var ok = await w.E.ObtenerAsync("/api/v1/rep/antiguedad", w.Lector);
+            Assert.True(ok.Estado == HttpStatusCode.OK, $"{valido}: {ok.Texto}");
         }
 
         await ParametroAsync(w.E, "1-30,31+");
