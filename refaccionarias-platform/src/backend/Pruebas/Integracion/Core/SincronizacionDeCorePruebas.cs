@@ -507,4 +507,124 @@ public sealed class SincronizacionDeCorePruebas(MySqlDesechable mysql) : PruebaD
         var invalida = await Validar(o => o["sucursales"]![0]!["zonaHoraria"] = "No/Existe");
         Assert.Contains(invalida, m => m.StartsWith("core.sucursal.zona_invalida", StringComparison.Ordinal));
     }
+
+    private const string CodigoParametroDeOrganizacion = "core.avisos.dias_leidos";
+
+    private static BloqueDeVersion SinParametrosDeOrganizacion(BloqueDeVersion v) =>
+        new(v.Ambito, Alterar(new BloqueDeLineaBase("core", 1, v.Contenido), o =>
+        {
+            var parametros = (System.Text.Json.Nodes.JsonArray)o["parametros"]!;
+            foreach (var p in parametros.Where(p => p!["nivel"]!.GetValue<string>() == "organizacion").ToList())
+            {
+                _ = parametros.Remove(p);
+            }
+        }).Contenido);
+
+    [Fact(Timeout = 280_000)]
+    public async Task AC_SYN_M4_01_solo_la_empresa_duena_escribe_la_organizacion_con_bitacora_y_sin_repetir()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, await LineaBaseAsync(origen));
+        Assert.Equal(E1, (await central.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(empresa_duena_id) FROM core_organizacion")).ToLowerInvariant());
+        Assert.Equal(1, await central.ContarAsync("core_bitacora WHERE entidad = 'organizacion' AND accion = 'sincronizar'"));
+
+        await SqlAsync(origen, [$"UPDATE core_organizacion SET nombre = 'Organización Renombrada' WHERE id = {Id(O1)}"]);
+        var bloques = await LineaBaseAsync(origen);
+        await CargarAsync(central, bloques);
+        await CargarAsync(central, bloques);
+
+        Assert.Equal("Organización Renombrada", await central.ConsultarEscalarAsync<string>($"SELECT nombre FROM core_organizacion WHERE id = {Id(O1)}"));
+        Assert.Equal(2, await central.ContarAsync("core_bitacora WHERE entidad = 'organizacion' AND accion = 'sincronizar'"));
+        Assert.Equal(1, await central.ContarAsync("core_bitacora WHERE entidad = 'organizacion' AND valores_anteriores LIKE '%Organización Ficticia Uno%' AND valores_nuevos LIKE '%Organización Renombrada%'"));
+    }
+
+    [Fact(Timeout = 280_000)]
+    public async Task AC_SYN_M4_02_una_empresa_hermana_no_dueña_no_cambia_la_organizacion_ni_sus_parametros()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, await LineaBaseAsync(origen));
+
+        // Con lo mismo que guarda el central, la hermana (E3, misma organización) se carga y no toca esas filas.
+        var versionDeLaDuena = await ContarAsync(central, "core_organizacion");
+        await CargarAsync(central, await LineaBaseAsync(origen, E3, S3), O1, E3, S3);
+        Assert.Equal(1, await central.ContarAsync("core_organizacion"));
+        Assert.Equal(E1, (await central.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(empresa_duena_id) FROM core_organizacion")).ToLowerInvariant());
+        Assert.Equal(1, versionDeLaDuena);
+        Assert.Equal(1, await central.ConsultarEscalarAsync<int>($"SELECT version FROM core_organizacion WHERE id = {Id(O1)}"));
+
+        // Con otro nombre o con otro valor de parámetro de organización: rechazo y nada se escribe.
+        await SqlAsync(origen, [$"UPDATE core_organizacion SET nombre = 'Intento de la Hermana' WHERE id = {Id(O1)}"]);
+        var conNombre = await LineaBaseAsync(origen, E3, S3);
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => CargarAsync(central, conNombre, O1, E3, S3));
+        Assert.Contains("organizacion_ajena", ex.ToString(), StringComparison.Ordinal);
+        Assert.Equal("Organización Ficticia Uno", await central.ConsultarEscalarAsync<string>($"SELECT nombre FROM core_organizacion WHERE id = {Id(O1)}"));
+
+        await SqlAsync(origen, [$"UPDATE core_organizacion SET nombre = 'Organización Ficticia Uno' WHERE id = {Id(O1)}",
+            $"UPDATE core_parametro_valor SET valor = '99' WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"]);
+        var conParametro = await LineaBaseAsync(origen, E3, S3);
+        var ex2 = await Assert.ThrowsAnyAsync<Exception>(() => CargarAsync(central, conParametro, O1, E3, S3));
+        Assert.Contains("organizacion_ajena", ex2.ToString(), StringComparison.Ordinal);
+        Assert.Equal("7", await central.ConsultarEscalarAsync<string>($"SELECT valor FROM core_parametro_valor WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"));
+    }
+
+    [Fact(Timeout = 280_000)]
+    public async Task AC_SYN_M4_06_la_carga_lee_la_duena_bloqueando_la_fila_de_la_organizacion_y_espera_a_quien_la_tiene()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, await LineaBaseAsync(origen));
+        var hermana = await LineaBaseAsync(origen, E3, S3);
+        await CargarAsync(central, hermana, O1, E3, S3);
+        // Un cambio en la sucursal de la hermana, para que la segunda carga no se salte por repetida.
+        await SqlAsync(origen, [$"UPDATE core_sucursal SET nombre = 'Sucursal Tres Renombrada' WHERE id = {Id(S3)}"]);
+        hermana = await LineaBaseAsync(origen, E3, S3);
+
+        // Otra transacción tiene la fila de la organización (como una carga en curso de otra empresa). La hermana ya está cargada y no es dueña: no escribe esa fila,
+        // así que solo espera si LEE la dueña bloqueando (con una lectura sin bloqueo terminaría de inmediato).
+        await using var conexion = new MySqlConnection(central.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        await using (var bloqueo = new MySqlCommand($"SELECT empresa_duena_id FROM core_organizacion WHERE id = {Id(O1)} FOR UPDATE", conexion, transaccion))
+        {
+            _ = await bloqueo.ExecuteScalarAsync();
+        }
+
+        var carga = CargarAsync(central, hermana, O1, E3, S3);
+        var terminoSola = await Task.WhenAny(carga, Task.Delay(TimeSpan.FromSeconds(4))) == carga;
+        Assert.False(terminoSola, "La carga no esperó la fila bloqueada de la organización: lee la dueña sin bloquear. " + (carga.IsFaulted ? carga.Exception!.GetBaseException().Message : "terminó sin error"));
+
+        await transaccion.CommitAsync();
+        await carga.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(E1, (await central.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(empresa_duena_id) FROM core_organizacion")).ToLowerInvariant());
+    }
+
+    private static Task<long> ContarAsync(EscenarioCore e, string tabla) => e.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM {tabla}");
+
+    [Fact(Timeout = 280_000)]
+    public async Task AC_SYN_M4_03_04_la_version_de_una_hermana_se_rechaza_si_difiere_y_no_borra_parametros_de_organizacion()
+    {
+        using var origen = await NuevoAsync();
+        using var central = await NuevoAsync(sembrar: false);
+        await CargarAsync(central, await LineaBaseAsync(origen));
+        await CargarAsync(central, await LineaBaseAsync(origen, E3, S3), O1, E3, S3);
+
+        // M4-04: la hermana sin esos parámetros en su bloque los deja como están (solo la dueña reemplaza).
+        var hermana = await VersionAsync(origen, E3);
+        await ActivarAsync(central, SinParametrosDeOrganizacion(hermana));
+        Assert.Equal(1, await central.ContarAsync($"core_parametro_valor WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"));
+
+        // M4-03: con otro valor se rechaza; la dueña lo aplica con bitácora.
+        await SqlAsync(origen, [$"UPDATE core_parametro_valor SET valor = '8' WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"]);
+        var deLaHermana = await VersionAsync(origen, E3);
+        var deLaDuena = await VersionAsync(origen, E1);
+        var motivosHermana = await SeccionAsync(central, x => x.ValidarAsync(deLaHermana, CancellationToken.None));
+        Assert.Contains(motivosHermana, m => m.StartsWith("core.version.organizacion_ajena: parametro " + CodigoParametroDeOrganizacion, StringComparison.Ordinal));
+        Assert.DoesNotContain(await SeccionAsync(central, x => x.ValidarAsync(deLaDuena, CancellationToken.None)), m => m.Contains("organizacion_ajena", StringComparison.Ordinal));
+
+        await ActivarAsync(central, deLaDuena);
+        Assert.Equal("8", await central.ConsultarEscalarAsync<string>($"SELECT valor FROM core_parametro_valor WHERE nivel = 'organizacion' AND nivel_id = {Id(O1)}"));
+        Assert.Equal(1, await central.ContarAsync("core_bitacora WHERE entidad = 'parametro_organizacion' AND valores_anteriores LIKE '%\"7\"%' AND valores_nuevos LIKE '%\"8\"%'"));
+    }
 }
