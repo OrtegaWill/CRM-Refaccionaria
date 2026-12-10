@@ -1331,3 +1331,4 @@ Reglas y criterios que deben conservarse al retomar:
 - Pendiente de Ortega: regenerar el instalador (el de /root/entrega-instalador es anterior a las correcciones de hoy) y demo de aceptación; reanudar la cola.
 - Cola en pausa por orden de Ortega; DEC-261 sin construir. Recrear el control horario en la sesión nueva (no debe lanzar fichas mientras dure la pausa).
 - No tocar angular.json ni /opt/plataforma-demo.
+- IT-512 diagnosticada: falla de la prueba (reloj mezclado), no del cálculo. PR 350 listo, en CI. Falta: revisión, fusionar 350, actualizar la rama del 348 y fusionar.
