@@ -114,8 +114,8 @@ public sealed class ContextoDeSesionPruebas(MySqlDesechable mysql) : PruebaDeInt
             .EjecutarAsync(EscenarioDeSesion.EmpresaId, Guid.CreateVersion7(), CancellationToken.None));
 
         Assert.False(cruzada.EsCorrecto);
-        Assert.Equal("sesion_sin_contexto", cruzada.Error!.Codigo);
-        Assert.Equal("sesion_sin_contexto", inexistente.Error!.Codigo);
+        Assert.Equal("core.sesion.sin_contexto", cruzada.Error!.Codigo);
+        Assert.Equal("core.sesion.sin_contexto", inexistente.Error!.Codigo);
         Assert.DoesNotContain("Ficticia", cruzada.Error.Mensaje, StringComparison.Ordinal);
     }
 }

@@ -21,7 +21,7 @@ public interface IConsultaDeContextoDeSesion
 /// <summary>Caso de uso de solo lectura de <c>GET /core/sesiones/contexto</c> (SPEC-CORE-001, IT-492). No escribe bitácora ni publica evento.</summary>
 public sealed class ConsultarContextoDeSesion(IConsultaDeContextoDeSesion consulta)
 {
-    public const string CodigoSinContexto = "sesion_sin_contexto";
+    public const string CodigoSinContexto = "core.sesion.sin_contexto";
 
     public async Task<Resultado<ContextoConsultado>> EjecutarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
     {
