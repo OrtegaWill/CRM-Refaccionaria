@@ -3,13 +3,24 @@ import {
   Component,
   TemplateRef,
   computed,
+  effect,
+  inject,
   input,
   output,
+  untracked,
   viewChild,
 } from '@angular/core';
 import type { Resultado } from '@nucleo/automotriz';
 import { Boton, Insignia } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  ALTO_FILA_BASE,
+  AjusteFilas,
+  ColumnaTabla,
+  FILAS_EN_PAGINA,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+} from '@ui/pesados';
 import {
   ETIQUETA_DE_OPCION,
   accionDeResultado,
@@ -21,6 +32,32 @@ import {
   textoDeExistencia,
 } from './comun-aut';
 
+/** Alto de una fila de partes: dos renglones, más que la fila base de 36 px (DEC-255). */
+export const ALTO_FILA_PARTES = 76;
+
+/**
+ * Tamaño de página de una pantalla de partes (DEC-255; IT-491): 50 con «Ver 50 filas» encendido; apagado, las filas de
+ * 76 px que caben donde cabrían las de 36 (nunca más), al menos 1. Al cambiar el tamaño llama a `recargar` (la pantalla
+ * vuelve a la página 1 y pide de nuevo). Se llama al crear la pantalla.
+ */
+export function tamanoDePartes(recargar: () => void) {
+  const filas = inject(FilasServicio);
+  const tamano = computed(() =>
+    // Sin ResizeObserver (pruebas) no hay medida: 50, igual que el servicio de filas.
+    filas.ver50() || typeof ResizeObserver === 'undefined'
+      ? FILAS_EN_PAGINA
+      : Math.max(1, Math.floor((filas.ajustadas() * ALTO_FILA_BASE) / ALTO_FILA_PARTES)),
+  );
+  let anterior = tamano();
+  effect(() => {
+    const t = tamano();
+    if (t === anterior) return;
+    anterior = t;
+    untracked(recargar);
+  });
+  return tamano;
+}
+
 /**
  * Los renglones de una búsqueda o de «partes por vehículo» (SPEC-AUT-001 §5.1). **No calcula ni reordena nada**
  * (criterio 4): pinta lo que dijo el servidor, en su orden. «Verificar» y «sin aplicación» se dicen con palabras, nunca
@@ -30,10 +67,16 @@ import {
  */
 @Component({
   selector: 'app-resultados-de-partes',
-  imports: [Boton, Insignia, Tabla],
+  imports: [AjusteFilas, Boton, InterruptorFilas, Insignia, Tabla],
+  host: { '[class.ajustada]': 'ajuste.ajustar()' },
   template: `
-    <div class="contenedor-tabla">
+    <div class="fila-controles" data-controles-partes>
+      <span></span>
+      <ui-interruptor-filas />
+    </div>
+    <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="ajuste.ajustar()">
       <ui-tabla
+        [ajustar]="ajuste.ajustar()"
         [etiqueta]="etiqueta()"
         [columnas]="columnas()"
         [filas]="filas()"
@@ -128,6 +171,15 @@ import {
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
   // IT-054: la razón («Por su número alterno»…) va en su propio renglón y se lee completa; antes se cortaba con puntos suspensivos.
   styles: `
+    :host {
+      display: block;
+    }
+    :host(.ajustada) {
+      display: flex;
+      flex: 1 1 0;
+      flex-direction: column;
+      min-height: 0;
+    }
     .nombre-parte {
       display: flex;
       flex-direction: column;
@@ -148,6 +200,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultadosDePartes {
+  protected readonly ajuste = inject(FilasServicio);
   readonly filas = input.required<readonly Resultado[]>();
   readonly etiqueta = input('Partes');
   readonly cargando = input(false);

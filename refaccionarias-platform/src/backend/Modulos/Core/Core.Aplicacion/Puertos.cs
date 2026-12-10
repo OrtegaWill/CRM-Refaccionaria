@@ -18,6 +18,9 @@ public interface IRepositorioOrganizaciones
 {
     Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancelacion);
 
+    /// <summary>Si la organización aún no tiene empresa dueña, la fija (la primera empresa registrada, IT-482). Dentro de la transacción de la operación.</summary>
+    Task AsignarDuenaSiFaltaAsync(Guid organizacionId, Guid empresaId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion);
+
     Task AgregarAsync(Organizacion organizacion, CancellationToken cancelacion);
 
     Task<Organizacion?> BuscarAsync(Guid id, CancellationToken cancelacion);

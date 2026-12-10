@@ -18,9 +18,7 @@ import { DatosDeFicha, FichaDeParte } from './ficha-parte';
 import { BarraDePase, PaseACotizacion } from './pase-a-cotizacion';
 import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
 import { PERMISOS_AUT } from './permisos';
-import { ResultadosDePartes } from './resultados-de-partes';
-
-const TAMANO = 50;
+import { ResultadosDePartes, tamanoDePartes } from './resultados-de-partes';
 
 /**
  * Navegación por vehículo (SPEC-AUT-001 §5.1, FR-AUT-009; UC-AUT-01): marca, modelo, año y motor; después, el tipo de
@@ -199,7 +197,7 @@ const TAMANO = 50;
                 <app-pie-paginacion
                   [pagina]="pagina()"
                   [total]="respuesta()?.total ?? 0"
-                  [tamano]="tamano"
+                  [tamano]="tamano()"
                   [cargando]="cargando()"
                   elementos="partes"
                   (ir)="irA($event)"
@@ -239,7 +237,10 @@ export class NavegacionPorVehiculo {
   /** El vehículo de la consulta que trajo las partes que se ven. */
   private vehiculoDeResultados: VehiculoElegido | null = null;
 
-  protected readonly tamano = TAMANO;
+  protected readonly tamano = tamanoDePartes(() => {
+    this.pagina.set(1);
+    void this.cargarPartes();
+  });
   protected readonly describir = describirVehiculo;
   protected readonly sinPermiso = computed(
     () =>
@@ -383,7 +384,7 @@ export class NavegacionPorVehiculo {
     this.cargando.set(true);
     const r = await this.api.partesDeConfiguracion(v.configuracionId, {
       pagina: this.pagina(),
-      tamano: TAMANO,
+      tamano: this.tamano(),
       tipoParteId: this.tipoElegido()?.id,
     });
     if (mia !== this.numeroPartes) return;
