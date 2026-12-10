@@ -174,8 +174,10 @@ grep -q 'verificar-datos: PASA' "$CARPETA/registro/instalacion-demo.log" || fall
 echo "== Otra instalación en el equipo y carpeta ya instalada (§7.2, DEMO-D6)"
 niega "segunda demo sin --junto-a-otra-instalacion (D6)" "ya tiene otra instalación" --direccion localhost --puerto $((PUERTO + 10)) --carpeta /opt/prueba-demo-2 --nombre-servicio prueba-demo-2 --base-datos demo_prueba2 --mysql-puerto $((MYSQL_PUERTO + 10))
 niega "carpeta ya instalada" "ya tiene una instalación" "${BASICOS[@]}" --junto-a-otra-instalacion
-# IT-486: el modo 3 del instalador único es esta misma demo; sobre una carpeta ya instalada también se niega (código 3) sin cambiar nada.
+# IT-486 (AC-INS-257-04, DEC-257): sobre una carpeta ya instalada el instalador único NO es la demo: --modo se ignora con un AVISO, no se pregunta ni se carga demo, y
+# como no es una instalación nueva exige los datos del negocio (código 2, sin cambiar nada). La negativa «ya tiene una instalación» es de instalar-demo.sh (arriba).
 rc=0; ( cd "$DEMO_RAIZ" && ./instalar.sh --modo 3 "${BASICOS[@]}" --junto-a-otra-instalacion ) < /dev/null > "$T/modo3.txt" 2>&1 || rc=$?
-[ "$rc" -eq 3 ] && grep -q "ya tiene una instalación" "$T/modo3.txt" || { tail -5 "$T/modo3.txt" >&2; falla "AC-INS-257-05: instalar.sh --modo 3 sobre una carpeta instalada debía salir con 3 (salió con $rc)"; }
-pasa "AC-INS-257-05: instalar.sh --modo 3 llega a la demo y se niega con 3 si la carpeta ya está instalada"
+{ [ "$rc" -eq 2 ] && grep -q "AVISO: --modo se ignora al reinstalar o actualizar" "$T/modo3.txt" && grep -q "Faltan parámetros" "$T/modo3.txt"; } || { tail -5 "$T/modo3.txt" >&2; falla "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada debía ignorar el modo y salir con 2 por faltar los datos del negocio (salió con $rc)"; }
+[ "$("$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' ')" = "tipo=demo catalogos=cargados " ] || falla "AC-INS-257-04: la marca de la demo cambió"
+pasa "AC-INS-257-04: instalar.sh --modo 3 sobre una carpeta instalada ignora el modo, no carga demo y no cambia nada"
 echo "== Terminó bien"

@@ -156,7 +156,7 @@ jobs:
           # La imagen arranca un servidor temporal para inicializarse y luego lo reinicia: se espera a ver el definitivo por la red.
           for i in $(seq 1 60); do mysql -h 127.0.0.1 -P 3307 -uroot -p"$clave" -e 'SELECT 1' > /dev/null 2>&1 && break; sleep 3; done
       - name: Modos de instalación y menú (IT-486, DEC-257)
-        run: timeout 300 "$INSTALADOR/pruebas/probar-modos-linux.sh"
+        run: sudo timeout 300 "$INSTALADOR/pruebas/probar-modos-linux.sh"
       - name: Prueba de punta a punta
         env:
           MODO: ${{ matrix.mysql }}
