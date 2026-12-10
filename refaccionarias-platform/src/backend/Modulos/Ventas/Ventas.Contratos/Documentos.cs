@@ -65,8 +65,12 @@ public sealed record DocumentoVentaDetalle(
     int Version,
     DateTimeOffset CreadoEn);
 
-/// <summary>Filtros de los documentos pendientes de cobro. <see cref="CapturadoPor"/> lo usa el corte de caja para su advertencia.</summary>
-public sealed record FiltroDePendientes(string? Q, Guid? ClienteId, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? CapturadoPor);
+/// <summary>
+/// Filtros de los documentos pendientes de cobro. <see cref="CapturadoPor"/> lo usa el corte de caja para su advertencia. <see cref="Desde"/> y <see cref="Hasta"/> son instantes;
+/// <see cref="DiaDesde"/> y <see cref="DiaHasta"/>, días completos en la zona de la sucursal; todos incluidos.
+/// </summary>
+public sealed record FiltroDePendientes(
+    string? Q, Guid? ClienteId, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? CapturadoPor, DateOnly? DiaDesde = null, DateOnly? DiaHasta = null);
 
 /// <summary>Un documento <c>confirmado</c>, sin crédito y con saldo mayor que cero, de lo más antiguo a lo más reciente.</summary>
 public sealed record PendienteDeCobro(

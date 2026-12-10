@@ -190,7 +190,8 @@ internal static class RutasDeCorrecciones
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 
-    private static DateOnly? SoloDia(string? texto) =>
+    /// <summary>El día, si el parámetro viene como <c>yyyy-MM-dd</c> sin hora; nulo si trae hora o no viene.</summary>
+    internal static DateOnly? SoloDia(string? texto) =>
         DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia) ? dia : null;
 
     private static async Task<IResult> ObtenerAsync(Guid id, HttpContext http, IPermisos permisos, ConsultarDevoluciones consulta, CancellationToken ct)

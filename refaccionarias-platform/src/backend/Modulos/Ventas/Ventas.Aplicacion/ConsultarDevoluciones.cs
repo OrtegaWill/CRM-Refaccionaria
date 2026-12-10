@@ -24,10 +24,6 @@ public sealed record FiltroDeDevoluciones(
 /// <summary>Lectura de devoluciones, siempre de la empresa y la sucursal de la sesión: una de otra es nula y quien llama responde 404.</summary>
 public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IPeriodosDeReporte periodos)
 {
-    // Fuera de este rango el cálculo del día se sale del calendario; ninguna devolución cae ahí.
-    private static readonly DateOnly PrimerDia = new(1000, 1, 2);
-    private static readonly DateOnly UltimoDia = new(9998, 12, 31);
-
     private sealed record Fila(
         Guid Id, string Folio, Guid DocumentoId, string DocumentoFolio, string Resolucion, decimal Importe, decimal Pendiente, decimal Credito, decimal Caja, decimal SaldoFavorAplicado, decimal Anticipos,
         decimal Reembolsado, decimal SaldoFavor, Guid? SaldoFavorId, Guid? Autorizacion, Guid? AutorizacionPlazo, Guid? CreadoPor, DateTimeOffset CreadoEn, int VersionDelDocumento, bool Completa);
@@ -91,20 +87,15 @@ public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosS
             Y("o.cliente_id = @cli", "@cli", cliente);
         }
 
-        async Task<PeriodoDeReporte> DiaAsync(DateOnly dia)
+        var (inicio, finExcluido) = await DiasCompletos.ResolverAsync(periodos, sesion.EmpresaId, sesion.SucursalId, filtro.DiaDesde, filtro.DiaHasta, cancelacion);
+        if (inicio is not null)
         {
-            var acotado = dia < PrimerDia ? PrimerDia : dia > UltimoDia ? UltimoDia : dia;
-            return await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, acotado, acotado, cancelacion);
+            Y("d.creado_en >= @diaDesde", "@diaDesde", inicio);
         }
 
-        if (filtro.DiaDesde is { } diaDesde)
+        if (finExcluido is not null)
         {
-            Y("d.creado_en >= @diaDesde", "@diaDesde", (await DiaAsync(diaDesde)).Inicio);
-        }
-
-        if (filtro.DiaHasta is { } diaHasta)
-        {
-            Y("d.creado_en < @diaHasta", "@diaHasta", (await DiaAsync(diaHasta)).FinExcluido);
+            Y("d.creado_en < @diaHasta", "@diaHasta", finExcluido);
         }
 
         if (filtro.Desde is { } desde)
