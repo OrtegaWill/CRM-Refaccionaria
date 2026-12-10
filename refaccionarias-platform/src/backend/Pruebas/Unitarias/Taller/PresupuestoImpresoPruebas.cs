@@ -1,7 +1,7 @@
 using Plataforma.Core.Contratos;
-using DatosDelComprobante = Plataforma.Core.Contratos.DatosDelComprobante;
 using Plataforma.Taller.Aplicacion;
 using Xunit;
+using DatosDelComprobante = Plataforma.Core.Contratos.DatosDelComprobante;
 
 namespace Plataforma.Pruebas.Unitarias.Taller;
 

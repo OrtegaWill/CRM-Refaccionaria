@@ -203,7 +203,11 @@ public sealed class EnviarPresupuesto(
             ("@o", ordenId), ("@n", borrador.VersionNumero), ("@c", borrador.EsComplementario), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         var detalleDeRenglon = JsonSerializer.Serialize(new
         {
-            presupuestoId = borrador.Id, version = borrador.VersionNumero, lineas = vivas.Count, vigenteHasta, autorizaciones = autorizadas.Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId }),
+            presupuestoId = borrador.Id,
+            version = borrador.VersionNumero,
+            lineas = vivas.Count,
+            vigenteHasta,
+            autorizaciones = autorizadas.Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId }),
         });
         var contextoDeCambio = new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, detalleDeRenglon, autorizadas.Count > 0 ? autorizadas[0].AutorizacionId : null);
         dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
