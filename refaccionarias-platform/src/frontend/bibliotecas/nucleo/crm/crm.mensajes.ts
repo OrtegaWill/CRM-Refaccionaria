@@ -15,6 +15,10 @@ export const MENSAJES_CRM: Readonly<Record<string, string>> = {
     'La oportunidad ya está cerrada y no admite más cambios; se crea otra.',
   'crm.etapa.en_uso': 'La etapa tiene oportunidades abiertas y no se puede desactivar.',
   'crm.prospecto.ya_es_cliente': 'El prospecto ya es cliente: no se convierte otra vez.',
+  'crm.segmento.criterio_no_valido':
+    'Revise los criterios del segmento: alguno no es válido para este esquema.',
+  'crm.segmento.demasiado_grande':
+    'El segmento abarca demasiados terceros para consultarlo. Acote los criterios o los días sin compra.',
   'crm.prospecto.posible_duplicado':
     'Ya existe un tercero con ese teléfono. Úselo en lugar de duplicarlo.',
   'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
