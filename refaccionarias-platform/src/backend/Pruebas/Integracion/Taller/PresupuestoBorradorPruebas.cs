@@ -165,7 +165,7 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
         var otra = await CrearAsync(x);
         Assert.Equal((HttpStatusCode.Conflict, "tal.presupuesto.borrador_abierto"), (otra.Estado, otra.Codigo));
         Assert.Equal(1, otra.Cuerpo.GetProperty("version").GetInt32());
-        var mismoId = await CrearAsync(x, id: id);
+        var mismoId = await CrearAsync(x, id: dos.Single(r => r.Estado == HttpStatusCode.Created).Propiedad("id"));
         Assert.Equal((HttpStatusCode.Conflict, "tal.presupuesto.ya_registrado"), (mismoId.Estado, mismoId.Codigo));
 
         var convenidoEnRefaccion = await LineaAsync(x, Linea("refaccion", producto, 1m, convenido: 70m));
