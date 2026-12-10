@@ -1342,3 +1342,4 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 351 (IT-513, tablas a alto completo) fusionado. PR 352 (IT-514, «Ver 50 filas») en CI.
 - Análisis de la pantalla de venta entregado a Ortega (/root/analisis-venta/informe.md); espera su aprobación, sin programar.
 - No generar el instalador hasta que Ortega lo indique.
+- PR 352 (IT-514) fusionado. Sin PR abiertos.
