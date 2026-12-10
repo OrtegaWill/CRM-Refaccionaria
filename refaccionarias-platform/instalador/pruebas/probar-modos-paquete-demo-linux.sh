@@ -19,7 +19,8 @@ NEGOCIO=(--sucursal-nombre Matriz --sucursal-codigo S1 --organizacion "Org prueb
          --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre Admin --primera-pc-nombre Caja --primera-pc-tipo caja)
 inst() {  # modo, extras...: instala con el paquete; devuelve su código
   local modo="$1"; shift; RC=0
-  ( cd "$R" && ./instalar.sh --modo "$modo" --carpeta "$CAR" --nombre-servicio "$SERV" --base-datos "$BASE" --puerto "$PUERTO" --direccion localhost --mysql instalar --mysql-puerto "$MPUERTO" "$@" ) < /dev/null > "$T/inst.txt" 2>&1 || RC=$?
+  local mysql=(--mysql instalar); [ "$modo" != 3 ] || mysql=()   # el modo 3 no admite --mysql: la demo instala su propio MySQL
+  ( cd "$R" && ./instalar.sh --modo "$modo" --carpeta "$CAR" --nombre-servicio "$SERV" --base-datos "$BASE" --puerto "$PUERTO" --direccion localhost ${mysql[@]+"${mysql[@]}"} --mysql-puerto "$MPUERTO" "$@" ) < /dev/null > "$T/inst.txt" 2>&1 || RC=$?
 }
 # Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
 marca() { "$CAR/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }

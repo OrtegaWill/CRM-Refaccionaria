@@ -13,11 +13,12 @@ Expand-Archive -LiteralPath $Paquete -DestinationPath (Join-Path $T 'p') -Force
 $R = (Get-ChildItem (Join-Path $T 'p') -Directory | Select-Object -First 1).FullName
 $Car = 'C:\PruebaModosDemo'; $Serv = 'PruebaModosDemo'; $Base = 'demo_modos'
 Copy-Item (Join-Path $R 'catalogos\catalogos-sat.zip') (Join-Path $T 'sat-bueno.zip')
-function Des { if (Test-Path $Car) { try { & (Join-Path $R 'desinstalar.ps1') -Carpeta $Car -NombreServicio $Serv -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" } } }
+function Des { $ErrorActionPreference = 'Continue'; if (Test-Path $Car) { try { & (Join-Path $R 'desinstalar.ps1') -Carpeta $Car -NombreServicio $Serv -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" } } }
 $negocio = @{ SucursalNombre = 'Matriz'; SucursalCodigo = 'S1'; Organizacion = 'Org prueba'; RazonSocial = 'Empresa SA'; IdentificadorFiscal = 'XAXX010101000'; ZonaHoraria = 'America/Mexico_City'
               PreciosConImpuesto = 'si'; AdminNombreAcceso = 'admin'; AdminNombre = 'Admin'; PrimeraPcNombre = 'Caja'; PrimeraPcTipo = 'caja' }
 function Instalar([string]$Modo, [hashtable]$Extra = @{}) {
-    $p = @{ ModoInstalacion = $Modo; Carpeta = $Car; NombreServicio = $Serv; BaseDatos = $Base; Puerto = $Puerto; Direccion = 'localhost'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto }
+    $p = @{ ModoInstalacion = $Modo; Carpeta = $Car; NombreServicio = $Serv; BaseDatos = $Base; Puerto = $Puerto; Direccion = 'localhost'; MysqlPuerto = $MysqlPuerto }
+    if ($Modo -ne '3') { $p['Mysql'] = 'instalar' }   # el modo 3 no admite -Mysql: la demo instala su propio MySQL
     foreach ($k in $Extra.Keys) { $p[$k] = $Extra[$k] }
     $pares = ($p.GetEnumerator() | ForEach-Object { "-$($_.Key)", "$($_.Value)" })
     $linea = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $R 'instalar.ps1')) + $pares
