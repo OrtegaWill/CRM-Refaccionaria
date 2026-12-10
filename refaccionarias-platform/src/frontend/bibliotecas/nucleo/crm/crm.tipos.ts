@@ -428,6 +428,58 @@ export interface ConsultaDeProspectos extends Paginacion {
   readonly convertido?: boolean;
 }
 
+// ---- Segmentos (SPEC-CRM-002 §5 y §6 punto 6; US-CRM-012; RutasDeCrm «/segmentos») ----
+
+export type RolDeSegmento = 'cliente' | 'proveedor' | 'prospecto';
+
+/** Esquema versión 1. Entre criterios, todos; dentro de uno, basta un valor. Un criterio ausente no filtra. */
+export interface CriteriosDeSegmento {
+  readonly version: 1;
+  readonly clasificaciones?: readonly string[];
+  readonly roles?: readonly RolDeSegmento[];
+  readonly conUnidades?: boolean;
+  /** Las dos fechas van juntas (AAAA-MM-DD) y `desde` no es posterior a `hasta`. */
+  readonly compras?: { readonly desde: string; readonly hasta: string };
+}
+
+export interface Segmento {
+  readonly id: string;
+  readonly nombre: string;
+  readonly criterios: CriteriosDeSegmento;
+  readonly creadoEn: string;
+  readonly version: number;
+}
+
+export interface DatosDeSegmento {
+  readonly nombre: string;
+  readonly criterios: CriteriosDeSegmento;
+}
+
+/** Solo lo que cambió, más `version`. `nombre` y `criterios`, si van, no se vacían. */
+export interface CambioDeSegmento {
+  readonly nombre?: string;
+  readonly criterios?: CriteriosDeSegmento;
+  readonly version: number;
+}
+
+export interface UltimaCompraDeSegmento {
+  readonly folio: string;
+  readonly fecha: string;
+  readonly total: number;
+  readonly moneda: string;
+}
+
+export interface TerceroDeSegmento {
+  readonly terceroId: string;
+  readonly nombre: string;
+  readonly ultimaCompra: UltimaCompraDeSegmento | null;
+}
+
+export interface ConsultaDeTercerosDeSegmento extends Paginacion {
+  /** Entero de 1 en adelante, sin coma. Ausente = no se filtra por días. */
+  readonly diasSinCompra?: number;
+}
+
 /** Cuerpo de `POST /prospectos`: nombre y un medio de contacto (teléfono o correo); lo demás es opcional. */
 export interface DatosDeProspecto {
   readonly nombre: string;

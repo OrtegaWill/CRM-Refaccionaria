@@ -1279,3 +1279,8 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-10 (coordinador): PR 335 fusionado
 - IT-495, solo documentación (modelo de datos y conteo de reportes: 26). Sin PR abiertos.
+
+## 2026-12-10 (coordinador): ola IT-473 a IT-495 y nuevas entregas
+- Aprobador: ACEPTADO CON CONDICIONES; G1 y estados de fichas atendidos en PR 337 (fusionado). Falta demo en vivo sobre main (G2).
+- IT-496 (PR 336): revisor PASA, 4 menores; esperando CI.
+- En curso: IT-497 (CRM segmentos), IT-498 (TAL presupuesto), prueba en navegador de pantallas.

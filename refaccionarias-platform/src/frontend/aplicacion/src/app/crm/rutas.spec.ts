@@ -115,6 +115,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
       'Prospectos',
       'Oportunidades',
       'Embudo',
+      'Segmentos',
     ]);
   });
 
