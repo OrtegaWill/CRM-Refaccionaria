@@ -56,6 +56,11 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 - **Trampas de prueba:** el documento por cobrar de FIN tiene su propio id (se busca por `documento_venta_id`); un abono de FIN necesita `aplicaciones` explícitas; la versión del documento sube con cada devolución, léela antes de cada intento; la bitácora de una autorización tiene varias filas (aprobar, usar, operación): filtra por entidad y acción.
 - **Sin el módulo no se corrige a medias (IT-224, CM-1):** `CorreccionSinModulo` (en `CancelarVenta.cs`): si alguna línea del documento movió inventario (`almacen_id` y no surtida por origen) e INV no está disponible, 422 `ven.inventario.modulo_no_disponible`; si es a crédito y FIN no está, 422 `ven.credito.modulo_no_disponible`. Vale al cancelar, calcular y registrar la devolución (también con `noReingresa`) y antes de pedir autorización.
 
+## Consulta de devoluciones (IT-501)
+- `GET /ven/devoluciones?desde&hasta`: una fecha `AAAA-MM-DD` es el día completo en la zona de la sucursal (`IPeriodosDeReporte` de CORE); con hora, el instante, incluido.
+- Las líneas consultadas (`LineaDevueltaConsultada`) agregan `descripcion` de `ven_documento_linea`; el contrato `LineaDevuelta` (respuesta de registrar) no cambió.
+- Pendiente: `GET /ven/documentos` y `/ven/cotizaciones` siguen tratando una fecha sin hora como las 00:00 UTC.
+
 ## Parte 2: dinero de caja y saldo a favor (IT-050)
 - **Reembolso:** `CancelarVenta` y `DevolverVenta` aceptan `ImporteReembolsado` (lo pone POS): debe ser exactamente lo pagado en caja (cancelar) o `aResolver` (devolver con `reembolso`); sin dinero de caja debe ser 0. Se guarda en `ven_cancelacion`/`ven_devolucion.importe_reembolsado` y en el evento. El disponible de caja de una devolución resta TODA devolución previa (`SUM(importe_caja)`), con reembolso o con saldo a favor.
 - **`IPagosDeDocumento.RevertirAsync`** (lo llama POS por cada pago negativo): bloquea el documento, anota la fila `tipo = 'reembolso'` en `ven_documento_pago_aplicado` (llave = `pagoId`, idempotente) y rechaza con `ven.reembolso.excede_pagado` si Σ reembolsos > `importe_pagado`. No vuelve a guardar el documento (no hay evento); `importe_pagado` sigue siendo lo cobrado en caja.
