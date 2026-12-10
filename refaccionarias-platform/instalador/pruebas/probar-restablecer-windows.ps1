@@ -21,7 +21,9 @@ try {
         return $c
     }
     function Correr([string]$Carpeta, [string[]]$Extra) {
-        $r = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Carpeta $Carpeta @Extra 2>&1 | Out-String
+        # PowerShell 5.1 con Stop convierte el stderr del hijo en NativeCommandError: aquí se esperan fallos, así que se mira el código.
+        $ErrorActionPreference = 'Continue'
+        $r = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Carpeta $Carpeta @Extra 2>&1 | ForEach-Object { "$_" } | Out-String
         return @{ Codigo = $LASTEXITCODE; Salida = $r }
     }
     function SinCambios([string]$C) { return (-not (Test-Path (Join-Path $C 'respaldos-previos')) -and -not (Test-Path (Join-Path $C 'restablecer-en-curso'))) }
