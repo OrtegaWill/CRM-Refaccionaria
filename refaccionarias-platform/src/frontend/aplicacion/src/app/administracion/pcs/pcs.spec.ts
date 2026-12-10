@@ -1,3 +1,4 @@
+import { FilasServicio } from '@ui/pesados';
 import { TestBed } from '@angular/core/testing';
 import { Dispositivo } from '@nucleo/dispositivo';
 import { NotificacionServicio } from '@ui';
@@ -474,6 +475,19 @@ describe('PCs (IT-017, alcance 4; SPEC-SYN-001 §5 y §7)', () => {
     expect(capa().querySelector('app-pc-nueva')).toBeNull();
     m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([PROPIA]));
     q.flush({ ...PEND, nombre: 'Caja 3' }, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+  });
+
+  it('IT-514: el tamaño de página sale del interruptor «Ver 50 filas»: ajustado pide lo que cabe, encendido 50', async () => {
+    const m = await conLista();
+    expect(m.el.querySelector('ui-interruptor-filas [data-ver-50]')).not.toBeNull();
+    TestBed.inject(FilasServicio).ajustarA(38 + 13 * 36);
+    m.f.detectChanges();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=13`).flush(pagina([]));
+    await asentar(m.f);
+    (m.el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+    m.f.detectChanges();
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([]));
     await asentar(m.f);
   });
 });
