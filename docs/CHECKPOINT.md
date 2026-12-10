@@ -1264,3 +1264,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Veredictos PASA: IT-489 (marca de instalación), IT-490 (aviso en la barra), IT-486 (ciclo 2), IT-487 (ciclo 2, Opus), IT-488 (ciclo 1, con M1 cerrado). Cadena del instalador IT-482→489→486→487→488 e IT-490 al día con main, sin PR salvo 320; se abren de uno en uno por el tope de 2 backends.
 - DEC-259: el paquete «todo en uno» es el de demostración (~124 MB); el normal no lleva demo/. Análisis del código de autorización de dispositivos en docs/propuestas/analisis-codigo-autorizacion-de-dispositivos-2026-12-09.md.
 - Por verificar en CI/Windows: AC-DEMO-488-03 (matriz de modos con demo real), todos los .ps1 del instalador y el borrado real de restablecer.
+
+## 2026-12-10 ~08:00 (coordinador): instalador 2026.12.10 generado
+- Fusionados: PR 325 (IT-486, instalador con modos 1/2/3), 329 (IT-490), 330 (IT-487+IT-488+IT-471; reemplaza al 328), 327 (IT-478), 326 (IT-492), además de 320, 321, 322, 323 y 324.
+- Paquete generado desde main 3fb0ea9c en el servidor: /root/entrega-instalador/ (instalacion-demo-2026.12.10 linux-x64 y win-x64; no se versiona). Generación: 122 reglas, 0 violaciones; huellas SHA-256 OK. El paquete concreto no se ha instalado todavía.
+- No incluido: IT-493 (cabecera con nombre de empresa para todos; PASA, falta PR), IT-477, IT-483.
+- Pendiente: prueba intermitente de probar-respaldo-linux.sh (docs/lecciones.md).
