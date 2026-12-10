@@ -141,8 +141,9 @@ print("total|" + str(sum(c["filas"] for c in m["catalogos"])))
 { echo "total|$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")"; consulta "SELECT CONCAT(catalogo, '|', COUNT(*)) FROM fis_catalogo_valor GROUP BY catalogo"; } | LC_ALL=C sort > "$T/sat-real.txt"
 LC_ALL=C sort "$T/sat-esperado.txt" | diff - "$T/sat-real.txt" || falla "AC-454-3: tras instalar, los catálogos del SAT no son los del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_catalogo_version")" = 1 ] || falla "AC-454-3: debía haber una sola versión de catálogos"
-marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' '; }
-[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-06: con --modo 2 la marca debía ser productiva y catálogos cargados (es: $(marca_actual))"
+# Solo las dos líneas de la marca: el comando real puede escribir además líneas del registro del anfitrión en la salida estándar.
+marca_actual() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
+[ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-06: con --modo 2 la marca debía ser productiva y catálogos cargados (es: $(marca_actual)) | salida cruda: $("$CARPETA/comando.sh" marca-instalacion leer 2>&1 | head -8 | cat -A | tr '\n' '~')"
 pasa "AC-INS-257-06: el modo 2 deja la base productiva con los catálogos del SAT cargados"
 pasa "AC-454-3: tras instalar, una versión vigente con los 17 catálogos y sus filas del manifiesto"
 [ "$(consulta "SELECT COUNT(*) FROM fis_comprobante")" = 0 ] && [ "$(consulta "SELECT COUNT(*) FROM fis_cola")" = 0 ] || falla "AC-454-5: la carga de catálogos creó comprobantes o cola fiscal"
@@ -574,7 +575,11 @@ rc=0; instalar "$T/v9/p" --base-datos prueba_sat > "$T/sat-roto.txt" 2>&1 || rc=
 grep -q "CATÁLOGOS SAT PENDIENTES" "$T/sat-roto.txt" && grep -q "cargar-catalogos-fiscales" "$T/sat-roto.txt" || falla "AC-INS-257-07: falta el aviso final con el comando para repetir"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "AC-INS-257-07: la instalación con aviso debía quedar funcionando"
 [ "$(marca_actual)" = "tipo=productiva catalogos=pendientes " ] || falla "AC-INS-257-07: la marca debía quedar en catálogos pendientes (es: $(marca_actual))"
-"$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT_ZIP" > "$T/sat-reintento.txt" 2>&1 || { cat "$T/sat-reintento.txt"; falla "AC-INS-257-07: el reintento con el ZIP bueno falló"; }
+# El comando corre como el usuario del servicio: el ZIP bueno va en un directorio que ese usuario puede leer (el repositorio vive en un directorio personal cerrado).
+SAT_LEGIBLE="$(mktemp -d /tmp/sat-bueno.XXXXXX)"; chmod 755 "$SAT_LEGIBLE"; cp "$SAT_ZIP" "$SAT_LEGIBLE/catalogos-sat.zip"; chmod 644 "$SAT_LEGIBLE/catalogos-sat.zip"
+rc=0; "$CARPETA/comando.sh" cargar-catalogos-fiscales "$SAT_LEGIBLE/catalogos-sat.zip" > "$T/sat-reintento.txt" 2>&1 || rc=$?
+[ "$rc" -eq 0 ] || { echo "salida cruda del reintento (código $rc):" >&2; cat "$T/sat-reintento.txt" >&2; rm -rf "${SAT_LEGIBLE:?}"; falla "AC-INS-257-07: el reintento con el ZIP bueno falló (código $rc)"; }
+rm -rf "${SAT_LEGIBLE:?}"
 [ "$(marca_actual)" = "tipo=productiva catalogos=cargados " ] || falla "AC-INS-257-07: el reintento debía dejar los catálogos cargados (es: $(marca_actual))"
 pasa "AC-INS-257-07: ZIP dañado = instalada, salida 4, catálogos pendientes y aviso; el reintento los deja cargados"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null

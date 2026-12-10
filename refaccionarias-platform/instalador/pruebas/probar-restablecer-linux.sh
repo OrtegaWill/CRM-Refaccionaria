@@ -24,7 +24,7 @@ if [ "${1:-}" = "--real" ]; then
       --organizacion "Org prueba" --razon-social "Empresa SA" --identificador-fiscal XAXX010101000 --zona-horaria America/Mexico_City --precios-con-impuesto si \
       --admin-nombre-acceso admin --admin-nombre Admin --primera-pc-nombre Caja --primera-pc-tipo caja --mysql instalar --mysql-puerto "$MPUERTO" ) > "$T/inst.txt" 2>&1 || { tail -20 "$T/inst.txt"; falla "no se pudo instalar para la prueba"; }
   RES="$R/restablecer-limpia.sh"
-  marca() { "$CAR/comando.sh" marca-instalacion leer 2> /dev/null | tr '\n' ' '; }
+  marca() { "$CAR/comando.sh" marca-instalacion leer 2> /dev/null | grep -aE '^(tipo|catalogos)=' | tr -d '\r' | tr '\n' ' '; }
   sql() { printf '[client]\nhost=127.0.0.1\nport=%s\nuser=plataforma_mig\npassword=%s\n' "$MPUERTO" "$(cat "$CAR/secretos/mysql-migracion.clave")" > "$T/m.cnf"; "$CAR/mysql/bin/mysql" --defaults-extra-file="$T/m.cnf" -N -e "$1" "$BASE"; }
   RC=0; "$RES" --carpeta "$CAR" --palabra RESTABLECER > "$T/s.txt" 2>&1 < /dev/null || RC=$?
   [ "$RC" -eq 3 ] && [ "$(sql 'SELECT COUNT(*) FROM core_organizacion')" = 1 ] || falla "AC-INS-257-10 (real): sobre una base productiva debía salir con 3 sin tocarla (rc=$RC)"
@@ -149,6 +149,7 @@ R="$(ls "$CARPETA"/respaldos-previos/*.respaldo)"; [ -s "$R" ] || falla "AC-INS-
 grep -q '^respaldos-al-borrar=1$' "$T/mysql.log" || falla "AC-INS-257-12: el respaldo verificado no existía cuando se borró la base"
 [ "$(grep -c 'DROP DATABASE' "$T/mysql.log")" -eq 1 ] && grep -qF 'DROP DATABASE IF EXISTS `demo_plataforma`; CREATE DATABASE `demo_plataforma` ' "$T/mysql.log" \
   || falla "AC-INS-257-12: debía recrear solo la base configurada (demo_plataforma)"
+[ "$(stat -c %a "$CARPETA/catalogos/catalogos-sat.zip") $(stat -c %a "$CARPETA/catalogos")" = "644 755" ] || falla "el ZIP del SAT debe quedar legible por el usuario del servicio (644 en carpeta 755)"
 secuencia="$(grep -oE '^(migrar|cargar-catalogos-fiscales|verificar-datos|marca-instalacion fijar|primera-configuracion)' "$T/comando.log" | tr '\n' ' ')"
 [ "$secuencia" = "migrar cargar-catalogos-fiscales verificar-datos marca-instalacion fijar primera-configuracion " ] \
   || falla "AC-INS-257-12: orden de pasos inesperado: $secuencia"

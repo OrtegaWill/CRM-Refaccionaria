@@ -21,7 +21,7 @@ try {
         return $c
     }
     function Correr([string]$Carpeta, [string[]]$Extra) {
-        $r = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Carpeta $Carpeta @Extra 2>&1 < $null | Out-String
+        $r = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Carpeta $Carpeta @Extra 2>&1 | Out-String
         return @{ Codigo = $LASTEXITCODE; Salida = $r }
     }
     function SinCambios([string]$C) { return (-not (Test-Path (Join-Path $C 'respaldos-previos')) -and -not (Test-Path (Join-Path $C 'restablecer-en-curso'))) }
