@@ -102,3 +102,12 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - `sucursalDestinoId` inexistente o de otra empresa: 404. `estado` fuera de enviado, recibido_parcial, recibido o cerrado: 422.
 - «Existencia en red» NO está aquí: la spec la asigna a `inv.existencia.consultar` (ruta de INV).
 - Pendiente: sin prueba con `alcance=empresa` ni ajuste real (INV lo prueba en IT-474); las pruebas siembran INV por SQL.
+
+## Indicadores de CRM (IT-509, SPEC-REP-002 §5.4)
+- `GET /rep/{reporte}`: `crm-oportunidades`, `crm-sin-compra?dias=N` y `crm-por-vencer?dias=N`, todos al momento. Módulo `crm`, permiso nuevo `rep.crm.consultar` (roles como `crm.actividad.consultar_todas`), sin alcance propio. Sin rutas ni tablas nuevas.
+- Usa `IConsultasSeguimiento` (`Terceros.Contratos/ConsultasDeSeguimiento.cs`; la implementa CRM en `Crm.Aplicacion/ConsultasParaReportes.cs`), así REP no referencia a CRM. Definiciones en `ReportesDeCrmDefinidos`; ejecutores en `ReportesDeCrm.cs`.
+- `crm-oportunidades`: solo abiertas, una fila por etapa y moneda (las etapas abiertas activas sin oportunidades salen en cero con la moneda de la empresa). El total de importe solo suma la moneda de la empresa; si hay otra, aviso `rep.crm.otras_monedas`.
+- `crm-sin-compra`: clientes activos (rol `cliente`) con compra anterior y la última hace N días o más; quien nunca compró no sale (a diferencia de `GET /crm/indicadores`, que sí lo incluye). Sin módulo de compras habilitado: 403 `core.modulo.deshabilitado`. Recorre todos los clientes (tope de CRM: 422 `crm.segmento.demasiado_grande`).
+- `crm-por-vencer`: tareas abiertas con fecha compromiso de hoy a hoy + N, por responsable; las vencidas no entran.
+- `dias`: obligatorio, de 1 a 3,650, sin valor por omisión (DN-R-06); si no, 422.
+- Con `alcance=empresa`, cada fila es de su sucursal (en `crm-sin-compra`, «sin compra en esa sucursal») y los totales `clientes` y `responsables` se calculan sobre todo el alcance (una persona cuenta una vez).

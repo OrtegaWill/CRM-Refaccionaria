@@ -16,6 +16,7 @@ public static class PermisosDeReportes
     public const string CajaConsultarPropios = "rep.caja.consultar_propios";
     public const string ComprasConsultar = "rep.compras.consultar";
     public const string PagarConsultar = "rep.pagar.consultar";
+    public const string CrmConsultar = "rep.crm.consultar";
 }
 
 /// <summary>Parámetros de REP (nivel empresa, valores técnicos; SPEC-REP-001 §6.1 punto 1). Se siembran en <c>database/migrations/rep</c>.</summary>
@@ -49,6 +50,7 @@ public static class DeclaracionReportes
     private const string Comprador = "Comprador";
     private const string Administrativo = "Administrativo";
     private const string Direccion = "Dirección (consulta)";
+    private const string Jefe = "Jefe de taller";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
@@ -63,5 +65,6 @@ public static class DeclaracionReportes
             new(PermisosDeReportes.CajaConsultarPropios, "Consultar los reportes de caja propios (solo los turnos del usuario)", RolesSemilla: [Administrador, Cajero]),
             new(PermisosDeReportes.ComprasConsultar, "Consultar los reportes de compras", RolesSemilla: [Administrador, Gerente, Supervisor, Almacenista, Comprador, Direccion]),
             new(PermisosDeReportes.PagarConsultar, "Consultar por pagar y la antigüedad de saldos", RolesSemilla: [Administrador, Gerente, Supervisor, Administrativo, Direccion]),
+            new(PermisosDeReportes.CrmConsultar, "Consultar los indicadores de CRM", RolesSemilla: [Administrador, Gerente, Supervisor, Direccion, Jefe]),
         ]);
 }
