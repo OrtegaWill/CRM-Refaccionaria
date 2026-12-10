@@ -1321,3 +1321,13 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-10 ~12:15 (coordinador)
 - PR 349 (IT-507) fusionado. DEC-261 registrada. Base de pruebas limpiada (708 bases).
 - IT-512 en curso (prueba de Finanzas que bloquea el PR 348), autorizada por Ortega.
+
+## 2026-12-10 ~12:20 (coordinador): RELEVO por límite de uso (98%)
+- Sesión siguiente: `coordinador-20261210-1230-cierre-finanzas`.
+- Instrucción: «Lee CLAUDE.md, docs/CHECKPOINT.md (última entrada) y docs/cola-de-trabajo.md; cierra IT-512 y el PR 348. La cola sigue en pausa.»
+- Siguiente paso exacto: ver el resultado de IT-512 (rama iter/IT-512-fin-prueba-saldos, worktree /root/wt/IT-512). Si solo es la prueba: revisor, fusionar, actualizar la rama del PR 348 con main y fusionar con CI en verde. Si es el producto: avisar a Ortega antes de cambiar nada.
+- PR 348 (IT-509): revisor PASA; solo lo bloquea esa prueba de Finanzas.
+- Ya fusionado hoy: PR 339 a 347 y 349.
+- Pendiente de Ortega: regenerar el instalador (el de /root/entrega-instalador es anterior a las correcciones de hoy) y demo de aceptación; reanudar la cola.
+- Cola en pausa por orden de Ortega; DEC-261 sin construir. Recrear el control horario en la sesión nueva (no debe lanzar fichas mientras dure la pausa).
+- No tocar angular.json ni /opt/plataforma-demo.
