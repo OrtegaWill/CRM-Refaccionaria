@@ -30,3 +30,5 @@ $r = Correr ($basicos + @('-Modo', '1'))
 if ($r.Codigo -ne 2 -or $r.Salida -notmatch 'Faltan parámetros') { Falla "modo 1 sin datos del negocio debía salir con 2 (salió con $($r.Codigo))" }
 Pasa 'modo 1 o 2 sin datos del negocio sale con 2'
 Write-Host 'RESULTADO: todo pasa'
+# Las negativas dejan $LASTEXITCODE distinto de 0 y el paso de la integración continua lo tomaría como fallo.
+exit 0
