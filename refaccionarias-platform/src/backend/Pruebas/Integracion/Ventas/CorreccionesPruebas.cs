@@ -409,6 +409,53 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     }
 
     [Fact(Timeout = 240_000)]
+    public async Task IT_501_el_filtro_por_dia_incluye_el_dia_completo_en_la_zona_de_la_sucursal_y_el_detalle_trae_la_descripcion_vendida()
+    {
+        using var m0 = Mundo(await MundoAsync());
+        var m = m0.M;
+        var p = await m.E.ProductoAsync(m.T, "DIA-1", 100m, existencia: 10m, costo: 47.31m);
+        var doc = await m.VenderAsync([new(p, 2m)]);
+        var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var r = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(linea, 1m)], "reembolso");
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        var id = r.Propiedad("id");
+
+        // BR-VEN-007: la descripción es la copiada en la línea vendida, no la que tenga hoy el catálogo; y sin costo.
+        await m.E.EjecutarAsync($"UPDATE ven_documento_linea SET descripcion = 'Balata copiada al vender' WHERE id = UUID_TO_BIN('{linea}')");
+        var detalle = await m.E.ObtenerAsync($"/api/v1/ven/devoluciones/{id}", m.Cajero);
+        var devuelta = detalle.Cuerpo.GetProperty("lineas")[0];
+        Assert.Equal((linea, 1m, "Balata copiada al vender"), (devuelta.GetProperty("lineaId").GetString(), devuelta.GetProperty("cantidad").GetDecimal(), devuelta.GetProperty("descripcion").GetString()));
+        Assert.Equal(["almacenId", "cantidad", "descripcion", "destino", "importe", "lineaId", "movimientoId"], devuelta.EnumerateObject().Select(x => x.Name).Order(StringComparer.Ordinal));
+        EscenarioCorrecciones.AssertSinCosto(detalle, CostoDeLaSalida);
+
+        // La zona va 6 horas detrás de UTC: el 10 de marzo local va de las 06:00 UTC del 10 a las 06:00 UTC del 11.
+        await m.E.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = 'America/Mexico_City' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+
+        async Task<int> TotalAsync(string instanteUtc, string filtro)
+        {
+            await m.E.EjecutarAsync($"UPDATE ven_devolucion SET creado_en = '{instanteUtc}' WHERE id = UUID_TO_BIN('{id}')");
+            var lista = await m.E.ObtenerAsync($"/api/v1/ven/devoluciones?{filtro}", m.Cajero);
+            Assert.True(lista.Estado == HttpStatusCode.OK, lista.Texto);
+            return lista.Cuerpo.GetProperty("total").GetInt32();
+        }
+
+        const string ElDia = "desde=2026-03-10&hasta=2026-03-10";
+        Assert.Equal(0, await TotalAsync("2026-03-10 05:59:59.999", ElDia));
+        Assert.Equal(1, await TotalAsync("2026-03-10 06:00:00.000", ElDia));
+        Assert.Equal(1, await TotalAsync("2026-03-11 05:59:59.999", ElDia));
+        Assert.Equal(0, await TotalAsync("2026-03-11 06:00:00.000", ElDia));
+        Assert.Equal(1, await TotalAsync("2026-03-11 05:59:59.999", "hasta=2026-03-10"));
+        Assert.Equal(0, await TotalAsync("2026-03-10 05:59:59.999", "desde=2026-03-10"));
+
+        // Con hora, el instante se toma tal cual, como antes.
+        Assert.Equal(1, await TotalAsync("2026-03-10 12:00:00.000", "hasta=2026-03-10T12:00:00Z"));
+        Assert.Equal(0, await TotalAsync("2026-03-10 12:00:00.001", "hasta=2026-03-10T12:00:00Z"));
+
+        // Los extremos del calendario no rompen la consulta.
+        Assert.Equal(1, await TotalAsync("2026-03-10 12:00:00.000", "desde=0001-01-01&hasta=9999-12-31"));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task Criterio_8_si_el_evento_falla_o_falta_la_serie_de_folios_no_queda_nada_de_la_devolucion_ni_de_la_cancelacion()
     {
         var fallas = new Fallas();

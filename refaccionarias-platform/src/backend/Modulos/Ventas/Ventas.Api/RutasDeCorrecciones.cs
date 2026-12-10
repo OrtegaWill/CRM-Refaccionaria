@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -181,8 +182,16 @@ internal static class RutasDeCorrecciones
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        return RespuestasApi.Json(await consulta.ListarAsync(new FiltroDeDevoluciones(documento, ParametrosDeConsulta.Texto(http, "folio"), cliente, desde, hasta), pagina, ct));
+        // Una fecha sin hora es el día completo en la zona de la sucursal; con hora, el instante tal cual.
+        var diaDesde = SoloDia(ParametrosDeConsulta.Texto(http, "desde"));
+        var diaHasta = SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
+        var filtro = new FiltroDeDevoluciones(
+            documento, ParametrosDeConsulta.Texto(http, "folio"), cliente, diaDesde is null ? desde : null, diaHasta is null ? hasta : null, diaDesde, diaHasta);
+        return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
+
+    private static DateOnly? SoloDia(string? texto) =>
+        DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia) ? dia : null;
 
     private static async Task<IResult> ObtenerAsync(Guid id, HttpContext http, IPermisos permisos, ConsultarDevoluciones consulta, CancellationToken ct)
     {
