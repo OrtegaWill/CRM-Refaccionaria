@@ -103,7 +103,7 @@ C
 }
 export LOG_MYSQL="$T/mysql.log" LOG_SYS="$T/sys.log"
 correr() {  # argumentos: deja la salida en $T/s.txt y el código en RC
-  RC=0; CARPETA="$CARPETA" "$P/restablecer-limpia.sh" --carpeta "$CARPETA" "$@" < /dev/null > "$T/s.txt" 2>&1 || RC=$?
+  RC=0; "$P/restablecer-limpia.sh" --carpeta "$CARPETA" "$@" < /dev/null > "$T/s.txt" 2>&1 || RC=$?
 }
 sin_cambios() { [ ! -d "$CARPETA/respaldos-previos" ] && [ ! -e "$CARPETA/restablecer-en-curso" ] && ! grep -q DROP "$T/mysql.log" && ! grep -qE 'migrar|fijar' "$T/comando.log"; }
 export CARPETA
@@ -133,7 +133,7 @@ for caso in dump-falla dump-truncado; do
   [ "$RC" -eq 1 ] || falla "AC-INS-257-13: con $caso debía salir con 1 y salió con $RC"
   ! grep -q DROP "$T/mysql.log" || falla "AC-INS-257-13: con $caso se borró la base"
   ! grep -qE 'migrar|fijar' "$T/comando.log" && [ ! -e "$CARPETA/restablecer-en-curso" ] || falla "AC-INS-257-13: con $caso siguió adelante"
-  ! ls "$CARPETA/respaldos-previos" 2> /dev/null | grep -q '\.respaldo$' || falla "AC-INS-257-13: con $caso quedó un respaldo dado por bueno"
+  ! compgen -G "$CARPETA/respaldos-previos/*.respaldo" > /dev/null || falla "AC-INS-257-13: con $caso quedó un respaldo dado por bueno"
   grep -q "NO se borró nada" "$T/s.txt" || falla "AC-INS-257-13: con $caso el mensaje no dice que no se borró nada"
 done
 pasa "AC-INS-257-13: volcado fallido o respaldo sin verificar: salida 1, la base no se borra y no queda marca de restablecimiento"

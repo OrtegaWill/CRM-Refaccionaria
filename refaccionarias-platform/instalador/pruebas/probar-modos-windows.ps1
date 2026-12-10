@@ -9,7 +9,9 @@ $inst = Join-Path $Paquete 'instalar.ps1'
 function Falla([string]$m) { throw "FALLA  $m" }
 function Pasa([string]$m) { Write-Host "PASA   $m" }
 function Correr([string[]]$Argumentos) {
-    $salida = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $inst @Argumentos 2>&1 | Out-String
+    # En PowerShell 5.1, con Stop, lo que el proceso hijo escribe en stderr se vuelve NativeCommandError al redirigirlo: aquí se esperan fallos, así que se mira el código.
+    $ErrorActionPreference = 'Continue'
+    $salida = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $inst @Argumentos 2>&1 | ForEach-Object { "$_" } | Out-String
     return @{ Codigo = $LASTEXITCODE; Salida = $salida }
 }
 $basicos = @('-Direccion', 'localhost', '-Carpeta', 'C:\PruebaModosNoInstalar')
