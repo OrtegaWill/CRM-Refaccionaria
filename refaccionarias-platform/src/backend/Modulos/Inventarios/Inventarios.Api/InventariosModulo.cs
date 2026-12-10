@@ -57,7 +57,9 @@ public sealed class InventariosModulo : IModulo
 
         // Sincronización con el central (SPEC-SYN-002 §7.2; IT-507): INV escribe lo suyo, SYN no conoce sus tablas.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeEventosDeInventarios>();
-        servicios.AddScoped<IExportadorDeLineaBase, ExportadorDeLineaBaseDeInventarios>();
+        // La línea base todavía NO se registra como IExportadorDeLineaBase: el central no carga INV ni existe la línea base de CAT, y con solo el lado de la
+        // sucursal toda adopción se rechazaría («sin_exportador»). Se registra el contrato cuando Anfitrion.Central cargue CAT e INV (LEEME).
+        servicios.AddScoped<ExportadorDeLineaBaseDeInventarios>();
         servicios.AddScoped<IResurtido>(p => p.GetRequiredService<AdministrarReposicion>());
 
         // Contratos en proceso para VEN, COM y TAL (SPEC-INV-001 §5.1) y la pregunta de CAT (DEC-116 punto 7).

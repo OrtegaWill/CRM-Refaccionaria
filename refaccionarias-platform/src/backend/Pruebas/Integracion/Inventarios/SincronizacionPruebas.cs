@@ -5,6 +5,7 @@ using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Aplicacion.Sincronizacion;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -374,7 +375,7 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
     private static async Task<(List<BloqueDeLineaBase> Bloques, TotalesDeModulo Totales)> ExportarAsync(EscenarioDeSesion e) =>
         await e.EnOperacionAsync(async s =>
         {
-            var exportador = s.GetServices<IExportadorDeLineaBase>().Single(x => x.Modulo == "inv");
+            var exportador = s.GetRequiredService<ExportadorDeLineaBaseDeInventarios>();
             var bloques = new List<BloqueDeLineaBase>();
             await foreach (var bloque in exportador.ExportarAsync(EscenarioDeSesion.EmpresaId, S1, CancellationToken.None))
             {
@@ -388,7 +389,7 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         e.EnOperacionAsync(s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             async ct =>
             {
-                var exportador = s.GetServices<IExportadorDeLineaBase>().Single(x => x.Modulo == "inv");
+                var exportador = s.GetRequiredService<ExportadorDeLineaBaseDeInventarios>();
                 foreach (var bloque in bloques)
                 {
                     await exportador.CargarAsync(bloque, contexto, ct);
@@ -425,7 +426,7 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         // Conciliación de un día: sale del libro y un movimiento de menos se nota.
         var hoy = DateOnly.FromDateTime((await e.ConsultarEscalarAsync<DateTime>("SELECT MAX(creado_en) FROM inv_movimiento")));
-        Task<TotalesDeModulo> DelDiaAsync() => e.EnOperacionAsync(s => s.GetServices<IExportadorDeLineaBase>().Single(x => x.Modulo == "inv")
+        Task<TotalesDeModulo> DelDiaAsync() => e.EnOperacionAsync(s => s.GetRequiredService<ExportadorDeLineaBaseDeInventarios>()
             .TotalesAsync(S1, hoy.AddDays(-1), hoy.AddDays(1), CancellationToken.None));
         var antes = await DelDiaAsync();
         Assert.Equal(totales.Totales["movimientos"], antes.Totales["movimientos"]);
