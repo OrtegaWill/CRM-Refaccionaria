@@ -334,7 +334,7 @@ public sealed class BajarVersiones(
         {
             _ = await llamadas.AnotarEstadoAsync(enlace, respuesta.Codigo, cancelacion);
         }
-        else if (respuesta is not null)
+        else if (respuesta is { Estado: 429 or >= 500 })
         {
             await llamadas.FallaAsync(enlace, respuesta.Estado is 429 or 503 ? respuesta.ReintentarTras : null, cancelacion);
         }
