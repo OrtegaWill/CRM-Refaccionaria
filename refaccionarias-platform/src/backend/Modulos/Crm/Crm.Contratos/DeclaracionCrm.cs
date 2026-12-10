@@ -37,6 +37,19 @@ public static class EventosDeCrm
     public const string SegmentoGuardado = "crm.segmento.guardado";
 }
 
+/// <summary>
+/// Tipos de aviso que CRM publica en la bandeja de CORE (SPEC-CRM-002 §6 punto 7) y tipo de enlace de cada uno: el identificador del enlace es el de la tarea o la oportunidad.
+/// </summary>
+public static class AvisosDeCrm
+{
+    public const string TareaPorVencer = "crm.tarea.por_vencer";
+    public const string TareaVencida = "crm.tarea.vencida";
+    public const string OportunidadPorVencer = "crm.oportunidad.por_vencer";
+    public const string OportunidadVencida = "crm.oportunidad.vencida";
+    public const string EnlaceTarea = "crm.tarea";
+    public const string EnlaceOportunidad = "crm.oportunidad";
+}
+
 /// <summary>Parámetros de CRM (se siembran en <c>database/migrations/crm</c>).</summary>
 public static class ParametrosDeCrm
 {
