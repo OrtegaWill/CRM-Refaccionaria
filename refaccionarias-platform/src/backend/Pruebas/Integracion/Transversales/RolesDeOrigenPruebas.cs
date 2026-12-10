@@ -69,7 +69,7 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
             ],
             ["Jefe de taller"] =
             [
-                "cat.producto.consultar", "crm.actividad.consultar_todas", "crm.actividad.registrar", "inv.existencia.consultar", "tal.actividad.registrar", "tal.asignacion.administrar", "tal.calidad.liberar",
+                "cat.producto.consultar", "crm.actividad.consultar_todas", "crm.actividad.registrar", "inv.existencia.consultar", "rep.crm.consultar", "tal.actividad.registrar", "tal.asignacion.administrar", "tal.calidad.liberar",
                 "tal.cita.administrar", "tal.diagnostico.registrar", "tal.garantia.registrar", "tal.importe.consultar", "tal.mano_obra.precio_bajo_minimo.autorizar=0", "tal.orden.abrir",
                 "tal.orden.cancelacion.autorizar", "tal.orden.cancelar", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
                 "tal.presupuesto.registrar_autorizacion", "tal.refaccion.devolver", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.unidad.administrar",
