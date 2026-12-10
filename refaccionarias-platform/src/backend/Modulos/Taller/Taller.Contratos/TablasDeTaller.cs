@@ -28,10 +28,10 @@ public static class TablasDeTaller
         new("tal_hallazgo", LIA), // IT-498 (OC-09)
         new("tal_presupuesto", LIA),
         new("tal_orden_linea", LIA),
-        // Copias del presupuesto enviado y autorización del cliente: solo inserción (SPEC-TAL-002 §9). Las escriben OC-10 y OC-11; hasta entonces no se contrastan con el SQL.
-        new("tal_presupuesto_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
-        new("tal_presupuesto_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
-        new("tal_presupuesto_linea_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
+        // Copias del presupuesto enviado (las escribe OC-10, IT-508) y autorización del cliente (OC-11; hasta entonces no se contrasta con el SQL): solo inserción (SPEC-TAL-002 §9).
+        new("tal_presupuesto_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("tal_presupuesto_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("tal_presupuesto_linea_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("tal_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
         new("tal_autorizacion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar, NoContrastable: true),
     ]);
