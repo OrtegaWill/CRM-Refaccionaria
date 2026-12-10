@@ -66,6 +66,7 @@
             [class.activa]="i === activa()"
             [style.height.px]="ajustar() ? null : alto()"
             [style.min-height.px]="alto()"
+            [style.max-height.px]="ajustar() ? altoMaximo() : null"
           >
             @if (multiple()) {
               <div class="celda casilla" role="gridcell">
