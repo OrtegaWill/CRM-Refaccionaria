@@ -171,4 +171,26 @@ public sealed class ReportesDeTraspasosPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Contains("en-transito", claves);
         Assert.Contains("diferencias-traspaso", claves);
     }
+
+    [Fact(Timeout = 280_000)]
+    public async Task AC_IT056_8_la_sucursal_destino_de_los_reportes_de_traspasos_ofrece_las_sucursales_activas_de_la_empresa_y_ninguna_de_otra()
+    {
+        var w = await MundoAsync();
+        using var escenario = w.E;
+        var lista = await w.E.ObtenerAsync("/api/v1/rep", w.ConCosto);
+        foreach (var reporte in new[] { "traspasos", "en-transito", "diferencias-traspaso" })
+        {
+            var definicion = lista.Cuerpo.GetProperty("datos").EnumerateArray().Single(x => x.GetProperty("reporte").GetString() == reporte);
+            var filtro = definicion.GetProperty("filtros").EnumerateArray().Single(f => f.GetProperty("clave").GetString() == "sucursalDestinoId");
+            Assert.True(filtro.GetProperty("conOpciones").GetBoolean(), $"{reporte}/sucursalDestinoId sin opciones");
+            var r = await w.E.ObtenerAsync($"/api/v1/rep/{reporte}/opciones/sucursalDestinoId?{Periodo}", w.ConCosto);
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            var datos = r.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+            var ids = datos.Select(d => d.GetProperty("id").GetString()).ToList();
+            Assert.Contains(S1.ToString(), ids);
+            Assert.Contains(S2.ToString(), ids);
+            Assert.DoesNotContain(S3.ToString(), ids);
+            Assert.All(datos, d => Assert.False(string.IsNullOrWhiteSpace(d.GetProperty("nombre").GetString())));
+        }
+    }
 }
