@@ -1,12 +1,17 @@
 :host {
-  display: block;
+  /* DEC-255: la pantalla llena el alto libre del cascarón (columna flexible) y crece con su contenido. */
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
 }
 
 .pagina {
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: var(--space-4);
-  height: 100%;
   min-height: calc(var(--space-12) * 8);
 }
 
@@ -35,9 +40,31 @@
   flex: 1 1 calc(var(--space-12) * 5);
 }
 
+/* «Ver 50 filas» encendido: la tarjeta mide lo que miden sus 50 filas y la página crece. */
 .contenedor-tabla {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
+}
+
+/* Apagado: la tarjeta llena el alto libre hasta el borde inferior y las filas se reparten el sobrante. */
+.contenedor-tabla.ajustada {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
   min-height: calc(var(--space-12) * 6);
+}
+
+.contenedor-tabla.ajustada ui-tabla {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Fila de controles de la lista: los filtros a la izquierda y «Ver 50 filas» a la derecha, a su misma altura. */
+.fila-controles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: flex-end;
+  justify-content: space-between;
 }
 
 .pie {
@@ -47,6 +74,16 @@
   align-items: center;
   justify-content: space-between;
   color: var(--text-2);
+}
+
+/* Paginación al final del contenido: botones angostos y poca separación con la tabla (DEC-255). */
+.pie {
+  margin-top: calc(var(--space-2) * -1);
+}
+
+.pie .btn,
+.pie button {
+  min-width: 0;
 }
 
 .pie .botones,

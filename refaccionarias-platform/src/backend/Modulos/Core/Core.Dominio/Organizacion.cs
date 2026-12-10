@@ -16,6 +16,22 @@ public sealed class Organizacion : EntidadDeCore
     /// <summary>BR-CORE-005: no hay borrado físico; lo que deja de usarse se desactiva.</summary>
     public bool Activo { get; private set; } = true;
 
+    /// <summary>La empresa dueña: la primera registrada de la organización. Solo ella escribe, por sincronización, la fila de la organización y sus parámetros (IT-482).</summary>
+    public Guid? EmpresaDuenaId { get; private set; }
+
+    /// <summary>Fija la empresa dueña si aún no hay; devuelve verdadero si cambió.</summary>
+    public bool AsignarDuenaSiFalta(Guid empresaId, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (EmpresaDuenaId is not null)
+        {
+            return false;
+        }
+
+        EmpresaDuenaId = empresaId;
+        MarcarCambiada(ahora, origen);
+        return true;
+    }
+
     public static Resultado<Organizacion> Crear(Guid id, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
     {
         var errores = new List<DetalleError>();

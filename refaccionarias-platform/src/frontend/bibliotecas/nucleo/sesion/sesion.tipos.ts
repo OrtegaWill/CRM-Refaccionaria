@@ -66,6 +66,12 @@ export interface PermisoConcedido {
   readonly limite: unknown;
 }
 
+/** Contexto de la sesión (`GET /core/sesiones/contexto`, IT-492): solo sesión, sin permiso. */
+export interface ContextoDeSesion {
+  readonly empresa: { readonly id: string; readonly nombre: string };
+  readonly sucursal: { readonly id: string; readonly codigo: string; readonly nombre: string };
+}
+
 export interface RespuestaPermisos {
   readonly permisos: readonly PermisoConcedido[];
   /**

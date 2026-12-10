@@ -137,8 +137,13 @@ public static class Validador
             "SELECT BIN_TO_UUID(f.corte_id), f.forma_pago_id, f.declarado, f.esperado, f.diferencia FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.tipo = 'corte' AND c.estado = 'vigente'",
             l => new CorteFormaV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), DN(l, 4)));
         var caja = await Filas("SELECT BIN_TO_UUID(turno_id), tipo, importe FROM pos_movimiento_caja", l => new MovimientoDeCajaV(G(l, 0), l.GetString(1), l.GetDecimal(2)));
+        var versionesVigentes = await Filas("SELECT COUNT(*), CAST(COALESCE(SUM(filas), 0) AS SIGNED) FROM fis_catalogo_version WHERE estado = 'vigente'", l => (l.GetInt32(0), l.GetInt32(1)));
+        var catalogosSat = await Filas(
+            "SELECT v.catalogo, COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente' GROUP BY v.catalogo ORDER BY v.catalogo",
+            l => (l.GetString(0), l.GetInt32(1)));
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
-        return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja);
+        return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
+            CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat));
     }
 }
 

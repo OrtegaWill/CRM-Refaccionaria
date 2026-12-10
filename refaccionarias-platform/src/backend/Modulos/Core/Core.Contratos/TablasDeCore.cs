@@ -22,6 +22,7 @@ public static class TablasDeCore
         new("core_empresa", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("core_forma_pago", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),
         new("core_idempotencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar | OperacionesDeTabla.Borrar),
+        new("core_instalacion_marca", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("core_modulo", OperacionesDeTabla.Leer),
         new("core_modulo_habilitado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("core_moneda", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true),

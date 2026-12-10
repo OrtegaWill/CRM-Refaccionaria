@@ -41,6 +41,15 @@ internal sealed class RepositorioOrganizaciones(CoreContexto contexto) : IReposi
     public Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancelacion) =>
         contexto.Organizaciones.AsNoTracking().AnyAsync(o => o.Nombre == nombre, cancelacion);
 
+    public async Task AsignarDuenaSiFaltaAsync(Guid organizacionId, Guid empresaId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion)
+    {
+        var organizacion = await contexto.Organizaciones.SingleOrDefaultAsync(o => o.Id == organizacionId, cancelacion);
+        if (organizacion is not null && organizacion.AsignarDuenaSiFalta(empresaId, ahora, origen))
+        {
+            await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+        }
+    }
+
     public async Task AgregarAsync(Organizacion organizacion, CancellationToken cancelacion)
     {
         contexto.Organizaciones.Add(organizacion);
@@ -117,11 +126,14 @@ internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositori
     public Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
         Paginacion.PaginarAsync(contexto.Sucursales.AsNoTracking().Where(s => s.EmpresaId == empresaId).OrderBy(s => s.Codigo), pagina, cancelacion);
 
+    public Task<string?> ZonaDeLaEmpresaAsync(Guid empresaId, CancellationToken cancelacion) =>
+        contexto.Empresas.AsNoTracking().Where(e => e.Id == empresaId).Select(e => (string?)e.ZonaHoraria).SingleOrDefaultAsync(cancelacion);
+
     public Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion) =>
         (from s in contexto.Sucursales.AsNoTracking()
          join e in contexto.Empresas.AsNoTracking() on s.EmpresaId equals e.Id
          where s.Id == sucursalId
-         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado, e.ZonaHoraria))
+         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado, s.ZonaHoraria ?? e.ZonaHoraria))
         .SingleOrDefaultAsync(cancelacion);
 }
 

@@ -18,6 +18,9 @@ public interface IRepositorioOrganizaciones
 {
     Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancelacion);
 
+    /// <summary>Si la organización aún no tiene empresa dueña, la fija (la primera empresa registrada, IT-482). Dentro de la transacción de la operación.</summary>
+    Task AsignarDuenaSiFaltaAsync(Guid organizacionId, Guid empresaId, DateTimeOffset ahora, OrigenDelCambio origen, CancellationToken cancelacion);
+
     Task AgregarAsync(Organizacion organizacion, CancellationToken cancelacion);
 
     Task<Organizacion?> BuscarAsync(Guid id, CancellationToken cancelacion);
@@ -69,6 +72,9 @@ public interface IRepositorioSucursales
     Task<bool> ExisteEmpresaAsync(Guid organizacionId, Guid empresaId, CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion);
+
+    /// <summary>La zona horaria de la empresa (para resolver la zona efectiva de una sucursal que hereda), o nulo si no existe.</summary>
+    Task<string?> ZonaDeLaEmpresaAsync(Guid empresaId, CancellationToken cancelacion);
 
     /// <summary>Dónde está una sucursal en la jerarquía, sin acotar: la usan el inicio de sesión y la asignación de roles.</summary>
     Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion);

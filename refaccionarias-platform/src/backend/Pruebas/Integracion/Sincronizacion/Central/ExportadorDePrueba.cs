@@ -73,7 +73,7 @@ internal sealed class ExportadorDeVentasDePrueba(IConexionOperacion operacion, E
         }
     }
 
-    public async Task CargarAsync(BloqueDeLineaBase bloque, CancellationToken cancelacion)
+    public async Task CargarAsync(BloqueDeLineaBase bloque, ContextoDeCarga contexto, CancellationToken cancelacion)
     {
         var sql = new ComandosSql(operacion);
         foreach (var venta in JsonElement.Parse(bloque.Contenido).EnumerateArray())

@@ -25,15 +25,22 @@ import { formatearMoneda } from '@nucleo/formato/formato';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Selector, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Selector,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { ETIQUETA_TIPO, SITUACION, fechaCorta } from './etiquetas';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PanelDeRegistro, type DatosDelPanelDeRegistro } from './panel-registro';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 import { SelectorResponsable } from './selector-responsable';
-
-export const TAMANO_DE_COTIZACIONES = 50;
 
 /**
  * Cotizaciones para dar seguimiento (SPEC-CRM-001 §6.1, puntos 5 y 10): abiertas, por vencer y vencidas, con su
@@ -44,6 +51,8 @@ export const TAMANO_DE_COTIZACIONES = 50;
 @Component({
   selector: 'app-crm-cotizaciones',
   imports: [
+    AjusteFilas,
+    InterruptorFilas,
     Aviso,
     Boton,
     EstadoVacio,
@@ -88,6 +97,7 @@ export const TAMANO_DE_COTIZACIONES = 50;
               (valorChange)="cambiarResponsable($event)"
             />
           }
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -96,8 +106,9 @@ export const TAMANO_DE_COTIZACIONES = 50;
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Cotizaciones"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -115,7 +126,7 @@ export const TAMANO_DE_COTIZACIONES = 50;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="cotizaciones"
             (ir)="irA($event)"
@@ -185,7 +196,7 @@ export class Cotizaciones {
   private readonly sesion = inject(SesionServicio);
   private readonly entorno = inject(ENTORNO);
 
-  protected readonly tamano = TAMANO_DE_COTIZACIONES;
+  protected readonly filas = inject(FilasServicio);
   protected readonly etiquetaDeTipo = (t: TipoDeInteraccion) => ETIQUETA_TIPO[t];
   protected readonly situacionDe = (v: VencimientoDeTarea) => SITUACION[v];
   protected readonly fechaCorta = fechaCorta;
@@ -262,6 +273,11 @@ export class Cotizaciones {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) {
         untracked(() => void this.cargar());
@@ -275,7 +291,7 @@ export class Cotizaciones {
     this.error.set(null);
     const r = await this.api.obtenerSeguimiento({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_COTIZACIONES,
+      tamano: this.filas.tamano(),
       vista: this.vista(),
       ...(this.tipo() ? { tipo: this.tipo()! } : {}),
       ...(this.responsableId() ? { responsableId: this.responsableId()! } : {}),

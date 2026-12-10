@@ -189,7 +189,7 @@ describe('AdministracionServicio: contrato exacto con el servidor (IT-016, crite
   });
 
   describe('sucursales, empresa y organización', () => {
-    it('sucursales: lista, alta con código y nombre, PUT solo con nombre y version, y las tres transiciones', async () => {
+    it('sucursales: lista, alta con código y nombre, PUT con nombre, zonaHoraria (nula para heredar) y version, y las tres transiciones', async () => {
       const { api, ctl } = preparar();
       const l = api.listarSucursales({ pagina: 1, tamano: 50 });
       ctl
@@ -204,10 +204,30 @@ describe('AdministracionServicio: contrato exacto con el servidor (IT-016, crite
       q.flush({ id: ID }, { status: 201, statusText: 'Created' });
       await a;
 
-      const e = api.editarSucursal(ID, 'Centro 2', 3);
+      const az = api.crearSucursal('NOR', 'Norte', 'Zona/Prueba');
+      const qz = ctl.expectOne(`${BASE}/sucursales`);
+      expect(qz.request.body).toEqual({
+        codigo: 'NOR',
+        nombre: 'Norte',
+        zonaHoraria: 'Zona/Prueba',
+      });
+      qz.flush({ id: ID }, { status: 201, statusText: 'Created' });
+      await az;
+
+      const ez = api.editarSucursal(ID, 'Centro 2', 3, 'Zona/Prueba');
+      const qe = ctl.expectOne(`${BASE}/sucursales/${ID}`);
+      expect(qe.request.body).toEqual({
+        nombre: 'Centro 2',
+        zonaHoraria: 'Zona/Prueba',
+        version: 3,
+      });
+      qe.flush({ id: ID });
+      await ez;
+
+      const e = api.editarSucursal(ID, 'Centro 2', 3, null);
       const q2 = ctl.expectOne(`${BASE}/sucursales/${ID}`);
       expect(q2.request.method).toBe('PUT');
-      expect(q2.request.body).toEqual({ nombre: 'Centro 2', version: 3 });
+      expect(q2.request.body).toEqual({ nombre: 'Centro 2', zonaHoraria: null, version: 3 });
       q2.flush({ id: ID });
       await e;
 

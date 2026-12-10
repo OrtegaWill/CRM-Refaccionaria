@@ -24,7 +24,7 @@ import {
 import { configurarConRuta, pagina, permisos } from '../../pruebas/ter-cat';
 import { ConteoDetalle } from './conteo-detalle';
 
-const URL = `${INV}/conteos/ct-1?pagina=1&tamano=100`;
+const URL = `${INV}/conteos/ct-1?pagina=1&tamano=50`;
 const L1 = {
   id: 'l-1',
   conceptoId: 'c-1',
@@ -56,7 +56,7 @@ const base = {
   ajusteId: null,
   version: 3,
   pagina: 1,
-  tamano: 100,
+  tamano: 50,
   totalLineas: 2,
   lineas: [L1, L2],
 };
@@ -335,7 +335,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     await new Promise((r) => setTimeout(r, 400));
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=COD`)
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
     await asentar(m.f);
     expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
@@ -349,7 +349,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     q2.flush({ ...base, version: 4 });
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=COD`)
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
     await asentar(m.f);
     expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
@@ -604,7 +604,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     escribir(m.el.querySelector('ui-busqueda input'), 'tuerca');
     await new Promise((r) => setTimeout(r, 400));
     await asentar(m.f);
-    m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=tuerca`).flush(base);
+    m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=tuerca`).flush(base);
   });
 
   it('IT-029/IT-030: una captura sin guardar se registra y no pasa a la siguiente persona al salir', async () => {
@@ -684,7 +684,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50`)
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
     await asentar(m.f);
     m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`); // no se reenvía solo
@@ -716,7 +716,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50`)
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
     await asentar(m.f);
     const c = m.el.querySelector('[data-conflicto]')?.textContent ?? '';
@@ -740,7 +740,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     await new Promise((r) => setTimeout(r, 400));
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD-001`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=COD-001`)
       .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 10 }] });
     await asentar(m.f);
     expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(1);
@@ -822,7 +822,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(c.el.querySelector('[data-autorizar-linea]')).toBeNull();
   });
 
-  /** Una diferencia por línea; el conteo tiene 101 líneas, en dos páginas. */
+  /** Una diferencia por línea; el conteo tiene 51 líneas, en dos páginas. */
   const con = (n: number) => ({
     ...L1,
     id: `l-${n}`,
@@ -834,9 +834,9 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     movimientosDurante: 0,
     diferencia: -1,
   });
-  const pagina1 = { ...cerrado, totalLineas: 101, lineas: [con(1), con(2)] };
-  const pagina2 = { ...cerrado, totalLineas: 101, pagina: 2, lineas: [con(3)] };
-  const URL2 = `${INV}/conteos/ct-1?pagina=2&tamano=100`;
+  const pagina1 = { ...cerrado, totalLineas: 51, lineas: [con(1), con(2)] };
+  const pagina2 = { ...cerrado, totalLineas: 51, pagina: 2, lineas: [con(3)] };
+  const URL2 = `${INV}/conteos/ct-1?pagina=2&tamano=50`;
 
   async function autorizarDosPaginas(m: Awaited<ReturnType<typeof montar>>) {
     await pedirAutorizar(m, pagina1);
@@ -873,7 +873,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     await new Promise((r) => setTimeout(r, 400));
     await asentar(m.f);
     m.ctl
-      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD-2`)
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=COD-2`)
       .flush({ ...cerrado, totalLineas: 1, lineas: [con(2)] });
     await asentar(m.f);
     await autorizarDosPaginas(m);
@@ -987,7 +987,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
       escribir(m.el.querySelector('ui-busqueda input'), q);
       await new Promise((r) => setTimeout(r, 400));
       await asentar(m.f);
-      return m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=${q}`);
+      return m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=50&q=${q}`);
     };
     const vieja = await buscar('uno');
     const nueva = await buscar('dos');

@@ -96,7 +96,8 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
 
         Assert.Contains("core_empresa|uq_core_empresa_organizacion_id_identificador_fiscal|organizacion_id,identificador_fiscal", unicos);
         Assert.Contains("core_sucursal|uq_core_sucursal_empresa_id_codigo|empresa_id,codigo", unicos);
-        Assert.Contains("core_organizacion|uq_core_organizacion_nombre|nombre", unicos);
+        // core/0020 (T-j, IT-464): el nombre de la organización deja de ser único para que el central guarde clientes con el mismo nombre.
+        Assert.DoesNotContain("core_organizacion|uq_core_organizacion_nombre|nombre", unicos);
     }
 
     [Fact]
@@ -130,5 +131,24 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Assert.Contains("ck_core_empresa_moneda", moneda.Message, StringComparison.Ordinal);
         Assert.Contains("ck_core_empresa_version", version.Message, StringComparison.Ordinal);
         Assert.Contains("fk_core_empresa_organizacion_id", huerfana.Message, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_SYN_M4_05_core_0022_rellena_la_empresa_duena_con_la_mas_antigua_y_no_toca_una_organizacion_sin_empresas()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarAsync(cadena, "INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Org', UTC_TIMESTAMP(3)), (UUID_TO_BIN('00000000-0000-7000-8000-000000000009'), 'Sin empresas', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES "
+            + "(UUID_TO_BIN('00000000-0000-7000-8000-000000000003'), UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Nueva', 'N1', 'MXN', 'UTC', 1, '2026-02-01 00:00:00.000'), "
+            + "(UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Antigua', 'A1', 'MXN', 'UTC', 1, '2026-01-01 00:00:00.000')");
+        await EjecutarAsync(cadena, "UPDATE core_organizacion SET empresa_duena_id = NULL");
+
+        var guion = await File.ReadAllTextAsync(Path.Combine(RutaDeMigracionesDelProducto, "core", "0022_organizacion_empresa_duena.sql"));
+        var relleno = guion[guion.IndexOf("UPDATE core_organizacion", StringComparison.Ordinal)..];
+        await EjecutarAsync(cadena, relleno);
+        await EjecutarAsync(cadena, relleno);
+
+        var duenas = await Leer(cadena, "SELECT CONCAT(BIN_TO_UUID(id), '|', COALESCE(BIN_TO_UUID(empresa_duena_id), '-')) FROM core_organizacion ORDER BY nombre");
+        Assert.Equal(["00000000-0000-7000-8000-000000000001|00000000-0000-7000-8000-000000000002", "00000000-0000-7000-8000-000000000009|-"], duenas);
     }
 }

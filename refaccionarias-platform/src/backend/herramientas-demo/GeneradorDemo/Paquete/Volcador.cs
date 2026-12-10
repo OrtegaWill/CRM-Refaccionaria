@@ -190,9 +190,38 @@ public static class Volcador
             ["sucursal"] = new { codigo = Generador.CodigoDeSucursal, nombre = Generador.NombreDeLaSucursal },
             ["usuarios"] = await UsuariosAsync(cadena, cancelacion),
             ["conteos"] = await Historial.ConteosDelHistorial.LeerTodoAsync(cadena, cancelacion),
+            ["catalogosSat"] = await CatalogosSatAsync(cadena, cancelacion),
             ["validacion"] = new { violaciones = informe.Violaciones, reglas = informe.TotalDeReglas },
             ["sha256Volcado"] = sha256,
         };
+    }
+
+    /// <summary>IT-471: la versión vigente de los catálogos del SAT dentro de la base (huella del ZIP cargado, fecha de publicación, filas y filas por catálogo).</summary>
+    private static async Task<object?> CatalogosSatAsync(string cadena, CancellationToken cancelacion)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync(cancelacion);
+        await using (var comando = new MySqlCommand("SELECT LOWER(HEX(sha256)), DATE_FORMAT(publicado_en, '%Y-%m-%d'), filas FROM fis_catalogo_version WHERE estado = 'vigente'", conexion))
+        {
+            await using var lector = await comando.ExecuteReaderAsync(cancelacion);
+            if (!await lector.ReadAsync(cancelacion))
+            {
+                return null;
+            }
+
+            var version = (Huella: lector.GetString(0), Publicado: lector.GetString(1), Filas: lector.GetInt32(2));
+            await lector.CloseAsync();
+            var porCatalogo = new SortedDictionary<string, int>(StringComparer.Ordinal);
+            await using var consulta = new MySqlCommand(
+                "SELECT v.catalogo, COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente' GROUP BY v.catalogo", conexion);
+            await using var filas = await consulta.ExecuteReaderAsync(cancelacion);
+            while (await filas.ReadAsync(cancelacion))
+            {
+                porCatalogo[filas.GetString(0)] = filas.GetInt32(1);
+            }
+
+            return new { huellaDeLaVersion = version.Huella, publicadoEn = version.Publicado, filas = version.Filas, catalogos = porCatalogo };
+        }
     }
 
     private static string Version(Assembly ensamblado) =>

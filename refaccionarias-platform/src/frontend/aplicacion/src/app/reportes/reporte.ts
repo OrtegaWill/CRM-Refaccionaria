@@ -16,7 +16,6 @@ import {
   REPORTES_DE_MARGEN,
   ReportesServicio,
   claveDeOrden,
-  claveVisible,
   periodoDe,
   periodoEnPalabras,
 } from '@nucleo/reportes';
@@ -39,12 +38,13 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
+import { claveVisibleEn, REPORTES_DE_TRASPASOS } from './costos-compras';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { aFechaIso } from '../ter-cat/comun';
 import { descargarArchivo } from './descargar';
 import { ExportacionesPanel } from './exportaciones-panel';
 import { formatearValor, legible } from './formato';
-import { filtrosDePersonaVedados, puedeAbrirDocumento } from './permisos';
+import { filtrosDePersonaVedados, puedeAbrirDocumento, puedeVerCobrar } from './permisos';
 import { SelectorDeFiltro } from './selector-de-filtro';
 import { TablaReporte } from './tabla-reporte';
 
@@ -70,6 +70,8 @@ const ETIQUETAS: Readonly<Record<string, string>> = {
   cantidad: 'Cantidad',
   vendible: 'Vendible',
   noVendible: 'No vendible',
+  pagar: 'Por pagar',
+  cobrar: 'Por cobrar',
   true: 'Sí',
   false: 'No',
 };
@@ -387,12 +389,14 @@ export class Reporte {
 
   /** Las columnas del servidor, sin las de costo ni margen si no hay permiso (criterio 2). */
   protected readonly columnas = computed(() =>
-    (this.respuesta()?.columnas ?? []).filter((c) => claveVisible(c.clave, this.conCosto())),
+    (this.respuesta()?.columnas ?? []).filter((c) =>
+      claveVisibleEn(this.clave, c.clave, this.conCosto()),
+    ),
   );
   protected readonly totales = computed(() =>
     Object.fromEntries(
       Object.entries(this.respuesta()?.totales ?? {}).filter(([k]) =>
-        claveVisible(k, this.conCosto()),
+        claveVisibleEn(this.clave, k, this.conCosto()),
       ),
     ),
   );
@@ -402,7 +406,7 @@ export class Reporte {
     const t = this.totales();
     return (this.definicion()?.totales ?? [])
       .filter((d) => d.clave !== 'redondeo' && !claves.has(d.clave) && d.clave in t)
-      .filter((d) => claveVisible(d.clave, this.conCosto()))
+      .filter((d) => claveVisibleEn(this.clave, d.clave, this.conCosto()))
       .map((d) => ({
         clave: d.clave,
         titulo: d.titulo,
@@ -466,12 +470,23 @@ export class Reporte {
     for (const f of this.filtros()) b[f.clave] = q.get(f.clave) ?? '';
     if (this.conPeriodo() && !b['desde'] && !b['hasta'])
       Object.assign(b, periodoDe('hoy', this.hoy));
+    // Antigüedad siempre lleva un tipo: `pagar` salvo que se pida `cobrar` y se pueda.
+    if (
+      this.clave === 'antiguedad' &&
+      'tipo' in b &&
+      !(b['tipo'] === 'cobrar' && this.puedeCobrar())
+    )
+      b['tipo'] = 'pagar';
     const agrupar = this.filtros().find((f) => f.clave === 'agrupar');
     if (agrupar && !b['agrupar']) b['agrupar'] = agrupar.opciones?.[0] ?? '';
     this.borrador.set(b);
     const orden = q.get('orden');
-    if (orden && claveVisible(claveDeOrden(orden), this.conCosto())) this.orden.set(orden);
-    if (this.validar() === null) void this.consultar();
+    if (orden && claveVisibleEn(this.clave, claveDeOrden(orden), this.conCosto()))
+      this.orden.set(orden);
+    const mal = this.validar();
+    if (mal === null) void this.consultar();
+    // Una dirección con filtros mal puestos lo dice; abrir en blanco no regaña por lo que falta.
+    else if (q.keys.length > 0) this.errorDeFiltros.set(mal);
   }
 
   protected tipoDeControl(f: FiltroDeDefinicion): string {
@@ -481,8 +496,21 @@ export class Reporte {
   protected valorDe = (clave: string): string => this.borrador()[clave] ?? '';
 
   protected opciones(f: FiltroDeDefinicion): OpcionSelector[] {
-    const propias = (f.opciones ?? []).map((v) => ({ valor: v, etiqueta: etiquetaDe(v) }));
-    return f.clave === 'agrupar' ? propias : [{ valor: '', etiqueta: 'Todos' }, ...propias];
+    const propias = (f.opciones ?? [])
+      // Antigüedad por cobrar exige `rep.caja.consultar`: sin él la opción no se ofrece (IT-473).
+      .filter((v) => !(this.esTipoDeAntiguedad(f.clave) && v === 'cobrar' && !this.puedeCobrar()))
+      .map((v) => ({ valor: v, etiqueta: etiquetaDe(v) }));
+    return f.clave === 'agrupar' || this.esTipoDeAntiguedad(f.clave)
+      ? propias
+      : [{ valor: '', etiqueta: 'Todos' }, ...propias];
+  }
+
+  private esTipoDeAntiguedad(clave: string): boolean {
+    return this.clave === 'antiguedad' && clave === 'tipo';
+  }
+
+  private puedeCobrar(): boolean {
+    return puedeVerCobrar(this.permisos());
   }
 
   protected marcador(f: FiltroDeDefinicion): string {
@@ -524,6 +552,17 @@ export class Reporte {
         return `«${f.titulo}» debe ser una fecha AAAA-MM-DD.`;
       if (f.tipo === 'entero' && !/^\d+$/.test(v))
         return `«${f.titulo}» debe ser un número entero.`;
+    }
+    const corte = (b['corte'] ?? '').trim();
+    if (this.clave === 'antiguedad' && corte && this.hoy && corte.slice(0, 10) > this.hoy)
+      return 'La fecha de corte no puede ser futura.';
+    if (this.clave === 'antiguedad' && b['tipo'] === 'cobrar' && !this.puedeCobrar())
+      return 'No tienes permiso para la antigüedad por cobrar.';
+    if (REPORTES_DE_TRASPASOS.has(this.clave) && this.hoy) {
+      for (const k of ['desde', 'hasta']) {
+        const v = (b[k] ?? '').trim();
+        if (v && v > this.hoy) return 'La fecha del periodo no puede ser futura.';
+      }
     }
     if (b['desde'] && b['hasta'] && b['desde'] > b['hasta'])
       return 'La fecha final es anterior a la inicial.';
@@ -569,7 +608,7 @@ export class Reporte {
 
   private ordenPedido(): string | null {
     const o = this.orden();
-    return o && claveVisible(claveDeOrden(o), this.conCosto()) ? o : null;
+    return o && claveVisibleEn(this.clave, claveDeOrden(o), this.conCosto()) ? o : null;
   }
 
   private async pedir(pagina: number): Promise<void> {
@@ -597,7 +636,7 @@ export class Reporte {
   }
 
   protected ordenar(clave: string): void {
-    if (!claveVisible(clave, this.conCosto())) return;
+    if (!claveVisibleEn(this.clave, clave, this.conCosto())) return;
     const o = this.orden();
     this.orden.set(o === clave ? `-${clave}` : o === `-${clave}` ? null : clave);
     void this.pedir(1);

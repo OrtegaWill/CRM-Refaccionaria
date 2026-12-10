@@ -15,14 +15,20 @@ import { SesionServicio, formatearFechaHora } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { Autorizacion, AutorizacionesServicio, EstadoAutorizacion } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Selector, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Selector,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { ETIQUETA_ESTADO_AUTORIZACION, textoDeValorConUnidad } from '../compartido/etiquetas';
 import { resumenDeDetalles, textoDeSolicitud } from '../compartido/acciones';
 import { puedeAutorizar } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { AutorizacionDetalle } from './autorizacion-detalle';
-
-export const TAMANO_DE_PAGINA = 50;
 
 /**
  * Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1): las que la persona puede
@@ -31,7 +37,16 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-autorizaciones',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Selector, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    PiePaginacion,
+    Selector,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-autorizaciones">
       <header class="encabezado">
@@ -51,6 +66,7 @@ export const TAMANO_DE_PAGINA = 50;
             [valor]="estado()"
             (valorChange)="cambiarEstado($event)"
           />
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -60,8 +76,9 @@ export const TAMANO_DE_PAGINA = 50;
           </ui-aviso>
         }
 
-        <div class="contenedor-tabla">
+        <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
           <ui-tabla
+            [ajustar]="filas.ajustar()"
             etiqueta="Autorizaciones"
             [columnas]="columnas()"
             [filas]="datos()"
@@ -78,7 +95,7 @@ export const TAMANO_DE_PAGINA = 50;
         <app-pie-paginacion
           [pagina]="pagina()"
           [total]="total()"
-          [tamano]="tamano"
+          [tamano]="filas.tamano()"
           [cargando]="cargando()"
           elementos="autorizaciones"
           (ir)="irA($event)"
@@ -106,7 +123,7 @@ export class Autorizaciones {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() => puedeAutorizar(this.sesion.permisos()));
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
@@ -157,6 +174,11 @@ export class Autorizaciones {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -169,7 +191,7 @@ export class Autorizaciones {
     const r = await this.api.listar({
       estado: this.estado(),
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
     });
     if (mia !== this.consulta) return;
     this.cargando.set(false);

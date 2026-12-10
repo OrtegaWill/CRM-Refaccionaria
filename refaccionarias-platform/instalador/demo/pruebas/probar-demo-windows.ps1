@@ -48,7 +48,7 @@ try {
     $p = @{ SucursalNombre = 'DEMO Matriz'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = ($Puerto + 1); Carpeta = $CarpetaGen; NombreServicio = $ServicioGen
             BaseDatos = 'demo_gen'; Organizacion = 'DEMO Organizacion de prueba'; RazonSocial = 'DEMO Empresa de prueba SA de CV'; IdentificadorFiscal = 'XAXX010101000'
             Moneda = 'MXN'; ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; AdminNombreAcceso = 'demo.admin'; AdminNombre = 'DEMO Administrador'
-            PrimeraPcNombre = 'DEMO PC'; PrimeraPcTipo = 'administracion'; Mysql = 'instalar'; MysqlPuerto = ($MysqlPuerto + 1) }
+            PrimeraPcNombre = 'DEMO PC'; PrimeraPcTipo = 'administracion'; Mysql = 'instalar'; MysqlPuerto = ($MysqlPuerto + 1); ModoInstalacion = '1' }
     & (Join-Path $M 'instalar.ps1') @p *> (Join-Path $T 'gen.txt')
     $cnf = Join-Path $T 'gen.cnf'
     [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$($MysqlPuerto + 1)`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $CarpetaGen 'secretos\mysql-migracion.clave.dpapi'))`n")

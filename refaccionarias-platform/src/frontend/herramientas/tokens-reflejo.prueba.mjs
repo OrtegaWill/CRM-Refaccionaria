@@ -12,7 +12,7 @@ describe('Tokens de SC-006', () => {
     expect(valor('--control-search')).toBe('52');
     expect(valor('--control-search-sm')).toBe('34');
     expect(valor('--panel-width')).toBe('400');
-    expect(valor('--row-height')).toBe('56');
+    expect(valor('--row-height')).toBe('36');
   });
 
   it('ALTO_FILA_BASE refleja --row-height', () => {

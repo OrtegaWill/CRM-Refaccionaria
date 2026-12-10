@@ -27,6 +27,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <item><c>cargar-catalogos-fiscales &lt;zip&gt; [--reactivar]</c>: carga la versión de los catálogos del SAT que viaja en el ZIP (SPEC-FIS-001 §6.1 punto 15). Repetir el mismo archivo no cambia
 /// nada; si falla, la versión anterior sigue vigente. Sin <c>--reactivar</c> (así lo llama el instalador) no reactiva una versión reemplazada ni reemplaza la vigente por una publicación
 /// anterior; no abre HTTP.</item>
+/// <item><c>marca-instalacion leer</c> | <c>marca-instalacion fijar [--tipo productiva|demo] [--catalogos no_solicitados|cargados|pendientes]</c> (IT-489, DEC-257 y DEC-258): lee o fija la marca
+/// de la instalación y escribe <c>tipo=…</c> y <c>catalogos=…</c>; un valor inválido sale con 2 sin escribir. Un <c>cargar-catalogos-fiscales</c> correcto pasa «pendientes» a «cargados».</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -40,6 +42,7 @@ public static class ComandosDelServidor
     public const string CargarCatalogosFiscales = "cargar-catalogos-fiscales";
     public const string VerificarLosDatos = "verificar-datos";
     public const string EnlazarCentral = "enlazar-central";
+    public const string MarcaInstalacion = "marca-instalacion";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -53,7 +56,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo or CargarCatalogosFiscales or VerificarLosDatos or EnlazarCentral or MarcaInstalacion;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -77,7 +80,9 @@ public static class ComandosDelServidor
         // El único comando con un argumento sin nombre: la ruta del ZIP.
         var reactivar = comando == CargarCatalogosFiscales && args.Length == 3 && args[2] == "--reactivar";
         var zip = comando == CargarCatalogosFiscales && (args.Length == 2 || reactivar) && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
-        var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : 1), out var errorDeUso);
+        // marca-instalacion lleva su subcomando (leer | fijar) como primer argumento sin nombre.
+        var subcomando = comando == MarcaInstalacion && args.Length > 1 && !args[1].StartsWith("--", StringComparison.Ordinal) ? args[1] : null;
+        var opciones = LeerOpciones(args.AsSpan(comando == CargarCatalogosFiscales ? args.Length : subcomando is null ? 1 : 2), out var errorDeUso);
         if (comando == CargarCatalogosFiscales && string.IsNullOrWhiteSpace(zip))
         {
             errorDeUso = "Falta la ruta del ZIP, y no admite otros argumentos que --reactivar después de ella.";
@@ -92,6 +97,7 @@ public static class ComandosDelServidor
                 PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
                 RegistrarRespaldo => ValidarRespaldo(opciones),
                 CargarCatalogosFiscales => null,
+                MarcaInstalacion => ValidarMarca(subcomando, opciones),
                 EnlazarCentral => Falta(opciones, "--url") ?? Falta(opciones, "--codigo") ?? Desconocidas(opciones, ["--url", "--codigo"]),
                 _ => ValidarDesbloqueo(opciones),
             };
@@ -174,6 +180,8 @@ public static class ComandosDelServidor
                 return await EjecutarCargaDeCatalogosAsync(alcance.ServiceProvider, zip!, reactivar, salida, errores, registro, cancelacion);
             case PrimeraConfiguracion:
                 return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            case MarcaInstalacion:
+                return await EjecutarMarcaAsync(alcance.ServiceProvider, subcomando!, opciones, salida, errores, registro, cancelacion);
             case EnlazarCentral:
                 return await EjecutarEnlaceAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
@@ -201,12 +209,46 @@ public static class ComandosDelServidor
             return Rechazado;
         }
 
+        // IT-489 (DEC-258): una carga correcta quita la marca «catálogos SAT pendientes» que dejó un fallo del instalador; con otra marca no toca nada.
+        _ = await servicios.GetRequiredService<IMarcaDeInstalacion>().CatalogosCargadosAsync(cancelacion);
         var carga = resultado.Valor;
         registro.LogInformation("Comando {Comando}: {Filas} filas; sin cambios: {SinCambios}", CargarCatalogosFiscales, carga.Filas, carga.SinCambios);
         await salida.WriteLineAsync(
             !carga.SinCambios ? $"Catálogos cargados: {carga.Filas.ToString(CultureInfo.InvariantCulture)} filas."
             : carga.Estado == "vigente" ? "Esos catálogos ya estaban cargados. No se cambió nada."
             : "Esos catálogos son anteriores a los vigentes o ya fueron reemplazados. No se cambió nada; para volver a ellos agregue --reactivar.");
+        return Correcto;
+    }
+
+    private static string? ValidarMarca(string? subcomando, Dictionary<string, string?> opciones) => subcomando switch
+    {
+        "leer" => Desconocidas(opciones, []),
+        "fijar" => Desconocidas(opciones, ["--tipo", "--catalogos"])
+            ?? (opciones.Count == 0 ? "Indique --tipo y/o --catalogos." : null)
+            ?? (opciones.Values.Any(string.IsNullOrWhiteSpace) ? "Una opción no lleva valor." : null),
+        _ => "Falta el subcomando: leer o fijar.",
+    };
+
+    private static async Task<int> EjecutarMarcaAsync(
+        IServiceProvider servicios, string subcomando, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var marca = servicios.GetRequiredService<IMarcaDeInstalacion>();
+        if (subcomando == "fijar")
+        {
+            var fijada = await marca.FijarAsync(opciones.GetValueOrDefault("--tipo"), opciones.GetValueOrDefault("--catalogos"), cancelacion);
+            if (!fijada.EsCorrecto)
+            {
+                await errores.WriteLineAsync(fijada.Error!.Mensaje + " " + string.Join(" ", fijada.Error.Detalle.Select(d => d.Mensaje)));
+                await errores.WriteLineAsync(Uso(MarcaInstalacion));
+                return UsoIncorrecto;
+            }
+
+            registro.LogInformation("Comando {Comando}: {Resultado}", MarcaInstalacion, fijada.Valor ? "marca cambiada" : "sin cambios");
+        }
+
+        var actual = await marca.LeerAsync(cancelacion);
+        await salida.WriteLineAsync("tipo=" + actual.Tipo);
+        await salida.WriteLineAsync("catalogos=" + actual.Catalogos);
         return Correcto;
     }
 
@@ -405,6 +447,7 @@ public static class ComandosDelServidor
         VerificarLosDatos => "Uso: verificar-datos",
         EnlazarCentral => "Uso: enlazar-central --url <https://central> --codigo <código de enlace>",
         CargarCatalogosFiscales => "Uso: cargar-catalogos-fiscales <zip> [--reactivar]",
+        MarcaInstalacion => "Uso: marca-instalacion leer | marca-instalacion fijar [--tipo <productiva|demo>] [--catalogos <no_solicitados|cargados|pendientes>]",
         RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>
             "Uso: primera-configuracion --organizacion <n> --empresa <razón social> --rfc <r> --sucursal-codigo <c> --sucursal-nombre <n> --zona <IANA> "

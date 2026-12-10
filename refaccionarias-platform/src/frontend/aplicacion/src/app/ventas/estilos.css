@@ -99,6 +99,8 @@
   grid-template-columns: minmax(0, 1fr) minmax(var(--ticket-width), 40%);
   gap: var(--space-4);
   height: 100%;
+  /* DEC-255: el área de trabajo ya no tiene alto fijo; la venta de mostrador conserva su alto propio. */
+  min-height: calc(var(--space-12) * 10);
 }
 
 @media (max-width: 1023px) {

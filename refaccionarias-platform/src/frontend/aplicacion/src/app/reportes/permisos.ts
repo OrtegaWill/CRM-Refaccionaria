@@ -11,6 +11,8 @@ export const PERMISOS_REP = {
   cajaPropios: 'rep.caja.consultar_propios',
   inventario: 'rep.inventario.consultar',
   margen: 'rep.margen.consultar',
+  compras: 'rep.compras.consultar',
+  pagar: 'rep.pagar.consultar',
   bitacora: 'core.bitacora.consultar',
   costo: 'cat.costo.consultar',
   /** Con estos dos se abre la pantalla de documentos de VEN: el mismo criterio abre el documento de una fila. */
@@ -29,6 +31,8 @@ export const algunoDeRep = (p: Permisos): boolean =>
     PERMISOS_REP.cajaPropios,
     PERMISOS_REP.inventario,
     PERMISOS_REP.margen,
+    PERMISOS_REP.compras,
+    PERMISOS_REP.pagar,
     PERMISOS_REP.bitacora,
   ].some((x) => tiene(p, x));
 
@@ -44,3 +48,9 @@ export function filtrosDePersonaVedados(p: Permisos): ReadonlySet<string> {
 /** ¿Puede abrir el documento que origina una fila? Igual que la pantalla de documentos de VEN. */
 export const puedeAbrirDocumento = (p: Permisos): boolean =>
   tiene(p, PERMISOS_REP.vender) || tiene(p, PERMISOS_REP.ventas);
+
+/** Los reportes de cuentas por pagar y antigüedad (IT-473, SPEC-REP-002): los abre `rep.pagar.consultar`. */
+export const REPORTES_DE_PAGAR: ReadonlySet<string> = new Set(['por-pagar', 'antiguedad']);
+
+/** El tipo `cobrar` de antigüedad exige además `rep.caja.consultar`: sin él, la opción ni se ofrece (el servidor responde 403). */
+export const puedeVerCobrar = (p: Permisos): boolean => tiene(p, PERMISOS_REP.caja);

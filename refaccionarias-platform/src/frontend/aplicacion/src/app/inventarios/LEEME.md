@@ -28,3 +28,22 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 - «Agregar» con espera de por medio (`agregando`) bloquea otra línea y «Solicitar». En mínimos, el alta no deja escribir ni guardar hasta leer el registro vigente de la pareja.
 - Corte del conteo (IT-358, H-46, DEC-226): `movimientosDurante` es de la apertura a la captura de la línea; sin contar o sin corte se muestra «—». Cerrar puede responder 422 `inv.conteo.recaptura_requerida` con `lineas`: se listan y se recapturan escribiendo el total (una lectura suelta sumaría sobre lo anterior).
 - Verificación (IT-377): el diálogo de recálculo usa `operacionEnDialogo` y `releer`. Desde IT-379, `operacionEnDialogo` se exporta también en `@ui` y `soltada()` queda en falso tras `cerrarTodo`; la pantalla además comprueba la sesión antes de avisar (`avisarTarde`).
+
+## Red entre sucursales (IT-462, SPEC-INV-003 §5.1, US-INV-020)
+
+- Rutas `solicitudes-red` (`solicitud-red.ts`) y `traspasos-red` (`traspaso-red.ts`), con los permisos de traspaso (`inv.traspaso.solicitar|autorizar|recibir` para ver; crear y cancelar piden `solicitar`, rechazar y autorizar piden `autorizar`, enviar pide `solicitar`). No hay bandera propia: cuelgan de la de `inv`.
+- Contratos: `/inv/solicitudes-red*` (IT-455), `/inv/traspasos` con `sucursalDestinoId` o `solicitudId` (IT-456) y `GET /inv/sucursales-red` (`[{ id, nombre }]`, **pendiente de IT-463**: hasta que exista el servidor, el selector de sucursal muestra el error de red). Tipos y llamadas en `bibliotecas/nucleo/inventarios`.
+- `solicitud-red-sucursales.ts`: `SucursalesDeRed` (lee una vez) y `app-selector-sucursal-red` (vacío «No hay otras sucursales»). Solo id y nombre; nunca costos, precios, datos fiscales ni de contacto.
+- Desde una solicitud recibida (`solicitud-red-detalle.ts` → «Crear traspaso») el cuerpo lleva `solicitudId` y **no** `lineas` ni destino. La lista de traspasos no tiene filtro «solo a sucursal»: se muestran todos y los de almacén abren el detalle de siempre.
+- Detalle de la solicitud: no hay `GET /solicitudes-red/{id}`; se abre con la fila de la lista. Un 409 `core.version_obsoleta` cierra y la lista se relee.
+- Enviar desde el detalle de IT-462 manda lo solicitado completo (sin `lineas`); el envío parcial está en `cierre-red` (IT-465).
+
+## Recepción, cierre y existencia en red (IT-465, SPEC-INV-003 §5.1 y §5.3, AC-INV-12/13/14)
+
+- Rutas `recepcion-red` (`inv.traspaso.recibir`), `cierre-red` (`solicitar` o `autorizar`) y `existencia-red` (`inv.existencia.consultar`; elegir producto pide `cat.producto.consultar`). Sin bandera propia ni cambio de menú: aparecen como subsecciones de `/existencias`.
+- **Recibir** (`recepcion-red*.ts`): `GET /inv/traspasos-entrantes` y `/{id}`; `POST /inv/traspasos-entrantes/{id}/recibir` `{ recepcionId, almacenId?, lineas: [{ lineaId, cantidadRecibida, cantidadDanada? }], version }`. Cada cantidad es **de esta entrega**; recibido + dañado no pasa de lo que falta (enviado - recibido - dañado, con `@nucleo/comun/decimal`). `almacenId` solo si el entrante no trae almacén. `recepcionId` es el mismo en los reintentos y cambia tras registrar. Costo de envío solo con `cat.costo.consultar`.
+- **Cerrar y enviar parcial** (`cierre-red*.ts`): la lista pide `GET /inv/traspasos?estado=` y filtra en pantalla los que tienen `sucursalDestinoId` (una página puede traer menos filas). Cerrar: `POST /inv/traspasos/{id}/cerrar` `{ motivo?, version }`; la diferencia por línea es enviado - recibido (no negativa); con diferencia el motivo es obligatorio y nace un ajuste `merma` pendiente de autorizar; sin diferencia el motivo no viaja. Cerrar pide `inv.traspaso.autorizar`, enviar parcial (`{ lineas: [{ lineaId, cantidad }], version }`, de cero a lo solicitado) pide `inv.traspaso.solicitar`.
+- `inv.ajuste.recepcion_posterior_sin_conciliar` (422 al autorizar el ajuste, IT-461) está en `inventarios.mensajes.ts`: la salida es rechazar el ajuste y conciliar.
+- **Existencia en red** (`existencia-red.ts`): `GET /inv/existencia-red?conceptoId=` (solo por `conceptoId`; no se usa `q`). `hayExistencia: false` y `disponibleEnRed: false` **no son definitivos** (se dice); la cantidad solo con `inv.existencia.consultar_red_cantidad` **y** si el servidor mandó `disponible`. Siempre se muestra la fecha del dato y su antigüedad.
+- Los paneles usan `operacionEnDialogo` y `releer`; los envíos van por `EnvioCongelado` (L27).
+- Pendiente: `GET /inv/sucursales-red` (IT-463) alimenta los nombres de sucursal; sin él se muestra el identificador.

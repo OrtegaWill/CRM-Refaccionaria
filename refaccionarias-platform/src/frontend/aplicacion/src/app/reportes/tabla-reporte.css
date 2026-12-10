@@ -5,16 +5,16 @@
   --capa-3: 3;
   display: flex;
   flex-direction: column;
-  flex: 1 1 auto;
-  min-height: 0;
+  flex: 0 0 auto;
   min-width: 0;
 }
 
-/* Se desplaza la tabla, no la página: encabezado arriba, primera columna a la izquierda y totales abajo siempre a la vista. */
+/* DEC-255: el desplazamiento vertical es el de la página. Solo hay desplazamiento horizontal propio si las columnas (incluidos los rangos dinámicos) no caben; la primera columna queda fija a la izquierda. */
 .visor {
-  flex: 1 1 auto;
+  flex: 0 0 auto;
   min-height: calc(var(--space-12) * 3);
-  overflow: auto;
+  overflow-x: auto;
+  overflow-y: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   background: var(--surface);

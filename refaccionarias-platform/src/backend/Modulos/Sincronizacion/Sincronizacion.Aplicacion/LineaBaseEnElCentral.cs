@@ -218,7 +218,7 @@ public sealed class LineaBaseEnElCentral(
                         continue;
                     }
 
-                    await exportador.CargarAsync(new BloqueDeLineaBase(parte.Modulo, parte.NumeroModulo, parte.Contenido), ct);
+                    await exportador.CargarAsync(new BloqueDeLineaBase(parte.Modulo, parte.NumeroModulo, parte.Contenido), new ContextoDeCarga(identidad.OrganizacionId, identidad.EmpresaId, identidad.SucursalId), ct);
                 }
 
                 var encontradas = new List<DiferenciaDeTotal>(faltan);
