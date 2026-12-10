@@ -58,7 +58,7 @@ Las fórmulas son las del expediente; las que el README del taller marca como pr
 | Por pagar | Saldo por proveedor: documentos abiertos, vencido y por vencer, saldo a favor aparte | FIN | `rep.pagar.consultar` (nuevo) |
 | Antigüedad por pagar y por cobrar | Saldo por proveedor o cliente en rangos de días de vencido, según `vence`; «al momento» o a una fecha de corte | FIN | `rep.pagar.consultar`, `rep.caja.consultar` |
 
-Los rangos de antigüedad son **pendiente de dato** (DN-R-02); sin rangos configurados, el reporte responde 422 `rep.antiguedad.sin_rangos` y no inventa ninguno.
+Los rangos de antigüedad son **pendiente de dato** (DN-R-02); sin rangos configurados, el reporte responde 422 `rep.antiguedad.sin_rangos` y no inventa ninguno. Solo se aceptan rangos contiguos (DEC-256 (5), IT-483): cada uno empieza en el fin del anterior más uno, el primero en 1 o más y solo el último puede ser abierto; con huecos o traslapes la respuesta es el mismo 422.
 
 ### 5.2 Inventario V1 (fuente INV; depende de SPEC-INV-003)
 
