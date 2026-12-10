@@ -23,6 +23,8 @@ try {
     function Correr([string]$Carpeta, [string[]]$Extra) {
         # PowerShell 5.1 con Stop convierte el stderr del hijo en NativeCommandError: aquí se esperan fallos, así que se mira el código.
         $ErrorActionPreference = 'Continue'
+        # Windows PowerShell 5.1 descarta un argumento vacío al llamar un ejecutable (queda -Palabra sin valor y falla el enlace de parámetros): '""' llega como vacío.
+        if ($PSVersionTable.PSVersion.Major -lt 7) { $Extra = @($Extra | ForEach-Object { if ($_ -ceq '') { '""' } else { $_ } }) }
         $r = $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $script -Carpeta $Carpeta @Extra 2>&1 | ForEach-Object { "$_" } | Out-String
         return @{ Codigo = $LASTEXITCODE; Salida = $r }
     }
