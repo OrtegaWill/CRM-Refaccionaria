@@ -5,11 +5,12 @@
 | Orden | Ficha | Tipo | Depende de | Estado |
 |---|---|---|---|---|
 | — | IT-502 CRM recordatorios | servidor | — | entregada (PR 343), en revisión |
-| — | IT-503 SYN versiones | servidor | — | en curso |
+| — | IT-503 SYN versiones | servidor | — | PR 345, en corrección |
 | — | IT-504 cortafuegos y CI | ligero | — | revisada (PR 342), en CI |
-| — | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | en curso |
+| — | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | PR 346, en revisión |
+| 1 | IT-510 filtro «Hasta» en pendientes de cobro | servidor | PR 346 | en cola |
 | — | IT-506 nombre del producto en devoluciones | ligero | PR 339 y 340 | entregada (PR 344), en CI |
-| 3 | IT-508 TAL OC-10 | servidor | PR 341 | en cola |
+| — | IT-508 TAL OC-10 | servidor | PR 341 | en curso |
 | 4 | IT-507 aplicador de INV | servidor | hueco | lista |
 | 5 | IT-509 indicadores de CRM | servidor | IT-502 | en cola |
 
@@ -20,3 +21,5 @@
 **Fuera (esperan datos de Ortega, cliente o terceros):** timbrado real, factura consolidada, indicadores de taller con horas hábiles, tablero por rol, citas, central en hospedaje real.
 
 **Por escribir también:** los recordatorios de CRM pueden repetirse si la empresa purga avisos leídos (pide migración crm/0006; IT-502).
+
+**Por escribir también:** escritura cerrada en CORE y CAT cuando el central administra el dato (D-503-2, tras IT-503).
