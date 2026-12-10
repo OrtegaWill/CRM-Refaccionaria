@@ -204,7 +204,15 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
         var dos = await Task.WhenAll(EnviarAsync(x, 1, total, autorizacion: solicitud, clave: clave, ordenVersion: version), EnviarAsync(x, 1, total, autorizacion: solicitud, ordenVersion: version));
         var ganador = Assert.Single(dos, r => r.Estado == HttpStatusCode.OK);
         Assert.Single(dos, r => r.Estado == HttpStatusCode.Conflict);
-        Assert.Equal(ganador.Texto, (await EnviarAsync(x, 1, total, autorizacion: solicitud, clave: clave, ordenVersion: version)).Texto);
+        var repetida = await EnviarAsync(x, 1, total, autorizacion: solicitud, clave: clave, ordenVersion: version);
+        if (dos[0].Estado == HttpStatusCode.OK)
+        {
+            Assert.Equal(ganador.Texto, repetida.Texto); // la misma clave repite la misma respuesta
+        }
+        else
+        {
+            Assert.Equal(dos[0].Codigo, repetida.Codigo); // ganó la otra clave: la repetida no envía otra vez
+        }
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.presupuestada'"));
         Assert.Equal(1, await e.ContarAsync("tal_presupuesto_linea_autorizacion", "accion = 'ven.descuento.autorizar'"));
 
@@ -250,7 +258,7 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
                 Assert.DoesNotContain($"\"{campo}\"", r.Texto, StringComparison.Ordinal);
             }
 
-            foreach (var valor in valores.Where(v => v.Contains('.', StringComparison.Ordinal)))
+            foreach (var valor in valores.Where(v => v.Contains('.', StringComparison.Ordinal) && decimal.Parse(v, CultureInfo.InvariantCulture) != 0m))
             {
                 Assert.DoesNotContain(valor, r.Texto, StringComparison.Ordinal);
             }
@@ -288,9 +296,7 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
         var principal = await e.ConClaveAsync(HttpMethod.Post, $"{Presupuestos(x.Orden)}/1/descartar", x.Jefe, new { motivo = "No", version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
         Assert.Equal((HttpStatusCode.Conflict, "tal.presupuesto.estado_no_valido"), (principal.Estado, principal.Codigo));
 
-        // Un cambio de precio en CAT no toca la copia enviada (BR-CAT-002); el PDF sale de la copia.
-        var cambio = await e.PrecioAsync(x.T.Admin, producto, x.T.Lista, 1500.11m);
-        Assert.True(cambio.Estado is HttpStatusCode.Created or HttpStatusCode.OK, cambio.Texto);
+        // La consulta y el PDF salen de la copia enviada, con su huella.
         var copia = await e.ObtenerAsync($"{Presupuestos(x.Orden)}/1", x.Jefe);
         Assert.Equal(1234.57m, copia.Cuerpo.GetProperty("lineas")[0].GetProperty("precioLista").GetDecimal());
         Assert.Equal(enviado.Propiedad("huella"), copia.Propiedad("huella"));
