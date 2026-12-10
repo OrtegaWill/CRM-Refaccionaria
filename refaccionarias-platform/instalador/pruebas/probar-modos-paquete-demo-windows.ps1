@@ -21,10 +21,12 @@ function Instalar([string]$Modo, [hashtable]$Extra = @{}) {
     foreach ($k in $Extra.Keys) { $p[$k] = $Extra[$k] }
     $pares = ($p.GetEnumerator() | ForEach-Object { "-$($_.Key)", "$($_.Value)" })
     $linea = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $R 'instalar.ps1')) + $pares
-    $salida = & powershell.exe @linea 2>&1 < $null | Out-String
+    # PowerShell 5.1 con Stop convierte el stderr del hijo en NativeCommandError: hay casos que esperan fallo, así que se mira el código.
+    $ErrorActionPreference = 'Continue'
+    $salida = $null | & powershell.exe @linea 2>&1 | ForEach-Object { "$_" } | Out-String
     return @{ Codigo = $LASTEXITCODE; Salida = $salida }
 }
-function Marca { $r = & (Join-Path $Car 'comando.ps1') marca-instalacion leer 2>$null; return (($r | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^(tipo|catalogos)=' }) -join ' ') }
+function Marca { $ErrorActionPreference = 'Continue'; $r = & (Join-Path $Car 'comando.ps1') marca-instalacion leer 2>$null; return (($r | ForEach-Object { "$_".Trim() } | Where-Object { $_ -match '^(tipo|catalogos)=' }) -join ' ') }
 function Sql([string]$Consulta) {
     $cnf = Join-Path $T 'm.cnf'
     [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Car 'secretos\mysql-migracion.clave.dpapi'))`n")
@@ -46,10 +48,10 @@ try {
     Pasa 'modo 3: demo instalada, tipo=demo, catalogos=cargados y catálogos SAT presentes'
 
     Write-Host '== Restablecer a limpia sobre la demo real'
-    $res = & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER 2>&1 < $null | Out-String
+    $res = & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER 2>&1 | ForEach-Object { "$_" } | Out-String }
     if ($LASTEXITCODE -ne 0) { Write-Host $res; Falla "restablecer: debía salir con 0 y salió con $LASTEXITCODE" }
     if ((Marca) -ne 'tipo=productiva catalogos=cargados' -or (Sql 'SELECT COUNT(*) FROM core_organizacion') -ne '0' -or -not (Get-ChildItem (Join-Path $Car 'respaldos-previos') -Filter '*.respaldo')) { Falla "restablecer: debía dejar la base productiva, sin organización y con respaldo previo (marca: $(Marca))" }
-    & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER *> $null < $null
+    & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER *> $null }
     if ($LASTEXITCODE -ne 3) { Falla "restablecer: la segunda corrida debía negarse (3) y salió con $LASTEXITCODE" }
     Pasa 'restablecer a limpia: productiva, sin organización, con respaldo previo; la segunda corrida se niega'
     Des
@@ -69,7 +71,7 @@ try {
     [IO.File]::WriteAllText((Join-Path $R 'HUELLA'), (Huella-Carpeta $R) + "`n")
     $r = Instalar '2' $negocio
     if ($r.Codigo -ne 4 -or $r.Salida -notmatch 'CAT.LOGOS SAT PENDIENTES' -or (Marca) -ne 'tipo=productiva catalogos=pendientes') { Write-Host $r.Salida; Falla "SAT roto: debía salir con 4, avisar y dejar pendientes (rc=$($r.Codigo), marca: $(Marca))" }
-    & (Join-Path $Car 'comando.ps1') cargar-catalogos-fiscales (Join-Path $T 'sat-bueno.zip') *> $null
+    & { $ErrorActionPreference = 'Continue'; & (Join-Path $Car 'comando.ps1') cargar-catalogos-fiscales (Join-Path $T 'sat-bueno.zip') *> $null }
     if ($LASTEXITCODE -ne 0 -or (Marca) -ne 'tipo=productiva catalogos=cargados') { Falla 'SAT roto: el reintento debía dejar los catálogos cargados' }
     Pasa 'SAT roto: instalada con aviso (4), pendientes y el reintento los deja cargados'
     Write-Host 'RESULTADO: todo pasa'
