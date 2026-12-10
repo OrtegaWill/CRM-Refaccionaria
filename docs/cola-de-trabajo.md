@@ -26,3 +26,5 @@
 **Por escribir también:** los recordatorios de CRM pueden repetirse si la empresa purga avisos leídos (pide migración crm/0006; IT-502).
 
 **Por escribir también:** escritura cerrada en CORE y CAT cuando el central administra el dato (D-503-2, tras IT-503).
+
+**Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
