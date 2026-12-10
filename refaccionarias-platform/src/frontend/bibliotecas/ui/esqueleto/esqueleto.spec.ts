@@ -35,7 +35,7 @@ describe('Esqueleto (IT-006 T2; diseno-interfaz.md §4)', () => {
     expect(await violacionesAxe(f.nativeElement)).toEqual([]);
   });
 
-  it('filas: cada fila mide lo pedido, dentro de 50 a 62 px', async () => {
+  it('filas: cada fila mide lo pedido, dentro de 32 a 62 px', async () => {
     const { f, el } = montar((a) => {
       a.tipo = 'filas';
       a.cantidad = 5;
@@ -52,7 +52,7 @@ describe('Esqueleto (IT-006 T2; diseno-interfaz.md §4)', () => {
       a.tipo = 'filas';
       a.alto = 20;
     });
-    expect(bajo.el.querySelector<HTMLElement>('.barra')!.style.height).toBe('50px');
+    expect(bajo.el.querySelector<HTMLElement>('.barra')!.style.height).toBe('32px');
     const alto = montar((a) => {
       a.tipo = 'filas';
       a.alto = 200;

@@ -90,6 +90,11 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - Pendiente: los filtros `proveedorId`, `almacenId`, `conceptoId`, `categoriaId`, `marcaId` aún no tienen fuente de opciones (`conOpciones` falso) y un filtro de otra empresa devuelve vacío, no 404. Por pagar y antigüedad esperan `IConsultasPorPagar` de FIN.
 - Pruebas: `ReportesDeComprasPruebas` (cifras a mano, costo 7.37).
 
+## Por pagar y antigüedad (IT-469, SPEC-REP-002 §5.1)
+- `GET /rep/por-pagar` (`proveedorId`, `soloVencidos`) y `GET /rep/antiguedad` (`tipo=pagar|cobrar`, `corte=yyyy-MM-dd`, sin futura): módulo FIN, permiso `rep.pagar.consultar` (roles como `rep.caja.consultar`, DN-R-03). `tipo=cobrar` exige además `rep.caja.consultar` (403 si falta; sale de `ContextoDeEjecucion.TienePermiso`). Usa `IConsultasPorPagar` (FIN); ambos al momento, sin alcance propio.
+- **Rangos (DN-R-02, pendiente de dato):** parámetro `rep.antiguedad.rangos` (texto «1-30,31-60,61+»; solo el último abierto; en orden, sin traslape, desde 1, máximo 8). Sin valor, mal formado o parámetro inexistente: 422 `rep.antiguedad.sin_rangos`; nunca se inventa uno. Las columnas `rango1..rangoN` salen del ejecutor (sin orden); totales `rango1..rango8` declarados `Suma`. `corte` fija los días de vencido y excluye documentos posteriores; el saldo es el vigente.
+- Trampa: la definición del parámetro la siembra una migración `rep` (pendiente, fuera de IT-469); las pruebas la insertan por SQL.
+
 ## Traspasos entre sucursales (IT-475, SPEC-REP-002 §5.2)
 - `GET /rep/{reporte}` suma `traspasos` (periodo, por enviado_en), `en-transito` (al momento) y `diferencias-traspaso` (periodo, por cerrado_en); módulo `inv`, permiso `rep.inventario.consultar`, sin permiso nuevo. Definiciones en `ReportesDeTraspasosDefinidos`; ejecutores en `ReportesDeTraspasos.cs`.
 - Usa `IConsultasInventario.TraspasosAsync/EnTransitoAsync/DiferenciasDeTraspasoAsync` (INV, IT-474), `ISucursales` (nombres; «Sin nombre» si falta) e `IConsultasCatalogo.ClasificacionAsync`. Los traspasos se ven desde la sucursal de origen; en tránsito, hacia la sucursal del alcance.

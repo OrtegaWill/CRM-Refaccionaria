@@ -117,11 +117,14 @@ internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositori
     public Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
         Paginacion.PaginarAsync(contexto.Sucursales.AsNoTracking().Where(s => s.EmpresaId == empresaId).OrderBy(s => s.Codigo), pagina, cancelacion);
 
+    public Task<string?> ZonaDeLaEmpresaAsync(Guid empresaId, CancellationToken cancelacion) =>
+        contexto.Empresas.AsNoTracking().Where(e => e.Id == empresaId).Select(e => (string?)e.ZonaHoraria).SingleOrDefaultAsync(cancelacion);
+
     public Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion) =>
         (from s in contexto.Sucursales.AsNoTracking()
          join e in contexto.Empresas.AsNoTracking() on s.EmpresaId equals e.Id
          where s.Id == sucursalId
-         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado, e.ZonaHoraria))
+         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado, s.ZonaHoraria ?? e.ZonaHoraria))
         .SingleOrDefaultAsync(cancelacion);
 }
 

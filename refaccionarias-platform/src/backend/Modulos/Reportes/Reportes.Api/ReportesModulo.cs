@@ -61,10 +61,16 @@ public sealed class ReportesModulo : IModulo
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeComprasPorProveedor(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<IConsultasInventario>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDePendientesDeRecibir(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeOrdenesAbiertas(p.GetRequiredService<IConsultasCompras>(), p.GetRequiredService<Plataforma.Terceros.Contratos.ITerceros>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+<<<<<<< HEAD
         // Traspasos entre sucursales (IT-475, SPEC-REP-002 §5.2).
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeTraspasos(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<Plataforma.Core.Contratos.ISucursales>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeEnTransito(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.ISucursales>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDiferenciasDeTraspaso(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.ISucursales>()));
+=======
+        // Por pagar y antigüedad (IT-469, SPEC-REP-002 §5.1).
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDePorPagar(p.GetRequiredService<IConsultasPorPagar>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeAntiguedad(p.GetRequiredService<IConsultasPorPagar>(), p.GetRequiredService<Plataforma.Core.Contratos.IParametros>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+>>>>>>> origin/main
         // Caja y cartera (IT-056 parte 2).
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCortes(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IResolucionesParaReportes>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCobros(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IFormasDePago>()));

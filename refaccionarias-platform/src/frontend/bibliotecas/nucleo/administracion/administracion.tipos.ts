@@ -109,6 +109,10 @@ export interface Sucursal {
   readonly nombre: string;
   readonly estado: EstadoSucursal;
   readonly version: number;
+  /** La zona IANA propia; `null` si hereda la de la empresa (IT-476). */
+  readonly zonaHoraria?: string | null;
+  /** La que rige: la propia o, si no la hay, la de la empresa (IT-476). */
+  readonly zonaEfectiva?: string;
 }
 
 export type AccionDeSucursal = 'suspender' | 'reactivar' | 'baja';

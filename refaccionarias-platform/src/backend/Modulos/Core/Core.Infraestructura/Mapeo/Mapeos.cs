@@ -43,7 +43,6 @@ internal sealed class MapeoDeOrganizacion : IEntityTypeConfiguration<Organizacio
         ColumnasComunes.Configurar(e, "core_organizacion");
         e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(Organizacion.LongitudNombre).IsRequired();
         e.Property(x => x.Activo).HasColumnName("activo").HasColumnType("tinyint(1)");
-        e.HasIndex(x => x.Nombre).IsUnique().HasDatabaseName("uq_core_organizacion_nombre");
         e.ToTable(t =>
         {
             t.HasCheckConstraint("ck_core_organizacion_activo", "activo IN (0, 1)");
@@ -90,6 +89,7 @@ internal sealed class MapeoDeSucursal : IEntityTypeConfiguration<Sucursal>
         e.Property(x => x.EmpresaId).HasColumnName("empresa_id").HasColumnType("binary(16)");
         e.Property(x => x.Codigo).HasColumnName("codigo").HasMaxLength(Sucursal.LongitudCodigo).IsRequired();
         e.Property(x => x.Nombre).HasColumnName("nombre").HasMaxLength(Sucursal.LongitudNombre).IsRequired();
+        e.Property(x => x.ZonaHoraria).HasColumnName("zona_horaria").HasMaxLength(64);
         e.Property(x => x.Estado).HasColumnName("estado").HasMaxLength(20).IsRequired()
             .HasConversion(v => Sucursal.NombreDeEstado(v), v => Sucursal.EstadoDeNombre(v));
         e.HasIndex(x => new { x.EmpresaId, x.Codigo }).IsUnique().HasDatabaseName("uq_core_sucursal_empresa_id_codigo");
@@ -99,6 +99,7 @@ internal sealed class MapeoDeSucursal : IEntityTypeConfiguration<Sucursal>
         {
             t.HasCheckConstraint("ck_core_sucursal_codigo", "CHAR_LENGTH(TRIM(codigo)) > 0");
             t.HasCheckConstraint("ck_core_sucursal_nombre", "CHAR_LENGTH(TRIM(nombre)) > 0");
+            t.HasCheckConstraint("ck_core_sucursal_zona_horaria", "zona_horaria IS NULL OR CHAR_LENGTH(TRIM(zona_horaria)) > 0");
             t.HasCheckConstraint("ck_core_sucursal_estado", "estado IN ('activa', 'suspendida', 'baja')");
             t.HasCheckConstraint("ck_core_sucursal_version", "version >= 1");
         });

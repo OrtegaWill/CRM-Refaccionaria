@@ -18,12 +18,20 @@ import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi } from '@nucleo/terceros';
 import { ClasificacionDeTercero, RolDeTercero, TercerosServicio, Tercero } from '@nucleo/terceros';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio, Tecla } from '@ui';
-import { Busqueda, ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  Busqueda,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { ResultadoDeTerceroNuevo, TerceroFormulario } from './tercero-formulario';
 
-export const TAMANO_DE_PAGINA = 50;
 type FiltroDeRol = 'todos' | RolDeTercero;
 
 /**
@@ -33,7 +41,19 @@ type FiltroDeRol = 'todos' | RolDeTercero;
  */
 @Component({
   selector: 'app-terceros',
-  imports: [Aviso, Boton, Busqueda, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla, Tecla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    Busqueda,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+    Tecla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-terceros">
       <header class="encabezado">
@@ -80,6 +100,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
             />
             Solo incompletos
           </label>
+          <ui-interruptor-filas />
         </div>
 
         @if (error(); as e) {
@@ -88,8 +109,9 @@ type FiltroDeRol = 'todos' | RolDeTercero;
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Terceros"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -108,7 +130,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="terceros"
             (ir)="irA($event)"
@@ -156,7 +178,7 @@ export class Terceros {
   private readonly sesion = inject(SesionServicio);
   private readonly busqueda = viewChild(Busqueda);
 
-  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly filas = inject(FilasServicio);
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar),
   );
@@ -220,6 +242,11 @@ export class Terceros {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     // Al volver de la importación, el foco regresa a su entrada.
     if (this.router.currentNavigation()?.extras.state?.['foco'] === 'importar')
       afterNextRender(() =>
@@ -254,7 +281,7 @@ export class Terceros {
     this.error.set(null);
     const r = await this.api.listarTerceros({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
+      tamano: this.filas.tamano(),
       q: this.texto().trim() || undefined,
       rol: this.rol() === 'todos' ? null : (this.rol() as RolDeTercero),
       incompleto: this.soloIncompletos() ? true : null,

@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
 import { ENTORNO } from '../configuracion/entorno';
@@ -8,6 +8,10 @@ import type {
   Ajuste,
   Almacen,
   Apertura,
+  ConsultaDeTraspasosEntrantes,
+  ExistenciaRed,
+  RecepcionDeEntrante,
+  TraspasoEntrante,
   AutorizacionDeConteo,
   CambioDeAlmacen,
   CambioDeProductoAlmacen,
@@ -21,7 +25,11 @@ import type {
   ConsultaDeReservas,
   ConsultaDeResurtido,
   ConsultaDeSaldos,
+  ConsultaDeSolicitudesRed,
   ConsultaDeTraspasos,
+  DatosDeSolicitudRed,
+  SolicitudRed,
+  SucursalDeRed,
   ConsultaDeValuacion,
   ConsultaSinMovimiento,
   Conteo,
@@ -402,6 +410,77 @@ export class InventariosServicio {
       'cerrar',
       { ...(motivo ? { motivo } : {}), version },
       clave,
+    );
+  }
+
+  // ---- solicitudes entre sucursales (IT-455) ----
+
+  /** Pendiente de IT-463: las sucursales activas de la empresa, sin la propia (solo id y nombre). */
+  listarSucursalesDeRed(): Promise<ResultadoApi<readonly SucursalDeRed[]>> {
+    return this.llamar(this.http.get<readonly SucursalDeRed[]>(`${this.base}/sucursales-red`));
+  }
+
+  listarSolicitudesRed(c: ConsultaDeSolicitudesRed): Promise<ResultadoApi<Pagina<SolicitudRed>>> {
+    return this.lista('solicitudes-red', c, {
+      direccion: c.direccion,
+      estado: c.estado,
+      desde: c.desde,
+      hasta: c.hasta,
+    });
+  }
+
+  solicitarEnRed(d: DatosDeSolicitudRed, clave: string): Promise<ResultadoApi<SolicitudRed>> {
+    return this.llamar(
+      this.http.post<SolicitudRed>(`${this.base}/solicitudes-red`, d, conClave(clave)),
+    );
+  }
+
+  cancelarSolicitudRed(
+    id: string,
+    motivo: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<SolicitudRed>> {
+    return this.accion('solicitudes-red', id, 'cancelar', { motivo, version }, clave);
+  }
+
+  rechazarSolicitudRed(
+    id: string,
+    motivo: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<SolicitudRed>> {
+    return this.accion('solicitudes-red', id, 'rechazar', { motivo, version }, clave);
+  }
+
+  // ---- recepción y existencia en red (IT-465) ----
+
+  listarTraspasosEntrantes(
+    c: ConsultaDeTraspasosEntrantes,
+  ): Promise<ResultadoApi<Pagina<TraspasoEntrante>>> {
+    return this.lista('traspasos-entrantes', c, { estado: c.estado });
+  }
+
+  obtenerTraspasoEntrante(id: string): Promise<ResultadoApi<TraspasoEntrante>> {
+    return this.llamar(
+      this.http.get<TraspasoEntrante>(`${this.base}/traspasos-entrantes/${seg(id)}`),
+    );
+  }
+
+  recibirTraspasoEntrante(
+    id: string,
+    c: RecepcionDeEntrante,
+    clave: string,
+  ): Promise<ResultadoApi<TraspasoEntrante>> {
+    return this.accion('traspasos-entrantes', id, 'recibir', c, clave);
+  }
+
+  /** Solo con `conceptoId`: sin él el servidor responde 400. */
+  consultarExistenciaRed(conceptoId: string): Promise<ResultadoApi<ExistenciaRed>> {
+    return this.llamar(
+      this.http.get<ExistenciaRed>(`${this.base}/existencia-red`, {
+        params: new HttpParams().set('conceptoId', conceptoId),
+      }),
     );
   }
 
