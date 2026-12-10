@@ -32,7 +32,6 @@ import {
   moduloAdmitido,
   seccionVisible,
 } from '@nucleo';
-import { AdministracionServicio } from '@nucleo/administracion';
 import { CentralServicio } from '@nucleo/dispositivo';
 import { PendientesCrmServicio } from '@nucleo/crm';
 import {
@@ -174,12 +173,13 @@ export class Cascaron {
           seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno)),
       ),
   );
-  private readonly administracion = inject(AdministracionServicio);
   /**
-   * Nombre de la empresa de la sesión (`GET /core/empresas`, `razonSocial`), junto al logo. Esa ruta pide `core.sucursal.administrar`: sin
-   * ese permiso no se pide (sería un 403 en cada inicio de sesión) y no se muestra nombre. Si la lectura falla, tampoco: la cabecera no se rompe.
+   * Nombre de la empresa de la sesión (`GET /core/sesiones/contexto`, IT-492 e IT-493), junto al logo, para todos los usuarios.
+   * Si la lectura falla, no hay nombre y la cabecera no se rompe. Se pinta como texto.
    */
   protected readonly empresa = signal<string | null>(null);
+  /** Nombre de la sucursal de la sesión; todavía sin lugar en la cabecera. */
+  protected readonly sucursal = signal<string | null>(null);
   private readonly pendientesCrm = inject(PendientesCrmServicio);
   /**
    * IT-061: el sondeo de pendientes de CRM corre solo con la bandera, la sesión activa, sin cambio de contraseña pendiente (el
@@ -309,18 +309,21 @@ export class Cascaron {
       alLimpiar(() => this.pendientesCrm.detener());
     });
 
-    // El nombre de la empresa se pide una vez por usuario con la sesión activa y el permiso de la ruta.
+    // El contexto de la sesión (empresa y sucursal) se pide una vez por usuario con la sesión activa, sin permiso (IT-493).
+    // Con el cambio de contraseña obligatorio pendiente se espera a que termine.
     effect(() => {
-      const usuario = this.sesion.estado() === 'activa' ? this.sesion.usuario() : null;
-      const puede =
-        this.sesion.permisosListos() &&
-        seccionVisible(this.sesion.permisos(), 'core.sucursal.administrar');
+      const usuario =
+        this.sesion.estado() === 'activa' && !this.sesion.debeCambiarContrasena()
+          ? this.sesion.usuario()
+          : null;
       untracked(() => {
         this.empresa.set(null);
-        if (usuario === null || !puede) return;
-        void this.administracion.obtenerEmpresaPropia().then((r) => {
+        this.sucursal.set(null);
+        if (usuario === null) return;
+        void this.sesion.contextoDeSesion().then((c) => {
           if (this.sesion.usuario() !== usuario) return;
-          this.empresa.set(r.ok ? (r.valor?.razonSocial?.trim() ?? null) || null : null);
+          this.empresa.set(c?.empresa.nombre.trim() || null);
+          this.sucursal.set(c?.sucursal.nombre.trim() || null);
         });
       });
     });

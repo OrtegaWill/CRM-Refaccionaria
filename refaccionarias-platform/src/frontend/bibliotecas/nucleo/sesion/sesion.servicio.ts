@@ -31,6 +31,7 @@ import type {
   MotivoCierre,
   PermisoConcedido,
   RespuestaInicio,
+  ContextoDeSesion,
   RespuestaPermisos,
   RespuestaTokens,
   ResultadoCambio,
@@ -414,6 +415,30 @@ export class SesionServicio {
   }
 
   /** Pide los permisos de la sesión. Si falla, el menú queda vacío y se registra el error. */
+  /**
+   * Empresa y sucursal de la sesión (`GET /core/sesiones/contexto`, IT-492 e IT-493). Sin permiso. `null` si la lectura
+   * falla (403, 404 de un servidor anterior, red) o la respuesta no trae la forma del contrato: quien la use no se rompe.
+   */
+  async contextoDeSesion(): Promise<ContextoDeSesion | null> {
+    try {
+      const r = await firstValueFrom(
+        this.http.get<Partial<ContextoDeSesion>>(`${this.urlSesiones}/contexto`),
+      );
+      const e = r?.empresa;
+      const su = r?.sucursal;
+      if (typeof e?.id !== 'string' || typeof e.nombre !== 'string') return null;
+      if (
+        typeof su?.id !== 'string' ||
+        typeof su.codigo !== 'string' ||
+        typeof su.nombre !== 'string'
+      )
+        return null;
+      return { empresa: e, sucursal: su };
+    } catch {
+      return null;
+    }
+  }
+
   private async cargarPermisos(): Promise<void> {
     const epoca = this.epoca;
     try {

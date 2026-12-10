@@ -1053,6 +1053,10 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       for (const zona of ['header', 'nav', 'main', 'footer']) {
         expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(false);
       }
+      // Tras el cambio, el cascarón pide el contexto de la sesión (IT-493); nada más.
+      ctl
+        .expectOne(`${API}/core/sesiones/contexto`)
+        .flush({ codigo: 'x' }, { status: 404, statusText: 'x' });
       ctl.expectNone(() => true);
     });
 
