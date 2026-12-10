@@ -414,7 +414,6 @@ export class SesionServicio {
     }
   }
 
-  /** Pide los permisos de la sesión. Si falla, el menú queda vacío y se registra el error. */
   /**
    * Empresa y sucursal de la sesión (`GET /core/sesiones/contexto`, IT-492 e IT-493). Sin permiso. `null` si la lectura
    * falla (403, 404 de un servidor anterior, red) o la respuesta no trae la forma del contrato: quien la use no se rompe.
@@ -439,6 +438,7 @@ export class SesionServicio {
     }
   }
 
+  /** Pide los permisos de la sesión. Si falla, el menú queda vacío y se registra el error. */
   private async cargarPermisos(): Promise<void> {
     const epoca = this.epoca;
     try {

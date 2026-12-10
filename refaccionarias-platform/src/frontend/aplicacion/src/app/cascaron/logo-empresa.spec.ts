@@ -102,6 +102,33 @@ describe('Cascarón: logo, empresa y colores (IT-481)', () => {
     expect(el.querySelector('[data-empresa]')?.textContent?.trim()).toBe('Otra empresa de ejemplo');
   });
 
+  it('AC-493-02: con el cambio de contraseña pendiente no se pide el contexto; al terminar se pide una vez', async () => {
+    const ctl = configurar([{ path: '**', component: Pantalla }]);
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'provisional');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    responderPermisos(ctl, SIN_PERMISO);
+    const f = TestBed.createComponent(Cascaron);
+    f.detectChanges();
+    await tick();
+    f.detectChanges();
+    ctl.expectNone(CONTEXTO);
+    const q = sesion.cambiarContrasena('provisional', 'abcd-1234-xyz');
+    ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(null, { status: 204, statusText: 'x' });
+    await q;
+    await tick();
+    f.detectChanges();
+    ctl.expectOne(CONTEXTO).flush(CTX);
+    await tick();
+    f.detectChanges();
+    expect((f.nativeElement as HTMLElement).querySelector('[data-empresa]')?.textContent).toContain(
+      'Empresa de ejemplo',
+    );
+  });
+
   for (const [estado, cuerpo] of [
     [403, { codigo: 'core.sin_permiso' }],
     [404, { codigo: 'core.no_existe' }],
