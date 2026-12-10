@@ -1317,3 +1317,7 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 347 (IT-508) fusionado.
 - PR 348 (IT-509) bloqueado: Finanzas `OrdenDeBloqueosPruebas.BR_FIN_004_aplicar_y_revertir_una_aplicacion...` falla en sus dos casos (esperado 30, real 25.00), también al relanzar. El PR no toca Finanzas; causa sin diagnosticar. Espera permiso de Ortega (cola en pausa).
 - PR 349 (IT-507): revisor PASA, en CI.
+
+## 2026-12-10 ~12:15 (coordinador)
+- PR 349 (IT-507) fusionado. DEC-261 registrada. Base de pruebas limpiada (708 bases).
+- IT-512 en curso (prueba de Finanzas que bloquea el PR 348), autorizada por Ortega.
