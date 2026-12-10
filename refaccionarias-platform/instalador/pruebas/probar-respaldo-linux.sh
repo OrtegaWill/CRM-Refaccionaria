@@ -252,7 +252,7 @@ done
 pasa "criterio 3: un respaldo truncado (a la mitad o por un byte) o alterado (en el contenido o en la etiqueta) no pasa la verificación"
 # La etiqueta cubre encabezado, sal y texto: alterar cada parte por separado debe fallar EN LA ETIQUETA, con su mensaje, no después al descifrar.
 for parte in encabezado:3 sal:10 texto:$((tam / 2)); do
-  cp "$RESPALDO_RESTAURAR" "$T/alt-${parte%:*}.respaldo"; printf '\x5a' | dd of="$T/alt-${parte%:*}.respaldo" bs=1 seek="${parte##*:}" conv=notrunc 2> /dev/null
+  cp "$RESPALDO_RESTAURAR" "$T/alt-${parte%:*}.respaldo"; alterar_byte "$T/alt-${parte%:*}.respaldo" "${parte##*:}"
   salida="$(PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$CARPETA/respaldo.sh" --verificar "$T/alt-${parte%:*}.respaldo" 2>&1 || true)"
   grep -q 'etiqueta de autenticación' <<< "$salida" || falla "alterar el ${parte%:*} no falló en la etiqueta: $salida"
 done
