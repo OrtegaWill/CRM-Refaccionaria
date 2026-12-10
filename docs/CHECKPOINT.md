@@ -1276,3 +1276,6 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-10 (coordinador): PR 332, 333 y 334 fusionados
 - IT-477 (devoluciones), IT-483 (rangos contiguos) e IT-494 (prueba intermitente de respaldo corregida). Sin PR abiertos. El paquete 2026.12.10 es anterior a IT-493, IT-477 e IT-483.
+
+## 2026-12-10 (coordinador): PR 335 fusionado
+- IT-495, solo documentación (modelo de datos y conteo de reportes: 26). Sin PR abiertos.
