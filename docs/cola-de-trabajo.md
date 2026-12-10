@@ -4,11 +4,11 @@
 
 | Orden | Ficha | Tipo | Depende de | Estado |
 |---|---|---|---|---|
-| — | IT-502 CRM recordatorios | servidor | — | en curso |
+| — | IT-502 CRM recordatorios | servidor | — | entregada (PR 343), en revisión |
 | — | IT-503 SYN versiones | servidor | — | en curso |
-| — | IT-504 cortafuegos y CI | ligero | — | en curso |
-| 1 | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | en cola |
-| 2 | IT-506 nombre del producto en devoluciones | ligero | PR 339 y 340 | en cola |
+| — | IT-504 cortafuegos y CI | ligero | — | revisada (PR 342), en CI |
+| — | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | en curso |
+| — | IT-506 nombre del producto en devoluciones | ligero | PR 339 y 340 | entregada (PR 344), en CI |
 | 3 | IT-508 TAL OC-10 | servidor | PR 341 | en cola |
 | 4 | IT-507 aplicador de INV | servidor | hueco | lista |
 | 5 | IT-509 indicadores de CRM | servidor | IT-502 | en cola |
@@ -18,3 +18,5 @@
 **Por escribir cuando bajen las de arriba:** SYN-06 (tras IT-503), TAL OC-11, marca de unidad de SPEC-VEN-004 en TER, CAT-002 (es V2).
 
 **Fuera (esperan datos de Ortega, cliente o terceros):** timbrado real, factura consolidada, indicadores de taller con horas hábiles, tablero por rol, citas, central en hospedaje real.
+
+**Por escribir también:** los recordatorios de CRM pueden repetirse si la empresa purga avisos leídos (pide migración crm/0006; IT-502).
