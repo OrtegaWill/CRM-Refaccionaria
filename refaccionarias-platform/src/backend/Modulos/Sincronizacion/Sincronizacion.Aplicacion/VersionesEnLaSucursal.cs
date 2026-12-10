@@ -17,6 +17,9 @@ public enum VueltaDeVersiones
     Falla,
     Activada,
     Rechazada,
+
+    /// <summary>Enlace «adoptar» sin línea base aceptada y conciliada: la versión queda validada, sin activar, hasta que lo esté (§8.6 pasos 5 y 6).</summary>
+    EsperaLineaBase,
 }
 
 /// <summary>
@@ -25,8 +28,8 @@ public enum VueltaDeVersiones
 /// se verifica sobre los bytes exactos del índice ANTES de leerlo; después, que sea de la empresa del enlace y del ámbito y número pedidos, y cada parte
 /// contra su resumen firmado. Luego la versión mínima de la aplicación y <see cref="ISeccionDeVersion.ValidarAsync"/> de cada sección. La activación
 /// es UNA transacción con todas las secciones: si una falla no queda nada, la versión queda <c>rechazada</c> con su motivo y sigue la anterior. Una
-/// falla de red o un paro deja todo para la vuelta siguiente. Con la primera versión activada en un enlace «adoptar», el central pasa a ser dueño de
-/// los datos de empresa (<c>syn_enlace.propiedad_central_en</c>).
+/// falla de red o un paro deja todo para la vuelta siguiente. En un enlace «adoptar» nada se activa sin línea base aceptada (§8.6 pasos 5 y 6); con la
+/// primera versión activada, el central pasa a ser dueño de los datos de empresa (<c>syn_enlace.propiedad_central_en</c>).
 /// </summary>
 public sealed class BajarVersiones(
     LlamadasDelEnlace llamadas, IEnumerable<ISeccionDeVersion> secciones, IVerificadorDeVersiones verificador, ICandadoPorClave candado,
@@ -246,7 +249,7 @@ public sealed class BajarVersiones(
     private async Task<VueltaDeVersiones> ActivarAsync(EnlaceVigente enlace, Guid id, string ambito, long numero, CancellationToken cancelacion)
     {
         var operacion = llamadas.Operacion;
-        Resultado<bool> resultado;
+        Resultado<VueltaDeVersiones> resultado;
         try
         {
             resultado = await operacion.EjecutarAsync(
@@ -259,7 +262,19 @@ public sealed class BajarVersiones(
                         "SELECT COALESCE(MAX(numero), 0) FROM syn_version_recibida WHERE sucursal_id = @s AND ambito = @a AND estado = 'activa'", ct, ("@s", enlace.SucursalId), ("@a", ambito));
                     if (estado != "validada" || numero <= activa)
                     {
-                        return Resultado.Correcto(false);
+                        return Resultado.Correcto(VueltaDeVersiones.AlDia);
+                    }
+
+                    // §8.6 pasos 5 y 6: en un enlace «adoptar» que aún no pasa la propiedad, sin línea base aceptada (conciliada por el central) o con
+                    // una sin resolver, no se activa nada ni cambia la propiedad. La versión queda validada y se reintenta en la vuelta siguiente.
+                    var sinLineaBase = await sql.ContarAsync(
+                        "SELECT COUNT(*) FROM syn_enlace WHERE id = @id AND modo = 'adoptar' AND propiedad_central_en IS NULL AND ("
+                        + "NOT EXISTS (SELECT 1 FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'aceptada') "
+                        + "OR EXISTS (SELECT 1 FROM syn_linea_base WHERE sucursal_id = @s AND estado = 'preparada'))",
+                        ct, ("@id", enlace.Id), ("@s", enlace.SucursalId));
+                    if (sinLineaBase > 0)
+                    {
+                        return Resultado.Correcto(VueltaDeVersiones.EsperaLineaBase);
                     }
 
                     foreach (var bloque in await sql.ListarAsync(
@@ -290,7 +305,7 @@ public sealed class BajarVersiones(
                             EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["ambito"] = ambito, ["numero"] = numero }), null, null, null, ct, enlace.EmpresaId, enlace.SucursalId, ahora);
                     }
 
-                    return Resultado.Correcto(true);
+                    return Resultado.Correcto(VueltaDeVersiones.Activada);
                 },
                 cancelacion);
         }
@@ -301,7 +316,7 @@ public sealed class BajarVersiones(
             return await RechazarAsync(enlace, id, ambito, numero, ErroresSincronizacion.CodigoVersionActivacionFallida + ": " + ex.GetType().Name + ": " + ex.Message, cancelacion);
         }
 
-        return resultado.Valor ? VueltaDeVersiones.Activada : VueltaDeVersiones.AlDia;
+        return resultado.Valor;
     }
 
     private async Task<VueltaDeVersiones> RechazarAsync(EnlaceVigente enlace, Guid id, string ambito, long numero, string motivo, CancellationToken cancelacion)
