@@ -11,7 +11,7 @@ public sealed class ZonaDeLaSucursal(ComandosSql sql, IContextoOperacion context
     {
         var sesion = contexto.SesionRequerida;
         var zonas = await sql.ListarAsync(
-            "SELECT e.zona_horaria FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND s.empresa_id = @e",
+            "SELECT COALESCE(s.zona_horaria, e.zona_horaria) FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND s.empresa_id = @e",
             l => l.GetString(0), cancelacion, ("@s", sesion.SucursalId), ("@e", sesion.EmpresaId));
         return zonas.SingleOrDefault() ?? "UTC";
     }
@@ -22,7 +22,7 @@ public sealed class ZonaDeLaSucursal(ComandosSql sql, IContextoOperacion context
     public async Task<DateOnly> FechaLocalDeSucursalAsync(Guid empresaId, Guid sucursalId, DateTimeOffset instante, CancellationToken cancelacion)
     {
         var zonas = await sql.ListarAsync(
-            "SELECT e.zona_horaria FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND s.empresa_id = @e",
+            "SELECT COALESCE(s.zona_horaria, e.zona_horaria) FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND s.empresa_id = @e",
             l => l.GetString(0), cancelacion, ("@s", sucursalId), ("@e", empresaId));
         return ZonaDelNegocio.DiaLocal(instante, zonas.SingleOrDefault() ?? "UTC");
     }

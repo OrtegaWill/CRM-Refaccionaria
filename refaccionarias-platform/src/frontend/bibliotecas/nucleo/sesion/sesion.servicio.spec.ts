@@ -1158,3 +1158,30 @@ describe('un 401 de la sesión anterior (IT-347, H2; DEC-088 a)', () => {
     segunda.flush({});
   });
 });
+
+describe('SesionServicio.contextoDeSesion (IT-493; contrato de IT-492)', () => {
+  const CTX = {
+    empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+    sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro' },
+  };
+  it('AC-493-01: pide GET /core/sesiones/contexto sin cuerpo y devuelve el contexto', async () => {
+    const { sesion, ctl } = preparar();
+    const p = sesion.contextoDeSesion();
+    const q = ctl.expectOne(`${API}/core/sesiones/contexto`);
+    expect(q.request.method).toBe('GET');
+    q.flush(CTX);
+    expect(await p).toEqual(CTX);
+  });
+  it('AC-493-03: 403, 404 o una forma distinta dan null, sin lanzar', async () => {
+    const { sesion, ctl } = preparar();
+    for (const [cuerpo, status] of [
+      [{ codigo: 'x' }, 403],
+      [{ codigo: 'x' }, 404],
+      [{ empresa: { id: 'e' } }, 200],
+    ] as const) {
+      const p = sesion.contextoDeSesion();
+      ctl.expectOne(`${API}/core/sesiones/contexto`).flush(cuerpo, { status, statusText: 'x' });
+      expect(await p).toBeNull();
+    }
+  });
+});

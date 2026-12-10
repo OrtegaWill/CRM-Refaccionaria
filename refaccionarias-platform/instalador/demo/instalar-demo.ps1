@@ -3,7 +3,8 @@ INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN para Windows (SPEC-DEMO-001 §6.5, §7; 
 comprueba el paquete y se niega ante cualquier instalación, carpeta o base que no sea DEMO (R6, §7.2); carga la base precargada con -RestaurarBase del
 instalador real; asigna contraseñas temporales aleatorias con el preparador y las muestra UNA sola vez, por pantalla (R5).
 Corre desde la carpeta demo\ del paquete DEMO, como administrador. Datos de la organización, la sucursal y los usuarios: demo\manifiesto-demo.json.
-Códigos de salida: 0 correcto; 3 se niega (no cambió nada); 1 falló un paso después de empezar.
+Códigos de salida: 0 correcto; 3 se niega (no cambió nada); 1 falló un paso después de empezar; 4 instalada con aviso (los catálogos del SAT no se cargaron).
+IT-486: es el MODO 3 del instalador (instalar.ps1 -Modo 3 llama a este guion); marca la base como demo, sin caducidad.
 Uso: .\instalar-demo.ps1 -Direccion localhost [-Puerto 8443] [-Carpeta C:\PlataformaDemo] [-NombreServicio PlataformaDemo] [-BaseDatos demo_plataforma]
      [-MysqlPuerto 3307] [-PrimeraPcNombre 'DEMO PC Principal'] [-PrimeraPcTipo administracion] [-JuntoAOtraInstalacion]
 #>
@@ -56,12 +57,19 @@ $parametros = @{
     IdentificadorFiscal = [string]$m.organizacion.identificadorFiscal; Moneda = $moneda; ZonaHoraria = [string]$m.organizacion.zonaHoraria
     PreciosConImpuesto = $precios; AdminNombreAcceso = [string]$admin.nombreAcceso; AdminNombre = [string]$admin.nombre
     PrimeraPcNombre = $PrimeraPcNombre; PrimeraPcTipo = $PrimeraPcTipo; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto
-    RestaurarBase = (Join-Path $Demo 'demo.sql.gz')
+    RestaurarBase = (Join-Path $Demo 'demo.sql.gz'); ModoInstalacion = '3'
 }
 Write-Host '== Instalador real (con la base DEMO precargada)'
 $ocultar = $false
+$satPendiente = $false
 try {
+    $global:LASTEXITCODE = 0
+    $env:PLATAFORMA_DEMO_ENVOLTORIO = '1'
     & (Join-Path $Paquete 'instalar.ps1') @parametros *>&1 | ForEach-Object { Write-Host (Demo-FiltrarLinea "$_" ([ref]$ocultar)) }
+    $rcReal = $LASTEXITCODE
+    if ($rcReal -eq 3) { Demo-Log 'instalador real: se niega (3)'; [Console]::Error.WriteLine('ERROR: el instalador se negó a instalar la demo (la base no está vacía); no se cambió nada.'); exit 3 }
+    if ($rcReal -eq 4) { $satPendiente = $true; Demo-Log 'catálogos SAT: pendientes'; [Console]::Error.WriteLine('AVISO: la instalación sigue, pero los catálogos del SAT quedaron pendientes (ver el aviso de arriba).') }
+    elseif ($rcReal -ne 0 -and $null -ne $rcReal) { throw "el instalador real salió con código $rcReal" }
 } catch {
     Demo-Log 'instalador real: falló'
     [Console]::Error.WriteLine("ERROR: el instalador real falló: $_")
@@ -112,4 +120,5 @@ Write-Host " Autoridad local: $Carpeta\pki\autoridad-local.crt"
 Write-Host ' Las contraseñas y el código de arriba no se volverán a mostrar. Para regenerarlas: desinstalar y volver a instalar.'
 Write-Host '================================================================'
 Demo-Log 'fin: correcto'
+if ($satPendiente) { exit 4 }
 exit 0

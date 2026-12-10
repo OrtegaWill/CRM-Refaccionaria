@@ -101,6 +101,11 @@ public sealed class Generador(
 
             var salud = await api.EnviarAsync(HttpMethod.Get, "anfitrion.salud", "/core/salud");
             _ = salud;
+            // IT-471: los catálogos del SAT van dentro de la base, con el mismo cargador del instalador, tras las migraciones y antes de cualquier dato.
+            var zipDeCatalogos = CatalogosSatDeLaDemo.Localizar(opciones.Catalogos, (entorno ?? EntornoDelProceso()).GetValueOrDefault(CatalogosSatDeLaDemo.VariableDeRuta), migraciones)
+                ?? throw new CatalogosSatNoCargadosException("No se pudo ubicar el ZIP de catálogos del SAT.");
+            var carga = await CatalogosSatDeLaDemo.CargarAsync(anfitrion.Services, zipDeCatalogos, cancelacion);
+            registro.Escribir("catalogos-sat", "carga", carga.SinCambios ? "sin-cambios" : "ok", 0, carga.Filas.ToString(CultureInfo.InvariantCulture) + " filas");
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
             var rechazos = Path.Combine(opciones.Salida, "rechazos-esperados.json");
@@ -122,6 +127,11 @@ public sealed class Generador(
             }
             await salida.WriteLineAsync(opciones.SoloMaestros ? "Generación de datos maestros terminada." : "Generación del historial terminada.");
             return CodigosDeSalida.Correcto;
+        }
+        catch (CatalogosSatNoCargadosException ex)
+        {
+            await errores.WriteLineAsync(ex.Message);
+            return CodigosDeSalida.FallaDeRuta;
         }
         catch (FallaDeRutaException ex)
         {
@@ -199,7 +209,7 @@ public sealed class Generador(
         return await Escalar("SELECT COUNT(*) FROM core_organizacion WHERE nombre NOT LIKE 'DEMO %'") == 0 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
     }
 
-    internal static string? BuscarMigraciones()
+    public static string? BuscarMigraciones()
     {
         var directorio = new DirectoryInfo(AppContext.BaseDirectory);
         while (directorio is not null)

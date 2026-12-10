@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { FilasServicio } from '@ui/pesados';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -481,5 +482,74 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     expect(capa().querySelector('[data-vehiculo-evaluado]')?.textContent).toContain(
       'Marca de prueba Modelo de prueba 2020',
     );
+  });
+
+  describe('«Ver 50 filas» (IT-491; DEC-255)', () => {
+    beforeEach(() => {
+      // Con ResizeObserver hay medida: el tamaño apagado depende del alto libre.
+      vi.stubGlobal(
+        'ResizeObserver',
+        class {
+          observe(): void {
+            return;
+          }
+          disconnect(): void {
+            return;
+          }
+        },
+      );
+    });
+    afterEach(() => vi.unstubAllGlobals());
+    // Contenedor de la tabla con `n` filas de 36 px (encabezado y bordes: 38 px) y su equivalente en filas de 76 px.
+    const alto = (n: number) => 38 + n * 36;
+
+    it('AC-IT-491-01: apagado pide las filas de 76 px que caben; encendido, 50, y vuelve a la página 1', async () => {
+      const m = await montar();
+      const filas = TestBed.inject(FilasServicio);
+      filas.ajustarA(alto(15)); // 15 filas de 36 px = 540 px: caben 7 de 76 (nunca más: 7 × 76 = 532).
+      escribir(m.campo, 'ddnc 9911');
+      await pausa();
+      const q = peticion(m.ctl, 'busqueda', { q: 'ddnc 9911', pagina: '1', tamano: '7' });
+      q.flush({ ...respuestaDeBusqueda([RES_SIN_VEHICULO]), total: 100 });
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-resumen]')?.textContent ?? m.el.textContent).toContain(
+        '100',
+      );
+      (m.el.querySelector('[data-ver-50]') as HTMLInputElement).click();
+      await asentar(m.f);
+      peticion(m.ctl, 'busqueda', { q: 'ddnc 9911', pagina: '1', tamano: '50' }).flush(
+        respuestaDeBusqueda([RES_SIN_VEHICULO]),
+      );
+      await asentar(m.f);
+      expect(m.el.querySelector('.contenedor-tabla')!.classList).not.toContain('ajustada');
+    });
+
+    it('AC-IT-491-02: al medir otro alto vuelve a pedir; con el mismo tamaño no repite', async () => {
+      const m = await montar();
+      const filas = TestBed.inject(FilasServicio);
+      filas.ajustarA(alto(15));
+      escribir(m.campo, 'ddnc 9911');
+      await pausa();
+      peticion(m.ctl, 'busqueda', { q: 'ddnc 9911', tamano: '7' }).flush(
+        respuestaDeBusqueda([RES_SIN_VEHICULO]),
+      );
+      await asentar(m.f);
+      filas.ajustarA(alto(15) + 10); // mismas 7 filas: nada que pedir
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.url.endsWith('/busqueda'));
+      filas.ajustarA(alto(30)); // 14 filas de 76
+      await asentar(m.f);
+      peticion(m.ctl, 'busqueda', { q: 'ddnc 9911', pagina: '1', tamano: '14' }).flush(
+        respuestaDeBusqueda([RES_SIN_VEHICULO]),
+      );
+    });
+
+    it('AC-IT-491-03: el interruptor está sobre la tabla y no tiene violaciones de accesibilidad', async () => {
+      const m = await montar();
+      await buscar(m, 'ddnc 9911', respuestaDeBusqueda([RES_SIN_VEHICULO]));
+      expect(m.el.querySelector('[data-controles-partes] [data-ver-50]')).not.toBeNull();
+      expect(m.el.textContent).toContain('Ver 50 filas');
+      expect(await violacionesAxe(m.el)).toEqual([]);
+    });
   });
 });

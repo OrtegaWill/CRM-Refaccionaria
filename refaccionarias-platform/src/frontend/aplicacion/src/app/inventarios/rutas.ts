@@ -118,6 +118,27 @@ const PANTALLAS: readonly Pantalla[] = [
     cargar: () => import('./traspaso-red').then((m) => m.TraspasosRed),
   },
   {
+    ruta: 'recepcion-red',
+    titulo: 'Traspasos por recibir',
+    permiso: P.recibirTraspaso,
+    condicion: con(P.recibirTraspaso),
+    cargar: () => import('./recepcion-red').then((m) => m.RecepcionRed),
+  },
+  {
+    ruta: 'cierre-red',
+    titulo: 'Seguimiento de traspasos a sucursal',
+    permiso: P.solicitarTraspaso,
+    condicion: cualquiera(P.solicitarTraspaso, P.autorizarTraspaso),
+    cargar: () => import('./cierre-red').then((m) => m.CierreRed),
+  },
+  {
+    ruta: 'existencia-red',
+    titulo: 'Existencia en otras sucursales',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./existencia-red').then((m) => m.ExistenciaRed),
+  },
+  {
     ruta: 'minimos',
     titulo: 'Mínimos y máximos',
     permiso: P.registrar,

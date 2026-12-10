@@ -39,6 +39,13 @@ internal sealed record RespuestaDeInicio(Guid SesionId, Guid UsuarioId, Guid Suc
 /// </param>
 internal sealed record RespuestaDePermisos(IReadOnlyList<PermisoConcedido> Permisos, IReadOnlyList<string> ModulosDeLaPc);
 
+/// <summary>La empresa de la sesión (id y nombre) y su sucursal activa (id, código y nombre); nada más (IT-492).</summary>
+internal sealed record RespuestaDeContexto(RespuestaDeEmpresaDelContexto Empresa, RespuestaDeSucursalDelContexto Sucursal);
+
+internal sealed record RespuestaDeEmpresaDelContexto(Guid Id, string Nombre);
+
+internal sealed record RespuestaDeSucursalDelContexto(Guid Id, string Codigo, string Nombre);
+
 /// <summary>
 /// Rutas de sesión (catalogo-api: /core/sesiones). Iniciar y renovar van <c>.SinSesion()</c>: verifican ellas mismas la terminal,
 /// porque dejan el rechazo en el historial de accesos. Cerrar sesión, consultar los permisos propios y cambiar la contraseña
@@ -62,6 +69,7 @@ internal static class RutasDeSesion
         grupo.MapPost("/sesiones/renovar", RenovarAsync).SinSesion().WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
         grupo.MapDelete("/sesiones", CerrarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
         grupo.MapGet("/sesiones/permisos", PermisosAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
+        grupo.MapGet("/sesiones/contexto", ContextoAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
         grupo.MapPost("/sesiones/verificar", VerificarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)
             .WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
         grupo.MapPost("/sesiones/contrasena", CambiarContrasenaAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)
@@ -131,6 +139,21 @@ internal static class RutasDeSesion
             ? ["*"]
             : [.. modulos.Where(m => m is not ("core" or "syn")).Order(StringComparer.Ordinal)];
         return RutasComunes.Json(new RespuestaDePermisos(concedidos, lista));
+    }
+
+    /// <summary>La empresa y la sucursal salen de la sesión, nunca de la petición (BR-CORE-001, BR-CORE-002): lo que el cliente mande se ignora. Sin permiso.</summary>
+    private static async Task<IResult> ContextoAsync(HttpContext http, IContextoOperacion contexto, ConsultarContextoDeSesion caso, CancellationToken cancelacion)
+    {
+        var sesion = contexto.SesionRequerida;
+        var resultado = await caso.EjecutarAsync(sesion.EmpresaId, sesion.SucursalId, cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.Error(http, StatusCodes.Status404NotFound, RutasComunes.TipoNoEncontrado, resultado.Error!);
+        }
+
+        var c = resultado.Valor;
+        return RutasComunes.Json(new RespuestaDeContexto(
+            new RespuestaDeEmpresaDelContexto(c.Empresa.Id, c.Empresa.Nombre), new RespuestaDeSucursalDelContexto(c.Sucursal.Id, c.Sucursal.Codigo, c.Sucursal.Nombre)));
     }
 
     private static async Task<IResult> CambiarContrasenaAsync(

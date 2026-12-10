@@ -14,6 +14,13 @@ Uso: sudo ./instalar.sh --sucursal-nombre N --sucursal-codigo C --direccion D \
         --organizacion O --razon-social R --identificador-fiscal F --zona-horaria Z --precios-con-impuesto si|no \
         --admin-nombre-acceso U --admin-nombre N --primera-pc-nombre N --primera-pc-tipo T [opciones]
 
+Modo de instalación (solo en una instalación nueva; DEC-257 y DEC-258):
+  --modo 1|2|3           1 = base limpia · 2 = base limpia con los catálogos del SAT · 3 = base de DEMOSTRACIÓN completa (datos ficticios, incluye los
+                         catálogos del SAT; solo sobre base vacía; trae su propia organización: no admite los datos del negocio). Sin --modo y con
+                         terminal, se pregunta; sin terminal se detiene (código 2). Al reinstalar o actualizar nunca se pregunta y --modo se ignora.
+Códigos de salida: 0 correcto · 1 falló un paso ya iniciado · 2 uso (parámetros) · 3 se niega sin cambiar nada (modo 3, menú cancelado) · 4 instalada con aviso
+(los catálogos del SAT no se cargaron: el aviso final trae el comando para repetir).
+
 Parámetros de SPEC-INS-001 §4:
   --sucursal-nombre N    nombre de la sucursal
   --direccion D          nombre y/o IP con que las PCs abren la aplicación; varios separados por coma ("servidor,192.168.1.10").
@@ -58,6 +65,7 @@ CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-su
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
 RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0; RENOVAR_AUTORIDAD=0
+MODO_DADO=""; MODO_PARAM=0; OPCIONES_DADAS=(); JUNTO_DEMO=0   # DEC-257: modo de instalación (1, 2 o 3)
 PUERTO_DADO=0; RESP_DESTINO_DADO=0; RESP_HORA_DADA=0; RESP_DIAS_DADO=0   # DEC-209 (R5): lo omitido al actualizar se toma de lo instalado
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -65,9 +73,12 @@ while [ $# -gt 0 ]; do
     --emitir-codigo) EMITIR=1; shift; continue;;
     --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
     --renovar-autoridad) RENOVAR_AUTORIDAD=1; shift; continue;;
+    --junto-a-otra-instalacion) JUNTO_DEMO=1; OPCIONES_DADAS+=("$1"); shift; continue;;   # solo lo usa el modo 3
   esac
   [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
+  OPCIONES_DADAS+=("$1")
   case "$1" in
+    --modo) MODO_DADO="$2"; MODO_PARAM=1;;
     --carpeta) CARPETA="$2";; --puerto) PUERTO="$2"; PUERTO_DADO=1;; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
     --base-datos) BASE="$2";; --direccion) DIRECCION="$2";; --sucursal-nombre) SUC_NOMBRE="$2";; --sucursal-codigo) SUC_CODIGO="$2";;
     --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
@@ -80,6 +91,12 @@ while [ $# -gt 0 ]; do
   shift 2
 done
 
+# DEC-257: --modo debe ser exactamente 1, 2 o 3 (nada de espacios, ceros a la izquierda ni palabras).
+if [ "$MODO_PARAM" = 1 ]; then
+  case "$MODO_DADO" in 1|2|3) ;; *) echo "--modo debe ser 1, 2 o 3 (dado: '$MODO_DADO')" >&2; exit 2;; esac
+fi
+# Los datos del negocio se exigen después de saber el modo: el modo 3 trae su propia organización y no los admite.
+exigir_negocio() {
 faltan=""
 for par in SUC_NOMBRE:--sucursal-nombre SUC_CODIGO:--sucursal-codigo DIRECCION:--direccion ORG:--organizacion RAZON:--razon-social \
            FISCAL:--identificador-fiscal ZONA:--zona-horaria PRECIOS:--precios-con-impuesto ADMIN_USU:--admin-nombre-acceso ADMIN_NOM:--admin-nombre \
@@ -88,9 +105,10 @@ for par in SUC_NOMBRE:--sucursal-nombre SUC_CODIGO:--sucursal-codigo DIRECCION:-
   [ -n "${!nombre_variable}" ] || faltan="$faltan ${par#*:}"
 done
 [ -z "$faltan" ] || { echo "Faltan parámetros:$faltan (use --ayuda)" >&2; exit 2; }
+  case "$PRECIOS" in si) PRECIOS_TXT=true;; no) PRECIOS_TXT=false;; *) echo "--precios-con-impuesto debe ser si o no" >&2; exit 2;; esac
+}
 [[ "$PUERTO" =~ ^[0-9]+$ ]] && [ "$PUERTO" -ge 1 ] && [ "$PUERTO" -le 65535 ] || { echo "--puerto no es válido" >&2; exit 2; }
 case "$MYSQL_MODO" in existente|instalar) ;; *) echo "--mysql debe ser existente o instalar" >&2; exit 2;; esac
-case "$PRECIOS" in si) PRECIOS_TXT=true;; no) PRECIOS_TXT=false;; *) echo "--precios-con-impuesto debe ser si o no" >&2; exit 2;; esac
 [ -z "$MONEDA" ] || [[ "$MONEDA" =~ ^[A-Z]{3}$ ]] || { echo "--moneda debe ser un código de tres letras mayúsculas (ISO 4217)" >&2; exit 2; }
 [[ "$SERVICIO" =~ ^[a-z][a-z0-9-]{1,24}$ ]] || { echo "--nombre-servicio: minúsculas, números y guion (2 a 25)" >&2; exit 2; }
 [[ "$BASE" =~ ^[A-Za-z][A-Za-z0-9_]{0,40}$ ]] || { echo "--base-datos: letras, números y guion bajo" >&2; exit 2; }
@@ -166,6 +184,62 @@ if [ -f "$MARCA_ACTUALIZACION" ]; then
     MODO=recuperar
   fi
 fi
+# ---------------------------------------------------------------- modo de instalación (DEC-257, DEC-258)
+# Solo una instalación NUEVA elige modo, antes de cambiar nada. Reinstalar, actualizar o recuperar nunca preguntan ni cargan la demo.
+MODO_INST=""
+if [ "$MODO" = nueva ]; then
+  MODO_INST="$MODO_DADO"
+  if [ -n "$RESTAURAR_BASE" ]; then
+    # restaurar.sh (equipo nuevo desde un respaldo) no lleva modo; el instalador de la demo (instalar-demo.sh) pasa --modo 3 con su volcado.
+    case "$MODO_INST" in ""|3) ;; *) echo "--restaurar-base solo admite --modo 3 (o ningún modo)." >&2; exit 2;; esac
+    # Con --modo 3 el que trae los datos del negocio es el envoltorio de la demo (instalar-demo.sh, que marca PLATAFORMA_DEMO_ENVOLTORIO); a mano, no se admiten.
+    if [ "$MODO_INST" = 3 ] && [ -z "${PLATAFORMA_DEMO_ENVOLTORIO:-}" ]; then
+      for o in "${OPCIONES_DADAS[@]}"; do
+        case "$o" in --organizacion|--razon-social|--identificador-fiscal|--zona-horaria|--precios-con-impuesto|--sucursal-nombre|--sucursal-codigo|--admin-nombre-acceso|--admin-nombre|--moneda)
+          echo "El modo 3 trae su propia organización: no admite $o (datos del negocio)." >&2; exit 2;; esac
+      done
+    fi
+  elif [ -z "$MODO_INST" ]; then
+    if [ -t 0 ] && [ -t 1 ]; then
+      while :; do
+        printf '%s\n' "Modo de instalación:" "  1) Base limpia" "  2) Base limpia con los catálogos del SAT" \
+          "  3) Base de DEMOSTRACIÓN completa (datos ficticios; incluye los catálogos del SAT)"
+        printf '%s' "Elija 1, 2 o 3: "
+        respuesta=""; IFS= read -r respuesta || { echo; echo "Entrada cerrada: no se cambió nada." >&2; exit 3; }
+        case "$respuesta" in 1|2|3) MODO_INST="$respuesta"; break;; *) echo "Respuesta no válida: escriba solo 1, 2 o 3." >&2;; esac
+      done
+    else
+      echo "Indique --modo 1|2|3 (no hay terminal para preguntar)." >&2; exit 2
+    fi
+  fi
+else
+  [ -z "$MODO_DADO" ] || echo "AVISO: --modo se ignora al reinstalar o actualizar: no se pregunta el modo ni se carga la demo."
+fi
+if [ "$MODO_INST" = 3 ] && [ -z "$RESTAURAR_BASE" ]; then
+  # Modo 3: la demo completa la instala instalar-demo (misma lógica y mismas negativas, §7 de SPEC-DEMO-001). No admite datos del negocio.
+  DEMO_ARGS=()
+  i=0
+  while [ $i -lt ${#OPCIONES_DADAS[@]} ]; do
+    o="${OPCIONES_DADAS[$i]}"
+    case "$o" in
+      --modo) ;;
+      --junto-a-otra-instalacion) DEMO_ARGS+=("$o");;
+      --direccion|--puerto|--carpeta|--nombre-servicio|--base-datos|--mysql-puerto|--primera-pc-nombre|--primera-pc-tipo)
+        case "$o" in --direccion) v="$DIRECCION";; --puerto) v="$PUERTO";; --carpeta) v="$CARPETA";; --nombre-servicio) v="$SERVICIO";; --base-datos) v="$BASE";;
+                     --mysql-puerto) v="$MYSQL_PUERTO";; --primera-pc-nombre) v="$PC_NOMBRE";; *) v="$PC_TIPO";; esac
+        DEMO_ARGS+=("$o" "$v");;
+      --organizacion|--razon-social|--identificador-fiscal|--zona-horaria|--precios-con-impuesto|--sucursal-nombre|--sucursal-codigo|--admin-nombre-acceso|--admin-nombre|--moneda)
+        echo "El modo 3 trae su propia organización: no admite $o (datos del negocio)." >&2; exit 2;;
+      *) echo "El modo 3 no admite $o." >&2; exit 2;;
+    esac
+    i=$((i+1))
+  done
+  [ -f "$PAQUETE/demo/instalar-demo.sh" ] && [ -f "$PAQUETE/demo/demo.sql.gz" ] || { echo "ERROR: este paquete no trae la demo (carpeta demo/). No se cambió nada." >&2; exit 3; }
+  exec "$PAQUETE/demo/instalar-demo.sh" "${DEMO_ARGS[@]}"
+fi
+exigir_negocio
+BASE_VACIA_VERIFICADA=0; SAT_FALLO=0; SAT_DESTINO=""
+
 # IT-155 (A6): al reinstalar, actualizar o recuperar, la base y su MySQL deben ser los guardados por la instalación. Una opción omitida toma su
 # valor de omisión y, si no es el guardado, se prepararía otra base (vacía) con la misma carpeta. Se niega antes de cambiar nada.
 PARAMETROS_GUARDADOS="$CARPETA/configuracion/parametros-instalacion.env"
@@ -233,11 +307,12 @@ fi
 # ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
 # Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
 COMPROBAR_BASE=0; DESTINO_CONOCIDO=0
-if [ "$MODO" = nueva ] && [ -z "$RESTAURAR_BASE" ]; then
+if [ "$MODO" = nueva ] && { [ -z "$RESTAURAR_BASE" ] || [ "$MODO_INST" = 3 ]; }; then   # el modo 3 (demo) también comprueba que la base esté vacía
   COMPROBAR_BASE=1
   if destino_guardado "$PARAMETROS_GUARDADOS" "$BASE" "$MYSQL_MODO" "$MYSQL_ANF" "$MYSQL_PUERTO"; then
     DESTINO_CONOCIDO=1
-    ! sucursal_guardada "$PARAMETROS_GUARDADOS" "$SUC_CODIGO" "$FISCAL" || COMPROBAR_BASE=0
+    # El modo 3 (demo) nunca se salta la comprobación: solo va sobre base vacía, aunque una instalación previa fallada dejara la configuración guardada.
+    [ "$MODO_INST" = 3 ] || ! sucursal_guardada "$PARAMETROS_GUARDADOS" "$SUC_CODIGO" "$FISCAL" || COMPROBAR_BASE=0
   fi
 fi
 comprobar_base_elegida() {  # CNF CLIENTE: sigue o termina con la negativa; no cambia nada
@@ -245,6 +320,11 @@ comprobar_base_elegida() {  # CNF CLIENTE: sigue o termina con la negativa; no c
   estado="$(clasificar_base "$1" "$2" "$BASE" "$SUC_CODIGO" "$FISCAL")"
   # Estructura sin sucursales: solo es propia si es el resto de una instalación de esta carpeta sobre esta base que falló a medias.
   if [ "$estado" = sin_sucursal ]; then if [ "$DESTINO_CONOCIDO" = 1 ]; then estado=vacia; else estado=otra_sucursal; fi; fi
+  # DEC-257: el modo 3 (demo) solo va sobre base vacía; cualquier otra cosa se niega con código 3 sin cambiar nada.
+  if [ "${MODO_INST:-}" = 3 ] && [ "$estado" != vacia ]; then
+    registrar "ERROR: modo 3: la base '$BASE' no está vacía (estado: $estado)"
+    echo "ERROR: el modo 3 (demostración) solo se instala sobre una base vacía y la base '$BASE' tiene datos (o no se pudo comprobar). $sin_cambios" >&2; exit 3
+  fi
   case "$estado" in
     vacia) ;;
     ajena) die "SPEC-INS-001 §5.1: la base '$BASE' tiene datos de otra aplicación; no se instala sobre ella. $sin_cambios Elija una base vacía con --base-datos." ;;
@@ -703,20 +783,45 @@ migrar_base() {  # comando "migrar" del servidor: aplica las migraciones pendien
   "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; return 1; }
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
 }
-# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15): se cargan al instalar y al actualizar, con la cuenta de operar. Repetir el
-# mismo archivo no cambia nada. Un fallo no deshace la instalación: el servidor deja vigente la versión anterior y facturación dice qué falta.
+# Marca de la instalación (IT-489, DEC-257 y DEC-258): tipo (productiva|demo) y estado de los catálogos (no_solicitados|cargados|pendientes).
+marca_leer() { "$CARPETA/comando.sh" marca-instalacion leer 2> /dev/null | sed -n "s/^$1=//p" | head -1; }
+marca_fijar() {
+  "$CARPETA/comando.sh" marca-instalacion fijar "$@" > "$TMP_MYSQL/marca.txt" 2>&1 || { tail -5 "$TMP_MYSQL/marca.txt" >&2; registrar "marca-instalacion fijar $*: falló"; return 1; }
+  registrar "marca-instalacion fijar $*"
+}
+# Solo una base que ESTA corrida comprobó vacía y cargó se marca demo: nunca se fija el tipo sobre una base con datos que no corresponda.
+marcar_demo() {
+  [ "$BASE_VACIA_VERIFICADA" = 1 ] || die "No se marcó la base como demo porque esta corrida no comprobó que estuviera vacía (no se fija el tipo sobre datos ajenos)."
+  marca_fijar --tipo demo || die "No se pudo marcar la base como demostración."
+}
+# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15; DEC-257, DEC-258). Se cargan en una instalación nueva con modo 2 o 3, y al
+# reinstalar o actualizar SOLO si la marca de la instalación es «cargados» (nunca si es «pendientes» o «no solicitados»). Repetir el mismo archivo no
+# cambia nada. Un fallo no deshace la instalación: sigue la versión anterior, la marca queda «pendientes», se avisa al final y el código de salida es 4.
 cargar_catalogos() {
-  local origen="$PAQUETE/catalogos/catalogos-sat.zip" destino="$CARPETA/catalogos/catalogos-sat.zip"
-  [ -f "$origen" ] || { info "Este paquete no trae catálogos del SAT: no se cargan."; return 0; }
+  local origen="$PAQUETE/catalogos/catalogos-sat.zip" destino="$CARPETA/catalogos/catalogos-sat.zip" quiero=0 marca
+  if [ "$MODO" = nueva ] && [ -n "$MODO_INST" ]; then
+    [ "$MODO_INST" = 1 ] || quiero=1
+  else
+    marca="$(marca_leer catalogos)"; [ "$marca" = cargados ] && quiero=1
+  fi
+  if [ "$quiero" = 0 ]; then info "Catálogos del SAT: no se cargan en esta corrida."; return 0; fi
+  if [ ! -f "$origen" ]; then
+    info "Este paquete no trae catálogos del SAT: no se cargan."
+    [ "$MODO" != nueva ] || { marca_fijar --catalogos pendientes || true; SAT_FALLO=1; SAT_DESTINO="$destino"; }
+    return 0
+  fi
   install -d -m 755 -o root -g root "$CARPETA/catalogos"
   install -m 644 -o root -g root "$origen" "$destino"
+  SAT_DESTINO="$destino"
   if "$CARPETA/comando.sh" cargar-catalogos-fiscales "$destino" > "$TMP_MYSQL/catalogos.txt" 2>&1; then
     registrar "catálogos del SAT: al día"
     info "Catálogos del SAT al día."
+    marca_fijar --catalogos cargados || true
   else
     tail -5 "$TMP_MYSQL/catalogos.txt" >&2
     registrar "catálogos del SAT: no se cargaron"
-    echo "AVISO: no se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: sudo $CARPETA/comando.sh cargar-catalogos-fiscales $destino" >&2
+    SAT_FALLO=1
+    [ "$MODO" != nueva ] || marca_fijar --catalogos pendientes || true
   fi
 }
 # DEC-212 (N-01): una instalación nueva sobre una base que ya tiene datos la respalda antes de migrar, como la actualización; si la migración
@@ -850,7 +955,7 @@ case "$MODO" in
       info "Cargando la base de datos del respaldo"
       rc_carga=0; cargar_en_base_vacia "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || rc_carga=$?
       case "$rc_carga" in
-        0) ;;
+        0) BASE_VACIA_VERIFICADA=1;;
         1) die "La base '$BASE' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con --base-datos." ;;
         2) die "No se pudo comprobar si la base '$BASE' está vacía; no se tocó." ;;
         *) die "No se pudo cargar la base de datos del respaldo." ;;
@@ -863,6 +968,7 @@ case "$MODO" in
     [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez
     arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
     anotar_version
+    [ "$MODO_INST" != 3 ] || marcar_demo
     [ -n "$RESTAURAR_BASE" ] || CODIGO_PENDIENTE=1
     ;;
   igual)
@@ -946,4 +1052,12 @@ if [ -n "$CLAVE_RECUPERACION_NUEVA" ]; then
   echo "== CLAVE DE RECUPERACIÓN DE LOS RESPALDOS (se muestra una sola vez; no se guarda en el registro) =="
   echo "   $(clave_para_mostrar "$CLAVE_RECUPERACION_NUEVA")"
   echo "Guárdela FUERA de este servidor (papel en un lugar seguro, gestor de contraseñas). Sin ella un respaldo no se puede restaurar en otro equipo."
+fi
+if [ "$SAT_FALLO" = 1 ]; then
+  echo >&2
+  echo "================================================================" >&2
+  echo "AVISO: CATÁLOGOS SAT PENDIENTES. La instalación terminó, pero los catálogos del SAT no se cargaron (la aplicación avisa al administrador)." >&2
+  echo "Para repetir la carga: sudo $CARPETA/comando.sh cargar-catalogos-fiscales ${SAT_DESTINO:-$CARPETA/catalogos/catalogos-sat.zip}" >&2
+  echo "================================================================" >&2
+  exit 4
 fi

@@ -12,7 +12,7 @@ namespace Plataforma.Core.Api;
 internal sealed record PeticionDeEmpresa(
     string? RazonSocial, string? IdentificadorFiscal, string? Moneda, string? ZonaHoraria, bool? PreciosConImpuesto, int? Version);
 
-internal sealed record PeticionDeSucursal(string? Codigo, string? Nombre, int? Version);
+internal sealed record PeticionDeSucursal(string? Codigo, string? Nombre, int? Version, string? ZonaHoraria = null);
 
 /// <summary>
 /// Rutas de organización, empresas y sucursales (catalogo-api: /core/organizacion, /core/empresas, /core/sucursales), con el permiso
@@ -122,7 +122,7 @@ internal static class RutasDeEmpresasYSucursales
         }
 
         var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, peticion.Codigo, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion);
+        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, peticion.Codigo, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion, peticion.ZonaHoraria);
         return resultado.EsCorrecto
             ? RutasComunes.Creado($"/api/v1/core/sucursales/{resultado.Valor.Id}", resultado.Valor)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);
@@ -138,7 +138,7 @@ internal static class RutasDeEmpresasYSucursales
         }
 
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, version, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, version, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion, peticion.ZonaHoraria));
     }
 
     private static async Task<IResult> SuspenderAsync(

@@ -33,6 +33,27 @@ public sealed record FilaDeReserva(
 
 public sealed record OpcionDeAlmacen(Guid Id, string Nombre);
 
+/// <summary>Filtros de las consultas de traspasos entre sucursales (SPEC-REP-002 §5.2). <see cref="Estado"/> es un estado del traspaso de origen; <see cref="SucursalDestinoId"/> y <see cref="ConceptoId"/> acotan por el otro extremo y por producto.</summary>
+public sealed record FiltroDeTraspasosParaReporte(string? Estado = null, Guid? SucursalDestinoId = null, Guid? ConceptoId = null);
+
+/// <summary>
+/// Un traspaso entre sucursales visto desde la sucursal de origen del alcance. <c>Enviado</c>, <c>Recibido</c> y <c>Danado</c> suman sus líneas; <c>Diferencia</c> es enviado menos recibido en buen estado (incluye lo dañado,
+/// como el ajuste de cierre). <c>DiasEnTransito</c> son los días completos desde el envío hasta <c>ahora</c>, solo si el traspaso fue enviado y no está cerrado; si no, nulo.
+/// </summary>
+public sealed record FilaDeTraspaso(
+    Guid Id, Guid SucursalOrigenId, Guid SucursalDestinoId, string Folio, string Estado, DateTimeOffset? EnviadoEn, DateTimeOffset? CerradoEn, decimal Enviado, decimal Recibido, decimal Danado, decimal Diferencia, int? DiasEnTransito);
+
+/// <summary>Lo que está en tránsito hacia una sucursal (la propia del alcance, destino) por producto: derivado de lo enviado menos lo recibido y dañado de los traspasos no cerrados (BR-INV-002), más <c>inv_saldo.en_transito</c> de los traspasos entre almacenes de la misma sucursal.</summary>
+public sealed record FilaEnTransito(Guid SucursalDestinoId, Guid ConceptoId, decimal EnTransito);
+
+/// <summary>
+/// Faltante y daño de una línea de un traspaso cerrado, con su ajuste. <c>Faltante</c> es lo que ni llegó ni se dañó (enviado − recibido − dañado). <c>CostoEnvio</c> (costo unitario con que salió) va nulo si el alcance no trae costo.
+/// <c>AjusteId</c>, <c>AjusteFolio</c> y <c>AjusteEstado</c> van nulos si el cierre no creó ajuste.
+/// </summary>
+public sealed record FilaDeDiferenciaDeTraspaso(
+    Guid TraspasoId, string Folio, Guid SucursalOrigenId, Guid SucursalDestinoId, Guid ConceptoId, decimal Enviado, decimal Recibido, decimal Danado, decimal Faltante, decimal? CostoEnvio,
+    Guid? AjusteId, string? AjusteFolio, string? AjusteEstado, DateTimeOffset CerradoEn);
+
 public interface IConsultasInventario
 {
     /// <summary>Almacenes del alcance con movimiento en el periodo o, con <paramref name="periodo"/> nulo (reporte al momento), con saldo.</summary>
@@ -51,4 +72,13 @@ public interface IConsultasInventario
     Task<IReadOnlyList<FilaDeNegativo>> NegativosAsync(AlcanceDeReporte alcance, FiltroDeInventarioParaReporte filtro, CancellationToken cancelacion);
 
     Task<IReadOnlyList<FilaDeReserva>> ReservasAsync(AlcanceDeReporte alcance, FiltroDeInventarioParaReporte filtro, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    /// <summary>Traspasos entre sucursales enviados por las sucursales del alcance (origen), con <c>EnviadoEn</c> dentro del periodo o, con <paramref name="periodo"/> nulo, todos. <paramref name="ahora"/> da los días en tránsito. Orden: envío y folio.</summary>
+    Task<IReadOnlyList<FilaDeTraspaso>> TraspasosAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, PeriodoDeReporte? periodo, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    /// <summary>En tránsito al momento hacia las sucursales del alcance, por producto. Solo filas con tránsito mayor que cero.</summary>
+    Task<IReadOnlyList<FilaEnTransito>> EnTransitoAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, CancellationToken cancelacion);
+
+    /// <summary>Faltantes y daños de los traspasos entre sucursales de origen en el alcance, cerrados dentro del periodo (<c>CerradoEn</c>), una fila por línea con diferencia.</summary>
+    Task<IReadOnlyList<FilaDeDiferenciaDeTraspaso>> DiferenciasDeTraspasoAsync(AlcanceDeReporte alcance, FiltroDeTraspasosParaReporte filtro, PeriodoDeReporte periodo, CancellationToken cancelacion);
 }

@@ -19,7 +19,15 @@ import {
 } from '@nucleo/crm';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Segmentado,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { fechaCorta } from './etiquetas';
 import {
@@ -32,7 +40,6 @@ import { OportunidadNueva } from './oportunidad-nueva';
 import { PERMISOS_CRM, puedeLeerEmbudo } from './permisos';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 
-export const TAMANO_DE_OPORTUNIDADES = 50;
 type Filtro = EstadoDeOportunidad | 'todas';
 
 /**
@@ -42,7 +49,17 @@ type Filtro = EstadoDeOportunidad | 'todas';
  */
 @Component({
   selector: 'app-crm-oportunidades',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Segmentado, Tabla],
+  imports: [
+    AjusteFilas,
+    InterruptorFilas,
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-oportunidades">
       <header class="encabezado">
@@ -66,6 +83,7 @@ type Filtro = EstadoDeOportunidad | 'todas';
             [valor]="filtro()"
             (valorChange)="cambiar($event)"
           />
+          <ui-interruptor-filas />
         </div>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
@@ -73,8 +91,9 @@ type Filtro = EstadoDeOportunidad | 'todas';
             <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
           </ui-aviso>
         } @else {
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               etiqueta="Oportunidades"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -92,7 +111,7 @@ type Filtro = EstadoDeOportunidad | 'todas';
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             elementos="oportunidades"
             (ir)="irA($event)"
@@ -113,7 +132,7 @@ export class Oportunidades {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
 
-  protected readonly tamano = TAMANO_DE_OPORTUNIDADES;
+  protected readonly filas = inject(FilasServicio);
   protected readonly estadoDe = (e: EstadoDeOportunidad) => ESTADO_DE_OPORTUNIDAD[e];
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !puedeLeerEmbudo(this.sesion.permisos()),
@@ -161,6 +180,11 @@ export class Oportunidades {
   private consulta = 0;
 
   constructor() {
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer()) return;
+      this.pagina.set(1);
+      void this.cargar();
+    });
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -173,7 +197,7 @@ export class Oportunidades {
     const f = this.filtro();
     const r = await this.api.listarOportunidades({
       pagina: this.pagina(),
-      tamano: TAMANO_DE_OPORTUNIDADES,
+      tamano: this.filas.tamano(),
       ...(f === 'todas' ? {} : { estado: f }),
     });
     // Una respuesta vieja que llega tarde no pisa a la última consulta.

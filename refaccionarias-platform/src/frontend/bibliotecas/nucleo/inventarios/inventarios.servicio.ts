@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http';
+import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
 import { ENTORNO } from '../configuracion/entorno';
@@ -8,6 +8,10 @@ import type {
   Ajuste,
   Almacen,
   Apertura,
+  ConsultaDeTraspasosEntrantes,
+  ExistenciaRed,
+  RecepcionDeEntrante,
+  TraspasoEntrante,
   AutorizacionDeConteo,
   CambioDeAlmacen,
   CambioDeProductoAlmacen,
@@ -447,6 +451,37 @@ export class InventariosServicio {
     clave: string,
   ): Promise<ResultadoApi<SolicitudRed>> {
     return this.accion('solicitudes-red', id, 'rechazar', { motivo, version }, clave);
+  }
+
+  // ---- recepción y existencia en red (IT-465) ----
+
+  listarTraspasosEntrantes(
+    c: ConsultaDeTraspasosEntrantes,
+  ): Promise<ResultadoApi<Pagina<TraspasoEntrante>>> {
+    return this.lista('traspasos-entrantes', c, { estado: c.estado });
+  }
+
+  obtenerTraspasoEntrante(id: string): Promise<ResultadoApi<TraspasoEntrante>> {
+    return this.llamar(
+      this.http.get<TraspasoEntrante>(`${this.base}/traspasos-entrantes/${seg(id)}`),
+    );
+  }
+
+  recibirTraspasoEntrante(
+    id: string,
+    c: RecepcionDeEntrante,
+    clave: string,
+  ): Promise<ResultadoApi<TraspasoEntrante>> {
+    return this.accion('traspasos-entrantes', id, 'recibir', c, clave);
+  }
+
+  /** Solo con `conceptoId`: sin él el servidor responde 400. */
+  consultarExistenciaRed(conceptoId: string): Promise<ResultadoApi<ExistenciaRed>> {
+    return this.llamar(
+      this.http.get<ExistenciaRed>(`${this.base}/existencia-red`, {
+        params: new HttpParams().set('conceptoId', conceptoId),
+      }),
+    );
   }
 
   // ---- mínimos, máximos, resurtido y sin movimiento ----

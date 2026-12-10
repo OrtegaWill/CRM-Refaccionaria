@@ -14,7 +14,14 @@ import {
 import { Router } from '@angular/router';
 import type { ErrorDeApi, ResultadoApi } from '@nucleo/inventarios';
 import { Aviso, Boton, EstadoVacio } from '@ui';
-import { ColumnaTabla, Tabla } from '@ui/pesados';
+import {
+  AjusteFilas,
+  ColumnaTabla,
+  FilasServicio,
+  InterruptorFilas,
+  Tabla,
+  recargarAlCambiarTamano,
+} from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -35,7 +42,7 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
  */
 @Component({
   selector: 'app-lista-inv',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
+  imports: [AjusteFilas, InterruptorFilas, Aviso, Boton, EstadoVacio, PiePaginacion, Tabla],
   template: `
     <section class="pagina" [attr.aria-labelledby]="idTitulo">
       <header class="encabezado">
@@ -47,7 +54,10 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
         </ui-estado-vacio>
       } @else {
-        <ng-content select="[filtros]" />
+        <div class="fila-controles">
+          <ng-content select="[filtros]" />
+          <ui-interruptor-filas />
+        </div>
         @if (!habilitada()) {
           <ui-aviso tono="informacion" data-falta-filtro>{{ mensajeSinFiltro() }}</ui-aviso>
         } @else if (!vigente() && error(); as e) {
@@ -62,8 +72,9 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
               <button uiBoton type="button" #reintentar (click)="recargar()">Reintentar</button>
             </ui-aviso>
           }
-          <div class="contenedor-tabla">
+          <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
+              [ajustar]="filas.ajustar()"
               [etiqueta]="etiquetaTabla()"
               [columnas]="columnas()"
               [filas]="datos()"
@@ -81,7 +92,7 @@ const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
-            [tamano]="tamano"
+            [tamano]="filas.tamano()"
             [cargando]="cargando()"
             [elementos]="elementos()"
             (ir)="irA($event)"
@@ -121,8 +132,9 @@ export class ListaInv<T> {
   readonly elementos = input('elementos');
   readonly activar = output<T>();
 
+  protected readonly filas = inject(FilasServicio);
+
   protected readonly idTitulo = `titulo-inv-${siguiente++}`;
-  protected readonly tamano = TAMANO_DE_PAGINA;
   protected readonly datos = signal<readonly T[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -148,6 +160,13 @@ export class ListaInv<T> {
         });
       }
     });
+    // Cambia el tamaño de página (interruptor o redimensionado): vuelve a la página 1 y se pide de nuevo.
+    recargarAlCambiarTamano(() => {
+      if (!this.puedeVer() || !this.habilitada()) return;
+      this.pagina.set(1);
+      this.vigente.set(false);
+      void this.cargar();
+    });
   }
 
   /** Vuelve a pedir la página actual (después de una acción o de un error). */
@@ -160,7 +179,7 @@ export class ListaInv<T> {
     this.cargando.set(true);
     // Al releer lo conservado el aviso se queda hasta la respuesta: quitarlo se llevaría el foco de «Reintentar».
     if (!this.vigente()) this.error.set(null);
-    const r = await this.consulta()({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
+    const r = await this.consulta()({ pagina: this.pagina(), tamano: this.filas.tamano() });
     if (mia !== this.consultaNumero) return;
     this.cargando.set(false);
     if (r.ok) {

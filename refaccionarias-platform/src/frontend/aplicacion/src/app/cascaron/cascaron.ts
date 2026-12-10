@@ -6,6 +6,8 @@ import {
   computed,
   effect,
   inject,
+  signal,
+  untracked,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import {
@@ -50,6 +52,7 @@ import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { CampanaDeAvisos } from '../avisos/campana-de-avisos';
 import { IndicadorRespaldo } from './indicador-respaldo';
+import { AvisoInstalacion } from '../instalacion/aviso-instalacion';
 import { SECCIONES } from './menu';
 import { puedeLeerCrm } from '../crm/permisos';
 import { moduloDeSeccion, prefijosDe, seccionHabilitada } from './secciones';
@@ -123,6 +126,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     ConfirmarCierre,
     TerminalNoAutorizada,
     IndicadorRespaldo,
+    AvisoInstalacion,
     CampanaDeAvisos,
   ],
   templateUrl: './cascaron.html',
@@ -171,6 +175,13 @@ export class Cascaron {
           seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno)),
       ),
   );
+  /**
+   * Nombre de la empresa de la sesión (`GET /core/sesiones/contexto`, IT-492 e IT-493), junto al logo, para todos los usuarios.
+   * Si la lectura falla, no hay nombre y la cabecera no se rompe. Se pinta como texto.
+   */
+  protected readonly empresa = signal<string | null>(null);
+  /** Nombre de la sucursal de la sesión; todavía sin lugar en la cabecera. */
+  protected readonly sucursal = signal<string | null>(null);
   private readonly pendientesCrm = inject(PendientesCrmServicio);
   /**
    * IT-061: el sondeo de pendientes de CRM corre solo con la bandera, la sesión activa, sin cambio de contraseña pendiente (el
@@ -298,6 +309,25 @@ export class Cascaron {
       if (this.claveDePendientes() === null) return;
       this.pendientesCrm.iniciar();
       alLimpiar(() => this.pendientesCrm.detener());
+    });
+
+    // El contexto de la sesión (empresa y sucursal) se pide una vez por usuario con la sesión activa, sin permiso (IT-493).
+    // Con el cambio de contraseña obligatorio pendiente se espera a que termine.
+    effect(() => {
+      const usuario =
+        this.sesion.estado() === 'activa' && !this.sesion.debeCambiarContrasena()
+          ? this.sesion.usuario()
+          : null;
+      untracked(() => {
+        this.empresa.set(null);
+        this.sucursal.set(null);
+        if (usuario === null) return;
+        void this.sesion.contextoDeSesion().then((c) => {
+          if (this.sesion.usuario() !== usuario) return;
+          this.empresa.set(c?.empresa.nombre.trim() || null);
+          this.sucursal.set(c?.sucursal.nombre.trim() || null);
+        });
+      });
     });
 
     // Con la pantalla cubierta no corre ningún atajo, y nada de lo que hay abajo (paneles y
