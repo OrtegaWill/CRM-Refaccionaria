@@ -1053,6 +1053,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       for (const zona of ['header', 'nav', 'main', 'footer']) {
         expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(false);
       }
+      // Al terminar el cambio, la barra consulta la marca de la instalación (IT-490); nada más se pide.
+      ctl.expectOne(`${API}/core/instalacion`).flush({ tipo: 'productiva', catalogos: 'cargados' });
       ctl.expectNone(() => true);
     });
 
