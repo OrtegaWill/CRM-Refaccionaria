@@ -42,4 +42,6 @@ try {
     if ($r.Codigo -ne 3 -or $r.Salida -notmatch '-Palabra') { Falla "AC-INS-257-11: sin consola y sin -Palabra debía salir con 3 (salió con $($r.Codigo))" }
     Pasa 'AC-INS-257-11: la palabra exacta; sin consola y sin -Palabra se niega con 3'
     Write-Host 'RESULTADO: todo pasa'
+    # Las negativas dejan $LASTEXITCODE distinto de 0 y el paso de la integración continua lo tomaría como fallo.
+    exit 0
 } finally { Remove-Item -LiteralPath $T -Recurse -Force -ErrorAction SilentlyContinue }
