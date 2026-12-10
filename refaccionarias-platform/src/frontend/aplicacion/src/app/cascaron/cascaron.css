@@ -186,3 +186,22 @@
   bottom: 0;
   z-index: var(--z-barras);
 }
+
+/* IT-500: en pantallas angostas (1024 y menos) tema, bloquear y salir siguen a la vista, sin barra horizontal. */
+@media (max-width: 1180px) {
+  .barra-superior {
+    gap: var(--space-2);
+    padding: 0 var(--space-2);
+  }
+
+  .barra-superior kbd {
+    display: none;
+  }
+
+  .usuario {
+    max-width: calc(var(--space-12) * 1.5);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}

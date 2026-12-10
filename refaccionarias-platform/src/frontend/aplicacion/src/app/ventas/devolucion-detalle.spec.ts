@@ -82,22 +82,12 @@ describe('Devolución de venta: detalle (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08)'
     ctl.match(() => true);
   });
 
-  it('BR-CORE-003: sin cat.costo.consultar no se muestra el costo aunque llegue', async () => {
-    const { ctl, f, el } = await abrir(['ven.devolucion.registrar']);
+  it('DEC-256 (3), BR-CORE-003: no hay columna de costo ni con cat.costo.consultar', async () => {
+    const { ctl, f, el } = await abrir(['ven.devolucion.registrar', 'cat.costo.consultar']);
     ctl.expectOne(URL).flush(DETALLE);
     await vueltas(f);
     expect(el.textContent).not.toContain('Costo unitario');
     expect(el.textContent).not.toContain('417.63');
-    expect(el.querySelector('[data-costo]')).toBeNull();
-    ctl.match(() => true);
-  });
-
-  it('BR-CORE-003: con cat.costo.consultar sí se muestra', async () => {
-    const { ctl, f, el } = await abrir(['ven.devolucion.registrar', 'cat.costo.consultar']);
-    ctl.expectOne(URL).flush(DETALLE);
-    await vueltas(f);
-    expect(el.textContent).toContain('Costo unitario');
-    expect(el.querySelector('[data-costo]')?.textContent).toContain('417.63');
     ctl.match(() => true);
   });
 

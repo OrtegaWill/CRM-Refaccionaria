@@ -8,15 +8,26 @@ namespace Plataforma.Ventas.Aplicacion;
 /// <summary>Una devolución tal como la responde <c>GET /ven/devoluciones</c>: la del contrato más quién la registró y las autorizaciones que la amparan. Nunca lleva costo (SPEC-VEN-003 §5.1, criterio 9).</summary>
 public sealed record DevolucionConsultada(
     Guid Id, string Folio, Guid DocumentoId, string DocumentoFolio, string Estado, decimal ImporteDevolucion, DesgloseDeDevolucion Desglose, ResolucionDeDevolucion Resolucion,
-    IReadOnlyList<LineaDevuelta> Lineas, SaldoFavorDeDevolucion? SaldoFavor, decimal Reembolso, bool DevueltoTotal, int Version, DateTimeOffset CreadoEn,
+    IReadOnlyList<LineaDevueltaConsultada> Lineas, SaldoFavorDeDevolucion? SaldoFavor, decimal Reembolso, bool DevueltoTotal, int Version, DateTimeOffset CreadoEn,
     IReadOnlyList<Guid> Autorizaciones, PersonaNombrada RegistradoPor);
 
-/// <summary>Filtros de <c>GET /ven/devoluciones</c>.</summary>
-public sealed record FiltroDeDevoluciones(Guid? DocumentoId, string? Folio, Guid? ClienteId, DateTimeOffset? Desde, DateTimeOffset? Hasta);
+/// <summary>La línea devuelta como se consulta: la del contrato más la descripción copiada de la línea vendida (BR-VEN-007).</summary>
+public sealed record LineaDevueltaConsultada(Guid LineaId, decimal Cantidad, decimal Importe, DestinoDeDevolucion Destino, Guid? AlmacenId, Guid? MovimientoId, string Descripcion);
+
+/// <summary>
+/// Filtros de <c>GET /ven/devoluciones</c>. <see cref="Desde"/> y <see cref="Hasta"/> son instantes, incluidos; <see cref="DiaDesde"/> y <see cref="DiaHasta"/>, días completos
+/// en la zona de la sucursal, también incluidos (como los reportes de ventas).
+/// </summary>
+public sealed record FiltroDeDevoluciones(
+    Guid? DocumentoId, string? Folio, Guid? ClienteId, DateTimeOffset? Desde, DateTimeOffset? Hasta, DateOnly? DiaDesde = null, DateOnly? DiaHasta = null);
 
 /// <summary>Lectura de devoluciones, siempre de la empresa y la sucursal de la sesión: una de otra es nula y quien llama responde 404.</summary>
-public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios)
+public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IPeriodosDeReporte periodos)
 {
+    // Fuera de este rango el cálculo del día se sale del calendario; ninguna devolución cae ahí.
+    private static readonly DateOnly PrimerDia = new(1000, 1, 2);
+    private static readonly DateOnly UltimoDia = new(9998, 12, 31);
+
     private sealed record Fila(
         Guid Id, string Folio, Guid DocumentoId, string DocumentoFolio, string Resolucion, decimal Importe, decimal Pendiente, decimal Credito, decimal Caja, decimal SaldoFavorAplicado, decimal Anticipos,
         decimal Reembolsado, decimal SaldoFavor, Guid? SaldoFavorId, Guid? Autorizacion, Guid? AutorizacionPlazo, Guid? CreadoPor, DateTimeOffset CreadoEn, int VersionDelDocumento, bool Completa);
@@ -39,7 +50,8 @@ public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosS
     {
         var d = await ObtenerAsync(devolucionId, cancelacion);
         return d is null ? null : new DevolucionRegistrada(
-            d.Id, d.Folio, d.DocumentoId, d.DocumentoFolio, d.Estado, d.ImporteDevolucion, d.Desglose, d.Resolucion, d.Lineas, d.SaldoFavor, d.Reembolso, d.DevueltoTotal, d.Version, d.CreadoEn);
+            d.Id, d.Folio, d.DocumentoId, d.DocumentoFolio, d.Estado, d.ImporteDevolucion, d.Desglose, d.Resolucion,
+            [.. d.Lineas.Select(l => new LineaDevuelta(l.LineaId, l.Cantidad, l.Importe, l.Destino, l.AlmacenId, l.MovimientoId))], d.SaldoFavor, d.Reembolso, d.DevueltoTotal, d.Version, d.CreadoEn);
     }
 
     public async Task<DevolucionConsultada?> ObtenerAsync(Guid devolucionId, CancellationToken cancelacion)
@@ -79,6 +91,22 @@ public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosS
             Y("o.cliente_id = @cli", "@cli", cliente);
         }
 
+        async Task<PeriodoDeReporte> DiaAsync(DateOnly dia)
+        {
+            var acotado = dia < PrimerDia ? PrimerDia : dia > UltimoDia ? UltimoDia : dia;
+            return await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, acotado, acotado, cancelacion);
+        }
+
+        if (filtro.DiaDesde is { } diaDesde)
+        {
+            Y("d.creado_en >= @diaDesde", "@diaDesde", (await DiaAsync(diaDesde)).Inicio);
+        }
+
+        if (filtro.DiaHasta is { } diaHasta)
+        {
+            Y("d.creado_en < @diaHasta", "@diaHasta", (await DiaAsync(diaHasta)).FinExcluido);
+        }
+
         if (filtro.Desde is { } desde)
         {
             Y("d.creado_en >= @desde", "@desde", desde);
@@ -107,9 +135,10 @@ public sealed class ConsultarDevoluciones(IContextoOperacion contexto, ComandosS
         var marcas = string.Join(',', filas.Select((_, i) => "@i" + i));
         (string, object?)[] ids = [.. filas.Select((f, i) => ($"@i{i}", (object?)f.Id)), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)];
         var lineas = (await sql.ListarAsync(
-            "SELECT devolucion_id, linea_id, cantidad, importe, destino, almacen_id, movimiento_id FROM ven_devolucion_linea "
-            + $"WHERE devolucion_id IN ({marcas}) AND empresa_id = @e AND sucursal_id = @s ORDER BY devolucion_id, numero, id",
-            l => (Devolucion: l.GetGuid(0), Linea: new LineaDevuelta(l.GetGuid(1), l.GetDecimal(2), l.GetDecimal(3), Destino(l.GetString(4)), Utiles.GuidONulo(l, 5), Utiles.GuidONulo(l, 6))), cancelacion, ids))
+            "SELECT r.devolucion_id, r.linea_id, r.cantidad, r.importe, r.destino, r.almacen_id, r.movimiento_id, v.descripcion FROM ven_devolucion_linea r "
+            + "JOIN ven_documento_linea v ON v.id = r.linea_id AND v.empresa_id = r.empresa_id AND v.sucursal_id = r.sucursal_id "
+            + $"WHERE r.devolucion_id IN ({marcas}) AND r.empresa_id = @e AND r.sucursal_id = @s ORDER BY r.devolucion_id, r.numero, r.id",
+            l => (Devolucion: l.GetGuid(0), Linea: new LineaDevueltaConsultada(l.GetGuid(1), l.GetDecimal(2), l.GetDecimal(3), Destino(l.GetString(4)), Utiles.GuidONulo(l, 5), Utiles.GuidONulo(l, 6), l.GetString(7))), cancelacion, ids))
             .ToLookup(x => x.Devolucion, x => x.Linea);
         var personas = await usuarios.ObtenerAsync(filas.Where(f => f.CreadoPor is not null).Select(f => f.CreadoPor!.Value).Distinct(), cancelacion);
         var resultado = new List<DevolucionConsultada>();
