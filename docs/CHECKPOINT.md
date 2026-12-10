@@ -1296,3 +1296,19 @@ Reglas y criterios que deben conservarse al retomar:
 - IT-502 (PR 343): revisor NO PASA ciclo 1 (aviso repetido tras purga); en corrección.
 - En curso: IT-503 (PR 345 en borrador) e IT-505. En cola: IT-508, IT-507, IT-509 (esperan hueco de servidor).
 - Pendiente del coordinador: regenerar el instalador (ya están 339 y 340) cuando haya hueco.
+
+## 2026-12-10 ~09:35 (coordinador)
+- PR 343 (IT-502) fusionado.
+- IT-503 (PR 345): revisor NO PASA ciclo 1; corrección en 839d192b. IT-505 (PR 346): revisor PASA, en CI.
+- IT-508 (PR 347, borrador): fallo en CI Linux «IT-093: tras INT al grupo la base quedó cargada» (guion de instalador, ajeno a Taller): relanzar.
+- Lanzada IT-507.
+
+## 2026-12-10 ~09:50 (coordinador)
+- PR 346 (IT-505) fusionado. IT-510 destrabada (espera hueco).
+- IT-508 (PR 347): revisor Opus NO PASA ciclo 1 (el 428 muestra importes sin permiso); en corrección.
+- En curso: IT-507, IT-509, correcciones de IT-503 e IT-508.
+
+## 2026-12-10 ~11:00 (coordinador)
+- Cola en pausa por orden de Ortega; solo revisores y cierre de lo abierto.
+- PR 345 (IT-503) fusionado: revisor PASA ciclo 2; el fallo previo de contadores fue por tiempo y pasó al relanzar.
+- IT-508 (PR 347): revisor PASA ciclo 2; falla CanalDePeticiones (404 en vez de 403), en corrección. IT-509 (PR 348): revisor PASA, en CI.

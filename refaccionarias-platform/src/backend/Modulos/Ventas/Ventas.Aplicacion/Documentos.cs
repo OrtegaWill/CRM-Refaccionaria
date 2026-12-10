@@ -12,15 +12,16 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed record ElementoDeDocumento(
     Guid Id, string Folio, string Estado, PersonaNombrada Cliente, PersonaNombrada Vendedor, decimal Total, decimal SaldoPorPagar, bool ACredito, DateTimeOffset CreadoEn);
 
-/// <summary>Filtros de <c>GET /ven/documentos</c>. <see cref="SoloDe"/> limita a los documentos de un vendedor (quien no tiene <c>rep.ventas.consultar</c> ve los suyos, salvo por folio exacto; duda T10).</summary>
+/// <summary>Filtros de <c>GET /ven/documentos</c>. <c>Desde</c> y <c>Hasta</c> son instantes; <c>DiaDesde</c> y <c>DiaHasta</c>, días completos en la zona de la sucursal; todos incluidos. <see cref="SoloDe"/> limita a los documentos de un vendedor (quien no tiene <c>rep.ventas.consultar</c> ve los suyos, salvo por folio exacto; duda T10).</summary>
 public sealed record FiltroDeDocumentos(
-    string? Folio, Guid? ClienteId, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool? PendienteDeCobro, bool? ACredito, bool Ascendente, Guid? SoloDe);
+    string? Folio, Guid? ClienteId, string? Estado, DateTimeOffset? Desde, DateTimeOffset? Hasta, bool? PendienteDeCobro, bool? ACredito, bool Ascendente, Guid? SoloDe,
+    DateOnly? DiaDesde = null, DateOnly? DiaHasta = null);
 
 /// <summary>
 /// Lectura de documentos de venta: el detalle, la lista y los pendientes de cobro. Siempre de la empresa y la sucursal de la sesión: uno de otra es nulo y quien llama responde 404.
 /// Todo lo que devuelve es la copia guardada al vender (BR-VEN-007): no vuelve a preguntar el precio, el nombre ni el costo del concepto.
 /// </summary>
-public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IMotivos motivos) : IConsultaDeDocumentos
+public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IMotivos motivos, IPeriodosDeReporte periodos) : IConsultaDeDocumentos
 {
     private const string PendienteDeCobro = "estado = 'confirmado' AND a_credito = 0 AND saldo_por_pagar > 0";
 
@@ -166,6 +167,17 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
             Y("estado = @est", "@est", estado);
         }
 
+        var (inicio, finExcluido) = await DiasCompletos.ResolverAsync(periodos, sesion.EmpresaId, sesion.SucursalId, filtro.DiaDesde, filtro.DiaHasta, cancelacion);
+        if (inicio is not null)
+        {
+            Y("creado_en >= @diaDesde", "@diaDesde", inicio);
+        }
+
+        if (finExcluido is not null)
+        {
+            Y("creado_en < @diaHasta", "@diaHasta", finExcluido);
+        }
+
         if (filtro.Desde is { } desde)
         {
             Y("creado_en >= @desde", "@desde", desde);
@@ -241,6 +253,19 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
         {
             condicion += " AND cliente_id = @cli";
             p.Add(("@cli", cliente));
+        }
+
+        var (inicio, finExcluido) = await DiasCompletos.ResolverAsync(periodos, sesion.EmpresaId, sesion.SucursalId, filtros.DiaDesde, filtros.DiaHasta, cancelacion);
+        if (inicio is not null)
+        {
+            condicion += " AND creado_en >= @diaDesde";
+            p.Add(("@diaDesde", inicio));
+        }
+
+        if (finExcluido is not null)
+        {
+            condicion += " AND creado_en < @diaHasta";
+            p.Add(("@diaHasta", finExcluido));
         }
 
         if (filtros.Desde is { } desde)

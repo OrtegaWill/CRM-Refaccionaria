@@ -47,6 +47,12 @@ public static class RutasDelEnlace
             ConLineaBaseAsync<object>(http, v, t, (i, _) => c.CerrarAsync(i, id, ct), ct, leerCuerpo: false)).WithMetadata(limite);
         grupo.MapPost("/conciliaciones", (HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, RecibirConciliacion c, CancellationToken ct) =>
             ConLineaBaseAsync<ConciliacionDeSucursal>(http, v, t, (i, p) => c.EjecutarAsync(i, p, ct), ct)).WithMetadata(new RequestSizeLimitAttribute(1024 * 1024));
+
+        // SYN-05 (IT-503): versiones completas (SPEC-SYN-002 §7.1, §8.5). Índice firmado y partes, solo de la empresa del enlace; la sucursal reanuda por parte.
+        grupo.MapGet("/versiones/{ambito}/{numero:long}", (string ambito, long numero, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirVersion c, CancellationToken ct) =>
+            ConLineaBaseAsync<object>(http, v, t, (i, _) => c.IndiceAsync(i, ambito, numero, ct), ct, leerCuerpo: false));
+        grupo.MapGet("/versiones/{ambito}/{numero:long}/partes/{n:int}", (string ambito, long numero, int n, HttpContext http, VerificarTokenDeEnlace v, TopeDeLlamadasDelEnlace t, ServirVersion c, CancellationToken ct) =>
+            ConLineaBaseAsync<object>(http, v, t, (i, _) => c.ParteAsync(i, ambito, numero, n, ct), ct, leerCuerpo: false));
     }
 
     /// <summary>Tope del cuerpo de una parte de la línea base (descomprimido). Parámetro técnico: los exportadores parten sus bloques por debajo.</summary>
