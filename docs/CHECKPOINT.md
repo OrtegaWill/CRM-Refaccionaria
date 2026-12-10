@@ -1302,3 +1302,8 @@ Reglas y criterios que deben conservarse al retomar:
 - IT-503 (PR 345): revisor NO PASA ciclo 1; corrección en 839d192b. IT-505 (PR 346): revisor PASA, en CI.
 - IT-508 (PR 347, borrador): fallo en CI Linux «IT-093: tras INT al grupo la base quedó cargada» (guion de instalador, ajeno a Taller): relanzar.
 - Lanzada IT-507.
+
+## 2026-12-10 ~09:50 (coordinador)
+- PR 346 (IT-505) fusionado. IT-510 destrabada (espera hueco).
+- IT-508 (PR 347): revisor Opus NO PASA ciclo 1 (el 428 muestra importes sin permiso); en corrección.
+- En curso: IT-507, IT-509, correcciones de IT-503 e IT-508.
