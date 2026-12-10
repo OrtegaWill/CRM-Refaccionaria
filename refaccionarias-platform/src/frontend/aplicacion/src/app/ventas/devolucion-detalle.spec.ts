@@ -34,6 +34,7 @@ const DETALLE = {
   lineas: [
     {
       lineaId: 'li-1',
+      descripcion: 'Filtro de aceite',
       cantidad: 2,
       importe: 1160.5,
       destino: 'noVendible',
@@ -79,6 +80,17 @@ describe('Devolución de venta: detalle (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08)'
     expect(t).toContain('Autorizaciones: au-1');
     expect(t).toContain('Persona de prueba');
     expect(await violacionesAxe(el)).toEqual([]);
+    ctl.match(() => true);
+  });
+
+  it('IT-506 (SPEC-VEN-003 §5.1): la línea muestra su descripción y no el identificador', async () => {
+    const { ctl, f, el } = await abrir(['ven.devolucion.registrar']);
+    ctl.expectOne(URL).flush(DETALLE);
+    await vueltas(f);
+    const filas = el.querySelectorAll('[data-lineas-devolucion] tbody tr');
+    expect(filas.length).toBe(1);
+    expect(filas[0].textContent).toContain('Filtro de aceite');
+    expect(filas[0].textContent).not.toContain('li-1');
     ctl.match(() => true);
   });
 
