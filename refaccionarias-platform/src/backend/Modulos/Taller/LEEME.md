@@ -83,7 +83,7 @@ Usa: `ICalculoPorOrigen` (VEN, con el cliente de la orden: el propietario, 001 N
 - Almacén solo si el concepto maneja existencias y INV está habilitado: el de la línea, o `tal.almacen_surtido` → `ven.almacen_venta` → único vendible; sin ninguno, 422 `tal.almacen.no_definido`. No reserva (BR-INV-010).
 - «Ya presupuestado» = la línea que cita el hallazgo tiene copia en `tal_presupuesto_linea` (solo existe al enviar, OC-10).
 - Crear versión: el principal vacío en `recibida`/`en_diagnostico`; con líneas desde `presupuestada`/`rechazada` (OC-10, abajo); el complementario, OC-13 (hoy 409 `tal.presupuesto.estado_no_valido`).
-- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales. Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
+- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales, y el 428 de «enviar» va reservado (sin valor, límite ni detalles). Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
 - Códigos propuestos (sin nombre en la especificación): `tal.hallazgo.ya_registrado`, `tal.hallazgo.no_abierto`, `tal.presupuesto.ya_registrado`, `tal.linea.ya_registrada`, `tal.linea.no_editable`.
 
 ## OC-10 (IT-508): enviar, versiones, descartar, consulta e impresión (SPEC-TAL-002 §6.1 punto 4 y §6.3)

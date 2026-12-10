@@ -279,6 +279,20 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
         var descartado = await e.ConClaveAsync(HttpMethod.Post, $"{Presupuestos(x.Orden)}/2/descartar", sinImportes, new { motivo = "El cliente lo pensará", version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
         Assert.True(descartado.Estado == HttpStatusCode.OK, descartado.Texto);
         SinImportes(descartado);
+
+        // El 428 tampoco: mano de obra a 350 con mínimo 400. La solicitud va reservada, sin valor, límite ni detalles.
+        var conMinimo = await ServicioConMinimoAsync(x, "TAL-MO-L428", 500m, 400m);
+        Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await LineaAsync(x, "manoObra", conMinimo, 1m, convenido: 350m)).Estado);
+        var pide = await EnviarAsync(x, 3, await TotalAsync(x, 3), token: sinImportes);
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        Assert.Equal("tal.mano_obra.precio_bajo_minimo.autorizar", pide.Propiedad("accion"));
+        Assert.True(pide.Cuerpo.GetProperty("reservada").GetBoolean(), pide.Texto);
+        SinImportes(pide);
+        foreach (var texto in new[] { "\"valorSolicitado\"", "\"limiteUsuario\"", "\"detalles\"", "350.00", "400.00", "12.5" })
+        {
+            Assert.DoesNotContain(texto, pide.Texto, StringComparison.Ordinal);
+        }
     }
 
     [Fact(Timeout = 300_000)]

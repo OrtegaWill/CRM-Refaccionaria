@@ -135,7 +135,7 @@ public sealed class EnviarPresupuesto(
 
         // 4 a 6. Excepciones: mano de obra bajo el mínimo y las de VEN, una autorización por tipo en todo el presupuesto, de una en una (DEC-137).
         var excepciones = await ExcepcionesAsync(actor, orden, borrador, vivas, calculado, ct);
-        var (autorizadas, errorDeAutorizacion) = await ExigirAsync(excepciones, p.AutorizacionId, ct);
+        var (autorizadas, errorDeAutorizacion) = await ExigirAsync(excepciones, p.AutorizacionId, reservada: !importes, ct);
         if (errorDeAutorizacion is not null)
         {
             return Resultado.Fallo<PresupuestoDetalle>(errorDeAutorizacion);
@@ -333,12 +333,13 @@ public sealed class EnviarPresupuesto(
     /// <summary>
     /// Pide las autorizaciones con el mismo orden de intentos que <c>ConfirmarVenta.ExigirAutorizacionesAsync</c>: la que trae la petición se prueba primero con cada excepción; si no ampara
     /// ninguna, 422 <c>core.autorizacion.no_valida</c>. Las demás van sin identificador: CORE usa la aprobada para esa misma huella o deja la solicitud y responde 428.
+    /// Sin <c>tal.importe.consultar</c> la solicitud va reservada: el 428 no lleva valor, límite ni detalles, que traen precios.
     /// </summary>
-    private async Task<(List<(Excepcion Excepcion, Guid AutorizacionId)> Autorizadas, ErrorRegla? Error)> ExigirAsync(List<Excepcion> excepciones, Guid? raiz, CancellationToken ct)
+    private async Task<(List<(Excepcion Excepcion, Guid AutorizacionId)> Autorizadas, ErrorRegla? Error)> ExigirAsync(List<Excepcion> excepciones, Guid? raiz, bool reservada, CancellationToken ct)
     {
         var consumidas = new Dictionary<string, Guid>(StringComparer.Ordinal);
         PeticionDeAutorizacion Peticion(Excepcion x, Guid? id) =>
-            new(x.Accion, Presupuestos.DocumentoDeAutorizacion, x.HuellaId, x.Valor, x.Unidad, x.Limite, MotivoRequerido: true, AutorizacionId: id, Descripcion: x.Descripcion, Detalles: x.Detalles);
+            new(x.Accion, Presupuestos.DocumentoDeAutorizacion, x.HuellaId, x.Valor, x.Unidad, x.Limite, MotivoRequerido: true, AutorizacionId: id, Descripcion: x.Descripcion, Detalles: x.Detalles, ReservadoParaQuienAutoriza: reservada);
 
         if (raiz is { } id)
         {
