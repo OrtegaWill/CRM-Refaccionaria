@@ -198,6 +198,8 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(el().querySelector('ui-tabla')!.classList).toContain('ajustar');
       expect(filasPintadas()[0].style.height).toBe('');
       expect(filasPintadas()[0].style.minHeight).toBe('36px');
+      // IT-500: con pocas filas no se estiran más de un cuarto de su alto.
+      expect(filasPintadas()[0].style.maxHeight).toBe('45px');
     });
 
     it('una columna puede traer su propia plantilla de celda', async () => {

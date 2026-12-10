@@ -145,6 +145,11 @@ export class Tabla<T> {
   private readonly rejilla = viewChild.required<ElementRef<HTMLElement>>('rejilla');
   private readonly documento = inject(DOCUMENT);
   protected readonly alto = computed(() => altoDeFilaValido(this.altoFila()));
+  /**
+   * Con «Ver 50 filas» apagado las filas se reparten el sobrante, que con la página llena es menor que una fila; el tope
+   * impide que pocas filas se estiren (IT-500).
+   */
+  protected readonly altoMaximo = computed(() => Math.round(this.alto() * 1.25));
   protected readonly hayFilas = computed(() => this.filas().length > 0);
   protected readonly mostrarFilas = computed(
     () => this.hayFilas() && (!this.cargando() || this.conservarFilas()),

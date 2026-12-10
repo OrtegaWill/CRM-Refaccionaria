@@ -25,6 +25,29 @@ router-outlet + * {
   min-width: 0;
 }
 
+/*
+ * IT-500: la cadena de columnas flexibles llega hasta la tabla. El `:host { display: block }` de los estilos de un módulo
+ * la cortaba (con «Ver 50 filas» apagado salían siempre 6 filas); `body` + `:has` pesa más que ese `:host`.
+ */
+body *:has(> .pagina),
+body router-outlet + *:has(> app-lista-inv > .pagina) {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* IT-500: el pie y la barra de pase miden su contenido; el alto libre es de la tabla. */
+body .pagina > :is(app-pie-paginacion, app-barra-de-pase) {
+  flex: none;
+}
+
+/* IT-500: al desplazar hasta una fila o un campo con foco, no queda bajo la cabecera ni la barra de estado pegajosas. */
+html {
+  scroll-padding-block: var(--topbar-height) var(--statusbar-height);
+}
+
 body {
   background: var(--bg);
   color: var(--text);

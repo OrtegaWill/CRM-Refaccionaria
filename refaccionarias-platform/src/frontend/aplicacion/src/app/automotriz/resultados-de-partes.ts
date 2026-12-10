@@ -178,7 +178,8 @@ export function tamanoDePartes(recargar: () => void) {
       display: flex;
       flex: 1 1 0;
       flex-direction: column;
-      min-height: 0;
+      /* No encogerse bajo su contenido: con 0, la tabla se salía y la paginación se pintaba encima (IT-500). */
+      min-height: auto;
     }
     .nombre-parte {
       display: flex;

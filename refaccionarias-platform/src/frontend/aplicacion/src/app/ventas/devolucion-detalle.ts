@@ -1,5 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { formatearCantidad } from '@nucleo/comun/decimal';
 import { formatearImporte } from '@nucleo/comun/importe';
 import type {
@@ -11,7 +10,6 @@ import type {
 import { DevolucionesServicio } from '@nucleo/ventas';
 import { Aviso, Boton, DATOS_SUPERPOSICION, Esqueleto, Insignia } from '@ui';
 import { mostrarFecha } from '../ter-cat/comun';
-import { PERMISOS_VEN } from './permisos';
 
 export interface DatosDeLaDevolucion {
   readonly id: string;
@@ -28,17 +26,14 @@ export const RESOLUCIONES_DE_DEVOLUCION: Readonly<Record<ResolucionDeDevolucion,
   saldoFavor: 'Saldo a favor',
 };
 
-/** Lo que el servidor agrega al leer (SPEC-VEN-003 §5.1): las autorizaciones y, solo con `cat.costo.consultar`, el costo. */
-export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
-  readonly lineas: readonly (ElementoDeDevolucion['lineas'][number] & {
-    readonly costoUnitario?: number;
-  })[];
+/** Lo que el servidor agrega al leer (SPEC-VEN-003 §5.1): las autorizaciones. */
+export type DevolucionConsultada = ElementoDeDevolucion & {
   readonly autorizaciones?: readonly string[];
 };
 
 /**
  * Una devolución ya registrada, solo lectura (IT-477; SPEC-VEN-003 §5.1, `GET /ven/devoluciones/{id}`): importes, resolución,
- * líneas con su destino, autorizaciones y quién la registró. Sin `cat.costo.consultar` no se muestra costo aunque llegara.
+ * líneas con su destino, autorizaciones y quién la registró. No muestra costo: el servidor no lo envía (DEC-256 (3); IT-500).
  */
 @Component({
   selector: 'app-devolucion-detalle',
@@ -106,9 +101,6 @@ export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
               <th scope="col" class="cifra">Cantidad</th>
               <th scope="col" class="cifra">Importe</th>
               <th scope="col">Destino</th>
-              @if (verCosto()) {
-                <th scope="col" class="cifra">Costo unitario</th>
-              }
             </tr>
           </thead>
           <tbody>
@@ -118,11 +110,6 @@ export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
                 <td class="cifra">{{ cantidad(l.cantidad) }}</td>
                 <td class="cifra">{{ importe(l.importe) }}</td>
                 <td>{{ destino(l.destino) }}</td>
-                @if (verCosto()) {
-                  <td class="cifra" data-costo>
-                    {{ l.costoUnitario === undefined ? '' : importe(l.costoUnitario) }}
-                  </td>
-                }
               </tr>
             }
           </tbody>
@@ -142,16 +129,10 @@ export type DevolucionConsultada = Omit<ElementoDeDevolucion, 'lineas'> & {
 })
 export class DevolucionDetalle {
   private readonly api = inject(DevolucionesServicio);
-  private readonly sesion = inject(SesionServicio);
   private readonly datos = inject<DatosDeLaDevolucion>(DATOS_SUPERPOSICION);
 
   protected readonly dev = signal<DevolucionConsultada | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
-  /** Costo y margen solo con `cat.costo.consultar` (BR-CORE-003): el permiso decide, no lo que llegue. */
-  protected readonly verCosto = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.costo),
-  );
-
   constructor() {
     void this.cargar();
   }
