@@ -64,7 +64,7 @@ public sealed record LineaOrdenDto(
     int? TiempoEstimadoMin,
     Guid? HallazgoId,
     string? Compatibilidad,
-    IReadOnlyList<object> AutorizacionesInternas);
+    IReadOnlyList<AutorizacionInternaDto> AutorizacionesInternas);
 
 /// <summary>El presupuesto (<c>PresupuestoDetalle</c>, SPEC-TAL-002 §6.1 punto 4). En borrador no tiene vigencia, huella ni envío. Los totales se omiten sin <c>tal.importe.consultar</c>.</summary>
 public sealed record PresupuestoDetalle(
@@ -87,3 +87,23 @@ public sealed record PresupuestoDetalle(
     DateTimeOffset? EnviadoEn,
     Guid? EnviadoPor,
     int OrdenVersion);
+
+// ---------- Enviar, descartar y consultar versiones (SPEC-TAL-002 §6.1 punto 4; IT-508, OC-10) ----------
+
+/// <summary>Cuerpo de «Enviar»: el total que se vio, observaciones, la autorización interna con que se reenvía (si la hay) y la versión de la orden.</summary>
+public sealed record EnviarPresupuestoPeticion(decimal? TotalEsperado, string? Observaciones, Guid? AutorizacionId, int? Version);
+
+public sealed record DescartarPresupuestoPeticion(string? Motivo, int? Version);
+
+/// <summary>Un renglón de la lista de versiones de la orden. El total se omite sin <c>tal.importe.consultar</c>.</summary>
+public sealed record PresupuestoResumen(
+    Guid Id,
+    int Version,
+    bool EsComplementario,
+    string Estado,
+    bool Vencido,
+    DateOnly? VigenteHasta,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Total,
+    DateTimeOffset? EnviadoEn,
+    Guid? EnviadoPor,
+    string? MotivoDescarte);

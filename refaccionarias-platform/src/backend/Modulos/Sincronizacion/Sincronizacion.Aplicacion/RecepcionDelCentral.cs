@@ -112,7 +112,8 @@ public sealed record VersionActiva(string Ambito, long Numero);
 
 /// <summary>Cuerpo del latido (§7.1). <c>Reloj</c> es la hora de la sucursal al mandarlo.</summary>
 public sealed record LatidoDeSucursal(
-    int Epoca, string? Version, long SecuenciaActual, long Pendientes, IReadOnlyList<VersionActiva>? Versiones, DateTimeOffset Reloj, JsonElement? Disco, JsonElement? Respaldo);
+    int Epoca, string? Version, long SecuenciaActual, long Pendientes, IReadOnlyList<VersionActiva>? Versiones, DateTimeOffset Reloj, JsonElement? Disco, JsonElement? Respaldo,
+    IReadOnlyList<VersionRechazada>? Rechazadas = null);
 
 public sealed record RespuestaDeLatido(
     DateTimeOffset HoraCentral, long RecibidoHasta, long AplicadoHasta, long PurgableHasta, IReadOnlyList<VersionActiva> VersionesDisponibles, bool HayCambios,
@@ -325,7 +326,7 @@ public sealed class RecibirEventos(
 /// <summary>
 /// Latido en el central (<c>POST /latido</c>; SPEC-SYN-002 §7.1 y §9.3). Guarda lo que la sucursal informa y mide el desfase de su reloj; si
 /// pasa de <c>syn.reloj.desfase_maximo_segundos</c>, marca y deja bitácora (SC-034, T-d). Responde lo recibido, lo aplicado y lo purgable
-/// (0 mientras no haya respaldo verificado del central, T-c). Versiones, cambios, órdenes y licencia llegan con SYN-03 en adelante.
+/// (0 mientras no haya respaldo verificado del central, T-c). Versiones disponibles desde SYN-05 (IT-503); cambios, órdenes y licencia, después.
 /// </summary>
 public sealed class RecibirLatido(IConexionOperacion operacion, IReloj reloj, Microsoft.Extensions.Options.IOptions<OpcionesDelEnlace> opciones)
 {
@@ -359,7 +360,9 @@ public sealed class RecibirLatido(IConexionOperacion operacion, IReloj reloj, Mi
                 var estado = (await sql.ListarAsync(
                     "SELECT recibido_hasta, aplicado_hasta, purgable_hasta FROM syn_estado_sucursal WHERE sucursal_id = @s",
                     l => (Recibido: l.GetInt64(0), Aplicado: l.GetInt64(1), Purgable: l.GetInt64(2)), ct, ("@s", identidad.SucursalId)))[0];
-                return Resultado.Correcto(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, [], false, [], null));
+                // Versiones (SYN-05, IT-503): lo que la sucursal activó o rechazó, y la última publicada de cada ámbito de su empresa.
+                var disponibles = await VersionesDelLatido.RegistrarAsync(sql, identidad, latido, ahora, ct);
+                return Resultado.Correcto(new RespuestaDeLatido(ahora, estado.Recibido, estado.Aplicado, estado.Purgable, disponibles, false, [], null));
             },
             cancelacion)).Valor;
     }

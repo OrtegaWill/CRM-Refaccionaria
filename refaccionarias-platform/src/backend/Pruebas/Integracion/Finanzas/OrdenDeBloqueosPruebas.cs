@@ -20,6 +20,13 @@ public sealed class OrdenDeBloqueosPruebas(MySqlDesechable mysql) : PruebaDeInte
     private static Task<Plataforma.Compartido.Resultado<SaldoFavorAplicado>> Aplicar(EscenarioDeSesion e, string token, string cliente, OrigenDeOperacion destino, decimal importe) =>
         e.ComoAsync(token, s => s.GetRequiredService<ISaldosFavor>().AplicarAsync(Guid.Parse(cliente), destino, importe, CancellationToken.None));
 
+    /// <summary>
+    /// Una fecha de creación relativa al reloj del escenario, que es el que usa el producto al registrar (L25). Con el reloj real, el saldo «antiguo»
+    /// dejaba de serlo en cuanto la fecha real pasaba de la fija del escenario más los días restados, y la prueba fallaba sola desde cierta fecha (IT-512).
+    /// </summary>
+    private static string CreadoHaceDias(EscenarioDeSesion e, int dias) =>
+        "'" + e.Reloj.Ahora.UtcDateTime.AddDays(-dias).ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture) + "'";
+
     /// <summary>El orden de los identificadores en la base: byte a byte, de izquierda a derecha.</summary>
     private static int PorBytes(Guid a, Guid b) => a.ToByteArray(bigEndian: true).AsSpan().SequenceCompareTo(b.ToByteArray(bigEndian: true));
 
@@ -117,7 +124,7 @@ public sealed class OrdenDeBloqueosPruebas(MySqlDesechable mysql) : PruebaDeInte
         var b = (await Registrar(e, admin, cliente, 10m)).Valor.SaldoFavorId;
         var a = (await Registrar(e, admin, cliente, 50m)).Valor.SaldoFavorId;
         Assert.True(PorBytes(b, a) < 0, "La prueba necesita que B tenga el identificador menor.");
-        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = UTC_TIMESTAMP(3) - INTERVAL 10 DAY WHERE id = UUID_TO_BIN('{a}')");
+        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = {CreadoHaceDias(e, 10)} WHERE id = UUID_TO_BIN('{a}')");
 
         // D1 usa A y B (30 de A; después 25 más: 20 de A y 5 de B) y se revierte D0, de modo que A (30) y B (5) quedan con saldo y D1 toca los dos.
         var d0 = new OrigenDeOperacion("ven.documento", Guid.CreateVersion7());
@@ -170,8 +177,8 @@ public sealed class OrdenDeBloqueosPruebas(MySqlDesechable mysql) : PruebaDeInte
         var c = Guid.Parse(await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM fin_saldo_favor WHERE origen_tipo = 'fin.documento_cobrar'"));
         Assert.True(PorBytes(f, c) < 0, "La prueba necesita que F tenga el identificador menor.");
         // Por fecha F va antes que C; el orden de la reversa antigua era C y luego F: cruzado con el de aplicar.
-        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = UTC_TIMESTAMP(3) - INTERVAL 2 DAY WHERE id = UUID_TO_BIN('{f}')");
-        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = UTC_TIMESTAMP(3) - INTERVAL 1 DAY WHERE id = UUID_TO_BIN('{c}')");
+        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = {CreadoHaceDias(e, 2)} WHERE id = UUID_TO_BIN('{f}')");
+        await e.EjecutarAsync($"UPDATE fin_saldo_favor SET creado_en = {CreadoHaceDias(e, 1)} WHERE id = UUID_TO_BIN('{c}')");
 
         await using var retenido = await Retencion.TomarAsync(e, f);
         var aplicar = Task.Run(() => Aplicar(e, admin, cliente, new OrigenDeOperacion("ven.documento", Guid.CreateVersion7()), 5m));

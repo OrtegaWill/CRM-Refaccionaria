@@ -34,5 +34,11 @@ public static class TablasDeSincronizacion
         new("syn_tipo_dispositivo", OperacionesDeTabla.Leer, NoContrastable: true),
         new("syn_tipo_dispositivo_modulo", OperacionesDeTabla.Leer, NoContrastable: true),
         new("syn_token_enlace", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
+        new("syn_version_contador", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_version_publicada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_version_publicada_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_version_recibida", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("syn_version_recibida_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("syn_version_sucursal", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
     ]);
 }

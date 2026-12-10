@@ -35,7 +35,13 @@ internal sealed partial class TareaDeEnvio(IServiceScopeFactory alcances, SenalD
                     if (DateTimeOffset.UtcNow - ultimoLatido >= intervalo)
                     {
                         ultimoLatido = DateTimeOffset.UtcNow;
-                        _ = await alcance.ServiceProvider.GetRequiredService<EnviarLatido>().EjecutarAsync(detener);
+                        var latido = await alcance.ServiceProvider.GetRequiredService<EnviarLatido>().EjecutarAsync(detener);
+
+                        // Versiones (SYN-05, IT-503): tras un latido correcto se baja y activa lo que anunció el central.
+                        if (latido == VueltaDelEnlace.Enviada && alcance.ServiceProvider.GetRequiredService<IOptions<OpcionesDeVersiones>>().Value.DescargaAutomatica)
+                        {
+                            _ = await alcance.ServiceProvider.GetRequiredService<BajarVersiones>().EjecutarAsync(detener);
+                        }
                     }
 
                     _ = await alcance.ServiceProvider.GetRequiredService<EnviarAlCentral>().EjecutarAsync(detener);

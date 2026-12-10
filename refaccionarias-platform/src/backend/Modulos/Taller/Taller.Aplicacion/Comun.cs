@@ -69,5 +69,14 @@ internal static class Utiles
     /// <summary>Texto sin espacios en los extremos; vacío es nulo.</summary>
     public static string? Limpio(string? t) => string.IsNullOrWhiteSpace(t) ? null : t.Trim();
 
+    /// <summary>SHA-256 en hexadecimal minúsculo (64 caracteres): la huella de un contenido canónico.</summary>
+    public static string Sha256(string texto) => Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto)));
+
+    /// <summary>Un identificador estable derivado de un texto (los primeros 16 bytes de su SHA-256): el documento de una autorización ligada a una huella (DEC-147).</summary>
+    public static Guid IdentificadorDe(string texto) => new(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto))[..16]);
+
+    /// <summary>Un decimal en forma canónica para huellas: hasta 6 decimales, sin ceros a la derecha y con punto.</summary>
+    public static string Num(decimal? d) => d is { } v ? decimal.Round(v, 6).ToString("0.######", System.Globalization.CultureInfo.InvariantCulture) : "-";
+
     public static string EscaparLike(string t) => t.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal);
 }

@@ -1307,3 +1307,28 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 346 (IT-505) fusionado. IT-510 destrabada (espera hueco).
 - IT-508 (PR 347): revisor Opus NO PASA ciclo 1 (el 428 muestra importes sin permiso); en corrección.
 - En curso: IT-507, IT-509, correcciones de IT-503 e IT-508.
+
+## 2026-12-10 ~11:00 (coordinador)
+- Cola en pausa por orden de Ortega; solo revisores y cierre de lo abierto.
+- PR 345 (IT-503) fusionado: revisor PASA ciclo 2; el fallo previo de contadores fue por tiempo y pasó al relanzar.
+- IT-508 (PR 347): revisor PASA ciclo 2; falla CanalDePeticiones (404 en vez de 403), en corrección. IT-509 (PR 348): revisor PASA, en CI.
+
+## 2026-12-10 ~11:50 (coordinador)
+- PR 347 (IT-508) fusionado.
+- PR 348 (IT-509) bloqueado: Finanzas `OrdenDeBloqueosPruebas.BR_FIN_004_aplicar_y_revertir_una_aplicacion...` falla en sus dos casos (esperado 30, real 25.00), también al relanzar. El PR no toca Finanzas; causa sin diagnosticar. Espera permiso de Ortega (cola en pausa).
+- PR 349 (IT-507): revisor PASA, en CI.
+
+## 2026-12-10 ~12:15 (coordinador)
+- PR 349 (IT-507) fusionado. DEC-261 registrada. Base de pruebas limpiada (708 bases).
+- IT-512 en curso (prueba de Finanzas que bloquea el PR 348), autorizada por Ortega.
+
+## 2026-12-10 ~12:20 (coordinador): RELEVO por límite de uso (98%)
+- Sesión siguiente: `coordinador-20261210-1230-cierre-finanzas`.
+- Instrucción: «Lee CLAUDE.md, docs/CHECKPOINT.md (última entrada) y docs/cola-de-trabajo.md; cierra IT-512 y el PR 348. La cola sigue en pausa.»
+- Siguiente paso exacto: ver el resultado de IT-512 (rama iter/IT-512-fin-prueba-saldos, worktree /root/wt/IT-512). Si solo es la prueba: revisor, fusionar, actualizar la rama del PR 348 con main y fusionar con CI en verde. Si es el producto: avisar a Ortega antes de cambiar nada.
+- PR 348 (IT-509): revisor PASA; solo lo bloquea esa prueba de Finanzas.
+- Ya fusionado hoy: PR 339 a 347 y 349.
+- Pendiente de Ortega: regenerar el instalador (el de /root/entrega-instalador es anterior a las correcciones de hoy) y demo de aceptación; reanudar la cola.
+- Cola en pausa por orden de Ortega; DEC-261 sin construir. Recrear el control horario en la sesión nueva (no debe lanzar fichas mientras dure la pausa).
+- No tocar angular.json ni /opt/plataforma-demo.
+- IT-512 diagnosticada: falla de la prueba (reloj mezclado), no del cálculo. PR 350 listo, en CI. Falta: revisión, fusionar 350, actualizar la rama del 348 y fusionar.

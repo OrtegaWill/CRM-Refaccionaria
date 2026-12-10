@@ -86,7 +86,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var cadena = await BaseMigradaAsync();
 
         Assert.Equal(
-            ["syn_bandeja_contador", "syn_bandeja_entrada", "syn_bandeja_salida", "syn_codigo_activacion", "syn_codigo_enlace", "syn_conciliacion", "syn_desafio", "syn_desafio_enlace", "syn_dispositivo", "syn_enlace", "syn_estado_sucursal", "syn_intento_activacion", "syn_intento_enlace", "syn_linea_base", "syn_linea_base_parte", "syn_migracion", "syn_revision", "syn_revision_clave", "syn_sucursal_enlace", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo", "syn_token_enlace"],
+            ["syn_bandeja_contador", "syn_bandeja_entrada", "syn_bandeja_salida", "syn_codigo_activacion", "syn_codigo_enlace", "syn_conciliacion", "syn_desafio", "syn_desafio_enlace", "syn_dispositivo", "syn_enlace", "syn_estado_sucursal", "syn_intento_activacion", "syn_intento_enlace", "syn_linea_base", "syn_linea_base_parte", "syn_migracion", "syn_revision", "syn_revision_clave", "syn_sucursal_enlace", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo", "syn_token_enlace", "syn_version_contador", "syn_version_publicada", "syn_version_publicada_parte", "syn_version_recibida", "syn_version_recibida_parte", "syn_version_sucursal"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
         Assert.Equal(
             // DEC-095, DEC-124 y DEC-144 (syn/0005): aut en mostrador, caja y almacén; fin en caja; rep (IT-056, syn/0006), crm (IT-060, syn/0007) y fis (IT-073, syn/0008) en caja y mostrador; tal en almacén y caja, y aut, cat y ter en taller (IT-388, syn/0010).
@@ -143,7 +143,8 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         await conexion.OpenAsync();
         return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "syn_", "syn_migracion", "syn_bandeja_contador", "syn_bandeja_salida",
             "syn_enlace", "syn_sucursal_enlace", "syn_codigo_enlace", "syn_desafio_enlace", "syn_intento_enlace", "syn_token_enlace",
-            "syn_bandeja_entrada", "syn_estado_sucursal", "syn_revision", "syn_revision_clave", "syn_linea_base", "syn_linea_base_parte", "syn_conciliacion"); // las del enlace (IT-406, IT-411, IT-419) y la línea base y la conciliación (IT-430) van con SQL directo, sin modelo
+            "syn_bandeja_entrada", "syn_estado_sucursal", "syn_revision", "syn_revision_clave", "syn_linea_base", "syn_linea_base_parte", "syn_conciliacion",
+            "syn_version_contador", "syn_version_publicada", "syn_version_publicada_parte", "syn_version_recibida", "syn_version_recibida_parte", "syn_version_sucursal"); // las del enlace (IT-406, IT-411, IT-419) y la línea base y la conciliación (IT-430) van con SQL directo, sin modelo
     }
 
     [Fact(Timeout = 120_000)]

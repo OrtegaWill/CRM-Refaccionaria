@@ -82,6 +82,27 @@ Usa: `ICalculoPorOrigen` (VEN, con el cliente de la orden: el propietario, 001 N
 - La descripción se fija al guardar la línea (la del usuario o el nombre del concepto); el recálculo solo refresca código, unidad y precios.
 - Almacén solo si el concepto maneja existencias y INV está habilitado: el de la línea, o `tal.almacen_surtido` → `ven.almacen_venta` → único vendible; sin ninguno, 422 `tal.almacen.no_definido`. No reserva (BR-INV-010).
 - «Ya presupuestado» = la línea que cita el hallazgo tiene copia en `tal_presupuesto_linea` (solo existe al enviar, OC-10).
-- Crear versión: solo el principal vacío en `recibida`/`en_diagnostico`; copiar líneas (desde `presupuestada`/`rechazada`) es OC-10 y el complementario, OC-13 (hoy 409 `tal.presupuesto.estado_no_valido`).
-- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales. Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
+- Crear versión: el principal vacío en `recibida`/`en_diagnostico`; con líneas desde `presupuestada`/`rechazada` (OC-10, abajo); el complementario, OC-13 (hoy 409 `tal.presupuesto.estado_no_valido`).
+- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales, y el 428 de «enviar» va reservado (sin valor, límite ni detalles). Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
 - Códigos propuestos (sin nombre en la especificación): `tal.hallazgo.ya_registrado`, `tal.hallazgo.no_abierto`, `tal.presupuesto.ya_registrado`, `tal.linea.ya_registrada`, `tal.linea.no_editable`.
+
+## OC-10 (IT-508): enviar, versiones, descartar, consulta e impresión (SPEC-TAL-002 §6.1 punto 4 y §6.3)
+Sin migración: escribe las copias de `tal/0003` (`tal_presupuesto_linea`, `_impuesto`, `_autorizacion`, ya contrastadas con el SQL). 41 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/presupuestos/{version}/enviar` `{ totalEsperado, observaciones?, autorizacionId?, version }` | `tal.presupuesto.elaborar` |
+| `POST /ordenes/{id}/presupuestos/{version}/descartar` `{ motivo, version }` | `tal.presupuesto.elaborar` |
+| `GET /ordenes/{id}/presupuestos`, `/{version}`, `/{version}/pdf` | `tal.importe.consultar` (con alcance) |
+Clases: `EnviarPresupuesto` (enviar, descartar), `ConsultarPresupuestos` (lista, detalle, PDF; `ArmarAsync` es el único armado), `PresupuestoComun.cs` (filas, lectores, `ArmadoDePresupuesto.Visible`, `EscrituraDePresupuesto`). Usa además `IServicios` (precio mínimo, CAT), `IAutorizaciones` (CORE), `IZonaDeLaSucursal` e `IDatosDelComprobante`.
+
+**Enviar**, en una transacción: orden `FOR UPDATE` y versión; la versión `borrador`; transición filas 3, 4 o 7 con `Orden.CambiarEstado` (reenviar con la orden en `presupuestada` deja solo el renglón); aceptación de la recepción o su motivo (principal); al menos una línea (422 `tal.presupuesto.sin_lineas`); vigencia (422 `tal.presupuesto.vigencia_no_configurada`); recálculo con VEN y `totalEsperado` (422 `tal.presupuesto.desactualizado` con `calculo`, visible según permiso); excepciones; copias, huella, `vigente_hasta = hoy local + días − 1`; renglón `presupuesto_enviado`, bitácora y `tal.orden.presupuestada` (con `reemplazaA`).
+**Excepciones** (DEC-137, DEC-147): una autorización por acción en todo el presupuesto, documento `tal.presupuesto`, identificador = huella de las líneas amparadas, el presupuesto, la versión y el cliente. Orden: `tal.mano_obra.precio_bajo_minimo.autorizar` (`precioAplicado < precioMinimo`, valor = mayor % por debajo a 4 decimales, límite 0), después las de `RequiereAutorizacion` de VEN por acción. Mismo orden de intentos que `ConfirmarVenta.ExigirAutorizacionesAsync`.
+**Crear versión** en `presupuestada`: la enviada pasa a `reemplazado` en ese momento (CP-TAL-56) y sus líneas propuestas se mueven vivas al borrador nuevo; en `rechazada` (C2) las `rechazada` vuelven a `propuesta`. Se recalcula con VEN; si VEN falla, nace igual con lo guardado y la advertencia de VEN.
+**Descartar**: borrador, o complementario enviado sin respuesta; líneas propuestas a `cancelada` («Presupuesto descartado»), apaga `complementario_pendiente`, `tal.presupuesto.descartado`. Principal enviado: 409 `tal.presupuesto.estado_no_valido`.
+**Consultar**: el enviado (y autorizado, rechazado, reemplazado) sale de su copia; el borrador se recalcula al leer (si VEN falla, lo guardado con advertencia). `vencido` = `enviado` y `vigente_hasta` < hoy local. PDF: copia, marca BORRADOR, REEMPLAZADO, VENCIDO o DESCARTADO, espacio de firma, sin leyendas (N6).
+
+## Trampas de OC-10
+- Ninguna respuesta sale sin `ArmadoDePresupuesto.Visible`: el evento lleva todo, la respuesta no (L42). El 422 `desactualizado` también pasa por ahí.
+- La autorización interna queda ligada a la huella: cambiar precio, cantidad o versión exige otra (prueba de 340 tras aprobar 350).
+- Las líneas se mueven entre versiones (`presupuesto_id`); la copia de la versión anterior no se toca. Un borrador descartado no tiene copia: su detalle sale de lo guardado en las líneas.
+- `reservada` y `porSurtir` viajan en 0 hasta OC-11 (reserva al autorizar).

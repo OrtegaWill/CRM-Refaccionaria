@@ -26,25 +26,6 @@ public sealed class ElaborarPresupuesto(
     public const string ParametroAlmacenSurtido = "tal.almacen_surtido";
     public const string ParametroAlmacenVenta = "ven.almacen_venta";
 
-    private sealed record FilaPresupuesto(Guid Id, int VersionNumero, bool EsComplementario, string Estado, string Moneda, bool ConImpuesto, string? Observaciones);
-
-    private sealed record FilaLinea(
-        Guid Id, int Numero, string Tipo, bool Libre, Guid ConceptoId, string Codigo, string Descripcion, string UnidadClave, string UnidadNombre, Guid? AlmacenId, Guid? TecnicoId, int? Tiempo,
-        Guid? HallazgoId, string? Compatibilidad, decimal? PrecioConvenido, decimal? DescuentoManual, decimal Cantidad, string Estado, Guid PresupuestoId);
-
-    private const string ColumnasDePresupuesto = "id, version_numero, es_complementario, estado, moneda, precios_con_impuesto, observaciones";
-
-    private const string ColumnasDeLinea =
-        "id, numero, tipo, libre, concepto_id, codigo, descripcion, unidad_clave, unidad_nombre, almacen_id, tecnico_id, tiempo_estimado_min, hallazgo_id, compatibilidad, precio_convenido, "
-        + "descuento_manual, cantidad_presupuestada, estado, presupuesto_id";
-
-    private static FilaPresupuesto LeerPresupuesto(System.Data.Common.DbDataReader l) =>
-        new(l.GetGuid(0), l.GetInt32(1), l.GetBoolean(2), l.GetString(3), l.GetString(4), l.GetBoolean(5), Utiles.TextoONulo(l, 6));
-
-    private static FilaLinea LeerLinea(System.Data.Common.DbDataReader l) =>
-        new(l.GetGuid(0), l.GetInt32(1), l.GetString(2), l.GetBoolean(3), l.GetGuid(4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetString(8), Utiles.GuidONulo(l, 9), Utiles.GuidONulo(l, 10),
-            l.IsDBNull(11) ? null : l.GetInt32(11), Utiles.GuidONulo(l, 12), Utiles.TextoONulo(l, 13), Utiles.DecimalONulo(l, 14), Utiles.DecimalONulo(l, 15), l.GetDecimal(16), l.GetString(17), l.GetGuid(18));
-
     private void RequerirTransaccion()
     {
         if (operacion.Transaccion is null)
@@ -53,14 +34,20 @@ public sealed class ElaborarPresupuesto(
         }
     }
 
-    private async Task<FilaPresupuesto?> PresupuestoAsync(Guid? id, Guid ordenId, bool soloBorrador, CancellationToken ct)
+    private async Task<FilaPresupuesto?> PresupuestoPorIdAsync(Guid id, CancellationToken ct)
     {
         var sesion = contexto.SesionRequerida;
-        var filtro = id is null ? "orden_id = @o AND estado = 'borrador'" : "id = @i";
-        var fila = await sql.PrimeroAsync(
-            $"SELECT {ColumnasDePresupuesto} FROM tal_presupuesto WHERE {filtro} AND empresa_id = @e AND sucursal_id = @s{(soloBorrador ? " FOR UPDATE" : string.Empty)}", LeerPresupuesto, ct,
-            ("@i", id), ("@o", ordenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        return fila;
+        return await sql.PrimeroAsync(
+            $"SELECT {PresupuestoSql.ColumnasDePresupuesto} FROM tal_presupuesto WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", PresupuestoSql.LeerPresupuesto, ct,
+            ("@i", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+    }
+
+    private async Task<FilaPresupuesto?> BorradorAsync(Guid ordenId, CancellationToken ct)
+    {
+        var sesion = contexto.SesionRequerida;
+        return await sql.PrimeroAsync(
+            $"SELECT {PresupuestoSql.ColumnasDePresupuesto} FROM tal_presupuesto WHERE orden_id = @o AND estado = 'borrador' AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            PresupuestoSql.LeerPresupuesto, ct, ("@o", ordenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
     }
 
     // ---------- Crear versión ----------
@@ -98,7 +85,7 @@ public sealed class ElaborarPresupuesto(
         }
 
         var presupuestoId = p.PresupuestoId!.Value;
-        if (await PresupuestoAsync(presupuestoId, ordenId, soloBorrador: false, ct) is { } repetido)
+        if (await PresupuestoPorIdAsync(presupuestoId, ct) is { } repetido)
         {
             return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.PresupuestoRepetido(new { id = repetido.Id, version = repetido.VersionNumero }));
         }
@@ -113,12 +100,20 @@ public sealed class ElaborarPresupuesto(
             return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.VersionObsoleta("La orden"));
         }
 
-        var abierto = await sql.ListarAsync(
-            "SELECT version_numero FROM tal_presupuesto WHERE orden_id = @o AND abierto_clave = 1 AND empresa_id = @e AND sucursal_id = @s", l => l.GetInt32(0), ct,
-            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
-        if (abierto.Count > 0)
+        // Una versión abierta por orden. En «presupuestada», la enviada del principal pasa a «reemplazado» al crear la siguiente (CP-TAL-56): desde ahí no se autoriza.
+        var abiertos = await sql.ListarAsync(
+            $"SELECT {PresupuestoSql.ColumnasDePresupuesto} FROM tal_presupuesto WHERE orden_id = @o AND abierto_clave = 1 AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            PresupuestoSql.LeerPresupuesto, ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        FilaPresupuesto? reemplazada = null;
+        if (abiertos.Count > 0)
         {
-            return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.BorradorAbierto(abierto[0]));
+            var abierto = abiertos[0];
+            if (abierto.Estado != Presupuestos.Enviado || abierto.EsComplementario || orden.Estado != EstadosDeOrden.Presupuestada)
+            {
+                return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.BorradorAbierto(abierto.VersionNumero));
+            }
+
+            reemplazada = abierto;
         }
 
         // Moneda y forma de precios de la empresa: las da VEN con el cálculo vacío para el cliente de la orden.
@@ -130,6 +125,13 @@ public sealed class ElaborarPresupuesto(
 
         var ahora = Utiles.Truncar(reloj.Ahora);
         var numero = (int)await sql.ContarAsync("SELECT COALESCE(MAX(version_numero), 0) + 1 FROM tal_presupuesto WHERE orden_id = @o", ct, ("@o", ordenId));
+        if (reemplazada is not null)
+        {
+            _ = await sql.EjecutarAsync(
+                $"UPDATE tal_presupuesto SET estado = 'reemplazado', {Utiles.AsignacionDeCambio} WHERE id = @p AND estado = 'enviado' AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@p", reemplazada.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        }
+
         try
         {
             _ = await sql.EjecutarAsync(
@@ -143,10 +145,46 @@ public sealed class ElaborarPresupuesto(
             throw new OperacionGanadaPorOtraException("Otra petición creó una versión del presupuesto.", ex);
         }
 
-        await CerrarAsync(actor, orden, "presupuesto_creado", new { presupuestoId, version = numero }, ahora, ct);
-        await registro.BitacoraAsync("tal_presupuesto", presupuestoId, "alta", null, new Dictionary<string, object?> { ["ordenId"] = ordenId, ["version"] = numero, ["estado"] = Presupuestos.Borrador }, ct);
-        var borrador = (await PresupuestoAsync(presupuestoId, ordenId, soloBorrador: false, ct))!;
-        return Resultado.Correcto(await DetalleAsync(borrador, [], vacio.Valor, orden.Version + 1, ct));
+        // Las líneas pasan vivas a la versión nueva (la copia de la anterior se queda como estaba): desde «presupuestada», las propuestas de la reemplazada;
+        // desde «rechazada» (C2), las rechazadas, otra vez «propuesta» (modelo común C).
+        var copiadas = 0;
+        if (reemplazada is not null)
+        {
+            copiadas = await sql.EjecutarAsync(
+                $"UPDATE tal_orden_linea SET presupuesto_id = @n, {Utiles.AsignacionDeCambio} WHERE presupuesto_id = @v AND estado = 'propuesta' AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@n", presupuestoId), ("@v", reemplazada.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        }
+        else if (orden.Estado == EstadosDeOrden.Rechazada)
+        {
+            copiadas = await sql.EjecutarAsync(
+                $"UPDATE tal_orden_linea SET presupuesto_id = @n, estado = 'propuesta', {Utiles.AsignacionDeCambio} WHERE orden_id = @o AND estado = 'rechazada' AND empresa_id = @e AND sucursal_id = @s",
+                ct, Utiles.Origen(actor, ahora).Con(("@n", presupuestoId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        }
+
+        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        dominio.Registrar(
+            "presupuesto_creado",
+            new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { presupuestoId, version = numero, reemplazaA = reemplazada?.VersionNumero, lineasCopiadas = copiadas })));
+        await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
+        await registro.BitacoraAsync(
+            "tal_presupuesto", presupuestoId, "alta", null,
+            new Dictionary<string, object?> { ["ordenId"] = ordenId, ["version"] = numero, ["estado"] = Presupuestos.Borrador, ["reemplazaA"] = reemplazada?.VersionNumero, ["lineasCopiadas"] = copiadas }, ct);
+        if (reemplazada is not null)
+        {
+            await registro.BitacoraAsync(
+                "tal_presupuesto", reemplazada.Id, "reemplazar", new Dictionary<string, object?> { ["estado"] = Presupuestos.Enviado },
+                new Dictionary<string, object?> { ["estado"] = Presupuestos.Reemplazado, ["reemplazadoPor"] = numero }, ct);
+        }
+
+        var borrador = (await PresupuestoPorIdAsync(presupuestoId, ct))!;
+        if (copiadas == 0)
+        {
+            return Resultado.Correcto(await VisibleAsync(ArmadoDePresupuesto.Detalle(borrador, [], [], vacio.Valor.Totales, false, orden.Version + 1), ct));
+        }
+
+        // Con líneas copiadas se recalcula con los precios de hoy y se guardan las copias. Si VEN no puede (por ejemplo, un concepto se desactivó), la versión nace igual con lo último
+        // guardado y la advertencia: se corrige editando o retirando la línea, que es para lo que existe el borrador.
+        return Resultado.Correcto(await VisibleAsync(await RecalcularBorradorAsync(actor, orden, borrador, guardar: true, ahora, ct), ct));
     }
 
     // ---------- Líneas ----------
@@ -322,18 +360,13 @@ public sealed class ElaborarPresupuesto(
             return (null, null, ErroresTaller.VersionObsoleta("La orden"));
         }
 
-        var borrador = await PresupuestoAsync(null, ordenId, soloBorrador: true, ct);
+        var borrador = await BorradorAsync(ordenId, ct);
         return borrador is null ? (null, null, ErroresTaller.SinBorrador()) : (orden, borrador, null);
     }
 
     /// <summary>Las líneas de la orden, bloqueadas en orden de número (modelo común E).</summary>
-    private async Task<IReadOnlyList<FilaLinea>> LineasAsync(Guid ordenId, CancellationToken ct)
-    {
-        var sesion = contexto.SesionRequerida;
-        return await sql.ListarAsync(
-            $"SELECT {ColumnasDeLinea} FROM tal_orden_linea WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s ORDER BY numero FOR UPDATE", LeerLinea, ct,
-            ("@o", ordenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-    }
+    private Task<IReadOnlyList<FilaLinea>> LineasAsync(Guid ordenId, CancellationToken ct) =>
+        EscrituraDePresupuesto.LineasAsync(sql, Actor.De(contexto.SesionRequerida), ordenId, bloquear: true, ct);
 
     private sealed record LineaResuelta(string Tipo, bool Libre, ConceptoResumen Concepto, string Descripcion, Guid? AlmacenId, string? Compatibilidad);
 
@@ -438,73 +471,59 @@ public sealed class ElaborarPresupuesto(
         DateTimeOffset ahora, CancellationToken ct)
     {
         var vivas = (await LineasAsync(orden.Id, ct)).Where(l => l.PresupuestoId == borrador.Id && l.Estado == LineasDeOrden.Propuesta).ToList();
-        var resultado = await calculo.CalcularAsync(
-            new CalcularPorOrigenPeticion(orden.ClienteId, [.. vivas.Select(l => new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, l.Cantidad, l.AlmacenId, l.DescuentoManual, l.PrecioConvenido, null))], true), ct);
+        var resultado = await calculo.CalcularAsync(new CalcularPorOrigenPeticion(orden.ClienteId, Peticion(vivas), true), ct);
         if (!resultado.EsCorrecto)
         {
             return Resultado.Fallo<PresupuestoDetalle>(resultado.Error!);
         }
 
-        var calculado = resultado.Valor;
-        foreach (var c in calculado.Lineas)
-        {
-            _ = await sql.EjecutarAsync(
-                "UPDATE tal_orden_linea SET codigo = @cod, unidad_clave = @uc, unidad_nombre = @un, lista_precio_id = @lp, precio_lista = @pl, descuento_tipo = @dt, descuento_porcentaje = @dp, "
-                + $"descuento_monto = @dmo, precio_aplicado = @pa, base = @b, impuestos = @imp, importe = @i, {Utiles.AsignacionDeCambio} WHERE id = @l AND empresa_id = @e AND sucursal_id = @s", ct,
-                Utiles.Origen(actor, ahora).Con(
-                    ("@cod", c.Codigo), ("@uc", c.Unidad.Clave), ("@un", c.Unidad.Nombre), ("@lp", c.ListaPrecioId == Guid.Empty ? null : c.ListaPrecioId), ("@pl", c.PrecioLista), ("@dt", c.Descuento.Tipo),
-                    ("@dp", c.Descuento.Porcentaje), ("@dmo", c.Descuento.Monto), ("@pa", c.PrecioAplicado), ("@b", c.Base), ("@imp", c.Impuestos.Sum(x => x.Monto)), ("@i", c.Importe),
-                    ("@l", c.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        }
-
-        var t = calculado.Totales;
-        _ = await sql.EjecutarAsync(
-            $"UPDATE tal_presupuesto SET moneda = @m, precios_con_impuesto = @ci, subtotal = @st, descuento_total = @dt, impuestos = @imp, total = @tot, {Utiles.AsignacionDeCambio} "
-            + "WHERE id = @p AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(
-                ("@m", calculado.Moneda), ("@ci", calculado.PreciosConImpuesto), ("@st", t.Subtotal), ("@dt", t.DescuentoTotal), ("@imp", t.Impuestos), ("@tot", t.Total), ("@p", borrador.Id),
-                ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-
-        await CerrarAsync(actor, orden, accion, new { presupuestoId = borrador.Id, lineaId }, ahora, ct);
+        await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, resultado.Valor, ahora, ct);
+        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        dominio.Registrar(accion, new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { presupuestoId = borrador.Id, lineaId })));
+        await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
         await registro.BitacoraAsync("tal_orden_linea", lineaId, accion, anteriores, nuevos, ct);
         var lineas = (await LineasAsync(orden.Id, ct)).Where(l => l.PresupuestoId == borrador.Id && l.Estado == LineasDeOrden.Propuesta).ToList();
-        return Resultado.Correcto(await DetalleAsync(borrador with { Moneda = calculado.Moneda, ConImpuesto = calculado.PreciosConImpuesto }, lineas, calculado, orden.Version + 1, ct));
+        return Resultado.Correcto(await VisibleAsync(DeCalculo(borrador, lineas, resultado.Valor, orden.Version + 1), ct));
     }
 
-    /// <summary>Sube la versión de la orden y deja su renglón (toda operación sobre la orden o sus partes, modelo común E).</summary>
-    private async Task CerrarAsync(Actor actor, FilaDeOrden orden, string accion, object detalle, DateTimeOffset ahora, CancellationToken ct)
+    /// <summary>
+    /// Recalcula el borrador recién creado con sus líneas copiadas y, si VEN responde, guarda copias y totales. Si VEN no puede, devuelve lo último guardado con la advertencia de VEN:
+    /// la versión existe igual y se corrige en el borrador.
+    /// </summary>
+    private async Task<PresupuestoDetalle> RecalcularBorradorAsync(Actor actor, FilaDeOrden orden, FilaPresupuesto borrador, bool guardar, DateTimeOffset ahora, CancellationToken ct)
     {
-        _ = await sql.EjecutarAsync(
-            $"UPDATE tal_orden SET {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct,
-            Utiles.Origen(actor, ahora).Con(("@i", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
-        var ultimo = (int)await sql.ContarAsync("SELECT COALESCE(MAX(numero), 0) FROM tal_orden_evento WHERE orden_id = @o", ct, ("@o", orden.Id));
-        var dominio = Orden.Rehidratar(orden.Estado, orden.EstadoDesde.UtcDateTime, ultimo);
-        dominio.Registrar(accion, new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(detalle)));
-        await registro.RenglonesAsync(actor, orden.Id, dominio, ct);
-    }
-
-    /// <summary>El presupuesto con sus líneas y lo que VEN acaba de calcular. Sin <c>tal.importe.consultar</c> no viaja ningún precio ni total.</summary>
-    private async Task<PresupuestoDetalle> DetalleAsync(FilaPresupuesto b, IReadOnlyList<FilaLinea> lineas, CalculoDePrecios calculado, int ordenVersion, CancellationToken ct)
-    {
-        var importes = await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct);
-        var porLinea = calculado.Lineas.ToDictionary(l => l.LineaId);
-        var dtos = lineas.Select(l =>
+        var vivas = (await LineasAsync(orden.Id, ct)).Where(l => l.PresupuestoId == borrador.Id && l.Estado == LineasDeOrden.Propuesta).ToList();
+        var resultado = await calculo.CalcularAsync(new CalcularPorOrigenPeticion(orden.ClienteId, Peticion(vivas), true), ct);
+        if (!resultado.EsCorrecto)
         {
-            var c = porLinea.GetValueOrDefault(l.Id);
-            return new LineaOrdenDto(
-                l.Id, l.Numero, l.Tipo == LineasDeOrden.ManoObra ? "manoObra" : l.Tipo, l.Libre, l.ConceptoId, l.Codigo, l.Descripcion, new UnidadDeLinea(l.UnidadClave, l.UnidadNombre),
-                new CantidadesDeLinea(l.Cantidad, 0m, 0m, 0m, 0m, 0m, 0m), l.Estado, l.AlmacenId,
-                c?.Existencia is { } x ? new ExistenciaDto(x.Disponible) : null,
-                importes ? c?.PrecioLista : null, importes ? l.PrecioConvenido : null, importes ? c?.PrecioAplicado : null,
-                importes && c is not null ? new DescuentoDto(c.Descuento.Tipo, c.Descuento.Porcentaje, c.Descuento.Monto) : null,
-                importes && c is not null ? [.. c.Impuestos.Select(i => new ImpuestoDto(i.Clave, i.Nombre, i.Tasa, i.Monto))] : null,
-                importes ? c?.Importe : null, l.TecnicoId, l.Tiempo, l.HallazgoId, l.Compatibilidad, []);
-        }).ToList();
-        var advertencias = calculado.Lineas.SelectMany(l => l.Advertencias).DistinctBy(a => a.Codigo).Select(a => new AdvertenciaDto(a.Codigo, a.Mensaje)).ToList();
-        var t = calculado.Totales;
-        return new PresupuestoDetalle(
-            b.Id, b.VersionNumero, b.EsComplementario, b.Estado, false, null, b.Moneda, b.ConImpuesto,
-            importes ? t.Subtotal : null, importes ? t.DescuentoTotal : null, importes ? t.Impuestos : null, importes ? t.Total : null,
-            b.Observaciones, dtos, advertencias, null, null, null, ordenVersion);
+            return ArmadoDePresupuesto.Detalle(
+                borrador, [.. vivas.Select(ArmadoDePresupuesto.DeGuardada)], [new AdvertenciaDto(resultado.Error!.Codigo, resultado.Error.Mensaje)], ArmadoDePresupuesto.TotalesGuardados(borrador), false,
+                orden.Version + 1);
+        }
+
+        if (guardar)
+        {
+            await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, resultado.Valor, ahora, ct);
+        }
+
+        return DeCalculo(borrador, vivas, resultado.Valor, orden.Version + 1);
     }
+
+    /// <summary>Las líneas vivas en la forma de VEN: de lista (con descuento manual) o con precio convenido. El borrador nunca usa la copia firme.</summary>
+    internal static List<LineaPorCalcularDeOrigen> Peticion(IEnumerable<FilaLinea> vivas) =>
+        [.. vivas.Select(l => new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, l.Cantidad, l.AlmacenId, l.DescuentoManual, l.PrecioConvenido, null))];
+
+    /// <summary>El presupuesto con sus líneas y lo que VEN acaba de calcular, completo.</summary>
+    internal static PresupuestoDetalle DeCalculo(FilaPresupuesto b, IReadOnlyList<FilaLinea> lineas, CalculoDePrecios calculado, int ordenVersion)
+    {
+        var porLinea = calculado.Lineas.ToDictionary(l => l.LineaId);
+        var advertencias = calculado.Lineas.SelectMany(l => l.Advertencias).DistinctBy(a => a.Codigo).Select(a => new AdvertenciaDto(a.Codigo, a.Mensaje)).ToList();
+        return ArmadoDePresupuesto.Detalle(
+            b with { Moneda = calculado.Moneda, ConImpuesto = calculado.PreciosConImpuesto }, [.. lineas.Select(l => ArmadoDePresupuesto.DeCalculo(l, porLinea.GetValueOrDefault(l.Id)))], advertencias,
+            calculado.Totales, false, ordenVersion);
+    }
+
+    /// <summary>Sin <c>tal.importe.consultar</c> no viaja ningún precio, descuento, impuesto, importe ni total.</summary>
+    private async Task<PresupuestoDetalle> VisibleAsync(PresupuestoDetalle d, CancellationToken ct) =>
+        ArmadoDePresupuesto.Visible(d, await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct));
 }
