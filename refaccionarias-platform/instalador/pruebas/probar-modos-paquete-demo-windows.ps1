@@ -10,10 +10,10 @@ function Pasa([string]$m) { Write-Host "PASA   $m" }
 $T = Join-Path ([IO.Path]::GetTempPath()) ('modos-demo-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $T | Out-Null
 Expand-Archive -LiteralPath $Paquete -DestinationPath (Join-Path $T 'p') -Force
-$R = (Get-ChildItem (Join-Path $T 'p') -Directory | Select-Object -First 1).FullName
+$Raiz = (Get-ChildItem (Join-Path $T 'p') -Directory | Select-Object -First 1).FullName
 $Car = 'C:\PruebaModosDemo'; $Serv = 'PruebaModosDemo'; $Base = 'demo_modos'
-Copy-Item (Join-Path $R 'catalogos\catalogos-sat.zip') (Join-Path $T 'sat-bueno.zip')
-function Des { $ErrorActionPreference = 'Continue'; if (Test-Path $Car) { try { & (Join-Path $R 'desinstalar.ps1') -Carpeta $Car -NombreServicio $Serv -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" } } }
+Copy-Item (Join-Path $Raiz 'catalogos\catalogos-sat.zip') (Join-Path $T 'sat-bueno.zip')
+function Des { $ErrorActionPreference = 'Continue'; if (Test-Path $Car) { try { & (Join-Path $Raiz 'desinstalar.ps1') -Carpeta $Car -NombreServicio $Serv -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" } } }
 $negocio = @{ SucursalNombre = 'Matriz'; SucursalCodigo = 'S1'; Organizacion = 'Org prueba'; RazonSocial = 'Empresa SA'; IdentificadorFiscal = 'XAXX010101000'; ZonaHoraria = 'America/Mexico_City'
               PreciosConImpuesto = 'si'; AdminNombreAcceso = 'admin'; AdminNombre = 'Admin'; PrimeraPcNombre = 'Caja'; PrimeraPcTipo = 'caja' }
 function Instalar([string]$Modo, [hashtable]$Extra = @{}) {
@@ -21,7 +21,7 @@ function Instalar([string]$Modo, [hashtable]$Extra = @{}) {
     if ($Modo -ne '3') { $p['Mysql'] = 'instalar' }   # el modo 3 no admite -Mysql: la demo instala su propio MySQL
     foreach ($k in $Extra.Keys) { $p[$k] = $Extra[$k] }
     $pares = ($p.GetEnumerator() | ForEach-Object { "-$($_.Key)", "$($_.Value)" })
-    $linea = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $R 'instalar.ps1')) + $pares
+    $linea = @('-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Raiz 'instalar.ps1')) + $pares
     # PowerShell 5.1 con Stop convierte el stderr del hijo en NativeCommandError: hay casos que esperan fallo, así que se mira el código.
     $ErrorActionPreference = 'Continue'
     $salida = $null | & powershell.exe @linea 2>&1 | ForEach-Object { "$_" } | Out-String
@@ -33,11 +33,11 @@ function Sql([string]$Consulta) {
     [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Car 'secretos\mysql-migracion.clave.dpapi'))`n")
     return ((& (Join-Path $Car 'mysql\bin\mysql.exe') "--defaults-extra-file=$cnf" -N -e $Consulta $Base) | Out-String).Trim()
 }
-. (Join-Path $R 'lib\comun.ps1')
+. (Join-Path $Raiz 'lib\comun.ps1')
 try {
     Write-Host '== AC-DEMO-488-01'
-    if (-not (Test-Path (Join-Path $R 'demo\demo.sql.gz'))) { Falla 'AC-DEMO-488-01: el paquete no trae demo\' }
-    $manifiesto = Get-Content -Raw -LiteralPath (Join-Path $R 'demo\manifiesto-demo.json') | ConvertFrom-Json
+    if (-not (Test-Path (Join-Path $Raiz 'demo\demo.sql.gz'))) { Falla 'AC-DEMO-488-01: el paquete no trae demo\' }
+    $manifiesto = Get-Content -Raw -LiteralPath (Join-Path $Raiz 'demo\manifiesto-demo.json') | ConvertFrom-Json
     if ($manifiesto.huellaMigraciones -notmatch '^[0-9a-f]{64}$') { Falla 'AC-DEMO-488-01: el manifiesto no trae huellaMigraciones' }
     Pasa 'AC-DEMO-488-01: demo\ está en el paquete y el manifiesto trae huellaMigraciones (la coincidencia exacta la comprueba empaquetar-demo al armarlo)'
 
@@ -49,10 +49,10 @@ try {
     Pasa 'modo 3: demo instalada, tipo=demo, catalogos=cargados y catálogos SAT presentes'
 
     Write-Host '== Restablecer a limpia sobre la demo real'
-    $res = & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER 2>&1 | ForEach-Object { "$_" } | Out-String }
+    $res = & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Raiz 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER 2>&1 | ForEach-Object { "$_" } | Out-String }
     if ($LASTEXITCODE -ne 0) { Write-Host $res; Falla "restablecer: debía salir con 0 y salió con $LASTEXITCODE" }
     if ((Marca) -ne 'tipo=productiva catalogos=cargados' -or (Sql 'SELECT COUNT(*) FROM core_organizacion') -ne '0' -or -not (Get-ChildItem (Join-Path $Car 'respaldos-previos') -Filter '*.respaldo')) { Falla "restablecer: debía dejar la base productiva, sin organización y con respaldo previo (marca: $(Marca))" }
-    & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $R 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER *> $null }
+    & { $ErrorActionPreference = 'Continue'; $null | & powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File (Join-Path $Raiz 'restablecer-limpia.ps1') -Carpeta $Car -Palabra RESTABLECER *> $null }
     if ($LASTEXITCODE -ne 3) { Falla "restablecer: la segunda corrida debía negarse (3) y salió con $LASTEXITCODE" }
     Pasa 'restablecer a limpia: productiva, sin organización, con respaldo previo; la segunda corrida se niega'
     Des
@@ -68,13 +68,16 @@ try {
     Pasa 'modo 2: base limpia con los catálogos del SAT'
     Des
     Write-Host '== SAT roto en el modo 2'
-    [IO.File]::WriteAllText((Join-Path $R 'catalogos\catalogos-sat.zip'), 'esto no es un zip')
-    [IO.File]::WriteAllText((Join-Path $R 'HUELLA'), (Huella-Carpeta $R) + "`n")
+    [IO.File]::WriteAllText((Join-Path $Raiz 'catalogos\catalogos-sat.zip'), 'esto no es un zip')
+    [IO.File]::WriteAllText((Join-Path $Raiz 'HUELLA'), (Huella-Carpeta $Raiz) + "`n")
     $r = Instalar '2' $negocio
     if ($r.Codigo -ne 4 -or $r.Salida -notmatch 'CAT.LOGOS SAT PENDIENTES' -or (Marca) -ne 'tipo=productiva catalogos=pendientes') { Write-Host $r.Salida; Falla "SAT roto: debía salir con 4, avisar y dejar pendientes (rc=$($r.Codigo), marca: $(Marca))" }
     & { $ErrorActionPreference = 'Continue'; & (Join-Path $Car 'comando.ps1') cargar-catalogos-fiscales (Join-Path $T 'sat-bueno.zip') *> $null }
     if ($LASTEXITCODE -ne 0 -or (Marca) -ne 'tipo=productiva catalogos=cargados') { Falla 'SAT roto: el reintento debía dejar los catálogos cargados' }
     Pasa 'SAT roto: instalada con aviso (4), pendientes y el reintento los deja cargados'
+    # comando.ps1 corre en este mismo proceso: no puede dejar en el entorno la cadena de migrar (el preparador de la demo la rechaza, R6).
+    & { $ErrorActionPreference = 'Continue'; & (Join-Path $Car 'comando.ps1') migrar *> $null }
+    if (Test-Path Env:\Plataforma__BaseDatos__CadenaConexionMigrar) { Falla 'comando.ps1 dejó la cadena de migrar en el entorno' }
     Write-Host 'RESULTADO: todo pasa'
     # Las negativas dejan $LASTEXITCODE distinto de 0 y el paso de la integración continua lo tomaría como fallo.
     exit 0
