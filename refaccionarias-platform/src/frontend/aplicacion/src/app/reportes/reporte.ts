@@ -38,7 +38,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
-import { claveVisibleEn } from './costos-compras';
+import { claveVisibleEn, REPORTES_DE_TRASPASOS } from './costos-compras';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { aFechaIso } from '../ter-cat/comun';
 import { descargarArchivo } from './descargar';
@@ -558,6 +558,12 @@ export class Reporte {
       return 'La fecha de corte no puede ser futura.';
     if (this.clave === 'antiguedad' && b['tipo'] === 'cobrar' && !this.puedeCobrar())
       return 'No tienes permiso para la antigüedad por cobrar.';
+    if (REPORTES_DE_TRASPASOS.has(this.clave) && this.hoy) {
+      for (const k of ['desde', 'hasta']) {
+        const v = (b[k] ?? '').trim();
+        if (v && v > this.hoy) return 'La fecha del periodo no puede ser futura.';
+      }
+    }
     if (b['desde'] && b['hasta'] && b['desde'] > b['hasta'])
       return 'La fecha final es anterior a la inicial.';
     return null;

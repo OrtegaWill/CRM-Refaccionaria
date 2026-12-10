@@ -1,4 +1,4 @@
-import type { DefinicionDeReporte, RespuestaDeReporte } from '@nucleo/reportes';
+import type { ColumnaDeReporte, DefinicionDeReporte, RespuestaDeReporte } from '@nucleo/reportes';
 
 /** Datos de prueba de REP (IT-057). Todos inventados: ninguna cifra ni persona es del negocio. */
 export const REP = '/api/v1/rep';
@@ -341,4 +341,191 @@ export const ANTIGUEDAD: RespuestaDeReporte = {
     },
   ],
   totales: { registros: 1 },
+};
+
+/** Los tres reportes de traspasos de IT-475: filtros, columnas y totales copiados de `ReportesDeTraspasosDefinidos.cs`; grupo «Inventario», sin fuente de opciones para los id. */
+const FILTROS_DE_PRODUCTO = [
+  FC('sucursalDestinoId', 'Sucursal destino', 'id'),
+  FC('conceptoId', 'Producto', 'id'),
+  FC('categoriaId', 'Categoría', 'id'),
+  FC('marcaId', 'Marca', 'id'),
+  FC('q', 'Buscar', 'texto'),
+];
+const COLUMNAS_DE_PRODUCTO: ColumnaDeReporte[] = [
+  { clave: 'codigo', titulo: 'Código', tipo: 'codigo' },
+  { clave: 'nombre', titulo: 'Producto', tipo: 'texto' },
+  { clave: 'categoria', titulo: 'Categoría', tipo: 'texto' },
+  { clave: 'marca', titulo: 'Marca', tipo: 'texto' },
+  { clave: 'unidad', titulo: 'Unidad', tipo: 'texto' },
+];
+export const DEF_TRASPASOS: DefinicionDeReporte = {
+  reporte: 'traspasos',
+  titulo: 'Traspasos entre sucursales',
+  grupo: 'Inventario',
+  tiempo: 'periodo',
+  filtros: [
+    ...FILTRO_PERIODO,
+    FC('estado', 'Estado', 'lista', ['enviado', 'recibido_parcial', 'recibido', 'cerrado']),
+    FC('sucursalDestinoId', 'Sucursal destino', 'id'),
+    FC('conceptoId', 'Producto', 'id'),
+  ],
+  agrupaciones: null,
+  totales: [
+    { clave: 'traspasos', titulo: 'Traspasos', tipo: 'entero' },
+    { clave: 'enviado', titulo: 'Enviado (cant.)', tipo: 'cantidad' },
+    { clave: 'recibido', titulo: 'Recibido', tipo: 'cantidad' },
+    { clave: 'danado', titulo: 'Dañado', tipo: 'cantidad' },
+    { clave: 'diferencia', titulo: 'Diferencia', tipo: 'cantidad' },
+  ],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_EN_TRANSITO: DefinicionDeReporte = {
+  reporte: 'en-transito',
+  titulo: 'Existencias en tránsito',
+  grupo: 'Inventario',
+  tiempo: 'momento',
+  filtros: FILTROS_DE_PRODUCTO,
+  agrupaciones: null,
+  totales: [
+    { clave: 'productos', titulo: 'Productos', tipo: 'entero' },
+    { clave: 'enTransito', titulo: 'En tránsito', tipo: 'cantidad' },
+  ],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+export const DEF_DIFERENCIAS: DefinicionDeReporte = {
+  reporte: 'diferencias-traspaso',
+  titulo: 'Diferencias de traspaso',
+  grupo: 'Inventario',
+  tiempo: 'periodo',
+  filtros: [...FILTRO_PERIODO, ...FILTROS_DE_PRODUCTO],
+  agrupaciones: null,
+  totales: [
+    { clave: 'lineas', titulo: 'Líneas', tipo: 'entero' },
+    { clave: 'enviado', titulo: 'Enviado', tipo: 'cantidad' },
+    { clave: 'recibido', titulo: 'Recibido', tipo: 'cantidad' },
+    { clave: 'danado', titulo: 'Dañado', tipo: 'cantidad' },
+    { clave: 'faltante', titulo: 'Faltante', tipo: 'cantidad' },
+    { clave: 'valorFaltante', titulo: 'Valor del faltante', tipo: 'importe' },
+    { clave: 'valorDanado', titulo: 'Valor dañado', tipo: 'importe' },
+  ],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+const BASE_TRASPASOS: RespuestaDeReporte = {
+  ...POR_PAGAR,
+  periodo: { desde: '2026-12-01', hasta: '2026-12-03', zona: 'America/Mexico_City' },
+};
+export const TRASPASOS: RespuestaDeReporte = {
+  ...BASE_TRASPASOS,
+  reporte: 'traspasos',
+  columnas: [
+    { clave: 'folio', titulo: 'Folio', tipo: 'codigo' },
+    { clave: 'origen', titulo: 'Sucursal origen', tipo: 'texto' },
+    { clave: 'destino', titulo: 'Sucursal destino', tipo: 'texto' },
+    { clave: 'estado', titulo: 'Estado', tipo: 'texto' },
+    { clave: 'enviadoEn', titulo: 'Enviado', tipo: 'fechaHora' },
+    { clave: 'enviado', titulo: 'Enviado (cant.)', tipo: 'cantidad' },
+    { clave: 'recibido', titulo: 'Recibido', tipo: 'cantidad' },
+    { clave: 'danado', titulo: 'Dañado', tipo: 'cantidad' },
+    { clave: 'diferencia', titulo: 'Diferencia', tipo: 'cantidad' },
+    { clave: 'diasEnTransito', titulo: 'Días en tránsito', tipo: 'entero' },
+  ],
+  datos: [
+    {
+      folio: 'TR-0001',
+      origen: 'Matriz',
+      destino: 'Norte',
+      estado: 'enviado',
+      enviadoEn: '2026-12-01T16:00:00Z',
+      enviado: 5,
+      recibido: 0,
+      danado: 0,
+      diferencia: 5,
+      diasEnTransito: 2,
+    },
+  ],
+  totales: { registros: 1, traspasos: 1, enviado: 5, recibido: 0, danado: 0, diferencia: 5 },
+};
+export const EN_TRANSITO: RespuestaDeReporte = {
+  ...BASE_TRASPASOS,
+  reporte: 'en-transito',
+  periodo: null,
+  columnas: [
+    { clave: 'destino', titulo: 'Sucursal destino', tipo: 'texto' },
+    ...COLUMNAS_DE_PRODUCTO,
+    { clave: 'enTransito', titulo: 'En tránsito', tipo: 'cantidad' },
+  ],
+  datos: [
+    {
+      destino: 'Norte',
+      codigo: 'P-0001',
+      nombre: 'Pieza ficticia',
+      categoria: 'Sin categoría',
+      marca: 'Sin marca',
+      unidad: 'PZA',
+      enTransito: 5,
+    },
+  ],
+  totales: { registros: 1, productos: 1, enTransito: 5 },
+};
+export const VACIO_TRASPASOS: RespuestaDeReporte = {
+  ...TRASPASOS,
+  datos: [],
+  totales: { registros: 0, traspasos: 0, enviado: 0, recibido: 0, danado: 0, diferencia: 0 },
+  total: 0,
+};
+/** Con costo: se manda así para probar que sin `cat.costo.consultar` la pantalla igual lo esconde. */
+export const DIFERENCIAS: RespuestaDeReporte = {
+  ...BASE_TRASPASOS,
+  reporte: 'diferencias-traspaso',
+  columnas: [
+    { clave: 'folio', titulo: 'Traspaso', tipo: 'codigo' },
+    { clave: 'origen', titulo: 'Sucursal origen', tipo: 'texto' },
+    { clave: 'destino', titulo: 'Sucursal destino', tipo: 'texto' },
+    ...COLUMNAS_DE_PRODUCTO,
+    { clave: 'enviado', titulo: 'Enviado', tipo: 'cantidad' },
+    { clave: 'recibido', titulo: 'Recibido', tipo: 'cantidad' },
+    { clave: 'danado', titulo: 'Dañado', tipo: 'cantidad' },
+    { clave: 'faltante', titulo: 'Faltante', tipo: 'cantidad' },
+    { clave: 'ajusteFolio', titulo: 'Ajuste', tipo: 'codigo' },
+    { clave: 'ajusteEstado', titulo: 'Estado del ajuste', tipo: 'texto' },
+    { clave: 'cerradoEn', titulo: 'Cerrado', tipo: 'fechaHora' },
+    { clave: 'costoEnvio', titulo: 'Costo de envío', tipo: 'costo' },
+    { clave: 'valorFaltante', titulo: 'Valor del faltante', tipo: 'importe' },
+    { clave: 'valorDanado', titulo: 'Valor dañado', tipo: 'importe' },
+  ],
+  datos: [
+    {
+      folio: 'TR-0002',
+      origen: 'Matriz',
+      destino: 'Norte',
+      codigo: 'P-0001',
+      nombre: 'Pieza ficticia',
+      categoria: 'Sin categoría',
+      marca: 'Sin marca',
+      unidad: 'PZA',
+      enviado: 5,
+      recibido: 3,
+      danado: 0,
+      faltante: 2,
+      ajusteFolio: 'AJ-0001',
+      ajusteEstado: 'aplicado',
+      cerradoEn: '2026-12-02T18:00:00Z',
+      costoEnvio: 12.34,
+      valorFaltante: 2417.63,
+      valorDanado: 531.29,
+    },
+  ],
+  totales: {
+    registros: 1,
+    lineas: 1,
+    enviado: 5,
+    recibido: 3,
+    danado: 0,
+    faltante: 2,
+    valorFaltante: 2417.63,
+    valorDanado: 531.29,
+  },
 };

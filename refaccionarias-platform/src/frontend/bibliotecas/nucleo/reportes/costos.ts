@@ -15,6 +15,10 @@ export const CLAVES_DE_COSTO: ReadonlySet<string> = new Set([
   'costo',
   'margen',
   'margenPorcentaje',
+  // Traspasos (IT-475, SPEC-REP-002 §5.2): el costo de envío y lo que se deriva de él.
+  'costoEnvio',
+  'valorFaltante',
+  'valorDanado',
 ]);
 
 /**
@@ -52,3 +56,10 @@ export const claveVisibleEn = (reporte: string, clave: string, conCosto: boolean
 /** La clave de un orden (`-ventaNeta` → `ventaNeta`). */
 export const claveDeOrden = (orden: string): string =>
   orden.startsWith('-') ? orden.slice(1) : orden;
+
+/** Los reportes de traspasos (IT-478, SPEC-REP-002 §5.2): su periodo no admite fechas futuras. */
+export const REPORTES_DE_TRASPASOS: ReadonlySet<string> = new Set([
+  'traspasos',
+  'en-transito',
+  'diferencias-traspaso',
+]);
