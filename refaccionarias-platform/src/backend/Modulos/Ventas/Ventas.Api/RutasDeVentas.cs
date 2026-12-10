@@ -129,8 +129,12 @@ internal static class RutasDeVentas
         }
 
         // Quien solo vende ve lo suyo; por folio exacto, cualquiera (devoluciones por folio; duda T10).
+        // Una fecha sin hora es el día completo en la zona de la sucursal; con hora, el instante tal cual.
+        var diaDesde = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "desde"));
+        var diaHasta = RutasDeCorrecciones.SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
         var filtro = new FiltroDeDocumentos(
-            ParametrosDeConsulta.Texto(http, "folio"), cliente, estado, desde, hasta, pendiente, aCredito, orden == "creadoEn", todos ? null : contexto.SesionRequerida.UsuarioId);
+            ParametrosDeConsulta.Texto(http, "folio"), cliente, estado, diaDesde is null ? desde : null, diaHasta is null ? hasta : null, pendiente, aCredito, orden == "creadoEn",
+            todos ? null : contexto.SesionRequerida.UsuarioId, diaDesde, diaHasta);
         return RespuestasApi.Json(await consulta.ListarAsync(filtro, pagina, ct));
     }
 
