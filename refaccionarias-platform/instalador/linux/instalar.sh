@@ -580,11 +580,30 @@ VENCE_CERT="$(date -u -d "$(openssl x509 -in "$PKI/servidor.crt" -noout -enddate
 VENCE_CA="$(date -u -d "$(openssl x509 -in "$CA_CRT" -noout -enddate | cut -d= -f2)" +%F)"
 
 # ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
+# IT-496: solo se anota lo que abre este instalador (gestor puerto servicio [zona]); desinstalar.sh no cierra nada que no esté anotado.
+anotar_puerto() {
+  grep -qxF "$1" "$CONF/cortafuegos.abierto" 2> /dev/null || ( umask 077; printf '%s\n' "$1" >> "$CONF/cortafuegos.abierto" )
+}
 abrir_puerto() {
+  local reglas regla zona
   if command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then
-    ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && info "ufw: puerto $PUERTO abierto."
+    reglas="$(ufw show added 2> /dev/null)" || { ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && info "ufw: puerto $PUERTO abierto."; return; }
+    regla="$(grep -E "^ufw allow $PUERTO/tcp( |\$)" <<< "$reglas" || true)"
+    if [ -z "$regla" ]; then
+      ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && anotar_puerto "ufw $PUERTO $SERVICIO" && info "ufw: puerto $PUERTO abierto."
+    elif [ "$regla" = "ufw allow $PUERTO/tcp comment '$SERVICIO'" ]; then
+      anotar_puerto "ufw $PUERTO $SERVICIO"; info "ufw: puerto $PUERTO abierto."
+    else
+      info "ufw: el puerto $PUERTO ya estaba abierto por otra regla; no se cambió."
+    fi
   elif command -v firewall-cmd > /dev/null && firewall-cmd --state > /dev/null 2>&1; then
-    firewall-cmd --permanent --add-port="$PUERTO/tcp" > /dev/null && firewall-cmd --reload > /dev/null && info "firewalld: puerto $PUERTO abierto."
+    if firewall-cmd --permanent --query-port="$PUERTO/tcp" > /dev/null 2>&1; then
+      firewall-cmd --reload > /dev/null && info "firewalld: el puerto $PUERTO ya estaba abierto."
+    else
+      zona="$(firewall-cmd --get-default-zone 2> /dev/null || true)"
+      firewall-cmd --permanent --add-port="$PUERTO/tcp" > /dev/null && { [ -z "$zona" ] || anotar_puerto "firewalld $PUERTO $SERVICIO $zona"; } \
+        && firewall-cmd --reload > /dev/null && info "firewalld: puerto $PUERTO abierto."
+    fi
   else
     info "No hay un cortafuegos activo (ufw o firewalld); no se cambió nada."
   fi
