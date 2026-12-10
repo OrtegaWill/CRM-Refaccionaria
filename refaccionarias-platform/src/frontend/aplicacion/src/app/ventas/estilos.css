@@ -215,7 +215,6 @@
 }
 
 .tabla-resultados td.accion {
-  width: 1%;
   white-space: nowrap;
 }
 
@@ -225,10 +224,7 @@
 
 .tabla-resultados tr.marcada td {
   background: var(--primary-soft);
-}
-
-.tabla-resultados tr.marcada td:first-child {
-  box-shadow: inset 3px 0 0 var(--primary);
+  color: var(--primary-text);
 }
 
 .marco-resultados .pista {

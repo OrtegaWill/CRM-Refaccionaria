@@ -181,7 +181,7 @@ export type ResultadoDeCobro = 'nueva';
                     uiBoton
                     type="button"
                     data-poner-falta
-                    [disabled]="bloqueado() || !esMayor(faltaSin(r.forma.clave), 0)"
+                    [disabled]="bloqueado() || !esMayor(falta(), 0)"
                     [attr.aria-label]="'Poner lo que falta en ' + r.forma.descripcion"
                     (click)="ponerLoQueFalta(r.forma.clave)"
                   >
@@ -433,7 +433,7 @@ export class CobroDialogo {
   }
 
   /** Lo que falta por cobrar sin contar lo escrito en esta forma; cero si las demás ya lo cubren. */
-  protected faltaSin(clave: string): number {
+  private faltaSin(clave: string): number {
     const otros = this.renglones()
       .filter((r) => r.forma.clave !== clave)
       .reduce((suma, r) => (r.monto ? sumar(suma, r.monto) : suma), 0);
@@ -442,9 +442,9 @@ export class CobroDialogo {
 
   /** «Poner lo que falta»: la forma toma exactamente lo que falta. Nunca más: un pago que no es efectivo no se pasa. */
   protected ponerLoQueFalta(clave: string): void {
-    if (this.bloqueado()) return;
+    // Con algo por cobrar, lo que ya tenía esta forma más lo que falta: nunca deja cambio ni se pasa.
+    if (this.bloqueado() || !esMayor(this.falta(), 0)) return;
     const falta = this.faltaSin(clave);
-    if (!esMayor(falta, 0)) return;
     this.fijarImporte(clave, importeComoTexto(falta));
     afterNextRender(
       () =>

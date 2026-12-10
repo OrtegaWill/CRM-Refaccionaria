@@ -769,11 +769,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
       }
     </section>
   `,
-  styleUrls: [
-    '../administracion/compartido/estilos.css',
-    './estilos.css',
-    './venta-mostrador.css',
-  ],
+  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css', './venta-mostrador.css'],
   styles: `
     .solo-lector {
       position: absolute;

@@ -388,12 +388,7 @@ export class DialogoDeFaltantes {
           <button uiBoton accion type="button" (click)="ref.cerrar()">Cerrar</button>
         </ui-estado-vacio>
       } @else {
-        <ul
-          class="resultados"
-          data-espera
-          aria-label="Ventas en espera; ↑↓ cambia de venta"
-          (keydown)="mover($event)"
-        >
+        <ul class="resultados" data-espera aria-label="Ventas en espera; ↑↓ cambia de venta">
           @for (v of lista(); track v.id) {
             <li>
               <span>
@@ -406,6 +401,7 @@ export class DialogoDeFaltantes {
                 type="button"
                 data-recuperar
                 [disabled]="recuperando()"
+                (keydown)="mover($event)"
                 [attr.aria-label]="'Recuperar ' + (v.etiqueta || 'venta sin etiqueta')"
                 (click)="recuperar(v)"
               >
