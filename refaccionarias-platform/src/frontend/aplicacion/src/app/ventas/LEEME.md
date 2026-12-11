@@ -35,6 +35,7 @@ Servicios de `bibliotecas/nucleo/`: `ventas`, `pos` y `finanzas` (línea de cré
 - IT-284: al recuperar en `/venta`, los textos salen de `TEXTOS_DE_RECUPERACION[claseDeEntrada(entrada)]` (`cobro.ts`). Un `documento` con ruta `reembolso` es la reversa de un abono; sin ruta, no se sabe qué fue. Solo la venta y el cobro de un documento ofrecen comprobante (el de un cobro, sin folio: la consulta del pago no lo trae). El abono no se recupera aquí. El aviso «anterior sin confirmar» (`envio-sin-respuesta.ts`) usa la misma clase.
 
 ## Distribución de la venta y del cobro (IT-515, DEC-262)
+
 - La venta tiene alto propio (excepción a DEC-255, `diseno-interfaz.md` §4): `.ticket-cuerpo` se desplaza; `.ticket-pie` (total `--text-display`, Cobrar, secundarias) no. Estilos propios en `venta-mostrador.css`; lo compartido (cobro, tabla de resultados) en `estilos.css`, que tiene presupuesto de 4 kB. La etiqueta oculta de «Cantidad» vive en `styles.css`.
 - Resultados en tabla; ↑↓ marcan fila y Enter agrega la marcada solo si el campo dice lo mismo que se buscó. Sin marca, Enter va a la cola de lectura (el lector no pulsa flechas).
 - Atajos: F2, F3, F4, F8, F9, Alt+C, Alt+G, Alt+D (ajuste de la última línea), Alt+E (ventas en espera, ↑↓ en la lista).

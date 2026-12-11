@@ -169,6 +169,14 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     expect(cifra()).toContain('85.76');
   });
 
+  it('IT-515: con total cero y sin importes no se cobra ni se envía nada (como antes del cambio 8)', async () => {
+    const m = await abrir(0);
+    expect(cobrar().disabled).toBe(true);
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados).toEqual([]);
+  });
+
   it('IT-515: en un cobro parcial el botón dice cuánto se cobra y cuánto queda', async () => {
     const m = await abrir(314.24, true);
     await ponerImporte('Efectivo', '100');

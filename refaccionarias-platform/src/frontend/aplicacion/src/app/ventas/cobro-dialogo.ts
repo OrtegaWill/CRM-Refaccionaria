@@ -336,6 +336,7 @@ export class CobroDialogo {
    */
   protected readonly exactoEnEfectivo = computed(
     () =>
+      esMayor(this.datos.total, 0) &&
       this.efectivo() !== null &&
       this.efectivo()?.requiereReferencia !== true &&
       this.renglones().every((r) => r.texto.trim() === '' && r.referencia.trim() === ''),
