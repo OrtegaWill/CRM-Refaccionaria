@@ -117,11 +117,12 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     const m = await montar();
     await conCincoProductos(m);
     expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(5);
-    // F9 abre el cobro con el efectivo escrito por el total y el foco ahí, seleccionado.
+    // F9 abre el cobro con el foco en el efectivo, vacío (IT-515, DEC-262 cambio 8): el botón dice que Enter cobra el exacto.
     await abrirCobro(m);
     const efectivo = capa().querySelector('[data-forma="EFE"] input') as HTMLInputElement;
-    expect(efectivo.value).toBe('308.27');
+    expect(efectivo.value).toBe('');
     expect(document.activeElement).toBe(efectivo);
+    expect(capa().querySelector('[data-cobrar]')?.textContent).toContain('$308.27 en efectivo');
     // Enter en el formulario cobra.
     await enviarCobro(m);
     const q = m.ctl.expectOne(`${POS}/ventas`);
@@ -172,8 +173,8 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(3);
     await abrirCobro(m);
     const efectivo = capa().querySelector('[data-forma="EFE"] input') as HTMLInputElement;
-    // 100 + 50 + 25.50 = 175.50; con IVA 203.58.
-    expect(efectivo.value).toBe('203.58');
+    // 100 + 50 + 25.50 = 175.50; con IVA 203.58. El efectivo ya no viene escrito: Enter cobra el exacto (IT-515).
+    expect(efectivo.value).toBe('');
     expect(document.activeElement).toBe(efectivo);
     await enviarCobro(m);
     const q = m.ctl.expectOne(`${POS}/ventas`);

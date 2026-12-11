@@ -110,3 +110,22 @@ input {
 .cdk-overlay-container {
   z-index: var(--z-superposicion);
 }
+
+/*
+ * Venta de mostrador (IT-515, renglón compacto): la etiqueta «Cantidad de …» no se ve, pero el lector de pantalla la sigue
+ * leyendo; el campo mide lo de una cantidad. Va aquí porque el campo es un componente del sistema con su propio estilo.
+ */
+app-venta-mostrador .linea ui-campo.cantidad .etiqueta {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+app-venta-mostrador .linea ui-campo.cantidad input {
+  width: 9ch;
+  height: var(--control-sm);
+  text-align: right;
+}

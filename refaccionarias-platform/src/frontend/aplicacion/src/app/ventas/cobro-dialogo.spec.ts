@@ -50,15 +50,21 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     localStorage.clear();
   });
 
-  it('efectivo exacto: el importe viene escrito por el total y el cambio es cero', async () => {
+  it('efectivo exacto (IT-515, DEC-262 cambio 8): el efectivo ya no se prellena; Enter sin importes cobra el total en efectivo', async () => {
     const m = await abrir();
-    expect((campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value).toBe('314.24');
+    const efectivo = campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement;
+    expect(efectivo.value).toBe('');
+    expect(document.activeElement).toBe(efectivo);
     expect(capa().querySelector('[data-cambio]')).toBeNull();
+    expect(cobrar().disabled).toBe(false);
+    expect(cobrar().textContent).toContain('Cobrar $314.24 en efectivo');
     cobrar().closest('form')?.requestSubmit();
     await new Promise((r) => setTimeout(r, 20));
     expect(m.enviados[0]).toEqual([
       { pagoId: expect.any(String), formaPagoId: 'EFE', importe: 314.24 },
     ]);
+    // Lo enviado queda escrito en el efectivo.
+    expect((campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value).toBe('314.24');
   });
 
   it('el cambio sale solo del efectivo y cuadra al centavo: 500.00 contra 314.24 es 185.76', async () => {
@@ -110,17 +116,76 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     expect(capa().querySelector('[data-cambio]')?.textContent).toContain('200.00');
   });
 
-  it('IT-062 punto 4: el efectivo propuesto se ajusta solo a lo que falta cuando se escribe otra forma, sin vaciarlo a mano', async () => {
-    await abrir(314.24);
+  it('IT-515 (sustituye al efectivo propuesto de IT-062 punto 4): «Poner lo que falta» completa una forma con lo que falta, sin pasarse', async () => {
+    const m = await abrir(314.24);
     const efectivo = () => (campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value;
-    expect(efectivo()).toBe('314.24');
+    const poner = (clave: string) =>
+      capa().querySelector(`[data-forma="${clave}"] [data-poner-falta]`) as HTMLButtonElement;
     await ponerImporte('Tarjeta', '100');
-    expect(efectivo()).toBe('214.24');
-    await ponerImporte('Tarjeta', '314.24');
     expect(efectivo()).toBe('');
+    expect(cobrar().disabled).toBe(true);
+    expect(cobrar().textContent).toContain('Falta $214.24');
+    poner('EFE').click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(efectivo()).toBe('214.24');
+    // Con todo cubierto, ninguna forma tiene qué poner.
+    expect(poner('TAR').disabled).toBe(true);
+    await ponerImporte('Efectivo', '');
+    poner('TAR').click();
+    await new Promise((r) => setTimeout(r, 20));
+    expect((campoPorEtiqueta(capa(), 'Tarjeta') as HTMLInputElement).value).toBe('314.24');
     await ponerImporte('Folio de aprobación (Tarjeta)', 'AUT1');
     expect(capa().querySelector('[data-cambio]')).toBeNull();
-    expect(cobrar().disabled).toBe(false);
+    expect(capa().querySelector('[data-estado-cobro]')?.getAttribute('data-estado')).toBe(
+      'completo',
+    );
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados[0]).toEqual([
+      { pagoId: expect.any(String), formaPagoId: 'TAR', importe: 314.24, referencia: 'AUT1' },
+    ]);
+  });
+
+  it('IT-515: el recuadro dice falta, completo, cambio o se pasa, y el botón cuánto falta', async () => {
+    await abrir(314.24);
+    const estado = () => capa().querySelector('[data-estado-cobro]')?.getAttribute('data-estado');
+    const cifra = () => capa().querySelector('[data-estado-cifra]')?.textContent ?? '';
+    expect(estado()).toBe('falta');
+    expect(cifra()).toContain('314.24');
+    await ponerImporte('Efectivo', '300');
+    expect(estado()).toBe('falta');
+    expect(cifra()).toContain('14.24');
+    expect(cobrar().textContent).toContain('Falta $14.24');
+    await ponerImporte('Efectivo', '314.24');
+    expect(estado()).toBe('completo');
+    expect(cobrar().textContent?.trim()).toBe('Cobrar');
+    await ponerImporte('Efectivo', '500');
+    expect(estado()).toBe('cambio');
+    expect(cifra()).toContain('185.76');
+    expect(cobrar().textContent).toContain('$185.76 de cambio');
+    await ponerImporte('Efectivo', '');
+    await ponerImporte('Tarjeta', '400');
+    expect(estado()).toBe('se-pasa');
+    expect(cifra()).toContain('85.76');
+  });
+
+  it('IT-515: con total cero y sin importes no se cobra ni se envía nada (como antes del cambio 8)', async () => {
+    const m = await abrir(0);
+    expect(cobrar().disabled).toBe(true);
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados).toEqual([]);
+  });
+
+  it('IT-515: en un cobro parcial el botón dice cuánto se cobra y cuánto queda', async () => {
+    const m = await abrir(314.24, true);
+    await ponerImporte('Efectivo', '100');
+    expect(cobrar().textContent).toContain('Cobrar $100.00, quedan $214.24');
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados[0]).toEqual([
+      { pagoId: expect.any(String), formaPagoId: 'EFE', importe: 100 },
+    ]);
   });
 
   it('IT-062 punto 4: lo que la persona ya capturó en efectivo no se borra ni se ajusta al elegir otra forma', async () => {

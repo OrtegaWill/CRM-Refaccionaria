@@ -131,6 +131,8 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 | Estado vacío | Sin datos, sin resultados, error | Siempre ofrece la siguiente acción |
 | Esqueleto | Líneas, filas | Para la carga. Nunca bloquea la pantalla completa |
 
+**Excepción a DEC-255: la venta de mostrador (IT-515, DEC-262).** Es la única pantalla con alto propio: ocupa el alto visible del área de trabajo y cada columna se desplaza dentro. Los renglones del ticket se desplazan dentro de él, y el total (`--text-display`) y «Cobrar» (único primario del ticket) quedan siempre a la vista, a 1366 × 768 y a 1920 × 1080. El renglón es compacto, de dos filas: descripción, código, precio unitario e importe; debajo, cantidad, insignias, «Descuento o precio» y «Quitar». La etiqueta de la cantidad no se ve, pero el lector de pantalla la lee. El cliente va en una tarjeta con el crédito disponible resumido. Los resultados de la búsqueda van en una tabla con código, descripción, existencia y precio, si la búsqueda los manda.
+
 ## 5. Patrones
 
 | Patrón | Cómo funciona | Dónde se usa |
@@ -180,7 +182,10 @@ Navegación:
 | `F9` | Cobrar |
 | `Alt+G` | Guardar cotización (DEC-201, IT-166, PR 110) |
 | `Alt+U` | Facturar, donde está el botón (DEC-201, IT-166, PR 110) |
-| `Enter` | En la búsqueda: agregar el primer resultado. En el cobro: confirmar. Tras confirmar: abrir una venta nueva con el foco en la búsqueda |
+| `Alt+D` | En la venta: «Descuento o precio» de la última línea, con el cursor en el campo (IT-515, DEC-262) |
+| `Alt+E` | En la venta: ventas en espera; la lista se recorre con ↑↓ y Enter recupera (IT-515, DEC-262) |
+| `↑` `↓` | En la búsqueda de la venta: marcar una fila de los resultados (IT-515, DEC-262) |
+| `Enter` | En la búsqueda: el código va a la cola de lectura y se agrega si hay un solo resultado; con varios, se pide elegir. Si se marcó una fila con ↑↓, agrega esa fila (IT-515, DEC-262). En el cobro: confirmar. Tras confirmar: abrir una venta nueva con el foco en la búsqueda |
 | `Esc` | Cerrar el panel o el diálogo abierto |
 | `Ctrl K` | Paleta de comandos |
 
@@ -190,7 +195,9 @@ Reglas:
 - **DEC-201 (IT-166, PR 110):** cotizar con `Alt+G` y facturar con `Alt+U`.
 - **Teclas reservadas:** no se usan `F1` (ayuda), `F5` (recargar), `F6` (barra de direcciones), `F7` (navegación con cursor), `F10`, `F11` ni `F12`.
 - **Alcance:** los atajos son globales. Los administra un solo servicio, con tres alcances: global, pantalla y diálogo, y el diálogo abierto tiene prioridad.
-- **Venta en efectivo:** se hace con `F9` y luego Enter, porque el importe escrito cuenta como pago al confirmar. Así se cumple NFR-USA-01.
+- **Venta en efectivo:** se hace con `F9` y luego Enter. Desde IT-515 (DEC-262) el efectivo no viene escrito: el foco queda en él y, sin ningún importe capturado, Enter cobra el total en efectivo exacto (el botón lo dice). Así se cumple NFR-USA-01.
+- **Cobro (IT-515, DEC-262):** un recuadro grande dice si falta, si está completo, el cambio o que un pago que no es efectivo se pasa, con una barra de avance. Cada forma de pago tiene «Poner lo que falta» y su folio de aprobación en la misma línea. El botón dice cuánto falta o cuánto se cobra. Un pago que no es efectivo no pasa de lo que falta y el cambio solo sale del efectivo; en un cobro parcial, un importe menor sigue siendo válido.
+- **Lector:** nunca pulsa flechas. Por eso Enter solo usa la fila marcada si se marcó a mano y el campo dice lo mismo que se buscó; si no, la lectura entra a la cola como siempre.
 - **Escáner de código de barras:** actúa como teclado y termina con Enter (`integraciones.md`). Por eso el foco vuelve a la búsqueda después de cada acción.
 - **Pendiente de validar:** la lista se prueba en el sistema operativo y el navegador reales de las cajas antes de fijarla en una especificación (NFR-COM-02, PENDIENTE).
 

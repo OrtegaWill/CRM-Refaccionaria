@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  Injector,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { formatearCantidad } from '@nucleo/comun/decimal';
 import { MENSAJE_COMA, leerPorcentaje, leerPrecio } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
@@ -209,6 +218,24 @@ export class DialogoDeAjuste {
         : '',
   );
   protected readonly error = signal<string | null>(null);
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
+
+  constructor() {
+    // IT-515 (DEC-262, cambio 4): al abrir, el cursor queda en el campo, con lo que traía seleccionado.
+    this.enfocarCampo();
+  }
+
+  private enfocarCampo(): void {
+    afterNextRender(
+      () => {
+        const campo = this.host.nativeElement.querySelector<HTMLInputElement>('ui-campo input');
+        campo?.focus();
+        campo?.select();
+      },
+      { injector: this.inyector },
+    );
+  }
 
   protected cambiarTipo(t: TipoDeAjuste | null): void {
     if (!t) return;
@@ -361,7 +388,7 @@ export class DialogoDeFaltantes {
           <button uiBoton accion type="button" (click)="ref.cerrar()">Cerrar</button>
         </ui-estado-vacio>
       } @else {
-        <ul class="resultados" data-espera>
+        <ul class="resultados" data-espera aria-label="Ventas en espera; ↑↓ cambia de venta">
           @for (v of lista(); track v.id) {
             <li>
               <span>
@@ -372,7 +399,9 @@ export class DialogoDeFaltantes {
               <button
                 uiBoton
                 type="button"
+                data-recuperar
                 [disabled]="recuperando()"
+                (keydown)="mover($event)"
                 [attr.aria-label]="'Recuperar ' + (v.etiqueta || 'venta sin etiqueta')"
                 (click)="recuperar(v)"
               >
@@ -407,6 +436,8 @@ export class DialogoDeEspera {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorDeLista = signal<ErrorDeApi | null>(null);
   protected readonly fecha = mostrarFecha;
+  private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
 
   constructor() {
     // Recuperar borra la venta en el servidor: si el diálogo se cierra con la respuesta en vuelo, el carrito se pierde.
@@ -419,8 +450,31 @@ export class DialogoDeEspera {
     this.errorDeLista.set(null);
     const r = await this.api.listarEnEspera({ pagina: 1, tamano: 50 });
     this.cargando.set(false);
-    if (r.ok) this.lista.set(r.valor.datos);
-    else this.errorDeLista.set(r.error);
+    if (r.ok) {
+      this.lista.set(r.valor.datos);
+      // IT-515 (cambio 5): la lista se recorre con el teclado desde la primera venta.
+      afterNextRender(() => this.botones()[0]?.focus(), { injector: this.inyector });
+    } else this.errorDeLista.set(r.error);
+  }
+
+  private botones(): HTMLButtonElement[] {
+    return [...this.host.nativeElement.querySelectorAll<HTMLButtonElement>('[data-recuperar]')];
+  }
+
+  /** ↑↓ pasan de una venta a otra; Enter recupera la que tiene el foco. */
+  protected mover(evento: KeyboardEvent): void {
+    if (evento.key !== 'ArrowDown' && evento.key !== 'ArrowUp') return;
+    const botones = this.botones();
+    if (botones.length === 0) return;
+    evento.preventDefault();
+    const i = botones.indexOf(document.activeElement as HTMLButtonElement);
+    const j =
+      i < 0
+        ? 0
+        : evento.key === 'ArrowDown'
+          ? Math.min(i + 1, botones.length - 1)
+          : Math.max(i - 1, 0);
+    botones[j]?.focus();
   }
 
   protected async recuperar(v: VentaEnEspera): Promise<void> {

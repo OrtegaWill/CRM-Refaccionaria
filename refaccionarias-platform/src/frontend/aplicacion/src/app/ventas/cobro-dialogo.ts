@@ -138,6 +138,35 @@ export type ResultadoDeCobro = 'nueva';
           } @else if (formas.sinFormas()) {
             <ui-aviso tono="advertencia" data-sin-formas>{{ sinFormas }}</ui-aviso>
           } @else {
+            <section
+              class="estado-cobro"
+              [attr.data-estado]="estado()"
+              data-estado-cobro
+              aria-label="Estado del cobro"
+            >
+              <span class="estado-etiqueta">{{ textoDeEstado() }}</span>
+              <strong class="estado-cifra" data-estado-cifra>{{ importe(cifraDeEstado()) }}</strong>
+              <div class="barra-avance" aria-hidden="true">
+                <span [style.width.%]="avance()"></span>
+              </div>
+              <dl class="resumen" data-resumen>
+                <dt>Pagado</dt>
+                <dd data-pagado>{{ importe(pagado()) }}</dd>
+                @if (esMayor(falta(), 0)) {
+                  <dt>Falta</dt>
+                  <dd data-falta>{{ importe(falta()) }}</dd>
+                }
+                @if (esMayor(cambio(), 0)) {
+                  <dt>Cambio</dt>
+                  <dd class="cambio" data-cambio>{{ importe(cambio()) }}</dd>
+                }
+              </dl>
+              @if (exactoEnEfectivo()) {
+                <p class="texto" data-pista-exacto>
+                  Enter cobra {{ importe(datos.total) }} en efectivo exacto.
+                </p>
+              }
+            </section>
             <div class="renglones">
               @for (r of renglones(); track r.forma.clave) {
                 <div class="renglon" [attr.data-forma]="r.forma.clave">
@@ -148,6 +177,16 @@ export type ResultadoDeCobro = 'nueva';
                     [deshabilitado]="bloqueado()"
                     (valorChange)="fijarImporte(r.forma.clave, $event)"
                   />
+                  <button
+                    uiBoton
+                    type="button"
+                    data-poner-falta
+                    [disabled]="bloqueado() || !esMayor(falta(), 0)"
+                    [attr.aria-label]="'Poner lo que falta en ' + r.forma.descripcion"
+                    (click)="ponerLoQueFalta(r.forma.clave)"
+                  >
+                    Poner lo que falta
+                  </button>
                   @if (r.forma.requiereReferencia) {
                     <ui-campo
                       [etiqueta]="'Folio de aprobación (' + r.forma.descripcion + ')'"
@@ -160,18 +199,6 @@ export type ResultadoDeCobro = 'nueva';
                 </div>
               }
             </div>
-            <dl class="resumen" data-resumen>
-              <dt>Pagado</dt>
-              <dd data-pagado>{{ importe(pagado()) }}</dd>
-              @if (esMayor(falta(), 0)) {
-                <dt>Falta</dt>
-                <dd data-falta>{{ importe(falta()) }}</dd>
-              }
-              @if (esMayor(cambio(), 0)) {
-                <dt>Cambio</dt>
-                <dd class="cambio" data-cambio>{{ importe(cambio()) }}</dd>
-              }
-            </dl>
             @if (errorGeneral(); as e) {
               <p class="error-campo" role="alert" data-error-general>{{ e }}</p>
             }
@@ -198,7 +225,7 @@ export type ResultadoDeCobro = 'nueva';
               data-cobrar
               [disabled]="!puedeCobrar()"
             >
-              {{ fase() === 'enviando' ? 'Cobrando…' : 'Cobrar' }}
+              {{ fase() === 'enviando' ? 'Cobrando…' : textoDeCobrar() }}
             </button>
           </div>
         </form>
@@ -240,12 +267,7 @@ export class CobroDialogo {
   private readonly importes = signal<Readonly<Record<string, string>>>({});
   private readonly referencias = signal<Readonly<Record<string, string>>>({});
   private readonly pagoIds = new Map<string, string>();
-  private prellenado = false;
-  /**
-   * La forma de efectivo cuyo importe es solo la propuesta de la pantalla (IT-062, punto 4). Mientras siga siéndolo, escribir en otra
-   * forma la ajusta a lo que falta; en cuanto la persona escribe en ella, deja de ser propuesta y nunca se vuelve a tocar.
-   */
-  private propuesta: string | null = null;
+  private enfocado = false;
 
   /** Con un cobro sin respuesta o ya enviado, los datos no se tocan: se repite ese mismo envío. */
   protected readonly bloqueado = computed(() => this.fase() !== 'captura');
@@ -304,6 +326,56 @@ export class CobroDialogo {
     return null;
   });
 
+  /** La forma de efectivo del catálogo (la primera), si hay. */
+  private readonly efectivo = computed(
+    () => this.formas.lista().find((f) => this.formas.esEfectivo(f)) ?? null,
+  );
+  /**
+   * IT-515 (DEC-262, cambio 8): el efectivo ya no viene escrito. Sin ningún importe capturado, Enter cobra el total en efectivo
+   * exacto (NFR-USA-01): se envía lo mismo que antes enviaba el efectivo prellenado.
+   */
+  protected readonly exactoEnEfectivo = computed(
+    () =>
+      esMayor(this.datos.total, 0) &&
+      this.efectivo() !== null &&
+      this.efectivo()?.requiereReferencia !== true &&
+      this.renglones().every((r) => r.texto.trim() === '' && r.referencia.trim() === ''),
+  );
+
+  /** Qué dice el recuadro grande: lo que falta, completo, el cambio o que un pago que no es efectivo se pasa. */
+  protected readonly estado = computed<'falta' | 'completo' | 'cambio' | 'se-pasa'>(() => {
+    if (esMayor(this.noEfectivo(), this.datos.total)) return 'se-pasa';
+    if (esMayor(this.cambio(), 0)) return 'cambio';
+    return esMayor(this.falta(), 0) ? 'falta' : 'completo';
+  });
+  protected readonly textoDeEstado = computed(
+    () =>
+      ({
+        falta: 'Falta',
+        completo: 'Completo',
+        cambio: 'Cambio',
+        'se-pasa': 'Se pasa de lo que falta',
+      })[this.estado()],
+  );
+  protected readonly cifraDeEstado = computed(() => {
+    switch (this.estado()) {
+      case 'falta':
+        return this.falta();
+      case 'cambio':
+        return this.cambio();
+      case 'se-pasa':
+        return restar(this.noEfectivo(), this.datos.total);
+      default:
+        return this.pagado();
+    }
+  });
+  /** Solo visual (ancho de la barra): lo pagado contra el total, de 0 a 100. */
+  protected readonly avance = computed(() => {
+    const total = this.datos.total;
+    if (!esMayor(total, 0)) return 100;
+    return esMayor(this.pagado(), total) ? 100 : Math.round((this.pagado() / total) * 100);
+  });
+
   protected readonly puedeCobrar = computed(
     () =>
       this.fase() === 'captura' &&
@@ -311,32 +383,37 @@ export class CobroDialogo {
       this.conexion.puedeCobrar() &&
       this.formas.lista().length > 0 &&
       this.errorGeneral() === null &&
-      esMayor(this.pagado(), 0) &&
-      (this.datos.parcial || !esMayor(this.falta(), 0)),
+      (this.exactoEnEfectivo() ||
+        (esMayor(this.pagado(), 0) && (this.datos.parcial || !esMayor(this.falta(), 0)))),
   );
+
+  /** El botón dice cuánto falta o cuánto se cobra. */
+  protected readonly textoDeCobrar = computed(() => {
+    if (this.exactoEnEfectivo()) return `Cobrar ${this.importe(this.datos.total)} en efectivo`;
+    if (esMayor(this.falta(), 0))
+      return this.datos.parcial && esMayor(this.pagado(), 0)
+        ? `Cobrar ${this.importe(this.pagado())}, quedan ${this.importe(this.falta())}`
+        : `Falta ${this.importe(this.falta())}`;
+    if (esMayor(this.cambio(), 0)) return `Cobrar y dar ${this.importe(this.cambio())} de cambio`;
+    return 'Cobrar';
+  });
 
   constructor() {
     void this.formas.asegurar();
-    // El efectivo ya escrito por lo que falta y seleccionado: «F9 y Enter» cobra exacto; escribir encima cambia el importe.
+    // El foco en el efectivo, vacío: «F9 y Enter» cobra exacto; lo que se escriba es lo recibido y el cambio sale solo.
     effect(() => {
-      const lista = this.formas.lista();
-      if (this.prellenado || lista.length === 0) return;
-      this.prellenado = true;
-      const efectivo = lista.find((f) => this.formas.esEfectivo(f));
-      if (efectivo) {
-        this.propuesta = efectivo.clave;
-        this.importes.set({ [efectivo.clave]: importeComoTexto(this.datos.total) });
-        afterNextRender(
-          () => {
-            const campo = document.querySelector<HTMLInputElement>(
-              'app-cobro-dialogo [data-forma] input',
-            );
-            campo?.focus();
-            campo?.select();
-          },
-          { injector: this.inyector },
-        );
-      }
+      const efectivo = this.efectivo();
+      if (this.enfocado || !efectivo) return;
+      this.enfocado = true;
+      afterNextRender(
+        () =>
+          document
+            .querySelector<HTMLInputElement>(
+              `app-cobro-dialogo [data-forma="${CSS.escape(efectivo.clave)}"] input`,
+            )
+            ?.focus(),
+        { injector: this.inyector },
+      );
     });
     effect(() => {
       if (this.fase() === 'registrado')
@@ -353,26 +430,32 @@ export class CobroDialogo {
   }
 
   protected fijarImporte(clave: string, texto: string): void {
-    if (clave === this.propuesta) this.propuesta = null;
-    this.importes.update((m) => {
-      const nuevo = { ...m, [clave]: texto };
-      return this.propuesta === null
-        ? nuevo
-        : { ...nuevo, [this.propuesta]: this.propuestaSegun(nuevo) };
-    });
+    this.importes.update((m) => ({ ...m, [clave]: texto }));
   }
 
-  /** Lo que falta por cobrar después de lo capturado en las demás formas; vacío si ya está cubierto. Nunca borra lo que la persona escribió. */
-  private propuestaSegun(importes: Readonly<Record<string, string>>): string {
-    const otros = Object.entries(importes)
-      .filter(([k]) => k !== this.propuesta)
-      .reduce((suma, [, t]) => {
-        const monto = t.trim() === '' ? null : leerImporte(t.trim());
-        return monto ? sumar(suma, monto) : suma;
-      }, 0);
-    return esMayor(this.datos.total, otros)
-      ? importeComoTexto(restar(this.datos.total, otros))
-      : '';
+  /** Lo que falta por cobrar sin contar lo escrito en esta forma; cero si las demás ya lo cubren. */
+  private faltaSin(clave: string): number {
+    const otros = this.renglones()
+      .filter((r) => r.forma.clave !== clave)
+      .reduce((suma, r) => (r.monto ? sumar(suma, r.monto) : suma), 0);
+    return esMayor(this.datos.total, otros) ? restar(this.datos.total, otros) : 0;
+  }
+
+  /** «Poner lo que falta»: la forma toma exactamente lo que falta. Nunca más: un pago que no es efectivo no se pasa. */
+  protected ponerLoQueFalta(clave: string): void {
+    // Con algo por cobrar, lo que ya tenía esta forma más lo que falta: nunca deja cambio ni se pasa.
+    if (this.bloqueado() || !esMayor(this.falta(), 0)) return;
+    const falta = this.faltaSin(clave);
+    this.fijarImporte(clave, importeComoTexto(falta));
+    afterNextRender(
+      () =>
+        document
+          .querySelector<HTMLInputElement>(
+            `app-cobro-dialogo [data-forma="${CSS.escape(clave)}"] input`,
+          )
+          ?.focus(),
+      { injector: this.inyector },
+    );
   }
 
   protected fijarReferencia(clave: string, texto: string): void {
@@ -383,6 +466,10 @@ export class CobroDialogo {
     evento.preventDefault();
     // El espacio pudo acabarse (o liberarse) con el diálogo abierto.
     if (!this.revisarDiario() || !this.puedeCobrar()) return;
+    // Enter sin importes: lo enviado queda escrito en el efectivo, como lo veía la persona cuando venía prellenado.
+    const efectivo = this.efectivo();
+    if (this.exactoEnEfectivo() && efectivo)
+      this.fijarImporte(efectivo.clave, importeComoTexto(this.datos.total));
     const pagos: PagoPeticion[] = this.renglones()
       .filter((r) => r.monto)
       .map((r) => {
