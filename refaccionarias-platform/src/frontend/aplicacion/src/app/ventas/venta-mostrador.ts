@@ -446,7 +446,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
                   (click)="cancelarVenta()"
                 >
-                  Cancelar venta
+                  Cancelar<span class="solo-lector"> venta</span>
                 </button>
               </span>
             </div>
@@ -454,6 +454,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
               <button
                 uiBoton
                 type="button"
+                tamano="compacto"
                 data-cliente
                 [disabled]="carrito.congelado()"
                 (click)="elegirCliente()"
@@ -518,7 +519,7 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             [attr.aria-label]="'Descuento o precio de ' + l.nombre"
                             (click)="ajustar(l)"
                           >
-                            Descuento o precio
+                            Descuento<span class="solo-lector"> o precio</span>
                           </button>
                         }
                         <button
@@ -717,7 +718,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     [disabled]="!cobrable() || sinPestana() || !conexion.puedeCobrar()"
                     (click)="cobrarConAnticipo()"
                   >
-                    Cobrar con anticipo
+                    <span class="solo-lector">Cobrar </span
+                    ><span class="inicial">con anticipo</span>
                   </button>
                 }
                 @if (creditoEncendido() && puedeVender()) {
@@ -729,7 +731,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     [disabled]="!puedeVenderACredito() || sinPestana()"
                     (click)="venderACredito()"
                   >
-                    Vender a crédito <kbd uiTecla>Alt+C</kbd>
+                    <span class="solo-lector">Vender </span><span class="inicial">a crédito</span>
+                    <kbd uiTecla>Alt+C</kbd>
                   </button>
                 }
                 <button
@@ -740,7 +743,8 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                   [disabled]="!cobrable()"
                   (click)="dejarPendiente()"
                 >
-                  Dejar pendiente de cobro
+                  <span class="solo-lector">Dejar </span><span class="inicial">pendiente</span
+                  ><span class="solo-lector"> de cobro</span>
                 </button>
                 @if (puedeCotizar()) {
                   <button
@@ -751,11 +755,13 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     [disabled]="!puedeGuardarCotizacion"
                     (click)="guardarCotizacion()"
                   >
-                    {{
-                      carrito.origen()?.modo === 'edicion'
-                        ? 'Guardar cambios de la cotización'
-                        : 'Guardar como cotización'
-                    }}
+                    @if (carrito.origen()?.modo === 'edicion') {
+                      <span class="inicial">Guardar cambios</span
+                      ><span class="solo-lector"> de la cotización</span>
+                    } @else {
+                      <span class="solo-lector">Guardar como </span
+                      ><span class="inicial">cotización</span>
+                    }
                     <kbd uiTecla>Alt+G</kbd>
                   </button>
                 }

@@ -31,6 +31,7 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  position: relative; /* lo oculto (.solo-lector) no alarga la página */
 }
 
 .ticket {
@@ -48,8 +49,38 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-2);
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-1);
+}
+
+/* Cada grupo de acciones del ticket cabe en una fila a 1366: menos relleno, mismo alto compacto. */
+.ticket-cabecera .fila-acciones,
+.secundarias {
+  gap: var(--space-1);
+}
+
+.ticket-cabecera button,
+.secundarias button {
+  gap: var(--space-1);
+  padding: 0 var(--space-2);
+}
+
+.ticket-cabecera kbd,
+.secundarias kbd {
+  padding: 0 var(--space-1);
+}
+
+.secundarias button {
+  flex: 1 1 auto;
+}
+
+/* El texto corto a la vista; el nombre completo lo sigue diciendo el botón (.solo-lector). */
+.inicial {
+  display: inline-block;
+}
+
+.inicial::first-letter {
+  text-transform: uppercase;
 }
 
 .ticket h3 {
@@ -62,7 +93,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-1) var(--space-3);
-  padding: 0 var(--space-4) var(--space-3);
+  padding: 0 var(--space-4) var(--space-1);
   border-bottom: 1px solid var(--border);
 }
 
@@ -95,14 +126,15 @@
   min-height: calc(var(--space-12) * 2);
   padding: 0 var(--space-4);
   overflow-y: auto;
+  position: relative;
 }
 
 .ticket-pie {
   display: flex;
   flex: none;
   flex-direction: column;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4) var(--space-4);
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-4);
   border-top: 1px solid var(--border);
   background: var(--surface-2);
 }
@@ -119,8 +151,8 @@
 .linea {
   display: grid;
   grid-template-columns: minmax(0, 1fr) max-content;
-  gap: var(--space-1) var(--space-3);
-  padding: var(--space-1) 0 var(--space-2);
+  gap: 0 var(--space-3);
+  padding: var(--space-1) 0;
   border-bottom: 1px solid var(--border);
 }
 
@@ -164,15 +196,16 @@
 
 .linea .insignias {
   display: flex;
-  flex: 1 1 auto;
+  flex: 1 1 0;
   flex-wrap: wrap;
   gap: var(--space-1);
+  min-width: min-content;
 }
 
 .totales {
   display: grid;
   grid-template-columns: 1fr max-content;
-  gap: var(--space-1) var(--space-4);
+  gap: 0 var(--space-4);
   margin: 0;
 }
 
