@@ -126,5 +126,6 @@ app-venta-mostrador .linea ui-campo.cantidad .etiqueta {
 
 app-venta-mostrador .linea ui-campo.cantidad input {
   width: 9ch;
+  height: var(--control-sm);
   text-align: right;
 }

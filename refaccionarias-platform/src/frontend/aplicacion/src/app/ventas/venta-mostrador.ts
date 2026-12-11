@@ -411,16 +411,44 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
           <aside class="ticket" aria-labelledby="titulo-ticket">
             <div class="ticket-cabecera">
               <h3 id="titulo-ticket">Ticket</h3>
-              <button
-                uiBoton
-                type="button"
-                tamano="compacto"
-                variante="fantasma"
-                data-en-espera
-                (click)="verEnEspera()"
-              >
-                Ventas en espera <kbd uiTecla>Alt+E</kbd>
-              </button>
+              <span class="fila-acciones">
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  data-espera
+                  [disabled]="
+                    (!carrito.hayCaptura() && !cola.ocupada()) ||
+                    carrito.congelado() ||
+                    hayCantidadInvalida()
+                  "
+                  [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
+                  (click)="guardarEnEspera()"
+                >
+                  En espera <kbd uiTecla>F8</kbd>
+                </button>
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  variante="fantasma"
+                  data-en-espera
+                  (click)="verEnEspera()"
+                >
+                  Ventas en espera <kbd uiTecla>Alt+E</kbd>
+                </button>
+                <button
+                  uiBoton
+                  type="button"
+                  tamano="compacto"
+                  variante="fantasma"
+                  data-cancelar-venta
+                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
+                  (click)="cancelarVenta()"
+                >
+                  Cancelar venta
+                </button>
+              </span>
             </div>
             <div class="tarjeta-cliente" data-tarjeta-cliente>
               <button
@@ -731,32 +759,6 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                     <kbd uiTecla>Alt+G</kbd>
                   </button>
                 }
-                <button
-                  uiBoton
-                  type="button"
-                  tamano="compacto"
-                  data-espera
-                  [disabled]="
-                    (!carrito.hayCaptura() && !cola.ocupada()) ||
-                    carrito.congelado() ||
-                    hayCantidadInvalida()
-                  "
-                  [attr.aria-describedby]="hayCantidadInvalida() ? 'motivo-en-espera' : null"
-                  (click)="guardarEnEspera()"
-                >
-                  En espera <kbd uiTecla>F8</kbd>
-                </button>
-                <button
-                  uiBoton
-                  type="button"
-                  tamano="compacto"
-                  variante="fantasma"
-                  data-cancelar-venta
-                  [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
-                  (click)="cancelarVenta()"
-                >
-                  Cancelar venta
-                </button>
               </div>
               @if (hayCantidadInvalida()) {
                 <p class="texto" id="motivo-en-espera" data-motivo-en-espera>
@@ -1166,7 +1168,7 @@ export class VentaMostrador {
       this.atajos.registrar({
         tecla: 'Alt+D',
         alcance: 'pantalla',
-        descripcion: 'Descuento o precio de la última línea',
+        descripcion: 'Descuento',
         accion: () => void this.ajustarUltima(),
       }),
     );
