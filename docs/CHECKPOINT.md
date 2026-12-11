@@ -1343,3 +1343,8 @@ Reglas y criterios que deben conservarse al retomar:
 - Análisis de la pantalla de venta entregado a Ortega (/root/analisis-venta/informe.md); espera su aprobación, sin programar.
 - No generar el instalador hasta que Ortega lo indique.
 - PR 352 (IT-514) fusionado. Sin PR abiertos.
+
+## 2026-12-10 ~19:15 (coordinador)
+- PR 353 (IT-515, venta y cobro, DEC-262) fusionado.
+- Instalador 2026.12.10.1 generado desde main f66437fb en /root/entrega-instalador (sumas verificadas). Sin probar instalado: falta la demo de aceptacion (G2).
+- Pendiente de Ortega: probarlo; validar Alt+D y Alt+E en cajas Windows. La cola sigue en pausa.
