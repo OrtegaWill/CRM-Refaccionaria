@@ -46,3 +46,6 @@ Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: 
 
 ## Tipo «concepto» (IT-390, OC-33)
 `POST /cat/conceptos` admite `tipo: "concepto"`: nace con `manejaExistencias = false` (`true` da 422 `cat.concepto.sin_existencias`), sin bloque `servicio` (422 `core.datos_invalidos`) y con tipo inmutable. Se vende y se cotiza sin almacén, reserva ni movimiento de inventario (VEN e INV se rigen por `manejaExistencias`; COM lo rechaza con BR-CAT-005). La importación **no** admite filas `concepto` (D-T3, provisional). No se siembra ningún concepto, precio ni clave SAT. Pruebas: `TipoConceptoPruebas`.
+
+## Escritura cerrada con el central (IT-511, SPEC-SYN-002 §5)
+Las 21 escrituras de CAT llevan `.EscrituraDelCentral()` (`Core.Contratos/DatosDelCentral.cs`): con un enlace vigente de la empresa responden 409 `syn.dato.lo_administra_el_central`; las lecturas no cambian. El alta urgente en mostrador (DEC-140, N2: crear con marca «por revisar») no está hecha: hoy `POST /conceptos` también queda cerrada. Prueba: `Pruebas/Integracion/Sincronizacion/EscrituraCerradaPruebas`.

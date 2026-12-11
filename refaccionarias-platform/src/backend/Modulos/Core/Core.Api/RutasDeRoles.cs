@@ -29,9 +29,9 @@ internal static class RutasDeRoles
 
         grupo.MapGet("/roles", ListarAsync).ConPermiso(Permiso);
         grupo.MapGet("/roles/{id:guid}", ObtenerAsync).ConPermiso(Permiso);
-        grupo.MapPost("/roles", CrearAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPut("/roles/{id:guid}", EditarAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPost("/roles/{id:guid}/copiar", CopiarAsync).ConPermiso(Permiso).WithMetadata(limite);
+        grupo.MapPost("/roles", CrearAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPut("/roles/{id:guid}", EditarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/roles/{id:guid}/copiar", CopiarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
         grupo.MapGet("/permisos", ListarPermisosAsync).ConPermiso(Permiso);
     }
 

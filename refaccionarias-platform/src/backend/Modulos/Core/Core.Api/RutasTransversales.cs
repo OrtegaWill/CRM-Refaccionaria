@@ -43,8 +43,8 @@ internal static class RutasTransversales
         }).ConPermiso(PermisosDeCore.ParametroEditar);
         grupo.MapGet("/tipos-de-motivo", (AdministrarCatalogos caso) => RutasComunes.Json(new { datos = caso.TiposDeMotivo() })).ConSesion();
         grupo.MapGet("/catalogos/{nombre}", ListarCatalogoAsync).ConSesion();
-        grupo.MapPost("/catalogos/{nombre}", CrearEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
-        grupo.MapPut("/catalogos/{nombre}/{id:guid}", EditarEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/catalogos/{nombre}", CrearEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/catalogos/{nombre}/{id:guid}", EditarEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         // Series de folios.
         grupo.MapGet("/series", ListarSeriesAsync).ConPermiso(PermisosDeCore.FolioAdministrar);
@@ -163,7 +163,18 @@ internal static class RutasTransversales
     private static async Task<IResult> EditarParametroAsync(string codigo, HttpContext http, ServicioDeParametros caso, CancellationToken ct)
     {
         var cuerpo = await RutasComunes.LeerAsync<CuerpoDeParametro>(http, ct);
-        return cuerpo is null ? RutasComunes.PeticionMalFormada(http) : RutasComunes.Respuesta(http, await caso.EditarAsync(codigo, cuerpo, ct));
+        if (cuerpo is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        // Escritura cerrada (SPEC-SYN-002 §5, IT-511): los parámetros de empresa y de organización son del central; los de sucursal, no.
+        if (cuerpo.Nivel?.Trim() is "organizacion" or "empresa" && await DatosDelCentral.CerradaAsync(http, ct))
+        {
+            return DatosDelCentral.Respuesta(http);
+        }
+
+        return RutasComunes.Respuesta(http, await caso.EditarAsync(codigo, cuerpo, ct));
     }
 
     private static async Task<IResult> ListarCatalogoAsync(string nombre, HttpContext http, AdministrarCatalogos caso, CancellationToken ct)

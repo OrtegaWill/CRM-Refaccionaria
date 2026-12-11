@@ -26,9 +26,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/categorias/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerCategoriaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/categorias", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Crear(http, "categorias", d => caso.CrearCategoriaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Crear(http, "categorias", d => caso.CrearCategoriaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPut("/categorias/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Editar(http, d => caso.EditarCategoriaAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Editar(http, d => caso.EditarCategoriaAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/marcas", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -37,9 +37,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/marcas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerMarcaAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/marcas", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Crear(http, "marcas", d => caso.CrearMarcaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Crear(http, "marcas", d => caso.CrearMarcaAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPut("/marcas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Editar(http, d => caso.EditarMarcaAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Editar(http, d => caso.EditarMarcaAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/unidades", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -48,9 +48,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/unidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerUnidadAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/unidades", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Crear(http, "unidades", d => caso.CrearUnidadAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Crear(http, "unidades", d => caso.CrearUnidadAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPut("/unidades/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Editar(http, d => caso.EditarUnidadAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Editar(http, d => caso.EditarUnidadAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/impuestos", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var p) || !ParametrosDeConsulta.TryBooleano(http, "activo", out var activo)
@@ -59,9 +59,9 @@ internal static class RutasDeClasificaciones
         grupo.MapGet("/impuestos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerImpuestoAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/impuestos", async (HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Crear(http, "impuestos", d => caso.CrearImpuestoAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Crear(http, "impuestos", d => caso.CrearImpuestoAsync(c.SesionRequerida, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPut("/impuestos/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarClasificaciones caso, CancellationToken ct) =>
-            await Editar(http, d => caso.EditarImpuestoAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+            await Editar(http, d => caso.EditarImpuestoAsync(c.SesionRequerida, id, d, ct), ct)).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> Crear<T>(HttpContext http, string recurso, Func<DatosDeClasificacion, Task<Plataforma.Compartido.Resultado<T>>> caso, CancellationToken ct)
