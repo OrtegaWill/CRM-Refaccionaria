@@ -1,23 +1,17 @@
 # Cola de trabajo (flujo continuo, orden de Ortega del 2026-12-10)
 
-**EN PAUSA (Ortega, 2026-12-10: «ya no lances mas tareas, vamos a esperar a que terminen»):** no lanzar fichas ni agentes nuevos, tampoco desde el control horario, hasta que Ortega lo indique.
+**ACTIVA (Ortega, 2026-12-10 ~19:40: «continua con el trabajo»).** En curso: IT-510, IT-511, IT-516. En cola: IT-517; después, los puntos «Por escribir» de abajo.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
 | Orden | Ficha | Tipo | Depende de | Estado |
 |---|---|---|---|---|
-| — | IT-502 CRM recordatorios | servidor | — | entregada (PR 343), en revisión |
-| — | IT-503 SYN versiones | servidor | — | PR 345, en corrección |
-| — | IT-504 cortafuegos y CI | ligero | — | revisada (PR 342), en CI |
-| — | IT-505 filtro «Hasta» en ventas | servidor | PR 340 | PR 346, en revisión |
-| 1 | IT-510 filtro «Hasta» en pendientes de cobro | servidor | PR 346 | en cola |
-| — | IT-506 nombre del producto en devoluciones | ligero | PR 339 y 340 | entregada (PR 344), en CI |
-| — | IT-508 TAL OC-10 | servidor | PR 341 | PR 347, en revisión |
-| — | IT-507 aplicador de INV | servidor | hueco | en curso |
-| — | IT-509 indicadores de CRM | servidor | IT-502 | en curso |
-| 6 | IT-511 escritura cerrada (CORE y CAT) | servidor | IT-503 | por detallar |
+| — | IT-510 filtro «Hasta» en pendientes de cobro | servidor | — | en curso |
+| — | IT-511 escritura cerrada (CORE y CAT) | servidor | — | en curso |
+| — | IT-516 clave de versiones en el instalador | instalador | — | en curso |
+| 1 | IT-517 reloj en pruebas de Finanzas | pruebas | hueco | en cola |
 
-**Del coordinador:** regenerar el instalador y probarlo cuando estén fusionados los PR 339 y 340 (condición G2 del aprobador).
+**Del coordinador:** instalador 2026.12.10.1 generado; falta la demo de aceptación de Ortega (condición G2).
 
 **Por escribir cuando bajen las de arriba:** SYN-06 (tras IT-503), TAL OC-11, marca de unidad de SPEC-VEN-004 en TER, CAT-002 (es V2).
 
