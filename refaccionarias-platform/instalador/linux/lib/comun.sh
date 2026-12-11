@@ -56,6 +56,28 @@ escribir_si_cambia() {  # destino modo propietario contenido
   return 0
 }
 
+# ---- Clave pública de versiones del central (IT-516, DEC-261; SPEC-SYN-002 §8.5). La sucursal solo activa versiones firmadas con su pareja privada.
+# leer_clave_publica ARCHIVO: imprime la clave en base64 (SubjectPublicKeyInfo, una línea) de un PEM «PUBLIC KEY» o de ese mismo base64.
+# 1 si no es una pública ECDSA P-256; 2 si el archivo trae una llave privada (nunca debe llegar a una sucursal).
+leer_clave_publica() {
+  local texto b64 hex
+  [ -f "$1" ] && [ "$(wc -c < "$1")" -le 4096 ] || return 1
+  texto="$(tr -d '\r\000' < "$1")"
+  [[ "$texto" != *'PRIVATE KEY'* ]] || return 2
+  if [[ "$texto" == *'-----BEGIN PUBLIC KEY-----'*'-----END PUBLIC KEY-----'* ]]; then
+    texto="${texto#*-----BEGIN PUBLIC KEY-----}"; texto="${texto%%-----END PUBLIC KEY-----*}"
+  fi
+  b64="$(printf '%s' "$texto" | tr -d '[:space:]')"
+  [[ "$b64" =~ ^[A-Za-z0-9+/]+={0,2}$ ]] || return 1
+  # P-256 sin comprimir: 91 bytes con este encabezado fijo; openssl comprueba además que el punto esté en la curva.
+  hex="$(printf '%s' "$b64" | base64 -d 2> /dev/null | od -An -v -tx1 | tr -d ' \n')" || return 1
+  [ ${#hex} -eq 182 ] && [[ "$hex" == 3059301306072a8648ce3d020106082a8648ce3d03010703420004* ]] || return 1
+  printf '%s' "$b64" | base64 -d | openssl pkey -pubin -inform DER -noout > /dev/null 2>&1 || return 1
+  printf '%s' "$b64"
+}
+# huella_clave_publica BASE64: SHA-256 de la clave, para compararla con la del central.
+huella_clave_publica() { printf '%s' "$1" | base64 -d | sha256sum | cut -d' ' -f1; }
+
 # ---- Respaldos (SPEC-INS-001 §2.1): lo que comparten el respaldo previo a una actualización y el respaldo programado.
 # volcar_base CNF MYSQLDUMP BASE DESTINO.sql.gz: volcado completo (con rutinas, disparadores y eventos) comprimido; credenciales por archivo CNF.
 # H1 (IT-300): se escribe en DESTINO.parcial y solo un volcado completo y bajado al disco toma el nombre final; un corte nunca deja un respaldo truncado.
