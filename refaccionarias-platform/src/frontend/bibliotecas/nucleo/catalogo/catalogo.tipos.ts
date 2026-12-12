@@ -30,6 +30,8 @@ export interface Concepto {
   readonly estado: EstadoDeConcepto;
   readonly sustitutoId: string | null;
   readonly sustituto?: { readonly id: string; readonly codigo: string; readonly nombre: string };
+  /** Marca del alta urgente (SPEC-CAT-003 §4). Ausente o `null`: concepto normal. */
+  readonly revisionEstado?: 'por_revisar' | 'adoptado' | 'unido' | null;
   readonly codigos: readonly CodigoDeConcepto[];
   /** La duración se expresa en minutos (DEC-116, decisión 8). */
   readonly servicio?: {
@@ -67,6 +69,26 @@ export interface DatosDeConceptoNuevo {
   readonly servicio?: { readonly precioMinimo?: number; readonly duracionEstimada?: number };
   readonly impuestoIds?: readonly string[];
 }
+
+/**
+ * Cuerpo de `POST /cat/conceptos/alta-urgente` (SPEC-CAT-003 §5): solo productos, así que no lleva `tipo`. El costo solo
+ * viaja si lo escribió quien tiene `cat.costo.consultar`.
+ */
+export interface DatosDeAltaUrgente {
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly unidadMedidaId: string;
+  readonly categoriaId: string;
+  readonly marcaId?: string;
+  readonly impuestoIds: readonly string[];
+  readonly codigos?: readonly { readonly codigo: string; readonly tipo: TipoDeCodigo }[];
+  readonly precio: { readonly listaPrecioId: string; readonly importe: number };
+  readonly costoReferencia?: number;
+  readonly nota: string;
+}
+
+/** «Lo mismo que `POST /cat/conceptos` más el precio creado» (SPEC-CAT-003 §5). */
+export type RespuestaDeAltaUrgente = Concepto & { readonly precio?: Precio };
 
 /** `tipo` y `codigo` son inmutables (DEC-115, punto 4). */
 export interface CambioDeConcepto {
