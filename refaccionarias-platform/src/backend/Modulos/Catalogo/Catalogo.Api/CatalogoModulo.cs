@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Aplicacion;
+using Plataforma.Catalogo.Aplicacion.Sincronizacion;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
@@ -49,6 +50,9 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<ICategorias>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<IListasPrecioPorClave, ListasPorClave>();
         servicios.AddScoped<IConsultasCatalogo, ConsultasCatalogoParaReportes>();
+
+        // Sección de CAT de la versión de ámbito «empresa» (SPEC-SYN-002 §8.5; IT-518). Se activa después de la de CORE: CatalogoModulo va después de CoreModulo.
+        servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCatalogo>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
