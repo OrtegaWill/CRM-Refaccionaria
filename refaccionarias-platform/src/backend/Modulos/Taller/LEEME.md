@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50 y OC-14 a 52 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52 y OC-15 a 63 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -12,7 +12,7 @@ Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 
 | Privilegios por tabla (`tal_orden_evento` solo L I; `tal_recepcion_borrador` es lo único que se borra) | `Taller.Contratos/TablasDeTaller.cs` |
 
 ## Tablas (`database/migrations/tal/0001`)
-`tal_orden`, `tal_orden_evento`, `tal_recepcion`, `tal_verificacion_respuesta`, `tal_pertenencia`, `tal_recepcion_borrador`, `tal_cita`, `tal_lista_verificacion`, `tal_lista_verificacion_punto`, `tal_recepcion_campo`. Sin datos sembrados. Lo ajeno (cliente, unidad, archivo, documento, autorización, dispositivo) va como identificador sin llave foránea; `tal_orden.cita_id` tampoco la lleva (evita el ciclo con `tal_cita.orden_id`). Línea, presupuesto, autorización, técnicos, bahías y actividades las crean SPEC-TAL-002 a 004 (`tal_asignacion.actividad_id` sin llave hasta OC-15, T-c).
+`tal_orden`, `tal_orden_evento`, `tal_recepcion`, `tal_verificacion_respuesta`, `tal_pertenencia`, `tal_recepcion_borrador`, `tal_cita`, `tal_lista_verificacion`, `tal_lista_verificacion_punto`, `tal_recepcion_campo`. Sin datos sembrados. Lo ajeno (cliente, unidad, archivo, documento, autorización, dispositivo) va como identificador sin llave foránea; `tal_orden.cita_id` tampoco la lleva (evita el ciclo con `tal_cita.orden_id`). Línea, presupuesto, autorización, técnicos, bahías y actividades las crean SPEC-TAL-002 a 004 (`tal_asignacion.actividad_id` lleva su llave desde `tal/0006`, OC-15).
 
 ## Fuera de TAL pero parte de esta iteración
 - `core/0016`: roles de origen Asesor de servicio, Jefe de taller y Mecánico (patrón de `core/0012`). Sus nombres están en `RolesSemilla` de TAL, TER, CAT, INV, VEN, FIS y CRM. La regla del núcleo sin giro admite esos dos nombres solo en ese guion (`ReglasArquitectura.RolesDeOrigenDelGiro`).
@@ -173,3 +173,28 @@ Clases: `SustituirLinea` (sustituir; `AplicarAsync` = **Sustitucion.Aplicar**, `
 - La tarea solo escribe en la orden si cambia de estado (renglón `revisar_espera` sin usuario, versión +1, `tal.orden.actualizada` sin el detalle de recepción, que pide sesión).
 - Ajustar lo requerido no baja de lo que reemplazan las sustitutas vivas (`autorizada`/`realizada`): 422 `core.datos_invalidos` con `minimo` (la especificación no da código).
 - En la corrección, las reservas de las originales se mueven después de las de la versión (dos pasadas); en el registro y al heredar, en una sola por concepto.
+
+## OC-15 (IT-530): actividades, tramos, incidencias y terminar el trabajo (SPEC-TAL-003 §6.1 puntos 2, 4, 7 y 8)
+Migración `tal/0006`: `tal_actividad` (`en_curso_tecnico` generada y **única**: un técnico, una actividad corriendo, N5) y `tal_actividad_tramo` (`abierto_clave` única: un tramo abierto por actividad); llave `tal_asignacion.actividad_id` → `tal_actividad`. 63 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/actividades` → `{ elementos: [actividad] }` | `tal.orden.consultar` (con alcance) |
+| `GET /mis-actividades?estado&pagina&tamano` (las del técnico del usuario; sin precios) | `tal.actividad.registrar` |
+| `POST /ordenes/{id}/actividades` `{ actividadId, clase, lineaId?, descripcion, tecnicoId, tiempoEstimadoMin? }` (trabajo y retrabajo, además `tal.asignacion.administrar`) | `tal.actividad.registrar` |
+| `POST /ordenes/{id}/actividades/{actId}/iniciar`, `/pausar { motivo }`, `/terminar { observaciones?, archivoIds?, lineaRealizada }`, `/cancelar { motivo }` → `{ actividad, estadoOrden, version }` | `tal.actividad.registrar` |
+| `POST …/{actId}/tramos/{tramoId}/corregir { inicio, fin, motivo, version }` (versión del tramo; bitácora general) | `tal.asignacion.administrar` |
+| `POST /ordenes/{id}/incidencias { actividadId, descripcion, archivoIds? }` (nace terminada, 0 min) | `tal.actividad.registrar` |
+| `POST /ordenes/{id}/terminar-trabajo { version }` (fila 12; 422 `tal.orden.trabajo_incompleto` con todas las faltas en `detalle`) | `tal.actividad.registrar` (responsable o quien ve todas) |
+| `POST /ordenes/{id}/lineas/{lineaId}/cancelar { motivo, version }` (mano de obra sin actividades) | `tal.presupuesto.elaborar` |
+Clases: `RegistrarActividades` (todo lo anterior), dominio `Actividades` (transiciones, minutos, faltas), entidad de archivos `ArchivosDeProceso` (`tal_orden_proceso`: carga `tal.actividad.registrar`, lectura `tal.orden.consultar`). Eventos `tal.actividad.registrada|actualizada` (`{ actividad, tramo, folio }`) y `tal.orden.actualizada` si cambia el estado.
+Usa también: `AsignarOrden` (admite `actividadId`; reasignar pasa las pendientes al nuevo técnico y con una en curso o pausada responde 409 `tal.asignacion.actividad_abierta`), `TecnicosYBahias` (no desactiva con actividad sin terminar), `AutorizarPresupuesto` (corregir a rechazada exige «sin actividad iniciada»).
+
+## Trampas de OC-15
+- **Orden de bloqueo:** orden `FOR UPDATE`, líneas, actividad `FOR UPDATE OF a`, tramo. N5 tiene dos barreras: la validación (409 `tal.tecnico.con_actividad_en_curso` con `actividadId`, `folio`, `descripcion`) y la llave única; si la llave salta (dos aparatos, dos órdenes), la operación se repite entera y la segunda vuelta da el 409.
+- **Hora del servidor** (`IReloj`, truncada): un tramo se abre al iniciar y se cierra al pausar, terminar o cancelar. Minutos = suma de segundos de los tramos cerrados, redondeo al más cercano con la mitad hacia arriba. Los tramos olvidados no se cierran solos.
+- Fila 9 solo desde `autorizada` al iniciar un trabajo o retrabajo (exige responsable vigente con bahía, 422 `tal.asignacion.requerida`). Una de diagnóstico se admite también en `en_diagnostico`.
+- Corregir un tramo abierto lo cierra y la actividad pasa a `pausada`; se recalculan minutos, inicio (y fin si ya terminó). Sin traslape con otro tramo del mismo técnico (422 `tal.actividad.tramo_traslapado`), sin futuro.
+- Terminar una actividad de mano de obra exige `lineaRealizada`; con `true` y sin otras abiertas de la línea, ésta pasa a `realizada` (consumida = autorizada). Terminar el trabajo: refacciones con consumo y conceptos a `realizada`, refacciones sin consumo a `cancelada` (motivo de lo no requerido o «Sin consumo al terminar el trabajo»); la condición del `UPDATE` repite «nada pendiente».
+- Mecánico acotado: solo actúa en las actividades de su técnico (404 en las demás) y solo crea las suyas. Terminar el trabajo: el responsable vigente o quien ve todas (si no, 403).
+- La incidencia toma el técnico del usuario si está asignado; si no, el responsable o el de diagnóstico vigente. El aviso en el tablero es de OC-20.
+- Pruebas: `ActividadesYTerminarTrabajoPruebas` crea su escenario con `Plataforma:Taller:TareasProgramadas=false`.

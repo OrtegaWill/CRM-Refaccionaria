@@ -93,3 +93,15 @@ public sealed class ArchivosDeAutorizacion(ComandosSql sql, IContextoOperacion c
 
     public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultarTodas;
 }
+
+/// <summary>Fotografías del trabajo y de las incidencias (SPEC-TAL-003 §6.1 punto 10; IT-530, OC-15): entidad <c>tal_orden_proceso</c> con la orden como entidad; carga quien registra actividades, lee quien consulta la orden.</summary>
+public sealed class ArchivosDeProceso(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_proceso";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.ActividadRegistrar;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
+}

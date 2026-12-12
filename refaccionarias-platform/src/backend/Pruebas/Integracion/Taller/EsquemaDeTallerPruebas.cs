@@ -20,7 +20,7 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
 
     private static readonly string[] TablasDeTaller =
     [
-        "tal_asignacion", "tal_autorizacion", "tal_autorizacion_linea", "tal_bahia", "tal_cita", "tal_entrega_refaccion", "tal_hallazgo", "tal_linea_surtido", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden",
+        "tal_actividad", "tal_actividad_tramo", "tal_asignacion", "tal_autorizacion", "tal_autorizacion_linea", "tal_bahia", "tal_cita", "tal_entrega_refaccion", "tal_hallazgo", "tal_linea_surtido", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden",
         "tal_orden_evento",
         "tal_orden_linea", "tal_pertenencia", "tal_presupuesto", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto", "tal_recepcion", "tal_recepcion_borrador",
         "tal_recepcion_campo", "tal_sustitucion", "tal_sustitucion_impuesto", "tal_tecnico", "tal_verificacion_respuesta",

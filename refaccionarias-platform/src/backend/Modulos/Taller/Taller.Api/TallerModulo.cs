@@ -71,6 +71,10 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<SustituirLinea>();
         servicios.AddScoped<CompletarReservas>();
         servicios.AddHostedService<TareaDeCompletarReservas>();
+
+        // Actividades, tramos, incidencias y terminar el trabajo (SPEC-TAL-003 §6.1 puntos 4 y 8; IT-530, OC-15).
+        servicios.AddScoped<RegistrarActividades>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeProceso>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -82,5 +86,6 @@ public sealed class TallerModulo : IModulo
         RutasDePresupuesto.Mapear(grupo);
         RutasDeAutorizacion.Mapear(grupo);
         RutasDeSurtido.Mapear(grupo);
+        RutasDeActividades.Mapear(grupo);
     }
 }

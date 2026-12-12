@@ -289,8 +289,8 @@ public static class AutorizacionesDelCliente
     }
 }
 
-/// <summary>Una línea de la versión que se corrige: su estado vivo, la decisión que tenía, la nueva, su consumo neto y si tiene una sustituta viva que heredó su autorización.</summary>
-public sealed record LineaPorCorregir(Guid Id, string Estado, string DecisionAnterior, string DecisionNueva, decimal Consumida, bool ConSustitutaViva)
+/// <summary>Una línea de la versión que se corrige: su estado vivo, la decisión que tenía, la nueva, su consumo neto, si tiene una sustituta viva que heredó su autorización y si tiene una actividad iniciada (OC-15).</summary>
+public sealed record LineaPorCorregir(Guid Id, string Estado, string DecisionAnterior, string DecisionNueva, decimal Consumida, bool ConSustitutaViva, bool ConActividadIniciada = false)
 {
     public bool Cambia => !string.Equals(DecisionAnterior, DecisionNueva, StringComparison.Ordinal);
 }
@@ -311,7 +311,7 @@ public static class CorreccionesDeAutorizacion
     {
         ArgumentNullException.ThrowIfNull(lineas);
         return [.. lineas.Where(l => l.Cambia && (l.Estado is Realizada or LineasDeOrden.Cancelada || l.ConSustitutaViva
-            || (l.DecisionNueva == AutorizacionesDelCliente.Rechazada && l.Consumida != 0m))).Select(l => l.Id)];
+            || (l.DecisionNueva == AutorizacionesDelCliente.Rechazada && (l.Consumida != 0m || l.ConActividadIniciada)))).Select(l => l.Id)];
     }
 
     /// <summary>
