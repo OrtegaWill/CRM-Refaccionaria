@@ -369,10 +369,7 @@ public sealed class UnidadDeLibro(
                 new Dictionary<string, object?> { ["conceptoId"] = solicitud.ConceptoId, ["almacenId"] = solicitud.AlmacenId, ["cantidad"] = faltante, ["movimientoId"] = id }, cancelacion, autorizacionDeNegativo);
         }
 
-        if (solicitud.Sentido > 0)
-        {
-            await RegularizarNegativosAsync(solicitud, ahora, cancelacion);
-        }
+        IReadOnlyList<object> regularizados = solicitud.Sentido > 0 ? await RegularizarNegativosAsync(solicitud, ahora, cancelacion) : [];
 
         await registro.EventoAsync(
             actor, EventosDeInventarios.MovimientoRegistrado,
@@ -389,10 +386,17 @@ public sealed class UnidadDeLibro(
                 costoPromedioResultante = Utiles.Cuatro(promedioResultante),
                 origen = new { tipo = solicitud.Origen.Tipo, documentoId = solicitud.Origen.DocumentoId, lineaId = solicitud.Origen.LineaId },
                 compensaAId = solicitud.CompensaAId,
+                reservaId = solicitud.ReservaId,
                 autorizacionId = autorizacionDeNegativo ?? solicitud.AutorizacionConsumidaId,
                 motivoId = solicitud.MotivoId,
                 observaciones = solicitud.Observaciones,
                 creadoEn = ahora,
+
+                // SPEC-SYN-002 §7.3 (IT-522): las filas de inv_negativo_pendiente que este hecho insertó o cambió.
+                negativoPendiente = negativoId is null
+                    ? null
+                    : new { negativoId, cantidad = Utiles.Cuatro(faltante), autorizacionId = autorizacionDeNegativo, estado = "pendiente", creadoEn = ahora, version = 1 },
+                negativosRegularizados = regularizados,
             },
             cancelacion);
 
@@ -443,16 +447,17 @@ public sealed class UnidadDeLibro(
     }
 
     /// <summary>Una entrada cubre, de la más antigua a la más nueva, los negativos pendientes del producto en ese almacén (BR-INV-006).</summary>
-    private async Task RegularizarNegativosAsync(SolicitudDeMovimiento s, DateTimeOffset ahora, CancellationToken cancelacion)
+    private async Task<IReadOnlyList<object>> RegularizarNegativosAsync(SolicitudDeMovimiento s, DateTimeOffset ahora, CancellationToken cancelacion)
     {
+        var cambiados = new List<object>();
         var pendientes = await sql.ListarAsync(
-            "SELECT id, cantidad, cantidad_regularizada FROM inv_negativo_pendiente WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND estado = 'pendiente' "
+            "SELECT id, cantidad, cantidad_regularizada, version FROM inv_negativo_pendiente WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND estado = 'pendiente' "
             + "ORDER BY creado_en, id FOR UPDATE",
-            l => (Id: l.GetGuid(0), Cantidad: l.GetDecimal(1), Regularizada: l.GetDecimal(2)),
+            l => (Id: l.GetGuid(0), Cantidad: l.GetDecimal(1), Regularizada: l.GetDecimal(2), Version: l.GetInt32(3)),
             cancelacion,
             ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@c", s.ConceptoId), ("@a", s.AlmacenId));
         var cubre = s.Cantidad;
-        foreach (var (id, cantidad, regularizada) in pendientes)
+        foreach (var (id, cantidad, regularizada, version) in pendientes)
         {
             if (cubre <= 0)
             {
@@ -465,7 +470,17 @@ public sealed class UnidadDeLibro(
             _ = await sql.EjecutarAsync(
                 "UPDATE inv_negativo_pendiente SET cantidad_regularizada = @r, estado = @est, regularizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
                 cancelacion, ("@r", regularizada + toma), ("@est", completo ? "regularizado" : "pendiente"), ("@en", completo ? ahora : null), ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+            cambiados.Add(new
+            {
+                negativoId = id,
+                cantidadRegularizada = Utiles.Cuatro(regularizada + toma),
+                estado = completo ? "regularizado" : "pendiente",
+                regularizadoEn = completo ? ahora : (DateTimeOffset?)null,
+                version = version + 1,
+            });
         }
+
+        return cambiados;
     }
 
     private async Task AvisarSiBajaDelMinimoAsync(SolicitudDeMovimiento s, decimal disponibleAntes, decimal disponibleDespues, decimal existencia, CancellationToken cancelacion)

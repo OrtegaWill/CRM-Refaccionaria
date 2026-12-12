@@ -367,9 +367,15 @@ public sealed class Reservas(
         return resultado;
     }
 
-    private Task PublicarAsync(
-        Actor actor, string evento, Guid id, Guid conceptoId, Guid almacenId, decimal cantidad, decimal consumida, string estado, OrigenDocumento origen, CancellationToken cancelacion, string? motivo = null) =>
-        registro.EventoAsync(
+    private async Task PublicarAsync(
+        Actor actor, string evento, Guid id, Guid conceptoId, Guid almacenId, decimal cantidad, decimal consumida, string estado, OrigenDocumento origen, CancellationToken cancelacion, string? motivo = null)
+    {
+        // SPEC-SYN-002 §7.3 (IT-522): la vigencia viaja con la reserva, leída de la fila ya guardada en esta transacción.
+        var vigencia = await sql.ListarAsync(
+            "SELECT vigente_hasta FROM inv_reserva WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            l => Lectura.FechaONula(l, 0),
+            cancelacion, ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        await registro.EventoAsync(
             actor, evento,
             new
             {
@@ -381,9 +387,11 @@ public sealed class Reservas(
                 pendiente = cantidad - consumida,
                 estado,
                 motivo,
+                vigenteHasta = vigencia.Count == 0 ? null : vigencia[0],
                 origen = new { tipo = origen.Tipo, documentoId = origen.DocumentoId, lineaId = origen.LineaId },
             },
             cancelacion);
+    }
 }
 
 /// <summary>

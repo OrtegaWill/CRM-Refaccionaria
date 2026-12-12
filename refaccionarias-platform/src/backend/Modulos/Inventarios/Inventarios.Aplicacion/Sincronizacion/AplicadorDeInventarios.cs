@@ -211,6 +211,35 @@ public sealed class AplicadorDeEventosDeInventarios(
             return sinOriginal;
         }
 
+        var reserva = Opcional(c, "reservaId");
+        if (reserva is { } consumida && await RequiereAsync(sobre, TablasReplicadas.Reserva, "inv.reserva", consumida, ct) is { } sinReserva)
+        {
+            return sinReserva;
+        }
+
+        // IT-522 (§7.3): los negativos que esta entrada regulariza deben estar antes de escribir nada; un cuerpo anterior sin la propiedad no regulariza.
+        var regularizados = new List<JsonElement>();
+        if (c.TryGetProperty("negativosRegularizados", out var r) && r.ValueKind == JsonValueKind.Array)
+        {
+            regularizados.AddRange(r.EnumerateArray());
+        }
+
+        foreach (var negativo in regularizados)
+        {
+            var nid = Id(negativo, "negativoId");
+            var dueno = await sql.ListarAsync(
+                "SELECT empresa_id, sucursal_id FROM inv_negativo_pendiente WHERE id = @id FOR UPDATE", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@id", nid));
+            if (dueno.Count == 0)
+            {
+                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.negativo_pendiente", nid));
+            }
+
+            if (!Propia(dueno[0], sobre))
+            {
+                return Ajena("inv.negativo_pendiente", nid);
+            }
+        }
+
         var creadoEn = Utiles.Truncar(c.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime());
         _ = await Filas.InsertarAsync(
             sql, TablasReplicadas.Movimiento,
@@ -229,6 +258,7 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ["origen_id"] = Id(origen, "documentoId"),
                 ["origen_linea_id"] = Id(origen, "lineaId"),
                 ["compensa_a_id"] = compensa,
+                ["reserva_id"] = reserva,
                 ["existencia_resultante"] = c.GetProperty("existenciaResultante").GetDecimal(),
                 ["costo_promedio_resultante"] = promedio,
                 ["autorizacion_id"] = Opcional(c, "autorizacionId"),
@@ -251,7 +281,48 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ct, ("@c", promedio), ("@en", creadoEn), ("@id", costoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         }
 
+        await NegativosAsync(sobre, c, id, concepto, almacen, regularizados, ct);
         return ResultadoDeAplicacion.Aplicado;
+    }
+
+    /// <summary>
+    /// IT-522 (§7.3): la fila de <c>inv_negativo_pendiente</c> que creó una salida sin disponible y las que regularizó una entrada. Corre solo cuando el movimiento se insertó,
+    /// así que no se repite; la regularización además solo avanza de versión.
+    /// </summary>
+    private async Task NegativosAsync(SobreDeEvento sobre, JsonElement c, Guid movimiento, Guid concepto, Guid almacen, IReadOnlyList<JsonElement> regularizados, CancellationToken ct)
+    {
+        if (c.TryGetProperty("negativoPendiente", out var n) && n.ValueKind == JsonValueKind.Object)
+        {
+            _ = await Filas.InsertarAsync(
+                sql, TablasReplicadas.Negativo,
+                new Dictionary<string, object?>
+                {
+                    ["id"] = Id(n, "negativoId"),
+                    ["empresa_id"] = sobre.EmpresaId,
+                    ["sucursal_id"] = sobre.SucursalId,
+                    ["concepto_id"] = concepto,
+                    ["almacen_id"] = almacen,
+                    ["cantidad"] = n.GetProperty("cantidad").GetDecimal(),
+                    ["cantidad_regularizada"] = 0m,
+                    ["movimiento_id"] = movimiento,
+                    ["autorizacion_id"] = Opcional(n, "autorizacionId"),
+                    ["estado"] = n.GetProperty("estado").GetString(),
+                    ["creado_en"] = Utiles.Truncar(n.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime()),
+                    ["creado_por"] = sobre.UsuarioId,
+                    ["regularizado_en"] = null,
+                    ["version"] = n.GetProperty("version").GetInt32(),
+                },
+                ct);
+        }
+
+        foreach (var r in regularizados)
+        {
+            var en = r.TryGetProperty("regularizadoEn", out var f) && f.ValueKind == JsonValueKind.String ? Utiles.Truncar(f.GetDateTimeOffset().ToUniversalTime()) : (DateTimeOffset?)null;
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_negativo_pendiente SET cantidad_regularizada = @r, estado = @est, regularizado_en = @en, version = @v WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND version < @v",
+                ct, ("@r", r.GetProperty("cantidadRegularizada").GetDecimal()), ("@est", r.GetProperty("estado").GetString()), ("@en", en), ("@v", r.GetProperty("version").GetInt32()),
+                ("@id", Id(r, "negativoId")), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
     }
 
     private async Task<Guid> AsegurarCostoAsync(SobreDeEvento sobre, Guid concepto, CancellationToken ct)
@@ -318,7 +389,10 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ["almacen_id"] = almacen,
                 ["cantidad"] = c.GetProperty("cantidad").GetDecimal(),
                 ["cantidad_consumida"] = c.GetProperty("cantidadConsumida").GetDecimal(),
-                ["vigente_hasta"] = actual.Count == 0 ? null : actual[0].Vigente,
+                // IT-522: la vigencia viaja en el evento; un cuerpo anterior sin la propiedad conserva la guardada.
+                ["vigente_hasta"] = c.TryGetProperty("vigenteHasta", out var vigencia)
+                    ? (vigencia.ValueKind == JsonValueKind.String ? (object?)Utiles.Truncar(vigencia.GetDateTimeOffset().ToUniversalTime()) : null)
+                    : (actual.Count == 0 ? null : actual[0].Vigente),
                 ["estado"] = estado,
                 ["origen_tipo"] = origen.GetProperty("tipo").GetString(),
                 ["origen_id"] = Id(origen, "documentoId"),
@@ -613,11 +687,74 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ct, ("@r", l.AcumuladaRecibida), ("@d", l.AcumuladaDanada), ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         }
 
+        await RecepcionAsync(sobre, carga, ct);
+
         // Un entrante cerrado o ya completo no regresa a parcial.
         _ = await sql.EjecutarAsync(
             "UPDATE inv_traspaso_entrante SET estado = @est, actualizado_en = @en, version = version + 1 WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND estado IN ('enviado', 'recibido_parcial') AND estado <> @est",
             ct, ("@est", Filas.Serpiente(carga.Estado)), ("@en", Utiles.Truncar(carga.RecibidoEn)), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         return ResultadoDeAplicacion.Aplicado;
+    }
+
+    /// <summary>
+    /// IT-522 (§7.3): la recepción del destino y sus líneas, una sola vez por identificador, y el almacén que fijó en su entrante. La línea del entrante se busca por producto
+    /// (único por entrante): en el central sus identificadores no son los del destino. Un cuerpo anterior sin almacén o sin identificadores de línea no escribe la recepción.
+    /// </summary>
+    private async Task RecepcionAsync(SobreDeEvento sobre, CargaTraspasoRecibidoRed carga, CancellationToken ct)
+    {
+        if (carga.AlmacenId is not { } almacen || carga.Lineas.Any(l => l.RecepcionLineaId is null))
+        {
+            return;
+        }
+
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_traspaso_entrante SET almacen_destino_id = @a WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND (almacen_destino_id IS NULL OR almacen_destino_id <> @a)",
+            ct, ("@a", almacen), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        if (await sql.ContarAsync("SELECT COUNT(*) FROM inv_recepcion_red WHERE id = @id", ct, ("@id", carga.RecepcionId)) > 0)
+        {
+            return;
+        }
+
+        var recibidoEn = Utiles.Truncar(carga.RecibidoEn);
+        _ = await Filas.InsertarAsync(
+            sql, TablasReplicadas.Recepcion,
+            new Dictionary<string, object?>
+            {
+                ["id"] = carga.RecepcionId,
+                ["empresa_id"] = sobre.EmpresaId,
+                ["sucursal_id"] = sobre.SucursalId,
+                ["traspaso_entrante_id"] = carga.TraspasoId,
+                ["almacen_id"] = almacen,
+                ["recibido_por"] = sobre.UsuarioId ?? throw new InvalidOperationException("Una recepción sin usuario."),
+                ["recibido_en"] = recibidoEn,
+                ["creado_en"] = recibidoEn,
+                ["creado_por"] = sobre.UsuarioId,
+                ["dispositivo_id"] = sobre.DispositivoId,
+                ["version"] = 1,
+            },
+            ct);
+        foreach (var l in carga.Lineas)
+        {
+            var lineaDelEntrante = (await sql.ListarAsync(
+                "SELECT id FROM inv_traspaso_entrante_linea WHERE traspaso_entrante_id = @t AND concepto_id = @c AND empresa_id = @e AND sucursal_id = @s",
+                f => f.GetGuid(0), ct, ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId))).Single();
+            _ = await Filas.InsertarAsync(
+                sql, TablasReplicadas.RecepcionLinea,
+                new Dictionary<string, object?>
+                {
+                    ["id"] = l.RecepcionLineaId,
+                    ["empresa_id"] = sobre.EmpresaId,
+                    ["sucursal_id"] = sobre.SucursalId,
+                    ["recepcion_id"] = carga.RecepcionId,
+                    ["traspaso_entrante_linea_id"] = lineaDelEntrante,
+                    ["concepto_id"] = l.ConceptoId,
+                    ["cantidad_recibida"] = l.CantidadRecibida,
+                    ["cantidad_danada"] = l.CantidadDanada,
+                    ["movimiento_id"] = l.MovimientoId,
+                    ["creado_en"] = recibidoEn,
+                },
+                ct);
+        }
     }
 
     private async Task<ResultadoDeAplicacion> CierreEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
