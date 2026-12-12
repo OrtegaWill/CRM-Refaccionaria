@@ -20,7 +20,7 @@ namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 /// <item>Misma clave y otro cuerpo: 422 <c>core.idempotencia.cuerpo_distinto</c>.</item>
 /// <item>La operación corre dentro de una transacción en la que se reserva la clave: dos peticiones simultáneas con la misma clave no
 /// se ejecutan las dos. Con una respuesta 2xx se guarda la respuesta y se confirma todo junto (negocio, evento y clave); con cualquier otra,
-/// se revierte la operación y, salvo el 428 y los 5xx, se guarda la respuesta bajo la clave.</item>
+/// se revierte la operación y, salvo el 428, los 5xx, el 409 «reintentable» y el 409 <c>syn.dato.lo_administra_el_central</c>, se guarda la respuesta bajo la clave.</item>
 /// </list>
 /// Un 428 no se guarda: el reenvío con <c>autorizacionId</c> es una petición nueva (precisión 1).
 /// <para>
@@ -260,9 +260,10 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                 return false;
             }
 
-            // Una respuesta que no es 2xx revirtió la operación; salvo el 428, los 5xx y el 409 «reintentable», queda guardada bajo la clave. Un «reintentable»
-            // dice que la base estaba ocupada y pide volver a enviar con la misma clave: guardarlo haría que el reenvío recibiera el mismo rechazo para siempre.
-            if (!resultado.EsCorrecto && estado is { } e && e != StatusCodes.Status428PreconditionRequired && e < 500 && !EsReintentable(e, capturada))
+            // Una respuesta que no es 2xx revirtió la operación; salvo el 428, los 5xx, el 409 «reintentable» y el 409 de escritura cerrada, queda guardada bajo la
+            // clave. Un «reintentable» dice que la base estaba ocupada y pide volver a enviar con la misma clave: guardarlo haría que el reenvío recibiera el mismo
+            // rechazo para siempre. La escritura cerrada (SPEC-SYN-002 §5; IT-527) depende del enlace, no de la petición: sin enlace, el reenvío se ejecuta.
+            if (!resultado.EsCorrecto && estado is { } e && e != StatusCodes.Status428PreconditionRequired && e < 500 && !NoSeGuarda(e, capturada))
             {
                 var tipo = contexto.Response.ContentType;
                 var cuerpo = capturada.ToArray();
@@ -317,8 +318,11 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         return true;
     }
 
-    /// <summary>Un 409 cuyo código termina en <c>.reintentable</c> (<c>core.operacion.reintentable</c>, <c>inv.operacion.reintentable</c>).</summary>
-    private static bool EsReintentable(int estado, MemoryStream cuerpo)
+    /// <summary>
+    /// Un 409 que no se guarda bajo la clave: el código termina en <c>.reintentable</c> (<c>core.operacion.reintentable</c>, <c>inv.operacion.reintentable</c>) o es
+    /// <see cref="DatosDelCentral.Codigo"/> (escritura cerrada, IT-527).
+    /// </summary>
+    private static bool NoSeGuarda(int estado, MemoryStream cuerpo)
     {
         if (estado != StatusCodes.Status409Conflict || cuerpo.Length == 0)
         {
@@ -331,7 +335,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
             return json.RootElement.ValueKind == JsonValueKind.Object
                 && json.RootElement.TryGetProperty("codigo", out var codigo)
                 && codigo.ValueKind == JsonValueKind.String
-                && codigo.GetString()!.EndsWith(".reintentable", StringComparison.Ordinal);
+                && (codigo.GetString()!.EndsWith(".reintentable", StringComparison.Ordinal) || codigo.GetString() == DatosDelCentral.Codigo);
         }
         catch (JsonException)
         {

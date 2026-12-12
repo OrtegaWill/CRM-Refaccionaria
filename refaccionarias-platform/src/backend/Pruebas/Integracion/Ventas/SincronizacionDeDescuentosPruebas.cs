@@ -259,6 +259,49 @@ public sealed class SincronizacionDeDescuentosPruebas(MySqlDesechable mysql) : P
         Assert.Equal(1, await e.ContarAsync("ven_regla_descuento", "porcentaje = 6.4375 AND version = 2"));
     }
 
+    [Fact(Timeout = 300_000)]
+    public async Task SYN_002_5_el_409_de_escritura_cerrada_no_queda_bajo_la_clave_y_sin_enlace_el_reenvio_se_ejecuta()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin-527k", [.. EscenarioCatalogo.TodosLosPermisos.Append("cat.precio.administrar").Distinct()]);
+        var cuerpo = new { tipo = "volumen", nombre = "Con clave", cantidadMinima = 8.0625m, porcentaje = 3.6875m, vigenteDesde = "2026-11-01T00:00:00Z" };
+        var id = (await e.PublicarAsync("/api/v1/ven/reglas-descuento", admin, cuerpo)).Propiedad("id")!;
+        Task<long> GuardadasAsync(string clave) => e.ContarAsync("core_idempotencia", $"clave = '{clave}'");
+
+        // Otro 4xx sí queda guardado bajo la clave, como antes.
+        var mala = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/ven/reglas-descuento", admin, cuerpo with { porcentaje = 0m }, "clave-527-mala");
+        Assert.True(mala.Estado == HttpStatusCode.UnprocessableEntity, mala.Texto);
+        Assert.Equal(1, await GuardadasAsync("clave-527-mala"));
+
+        await e.EjecutarAsync(
+            "INSERT INTO syn_enlace (id, url_central, organizacion_id, empresa_id, sucursal_id, modo, huella_clave, epoca, estado, creado_en, actualizado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), 'https://central.prueba.invalid', UUID_TO_BIN('{EscenarioDeSesion.OrganizacionId}'), UUID_TO_BIN('{E1}'), "
+            + $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'nueva', UNHEX(SHA2('prueba-527k', 256)), 1, 'enlazado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+        (HttpMethod Metodo, string Ruta, object Cuerpo, string Clave, HttpStatusCode Despues)[] envios =
+        [
+            (HttpMethod.Post, "/api/v1/ven/reglas-descuento", cuerpo with { nombre = "Alta con clave" }, "clave-527-alta", HttpStatusCode.Created),
+            (HttpMethod.Put, $"/api/v1/ven/reglas-descuento/{id}", new { porcentaje = 4.8125m, version = 1 }, "clave-527-cambio", HttpStatusCode.OK),
+            (HttpMethod.Post, "/api/v1/cat/categorias", new { clave = "K527", nombre = "Categoría con clave" }, "clave-527-cat", HttpStatusCode.Created),
+        ];
+        foreach (var (metodo, ruta, c, clave, _) in envios)
+        {
+            var r = await e.ConClaveAsync(metodo, ruta, admin, c, clave);
+            Assert.True(r.Estado == HttpStatusCode.Conflict && r.Codigo == "syn.dato.lo_administra_el_central", ruta + ": " + r.Texto);
+            Assert.Equal(0, await GuardadasAsync(clave));
+        }
+
+        // Sin enlace, el mismo reenvío con la misma clave se ejecuta.
+        await e.EjecutarAsync("DELETE FROM syn_enlace");
+        foreach (var (metodo, ruta, c, clave, despues) in envios)
+        {
+            var r = await e.ConClaveAsync(metodo, ruta, admin, c, clave);
+            Assert.True(r.Estado == despues, ruta + ": " + r.Texto);
+            Assert.Equal(1, await GuardadasAsync(clave));
+        }
+
+        Assert.Equal(1, await e.ContarAsync("ven_regla_descuento", "porcentaje = 4.8125 AND version = 2"));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task AC_SYN_VEN_06_cada_seccion_ignora_el_bloque_de_la_otra_y_el_central_la_registra_despues_de_cat()
     {
