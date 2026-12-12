@@ -4,6 +4,7 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Transversales;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 
@@ -38,8 +39,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
         var t = await e.TiendaAsync();
         if (sinInventario)
         {
-            var apagado = await e.PublicarAsync("/api/v1/core/modulos/inv/deshabilitar", t.Admin);
-            Assert.True(apagado.Estado == HttpStatusCode.OK, apagado.Texto);
+            await e.DeshabilitarAsync("com", "inv");
         }
 
         var m = await EscenarioTaller.MundoAsync(e);
@@ -89,8 +89,16 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
             HttpMethod.Post, $"{Orden(x)}/autorizaciones", x.Jefe,
             new
             {
-                autorizacionId = EscenarioTaller.NuevoId(), presupuestoVersion = version, presupuestoHuella = enviado.Propiedad("huella"), resultado = "total", lineasAutorizadas = ids,
-                lineasRechazadas = Array.Empty<string>(), autorizo = "Chofer Ficticio", medio = "telefono", observaciones = "Autoriza por llamada", version = await VersionAsync(x),
+                autorizacionId = EscenarioTaller.NuevoId(),
+                presupuestoVersion = version,
+                presupuestoHuella = enviado.Propiedad("huella"),
+                resultado = "total",
+                lineasAutorizadas = ids,
+                lineasRechazadas = Array.Empty<string>(),
+                autorizo = "Chofer Ficticio",
+                medio = "telefono",
+                observaciones = "Autoriza por llamada",
+                version = await VersionAsync(x),
             }, EscenarioTaller.NuevoId());
         Assert.True(autorizada.Estado == HttpStatusCode.Created, autorizada.Texto);
         var asignada = await x.E.ConClaveAsync(
@@ -124,7 +132,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
         using var e = x.E;
         var pieza = await e.ProductoAsync(x.T, "TAL-SUR-BAL", 812.37m, existencia: 3m, costo: 400m);
         var linea = (await AutorizadaAsync(x, ("refaccion", pieza, 4m)))[0];
-        Assert.Equal("en_espera_refaccion", await EstadoAsync(x)); // autorizadas 4, hay 3: faltante 1
+        Assert.Equal("enEsperaRefaccion", await EstadoAsync(x)); // autorizadas 4, hay 3: faltante 1
         var salidasAntes = await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden'");
         Assert.Equal(0, salidasAntes); // autorizar no saca (regla dura 10)
 
@@ -144,7 +152,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(HttpStatusCode.UnprocessableEntity, sinExistencia.Estado);
         Assert.Equal("BR-INV-006", sinExistencia.Codigo);
         Assert.Equal(0m, Num(sinExistencia, "disponible"));
-        Assert.Equal("en_espera_refaccion", await EstadoAsync(x));
+        Assert.Equal("enEsperaRefaccion", await EstadoAsync(x));
         Assert.Equal(version, await VersionAsync(x));
         Assert.Equal(2, await e.ContarAsync("tal_entrega_refaccion"));
 
@@ -235,7 +243,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
     {
         var x = await MarcoAsync();
         using var e = x.E;
-        var noVendible = await e.PublicarAsync("/api/v1/inv/almacenes", x.T.Admin, new { clave = "DANADOS", nombre = "Piezas dañadas", tipo = "no_vendible" });
+        var noVendible = await e.PublicarAsync("/api/v1/inv/almacenes", x.T.Admin, new { clave = "DANADOS", nombre = "Piezas dañadas", tipo = "noVendible" });
         Assert.True(noVendible.Estado == HttpStatusCode.Created, noVendible.Texto);
         var danados = noVendible.Propiedad("id")!;
         var pieza = await e.ProductoAsync(x.T, "TAL-SUR-DEV", 318.73m, existencia: 6m, costo: 150m);
