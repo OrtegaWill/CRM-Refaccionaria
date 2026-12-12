@@ -34,3 +34,5 @@
 **Por escribir (revisión de IT-518):** al activar la versión de CAT, `SeQuita` borra códigos y conversiones que la sucursal agregó a conceptos o unidades del central; resolverlo junto con la escritura cerrada de CAT (IT-511). Descuentos (§7.2) en VEN y las imágenes por resumen (§8.5) quedan para fichas propias.
 
 - IT-523 (PR 364) PASA: al programar OC-16 validar `tal.devolucion.consumo_clasificado` (nace tal_consumo_no_cobrado); en OC-12 las pruebas usan costos enteros (L42: usar decimales distintivos) y sin INV una devolucion noVendible guarda almacenDestinoId sin validar; volumen de GET surtido-pendiente (300x10 en 1 s) sin medir; filas para catalogo-api.md en la ficha IT-523 «Para catalogo-api».
+
+- IT-526 (PR 367) PASA: menores: AutorizarPresupuesto.cs:205 responde 500 en vez de 409 si la carrera llega al indice unico (hoy no se alcanza); sin prueba de dos correcciones a la vez; sin prueba de recomendacion que vuelve a rechazarse. Duda de especificacion para CRM V1 (SPEC-CRM-002 §8): filtrar tal.orden.rechazada por esComplementario y ordenEstado. Filas de catalogo-api para OC-12 y OC-13 en las fichas IT-523 e IT-526.
