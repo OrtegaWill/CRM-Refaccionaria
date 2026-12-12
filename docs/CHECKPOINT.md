@@ -1396,4 +1396,4 @@ Reglas y criterios que deben conservarse al retomar:
   DEC-263 a DEC-268; SPEC-CAT-003 aprobada.
 - Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
   IT-545 en programación (/Users/won/wt/IT-545).
-- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada 20 min (tarea de sesión).
+- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada hora (tarea de sesión).
