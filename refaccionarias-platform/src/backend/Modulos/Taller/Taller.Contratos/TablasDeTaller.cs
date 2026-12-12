@@ -38,5 +38,7 @@ public static class TablasDeTaller
         new("tal_entrega_refaccion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // solo inserción: una entrega se compensa con una devolución, nunca se edita
         new("tal_sustitucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-528 (OC-14): solo inserción
         new("tal_sustitucion_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("tal_actividad", LIA), // IT-530 (OC-15): actividades del trabajo y sus tramos de tiempo
+        new("tal_actividad_tramo", LIA),
     ]);
 }

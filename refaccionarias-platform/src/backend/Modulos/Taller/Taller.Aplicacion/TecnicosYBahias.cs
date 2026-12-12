@@ -156,7 +156,9 @@ public sealed class TecnicosYBahias(IContextoOperacion contexto, IConexionOperac
         if (actual.Activo && !activo)
         {
             var folios = await sql.ListarAsync(
-                "SELECT DISTINCT o.folio FROM tal_asignacion a INNER JOIN tal_orden o ON o.id = a.orden_id WHERE a.tecnico_id = @t AND a.hasta IS NULL AND a.empresa_id = @e AND a.sucursal_id = @s ORDER BY o.folio", l => l.GetString(0), ct,
+                "SELECT o.folio FROM tal_asignacion a INNER JOIN tal_orden o ON o.id = a.orden_id WHERE a.tecnico_id = @t AND a.hasta IS NULL AND a.empresa_id = @e AND a.sucursal_id = @s "
+                + "UNION SELECT o.folio FROM tal_actividad x INNER JOIN tal_orden o ON o.id = x.orden_id WHERE x.tecnico_id = @t AND x.estado IN ('pendiente', 'en_curso', 'pausada') "
+                + "AND x.empresa_id = @e AND x.sucursal_id = @s ORDER BY folio", l => l.GetString(0), ct,
                 ("@t", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
             if (folios.Count > 0)
             {

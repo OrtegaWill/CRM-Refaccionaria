@@ -92,12 +92,6 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
             errores.Add(new DetalleError("tecnicoId", "Es obligatorio."));
         }
 
-        if (p.ActividadId is not null)
-        {
-            // La actividad nace en OC-15 (SPEC-TAL-003 punto 6.4; pendiente T-c): hoy no hay a qué ligar la asignación.
-            errores.Add(new DetalleError("actividadId", "Las actividades todavía no existen: no se envía."));
-        }
-
         if (motivo is { Length: > MotivoMaximo })
         {
             errores.Add(new DetalleError("motivoCambio", $"Admite hasta {MotivoMaximo} caracteres."));
@@ -150,6 +144,14 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
             return Resultado.Fallo<AsignarRespuesta>(ErroresTaller.VersionObsoleta("La orden"));
         }
 
+        // 3b. La actividad a la que se liga (sobre todo un apoyo), si viene: de esta orden (IT-530, OC-15; cierra T-c).
+        if (p.ActividadId is { } actividadId && await sql.ContarAsync(
+            "SELECT COUNT(*) FROM tal_actividad WHERE id = @a AND orden_id = @o AND empresa_id = @e AND sucursal_id = @s", ct,
+            ("@a", actividadId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)) == 0)
+        {
+            return Resultado.Fallo<AsignarRespuesta>(ErroresTaller.DatoInvalido("actividadId", "No es una actividad de esta orden."));
+        }
+
         // 4. Técnico y bahía de esta sucursal, activos; se leen con FOR SHARE para que nadie los desactive a media asignación.
         var tecnicoId = p.TecnicoId!.Value;
         var tecnico = await sql.ListarAsync(
@@ -198,6 +200,7 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         var ahora = Utiles.Truncar(reloj.Ahora);
         var origen = Utiles.Origen(actor, ahora);
         FilaAsignacion? cerrada = null;
+        var movidas = new List<Guid>();
         if (papel != "apoyo")
         {
             var vigente = await sql.PrimeroAsync(
@@ -208,6 +211,26 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
                 if (motivo is null)
                 {
                     return Resultado.Fallo<AsignarRespuesta>(ErroresTaller.MotivoDeCambioRequerido());
+                }
+
+                // Otro técnico: sus actividades en curso o pausadas lo impiden; las pendientes pasan al nuevo (SPEC-TAL-003 §6.1 punto 4; IT-530, OC-15).
+                if (vigente.TecnicoId != tecnicoId)
+                {
+                    var suyas = await sql.ListarAsync(
+                        "SELECT id, estado FROM tal_actividad WHERE orden_id = @o AND tecnico_id = @t AND estado IN ('pendiente', 'en_curso', 'pausada') AND empresa_id = @e AND sucursal_id = @s ORDER BY id FOR UPDATE",
+                        l => (Id: l.GetGuid(0), Estado: l.GetString(1)), ct, ("@o", ordenId), ("@t", vigente.TecnicoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+                    if (suyas.Where(a => a.Estado != Actividades.Pendiente).Select(a => a.Id).ToList() is { Count: > 0 } abiertas)
+                    {
+                        return Resultado.Fallo<AsignarRespuesta>(ErroresTaller.ConActividadAbierta(abiertas));
+                    }
+
+                    foreach (var (id, _) in suyas)
+                    {
+                        _ = await sql.EjecutarAsync(
+                            $"UPDATE tal_actividad SET tecnico_id = @t, {Utiles.AsignacionDeCambio} WHERE id = @a AND estado = 'pendiente' AND empresa_id = @e AND sucursal_id = @s", ct,
+                            origen.Con(("@t", tecnicoId), ("@a", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+                        movidas.Add(id);
+                    }
                 }
 
                 _ = await sql.EjecutarAsync(
@@ -238,8 +261,8 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         try
         {
             _ = await sql.EjecutarAsync(
-                $"INSERT INTO tal_asignacion (id, empresa_id, sucursal_id, orden_id, papel, tecnico_id, bahia_id, desde, motivo_cambio, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @p, @t, @b, @ahora, @m, {Utiles.ValoresDeCreacion})", ct,
-                origen.Con(("@id", asignacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@p", papel), ("@t", tecnicoId), ("@b", p.BahiaId), ("@m", motivo)));
+                $"INSERT INTO tal_asignacion (id, empresa_id, sucursal_id, orden_id, actividad_id, papel, tecnico_id, bahia_id, desde, motivo_cambio, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @act, @p, @t, @b, @ahora, @m, {Utiles.ValoresDeCreacion})", ct,
+                origen.Con(("@id", asignacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@act", p.ActividadId), ("@p", papel), ("@t", tecnicoId), ("@b", p.BahiaId), ("@m", motivo)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -283,6 +306,13 @@ public sealed class AsignarOrden(IContextoOperacion contexto, IConexionOperacion
         }
 
         await registro.EventoAsync(actor, EventosDeTaller.AsignacionRegistrada, Cuerpo(guardada), ct);
+        foreach (var id in movidas)
+        {
+            var version = (int)await sql.ContarAsync("SELECT version FROM tal_actividad WHERE id = @a AND empresa_id = @e AND sucursal_id = @s", ct, ("@a", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+            await registro.EventoAsync(
+                actor, EventosDeTaller.ActividadActualizada, new { actividad = new { id, ordenId, tecnicoId, estado = Actividades.Pendiente, version }, tramo = (object?)null, folio = orden.Folio }, ct);
+        }
+
         await registro.EventoAsync(actor, EventosDeTaller.OrdenActualizada, AbrirOrden.CuerpoDeEvento(despues), ct);
 
         return Resultado.Correcto(new AsignarRespuesta(guardada, despues.Estado, advertencias, despues.Version));

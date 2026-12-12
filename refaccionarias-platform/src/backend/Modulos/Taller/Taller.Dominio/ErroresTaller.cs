@@ -91,12 +91,23 @@ public static class ErroresTaller
     public const string SustitucionYaRegistrada = "tal.sustitucion.ya_registrada";
     public const string PresupuestoVersionAbierta = "tal.presupuesto.version_abierta";
 
+    // IT-530 (OC-15; SPEC-TAL-003 §6.1 puntos 4 y 8): actividades, tramos y terminar el trabajo.
+    public const string ActividadYaRegistrada = "tal.actividad.ya_registrada";
+    public const string ActividadTransicionInvalida = "tal.actividad.transicion_invalida";
+    public const string TecnicoConActividadEnCurso = "tal.tecnico.con_actividad_en_curso";
+    public const string AsignacionRequerida = "tal.asignacion.requerida";
+    public const string AsignacionActividadAbierta = "tal.asignacion.actividad_abierta";
+    public const string TramoTraslapado = "tal.actividad.tramo_traslapado";
+    public const string TrabajoIncompleto = "tal.orden.trabajo_incompleto";
+    public const string LineaConTrabajoHecho = "tal.linea.con_trabajo_hecho";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
             or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
-            or SustitucionYaRegistrada or PresupuestoVersionAbierta;
+            or SustitucionYaRegistrada or PresupuestoVersionAbierta or ActividadYaRegistrada or ActividadTransicionInvalida or TecnicoConActividadEnCurso
+            or AsignacionActividadAbierta;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -343,4 +354,51 @@ public static class ErroresTaller
         {
             Datos = new Dictionary<string, object?> { ["minimo"] = minimo },
         };
+
+    public static ErrorRegla ActividadRepetida(object? guardada) =>
+        new(ActividadYaRegistrada, "Esa actividad ya estaba registrada.") { Datos = new Dictionary<string, object?> { ["actividad"] = guardada } };
+
+    public static ErrorRegla TransicionDeActividad(string estado, string accion) =>
+        new(ActividadTransicionInvalida, $"La actividad está «{Actividades.EstadoApi(estado)}»: no admite «{accion}».")
+        {
+            Datos = new Dictionary<string, object?> { ["estado"] = Actividades.EstadoApi(estado) },
+        };
+
+    /// <summary>N5: el técnico ya tiene otra actividad corriendo; va con sus datos al nivel del error para que la pantalla ofrezca «Pausar esa y comenzar esta».</summary>
+    public static ErrorRegla OtraActividadEnCurso(Guid actividadId, string folio, string descripcion) =>
+        new(TecnicoConActividadEnCurso, "El técnico ya tiene otra actividad en curso: primero se pausa esa.")
+        {
+            Datos = new Dictionary<string, object?> { ["actividadId"] = actividadId, ["folio"] = folio, ["descripcion"] = descripcion },
+        };
+
+    public static ErrorRegla SinResponsableConBahia() =>
+        new(AsignacionRequerida, "Para iniciar el trabajo, la orden necesita un técnico responsable vigente con bahía.");
+
+    public static ErrorRegla ConActividadAbierta(IReadOnlyList<Guid> actividades) =>
+        new(AsignacionActividadAbierta, "El técnico anterior tiene actividades en curso o pausadas: se terminan o se cancelan antes de reasignar.")
+        {
+            Datos = new Dictionary<string, object?> { ["actividades"] = actividades },
+        };
+
+    public static ErrorRegla Traslape() =>
+        new(TramoTraslapado, "El tramo se encima con otro tramo del mismo técnico.", [new DetalleError("inicio", "Se traslapa con otro tramo.")]);
+
+    /// <summary>422 con todas las faltas juntas; <c>detalle</c> lleva <c>{ condicion, lineas?, actividades? }</c> (§6.1 punto 8).</summary>
+    public static ErrorRegla Incompleto(IReadOnlyList<FaltaParaTerminar> faltas) =>
+        new(TrabajoIncompleto, "El trabajo no se puede terminar todavía: revise las condiciones pendientes.")
+        {
+            Datos = new Dictionary<string, object?>
+            {
+                ["detalle"] = faltas.Select(f => new { condicion = f.Condicion, lineas = f.Lineas, actividades = f.Actividades }).ToList(),
+            },
+        };
+
+    public static ErrorRegla ConTrabajoHecho() =>
+        new(LineaConTrabajoHecho, "La línea ya tiene trabajo terminado: no se cancela; lo hecho se cobra como se autorizó.");
+
+    public static ErrorRegla NoEsManoDeObraAutorizada() =>
+        new(LineaNoSurtible, "Solo se cancela así una línea de mano de obra autorizada por el cliente (BR-TAL-003).", [new DetalleError("lineaId", "No es mano de obra autorizada.")]);
+
+    public static ErrorRegla LineaNoAutorizada() =>
+        new(LineaNoSurtible, "La actividad se liga a una línea autorizada por el cliente (BR-TAL-003).", [new DetalleError("lineaId", "No está autorizada.")]);
 }

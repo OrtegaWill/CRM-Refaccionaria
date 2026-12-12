@@ -550,6 +550,10 @@ public sealed class AutorizarPresupuesto(
         var conSustituta = (await sql.ListarAsync(
             "SELECT sustituye_a_id FROM tal_orden_linea WHERE orden_id = @o AND sustituye_a_id IS NOT NULL AND estado = 'autorizada' AND empresa_id = @e AND sucursal_id = @s", r => r.GetGuid(0), ct,
             ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToHashSet();
+        // A rechazada, además, «sin actividad iniciada» (SPEC-TAL-002 §6.1 «Corregir»; IT-530, OC-15): una actividad de la línea que ya corrió y no se canceló.
+        var conActividad = (await sql.ListarAsync(
+            "SELECT DISTINCT orden_linea_id FROM tal_actividad WHERE orden_id = @o AND orden_linea_id IS NOT NULL AND inicio IS NOT NULL AND estado <> 'cancelada' AND empresa_id = @e AND sucursal_id = @s",
+            r => r.GetGuid(0), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToHashSet();
         var porId = lineas.ToDictionary(l => l.Id);
         var autorizadasIds = autorizadasPedidas.ToHashSet();
         var porCorregir = copias.Select(c =>
@@ -557,7 +561,8 @@ public sealed class AutorizarPresupuesto(
             var l = porId[c.OrdenLineaId];
             return new LineaPorCorregir(
                 l.Id, l.Estado, anteriores.GetValueOrDefault(l.Id, AutorizacionesDelCliente.Rechazada),
-                autorizadasIds.Contains(l.Id) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada, l.Consumida, conSustituta.Contains(l.Id));
+                autorizadasIds.Contains(l.Id) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada, l.Consumida, conSustituta.Contains(l.Id),
+                conActividad.Contains(l.Id));
         }).ToList();
         var conTrabajo = CorreccionesDeAutorizacion.ConTrabajo(porCorregir);
         if (conTrabajo.Count > 0)
