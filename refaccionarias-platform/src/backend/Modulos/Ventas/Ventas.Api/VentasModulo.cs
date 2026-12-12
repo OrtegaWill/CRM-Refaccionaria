@@ -8,6 +8,7 @@ using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Aplicacion;
+using Plataforma.Ventas.Aplicacion.Sincronizacion;
 using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Ventas.Api;
@@ -52,6 +53,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
         servicios.AddScoped<IDocumentosParaIntegracion, ConsultarParaIntegracion>();
         servicios.AddScoped<AdministrarReglasDeDescuento>();
+        RegistrarParaElCentral(servicios);
 
         // Cancelaciones y devoluciones (SPEC-VEN-003, IT-050): sin dinero de caja; POS las llamará dentro de su transacción en la parte 2.
         servicios.AddScoped<LectorDeDocumento>();
@@ -85,6 +87,16 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<IComprasDeTerceros, ComprasDeTercerosDeVentas>();
         servicios.TryAddScoped<IEncabezadoDelNegocio, EncabezadoSinConfigurar>();
         servicios.AddHostedService<TareaDeVencimientoDeCotizaciones>();
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §7.2 y §8.5; IT-527): la sección de versión de las reglas de descuento. En la sucursal se activa después
+    /// de CORE y CAT porque <c>VentasModulo</c> se registra después; en el central, <c>AnfitrionCentral</c> la registra después de CAT.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeDescuentos>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

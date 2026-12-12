@@ -24,6 +24,7 @@ using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Taller.Contratos;
 using Plataforma.Terceros.Contratos;
+using Plataforma.Ventas.Api;
 using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Anfitrion.Central;
@@ -77,6 +78,7 @@ public static class AnfitrionCentral
         // CAT e INV (SPEC-SYN-002 §8.5 y §8.6; IT-524): versión de catálogo, línea base y aplicador de INV, después de CORE. Sin sus tareas en segundo plano.
         CatalogoModulo.RegistrarParaElCentral(constructor.Services);
         InventariosModulo.RegistrarParaElCentral(constructor.Services);
+        VentasModulo.RegistrarParaElCentral(constructor.Services); // Sección de versión de las reglas de descuento (SPEC-SYN-002 §7.2; IT-527), después de CAT.
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);
