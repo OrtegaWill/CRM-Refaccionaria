@@ -65,11 +65,11 @@ public sealed class RefaccionesPruebas
 
     [Theory]
     [InlineData(null, false)]
-    [InlineData(0, false)]
-    [InlineData(-1, false)]
-    [InlineData(1.00005, false)]
-    [InlineData(0.0001, true)]
-    [InlineData(2, true)]
+    [InlineData(0d, false)]
+    [InlineData(-1d, false)]
+    [InlineData(1.00005d, false)]
+    [InlineData(0.0001d, true)]
+    [InlineData(2d, true)]
     public void Cantidad_positiva_con_cuatro_decimales(double? cantidad, bool valida) => Assert.Equal(valida, Refacciones.CantidadValida((decimal?)cantidad));
 
     [Fact]

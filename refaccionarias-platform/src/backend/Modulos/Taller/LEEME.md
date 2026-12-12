@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -125,3 +125,23 @@ Clases: `AutorizarPresupuesto` (registrar, listar, calcular), `EsperaDeRefaccion
 - Cargo por diagnóstico (§6.5): solo en el principal que queda `rechazada` con `tal.diagnostico_cobrar_al_rechazar`; concepto de tipo `concepto` y activo, precio de lista de VEN; si falta algo, advertencia `tal.diagnostico.cargo_no_configurado` y el rechazo sigue. Al reenviar desde `rechazada` (fila 7) `EnviarPresupuesto` cancela esa línea (la única autorizada en una orden rechazada).
 - `RevisarAsync` cambia el estado con el sistema como autor (`usuario_id` nulo, acción `revisar_espera`); sin INV, faltante 0.
 - Fuera de OC-11: corrección con `corrigeId` (OC-13; hoy 422 en el campo), sustitución al autorizar (OC-14), crear complementarios (OC-13).
+
+## OC-12 (IT-523): solicitar, entregar, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 puntos 1 a 7)
+Migración `tal/0004`: `tal_linea_surtido` (id = línea; solo la solicitud) y `tal_entrega_refaccion` (solo inserción; `sentido` entrega/devolución; `movimiento_id` nulo sin INV; `costo_unitario` solo para el cierre). 50 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/solicitudes-surtido` `{ lineas?, nota? }` | `tal.refaccion.solicitar` |
+| `GET /surtido-pendiente?q&ordenId&solicitadas&almacenId&pagina&tamano` | `tal.refaccion.entregar` (con alcance) |
+| `GET /ordenes/{id}/lineas/{lineaId}/entregas` | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/lineas/{lineaId}/entregas` `{ entregaId, cantidad, tecnicoId, almacenId?, nota? }` | `tal.refaccion.entregar` |
+| `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` `{ devolucionId, entregaOriginalId, cantidad, motivo, condicion, reponer, tecnicoId, almacenDestinoId?, nota? }` | `tal.refaccion.devolver` |
+| `POST /ordenes/{id}/lineas/{lineaId}/ajustar-requerido` `{ cantidadNoRequerida, motivo, version }` | `tal.presupuesto.elaborar` |
+Clases: `SurtirRefacciones` (todo lo anterior), dominio `Refacciones` (estados admitidos, BR-TAL-008/009, validación de la devolución). Usa además `IMovimientosPorDocumento` (opcional, `inv`), `IAlmacenes`, `IExistencias`, `IUsuarios`.
+
+## Trampas de OC-12
+- **Entregar saca contra la reserva:** `ConsumirReservaAsync(origen = línea, movimiento = ("tal.entrega_refaccion", orden, entregaId))`, nunca `RegistrarSalidasAsync`. Si lo reservado no cubre, primero `ReservarAsync` con el objetivo total (consumido de la reserva + pendiente) y parcial; si aun así no alcanza, 422 `BR-INV-006` con `disponible` y todo se revierte (la orden no cambia).
+- Dos barreras de BR-TAL-008: la validación previa y la condición del `UPDATE` de `cantidad_consumida`.
+- Devolver compensa la salida original (`CompensarAsync`, al costo de salida). Vendible: al almacén de origen (destino prohibido); no vendible: `almacenDestinoId` (activo y no vendible) o el único no vendible, si no 422 `tal.almacen.no_definido`. La dañada exige nota y es no vendible. `reponer: false` suma a no requerida (lo pendiente no cambia); `true` vuelve a reservar.
+- Ajustar: valor absoluto 0..autorizada−consumida; pendiente 0 libera la reserva; si no, `ReservarAsync` con el objetivo nuevo. Todo no requerido sin consumo: línea `cancelada` con el motivo.
+- Entregar y devolver no piden `version`; ajustar sí. Todas suben la de la orden y llaman `RevisarEspera`; si cambia el estado, `tal.orden.actualizada`. Eventos y respuestas sin costo.
+- Sin hacer aquí: `tal.devolucion.consumo_clasificado` (OC-16), sustituta viva al ajustar y `completar-reservas`/tarea (OC-14).
