@@ -28,7 +28,7 @@ En curso: IT-531 (TAL OC-16).
 
 **Fuera (esperan datos de Ortega, cliente o terceros):** timbrado real, factura consolidada, indicadores de taller con horas hábiles, tablero por rol, citas, central en hospedaje real.
 
-**Por escribir también:** los recordatorios de CRM pueden repetirse si la empresa purga avisos leídos (pide migración crm/0006; IT-502).
+**Resuelto en IT-502 (crm/0006):** recordatorios de CRM repetidos tras purgar avisos.
 
 **Por escribir también:** escritura cerrada en CORE y CAT cuando el central administra el dato (D-503-2, tras IT-503).
 
