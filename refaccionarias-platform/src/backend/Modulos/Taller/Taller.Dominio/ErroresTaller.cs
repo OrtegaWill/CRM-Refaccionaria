@@ -84,11 +84,19 @@ public static class ErroresTaller
     public const string EntregaYaRegistrada = "tal.entrega_refaccion.ya_registrada";
     public const string EntregaNoValida = "tal.devolucion.entrega_no_valida";
 
+    // SPEC-TAL-003 §6.1 puntos 4 y 6 (IT-528, OC-14): sustitución. «ya_registrada» es el código propuesto del sustitucionId repetido (§6.1 punto 1).
+    public const string SustitucionMismoConcepto = "tal.sustitucion.mismo_concepto";
+    public const string SustitucionNoProducto = "BR-CAT-005";
+    public const string SustitucionExcedePendiente = "tal.sustitucion.excede_pendiente";
+    public const string SustitucionYaRegistrada = "tal.sustitucion.ya_registrada";
+    public const string PresupuestoVersionAbierta = "tal.presupuesto.version_abierta";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
-            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada;
+            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
+            or SustitucionYaRegistrada or PresupuestoVersionAbierta;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -307,4 +315,32 @@ public static class ErroresTaller
 
     public static ErrorRegla DestinoNoValido() =>
         DatoInvalido("almacenDestinoId", "Debe ser un almacén activo y no vendible de la sucursal.");
+
+    public static ErrorRegla MismoConcepto() =>
+        new(SustitucionMismoConcepto, "La sustitución es por otro concepto: para cambiar la cantidad se ajusta lo requerido.", [new DetalleError("conceptoId", "Es el mismo concepto de la línea.")]);
+
+    public static ErrorRegla SustitutoNoProducto() =>
+        new(SustitucionNoProducto, "Una refacción se sustituye por un producto: un servicio o un concepto comercial no maneja existencias (BR-CAT-005).",
+            [new DetalleError("conceptoId", "Debe ser un producto activo de la empresa.")]);
+
+    /// <summary>La original no tiene esa cantidad pendiente (se entregó mientras tanto): primero se devuelve la pieza o se descarta el complementario. <c>lineaId</c> va al nivel del error.</summary>
+    public static ErrorRegla ExcedePendiente(Guid lineaId, decimal pendiente) =>
+        new(SustitucionExcedePendiente, "La línea original ya no tiene esa cantidad pendiente: primero se devuelve la pieza o se descarta el complementario.", [new DetalleError("cantidad", "Excede lo pendiente de la original.")])
+        {
+            Datos = new Dictionary<string, object?> { ["lineaId"] = lineaId, ["pendiente"] = pendiente },
+        };
+
+    public static ErrorRegla SustitucionRepetida(object? guardada) =>
+        new(SustitucionYaRegistrada, "Esa sustitución ya estaba registrada.") { Datos = new Dictionary<string, object?> { ["sustitucion"] = guardada } };
+
+    public static ErrorRegla VersionAbierta(int version) =>
+        new(PresupuestoVersionAbierta, "Hay un complementario enviado sin respuesta: cree antes su versión siguiente.") { Datos = new Dictionary<string, object?> { ["version"] = version } };
+
+    /// <summary>Ajustar lo requerido por debajo de lo que reemplazan las sustitutas vivas (§6.1 punto 4): la especificación no da código, va como dato inválido con <c>minimo</c>.</summary>
+    public static ErrorRegla NoRequeridaMenorQueSustituida(decimal minimo) =>
+        new(CodigoDatosInvalidos, "Lo no requerido no baja de lo que reemplaza una sustituta viva: para revivir la original, primero se ajusta la sustituta.",
+            [new DetalleError("cantidadNoRequerida", $"No puede ser menor que {minimo.ToString(System.Globalization.CultureInfo.InvariantCulture)}.")])
+        {
+            Datos = new Dictionary<string, object?> { ["minimo"] = minimo },
+        };
 }

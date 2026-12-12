@@ -29,6 +29,7 @@ public sealed class TallerModulo : IModulo
         servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
         servicios.AgregarIntegracionOpcional<IReservas>("inv");
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
+        servicios.AgregarIntegracionOpcional<IReservasDesatendidas>("inv");
 
         // Orden, recepción, listas y borradores (SPEC-TAL-001 §6.1; IT-398, OC-07).
         servicios.AddScoped<RegistroDeTaller>();
@@ -65,6 +66,11 @@ public sealed class TallerModulo : IModulo
 
         // Solicitar, entregar, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12).
         servicios.AddScoped<SurtirRefacciones>();
+
+        // Sustitución y reservas: la ruta y la tarea tal.completar_reservas (SPEC-TAL-003 §6.1 puntos 4 y 6; IT-528, OC-14).
+        servicios.AddScoped<SustituirLinea>();
+        servicios.AddScoped<CompletarReservas>();
+        servicios.AddHostedService<TareaDeCompletarReservas>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

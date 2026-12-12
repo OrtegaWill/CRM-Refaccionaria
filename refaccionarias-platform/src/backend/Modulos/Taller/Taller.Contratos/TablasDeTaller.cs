@@ -36,5 +36,7 @@ public static class TablasDeTaller
         new("tal_autorizacion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("tal_linea_surtido", LIA), // IT-523 (OC-12): la solicitud de surtido
         new("tal_entrega_refaccion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // solo inserción: una entrega se compensa con una devolución, nunca se edita
+        new("tal_sustitucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-528 (OC-14): solo inserción
+        new("tal_sustitucion_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }
