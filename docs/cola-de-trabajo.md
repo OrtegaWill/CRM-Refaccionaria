@@ -32,3 +32,5 @@
 **Por escribir (tras fusionar IT-511):** en catalogo-api.md, el código `syn.dato.lo_administra_el_central` (409) y las 40 rutas cerradas; los `syn.enlace.*` y `syn.linea_base.*` que faltan en la tabla de errores de Sincronización.
 
 **Por escribir (revisión de IT-518):** al activar la versión de CAT, `SeQuita` borra códigos y conversiones que la sucursal agregó a conceptos o unidades del central; resolverlo junto con la escritura cerrada de CAT (IT-511). Descuentos (§7.2) en VEN y las imágenes por resumen (§8.5) quedan para fichas propias.
+
+- IT-523 (PR 364) PASA: al programar OC-16 validar `tal.devolucion.consumo_clasificado` (nace tal_consumo_no_cobrado); en OC-12 las pruebas usan costos enteros (L42: usar decimales distintivos) y sin INV una devolucion noVendible guarda almacenDestinoId sin validar; volumen de GET surtido-pendiente (300x10 en 1 s) sin medir; filas para catalogo-api.md en la ficha IT-523 «Para catalogo-api».
