@@ -30,7 +30,7 @@ export const PERMISO_ALTA_URGENTE = 'cat.producto.alta_urgente';
 export interface DatosDeAltaUrgenteEnDialogo {
   /** Lo que se buscó y no se encontró. */
   readonly texto: string;
-  /** La lista de la venta, si el ticket ya la dijo (DEC-264: sin selector). */
+  /** La lista de la venta, si el ticket ya la dijo (DEC-264: sin selector). Sin ella el servidor usa la de mostrador (DEC-268). */
   readonly lista: { readonly id: string; readonly conImpuesto: boolean } | null;
 }
 
@@ -50,9 +50,6 @@ export type ResultadoDeAltaUrgente =
       readonly concepto: { conceptoId: string; codigo: string; nombre: string };
     }
   | { readonly tipo: 'alta-normal'; readonly inicial: DatosDeAltaNormal };
-
-const SIN_LISTA_UNICA =
-  'No se puede saber aquí con qué lista de precios es esta venta. Agrega primero al ticket un producto que ya exista y vuelve a abrir el alta.';
 
 /**
  * Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7): la pieza que llegó y no está en el catálogo se da de alta con
@@ -155,7 +152,7 @@ const SIN_LISTA_UNICA =
         }
       </fieldset>
       <ui-campo
-        [etiqueta]="etiquetaDelPrecio()"
+        [etiqueta]="etiquetaDelPrecio"
         [(valor)]="precio"
         [error]="errores().precio ?? null"
         [deshabilitado]="congelado()"
@@ -183,7 +180,7 @@ const SIN_LISTA_UNICA =
           type="submit"
           variante="primario"
           data-guardar
-          [disabled]="operacion.enVuelo() || (!sinConfirmar() && !lista())"
+          [disabled]="operacion.enVuelo()"
         >
           {{ sinConfirmar() ? 'Reintentar' : 'Dar de alta y agregar' }}
         </button>
@@ -239,8 +236,6 @@ export class AltaUrgente {
   protected readonly categorias = signal<OpcionSelector[]>([]);
   protected readonly marcas = signal<OpcionSelector[]>([]);
   protected readonly impuestos = signal<readonly Impuesto[]>([]);
-  protected readonly lista = signal(this.datos.lista?.id ?? null);
-  private readonly conImpuesto = signal(this.datos.lista?.conImpuesto ?? null);
   protected readonly errorDeCarga = signal<string | null>(null);
 
   protected readonly errores = signal<
@@ -265,12 +260,9 @@ export class AltaUrgente {
       this.error()?.codigo === 'cat.alta_urgente.sin_central' &&
       tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarConceptos),
   );
-  protected readonly etiquetaDelPrecio = computed(() => {
-    const c = this.conImpuesto();
-    return c === null
-      ? 'Precio de venta'
-      : `Precio de venta (${c ? 'con impuestos incluidos' : 'sin impuestos'})`;
-  });
+  protected readonly etiquetaDelPrecio = !this.datos.lista
+    ? 'Precio de venta (lista de mostrador)'
+    : `Precio de venta (${this.datos.lista.conImpuesto ? 'con impuestos incluidos' : 'sin impuestos'})`;
 
   constructor() {
     void this.cargar();
@@ -279,12 +271,11 @@ export class AltaUrgente {
   protected async cargar(): Promise<void> {
     this.errorDeCarga.set(null);
     const p = { pagina: 1, tamano: 200, activo: true };
-    const [c, m, u, i, l] = await Promise.all([
+    const [c, m, u, i] = await Promise.all([
       this.api.listarClasificacion('categorias', p),
       this.api.listarClasificacion('marcas', p),
       this.api.listarClasificacion('unidades', p),
       this.api.listarImpuestos(p),
-      this.datos.lista ? null : this.api.listarListas({ pagina: 1, tamano: 2, activa: true }),
     ]);
     if (this.ref.cerrada) return;
     const opciones = (x: readonly Clasificacion[]) =>
@@ -294,13 +285,6 @@ export class AltaUrgente {
     if (u.ok) this.unidades.set(opciones(u.valor.datos));
     if (i.ok) this.impuestos.set(i.valor.datos.filter((x) => x.activo));
     const fallo = [c, m, u, i].find((x) => !x.ok);
-    // Sin la lista de la venta solo vale si no hay duda: una única lista activa. Nunca se elige una al azar.
-    if (l) {
-      const unica = l.ok && l.valor.total === 1 ? l.valor.datos[0] : null;
-      this.lista.set(unica?.id ?? null);
-      this.conImpuesto.set(unica?.impuestoIncluido ?? null);
-      if (!unica) this.errorDeCarga.set(SIN_LISTA_UNICA);
-    }
     if (fallo && !fallo.ok) this.errorDeCarga.set(fallo.error.mensaje);
   }
 
@@ -342,8 +326,8 @@ export class AltaUrgente {
       ...(nota ? {} : { nota: 'Escribe qué llegó y de quién.' }),
     };
     this.errores.set(errores);
-    const lista = this.lista();
-    if (Object.keys(errores).length || !lista || !unidadMedidaId || !categoriaId) return null;
+    if (Object.keys(errores).length || !unidadMedidaId || !categoriaId) return null;
+    const lista = this.datos.lista?.id;
     const barras = this.codigoBarras().trim();
     const marcaId = this.marcaId();
     return {
@@ -354,7 +338,7 @@ export class AltaUrgente {
       ...(marcaId ? { marcaId } : {}),
       impuestoIds: this.impuestoIds(),
       ...(barras ? { codigos: [{ codigo: barras, tipo: 'barras' as const }] } : {}),
-      precio: { listaPrecioId: lista, importe: importe as number },
+      precio: { ...(lista ? { listaPrecioId: lista } : {}), importe: importe as number },
       ...(costo !== null ? { costoReferencia: costo } : {}),
       nota,
     };

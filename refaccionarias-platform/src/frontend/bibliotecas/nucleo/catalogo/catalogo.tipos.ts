@@ -82,7 +82,8 @@ export interface DatosDeAltaUrgente {
   readonly marcaId?: string;
   readonly impuestoIds: readonly string[];
   readonly codigos?: readonly { readonly codigo: string; readonly tipo: TipoDeCodigo }[];
-  readonly precio: { readonly listaPrecioId: string; readonly importe: number };
+  /** Sin `listaPrecioId` el servidor usa la lista de omisión de mostrador (DEC-268). */
+  readonly precio: { readonly listaPrecioId?: string; readonly importe: number };
   readonly costoReferencia?: number;
   readonly nota: string;
 }

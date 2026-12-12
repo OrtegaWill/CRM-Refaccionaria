@@ -55,25 +55,23 @@ async function escanear(m: M, codigo: string): Promise<void> {
   await asentar(m.f);
 }
 
-/** Responde lo que pide el diálogo al abrirse; `listas: null` = el ticket ya dijo la lista y no se pide. */
-async function responderCatalogos(m: M, listas: object[] | null): Promise<void> {
+/** Responde lo que piden al abrirse el diálogo y el alta normal. */
+async function responderCatalogos(m: M): Promise<void> {
   const uno = (ruta: string, datos: object[]) =>
     m.ctl.expectOne((r) => r.url === `${CAT}/${ruta}`).flush(pagina(datos, 200));
   uno('categorias', [{ id: 'cg-1', clave: 'FRE', nombre: 'Frenos de prueba', activo: true }]);
   uno('marcas', []);
   uno('unidades', [{ id: 'um-1', clave: 'PZA', nombre: 'Pieza', activo: true }]);
   uno('impuestos', [{ id: 'im-1', clave: 'IVA', nombre: 'IVA de prueba', tasa: 16, activo: true }]);
-  if (listas) uno('listas-precio', listas);
   await asentar(m.f);
 }
-const UNA_LISTA = [{ id: 'lp-1', nombre: 'Mostrador', impuestoIncluido: false, activa: true }];
 
 /** Un código que no existe y el botón «Dar de alta» de su lectura. */
-async function abrirAlta(m: M, listas: object[] | null = UNA_LISTA): Promise<void> {
+async function abrirAlta(m: M): Promise<void> {
   await escanear(m, 'NUEVO-77');
   (m.el.querySelector('[data-alta-urgente]') as HTMLButtonElement).click();
   await asentar(m.f);
-  await responderCatalogos(m, listas);
+  await responderCatalogos(m);
 }
 
 async function capturar(m: M, omitir: 'categoria' | 'nota' | null = null): Promise<void> {
@@ -98,7 +96,7 @@ const CUERPO = {
   unidadMedidaId: 'um-1',
   categoriaId: 'cg-1',
   impuestoIds: ['im-1'],
-  precio: { listaPrecioId: 'lp-1', importe: 150.5 },
+  precio: { importe: 150.5 },
   nota: 'Llegó con el proveedor de prueba',
 };
 const CREADO = {
@@ -141,7 +139,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     expect(m.el.querySelector('[data-alta-urgente]')).not.toBeNull();
     pulsar('a', document, { altKey: true });
     await asentar(m.f);
-    await responderCatalogos(m, UNA_LISTA);
+    await responderCatalogos(m);
     // Es una descripción, no un código.
     expect(campo('Nombre').value).toBe('balata rara');
     expect(campo('Código').value).toBe('');
@@ -173,7 +171,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
       });
     }
     await asentar(m.f);
-    await abrirAlta(m, null);
+    await abrirAlta(m);
     expect(enDialogo().textContent).toContain('con impuestos incluidos');
     await capturar(m);
     await enviar(m);
@@ -183,16 +181,16 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     });
   });
 
-  it('con varias listas y sin ticket no adivina la lista: lo dice y no deja enviar', async () => {
+  it('DEC-268: sin ticket no pide listas y envía sin `listaPrecioId`', async () => {
     const m = await montar();
-    await abrirAlta(m, [...UNA_LISTA, { id: 'lp-2', nombre: 'Mayoreo', activa: true }]);
-    expect(enDialogo().querySelector('[data-error-carga]')?.textContent).toContain(
-      'con qué lista de precios',
-    );
+    await abrirAlta(m);
+    m.ctl.expectNone((r) => r.url === `${CAT}/listas-precio`);
+    expect(enDialogo().textContent).toContain('lista de mostrador');
     await capturar(m);
     await enviar(m);
-    m.ctl.expectNone(ALTA);
-    expect((enDialogo().querySelector('[data-guardar]') as HTMLButtonElement).disabled).toBe(true);
+    const precio = m.ctl.expectOne(ALTA).request.body.precio;
+    expect(precio).toEqual({ importe: 150.5 });
+    expect('listaPrecioId' in precio).toBe(false);
   });
 
   it.each([
@@ -296,7 +294,7 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     await asentar(con.f);
     (enDialogo().querySelector('[data-alta-normal]') as HTMLButtonElement).click();
     await asentar(con.f);
-    await responderCatalogos(con, null);
+    await responderCatalogos(con);
     const panel = document.querySelector('.ui-panel-lateral') as HTMLElement;
     expect(campoPorEtiqueta(panel, 'Código interno')?.value).toBe('NUEVO-77');
     expect(campoPorEtiqueta(panel, 'Nombre')?.value).toBe('Balata de prueba');
