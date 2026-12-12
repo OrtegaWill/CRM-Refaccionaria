@@ -20,7 +20,7 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 |---|---|
 | Requisitos | FR-SYN-008 y 009; FR-CAT (alta de concepto y precio, SPEC-CAT-001) |
 | Reglas | BR-SYN-007; BR-CORE-001 a 003; regla dura 4 (la sucursal sale de la sesión) |
-| Historias | US-CAT-0xx por crear: «Como gerente quiero dar de alta una pieza que llegó para venderla ya» |
+| Historias | US-CAT-0xx por crear: «Como quien atiende la sucursal quiero dar de alta una pieza que llegó para venderla ya» |
 | Criterios | CP de §10 |
 
 ## 4. Entidades y modelo de datos
@@ -68,16 +68,16 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 - Unir con existencia en el concepto urgente: la existencia no se mueve sola. Hace falta un ajuste de reclasificación en INV (T-4).
 
 ## 9. Seguridad
-- Permiso nuevo de alcance sucursal; no da `cat.producto.administrar` ni `cat.precio.administrar`. En la semilla lo llevan **[NEGOCIO; recomendación: Administrador de empresa y Gerente de sucursal]**.
+- Permiso nuevo de alcance sucursal; no da `cat.producto.administrar` ni `cat.precio.administrar`. En la semilla lo llevan todos los roles de la sucursal, incluidos vendedor y cajero (Ortega, 2026-12-12).
 - La bitácora queda con el valor y la nota. El costo solo sale con `cat.costo.consultar`, y en el evento viaja entre servidores (§13.3). Los ids del cuerpo se comprueban contra la empresa (§8.3 punto 6).
 
 ## 10. Pruebas
 | CP | Caso | Esperado |
 |---|---|---|
-| CP-1 | Con enlace vigente, gerente da de alta la pieza con precio | 201; marca `por_revisar`; precio vigente; se puede vender |
+| CP-1 | Con enlace vigente, un vendedor da de alta la pieza con precio | 201; marca `por_revisar`; precio vigente; se puede vender |
 | CP-2 | Misma petición, misma clave | Mismo resultado; un solo concepto, precio y evento |
 | CP-3 | Código o código de barras existente | 409 con el id existente; nada se escribe |
-| CP-4 | Vendedor sin el permiso | 403; con el permiso, `PUT /cat/conceptos/{id}` del urgente da 409 `syn.dato…` |
+| CP-4 | Usuario al que se le quitó el permiso | 403; con el permiso, `PUT /cat/conceptos/{id}` del urgente da 409 `syn.dato…` |
 | CP-5 | Precio bajo el costo | 428; con autorización, 201 |
 | CP-6 | Sin enlace | 409 `cat.alta_urgente.sin_central` |
 | CP-7 | Eventos | Un `operacionId`; registro completo; sin contraseñas |
@@ -100,7 +100,7 @@ Mutaciones: quitar el filtro de empresa; aceptar sin marca; dejar abierta `PUT /
 Compleja (dinero y sincronización). Toca `Core.Contratos` solo si cambia la lista de rutas cerradas.
 
 ## 12. Preguntas abiertas
-Negocio (para Ortega): las cinco de abajo. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
+Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); faltan: cuándo se permite, lista y precio bajo el costo, corrección mientras está por revisar y facturación sin clave SAT. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
 - **T-1** La marca como campo opcional en `formato: 1`: sí.
 - **T-2** Ruta propia, permitida solo con enlace vigente: sí.
 - **T-3** Llave única en el central que no aplica a las filas `por_revisar` con código repetido (columna generada), y no publicar versión con choques pendientes: sí.
