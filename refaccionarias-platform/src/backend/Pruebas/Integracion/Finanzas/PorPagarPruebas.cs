@@ -147,10 +147,10 @@ public sealed class PorPagarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         var documento = await e.DocumentoAsync(admin, proveedor, 500m, "F-9", PorPagarEscenario.Base.AddDays(5));
         await e.EjecutarAsync(
             "INSERT INTO fin_saldo_favor_proveedor_aplicacion (id, empresa_id, saldo_favor_id, documento_pagar_id, importe, operacion_id, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, id, UUID_TO_BIN('{documento}'), 30, UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3) FROM fin_saldo_favor_proveedor");
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, id, UUID_TO_BIN('{documento}'), 30, UUID_TO_BIN(UUID()), {e.AhoraSql()} FROM fin_saldo_favor_proveedor");
         Assert.Equal("fin.por_pagar.con_aplicaciones", (await e.CancelarAsync(admin, origen)).Error!.Codigo);
         await e.EjecutarAsync("INSERT INTO fin_saldo_favor_proveedor_aplicacion (id, empresa_id, saldo_favor_id, documento_pagar_id, importe, compensa_a_id, operacion_id, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, saldo_favor_id, documento_pagar_id, importe, id, UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3) FROM fin_saldo_favor_proveedor_aplicacion WHERE compensa_a_id IS NULL");
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, saldo_favor_id, documento_pagar_id, importe, id, UUID_TO_BIN(UUID()), {e.AhoraSql()} FROM fin_saldo_favor_proveedor_aplicacion WHERE compensa_a_id IS NULL");
         Assert.True((await e.CancelarAsync(admin, origen)).Valor.Cancelado);
         Assert.Equal("cancelado", await e.ConsultarEscalarAsync<string>("SELECT estado FROM fin_saldo_favor_proveedor"));
         Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>("SELECT saldo FROM fin_saldo_favor_proveedor"));

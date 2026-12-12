@@ -213,6 +213,18 @@ public sealed class DesbloquearUsuario(IConexionOperacion operacion, IRepositori
         usuario.Desbloquear(ahora, origen);
 }
 
+/// <summary>
+/// Desbloqueo con el central activo (SPEC-SYN-002 §5, IT-511): el bloqueo por intentos es de la sucursal y se levanta aquí; el que puso un
+/// administrador es estado del usuario, lo administra el central y responde <c>core.usuario.bloqueo_puesto_por_administrador</c>, que la
+/// ruta traduce a <c>syn.dato.lo_administra_el_central</c>.
+/// </summary>
+public sealed class LiberarBloqueoDeUsuario(IConexionOperacion operacion, IRepositorioUsuarios usuarios, GuardiaDeAdministradores guardia, IReloj reloj)
+    : CambiarEstadoDeUsuario(operacion, usuarios, guardia, reloj)
+{
+    protected override Resultado Aplicar(Usuario usuario, DateTimeOffset ahora, OrigenDelCambio origen) =>
+        usuario.LiberarBloqueoPorIntentos(ahora, origen);
+}
+
 public sealed class DesactivarUsuario(IConexionOperacion operacion, IRepositorioUsuarios usuarios, GuardiaDeAdministradores guardia, IReloj reloj)
     : CambiarEstadoDeUsuario(operacion, usuarios, guardia, reloj)
 {

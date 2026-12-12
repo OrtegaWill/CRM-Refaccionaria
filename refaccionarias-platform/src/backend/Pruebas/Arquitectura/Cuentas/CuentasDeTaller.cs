@@ -3,11 +3,12 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
 /// <summary>
-/// Cuentas de Taller (tal): lo que declara el módulo para las pruebas que cuentan (IT-388, OC-06). 41 rutas: 18 de OC-07 (órdenes, recepción, listas, campos y borradores), 9 de OC-08 (técnicos, bahías, asignaciones), 9 de OC-09 (hallazgos, borrador y líneas) y 5 de OC-10 (enviar, descartar, consultar e imprimir versiones); 22 permisos de permisos.md §3.4;
+/// Cuentas de Taller (tal): lo que declara el módulo para las pruebas que cuentan (IT-388, OC-06). 44 rutas: 18 de OC-07 (órdenes, recepción, listas, campos y borradores), 9 de OC-08 (técnicos, bahías, asignaciones), 9 de OC-09 (hallazgos, borrador y líneas) 5 de OC-10 (enviar, descartar, consultar e imprimir versiones) y 3 de OC-11 (registrar y consultar la autorización del cliente y calcular lo elegido, que no lleva idempotencia: solo calcula); 22 permisos de permisos.md §3.4;
 /// las migraciones se declaran con su huella para que editarla una vez integrada haga fallar la prueba.
 /// </summary>
 public sealed record CuentasDeTaller() : CuentasDelModulo(
     "tal",
-    Rutas: 41,
+    Rutas: 44,
     Permisos: 22,
-    Migraciones: ["0001_orden_recepcion_y_listas:99210bd5c6ff", "0002_tecnicos_bahias_y_asignaciones:75fcfde7c88c", "0003_hallazgos_lineas_presupuesto_y_autorizacion:f7a6ad36778d"]);
+    Migraciones: ["0001_orden_recepcion_y_listas:99210bd5c6ff", "0002_tecnicos_bahias_y_asignaciones:75fcfde7c88c", "0003_hallazgos_lineas_presupuesto_y_autorizacion:f7a6ad36778d"],
+    EscriturasSinIdempotencia: ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/calcular"]);

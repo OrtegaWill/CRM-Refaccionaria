@@ -27,7 +27,7 @@ public sealed class CreditoEntreSucursalesPruebas(MySqlDesechable mysql) : Prueb
 
         // Un centavo más que el disponible común: no cabe en la segunda sucursal.
         var excedida = await e.ConAutorizacionAsync(norte, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(cliente), Guid.CreateVersion7(), 4_000.01m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+            Guid.Parse(cliente), Guid.CreateVersion7(), 4_000.01m, e.Reloj.Ahora, null, CancellationToken.None));
         Assert.NotNull(excedida.Solicitud);
         Assert.Equal(4_000m, excedida.Solicitud!.LimiteUsuario);
 
@@ -37,7 +37,7 @@ public sealed class CreditoEntreSucursalesPruebas(MySqlDesechable mysql) : Prueb
 
         // Y lo vendido en la segunda agota el crédito en la primera.
         var agotado = await e.ConAutorizacionAsync(centro, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(cliente), Guid.CreateVersion7(), 0.01m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+            Guid.Parse(cliente), Guid.CreateVersion7(), 0.01m, e.Reloj.Ahora, null, CancellationToken.None));
         Assert.NotNull(agotado.Solicitud);
         Assert.Equal(0m, agotado.Solicitud!.LimiteUsuario);
 
@@ -57,7 +57,7 @@ public sealed class CreditoEntreSucursalesPruebas(MySqlDesechable mysql) : Prueb
 
         // Seis ventas de 400.00, tres por sucursal: solo caben dos en el límite de 1,000.00.
         var tareas = Enumerable.Range(0, 6).Select(i => e.ConAutorizacionAsync(i % 2 == 0 ? centro : norte, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None))).ToList();
+            Guid.Parse(cliente), Guid.CreateVersion7(), 400m, e.Reloj.Ahora, null, CancellationToken.None))).ToList();
         var resultados = await Task.WhenAll(tareas);
 
         Assert.Equal(2, resultados.Count(r => r.Resultado is { EsCorrecto: true }));

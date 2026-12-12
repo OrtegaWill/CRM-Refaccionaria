@@ -27,6 +27,7 @@ public sealed class TallerModulo : IModulo
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICompatibilidad>("aut");
         servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
+        servicios.AgregarIntegracionOpcional<IReservas>("inv");
 
         // Orden, recepción, listas y borradores (SPEC-TAL-001 §6.1; IT-398, OC-07).
         servicios.AddScoped<RegistroDeTaller>();
@@ -55,6 +56,11 @@ public sealed class TallerModulo : IModulo
         // Enviar, descartar, consultar e imprimir versiones del presupuesto (SPEC-TAL-002 §6.1; IT-508, OC-10).
         servicios.AddScoped<ConsultarPresupuestos>();
         servicios.AddScoped<EnviarPresupuesto>();
+
+        // Autorización del cliente, reserva y espera de refacciones (SPEC-TAL-002 §6.1 punto 4; IT-519, OC-11).
+        servicios.AddScoped<EsperaDeRefacciones>();
+        servicios.AddScoped<AutorizarPresupuesto>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeAutorizacion>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -64,5 +70,6 @@ public sealed class TallerModulo : IModulo
         RutasDeConfiguracionYBorradores.Mapear(grupo);
         RutasDeAsignaciones.Mapear(grupo);
         RutasDePresupuesto.Mapear(grupo);
+        RutasDeAutorizacion.Mapear(grupo);
     }
 }

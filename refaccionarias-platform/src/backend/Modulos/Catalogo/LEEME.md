@@ -55,3 +55,6 @@ Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: 
 - Empresa: por `IConfiguracionDeEmpresa` al exportar y al activar (puede llegar en el bloque de CORE de la misma versión). Moneda de la lista: solo `MonedasDeCatalogo.Mxn` (DEC-116, la regla de la ruta), sin leer tablas de CORE. Eso y las fallas de llave, referencia o regla de tabla (MySQL 1062, 1451, 1452, 3819) salen como `InvalidOperationException` `cat.version.*`: la versión queda rechazada y sigue la anterior (si salieran como `MySqlException`, SYN la reintentaría sin fin).
 - Trampa: dos filas existentes que intercambian una llave única (clave, código) chocan a media activación y la versión se rechaza. Pendiente: descuentos (sección de VEN) e imágenes por resumen (§8.5).
 - Pruebas: `Pruebas/Integracion/Catalogo/SincronizacionDeCatalogoPruebas`.
+
+## Escritura cerrada con el central (IT-511, SPEC-SYN-002 §5)
+Las 21 escrituras de CAT llevan `.EscrituraDelCentral()` (`Core.Contratos/DatosDelCentral.cs`): con un enlace vigente de la empresa responden 409 `syn.dato.lo_administra_el_central`; las lecturas no cambian. El alta urgente en mostrador (DEC-140, N2: crear con marca «por revisar») no está hecha: hoy `POST /conceptos` también queda cerrada. Prueba: `Pruebas/Integracion/Sincronizacion/EscrituraCerradaPruebas`.

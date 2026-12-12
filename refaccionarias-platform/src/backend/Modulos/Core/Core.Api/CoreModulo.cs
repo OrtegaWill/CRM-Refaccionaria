@@ -53,6 +53,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<CrearUsuario>();
         servicios.AddScoped<BloquearUsuario>();
         servicios.AddScoped<DesbloquearUsuario>();
+        servicios.AddScoped<LiberarBloqueoDeUsuario>();
         servicios.AddScoped<DesbloquearDesdeElServidor>();
         servicios.AddScoped<PrimeraConfiguracion>();
         servicios.AddScoped<DesactivarUsuario>();

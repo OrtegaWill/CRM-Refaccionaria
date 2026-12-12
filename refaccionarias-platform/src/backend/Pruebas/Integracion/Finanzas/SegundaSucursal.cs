@@ -19,7 +19,7 @@ internal static class SegundaSucursal
         await e.EjecutarAsync(
             "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, clave_publica, activada_en, creado_en) VALUES "
             + $"(UUID_TO_BIN('{DispositivoId}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}'), 'PC de la segunda', 'administracion', 'activa', "
-            + "'{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"x\",\"y\":\"y\"}', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+            + "'{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"x\",\"y\":\"y\"}', " + $"{e.AhoraSql()}, {e.AhoraSql()})");
         _ = await e.CrearUsuarioConRolAsync(nombre, permisos);
         var inicio = await e.IniciarAsync(nombre, dispositivo: Terminal);
         Assert.True(inicio.EsCorrecto && inicio.Valor.Sesion is not null, inicio.Error?.Mensaje);

@@ -178,3 +178,137 @@ public static class Presupuestos
     public static decimal? PorcentajeBajoMinimo(decimal precioAplicado, decimal? precioMinimo) =>
         precioMinimo is { } minimo && minimo > 0m && precioAplicado < minimo ? Math.Round((minimo - precioAplicado) * 100m / minimo, 4, MidpointRounding.AwayFromZero) : null;
 }
+
+/// <summary>
+/// La decisión del cliente sobre una versión enviada (SPEC-TAL-002 §6.1 punto 4, «Autorizar»; IT-519, OC-11). Reglas puras: cobertura de las líneas, coherencia del resultado y evidencia
+/// según el medio (BR-TAL-004; N1, N4 y N5 con su recomendación).
+/// </summary>
+public static class AutorizacionesDelCliente
+{
+    public const string Total = "total";
+    public const string Parcial = "parcial";
+    public const string Rechazo = "rechazo";
+    public const string Presencial = "presencial";
+    public const string Telefono = "telefono";
+    public const string Mensaje = "mensaje";
+    public const string Autorizada = "autorizada";
+    public const string Rechazada = "rechazada";
+    public const int AutorizoMinimo = 3;
+    public const int AutorizoMaximo = 200;
+    public const int ObservacionesMaximo = 1000;
+
+    /// <summary>Las versiones del presupuesto tras la decisión.</summary>
+    public const string PresupuestoAutorizado = "autorizado";
+    public const string PresupuestoRechazado = "rechazado";
+
+    public static IReadOnlyList<string> Resultados { get; } = [Total, Parcial, Rechazo];
+
+    private static readonly string[] MediosConocidos = [Presencial, Telefono, Mensaje];
+
+    /// <summary>Los medios de <c>tal.autorizacion_medios</c> (claves separadas por coma). Solo los tres de E2: la liga es V1 y no se admite aunque se escriba.</summary>
+    public static IReadOnlyList<string> Medios(string? parametro) =>
+        [.. (parametro ?? string.Empty).Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Where(m => MediosConocidos.Contains(m, StringComparer.Ordinal)).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>El resultado que corresponde a las listas: con las dos, parcial; solo autorizadas, total; solo rechazadas, rechazo.</summary>
+    public static string? ResultadoDe(int autorizadas, int rechazadas) =>
+        autorizadas > 0 && rechazadas > 0 ? Parcial : autorizadas > 0 ? Total : rechazadas > 0 ? Rechazo : null;
+
+    /// <summary>Toda línea de la versión en una lista y solo en una, ninguna ajena, y el resultado coherente con ellas. Vacía si cumple.</summary>
+    public static List<DetalleError> Cobertura(IReadOnlyCollection<Guid> deLaVersion, IReadOnlyList<Guid> autorizadas, IReadOnlyList<Guid> rechazadas, string resultado)
+    {
+        ArgumentNullException.ThrowIfNull(deLaVersion);
+        ArgumentNullException.ThrowIfNull(autorizadas);
+        ArgumentNullException.ThrowIfNull(rechazadas);
+        var errores = new List<DetalleError>();
+        var todas = autorizadas.Concat(rechazadas).ToList();
+        var repetidas = todas.GroupBy(i => i).Where(g => g.Count() > 1).Select(g => g.Key).ToList();
+        if (repetidas.Count > 0)
+        {
+            errores.Add(new DetalleError("lineasAutorizadas", $"Una línea va en una sola lista: {string.Join(", ", repetidas)}."));
+        }
+
+        var ajenas = todas.Distinct().Where(i => !deLaVersion.Contains(i)).ToList();
+        if (ajenas.Count > 0)
+        {
+            errores.Add(new DetalleError("lineasAutorizadas", $"No son líneas de esta versión: {string.Join(", ", ajenas)}."));
+        }
+
+        var faltan = deLaVersion.Where(i => !todas.Contains(i)).ToList();
+        if (faltan.Count > 0)
+        {
+            errores.Add(new DetalleError("lineasRechazadas", $"Toda línea de la versión se autoriza o se rechaza; faltan: {string.Join(", ", faltan)}."));
+        }
+
+        if (errores.Count == 0 && ResultadoDe(autorizadas.Count, rechazadas.Count) != resultado)
+        {
+            errores.Add(new DetalleError("resultado", "No corresponde a las líneas: total si todas se autorizan, rechazo si ninguna, parcial si hay de las dos."));
+        }
+
+        return errores;
+    }
+
+    /// <summary>
+    /// Quién autoriza (3 a 200 caracteres, sin validarlo contra una lista: N4), el medio entre los del parámetro y la evidencia que pide: presencial, el archivo de la firma si
+    /// <c>tal.autorizacion_exigir_firma</c>; mensaje, la captura; teléfono, una nota en <c>observaciones</c> (N5). Vacía si cumple.
+    /// </summary>
+    public static List<DetalleError> Evidencia(string? autorizo, string? medio, IReadOnlyList<string> medios, bool exigirFirma, Guid? evidenciaArchivoId, string? observaciones)
+    {
+        ArgumentNullException.ThrowIfNull(medios);
+        var errores = new List<DetalleError>();
+        var nombre = autorizo?.Trim();
+        if (nombre is null || nombre.Length is < AutorizoMinimo or > AutorizoMaximo)
+        {
+            errores.Add(new DetalleError("autorizo", $"Es obligatorio: el nombre de quien autoriza, de {AutorizoMinimo} a {AutorizoMaximo} caracteres."));
+        }
+
+        if (medio is null || !medios.Contains(medio, StringComparer.Ordinal))
+        {
+            errores.Add(new DetalleError("medio", $"Debe ser uno de los medios configurados: {string.Join(", ", medios)}."));
+            return errores;
+        }
+
+        if (medio == Presencial && exigirFirma && evidenciaArchivoId is null)
+        {
+            errores.Add(new DetalleError("evidenciaArchivoId", "La autorización presencial exige el archivo de la firma."));
+        }
+        else if (medio == Mensaje && evidenciaArchivoId is null)
+        {
+            errores.Add(new DetalleError("evidenciaArchivoId", "La autorización por mensaje exige la captura del mensaje."));
+        }
+        else if (medio == Telefono && string.IsNullOrWhiteSpace(observaciones))
+        {
+            errores.Add(new DetalleError("observaciones", "La autorización por teléfono exige una nota de lo conversado."));
+        }
+
+        return errores;
+    }
+}
+
+/// <summary>
+/// Las cantidades de surtido de una refacción autorizada que maneja existencias y la decisión de espera (SPEC-TAL-001, modelo común B: una sola fórmula para las cuatro especificaciones).
+/// </summary>
+public static class SurtidoDeOrden
+{
+    /// <summary><c>pendiente = autorizada − consumida − no requerida</c>: lo que falta entregar; nunca es negativo.</summary>
+    public static decimal Pendiente(decimal autorizada, decimal consumida, decimal noRequerida) => Math.Max(0m, autorizada - consumida - noRequerida);
+
+    /// <summary><c>faltante = pendiente − reservada</c> (<c>porSurtir</c>); lo que ya no se requiere no falta.</summary>
+    public static decimal Faltante(decimal pendiente, decimal reservada) => Math.Max(0m, pendiente - reservada);
+
+    /// <summary>
+    /// El total que se pasa a <c>ReservarAsync</c>: todo lo entregado sin restar devoluciones (lo consumido de su reserva en INV) más lo pendiente. Siempre el total, también al
+    /// autorizar y al corregir, porque INV no descuenta las devoluciones de lo consumido.
+    /// </summary>
+    public static decimal ObjetivoDeReserva(decimal consumidoDeLaReserva, decimal pendiente) => consumidoDeLaReserva + pendiente;
+
+    /// <summary>
+    /// <c>RevisarEspera</c> (filas 8, 10 y 11): con faltante, de <c>autorizada</c> o <c>en_proceso</c> a <c>en_espera_refaccion</c>; sin faltante, de <c>en_espera_refaccion</c> a
+    /// <c>en_proceso</c> (CP-TAL-68), aunque nadie haya empezado. En otro caso, nulo: el estado no cambia.
+    /// </summary>
+    public static string? DestinoDeEspera(string estado, bool hayFaltante) => estado switch
+    {
+        EstadosDeOrden.Autorizada or EstadosDeOrden.EnProceso when hayFaltante => EstadosDeOrden.EnEsperaRefaccion,
+        EstadosDeOrden.EnEsperaRefaccion when !hayFaltante => EstadosDeOrden.EnProceso,
+        _ => null,
+    };
+}

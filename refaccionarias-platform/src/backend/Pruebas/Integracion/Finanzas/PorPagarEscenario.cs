@@ -40,7 +40,7 @@ internal static class PorPagarEscenario
     {
         await e.EjecutarAsync(
             "INSERT INTO fin_pago_proveedor_aplicacion (id, empresa_id, sucursal_id, documento_pagar_id, tipo, origen_tipo, origen_id, importe, saldo_despues, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, id, 'pago', 'fin.pago_proveedor', UUID_TO_BIN(UUID()), {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}, saldo - {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}, UTC_TIMESTAMP(3) FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{documento}')");
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, id, 'pago', 'fin.pago_proveedor', UUID_TO_BIN(UUID()), {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}, saldo - {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}, {e.AhoraSql()} FROM fin_documento_pagar WHERE id = UUID_TO_BIN('{documento}')");
         await e.EjecutarAsync($"UPDATE fin_documento_pagar SET saldo = saldo - {importe.ToString(System.Globalization.CultureInfo.InvariantCulture)} WHERE id = UUID_TO_BIN('{documento}')");
     }
 
@@ -49,7 +49,7 @@ internal static class PorPagarEscenario
     {
         await e.EjecutarAsync(
             "INSERT INTO fin_pago_proveedor_aplicacion (id, empresa_id, sucursal_id, documento_pagar_id, tipo, origen_tipo, origen_id, importe, compensa_a_id, saldo_despues, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), a.empresa_id, a.sucursal_id, a.documento_pagar_id, 'reversa', a.origen_tipo, a.origen_id, a.importe, a.id, a.saldo_despues + a.importe, UTC_TIMESTAMP(3) FROM fin_pago_proveedor_aplicacion a WHERE a.documento_pagar_id = UUID_TO_BIN('{documento}') AND a.tipo = 'pago'");
+            + $"SELECT UUID_TO_BIN(UUID()), a.empresa_id, a.sucursal_id, a.documento_pagar_id, 'reversa', a.origen_tipo, a.origen_id, a.importe, a.id, a.saldo_despues + a.importe, {e.AhoraSql()} FROM fin_pago_proveedor_aplicacion a WHERE a.documento_pagar_id = UUID_TO_BIN('{documento}') AND a.tipo = 'pago'");
         await e.EjecutarAsync($"UPDATE fin_documento_pagar d SET saldo = d.importe - COALESCE((SELECT SUM(CASE WHEN a.tipo = 'reversa' THEN -a.importe ELSE a.importe END) FROM fin_pago_proveedor_aplicacion a WHERE a.documento_pagar_id = d.id), 0) WHERE d.id = UUID_TO_BIN('{documento}')");
     }
 
