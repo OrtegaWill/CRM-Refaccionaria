@@ -96,6 +96,37 @@ avisar() {
   echo "AVISOS: $total en líneas añadidas (no cambian el resultado)"
 }
 
+# Cubre(token, archivo): ruta exacta, carpeta, prefijo con _ o ., glob con * o ?, o nombre de archivo sin carpeta.
+# Las reservas son relativas a distintas carpetas del repositorio (raíz, refaccionarias-platform, src/backend...),
+# así que el archivo se compara también con sus sufijos que empiezan en una carpeta.
+cubre_ruta() {
+  local t=${1%/} f=$2
+  case $t in *[*?]*) [[ $f == $t ]]; return;; esac
+  [[ $f == "$t" || $f == "$t"/* || $f == "$t"_* || $f == "$t".* ]] && return 0
+  [[ $t != */* && ${f##*/} == "$t" ]]
+}
+cubre() {
+  local r=$2
+  while :; do
+    cubre_ruta "$1" "$r" && return 0
+    case $r in */*) r=${r#*/};; *) return 1;; esac
+  done
+}
+
+# expandir_llaves(token): imprime una ruta por cada combinación de {a,b} (igual que antes-de-entregar.sh; bash 3.2).
+# Toma el último «{» antes del primer «}», así que las llaves anidadas se resuelven de dentro hacia fuera.
+expandir_llaves() {
+  local t=$1 cabeza pre dentro post o
+  case $t in *\{*\}*) ;; *) printf '%s\n' "$t"; return;; esac
+  cabeza=${t%%\}*}
+  case $cabeza in *\{*) ;; *) printf '%s\n' "$t"; return;; esac
+  pre=${cabeza%\{*}
+  dentro=${cabeza#"$pre"\{}
+  post=${t#"$cabeza"\}}
+  local IFS=,
+  for o in $dentro; do expandir_llaves "$pre$o$post"; done
+}
+
 autoprueba() {
   local fallas=0 total=0
   caso() { # esperado (búsqueda o -), archivo, línea
@@ -142,6 +173,16 @@ autoprueba() {
   sale=$(printf '%s\n' "$d" | anadidas | avisar | grep -c '^AVISO PGREP x\.sh:4: pgrep -f nuevo$'); total=$((total+1))
   if [ "$sale" = 1 ] && [ "$(printf '%s\n' "$d" | anadidas | avisar | tail -n1)" = "AVISOS: 1 en líneas añadidas (no cambian el resultado)" ]; then
     echo "bien  diff: solo la línea añadida, con su número"; else echo "MAL   diff: líneas añadidas"; fallas=$((fallas+1)); fi
+  # Llaves de la reserva (IT-535): una ruta por combinación; sin llaves, el token no cambia.
+  local ex esperado
+  for caso_llaves in "docs/a/{x,y}.cs|docs/a/x.cs docs/a/y.cs" "src/{a,b}/{c,d}.cs|src/a/c.cs src/a/d.cs src/b/c.cs src/b/d.cs" "sin/llaves.md|sin/llaves.md"; do
+    t=${caso_llaves%%|*}; esperado=${caso_llaves#*|}; total=$((total+1))
+    ex=$(expandir_llaves "$t" | tr '\n' ' '); ex=${ex% }
+    if [ "$ex" = "$esperado" ]; then echo "bien  llaves: $t"; else echo "MAL   llaves: $t dio «${ex}»"; fallas=$((fallas+1)); fi
+  done
+  # Una reserva con llaves cubre sus rutas y no cubre una ruta ajena.
+  total=$((total+1))
+  if cubre "docs/a/x.cs" "docs/a/x.cs" && ! cubre "docs/b/x.cs" "docs/a/x.cs"; then echo "bien  llaves: cubre solo lo expandido"; else echo "MAL   llaves: cubre"; fallas=$((fallas+1)); fi
   echo "AUTOPRUEBA: $((total-fallas)) de $total casos bien"
   [ $fallas -eq 0 ]
 }
@@ -153,25 +194,9 @@ raiz=$(git rev-parse --show-toplevel) || exit 1
 ref=$rama; git -C "$raiz" rev-parse -q --verify "origin/$rama" >/dev/null && ref=origin/$rama
 base=origin/main; git -C "$raiz" rev-parse -q --verify "$base" >/dev/null || base=main
 
-# Cubre(token, archivo): ruta exacta, carpeta, prefijo con _ o ., glob con * o ?, o nombre de archivo sin carpeta.
-# Las reservas son relativas a distintas carpetas del repositorio (raíz, refaccionarias-platform, src/backend...),
-# así que el archivo se compara también con sus sufijos que empiezan en una carpeta.
-cubre_ruta() {
-  local t=${1%/} f=$2
-  case $t in *[*?]*) [[ $f == $t ]]; return;; esac
-  [[ $f == "$t" || $f == "$t"/* || $f == "$t"_* || $f == "$t".* ]] && return 0
-  [[ $t != */* && ${f##*/} == "$t" ]]
-}
-cubre() {
-  local r=$2
-  while :; do
-    cubre_ruta "$1" "$r" && return 0
-    case $r in */*) r=${r#*/};; *) return 1;; esac
-  done
-}
 
 ficha=$(git -C "$raiz" show "$ref:docs/iteraciones/$it.md" 2>/dev/null) || ficha=$(cat "$raiz/docs/iteraciones/$it.md" 2>/dev/null) || { echo "NO PASA: no hay ficha $it en $ref"; exit 1; }
-mias=$(printf '%s\n' "$ficha" | awk '/^## Archivos reservados/{s=1;next} /^## /{s=0} s' | grep -o '`[^`]*`' | tr -d '`')
+mias=$(printf '%s\n' "$ficha" | awk '/^## Archivos reservados/{s=1;next} /^## /{s=0} s' | grep -o '`[^`]*`' | tr -d '`' | while IFS= read -r x; do expandir_llaves "$x"; done)
 estado=$(git -C "$raiz" show "$base:docs/estado.md" 2>/dev/null) || { echo "NO PASA: no se pudo leer docs/estado.md de $base"; exit 1; }
 # Filas de iteraciones abiertas: id y reservas (columna 6 de la tabla).
 abiertas=$(printf '%s\n' "$estado" | awk -F'|' '/^## Iteraciones abiertas/{s=1;next} /^## /{s=0} s && /^\| IT-/{match($2,/IT-[0-9]+/); print substr($2,RSTART,RLENGTH) "\t" $6}')
@@ -185,7 +210,7 @@ while IFS= read -r f; do
   otra=""
   while IFS=$'\t' read -r oid reservas; do
     [ "$oid" = "$it" ] && continue
-    for t in $(printf '%s\n' "$reservas" | grep -o '`[^`]*`' | tr -d '`'); do
+    for t in $(printf '%s\n' "$reservas" | grep -o '`[^`]*`' | tr -d '`' | while IFS= read -r x; do expandir_llaves "$x"; done); do
       cubre "$t" "$f" && { otra=$oid; break 2; }
     done
   done <<<"$abiertas"

@@ -12,7 +12,8 @@ caso() {  # caso <id> <esperado: lista de grupos separada por coma, «TODOS» o 
   obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g=[x["grupo"] for x in json.load(sys.stdin)]; print("TODOS" if len(g)==14 else (",".join(g) or "ninguno"))')
   if [ "$obtenido" = "$esperado" ]; then echo "pasa  $id: $obtenido"; else echo "FALLA $id: esperado «${esperado}», obtenido «${obtenido}»"; fallas=$((fallas+1)); fi
 }
-caso C1-compras "inventario y compras" $S/Modulos/Compras/Compras.Aplicacion/X.cs $S/Pruebas/Integracion/Compras/XPruebas.cs
+# IT-535: Reportes consume Compras (Reportes.Api y Reportes.Aplicacion referencian Compras.Contratos), así que Compras corre también «reportes».
+caso C1-compras "inventario y compras,reportes" $S/Modulos/Compras/Compras.Aplicacion/X.cs $S/Pruebas/Integracion/Compras/XPruebas.cs
 caso C2-core TODOS $S/Modulos/Core/Core.Contratos/X.cs
 caso C2-compartido TODOS $S/Compartido/X.cs
 caso C2-anfitrion TODOS $S/Anfitrion.Sucursal/Program.cs
@@ -26,7 +27,7 @@ caso C2-migracion-core TODOS $M/core/V099__x.sql
 caso C3-ventas "ventas,caja,reportes,fiscal,modulos" $S/Modulos/Ventas/Ventas.Api/X.cs
 caso C3-caja "caja,reportes" $S/Modulos/Caja/Caja.Api/X.cs
 caso C3-taller "modulos" $S/Modulos/Taller/Taller.Api/X.cs
-caso C3-migracion-compras "migraciones y datos,inventario y compras" $M/com/V010__x.sql
+caso C3-migracion-compras "migraciones y datos,inventario y compras,reportes" $M/com/V010__x.sql
 caso C4-desconocido TODOS $S/otra-carpeta/x.json
 caso C4-pruebas-nueva-carpeta TODOS $S/Pruebas/Integracion/Nueva/XPruebas.cs
 caso solo-pruebas-caja "caja" $S/Pruebas/Integracion/Caja/XPruebas.cs
@@ -46,7 +47,7 @@ n=$(python3 "$G" --sin-consumidores --archivos - <<<"$S/Modulos/Sincronizacion/X
 [ "$n" = "sincronizacion" ] && echo "pasa  P2-sin-consumidores: $n" || { echo "FALLA P2-sin-consumidores: $n"; fallas=$((fallas+1)); }
 # DEC-242: el grupo de contadores sigue disponible e intacto.
 python3 "$G" --contadores | grep -q "Integracion.Datos.CuentasDeBaseDeDatosPruebas." && echo "pasa  DEC-242 contadores" || { echo "FALLA DEC-242 contadores"; fallas=$((fallas+1)); }
-for m in "todos|14" "|14" "Compras|1" "pos|2" "caja|1" "Catalogo|8" "Sincronizacion|2"; do
+for m in "todos|14" "|14" "Compras|2" "pos|2" "caja|1" "Catalogo|8" "Sincronizacion|2"; do
   n=$(python3 "$G" --modulo "${m%%|*}" 2>/dev/null | python3 -c 'import json,sys; print(len(json.load(sys.stdin)))')
   [ "$n" = "${m##*|}" ] && echo "pasa  C7-manual «${m%%|*}»: $n grupos" || { echo "FALLA C7-manual «${m%%|*}»: $n"; fallas=$((fallas+1)); }
 done
