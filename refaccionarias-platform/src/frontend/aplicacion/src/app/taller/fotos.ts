@@ -37,7 +37,7 @@ export interface Foto {
   imports: [Boton],
   template: `
     <section class="paso" aria-labelledby="titulo-fotos">
-      <h3 id="titulo-fotos">Fotografías de ingreso</h3>
+      <h3 id="titulo-fotos">{{ titulo() }}</h3>
       <div class="campo-nativo">
         <label for="fotos-ingreso">Agregar fotografías</label>
         <input
@@ -78,7 +78,10 @@ export interface Foto {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FotosDeIngreso {
+  /** El registro al que se vinculan: la orden en el ingreso, el hallazgo en el diagnóstico. */
   readonly ordenId = input.required<string>();
+  readonly entidad = input<string>(ENTIDAD_FOTOS_INGRESO);
+  readonly titulo = input('Fotografías de ingreso');
   /** Cuántas siguen sin subir: quien contiene la pantalla pide confirmar antes de salir. */
   readonly sinSubir = output<number>();
 
@@ -144,7 +147,7 @@ export class FotosDeIngreso {
     const f = this.fotos().find((x) => x.id === id);
     if (!f?.archivo || f.estado === 'subiendo' || f.estado === 'subida') return;
     this.poner(id, { estado: 'subiendo', mensaje: null });
-    const r = await this.archivos.subir(f.archivo, ENTIDAD_FOTOS_INGRESO, this.ordenId(), f.clave);
+    const r = await this.archivos.subir(f.archivo, this.entidad(), this.ordenId(), f.clave);
     if (r.ok) this.poner(id, { estado: 'subida' });
     else
       this.poner(id, {

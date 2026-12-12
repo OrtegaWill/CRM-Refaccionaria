@@ -3,4 +3,8 @@ export const PERMISOS_TAL = {
   abrir: 'tal.orden.abrir',
   consultar: 'tal.orden.consultar',
   configurar: 'tal.asignacion.administrar',
+  diagnosticar: 'tal.diagnostico.registrar',
+  presupuestar: 'tal.presupuesto.elaborar',
+  autorizarCliente: 'tal.presupuesto.registrar_autorizacion',
+  importes: 'tal.importe.consultar',
 } as const;

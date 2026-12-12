@@ -6,6 +6,7 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import {
@@ -15,11 +16,15 @@ import {
   type OrdenDetalle,
   type RecepcionGuardada,
 } from '@nucleo/taller';
-import { Aviso, Boton, EstadoVacio, Insignia } from '@ui';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import { tienePermiso } from '@nucleo/sesion/permisos';
+import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { Pestanas, type Pestana } from '@ui/pesados';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { descargarArchivo } from '../reportes/descargar';
 import { Aceptacion } from './aceptacion';
+import { Diagnostico } from './diagnostico';
 import {
   COMBUSTIBLE_TEXTO,
   accionLegible,
@@ -27,9 +32,11 @@ import {
   fechaHora,
   tonoDeEstado,
 } from './etiquetas';
+import { PERMISOS_TAL } from './permisos';
+import { PresupuestoDeOrden } from './presupuesto';
 
 export const TAMANO_DE_BITACORA = 25;
-/** Las pestañas que llenan las siguientes iteraciones (OC-23 a OC-27) salen vacías. */
+/** Las pestañas que llenan las siguientes iteraciones (OC-24 a OC-27) salen vacías. */
 const PESTANAS: readonly Pestana[] = [
   { clave: 'recepcion', etiqueta: 'Recepción' },
   { clave: 'diagnostico', etiqueta: 'Diagnóstico' },
@@ -48,7 +55,17 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
  */
 @Component({
   selector: 'app-taller-orden-ficha',
-  imports: [Aceptacion, Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Pestanas],
+  imports: [
+    Aceptacion,
+    Aviso,
+    Boton,
+    Diagnostico,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Pestanas,
+    PresupuestoDeOrden,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-orden">
       @if (error(); as e) {
@@ -89,7 +106,23 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
             </button>
           }
         </div>
-        <ui-pestanas etiqueta="Secciones de la orden" [pestanas]="pestanas" [(activa)]="pestana">
+        @if (o.complementarioPendiente) {
+          <ui-aviso tono="advertencia" data-complementario>
+            Trabajo adicional por autorizar. Lo ya autorizado sigue operable.
+          </ui-aviso>
+        }
+        <ui-pestanas etiqueta="Secciones de la orden" [pestanas]="pestanas()" [(activa)]="pestana">
+          <!-- Se conservan una vez vistas: cambiar de pestaña no pierde un envío por confirmar ni lo capturado. -->
+          @if (vistas().diagnostico) {
+            <div [hidden]="pestana() !== 'diagnostico'">
+              <app-taller-diagnostico [orden]="o" (cambiada)="alCambiar($event)" />
+            </div>
+          }
+          @if (vistas().presupuesto) {
+            <div [hidden]="pestana() !== 'presupuesto'">
+              <app-taller-presupuesto [orden]="o" (cambiada)="alCambiar($event)" />
+            </div>
+          }
           @switch (pestana()) {
             @case ('recepcion') {
               <div data-recepcion>
@@ -200,6 +233,8 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
                 }
               </div>
             }
+            @case ('diagnostico') {}
+            @case ('presupuesto') {}
             @default {
               <ui-estado-vacio
                 variante="sin-datos"
@@ -232,7 +267,19 @@ export class OrdenFicha {
   private readonly router = inject(Router);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
 
-  protected readonly pestanas = PESTANAS;
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly diagnostico = viewChild(Diagnostico);
+  private readonly presupuesto = viewChild(PresupuestoDeOrden);
+
+  /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
+  protected readonly pestanas = computed(() =>
+    PESTANAS.filter(
+      (p) =>
+        p.clave !== 'presupuesto' || tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes),
+    ),
+  );
+  protected readonly vistas = signal({ diagnostico: false, presupuesto: false });
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -263,6 +310,8 @@ export class OrdenFicha {
       const p = this.pestana();
       if (!this.hayOrden()) return;
       untracked(() => {
+        if (p === 'diagnostico' || p === 'presupuesto')
+          this.vistas.update((v) => ({ ...v, [p]: true }));
         if (p === 'recepcion' && !this.recepcion()) void this.cargarRecepcion();
         if (p === 'bitacora') void this.cargarBitacora();
       });
@@ -294,6 +343,37 @@ export class OrdenFicha {
       this.bitacora.set(r.valor.datos);
       this.totalBitacora.set(r.valor.total);
     } else this.errorBitacora.set(r.error);
+  }
+
+  /** Una pestaña escribió: se toma la versión nueva al instante y se vuelve a leer la orden. */
+  protected alCambiar(version: number | null): void {
+    if (version !== null) this.orden.update((o) => (o ? { ...o, version } : o));
+    void this.refrescar();
+  }
+
+  /**
+   * Vuelve a leer la orden sin quitar la ficha: una falla aquí no desmonta las pestañas ni lo que tengan pendiente.
+   * Una respuesta atrasada no regresa la versión.
+   */
+  private async refrescar(): Promise<void> {
+    const r = await this.api.obtenerOrden(this.id);
+    if (r.ok && r.valor.version >= (this.orden()?.version ?? 0)) this.orden.set(r.valor);
+  }
+
+  /** Para la guardia de la ruta: salir con un envío por confirmar pierde su clave. */
+  async puedeSalir(): Promise<boolean> {
+    const pendiente =
+      this.diagnostico()?.envio.porConfirmar() || this.presupuesto()?.porConfirmar();
+    const fotos = (this.diagnostico()?.fotosSinSubir() ?? 0) > 0;
+    if (!pendiente && !fotos) return true;
+    return confirmar(this.superposicion, {
+      titulo: '¿Salir de la orden?',
+      mensaje: pendiente
+        ? 'Hay un envío sin respuesta: pudo quedar guardado. Si sale, revise la orden antes de repetirlo.'
+        : 'Hay fotografías sin subir y se perderán.',
+      textoConfirmar: 'Salir',
+      destructiva: true,
+    });
   }
 
   protected irABitacora(p: number): void {

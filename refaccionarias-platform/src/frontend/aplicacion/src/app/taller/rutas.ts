@@ -54,6 +54,7 @@ export const rutasTaller: Routes = [
         path: 'ordenes/:id',
         title: 'Orden de servicio',
         canActivate: [guardiaDePermiso(PERMISOS_TAL.consultar, 'taller', aSeccion)],
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
         loadComponent: () => import('./orden-ficha').then((m) => m.OrdenFicha),
       },
       {
