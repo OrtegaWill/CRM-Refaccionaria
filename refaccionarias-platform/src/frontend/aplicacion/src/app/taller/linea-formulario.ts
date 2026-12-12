@@ -1,0 +1,325 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { CatalogoServicio, type Concepto, type TipoDeConcepto } from '@nucleo/catalogo';
+import { leerDecimal } from '@nucleo/comun/decimal';
+import { uuidV7 } from '@nucleo/comun/identificadores';
+import { MENSAJE_COMA, leerPorcentaje, leerPrecio } from '@nucleo/comun/importe';
+import { Aviso, Boton, Campo } from '@ui';
+import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { GRAVEDAD_TEXTO } from './etiquetas';
+import type { DatosDeLinea, Hallazgo, LineaDeOrden, TipoDeLinea } from './presupuesto.tipos';
+
+export const LARGO_DE_DESCRIPCION_DE_LINEA = 200;
+const TIPOS: OpcionSegmentada<TipoDeLinea>[] = [
+  { valor: 'refaccion', etiqueta: 'Refacción' },
+  { valor: 'manoObra', etiqueta: 'Mano de obra' },
+  { valor: 'concepto', etiqueta: 'Concepto' },
+];
+const DE_CATALOGO: Readonly<Record<TipoDeLinea, TipoDeConcepto>> = {
+  refaccion: 'producto',
+  manoObra: 'servicio',
+  concepto: 'concepto',
+};
+
+/**
+ * Captura de una línea del borrador (SPEC-TAL-002 §6.1 punto 4, «Líneas»): concepto del catálogo por búsqueda, o mano de
+ * obra libre con descripción y precio. No calcula importes: entrega la línea y el servidor recalcula todo (L27). Al
+ * editar, conserva lo que esta captura no muestra (almacén y técnico), porque el servidor reemplaza la línea completa.
+ */
+@Component({
+  selector: 'app-taller-linea-formulario',
+  imports: [Aviso, Boton, Campo, Segmentado],
+  template: `
+    <form class="paso tarjeta" data-formulario-linea (submit)="enviar($event)" novalidate>
+      <h3>{{ linea() ? 'Editar la línea ' + linea()!.numero : 'Agregar línea' }}</h3>
+      @if (!linea()) {
+        <ui-segmentado
+          etiqueta="Tipo de línea"
+          [opciones]="tipos"
+          [valor]="tipo()"
+          (valorChange)="elegirTipo($event)"
+        />
+      }
+      @if (tipo() === 'manoObra' && !linea()) {
+        <label class="opcion">
+          <input type="checkbox" data-libre [checked]="libre()" (change)="ponerLibre($event)" />
+          Mano de obra libre (sin concepto del catálogo)
+        </label>
+      }
+      @if (!libre()) {
+        @if (concepto(); as c) {
+          <p data-concepto-elegido>
+            {{ c.codigo }} · {{ c.nombre }}
+            @if (!linea()) {
+              <button uiBoton type="button" data-cambiar-concepto (click)="concepto.set(null)">
+                Cambiar
+              </button>
+            }
+          </p>
+        } @else {
+          <div class="campo-nativo">
+            <label for="buscar-concepto">Buscar en el catálogo</label>
+            <input
+              id="buscar-concepto"
+              type="search"
+              data-buscar
+              [value]="q()"
+              (input)="q.set($any($event.target).value)"
+              (keydown.enter)="buscar($event)"
+            />
+          </div>
+          <button uiBoton type="button" data-buscar-boton (click)="buscar()">Buscar</button>
+          @if (errorBusqueda(); as e) {
+            <ui-aviso tono="peligro">{{ e }}</ui-aviso>
+          }
+          @if (resultados(); as rs) {
+            <ul class="lista" aria-label="Resultados del catálogo">
+              @for (r of rs; track r.id) {
+                <li>
+                  <button uiBoton type="button" [attr.data-resultado]="r.id" (click)="elegir(r)">
+                    {{ r.codigo }} · {{ r.nombre }}
+                  </button>
+                </li>
+              } @empty {
+                <li>No hay coincidencias. Pruebe con otro texto o código.</li>
+              }
+            </ul>
+          }
+        }
+        @if (intentado() && !concepto()) {
+          <p class="error-campo">Elija un concepto del catálogo.</p>
+        }
+      }
+      @if (tipo() === 'manoObra') {
+        <ui-campo
+          etiqueta="Descripción"
+          [(valor)]="descripcion"
+          [error]="errorDe('descripcion', faltaDescripcion())"
+        />
+      }
+      <ui-campo
+        etiqueta="Cantidad"
+        [(valor)]="cantidad"
+        [error]="errorDe('cantidad', errorCantidad())"
+      />
+      @if (tipo() === 'manoObra') {
+        <ui-campo
+          [etiqueta]="libre() ? 'Precio por unidad' : 'Precio convenido (vacío: el de lista)'"
+          [(valor)]="precio"
+          [error]="errorDe('precioConvenido', errorPrecio())"
+        />
+        <ui-campo
+          etiqueta="Tiempo estimado en minutos (opcional)"
+          [(valor)]="minutos"
+          [error]="errorDe('tiempoEstimadoMin', errorMinutos())"
+        />
+      }
+      @if (admiteDescuento()) {
+        <ui-campo
+          etiqueta="Descuento a mano en % (opcional)"
+          [(valor)]="descuento"
+          [error]="errorDe('descuentoManual', errorDescuento())"
+        />
+      }
+      @if (hallazgos().length) {
+        <div class="campo-nativo">
+          <label for="hallazgo-linea">Hallazgo que atiende (opcional)</label>
+          <select
+            id="hallazgo-linea"
+            data-hallazgo
+            (change)="hallazgoId.set($any($event.target).value)"
+          >
+            <option value="" [selected]="!hallazgoId()">Ninguno</option>
+            @for (h of hallazgos(); track h.id) {
+              <option [value]="h.id" [selected]="h.id === hallazgoId()">
+                {{ h.numero }}. {{ h.descripcion }} ({{ gravedad(h.gravedad) }})
+              </option>
+            }
+          </select>
+        </div>
+      }
+      <div class="acciones">
+        <button
+          uiBoton
+          type="submit"
+          variante="primario"
+          class="grande"
+          data-guardar-linea
+          [disabled]="ocupado()"
+        >
+          {{ linea() ? 'Guardar línea' : 'Agregar al presupuesto' }}
+        </button>
+        <button uiBoton type="button" class="grande" data-cancelar-linea (click)="cancelar.emit()">
+          Cancelar
+        </button>
+      </div>
+    </form>
+  `,
+  styleUrls: ['./estilos.css', './ficha.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class LineaFormulario implements OnInit {
+  readonly linea = input<LineaDeOrden | null>(null);
+  readonly hallazgos = input<readonly Hallazgo[]>([]);
+  readonly ocupado = input(false);
+  /** Errores por campo que mandó el servidor en `detalle`. */
+  readonly errores = input<Readonly<Record<string, string>>>({});
+  readonly guardar = output<Omit<DatosDeLinea, 'version'>>();
+  readonly cancelar = output<void>();
+
+  private readonly catalogo = inject(CatalogoServicio);
+
+  protected readonly tipos = TIPOS;
+  protected readonly tipo = signal<TipoDeLinea>('refaccion');
+  protected readonly libre = signal(false);
+  protected readonly concepto = signal<{ id: string; codigo: string; nombre: string } | null>(null);
+  protected readonly q = signal('');
+  protected readonly resultados = signal<readonly Concepto[] | null>(null);
+  protected readonly errorBusqueda = signal<string | null>(null);
+  protected readonly descripcion = signal('');
+  protected readonly cantidad = signal('1');
+  protected readonly precio = signal('');
+  protected readonly descuento = signal('');
+  protected readonly minutos = signal('');
+  protected readonly hallazgoId = signal('');
+  protected readonly intentado = signal(false);
+  private readonly idNuevo = uuidV7();
+  private consulta = 0;
+
+  protected readonly gravedad = (g: string | null) =>
+    g ? (GRAVEDAD_TEXTO[g] ?? g) : 'sin gravedad';
+
+  /** Solo lo que sale del precio de lista admite descuento a mano. */
+  protected readonly admiteDescuento = computed(
+    () => !this.libre() && (this.tipo() !== 'manoObra' || !this.precio().trim()),
+  );
+
+  protected readonly faltaDescripcion = computed(() =>
+    this.libre() && !this.descripcion().trim() ? 'Describa la mano de obra.' : null,
+  );
+  protected readonly errorCantidad = computed(() => {
+    const t = this.cantidad().trim();
+    if (t.includes(',')) return MENSAJE_COMA;
+    const n = leerDecimal(t);
+    return n === null || n <= 0 ? 'Escriba una cantidad mayor que cero.' : null;
+  });
+  protected readonly errorPrecio = computed(() => {
+    const t = this.precio().trim();
+    if (!t) return this.libre() ? 'La mano de obra libre necesita su precio.' : null;
+    if (t.includes(',')) return MENSAJE_COMA;
+    return leerPrecio(t) === null ? 'Escriba un precio mayor que cero.' : null;
+  });
+  protected readonly errorDescuento = computed(() => {
+    const t = this.descuento().trim();
+    if (!t || !this.admiteDescuento()) return null;
+    if (t.includes(',')) return MENSAJE_COMA;
+    return leerPorcentaje(t) === null ? 'Escriba un porcentaje mayor que 0 y hasta 100.' : null;
+  });
+  protected readonly errorMinutos = computed(() => {
+    const t = this.minutos().trim();
+    return t && !/^[1-9]\d{0,5}$/.test(t) ? 'Escriba minutos enteros.' : null;
+  });
+
+  ngOnInit(): void {
+    const l = this.linea();
+    if (!l) return;
+    this.tipo.set(l.tipo);
+    this.libre.set(l.libre);
+    if (!l.libre) this.concepto.set({ id: l.conceptoId, codigo: l.codigo, nombre: l.descripcion });
+    this.descripcion.set(l.tipo === 'manoObra' ? l.descripcion : '');
+    this.cantidad.set(String(l.cantidades.presupuestada));
+    this.precio.set(l.precioConvenido == null ? '' : String(l.precioConvenido));
+    this.descuento.set(l.descuento?.tipo === 'manual' ? String(l.descuento.porcentaje) : '');
+    this.minutos.set(l.tiempoEstimadoMin == null ? '' : String(l.tiempoEstimadoMin));
+    this.hallazgoId.set(l.hallazgoId ?? '');
+  }
+
+  /** El error del cliente solo se enseña tras intentar guardar; el del servidor, siempre. */
+  protected errorDe(campo: string, propio: string | null): string | null {
+    return (this.intentado() ? propio : null) ?? this.errores()[campo] ?? null;
+  }
+
+  protected elegirTipo(t: TipoDeLinea | null): void {
+    if (!t || t === this.tipo()) return;
+    this.tipo.set(t);
+    this.libre.set(false);
+    this.concepto.set(null);
+    this.resultados.set(null);
+    this.precio.set('');
+    this.consulta++;
+  }
+
+  protected ponerLibre(e: Event): void {
+    this.libre.set((e.target as HTMLInputElement).checked);
+    this.concepto.set(null);
+  }
+
+  protected async buscar(e?: Event): Promise<void> {
+    e?.preventDefault();
+    const q = this.q().trim();
+    if (!q) return;
+    const mia = ++this.consulta;
+    this.errorBusqueda.set(null);
+    const r = await this.catalogo.listarConceptos({
+      pagina: 1,
+      tamano: 20,
+      q,
+      tipo: DE_CATALOGO[this.tipo()],
+      estado: 'activo',
+    });
+    if (mia !== this.consulta) return;
+    if (r.ok) this.resultados.set(r.valor.datos);
+    else this.errorBusqueda.set(r.error.mensaje);
+  }
+
+  protected elegir(c: Concepto): void {
+    this.concepto.set({ id: c.id, codigo: c.codigo, nombre: c.nombre });
+    this.resultados.set(null);
+    if (this.tipo() === 'manoObra' && !this.descripcion().trim()) this.descripcion.set(c.nombre);
+  }
+
+  protected enviar(evento: Event): void {
+    evento.preventDefault();
+    this.intentado.set(true);
+    const concepto = this.concepto();
+    if (this.ocupado() || (!this.libre() && !concepto)) return;
+    if (
+      this.faltaDescripcion() ||
+      this.errorCantidad() ||
+      this.errorPrecio() ||
+      this.errorDescuento() ||
+      this.errorMinutos()
+    )
+      return;
+    const l = this.linea();
+    const manoObra = this.tipo() === 'manoObra';
+    const precio = manoObra ? leerPrecio(this.precio().trim()) : null;
+    const descuento =
+      this.admiteDescuento() && this.descuento().trim()
+        ? leerPorcentaje(this.descuento().trim())
+        : null;
+    const descripcion = manoObra ? this.descripcion().trim() : '';
+    const minutos = manoObra ? this.minutos().trim() : '';
+    this.guardar.emit({
+      lineaId: l?.id ?? this.idNuevo,
+      tipo: this.tipo(),
+      ...(this.libre() ? {} : { conceptoId: concepto!.id }),
+      ...(descripcion ? { descripcion: descripcion.slice(0, LARGO_DE_DESCRIPCION_DE_LINEA) } : {}),
+      cantidad: leerDecimal(this.cantidad().trim())!,
+      ...(precio !== null ? { precioConvenido: precio } : {}),
+      ...(descuento !== null ? { descuentoManual: descuento } : {}),
+      ...(minutos ? { tiempoEstimadoMin: Number(minutos) } : {}),
+      ...(this.hallazgoId() ? { hallazgoId: this.hallazgoId() } : {}),
+      ...(l?.almacenId ? { almacenId: l.almacenId } : {}),
+      ...(l?.tecnicoId ? { tecnicoId: l.tecnicoId } : {}),
+    });
+  }
+}

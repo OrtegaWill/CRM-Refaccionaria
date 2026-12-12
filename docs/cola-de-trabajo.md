@@ -13,8 +13,10 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
 
 En curso: IT-536 (TAL OC-17).
 
+**Delegación de Ortega hasta el 2026-12-26 (DEC-265):** no esperar respuestas; aplicar la recomendación y registrarla.
+
 **Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
-después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, en la ficha). Las tres reservan Taller: una tras otra.
+después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 (OC-18b; tras IT-538; dudas resueltas en DEC-266). Las tres reservan Taller: una tras otra.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
@@ -37,7 +39,7 @@ después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, e
 
 **Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
 
-**Por escribir (DEC-261):** el instalador (Linux y Windows) coloca la clave pública de versiones al dar de alta la sucursal; incluye cómo se genera la pareja de claves en el central, sin llaves en el repositorio.
+**Resuelto (IT-516, PR 355):** el instalador ya coloca la clave pública de versiones (DEC-261); falta la instalación real (G2).
 
 **Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.
 
@@ -61,3 +63,11 @@ después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, e
 
 - IT-534 (hueco de contrato): `LineaOrdenDto` no devuelve `descuentoManual`; al editar una línea donde ganó otro descuento se pierde el manual. Ficha de servidor TAL, después de OC-16.
 - IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
+
+- Alta urgente en mostrador (DEC-140): SPEC-CAT-003 Aprobada (DEC-264). IT-545 lista; IT-547 (pantalla) en curso.
+- IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Decidido (DEC-263): quien solo diagnosticó sí puede liberar.
+- IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Decidido (DEC-267): se toman del concepto de CAT; ficha de VEN por escribir (tras IT-541).
+
+**Orden (2026-12-12):** servidor, un programador a la vez: IT-541, IT-545, IT-546, IT-548, IT-549, IT-542. Taller en serie: IT-540, IT-538, IT-539, OC-19a, OC-19b, OC-20, OC-29, OC-30 (OC-19 con N3 entregar con saldo autorizado por el gerente y N7 sin registro en E2, por DEC-265; N2, N5 y N6 siguen de Ortega o contador). Pantallas sin dependencia: OC-24 y OC-25 (tras IT-547).
+- IT-541 revisión: PASA. Por escribir IT-551 (VEN central, tras IT-542): aplicar `ven.devolucion.*` (hoy el documento devuelto queda atrasado); comprobar motivo y autorización de la misma empresa (§8.3.6; cliente y almacén quedan como deuda, sin contrato en el central); y, por delegación (DEC-265), añadir `autorizacion_credito_id` y observaciones de cancelación a los eventos y a §13.2.
+- IT-547 (PR 383) PASA. Antes de fusionarlo (tras IT-545): contrastar contrato y corregir (a) Escape/Cancelar descarta sin preguntar si solo hay nombre, código, unidad, impuestos o marca; (b) con el ticket congelado la pieza se crea y no entra, sin avisar; (c) «dar de alta en el catálogo» pierde código de barras, precio, costo y nota; (d) un 422 no marca el campo.
