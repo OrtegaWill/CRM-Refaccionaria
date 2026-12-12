@@ -66,6 +66,32 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task SYN_002_7_3_cambiar_solo_la_vigencia_de_una_reserva_activa_publica_creada_con_version_nueva_y_repetir_lo_mismo_no_publica()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, producto) = await BaseAsync(e);
+        var origen = new OrigenDocumento("ven.cotizacion_linea", Guid.NewGuid(), Guid.NewGuid());
+        var dosDias = e.Reloj.Ahora.AddDays(2);
+        Task<long> CreadasAsync() => e.ContarAsync("syn_bandeja_salida", "tipo = 'inv.reserva.creada'");
+        Task<int> VersionAsync() => e.ConsultarEscalarAsync<int>("SELECT version FROM inv_reserva");
+
+        Assert.True((await ReservarAsync(e, admin, origen, producto, almacen, 3.4375m, vigencia: dosDias)).EsCorrecto);
+        Assert.Equal(1, await CreadasAsync());
+        var version = await VersionAsync();
+
+        // Misma cantidad y misma vigencia: no cambia nada y no publica.
+        Assert.True((await ReservarAsync(e, admin, origen, producto, almacen, 3.4375m, vigencia: dosDias)).EsCorrecto);
+        Assert.Equal(1, await CreadasAsync());
+        Assert.Equal(version, await VersionAsync());
+
+        // Misma cantidad, otra vigencia: publica con la versión nueva.
+        Assert.True((await ReservarAsync(e, admin, origen, producto, almacen, 3.4375m, vigencia: dosDias.AddDays(3))).EsCorrecto);
+        Assert.Equal(2, await CreadasAsync());
+        Assert.True(await VersionAsync() > version);
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'inv.reserva.creada' AND JSON_EXTRACT(cuerpo, '$.version') = {await VersionAsync()}"));
+    }
+
     [Fact(Timeout = 180_000)]
     public async Task BR_INV_004_muchas_reservas_a_la_vez_sobre_la_ultima_pieza_solo_una_pasa_y_una_salida_en_paralelo_no_la_rebasa()
     {

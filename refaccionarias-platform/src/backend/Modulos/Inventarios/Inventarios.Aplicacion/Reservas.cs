@@ -159,6 +159,12 @@ public sealed class Reservas(
             reactivada = true;
         }
 
+        if (!reactivada && !ajustada && estado == EstadosDeReserva.Activa)
+        {
+            // IT-525: misma cantidad y misma vigencia en una activa: no hay nada que escribir ni publicar, y la versión no cambia.
+            return Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, estado));
+        }
+
         saldo.Sucio = true;
         // Una reactivada lleva solo la vigencia de esta llamada: si heredara la anterior, la tarea de vencidas la podría liberar enseguida.
         _ = await sql.EjecutarAsync(
