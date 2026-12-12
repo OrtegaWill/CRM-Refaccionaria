@@ -90,6 +90,7 @@ Ruta base `/api/v1/portal`. Existe solo en el anfitrión central. Convenciones d
 | PCs | `GET /sucursales/{id}/pcs`; `POST /pcs/{id}/suspender`, `/revocar` → 202 con la orden | `syn.dispositivo.administrar` |
 | Órdenes | `GET /ordenes?sucursalId&estado`; `DELETE /ordenes/{id}` mientras no se entregue | `syn.enlace.administrar` |
 | Revisión | `GET /revisiones?sucursalId&motivo`; `POST /{id}/reintentar`, `/resolver` `{ resolucion, nota }` | `syn.revision.resolver` |
+| Altas urgentes | `GET /cat/altas-urgentes`; `POST /cat/altas-urgentes/{id}/adoptar` (corrige nombre, categoría o precio); `POST /cat/altas-urgentes/{id}/unir` `{ sustitutoId, nota }` | `syn.revision.resolver` |
 | Datos centrales | Las rutas de CAT, VEN (descuentos) y CORE que ya existen, sobre el borrador | Los mismos permisos de cada módulo |
 | Publicar | `GET /versiones?ambito`; `GET /versiones/borrador/diferencias`; `POST /versiones` `{ ambito, nota, huellaDelBorrador }`; `POST /versiones/{n}/restaurar`; `GET /versiones/{n}/sucursales` | `syn.version.publicar` |
 | Existencia en red | `GET /existencias?q&conceptoId&sucursalId` | `inv.existencia.consultar` |
@@ -136,6 +137,9 @@ Las fórmulas son las de SPEC-REP-001 §5: el portal **no inventa otra definici�
 - La pantalla muestra qué sucursales ya activaron la versión, cuáles no y por qué.
 - Las importaciones de SPEC-CAT-001 funcionan igual, sobre el borrador.
 - Los productos que una sucursal dio de alta con la marca «por revisar» (SPEC-SYN-002 N2) llegan a una bandeja: adoptar, corregir o unir.
+- Altas urgentes (SPEC-CAT-003 §6 y §8, por delegación DEC-265): la bandeja `GET /cat/altas-urgentes` lista las altas con su código repetido, si lo hay. **Adoptar** corrige nombre, categoría o precio y deja el concepto `adoptado` para la siguiente versión. **Unir** declara el sustituto (`sustituido`, `sustitutoId`) y deja el urgente `unido`.
+- Unir **no reescribe ventas** y **no mueve existencia**. La existencia que muestra el portal es la que el central conoce para el concepto urgente, con su fecha. Si hace falta reclasificarla, es un ajuste de INV (SPEC-CAT-003 §8, T-4), no un efecto de unir.
+- Una alta urgente no se borra desde el portal ni desde la sucursal (IT-518).
 
 ### 7.4 Existencia en red (FR-INV-016)
 - En el portal: disponible por sucursal, con su fecha.
