@@ -28,3 +28,5 @@
 **Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.
 
 **Antes de enlazar una sucursal real al central (revisión de IT-511, Ortega debe saberlo):** (1) sección de versión de CAT (precios, catálogo y descuentos; SPEC-SYN-002 §8.5), porque con IT-511 la sucursal enlazada no puede cambiar catálogo ni precios; (2) alta urgente en mostrador con marca «por revisar» (DEC-140, N2); (3) salida local si la adopción se queda a medias o el central no responde; (4) un 409 guardado con su clave de idempotencia se repite aunque se revoque el enlace; (5) decidir si habilitar o deshabilitar módulos se cierra (SPEC-SYN-004).
+
+**Por escribir (tras fusionar IT-511):** en catalogo-api.md, el código `syn.dato.lo_administra_el_central` (409) y las 40 rutas cerradas; los `syn.enlace.*` y `syn.linea_base.*` que faltan en la tabla de errores de Sincronización.
