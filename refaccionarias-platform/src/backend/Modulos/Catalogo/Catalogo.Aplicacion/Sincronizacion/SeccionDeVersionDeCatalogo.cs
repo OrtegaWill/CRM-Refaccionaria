@@ -15,13 +15,13 @@ namespace Plataforma.Catalogo.Aplicacion.Sincronizacion;
 /// de <see cref="CapturaDeCatalogo.Tablas"/>, y nunca borra conceptos, precios ni clasificaciones: lo que la sucursal creó por su cuenta se queda.
 /// Las ventas en curso no cambian: cada línea guarda su copia (BR-VEN-007, BR-CAT-002).
 /// </summary>
-public sealed class SeccionDeVersionDeCatalogo(ComandosSql sql, IReloj reloj) : ISeccionDeVersion
+public sealed class SeccionDeVersionDeCatalogo(ComandosSql sql, IReloj reloj, IConfiguracionDeEmpresa empresas) : ISeccionDeVersion
 {
     public string Ambito => "empresa";
 
     public async Task<BloqueDeVersion> ExportarAsync(Guid empresaId, CancellationToken cancelacion)
     {
-        if (await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa WHERE id = @e", cancelacion, ("@e", empresaId)) == 0)
+        if (await empresas.PreciosConImpuestoAsync(empresaId, cancelacion) is null)
         {
             throw new InvalidOperationException("cat.version.empresa_no_existe: la empresa no existe.");
         }
@@ -72,7 +72,7 @@ public sealed class SeccionDeVersionDeCatalogo(ComandosSql sql, IReloj reloj) : 
         var motivos = new Motivos();
         var leido = BloqueDeCatalogo.Leer(documento.RootElement, motivos)
             ?? throw new InvalidOperationException(string.Join("; ", motivos.Lista));
-        await new AplicadorDeCatalogo(sql, reloj).AplicarAsync(leido, cancelacion);
+        await new AplicadorDeCatalogo(sql, reloj, empresas).AplicarAsync(leido, cancelacion);
     }
 
     internal static bool EsDeCatalogo(JsonElement raiz) =>
@@ -160,6 +160,16 @@ internal static class ReglasDelBloque
         ("margenes", "conceptoId", "conceptos"), ("margenes", "categoriaId", "categorias"),
         ("equivalencias", "conceptoId", "conceptos"), ("equivalencias", "equivalenteId", "conceptos"),
     ];
+
+    /// <summary>
+    /// Las monedas de las listas que no son la de la plataforma: una lista solo se crea en MXN (DEC-116 punto 2, la misma regla que la ruta de listas). La
+    /// moneda es un catálogo de plataforma de CORE con identificador fijo, así que no hace falta leer sus tablas.
+    /// </summary>
+    public static IEnumerable<Guid> MonedasNoValidas(BloqueDeCatalogo b)
+    {
+        var i = CapturaDeCatalogo.Tabla("listas").Indice("monedaId");
+        return b.De("listas").Select(f => (Guid)f[i]!).Where(m => m != MonedasDeCatalogo.Mxn).Distinct();
+    }
 
     /// <summary>Las tablas que se apuntan a sí mismas: se escriben en orden topológico (el padre o el sustituto antes).</summary>
     public static readonly Dictionary<string, string> AutoReferencias = new(StringComparer.Ordinal) { ["categorias"] = "padreId", ["conceptos"] = "sustitutoId" };
@@ -316,6 +326,11 @@ internal sealed class ValidadorDeCatalogo(ComandosSql sql)
             }
         }
 
+        foreach (var moneda in ReglasDelBloque.MonedasNoValidas(b))
+        {
+            motivos.Agregar("cat.version.moneda_no_valida: " + moneda);
+        }
+
         foreach (var (lista, columna, destino) in ReglasDelBloque.Referencias)
         {
             var t = CapturaDeCatalogo.Tabla(lista);
@@ -376,25 +391,22 @@ internal sealed class ValidadorDeCatalogo(ComandosSql sql)
 /// referencia rota, regla de la tabla) o una moneda o empresa que falta se convierten en <see cref="InvalidOperationException"/>: la versión queda
 /// rechazada con su motivo y sigue la anterior (§8.5 punto 4), en vez de reintentarse sin fin.
 /// </summary>
-internal sealed class AplicadorDeCatalogo(ComandosSql sql, IReloj reloj)
+internal sealed class AplicadorDeCatalogo(ComandosSql sql, IReloj reloj, IConfiguracionDeEmpresa empresas)
 {
     private const int Lote = 100;
 
     public async Task AplicarAsync(BloqueDeCatalogo b, CancellationToken ct)
     {
-        if (await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa WHERE id = @e", ct, ("@e", b.EmpresaId)) == 0)
+        // La empresa es de CORE y puede llegar en el bloque de CORE de esta misma versión, que se activa antes (CoreModulo se registra antes que CAT).
+        if (await empresas.PreciosConImpuestoAsync(b.EmpresaId, ct) is null)
         {
             throw new InvalidOperationException("cat.version.referencia_faltante: empresa " + b.EmpresaId);
         }
 
-        // La moneda es de CORE: puede llegar en el bloque de CORE de esta misma versión, que se activa antes (CoreModulo se registra antes que CAT).
-        var listas = CapturaDeCatalogo.Tabla("listas");
-        foreach (var moneda in b.De("listas").Select(f => (Guid)f[listas.Indice("monedaId")]!).Distinct())
+        var monedas = ReglasDelBloque.MonedasNoValidas(b).ToList();
+        if (monedas.Count > 0)
         {
-            if (await sql.ContarAsync("SELECT COUNT(*) FROM core_moneda WHERE id = @m AND empresa_id = @e", ct, ("@m", moneda), ("@e", b.EmpresaId)) == 0)
-            {
-                throw new InvalidOperationException("cat.version.referencia_faltante: listas.monedaId " + moneda);
-            }
+            throw new InvalidOperationException("cat.version.moneda_no_valida: " + string.Join(", ", monedas));
         }
 
         // Defensa: SYN solo activa lo validado, pero una fila de otra empresa nunca se escribe aunque el bloque llegue sin validar (BR-CORE-001).

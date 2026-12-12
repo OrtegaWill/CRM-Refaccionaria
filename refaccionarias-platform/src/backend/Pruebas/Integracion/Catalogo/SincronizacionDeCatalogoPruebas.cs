@@ -21,8 +21,8 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
     private const string O1 = "00000000-0000-7000-8000-00001a000001";
     private const string E1 = "00000000-0000-7000-8000-00001b000001";
     private const string E3 = "00000000-0000-7000-8000-00001b000003";
-    private const string M1 = "00000000-0000-7000-8000-00001c000001";
-    private const string M3 = "00000000-0000-7000-8000-00001c000003";
+    private const string Mxn = "00000000-0000-7000-8000-000000d10001";
+    private const string Usd = "00000000-0000-7000-8000-000000d10002";
     private const string Un = "00000000-0000-7000-8000-000020000001";
     private const string Un2 = "00000000-0000-7000-8000-000020000002";
     private const string Un3 = "00000000-0000-7000-8000-000020000003";
@@ -48,22 +48,13 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         ["cat_unidad_medida", "cat_conversion_unidad", "cat_impuesto", "cat_marca", "cat_categoria", "cat_concepto", "cat_servicio_detalle",
          "cat_codigo", "cat_concepto_impuesto", "cat_lista_precio", "cat_precio", "cat_margen_minimo", "cat_equivalencia"];
 
-    private static List<string> Nucleo(bool conMoneda = true)
-    {
-        var s = new List<string>
-        {
-            $"INSERT INTO core_organizacion (id, nombre, activo, creado_en) VALUES ({Id(O1)}, 'Organización Ficticia Cat', 1, {C})",
-            "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en) VALUES "
-                + $"({Id(E1)}, {Id(O1)}, 'Empresa Ficticia Cat Uno', 'AAA010101AAA', 'MXN', 'America/Mexico_City', 1, 1, {C}), "
-                + $"({Id(E3)}, {Id(O1)}, 'Empresa Ficticia Cat Tres', 'CCC030303CCC', 'MXN', 'America/Mexico_City', 1, 1, {C})",
-        };
-        if (conMoneda)
-        {
-            s.Add($"INSERT INTO core_moneda (id, empresa_id, clave, descripcion, activo, creado_en) VALUES ({Id(M1)}, {Id(E1)}, 'MXN', 'Peso ficticio', 1, {C}), ({Id(M3)}, {Id(E3)}, 'XTR', 'Moneda de Tres', 1, {C})");
-        }
-
-        return s;
-    }
+    private static List<string> Nucleo() =>
+    [
+        $"INSERT INTO core_organizacion (id, nombre, activo, creado_en) VALUES ({Id(O1)}, 'Organización Ficticia Cat', 1, {C})",
+        "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en) VALUES "
+            + $"({Id(E1)}, {Id(O1)}, 'Empresa Ficticia Cat Uno', 'AAA010101AAA', 'MXN', 'America/Mexico_City', 1, 1, {C}), "
+            + $"({Id(E3)}, {Id(O1)}, 'Empresa Ficticia Cat Tres', 'CCC030303CCC', 'MXN', 'America/Mexico_City', 1, 1, {C})",
+    ];
 
     private static List<string> CatalogoDelCentral() =>
     [
@@ -80,7 +71,7 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         $"INSERT INTO cat_servicio_detalle (id, empresa_id, concepto_id, precio_minimo, duracion_estimada_minutos, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002a000002'), {Id(E1)}, {Id(C2)}, 350.25, 45, {C})",
         $"INSERT INTO cat_codigo (id, empresa_id, concepto_id, valor, tipo, creado_en) VALUES ({Id(Cod1)}, {Id(E1)}, {Id(C1)}, '7500000000017', 'barras', {C})",
         $"INSERT INTO cat_concepto_impuesto (id, empresa_id, concepto_id, impuesto_id, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002b000001'), {Id(E1)}, {Id(C1)}, {Id(Iva)}, {C})",
-        $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, creado_en) VALUES ({Id(L1)}, {Id(E1)}, 'GEN', 'Lista ficticia', NULL, {Id(M1)}, 1, 1, {C})",
+        $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, creado_en) VALUES ({Id(L1)}, {Id(E1)}, 'GEN', 'Lista ficticia', NULL, {Id(Mxn)}, 1, 1, {C})",
         "INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, vigente_hasta, estado, motivo, creado_en) VALUES "
             + $"({Id(P1)}, {Id(E1)}, {Id(C1)}, {Id(L1)}, 2417.63, '2026-01-01 06:00:00.000', '2026-06-01 06:00:00.000', 'activo', 'Alta ficticia', {C}), "
             + $"({Id(P2)}, {Id(E1)}, {Id(C1)}, {Id(L1)}, 2500.17, '2026-06-01 06:00:00.000', NULL, 'activo', NULL, {C})",
@@ -105,10 +96,10 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         return e;
     }
 
-    private async Task<EscenarioCore> SucursalAsync(bool conMoneda = true, params string[] extra)
+    private async Task<EscenarioCore> SucursalAsync(params string[] extra)
     {
         var e = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        await SqlAsync(e, [.. Nucleo(conMoneda), .. extra]);
+        await SqlAsync(e, [.. Nucleo(), .. extra]);
         return e;
     }
 
@@ -227,7 +218,7 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
     {
         using var a = await CentralAsync();
         // En la sucursal, C2 ya existe como concepto de E3: el bloque de E1 no puede tocarlo aunque traiga su UUID.
-        using var b = await SucursalAsync(true,
+        using var b = await SucursalAsync(
             $"INSERT INTO cat_unidad_medida (id, empresa_id, clave, nombre, activo, creado_en) VALUES ({Id(Un3)}, {Id(E3)}, 'PZA', 'Pieza de Tres', 1, {C})",
             $"INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) VALUES ({Id(C2)}, {Id(E3)}, 'servicio', 'TRES-1', 'Ajeno', {Id(Un3)}, 0, 'activo', {C})");
         var bloque = await ExportarAsync(a);
@@ -245,7 +236,7 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
     {
         using var a = await CentralAsync();
         // Un concepto que la sucursal creó por su cuenta con el mismo código (sin acentos ni mayúsculas) que uno del central.
-        using var b = await SucursalAsync(true,
+        using var b = await SucursalAsync(
             $"INSERT INTO cat_unidad_medida (id, empresa_id, clave, nombre, activo, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002e000001'), {Id(E1)}, 'LOC', 'Local', 1, {C})",
             $"INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-00002e000002'), {Id(E1)}, 'producto', 'fic-001', 'Local', UUID_TO_BIN('00000000-0000-7000-8000-00002e000001'), 1, 'activo', {C})");
         var bloque = await ExportarAsync(a);
@@ -263,15 +254,16 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_SYN_CAT_05_sin_la_moneda_de_la_lista_la_activacion_se_rechaza_y_no_deja_nada()
+    public async Task AC_SYN_CAT_05_una_lista_en_otra_moneda_se_rechaza_al_validar_y_al_activar_sin_dejar_nada()
     {
         using var a = await CentralAsync();
-        using var b = await SucursalAsync(conMoneda: false);
-        var bloque = await ExportarAsync(a);
+        using var b = await SucursalAsync();
+        var bloque = Cambiar(await ExportarAsync(a), r => Fila(r, "listas", L1)["monedaId"] = Usd);
 
+        Assert.Equal(["cat.version.moneda_no_valida: " + Usd], await ValidarAsync(b, bloque));
         var error = await Assert.ThrowsAsync<InvalidOperationException>(() => ActivarAsync(b, bloque));
 
-        Assert.StartsWith("cat.version.referencia_faltante: listas.monedaId " + M1, error.Message, StringComparison.Ordinal);
+        Assert.StartsWith("cat.version.moneda_no_valida: " + Usd, error.Message, StringComparison.Ordinal);
         Assert.Equal(0, await b.ContarAsync("cat_concepto"));
     }
 
