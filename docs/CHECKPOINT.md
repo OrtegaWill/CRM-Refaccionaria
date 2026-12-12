@@ -1362,3 +1362,7 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-11 (coordinador)
 - Fusionados PR 357 (IT-511), 358 (IT-517), 359 (IT-520). Instalador 2026.12.11.1 generado desde main 3bd5cae9 en /root/entrega-instalador (sumas verificadas), sin probar instalado.
+
+## 2026-12-12 (coordinador)
+- Fusionados: PR 361 (IT-519, TAL OC-11), 362 (IT-518, version de CAT), 363 (IT-522, eventos de INV) si el log lo confirma. En curso: IT-523 (TAL OC-12).
+- Siguiente: carga de CAT e INV en el central con linea base (SPEC-SYN-002 8.6); evento de cantidad de reserva (INV); SYN-06; descuentos en VEN (7.2).
