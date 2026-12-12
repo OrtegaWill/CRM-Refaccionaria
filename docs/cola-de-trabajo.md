@@ -63,3 +63,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
 
 - Alta urgente en mostrador (DEC-140): falta especificación (marca «por revisar», permiso, campos, precio, rutas y adopción en el central). La escribe el coordinador antes de la ficha.
+- IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Pregunta para Ortega: ¿quien solo diagnosticó puede liberar la calidad? Hoy sí.
