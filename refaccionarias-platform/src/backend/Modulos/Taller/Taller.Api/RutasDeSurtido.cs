@@ -1,0 +1,93 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Taller.Aplicacion;
+using Plataforma.Taller.Contratos;
+using Plataforma.Taller.Dominio;
+
+namespace Plataforma.Taller.Api;
+
+/// <summary>
+/// Refacciones de la orden: solicitar surtido, pendientes de surtir, entregar al técnico, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12). Leen, llaman al caso de uso
+/// y responden; sin reglas. Toda escritura es idempotente.
+/// </summary>
+internal static class RutasDeSurtido
+{
+    public static void Mapear(IEndpointRouteBuilder grupo)
+    {
+        grupo.MapPost("/ordenes/{id:guid}/solicitudes-surtido", SolicitarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente();
+        grupo.MapGet("/surtido-pendiente", PendientesAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar);
+        grupo.MapGet("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", EntregarAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones", DevolverAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido", AjustarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+    }
+
+    private static async Task<IResult> SolicitarAsync(Guid id, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<SolicitarSurtidoPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.surtido.solicitar", c => caso.SolicitarAsync(id, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> PendientesAsync(HttpContext http, SurtirRefacciones caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "ordenId", out var ordenId)
+            || !ParametrosDeConsulta.TryGuid(http, "almacenId", out var almacenId) || !ParametrosDeConsulta.TryBooleano(http, "solicitadas", out var solicitadas))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasApi.Json(await caso.PendientesAsync(ParametrosDeConsulta.Texto(http, "q"), ordenId, solicitadas, almacenId, pagina, ct));
+    }
+
+    private static async Task<IResult> ListarAsync(Guid id, Guid lineaId, HttpContext http, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var lista = await caso.ListarEntregasAsync(id, lineaId, ct);
+        return lista is null ? RespuestasApi.ErrorDeRegla(http, ErroresTaller.NoExiste("La línea")) : RespuestasApi.Json(new { elementos = lista });
+    }
+
+    private static async Task<IResult> EntregarAsync(Guid id, Guid lineaId, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<EntregarRefaccionPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.refaccion.entregar", c => caso.EntregarAsync(id, lineaId, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas/{r.Valor.EntregaId}", r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> DevolverAsync(Guid id, Guid lineaId, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<DevolverRefaccionPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.refaccion.devolver", c => caso.DevolverAsync(id, lineaId, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas/{r.Valor.EntregaId}", r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> AjustarAsync(Guid id, Guid lineaId, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<AjustarRequeridoPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.refaccion.ajustar_requerido", c => caso.AjustarAsync(id, lineaId, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+}
