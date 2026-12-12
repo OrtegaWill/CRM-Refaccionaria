@@ -145,7 +145,11 @@ public sealed class ControlDeCalidad(
             "tal_control_calidad", controlId, "registrar", null,
             new Dictionary<string, object?>
             {
-                ["ordenId"] = ordenId, ["ronda"] = ronda, ["resultado"] = Calidad.ResultadoApi(resultado), ["motivo"] = motivo, ["revisionIndependiente"] = independiente,
+                ["ordenId"] = ordenId,
+                ["ronda"] = ronda,
+                ["resultado"] = Calidad.ResultadoApi(resultado),
+                ["motivo"] = motivo,
+                ["revisionIndependiente"] = independiente,
             }, ct);
 
         var control = (await RondasAsync(actor, ordenId, controlId, ct))[0];
