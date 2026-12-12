@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using MySqlConnector;
 using Plataforma.Automotriz.Contratos;
 using Plataforma.Caja.Contratos;
+using Plataforma.Catalogo.Api;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Configuracion;
@@ -16,6 +17,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Crm.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Fiscal.Contratos;
+using Plataforma.Inventarios.Api;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Sincronizacion.Api;
@@ -45,7 +47,10 @@ public static class AnfitrionCentral
         DeclaracionFiscal.Declaracion, DeclaracionTaller.Declaracion,
     ];
 
-    /// <summary>Módulos cuyos servicios carga el central: CORE (sucursales, permisos) y SYN (el enlace). Los demás llegan con la aplicación de eventos.</summary>
+    /// <summary>
+    /// Módulos cuyos servicios carga el central completos: CORE (sucursales, permisos) y SYN (el enlace). CAT e INV se cargan además sin sus tareas de la
+    /// sucursal (<see cref="Construir"/>; IT-524). Los demás llegan con la aplicación de eventos.
+    /// </summary>
     public static IReadOnlyList<IModulo> Cargados { get; } = [new CoreModulo(), new SincronizacionModulo()];
 
     public static WebApplication Construir(WebApplicationBuilder constructor)
@@ -68,6 +73,10 @@ public static class AnfitrionCentral
         {
             modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
         }
+
+        // CAT e INV (SPEC-SYN-002 §8.5 y §8.6; IT-524): versión de catálogo, línea base y aplicador de INV, después de CORE. Sin sus tareas en segundo plano.
+        CatalogoModulo.RegistrarParaElCentral(constructor.Services);
+        InventariosModulo.RegistrarParaElCentral(constructor.Services);
 
         // Aplicación de lo recibido de las sucursales (SPEC-SYN-002 §8.3; IT-419): solo en el central.
         SincronizacionModulo.AgregarAplicacionDelCentral(constructor.Services);

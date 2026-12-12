@@ -11,8 +11,10 @@
     <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Api/Plataforma.Sincronizacion.Api.csproj" />
     <ProjectReference Include="../Modulos/Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Catalogo/Catalogo.Api/Plataforma.Catalogo.Api.csproj" />
     <ProjectReference Include="../Modulos/Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Inventarios/Inventarios.Api/Plataforma.Inventarios.Api.csproj" />
     <ProjectReference Include="../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />

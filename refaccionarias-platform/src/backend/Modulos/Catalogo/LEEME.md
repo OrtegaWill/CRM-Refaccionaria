@@ -58,3 +58,10 @@ Con `cat` deshabilitado responden solo 17 `GET` marcados `.LecturaHistorica()`: 
 
 ## Escritura cerrada con el central (IT-511, SPEC-SYN-002 §5)
 Las 21 escrituras de CAT llevan `.EscrituraDelCentral()` (`Core.Contratos/DatosDelCentral.cs`): con un enlace vigente de la empresa responden 409 `syn.dato.lo_administra_el_central`; las lecturas no cambian. El alta urgente en mostrador (DEC-140, N2: crear con marca «por revisar») no está hecha: hoy `POST /conceptos` también queda cerrada. Prueba: `Pruebas/Integracion/Sincronizacion/EscrituraCerradaPruebas`.
+
+## Línea base «adoptar» (IT-524, SPEC-SYN-002 §8.6)
+`LineaBaseDeCatalogo` (`IExportadorDeLineaBase`, módulo `cat`, registrada en `RegistrarParaElCentral`). Mismas 13 listas y forma canónica que la versión (`CapturaDeCatalogo`), en bloques de 500 filas `{ formato: 1, seccion: "cat", lista, empresaId, filas }`; las listas que no se apuntan a sí mismas se paginan por `id`; categorías y conceptos salen completos en orden topológico (padre y sustituto antes).
+- Cargar (central): formato, empresa del bloque y de cada fila = la autenticada, ids sin repetir; un id que en el central es de otra empresa rechaza el bloque; inserta solo lo que falta (no actualiza: repetir no cambia nada). Fallas 1062, 1451, 1452 y 3819 → `InvalidOperationException` `cat.linea_base.rechazada` (SYN deja la línea base rechazada con `carga_rechazada`). Lo cargado nace con `creado_en` del central y `version = 1`, sin columnas de origen (como la versión).
+- Totales de todo el historial: `filas.<lista>`, `importePrecios`, `importePreciosActivos`; sin costo ni margen. Día o rango (conciliación): vacío. La empresa sale de `ISucursales.ListarTodasAsync` (CORE), sin leer sus tablas.
+- El central carga CAT con `CatalogoModulo.RegistrarParaElCentral` (sin `ProcesadorDeImportaciones`).
+- Pruebas: `Pruebas/Integracion/Catalogo/LineaBaseDeCatalogoPruebas` y `Sincronizacion/Central/LineaBaseCatalogoEInventariosPruebas`.

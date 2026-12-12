@@ -88,7 +88,9 @@ public sealed class TomarLineaBase(
             return Resultado.Fallo<LineaBaseTomada>(ErroresSincronizacion.LineaBaseYaHayEnvio());
         }
 
-        var lista = exportadores.OrderBy(x => x.Modulo, StringComparer.Ordinal).ToList();
+        // En el orden de registro de los módulos (CORE, CAT, INV…), que es el de sus dependencias: el central carga las partes en este orden y lo referido
+        // llega antes que quien lo refiere (la empresa y los usuarios antes que el catálogo, los productos antes que el inventario; IT-524).
+        var lista = exportadores.ToList();
         if (lista.Count == 0)
         {
             return Resultado.Fallo<LineaBaseTomada>(ErroresSincronizacion.LineaBaseSinExportadores());
