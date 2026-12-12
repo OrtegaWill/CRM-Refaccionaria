@@ -13,8 +13,10 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
 
 En curso: IT-536 (TAL OC-17).
 
+**Delegación de Ortega hasta el 2026-12-26 (DEC-265):** no esperar respuestas; aplicar la recomendación y registrarla.
+
 **Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
-después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, en la ficha). Las tres reservan Taller: una tras otra.
+después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 (OC-18b; tras IT-538; dudas resueltas en DEC-266). Las tres reservan Taller: una tras otra.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
@@ -64,4 +66,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 
 - Alta urgente en mostrador (DEC-140): SPEC-CAT-003 Aprobada (DEC-264). IT-545 (sucursal) lista; después IT-546 (central) e IT-547 (pantalla), por escribir.
 - IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Decidido (DEC-263): quien solo diagnosticó sí puede liberar.
-- IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Ficha de VEN/CAT pendiente de decidir de dónde sale la categoría.
+- IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Decidido (DEC-267): se toman del concepto de CAT; ficha de VEN por escribir (tras IT-541).
