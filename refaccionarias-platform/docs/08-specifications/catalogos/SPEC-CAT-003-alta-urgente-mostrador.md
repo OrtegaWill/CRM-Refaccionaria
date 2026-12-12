@@ -34,7 +34,8 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 | Alta urgente con precio | `POST /cat/conceptos/alta-urgente` (`.Idempotente()`, **sin** `.EscrituraDelCentral()`) | `cat.producto.alta_urgente` (nuevo, alcance sucursal) |
 | Pendientes de la sucursal | `GET /cat/conceptos?revision=por_revisar` | `cat.producto.consultar` |
 | Adoptar o unir (en el central) | por SPEC-SYN-003 | `syn.revision.resolver` |
-- Cuerpo: `{ codigo, nombre, unidadMedidaId, categoriaId, marcaId?, impuestoIds, codigos?, precio: { listaPrecioId, importe }, costoReferencia?, nota }`. Responde lo mismo que `POST /cat/conceptos` más el precio creado.
+- Cuerpo: `{ codigo, nombre, unidadMedidaId, categoriaId, marcaId?, impuestoIds, codigos?, precio: { listaPrecioId?, importe }, costoReferencia?, nota }`. Responde lo mismo que `POST /cat/conceptos` más el precio creado.
+- Sin `listaPrecioId` se usa la lista de omisión de mostrador (DEC-268).
 - Mínimos obligatorios: código, nombre, unidad, categoría, impuestos, precio y nota (qué llegó y de quién). La categoría es obligatoria para que aplique la clave SAT por categoría (`fis_clave_concepto`); si la categoría no tiene clave, se vende con ticket y la factura espera (DEC-264; por validar con el contador).
 - Errores: 422 `core.datos_invalidos`; 409 `cat.concepto.codigo_repetido` y `cat.codigo.repetido` (se responde con el id existente para que se venda ese); 428 `cat.precio.autorizar` si el precio queda bajo el costo; 409 nuevo `cat.alta_urgente.sin_central` si no hay enlace vigente (sin central se usa `POST /cat/conceptos`) (T-2).
 - Siguen cerradas con 409 `syn.dato.lo_administra_el_central`: editar, desactivar o poner precio a cualquier concepto, incluido el urgente: lo corrige la oficina al revisarlo (DEC-264).
