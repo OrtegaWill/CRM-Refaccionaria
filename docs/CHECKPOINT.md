@@ -1390,3 +1390,10 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-12 15:30 (coordinador `refac3`)
 - Respaldo del VPS completo en `~/respaldo-refaccionaria-vps` (fuera del repo), sumas verificadas. Instalador vigente 2026.12.11.1 (Linux y Windows) copiado a `~/entrega-instalador`; sustituye a `/root/entrega-instalador`.
+
+## 2026-12-12 17:40 · coordinador refac3
+- Fusionados: PR 372 (OC-16), 374 a 377, 379 a 381 (OC-23 pantallas, CFDI `has_more`, documentos). Delegación DEC-265 hasta el 26-dic;
+  DEC-263 a DEC-268; SPEC-CAT-003 aprobada.
+- Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
+  IT-545 en programación (/Users/won/wt/IT-545).
+- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada 20 min (tarea de sesión).

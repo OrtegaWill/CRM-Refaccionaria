@@ -13,6 +13,8 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
 
 En curso: IT-536 (TAL OC-17).
 
+**Control de estatus cada 20 minutos (Ortega, 2026-12-12; sustituye al horario):** sin esperar a que se queden sin trabajo.
+
 **Delegación de Ortega hasta el 2026-12-26 (DEC-265):** no esperar respuestas; aplicar la recomendación y registrarla.
 
 **Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
