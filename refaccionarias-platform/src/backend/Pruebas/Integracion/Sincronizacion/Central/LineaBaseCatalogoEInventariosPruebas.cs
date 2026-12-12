@@ -27,6 +27,11 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
     {
         var e = await SucursalEnlazada.CrearAsync(MySql, RutaDeMigracionesDelProducto, sucursal: EscenarioInventarios.Ajustes);
         var s = e.Sucursal;
+
+        // La sucursal operaba antes del enlace: con el enlace vigente, CAT ya no deja escribir (409 syn.dato.lo_administra_el_central). Se aparta el enlace
+        // mientras se capturan los datos y se regresa igual.
+        var estado = await s.ConsultarEscalarAsync<string>("SELECT estado FROM syn_enlace WHERE vigente = 1");
+        await s.EjecutarAsync("UPDATE syn_enlace SET estado = 'revocado' WHERE vigente = 1");
         var admin = await s.AdminAsync();
         var bodega = await s.AlmacenAsync(admin, "BODEGA");
         var unidad = await s.UnidadAsync(admin);
@@ -35,6 +40,8 @@ public sealed class LineaBaseCatalogoEInventariosPruebas(MySqlDesechable mysql) 
         Assert.True((await s.EntradaAsync(admin, a, bodega, 10m, 8.4127m)).EsCorrecto);
         Assert.True((await s.EntradaAsync(admin, b, bodega, 9m, 4.1m)).EsCorrecto);
         Assert.True((await s.SalidaAsync(admin, a, bodega, 3m)).EsCorrecto);
+        await s.EjecutarAsync($"UPDATE syn_enlace SET estado = '{estado}' WHERE id = {Bin(e.EnlaceId.ToString())}");
+        Assert.Equal(1, await e.EnSucursalAsync("SELECT COUNT(*) FROM syn_enlace WHERE vigente = 1"));
         return (e, new Operacion(unidad, a, b));
     }
 
