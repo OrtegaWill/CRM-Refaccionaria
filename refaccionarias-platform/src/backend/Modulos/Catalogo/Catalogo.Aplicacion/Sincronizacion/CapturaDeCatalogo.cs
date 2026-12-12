@@ -186,9 +186,9 @@ internal static class CapturaDeCatalogo
 
     private const string FormatoFecha = "yyyy-MM-dd'T'HH:mm:ss.fff";
 
-    private static Utf8JsonWriter Escritor(Stream destino) => new(destino, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+    public static Utf8JsonWriter Escritor(Stream destino) => new(destino, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
-    private static object?[] Leer(DbDataReader l, ColumnaCat[] columnas)
+    public static object?[] Leer(DbDataReader l, ColumnaCat[] columnas)
     {
         var fila = new object?[columnas.Length];
         for (var i = 0; i < columnas.Length; i++)
@@ -212,7 +212,7 @@ internal static class CapturaDeCatalogo
         return fila;
     }
 
-    private static void EscribirFila(Utf8JsonWriter w, ColumnaCat[] columnas, object?[] fila)
+    public static void EscribirFila(Utf8JsonWriter w, ColumnaCat[] columnas, object?[] fila)
     {
         w.WriteStartObject();
         for (var i = 0; i < columnas.Length; i++)

@@ -218,7 +218,25 @@ public sealed class LineaBaseEnElCentral(
                         continue;
                     }
 
-                    await exportador.CargarAsync(new BloqueDeLineaBase(parte.Modulo, parte.NumeroModulo, parte.Contenido), new ContextoDeCarga(identidad.OrganizacionId, identidad.EmpresaId, identidad.SucursalId), ct);
+                    try
+                    {
+                        await exportador.CargarAsync(new BloqueDeLineaBase(parte.Modulo, parte.NumeroModulo, parte.Contenido), new ContextoDeCarga(identidad.OrganizacionId, identidad.EmpresaId, identidad.SucursalId), ct);
+                    }
+                    catch (InvalidOperationException)
+                    {
+                        // El módulo rechazó una parte (otra empresa, llave repetida, referencia rota): no se carga nada y la línea base queda rechazada con el
+                        // módulo, sin el detalle interno; se puede repetir (§8.6 paso 5; IT-524). Antes salía un error interno y quedaba abierta.
+                        faltan.Add(new DiferenciaDeTotal(parte.Modulo, "carga_rechazada", null, null));
+                        break;
+                    }
+                }
+
+                if (faltan.Any(f => f.Total == "carga_rechazada"))
+                {
+                    // Sin comparar totales: lo cargado hasta aquí se revierte completo.
+                    diferencias = faltan;
+                    rechazo = new RechazoDeLineaBase(422, ErroresSincronizacion.LineaBaseNoCuadra(), faltan);
+                    return Resultado.Fallo(rechazo.Error);
                 }
 
                 var encontradas = new List<DiferenciaDeTotal>(faltan);

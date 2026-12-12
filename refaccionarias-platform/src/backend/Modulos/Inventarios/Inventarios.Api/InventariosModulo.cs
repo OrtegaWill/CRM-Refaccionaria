@@ -17,6 +17,16 @@ public sealed class InventariosModulo : IModulo
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
+        RegistrarParaElCentral(servicios);
+        servicios.AddHostedService<TareasPeriodicasDeInventarios>();
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §7.2 y §8.6; IT-524): casos de uso, contratos, aplicador de eventos y línea base, sin las tareas periódicas,
+    /// que son de la sucursal (vencer reservas o recalcular en el central cambiaría datos cuyo dueño es la sucursal). <see cref="RegistrarServicios"/> las agrega.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
         ArgumentNullException.ThrowIfNull(servicios);
 
         servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacen>();
@@ -53,13 +63,12 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<IExistenciaEnRed>(p => p.GetRequiredService<ConsultarExistenciaRed>());
         servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeInventarios>();
         servicios.AddScoped<IProcesosAbiertos, ProcesosDeInventariosAbiertos>();
-        servicios.AddHostedService<TareasPeriodicasDeInventarios>();
 
         // Sincronización con el central (SPEC-SYN-002 §7.2; IT-507): INV escribe lo suyo, SYN no conoce sus tablas.
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeEventosDeInventarios>();
-        // La línea base todavía NO se registra como IExportadorDeLineaBase: el central no carga INV ni existe la línea base de CAT, y con solo el lado de la
-        // sucursal toda adopción se rechazaría («sin_exportador»). Se registra el contrato cuando Anfitrion.Central cargue CAT e INV (LEEME).
+        // Línea base «adoptar» (SPEC-SYN-002 §8.6; IT-524): SYN la toma en el orden de registro, después de CAT (sus productos).
         servicios.AddScoped<ExportadorDeLineaBaseDeInventarios>();
+        servicios.AddScoped<IExportadorDeLineaBase>(p => p.GetRequiredService<ExportadorDeLineaBaseDeInventarios>());
         servicios.AddScoped<IResurtido>(p => p.GetRequiredService<AdministrarReposicion>());
 
         // Contratos en proceso para VEN, COM y TAL (SPEC-INV-001 §5.1) y la pregunta de CAT (DEC-116 punto 7).

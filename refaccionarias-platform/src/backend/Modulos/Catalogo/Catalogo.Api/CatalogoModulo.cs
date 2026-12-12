@@ -16,6 +16,16 @@ public sealed class CatalogoModulo : IModulo
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
+        RegistrarParaElCentral(servicios);
+        servicios.AddHostedService<ProcesadorDeImportaciones>();
+    }
+
+    /// <summary>
+    /// Lo que también carga el central (SPEC-SYN-002 §8.5 y §8.6; IT-524): contratos, sección de versión y línea base, sin la tarea de importaciones, que es de
+    /// la sucursal. <see cref="RegistrarServicios"/> agrega encima esa tarea.
+    /// </summary>
+    public static void RegistrarParaElCentral(IServiceCollection servicios)
+    {
         ArgumentNullException.ThrowIfNull(servicios);
 
         // Los costos y el margen mínimo que CAT anota en la bitácora solo se entregan con el permiso de costos (IT-158; DEC-195; DEC-212, N-09).
@@ -37,7 +47,6 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeConceptos>();
         servicios.AddScoped<ImportarConceptos>();
         servicios.AddScoped<ConsultarImportaciones>();
-        servicios.AddHostedService<ProcesadorDeImportaciones>();
 
         // Contratos en proceso para VEN, TAL, INV y TER (SPEC-CAT-001 §11).
         servicios.AddScoped<IConceptos, ConceptosEnProceso>();
@@ -53,6 +62,9 @@ public sealed class CatalogoModulo : IModulo
 
         // Sección de CAT de la versión de ámbito «empresa» (SPEC-SYN-002 §8.5; IT-518). Se activa después de la de CORE: CatalogoModulo va después de CoreModulo.
         servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeCatalogo>();
+
+        // Línea base «adoptar» (SPEC-SYN-002 §8.6; IT-524). SYN la toma en el orden de registro: después de CORE (empresa y usuarios) y antes de INV (productos).
+        servicios.AddScoped<IExportadorDeLineaBase, LineaBaseDeCatalogo>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
