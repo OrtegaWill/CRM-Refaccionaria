@@ -1352,3 +1352,7 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-10 ~20:05 (coordinador)
 - Cola reanudada: IT-510 (PR 356), IT-511, IT-516 (PR 355, revisor PASA; sustituye al 354), IT-517.
 - IT-510: reserva ampliada por el coordinador a `Modulos/Ventas/LEEME.md` en el encargo inicial; era el unico reparo bloqueante del revisor. Se acepta; las CI canceladas eran corridas reemplazadas.
+
+## 2026-12-11 (coordinador)
+- PR 355 (IT-516, clave de versiones en el instalador; DEC-261) y PR 356 (IT-510, filtro Hasta) fusionados con CI en verde. PR 354 cerrado (sustituido por el 355).
+- En revision: PR 357 (IT-511). En curso: IT-517.
