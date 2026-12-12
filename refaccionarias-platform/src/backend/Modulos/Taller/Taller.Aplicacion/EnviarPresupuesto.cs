@@ -155,7 +155,7 @@ public sealed class EnviarPresupuesto(
         }
 
         await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, calculado, ahora, ct);
-        var hoy =await presupuestos.HoyAsync(ct);
+        var hoy = await presupuestos.HoyAsync(ct);
         var vigenteHasta = Presupuestos.VigenteHasta(hoy, dias);
         var porLinea = vivas.ToDictionary(l => l.Id);
         var huella = new StringBuilder();
