@@ -6,7 +6,7 @@ namespace Plataforma.Taller.Aplicacion;
 
 /// <summary>
 /// Cuerpo de «Registrar autorización». <c>autorizacionId</c> es de este registro (lo genera la terminal), no una autorización de CORE. <c>corrigeId</c> y <c>motivoCorreccion</c> son de la
-/// corrección (OC-13): hoy se rechazan.
+/// corrección (OC-13): la vigente de esa versión y por qué se corrige.
 /// </summary>
 public sealed record RegistrarAutorizacionPeticion(
     Guid? AutorizacionId, int? PresupuestoVersion, string? PresupuestoHuella, string? Resultado, IReadOnlyList<Guid>? LineasAutorizadas, IReadOnlyList<Guid>? LineasRechazadas,

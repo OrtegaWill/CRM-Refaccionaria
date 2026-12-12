@@ -68,6 +68,10 @@ public static class ErroresTaller
     public const string AutorizacionYaRegistrada = "tal.autorizacion.ya_registrada";
     public const string CargoDiagnosticoNoConfigurado = "tal.diagnostico.cargo_no_configurado";
 
+    // SPEC-TAL-002 §6.1 punto 4, «Corregir» (IT-526, OC-13).
+    public const string AutorizacionLineaConTrabajo = "tal.autorizacion.linea_con_trabajo";
+    public const string AutorizacionSinLineas = "tal.autorizacion.sin_lineas";
+
     // SPEC-TAL-003 §6.1 puntos 4 y 5 (IT-523, OC-12): solicitar, entregar, devolver y ajustar lo requerido.
     public const string LineaNoSurtible = "BR-TAL-003";
     public const string ExcedeAutorizado = "BR-TAL-008";
@@ -238,6 +242,18 @@ public static class ErroresTaller
 
     public static ErrorRegla AutorizacionRepetida(object? existente) =>
         new(AutorizacionYaRegistrada, "Esa autorización ya se registró.") { Datos = new Dictionary<string, object?> { ["autorizacion"] = existente } };
+
+    /// <summary>422: líneas que solo admiten la decisión que tenían (realizadas, canceladas, con sustituta viva o, para rechazarse, con consumo neto).</summary>
+    public static ErrorRegla LineasConTrabajo(IReadOnlyList<Guid> lineas) =>
+        new(AutorizacionLineaConTrabajo, "Hay líneas con trabajo, entregas o sustituta: solo admiten la decisión que tenían. Primero se devuelve la pieza o se ajusta lo requerido.",
+            [new DetalleError("lineasRechazadas", "Solo admiten la decisión que tenían.")])
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas },
+        };
+
+    /// <summary>422: la corrección dejaría la orden sin ninguna línea autorizada; lo que corresponde es cancelarla.</summary>
+    public static ErrorRegla SinLineasAutorizadas() =>
+        new(AutorizacionSinLineas, "La corrección dejaría la orden sin ninguna línea autorizada: lo que corresponde es cancelar la orden.", [new DetalleError("lineasAutorizadas", "Debe quedar al menos una.")]);
 
     public static ErrorRegla EvidenciaInvalida() =>
         new(ArchivoNoValido, "La evidencia no es un archivo subido a la autorización de esta orden, o ya respalda otra autorización.", [new DetalleError("evidenciaArchivoId", "No es válido.")]);

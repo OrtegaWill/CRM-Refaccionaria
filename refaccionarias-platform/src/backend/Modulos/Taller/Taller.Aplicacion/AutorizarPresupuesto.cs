@@ -15,7 +15,7 @@ namespace Plataforma.Taller.Aplicacion;
 /// La autorización del cliente: total, parcial o rechazo (SPEC-TAL-002 §6.1 punto 4, §6.2 y §6.5; IT-519, OC-11). Una sola transacción, en el orden de bloqueo del modelo común E: la orden
 /// (<c>FOR UPDATE</c> y versión), la versión y las líneas por número, INV (reservas por concepto y almacén), VEN (total con la copia firme) y al final renglones, bitácora y eventos.
 /// La reserva ocurre al autorizar y no hay salida (regla dura 10; BR-TAL-006 y BR-TAL-007). Rige el precio de la versión autorizada (BR-CAT-002): nada se recalcula con el catálogo vivo.
-/// La corrección (<c>corrigeId</c>) es de OC-13 y la sustitución al autorizar, de OC-14.
+/// La corrección (<c>corrigeId</c>) es de OC-13 (IT-526) y la sustitución al autorizar, de OC-14.
 /// </summary>
 public sealed class AutorizarPresupuesto(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, ConsultarPresupuestos presupuestos, RegistroDeTaller registro, IReloj reloj,
@@ -75,9 +75,15 @@ public sealed class AutorizarPresupuesto(
             errores.Add(new DetalleError("observaciones", $"Admite hasta {AutorizacionesDelCliente.ObservacionesMaximo} caracteres."));
         }
 
-        if (p.CorrigeId is not null || p.MotivoCorreccion is not null)
+        var corrige = p.CorrigeId is not null || p.MotivoCorreccion is not null;
+        if (corrige && (p.CorrigeId is null || p.CorrigeId == Guid.Empty))
         {
-            errores.Add(new DetalleError("corrigeId", "La corrección de una autorización todavía no está disponible: solo se registra la primera decisión de cada versión."));
+            errores.Add(new DetalleError("corrigeId", "Es obligatorio al corregir: la autorización vigente de esa versión."));
+        }
+
+        if (corrige && (string.IsNullOrWhiteSpace(p.MotivoCorreccion) || p.MotivoCorreccion.Trim().Length > CorreccionesDeAutorizacion.MotivoMaximo))
+        {
+            errores.Add(new DetalleError("motivoCorreccion", $"Es obligatorio al corregir, de 1 a {CorreccionesDeAutorizacion.MotivoMaximo} caracteres."));
         }
 
         if (p.Version is null)
@@ -107,6 +113,11 @@ public sealed class AutorizarPresupuesto(
         if (p.Version != orden.Version)
         {
             return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.VersionObsoleta("La orden"));
+        }
+
+        if (corrige)
+        {
+            return await CorregirAsync(actor, orden, p, importes, ct);
         }
 
         // La versión: enviada (la vigente: solo hay una abierta por orden) y con la huella que vio el cliente; si no, la firma no sirve.
@@ -146,20 +157,9 @@ public sealed class AutorizarPresupuesto(
             return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.VersionNoVigente(null));
         }
 
-        // Evidencia según el medio (N5) y el archivo: vinculado a la autorización de esta orden y sin respaldar otra.
-        var medios = AutorizacionesDelCliente.Medios(await TextoAsync(ParametroMedios, ct));
-        var exigirFirma = (await parametros.ObtenerAsync(ParametroExigirFirma, ct)) is not { EsCorrecto: true } firma || firma.Valor.EsVerdadero;
-        var evidencia = AutorizacionesDelCliente.Evidencia(p.Autorizo, p.Medio, medios, exigirFirma, p.EvidenciaArchivoId, p.Observaciones);
-        if (evidencia.Count > 0)
+        if (await EvidenciaAsync(actor, ordenId, p, ct) is { } errorDeEvidencia)
         {
-            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.Autorizacion(evidencia));
-        }
-
-        if (p.EvidenciaArchivoId is { } archivoId
-            && ((await archivos.ObtenerAsync(ArchivosDeAutorizacion.NombreDeEntidad, ordenId, [archivoId], ct)).Count != 1
-                || await sql.ContarAsync("SELECT COUNT(*) FROM tal_autorizacion WHERE evidencia_archivo_id = @a AND empresa_id = @e", ct, ("@a", archivoId), ("@e", actor.EmpresaId)) > 0))
-        {
-            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.EvidenciaInvalida());
+            return Resultado.Fallo<AutorizacionRespuesta>(errorDeEvidencia);
         }
 
         // 1. Total de lo autorizado: lo calcula VEN con la copia firme (BR-CAT-002), sin consultar el catálogo.
@@ -357,6 +357,24 @@ public sealed class AutorizarPresupuesto(
         return Resultado.Correcto(new AutorizacionRespuesta(Visible(guardada, importes), ordenEstado, importes ? totalAutorizado : null, lineasRespuesta, advertencias, orden.Version + 1));
     }
 
+    /// <summary>Evidencia según el medio (N5) y el archivo: vinculado a la autorización de esta orden y sin respaldar otra. Nulo si cumple.</summary>
+    private async Task<ErrorRegla?> EvidenciaAsync(Actor actor, Guid ordenId, RegistrarAutorizacionPeticion p, CancellationToken ct)
+    {
+        var medios = AutorizacionesDelCliente.Medios(await TextoAsync(ParametroMedios, ct));
+        var exigirFirma = (await parametros.ObtenerAsync(ParametroExigirFirma, ct)) is not { EsCorrecto: true } firma || firma.Valor.EsVerdadero;
+        var evidencia = AutorizacionesDelCliente.Evidencia(p.Autorizo, p.Medio, medios, exigirFirma, p.EvidenciaArchivoId, p.Observaciones);
+        if (evidencia.Count > 0)
+        {
+            return ErroresTaller.Autorizacion(evidencia);
+        }
+
+        return p.EvidenciaArchivoId is { } archivoId
+            && ((await archivos.ObtenerAsync(ArchivosDeAutorizacion.NombreDeEntidad, ordenId, [archivoId], ct)).Count != 1
+                || await sql.ContarAsync("SELECT COUNT(*) FROM tal_autorizacion WHERE evidencia_archivo_id = @a AND empresa_id = @e", ct, ("@a", archivoId), ("@e", actor.EmpresaId)) > 0)
+            ? ErroresTaller.EvidenciaInvalida()
+            : null;
+    }
+
     /// <summary>Reserva cada refacción autorizada que se surte, en orden de concepto y almacén, con el objetivo total (lo consumido de su reserva + lo pendiente) y admitiendo parcial.</summary>
     private async Task<ErrorRegla?> ReservarAsync(Guid ordenId, IEnumerable<FilaLinea> autorizadas, CancellationToken ct)
     {
@@ -464,6 +482,334 @@ public sealed class AutorizarPresupuesto(
         dominio.Registrar(
             "cargo_diagnostico", new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, "Cargo por política", JsonSerializer.Serialize(new { lineaId, conceptoId, cantidad = 1m })));
         return lineaId;
+    }
+
+    // ---------- Corregir ----------
+
+    /// <summary>
+    /// Corrige la autorización vigente de una versión ya respondida (SPEC-TAL-002 §6.1 punto 4, «Corregir»; MC §C; IT-526, OC-13): no edita nada, registra otra autorización con
+    /// <c>corrige_id</c>. Solo con la orden autorizada, en proceso o en espera, sin exigir vigencia. Lleva otra vez todas las líneas de la versión y solo cambian las que traen otra decisión:
+    /// a rechazada (consumo neto cero) bajan lo autorizado y lo no requerido a cero y liberan su reserva; a autorizada toman la cantidad de la versión, lo no requerido en cero y se
+    /// reservan con el objetivo total. Las que no cambian conservan todo. Al final, <c>RevisarEspera</c>.
+    /// </summary>
+    private async Task<Resultado<AutorizacionRespuesta>> CorregirAsync(Actor actor, FilaDeOrden orden, RegistrarAutorizacionPeticion p, bool importes, CancellationToken ct)
+    {
+        var ordenId = orden.Id;
+        if (!Presupuestos.AdmiteComplementario(orden.Estado))
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.PresupuestoEnEstadoNoValido(orden.Estado));
+        }
+
+        // La versión ya respondida, con la huella que el cliente vio.
+        var version = await EscrituraDePresupuesto.VersionAsync(sql, actor, ordenId, p.PresupuestoVersion!.Value, bloquear: true, ct);
+        if (version is null || version.Estado is not (AutorizacionesDelCliente.PresupuestoAutorizado or AutorizacionesDelCliente.PresupuestoRechazado)
+            || !string.Equals(version.Huella, p.PresupuestoHuella, StringComparison.Ordinal))
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.VersionNoVigente(null));
+        }
+
+        // La que se corrige: de esta orden y de esa versión, y la vigente (ninguna otra la corrige). Una autorización se corrige una vez.
+        var corrigeId = p.CorrigeId!.Value;
+        var vigente = await sql.ContarAsync(
+            "SELECT COUNT(*) FROM tal_autorizacion a WHERE a.id = @a AND a.orden_id = @o AND a.presupuesto_id = @p AND a.empresa_id = @e AND a.sucursal_id = @s "
+            + "AND NOT EXISTS (SELECT 1 FROM tal_autorizacion c WHERE c.corrige_id = a.id)", ct,
+            ("@a", corrigeId), ("@o", ordenId), ("@p", version.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        if (vigente == 0)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.DatoInvalido("corrigeId", "Debe ser la autorización vigente (la última) de esa versión."));
+        }
+
+        var autorizadasPedidas = p.LineasAutorizadas ?? [];
+        var rechazadasPedidas = p.LineasRechazadas ?? [];
+        var lineas = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: true, ct);
+        var copias = await CopiasAsync(actor, version.Id, ct);
+        var cobertura = AutorizacionesDelCliente.Cobertura([.. copias.Select(c => c.OrdenLineaId)], autorizadasPedidas, rechazadasPedidas, p.Resultado!);
+        if (cobertura.Count > 0)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.Autorizacion(cobertura));
+        }
+
+        // La decisión que tenía cada línea, si tiene sustituta viva que heredó su autorización, y cuáles no admiten el cambio.
+        var anteriores = (await sql.ListarAsync(
+            "SELECT orden_linea_id, decision FROM tal_autorizacion_linea WHERE autorizacion_id = @a AND empresa_id = @e AND sucursal_id = @s", r => (Linea: r.GetGuid(0), Decision: r.GetString(1)), ct,
+            ("@a", corrigeId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToDictionary(x => x.Linea, x => x.Decision);
+        var conSustituta = (await sql.ListarAsync(
+            "SELECT sustituye_a_id FROM tal_orden_linea WHERE orden_id = @o AND sustituye_a_id IS NOT NULL AND estado = 'autorizada' AND empresa_id = @e AND sucursal_id = @s", r => r.GetGuid(0), ct,
+            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToHashSet();
+        var porId = lineas.ToDictionary(l => l.Id);
+        var autorizadasIds = autorizadasPedidas.ToHashSet();
+        var porCorregir = copias.Select(c =>
+        {
+            var l = porId[c.OrdenLineaId];
+            return new LineaPorCorregir(
+                l.Id, l.Estado, anteriores.GetValueOrDefault(l.Id, AutorizacionesDelCliente.Rechazada),
+                autorizadasIds.Contains(l.Id) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada, l.Consumida, conSustituta.Contains(l.Id));
+        }).ToList();
+        var conTrabajo = CorreccionesDeAutorizacion.ConTrabajo(porCorregir);
+        if (conTrabajo.Count > 0)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.LineasConTrabajo(conTrabajo));
+        }
+
+        var aRechazada = porCorregir.Where(l => l.Cambia && l.DecisionNueva == AutorizacionesDelCliente.Rechazada).Select(l => l.Id).ToHashSet();
+        var aAutorizada = porCorregir.Where(l => l.Cambia && l.DecisionNueva == AutorizacionesDelCliente.Autorizada).Select(l => l.Id).ToHashSet();
+        if (!CorreccionesDeAutorizacion.QuedaAlgunaAutorizada(lineas.Select(l => (l.Id, l.Estado)), aRechazada, aAutorizada))
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.SinLineasAutorizadas());
+        }
+
+        if (await EvidenciaAsync(actor, ordenId, p, ct) is { } errorDeEvidencia)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(errorDeEvidencia);
+        }
+
+        // Total de lo autorizado en la versión tras la corrección: VEN con la copia firme (BR-CAT-002).
+        var copiasAutorizadas = copias.Where(c => autorizadasIds.Contains(c.OrdenLineaId)).ToList();
+        decimal totalAutorizado = 0.00m;
+        if (copiasAutorizadas.Count > 0)
+        {
+            var firme = await CalcularFirmeAsync(actor, orden.ClienteId, version, copiasAutorizadas, ct);
+            if (!firme.EsCorrecto)
+            {
+                return Resultado.Fallo<AutorizacionRespuesta>(firme.Error!);
+            }
+
+            totalAutorizado = firme.Valor.Totales.Total;
+        }
+
+        var autorizacionId = p.AutorizacionId!.Value;
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        var autorizo = p.Autorizo!.Trim();
+        var motivo = p.MotivoCorreccion!.Trim();
+        try
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO tal_autorizacion (id, empresa_id, sucursal_id, orden_id, presupuesto_id, presupuesto_huella, resultado, autorizo_nombre, medio, evidencia_archivo_id, registro_id, "
+                + $"autorizada_en, total_autorizado, observaciones, corrige_id, motivo_correccion, {Utiles.ColumnasDeCreacion}) "
+                + $"VALUES (@id, @e, @s, @o, @p, @h, @r, @a, @m, @ev, @u, @ahora, @t, @obs, @cor, @mot, {Utiles.ValoresDeCreacion})",
+                ct, Utiles.Origen(actor, ahora).Con(
+                    ("@id", autorizacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@p", version.Id), ("@h", version.Huella), ("@r", p.Resultado), ("@a", autorizo),
+                    ("@m", p.Medio), ("@ev", p.EvidenciaArchivoId), ("@t", totalAutorizado), ("@obs", Utiles.Limpio(p.Observaciones)), ("@cor", corrigeId), ("@mot", motivo)));
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            throw new OperacionGanadaPorOtraException("Otra petición corrigió esta autorización.", ex);
+        }
+
+        foreach (var c in copias)
+        {
+            var autoriza = autorizadasIds.Contains(c.OrdenLineaId);
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO tal_autorizacion_linea (id, empresa_id, sucursal_id, autorizacion_id, orden_linea_id, presupuesto_linea_id, decision, cantidad_autorizada, creado_en) "
+                + "VALUES (@id, @e, @s, @a, @l, @c, @d, @can, @ahora)", ct,
+                ("@id", identificadores.Nuevo()), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@a", autorizacionId), ("@l", c.OrdenLineaId), ("@c", c.Id),
+                ("@d", autoriza ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada), ("@can", autoriza ? c.Cantidad : 0m), ("@ahora", ahora));
+        }
+
+        // Solo las líneas que cambian. Las condiciones del UPDATE repiten la regla: si otra operación las movió, nada se guarda.
+        foreach (var c in copias.Where(c => aRechazada.Contains(c.OrdenLineaId) || aAutorizada.Contains(c.OrdenLineaId)))
+        {
+            var cambiadas = aAutorizada.Contains(c.OrdenLineaId)
+                ? await sql.EjecutarAsync(
+                    $"UPDATE tal_orden_linea SET estado = 'autorizada', cantidad_autorizada = @can, cantidad_no_requerida = 0, no_requerida_motivo = NULL, presupuesto_linea_id = @c, {Utiles.AsignacionDeCambio} "
+                    + "WHERE id = @l AND estado = 'rechazada' AND empresa_id = @e AND sucursal_id = @s", ct,
+                    Utiles.Origen(actor, ahora).Con(("@can", c.Cantidad), ("@c", c.Id), ("@l", c.OrdenLineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)))
+                : await sql.EjecutarAsync(
+                    $"UPDATE tal_orden_linea SET estado = 'rechazada', cantidad_autorizada = 0, cantidad_no_requerida = 0, no_requerida_motivo = NULL, {Utiles.AsignacionDeCambio} "
+                    + "WHERE id = @l AND estado = 'autorizada' AND cantidad_consumida = 0 AND empresa_id = @e AND sucursal_id = @s", ct,
+                    Utiles.Origen(actor, ahora).Con(("@l", c.OrdenLineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            if (cambiadas != 1)
+            {
+                return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.LineasConTrabajo([c.OrdenLineaId]));
+            }
+        }
+
+        _ = await sql.EjecutarAsync(
+            $"UPDATE tal_presupuesto SET estado = @estado, {Utiles.AsignacionDeCambio} WHERE id = @p AND estado IN ('autorizado', 'rechazado') AND empresa_id = @e AND sucursal_id = @s", ct,
+            Utiles.Origen(actor, ahora).Con(
+                ("@estado", copiasAutorizadas.Count > 0 ? AutorizacionesDelCliente.PresupuestoAutorizado : AutorizacionesDelCliente.PresupuestoRechazado), ("@p", version.Id),
+                ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+
+        // Reservas de las que cambian, en orden de concepto y almacén: las rechazadas liberan la suya; las autorizadas reservan con el objetivo total (pudieron entregarse y devolverse).
+        var reservaError = await MoverReservasAsync(ordenId, porId, copias, aRechazada, aAutorizada, motivo, ct);
+        if (reservaError is not null)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(reservaError);
+        }
+
+        // Recomendaciones: la que pasa a rechazada deja la suya; la que vuelve a autorizada regresa la suya a «necesario».
+        var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. aRechazada.Select(id => porId[id])], ahora, ct);
+        var necesarios = await NecesariosAsync(actor, ordenId, [.. aAutorizada.Select(id => porId[id])], ahora, ct);
+
+        var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
+        dominio.Registrar("autorizacion_corregida", new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, motivo, JsonSerializer.Serialize(new
+        {
+            autorizacionId,
+            corrigeId,
+            presupuestoId = version.Id,
+            version = version.VersionNumero,
+            resultado = p.Resultado,
+            medio = p.Medio,
+            aAutorizada,
+            aRechazada,
+        })));
+        var surtido = await espera.RevisarAsync(actor, ordenId, dominio, ahora, ct);
+        await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
+
+        var guardada = (await CargarAsync(actor, ordenId, autorizacionId, ct))!;
+        var finales = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct);
+        var tocadas = copias.Select(c => c.OrdenLineaId).ToHashSet();
+        var lineasRespuesta = finales.Where(l => tocadas.Contains(l.Id)).Select(l =>
+        {
+            var s = surtido.GetValueOrDefault(l.Id);
+            return new LineaAutorizadaDto(l.Id, l.Estado, l.Autorizada, l.NoRequerida, s?.Reservada ?? 0m, s?.PorSurtir ?? 0m);
+        }).ToList();
+        var ordenEstado = EstadosDeOrden.ACamelCase(dominio.Estado!);
+        await registro.BitacoraAsync(
+            "tal_autorizacion", autorizacionId, "corregir",
+            new Dictionary<string, object?> { ["autorizacionId"] = corrigeId, ["decisiones"] = anteriores.ToDictionary(x => x.Key.ToString(), x => (object?)x.Value) },
+            new Dictionary<string, object?>
+            {
+                ["ordenId"] = ordenId,
+                ["presupuestoId"] = version.Id,
+                ["version"] = version.VersionNumero,
+                ["resultado"] = p.Resultado,
+                ["medio"] = p.Medio,
+                ["autorizo"] = autorizo,
+                ["evidenciaArchivoId"] = p.EvidenciaArchivoId,
+                ["totalAutorizado"] = totalAutorizado,
+                ["motivoCorreccion"] = motivo,
+                ["aAutorizada"] = aAutorizada,
+                ["aRechazada"] = aRechazada,
+                ["registroId"] = actor.UsuarioId,
+                ["dispositivoId"] = actor.DispositivoId,
+                ["ordenEstado"] = dominio.Estado,
+            }, ct);
+        var cuerpo = new Dictionary<string, object?>
+        {
+            ["ordenId"] = ordenId,
+            ["folio"] = orden.Folio,
+            ["ordenEstado"] = ordenEstado,
+            ["esComplementario"] = version.EsComplementario,
+            ["autorizacion"] = new
+            {
+                id = autorizacionId,
+                presupuestoId = version.Id,
+                resultado = p.Resultado,
+                medio = p.Medio,
+                autorizoNombre = autorizo,
+                evidenciaArchivoId = p.EvidenciaArchivoId,
+                totalAutorizado,
+                corrigeId = (Guid?)corrigeId,
+                registroId = actor.UsuarioId,
+                creadoEn = guardada.AutorizadaEn,
+            },
+            ["lineas"] = copias.Select(c => new
+            {
+                lineaId = c.OrdenLineaId,
+                decision = autorizadasIds.Contains(c.OrdenLineaId) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada,
+                cantidadAutorizada = autorizadasIds.Contains(c.OrdenLineaId) ? c.Cantidad : 0m,
+            }).ToList(),
+            ["lineasSustituidas"] = Array.Empty<object>(),
+            ["version"] = orden.Version + 1,
+        };
+        await registro.EventoAsync(actor, copiasAutorizadas.Count > 0 ? EventosDeTaller.OrdenAutorizada : EventosDeTaller.OrdenRechazada, cuerpo, ct);
+        foreach (var h in necesarios)
+        {
+            await registro.EventoAsync(actor, EventosDeTaller.HallazgoGuardado, h, ct);
+        }
+
+        foreach (var h in recomendaciones)
+        {
+            await registro.EventoAsync(actor, EventosDeTaller.HallazgoGuardado, h, ct);
+            await registro.EventoAsync(actor, EventosDeTaller.RecomendacionRegistrada, new
+            {
+                hallazgoId = h.Id,
+                ordenId,
+                folio = orden.Folio,
+                clienteId = orden.ClienteId,
+                unidadId = orden.UnidadId,
+                descripcion = h.Descripcion,
+                gravedad = h.Gravedad,
+                origen = h.Origen,
+            }, ct);
+        }
+
+        return Resultado.Correcto(new AutorizacionRespuesta(Visible(guardada, importes), ordenEstado, importes ? totalAutorizado : null, lineasRespuesta, [], orden.Version + 1));
+    }
+
+    /// <summary>
+    /// Las reservas de las líneas que cambian al corregir, en orden de concepto, almacén y número: la que pasa a rechazada libera la suya (y solo la suya); la que pasa a autorizada reserva
+    /// con el objetivo total, lo consumido de su reserva más lo pendiente (MC §B), porque INV no descuenta las devoluciones.
+    /// </summary>
+    private async Task<ErrorRegla?> MoverReservasAsync(
+        Guid ordenId, Dictionary<Guid, FilaLinea> porId, IReadOnlyList<FilaCopia> copias, HashSet<Guid> aRechazada, HashSet<Guid> aAutorizada, string motivo, CancellationToken ct)
+    {
+        var cantidades = copias.ToDictionary(c => c.OrdenLineaId, c => c.Cantidad);
+        var cambian = aRechazada.Concat(aAutorizada)
+            .Select(id => aAutorizada.Contains(id)
+                ? porId[id] with { Estado = AutorizacionesDelCliente.Autorizada, Autorizada = cantidades[id], NoRequerida = 0m }
+                : porId[id])
+            .Where(EsperaDeRefacciones.SeSurte).OrderBy(l => l.ConceptoId).ThenBy(l => l.AlmacenId).ThenBy(l => l.Numero).ToList();
+        if (cambian.Count == 0 || await reservas.ObtenerAsync(ct) is not { } inv)
+        {
+            return null;
+        }
+
+        var surtido = await espera.SurtidoAsync(ordenId, [.. cambian.Where(l => aAutorizada.Contains(l.Id))], ct);
+        foreach (var l in cambian)
+        {
+            if (aRechazada.Contains(l.Id))
+            {
+                var liberada = await inv.LiberarReservaAsync(EsperaDeRefacciones.OrigenDeReserva, ordenId, l.Id, motivo, ct);
+                if (!liberada.EsCorrecto)
+                {
+                    return liberada.Error;
+                }
+
+                continue;
+            }
+
+            var s = surtido[l.Id];
+            var r = await inv.ReservarAsync(
+                new OrigenDocumento(EsperaDeRefacciones.OrigenDeReserva, ordenId, l.Id), l.ConceptoId, l.AlmacenId!.Value, SurtidoDeOrden.ObjetivoDeReserva(s.ConsumidoDeLaReserva, s.Pendiente),
+                vigenteHasta: null, admiteParcial: true, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Al volver a autorizar una línea, su recomendación vuelve a «necesario» (§6.1 punto 4, «Corregir»), salvo que otra línea todavía rechazada de la orden la siga citando (una sola lista).
+    /// </summary>
+    private async Task<List<HallazgoDto>> NecesariosAsync(Actor actor, Guid ordenId, IReadOnlyList<FilaLinea> autorizadas, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var ids = new List<Guid>();
+        foreach (var hallazgoId in autorizadas.Where(l => l.HallazgoId is not null).Select(l => l.HallazgoId!.Value).Distinct())
+        {
+            var cambiados = await sql.EjecutarAsync(
+                $"UPDATE tal_hallazgo SET clase = 'necesario', {Utiles.AsignacionDeCambio} WHERE id = @h AND orden_id = @o AND estado = 'abierto' AND clase = 'recomendacion' "
+                + "AND NOT EXISTS (SELECT 1 FROM tal_orden_linea l WHERE l.hallazgo_id = @h AND l.orden_id = @o AND l.estado = 'rechazada') AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@h", hallazgoId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            if (cambiados > 0)
+            {
+                ids.Add(hallazgoId);
+            }
+        }
+
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var todos = await sql.ListarAsync(
+            $"SELECT {RegistrarHallazgos.Columnas} FROM tal_hallazgo WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s ORDER BY numero", RegistrarHallazgos.Leer, ct,
+            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        return [.. todos.Where(h => ids.Contains(h.Id))];
     }
 
     // ---------- Consultar ----------
