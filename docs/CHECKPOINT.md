@@ -1356,3 +1356,6 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-11 (coordinador)
 - PR 355 (IT-516, clave de versiones en el instalador; DEC-261) y PR 356 (IT-510, filtro Hasta) fusionados con CI en verde. PR 354 cerrado (sustituido por el 355).
 - En revision: PR 357 (IT-511). En curso: IT-517.
+
+## 2026-12-11 (coordinador)
+- Fusionado: PR 360 (IT-521, arreglo de la lista del preparador). Revisor PASA: IT-518 (PR 362), IT-519 (PR 361, TAL OC-11). En CI: 357, 358, 359, 361, 362. Al terminar, el guion de fusion regenera el instalador 2026.12.11.1.
