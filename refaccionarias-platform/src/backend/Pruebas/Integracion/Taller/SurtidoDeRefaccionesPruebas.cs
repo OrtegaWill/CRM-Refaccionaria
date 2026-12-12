@@ -4,7 +4,6 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
-using Plataforma.Pruebas.Integracion.Transversales;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
 
@@ -39,7 +38,7 @@ public sealed class SurtidoDeRefaccionesPruebas(MySqlDesechable mysql) : PruebaD
         var t = await e.TiendaAsync();
         if (sinInventario)
         {
-            await e.DeshabilitarAsync("com", "inv");
+            await Transversales.ModulosApagados.DeshabilitarAsync(e, "com", "inv");
         }
 
         var m = await EscenarioTaller.MundoAsync(e);
