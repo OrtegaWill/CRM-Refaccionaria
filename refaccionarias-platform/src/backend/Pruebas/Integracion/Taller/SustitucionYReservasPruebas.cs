@@ -210,7 +210,7 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(1, await e.ContarAsync("tal_sustitucion", "1 = 1"));
         Assert.Equal(2m, await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad_no_requerida FROM tal_orden_linea WHERE id = UUID_TO_BIN('{original}')"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.linea.sustituida'"));
-        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.linea.sustituida' AND (JSON_CONTAINS_PATH(cuerpo, 'one', '$.**.precioAplicado') OR JSON_CONTAINS_PATH(cuerpo, 'one', '$.**.importe'))"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.linea.sustituida' AND (JSON_CONTAINS_PATH(cuerpo, 'one', '$**.precioAplicado') OR JSON_CONTAINS_PATH(cuerpo, 'one', '$**.importe'))"));
     }
 
     [Fact(Timeout = 300_000)]
