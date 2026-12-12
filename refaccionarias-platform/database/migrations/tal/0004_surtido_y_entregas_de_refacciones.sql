@@ -1,0 +1,76 @@
+-- tal/0004: solicitud de surtido y entregas y devoluciones de refacciones al tecnico (SPEC-TAL-003 §6.1 punto 3; IT-523, OC-12).
+-- Mismas convenciones que tal/0001 a 0003: identificador BINARY(16), fechas DATETIME(3) en hora universal, sin borrado fisico. Lo ajeno (almacen, movimiento de INV) va como
+-- identificador sin llave foranea; entre tablas tal_ si hay llave, sin cascada. Cantidades DECIMAL(14,4). tal_entrega_refaccion es de solo insercion: una entrega capturada por error
+-- se compensa con una devolucion, nunca se edita (BR-INV-001). movimiento_id es nulo solo sin INV o con una refaccion que no maneja existencias. No siembra nada.
+
+CREATE TABLE tal_linea_surtido (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  sucursal_id BINARY(16) NOT NULL,
+  orden_id BINARY(16) NOT NULL,
+  solicitada_en DATETIME(3) NULL,
+  solicitada_por BINARY(16) NULL,
+  solicitud_nota VARCHAR(300) NULL,
+  creado_en DATETIME(3) NOT NULL,
+  creado_por BINARY(16) NULL,
+  dispositivo_id BINARY(16) NULL,
+  actualizado_en DATETIME(3) NULL,
+  actualizado_por BINARY(16) NULL,
+  version INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  INDEX ix_tal_linea_surtido_orden_id (orden_id),
+  INDEX ix_tal_linea_surtido_empresa_id (empresa_id),
+  INDEX ix_tal_linea_surtido_sucursal_id (sucursal_id),
+  CONSTRAINT fk_tal_linea_surtido_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_tal_linea_surtido_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
+  CONSTRAINT fk_tal_linea_surtido_id FOREIGN KEY (id) REFERENCES tal_orden_linea (id),
+  CONSTRAINT fk_tal_linea_surtido_orden_id FOREIGN KEY (orden_id) REFERENCES tal_orden (id),
+  CONSTRAINT ck_tal_linea_surtido_version CHECK (version >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+CREATE TABLE tal_entrega_refaccion (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  sucursal_id BINARY(16) NOT NULL,
+  orden_id BINARY(16) NOT NULL,
+  orden_linea_id BINARY(16) NOT NULL,
+  sentido VARCHAR(20) NOT NULL,
+  cantidad DECIMAL(14,4) NOT NULL,
+  almacen_id BINARY(16) NULL,
+  tecnico_id BINARY(16) NOT NULL,
+  almacenista_id BINARY(16) NOT NULL,
+  movimiento_id BINARY(16) NULL,
+  costo_unitario DECIMAL(14,4) NULL,
+  entrega_original_id BINARY(16) NULL,
+  motivo VARCHAR(20) NULL,
+  condicion VARCHAR(20) NULL,
+  reponer TINYINT(1) NOT NULL DEFAULT 0,
+  nota VARCHAR(300) NULL,
+  creado_en DATETIME(3) NOT NULL,
+  creado_por BINARY(16) NULL,
+  dispositivo_id BINARY(16) NULL,
+  version INT NOT NULL DEFAULT 1,
+  PRIMARY KEY (id),
+  CONSTRAINT uq_tal_entrega_refaccion_movimiento_id UNIQUE (movimiento_id),
+  INDEX ix_tal_entrega_refaccion_orden_linea_id_creado_en (orden_linea_id, creado_en),
+  INDEX ix_tal_entrega_refaccion_entrega_original_id (entrega_original_id),
+  INDEX ix_tal_entrega_refaccion_orden_id (orden_id),
+  INDEX ix_tal_entrega_refaccion_tecnico_id (tecnico_id),
+  INDEX ix_tal_entrega_refaccion_empresa_id (empresa_id),
+  INDEX ix_tal_entrega_refaccion_sucursal_id (sucursal_id),
+  CONSTRAINT fk_tal_entrega_refaccion_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_tal_entrega_refaccion_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
+  CONSTRAINT fk_tal_entrega_refaccion_orden_id FOREIGN KEY (orden_id) REFERENCES tal_orden (id),
+  CONSTRAINT fk_tal_entrega_refaccion_orden_linea_id FOREIGN KEY (orden_linea_id) REFERENCES tal_orden_linea (id),
+  CONSTRAINT fk_tal_entrega_refaccion_tecnico_id FOREIGN KEY (tecnico_id) REFERENCES tal_tecnico (id),
+  CONSTRAINT fk_tal_entrega_refaccion_almacenista_id FOREIGN KEY (almacenista_id) REFERENCES core_usuario (id),
+  CONSTRAINT fk_tal_entrega_refaccion_entrega_original_id FOREIGN KEY (entrega_original_id) REFERENCES tal_entrega_refaccion (id),
+  CONSTRAINT ck_tal_entrega_refaccion_sentido CHECK (sentido IN ('entrega', 'devolucion')),
+  CONSTRAINT ck_tal_entrega_refaccion_cantidad CHECK (cantidad > 0),
+  CONSTRAINT ck_tal_entrega_refaccion_motivo CHECK (motivo IS NULL OR motivo IN ('sobrante', 'equivocada', 'danada', 'no_corresponde')),
+  CONSTRAINT ck_tal_entrega_refaccion_condicion CHECK (condicion IS NULL OR condicion IN ('vendible', 'no_vendible')),
+  CONSTRAINT ck_tal_entrega_refaccion_devolucion CHECK (
+    (sentido = 'devolucion' AND entrega_original_id IS NOT NULL AND motivo IS NOT NULL AND condicion IS NOT NULL)
+    OR (sentido = 'entrega' AND entrega_original_id IS NULL AND motivo IS NULL AND condicion IS NULL AND reponer = 0)),
+  CONSTRAINT ck_tal_entrega_refaccion_version CHECK (version >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

@@ -68,11 +68,23 @@ public static class ErroresTaller
     public const string AutorizacionYaRegistrada = "tal.autorizacion.ya_registrada";
     public const string CargoDiagnosticoNoConfigurado = "tal.diagnostico.cargo_no_configurado";
 
+    // SPEC-TAL-003 §6.1 puntos 4 y 5 (IT-523, OC-12): solicitar, entregar, devolver y ajustar lo requerido.
+    public const string LineaNoSurtible = "BR-TAL-003";
+    public const string ExcedeAutorizado = "BR-TAL-008";
+    public const string DevolucionExcede = "BR-TAL-009";
+    public const string SinExistencia = "BR-INV-006";
+    public const string TecnicoNoAsignado = "tal.tecnico.no_asignado";
+    public const string AlmacenDistinto = "tal.refaccion.almacen_distinto";
+    public const string NadaPendiente = "tal.refaccion.nada_pendiente";
+    public const string NoRequeridaExcede = "tal.refaccion.no_requerida_excede";
+    public const string EntregaYaRegistrada = "tal.entrega_refaccion.ya_registrada";
+    public const string EntregaNoValida = "tal.devolucion.entrega_no_valida";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
-            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada;
+            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -229,4 +241,54 @@ public static class ErroresTaller
 
     public static ErrorRegla EvidenciaInvalida() =>
         new(ArchivoNoValido, "La evidencia no es un archivo subido a la autorización de esta orden, o ya respalda otra autorización.", [new DetalleError("evidenciaArchivoId", "No es válido.")]);
+
+    public static ErrorRegla NoSurtible() =>
+        new(LineaNoSurtible, "Solo se surte una línea de refacción autorizada por el cliente (BR-TAL-003).", [new DetalleError("lineaId", "No es una refacción autorizada.")]);
+
+    /// <summary>Lo entregado neto más lo no requerido más lo pedido pasaría de lo autorizado; <c>pendiente</c> va al nivel del error.</summary>
+    public static ErrorRegla Excede(decimal pendiente) =>
+        new(ExcedeAutorizado, "La cantidad pasa de lo autorizado pendiente de entregar (BR-TAL-008): una pieza más exige un presupuesto complementario.", [new DetalleError("cantidad", "Excede lo pendiente.")])
+        {
+            Datos = new Dictionary<string, object?> { ["pendiente"] = pendiente },
+        };
+
+    public static ErrorRegla DevolucionMayor(decimal devolvible) =>
+        new(DevolucionExcede, "No se devuelve más de lo que queda de esa entrega (BR-TAL-009).", [new DetalleError("cantidad", "Excede lo devolvible.")])
+        {
+            Datos = new Dictionary<string, object?> { ["devolvible"] = devolvible },
+        };
+
+    /// <summary>Sin existencia para entregar (BR-INV-006); <c>disponible</c> es lo que la línea tiene reservado para entregar ahora.</summary>
+    public static ErrorRegla SinExistenciaParaEntregar(decimal disponible) =>
+        new(SinExistencia, "No hay existencia suficiente para entregar esa cantidad (BR-INV-006); la orden no cambia de estado.", [new DetalleError("cantidad", "Sin existencia.")])
+        {
+            Datos = new Dictionary<string, object?> { ["disponible"] = disponible },
+        };
+
+    public static ErrorRegla NoAsignado() =>
+        new(TecnicoNoAsignado, "El técnico no tiene una asignación vigente en esta orden.", [new DetalleError("tecnicoId", "No está asignado a la orden.")]);
+
+    public static ErrorRegla OtroAlmacen() =>
+        new(AlmacenDistinto, "La refacción se surte del almacén de su línea; para surtir de otro, se traspasa la pieza.", [new DetalleError("almacenId", "No es el almacén de la línea.")]);
+
+    public static ErrorRegla SinPendiente() => new(NadaPendiente, "No hay refacciones pendientes de entregar en lo pedido.");
+
+    public static ErrorRegla NoRequeridaMayor(decimal maximo) =>
+        new(NoRequeridaExcede, "Lo no requerido va de cero a lo autorizado menos lo consumido.", [new DetalleError("cantidadNoRequerida", "Excede lo que se puede dejar de requerir.")])
+        {
+            Datos = new Dictionary<string, object?> { ["maximo"] = maximo },
+        };
+
+    public static ErrorRegla EntregaRepetida(object? guardada) =>
+        new(EntregaYaRegistrada, "Esa entrega ya estaba registrada.") { Datos = new Dictionary<string, object?> { ["entrega"] = guardada } };
+
+    public static ErrorRegla EntregaOriginalInvalida() =>
+        new(EntregaNoValida, "La entrega original no es una entrega de esta línea.", [new DetalleError("entregaOriginalId", "No es válida.")]);
+
+    public static ErrorRegla SinAlmacenNoVendible() =>
+        new(AlmacenNoDefinido, "La pieza no vendible necesita un almacén no vendible: indique almacenDestinoId o deje uno solo en la sucursal.",
+            [new DetalleError("almacenDestinoId", "No hay un único almacén no vendible.")]);
+
+    public static ErrorRegla DestinoNoValido() =>
+        DatoInvalido("almacenDestinoId", "Debe ser un almacén activo y no vendible de la sucursal.");
 }

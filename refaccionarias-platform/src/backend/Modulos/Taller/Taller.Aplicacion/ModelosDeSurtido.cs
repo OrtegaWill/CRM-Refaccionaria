@@ -1,0 +1,40 @@
+namespace Plataforma.Taller.Aplicacion;
+
+// SPEC-TAL-003 §6.1 punto 4 (IT-523, OC-12): cuerpos y respuestas de solicitar, entregar, devolver, ajustar lo requerido y pendientes de surtir. Sin precios ni costos.
+
+public sealed record SolicitarSurtidoPeticion(IReadOnlyList<Guid>? Lineas, string? Nota);
+
+public sealed record EntregarRefaccionPeticion(Guid? EntregaId, decimal? Cantidad, Guid? TecnicoId, Guid? AlmacenId, string? Nota);
+
+public sealed record DevolverRefaccionPeticion(
+    Guid? DevolucionId, Guid? EntregaOriginalId, decimal? Cantidad, string? Motivo, string? Condicion, bool? Reponer, Guid? TecnicoId, Guid? AlmacenDestinoId, string? Nota);
+
+public sealed record AjustarRequeridoPeticion(decimal? CantidadNoRequerida, string? Motivo, int? Version);
+
+/// <summary>Las cantidades de surtido de una línea y su solicitud (si la hay).</summary>
+public sealed record SurtidoLineaDto(
+    Guid LineaId, string Estado, decimal Autorizada, decimal Consumida, decimal NoRequerida, decimal Pendiente, decimal Reservada, decimal PorSurtir, DateTimeOffset? SolicitadaEn,
+    Guid? SolicitadaPor, string? Nota);
+
+public sealed record SolicitudSurtidoRespuesta(IReadOnlyList<SurtidoLineaDto> Lineas, string EstadoOrden, int Version);
+
+/// <summary>Respuesta de entregar y devolver: <c>entregaId</c> es el identificador del registro (la devolución también) y <c>movimientoId</c>, el de INV (nulo sin INV).</summary>
+public sealed record MovimientoDeRefaccionRespuesta(
+    Guid EntregaId, Guid? MovimientoId, decimal Autorizada, decimal Consumida, decimal NoRequerida, decimal Pendiente, decimal Reservada, decimal PorSurtir, string EstadoOrden, int Version);
+
+/// <summary>Una entrega o devolución guardada; sin costo (solo lo usa el cierre).</summary>
+public sealed record EntregaRefaccionDto(
+    Guid Id, Guid OrdenId, Guid LineaId, string Sentido, decimal Cantidad, Guid? AlmacenId, Guid TecnicoId, Guid AlmacenistaId, Guid? MovimientoId, Guid? EntregaOriginalId, string? Motivo,
+    string? Condicion, bool Reponer, string? Nota, DateTimeOffset CreadoEn);
+
+public sealed record AjusteRequeridoRespuesta(SurtidoLineaDto Linea, string EstadoOrden, int Version);
+
+public sealed record UnidadDeSurtido(string Identificador, string Descripcion);
+
+public sealed record TecnicoDeSurtido(Guid Id, string Nombre);
+
+/// <summary>Una fila de «Pendientes de surtir»: una línea con <c>pendiente &gt; 0</c>. <c>disponible</c> es nulo sin INV o si la refacción no maneja existencias.</summary>
+public sealed record SurtidoPendienteDto(
+    Guid OrdenId, string Folio, string EstadoOrden, UnidadDeSurtido Unidad, TecnicoDeSurtido? TecnicoResponsable, Guid LineaId, Guid ConceptoId, string Codigo, string Descripcion,
+    string UnidadMedida, Guid? AlmacenId, decimal Autorizada, decimal Consumida, decimal NoRequerida, decimal Pendiente, decimal Reservada, decimal PorSurtir, decimal? Disponible,
+    DateTimeOffset? SolicitadaEn, Guid? SolicitadaPor, string? Nota);
