@@ -24,3 +24,5 @@
 **Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
 
 **Por escribir (DEC-261):** el instalador (Linux y Windows) coloca la clave pública de versiones al dar de alta la sucursal; incluye cómo se genera la pareja de claves en el central, sin llaves en el repositorio.
+
+**Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.

@@ -205,6 +205,27 @@ Compruebe con `SHOW GRANTS FOR 'plataforma_mig'@'localhost'` que solo queda la f
 
 **Protección de `migrar.env` (contiene la contraseña de la cuenta de migrar):** en Linux es `<carpeta>/secretos/migrar.env`, modo 600, dueño `root`, en una carpeta 700; el servicio no lo lee y `comando.sh` (700, `root`) lo carga con `sudo` solo para `migrar` y `primera-configuracion`. En Windows es `<carpeta>\secretos\migrar.env` con ACL solo para SYSTEM y Administradores (`icacls`, sin herencia), y `comando.ps1` lo lee solo para esos dos comandos; la contraseña está en claro dentro del archivo (no hay DPAPI para esta cadena porque la lee un proceso distinto del instalador), por lo que quien sea Administrador del equipo puede leerla. Los respaldos del equipo no deben incluir `secretos/`. Nunca va al registro, al paquete ni al entorno del servicio.
 
+## Clave pública de versiones (IT-516, DEC-261)
+
+El central firma cada versión que publica (SPEC-SYN-002 §8.5) y la sucursal solo activa las que verifica con la clave **pública** de esa pareja. Sin ella la sucursal se instala y opera igual, pero **rechaza toda versión**; el instalador lo dice al terminar.
+
+**En el central, una sola vez** (nunca en el repositorio ni en el paquete):
+
+```bash
+( umask 077; openssl genpkey -algorithm EC -pkeyopt ec_paramgen_curve:P-256 -out firma-versiones.pem )   # PRIVADA: no sale del central
+openssl pkey -in firma-versiones.pem -pubout -out firma-versiones.pub                                    # PÚBLICA: se copia a cada sucursal
+openssl pkey -pubin -in firma-versiones.pub -outform DER | sha256sum                                     # huella para comparar
+```
+
+El servidor central lee la privada del archivo indicado en `Plataforma__Sincronizacion__Versiones__ArchivoDeClaveDeFirma` (el usuario del servicio debe poder leerlo, nadie más). Guarde una copia fuera del central: si se pierde, hay que generar otra pareja y poner la pública nueva en todas las sucursales.
+
+**En cada sucursal**, al instalarla o después (repitiendo el instalador con los datos de siempre):
+
+- Linux: `sudo ./instalar.sh … --clave-publica-versiones /ruta/firma-versiones.pub`
+- Windows: `.\instalar.ps1 … -ClavePublicaVersiones C:\ruta\firma-versiones.pub`
+
+Compare la huella SHA-256 que muestra el instalador con la del central. La clave queda en `pki/versiones-central.pub` y en la configuración del servicio (`Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma`); reinstalar, actualizar y restaurar un respaldo la conservan, y dar otro archivo la reemplaza. El instalador rechaza, sin cambiar nada, un archivo con la llave privada o que no sea una pública ECDSA P-256. El modo 3 (demostración) no la admite.
+
 ## Reinstalar y actualizar
 
 Al reinstalar o actualizar, **el puerto y las opciones de respaldo que se omitan son los instalados** (DEC-209): salen de `configuracion/parametros-instalacion.env`, y lo que se dé expresamente los cambia. Si no se pueden leer (falta el archivo, falta una clave o su valor no es válido), el instalador se detiene sin cambiar nada y dice qué opciones dar (`--respaldo-destino ""` · `-RespaldoDestino ''` si no hay respaldo programado). Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.

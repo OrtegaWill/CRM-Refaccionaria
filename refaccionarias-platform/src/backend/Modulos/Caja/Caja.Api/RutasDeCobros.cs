@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -95,9 +96,16 @@ internal static class RutasDeCobros
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        return RespuestasCaja.Respuesta(
-            http, await caso.PendientesAsync(c.SesionRequerida, new FiltroDePendientes(ParametrosDeConsulta.Texto(http, "q"), cliente, desde, hasta, capturado), pagina, ct));
+        // Una fecha sin hora es el día completo en la zona de la sucursal; con hora, el instante tal cual (IT-510).
+        var diaDesde = SoloDia(ParametrosDeConsulta.Texto(http, "desde"));
+        var diaHasta = SoloDia(ParametrosDeConsulta.Texto(http, "hasta"));
+        var filtro = new FiltroDePendientes(
+            ParametrosDeConsulta.Texto(http, "q"), cliente, diaDesde is null ? desde : null, diaHasta is null ? hasta : null, capturado, diaDesde, diaHasta);
+        return RespuestasCaja.Respuesta(http, await caso.PendientesAsync(c.SesionRequerida, filtro, pagina, ct));
     }
+
+    private static DateOnly? SoloDia(string? texto) =>
+        DateOnly.TryParseExact(texto, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var dia) ? dia : null;
 
     private static async Task<IResult> ComprobanteAsync(Guid documentoId, HttpContext http, IContextoOperacion c, ConsultarComprobantes caso, CancellationToken ct)
     {
