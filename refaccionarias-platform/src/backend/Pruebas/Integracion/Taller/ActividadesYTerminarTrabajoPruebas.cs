@@ -15,21 +15,21 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// </summary>
 public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private sealed record Marco(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string Orden, string TecnicoId, string Mecanico, string OtroTecnicoId, string OtroMecanico, string Bahia);
+    internal sealed record Marco(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string Orden, string TecnicoId, string Mecanico, string OtroTecnicoId, string OtroMecanico, string Bahia);
 
-    private static readonly string[] PermisosDelJefe =
+    internal static readonly string[] PermisosDelJefe =
     [
         .. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "tal.presupuesto.registrar_autorizacion", "tal.importe.consultar", "tal.refaccion.solicitar", "tal.refaccion.entregar",
         "tal.actividad.registrar",
     ];
 
-    private static readonly string[] PermisosDelMecanico = ["tal.orden.consultar", "tal.actividad.registrar"];
+    internal static readonly string[] PermisosDelMecanico = ["tal.orden.consultar", "tal.actividad.registrar"];
 
     private static readonly DateTimeOffset Diez = new(2026, 11, 30, 13, 0, 0, TimeSpan.Zero); // una hora después del reloj del escenario: los tokens duran 600 min
 
-    private static string Orden(Marco x, string? orden = null) => $"{EscenarioTaller.Ruta}/{orden ?? x.Orden}";
+    internal static string Orden(Marco x, string? orden = null) => $"{EscenarioTaller.Ruta}/{orden ?? x.Orden}";
 
-    private static string Act(Marco x, string act, string accion, string? orden = null) => $"{Orden(x, orden)}/actividades/{act}/{accion}";
+    internal static string Act(Marco x, string act, string accion, string? orden = null) => $"{Orden(x, orden)}/actividades/{act}/{accion}";
 
     /// <summary>Anfitrión de <see cref="EscenarioTaller"/> (tarea periódica apagada) con la barrera de <paramref name="falla"/> en la lectura de la orden.</summary>
     private async Task<Marco> MarcoAsync(FallaDeTaller? falla = null)
@@ -51,20 +51,20 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         return x;
     }
 
-    private static async Task AceptarAsync(Marco x, string orden)
+    internal static async Task AceptarAsync(Marco x, string orden)
     {
         var motivo = await x.E.PublicarAsync($"{Orden(x, orden)}/recepcion/aceptacion", x.M.Asesor, new { sinAceptacionMotivo = "Lo dejó el chofer", version = await VersionAsync(x, orden) });
         Assert.True(motivo.Estado == HttpStatusCode.OK, motivo.Texto);
     }
 
-    private static async Task<int> VersionAsync(Marco x, string? orden = null) => (await x.E.ObtenerAsync(Orden(x, orden), x.M.Asesor)).Cuerpo.GetProperty("version").GetInt32();
+    internal static async Task<int> VersionAsync(Marco x, string? orden = null) => (await x.E.ObtenerAsync(Orden(x, orden), x.M.Asesor)).Cuerpo.GetProperty("version").GetInt32();
 
-    private static async Task<string> EstadoAsync(Marco x, string? orden = null) => (await x.E.ObtenerAsync(Orden(x, orden), x.M.Asesor)).Propiedad("estado")!;
+    internal static async Task<string> EstadoAsync(Marco x, string? orden = null) => (await x.E.ObtenerAsync(Orden(x, orden), x.M.Asesor)).Propiedad("estado")!;
 
-    private sealed record Autorizada(string[] Lineas, int Version, string Huella, string AutorizacionId);
+    internal sealed record Autorizada(string[] Lineas, int Version, string Huella, string AutorizacionId);
 
     /// <summary>Presupuesta, envía y autoriza todo; asigna al técnico como responsable con bahía.</summary>
-    private static async Task<Autorizada> AutorizadaAsync(Marco x, string? orden, params (string Tipo, string Concepto, decimal Cantidad)[] lineas)
+    internal static async Task<Autorizada> AutorizadaAsync(Marco x, string? orden, params (string Tipo, string Concepto, decimal Cantidad)[] lineas)
     {
         var o = Orden(x, orden);
         var crear = await x.E.ConClaveAsync(
@@ -91,7 +91,7 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         return new Autorizada(ids, version, enviado.Propiedad("huella")!, autorizada.Cuerpo.GetProperty("autorizacion").GetProperty("id").GetString()!);
     }
 
-    private static async Task<RespuestaHttp> DecidirAsync(Marco x, string? orden, int version, string huella, string resultado, string[] autorizadas, string[] rechazadas, string? corrige = null) =>
+    internal static async Task<RespuestaHttp> DecidirAsync(Marco x, string? orden, int version, string huella, string resultado, string[] autorizadas, string[] rechazadas, string? corrige = null) =>
         await x.E.ConClaveAsync(
             HttpMethod.Post, $"{Orden(x, orden)}/autorizaciones", x.Jefe,
             new
@@ -110,20 +110,20 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
                 version = await VersionAsync(x, orden),
             }, EscenarioTaller.NuevoId());
 
-    private static async Task<RespuestaHttp> AsignarAsync(Marco x, string? orden, string tecnico, string papel = "responsable", string? motivo = null, int? version = null) =>
+    internal static async Task<RespuestaHttp> AsignarAsync(Marco x, string? orden, string tecnico, string papel = "responsable", string? motivo = null, int? version = null) =>
         await x.E.ConClaveAsync(
             HttpMethod.Post, $"{Orden(x, orden)}/asignaciones", x.M.Asesor,
             new { asignacionId = EscenarioTaller.NuevoId(), papel, tecnicoId = tecnico, bahiaId = x.Bahia, motivoCambio = motivo, version = version ?? await VersionAsync(x, orden) }, EscenarioTaller.NuevoId());
 
-    private static Task<RespuestaHttp> CrearActividadAsync(Marco x, string tecnico, string? linea = null, string clase = "trabajo", string? orden = null, string? id = null, string? token = null) =>
+    internal static Task<RespuestaHttp> CrearActividadAsync(Marco x, string tecnico, string? linea = null, string clase = "trabajo", string? orden = null, string? id = null, string? token = null) =>
         x.E.ConClaveAsync(
             HttpMethod.Post, $"{Orden(x, orden)}/actividades", token ?? x.Jefe,
             new { actividadId = id ?? EscenarioTaller.NuevoId(), clase, lineaId = linea, descripcion = "Cambio de balatas delanteras", tecnicoId = tecnico, tiempoEstimadoMin = 75 }, EscenarioTaller.NuevoId());
 
-    private static Task<RespuestaHttp> AccionAsync(Marco x, string act, string accion, object? cuerpo = null, string? token = null, string? orden = null, string? clave = null) =>
+    internal static Task<RespuestaHttp> AccionAsync(Marco x, string act, string accion, object? cuerpo = null, string? token = null, string? orden = null, string? clave = null) =>
         x.E.ConClaveAsync(HttpMethod.Post, Act(x, act, accion, orden), token ?? x.Mecanico, cuerpo ?? new { }, clave ?? EscenarioTaller.NuevoId());
 
-    private static string Id(RespuestaHttp r) => r.Cuerpo.GetProperty("actividad").GetProperty("id").GetString()!;
+    internal static string Id(RespuestaHttp r) => r.Cuerpo.GetProperty("actividad").GetProperty("id").GetString()!;
 
     private static string EstadoDe(RespuestaHttp r) => r.Cuerpo.GetProperty("actividad").GetProperty("estado").GetString()!;
 
