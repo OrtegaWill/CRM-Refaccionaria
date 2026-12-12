@@ -96,3 +96,10 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 ## Contexto de la sesión (IT-492)
 - **Ruta** `GET /core/sesiones/contexto` (`RutasDeSesion`, solo sesión, sin permiso, permitida con cambio de contraseña pendiente): `{ empresa{id,nombre}, sucursal{id,codigo,nombre} }`. `empresa.nombre` es `core_empresa.razon_social` (D1). Nada fiscal ni de otras empresas; lo que mande el cliente se ignora.
 - **Código:** `Core.Aplicacion/ContextoDeSesion.cs` (puerto `IConsultaDeContextoDeSesion` y caso `ConsultarContextoDeSesion`) y `Core.Infraestructura/ConsultaDeContextoDeSesion.cs` (join sucursal-empresa filtrado por ambas claves de la sesión). Error 404 `core.sesion.sin_contexto`. Sin escritura, bitácora ni evento.
+
+## Escritura cerrada con el central (SPEC-SYN-002 §5 y §8.6 paso 2, IT-511)
+- **Contrato** `IPropiedadDeLosDatos.LoAdministraElCentralAsync(empresa)` (`Core.Contratos/DatosDelCentral.cs`); lo implementa SYN (`PropiedadDeLosDatos`): hay un `syn_enlace` vigente (no revocado) de la empresa. Revocarlo reabre.
+- **Filtro** `.EscrituraDelCentral()` (mismo archivo, metadato `MetadatoEscrituraDelCentral`): tras sesión y permiso, 409 `syn.dato.lo_administra_el_central` sin ejecutar. En CORE: empresas, sucursales (alta, edición, suspender, reactivar, baja), roles (alta, edición, copia), usuarios (alta, edición, bloquear, desactivar, reactivar, asignaciones) y catálogos generales.
+- **Casos a mano:** `PUT /parametros/{codigo}` cierra solo niveles `organizacion` y `empresa`; `POST /usuarios/{id}/desbloquear` con el central activo usa `LiberarBloqueoDeUsuario` (levanta el bloqueo por intentos; el de un administrador da 409).
+- **Abiertas** (de la sucursal): series, parámetros de sucursal, restablecer contraseña, módulos (pendiente SPEC-SYN-004), archivos, sesiones, autorizaciones, avisos.
+- **Trampa:** una ruta nueva que modifique un dato del central nace abierta: márcala y súmala a la lista literal de `EscrituraCerradaPruebas`.

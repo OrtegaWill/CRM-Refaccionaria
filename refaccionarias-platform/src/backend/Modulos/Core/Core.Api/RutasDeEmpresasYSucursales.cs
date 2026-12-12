@@ -31,16 +31,16 @@ internal static class RutasDeEmpresasYSucursales
 
         grupo.MapGet("/empresas", ListarEmpresasAsync).ConPermiso(Permiso);
         grupo.MapGet("/empresas/{id:guid}", ObtenerEmpresaAsync).ConPermiso(Permiso);
-        grupo.MapPost("/empresas", CrearEmpresaAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPut("/empresas/{id:guid}", EditarEmpresaAsync).ConPermiso(Permiso).WithMetadata(limite);
+        grupo.MapPost("/empresas", CrearEmpresaAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPut("/empresas/{id:guid}", EditarEmpresaAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
 
         grupo.MapGet("/sucursales", ListarSucursalesAsync).ConPermiso(Permiso);
         grupo.MapGet("/sucursales/{id:guid}", ObtenerSucursalAsync).ConPermiso(Permiso);
-        grupo.MapPost("/sucursales", CrearSucursalAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPut("/sucursales/{id:guid}", EditarSucursalAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso);
-        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso);
-        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso);
+        grupo.MapPost("/sucursales", CrearSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPut("/sucursales/{id:guid}", EditarSucursalAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/sucursales/{id:guid}/suspender", SuspenderAsync).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/sucursales/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/sucursales/{id:guid}/baja", DarDeBajaAsync).ConPermiso(Permiso).EscrituraDelCentral();
     }
 
     private static async Task<IResult> ObtenerOrganizacionAsync(
