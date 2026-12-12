@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52 y OC-15 a 63 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63 y OC-16 a 65 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -144,7 +144,7 @@ Clases: `SurtirRefacciones` (todo lo anterior), dominio `Refacciones` (estados a
 - Devolver compensa la salida original (`CompensarAsync`, al costo de salida). Vendible: al almacén de origen (destino prohibido); no vendible: `almacenDestinoId` (activo y no vendible) o el único no vendible, si no 422 `tal.almacen.no_definido`. La dañada exige nota y es no vendible. `reponer: false` suma a no requerida (lo pendiente no cambia); `true` vuelve a reservar.
 - Ajustar: valor absoluto 0..autorizada−consumida; pendiente 0 libera la reserva; si no, `ReservarAsync` con el objetivo nuevo. Todo no requerido sin consumo: línea `cancelada` con el motivo.
 - Entregar y devolver no piden `version`; ajustar sí. Todas suben la de la orden y llaman `RevisarEspera`; si cambia el estado, `tal.orden.actualizada`. Eventos y respuestas sin costo.
-- Sin hacer aquí: `tal.devolucion.consumo_clasificado` (OC-16), sustituta viva al ajustar y `completar-reservas`/tarea (OC-14).
+- Sin hacer aquí: sustituta viva al ajustar y `completar-reservas`/tarea (OC-14).
 
 ## OC-13 (IT-526): complementario y corrección de autorizaciones (SPEC-TAL-002 §6.1 punto 4, §6.4)
 Sin rutas ni migración nuevas (50 rutas).
@@ -198,3 +198,21 @@ Usa también: `AsignarOrden` (admite `actividadId`; reasignar pasa las pendiente
 - Mecánico acotado: solo actúa en las actividades de su técnico (404 en las demás) y solo crea las suyas. Terminar el trabajo: el responsable vigente o quien ve todas (si no, 403).
 - La incidencia toma el técnico del usuario si está asignado; si no, el responsable o el de diagnóstico vigente. El aviso en el tablero es de OC-20.
 - Pruebas: `ActividadesYTerminarTrabajoPruebas` crea su escenario con `Plataforma:Taller:TareasProgramadas=false`.
+
+## OC-16 (IT-531): cancelar la orden y clasificar lo que no regresa (SPEC-TAL-001 §6 «Cancelar»; SPEC-TAL-004 §6.1 punto 9)
+Migración `tal/0007`: `tal_consumo_no_cobrado` (solo inserción; sin `cierre_id`, que agrega OC-18). 65 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/cancelar` `{ motivo (5 a 300), autorizacionId?, version }` → 200 `OrdenDetalle` (con `cancelacion { motivo, autorizacionId, canceladaEn }`) | `tal.orden.cancelar` |
+| `POST /ordenes/{id}/clasificar-consumo` `{ consumos: [{ lineaId, cantidad, clasificacion (garantia, cortesia, cargoInterno), motivo }], autorizacionId?, version }` → 200 `{ consumos, estadoOrden, version }` | `tal.orden.cancelar` |
+Clases: `CancelarOrden` (las dos), dominio `Cancelacion`. Usa además `IAnticipos.ConsultarAsync` (VEN, origen `tal.orden`), `IAutorizaciones`, `IReservas.LiberarReservaAsync` (opcional). Acciones nuevas en `OrdenDetalle`: `cancelar`, `clasificarConsumo`.
+
+**Cancelar**, una transacción: orden `FOR UPDATE` y versión; filas 19 a 21 y ningún trabajo/retrabajo iniciado y no cancelado (409 `tal.orden.transicion_invalida`); por línea consumida − clasificada = 0 (422 `BR-TAL-017` con `lineas`); anticipos con saldo (422 `tal.orden.anticipo_pendiente` con `folios`); límite 0 en `tal.orden.cancelar` → `tal.orden.cancelacion.autorizar` (valor 1, `Cantidad`); suelta todas las reservas de la orden; líneas propuestas y autorizadas a `cancelada` con el motivo (la clasificada conserva su consumo, cobrada 0); versión abierta (`borrador`/`enviado`) a `descartado`; actividades abiertas a `cancelada` con su tramo cerrado; asignaciones vigentes con `hasta`; orden `cancelada` (un solo `UPDATE` con `cancelada_en`, motivo, autorización y `complementario_pendiente = 0`); renglón `cancelar`, bitácora, `tal.orden.cancelada`.
+**Clasificar**: `autorizada`, `en_espera_refaccion`, `en_proceso`, sin trabajo iniciado; cada línea, refacción autorizada de la orden (422 en su campo); lo clasificado + lo pedido ≤ consumido (422 `BR-TAL-021`); siempre 428 `tal.consumo_no_cobrado.autorizar` (valor Σ `precio_aplicado` × cantidad, `Importe`, límite 0; reservada sin `tal.importe.consultar`). Inserta filas, renglón `consumo_clasificado`, versión +1, bitácora, `tal.consumo.clasificado`. No mueve inventario.
+**Devolver** (OC-12) con la orden abierta no deja lo consumido por debajo de lo clasificado: 422 `tal.devolucion.consumo_clasificado` (esa pieza entra después como reingreso, OC-18).
+
+## Trampas de OC-16
+- `tal_orden` tiene `ck (estado = 'cancelada') = (cancelada_en IS NOT NULL)`: el cambio de estado y `cancelada_en` van en el mismo `UPDATE` (no sirve `EscrituraDePresupuesto.CerrarAsync`).
+- Orden de bloqueo: orden, actividades `FOR UPDATE`, líneas `FOR UPDATE`, CORE, INV. Quitar el `FOR UPDATE` de la orden deja pasar dos cancelaciones con la misma versión (lo prueba `CancelarOrdenPruebas`).
+- «Iniciada» = `inicio IS NOT NULL` y no cancelada, mismo criterio que corregir una autorización (OC-15).
+- Pendiente de OC-18: `cierre_id`, que el cierre cuente lo ya clasificado y el reingreso de una pieza clasificada.
