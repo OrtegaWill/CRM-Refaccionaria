@@ -145,7 +145,7 @@ public sealed class ReversaTrasDevolucionPruebas(MySqlDesechable mysql) : Prueba
         var permisoDeDevolver = await c.M.AprobarSolicitudAsync(await c.M.DevolverAsync(c.Documento, version, lineas, "saldoFavor", devolucion));
         var reversa = Guid.CreateVersion7();
         var (_, solicitud) = await c.M.E.ConAutorizacionAsync(c.M.AdminFin, s => s.GetRequiredService<IAbonos>().RevertirAsync(
-            c.Abono, Guid.Parse(c.Motivo), null, new OrigenDeOperacion("fin.abono", reversa), DateTimeOffset.UtcNow, CancellationToken.None));
+            c.Abono, Guid.Parse(c.Motivo), null, new OrigenDeOperacion("fin.abono", reversa), e.Reloj.Ahora, CancellationToken.None));
         await c.M.E.AprobarAsync(c.Supervisor, solicitud!.SolicitudId);
 
         // Con el candado del cliente retenido las dos quedan esperando en el orden pedido; la devolución ya calculó con el adeudo en cero.
@@ -190,7 +190,7 @@ public sealed class ReversaTrasDevolucionPruebas(MySqlDesechable mysql) : Prueba
         var gerente = await Catalogo.EscenarioCatalogo.UsuarioAsync(e, "gerentedev", ["ven.devolucion.autorizar"]);
         await e.SerieAsync(marco.T.Admin, "ven.devolucion");
         var motivoDeDevolucion = EscenarioVentas.NuevoId();
-        await e.EjecutarAsync($"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivoDeDevolucion}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'DEVOL', 'Motivo ficticio', 'devolucionVenta', 1, UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync($"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivoDeDevolucion}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'DEVOL', 'Motivo ficticio', 'devolucionVenta', 1, {e.AhoraSql()})");
         var cliente = await e.ClienteAsync(fin, "Cliente ficticio de la venta mixta");
         _ = await e.LineaOkAsync(fin, cliente, 1000m, 30);
         _ = await marco.TurnoAbiertoAsync(abonador, marco.Caja1, 100m);
