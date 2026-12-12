@@ -468,6 +468,16 @@ public sealed class SurtirRefacciones(
             return Resultado.Fallo<AjusteRequeridoRespuesta>(ErroresTaller.NoRequeridaMayor(maximo));
         }
 
+        // Mientras la sustituta siga viva (autorizada o realizada), el ajuste no baja de lo que ella reemplaza; si se rechazó o se canceló, sí (SPEC-TAL-003 §6.1 punto 4; IT-528, OC-14).
+        var reemplazado = Sustituciones.MinimoNoRequerido(await sql.ListarAsync(
+            "SELECT s.cantidad FROM tal_sustitucion s JOIN tal_orden_linea n ON n.id = s.linea_nueva_id WHERE s.linea_original_id = @l AND n.estado IN ('autorizada', 'realizada') "
+            + "AND s.empresa_id = @e AND s.sucursal_id = @s AND n.empresa_id = @e AND n.sucursal_id = @s", r => r.GetDecimal(0), ct,
+            ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        if (noRequerida < reemplazado)
+        {
+            return Resultado.Fallo<AjusteRequeridoRespuesta>(ErroresTaller.NoRequeridaMenorQueSustituida(reemplazado));
+        }
+
         // Valor absoluto. Con todo no requerido y nada consumido, la línea pasa a cancelada con ese motivo (modelo común C) y su reserva se libera.
         var ahora = Utiles.Truncar(reloj.Ahora);
         var cancela = Refacciones.SeCancelaAlAjustar(linea.Autorizada, linea.Consumida, noRequerida);

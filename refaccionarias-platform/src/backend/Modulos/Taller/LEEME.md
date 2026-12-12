@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50 y OC-14 a 52 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -155,3 +155,21 @@ Sin rutas ni migración nuevas (50 rutas).
 - `corrigeId` que no es de la versión o ya se corrigió: 422 `core.datos_invalidos` en el campo (la especificación no da código). Estado de la orden fuera de los tres: 409 `tal.presupuesto.estado_no_valido`.
 - La regla de consumo está dos veces (dominio y condición del `UPDATE`): una mutación debe quitar las dos.
 - Pendiente de OC-14/OC-15: aplicar la sustitución al corregir y «sin actividad iniciada» (aún no hay actividades).
+
+## OC-14 (IT-528): sustitución y reservas (SPEC-TAL-003 §6.1 puntos 4, 6 y 7; SPEC-TAL-002 §6.1 «Efecto» paso 3)
+Migración `tal/0005`: `tal_sustitucion` y `tal_sustitucion_impuesto` (solo inserción). 52 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/lineas/{lineaId}/sustituir` `{ sustitucionId, lineaNuevaId, conceptoId, cantidad, motivo, version }` → 201 `{ sustitucionId, lineaOriginal, lineaNueva, heredaAutorizacion, reservada, porSurtir, estadoOrden, version }` | `tal.presupuesto.elaborar` |
+| `POST /ordenes/{id}/completar-reservas` (sin cuerpo) → 200 `{ lineas: [{ lineaId, reservada, porSurtir }], estadoOrden, version }` | `tal.refaccion.solicitar` |
+Clases: `SustituirLinea` (sustituir; `AplicarAsync` = **Sustitucion.Aplicar**, `AplicarAlAutorizarAsync`, `MoverReservasAsync`), `CompletarReservas` (ruta y tarea), `Taller.Api/TareaDeCompletarReservas` (`BackgroundService`), dominio `Sustituciones`. Usa además `IEquivalencias` (K6, CAT) e `IReservasDesatendidas` (K3, opcional `inv`).
+
+**Sustituir**, con la orden bloqueada: original refacción `autorizada` (si no, 422 `BR-TAL-003`), otro concepto (422 `tal.sustitucion.mismo_concepto`), producto (422 `BR-CAT-005`), `cantidad ≤ pendiente` (422 `tal.sustitucion.excede_pendiente` con `lineaId` y `pendiente`); precio de lista con VEN (sus errores suben tal cual). **Hereda** (N6) si es equivalente (K6), `precio_aplicado` ≤ el de la original y VEN no pide autorización: línea `autorizada` con el `presupuesto_id` de la original, `presupuesto_linea_id` nulo, impuestos en `tal_sustitucion_impuesto`, `Aplicar` y reservas. Si no, línea `propuesta` en el complementario en borrador (lo crea si no hay; con uno enviado sin respuesta, 409 `tal.presupuesto.version_abierta`) y la original no cambia. Renglón `linea_sustituida`, bitácora, `tal.linea.sustituida` (las dos líneas, sin importes ni costo, como los demás eventos de TAL). Importes en la respuesta solo con `tal.importe.consultar`.
+**Aplicar**: suma la cantidad a lo no requerido de la original («sustituida»); sin nada pendiente ni consumido, la cancela; la condición del `UPDATE` repite la regla. Al autorizar (registro o corrección) se aplica la primera vez que la sustituta queda autorizada (sin `autorizada` previa en `tal_autorizacion_linea`); rechazar una sustituta no deja recomendación ni revive a la original. Evento con `lineasSustituidas`.
+**Completar reservas / tarea**: objetivo total por faltante y `RevisarEspera`. La tarea (`tal.completar_reservas`, cada `Plataforma:Taller:SegundosEntreReservas` = 60, primera vuelta tras `SegundosAntesDeLaPrimeraVuelta` = 60; `Plataforma:Taller:TareasProgramadas = false` la apaga) recorre las órdenes por la fecha de autorización más antigua de sus líneas pendientes y luego por id (N7, `CompletarReservas.Candidatas`), una por transacción, `FOR UPDATE SKIP LOCKED`, en lotes de 200 con cursor (fecha, id) hasta agotar (`LoteDeCandidatas`). Los anfitriones de `EscenarioTaller` la apagan.
+
+## Trampas de OC-14
+- La tarea no tiene sesión: K2 (`ConsultarDeDocumentosAsync`) la pide, así que lo consumido de la reserva sale de `tal_entrega_refaccion` (entregas con movimiento) y el faltante, de `ResultadoReserva.CantidadNoReservada`. Llama a INV por cada línea pendiente aunque ya esté reservada (sin cambio no escribe).
+- La tarea solo escribe en la orden si cambia de estado (renglón `revisar_espera` sin usuario, versión +1, `tal.orden.actualizada` sin el detalle de recepción, que pide sesión).
+- Ajustar lo requerido no baja de lo que reemplazan las sustitutas vivas (`autorizada`/`realizada`): 422 `core.datos_invalidos` con `minimo` (la especificación no da código).
+- En la corrección, las reservas de las originales se mueven después de las de la versión (dos pasadas); en el registro y al heredar, en una sola por concepto.

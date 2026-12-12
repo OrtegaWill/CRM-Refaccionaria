@@ -15,7 +15,7 @@ internal sealed record FilaLinea(
     Guid Id, int Numero, string Tipo, bool Libre, Guid ConceptoId, string Codigo, string Descripcion, string UnidadClave, string UnidadNombre, Guid? AlmacenId, Guid? TecnicoId, int? Tiempo,
     Guid? HallazgoId, string? Compatibilidad, decimal? PrecioConvenido, decimal? DescuentoManual, decimal Cantidad, string Estado, Guid PresupuestoId, decimal Autorizada, decimal Consumida,
     decimal NoRequerida, decimal Cobrada, bool ManejaExistencias, Guid? ListaPrecioId, decimal? PrecioLista, string? DescuentoTipo, decimal? DescuentoPorcentaje, decimal? DescuentoMonto,
-    decimal? PrecioAplicado, decimal? Base, decimal? Impuestos, decimal? Importe);
+    decimal? PrecioAplicado, decimal? Base, decimal? Impuestos, decimal? Importe, Guid? SustituyeAId = null);
 
 /// <summary>La copia inmutable de una línea en una versión enviada (<c>tal_presupuesto_linea</c>).</summary>
 internal sealed record FilaCopia(
@@ -36,7 +36,7 @@ internal static class PresupuestoSql
     public const string ColumnasDeLinea =
         "id, numero, tipo, libre, concepto_id, codigo, descripcion, unidad_clave, unidad_nombre, almacen_id, tecnico_id, tiempo_estimado_min, hallazgo_id, compatibilidad, precio_convenido, "
         + "descuento_manual, cantidad_presupuestada, estado, presupuesto_id, cantidad_autorizada, cantidad_consumida, cantidad_no_requerida, cantidad_cobrada, maneja_existencias, lista_precio_id, "
-        + "precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, precio_aplicado, base, impuestos, importe";
+        + "precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, precio_aplicado, base, impuestos, importe, sustituye_a_id";
 
     public const string ColumnasDeCopia =
         "id, orden_linea_id, numero, cantidad, tipo, concepto_id, libre, codigo, descripcion, unidad_clave, unidad_nombre, almacen_id, lista_precio_id, precio_lista, precio_convenido, "
@@ -51,7 +51,7 @@ internal static class PresupuestoSql
         new(l.GetGuid(0), l.GetInt32(1), l.GetString(2), l.GetBoolean(3), l.GetGuid(4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetString(8), Utiles.GuidONulo(l, 9), Utiles.GuidONulo(l, 10),
             l.IsDBNull(11) ? null : l.GetInt32(11), Utiles.GuidONulo(l, 12), Utiles.TextoONulo(l, 13), Utiles.DecimalONulo(l, 14), Utiles.DecimalONulo(l, 15), l.GetDecimal(16), l.GetString(17),
             l.GetGuid(18), l.GetDecimal(19), l.GetDecimal(20), l.GetDecimal(21), l.GetDecimal(22), l.GetBoolean(23), Utiles.GuidONulo(l, 24), Utiles.DecimalONulo(l, 25), Utiles.TextoONulo(l, 26),
-            Utiles.DecimalONulo(l, 27), Utiles.DecimalONulo(l, 28), Utiles.DecimalONulo(l, 29), Utiles.DecimalONulo(l, 30), Utiles.DecimalONulo(l, 31), Utiles.DecimalONulo(l, 32));
+            Utiles.DecimalONulo(l, 27), Utiles.DecimalONulo(l, 28), Utiles.DecimalONulo(l, 29), Utiles.DecimalONulo(l, 30), Utiles.DecimalONulo(l, 31), Utiles.DecimalONulo(l, 32), Utiles.GuidONulo(l, 33));
 
     public static FilaCopia LeerCopia(DbDataReader l) =>
         new(l.GetGuid(0), l.GetGuid(1), l.GetInt32(2), l.GetDecimal(3), l.GetString(4), l.GetGuid(5), l.GetBoolean(6), l.GetString(7), l.GetString(8), l.GetString(9), l.GetString(10),
