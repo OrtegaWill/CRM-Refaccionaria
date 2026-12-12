@@ -320,7 +320,7 @@ public sealed class ConfirmarVenta(
         }
 
         var saldos = new SaldosDelEvento(importeACredito, 0m, 0m, 0m, 0m, saldo);
-        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, saldos, costos, autorizadas, resoluciones), cancelacion);
+        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, fechaLocal, saldos, costos, autorizadas, resoluciones), cancelacion);
         if (cotizacion is not null)
         {
             // Solo ahora, con la venta guardada y en esta misma transacción, la cotización cambia (convertir fue una preparación sin efecto).
@@ -696,16 +696,19 @@ public sealed class ConfirmarVenta(
         l.Solicitud.OrigenLineaId ?? (l.Solicitud.Firme is { } f && f.CotizacionLineaId != Guid.Empty ? f.CotizacionLineaId : null);
 
     private static object CuerpoDeConfirmado(
-        Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
-        IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) =>
+        Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) =>
         CuerpoDeConfirmado(
             actor, comando.DocumentoId, comando.TurnoId, comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : null, "principal",
-            venta, folio, saldos, costos, autorizadas, resoluciones);
+            venta, folio, fechaLocal, saldos, costos, autorizadas, resoluciones);
 
-    /// <summary>Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia.</summary>
+    /// <summary>
+    /// Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia. IT-529 (SPEC-SYN-002 §13.2,
+    /// DEC-143): <c>fechaLocal</c> es la misma que se guarda en el documento y <c>categoriaNombre</c>/<c>marcaNombre</c> la copia de la línea; campos opcionales, sin subir la versión (§9.2).
+    /// </summary>
     internal static object CuerpoDeConfirmado(
-        Actor actor, Guid documentoId, Guid? turnoId, object? origen, string clase, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
-        IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) => new
+        Actor actor, Guid documentoId, Guid? turnoId, object? origen, string clase, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) => new
         {
             documentoId,
             folio = folio.Texto,
@@ -733,6 +736,7 @@ public sealed class ConfirmarVenta(
             saldos.SaldoPorPagar,
             version = 1,
             creadoEn = venta.Fecha,
+            fechaLocal = fechaLocal.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
             lineas = venta.Lineas.Select(l => new
             {
                 lineaId = l.Solicitud.LineaId,
@@ -741,6 +745,8 @@ public sealed class ConfirmarVenta(
                 codigo = l.Copia.Codigo,
                 descripcion = l.Copia.Nombre,
                 unidad = new UnidadCopiada(l.Copia.UnidadClave, l.Copia.UnidadNombre),
+                categoriaNombre = l.Copia.CategoriaNombre,
+                marcaNombre = l.Copia.MarcaNombre,
                 cantidad = l.Importes.Cantidad,
                 listaPrecioId = l.Copia.Precio.ListaPrecioId,
                 precioLista = l.Importes.PrecioLista,

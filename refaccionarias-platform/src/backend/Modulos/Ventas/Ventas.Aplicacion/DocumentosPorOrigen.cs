@@ -159,7 +159,7 @@ public sealed class CrearDocumentoPorOrigen(
         var saldos = new ConfirmarVenta.SaldosDelEvento(0m, 0m, 0m, 0m, 0m, total);
         await registro.EventoAsync(
             actor, EventosDeVentas.DocumentoConfirmado,
-            ConfirmarVenta.CuerpoDeConfirmado(actor, comando.DocumentoId, null, new { tipo = comando.Origen.Tipo, id = comando.Origen.Id }, clase, venta, folio.Valor, saldos, costos, [], new Dictionary<Guid, ResolucionDeAutorizacion>()),
+            ConfirmarVenta.CuerpoDeConfirmado(actor, comando.DocumentoId, null, new { tipo = comando.Origen.Tipo, id = comando.Origen.Id }, clase, venta, folio.Valor, fechaLocal, saldos, costos, [], new Dictionary<Guid, ResolucionDeAutorizacion>()),
             cancelacion);
 
         // 7) Anticipos en la misma transacción: sus eventos van después de «confirmado» y, si cubren el total, publican «pagado».
