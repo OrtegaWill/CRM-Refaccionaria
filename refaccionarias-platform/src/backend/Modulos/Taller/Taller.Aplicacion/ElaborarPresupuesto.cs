@@ -184,7 +184,11 @@ public sealed class ElaborarPresupuesto(
             "tal_presupuesto", presupuestoId, "alta", null,
             new Dictionary<string, object?>
             {
-                ["ordenId"] = ordenId, ["version"] = numero, ["esComplementario"] = p.EsComplementario!.Value, ["estado"] = Presupuestos.Borrador, ["reemplazaA"] = reemplazada?.VersionNumero,
+                ["ordenId"] = ordenId,
+                ["version"] = numero,
+                ["esComplementario"] = p.EsComplementario!.Value,
+                ["estado"] = Presupuestos.Borrador,
+                ["reemplazaA"] = reemplazada?.VersionNumero,
                 ["lineasCopiadas"] = copiadas,
             }, ct);
         if (reemplazada is not null)
