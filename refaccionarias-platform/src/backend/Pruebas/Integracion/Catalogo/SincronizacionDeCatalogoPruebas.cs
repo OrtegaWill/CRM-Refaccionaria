@@ -267,6 +267,30 @@ public sealed class SincronizacionDeCatalogoPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(0, await b.ContarAsync("cat_concepto"));
     }
 
+    [Fact(Timeout = 180_000)]
+    public async Task AC_SYN_CAT_07_cancelar_el_precio_abierto_y_reabrir_el_anterior_en_una_version_se_activa_sin_chocar()
+    {
+        using var a = await CentralAsync();
+        using var b = await SucursalAsync();
+        await ActivarAsync(b, await ExportarAsync(a));
+
+        // Lo que hace cancelar un precio futuro (ListasYPrecios, CancelarAsync): el abierto se cancela y el anterior vuelve a quedar abierto. P1 va antes que P2
+        // por identificador: si la activación no cerrara primero el que deja de estar abierto, P1 chocaría con la llave de un solo precio abierto.
+        await SqlAsync(a,
+        [
+            $"UPDATE cat_precio SET estado = 'cancelado', cancelado_en = '2026-05-20 10:00:00.000', motivo_cancelacion = 'Cancelación ficticia', version = version + 1 WHERE id = {Id(P2)}",
+            $"UPDATE cat_precio SET vigente_hasta = NULL, version = version + 1 WHERE id = {Id(P1)}",
+        ]);
+        var bloque = await ExportarAsync(a);
+
+        Assert.Empty(await ValidarAsync(b, bloque));
+        await ActivarAsync(b, bloque);
+
+        Assert.Equal(bloque.Contenido, (await ExportarAsync(b)).Contenido);
+        Assert.Equal("cancelado", await b.ConsultarEscalarAsync<string>($"SELECT estado FROM cat_precio WHERE id = {Id(P2)}"));
+        Assert.Equal(1, await b.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM cat_precio WHERE id = {Id(P1)} AND vigente_hasta IS NULL AND estado = 'activo'"));
+    }
+
     [Fact(Timeout = 120_000)]
     public async Task AC_SYN_CAT_06_cada_seccion_ignora_el_bloque_de_la_otra()
     {
