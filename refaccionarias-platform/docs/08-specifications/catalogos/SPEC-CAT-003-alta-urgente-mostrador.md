@@ -26,7 +26,7 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 ## 4. Entidades y modelo de datos
 - `cat_concepto`: se agregan `revision_estado` (`NULL` = normal, `por_revisar`, `adoptado`, `unido`), `alta_sucursal_id` y `revisado_por` / `revisado_en`. Migración aditiva.
 - La marca viaja en el evento, en la línea base (IT-524) y en la sección de versión (IT-518). Hoy la forma canónica no lleva columnas de origen, así que se agrega como campo opcional (T-1).
-- El precio se guarda en `cat_precio` como siempre, en una sola lista **[NEGOCIO]**. Sin costo de referencia salvo que quien captura tenga `cat.costo.consultar`.
+- El precio se guarda en `cat_precio` como siempre, en una sola lista, la de mostrador (DEC-264). Sin costo de referencia salvo que quien captura tenga `cat.costo.consultar`.
 
 ## 5. Contratos
 | Operación | Ruta | Permiso |
@@ -34,10 +34,10 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 | Alta urgente con precio | `POST /cat/conceptos/alta-urgente` (`.Idempotente()`, **sin** `.EscrituraDelCentral()`) | `cat.producto.alta_urgente` (nuevo, alcance sucursal) |
 | Pendientes de la sucursal | `GET /cat/conceptos?revision=por_revisar` | `cat.producto.consultar` |
 | Adoptar o unir (en el central) | por SPEC-SYN-003 | `syn.revision.resolver` |
-- Cuerpo: `{ codigo, nombre, unidadMedidaId, categoriaId?, marcaId?, impuestoIds, codigos?, precio: { listaPrecioId, importe }, costoReferencia?, nota }`. Responde lo mismo que `POST /cat/conceptos` más el precio creado.
-- Mínimos obligatorios: código, nombre, unidad, impuestos, precio y nota (qué llegó y de quién). La categoría es recomendable para que aplique la clave SAT por categoría (`fis_clave_concepto`) **[NEGOCIO]**.
+- Cuerpo: `{ codigo, nombre, unidadMedidaId, categoriaId, marcaId?, impuestoIds, codigos?, precio: { listaPrecioId, importe }, costoReferencia?, nota }`. Responde lo mismo que `POST /cat/conceptos` más el precio creado.
+- Mínimos obligatorios: código, nombre, unidad, categoría, impuestos, precio y nota (qué llegó y de quién). La categoría es obligatoria para que aplique la clave SAT por categoría (`fis_clave_concepto`); si la categoría no tiene clave, se vende con ticket y la factura espera (DEC-264; por validar con el contador).
 - Errores: 422 `core.datos_invalidos`; 409 `cat.concepto.codigo_repetido` y `cat.codigo.repetido` (se responde con el id existente para que se venda ese); 428 `cat.precio.autorizar` si el precio queda bajo el costo; 409 nuevo `cat.alta_urgente.sin_central` si no hay enlace vigente (sin central se usa `POST /cat/conceptos`) (T-2).
-- Siguen cerradas con 409 `syn.dato.lo_administra_el_central`: editar, desactivar o poner precio a cualquier concepto, incluido el urgente **[NEGOCIO]**.
+- Siguen cerradas con 409 `syn.dato.lo_administra_el_central`: editar, desactivar o poner precio a cualquier concepto, incluido el urgente: lo corrige la oficina al revisarlo (DEC-264).
 
 ## 6. Flujos
 **Sucursal (una transacción, un `operacionId`):**
@@ -100,7 +100,7 @@ Mutaciones: quitar el filtro de empresa; aceptar sin marca; dejar abierta `PUT /
 Compleja (dinero y sincronización). Toca `Core.Contratos` solo si cambia la lista de rutas cerradas.
 
 ## 12. Preguntas abiertas
-Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); faltan: cuándo se permite, lista y precio bajo el costo, corrección mientras está por revisar y facturación sin clave SAT. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
+Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); respondidas también cuándo se permite (siempre), lista y precio bajo el costo, corrección y facturación (DEC-264). Faltan dos supuestos: solo productos y sin tope diario. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
 - **T-1** La marca como campo opcional en `formato: 1`: sí.
 - **T-2** Ruta propia, permitida solo con enlace vigente: sí.
 - **T-3** Llave única en el central que no aplica a las filas `por_revisar` con código repetido (columna generada), y no publicar versión con choques pendientes: sí.
