@@ -4,7 +4,7 @@ Complementa `docs/CHECKPOINT.md` (nota «relevo del coordinador» y «cierre ant
 
 ## Estado al relevo
 - `main` sin PR abiertos ni agentes activos; carga baja. Último fusionado: PR 371 (IT-530, TAL OC-15). Fichas IT-510 a IT-530 en `docs/iteraciones/`.
-- Instalador vigente: 2026.12.11.1 en `/root/entrega-instalador` (sin lo fusionado desde entonces, sin probar instalado). **Ortega lo genera después, cuando lo pida**: no regenerarlo por iniciativa. Receta: `DOTNET_ROOT=/opt/dotnet PATH=/opt/dotnet:$PATH`, worktree desde `main` actualizado, `docs/instalador` (ver `generacion-2026.12.11.1.log`), sumas sha256 verificadas, actualizar `INSTALAR.md`.
+- Instalador vigente: 2026.12.11.1 en `/root/entrega-instalador` (sin lo fusionado desde entonces, sin probar instalado). **Ortega lo genera después, cuando lo pida**: no regenerarlo por iniciativa. Receta: `DOTNET_ROOT=/opt/dotnet PATH=/opt/dotnet:$PATH`, worktree desde `main` actualizado (los pasos exactos están en `/root/entrega-instalador/generacion-2026.12.11.1.log`), sumas sha256 verificadas, actualizar `INSTALAR.md`.
 
 ## Órdenes vigentes de Ortega en esta sesión
 1. «Lanza las tareas a máxima capacidad» (cola activa, `docs/cola-de-trabajo.md`), con tope por medición: carga ≤6 y ≥2 GB disponibles (MP-OIR). Ortega pidió **no lanzar nada nuevo** mientras se cerraba el relevo: la sesión nueva reanuda el flujo continuo.
