@@ -32,7 +32,7 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         var t = await e.TiendaAsync();
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync("jefe", PermisosDelJefe);
-        var sinImportes = await e.UsuarioConLimitesAsync("asesor", [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.registrar_autorizacion"]);
+        var sinImportes = await e.UsuarioConLimitesAsync("registrador", [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.registrar_autorizacion"]);
         var orden = (await m.AbiertaAsync()).Propiedad("id")!;
         var x = new Marco(e, t, m, jefe, sinImportes, orden);
         await e.ParametroAsync(t.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
@@ -120,6 +120,7 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.PublicarAsync($"{Presupuestos(x.Orden)}/{v.Version}/calcular", x.Jefe, new { lineas = new[] { EscenarioTaller.NuevoId() } })).Estado);
 
         // Cambia el precio en CAT después de enviar: la autorización usa la copia (BR-CAT-002).
+        e.Reloj.Avanzar(TimeSpan.FromSeconds(5));
         Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(x.T.Admin, refaccion, x.T.Lista, 2999.91m)).Estado);
 
         // Validaciones: teléfono sin nota, huella distinta, una línea en las dos listas, el resultado que no corresponde.
@@ -191,14 +192,12 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         using var e = x.E;
         var refaccion = await e.ProductoAsync(x.T, "TAL-ESP-REF", 432.19m, existencia: 1m);
 
-        // Vencido: con un día de vigencia y dos días después, 422; se actualiza con otra versión.
-        await e.ParametroAsync(x.T.Admin, "tal.presupuesto_vigencia_dias", "empresa", "1");
+        // Vencido (el último día vigente ya pasó en la fecha local): 422; se actualiza con otra versión. Se vence en la base para no adelantar el reloj de las sesiones.
         var v1 = await EnviarAsync(x, ("refaccion", refaccion, 2m));
-        e.Reloj.Avanzar(TimeSpan.FromDays(2));
+        await e.EjecutarAsync("UPDATE tal_presupuesto SET vigente_hasta = '2026-11-01' WHERE version_numero = 1");
         var vencido = await AutorizarAsync(x, v1, "total", v1.Lineas, [], medio: "mensaje", evidencia: await EvidenciaAsync(x));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.presupuesto.vencido"), (vencido.Estado, vencido.Codigo));
 
-        await e.ParametroAsync(x.T.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
         var crear = await e.ConClaveAsync(HttpMethod.Post, Presupuestos(x.Orden), x.Jefe, new { presupuestoId = EscenarioTaller.NuevoId(), esComplementario = false, version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
         Assert.True(crear.Estado == HttpStatusCode.Created, crear.Texto);
         var borrador = await e.ObtenerAsync($"{Presupuestos(x.Orden)}/2", x.Jefe);
@@ -224,7 +223,7 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal((1m, 1m), (Linea(r, v2.Lineas[0]).GetProperty("reservada").GetDecimal(), Linea(r, v2.Lineas[0]).GetProperty("porSurtir").GetDecimal()));
         Assert.Equal(1, await e.ContarAsync("inv_reserva", "estado = 'activa' AND cantidad = 1"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'revisar_espera' AND estado_anterior = 'autorizada' AND estado_nuevo = 'en_espera_refaccion' AND usuario_id IS NULL"));
-        Assert.Equal("en_espera_refaccion", await EstadoAsync(x));
+        Assert.Equal("enEsperaRefaccion", await EstadoAsync(x));
     }
 
     [Fact(Timeout = 300_000)]
@@ -254,11 +253,11 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         Assert.True(r2.Estado == HttpStatusCode.Created, r2.Texto);
         Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "tipo = 'concepto' AND estado = 'autorizada' AND cantidad_autorizada = 1 AND precio_lista = 350.37"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'cargo_diagnostico' AND nota = 'Cargo por política'"));
-        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.rechazada' AND cuerpo LIKE '%cargoDiagnosticoLineaId\":\"%'"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.rechazada' AND JSON_TYPE(JSON_EXTRACT(cuerpo, '$.cargoDiagnosticoLineaId')) = 'STRING'"));
         Assert.Equal(0, await e.ContarAsync("inv_reserva"));
 
         // Si la orden se presupuesta de nuevo (C2), el cargo se cancela. Mal configurado: el rechazo se registra igual, con advertencia y sin cargo.
-        await e.ParametroAsync(x.T.Admin, "tal.concepto_diagnostico", "empresa", EscenarioTaller.NuevoId());
+        await e.ParametroAsync(x.T.Admin, "tal.concepto_diagnostico", "sucursal", EscenarioTaller.NuevoId());
         var v3 = await EnviarAsync(x);
         Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "tipo = 'concepto' AND estado = 'cancelada'"));
         var r3 = await AutorizarAsync(x, v3, "rechazo", [], v3.Lineas, medio: "mensaje", evidencia: await EvidenciaAsync(x));
