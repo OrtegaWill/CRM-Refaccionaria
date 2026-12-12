@@ -131,13 +131,13 @@ public sealed class ComplementarioYCorreccionPruebas(MySqlDesechable mysql) : Pr
         var antes = await CrearAsync(x, complementario: true);
         Assert.Equal((HttpStatusCode.Conflict, "tal.presupuesto.estado_no_valido"), (antes.Estado, antes.Codigo));
 
-        // Principal: 2 piezas con 1 en existencia → en espera; llega una y se entrega una → en proceso (fila 11).
+        // Principal: 2 piezas con 1 en existencia → en espera; llega una y se entregan las dos → en proceso (fila 11).
         Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x, complementario: false)).Estado);
         var v1 = await LlenarYEnviarAsync(x, 1, ("refaccion", pieza, 2m));
         Assert.Equal(HttpStatusCode.Created, (await DecidirAsync(x, v1, "total", v1.Lineas, [])).Estado);
         await AsignarAsync(x);
         Assert.True((await e.EntradaAsync(x.T.Admin, pieza, x.T.Almacen, 1m, 400m)).EsCorrecto);
-        Assert.Equal(HttpStatusCode.Created, (await EntregarAsync(x, v1.Lineas[0], 1m)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await EntregarAsync(x, v1.Lineas[0], 2m)).Estado);
         Assert.Equal(("enProceso", false), await OrdenAsync(x));
 
         // Indicador equivocado: 409; el complementario nace vacío y enciende el indicador; otro mientras hay borrador: 409.
@@ -195,13 +195,13 @@ public sealed class ComplementarioYCorreccionPruebas(MySqlDesechable mysql) : Pr
         var q = await e.ProductoAsync(x.T, "TAL-COR-Q", 143.29m, existencia: 5m, costo: 70m);
         var s = await e.ProductoAsync(x.T, "TAL-COR-MO", 318.47m, tipo: "servicio");
         Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x, complementario: false)).Estado);
-        var v1 = await LlenarYEnviarAsync(x, 1, ("refaccion", p, 3m), ("refaccion", q, 1m), ("manoObra", s, 1m));
+        var v1 = await LlenarYEnviarAsync(x, 1, ("refaccion", p, 3m), ("refaccion", q, 2m), ("manoObra", s, 1m));
         var (lp, lq, ls) = (v1.Lineas[0], v1.Lineas[1], v1.Lineas[2]);
         var primera = await DecidirAsync(x, v1, "total", v1.Lineas, []);
         Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
         await AsignarAsync(x);
 
-        // P: entregada 1 y devuelta 1 que ya no hacía falta (consumo neto 0, no requerida 1). Q: entregada 1 (consumo neto 1).
+        // P: entregada 1 y devuelta 1 que ya no hacía falta (consumo neto 0, no requerida 1). Q: 2 autorizadas y 1 entregada (consumo neto 1; su reserva sigue activa con 1).
         var entregaP = await EntregarAsync(x, lp, 1m);
         Assert.True(entregaP.Estado == HttpStatusCode.Created, entregaP.Texto);
         var devuelta = await e.ConClaveAsync(
@@ -223,14 +223,14 @@ public sealed class ComplementarioYCorreccionPruebas(MySqlDesechable mysql) : Pr
         Assert.Equal(1, await e.ContarAsync("tal_autorizacion"));
 
         // Se rechaza P: autorizada y no requerida a cero, su reserva liberada; la de Q sigue activa. Deja su recomendación.
-        var reservaQ = await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad - cantidad_consumida FROM inv_reserva WHERE origen_linea_id = UUID_TO_BIN('{lq}')");
+        Assert.Equal(1m, await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad - cantidad_consumida FROM inv_reserva WHERE origen_linea_id = UUID_TO_BIN('{lq}')"));
         var rechazoP = await DecidirAsync(x, v1, "parcial", [lq, ls], [lp], corrige: Id(primera));
         Assert.True(rechazoP.Estado == HttpStatusCode.Created, rechazoP.Texto);
         Assert.Equal(Id(primera), rechazoP.Cuerpo.GetProperty("autorizacion").GetProperty("corrigeId").GetString());
         Assert.Equal(("rechazada", 0m, 0m), (Linea(rechazoP, lp).GetProperty("estado").GetString(), Linea(rechazoP, lp).GetProperty("autorizada").GetDecimal(), Linea(rechazoP, lp).GetProperty("noRequerida").GetDecimal()));
         Assert.Equal(1, await e.ContarAsync("inv_reserva", $"origen_linea_id = UUID_TO_BIN('{lp}') AND estado = 'liberada'"));
         Assert.Equal(1, await e.ContarAsync("inv_reserva", $"origen_linea_id = UUID_TO_BIN('{lq}') AND estado = 'activa'"));
-        Assert.Equal(reservaQ, await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad - cantidad_consumida FROM inv_reserva WHERE origen_linea_id = UUID_TO_BIN('{lq}')"));
+        Assert.Equal(1m, await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad - cantidad_consumida FROM inv_reserva WHERE origen_linea_id = UUID_TO_BIN('{lq}')"));
         Assert.Equal(1, await e.ContarAsync("tal_hallazgo", "clase = 'recomendacion' AND origen = 'rechazo'"));
         Assert.Equal(1, await e.ContarAsync("tal_presupuesto", "version_numero = 1 AND estado = 'autorizado'"));
 
