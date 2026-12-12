@@ -14,7 +14,7 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
 En curso: IT-536 (TAL OC-17).
 
 **Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
-después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, en la ficha). Las tres reservan Taller: una tras otra.
+después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, en la ficha). Las tres reservan Taller: una tras otra.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
@@ -37,7 +37,7 @@ después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, e
 
 **Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
 
-**Por escribir (DEC-261):** el instalador (Linux y Windows) coloca la clave pública de versiones al dar de alta la sucursal; incluye cómo se genera la pareja de claves en el central, sin llaves en el repositorio.
+**Resuelto (IT-516, PR 355):** el instalador ya coloca la clave pública de versiones (DEC-261); falta la instalación real (G2).
 
 **Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.
 
@@ -61,3 +61,5 @@ después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, e
 
 - IT-534 (hueco de contrato): `LineaOrdenDto` no devuelve `descuentoManual`; al editar una línea donde ganó otro descuento se pierde el manual. Ficha de servidor TAL, después de OC-16.
 - IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
+
+- Alta urgente en mostrador (DEC-140): falta especificación (marca «por revisar», permiso, campos, precio, rutas y adopción en el central). La escribe el coordinador antes de la ficha.
