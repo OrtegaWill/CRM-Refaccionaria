@@ -1,12 +1,14 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   OnInit,
   computed,
   inject,
   input,
   output,
   signal,
+  viewChild,
 } from '@angular/core';
 import { ArchivosServicio, motivoDeRechazoDeArchivo } from '@nucleo/archivos/archivos.servicio';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -175,6 +177,7 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
               {{ medio() === 'mensaje' ? 'Captura del mensaje' : 'Hoja firmada' }} (imagen o PDF)
             </label>
             <input
+              #entradaEvidencia
               id="evidencia-autorizacion"
               type="file"
               accept="image/jpeg,image/png,application/pdf"
@@ -274,6 +277,7 @@ export class AutorizacionDelCliente implements OnInit {
   readonly cambiada = output<number | null>();
   readonly hecho = output<void>();
 
+  private readonly entradaEvidencia = viewChild<ElementRef<HTMLInputElement>>('entradaEvidencia');
   private readonly api = inject(PresupuestoServicio);
   private readonly archivos = inject(ArchivosServicio);
 
@@ -376,8 +380,11 @@ export class AutorizacionDelCliente implements OnInit {
 
   protected decidir(id: string, d: Decision): void {
     this.decisiones.update((x) => ({ ...x, [id]: d }));
-    // Lo firmado era otra elección.
+    // Lo firmado y lo adjuntado respaldaban otra elección.
     this.firma.set(null);
+    this.archivo.set(null);
+    const entrada = this.entradaEvidencia()?.nativeElement;
+    if (entrada) entrada.value = '';
     void this.calcular();
   }
 

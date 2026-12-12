@@ -163,6 +163,31 @@ describe('Autorización del cliente (IT-534; SPEC-TAL-002 §6.1; BR-TAL-004; AC-
     });
   });
 
+  it('cambiar la elección descarta el archivo de evidencia, también en la vista', async () => {
+    const m = await montar();
+    await decidir(m, 'l-1', false);
+    await decidir(m, 'l-2', false);
+    boton(m.el, 'Mensaje')!.click();
+    await asentar(m.f);
+    const entrada = m.el.querySelector<HTMLInputElement>('[data-archivo]')!;
+    const archivo = new File(['x'], 'mensaje.png', { type: 'image/png' });
+    let valor = 'mensaje.png';
+    Object.defineProperty(entrada, 'files', { value: [archivo], configurable: true });
+    Object.defineProperty(entrada, 'value', {
+      get: () => valor,
+      set: (v: string) => (valor = v),
+      configurable: true,
+    });
+    entrada.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect(registrar(m).disabled).toBe(false);
+    await decidir(m, 'l-1', true);
+    calcular(m).flush(total(['l-1'], 0.12));
+    await asentar(m.f);
+    expect(registrar(m).disabled).toBe(true);
+    expect(valor).toBe('');
+  });
+
   it('respuesta perdida: el mismo cuerpo y la misma clave, sin poder cambiar la elección', async () => {
     const m = await montar();
     await porTelefono(m);
