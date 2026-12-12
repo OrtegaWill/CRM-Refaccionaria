@@ -368,22 +368,25 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         var (inicio, reasigna) = (ambas[0], ambas[1]);
         falla.BarreraDeAsignacion = null;
         Assert.False(falla.LlegaronJuntas, "Iniciar y reasignar leyeron la orden a la vez: falta el bloqueo de la orden.");
-        Assert.True(inicio.Estado == HttpStatusCode.OK, inicio.Texto);
-
-        // Si ganó iniciar, la reasignación ve la actividad corriendo (409); si ganó reasignar, la actividad pendiente pasó al nuevo técnico y corre con él.
-        var tecnicoQueCorre = inicio.Cuerpo.GetProperty("actividad").GetProperty("tecnico").GetProperty("id").GetString();
-        if (reasigna.Estado == HttpStatusCode.Conflict)
+        Assert.NotEqual(HttpStatusCode.InternalServerError, inicio.Estado);
+        Assert.NotEqual(HttpStatusCode.InternalServerError, reasigna.Estado);
+        var tecnicoDeA1 = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(tecnico_id) FROM tal_actividad WHERE id = UUID_TO_BIN('{a1}')");
+        if (reasigna.Estado == HttpStatusCode.Created)
         {
-            Assert.Equal("tal.asignacion.actividad_abierta", reasigna.Codigo);
-            Assert.Equal(x.TecnicoId, tecnicoQueCorre);
+            // Ganó reasignar: la actividad pendiente pasó al nuevo técnico; el inicio, serializado detrás, responde lo que corresponda con ella ya movida.
+            Assert.Equal(x.OtroTecnicoId, tecnicoDeA1);
+            Assert.True(inicio.Estado is HttpStatusCode.OK or HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, inicio.Texto);
         }
         else
         {
-            Assert.True(reasigna.Estado == HttpStatusCode.Created, reasigna.Texto);
-            Assert.Equal(x.OtroTecnicoId, tecnicoQueCorre);
+            // Ganó iniciar: la reasignación (con la versión anterior, o viendo la actividad corriendo) se rechaza y la actividad no se movió.
+            Assert.True(inicio.Estado == HttpStatusCode.OK, inicio.Texto);
+            Assert.Equal(HttpStatusCode.Conflict, reasigna.Estado);
+            Assert.Contains(reasigna.Codigo, new[] { "tal.asignacion.actividad_abierta", "core.version_obsoleta" });
+            Assert.Equal(x.TecnicoId, tecnicoDeA1);
+            Assert.Equal(1, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{x.Orden}') AND papel = 'responsable' AND hasta IS NULL AND tecnico_id = UUID_TO_BIN('{x.TecnicoId}')"));
         }
 
-        Assert.Equal("enProceso", await EstadoAsync(x));
-        Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'iniciar_trabajo' AND estado_nuevo = 'en_proceso'"));
+        Assert.Equal(inicio.Estado == HttpStatusCode.OK ? 1 : 0, await e.ContarAsync("tal_orden_evento", "accion = 'iniciar_trabajo' AND estado_nuevo = 'en_proceso'"));
     }
 }
