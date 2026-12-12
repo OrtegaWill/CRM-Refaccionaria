@@ -1,6 +1,6 @@
 # Cola de trabajo (flujo continuo, orden de Ortega del 2026-12-10)
 
-**ACTIVA (Ortega, 2026-12-10 ~19:40: «continua con el trabajo»).** En curso: IT-510, IT-511, IT-516. En cola: IT-517; después, los puntos «Por escribir» de abajo.
+**ACTIVA (Ortega, 2026-12-11: «lanza las tareas a maxima capacidad»).** En curso: IT-511 (PR 357) e IT-517 (PR 358) en CI; IT-518 (versión de CAT), IT-519 (TAL OC-11), IT-520 (catalogo-api.md). Siguiente: eventos de INV completos (SPEC-SYN-002 §7.3 y §13.3) y alta urgente (N2).
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
@@ -24,3 +24,9 @@
 **Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
 
 **Por escribir (DEC-261):** el instalador (Linux y Windows) coloca la clave pública de versiones al dar de alta la sucursal; incluye cómo se genera la pareja de claves en el central, sin llaves en el repositorio.
+
+**Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.
+
+**Antes de enlazar una sucursal real al central (revisión de IT-511, Ortega debe saberlo):** (1) sección de versión de CAT (precios, catálogo y descuentos; SPEC-SYN-002 §8.5), porque con IT-511 la sucursal enlazada no puede cambiar catálogo ni precios; (2) alta urgente en mostrador con marca «por revisar» (DEC-140, N2); (3) salida local si la adopción se queda a medias o el central no responde; (4) un 409 guardado con su clave de idempotencia se repite aunque se revoque el enlace; (5) decidir si habilitar o deshabilitar módulos se cierra (SPEC-SYN-004).
+
+**Por escribir (tras fusionar IT-511):** en catalogo-api.md, el código `syn.dato.lo_administra_el_central` (409) y las 40 rutas cerradas; los `syn.enlace.*` y `syn.linea_base.*` que faltan en la tabla de errores de Sincronización.

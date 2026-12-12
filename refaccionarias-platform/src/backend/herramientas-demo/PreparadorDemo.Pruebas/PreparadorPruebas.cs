@@ -341,7 +341,7 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
         var instalador = Path.Combine(Path.GetDirectoryName(g.Migraciones)!, "..", "instalador");
         var linux = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(instalador, "linux", "instalar.sh")), @"^(Plataforma__[A-Za-z_]+)=", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
-        var windows = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(instalador, "windows", "instalar.ps1")), @"^\s*'(Plataforma__[A-Za-z_]+)' = ", System.Text.RegularExpressions.RegexOptions.Multiline)
+        var windows = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(instalador, "windows", "instalar.ps1")), @"(?:^\s*|\$vars\[)'(Plataforma__[A-Za-z_]+)'\]? = ", System.Text.RegularExpressions.RegexOptions.Multiline)
             .Select(m => m.Groups[1].Value).ToHashSet(StringComparer.Ordinal);
         Assert.True(GuardaDeEntorno.Permitidas.SetEquals(linux), string.Join(", ", linux));
         Assert.True(GuardaDeEntorno.Permitidas.SetEquals(windows), string.Join(", ", windows));

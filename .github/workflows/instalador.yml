@@ -60,6 +60,8 @@ jobs:
           find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
       - name: Cortafuegos con ufw, firewalld y ss simulados (IT-496, IT-504)
         run: timeout 120 "$INSTALADOR/pruebas/probar-cortafuegos-linux.sh"
+      - name: Clave pública de versiones del central (IT-516)
+        run: timeout 120 "$INSTALADOR/pruebas/probar-clave-versiones-linux.sh"
       - name: Catálogos del SAT versionados (huella contra ORIGEN.md, AC-454-1 y AC-454-2)
         run: "$INSTALADOR/pruebas/probar-empaquetado-catalogos.sh"
       - name: PowerShell (el analizador lee cada guion sin ejecutarlo)
@@ -210,6 +212,10 @@ jobs:
           $dest = Join-Path $env:RUNNER_TEMP 'modos-paquete'; Expand-Archive -LiteralPath $zip -DestinationPath $dest -Force
           $dir = (Get-ChildItem $dest -Recurse -Filter instalar.ps1 | Select-Object -First 1).DirectoryName
           & "$env:INSTALADOR\pruebas\probar-modos-windows.ps1" -Paquete $dir
+      - name: Clave pública de versiones del central (IT-516, Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: '& "$env:INSTALADOR\pruebas\probar-clave-versiones-windows.ps1"'
       - name: Restablecer a limpia, negativas (IT-487, Windows PowerShell 5.1)
         if: matrix.shell == 'powershell'
         shell: powershell
