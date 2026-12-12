@@ -62,6 +62,6 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-534 (hueco de contrato): `LineaOrdenDto` no devuelve `descuentoManual`; al editar una línea donde ganó otro descuento se pierde el manual. Ficha de servidor TAL, después de OC-16.
 - IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
 
-- Alta urgente en mostrador (DEC-140): SPEC-CAT-003 en Borrador (2026-12-12); falta la respuesta de Ortega a 5 preguntas y su aprobación.
+- Alta urgente en mostrador (DEC-140): SPEC-CAT-003 Aprobada (DEC-264). IT-545 (sucursal) lista; después IT-546 (central) e IT-547 (pantalla), por escribir.
 - IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Decidido (DEC-263): quien solo diagnosticó sí puede liberar.
 - IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Ficha de VEN/CAT pendiente de decidir de dónde sale la categoría.

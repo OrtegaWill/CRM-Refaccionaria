@@ -4,16 +4,16 @@
 |---|---|
 | Módulo | CAT (ruta de la sucursal); SYN y CAT en el central (aplicar y revisar) |
 | Entrega | V1 (antes de enlazar una sucursal real; cola-de-trabajo, revisión de IT-511) |
-| Estado | **Borrador** |
+| Estado | **Aprobada** (Ortega, 2026-12-12: «de acuerdo, apruébala»; DEC-264) |
 | Depende de | SPEC-CAT-001 (conceptos y precios), SPEC-SYN-002 §5, §7.3, §8.3 a 8.6, §9.1 y §13.3; SPEC-SYN-003 (pantalla de revisión) |
-| Decisiones | DEC-140 (N2: crear, marca «por revisar», no editar lo del central); DEC-099 punto 8; DEC-116; IT-511 (escritura cerrada); IT-518 (la activación nunca borra conceptos). Supuestos sin confirmar: marcados **[NEGOCIO]** |
+| Decisiones | DEC-140 (N2: crear, marca «por revisar», no editar lo del central); DEC-099 punto 8; DEC-116; IT-511 (escritura cerrada); IT-518 (la activación nunca borra conceptos). Supuestos de negocio confirmados en DEC-264 |
 
 ## 1. Objetivo
 Que la sucursal pueda vender en el momento una pieza que no está en el catálogo, aunque el catálogo lo administre el central y no haya internet, sin poder cambiar lo que puso la oficina.
 
 ## 2. Alcance
 Incluye: la marca «por revisar»; un permiso nuevo; una ruta de alta con su precio que sigue abierta con enlace vigente; el evento completo; el aplicador `cat.*` en el central; adoptar o unir desde el central; las pruebas.
-No incluye: la existencia (la entrada se hace con la recepción de COM o con un ajuste de INV, que son de la sucursal; si no hay entrada, la venta sigue FR-INV-014); la pantalla del portal (SPEC-SYN-003); servicios y conceptos sin existencias **[NEGOCIO, recomendación: solo `producto`]**; editar conceptos del central (siguen con 409).
+No incluye: la existencia (la entrada se hace con la recepción de COM o con un ajuste de INV, que son de la sucursal; si no hay entrada, la venta sigue FR-INV-014); la pantalla del portal (SPEC-SYN-003); servicios y conceptos sin existencias (solo `producto`, DEC-264); editar conceptos del central (siguen con 409).
 
 ## 3. Requisitos, reglas e historias
 | Tipo | Identificadores |
@@ -57,8 +57,8 @@ No incluye: la existencia (la entrada se hace con la recepción de COM o con un 
 | Mismas reglas de texto, unidad, impuestos y códigos que el alta normal | SPEC-CAT-001 | 422 o 409 |
 | La lista existe y está activa; importe ≥ 0 con dos decimales | DEC-116 | 422 `cat.lista.inactiva` / `cat.precio.negativo` |
 | Bajo el costo o el margen mínimo | SPEC-CAT-001 §5.1 | 428, con autorización de la sucursal |
-| `tipo` distinto de `producto` | [NEGOCIO] | 422 |
-| Tope de altas urgentes por día y sucursal | [NEGOCIO, recomendación: sin tope, con reporte] | — |
+| `tipo` distinto de `producto` | Solo `producto` (DEC-264) | 422 |
+| Tope de altas urgentes por día y sucursal | Sin tope; reporte para revisarlas (DEC-264) | — |
 
 ## 8. Excepciones y recuperación
 - Si se repite la petición con la misma clave, da el mismo resultado (ADR-011). Dos cajas con el mismo código: la llave única deja pasar solo una y la otra recibe 409 con el id.
@@ -100,7 +100,7 @@ Mutaciones: quitar el filtro de empresa; aceptar sin marca; dejar abierta `PUT /
 Compleja (dinero y sincronización). Toca `Core.Contratos` solo si cambia la lista de rutas cerradas.
 
 ## 12. Preguntas abiertas
-Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); respondidas también cuándo se permite (siempre), lista y precio bajo el costo, corrección y facturación (DEC-264). Faltan dos supuestos: solo productos y sin tope diario. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
+Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); respondidas también cuándo se permite (siempre), lista y precio bajo el costo, corrección y facturación (DEC-264). Confirmados: solo productos y sin tope diario, con reporte. Técnicas (las decide el coordinador; voy con la recomendación de cada una):
 - **T-1** La marca como campo opcional en `formato: 1`: sí.
 - **T-2** Ruta propia, permitida solo con enlace vigente: sí.
 - **T-3** Llave única en el central que no aplica a las filas `por_revisar` con código repetido (columna generada), y no publicar versión con choques pendientes: sí.
@@ -109,4 +109,4 @@ Negocio (para Ortega): respondida la 1 (todos pueden dar de alta); respondidas t
 ## 13. Aprobación
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | | Pendiente |
+| Dueño del producto | 2026-12-12 | Aprobada |
