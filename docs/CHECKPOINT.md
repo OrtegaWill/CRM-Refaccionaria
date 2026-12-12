@@ -1366,3 +1366,6 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-12 (coordinador)
 - Fusionados: PR 361 (IT-519, TAL OC-11), 362 (IT-518, version de CAT), 363 (IT-522, eventos de INV) si el log lo confirma. En curso: IT-523 (TAL OC-12).
 - Siguiente: carga de CAT e INV en el central con linea base (SPEC-SYN-002 8.6); evento de cantidad de reserva (INV); SYN-06; descuentos en VEN (7.2).
+
+## 2026-12-12 (coordinador)
+- Fusionados PR 366 (IT-525), 367 (IT-526, TAL OC-13), 368 (IT-527, descuentos en la version; el 409 de escritura cerrada ya no se guarda como idempotente). Revisor PASA: IT-528 (PR 369, TAL OC-14), en CI. Siguiente: IT-529 (evento de VEN con lineas).
