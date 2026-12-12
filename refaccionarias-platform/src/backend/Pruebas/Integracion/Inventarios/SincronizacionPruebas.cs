@@ -355,6 +355,30 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
     }
 
     [Fact(Timeout = 270_000)]
+    public async Task SYN_002_7_3_una_entrada_que_regulariza_un_negativo_que_el_central_no_tiene_espera_sin_escribir_movimiento_ni_saldo()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
+        var admin = await e.AdminAsync();
+        var almacen = await e.AlmacenAsync(admin, "BODEGA");
+        var producto = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "SIN-N");
+        const string Negativo = "0193a000-0000-7000-8000-000000000020";
+        var datos = $$"""
+            {"movimientoId":"0193a000-0000-7000-8000-000000000021","conceptoId":"{{producto}}","almacenId":"{{almacen}}","tipo":"entradaCompra","sentido":1,"cantidad":1.0000,"costoUnitario":6.0000,
+             "existenciaResultante":-2.0000,"costoPromedioResultante":6.0000,"origen":{"tipo":"com.recepcion_linea","documentoId":"0193a000-0000-7000-8000-000000000022","lineaId":"0193a000-0000-7000-8000-000000000023"},
+             "compensaAId":null,"reservaId":null,"reservaTrasConsumo":null,"autorizacionId":null,"motivoId":null,"observaciones":null,"creadoEn":"2026-12-15T16:00:00.000+00:00",
+             "negativoPendiente":null,"negativosRegularizados":[{"negativoId":"{{Negativo}}","cantidadRegularizada":1.0000,"estado":"pendiente","regularizadoEn":null,"version":2}]}
+            """;
+        var sobre = new SobreDeEvento(
+            Guid.NewGuid(), "inv.movimiento.registrado", 1, Guid.Empty, EscenarioDeSesion.EmpresaId, S1, null, null, Guid.NewGuid(), 1, 1, new DateTimeOffset(2026, 12, 15, 16, 0, 0, TimeSpan.Zero), datos);
+
+        var resultado = await AplicarAsync(e, sobre);
+
+        Assert.Equal((TipoDeAplicacion.Falta, "inv.negativo_pendiente", Guid.Parse(Negativo)), (resultado.Tipo, resultado.Referencia!.Tipo, resultado.Referencia.Id));
+        Assert.Equal(0L, await e.ContarAsync("inv_movimiento"));
+        Assert.Equal(0L, await e.ContarAsync("inv_saldo"));
+    }
+
+    [Fact(Timeout = 270_000)]
     public async Task SYN_002_5_2_el_ciclo_entre_sucursales_se_reconstruye_en_el_central_con_las_dos_copias()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);

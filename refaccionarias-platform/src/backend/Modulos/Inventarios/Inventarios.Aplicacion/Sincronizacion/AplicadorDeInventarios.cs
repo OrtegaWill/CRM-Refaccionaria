@@ -710,7 +710,10 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ct, ("@r", l.AcumuladaRecibida), ("@d", l.AcumuladaDanada), ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         }
 
-        await RecepcionAsync(sobre, carga, ct);
+        if (await RecepcionAsync(sobre, carga, ct) is { } sinReferencia)
+        {
+            return sinReferencia;
+        }
 
         // Un entrante cerrado o ya completo no regresa a parcial.
         _ = await sql.EjecutarAsync(
@@ -723,11 +726,36 @@ public sealed class AplicadorDeEventosDeInventarios(
     /// IT-522 (§7.3): la recepción del destino y sus líneas, una sola vez por identificador, y el almacén que fijó en su entrante. La línea del entrante se busca por producto
     /// (único por entrante): en el central sus identificadores no son los del destino. Un cuerpo anterior sin almacén o sin identificadores de línea no escribe la recepción.
     /// </summary>
-    private async Task RecepcionAsync(SobreDeEvento sobre, CargaTraspasoRecibidoRed carga, CancellationToken ct)
+    private async Task<ResultadoDeAplicacion?> RecepcionAsync(SobreDeEvento sobre, CargaTraspasoRecibidoRed carga, CancellationToken ct)
     {
         if (carga.AlmacenId is not { } almacen || carga.Lineas.Any(l => l.RecepcionLineaId is null))
         {
-            return;
+            return null;
+        }
+
+        // Toda referencia se comprueba antes de escribir: la que falta es Falta, no una excepción.
+        if (await RequiereAsync(sobre, TablasReplicadas.Almacen, "inv.almacen", almacen, ct) is { } sinAlmacen)
+        {
+            return sinAlmacen;
+        }
+
+        var lineasDelEntrante = new Dictionary<Guid, Guid>();
+        foreach (var l in carga.Lineas)
+        {
+            if (l.MovimientoId is { } m && await RequiereAsync(sobre, TablasReplicadas.Movimiento, "inv.movimiento", m, ct) is { } sinMovimiento)
+            {
+                return sinMovimiento;
+            }
+
+            var linea = await sql.ListarAsync(
+                "SELECT id FROM inv_traspaso_entrante_linea WHERE traspaso_entrante_id = @t AND concepto_id = @c AND empresa_id = @e AND sucursal_id = @s",
+                f => f.GetGuid(0), ct, ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+            if (linea.Count == 0)
+            {
+                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("inv.traspaso_entrante", carga.TraspasoId));
+            }
+
+            lineasDelEntrante[l.ConceptoId] = linea[0];
         }
 
         _ = await sql.EjecutarAsync(
@@ -735,7 +763,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             ct, ("@a", almacen), ("@id", carga.TraspasoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
         if (await sql.ContarAsync("SELECT COUNT(*) FROM inv_recepcion_red WHERE id = @id", ct, ("@id", carga.RecepcionId)) > 0)
         {
-            return;
+            return null;
         }
 
         var recibidoEn = Utiles.Truncar(carga.RecibidoEn);
@@ -758,9 +786,7 @@ public sealed class AplicadorDeEventosDeInventarios(
             ct);
         foreach (var l in carga.Lineas)
         {
-            var lineaDelEntrante = (await sql.ListarAsync(
-                "SELECT id FROM inv_traspaso_entrante_linea WHERE traspaso_entrante_id = @t AND concepto_id = @c AND empresa_id = @e AND sucursal_id = @s",
-                f => f.GetGuid(0), ct, ("@t", carga.TraspasoId), ("@c", l.ConceptoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId))).Single();
+            var lineaDelEntrante = lineasDelEntrante[l.ConceptoId];
             _ = await Filas.InsertarAsync(
                 sql, TablasReplicadas.RecepcionLinea,
                 new Dictionary<string, object?>
@@ -778,6 +804,8 @@ public sealed class AplicadorDeEventosDeInventarios(
                 },
                 ct);
         }
+
+        return null;
     }
 
     private async Task<ResultadoDeAplicacion> CierreEnRedAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
