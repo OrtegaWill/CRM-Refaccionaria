@@ -154,10 +154,15 @@ public static class Presupuestos
 
     /// <summary>
     /// El principal nace en <c>recibida</c> (C1) o <c>en_diagnostico</c> vacío (OC-09), en <c>presupuestada</c> con las líneas de la versión enviada y en <c>rechazada</c> (C2) con las
-    /// rechazadas (OC-10). El complementario es de OC-13: hasta entonces responde 409 <c>tal.presupuesto.estado_no_valido</c>.
+    /// rechazadas (OC-10). El complementario, solo en <c>autorizada</c>, <c>en_proceso</c> o <c>en_espera_refaccion</c> (OC-13). Otro estado o el indicador equivocado: 409
+    /// <c>tal.presupuesto.estado_no_valido</c>.
     /// </summary>
-    public static bool AdmiteCrear(string estadoDeOrden, bool esComplementario) =>
-        !esComplementario && estadoDeOrden is EstadosDeOrden.Recibida or EstadosDeOrden.EnDiagnostico or EstadosDeOrden.Presupuestada or EstadosDeOrden.Rechazada;
+    public static bool AdmiteCrear(string estadoDeOrden, bool esComplementario) => esComplementario
+        ? AdmiteComplementario(estadoDeOrden)
+        : estadoDeOrden is EstadosDeOrden.Recibida or EstadosDeOrden.EnDiagnostico or EstadosDeOrden.Presupuestada or EstadosDeOrden.Rechazada;
+
+    /// <summary>Los estados de una orden ya autorizada: en ellos nace y se autoriza un complementario, y se corrige una autorización (SPEC-TAL-002 §6.1 punto 4; §6.4).</summary>
+    public static bool AdmiteComplementario(string estadoDeOrden) => estadoDeOrden is EstadosDeOrden.Autorizada or EstadosDeOrden.EnProceso or EstadosDeOrden.EnEsperaRefaccion;
 
     /// <summary>Se descarta un borrador, o un complementario enviado sin respuesta. El principal enviado no: se rechaza, se reemplaza o se cancela la orden (SPEC-TAL-002 §6.1 punto 4).</summary>
     public static bool AdmiteDescartar(string estado, bool esComplementario) => estado == Borrador || (esComplementario && estado == Enviado);
@@ -281,6 +286,44 @@ public static class AutorizacionesDelCliente
         }
 
         return errores;
+    }
+}
+
+/// <summary>Una línea de la versión que se corrige: su estado vivo, la decisión que tenía, la nueva, su consumo neto y si tiene una sustituta viva que heredó su autorización.</summary>
+public sealed record LineaPorCorregir(Guid Id, string Estado, string DecisionAnterior, string DecisionNueva, decimal Consumida, bool ConSustitutaViva)
+{
+    public bool Cambia => !string.Equals(DecisionAnterior, DecisionNueva, StringComparison.Ordinal);
+}
+
+/// <summary>
+/// La corrección de una autorización (SPEC-TAL-002 §6.1 punto 4, «Corregir»; MC §C; IT-526, OC-13): no edita nada, registra otra autorización. Reglas puras.
+/// </summary>
+public static class CorreccionesDeAutorizacion
+{
+    public const int MotivoMaximo = 300;
+    public const string Realizada = "realizada";
+
+    /// <summary>
+    /// Las líneas que traen una decisión distinta y no la admiten: ya <c>realizada</c> o <c>cancelada</c>, con sustituta viva, o (de autorizada a rechazada) con consumo neto distinto
+    /// de cero. Vacía si la corrección procede. Las que no cambian nunca bloquean.
+    /// </summary>
+    public static IReadOnlyList<Guid> ConTrabajo(IEnumerable<LineaPorCorregir> lineas)
+    {
+        ArgumentNullException.ThrowIfNull(lineas);
+        return [.. lineas.Where(l => l.Cambia && (l.Estado is Realizada or LineasDeOrden.Cancelada || l.ConSustitutaViva
+            || (l.DecisionNueva == AutorizacionesDelCliente.Rechazada && l.Consumida != 0m))).Select(l => l.Id)];
+    }
+
+    /// <summary>
+    /// ¿Queda alguna línea autorizada en la orden? Cuenta las <c>autorizada</c> y <c>realizada</c> de toda la orden después de aplicar los cambios de la corrección.
+    /// </summary>
+    public static bool QuedaAlgunaAutorizada(IEnumerable<(Guid Id, string Estado)> lineasDeLaOrden, IReadOnlyCollection<Guid> pasanARechazada, IReadOnlyCollection<Guid> pasanAAutorizada)
+    {
+        ArgumentNullException.ThrowIfNull(lineasDeLaOrden);
+        ArgumentNullException.ThrowIfNull(pasanARechazada);
+        ArgumentNullException.ThrowIfNull(pasanAAutorizada);
+        return pasanAAutorizada.Count > 0
+            || lineasDeLaOrden.Any(l => l.Estado is AutorizacionesDelCliente.Autorizada or Realizada && !pasanARechazada.Contains(l.Id));
     }
 }
 

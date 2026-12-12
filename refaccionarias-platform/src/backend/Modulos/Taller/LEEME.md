@@ -124,7 +124,7 @@ Clases: `AutorizarPresupuesto` (registrar, listar, calcular), `EsperaDeRefaccion
 - La línea rechazada sin hallazgo hace nacer uno (`origen = rechazo`, `clase = recomendacion`) y desde entonces lo cita: otro rechazo de la misma línea (C2) no crea otro.
 - Cargo por diagnóstico (§6.5): solo en el principal que queda `rechazada` con `tal.diagnostico_cobrar_al_rechazar`; concepto de tipo `concepto` y activo, precio de lista de VEN; si falta algo, advertencia `tal.diagnostico.cargo_no_configurado` y el rechazo sigue. Al reenviar desde `rechazada` (fila 7) `EnviarPresupuesto` cancela esa línea (la única autorizada en una orden rechazada).
 - `RevisarAsync` cambia el estado con el sistema como autor (`usuario_id` nulo, acción `revisar_espera`); sin INV, faltante 0.
-- Fuera de OC-11: corrección con `corrigeId` (OC-13; hoy 422 en el campo), sustitución al autorizar (OC-14), crear complementarios (OC-13).
+- Fuera de OC-11: sustitución al autorizar (OC-14). La corrección y los complementarios llegan con OC-13 (abajo).
 
 ## OC-12 (IT-523): solicitar, entregar, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 puntos 1 a 7)
 Migración `tal/0004`: `tal_linea_surtido` (id = línea; solo la solicitud) y `tal_entrega_refaccion` (solo inserción; `sentido` entrega/devolución; `movimiento_id` nulo sin INV; `costo_unitario` solo para el cierre). 50 rutas.
@@ -145,3 +145,13 @@ Clases: `SurtirRefacciones` (todo lo anterior), dominio `Refacciones` (estados a
 - Ajustar: valor absoluto 0..autorizada−consumida; pendiente 0 libera la reserva; si no, `ReservarAsync` con el objetivo nuevo. Todo no requerido sin consumo: línea `cancelada` con el motivo.
 - Entregar y devolver no piden `version`; ajustar sí. Todas suben la de la orden y llaman `RevisarEspera`; si cambia el estado, `tal.orden.actualizada`. Eventos y respuestas sin costo.
 - Sin hacer aquí: `tal.devolucion.consumo_clasificado` (OC-16), sustituta viva al ajustar y `completar-reservas`/tarea (OC-14).
+
+## OC-13 (IT-526): complementario y corrección de autorizaciones (SPEC-TAL-002 §6.1 punto 4, §6.4)
+Sin rutas ni migración nuevas (50 rutas).
+- **Complementario:** `POST /ordenes/{id}/presupuestos` con `esComplementario: true` solo en `autorizada`, `en_proceso` o `en_espera_refaccion` (`Presupuestos.AdmiteComplementario`); el principal, en sus estados de siempre. Nace vacío o, si hay un complementario enviado sin respuesta, éste pasa a `reemplazado` y sus líneas propuestas pasan al nuevo. Enciende `complementario_pendiente`; enviar no cambia el estado; autorizar, rechazar o descartar lo apaga.
+- **Corrección:** la misma ruta `POST /ordenes/{id}/autorizaciones` con `corrigeId` (la vigente de esa versión: ninguna otra la corrige) y `motivoCorreccion` (1 a 300). Solo con la orden en los tres estados de arriba, versión `autorizado` o `rechazado` con su huella, sin vigencia; misma evidencia que el registro. Cambian solo las líneas con otra decisión (`CorreccionesDeAutorizacion.ConTrabajo`): a rechazada, consumo neto cero, autorizada y no requerida a cero, libera **solo su** reserva y deja recomendación; a autorizada, cantidad de la versión, no requerida cero, reserva con `ObjetivoDeReserva` (INV reactiva la liberada) y su hallazgo vuelve a `necesario` si ninguna otra línea rechazada lo cita. Sin ninguna `autorizada`/`realizada` en la orden: 422 `tal.autorizacion.sin_lineas`. Renglón `autorizacion_corregida`, bitácora `corregir`, evento `tal.orden.autorizada`/`rechazada` con `corrigeId`.
+
+## Trampas de OC-13
+- `corrigeId` que no es de la versión o ya se corrigió: 422 `core.datos_invalidos` en el campo (la especificación no da código). Estado de la orden fuera de los tres: 409 `tal.presupuesto.estado_no_valido`.
+- La regla de consumo está dos veces (dominio y condición del `UPDATE`): una mutación debe quitar las dos.
+- Pendiente de OC-14/OC-15: aplicar la sustitución al corregir y «sin actividad iniciada» (aún no hay actividades).
