@@ -61,6 +61,9 @@ param(
     [string]$RespaldoDestino = '',
     [string]$RespaldoHora = '02:00',
     [int]$RespaldoDias = 14,
+    # IT-516 (SPEC-SYN-002 §8.5): archivo con la clave PÚBLICA (PEM) con la que se verifican las versiones del central. Sin ella toda versión se
+    # rechaza; al reinstalar o actualizar sin el parámetro se conserva la instalada (LEEME, «Clave pública de versiones»).
+    [string]$ClavePublicaVersiones = '',
     # Lo usa restaurar.ps1: carga este volcado en la base nueva y no crea la configuración inicial.
     [string]$RestaurarBase = '',
     # DEC-257 y DEC-258: modo de instalación nueva: 1 = base limpia, 2 = base limpia con los catálogos del SAT, 3 = demostración completa (solo sobre
@@ -103,6 +106,8 @@ $Carpeta = $Carpeta.TrimEnd('\')
 if ($RespaldoHora -cnotmatch '^([01][0-9]|2[0-3]):[0-5][0-9]$') { Fallar '-RespaldoHora debe ser HH:MM (24 horas).' }
 if ($RespaldoDias -lt 1 -or $RespaldoDias -gt 3650) { Fallar '-RespaldoDias debe ser un número de 1 a 3650.' }
 if ($RestaurarBase -and -not (Test-Path -LiteralPath $RestaurarBase)) { Fallar "-RestaurarBase: no existe $RestaurarBase" }
+$claveVersiones = ''
+if ($PSBoundParameters.ContainsKey('ClavePublicaVersiones')) { $claveVersiones = Leer-ClavePublica $ClavePublicaVersiones }
 if ($RespaldoDestino) {
     $RespaldoDestino = $RespaldoDestino.TrimEnd('\')
     if ($RespaldoDestino -notmatch '^([A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)' -or $RespaldoDestino -match '\.\.') { Fallar '-RespaldoDestino debe ser una ruta absoluta (unidad o recurso de red).' }
@@ -625,6 +630,12 @@ if (-not (Get-NetFirewallRule -DisplayName $reglaFw -ErrorAction SilentlyContinu
     Info "Cortafuegos de Windows: puerto $Puerto abierto."
 }
 
+# ---------------------------------------------------------------- clave pública de versiones del central (IT-516)
+# Vive en pki\ (el respaldo y la restauración ya la llevan). La dada reemplaza; sin el parámetro se conserva la instalada.
+$archivoPublicaVersiones = Join-Path $pki 'versiones-central.pub'
+if ($claveVersiones) { [void](Escribir-SiCambia $archivoPublicaVersiones $claveVersiones) }
+elseif (Test-Path -LiteralPath $archivoPublicaVersiones) { $claveVersiones = Leer-ClavePublica $archivoPublicaVersiones }
+
 # ---------------------------------------------------------------- configuración y servicio nativo de Windows
 # El anfitrión se integra con el administrador de servicios (UseWindowsService): no hace falta una envoltura. Su configuración
 # (Plataforma__...) va en el valor "Environment" de la clave del servicio, que solo leen SYSTEM y los Administradores.
@@ -644,6 +655,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
         'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
+    if ($claveVersiones) { $vars['Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma'] = $claveVersiones }
     $lineas = [string[]]@($vars.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
     $actual = $null
     $p = Get-ItemProperty -Path $claveServicio -Name Environment -ErrorAction SilentlyContinue
@@ -1126,6 +1138,8 @@ Info "Instalación terminada. Versión $version, servicio $NombreServicio, https
 Write-Host "Autoridad local (copie a las PCs el archivo, nunca la llave): $caCrt"
 Write-Host "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $huellaCa"
 Write-Host 'Siguiente paso en cada PC: confiar-pc.ps1 (ver LEEME.md).'
+if ($claveVersiones) { Info "Clave pública de versiones del central configurada (SHA-256 $(Huella-ClavePublica $claveVersiones))." }
+else { Info 'Sin clave pública de versiones: esta sucursal rechazará toda versión que publique el central. Para ponerla, vuelva a correr este instalador con -ClavePublicaVersiones ARCHIVO.' }
 # DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
 Write-Host "Certificado del servidor vigente hasta el $venceCert (autoridad local: hasta el $venceCa). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
 if ($autoridadRenovada) { Write-Warning 'N-03: la autoridad local es NUEVA. Corra confiar-pc.ps1 en CADA PC con el archivo y la huella de arriba; hasta entonces no abren la aplicación con confianza.' }

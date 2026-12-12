@@ -43,6 +43,9 @@ Si la base ya tiene datos, se respalda en <carpeta>/respaldos antes de migrar; s
 Autoridad local (DEC-212, N-03): solo admite los nombres de --direccion, localhost y las IP locales (10/8, 127/8, 172.16/12, 192.168/16) o dadas.
   --renovar-autoridad    crea una autoridad nueva (con otros nombres, o para limitar una creada antes de DEC-212). Después hay que volver a
                          correr confiar-pc en CADA PC: la autoridad anterior deja de servir
+Versiones del central (SPEC-SYN-002 §8.5; ver LEEME, «Clave pública de versiones»):
+  --clave-publica-versiones ARCHIVO   clave PÚBLICA (PEM) con la que esta sucursal verifica las versiones que publica el central. Sin ella la
+                         instalación funciona, pero toda versión se rechaza. Al reinstalar o actualizar sin la opción se conserva la instalada
 Otras opciones:
   --nombre-servicio S    nombre del servicio de systemd (plataforma-sucursal)
   --base-datos B         nombre de la base (plataforma)
@@ -65,6 +68,7 @@ CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-su
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
 RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0; RENOVAR_AUTORIDAD=0
+ARCHIVO_CLAVE_VERSIONES=""; CLAVE_VERSIONES_DADA=0; CLAVE_VERSIONES=""
 MODO_DADO=""; MODO_PARAM=0; OPCIONES_DADAS=(); JUNTO_DEMO=0   # DEC-257: modo de instalación (1, 2 o 3)
 PUERTO_DADO=0; RESP_DESTINO_DADO=0; RESP_HORA_DADA=0; RESP_DIAS_DADO=0   # DEC-209 (R5): lo omitido al actualizar se toma de lo instalado
 while [ $# -gt 0 ]; do
@@ -84,6 +88,7 @@ while [ $# -gt 0 ]; do
     --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
     --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";; --admin-nombre-acceso) ADMIN_USU="$2";; --admin-nombre) ADMIN_NOM="$2";;
     --mysql-anfitrion) MYSQL_ANF="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-admin-usuario) MYSQL_ADMIN_USU="$2";;
+    --clave-publica-versiones) ARCHIVO_CLAVE_VERSIONES="$2"; CLAVE_VERSIONES_DADA=1;;
     --paquete-mysql) PAQUETE_MYSQL="$2";; --mysql-host-usuario) MYSQL_HOST_USU="$2";;
     --respaldo-destino) RESP_DESTINO="$2"; RESP_DESTINO_DADO=1;; --respaldo-hora) RESP_HORA="$2"; RESP_HORA_DADA=1;; --respaldo-dias) RESP_DIAS="$2"; RESP_DIAS_DADO=1;; --restaurar-base) RESTAURAR_BASE="$2";;
     *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 2;;
@@ -120,6 +125,11 @@ case "$MYSQL_MODO" in existente|instalar) ;; *) echo "--mysql debe ser existente
 if [ -n "$RESP_DESTINO" ]; then
   [[ "$RESP_DESTINO" = /* ]] && [[ "$RESP_DESTINO" != *'..'* ]] && [[ "$RESP_DESTINO" =~ ^[A-Za-z0-9_./\ -]+$ ]] || { echo "--respaldo-destino debe ser una ruta absoluta (letras, números, espacio y . _ / -)" >&2; exit 2; }
   RESP_DESTINO="${RESP_DESTINO%/}"
+fi
+if [ "$CLAVE_VERSIONES_DADA" = 1 ]; then
+  rc=0; CLAVE_VERSIONES="$(leer_clave_publica "$ARCHIVO_CLAVE_VERSIONES")" || rc=$?
+  [ "$rc" != 2 ] || { echo "--clave-publica-versiones: $ARCHIVO_CLAVE_VERSIONES trae una llave PRIVADA. Esa se queda en el central; aquí va solo la pública. No se cambió nada." >&2; exit 2; }
+  [ "$rc" = 0 ] || { echo "--clave-publica-versiones: '$ARCHIVO_CLAVE_VERSIONES' no existe o no es una clave pública ECDSA P-256 (PEM). No se cambió nada." >&2; exit 2; }
 fi
 [ -z "$RESTAURAR_BASE" ] || [ -f "$RESTAURAR_BASE" ] || { echo "--restaurar-base: no existe $RESTAURAR_BASE" >&2; exit 2; }
 if [ -z "$MYSQL_PUERTO" ]; then MYSQL_PUERTO=3306; fi
@@ -614,6 +624,16 @@ abrir_puerto() {
 }
 abrir_puerto
 
+# ---------------------------------------------------------------- clave pública de versiones del central (IT-516)
+# Vive en pki/ (el respaldo y la restauración ya la llevan). La dada reemplaza; sin la opción se conserva la instalada.
+ARCHIVO_PUBLICA_VERSIONES="$PKI/versiones-central.pub"
+if [ "$CLAVE_VERSIONES_DADA" = 1 ]; then
+  escribir_si_cambia "$ARCHIVO_PUBLICA_VERSIONES" 644 root:root "$CLAVE_VERSIONES" || true
+elif [ -f "$ARCHIVO_PUBLICA_VERSIONES" ]; then
+  CLAVE_VERSIONES="$(leer_clave_publica "$ARCHIVO_PUBLICA_VERSIONES")" \
+    || die "La clave pública de versiones guardada ($ARCHIVO_PUBLICA_VERSIONES) está dañada. Repita con --clave-publica-versiones."
+fi
+
 # ---------------------------------------------------------------- configuración y servicio
 CADENA="Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$APP_USUARIO;Password=$APP_CLAVE;"
 escribir_entorno() {  # true|false: ejecutar las migraciones al arrancar (el instalador siempre pasa false)
@@ -629,6 +649,8 @@ Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos
 Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
+  [ -z "$CLAVE_VERSIONES" ] || contenido="$contenido
+Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma=$CLAVE_VERSIONES"
   escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido" && cambio=0
   # La cadena de migrar NO va en el entorno del servicio: solo la cargan los comandos "migrar" y "primera-configuracion" (comando.sh).
   escribir_si_cambia "$SEC/migrar.env" 600 root:root "Plataforma__BaseDatos__CadenaConexionMigrar=\"Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$MIG_USUARIO;Password=$MIG_CLAVE;\"" && cambio=0
@@ -1059,6 +1081,11 @@ info "Instalación terminada. Versión $VERSION, servicio $SERVICIO, https://${H
 echo "Autoridad local (copie a las PCs el archivo, nunca la llave): $CA_CRT"
 echo "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $HUELLA_CA"
 echo "Siguiente paso en cada PC: confiar-pc (ver LEEME.md)."
+if [ -n "$CLAVE_VERSIONES" ]; then
+  info "Clave pública de versiones del central configurada (SHA-256 $(huella_clave_publica "$CLAVE_VERSIONES"))."
+else
+  info "Sin clave pública de versiones: esta sucursal rechazará toda versión que publique el central. Para ponerla, vuelva a correr este instalador con --clave-publica-versiones ARCHIVO."
+fi
 # DEC-212 (N-04): el certificado del servidor solo se renueva si alguien vuelve a correr el instalador.
 echo "Certificado del servidor vigente hasta el $VENCE_CERT (autoridad local: hasta el $VENCE_CA). Para renovarlo, vuelva a correr este instalador con los datos de siempre en los 30 días previos (LEEME, «Vigencia y renovación del certificado del servidor»)."
 if [ "$AUTORIDAD_RENOVADA" = 1 ]; then

@@ -47,6 +47,30 @@ function Texto-Sql([string]$Valor) {
     return "'" + ($Valor.Replace('\', '\\').Replace("'", "''")) + "'"
 }
 
+# ---- Clave pública de versiones del central (IT-516, DEC-261; SPEC-SYN-002 §8.5). La sucursal solo activa versiones firmadas con su pareja privada.
+# Devuelve la clave en base64 (SubjectPublicKeyInfo, una línea) de un PEM «PUBLIC KEY» o de ese mismo base64; falla si no es una pública ECDSA P-256.
+function Leer-ClavePublica([string]$Archivo) {
+    $mal = "-ClavePublicaVersiones: '$Archivo' no existe o no es una clave pública ECDSA P-256 (PEM). No se cambió nada."
+    if (-not $Archivo -or -not (Test-Path -LiteralPath $Archivo -PathType Leaf) -or (Get-Item -LiteralPath $Archivo).Length -gt 4096) { Fallar $mal }
+    $texto = [IO.File]::ReadAllText((Resolve-Path -LiteralPath $Archivo).ProviderPath)
+    if ($texto.Contains('PRIVATE KEY')) { Fallar "-ClavePublicaVersiones: $Archivo trae una llave PRIVADA. Esa se queda en el central; aquí va solo la pública. No se cambió nada." }
+    if ($texto -match '(?s)-----BEGIN PUBLIC KEY-----(.*?)-----END PUBLIC KEY-----') { $texto = $Matches[1] }
+    $b64 = $texto -replace '\s', ''
+    try {
+        $der = [Convert]::FromBase64String($b64)
+        # P-256 sin comprimir: 91 bytes con este encabezado fijo; al importarla, Windows comprueba que el punto esté en la curva.
+        if ($der.Length -ne 91 -or (($der[0..26] | ForEach-Object { $_.ToString('x2') }) -join '') -ne '3059301306072a8648ce3d020106082a8648ce3d03010703420004') { throw 'encabezado' }
+        $blob = [byte[]](@(0x45, 0x43, 0x53, 0x31, 32, 0, 0, 0) + $der[27..90])
+        ([Security.Cryptography.CngKey]::Import($blob, [Security.Cryptography.CngKeyBlobFormat]::EccPublicBlob)).Dispose()
+    } catch { Fallar $mal }
+    return [Convert]::ToBase64String($der)
+}
+# SHA-256 de la clave, para compararla con la del central.
+function Huella-ClavePublica([string]$Base64) {
+    $sha = [Security.Cryptography.SHA256]::Create()
+    try { return (($sha.ComputeHash([Convert]::FromBase64String($Base64)) | ForEach-Object { $_.ToString('x2') }) -join '') } finally { $sha.Dispose() }
+}
+
 function Es-Ip([string]$Texto) { $ip = $null; return [System.Net.IPAddress]::TryParse($Texto, [ref]$ip) }
 
 # Lista de acceso: solo SYSTEM y Administradores (y, si se pide, lectura/modificación para otras cuentas por SID).
