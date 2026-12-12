@@ -12,7 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// Escritura cerrada cuando el central administra el dato (SPEC-SYN-002 §5 y §8.6 paso 2; IT-511, D-503-2). Con un enlace vigente de la
-/// empresa, las rutas de CORE y CAT que modifican un dato del central responden 409 <c>syn.dato.lo_administra_el_central</c> sin escribir
+/// empresa, las rutas de CORE, CAT y VEN (reglas de descuento, IT-527) que modifican un dato del central responden 409 <c>syn.dato.lo_administra_el_central</c> sin escribir
 /// nada; la lectura no cambia y lo que es de la sucursal sigue abierto. Rutas y código con literales propios (L4). Datos ficticios.
 /// </summary>
 public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -49,6 +49,7 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
         "POST /api/v1/core/usuarios/{id:guid}/bloquear",
         "POST /api/v1/core/usuarios/{id:guid}/desactivar",
         "POST /api/v1/core/usuarios/{id:guid}/reactivar",
+        "POST /api/v1/ven/reglas-descuento",
         "PUT /api/v1/cat/categorias/{id:guid}",
         "PUT /api/v1/cat/conceptos/{id:guid}",
         "PUT /api/v1/cat/conceptos/{id:guid}/equivalencias/{equivalenciaId:guid}",
@@ -62,6 +63,7 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
         "PUT /api/v1/core/roles/{id:guid}",
         "PUT /api/v1/core/sucursales/{id:guid}",
         "PUT /api/v1/core/usuarios/{id:guid}",
+        "PUT /api/v1/ven/reglas-descuento/{id:guid}",
     ];
 
     private static string[] Permisos =>

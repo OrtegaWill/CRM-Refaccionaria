@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -228,9 +229,26 @@ internal static class RutasDeReglasDeDescuento
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
         grupo.MapGet("/reglas-descuento", ListarAsync).ConSesion();
         grupo.MapGet("/reglas-descuento/{id:guid}", ObtenerAsync).ConSesion();
-        grupo.MapPost("/reglas-descuento", CrearAsync).ConSesion().Idempotente().WithMetadata(limite);
-        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConSesion().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/reglas-descuento", CrearAsync).ConSesion().EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConSesion().EscrituraDelCentralConPermiso().Idempotente().WithMetadata(limite);
     }
+
+    /// <summary>
+    /// Escritura cerrada (SPEC-SYN-002 §5; IT-527): las reglas de descuento son dato de empresa que administra el central. Con el central activo, 409
+    /// <c>syn.dato.lo_administra_el_central</c> sin ejecutar nada ni guardar la respuesta de idempotencia. El permiso es de CAT y se comprueba aquí antes,
+    /// para que quien no lo tiene siga recibiendo 403 (como en <see cref="DatosDelCentral.EscrituraDelCentral{TBuilder}"/>, que lo hace después del canal).
+    /// </summary>
+    private static RouteHandlerBuilder EscrituraDelCentralConPermiso(this RouteHandlerBuilder ruta) =>
+        ruta.WithMetadata(new MetadatoEscrituraDelCentral()).AddEndpointFilter(async (contexto, siguiente) =>
+        {
+            var http = contexto.HttpContext;
+            if (!await http.RequestServices.GetRequiredService<IPermisos>().TieneAsync(Administrar, http.RequestAborted))
+            {
+                return SinPermiso(http);
+            }
+
+            return await DatosDelCentral.CerradaAsync(http, http.RequestAborted) ? DatosDelCentral.Respuesta(http) : await siguiente(contexto);
+        });
 
     private static IResult SinPermiso(HttpContext http) =>
         RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, ErroresVentas.PermisoDenegado(Administrar));

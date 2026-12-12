@@ -17,6 +17,7 @@
     <ProjectReference Include="../Modulos/Inventarios/Inventarios.Api/Plataforma.Inventarios.Api.csproj" />
     <ProjectReference Include="../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Ventas/Ventas.Api/Plataforma.Ventas.Api.csproj" />
     <ProjectReference Include="../Modulos/Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
