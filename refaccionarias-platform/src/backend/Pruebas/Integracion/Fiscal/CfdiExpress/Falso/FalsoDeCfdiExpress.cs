@@ -496,8 +496,8 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
         var datos = new JsonArray();
         foreach (var f in filtradas.Skip((pagina - 1) * limite).Take(limite)) { datos.Add(Recurso(f)); }
 
-        // La forma del sobre (data, page, limit, hasMore) y el orden del listado son pendiente de dato: solo constan los filtros y el límite.
-        return Json(HttpStatusCode.OK, new JsonObject { ["data"] = datos, ["page"] = pagina, ["limit"] = limite, ["hasMore"] = filtradas.Count > pagina * limite });
+        // Sobre observado en el sandbox el 2026-12-12: {object, data, has_more}. El parámetro page y el orden son pendiente de dato.
+        return Json(HttpStatusCode.OK, new JsonObject { ["object"] = "list", ["data"] = datos, ["has_more"] = filtradas.Count > pagina * limite });
     }
 
     private FacturaDelFalso? Buscar(string id) => _facturas.Find(f => f.Id == id);
