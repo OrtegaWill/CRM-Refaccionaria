@@ -1369,3 +1369,11 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-12 (coordinador)
 - Fusionados PR 366 (IT-525), 367 (IT-526, TAL OC-13), 368 (IT-527, descuentos en la version; el 409 de escritura cerrada ya no se guarda como idempotente). Revisor PASA: IT-528 (PR 369, TAL OC-14), en CI. Siguiente: IT-529 (evento de VEN con lineas).
+
+## 2026-12-12 09:40 (relevo del coordinador; sesion siguiente: `refac3` (nombre fijado por Ortega; no se lanzan tareas nuevas hasta el relevo))
+- Fusionado hoy: 361–369 (TAL OC-11 a OC-14, CAT/INV/VEN en sincronizacion, linea base CAT+INV, eventos INV). Instalador vigente: 2026.12.11.1 (sin las fusiones de hoy; sin probar instalado; G2 pendiente de Ortega).
+- En vuelo: PR 370 (IT-529, evento de VEN; revisor PASA, CI corriendo: fusionar con Linux y Windows en verde, actualizar rama antes). Programador aec5f979acc6a3ff2 en IT-530 (TAL OC-15, rama iter/IT-530-tal-oc15, worktree /root/wt/IT-530, sin PR aun): al entregar, PR a listo, revisor Opus, CI, fusion.
+- Siguiente en cola (docs/cola-de-trabajo.md): OC-16 (valida `tal.devolucion.consumo_clasificado`), OC-17/18/20, filas de catalogo-api.md de IT-511, 519, 523, 526, 528 y 527 (estan en cada ficha, «Para catalogo-api»), aplicar `ven.documento.*` en el central, categoria/marca nulas en documento por origen, alta urgente N2 (necesita decision), IT-518 menores (`SeQuita`, imagenes), local exit de la adopcion, SPEC-VEN-001 desactualizada (DEC-143).
+- Pendientes de Ortega: probar el instalador y la demo (G2); Alt+D/Alt+E en cajas Windows; duda de negocio: si una correccion rechaza una sustituta ya aplicada, la original no revive; si el central publica un descuento que deja fuera lo ya vendido, la sucursal lo acepta (confirmar).
+- Al iniciar: recrear el control horario silencioso (docs/politica-control-horario.md); se pierden con la sesion los vigilantes de fusion (m370) y el cron. Lecciones recientes: MySQL compartido se satura con mas de una integracion; la tarea periodica de TAL apagada en pruebas; el middleware de idempotencia no guarda el 409 de escritura cerrada.
+- No repetir: no tocar angular.json (de Ortega); worktrees viejos en /root/wt de iteraciones ya fusionadas pueden limpiarse sin prisa.
