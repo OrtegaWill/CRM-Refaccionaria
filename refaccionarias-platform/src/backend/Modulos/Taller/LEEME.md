@@ -105,4 +105,23 @@ Clases: `EnviarPresupuesto` (enviar, descartar), `ConsultarPresupuestos` (lista,
 - Ninguna respuesta sale sin `ArmadoDePresupuesto.Visible`: el evento lleva todo, la respuesta no (L42). El 422 `desactualizado` también pasa por ahí.
 - La autorización interna queda ligada a la huella: cambiar precio, cantidad o versión exige otra (prueba de 340 tras aprobar 350).
 - Las líneas se mueven entre versiones (`presupuesto_id`); la copia de la versión anterior no se toca. Un borrador descartado no tiene copia: su detalle sale de lo guardado en las líneas.
-- `reservada` y `porSurtir` viajan en 0 hasta OC-11 (reserva al autorizar).
+- `reservada` y `porSurtir` salen de INV al leer (K2, `EsperaDeRefacciones.SurtidoAsync`, desde OC-11).
+
+## OC-11 (IT-519): autorización del cliente, reserva y espera (SPEC-TAL-002 §6.1 punto 4, §6.2, §6.5)
+Sin migración (usa `tal_autorizacion` y `_linea` de `tal/0003`, ahora contrastadas). 44 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/autorizaciones` `{ autorizacionId, presupuestoVersion, presupuestoHuella, resultado, lineasAutorizadas, lineasRechazadas, autorizo, medio, evidenciaArchivoId?, observaciones?, version }` | `tal.presupuesto.registrar_autorizacion` (idempotente) |
+| `GET /ordenes/{id}/autorizaciones` (sin `totalAutorizado` si no hay `tal.importe.consultar`) | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/presupuestos/{version}/calcular` `{ lineas: [id] }` (sin efecto ni idempotencia: `EscriturasSinIdempotencia`) | `tal.importe.consultar` |
+Clases: `AutorizarPresupuesto` (registrar, listar, calcular), `EsperaDeRefacciones` (`SurtidoAsync`, `RevisarAsync` = **RevisarEspera**, la única que decide las filas 8, 10 y 11; las OC siguientes solo la llaman), dominio `AutorizacionesDelCliente` y `SurtidoDeOrden`. Entidad de archivo `tal_orden_autorizacion` (carga `registrar_autorizacion`, lectura `consultar_todas`). Usa además `IReservas` (opcional, `inv`), `IArchivosVinculados`, `IConceptos`.
+
+**Registrar**, una transacción: orden `FOR UPDATE`; `autorizacionId` ya guardado → 409 `tal.autorizacion.ya_registrada` (antes de comparar versión); versión de la orden (409); la versión del presupuesto `enviado` con la misma huella (si no, 409 `tal.presupuesto.version_no_vigente` con `versionVigente`); complementario solo en `autorizada`/`en_proceso`/`en_espera_refaccion`; vencido por la fecha local (422 `tal.presupuesto.vencido`); líneas `FOR UPDATE`; cobertura y resultado (422 `BR-TAL-004`); medio y evidencia (N5; 422 `BR-TAL-004`); archivo vinculado a `tal_orden_autorizacion` de la orden y no usado (422 `tal.archivo.no_valido`). Efecto: `total_autorizado` por VEN con `CopiaFirme`; inserta autorización y líneas; líneas a `autorizada` (cantidad de la versión, `presupuesto_linea_id`, no requerida 0) o `rechazada`; versión a `autorizado`/`rechazado`; reserva con `IReservas.ReservarAsync(("tal.orden_linea", orden, línea), …, objetivo, null, admiteParcial: true)` en orden de concepto y almacén; recomendaciones; fila 5/6 (complementario: renglón y apaga `complementario_pendiente`); cargo por diagnóstico; `RevisarEspera`; cierre (versión +1); bitácora; eventos `tal.orden.autorizada|rechazada`, `tal.hallazgo.guardado` y `tal.recomendacion.registrada` por recomendación.
+
+## Trampas de OC-11
+- **No hay salida al autorizar** (regla dura 10): solo `ReservarAsync`. El objetivo es `consumido de la reserva + pendiente` (modelo común B), nunca la cantidad presupuestada ni la de líneas rechazadas.
+- Rige la copia de la versión (BR-CAT-002): el total y `calcular` usan `CopiaFirme`, nunca el catálogo vivo.
+- La línea rechazada sin hallazgo hace nacer uno (`origen = rechazo`, `clase = recomendacion`) y desde entonces lo cita: otro rechazo de la misma línea (C2) no crea otro.
+- Cargo por diagnóstico (§6.5): solo en el principal que queda `rechazada` con `tal.diagnostico_cobrar_al_rechazar`; concepto de tipo `concepto` y activo, precio de lista de VEN; si falta algo, advertencia `tal.diagnostico.cargo_no_configurado` y el rechazo sigue. Al reenviar desde `rechazada` (fila 7) `EnviarPresupuesto` cancela esa línea (la única autorizada en una orden rechazada).
+- `RevisarAsync` cambia el estado con el sistema como autor (`usuario_id` nulo, acción `revisar_espera`); sin INV, faltante 0.
+- Fuera de OC-11: corrección con `corrigeId` (OC-13; hoy 422 en el campo), sustitución al autorizar (OC-14), crear complementarios (OC-13).

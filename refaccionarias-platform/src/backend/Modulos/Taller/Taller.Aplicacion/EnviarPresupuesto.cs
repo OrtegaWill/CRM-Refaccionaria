@@ -144,6 +144,25 @@ public sealed class EnviarPresupuesto(
         var resoluciones = autorizadas.Count == 0 ? new Dictionary<Guid, ResolucionDeAutorizacion>() : await autorizaciones.ResolucionesAsync([.. autorizadas.Select(a => a.AutorizacionId)], ct);
 
         // 7. Copia inmutable de líneas, impuestos y autorizaciones; huella; vigencia por la fecha local; estado de la orden; renglón, bitácora y evento.
+        // C2 (fila 7): si la orden rechazada vuelve a presupuestarse, el cargo por diagnóstico que dejó el último rechazo se cancela por su identificador, el que quedó en el renglón
+        // «cargo_diagnostico» (SPEC-TAL-002 §6.1 punto 4, «Rechazo»; IT-519), con bitácora.
+        if (cambiaEstado && orden.Estado == EstadosDeOrden.Rechazada)
+        {
+            var cargos = await sql.ListarAsync(
+                "SELECT JSON_UNQUOTE(JSON_EXTRACT(detalle, '$.lineaId')) FROM tal_orden_evento WHERE orden_id = @o AND accion = 'cargo_diagnostico' AND empresa_id = @e AND sucursal_id = @s "
+                + "ORDER BY numero DESC LIMIT 1", l => l.GetString(0), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+            if (cargos.Count == 1 && Guid.TryParse(cargos[0], out var cargoId)
+                && await sql.EjecutarAsync(
+                    $"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} "
+                    + "WHERE id = @l AND orden_id = @o AND estado = 'autorizada' AND empresa_id = @e AND sucursal_id = @s", ct,
+                    Utiles.Origen(actor, ahora).Con(("@m", AutorizarPresupuesto.MotivoCargoSinEfecto), ("@l", cargoId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))) > 0)
+            {
+                await registro.BitacoraAsync(
+                    "tal_orden_linea", cargoId, "cancelar_cargo_diagnostico", new Dictionary<string, object?> { ["estado"] = "autorizada" },
+                    new Dictionary<string, object?> { ["estado"] = LineasDeOrden.Cancelada, ["motivo"] = AutorizarPresupuesto.MotivoCargoSinEfecto, ["ordenId"] = ordenId }, ct);
+            }
+        }
+
         await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, calculado, ahora, ct);
         var hoy = await presupuestos.HoyAsync(ct);
         var vigenteHasta = Presupuestos.VigenteHasta(hoy, dias);

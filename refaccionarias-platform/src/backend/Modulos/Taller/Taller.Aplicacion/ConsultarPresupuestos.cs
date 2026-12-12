@@ -17,7 +17,8 @@ namespace Plataforma.Taller.Aplicacion;
 /// La orden se lee con el alcance del mecánico (404 si no existe para quien pregunta).
 /// </summary>
 public sealed class ConsultarPresupuestos(
-    IContextoOperacion contexto, ComandosSql sql, ConsultarOrdenes consulta, ICalculoPorOrigen calculo, IPermisos permisos, IZonaDeLaSucursal zona, IReloj reloj, IDatosDelComprobante comprobante)
+    IContextoOperacion contexto, ComandosSql sql, ConsultarOrdenes consulta, ICalculoPorOrigen calculo, IPermisos permisos, IZonaDeLaSucursal zona, IReloj reloj, IDatosDelComprobante comprobante,
+    EsperaDeRefacciones espera)
 {
     private sealed record FilaImpuesto(Guid CopiaId, string Clave, string Nombre, decimal Tasa, decimal Monto);
 
@@ -103,8 +104,10 @@ public sealed class ConsultarPresupuestos(
             + "WHERE c.presupuesto_id = @p AND a.empresa_id = @e AND a.sucursal_id = @s ORDER BY a.accion", l => (Copia: l.GetGuid(0), Dto: new AutorizacionInternaDto(l.GetString(1), l.GetGuid(2), Utiles.GuidONulo(l, 3))),
             ct, ("@p", p.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToLookup(a => a.Copia, a => a.Dto);
         var porId = vivas.ToDictionary(l => l.Id);
+        var surtido = await espera.SurtidoAsync(orden.Id, vivas, ct);
         var lineas = copias.Select(c => ArmadoDePresupuesto.DeCopia(
-            c, porId.GetValueOrDefault(c.OrdenLineaId), [.. impuestos[c.Id].Select(i => new ImpuestoDto(i.Clave, i.Nombre, i.Tasa, i.Monto))], [.. autorizaciones[c.Id]])).ToList();
+            c, porId.GetValueOrDefault(c.OrdenLineaId), [.. impuestos[c.Id].Select(i => new ImpuestoDto(i.Clave, i.Nombre, i.Tasa, i.Monto))], [.. autorizaciones[c.Id]],
+            surtido.GetValueOrDefault(c.OrdenLineaId))).ToList();
         return ArmadoDePresupuesto.Detalle(p, lineas, [], ArmadoDePresupuesto.TotalesGuardados(p), vencido, ordenVersion);
     }
 

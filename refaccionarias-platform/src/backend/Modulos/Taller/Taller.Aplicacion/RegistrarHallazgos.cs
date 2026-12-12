@@ -15,10 +15,10 @@ namespace Plataforma.Taller.Aplicacion;
 /// </summary>
 public sealed class RegistrarHallazgos(IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, RegistroDeTaller registro, IReloj reloj)
 {
-    private const string Columnas =
+    internal const string Columnas =
         "id, orden_id, numero, descripcion, gravedad, clase, origen, estado, motivo_descarte, registro_id, atendido_orden_id, creado_en, version";
 
-    private static HallazgoDto Leer(System.Data.Common.DbDataReader l) =>
+    internal static HallazgoDto Leer(System.Data.Common.DbDataReader l) =>
         new(l.GetGuid(0), l.GetGuid(1), l.GetInt32(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), Utiles.TextoONulo(l, 8), l.GetGuid(9),
             Utiles.GuidONulo(l, 10), ComandosSql.Fecha(l, 11), l.GetInt32(12));
 
