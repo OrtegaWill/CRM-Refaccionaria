@@ -389,4 +389,38 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
 
         Assert.Equal(inicio.Estado == HttpStatusCode.OK ? 1 : 0, await e.ContarAsync("tal_orden_evento", "accion = 'iniciar_trabajo' AND estado_nuevo = 'en_proceso'"));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task OC_16_filas_20_y_21_con_trabajo_iniciado_no_se_cancela_y_sin_iniciar_suelta_tecnico_bahia_y_actividades()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var cancela = await e.UsuarioConLimitesAsync("cancela", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.cancelar"]);
+        var servicio = await e.ProductoAsync(x.T, "TAL-CAN-MO", 1873.41m, tipo: "servicio");
+        var a = await AutorizadaAsync(x, null, ("manoObra", servicio, 1m));
+        var (_, unidad2) = await x.M.OtraUnidadAsync("ECO-2");
+        var orden2 = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, unidad2))).Propiedad("id")!;
+        await AceptarAsync(x, orden2);
+        _ = await AutorizadaAsync(x, orden2, ("manoObra", servicio, 1m));
+
+        // Orden 1: el trabajo corrió y se pausó (en proceso): 409, aunque esté pausado (UC-TAL-12 EX1).
+        var iniciada = Id(await CrearActividadAsync(x, x.TecnicoId, a.Lineas[0]));
+        e.Reloj.Ahora = Diez;
+        Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, iniciada, "iniciar")).Estado);
+        e.Reloj.Ahora = Diez.AddMinutes(20);
+        Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, iniciada, "pausar", new { motivo = "Comida" })).Estado);
+        var negada = await e.ConClaveAsync(HttpMethod.Post, $"{Orden(x)}/cancelar", cancela, new { motivo = "El cliente desiste", version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.Equal((HttpStatusCode.Conflict, "tal.orden.transicion_invalida"), (negada.Estado, negada.Codigo));
+        Assert.Equal("enProceso", await EstadoAsync(x));
+
+        // Orden 2: un trabajo pendiente (nunca corrió) en autorizada: procede (fila 19); la actividad queda cancelada y se sueltan técnico y bahía.
+        var pendiente = Id(await CrearActividadAsync(x, x.TecnicoId, orden: orden2));
+        var cancelada = await e.ConClaveAsync(HttpMethod.Post, $"{Orden(x, orden2)}/cancelar", cancela, new { motivo = "El cliente desiste", version = await VersionAsync(x, orden2) }, EscenarioTaller.NuevoId());
+        Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
+        Assert.Equal("cancelada", cancelada.Propiedad("estado"));
+        Assert.Equal(1, await e.ContarAsync("tal_actividad", $"id = UUID_TO_BIN('{pendiente}') AND estado = 'cancelada' AND motivo_cancelacion = 'El cliente desiste'"));
+        Assert.Equal(0, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{orden2}') AND hasta IS NULL"));
+        Assert.Equal(1, await e.ContarAsync("tal_asignacion", $"orden_id = UUID_TO_BIN('{x.Orden}') AND hasta IS NULL"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"orden_id = UUID_TO_BIN('{orden2}') AND estado = 'cancelada'"));
+    }
 }

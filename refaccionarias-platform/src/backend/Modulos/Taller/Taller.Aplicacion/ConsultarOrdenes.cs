@@ -11,7 +11,8 @@ namespace Plataforma.Taller.Aplicacion;
 public sealed record FilaDeOrden(
     Guid Id, string Folio, string Tipo, string Estado, DateTimeOffset EstadoDesde, Guid ClienteId, string ClienteNombre, Guid UnidadId, Guid UnidadTipoId, string UnidadIdentificador,
     string UnidadDescripcion, string? UnidadVehiculo, string? UnidadPlaca, string? UnidadNumeroSerie, Guid? CitaId, string MotivoIngreso, string? Sintomas, Guid AsesorId, DateTimeOffset? FechaPrometida,
-    bool ComplementarioPendiente, bool SinAceptacion, DateTimeOffset CreadoEn, int Version);
+    bool ComplementarioPendiente, bool SinAceptacion, DateTimeOffset CreadoEn, int Version, DateTimeOffset? CanceladaEn = null, string? MotivoCancelacion = null,
+    Guid? CancelacionAutorizacionId = null);
 
 /// <summary>La recepción guardada, en crudo (sin nombres ni huella).</summary>
 public sealed record FilaDeRecepcion(
@@ -23,12 +24,13 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
 {
     public const string ColumnasDeOrden =
         "id, folio, tipo, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, unidad_descripcion, unidad_vehiculo, unidad_placa, unidad_numero_serie, cita_id, "
-        + "motivo_ingreso, sintomas, asesor_id, fecha_prometida, complementario_pendiente, sin_aceptacion, creado_en, version";
+        + "motivo_ingreso, sintomas, asesor_id, fecha_prometida, complementario_pendiente, sin_aceptacion, creado_en, version, "
+        + "cancelada_en, motivo_cancelacion, cancelacion_autorizacion_id";
 
     public static FilaDeOrden Fila(System.Data.Common.DbDataReader l) => new(
         l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), ComandosSql.Fecha(l, 4), l.GetGuid(5), l.GetString(6), l.GetGuid(7), l.GetGuid(8), l.GetString(9), l.GetString(10),
         Utiles.TextoONulo(l, 11), Utiles.TextoONulo(l, 12), Utiles.TextoONulo(l, 13), Utiles.GuidONulo(l, 14), l.GetString(15), Utiles.TextoONulo(l, 16), l.GetGuid(17), ComandosSql.FechaONula(l, 18),
-        l.GetBoolean(19), l.GetBoolean(20), ComandosSql.Fecha(l, 21), l.GetInt32(22));
+        l.GetBoolean(19), l.GetBoolean(20), ComandosSql.Fecha(l, 21), l.GetInt32(22), ComandosSql.FechaONula(l, 23), Utiles.TextoONulo(l, 24), Utiles.GuidONulo(l, 25));
 
     /// <summary>
     /// La orden de la sucursal de la sesión; con <paramref name="bloquear"/> la toma con <c>FOR UPDATE</c> (modelo común E). Con <paramref name="conAlcance"/> (lo normal) una orden donde el mecánico
@@ -125,11 +127,22 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             acciones.Add("asignar");
         }
 
+        // OC-16: cancelar (filas 19 a 21) y clasificar lo que no regresa; la actividad iniciada la valida la operación.
+        if (Cancelacion.AdmiteCancelar(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.OrdenCancelar, cancelacion))
+        {
+            acciones.Add("cancelar");
+            if (Cancelacion.AdmiteClasificar(o.Estado))
+            {
+                acciones.Add("clasificarConsumo");
+            }
+        }
+
         return new OrdenDetalle(
             o.Id, o.Folio, o.Tipo, EstadosDeOrden.ACamelCase(o.Estado), o.EstadoDesde, new ReferenciaDeTercero(o.ClienteId, o.ClienteNombre),
             new UnidadDeOrden(o.UnidadId, o.UnidadTipoId, o.UnidadIdentificador, o.UnidadDescripcion, o.UnidadVehiculo, o.UnidadPlaca, o.UnidadNumeroSerie), o.CitaId, o.MotivoIngreso, o.Sintomas,
             nombres.TryGetValue(o.AsesorId, out var a) ? new ReferenciaDeTercero(a.Id, a.Nombre) : null, o.FechaPrometida, o.ComplementarioPendiente, o.SinAceptacion, recepcion,
-            abierta && o.SinAceptacion ? ["sinAceptacion"] : [], acciones, o.Version, o.CreadoEn);
+            abierta && o.SinAceptacion ? ["sinAceptacion"] : [], acciones, o.Version, o.CreadoEn,
+            o.CanceladaEn is { } en ? new CancelacionDeOrden(o.MotivoCancelacion ?? string.Empty, o.CancelacionAutorizacionId, en) : null);
     }
 
     public async Task<PaginaDeDatos<OrdenResumen>> ListarAsync(FiltroDeOrdenes f, ParametrosDePagina pagina, CancellationToken cancelacion)

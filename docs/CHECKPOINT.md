@@ -1387,3 +1387,6 @@ Reglas y criterios que deben conservarse al retomar:
 - Sin `gh` ni sesión de GitHub: commits solo locales. CI `frontend` roja en `main` (formato de `angular.json`; espera permiso de Ortega).
 - Sandbox de CFDI Express desde esta Mac: 401 con la llave guardada; espera que Ortega la vuelva a guardar.
 - Control horario recreado. En curso: IT-531 (TAL OC-16), rama `iter/IT-531-tal-oc16`, worktree `/Users/won/wt/IT-531`.
+
+## 2026-12-12 15:30 (coordinador `refac3`)
+- Respaldo del VPS completo en `~/respaldo-refaccionaria-vps` (fuera del repo), sumas verificadas. Instalador vigente 2026.12.11.1 (Linux y Windows) copiado a `~/entrega-instalador`; sustituye a `/root/entrega-instalador`.

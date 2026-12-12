@@ -101,6 +101,12 @@ public static class ErroresTaller
     public const string TrabajoIncompleto = "tal.orden.trabajo_incompleto";
     public const string LineaConTrabajoHecho = "tal.linea.con_trabajo_hecho";
 
+    // IT-531 (OC-16; SPEC-TAL-001 §6 «Cancelar», SPEC-TAL-004 §6.1 punto 9): cancelar la orden y clasificar lo que no regresa.
+    public const string ConsumoSinClasificar = "BR-TAL-017";
+    public const string ClasificadoExcedeConsumo = "BR-TAL-021";
+    public const string AnticipoPendiente = "tal.orden.anticipo_pendiente";
+    public const string DevolucionConsumoClasificado = "tal.devolucion.consumo_clasificado";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
@@ -401,4 +407,29 @@ public static class ErroresTaller
 
     public static ErrorRegla LineaNoAutorizada() =>
         new(LineaNoSurtible, "La actividad se liga a una línea autorizada por el cliente (BR-TAL-003).", [new DetalleError("lineaId", "No está autorizada.")]);
+
+    /// <summary>Cancelar con piezas entregadas que no se devolvieron ni se clasificaron (BR-TAL-017; CP-TAL-71). 422 con todas las líneas.</summary>
+    public static ErrorRegla SinClasificar(IReadOnlyList<LineaSinClasificar> lineas) =>
+        new(ConsumoSinClasificar, "Hay refacciones entregadas sin resolver: devuélvalas al almacén o clasifíquelas antes de cancelar (BR-TAL-017).")
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas.Select(l => new { l.LineaId, l.Codigo, l.Consumida, l.SinClasificar }).ToList() },
+        };
+
+    /// <summary>Clasificar más de lo consumido de una línea (BR-TAL-021). 422 con las líneas que exceden.</summary>
+    public static ErrorRegla ExcedeLoConsumido(IReadOnlyList<LineaQueExcede> lineas) =>
+        new(ClasificadoExcedeConsumo, "Lo clasificado como no cobrado no puede pasar de lo consumido de la línea (BR-TAL-021).", [new DetalleError("consumos", "Excede lo consumido.")])
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas.Select(l => new { l.LineaId, l.Consumida, l.Disponible, l.Pedida }).ToList() },
+        };
+
+    /// <summary>La orden tiene anticipos con saldo: primero se devuelven en caja (N9, DEC-209).</summary>
+    public static ErrorRegla ConAnticipoPendiente(IReadOnlyList<string> folios) =>
+        new(AnticipoPendiente, "La orden tiene anticipos con saldo: devuélvalos en caja antes de cancelar.") { Datos = new Dictionary<string, object?> { ["folios"] = folios } };
+
+    /// <summary>Con la orden abierta, la devolución no deja lo consumido por debajo de lo clasificado para cancelar (SPEC-TAL-003 §6.1 punto 5).</summary>
+    public static ErrorRegla DevolucionDeLoClasificado(decimal clasificada) =>
+        new(DevolucionConsumoClasificado, "Esa pieza ya se clasificó como no cobrada: no se devuelve con la orden abierta; entra después, como reingreso.", [new DetalleError("cantidad", "Toca lo clasificado.")])
+        {
+            Datos = new Dictionary<string, object?> { ["clasificada"] = clasificada },
+        };
 }

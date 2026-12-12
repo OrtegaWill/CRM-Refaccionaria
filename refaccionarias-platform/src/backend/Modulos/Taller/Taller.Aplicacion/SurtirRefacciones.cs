@@ -336,6 +336,15 @@ public sealed class SurtirRefacciones(
             return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.DevolucionMayor(devolvible));
         }
 
+        // Con la orden abierta, lo clasificado para cancelar ya no regresa por aquí: entra después, como reingreso (§6.1 punto 5; OC-16).
+        var clasificada = (decimal)(await sql.EscalarAsync(
+            "SELECT COALESCE(SUM(cantidad), 0) FROM tal_consumo_no_cobrado WHERE orden_linea_id = @l AND empresa_id = @e AND sucursal_id = @s", ct,
+            ("@l", lineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)) ?? 0m);
+        if (!Cancelacion.DevolucionRespetaLoClasificado(linea.Consumida, clasificada, cantidad))
+        {
+            return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.DevolucionDeLoClasificado(clasificada));
+        }
+
         // 2. INV: la entrada compensa la salida original, al costo con que salió. Vendible: al almacén del que salió; no vendible: al indicado (no vendible) o al único no vendible.
         var condicion = Refacciones.Condiciones[p.Condicion!];
         Guid? movimientoId = null;

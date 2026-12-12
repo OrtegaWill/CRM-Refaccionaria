@@ -11,7 +11,12 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
   Las corridas anchas van a la CI. Sin `flock` ni `/opt/dotnet`: se usa `dotnet` del PATH.
 - Sin sesión de GitHub en esta Mac: se trabaja en ramas locales; no se sube ni se fusiona hasta que Ortega la inicie.
 
-En curso: IT-531 (TAL OC-16).
+En curso: IT-536 (TAL OC-17).
+
+**Delegación de Ortega hasta el 2026-12-26 (DEC-265):** no esperar respuestas; aplicar la recomendación y registrarla.
+
+**Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
+después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 (OC-18b; tras IT-538; dudas resueltas en DEC-266). Las tres reservan Taller: una tras otra.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
@@ -28,13 +33,13 @@ En curso: IT-531 (TAL OC-16).
 
 **Fuera (esperan datos de Ortega, cliente o terceros):** timbrado real, factura consolidada, indicadores de taller con horas hábiles, tablero por rol, citas, central en hospedaje real.
 
-**Por escribir también:** los recordatorios de CRM pueden repetirse si la empresa purga avisos leídos (pide migración crm/0006; IT-502).
+**Resuelto en IT-502 (crm/0006):** recordatorios de CRM repetidos tras purgar avisos.
 
 **Por escribir también:** escritura cerrada en CORE y CAT cuando el central administra el dato (D-503-2, tras IT-503).
 
 **Por escribir (revisión de IT-507, antes de V1):** (a) cargar CAT e INV en el central y conectar la línea base de INV y CAT (§8.6 no está cerrado); (b) eventos de INV completos: negativo pendiente, reserva del movimiento, vigencia de reserva y recepción de red (SPEC-SYN-002 §7.3 y §13.3); (c) en la ficha de IN6, que SYN toma el primer aplicador por tipo.
 
-**Por escribir (DEC-261):** el instalador (Linux y Windows) coloca la clave pública de versiones al dar de alta la sucursal; incluye cómo se genera la pareja de claves en el central, sin llaves en el repositorio.
+**Resuelto (IT-516, PR 355):** el instalador ya coloca la clave pública de versiones (DEC-261); falta la instalación real (G2).
 
 **Por escribir (IT-511):** alta urgente en mostrador con marca «por revisar» (DEC-140, N2); registrar `syn.dato.lo_administra_el_central` y las rutas cerradas en catalogo-api.md.
 
@@ -55,3 +60,10 @@ En curso: IT-531 (TAL OC-16).
 - PAC (observado el 2026-12-12 en sandbox): el listado responde `{object, data, has_more}`; el adaptador busca `hasMore` (AdaptadorDeCfdiExpress.cs:445) y cae a la regla de página llena. Ficha corta de FIS, con prueba del sobre real.
 
 - Guiones (2026-12-12, fallas que ya estaban): `probar-grupos-ci.sh` espera grupos sin «reportes» (4 casos) y `antes-de-revisar.sh` no expande llaves `{a,b}` en la reserva (da falsos FUERA; `antes-de-entregar.sh` sí).
+
+- IT-534 (hueco de contrato): `LineaOrdenDto` no devuelve `descuentoManual`; al editar una línea donde ganó otro descuento se pierde el manual. Ficha de servidor TAL, después de OC-16.
+- IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
+
+- Alta urgente en mostrador (DEC-140): SPEC-CAT-003 Aprobada (DEC-264). IT-545 (sucursal) lista; después IT-546 (central) e IT-547 (pantalla), por escribir.
+- IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Decidido (DEC-263): quien solo diagnosticó sí puede liberar.
+- IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Decidido (DEC-267): se toman del concepto de CAT; ficha de VEN por escribir (tras IT-541).
