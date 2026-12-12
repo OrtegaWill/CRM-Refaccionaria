@@ -11,7 +11,10 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
   Las corridas anchas van a la CI. Sin `flock` ni `/opt/dotnet`: se usa `dotnet` del PATH.
 - Sin sesión de GitHub en esta Mac: se trabaja en ramas locales; no se sube ni se fusiona hasta que Ortega la inicie.
 
-En curso: IT-531 (TAL OC-16).
+En curso: IT-536 (TAL OC-17).
+
+**Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
+después de IT-540), IT-539 (OC-18b; tras IT-538 y con 4 respuestas de Ortega, en la ficha). Las tres reservan Taller: una tras otra.
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
