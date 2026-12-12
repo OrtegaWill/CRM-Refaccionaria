@@ -133,11 +133,17 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
             ["almacenes"] = "SELECT id, empresa_id, sucursal_id, clave, nombre, tipo, activo, version, creado_por FROM inv_almacen ORDER BY id",
             ["ubicaciones"] = "SELECT id, almacen_id, padre_id, nivel, clave, nombre, activo, version FROM inv_ubicacion ORDER BY id",
             ["minimos"] = "SELECT id, concepto_id, almacen_id, minimo, maximo, punto_reorden, ubicacion_id, version FROM inv_producto_almacen ORDER BY id",
-            ["movimientos"] = "SELECT id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, compensa_a_id, existencia_resultante, "
+            ["movimientos"] = "SELECT id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, compensa_a_id, reserva_id, existencia_resultante, "
                 + "costo_promedio_resultante, autorizacion_id, motivo_id, observaciones, creado_en, creado_por FROM inv_movimiento ORDER BY sucursal_id, secuencia",
             ["saldos"] = "SELECT sucursal_id, concepto_id, almacen_id, existencia, reservado, en_transito, ultimo_movimiento_id FROM inv_saldo WHERE existencia <> 0 OR reservado <> 0 OR en_transito <> 0 ORDER BY 1, 2, 3",
             ["costos"] = "SELECT sucursal_id, concepto_id, costo_promedio FROM inv_costo WHERE costo_promedio IS NOT NULL ORDER BY 1, 2",
-            ["reservas"] = "SELECT id, concepto_id, almacen_id, cantidad, cantidad_consumida, estado, origen_tipo, origen_id, origen_linea_id, liberada_motivo FROM inv_reserva ORDER BY id",
+            ["reservas"] = "SELECT id, concepto_id, almacen_id, cantidad, cantidad_consumida, vigente_hasta, estado, origen_tipo, origen_id, origen_linea_id, liberada_motivo FROM inv_reserva ORDER BY id",
+
+            // IT-522 (SPEC-SYN-002 §7.3): negativos pendientes y recepciones de red. La línea del entrante no se compara: en el central tiene otro identificador.
+            ["negativos"] = "SELECT id, sucursal_id, concepto_id, almacen_id, cantidad, cantidad_regularizada, movimiento_id, autorizacion_id, estado, creado_en, creado_por, regularizado_en, version "
+                + "FROM inv_negativo_pendiente ORDER BY id",
+            ["recepciones"] = "SELECT id, sucursal_id, traspaso_entrante_id, almacen_id, recibido_por, recibido_en, creado_en, creado_por, version FROM inv_recepcion_red ORDER BY id",
+            ["recepcionLineas"] = "SELECT id, recepcion_id, concepto_id, cantidad_recibida, cantidad_danada, movimiento_id, creado_en FROM inv_recepcion_red_linea ORDER BY id",
             ["traspasos"] = "SELECT id, sucursal_id, folio, almacen_origen_id, almacen_destino_id, sucursal_destino_id, solicitud_id, estado, ajuste_id FROM inv_traspaso ORDER BY id",
             ["traspasoLineas"] = "SELECT id, traspaso_id, concepto_id, cantidad_solicitada, cantidad_enviada, cantidad_recibida, cantidad_danada, cantidad_liberada, costo_envio FROM inv_traspaso_linea ORDER BY id",
             ["ajustes"] = "SELECT id, folio, clase, almacen_id, motivo_id, observaciones, estado, conteo_id, traspaso_id, solicitado_por, autorizado_por, version FROM inv_ajuste ORDER BY id",
@@ -214,6 +220,25 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
             ct => s.GetRequiredService<IReservas>().ReservarAsync(EscenarioInventarios.Linea("ven.documento_linea"), Guid.Parse(a), Guid.Parse(mostrador), 2m, null, false, ct), CancellationToken.None))).EsCorrecto);
 
+        // IT-522: una reserva con vigencia y en parte consumida (el movimiento lleva la reserva).
+        var orden = EscenarioInventarios.Linea("tal.orden_linea");
+        Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ReservarAsync(orden, Guid.Parse(b), Guid.Parse(bodega), 3m, e.Reloj.Ahora.AddDays(3), false, CancellationToken.None))).EsCorrecto);
+        var consumo = await e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ConsumirReservaAsync(
+            orden, EscenarioInventarios.Linea("tal.entrega_refaccion"), "salida_consumo_orden", 1m, CancellationToken.None));
+        Assert.True(consumo.EsCorrecto, consumo.Error?.Mensaje);
+
+        // IT-522: una salida autorizada sin existencia deja un negativo pendiente; una entrada lo regulariza en parte y otra lo completa (BR-INV-006).
+        var c = await e.ProductoAsync(admin, unidad, "SIN-C");
+        var sup = await e.UsuarioAsync("sup", PermisosDeInventarios.NegativoAutorizar);
+        await e.NegativoPermitidoAsync(admin, true);
+        Assert.True((await e.EntradaAsync(admin, c, bodega, 2m, 6m)).EsCorrecto);
+        var venta = EscenarioInventarios.Linea("ven.documento_linea");
+        var pide = await Assert.ThrowsAsync<RequiereAutorizacionException>(() => e.SalidaAsync(admin, c, bodega, 5m, venta));
+        _ = await OkAsync(e.PublicarAsync($"/api/v1/core/autorizaciones/{pide.Solicitud.SolicitudId}/aprobar", sup, new { motivo = "Cliente de confianza" }));
+        Assert.True((await e.SalidaAsync(admin, c, bodega, 5m, venta, pide.Solicitud.SolicitudId)).EsCorrecto);
+        Assert.True((await e.EntradaAsync(admin, c, bodega, 1m, 6m)).EsCorrecto);
+        Assert.True((await e.EntradaAsync(admin, c, bodega, 4m, 6m)).EsCorrecto);
+
         var ajuste = await OkAsync(e.PublicarAsync("/api/v1/inv/ajustes", admin, new
         {
             clase = "ajuste",
@@ -254,6 +279,10 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.NotEmpty(esperada["movimientos"]);
         Assert.NotEmpty(esperada["reservas"]);
         Assert.NotEmpty(esperada["conteoLineas"]);
+        Assert.Contains(esperada["movimientos"], m => m.Split('|')[12] != "NULL");
+        Assert.Single(esperada["negativos"]);
+        Assert.Contains("|regularizado|", esperada["negativos"][0], StringComparison.Ordinal);
+        Assert.Contains(esperada["reservas"], r => r.Split('|')[5] != "NULL");
         var sobres = await BandejaAsync(e);
         await VaciarAsync(e);
 
@@ -326,6 +355,30 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
     }
 
     [Fact(Timeout = 270_000)]
+    public async Task SYN_002_7_3_una_entrada_que_regulariza_un_negativo_que_el_central_no_tiene_espera_sin_escribir_movimiento_ni_saldo()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
+        var admin = await e.AdminAsync();
+        var almacen = await e.AlmacenAsync(admin, "BODEGA");
+        var producto = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "SIN-N");
+        const string Negativo = "0193a000-0000-7000-8000-000000000020";
+        var datos = $$"""
+            {"movimientoId":"0193a000-0000-7000-8000-000000000021","conceptoId":"{{producto}}","almacenId":"{{almacen}}","tipo":"entradaCompra","sentido":1,"cantidad":1.0000,"costoUnitario":6.0000,
+             "existenciaResultante":-2.0000,"costoPromedioResultante":6.0000,"origen":{"tipo":"com.recepcion_linea","documentoId":"0193a000-0000-7000-8000-000000000022","lineaId":"0193a000-0000-7000-8000-000000000023"},
+             "compensaAId":null,"reservaId":null,"reservaTrasConsumo":null,"autorizacionId":null,"motivoId":null,"observaciones":null,"creadoEn":"2026-12-15T16:00:00.000+00:00",
+             "negativoPendiente":null,"negativosRegularizados":[{"negativoId":"{{Negativo}}","cantidadRegularizada":1.0000,"estado":"pendiente","regularizadoEn":null,"version":2}]}
+            """;
+        var sobre = new SobreDeEvento(
+            Guid.NewGuid(), "inv.movimiento.registrado", 1, Guid.Empty, EscenarioDeSesion.EmpresaId, S1, null, null, Guid.NewGuid(), 1, 1, new DateTimeOffset(2026, 12, 15, 16, 0, 0, TimeSpan.Zero), datos);
+
+        var resultado = await AplicarAsync(e, sobre);
+
+        Assert.Equal((TipoDeAplicacion.Falta, "inv.negativo_pendiente", Guid.Parse(Negativo)), (resultado.Tipo, resultado.Referencia!.Tipo, resultado.Referencia.Id));
+        Assert.Equal(0L, await e.ContarAsync("inv_movimiento"));
+        Assert.Equal(0L, await e.ContarAsync("inv_saldo"));
+    }
+
+    [Fact(Timeout = 270_000)]
     public async Task SYN_002_5_2_el_ciclo_entre_sucursales_se_reconstruye_en_el_central_con_las_dos_copias()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
@@ -363,6 +416,8 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var esperada = await FotoAsync(e);
         Assert.Single(esperada["entrantes"]);
         Assert.Single(esperada["solicitudesRecibidas"]);
+        Assert.Single(esperada["recepciones"]);
+        Assert.Single(esperada["recepcionLineas"]);
         var sobres = await BandejaAsync(e);
         await VaciarAsync(e);
 

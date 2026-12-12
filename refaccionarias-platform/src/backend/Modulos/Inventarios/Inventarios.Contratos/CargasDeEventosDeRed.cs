@@ -28,11 +28,16 @@ public sealed record CargaTraspasoEnviadoRed(
 
 public sealed record LineaDeTraspasoEnviado(Guid LineaId, Guid ConceptoId, decimal CantidadSolicitada, decimal CantidadEnviada, decimal CostoEnvio);
 
-/// <summary><c>inv.traspaso.recibido</c>: la recepción del destino, para que el origen refleje <c>recibidoParcial</c> o <c>recibido</c>. Las cantidades por línea son las de esa recepción y las acumuladas.</summary>
+/// <summary>
+/// <c>inv.traspaso.recibido</c>: la recepción del destino, para que el origen refleje <c>recibidoParcial</c> o <c>recibido</c>. Las cantidades por línea son las de esa recepción y las acumuladas.
+/// <c>AlmacenId</c>, <c>RecepcionLineaId</c> y <c>MovimientoId</c> (IT-522, opcionales: SPEC-SYN-002 §9.2) son las filas de <c>inv_recepcion_red[_linea]</c> para el central (§7.3);
+/// <c>MovimientoId</c> es nulo si la línea llegó toda dañada.
+/// </summary>
 public sealed record CargaTraspasoRecibidoRed(
-    Guid TraspasoId, Guid RecepcionId, Guid SucursalOrigenId, string Estado, DateTimeOffset RecibidoEn, IReadOnlyList<LineaDeTraspasoRecibido> Lineas);
+    Guid TraspasoId, Guid RecepcionId, Guid SucursalOrigenId, string Estado, DateTimeOffset RecibidoEn, IReadOnlyList<LineaDeTraspasoRecibido> Lineas, Guid? AlmacenId = null);
 
-public sealed record LineaDeTraspasoRecibido(Guid LineaId, Guid ConceptoId, decimal CantidadRecibida, decimal CantidadDanada, decimal AcumuladaRecibida, decimal AcumuladaDanada);
+public sealed record LineaDeTraspasoRecibido(
+    Guid LineaId, Guid ConceptoId, decimal CantidadRecibida, decimal CantidadDanada, decimal AcumuladaRecibida, decimal AcumuladaDanada, Guid? RecepcionLineaId = null, Guid? MovimientoId = null);
 
 /// <summary><c>inv.traspaso.cerrado</c>: el estado final del origen, la diferencia y el ajuste que la documenta (nulo si no hubo).</summary>
 public sealed record CargaTraspasoCerradoRed(

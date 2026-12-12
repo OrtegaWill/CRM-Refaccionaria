@@ -69,7 +69,8 @@ public sealed class EventosRedPruebas
 
         Assert.Equal(
             "{\"traspasoId\":\"<doc>\",\"recepcionId\":\"<sol>\",\"sucursalOrigenId\":\"<origen>\",\"estado\":\"recibidoParcial\",\"recibidoEn\":\"2026-12-08T15:30:00+00:00\","
-            + "\"lineas\":[{\"lineaId\":\"<linea>\",\"conceptoId\":\"<concepto>\",\"cantidadRecibida\":2,\"cantidadDanada\":1,\"acumuladaRecibida\":2,\"acumuladaDanada\":1}]}",
+            + "\"lineas\":[{\"lineaId\":\"<linea>\",\"conceptoId\":\"<concepto>\",\"cantidadRecibida\":2,\"cantidadDanada\":1,\"acumuladaRecibida\":2,\"acumuladaDanada\":1,"
+            + "\"recepcionLineaId\":null,\"movimientoId\":null}],\"almacenId\":null}",
             texto);
         SinCosto(texto);
     }

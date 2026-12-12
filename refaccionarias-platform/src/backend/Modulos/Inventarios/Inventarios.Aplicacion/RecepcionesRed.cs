@@ -216,7 +216,7 @@ public sealed class AdministrarRecepcionesRed(
                 await registro.BitacoraAsync(
                     "inv_traspaso_entrante", id, "recibir", new Dictionary<string, object?> { ["estado"] = t.Estado },
                     new Dictionary<string, object?> { ["estado"] = estado, ["recepcionId"] = recepcionId, ["recibido"] = recepcion.Sum(r => r.Buena), ["danado"] = recepcion.Sum(r => r.Danada) }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoRecibido, await CargaAsync(sesion, t, recepcionId, estado, ahora, ct), ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoRecibido, await CargaAsync(sesion, t, recepcionId, almacen, estado, ahora, ct), ct);
                 return await consulta.ObtenerAsync(sesion, id, ct);
             },
             cancelacion);
@@ -226,13 +226,14 @@ public sealed class AdministrarRecepcionesRed(
         await sql.ContarAsync("SELECT COUNT(*) FROM inv_recepcion_red WHERE id = @id AND empresa_id = @e AND sucursal_id = @s" + candado, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0;
 
     /// <summary>La carga congelada de <c>inv.traspaso.recibido</c> (IT-452), leída de lo ya guardado en la transacción: solo las líneas de esta entrega, con lo de ella y lo acumulado.</summary>
-    private async Task<CargaTraspasoRecibidoRed> CargaAsync(SesionActual sesion, Entrante t, Guid recepcionId, string estado, DateTimeOffset ahora, CancellationToken ct)
+    private async Task<CargaTraspasoRecibidoRed> CargaAsync(SesionActual sesion, Entrante t, Guid recepcionId, Guid almacen, string estado, DateTimeOffset ahora, CancellationToken ct)
     {
         var lineas = await sql.ListarAsync(
-            "SELECT e.id, e.concepto_id, r.cantidad_recibida, r.cantidad_danada, e.cantidad_recibida, e.cantidad_danada FROM inv_recepcion_red_linea r JOIN inv_traspaso_entrante_linea e ON e.id = r.traspaso_entrante_linea_id "
+            "SELECT e.id, e.concepto_id, r.cantidad_recibida, r.cantidad_danada, e.cantidad_recibida, e.cantidad_danada, r.id, r.movimiento_id FROM inv_recepcion_red_linea r JOIN inv_traspaso_entrante_linea e ON e.id = r.traspaso_entrante_linea_id "
             + "WHERE r.recepcion_id = @r AND r.empresa_id = @e AND r.sucursal_id = @s ORDER BY e.id",
-            l => new LineaDeTraspasoRecibido(l.GetGuid(0), l.GetGuid(1), Utiles.Cuatro(l.GetDecimal(2)), Utiles.Cuatro(l.GetDecimal(3)), Utiles.Cuatro(l.GetDecimal(4)), Utiles.Cuatro(l.GetDecimal(5))), ct,
+            l => new LineaDeTraspasoRecibido(l.GetGuid(0), l.GetGuid(1), Utiles.Cuatro(l.GetDecimal(2)), Utiles.Cuatro(l.GetDecimal(3)), Utiles.Cuatro(l.GetDecimal(4)), Utiles.Cuatro(l.GetDecimal(5)),
+                l.GetGuid(6), Lectura.GuidONulo(l, 7)), ct,
             ("@r", recepcionId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        return new CargaTraspasoRecibidoRed(t.Id, recepcionId, t.Origen, Nombres.Camel(estado), ahora, lineas);
+        return new CargaTraspasoRecibidoRed(t.Id, recepcionId, t.Origen, Nombres.Camel(estado), ahora, lineas, almacen);
     }
 }
