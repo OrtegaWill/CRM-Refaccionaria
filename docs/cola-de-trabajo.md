@@ -53,3 +53,5 @@ En curso: IT-531 (TAL OC-16).
 - IT-529 (PR 370): pendientes: el documento por origen (taller) y la linea con precio convenido sin precio de lista publican categoria y marca nulas (CalcularPrecios.cs; decidir de donde sale el nombre de la categoria); corregir SPEC-VEN-001 «Datos que el modelo no guarda» (DEC-143) y el cuerpo de LineaDeEvento; falta aplicar ven.documento.* en el central (otra ficha).
 
 - PAC (observado el 2026-12-12 en sandbox): el listado responde `{object, data, has_more}`; el adaptador busca `hasMore` (AdaptadorDeCfdiExpress.cs:445) y cae a la regla de página llena. Ficha corta de FIS, con prueba del sobre real.
+
+- Guiones (2026-12-12, fallas que ya estaban): `probar-grupos-ci.sh` espera grupos sin «reportes» (4 casos) y `antes-de-revisar.sh` no expande llaves `{a,b}` en la reserva (da falsos FUERA; `antes-de-entregar.sh` sí).
