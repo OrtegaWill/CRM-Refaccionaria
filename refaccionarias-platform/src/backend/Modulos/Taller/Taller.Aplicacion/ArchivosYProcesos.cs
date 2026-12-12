@@ -81,3 +81,15 @@ public sealed class ProcesosDeTallerAbiertos(ComandosSql sql) : IProcesosAbierto
 
     private static string Texto(long n) => $"Hay {n} órdenes de servicio abiertas.";
 }
+
+/// <summary>La evidencia de la autorización del cliente (firma o captura del mensaje): <c>tal_orden_autorizacion</c> (SPEC-TAL-001 §6.1 punto 6; IT-519). Se ve solo con <c>tal.orden.consultar_todas</c>.</summary>
+public sealed class ArchivosDeAutorizacion(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_autorizacion";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.PresupuestoRegistrarAutorizacion;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultarTodas;
+}
