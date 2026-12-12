@@ -55,3 +55,6 @@ En curso: IT-531 (TAL OC-16).
 - PAC (observado el 2026-12-12 en sandbox): el listado responde `{object, data, has_more}`; el adaptador busca `hasMore` (AdaptadorDeCfdiExpress.cs:445) y cae a la regla de página llena. Ficha corta de FIS, con prueba del sobre real.
 
 - Guiones (2026-12-12, fallas que ya estaban): `probar-grupos-ci.sh` espera grupos sin «reportes» (4 casos) y `antes-de-revisar.sh` no expande llaves `{a,b}` en la reserva (da falsos FUERA; `antes-de-entregar.sh` sí).
+
+- IT-534 (hueco de contrato): `LineaOrdenDto` no devuelve `descuentoManual`; al editar una línea donde ganó otro descuento se pierde el manual. Ficha de servidor TAL, después de OC-16.
+- IT-534 revisión: PASA. El hueco `descuentoManual` pide ficha de servidor TAL (cambia SPEC-TAL-002 §6.1 `LineaOrden`): la especificación la ajusta el coordinador al escribir la ficha.
