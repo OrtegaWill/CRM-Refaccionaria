@@ -64,3 +64,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 
 - Alta urgente en mostrador (DEC-140): SPEC-CAT-003 en Borrador (2026-12-12); falta la respuesta de Ortega a 5 preguntas y su aprobación.
 - IT-536 revisión: menores de prueba (BR-TAL-018 con tramos `retrabajo`; retrabajo con técnico inactivo o sin asignar; actividad en línea cancelada). Van en IT-540 junto con la fila 21 de IT-531. Decidido (DEC-263): quien solo diagnosticó sí puede liberar.
+- IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Ficha de VEN/CAT pendiente de decidir de dónde sale la categoría.
