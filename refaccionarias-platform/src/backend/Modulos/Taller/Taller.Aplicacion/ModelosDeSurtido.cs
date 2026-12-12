@@ -38,3 +38,22 @@ public sealed record SurtidoPendienteDto(
     Guid OrdenId, string Folio, string EstadoOrden, UnidadDeSurtido Unidad, TecnicoDeSurtido? TecnicoResponsable, Guid LineaId, Guid ConceptoId, string Codigo, string Descripcion,
     string UnidadMedida, Guid? AlmacenId, decimal Autorizada, decimal Consumida, decimal NoRequerida, decimal Pendiente, decimal Reservada, decimal PorSurtir, decimal? Disponible,
     DateTimeOffset? SolicitadaEn, Guid? SolicitadaPor, string? Nota);
+
+// SPEC-TAL-003 §6.1 puntos 4 y 6 (IT-528, OC-14): sustituir y completar reservas. Solo la sustitución lleva importes, y solo a quien tiene tal.importe.consultar.
+
+public sealed record SustituirLineaPeticion(Guid? SustitucionId, Guid? LineaNuevaId, Guid? ConceptoId, decimal? Cantidad, string? Motivo, int? Version);
+
+/// <summary>La línea nueva de una sustitución. <c>PrecioAplicado</c> e <c>Importe</c> son nulos sin <c>tal.importe.consultar</c>.</summary>
+public sealed record LineaSustitutaDto(
+    Guid Id, int Numero, string Estado, Guid ConceptoId, string Codigo, string Descripcion, decimal Cantidad, decimal Autorizada, Guid PresupuestoId, Guid SustituyeAId, Guid? AlmacenId,
+    decimal? PrecioAplicado, decimal? Importe);
+
+public sealed record SustitucionRespuesta(
+    Guid SustitucionId, SurtidoLineaDto LineaOriginal, LineaSustitutaDto LineaNueva, bool HeredaAutorizacion, decimal Reservada, decimal PorSurtir, string EstadoOrden, int Version);
+
+/// <summary>Una sustitución guardada (<c>tal_sustitucion</c>), sin importes.</summary>
+public sealed record SustitucionDto(Guid Id, Guid OrdenId, Guid LineaOriginalId, Guid LineaNuevaId, decimal Cantidad, string Motivo, bool Hereda, DateTimeOffset CreadoEn);
+
+public sealed record ReservaCompletadaDto(Guid LineaId, decimal Reservada, decimal PorSurtir);
+
+public sealed record CompletarReservasRespuesta(IReadOnlyList<ReservaCompletadaDto> Lineas, string EstadoOrden, int Version);

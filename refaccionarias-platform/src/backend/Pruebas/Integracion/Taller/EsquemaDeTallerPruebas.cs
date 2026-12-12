@@ -23,7 +23,7 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
         "tal_asignacion", "tal_autorizacion", "tal_autorizacion_linea", "tal_bahia", "tal_cita", "tal_entrega_refaccion", "tal_hallazgo", "tal_linea_surtido", "tal_lista_verificacion", "tal_lista_verificacion_punto", "tal_orden",
         "tal_orden_evento",
         "tal_orden_linea", "tal_pertenencia", "tal_presupuesto", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto", "tal_recepcion", "tal_recepcion_borrador",
-        "tal_recepcion_campo", "tal_tecnico", "tal_verificacion_respuesta",
+        "tal_recepcion_campo", "tal_sustitucion", "tal_sustitucion_impuesto", "tal_tecnico", "tal_verificacion_respuesta",
     ];
 
     private async Task<string> BaseMigradaAsync()
@@ -177,5 +177,18 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
         await EjecutarAsync(cadena, Cita(Id1, "cancelada", "'Cambió de fecha'", "NULL"));
         await EjecutarAsync(cadena, Cita(Id2, "cumplida", "NULL", Id1));
         Assert.Contains("uq_tal_cita_orden_id", (await RechazoAsync(cadena, Cita(Id3, "cumplida", "NULL", Id1))).Message, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT_528_el_impuesto_copiado_de_una_sustitucion_no_es_negativo()
+    {
+        var cadena = await BaseMigradaAsync();
+        static string Impuesto(string id, string clave, string tasa, string monto) =>
+            "INSERT INTO tal_sustitucion_impuesto (id, empresa_id, sucursal_id, sustitucion_id, clave, nombre, tasa, monto, creado_en) "
+            + $"VALUES ({id}, {Id1}, {Id2}, {Id3}, '{clave}', 'IVA ficticio', {tasa}, {monto}, {Ahora})";
+
+        await EjecutarAsync(cadena, Impuesto(Id1, "002", "0.16", "127.9056"));
+        Assert.Contains("ck_tal_sustitucion_impuesto_monto", (await RechazoAsync(cadena, Impuesto(Id2, "003", "0.16", "-0.0001"))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_sustitucion_impuesto_tasa", (await RechazoAsync(cadena, Impuesto(Id2, "003", "-0.01", "1"))).Message, StringComparison.Ordinal);
     }
 }

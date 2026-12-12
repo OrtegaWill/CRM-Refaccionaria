@@ -88,7 +88,7 @@ internal static class EscenarioTaller
 
     public static Task<EscenarioDeSesion> CrearAsync(MySqlDesechable mysql, string migraciones, FallaDeTaller? falla = null, string? carpetaDeArchivos = null)
     {
-        var ajustes = new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600" };
+        var ajustes = new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Taller:TareasProgramadas"] = "false" };
         if (carpetaDeArchivos is not null)
         {
             ajustes["Plataforma:Archivos:Ruta"] = carpetaDeArchivos;

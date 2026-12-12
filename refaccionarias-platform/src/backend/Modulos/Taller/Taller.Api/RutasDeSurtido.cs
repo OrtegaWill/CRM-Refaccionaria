@@ -11,7 +11,7 @@ using Plataforma.Taller.Dominio;
 namespace Plataforma.Taller.Api;
 
 /// <summary>
-/// Refacciones de la orden: solicitar surtido, pendientes de surtir, entregar al técnico, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12). Leen, llaman al caso de uso
+/// Refacciones de la orden: solicitar surtido, pendientes de surtir, entregar al técnico, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12); sustituir y completar reservas (IT-528, OC-14). Leen, llaman al caso de uso
 /// y responden; sin reglas. Toda escritura es idempotente.
 /// </summary>
 internal static class RutasDeSurtido
@@ -24,6 +24,8 @@ internal static class RutasDeSurtido
         grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", EntregarAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar).Idempotente();
         grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/devoluciones", DevolverAsync).ConPermiso(PermisosDeTaller.RefaccionDevolver).Idempotente();
         grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/ajustar-requerido", AjustarAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/sustituir", SustituirAsync).ConPermiso(PermisosDeTaller.PresupuestoElaborar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/completar-reservas", CompletarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente();
     }
 
     private static async Task<IResult> SolicitarAsync(Guid id, HttpContext http, IConexionOperacion operacion, SurtirRefacciones caso, CancellationToken ct)
@@ -88,6 +90,24 @@ internal static class RutasDeSurtido
         }
 
         var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.refaccion.ajustar_requerido", c => caso.AjustarAsync(id, lineaId, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> SustituirAsync(Guid id, Guid lineaId, HttpContext http, IConexionOperacion operacion, SustituirLinea caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<SustituirLineaPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.linea.sustituir", c => caso.SustituirAsync(id, lineaId, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/tal/ordenes/{id}/lineas/{r.Valor.LineaNueva.Id}", r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> CompletarAsync(Guid id, HttpContext http, IConexionOperacion operacion, CompletarReservas caso, CancellationToken ct)
+    {
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.reservas.completar", c => caso.CompletarAsync(id, c), ct);
         return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
     }
 }

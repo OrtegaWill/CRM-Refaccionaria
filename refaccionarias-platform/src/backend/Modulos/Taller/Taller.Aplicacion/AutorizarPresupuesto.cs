@@ -15,12 +15,12 @@ namespace Plataforma.Taller.Aplicacion;
 /// La autorización del cliente: total, parcial o rechazo (SPEC-TAL-002 §6.1 punto 4, §6.2 y §6.5; IT-519, OC-11). Una sola transacción, en el orden de bloqueo del modelo común E: la orden
 /// (<c>FOR UPDATE</c> y versión), la versión y las líneas por número, INV (reservas por concepto y almacén), VEN (total con la copia firme) y al final renglones, bitácora y eventos.
 /// La reserva ocurre al autorizar y no hay salida (regla dura 10; BR-TAL-006 y BR-TAL-007). Rige el precio de la versión autorizada (BR-CAT-002): nada se recalcula con el catálogo vivo.
-/// La corrección (<c>corrigeId</c>) es de OC-13 (IT-526) y la sustitución al autorizar, de OC-14.
+/// La corrección (<c>corrigeId</c>) es de OC-13 (IT-526); la sustitución al autorizar (paso 3: <see cref="SustituirLinea.AplicarAlAutorizarAsync"/>), de OC-14 (IT-528).
 /// </summary>
 public sealed class AutorizarPresupuesto(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, ConsultarPresupuestos presupuestos, RegistroDeTaller registro, IReloj reloj,
     ICalculoPorOrigen calculo, IParametros parametros, IPermisos permisos, IConceptos conceptos, IArchivosVinculados archivos, IIntegracionOpcional<IReservas> reservas,
-    EsperaDeRefacciones espera, IGeneradorIdentificador identificadores)
+    EsperaDeRefacciones espera, IGeneradorIdentificador identificadores, SustituirLinea sustitucion)
 {
     public const string ParametroMedios = "tal.autorizacion_medios";
     public const string ParametroExigirFirma = "tal.autorizacion_exigir_firma";
@@ -218,16 +218,29 @@ public sealed class AutorizarPresupuesto(
                 ("@estado", autorizo1 ? AutorizacionesDelCliente.PresupuestoAutorizado : AutorizacionesDelCliente.PresupuestoRechazado), ("@p", version.Id), ("@e", actor.EmpresaId),
                 ("@s", actor.SucursalId)));
 
-        // 4. Reserva con INV habilitado, en orden de concepto y almacén; el objetivo es el total (modelo común B). No hay salida (BR-TAL-007).
-        var reservaError = await ReservarAsync(ordenId, copiasAutorizadas.Select(c => porId[c.OrdenLineaId] with { Estado = AutorizacionesDelCliente.Autorizada, Autorizada = c.Cantidad, NoRequerida = 0m }), ct);
+        // 3. Sustitución: cada sustituta autorizada aplica Sustitucion.Aplicar sobre su original; si la original ya no tiene esa cantidad pendiente, 422 y nada se guarda.
+        var aplicadas = await sustitucion.AplicarAlAutorizarAsync(actor, ordenId, autorizadasIds, autorizacionId, ahora, ct);
+        if (!aplicadas.EsCorrecto)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(aplicadas.Error!);
+        }
+
+        var originales = aplicadas.Valor.Select(a => a.Original).ToHashSet();
+
+        // 4. Reserva con INV habilitado, en orden de concepto y almacén; el objetivo es el total (modelo común B). Con sustituciones, en la misma pasada: las originales bajan o liberan y las
+        // autorizadas suben. No hay salida (BR-TAL-007).
+        var reservaError = originales.Count == 0
+            ? await ReservarAsync(ordenId, copiasAutorizadas.Select(c => porId[c.OrdenLineaId] with { Estado = AutorizacionesDelCliente.Autorizada, Autorizada = c.Cantidad, NoRequerida = 0m }), ct)
+            : await sustitucion.MoverReservasAsync(actor, ordenId, [.. autorizadasIds, .. originales], Sustituciones.MotivoSustituida, ct);
         if (reservaError is not null)
         {
             return Resultado.Fallo<AutorizacionRespuesta>(reservaError);
         }
 
-        // 5. Cada línea rechazada deja su recomendación: su hallazgo pasa a «recomendación» o nace uno con origen «rechazo». Una sola lista por unidad.
+        // 5. Cada línea rechazada deja su recomendación: su hallazgo pasa a «recomendación» o nace uno con origen «rechazo». Una sola lista por unidad. Rechazar una sustituta no la deja: la
+        // original sigue autorizada y pendiente.
         var rechazadas = copias.Where(c => !autorizadasIds.Contains(c.OrdenLineaId)).Select(c => porId[c.OrdenLineaId]).ToList();
-        var recomendaciones = await RecomendacionesAsync(actor, ordenId, rechazadas, ahora, ct);
+        var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. rechazadas.Where(l => l.SustituyeAId is null)], ahora, ct);
 
         // 6. Estado: el principal pasa a autorizada (fila 5) o rechazada (fila 6); el complementario no lo cambia y apaga su indicador. Al final, RevisarEspera.
         var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
@@ -240,6 +253,7 @@ public sealed class AutorizarPresupuesto(
             medio = p.Medio,
             autorizadas = copiasAutorizadas.Select(c => new { lineaId = c.OrdenLineaId, cantidad = c.Cantidad }),
             rechazadas = rechazadas.Select(l => l.Id),
+            sustituidas = aplicadas.Valor.Select(a => new { lineaOriginalId = a.Original, lineaNuevaId = a.Nueva, cantidad = a.Cantidad }),
         });
         var contextoDeCambio = new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, detalle);
         if (version.EsComplementario)
@@ -276,7 +290,7 @@ public sealed class AutorizarPresupuesto(
         // 7. Respuesta, bitácora y eventos.
         var guardada = (await CargarAsync(actor, ordenId, autorizacionId, ct))!;
         var finales = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct);
-        var tocadas = copias.Select(c => c.OrdenLineaId).Concat(cargoId is { } cid ? [cid] : []).ToHashSet();
+        var tocadas = copias.Select(c => c.OrdenLineaId).Concat(cargoId is { } cid ? [cid] : []).Concat(originales).ToHashSet();
         var lineasRespuesta = finales.Where(l => tocadas.Contains(l.Id)).Select(l =>
         {
             var s = surtido.GetValueOrDefault(l.Id);
@@ -325,7 +339,7 @@ public sealed class AutorizarPresupuesto(
                 decision = autorizadasIds.Contains(c.OrdenLineaId) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada,
                 cantidadAutorizada = autorizadasIds.Contains(c.OrdenLineaId) ? c.Cantidad : 0m,
             }).ToList(),
-            ["lineasSustituidas"] = Array.Empty<object>(),
+            ["lineasSustituidas"] = aplicadas.Valor.Select(a => new { lineaOriginalId = a.Original, lineaNuevaId = a.Nueva, cantidad = a.Cantidad }).ToList(),
             ["version"] = orden.Version + 1,
         };
         if (autorizo1)
@@ -630,15 +644,26 @@ public sealed class AutorizarPresupuesto(
                 ("@estado", copiasAutorizadas.Count > 0 ? AutorizacionesDelCliente.PresupuestoAutorizado : AutorizacionesDelCliente.PresupuestoRechazado), ("@p", version.Id),
                 ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
 
+        // Una sustituta que vuelve a autorizada aplica la sustitución si nunca se había aplicado (SPEC-TAL-002 §6.1 «Corregir»).
+        var aplicadas = await sustitucion.AplicarAlAutorizarAsync(actor, ordenId, aAutorizada, autorizacionId, ahora, ct);
+        if (!aplicadas.EsCorrecto)
+        {
+            return Resultado.Fallo<AutorizacionRespuesta>(aplicadas.Error!);
+        }
+
+        var originales = aplicadas.Valor.Select(a => a.Original).ToHashSet();
+
         // Reservas de las que cambian, en orden de concepto y almacén: las rechazadas liberan la suya; las autorizadas reservan con el objetivo total (pudieron entregarse y devolverse).
-        var reservaError = await MoverReservasAsync(ordenId, porId, copias, aRechazada, aAutorizada, motivo, ct);
+        // Después, las originales sustituidas bajan o liberan la suya.
+        var reservaError = await MoverReservasAsync(ordenId, porId, copias, aRechazada, aAutorizada, motivo, ct)
+            ?? (originales.Count == 0 ? null : await sustitucion.MoverReservasAsync(actor, ordenId, originales, Sustituciones.MotivoSustituida, ct));
         if (reservaError is not null)
         {
             return Resultado.Fallo<AutorizacionRespuesta>(reservaError);
         }
 
         // Recomendaciones: la que pasa a rechazada deja la suya; la que vuelve a autorizada regresa la suya a «necesario».
-        var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. aRechazada.Select(id => porId[id])], ahora, ct);
+        var recomendaciones = await RecomendacionesAsync(actor, ordenId, [.. aRechazada.Select(id => porId[id]).Where(l => l.SustituyeAId is null)], ahora, ct);
         var necesarios = await NecesariosAsync(actor, ordenId, [.. aAutorizada.Select(id => porId[id])], ahora, ct);
 
         var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
@@ -658,7 +683,7 @@ public sealed class AutorizarPresupuesto(
 
         var guardada = (await CargarAsync(actor, ordenId, autorizacionId, ct))!;
         var finales = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct);
-        var tocadas = copias.Select(c => c.OrdenLineaId).ToHashSet();
+        var tocadas = copias.Select(c => c.OrdenLineaId).Concat(originales).ToHashSet();
         var lineasRespuesta = finales.Where(l => tocadas.Contains(l.Id)).Select(l =>
         {
             var s = surtido.GetValueOrDefault(l.Id);
@@ -710,7 +735,7 @@ public sealed class AutorizarPresupuesto(
                 decision = autorizadasIds.Contains(c.OrdenLineaId) ? AutorizacionesDelCliente.Autorizada : AutorizacionesDelCliente.Rechazada,
                 cantidadAutorizada = autorizadasIds.Contains(c.OrdenLineaId) ? c.Cantidad : 0m,
             }).ToList(),
-            ["lineasSustituidas"] = Array.Empty<object>(),
+            ["lineasSustituidas"] = aplicadas.Valor.Select(a => new { lineaOriginalId = a.Original, lineaNuevaId = a.Nueva, cantidad = a.Cantidad }).ToList(),
             ["version"] = orden.Version + 1,
         };
         await registro.EventoAsync(actor, copiasAutorizadas.Count > 0 ? EventosDeTaller.OrdenAutorizada : EventosDeTaller.OrdenRechazada, cuerpo, ct);
