@@ -47,7 +47,8 @@ internal sealed record TablaCat(string Lista, string Tabla, ColumnaCat[] Columna
 /// Formato y lectura de la sección de CAT de la versión de ámbito <c>empresa</c> (SPEC-SYN-002 §5, §8.5; IT-518). El JSON es canónico, como el de CORE: sin
 /// espacios, listas ordenadas por identificador, importes con dos decimales, porcentajes y costos con cuatro, factores con seis, fechas de vigencia en hora
 /// universal con milisegundos, y sin columnas de origen ni el número de versión de fila. Mismos datos, mismos bytes. No lleva <c>cat_importacion</c> (es
-/// operación de quien importa) ni imágenes (§8.5: van aparte y no detienen la activación).
+/// operación de quien importa), imágenes (§8.5: van aparte y no detienen la activación) ni <c>cat_producto_detalle</c>,
+/// que CAT nunca escribe (la cuenta de operar solo puede leerla, <c>TablasDeCatalogo</c>).
 /// </summary>
 internal static class CapturaDeCatalogo
 {
@@ -79,7 +80,6 @@ internal static class CapturaDeCatalogo
             C("unidadMedidaId", "unidad_medida_id", TipoCat.Guid), C("manejaExistencias", "maneja_existencias", TipoCat.Logico),
             C("costoReferencia", "costo_referencia", TipoCat.Decimal4ONulo), C("estado", "estado", TipoCat.Texto), C("sustitutoId", "sustituto_id", TipoCat.GuidONulo),
         ]),
-        new("productos", "cat_producto_detalle", [Id, Empresa, C("conceptoId", "concepto_id", TipoCat.Guid)]),
         new("servicios", "cat_servicio_detalle",
             [Id, Empresa, C("conceptoId", "concepto_id", TipoCat.Guid), C("precioMinimo", "precio_minimo", TipoCat.Decimal2ONulo), C("duracionEstimadaMinutos", "duracion_estimada_minutos", TipoCat.EnteroONulo)]),
         new("codigos", "cat_codigo", [Id, Empresa, C("conceptoId", "concepto_id", TipoCat.Guid), C("valor", "valor", TipoCat.Texto), C("tipo", "tipo", TipoCat.Texto)], Reemplaza: "conceptoId"),

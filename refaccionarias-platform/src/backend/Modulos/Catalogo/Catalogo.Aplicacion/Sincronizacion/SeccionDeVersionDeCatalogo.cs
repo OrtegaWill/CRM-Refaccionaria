@@ -154,7 +154,7 @@ internal static class ReglasDelBloque
         ("conversiones", "desdeUnidadId", "unidades"), ("conversiones", "haciaUnidadId", "unidades"),
         ("categorias", "padreId", "categorias"),
         ("conceptos", "categoriaId", "categorias"), ("conceptos", "marcaId", "marcas"), ("conceptos", "unidadMedidaId", "unidades"), ("conceptos", "sustitutoId", "conceptos"),
-        ("productos", "conceptoId", "conceptos"), ("servicios", "conceptoId", "conceptos"), ("codigos", "conceptoId", "conceptos"),
+        ("servicios", "conceptoId", "conceptos"), ("codigos", "conceptoId", "conceptos"),
         ("conceptoImpuestos", "conceptoId", "conceptos"), ("conceptoImpuestos", "impuestoId", "impuestos"),
         ("precios", "conceptoId", "conceptos"), ("precios", "listaPrecioId", "listas"),
         ("margenes", "conceptoId", "conceptos"), ("margenes", "categoriaId", "categorias"),
@@ -182,7 +182,7 @@ internal static class ReglasDelBloque
             case "codigos":
                 yield return "valor:" + SinAcentos(V("valor"));
                 break;
-            case "productos" or "servicios":
+            case "servicios":
                 yield return "concepto:" + V("conceptoId");
                 break;
             case "conversiones":
@@ -466,7 +466,17 @@ internal sealed class AplicadorDeCatalogo(ComandosSql sql, IReloj reloj)
 
         foreach (var f in cambian)
         {
-            await ActualizarAsync(t, f, b.EmpresaId, ahora, ct);
+            if (t.Reemplaza is null)
+            {
+                await ActualizarAsync(t, f, b.EmpresaId, ahora, ct);
+            }
+            else
+            {
+                // Las tablas que CAT reemplaza por conjunto no se actualizan (la cuenta de operar solo puede insertar y borrar en ellas, TablasDeCatalogo):
+                // la fila distinta se quita y se inserta de nuevo con su mismo identificador.
+                _ = await sql.EjecutarAsync($"DELETE FROM {t.Tabla} WHERE id = @id AND empresa_id = @e", ct, ("@id", f[0]), ("@e", b.EmpresaId));
+                _ = existentes.Remove((Guid)f[0]!);
+            }
         }
 
         foreach (var lote in filas.Where(f => !existentes.ContainsKey((Guid)f[0]!)).Chunk(Lote))
