@@ -23,6 +23,7 @@ public static class GuardaDeEntorno
         "Plataforma__Web__Ruta",
         "Plataforma__Archivos__Ruta",
         "Plataforma__Secretos__ArchivoDeLlave",
+        "Plataforma__Sincronizacion__Versiones__ClavePublicaDeFirma",
     };
 
     /// <summary>El entorno real del proceso, por nombre.</summary>
