@@ -24,7 +24,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         // Seis cajas venden 400.00 al mismo tiempo: disponible 500.00, solo una cabe.
         var tareas = Enumerable.Range(0, 6).Select(_ => e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None))).ToList();
+            Guid.Parse(cliente), Guid.CreateVersion7(), 400m, e.Reloj.Ahora, null, CancellationToken.None))).ToList();
         var resultados = await Task.WhenAll(tareas);
 
         Assert.Equal(1, resultados.Count(r => r.Resultado is { EsCorrecto: true }));
@@ -51,13 +51,13 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         // La primera venta toma el bloqueo, crea su documento y tarda en confirmar. La segunda llega con la primera todavía abierta: debe esperar y ver 9,900.00.
         var primera = e.ComoAsync(admin, async s =>
         {
-            var r = await s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None);
+            var r = await s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, e.Reloj.Ahora, null, CancellationToken.None);
             primeraDentro.SetResult();
             await Task.Delay(1_500);
             return r;
         });
         await primeraDentro.Task;
-        var segunda = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+        var segunda = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, e.Reloj.Ahora, null, CancellationToken.None));
 
         Assert.True((await primera).EsCorrecto);
         Assert.NotNull(segunda.Solicitud);
@@ -96,15 +96,15 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente dos"), 1_000m, 15);
         var documento = Guid.CreateVersion7();
 
-        var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), documento, 1_500m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+        var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), documento, 1_500m, e.Reloj.Ahora, null, CancellationToken.None));
         Assert.NotNull(pide.Solicitud);
         Assert.Equal(1_000m, pide.Solicitud!.LimiteUsuario);
         await e.AprobarAsync(supervisor, pide.Solicitud.SolicitudId);
 
         // Otro documento o otro importe no la usan.
-        var otroDocumento = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 1_500m, DateTimeOffset.UtcNow, pide.Solicitud.SolicitudId, CancellationToken.None));
+        var otroDocumento = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 1_500m, e.Reloj.Ahora, pide.Solicitud.SolicitudId, CancellationToken.None));
         Assert.Equal("core.autorizacion.no_valida", otroDocumento.Resultado!.Error!.Codigo);
-        var otroImporte = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), documento, 1_400m, DateTimeOffset.UtcNow, pide.Solicitud.SolicitudId, CancellationToken.None));
+        var otroImporte = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), documento, 1_400m, e.Reloj.Ahora, pide.Solicitud.SolicitudId, CancellationToken.None));
         Assert.Equal("core.autorizacion.no_valida", otroImporte.Resultado!.Error!.Codigo);
 
         var pasa = await e.VenderACreditoAsync(admin, cliente, 1_500m, documento, autorizacion: pide.Solicitud.SolicitudId);
@@ -113,7 +113,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'fin.credito.bloqueado'"));
 
         // Un solo uso: otra venta con la misma autorización vuelve a pedir una nueva.
-        var reuso = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 1_500m, DateTimeOffset.UtcNow, pide.Solicitud.SolicitudId, CancellationToken.None));
+        var reuso = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 1_500m, e.Reloj.Ahora, pide.Solicitud.SolicitudId, CancellationToken.None));
         Assert.True(reuso.Solicitud is not null || reuso.Resultado is { EsCorrecto: false });
         Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar"));
     }
@@ -130,13 +130,13 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var clienteB = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente Ficticio B"), 1_000m, 15);
         var documento = Guid.CreateVersion7();
 
-        var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(clienteA), documento, 1_500m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+        var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(clienteA), documento, 1_500m, e.Reloj.Ahora, null, CancellationToken.None));
         Assert.NotNull(pide.Solicitud);
         await e.AprobarAsync(supervisor, pide.Solicitud!.SolicitudId);
 
         // Mismo documento de venta e importe, otro cliente (la venta quedó sin guardar y se le cambió el cliente).
         var otro = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(clienteB), documento, 1_500m, DateTimeOffset.UtcNow, conIdentificador ? pide.Solicitud.SolicitudId : null, CancellationToken.None));
+            Guid.Parse(clienteB), documento, 1_500m, e.Reloj.Ahora, conIdentificador ? pide.Solicitud.SolicitudId : null, CancellationToken.None));
 
         if (conIdentificador)
         {
@@ -152,7 +152,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         // El intento con el otro cliente no la gastó: sigue sirviendo para el cliente al que se aprobó.
         var suya = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(
-            Guid.Parse(clienteA), documento, 1_500m, DateTimeOffset.UtcNow, conIdentificador ? pide.Solicitud.SolicitudId : null, CancellationToken.None));
+            Guid.Parse(clienteA), documento, 1_500m, e.Reloj.Ahora, conIdentificador ? pide.Solicitud.SolicitudId : null, CancellationToken.None));
         Assert.True(suya.Resultado is { EsCorrecto: true });
         Assert.Equal(1, await e.ContarAsync("fin_documento_cobrar", $"tercero_id = UUID_TO_BIN('{clienteA}')"));
         Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{pide.Solicitud.SolicitudId}') AND estado = 'usada'"));
@@ -203,7 +203,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.True(consulta.Valor!.Vencido.Bloqueado);
         Assert.Equal(1_000m, consulta.Valor.Vencido.Importe);
         Assert.True(consulta.Valor.Vencido.DiasMaximo > 0);
-        var bloqueada = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 50m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+        var bloqueada = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 50m, e.Reloj.Ahora, null, CancellationToken.None));
         Assert.NotNull(bloqueada.Solicitud);
         Assert.Equal(0m, bloqueada.Solicitud!.LimiteUsuario);
         _ = supervisor;

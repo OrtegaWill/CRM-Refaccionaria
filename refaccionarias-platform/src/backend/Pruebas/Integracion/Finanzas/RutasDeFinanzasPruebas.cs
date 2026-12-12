@@ -62,7 +62,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         var ajeno = Guid.CreateVersion7();
         await e.EjecutarAsync(
             "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, nombre_busqueda, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'moral', 'Ajeno', 'activo', 'ajeno', UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'moral', 'Ajeno', 'activo', 'ajeno', {e.AhoraSql()})");
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/fin/creditos/{ajeno}", admin)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.LineaAsync(admin, ajeno.ToString(), 100m, 5)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/fin/por-cobrar/estado-cuenta/{ajeno}", admin)).Estado);
@@ -117,7 +117,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         await e.SerieDeAbonosAsync(admin);
         var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente de consultas"), 10_000m, 30);
         _ = await e.VentaConFolioAsync(admin, cliente, 300m, 2);
-        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-60));
+        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: e.Reloj.Ahora.AddDays(-60));
         var abono = (await e.AbonarAsync(admin, cliente, 900m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
 
         var lista = await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}", admin);

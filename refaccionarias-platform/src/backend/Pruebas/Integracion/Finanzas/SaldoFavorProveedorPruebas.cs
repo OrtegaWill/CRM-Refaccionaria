@@ -465,7 +465,7 @@ public sealed class SaldoFavorProveedorPruebas(MySqlDesechable mysql) : PruebaDe
             await conexion.OpenAsync();
             var transaccion = await conexion.BeginTransactionAsync();
             await using var orden = new MySqlCommand(
-                $"INSERT INTO fin_proveedor_candado (empresa_id, tercero_id, creado_en) SELECT id, {Gu(proveedor)}, UTC_TIMESTAMP(3) FROM core_empresa LIMIT 1 "
+                $"INSERT INTO fin_proveedor_candado (empresa_id, tercero_id, creado_en) SELECT id, {Gu(proveedor)}, {e.AhoraSql()} FROM core_empresa LIMIT 1 "
                 + "ON DUPLICATE KEY UPDATE fin_proveedor_candado.creado_en = fin_proveedor_candado.creado_en", conexion, transaccion);
             _ = await orden.ExecuteNonQueryAsync();
             return new Retencion(conexion, transaccion);

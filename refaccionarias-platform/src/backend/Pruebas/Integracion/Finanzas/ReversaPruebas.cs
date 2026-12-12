@@ -25,13 +25,13 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     {
         var (e, admin, supervisor, cliente, motivo) = await BaseAsync();
         using var escenario = e;
-        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-5));
+        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: e.Reloj.Ahora.AddDays(-5));
         var nuevo = await e.VentaConFolioAsync(admin, cliente, 300m, 2);
         var abono = (await e.AbonarAsync(admin, cliente, 900m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
         Assert.Equal(100m, abono.SaldoFavor!.Importe);
 
         var pide = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<IAbonos>().RevertirAsync(
-            abono.Id, Guid.Parse(motivo), null, new OrigenDeOperacion("fin.abono", Guid.CreateVersion7()), DateTimeOffset.UtcNow, CancellationToken.None));
+            abono.Id, Guid.Parse(motivo), null, new OrigenDeOperacion("fin.abono", Guid.CreateVersion7()), e.Reloj.Ahora, CancellationToken.None));
         Assert.Equal("fin.abono.autorizar_reversa", pide.Solicitud!.Accion);
         Assert.Equal(900m, pide.Solicitud.ValorSolicitado);
         Assert.Equal(0m, pide.Solicitud.LimiteUsuario);

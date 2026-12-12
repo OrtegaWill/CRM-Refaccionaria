@@ -135,22 +135,22 @@ public sealed class CorreccionesDeCicloUnoPruebas(MySqlDesechable mysql) : Prueb
         var destinoAjeno = Guid.CreateVersion7();
         await e.EjecutarAsync(
             "INSERT INTO ter_tercero (id, empresa_id, tipo_persona, nombre, estado, nombre_busqueda, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{otraEmpresa}'), 'moral', 'Ajeno', 'activo', 'ajeno', UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{otraEmpresa}'), 'moral', 'Ajeno', 'activo', 'ajeno', {e.AhoraSql()})");
         await e.EjecutarAsync(
             "INSERT INTO fin_linea_credito (id, empresa_id, tercero_id, limite, dias_plazo, estado, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{ajeno}'), 9000, 30, 'activa', UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{ajeno}'), 9000, 30, 'activa', {e.AhoraSql()})");
         await e.EjecutarAsync(
             "INSERT INTO fin_documento_cobrar (id, empresa_id, sucursal_id, tercero_id, documento_venta_id, folio, fecha_documento, importe, saldo, vence, estado, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{docAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{otraSucursal}'), UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{venta}'), 'AJ-0001', CURDATE(), 500, 500, CURDATE(), 'abierto', UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{docAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{otraSucursal}'), UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{venta}'), 'AJ-0001', {e.HoySql()}, 500, 500, {e.HoySql()}, 'abierto', {e.AhoraSql()})");
         await e.EjecutarAsync(
             "INSERT INTO fin_saldo_favor (id, empresa_id, tercero_id, origen_tipo, origen_id, importe, saldo, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{favorAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{ajeno}'), 'ven.devolucion', UUID_TO_BIN('{Guid.CreateVersion7()}'), 60, 40, UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{favorAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{ajeno}'), 'ven.devolucion', UUID_TO_BIN('{Guid.CreateVersion7()}'), 60, 40, {e.AhoraSql()})");
         await e.EjecutarAsync(
             "INSERT INTO fin_saldo_favor_aplicacion (id, empresa_id, saldo_favor_id, destino_tipo, destino_id, importe, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{usoAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{favorAjeno}'), 'ven.documento', UUID_TO_BIN('{destinoAjeno}'), 20, UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{usoAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{favorAjeno}'), 'ven.documento', UUID_TO_BIN('{destinoAjeno}'), 20, {e.AhoraSql()})");
         await e.EjecutarAsync(
             "INSERT INTO fin_abono (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tercero_id, importe, estado, creado_en) "
-            + $"VALUES (UUID_TO_BIN('{abonoAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{otraSucursal}'), 'AJ-', 1, 'AJ-0001', UUID_TO_BIN('{ajeno}'), 100, 'vigente', UTC_TIMESTAMP(3))");
+            + $"VALUES (UUID_TO_BIN('{abonoAjeno}'), UUID_TO_BIN('{otraEmpresa}'), UUID_TO_BIN('{otraSucursal}'), 'AJ-', 1, 'AJ-0001', UUID_TO_BIN('{ajeno}'), 100, 'vigente', {e.AhoraSql()})");
         var antes = (await e.VolcarAsync("fin_documento_cobrar")) + await e.VolcarAsync("fin_saldo_favor") + await e.VolcarAsync("fin_abono") + await e.VolcarAsync("fin_saldo_favor_aplicacion");
 
         // Por contrato, con la sesión de la empresa uno.

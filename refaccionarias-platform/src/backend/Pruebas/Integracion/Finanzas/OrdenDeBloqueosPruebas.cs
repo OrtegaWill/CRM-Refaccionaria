@@ -168,7 +168,7 @@ public sealed class OrdenDeBloqueosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         // D1 (50) y D2 (20); el abono de 80 las paga y deja 10 a favor (F). Al cancelar D1 sus 50 pasan a saldo a favor (C), que se crea después de F.
         var venta1 = Guid.CreateVersion7();
-        _ = await e.VentaConFolioAsync(admin, cliente, 50m, 1, documento: venta1, fecha: DateTimeOffset.UtcNow.AddDays(-3));
+        _ = await e.VentaConFolioAsync(admin, cliente, 50m, 1, documento: venta1, fecha: e.Reloj.Ahora.AddDays(-3));
         _ = await e.VentaConFolioAsync(admin, cliente, 20m, 2);
         var abono = (await e.AbonarAsync(admin, cliente, 80m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
         var f = abono.SaldoFavor!.Id;

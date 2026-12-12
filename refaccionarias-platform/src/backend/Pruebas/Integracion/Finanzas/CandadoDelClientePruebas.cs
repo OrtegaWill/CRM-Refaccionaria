@@ -33,7 +33,7 @@ public sealed class CandadoDelClientePruebas(MySqlDesechable mysql) : PruebaDeIn
             await conexion.OpenAsync();
             var transaccion = await conexion.BeginTransactionAsync();
             await using var orden = new MySqlCommand(
-                $"INSERT INTO fin_cliente_candado (empresa_id, tercero_id, creado_en) SELECT id, UUID_TO_BIN('{cliente}'), UTC_TIMESTAMP(3) FROM core_empresa LIMIT 1 ON DUPLICATE KEY UPDATE fin_cliente_candado.creado_en = fin_cliente_candado.creado_en",
+                $"INSERT INTO fin_cliente_candado (empresa_id, tercero_id, creado_en) SELECT id, UUID_TO_BIN('{cliente}'), {e.AhoraSql()} FROM core_empresa LIMIT 1 ON DUPLICATE KEY UPDATE fin_cliente_candado.creado_en = fin_cliente_candado.creado_en",
                 conexion, transaccion);
             _ = await orden.ExecuteNonQueryAsync();
             return new Retencion(conexion, transaccion);
@@ -138,7 +138,7 @@ public sealed class CandadoDelClientePruebas(MySqlDesechable mysql) : PruebaDeIn
         var tercero = Guid.Parse(b.Cliente);
         Func<Task> trabajo = operacion switch
         {
-            "venta" => () => e.ConAutorizacionAsync(b.Admin, sp => sp.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(tercero, Guid.CreateVersion7(), 10m, DateTimeOffset.UtcNow, null, CancellationToken.None)),
+            "venta" => () => e.ConAutorizacionAsync(b.Admin, sp => sp.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(tercero, Guid.CreateVersion7(), 10m, e.Reloj.Ahora, null, CancellationToken.None)),
             "linea" => () => e.LineaAsync(b.Admin, b.Cliente, 2_000m, 10, version: conLinea ? 1 : null),
             "abono" => () => e.AbonarAsync(b.Admin, b.Cliente, 10m, excedente: ExcedenteDeAbono.SaldoFavor),
             "reversa" => async () => _ = await e.RevertirAsync(b.Admin, b.Abono, b.Motivo, await e.AutorizacionDeReversaAsync(b.Admin, b.Supervisor, b.Abono)),

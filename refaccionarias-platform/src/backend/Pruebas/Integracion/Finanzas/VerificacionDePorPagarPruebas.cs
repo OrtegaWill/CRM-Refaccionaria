@@ -63,10 +63,10 @@ public sealed class VerificacionDePorPagarPruebas(MySqlDesechable mysql) : Prueb
         await e.EjecutarAsync($"UPDATE fin_documento_pagar SET estado = 'saldado' WHERE id = {Gu(otro)}");
         await e.EjecutarAsync(
             "INSERT INTO fin_saldo_favor_proveedor_aplicacion (id, empresa_id, saldo_favor_id, documento_pagar_id, importe, compensa_a_id, operacion_id, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, id, {Gu(otro)}, 1, NULL, UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3) FROM fin_saldo_favor_proveedor WHERE id = {Gu(cancelado)}");
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, id, {Gu(otro)}, 1, NULL, UUID_TO_BIN(UUID()), {e.AhoraSql()} FROM fin_saldo_favor_proveedor WHERE id = {Gu(cancelado)}");
         await e.EjecutarAsync(
             "INSERT INTO fin_pago_proveedor_aplicacion (id, empresa_id, sucursal_id, documento_pagar_id, tipo, origen_tipo, origen_id, importe, saldo_despues, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, id, 'saldoFavor', 'fin.saldo_favor_proveedor_aplicacion', UUID_TO_BIN(UUID()), 0.01, saldo, UTC_TIMESTAMP(3) FROM fin_documento_pagar WHERE id = {Gu(documento)}");
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, id, 'saldoFavor', 'fin.saldo_favor_proveedor_aplicacion', UUID_TO_BIN(UUID()), 0.01, saldo, {e.AhoraSql()} FROM fin_documento_pagar WHERE id = {Gu(documento)}");
         var detalle = await e.EnOperacionAsync(s => s.GetRequiredService<TareasDeFinanzas>().VerificarSaldosAsync(CancellationToken.None));
         Assert.True(detalle.Sum(v => v.Diferencias) >= 4);
         var texto = await e.ConsultarEscalarAsync<string>("SELECT detalle FROM fin_verificacion ORDER BY diferencias DESC LIMIT 1");
