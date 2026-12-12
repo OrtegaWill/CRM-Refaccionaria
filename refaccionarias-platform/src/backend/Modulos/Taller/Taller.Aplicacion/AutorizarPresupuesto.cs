@@ -382,14 +382,18 @@ public sealed class AutorizarPresupuesto(
         return null;
     }
 
-    /// <summary>Las recomendaciones de las líneas rechazadas: el hallazgo citado pasa a «recomendación» (una vez aunque lo citen varias); sin hallazgo, nace uno con origen «rechazo».</summary>
+    /// <summary>
+    /// Las recomendaciones de las líneas rechazadas: el hallazgo citado pasa a «recomendación» (una vez aunque lo citen varias; si ya lo era, no se repite); sin hallazgo, nace uno con origen
+    /// «rechazo» y la línea lo cita desde entonces.
+    /// </summary>
     private async Task<List<HallazgoDto>> RecomendacionesAsync(Actor actor, Guid ordenId, IReadOnlyList<FilaLinea> rechazadas, DateTimeOffset ahora, CancellationToken ct)
     {
         var ids = new List<Guid>();
         foreach (var hallazgoId in rechazadas.Where(l => l.HallazgoId is not null).Select(l => l.HallazgoId!.Value).Distinct())
         {
             var cambiados = await sql.EjecutarAsync(
-                $"UPDATE tal_hallazgo SET clase = 'recomendacion', {Utiles.AsignacionDeCambio} WHERE id = @h AND orden_id = @o AND estado = 'abierto' AND empresa_id = @e AND sucursal_id = @s", ct,
+                $"UPDATE tal_hallazgo SET clase = 'recomendacion', {Utiles.AsignacionDeCambio} WHERE id = @h AND orden_id = @o AND estado = 'abierto' AND clase <> 'recomendacion' "
+                + "AND empresa_id = @e AND sucursal_id = @s", ct,
                 Utiles.Origen(actor, ahora).Con(("@h", hallazgoId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
             if (cambiados > 0)
             {
@@ -405,6 +409,11 @@ public sealed class AutorizarPresupuesto(
                 "INSERT INTO tal_hallazgo (id, empresa_id, sucursal_id, orden_id, numero, descripcion, gravedad, clase, origen, estado, registro_id, "
                 + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @n, @d, NULL, 'recomendacion', 'rechazo', 'abierto', @u, {Utiles.ValoresDeCreacion})", ct,
                 Utiles.Origen(actor, ahora).Con(("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", numero), ("@d", l.Descripcion)));
+
+            // La línea queda citando su recomendación: si se vuelve a presupuestar y a rechazar (C2), no nace otra (una sola lista por unidad).
+            _ = await sql.EjecutarAsync(
+                $"UPDATE tal_orden_linea SET hallazgo_id = @h, {Utiles.AsignacionDeCambio} WHERE id = @l AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@h", id), ("@l", l.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
             ids.Add(id);
         }
 
