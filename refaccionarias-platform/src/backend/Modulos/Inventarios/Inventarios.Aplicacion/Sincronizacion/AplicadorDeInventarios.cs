@@ -282,7 +282,29 @@ public sealed class AplicadorDeEventosDeInventarios(
         }
 
         await NegativosAsync(sobre, c, id, concepto, almacen, regularizados, ct);
+        if (reserva is { } deLaReserva && c.TryGetProperty("reservaTrasConsumo", out var tras) && tras.ValueKind == JsonValueKind.Object)
+        {
+            await ConsumoDeReservaAsync(sobre, deLaReserva, concepto, almacen, tras, creadoEn, ct);
+        }
+
         return ResultadoDeAplicacion.Aplicado;
+    }
+
+    /// <summary>
+    /// IT-522 (§7.3): el consumo cambia la fila de la reserva (lo consumido, el estado y la versión). Corre solo al insertar el movimiento y solo avanza de versión; el
+    /// <c>inv.reserva.consumida</c> que la agota trae la misma versión y no la vuelve a escribir.
+    /// </summary>
+    private async Task ConsumoDeReservaAsync(SobreDeEvento sobre, Guid reserva, Guid concepto, Guid almacen, JsonElement tras, DateTimeOffset en, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_reserva SET cantidad_consumida = @c, estado = @est, actualizado_en = @en, actualizado_por = @u, version = @v "
+            + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s AND version < @v",
+            ct, ("@c", tras.GetProperty("cantidadConsumida").GetDecimal()), ("@est", tras.GetProperty("estado").GetString()), ("@en", en), ("@u", sobre.UsuarioId), ("@v", tras.GetProperty("version").GetInt32()),
+            ("@id", reserva), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_saldo SET reservado = (SELECT COALESCE(SUM(cantidad - cantidad_consumida), 0) FROM inv_reserva WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND estado = 'activa') "
+            + "WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a",
+            ct, ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@c", concepto), ("@a", almacen));
     }
 
     /// <summary>
@@ -376,8 +398,9 @@ public sealed class AplicadorDeEventosDeInventarios(
             return Ajena("inv.reserva", id);
         }
 
-        // Un evento más viejo que lo guardado no la regresa.
-        if (actual.Count == 0 || actual[0].Cambio <= ocurrio)
+        // Un evento más viejo que lo guardado no la regresa: por versión si el cuerpo la trae (IT-522), si no por la hora.
+        var version = c.TryGetProperty("version", out var v) && v.ValueKind == JsonValueKind.Number ? v.GetInt32() : (int?)null;
+        if (actual.Count == 0 || (version is { } nueva ? actual[0].Version < nueva : actual[0].Cambio <= ocurrio))
         {
             var estado = c.GetProperty("estado").GetString();
             var valores = new Dictionary<string, object?>
@@ -403,7 +426,7 @@ public sealed class AplicadorDeEventosDeInventarios(
                 ["dispositivo_id"] = sobre.DispositivoId,
                 ["actualizado_en"] = ocurrio,
                 ["actualizado_por"] = sobre.UsuarioId,
-                ["version"] = actual.Count == 0 ? 1 : actual[0].Version + 1,
+                ["version"] = version ?? (actual.Count == 0 ? 1 : actual[0].Version + 1),
             };
             _ = actual.Count == 0
                 ? await Filas.InsertarAsync(sql, TablasReplicadas.Reserva, valores, ct)

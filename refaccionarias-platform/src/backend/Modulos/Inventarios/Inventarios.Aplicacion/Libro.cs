@@ -47,6 +47,12 @@ public sealed class SolicitudDeMovimiento
     /// <summary>La reserva que este movimiento consume (BR-INV-009, H-37). Repetir el origen con otra reserva, o sin ella, es otra operación.</summary>
     public Guid? ReservaId { get; init; }
 
+    /// <summary>
+    /// Cómo queda la reserva tras este consumo (lo consumido acumulado, su estado y su versión). Viaja en el evento del movimiento, que es el hecho que cambia la fila de la reserva
+    /// (SPEC-SYN-002 §7.3, IT-522): un consumo parcial no cambia el estado y no publica <c>inv.reserva.consumida</c>.
+    /// </summary>
+    public (decimal Consumida, string Estado, int Version)? ReservaTrasConsumo { get; set; }
+
     public Guid? MotivoId { get; init; }
 
     public string? Observaciones { get; init; }
@@ -387,6 +393,7 @@ public sealed class UnidadDeLibro(
                 origen = new { tipo = solicitud.Origen.Tipo, documentoId = solicitud.Origen.DocumentoId, lineaId = solicitud.Origen.LineaId },
                 compensaAId = solicitud.CompensaAId,
                 reservaId = solicitud.ReservaId,
+                reservaTrasConsumo = solicitud.ReservaTrasConsumo is { } tras ? new { cantidadConsumida = Utiles.Cuatro(tras.Consumida), estado = tras.Estado, version = tras.Version } : null,
                 autorizacionId = autorizacionDeNegativo ?? solicitud.AutorizacionConsumidaId,
                 motivoId = solicitud.MotivoId,
                 observaciones = solicitud.Observaciones,

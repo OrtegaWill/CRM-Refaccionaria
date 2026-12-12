@@ -241,14 +241,14 @@ public sealed class Reservas(
             return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.ReservaExcedePendiente());
         }
 
+        var consumida = fila.Consumida + q;
+        var estado = consumida >= fila.Cantidad ? EstadosDeReserva.Consumida : EstadosDeReserva.Activa;
+        solicitud.ReservaTrasConsumo = (consumida, estado, fila.Version + 1);
         var aplicado = await unidad.AplicarAsync(solicitud, cancelacion);
         if (!aplicado.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoMovimiento>(aplicado.Error!);
         }
-
-        var consumida = fila.Consumida + q;
-        var estado = consumida >= fila.Cantidad ? EstadosDeReserva.Consumida : EstadosDeReserva.Activa;
         _ = await sql.EjecutarAsync(
             "UPDATE inv_reserva SET cantidad_consumida = @c, estado = @est, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@c", consumida), ("@est", estado), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
@@ -370,10 +370,10 @@ public sealed class Reservas(
     private async Task PublicarAsync(
         Actor actor, string evento, Guid id, Guid conceptoId, Guid almacenId, decimal cantidad, decimal consumida, string estado, OrigenDocumento origen, CancellationToken cancelacion, string? motivo = null)
     {
-        // SPEC-SYN-002 §7.3 (IT-522): la vigencia viaja con la reserva, leída de la fila ya guardada en esta transacción.
-        var vigencia = await sql.ListarAsync(
-            "SELECT vigente_hasta FROM inv_reserva WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            l => Lectura.FechaONula(l, 0),
+        // SPEC-SYN-002 §7.3 (IT-522): la vigencia y la versión viajan con la reserva, leídas de la fila ya guardada en esta transacción.
+        var fila = await sql.ListarAsync(
+            "SELECT vigente_hasta, version FROM inv_reserva WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            l => (Vigencia: Lectura.FechaONula(l, 0), Version: l.GetInt32(1)),
             cancelacion, ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         await registro.EventoAsync(
             actor, evento,
@@ -387,7 +387,8 @@ public sealed class Reservas(
                 pendiente = cantidad - consumida,
                 estado,
                 motivo,
-                vigenteHasta = vigencia.Count == 0 ? null : vigencia[0],
+                vigenteHasta = fila.Count == 0 ? null : fila[0].Vigencia,
+                version = fila.Count == 0 ? (int?)null : fila[0].Version,
                 origen = new { tipo = origen.Tipo, documentoId = origen.DocumentoId, lineaId = origen.LineaId },
             },
             cancelacion);
