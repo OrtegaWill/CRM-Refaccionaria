@@ -1377,3 +1377,7 @@ Reglas y criterios que deben conservarse al retomar:
 - Pendientes de Ortega: probar el instalador y la demo (G2); Alt+D/Alt+E en cajas Windows; duda de negocio: si una correccion rechaza una sustituta ya aplicada, la original no revive; si el central publica un descuento que deja fuera lo ya vendido, la sucursal lo acepta (confirmar).
 - Al iniciar: recrear el control horario silencioso (docs/politica-control-horario.md); se pierden con la sesion los vigilantes de fusion (m370) y el cron. Lecciones recientes: MySQL compartido se satura con mas de una integracion; la tarea periodica de TAL apagada en pruebas; el middleware de idempotencia no guarda el 409 de escritura cerrada.
 - No repetir: no tocar angular.json (de Ortega); worktrees viejos en /root/wt de iteraciones ya fusionadas pueden limpiarse sin prisa.
+
+## 2026-12-12 (coordinador, cierre antes del relevo a refac3)
+- Fusionados PR 370 (IT-529, evento de VEN con fechaLocal, categoria y marca) y 371 (IT-530, TAL OC-15: actividades, tramos, incidencias y terminar el trabajo). Sin agentes activos ni PR abiertos; relevo limpio.
+- Menores de IT-530 por anotar en la cola: aclarar SPEC-TAL-003 §6.1 p. 8 (manda la tabla B; con todo cancelado la salida es la fila 19, OC-16); `acciones` de OrdenDetalle sin OC-11 a OC-15; volumen de «mis actividades» sin medir; filas de catalogo-api.md en la ficha IT-530.
