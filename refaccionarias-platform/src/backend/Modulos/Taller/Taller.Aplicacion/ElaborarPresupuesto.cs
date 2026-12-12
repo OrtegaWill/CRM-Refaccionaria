@@ -100,7 +100,8 @@ public sealed class ElaborarPresupuesto(
             return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.VersionObsoleta("La orden"));
         }
 
-        // Una versión abierta por orden. En «presupuestada», la enviada del principal pasa a «reemplazado» al crear la siguiente (CP-TAL-56): desde ahí no se autoriza.
+        // Una versión abierta por orden. En «presupuestada», la enviada del principal pasa a «reemplazado» al crear la siguiente (CP-TAL-56): desde ahí no se autoriza. Con la orden ya
+        // autorizada, un complementario nuevo reemplaza al complementario enviado sin respuesta y se lleva sus líneas (OC-13).
         var abiertos = await sql.ListarAsync(
             $"SELECT {PresupuestoSql.ColumnasDePresupuesto} FROM tal_presupuesto WHERE orden_id = @o AND abierto_clave = 1 AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
             PresupuestoSql.LeerPresupuesto, ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
@@ -108,7 +109,10 @@ public sealed class ElaborarPresupuesto(
         if (abiertos.Count > 0)
         {
             var abierto = abiertos[0];
-            if (abierto.Estado != Presupuestos.Enviado || abierto.EsComplementario || orden.Estado != EstadosDeOrden.Presupuestada)
+            var esComplementario = p.EsComplementario!.Value;
+            var reemplazable = abierto.Estado == Presupuestos.Enviado
+                && (esComplementario ? abierto.EsComplementario : !abierto.EsComplementario && orden.Estado == EstadosDeOrden.Presupuestada);
+            if (!reemplazable)
             {
                 return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.BorradorAbierto(abierto.VersionNumero));
             }
@@ -136,9 +140,10 @@ public sealed class ElaborarPresupuesto(
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO tal_presupuesto (id, empresa_id, sucursal_id, orden_id, version_numero, es_complementario, estado, moneda, precios_con_impuesto, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @n, 0, 'borrador', @m, @ci, {Utiles.ValoresDeCreacion})", ct,
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @o, @n, @c, 'borrador', @m, @ci, {Utiles.ValoresDeCreacion})", ct,
                 Utiles.Origen(actor, ahora).Con(
-                    ("@id", presupuestoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", numero), ("@m", vacio.Valor.Moneda), ("@ci", vacio.Valor.PreciosConImpuesto)));
+                    ("@id", presupuestoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@o", ordenId), ("@n", numero), ("@c", p.EsComplementario!.Value), ("@m", vacio.Valor.Moneda),
+                    ("@ci", vacio.Valor.PreciosConImpuesto)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -161,14 +166,31 @@ public sealed class ElaborarPresupuesto(
                 ct, Utiles.Origen(actor, ahora).Con(("@n", presupuestoId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         }
 
+        // El complementario no cambia el estado de la orden: enciende su indicador desde el borrador hasta que se autoriza, se rechaza o se descarta (MC §B).
+        if (p.EsComplementario!.Value)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE tal_orden SET complementario_pendiente = 1 WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", ct, ("@i", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        }
+
         var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
         dominio.Registrar(
             "presupuesto_creado",
-            new ContextoDeCambio(actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { presupuestoId, version = numero, reemplazaA = reemplazada?.VersionNumero, lineasCopiadas = copiadas })));
+            new ContextoDeCambio(
+                actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null,
+                JsonSerializer.Serialize(new { presupuestoId, version = numero, esComplementario = p.EsComplementario!.Value, reemplazaA = reemplazada?.VersionNumero, lineasCopiadas = copiadas })));
         await EscrituraDePresupuesto.CerrarAsync(sql, registro, actor, orden, dominio, ahora, ct);
         await registro.BitacoraAsync(
             "tal_presupuesto", presupuestoId, "alta", null,
-            new Dictionary<string, object?> { ["ordenId"] = ordenId, ["version"] = numero, ["estado"] = Presupuestos.Borrador, ["reemplazaA"] = reemplazada?.VersionNumero, ["lineasCopiadas"] = copiadas }, ct);
+            new Dictionary<string, object?>
+            {
+                ["ordenId"] = ordenId,
+                ["version"] = numero,
+                ["esComplementario"] = p.EsComplementario!.Value,
+                ["estado"] = Presupuestos.Borrador,
+                ["reemplazaA"] = reemplazada?.VersionNumero,
+                ["lineasCopiadas"] = copiadas,
+            }, ct);
         if (reemplazada is not null)
         {
             await registro.BitacoraAsync(

@@ -69,10 +69,15 @@ public sealed class PresupuestoPruebas
     [InlineData("presupuestada", false, true)]
     [InlineData("rechazada", false, true)]
     [InlineData("presupuestada", true, false)]
-    [InlineData("autorizada", true, false)]
+    [InlineData("autorizada", true, true)]
+    [InlineData("en_proceso", true, true)]
+    [InlineData("en_espera_refaccion", true, true)]
+    [InlineData("rechazada", true, false)]
+    [InlineData("en_control_calidad", true, false)]
     [InlineData("autorizada", false, false)]
+    [InlineData("en_proceso", false, false)]
     [InlineData("entregada", false, false)]
-    public void SPEC_TAL_002_OC_10_crea_el_principal_en_recibida_diagnostico_presupuestada_o_rechazada_y_el_complementario_espera_a_OC_13(string estado, bool complementario, bool admite) =>
+    public void SPEC_TAL_002_OC_10_OC_13_principal_en_recibida_diagnostico_presupuestada_o_rechazada_y_complementario_solo_con_la_orden_autorizada(string estado, bool complementario, bool admite) =>
         Assert.Equal(admite, Presupuestos.AdmiteCrear(estado, complementario));
 
     [Theory]
