@@ -217,8 +217,16 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.True((await e.EntradaAsync(admin, b, bodega, 9m, 4.1m)).EsCorrecto);
 
         // Una reserva que sigue activa.
+        var lineaReservada = EscenarioInventarios.Linea("ven.documento_linea");
         Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
-            ct => s.GetRequiredService<IReservas>().ReservarAsync(EscenarioInventarios.Linea("ven.documento_linea"), Guid.Parse(a), Guid.Parse(mostrador), 2m, null, false, ct), CancellationToken.None))).EsCorrecto);
+            ct => s.GetRequiredService<IReservas>().ReservarAsync(lineaReservada, Guid.Parse(a), Guid.Parse(mostrador), 2m, null, false, ct), CancellationToken.None))).EsCorrecto);
+
+        // IT-525: la cantidad de una reserva activa cambia dos veces (sube y baja) sin pasar de estado; cada cambio publica `inv.reserva.creada` con la cantidad nueva.
+        foreach (var objetivo in new[] { 3.2500m, 2.6250m })
+        {
+            Assert.True((await e.ComoAsync(admin, s => s.GetRequiredService<IConexionOperacion>().EjecutarAsync(
+                ct => s.GetRequiredService<IReservas>().ReservarAsync(lineaReservada, Guid.Parse(a), Guid.Parse(mostrador), objetivo, null, false, ct), CancellationToken.None))).EsCorrecto);
+        }
 
         // IT-522: una reserva con vigencia y en parte consumida (el movimiento lleva la reserva).
         var orden = EscenarioInventarios.Linea("tal.orden_linea");
@@ -305,6 +313,32 @@ public sealed class SincronizacionPruebas(MySqlDesechable mysql) : PruebaDeInteg
         }
 
         AssertIguales(esperada, await FotoAsync(e));
+    }
+
+    [Fact(Timeout = 270_000)]
+    public async Task SYN_002_7_3_cambiar_la_cantidad_de_una_reserva_activa_publica_creada_con_version_y_el_central_no_regresa_a_la_cantidad_vieja()
+    {
+        using var e = await OperarAsync();
+        var sobres = await BandejaAsync(e);
+        var creadas = sobres.Where(s => s.Tipo == "inv.reserva.creada").Select(s => (Sobre: s, Cuerpo: System.Text.Json.JsonElement.Parse(s.Datos))).ToList();
+        var cambiadas = creadas.GroupBy(c => c.Cuerpo.GetProperty("reservaId").GetString()).Single(g => g.Count() == 3).OrderBy(c => c.Cuerpo.GetProperty("version").GetInt32()).ToList();
+        Assert.Equal([2m, 3.2500m, 2.6250m], cambiadas.Select(c => c.Cuerpo.GetProperty("cantidad").GetDecimal()).ToArray());
+        Assert.Equal(3, cambiadas.Select(c => c.Cuerpo.GetProperty("version").GetInt32()).Distinct().Count());
+        Assert.All(cambiadas, c => Assert.Equal("activa", c.Cuerpo.GetProperty("estado").GetString()));
+        var esperada = await FotoAsync(e);
+        await VaciarAsync(e);
+        var propios = cambiadas.Select(c => c.Sobre.Id).ToHashSet();
+        await AplicarTodoAsync(e, sobres.Where(s => !propios.Contains(s.Id)).ToList());
+
+        // Primero el cambio más nuevo y después los viejos: la cantidad vieja no regresa.
+        foreach (var c in Enumerable.Reverse(cambiadas))
+        {
+            Assert.Equal(TipoDeAplicacion.Aplicado, (await AplicarAsync(e, c.Sobre)).Tipo);
+        }
+
+        AssertIguales(esperada, await FotoAsync(e));
+        Assert.Contains((await FotoAsync(e))["reservas"], r => r.Split('|')[3] == "2.6250");
+        await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
     [Fact(Timeout = 270_000)]

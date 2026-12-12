@@ -107,6 +107,7 @@ public sealed class Reservas(
         decimal nuevaCantidad;
         string estado = EstadosDeReserva.Activa;
         var reactivada = false;
+        var ajustada = false;
         if (fila.Estado == EstadosDeReserva.Activa)
         {
             var delta = objetivo - fila.Cantidad;
@@ -122,6 +123,12 @@ public sealed class Reservas(
             {
                 estado = EstadosDeReserva.Consumida;
             }
+
+            // IT-525 (SPEC-SYN-002 §7.3): cambiar la cantidad o la vigencia de una activa también cambia la fila y debe llegar al central.
+            var vigenciaGuardada = await sql.ListarAsync(
+                "SELECT vigente_hasta FROM inv_reserva WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                l => Lectura.FechaONula(l, 0), cancelacion, ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+            ajustada = nuevaCantidad != fila.Cantidad || (vigencia is not null && (vigenciaGuardada.Count == 0 || vigencia != vigenciaGuardada[0]));
         }
         else
         {
@@ -152,6 +159,12 @@ public sealed class Reservas(
             reactivada = true;
         }
 
+        if (!reactivada && !ajustada && estado == EstadosDeReserva.Activa)
+        {
+            // IT-525: misma cantidad y misma vigencia en una activa: no hay nada que escribir ni publicar, y la versión no cambia.
+            return Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, estado));
+        }
+
         saldo.Sucio = true;
         // Una reactivada lleva solo la vigencia de esta llamada: si heredara la anterior, la tarea de vencidas la podría liberar enseguida.
         _ = await sql.EjecutarAsync(
@@ -161,6 +174,11 @@ public sealed class Reservas(
         await unidad.GuardarAsync(cancelacion);
         if (reactivada)
         {
+            await PublicarAsync(actor, EventosDeInventarios.ReservaCreada, fila.Id, conceptoId, almacenId, nuevaCantidad, fila.Consumida, estado, origen, cancelacion);
+        }
+        else if (estado == EstadosDeReserva.Activa && ajustada)
+        {
+            // IT-525: «creada» también significa «cambio de cantidad o vigencia de una activa»; el aplicador del central avanza por la versión del cuerpo.
             await PublicarAsync(actor, EventosDeInventarios.ReservaCreada, fila.Id, conceptoId, almacenId, nuevaCantidad, fila.Consumida, estado, origen, cancelacion);
         }
         else if (estado == EstadosDeReserva.Consumida)
