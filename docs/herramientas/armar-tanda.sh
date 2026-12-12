@@ -4,12 +4,12 @@
 # <base> es la rama de la que parte la tanda (origin/main o la tanda anterior).
 # Los conflictos en docs/ se resuelven con la versión de main; cualquier otro detiene el guion.
 set -u
+. "$(dirname "$0")/entorno.sh"
 [ $# -ge 4 ] || { sed -n 2,5p "$0"; exit 1; }
 letra=$1; base=$2; titulo=$3; shift 3
-repo=/root/CRM-Refaccionaria; W=/root/wt/TANDA-$letra
-rama=iter/tanda-${letra,,}-$(date +%F)
-S=/tmp/claude-0/tanda-$letra; mkdir -p "$S"
-export MSBUILDDISABLENODEREUSE=1 DOTNET_ROOT=/opt/dotnet PATH=/opt/dotnet:$PATH
+W=$wt/TANDA-$letra
+rama=iter/tanda-$(printf %s "$letra" | tr '[:upper:]' '[:lower:]')-$(date +%F)
+S=$tmp/tanda-$letra; mkdir -p "$S"
 
 unir() { # rama
   git merge -q --no-edit "$1" >/dev/null 2>&1 && return 0
@@ -19,14 +19,14 @@ unir() { # rama
 }
 paso() { # nombre candado orden...
   local n=$1 c=$2; shift 2
-  flock -o -w 900 "/tmp/claude-0/$c.lock" "$@" > "$S/$n.log" 2>&1 || { echo "$n falla: $S/$n.log"; exit 3; }
+  candado -w 900 "$tmp/$c.lock" "$@" > "$S/$n.log" 2>&1 || { echo "$n falla: $S/$n.log"; exit 3; }
   echo "$n: bien"
 }
 
 git -C "$repo" fetch -q || exit 2
 git -C "$repo" worktree add -q "$W" -b "$rama" "$base" || exit 2
 cd "$W" || exit 2
-for it in "$@"; do unir "$(git -C "/root/wt/$it" branch --show-current)" || exit 2; echo "unida $it"; done
+for it in "$@"; do unir "$(git -C "$wt/$it" branch --show-current)" || exit 2; echo "unida $it"; done
 unir origin/main || exit 2
 cd "$W/refaccionarias-platform/src/backend" || exit 2
 paso compilar compilar dotnet build Plataforma.sln -c Release -warnaserror -m:2

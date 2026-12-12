@@ -78,18 +78,20 @@ consejo() {
 # Lee la salida de anadidas() e imprime los avisos, a lo más MAX por búsqueda.
 avisar() {
   local f n t id max=10 total=0
-  local -A cuenta=()
+  local ids="" k mas
+  local c_RELOJ_CS=0 c_RELOJ_SQL=0 c_RELOJ_TS=0 c_JSON=0 c_NUMERO=0 c_PGREP=0 # sin arreglos asociativos: bash 3.2
   while IFS=$'\t' read -r f n t; do
     for id in $(buscar "$f" "$t"); do
-      cuenta[$id]=$((${cuenta[$id]:-0}+1)); total=$((total+1))
-      [ "${cuenta[$id]}" -le $max ] && printf 'AVISO %s %s:%s: %s\n' "$id" "$f" "$n" "${t:0:140}"
+      k=c_${id//-/_}; [ "${!k}" -eq 0 ] && ids="$ids $id"
+      eval "$k=$((${!k}+1))"; total=$((total+1))
+      [ "${!k}" -le $max ] && printf 'AVISO %s %s:%s: %s\n' "$id" "$f" "$n" "${t:0:140}"
     done
   done
   [ $total -eq 0 ] && return
-  for id in "${!cuenta[@]}"; do
-    local mas=$((cuenta[$id]-max))
+  for id in $ids; do
+    k=c_${id//-/_}; mas=$((${!k}-max))
     [ $mas -gt 0 ] && echo "AVISO $id: y $mas línea(s) más"
-    echo "AVISO $id (${cuenta[$id]}): $(consejo "$id")"
+    echo "AVISO $id (${!k}): $(consejo "$id")"
   done
   echo "AVISOS: $total en líneas añadidas (no cambian el resultado)"
 }

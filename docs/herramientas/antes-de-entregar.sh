@@ -7,6 +7,7 @@
 # Uso: antes-de-entregar.sh <IT-nnn> [--seco]     --seco: no ejecuta format ni nada pesado (para probar el guion).
 # Variables: BASE (origen del diff, origin/main por omisión), SLN (solución para format).
 set -u
+. "$(dirname "$0")/entorno.sh"
 it=${1:-}; seco=0; [ "${2:-}" = "--seco" ] && seco=1
 [ -z "$it" ] && { echo "Uso: antes-de-entregar.sh <IT-nnn> [--seco]"; exit 2; }
 raiz=$(git rev-parse --show-toplevel) || exit 2
@@ -19,12 +20,12 @@ sucio=$(git status --porcelain)
 [ -n "$sucio" ] && { falla "git status no está limpio:"; echo "$sucio" | sed 's/^/    /'; }
 
 # 2. Diff dentro de la reserva de la ficha.
-mapfile -t cambiados < <(git diff --name-only "$base"...HEAD 2>/dev/null)
+cambiados=(); while IFS= read -r l; do cambiados+=("$l"); done < <(git diff --name-only "$base"...HEAD 2>/dev/null)
 [ "${#cambiados[@]}" -eq 0 ] && aviso "el diff contra $base está vacío (¿falta el commit o el origen?)"
 if [ ! -f "$ficha" ]; then
   aviso "no existe $ficha: no se puede comprobar la reserva"
 else
-  fuera=$(printf '%s\n' "${cambiados[@]}" | python3 -I -c '
+  fuera=$(printf '%s\n' ${cambiados[@]+"${cambiados[@]}"} | python3 -I -c '
 import fnmatch, re, sys
 ficha, it = sys.argv[1], sys.argv[2]
 texto = open(ficha, encoding="utf-8").read()
@@ -61,8 +62,8 @@ for f in sys.stdin.read().split("\n"):
 fi
 
 # 3. Archivos sueltos sospechosos (en el diff y sin seguimiento): vacíos, nice, *.orig, *.log, binarios.
-mapfile -t revisar < <( { printf '%s\n' "${cambiados[@]}"; git ls-files --others --exclude-standard; } | sort -u | grep -v '^$')
-for f in "${revisar[@]}"; do
+revisar=(); while IFS= read -r l; do revisar+=("$l"); done < <( { printf '%s\n' ${cambiados[@]+"${cambiados[@]}"}; git ls-files --others --exclude-standard; } | sort -u | grep -v '^$')
+for f in ${revisar[@]+"${revisar[@]}"}; do
   [ -f "$f" ] || continue
   b=$(basename "$f")
   case "$b" in nice|*.orig|*.rej|*.log|*.swp|*~|nohup.out) falla "archivo suelto sospechoso: $f"; continue ;; esac
@@ -73,14 +74,13 @@ for f in "${revisar[@]}"; do
 done
 
 # 4. Formato, solo si el diff toca .cs.
-if printf '%s\n' "${cambiados[@]}" | grep -q '\.cs$'; then
+if printf '%s\n' ${cambiados[@]+"${cambiados[@]}"} | grep -q '\.cs$'; then
   if [ "$seco" -eq 1 ]; then echo "seco: se omite dotnet format (el diff toca .cs)"
   else
-    export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet MSBUILDDISABLENODEREUSE=1
     sln=${SLN:-refaccionarias-platform/src/backend/Plataforma.sln}
-    if (cd "$(dirname "$sln")" && dotnet format "$(basename "$sln")" --verify-no-changes --no-restore >/tmp/claude-0/format-$it.log 2>&1); then
-      echo "ok: dotnet format sin cambios"; rm -f /tmp/claude-0/format-$it.log
-    else falla "dotnet format --verify-no-changes falla (¿compilaste antes? salida en /tmp/claude-0/format-$it.log)"; fi
+    if (cd "$(dirname "$sln")" && dotnet format "$(basename "$sln")" --verify-no-changes --no-restore >"$tmp/format-$it.log" 2>&1); then
+      echo "ok: dotnet format sin cambios"; rm -f "$tmp/format-$it.log"
+    else falla "dotnet format --verify-no-changes falla (¿compilaste antes? salida en $tmp/format-$it.log)"; fi
   fi
 else echo "ok: el diff no toca .cs, no se corre dotnet format"; fi
 
@@ -88,8 +88,8 @@ else echo "ok: el diff no toca .cs, no se corre dotnet format"; fi
 G=docs/herramientas/grupos-ci.py
 if [ -f "$G" ] && [ "${#cambiados[@]}" -gt 0 ]; then
   nombres() { python3 -I -c 'import json,sys; print(", ".join(x["grupo"] for x in json.load(sys.stdin)) or "ninguno")'; }
-  con=$(printf '%s\n' "${cambiados[@]}" | python3 "$G" --archivos - 2>/dev/null | nombres)
-  sin=$(printf '%s\n' "${cambiados[@]}" | python3 "$G" --sin-consumidores --archivos - 2>/dev/null | nombres)
+  con=$(printf '%s\n' ${cambiados[@]+"${cambiados[@]}"} | python3 "$G" --archivos - 2>/dev/null | nombres)
+  sin=$(printf '%s\n' ${cambiados[@]+"${cambiados[@]}"} | python3 "$G" --sin-consumidores --archivos - 2>/dev/null | nombres)
   echo "Grupos de CI del diff (correr COMPLETOS antes de entregar o dejar a la CI y decirlo): $con"
   if [ "$con" != "$sin" ]; then
     extra=$(python3 -I -c 'import sys; a=set(sys.argv[1].split(", ")); print(", ".join(x for x in sys.argv[2].split(", ") if x not in a))' "$sin" "$con")

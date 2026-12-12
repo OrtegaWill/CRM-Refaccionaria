@@ -1,7 +1,7 @@
 # PAC: sandbox de CFDI Express (modo test)
 
 Estado: la cuenta de pruebas existe y su llave `sk_test_` está guardada **fuera del repositorio**, en
-`/root/.secrets/cfdiexpress_sk_test` (permisos 600, carpeta 700). Verificada el 2026-12-06 con una consulta de solo
+`~/.secrets/cfdiexpress_sk_test` (permisos 600, carpeta 700). Verificada el 2026-12-06 con una consulta de solo
 lectura (`GET /v1/invoices?limit=1` → 200, lista vacía). No se ha timbrado nada.
 
 ## En la Mac de desarrollo (2026-12-12)
@@ -23,7 +23,7 @@ La llave se lee de `~/.secrets/cfdiexpress_sk_test` y la configuración sin secr
 |---|---|
 | `CfdiExpress:Ambiente` | `test` |
 | `CfdiExpress:UrlBase` | `https://api.cfdi.express` |
-| `CfdiExpress:ArchivoDeLlave` | `/root/.secrets/cfdiexpress_sk_test` (ruta; nunca el valor) |
+| `CfdiExpress:ArchivoDeLlave` | `~/.secrets/cfdiexpress_sk_test`, con la ruta completa en la configuración; nunca el valor |
 | `Fiscal:Bandera` (`fis`) | apagada hasta decisión de Ortega |
 
 Rotar la llave: crearla en el panel del proveedor, reemplazar el archivo (600), probar con la consulta de solo

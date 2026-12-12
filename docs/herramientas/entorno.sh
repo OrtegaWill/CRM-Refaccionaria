@@ -1,0 +1,23 @@
+# Entorno común de los guiones (Mac de desarrollo y Linux). Se carga con: . "$(dirname "$0")/entorno.sh"
+# Compatible con bash 3.2, el de macOS. Todo se puede cambiar con las variables PLATAFORMA_*.
+herramientas=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
+# Carpeta principal del repositorio (la del coordinador), aunque el guion se corra desde un worktree.
+repo=${PLATAFORMA_REPO:-$(git -C "$herramientas" worktree list --porcelain | sed -n '1s/^worktree //p')}
+wt=${PLATAFORMA_WT:-$HOME/wt}
+tmp=${PLATAFORMA_TMP:-/tmp/claude-$(id -u)}
+mkdir -p "$tmp"
+if [ -x /opt/dotnet/dotnet ]; then export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet; fi
+export MSBUILDDISABLENODEREUSE=1
+# En la Mac, un solo trabajo pesado a la vez (docs/cola-de-trabajo.md); en Linux, dos filas de pruebas (DEC-105).
+if [ "$(uname)" = Darwin ]; then filas=${PLATAFORMA_FILAS:-1}; else filas=${PLATAFORMA_FILAS:-2}; fi
+# candado [-n | -w segundos] archivo [orden...]  (como flock -o; 75 = ocupado)
+candado() { python3 -I "$herramientas/candado.py" "$@"; }
+archivo_de_fila() { if [ "$1" -eq 1 ]; then echo "$tmp/pruebas.lock"; else echo "$tmp/pruebas$1.lock"; fi; }
+carga() { # carga de 1 y de 5 minutos
+  if [ -r "${LOADAVG_FILE:-/proc/loadavg}" ]; then awk '{print $1, $2}' "${LOADAVG_FILE:-/proc/loadavg}"
+  else sysctl -n vm.loadavg | awk '{print $2, $3}'; fi
+}
+memoria_mb() { # memoria disponible en MB
+  if [ -r "${MEMINFO_FILE:-/proc/meminfo}" ]; then awk '/MemAvailable/{print int($2/1024)}' "${MEMINFO_FILE:-/proc/meminfo}"
+  else echo $(( $(sysctl -n hw.memsize) / 1048576 * $(memory_pressure | awk -F': *' '/free percentage/{print int($2)}') / 100 )); fi
+}

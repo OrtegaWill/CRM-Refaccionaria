@@ -10,7 +10,7 @@ caso() {  # caso <id> <esperado: lista de grupos separada por coma, «TODOS» o 
   local id=$1 esperado=$2; shift 2
   local obtenido
   obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - 2>/dev/null | python3 -c 'import json,sys; g=[x["grupo"] for x in json.load(sys.stdin)]; print("TODOS" if len(g)==14 else (",".join(g) or "ninguno"))')
-  if [ "$obtenido" = "$esperado" ]; then echo "pasa  $id: $obtenido"; else echo "FALLA $id: esperado «$esperado», obtenido «$obtenido»"; fallas=$((fallas+1)); fi
+  if [ "$obtenido" = "$esperado" ]; then echo "pasa  $id: $obtenido"; else echo "FALLA $id: esperado «${esperado}», obtenido «${obtenido}»"; fallas=$((fallas+1)); fi
 }
 caso C1-compras "inventario y compras" $S/Modulos/Compras/Compras.Aplicacion/X.cs $S/Pruebas/Integracion/Compras/XPruebas.cs
 caso C2-core TODOS $S/Modulos/Core/Core.Contratos/X.cs
@@ -63,7 +63,7 @@ sys.exit(0 if antes == g.GRUPOS else 1)' "$G" && echo "pasa  C8: los 14 filtros 
 demo() {  # demo <id> <esperado true|false> <archivo>...
   local id=$1 esperado=$2; shift 2
   local obtenido; obtenido=$(printf '%s\n' "$@" | python3 "$G" --archivos - --imprimir-demo 2>/dev/null)
-  [ "$obtenido" = "$esperado" ] && echo "pasa  $id: demo=$obtenido" || { echo "FALLA $id: esperado «$esperado», obtenido «$obtenido»"; fallas=$((fallas+1)); }
+  [ "$obtenido" = "$esperado" ] && echo "pasa  $id: demo=$obtenido" || { echo "FALLA $id: esperado «${esperado}», obtenido «${obtenido}»"; fallas=$((fallas+1)); }
 }
 demo D1-herramientas true $S/herramientas-demo/GeneradorDemo/Generador.cs
 demo D1-pruebas-herramientas true $S/herramientas-demo/PreparadorDemo.Pruebas/XPruebas.cs

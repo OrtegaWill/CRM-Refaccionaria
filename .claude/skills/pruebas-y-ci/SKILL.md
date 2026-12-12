@@ -20,10 +20,9 @@ description: Comandos exactos y trampas conocidas para compilar, probar y leer l
 
 ## Servidor (.NET 10)
 
-Desde la raíz del worktree. El `dotnet` del sistema es la versión 8: usa siempre el de `/opt/dotnet`.
+Desde la raíz del worktree. El SDK lo fija `global.json` (10.0.x). En la Mac es el `dotnet` del PATH; en el servidor Linux anterior, el de `/opt/dotnet` (los guiones lo detectan solos).
 
 ```bash
-export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet
 R=refaccionarias-platform/src/backend
 dotnet build $R/Plataforma.sln --configuration Release -warnaserror      # como la CI: hay reglas que solo fallan en Release (L16)
 dotnet format $R/Plataforma.sln --verify-no-changes
@@ -31,15 +30,14 @@ dotnet test $R/Pruebas/Unitarias --configuration Release --filter "FullyQualifie
 dotnet test $R/Pruebas/Arquitectura --configuration Release
 ```
 
-**Integración,** solo en tareas complejas, una corrida a la vez en todo el servidor y solo las clases afectadas:
+**Integración,** solo en tareas complejas, una corrida a la vez y solo las clases afectadas:
 
 ```bash
-flock -o /tmp/claude-0/pruebas.lock timeout 600 \
-  dotnet test $R/Pruebas/Integracion --configuration Release --filter "FullyQualifiedName~PreciosPruebas"
-dotnet build-server shutdown      # si no, el compilador puede retener el candado (L19)
+docs/herramientas/probar.sh 'FullyQualifiedName~PreciosPruebas'   # toma el turno, usa el MySQL de pruebas y corta a los 600 s
+dotnet build-server shutdown                                       # al terminar (L19)
 ```
 
-- **MySQL compartido:** lo levanta el coordinador. Antes de probar, `. /tmp/claude-0/mysql-pruebas.env` (si existe) apunta `PLATAFORMA_MYSQL_PRUEBAS` a `plataforma-mysql-pruebas`; no copies ni imprimas su contenido. Las clases que usan `SET GLOBAL` van sin la variable. Si está levantado, apunta la variable a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
+- **MySQL compartido:** lo levanta el coordinador. Antes de probar, `probar.sh` carga el archivo que apunta `PLATAFORMA_MYSQL_PRUEBAS` (en la Mac, `~/.config/plataforma/mysql-pruebas.env`, contenedor `mysql-refac`); no copies ni imprimas su contenido. Las clases que usan `SET GLOBAL` van sin la variable. Si está levantado, apunta la variable a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
 - **Si la corrida llega a 10 minutos, se aborta y se reporta.** No se deja corriendo ni se repite igual.
 - **Candado ocupado más de 5 minutos: sube y que lo pruebe la CI** (L28). En local, solo la clase que estás escribiendo.
 - **Toda prueba que pueda colgarse lleva su propio `Timeout`.** Una mutación detectada por cuelgue no cuenta.
@@ -47,17 +45,16 @@ dotnet build-server shutdown      # si no, el compilador puede retener el candad
 
 ### Turno para compilar (L32)
 
-El servidor tiene 4 núcleos y lo comparten todos. Compilar, formatear y probar van con baja prioridad y por turno:
+El equipo lo comparten todos: compilar, formatear y probar van por turno. `candado.py` sustituye a `flock` (macOS no lo trae).
 
 ```bash
-T="nice -n 10 flock -o -w 900 /tmp/claude-0/compilar.lock"
+T="nice -n 10 python3 -I docs/herramientas/candado.py -w 900 /tmp/claude-$(id -u)/compilar.lock"
 $T dotnet build $R/Plataforma.sln --configuration Release -warnaserror -m:3      # compila solo el proyecto que tocas mientras escribes
 $T dotnet format $R/Plataforma.sln --verify-no-changes --no-restore              # una vez, al final
-nice -n 10 flock -o /tmp/claude-0/pruebas.lock timeout 600 dotnet test … --no-build --filter …
-# Segundo carril: con la base compartida caben dos corridas a la vez. Si el primero está ocupado (flock -n falla), usa pruebas2.lock
-flock -n /tmp/claude-0/pruebas.lock true && C=pruebas || C=pruebas2     # y después: flock -o /tmp/claude-0/$C.lock timeout 600 dotnet test …
+docs/herramientas/probar.sh '<filtro>'                                           # pruebas: turno propio, con --no-build
 ```
 
+- En la Mac hay **un solo trabajo pesado a la vez** (`docs/cola-de-trabajo.md`); en el servidor Linux había dos filas de pruebas.
 - Las pruebas van siempre con `--no-build`: se compila antes, en su turno. Nunca se toma un candado dentro del otro.
 - En el frontend, `ng test`, `ng lint`, `ng build` y `npm run verificar` usan el mismo turno de compilar.
 - `dotnet format` y `npm run verificar` corren una sola vez, al final: la CI los repite.
@@ -87,7 +84,7 @@ Desde `refaccionarias-platform/src/frontend`:
 
 ## GitHub
 
-La versión de `gh` de este servidor es antigua y no tiene varias opciones (`gh run list --branch`, `gh run view --json jobs`). Lo que sí funciona:
+Comandos que funcionan también con el `gh` antiguo del servidor Linux (sin `--branch` ni `--json jobs`):
 
 ```bash
 gh pr create --draft …                                   # siempre en borrador; Windows corre al marcarlo listo
@@ -110,6 +107,6 @@ gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[F
 ## Antes de reportar
 
 1. Compilación Release, pruebas filtradas, Arquitectura y formato en verde, y todo subido. No esperes la CI: la vigila el coordinador (DEC-151).
-2. `ps` y `docker ps` sin nada tuyo; copias temporales borradas con `rm -rf /tmp/claude-0/<carpeta>`.
+2. `ps` y `docker ps` sin nada tuyo; copias temporales borradas con `rm -rf "/tmp/claude-$(id -u)/<carpeta>"`.
 3. Nunca uses `pkill -f` con un patrón que aparezca en tu propio comando: mata tu terminal.
 4. Nunca detengas lo que no levantaste. Las otras sesiones de `claude` son de Ortega.

@@ -88,17 +88,17 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
    - `docker ps` no muestra tus contenedores.
 
    El reporte incluye la línea «Limpieza: sin procesos ni contenedores propios».
-6. Borra tus copias temporales con `rm -rf /tmp/claude-0/<tu-carpeta>`.
+6. Borra tus copias temporales con `rm -rf "/tmp/claude-$(id -u)/<tu-carpeta>"`.
 7. Nunca detengas procesos ni contenedores que no levantaste tú, aunque parezcan huérfanos. Menciónalos en el reporte; el coordinador decide.
 
-**Uso del servidor** (tiene 4 núcleos)
+**Uso del equipo** (entorno y topes en `docs/herramientas/encargo-base.md`)
 
 8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
-9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
+9. Si la carga del equipo (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
 
 ## Pruebas y reportes (DEC-105, prevalece sobre lo anterior)
 - **En local** corre solo las pruebas filtradas de tu módulo o de los archivos tocados. La batería completa la corre la CI de GitHub: abre o actualiza el pull request, y no la esperes (DEC-151).
-- **Integración .NET** (solo en tareas complejas): dentro de `flock -o /tmp/claude-0/pruebas.lock` (L19), con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
+- **Integración .NET** (solo en tareas complejas): con `docs/herramientas/probar.sh '<filtro>'` (toma el turno, usa el MySQL de pruebas y corta a los 600 s; L19). No levantes contenedores propios salvo que el coordinador lo pida.
 - **Mutaciones:** una por criterio.
 - **Reporte:** 40 líneas como máximo.
 

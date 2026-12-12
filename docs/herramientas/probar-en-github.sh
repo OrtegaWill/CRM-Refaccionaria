@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Pruebas de integración de una rama en GitHub, sin cargar el servidor (DEC-162).
+# Pruebas de integración de una rama en GitHub, sin cargar el equipo (DEC-162).
 # Uso, desde el worktree y con todo subido: probar-en-github.sh 'filtro 1' ['filtro 2' ...]     (cada filtro, en su máquina)
 # Ejemplo: probar-en-github.sh 'FullyQualifiedName~Integracion.Ventas.' 'FullyQualifiedName~Integracion.Caja.'
 # Córrelo con run_in_background: espera solo y avisa al terminar con un resumen de las fallas. No consultes su avance.
@@ -16,7 +16,7 @@ id=""; for _ in $(seq 1 20); do sleep 5; id=$(gh api "$R/actions/workflows/prueb
 echo "Corrida $id de $rama ${sha:0:7}: https://github.com/OrtegaWill/CRM-Refaccionaria/actions/runs/$id"
 for _ in $(seq 1 130); do [ "$(gh api "$R/actions/runs/$id" --jq .status 2>/dev/null)" = completed ] && break; sleep 20; done
 gh api "$R/actions/runs/$id/jobs?per_page=50" --jq '.jobs[]|"\(.id) \(.conclusion // .status)"' | while read -r j c; do
-  l=$(gh api "$R/actions/jobs/$j/logs" 2>/dev/null | sed -E 's/\x1b\[[0-9;]*m//g; s/^[0-9T:.Z-]+ //')
+  l=$(gh api "$R/actions/jobs/$j/logs" 2>/dev/null | sed -E $'s/\x1b\\[[0-9;]*m//g; s/^[0-9T:.Z-]+ //')
   echo "== $c · $(grep -m1 -oE '^FILTRO: .*' <<<"$l" | cut -c1-200) · $(grep -oE '(Passed|Failed)! .*Duration: [^-]*' <<<"$l" | tail -1)"
   [ "$c" = success ] || { grep -E 'error (CS|CA|IDE)[0-9]+' <<<"$l" | sort -u | head -5 | cut -c1-260; grep -A12 -E '^ *Failed Plataforma' <<<"$l" | cut -c1-260 | head -60; }
 done

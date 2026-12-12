@@ -77,18 +77,18 @@ el resultado es "no verificado", no "aprobado".
    - `docker ps` no muestra tus contenedores.
 
    El reporte incluye la línea «Limpieza: sin procesos ni contenedores propios».
-6. Borra tus copias temporales con `rm -rf /tmp/claude-0/<tu-carpeta>`.
+6. Borra tus copias temporales con `rm -rf "/tmp/claude-$(id -u)/<tu-carpeta>"`.
 7. Nunca detengas procesos ni contenedores que no levantaste tú, aunque parezcan huérfanos. Menciónalos en el reporte; el coordinador decide.
 
-**Uso del servidor** (tiene 4 núcleos)
+**Uso del equipo** (entorno y topes en `docs/herramientas/encargo-base.md`)
 
 8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
-9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
+9. Si la carga del equipo (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
 
 ## Modo acotado (DEC-105, prevalece sobre lo anterior)
 - **Qué lees:** solo el diff, la ficha y los archivos tocados.
 - **Qué corres:** solo `dotnet test --filter` del módulo afectado, o las pruebas del frontend de esos archivos. La batería completa la corre la CI de GitHub (`gh pr checks`).
-- **Integración .NET:** dentro de `flock -o /tmp/claude-0/pruebas.lock` (L19), con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar.
+- **Integración .NET:** con `docs/herramientas/probar.sh '<filtro>'` (toma el turno, usa el MySQL de pruebas y corta a los 600 s; L19).
 - **Sin sondas ni demos.** Como máximo 3 mutaciones dirigidas.
 - **Reporte:** 20 líneas como máximo, con PASA o FALLA y `archivo:línea`.
 - **Como máximo 2 ciclos.** Al segundo fallo, escala al coordinador.
@@ -100,7 +100,7 @@ el resultado es "no verificado", no "aprobado".
 ## Skills (DEC-118)
 Al empezar, carga `revision-acotada` (lista de comprobación, mutaciones y reporte) y, antes de correr pruebas, `pruebas-y-ci`.
 
-**Carpeta principal (L26):** `/root/CRM-Refaccionaria` es del coordinador. No cambies de rama ni modifiques archivos ahí. Trabaja en tu propia copia, creada con `git worktree add --detach /tmp/claude-0/<carpeta> <commit>`.
+**Carpeta principal (L26):** la carpeta principal del repositorio (la primera de `git worktree list`) es del coordinador. No cambies de rama ni modifiques archivos ahí. Trabaja en tu propia copia, creada con `git worktree add --detach "/tmp/claude-$(id -u)/<carpeta>" <commit>`.
 
 ## Ahorro de tokens (DEC-151, prevalece)
 Dos tercios del gasto es releer el historial en cada paso. Por eso:

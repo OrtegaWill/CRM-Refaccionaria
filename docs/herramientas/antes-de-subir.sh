@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Antes de subir una rama (DEC-180). Solo lee; no cambia nada.
 # No pasa si ya hay LIMITE_BACKEND (2) o más corridas del flujo «backend» sin terminar en otras ramas.
-# La propia rama no cuenta. Usa gh run list (el gh instalado es antiguo: --json headBranch,status,name).
+# La propia rama no cuenta. Usa gh run list --json headBranch,status,name.
 # Uso: antes-de-subir.sh [rama]     (por omisión, la rama actual)
 # Variables: LIMITE_BACKEND (2), LIMITE_LISTA (50), CORRIDAS_JSON (archivo con una salida de gh run list, para probar).
 # Sale con 0 si pasa y con 1 si no pasa.

@@ -65,8 +65,8 @@ pierde el control de la construcción.
    - **Optimización (DEC-105, prevalece):**
      - **Aprobador** solo al cierre de cada ola o módulo.
      - **Revisor acotado,** con un máximo de 2 ciclos. Modelo (DEC-150): `haiku` para textos, configuración, pantallas sin dinero y la lista final antes de integrar; `sonnet` para inventario, permisos, folios y concurrencia; `fable` solo para dinero (cobro, crédito, devoluciones), una revisión por módulo. Nadie repite lo que la CI ya probó.
-     - **MySQL compartido:** levántalo tú (`plataforma-mysql-pruebas`) y bájalo al cerrar la ola.
-     - **Integración .NET:** una sola corrida a la vez (`flock -o`, L19).
+     - **MySQL compartido:** levántalo tú (en la Mac, el contenedor `mysql-refac`; en un servidor Linux, `plataforma-mysql-pruebas`) y bájalo al cerrar la ola si lo levantaste.
+     - **Integración .NET:** una sola corrida a la vez (`docs/herramientas/probar.sh`, L19).
      - **Batería completa:** en la CI.
      - **Integración por lote.**
      - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage. El que repite su reporte se detiene y se reemplaza con un encargo corto (L6).

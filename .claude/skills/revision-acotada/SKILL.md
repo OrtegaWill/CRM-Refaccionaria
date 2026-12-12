@@ -26,7 +26,7 @@ Las que ya sobrevivieron alguna vez:
 - cambiar el contador por `MAX + 1`, o quitar el `FOR UPDATE`;
 - cambiar un algoritmo o una bandera que la prueba lee del propio código.
 
-Cada una en una copia propia bajo `/tmp/claude-0/`, y con una falla limpia, no por cuelgue.
+Cada una en una copia propia bajo `/tmp/claude-$(id -u)/`, y con una falla limpia, no por cuelgue.
 
 ## Reporte: 20 líneas (35 si el paquete trae dos)
 
@@ -36,6 +36,6 @@ Cada una en una copia propia bajo `/tmp/claude-0/`, y con una falla limpia, no p
 - Ciclo (1 o 2 de 2). Al segundo fallo, escala al coordinador.
 - `Limpieza: sin procesos ni contenedores propios`.
 
-No corriges código, no haces demos (son del aprobador) y no tocas `/root/wt/`.
+No corriges código, no haces demos (son del aprobador) y no tocas los worktrees de los programadores (`~/wt/`).
 
-**Tu copia (L26):** `git worktree add --detach /tmp/claude-0/<tu-carpeta> <commit>`; al terminar, `git worktree remove <tu-carpeta>`. Nunca uses `checkout`, `switch`, `stash` ni `restore` en `/root/CRM-Refaccionaria`: es la carpeta de trabajo del coordinador.
+**Tu copia (L26):** `git worktree add --detach "/tmp/claude-$(id -u)/<tu-carpeta>" <commit>`; al terminar, `git worktree remove <tu-carpeta>`. Nunca uses `checkout`, `switch`, `stash` ni `restore` en la carpeta principal del repositorio: es la carpeta de trabajo del coordinador.

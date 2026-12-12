@@ -27,14 +27,14 @@ for p in "$@"; do
     if [ "$n" = backend ]; then
       c=$(estado '^Servidor: contadores')
       [ "$c" = ok ] || malos="$malos contadores=$c "
-      g=$(awk -F'\t' '$1~/^Servidor: integración \(/ && $2!="skipped"{print $1}' <<<"$jobs" | sort -u | wc -l)
+      g=$(awk -F'\t' '$1~/^Servidor: integración \(/ && $2!="skipped"{print $1}' <<<"$jobs" | sort -u | wc -l | tr -d " ")
       grupos="grupos de integración: $g "
     fi
   done
-  falta=$(git diff --name-only "$H...origin/main" 2>/dev/null | grep -vE '^docs/|platform/docs/|^\.claude|^CLAUDE' | wc -l)
+  falta=$(git diff --name-only "$H...origin/main" 2>/dev/null | grep -vE '^docs/|platform/docs/|^\.claude|^CLAUDE' | wc -l | tr -d " ")
   for r in $(awk '$4=="failure"{print $1}' <<<"$runs"); do
     for j in $(gh api "$R/actions/runs/$r/jobs" --jq '.jobs[]|select(.conclusion=="failure")|.id'); do
-      gh api "$R/actions/jobs/$j/logs" 2>/dev/null | sed -E 's/\x1b\[[0-9;]*m//g' | grep -oE 'Pruebas\.[A-Za-z0-9_.]+.*\[FAIL\]|error (CS|CA|IDE|WHITESPACE)[A-Z0-9]*:.*|FAIL  .*' | sort -u | cut -c1-200 | head -8
+      gh api "$R/actions/jobs/$j/logs" 2>/dev/null | sed -E $'s/\x1b\\[[0-9;]*m//g' | grep -oE 'Pruebas\.[A-Za-z0-9_.]+.*\[FAIL\]|error (CS|CA|IDE|WHITESPACE)[A-Z0-9]*:.*|FAIL  .*' | sort -u | cut -c1-200 | head -8
     done
   done
   corridas=$(awk '{print $2}' <<<"$runs" | sort -u | tr '\n' ' ')
