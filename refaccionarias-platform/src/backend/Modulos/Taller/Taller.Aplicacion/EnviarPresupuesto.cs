@@ -144,8 +144,18 @@ public sealed class EnviarPresupuesto(
         var resoluciones = autorizadas.Count == 0 ? new Dictionary<Guid, ResolucionDeAutorizacion>() : await autorizaciones.ResolucionesAsync([.. autorizadas.Select(a => a.AutorizacionId)], ct);
 
         // 7. Copia inmutable de líneas, impuestos y autorizaciones; huella; vigencia por la fecha local; estado de la orden; renglón, bitácora y evento.
+        // C2 (fila 7): si la orden rechazada vuelve a presupuestarse, el cargo por diagnóstico que dejó el rechazo se cancela (SPEC-TAL-002 §6.1 punto 4, «Rechazo»; IT-519).
+        // En una orden rechazada la única línea autorizada es ese cargo: todas las demás se rechazaron.
+        if (cambiaEstado && orden.Estado == EstadosDeOrden.Rechazada)
+        {
+            _ = await sql.EjecutarAsync(
+                $"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} "
+                + "WHERE orden_id = @o AND estado = 'autorizada' AND tipo = 'concepto' AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@m", AutorizarPresupuesto.MotivoCargoSinEfecto), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        }
+
         await EscrituraDePresupuesto.GuardarCalculoAsync(sql, actor, borrador.Id, calculado, ahora, ct);
-        var hoy = await presupuestos.HoyAsync(ct);
+        var hoy =await presupuestos.HoyAsync(ct);
         var vigenteHasta = Presupuestos.VigenteHasta(hoy, dias);
         var porLinea = vivas.ToDictionary(l => l.Id);
         var huella = new StringBuilder();

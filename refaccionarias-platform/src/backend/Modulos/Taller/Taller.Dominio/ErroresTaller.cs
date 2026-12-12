@@ -61,11 +61,18 @@ public static class ErroresTaller
     public const string PresupuestoVigenciaNoConfigurada = "tal.presupuesto.vigencia_no_configurada";
     public const string PresupuestoDesactualizado = "tal.presupuesto.desactualizado";
 
+    // SPEC-TAL-002 §6.1 punto 4, «Autorizar» (IT-519, OC-11).
+    public const string PresupuestoVersionNoVigente = "tal.presupuesto.version_no_vigente";
+    public const string PresupuestoVencido = "tal.presupuesto.vencido";
+    public const string AutorizacionDelCliente = "BR-TAL-004";
+    public const string AutorizacionYaRegistrada = "tal.autorizacion.ya_registrada";
+    public const string CargoDiagnosticoNoConfigurado = "tal.diagnostico.cargo_no_configurado";
+
     /// <summary>Los códigos que responden 409 (el canal solo reconoce unos sufijos).</summary>
     public static bool EsConflicto(string codigo) =>
         codigo is OrdenYaAbierta or UnidadConOrdenAbierta or RecepcionCambio or RecepcionYaAceptada or CodigoVersionObsoleta or OrdenTransicionInvalida or BahiaCodigoRepetido or OrdenEstadoNoAdmitido
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
-            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable;
+            or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -205,4 +212,21 @@ public static class ErroresTaller
 
     public static ErrorRegla SinAlmacen() =>
         new(AlmacenNoDefinido, "No hay almacén de surtido: configure tal.almacen_surtido o ven.almacen_venta, o indique el almacén.", [new DetalleError("almacenId", "No hay almacén por omisión.")]);
+
+    /// <summary>La versión no está enviada, ya no es la vigente o su huella no es la que vio el cliente: la firma no sirve. <c>versionVigente</c> es la enviada de hoy (nula si no hay).</summary>
+    public static ErrorRegla VersionNoVigente(int? versionVigente) =>
+        new(PresupuestoVersionNoVigente, "La versión del presupuesto no es la vigente o cambió desde que el cliente la vio: vuelva a consultarla.")
+        {
+            Datos = new Dictionary<string, object?> { ["versionVigente"] = versionVigente },
+        };
+
+    public static ErrorRegla Vencido() => new(PresupuestoVencido, "El presupuesto está vencido: cree una versión nueva con los precios de hoy.");
+
+    public static ErrorRegla Autorizacion(IReadOnlyList<DetalleError> detalle) => new(AutorizacionDelCliente, "La autorización del cliente no está completa (BR-TAL-004).", detalle);
+
+    public static ErrorRegla AutorizacionRepetida(object? existente) =>
+        new(AutorizacionYaRegistrada, "Esa autorización ya se registró.") { Datos = new Dictionary<string, object?> { ["autorizacion"] = existente } };
+
+    public static ErrorRegla EvidenciaInvalida() =>
+        new(ArchivoNoValido, "La evidencia no es un archivo subido a la autorización de esta orden, o ya respalda otra autorización.", [new DetalleError("evidenciaArchivoId", "No es válido.")]);
 }

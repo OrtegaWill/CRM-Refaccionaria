@@ -67,7 +67,9 @@ internal static class ArmadoDePresupuesto
 {
     public static string TipoApi(string tipo) => tipo == LineasDeOrden.ManoObra ? "manoObra" : tipo;
 
-    private static CantidadesDeLinea Cantidades(FilaLinea l, decimal presupuestada) => new(presupuestada, l.Autorizada, l.Consumida, l.NoRequerida, l.Cobrada, 0m, 0m);
+    /// <summary>Las cantidades de la línea; <c>reservada</c> y <c>porSurtir</c> salen de INV al leer (<see cref="EsperaDeRefacciones"/>, K2) y son cero en lo que no se surte.</summary>
+    private static CantidadesDeLinea Cantidades(FilaLinea l, decimal presupuestada, SurtidoDeLinea? surtido = null) =>
+        new(presupuestada, l.Autorizada, l.Consumida, l.NoRequerida, l.Cobrada, surtido?.Reservada ?? 0m, surtido?.PorSurtir ?? 0m);
 
     /// <summary>Una línea del borrador con lo que VEN acaba de calcular.</summary>
     public static LineaOrdenDto DeCalculo(FilaLinea l, LineaCalculada? c) => new(
@@ -83,9 +85,10 @@ internal static class ArmadoDePresupuesto
         l.TecnicoId, l.Tiempo, l.HallazgoId, l.Compatibilidad, []);
 
     /// <summary>Una línea de una versión enviada: precios, impuestos y autorizaciones de la copia; cantidades vivas y datos de trabajo de la línea de la orden.</summary>
-    public static LineaOrdenDto DeCopia(FilaCopia c, FilaLinea? viva, IReadOnlyList<ImpuestoDto> impuestos, IReadOnlyList<AutorizacionInternaDto> autorizaciones) => new(
+    public static LineaOrdenDto DeCopia(
+        FilaCopia c, FilaLinea? viva, IReadOnlyList<ImpuestoDto> impuestos, IReadOnlyList<AutorizacionInternaDto> autorizaciones, SurtidoDeLinea? surtido = null) => new(
         c.OrdenLineaId, c.Numero, TipoApi(c.Tipo), c.Libre, c.ConceptoId, c.Codigo, c.Descripcion, new UnidadDeLinea(c.UnidadClave, c.UnidadNombre),
-        viva is null ? new CantidadesDeLinea(c.Cantidad, 0m, 0m, 0m, 0m, 0m, 0m) : Cantidades(viva, c.Cantidad), viva?.Estado ?? LineasDeOrden.Propuesta, c.AlmacenId, null, c.PrecioLista,
+        viva is null ? new CantidadesDeLinea(c.Cantidad, 0m, 0m, 0m, 0m, 0m, 0m) : Cantidades(viva, c.Cantidad, surtido), viva?.Estado ?? LineasDeOrden.Propuesta, c.AlmacenId, null, c.PrecioLista,
         c.PrecioConvenido, c.PrecioAplicado, new DescuentoDto(c.DescuentoTipo, c.DescuentoPorcentaje, c.DescuentoMonto), impuestos, c.Importe, viva?.TecnicoId, viva?.Tiempo, viva?.HallazgoId,
         viva?.Compatibilidad, [.. autorizaciones]);
 
