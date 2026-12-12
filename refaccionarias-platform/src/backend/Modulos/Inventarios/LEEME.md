@@ -144,3 +144,6 @@ Campos opcionales en versión 1 (§9.2): un cuerpo anterior sin ellos se sigue a
 - `inv.traspaso.recibido` (`CargaTraspasoRecibidoRed`): `almacenId` y, por línea, `recepcionLineaId` y `movimientoId`. El central inserta `inv_recepcion_red[_linea]` una vez por id (la línea del entrante, por producto) y fija `almacen_destino_id` del entrante.
 - Pruebas: `SincronizacionPruebas` (reconstrucción con reserva consumida en parte, negativo regularizado en dos entradas y recepción de red) y el literal de `EventosRedPruebas`.
 - Pruebas: `SincronizacionPruebas`.
+
+## Línea base en el central (IT-524)
+`ExportadorDeLineaBaseDeInventarios` ya se registra como `IExportadorDeLineaBase` (y como clase, para sus pruebas). El central carga INV con `InventariosModulo.RegistrarParaElCentral`: casos de uso, contratos, aplicador y línea base, SIN `TareasPeriodicasDeInventarios` (son de la sucursal). En la línea base INV va después de CAT (orden de registro).
