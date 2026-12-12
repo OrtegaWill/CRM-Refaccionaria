@@ -1,16 +1,16 @@
-# Taller (TAL) — pantallas de recepción (IT-389, IT-410)
+# Taller (TAL) — pantallas (IT-389, IT-410, IT-534)
 
 Detrás de la bandera `taller` (**apagada** en `entorno.ts` y `entorno.desarrollo.ts`). Contrato: SPEC-TAL-001 §6.1; servidor
 (OC-06 a OC-08) ya está en `main`: IT-410 confrontó el contrato supuesto con el real; las pruebas siguen usando peticiones simuladas.
 
 ## Rutas (`/taller`, `SeccionConSubsecciones`)
 
-| Ruta            | Pantalla                                                                                                                    | Permiso                                                          |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `ordenes`       | `Ordenes`: lista con búsqueda `q`                                                                                           | `tal.orden.consultar` (y «Recibir unidad» con `tal.orden.abrir`) |
-| `ordenes/:id`   | `OrdenFicha`: encabezado con `acciones`, pestañas (Recepción y Bitácora con contenido; las otras vacías para OC-23 a OC-27) | `tal.orden.consultar`                                            |
-| `recepcion`     | `Recepcion`: asistente de ocho pasos                                                                                        | `tal.orden.abrir`                                                |
-| `configuracion` | `Configuracion`: listas de verificación y campos obligatorios                                                               | `tal.asignacion.administrar`                                     |
+| Ruta            | Pantalla                                                                                                                     | Permiso                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ordenes`       | `Ordenes`: lista con búsqueda `q`                                                                                            | `tal.orden.consultar` (y «Recibir unidad» con `tal.orden.abrir`) |
+| `ordenes/:id`   | `OrdenFicha`: encabezado con `acciones`, pestañas (Recepción, Diagnóstico, Presupuesto y Bitácora; Trabajo y Entrega vacías) | `tal.orden.consultar`                                            |
+| `recepcion`     | `Recepcion`: asistente de ocho pasos                                                                                         | `tal.orden.abrir`                                                |
+| `configuracion` | `Configuracion`: listas de verificación y campos obligatorios                                                                | `tal.asignacion.administrar`                                     |
 
 Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendienteDeTaller`) y no sale ninguna petición a `/tal`.
 
@@ -30,3 +30,13 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - La lista vigente la decide el servidor (la propia del tipo o la general, activas y de ingreso); la pantalla usa la misma regla y solo los puntos activos (`recepcion-datos.ts`). Sin puntos activos no hay paso ni `listaId`.
 - `fechaPrometida` viaja como instante ISO (mediodía local del día escrito); el servidor no acepta «AAAA-MM-DD» suelto.
 - Título del borrador: 200 caracteres como máximo.
+
+## Diagnóstico, presupuesto y autorización (IT-534, OC-23; SPEC-TAL-002)
+
+- Sin rutas nuevas: son pestañas de la ficha. Diagnóstico: `tal.diagnostico.registrar`. Presupuesto: aparece con `tal.importe.consultar`; escribir pide `tal.presupuesto.elaborar` y autorizar `tal.presupuesto.registrar_autorizacion`.
+- El cliente de la API está aquí (`presupuesto.servicio.ts`, `presupuesto.tipos.ts`), no en `nucleo/taller`.
+- La pantalla no suma ni calcula importes: totales de VEN y `…/versiones/{n}/calcular` para lo elegido.
+- Toda escritura usa `EnvioDeOrden`: sin respuesta se congela y se repite igual. Las pestañas visitadas no se desmontan para no perderlo; la ruta confirma antes de salir.
+- En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
+- Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). El servidor no devuelve `descuentoManual` en `LineaOrdenDto`: al editar solo se puede precargar si el descuento aplicado fue el manual.
+- Pendiente: atender recomendaciones de otra orden (con el expediente, OC-27), búsqueda por vehículo (AUT), técnico y almacén por línea.

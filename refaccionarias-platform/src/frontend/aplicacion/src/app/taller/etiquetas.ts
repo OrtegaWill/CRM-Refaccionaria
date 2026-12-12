@@ -3,6 +3,10 @@ import type { TonoInsignia } from '@ui';
 /** «enDiagnostico» → «En diagnóstico»: textos de los estados que nombra la especificación; los demás se legibilizan. */
 const ESTADOS: Readonly<Record<string, string>> = {
   recibida: 'Recibida',
+  presupuestada: 'Presupuestada',
+  autorizada: 'Autorizada',
+  enEsperaRefaccion: 'En espera de refacción',
+  enControlCalidad: 'En control de calidad',
   enDiagnostico: 'En diagnóstico',
   enProceso: 'En proceso',
   rechazada: 'Rechazada',
@@ -55,4 +59,24 @@ export const fechaHora = (iso: string | null | undefined): string => {
   return isNaN(d.getTime())
     ? ''
     : d.toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' });
+};
+
+export const GRAVEDAD_TEXTO: Readonly<Record<string, string>> = {
+  baja: 'Gravedad baja',
+  media: 'Gravedad media',
+  alta: 'Gravedad alta',
+};
+export const CLASE_TEXTO: Readonly<Record<string, string>> = {
+  necesario: 'Necesario',
+  recomendacion: 'Recomendación',
+};
+export const TIPO_DE_LINEA_TEXTO: Readonly<Record<string, string>> = {
+  refaccion: 'Refacción',
+  manoObra: 'Mano de obra',
+  concepto: 'Concepto',
+};
+export const MEDIO_TEXTO: Readonly<Record<string, string>> = {
+  presencial: 'Presencial',
+  telefono: 'Teléfono',
+  mensaje: 'Mensaje',
 };

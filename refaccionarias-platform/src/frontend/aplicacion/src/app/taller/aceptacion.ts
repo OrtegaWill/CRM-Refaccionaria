@@ -1,13 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   computed,
   inject,
   input,
   output,
   signal,
-  viewChild,
 } from '@angular/core';
 import { ArchivosServicio, motivoDeRechazoDeArchivo } from '@nucleo/archivos/archivos.servicio';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
@@ -20,6 +18,7 @@ import {
 } from '@nucleo/taller';
 import { Aviso, Boton, Campo } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { FirmaEnPantalla } from './firma-pantalla';
 
 type Modo = 'firma' | 'archivo' | 'motivo';
 const MODOS: OpcionSegmentada<Modo>[] = [
@@ -38,7 +37,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
  */
 @Component({
   selector: 'app-taller-aceptacion',
-  imports: [Aviso, Boton, Campo, Segmentado],
+  imports: [Aviso, Boton, Campo, FirmaEnPantalla, Segmentado],
   template: `
     <section class="paso" aria-labelledby="titulo-aceptacion">
       <h3 id="titulo-aceptacion">Aceptación del cliente</h3>
@@ -115,47 +114,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
         </button>
       </div>
       @if (lienzoAbierto()) {
-        <div
-          class="firma"
-          role="dialog"
-          aria-modal="true"
-          aria-label="Firma del cliente"
-          (keydown.escape)="cerrarLienzo()"
-        >
-          <canvas
-            #lienzo
-            data-lienzo
-            aria-label="Área de firma: dibuje con el dedo"
-            (pointerdown)="empezar($event)"
-            (pointermove)="trazar($event)"
-            (pointerup)="terminar()"
-            (pointercancel)="terminar()"
-          ></canvas>
-          <div class="acciones">
-            <button uiBoton type="button" class="grande" data-borrar-firma (click)="borrarTrazo()">
-              Borrar
-            </button>
-            <button
-              uiBoton
-              type="button"
-              class="grande"
-              data-cancelar-firma
-              (click)="cerrarLienzo()"
-            >
-              Cancelar
-            </button>
-            <button
-              uiBoton
-              type="button"
-              variante="primario"
-              class="grande"
-              data-guardar-firma
-              (click)="guardarTrazo()"
-            >
-              Usar esta firma
-            </button>
-          </div>
-        </div>
+        <app-taller-firma (firmada)="alFirmar($event)" (cancelar)="lienzoAbierto.set(false)" />
       }
     </section>
   `,
@@ -169,7 +128,6 @@ export class Aceptacion {
   private readonly api = inject(TallerServicio);
   private readonly archivos = inject(ArchivosServicio);
   private readonly intento = new IntentoLogico();
-  private readonly lienzo = viewChild<ElementRef<HTMLCanvasElement>>('lienzo');
 
   protected readonly modos = MODOS;
   protected readonly largoMaximo = LARGO_MAXIMO_DE_MOTIVO;
@@ -198,7 +156,6 @@ export class Aceptacion {
 
   /** El archivo ya subido de este intento: reintentar la aceptación no lo sube otra vez. */
   private subido: { archivo: File; id: string; clave: string } | null = null;
-  private dibujando = false;
 
   constructor() {
     queueMicrotask(() => void this.leer());
@@ -228,61 +185,12 @@ export class Aceptacion {
     else this.archivo.set(f);
   }
 
-  // ---- trazo ----
-
   protected abrirLienzo(): void {
     this.lienzoAbierto.set(true);
-    setTimeout(() => {
-      const c = this.lienzo()?.nativeElement;
-      if (!c) return;
-      c.width = c.clientWidth || 600;
-      c.height = c.clientHeight || 300;
-      c.focus();
-    });
   }
-  protected cerrarLienzo(): void {
-    this.dibujando = false;
+  protected alFirmar(f: File): void {
+    this.firma.set(f);
     this.lienzoAbierto.set(false);
-  }
-  private punto(e: PointerEvent, c: HTMLCanvasElement) {
-    const r = c.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
-  }
-  protected empezar(e: PointerEvent): void {
-    const c = this.lienzo()?.nativeElement;
-    const x = c?.getContext('2d');
-    if (!c || !x) return;
-    this.dibujando = true;
-    c.setPointerCapture?.(e.pointerId);
-    const p = this.punto(e, c);
-    x.lineWidth = 3;
-    x.lineCap = 'round';
-    x.beginPath();
-    x.moveTo(p.x, p.y);
-  }
-  protected trazar(e: PointerEvent): void {
-    if (!this.dibujando) return;
-    const c = this.lienzo()?.nativeElement;
-    const x = c?.getContext('2d');
-    if (!c || !x) return;
-    const p = this.punto(e, c);
-    x.lineTo(p.x, p.y);
-    x.stroke();
-  }
-  protected terminar(): void {
-    this.dibujando = false;
-  }
-  protected borrarTrazo(): void {
-    const c = this.lienzo()?.nativeElement;
-    c?.getContext('2d')?.clearRect(0, 0, c.width, c.height);
-  }
-  protected guardarTrazo(): void {
-    const c = this.lienzo()?.nativeElement;
-    if (!c) return;
-    c.toBlob((b) => {
-      if (b) this.firma.set(new File([b], 'firma.png', { type: 'image/png' }));
-      this.lienzoAbierto.set(false);
-    }, 'image/png');
   }
 
   // ---- envío ----
