@@ -25,16 +25,16 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
 
     private static readonly string[] PermisosDelMecanico = ["tal.orden.consultar", "tal.actividad.registrar"];
 
-    private static readonly DateTimeOffset Diez = new(2026, 12, 14, 10, 0, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Diez = new(2026, 11, 30, 13, 0, 0, TimeSpan.Zero); // una hora después del reloj del escenario: los tokens duran 600 min
 
     private static string Orden(Marco x, string? orden = null) => $"{EscenarioTaller.Ruta}/{orden ?? x.Orden}";
 
     private static string Act(Marco x, string act, string accion, string? orden = null) => $"{Orden(x, orden)}/actividades/{act}/{accion}";
 
-    private async Task<Marco> MarcoAsync()
+    /// <summary>Anfitrión de <see cref="EscenarioTaller"/> (tarea periódica apagada) con la barrera de <paramref name="falla"/> en la lectura de la orden.</summary>
+    private async Task<Marco> MarcoAsync(FallaDeTaller? falla = null)
     {
-        var ajustes = new Dictionary<string, string?>(EscenarioInventarios.Ajustes) { ["Plataforma:Taller:TareasProgramadas"] = "false" };
-        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, ajustes);
+        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, falla ?? new FallaDeTaller());
         var t = await e.TiendaAsync();
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync("jefe", PermisosDelJefe);
@@ -110,10 +110,10 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
                 version = await VersionAsync(x, orden),
             }, EscenarioTaller.NuevoId());
 
-    private static async Task<RespuestaHttp> AsignarAsync(Marco x, string? orden, string tecnico, string papel = "responsable", string? motivo = null) =>
+    private static async Task<RespuestaHttp> AsignarAsync(Marco x, string? orden, string tecnico, string papel = "responsable", string? motivo = null, int? version = null) =>
         await x.E.ConClaveAsync(
             HttpMethod.Post, $"{Orden(x, orden)}/asignaciones", x.M.Asesor,
-            new { asignacionId = EscenarioTaller.NuevoId(), papel, tecnicoId = tecnico, bahiaId = x.Bahia, motivoCambio = motivo, version = await VersionAsync(x, orden) }, EscenarioTaller.NuevoId());
+            new { asignacionId = EscenarioTaller.NuevoId(), papel, tecnicoId = tecnico, bahiaId = x.Bahia, motivoCambio = motivo, version = version ?? await VersionAsync(x, orden) }, EscenarioTaller.NuevoId());
 
     private static Task<RespuestaHttp> CrearActividadAsync(Marco x, string tecnico, string? linea = null, string clase = "trabajo", string? orden = null, string? id = null, string? token = null) =>
         x.E.ConClaveAsync(
@@ -246,11 +246,35 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         var choque = await Assert.ThrowsAnyAsync<Exception>(() => e.EjecutarAsync($"UPDATE tal_actividad SET estado = 'en_curso' WHERE id = UUID_TO_BIN('{a2}')"));
         Assert.Contains("uq_tal_actividad_en_curso_tecnico", choque.Message, StringComparison.Ordinal);
 
-        // Dos aparatos inician la misma actividad a la vez: uno gana, el otro recibe 409, y queda un solo tramo abierto.
+        // «Mis trabajos» filtra con el estado del contrato (camelCase); el de la base no es un valor válido.
+        var corriendo = await e.ObtenerAsync("/api/v1/tal/mis-actividades?estado=enCurso", x.Mecanico);
+        Assert.Equal([a1], corriendo.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("id").GetString()));
+        Assert.Equal("enCurso", corriendo.Cuerpo.GetProperty("datos")[0].GetProperty("estado").GetString());
+        var crudo = await e.ObtenerAsync("/api/v1/tal/mis-actividades?estado=en_curso", x.Mecanico);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (crudo.Estado, crudo.Codigo));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.ObtenerAsync("/api/v1/tal/mis-actividades?estado=corriendo", x.Mecanico)).Estado);
+
+        // Dos aparatos del mismo mecánico inician a la vez dos actividades distintas (dos órdenes, dos bloqueos de orden): una 200 y la otra 409 con la ganadora, nunca 500;
+        // queda una sola en curso y un solo tramo abierto del técnico.
         Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, a1, "pausar", new { motivo = "Comida" })).Estado);
-        var dos = await Task.WhenAll(AccionAsync(x, a1, "iniciar"), AccionAsync(x, a1, "iniciar"));
-        Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], dos.Select(r => r.Estado).Order());
-        Assert.Equal(1, await e.ContarAsync("tal_actividad_tramo", $"actividad_id = UUID_TO_BIN('{a1}') AND fin IS NULL"));
+        for (var vuelta = 0; vuelta < 3; vuelta++)
+        {
+            var dos = await Task.WhenAll(AccionAsync(x, a1, "iniciar"), AccionAsync(x, a2, "iniciar", orden: orden2));
+            Assert.Equal([HttpStatusCode.OK, HttpStatusCode.Conflict], dos.Select(r => r.Estado).Order());
+            var perdedora = dos.Single(r => r.Estado == HttpStatusCode.Conflict);
+            var ganadora = dos.Single(r => r.Estado == HttpStatusCode.OK);
+            Assert.Equal("tal.tecnico.con_actividad_en_curso", perdedora.Codigo);
+            Assert.Equal(Id(ganadora), perdedora.Propiedad("actividadId"));
+            Assert.Equal(1, await e.ContarAsync("tal_actividad", $"tecnico_id = UUID_TO_BIN('{x.TecnicoId}') AND estado = 'en_curso'"));
+            Assert.Equal(1, await e.ContarAsync("tal_actividad_tramo", $"tecnico_id = UUID_TO_BIN('{x.TecnicoId}') AND fin IS NULL"));
+            e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
+            var g = Id(ganadora);
+            Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, g, "pausar", new { motivo = "Vuelta" }, orden: g == a1 ? null : orden2)).Estado);
+        }
+
+        Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, a1, "iniciar")).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await AccionAsync(x, a2, "cancelar", new { motivo = "Se hará otro día" }, orden: orden2)).Estado);
+        var a3 = Id(await CrearActividadAsync(x, x.TecnicoId, orden: orden2));
 
         // Alcance: otro mecánico asignado como apoyo ve la orden, pero no actúa en una actividad ajena (404); sin asignación, ni la orden.
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"{Orden(x)}/actividades", x.OtroMecanico)).Estado);
@@ -260,8 +284,9 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
 
         // Reasignar al responsable con su actividad corriendo: 409; con la pendiente, pasa al nuevo técnico.
         var reasigna = await AsignarAsync(x, orden2, x.OtroTecnicoId, motivo: "Cambio de turno");
-        Assert.True(reasigna.Estado == HttpStatusCode.Created, reasigna.Texto); // en la orden 2 su actividad sigue pendiente
-        Assert.Equal(x.OtroTecnicoId, (await e.ObtenerAsync($"{Orden(x, orden2)}/actividades", x.Jefe)).Cuerpo.GetProperty("elementos")[0].GetProperty("tecnico").GetProperty("id").GetString());
+        Assert.True(reasigna.Estado == HttpStatusCode.Created, reasigna.Texto); // en la orden 2 solo queda la pendiente (la otra se canceló)
+        Assert.Equal(x.OtroTecnicoId, (await e.ObtenerAsync($"{Orden(x, orden2)}/actividades", x.Jefe)).Cuerpo.GetProperty("elementos").EnumerateArray()
+            .Single(a => a.GetProperty("id").GetString() == a3).GetProperty("tecnico").GetProperty("id").GetString());
         var bloqueada = await AsignarAsync(x, null, x.OtroTecnicoId, motivo: "Cambio de turno");
         Assert.Equal((HttpStatusCode.Conflict, "tal.asignacion.actividad_abierta"), (bloqueada.Estado, bloqueada.Codigo));
 
@@ -322,5 +347,43 @@ public sealed class ActividadesYTerminarTrabajoPruebas(MySqlDesechable mysql) : 
         var cancelada = await Cancelar(a.Lineas[2], await VersionAsync(x));
         Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
         Assert.Equal("cancelada", cancelada.Propiedad("estado"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_003_6_1_punto_7_iniciar_y_reasignar_a_la_vez_se_serializan_con_el_bloqueo_de_la_orden()
+    {
+        var falla = new FallaDeTaller();
+        var x = await MarcoAsync(falla);
+        using var e = x.E;
+        var servicio = await e.ProductoAsync(x.T, "TAL-SER-MO", 1873.41m, tipo: "servicio");
+        _ = await AutorizadaAsync(x, null, ("manoObra", servicio, 1m));
+        var a1 = Id(await CrearActividadAsync(x, x.TecnicoId));
+        e.Reloj.Ahora = Diez;
+
+        // Cada petición espera en la barrera justo después de leer la orden (hasta 3 s). Con el FOR UPDATE de la orden la segunda no llega a leerla hasta que la primera
+        // confirma: la barrera vence sola. Sin él, las dos llegan juntas y la prueba falla de forma limpia (no por cuelgue).
+        var version = await VersionAsync(x); // antes de la barrera: toda lectura de la orden pasa por ella
+        falla.BarreraDeAsignacion = new Barrier(2);
+        var ambas = await Task.WhenAll(AccionAsync(x, a1, "iniciar", token: x.Jefe), AsignarAsync(x, null, x.OtroTecnicoId, motivo: "Cambio de turno", version: version));
+        var (inicio, reasigna) = (ambas[0], ambas[1]);
+        falla.BarreraDeAsignacion = null;
+        Assert.False(falla.LlegaronJuntas, "Iniciar y reasignar leyeron la orden a la vez: falta el bloqueo de la orden.");
+        Assert.True(inicio.Estado == HttpStatusCode.OK, inicio.Texto);
+
+        // Si ganó iniciar, la reasignación ve la actividad corriendo (409); si ganó reasignar, la actividad pendiente pasó al nuevo técnico y corre con él.
+        var tecnicoQueCorre = inicio.Cuerpo.GetProperty("actividad").GetProperty("tecnico").GetProperty("id").GetString();
+        if (reasigna.Estado == HttpStatusCode.Conflict)
+        {
+            Assert.Equal("tal.asignacion.actividad_abierta", reasigna.Codigo);
+            Assert.Equal(x.TecnicoId, tecnicoQueCorre);
+        }
+        else
+        {
+            Assert.True(reasigna.Estado == HttpStatusCode.Created, reasigna.Texto);
+            Assert.Equal(x.OtroTecnicoId, tecnicoQueCorre);
+        }
+
+        Assert.Equal("enProceso", await EstadoAsync(x));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'iniciar_trabajo' AND estado_nuevo = 'en_proceso'"));
     }
 }

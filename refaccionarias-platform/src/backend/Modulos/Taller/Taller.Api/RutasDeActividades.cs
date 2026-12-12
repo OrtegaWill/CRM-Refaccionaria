@@ -46,10 +46,16 @@ internal static class RutasDeActividades
         {
             null => null,
             "enCurso" => Actividades.EnCurso,
-            Actividades.Pendiente or Actividades.Pausada or Actividades.Terminada or Actividades.Cancelada => estado,
+            "pendiente" or "pausada" or "terminada" or "cancelada" => estado,
             _ => string.Empty,
         };
-        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || guardado == string.Empty)
+        if (guardado == string.Empty)
+        {
+            // El estado viaja en camelCase, como en las respuestas: «en_curso» (el de la base) no es un valor del contrato.
+            return RespuestasApi.ErrorDeRegla(http, ErroresTaller.DatoInvalido("estado", "Debe ser pendiente, enCurso, pausada, terminada o cancelada."));
+        }
+
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina))
         {
             return RespuestasApi.PeticionMalFormada(http);
         }
