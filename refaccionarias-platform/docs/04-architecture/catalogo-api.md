@@ -69,7 +69,7 @@ Valores de `tipo` (SC-002; `autenticacion`, `acceso-denegado` y `peticion-mal-fo
 | `limite-excedido` | 429: demasiadas peticiones desde el origen | `syn.desafio.demasiados_intentos` (DEC-212) |
 | `no-encontrado` | 404: el recurso no existe o es de otra empresa u organización (misma respuesta, para no revelar existencia); ruta inexistente | `core.no_existe`, `core.ruta.no_existe` |
 | `metodo-no-permitido` | 405: la ruta existe con otro método; lleva el encabezado `Allow` | `core.ruta.metodo_no_permitido` |
-| `conflicto` | 409: versión obsoleta o transición de estado no válida | `core.version_obsoleta`, `core.sucursal.transicion_invalida`, `core.usuario.transicion_invalida`, `core.rol.semilla_no_editable`, `syn.dispositivo.transicion_invalida` (IT-018); `core.operacion.reintentable` (la base estaba ocupada: ver abajo) |
+| `conflicto` | 409: versión obsoleta o transición de estado no válida | `core.version_obsoleta`, `syn.dato.lo_administra_el_central` (IT-511), `core.sucursal.transicion_invalida`, `core.usuario.transicion_invalida`, `core.rol.semilla_no_editable`, `syn.dispositivo.transicion_invalida` (IT-018); `core.operacion.reintentable` (la base estaba ocupada: ver abajo) |
 
 **Bloqueo mutuo o espera agotada (IT-338).** Si MySQL revierte la transacción por un bloqueo mutuo (1213) o una espera agotada (1205) y ya no quedan reintentos del servidor, la respuesta es 409 `conflicto`, nunca 500, lleve o no la petición `Idempotency-Key`. La transacción revertida no confirma nada y la petición se puede volver a enviar (con clave, la misma). El código es `core.operacion.reintentable`; donde Inventarios o Compras son dueños de la transacción es `inv.operacion.reintentable` o `com.operacion.reintentable`.
 
@@ -89,6 +89,16 @@ Un `error-interno` lleva un mensaje genérico y la correlación; nunca trazas, c
 ```
 
 La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/autorizaciones/{solicitudId}/aprobar`; la operación original se reenvía con el campo `autorizacionId`.
+
+### Escrituras cerradas en la sucursal enlazada (IT-511, IT-527)
+
+Con un enlace vigente de la empresa de la sesión (`syn_enlace.vigente = 1`), estas 42 escrituras responden 409 `syn.dato.lo_administra_el_central` (`conflicto`) después de la sesión y del permiso, sin ejecutarse y sin guardarse bajo la clave de idempotencia (IT-527). Lo administra el central; las lecturas no cambian.
+
+- CORE (19): `/core/catalogos/{nombre}` POST y PUT `/{id}`; `/core/empresas` POST y PUT `/{id}`; `/core/sucursales` POST, PUT `/{id}`, POST `/{id}/suspender`, `/reactivar` y `/baja`; `/core/roles` POST, PUT `/{id}` y POST `/{id}/copiar`; `/core/usuarios` POST, PUT `/{id}`, POST `/{id}/bloquear`, `/desactivar`, `/reactivar` y `/{id}/asignaciones`, DELETE `/{id}/asignaciones/{asignacionId}`.
+- CAT (21): `/cat/importaciones` POST; `/cat/categorias`, `/cat/marcas`, `/cat/unidades` y `/cat/impuestos` POST y PUT `/{id}`; `/cat/conceptos` POST, PUT `/{id}`, POST `/{id}/desactivar`, `/reactivar` y `/{id}/equivalencias`, PUT `/{id}/equivalencias/{equivalenciaId}`; PUT `/cat/margenes-minimos`; `/cat/listas-precio` POST y PUT `/{id}`; `/cat/precios` POST, `/cambio-masivo` y `/{id}/cancelar`.
+- VEN (2): `/ven/reglas-descuento` POST y PUT `/{id}`.
+
+Pendientes: `PUT /core/parametros/{codigo}` no está cerrada en el código (IT-511 lo daba por cerrado solo para `organizacion` y `empresa`; no hay filtro ni comprobación). La alta urgente de conceptos (DEC-140) no está construida: hoy `POST /cat/conceptos` queda cerrada. Habilitar o deshabilitar módulos (SPEC-SYN-004) no aparece en §5.
 
 ## 2. Núcleo y dispositivos
 
@@ -247,7 +257,7 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/ven/precios/calcular` | `POST` (cliente, líneas) → precio, descuento elegido, impuestos, faltantes y excepciones por autorizar. Solo lectura: sin idempotencia ni 428 | `ven.venta.crear` o `ven.cotizacion.crear` |
 | `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE`. `POST` y `PUT` aceptan `contextoDeBusqueda: { tipo, id, texto }` opcional (en `PUT`, ausente no cambia y `null` lo borra); el objeto `Cotizacion` y los eventos `ven.cotizacion.creada` y `.actualizada` lo devuelven (SPEC-VEN-002 §14). En `GET`, `desde` y `hasta` con solo fecha (`AAAA-MM-DD`) son el día completo en la zona de la sucursal, incluidos; con hora, el instante | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
 | `/ven/documentos` | `POST` confirmar sin cobro inmediato (a crédito o pendiente de cobro); `GET`; `GET /{id}`; `POST /{id}/cancelar` (sin dinero de caja); `POST /{id}/aplicar-saldo-favor`. `PUT`, `PATCH` y `DELETE`: 405. En `GET`, `desde` y `hasta` con solo fecha (`AAAA-MM-DD`) son el día completo en la zona de la sucursal, incluidos; con hora, el instante | `ven.venta.crear` o `rep.ventas.consultar` (lecturas); cancelar, `ven.venta.cancelar` más la autorización `ven.cancelacion.autorizar` |
-| `/ven/reglas-descuento` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.administrar` |
+| `/ven/reglas-descuento` | `GET`, `POST`; `GET`, `PUT /{id}` (POST y PUT: 409 `syn.dato.lo_administra_el_central` con enlace vigente, IT-527) | `cat.precio.administrar` |
 | `/ven/devoluciones` | `POST` (sin dinero de caja); `POST /calcular` (solo lectura); `GET ?documentoId&folio&clienteId&desde&hasta` (una fecha `AAAA-MM-DD` es el día completo en la zona de la sucursal, ambos extremos incluidos; con hora, el instante); `GET /{id}`. Cada línea de las consultas trae `descripcion`, copiada de la línea vendida (BR-VEN-007), sin costo (IT-501) | `ven.devolucion.registrar` más la autorización `ven.devolucion.autorizar` y, fuera de plazo, `ven.devolucion.autorizar_fuera_de_plazo` |
 | `/ven/anticipos` | `GET ?clienteId&conSaldo`; `GET /{id}`; `POST /{id}/aplicar`; `POST /{id}/devolver` (solo a saldo a favor). Recibirlo es `POST /pos/cobros` | `ven.anticipo.recibir`; devolver, además la autorización `ven.anticipo.autorizar` |
 | `/pos/cajas` | `GET`, `GET /{id}`, `POST`, `PUT /{id}` | `core.sucursal.administrar`; la lectura también con `pos.turno.abrir` |
@@ -350,7 +360,7 @@ Errores: 409 `ven.documento.ya_confirmado` (mismo `documentoId` con otro conteni
 
 ## 6. CRM y taller
 
-CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el módulo `tal` existe desde IT-388 (OC-06, DEC-235) con sus permisos, eventos, tablas y máquina de estados; **41 rutas están construidas** (§10, hasta IT-508) y el resto de las de abajo son contrato **planeado**, que construyen las siguientes iteraciones de la ola T1.
+CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el módulo `tal` existe desde IT-388 (OC-06, DEC-235) con sus permisos, eventos, tablas y máquina de estados; **las rutas construidas están en §10** (hasta IT-530) y el resto de las de abajo son contrato **planeado**, que construyen las siguientes iteraciones de la ola T1.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -363,7 +373,7 @@ CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el m
 
 ### Taller (módulo registrado, rutas en construcción)
 
-SC-024. Las rutas construidas hasta IT-508 (órdenes, recepción, listas y campos, borradores, técnicos y bahías, asignaciones, hallazgos, líneas y presupuesto) están en §10; las demás de esta sección siguen **planeadas** (IT-388; DEC-182 levantada por DEC-235) y cada una llega con la iteración de la ola T1 que la construye. Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
+SC-024. Las rutas construidas hasta IT-530 (órdenes, recepción, listas y campos, borradores, técnicos y bahías, asignaciones, hallazgos, líneas, presupuesto, autorización, surtido, entregas, sustitución y actividades) están en §10; las demás de esta sección siguen **planeadas** (IT-388; DEC-182 levantada por DEC-235) y cada una llega con la iteración de la ola T1 que la construye. Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
 
 | Recurso (bajo `/tal`) | Operaciones | Permiso |
 |---|---|---|
@@ -382,7 +392,7 @@ SC-024. Las rutas construidas hasta IT-508 (órdenes, recepción, listas y campo
 | `/ordenes/{id}/hallazgos` | `POST`, `PUT /{hallazgoId}`, `POST /{hallazgoId}/descartar` | `tal.diagnostico.registrar` |
 | `/hallazgos/{hallazgoId}/atender` | `POST` | `tal.presupuesto.elaborar` |
 | `/ordenes/{id}/presupuestos` | `POST` (nueva versión); `POST /{version}/enviar`, `/descartar` | `tal.presupuesto.elaborar` |
-| `/ordenes/{id}/presupuestos` | `GET`, `GET /{version}`, `/{version}/pdf`; `POST /{version}/calcular` | `tal.importe.consultar` |
+| `/ordenes/{id}/presupuestos` | `GET`, `GET /{version}`, `/{version}/pdf`; `POST /{version}/calcular` (no lleva idempotencia: solo calcula) | `tal.importe.consultar` |
 | `/ordenes/{id}/lineas` | `POST`; `PUT`, `DELETE /{lineaId}` (solo borrador); `POST /{lineaId}/cancelar`, `/ajustar-requerido`, `/sustituir` | `tal.presupuesto.elaborar` |
 | `/ordenes/{id}/autorizaciones` | `GET` | `tal.orden.consultar` |
 | `/ordenes/{id}/autorizaciones` | `POST` (registrar y corregir) | `tal.presupuesto.registrar_autorizacion` |
@@ -393,7 +403,7 @@ SC-024. Las rutas construidas hasta IT-508 (órdenes, recepción, listas y campo
 | `/surtido-pendiente` | `GET` (vista del almacén) | `tal.refaccion.entregar` |
 | `/ordenes/{id}/lineas/{lineaId}/entregas` | `GET` | `tal.orden.consultar` |
 | `/ordenes/{id}/lineas/{lineaId}/entregas` | `POST` | `tal.refaccion.entregar` |
-| `/ordenes/{id}/lineas/{lineaId}/devoluciones`, `/ordenes/{id}/reingresos` | `POST` | `tal.refaccion.devolver` |
+| `/ordenes/{id}/lineas/{lineaId}/devoluciones` | `POST` | `tal.refaccion.devolver` |
 | `/ordenes/{id}/actividades`, `/mis-actividades` | `GET` | `tal.orden.consultar` en la orden; `tal.actividad.registrar` en las propias |
 | `/ordenes/{id}/actividades` | `POST`; `POST /{actId}/iniciar`, `/pausar`, `/terminar`, `/cancelar` | `tal.actividad.registrar`; crear trabajo y retrabajo, además `tal.asignacion.administrar` |
 | `/ordenes/{id}/actividades/{actId}/tramos/{tramoId}/corregir` | `POST` | `tal.asignacion.administrar` |
@@ -407,7 +417,7 @@ SC-024. Las rutas construidas hasta IT-508 (órdenes, recepción, listas y campo
 | `/ordenes/{id}/entrega/pdf` | `GET` | `tal.orden.consultar` |
 | `/garantias` | `GET ?unidadId&clienteId&activas` | `tal.orden.consultar_todas` |
 
-### Contrato (planeado): registrar la autorización — `POST /api/v1/tal/ordenes/{id}/autorizaciones`
+### Contrato (vigente desde IT-519; corrección desde IT-526): registrar la autorización — `POST /api/v1/tal/ordenes/{id}/autorizaciones`
 
 ```json
 {
@@ -431,9 +441,13 @@ Validaciones: la versión está enviada, es la vigente, coincide la huella y no 
 
 Efectos en la misma transacción: se guarda la autorización (BR-TAL-004); las líneas pasan a autorizadas o rechazadas; se aplica la sustitución; se reservan las refacciones autorizadas (BR-TAL-006), sin salida; cada rechazo deja su recomendación; la orden cambia de estado; se publican los eventos.
 
-Respuesta 201: `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { lineaId, estado, autorizada, noRequerida, reservada, porSurtir } ], version }`.
+Respuesta 201: `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { lineaId, estado, autorizada, noRequerida, reservada, porSurtir } ], advertencias, version }`. `autorizacion` = `{ id, presupuestoId, presupuestoVersion, presupuestoHuella, resultado, autorizoNombre, medio, evidenciaArchivoId, observaciones, totalAutorizado?, corrigeId, motivoCorreccion, registroId, autorizadaEn, lineas: [ { lineaId, presupuestoLineaId, decision, cantidadAutorizada } ] }`. `totalAutorizado` solo viaja con `tal.importe.consultar`; en un rechazo vale 0.00 (nulo significa «sin permiso»). `GET` responde `{ elementos: [autorizacion] }`. `corrigeId` y `motivoCorreccion` (1 a 300 caracteres) corrigen una autorización previa.
 
-### Contrato (planeado): entregar una refacción al técnico — `POST /api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas`
+Errores: 409 `tal.presupuesto.version_no_vigente` (`versionVigente`), 409 `tal.autorizacion.ya_registrada` (`autorizacion`); 422 `tal.presupuesto.vencido`, `BR-TAL-004` (cobertura, resultado, autorizó, medio, evidencia), `tal.archivo.no_valido`, `tal.autorizacion.linea_con_trabajo` (`lineas: [id]`), `tal.autorizacion.sin_lineas`. Advertencia `tal.diagnostico.cargo_no_configurado`.
+
+Cálculo previo: `POST /api/v1/tal/ordenes/{id}/presupuestos/{version}/calcular` con `{ lineas: [id] }` → `{ version, lineas, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total }`.
+
+### Contrato (vigente desde IT-523): entregar una refacción al técnico — `POST /api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas`
 
 ```json
 { "entregaId": "e3…", "cantidad": 2, "tecnicoId": "t9…", "almacenId": null, "nota": null }
@@ -443,9 +457,15 @@ Respuesta 201: `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { linea
 
 Efectos: salida por consumo referida a `("tal.entrega_refaccion", ordenId, entregaId)`; reserva consumida; cantidad consumida de la línea actualizada.
 
-Respuesta 201: `{ entregaId, movimientoId, autorizada, consumida, pendiente, reservada, porSurtir }`.
+Respuesta 201: `{ entregaId, movimientoId, autorizada, consumida, noRequerida, pendiente, reservada, porSurtir, estadoOrden, version }`.
 
-Errores: 422 `BR-TAL-003`, `BR-TAL-008`, `BR-INV-006`, `tal.tecnico.no_asignado`, `tal.refaccion.almacen_distinto`; 409 `tal.entrega_refaccion.ya_registrada`; 428 `inv.negativo.autorizar`.
+Errores: 422 `BR-TAL-003`, `BR-TAL-008` (`pendiente`), `BR-TAL-009` (`devolvible`, en devoluciones), `BR-INV-006` (`disponible`), `tal.tecnico.no_asignado`, `tal.refaccion.almacen_distinto`, `tal.refaccion.nada_pendiente`, `tal.refaccion.no_requerida_excede` (`maximo`), `tal.devolucion.entrega_no_valida`, `tal.almacen.no_definido`; 409 `tal.entrega_refaccion.ya_registrada` (`entrega`); 428 `inv.negativo.autorizar`.
+
+### Contrato (vigente desde IT-523 a IT-530): surtido, sustitución y actividades
+
+- **Surtido (IT-523).** `GET /ordenes/{id}/lineas/{lineaId}/entregas` → `{ elementos: [ { id, ordenId, lineaId, sentido, cantidad, almacenId, tecnicoId, almacenistaId, movimientoId, entregaOriginalId, motivo, condicion, reponer, nota, creadoEn } ] }`. `POST /ordenes/{id}/solicitudes-surtido` (200) → `{ lineas: [ { lineaId, estado, autorizada, consumida, noRequerida, pendiente, reservada, porSurtir, solicitadaEn, solicitadaPor, nota } ], estadoOrden, version }`. `POST …/lineas/{lineaId}/ajustar-requerido` (200) → `{ linea, estadoOrden, version }`. `GET /surtido-pendiente` → página `{ datos: [...] }` con los campos de SPEC-TAL-003 §6.1 punto 4 (`unidad: { identificador, descripcion }`, `tecnicoResponsable: { id, nombre }`).
+- **Sustitución (IT-528).** `POST /ordenes/{id}/lineas/{lineaId}/sustituir` (`tal.presupuesto.elaborar`) → 201 `{ sustitucionId, lineaOriginal: { lineaId, estado, autorizada, consumida, noRequerida, pendiente, reservada, porSurtir }, lineaNueva: { id, numero, estado, conceptoId, codigo, descripcion, cantidad, autorizada, presupuestoId, sustituyeAId, almacenId, precioAplicado?, importe? }, heredaAutorizacion, reservada, porSurtir, estadoOrden, version }`. `POST /ordenes/{id}/completar-reservas` (`tal.refaccion.solicitar`) → 200 `{ lineas: [{ lineaId, reservada, porSurtir }], estadoOrden, version }`. Errores: 422 `tal.sustitucion.mismo_concepto`, `BR-CAT-005`, `tal.sustitucion.excede_pendiente` (`lineaId`, `pendiente`), `ven.precio.sin_precio`; 409 `tal.sustitucion.ya_registrada` (`sustitucion`), 409 `tal.presupuesto.version_abierta` (`version`). `POST …/autorizaciones` puede responder 422 `tal.sustitucion.excede_pendiente`; su evento llena `lineasSustituidas`. El evento `tal.linea.sustituida` no lleva `precioAplicado` ni `importe`.
+- **Actividades (IT-530).** `POST /ordenes/{id}/actividades` y las acciones `iniciar`, `pausar`, `terminar`, `cancelar` y `tramos/{tramoId}/corregir` devuelven `{ actividad, estadoOrden, version }`; actividad = `{ id, ordenId, lineaId, clase, descripcion, tecnico: { id, nombre }, estado, tiempoEstimadoMin, inicio, fin, minutosReales, tramoAbiertoDesde, observaciones, archivoIds, motivoCancelacion, tramos: [{ id, inicio, fin, motivoPausa, corregido, version }], version }`. `POST /ordenes/{id}/terminar-trabajo` → `{ lineas: [{ lineaId, estado }], estadoOrden, version }`; `POST /ordenes/{id}/lineas/{lineaId}/cancelar` → `{ lineaId, estado, motivoCancelacion, estadoOrden, version }`. `GET /mis-actividades?estado` acepta `pendiente`, `enCurso`, `pausada`, `terminada` o `cancelada`; otro valor (también `en_curso`) es 422 `core.datos_invalidos`. Errores: 409 `tal.actividad.ya_registrada`, `tal.actividad.transicion_invalida` (`estado`), `tal.tecnico.con_actividad_en_curso` (`actividadId`, `folio`, `descripcion`), `tal.asignacion.actividad_abierta` (`actividades`); 422 `tal.asignacion.requerida`, `tal.actividad.tramo_traslapado`, `tal.orden.trabajo_incompleto` (`detalle: [{ condicion, lineas, actividades }]`), `tal.linea.con_trabajo_hecho`. Crear trabajo o retrabajo exige además `tal.asignacion.administrar`.
 
 ### Contrato (planeado): cierre técnico — `POST /api/v1/tal/ordenes/{id}/cerrar`
 
@@ -823,8 +843,8 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | GET | `/documentos/{id}` | sesión | No |
 | GET | `/reglas-descuento` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | No |
 | GET | `/reglas-descuento/{id}` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | No |
-| POST | `/reglas-descuento` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | Sí |
-| PUT | `/reglas-descuento/{id}` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | Sí |
+| POST | `/reglas-descuento` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige; 409 `syn.dato.lo_administra_el_central` con enlace vigente | Sí |
+| PUT | `/reglas-descuento/{id}` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige; 409 `syn.dato.lo_administra_el_central` con enlace vigente | Sí |
 | GET | `/anticipos` | `ven.anticipo.recibir` | No |
 | GET | `/anticipos/{id}` | `ven.anticipo.recibir` | No |
 | POST | `/anticipos/{id}/aplicar` | `ven.anticipo.recibir` | Sí |
@@ -973,9 +993,9 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 | GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
 | PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
 
-### TAL — `/api/v1/tal` (41 rutas)
+### TAL — `/api/v1/tal` (63 rutas)
 
-De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-11, hasta IT-508); no entran en el total de arriba. Contrato: SPEC-TAL-001 a 002 §6.1. Los permisos `tal.*` son los de §6. Sin `tal.importe.consultar` no viaja ningún importe (IT-498).
+De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-12, hasta IT-530); no entran en el total de arriba. Contrato: SPEC-TAL-001 a 002 §6.1. Los permisos `tal.*` son los de §6. Sin `tal.importe.consultar` no viaja ningún importe (IT-498).
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -1020,12 +1040,34 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-11, hasta IT-508); no
 | GET | `/ordenes/{id}/presupuestos` | `tal.importe.consultar` (IT-508) | No |
 | GET | `/ordenes/{id}/presupuestos/{version}` | `tal.importe.consultar` (IT-508) | No |
 | GET | `/ordenes/{id}/presupuestos/{version}/pdf` | `tal.importe.consultar` (IT-508) | No |
+| GET | `/ordenes/{id}/autorizaciones` | `tal.orden.consultar` | No |
+| POST | `/ordenes/{id}/autorizaciones` | `tal.presupuesto.registrar_autorizacion` | Sí |
+| POST | `/ordenes/{id}/presupuestos/{version}/calcular` | `tal.importe.consultar` | No |
+| POST | `/ordenes/{id}/solicitudes-surtido` | `tal.refaccion.solicitar` | Sí |
+| POST | `/ordenes/{id}/completar-reservas` | `tal.refaccion.solicitar` | Sí |
+| GET | `/surtido-pendiente` | `tal.refaccion.entregar` | No |
+| GET | `/ordenes/{id}/lineas/{lineaId}/entregas` | `tal.orden.consultar` | No |
+| POST | `/ordenes/{id}/lineas/{lineaId}/entregas` | `tal.refaccion.entregar` | Sí |
+| POST | `/ordenes/{id}/lineas/{lineaId}/devoluciones` | `tal.refaccion.devolver` | Sí |
+| POST | `/ordenes/{id}/lineas/{lineaId}/ajustar-requerido` | `tal.presupuesto.elaborar` | Sí |
+| POST | `/ordenes/{id}/lineas/{lineaId}/sustituir` | `tal.presupuesto.elaborar` | Sí |
+| POST | `/ordenes/{id}/lineas/{lineaId}/cancelar` | `tal.presupuesto.elaborar` | Sí |
+| GET | `/ordenes/{id}/actividades` | `tal.orden.consultar` | No |
+| GET | `/mis-actividades?estado` | `tal.actividad.registrar` | No |
+| POST | `/ordenes/{id}/actividades` | `tal.actividad.registrar` (trabajo y retrabajo, además `tal.asignacion.administrar`) | Sí |
+| POST | `/ordenes/{id}/actividades/{actId}/iniciar` | `tal.actividad.registrar` | Sí |
+| POST | `/ordenes/{id}/actividades/{actId}/pausar` | `tal.actividad.registrar` | Sí |
+| POST | `/ordenes/{id}/actividades/{actId}/terminar` | `tal.actividad.registrar` | Sí |
+| POST | `/ordenes/{id}/actividades/{actId}/cancelar` | `tal.actividad.registrar` | Sí |
+| POST | `/ordenes/{id}/actividades/{actId}/tramos/{tramoId}/corregir` | `tal.asignacion.administrar` | Sí |
+| POST | `/ordenes/{id}/incidencias` | `tal.actividad.registrar` | Sí |
+| POST | `/ordenes/{id}/terminar-trabajo` | `tal.actividad.registrar` | Sí |
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
 ### Planeado, sin rutas en el código
 
-Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, tablero, cancelar, calcular, autorizaciones, surtido, entregas, actividades, calidad, cierre, entrega y garantías); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, tablero, cancelar la orden, calidad, cierre, entrega y garantías); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
@@ -1050,8 +1092,8 @@ Tomados de `Errores*.cs` de cada módulo (`*.Dominio`; FIS, de `Fiscal.Aplicacio
 | Fiscal | `BR-CAT-006`, `BR-FIS-001`, `BR-FIS-002`, `BR-FIS-005`, `fis.cancelacion.motivo_no_valido`, `fis.catalogo.archivo_no_valido`, `fis.catalogo.no_cargado`, `fis.certificado.contrasena_incorrecta`, `fis.certificado.de_otro_rfc`, `fis.certificado.no_corresponde`, `fis.certificado.no_disponible`, `fis.certificado.no_es_de_sello`, `fis.certificado.transicion_invalida`, `fis.certificado.vencido`, `fis.certificado.ya_registrado`, `fis.comprobante.con_relacionados`, `fis.comprobante.no_descargado`, `fis.comprobante.sin_timbrar`, `fis.comprobante.sustitucion_en_curso`, `fis.comprobante.transicion_no_valida`, `fis.comprobante.ya_enviado`, `fis.comprobante.ya_registrado`, `fis.documento.cancelado`, `fis.documento.credito_no_habilitado`, `fis.documento.devuelto_por_completo`, `fis.documento.moneda_no_admitida`, `fis.documento.pendiente_de_cobro`, `fis.emisor.incompleto`, `fis.forma_pago.requerida`, `fis.global.a_credito`, `fis.global.con_comprobante`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.periodo_ya_emitido`, `fis.global.propuesta_desactualizada`, `fis.global.sin_documentos`, `fis.global.sin_periodicidad`, `fis.global.total_en_cero`, `fis.nota_credito.en_espera`, `fis.nota_credito.ya_reintentada`, `fis.nota_credito.ya_viva`, `fis.proveedor.credencial_incompleta`, `fis.proveedor.no_admitido`, `fis.proveedor.no_configurado`, `fis.receptor.no_es_el_cliente`, `fis.receptor.publico_en_general` |
 | Inventarios | `BR-CAT-005`, `BR-INV-003`, `BR-INV-004`, `BR-INV-006`, `inv.ajuste.autoautorizacion_no_permitida`, `inv.ajuste.motivo_requerido`, `inv.ajuste.sin_lineas`, `inv.ajuste.transicion_invalida`, `inv.ajuste.ya_registrado`, `inv.almacen.clave_repetida`, `inv.almacen.con_existencia`, `inv.almacen.con_negativos_pendientes`, `inv.almacen.no_vendible`, `inv.apertura.archivo_no_valido`, `inv.apertura.con_errores`, `inv.apertura.concepto_con_movimientos`, `inv.apertura.simulacion_obsoleta`, `inv.apertura.simulacion_requerida`, `inv.compensacion.afecta_reservas`, `inv.compensacion.excede_original`, `inv.conteo.ajuste_posterior`, `inv.conteo.alcance_vacio`, `inv.conteo.autorizacion_del_contador`, `inv.conteo.motivo_requerido`, `inv.conteo.producto_en_otro_conteo`, `inv.conteo.recaptura_requerida`, `inv.conteo.sin_capturas`, `inv.conteo.transicion_invalida`, `inv.movimiento.costo_requerido`, `inv.movimiento.no_existe`, `inv.movimiento.origen_con_datos_distintos`, `inv.producto_almacen.rango_invalido`, `inv.reserva.excede_pendiente`, `inv.reserva.motivo_requerido`, `inv.reserva.no_existe`, `inv.reserva.transicion_invalida`, `inv.traspaso.cantidad_mayor_disponible`, `inv.traspaso.cantidad_mayor_solicitada`, `inv.traspaso.concepto_repetido`, `inv.traspaso.motivo_requerido`, `inv.traspaso.origen_igual_destino`, `inv.traspaso.recibido_mayor_enviado`, `inv.traspaso.sin_lineas`, `inv.traspaso.transicion_invalida`, `inv.traspaso.ya_registrado`, `inv.ubicacion.ciclo`, `inv.ubicacion.clave_repetida`, `inv.ubicacion.nivel_no_valido`, `inv.verificacion.origen_inconsistente`, `inv.verificacion.producto_en_conteo` |
 | Reportes | `core.modulo.deshabilitado`, `rep.alcance.no_permitido`, `rep.consulta.demasiado_amplia`, `rep.moneda.mezclada`, `rep.periodo.excede_maximo`, `rep.periodo.invertido`, `rep.periodo.requerido`, `rep.alcance.demasiadas_filas`, `rep.exportacion.caducada`, `rep.exportacion.demasiadas_en_curso`, `rep.exportacion.demasiadas_filas`, `rep.exportacion.error_interno`, `rep.exportacion.intentos_agotados`, `rep.exportacion.no_lista`, `rep.exportacion.permiso_perdido`, `rep.exportacion.usuario_inactivo` |
-| Sincronizacion | `syn.version.activacion_fallida`, `syn.version.firma_no_valida`, `syn.version.indice_no_valido`, `syn.version.no_existe`, `syn.version.no_publicable`, `syn.version.no_soportada`, `syn.version.no_valida`, `syn.version.resumen_distinto`, `syn.version.sin_clave_de_firma` (IT-503), `syn.activacion.no_valida`, `syn.datos_invalidos`, `syn.desafio.demasiados_intentos`, `syn.dispositivo.es_el_de_la_sesion`, `syn.dispositivo.nombre_repetido`, `syn.dispositivo.tipo_no_valido`, `syn.dispositivo.transicion_invalida`, `syn.dispositivo.ya_activada`, `syn.peticion_mal_formada` |
-| Taller | `tal.almacen.no_definido`, `tal.archivo.no_valido`, `tal.asignacion.motivo_requerido`, `tal.asignacion.no_retirable`, `tal.asignacion.ya_registrada`, `tal.bahia.codigo_repetido`, `tal.bahia.inactiva`, `tal.bahia.ocupada`, `tal.cita.no_valida`, `tal.cliente.bloqueado`, `tal.cliente.no_valido`, `tal.hallazgo.no_abierto`, `tal.hallazgo.ya_presupuestado`, `tal.hallazgo.ya_registrado`, `tal.linea.mano_obra_libre_no_configurada`, `tal.linea.no_editable`, `tal.linea.precio_no_admitido`, `tal.linea.ya_registrada`, `tal.lista.no_vigente`, `tal.lista.repetida`, `tal.orden.estado_no_admitido`, `tal.orden.transicion_invalida`, `tal.orden.ya_abierta`, `tal.presupuesto.borrador_abierto`, `tal.presupuesto.desactualizado`, `tal.presupuesto.estado_no_valido`, `tal.presupuesto.sin_borrador`, `tal.presupuesto.sin_lineas`, `tal.presupuesto.vigencia_no_configurada`, `tal.presupuesto.ya_registrado`, `tal.recepcion.cambio`, `tal.recepcion.lectura_menor`, `tal.recepcion.sin_aceptacion`, `tal.recepcion.ya_aceptada`, `tal.tecnico.con_trabajo_abierto`, `tal.tecnico.inactivo`, `tal.tecnico.usuario_no_valido`, `tal.tecnico.ya_registrado`, `tal.unidad.con_orden_abierta`, `tal.unidad.no_valida` |
+| Sincronizacion | `syn.version.activacion_fallida`, `syn.version.firma_no_valida`, `syn.version.indice_no_valido`, `syn.version.no_existe`, `syn.version.no_publicable`, `syn.version.no_soportada`, `syn.version.no_valida`, `syn.version.resumen_distinto`, `syn.version.sin_clave_de_firma` (IT-503), `syn.activacion.no_valida`, `syn.datos_invalidos`, `syn.desafio.demasiados_intentos`, `syn.dispositivo.es_el_de_la_sesion`, `syn.dispositivo.nombre_repetido`, `syn.dispositivo.tipo_no_valido`, `syn.dispositivo.transicion_invalida`, `syn.dispositivo.ya_activada`, `syn.peticion_mal_formada`, `syn.enlace.alta_no_valida`, `syn.enlace.alta_rechazada`, `syn.enlace.central_no_disponible`, `syn.enlace.demasiadas_llamadas`, `syn.enlace.demasiados_desafios`, `syn.enlace.identidad_distinta`, `syn.enlace.modo_no_valido`, `syn.enlace.no_valido`, `syn.enlace.revocado`, `syn.enlace.suspendido`, `syn.enlace.transicion_invalida`, `syn.enlace.url_no_segura`, `syn.enlace.ya_enlazada`, `syn.linea_base.cerrada`, `syn.linea_base.incompleta`, `syn.linea_base.no_aplica`, `syn.linea_base.no_cuadra`, `syn.linea_base.no_existe`, `syn.linea_base.ocupada`, `syn.linea_base.parte_distinta`, `syn.linea_base.resumen_distinto`, `syn.linea_base.sin_exportadores`, `syn.linea_base.ya_hay_envio` |
+| Taller | `tal.almacen.no_definido`, `tal.archivo.no_valido`, `tal.asignacion.motivo_requerido`, `tal.asignacion.no_retirable`, `tal.asignacion.ya_registrada`, `tal.bahia.codigo_repetido`, `tal.bahia.inactiva`, `tal.bahia.ocupada`, `tal.cita.no_valida`, `tal.cliente.bloqueado`, `tal.cliente.no_valido`, `tal.hallazgo.no_abierto`, `tal.hallazgo.ya_presupuestado`, `tal.hallazgo.ya_registrado`, `tal.linea.mano_obra_libre_no_configurada`, `tal.linea.no_editable`, `tal.linea.precio_no_admitido`, `tal.linea.ya_registrada`, `tal.lista.no_vigente`, `tal.lista.repetida`, `tal.orden.estado_no_admitido`, `tal.orden.transicion_invalida`, `tal.orden.ya_abierta`, `tal.presupuesto.borrador_abierto`, `tal.presupuesto.desactualizado`, `tal.presupuesto.estado_no_valido`, `tal.presupuesto.sin_borrador`, `tal.presupuesto.sin_lineas`, `tal.presupuesto.vigencia_no_configurada`, `tal.presupuesto.ya_registrado`, `tal.recepcion.cambio`, `tal.recepcion.lectura_menor`, `tal.recepcion.sin_aceptacion`, `tal.recepcion.ya_aceptada`, `tal.tecnico.con_trabajo_abierto`, `tal.tecnico.inactivo`, `tal.tecnico.usuario_no_valido`, `tal.tecnico.ya_registrado`, `tal.unidad.con_orden_abierta`, `tal.unidad.no_valida`, `tal.actividad.tramo_traslapado`, `tal.actividad.transicion_invalida`, `tal.actividad.ya_registrada`, `tal.asignacion.actividad_abierta`, `tal.asignacion.requerida`, `tal.autorizacion.linea_con_trabajo`, `tal.autorizacion.sin_lineas`, `tal.autorizacion.ya_registrada`, `tal.devolucion.entrega_no_valida`, `tal.diagnostico.cargo_no_configurado`, `tal.entrega_refaccion.ya_registrada`, `tal.linea.con_trabajo_hecho`, `tal.orden.trabajo_incompleto`, `tal.presupuesto.vencido`, `tal.presupuesto.version_abierta`, `tal.presupuesto.version_no_vigente`, `tal.refaccion.almacen_distinto`, `tal.refaccion.nada_pendiente`, `tal.refaccion.no_requerida_excede`, `tal.sustitucion.excede_pendiente`, `tal.sustitucion.mismo_concepto`, `tal.sustitucion.ya_registrada`, `tal.tecnico.con_actividad_en_curso`, `tal.tecnico.no_asignado`, `BR-TAL-003`, `BR-TAL-004`, `BR-TAL-008`, `BR-TAL-009`, `BR-INV-006`, `BR-CAT-005` |
 | Terceros | `ter.importacion.archivo_no_valido`, `ter.importacion.archivo_demasiado_grande`, `ter.importacion.simulacion_requerida`, `ter.importacion.simulacion_obsoleta`, `ter.importacion.con_errores` (lleva `importacionId`); por fila `ter.importacion.fila_repetida`, `ter.importacion.coincidencia_ambigua`; advertencias `ter.importacion.posible_duplicado`, `ter.importacion.ficha_incompleta`, `ter.importacion.tercero_inactivo`; `ter.clasificacion.clave_repetida`, `ter.condicion.lista_no_existe`, `ter.condicion.moneda_no_valida`, `ter.condicion.porcentaje_fuera_de_rango`, `ter.condicion.rol_no_asignado`, `ter.condicion.tope_fuera_de_rango`, `ter.condicion.vendedor_no_valido`, `ter.condicion.vigencia_incoherente`, `ter.contacto.sin_medio`, `ter.direccion.tipo_no_valido`, `ter.tercero.clasificacion_no_valida`, `ter.tercero.identificador_fiscal_repetido`, `ter.tercero.motivo_requerido`, `ter.tercero.posible_duplicado`, `ter.tercero.publico_general_no_bloqueable`, `ter.tercero.publico_general_no_editable`, `ter.tercero.publico_general_protegido`, `ter.tercero.rol_no_asignado`, `ter.tercero.rol_no_valido`, `ter.tercero.rol_repetido`, `ter.tercero.transicion_invalida`, `ter.tipo_unidad.clave_repetida`, `ter.unidad.en_baja`, `ter.unidad.identificador_repetido`, `ter.unidad.mismo_propietario`, `ter.unidad.propietario_no_valido`, `ter.unidad.tipo_no_valido` |
 | Ventas | `BR-INV-006`, `BR-VEN-003`, `BR-VEN-004`, `BR-VEN-013`, `core.autorizacion.no_valida`, `ven.almacen.no_definido`, `ven.aplicacion.ya_registrada`, `ven.calculo.desactualizado`, `ven.cancelacion.con_devoluciones`, `ven.cancelacion.fuera_de_plazo`, `ven.cancelacion.motivo_requerido`, `ven.cancelacion.reembolso_distinto`, `ven.cancelacion.ya_registrada`, `ven.cliente.bloqueado`, `ven.cliente.no_valido`, `ven.concepto.inactivo`, `ven.concepto.no_valido`, `ven.cotizacion.cantidad_excede`, `ven.cotizacion.cliente_distinto`, `ven.cotizacion.con_conversiones`, `ven.cotizacion.linea_con_precio_propio`, `ven.cotizacion.linea_no_existe`, `ven.cotizacion.motivo_requerido`, `ven.cotizacion.publico_general_no_permitido`, `ven.cotizacion.transicion_invalida`, `ven.cotizacion.unidad_no_valida`, `ven.cotizacion.vencida`, `ven.cotizacion.vigencia_no_configurada`, `ven.cotizacion.ya_creada`, `ven.credito.cliente_no_identificado`, `ven.credito.modulo_no_disponible`, `ven.devolucion.abonos_a_saldo_favor`, `ven.devolucion.cliente_no_identificado`, `ven.devolucion.destino_no_valido`, `ven.devolucion.excede_pagado`, `ven.devolucion.motivo_requerido`, `ven.devolucion.reembolso_distinto`, `ven.devolucion.sin_lineas`, `ven.devolucion.ya_registrada`, `ven.documento.cambio_mayor_al_efectivo`, `ven.documento.cancelacion_bloqueada`, `ven.documento.cancelado`, `ven.documento.pago_excede_saldo`, `ven.documento.pagos_distintos_del_total`, `ven.documento.sin_lineas`, `ven.documento.sin_saldo`, `ven.documento.ya_confirmado`, `ven.documento_por_origen.con_datos_distintos`, `ven.inventario.modulo_no_disponible`, `ven.operacion.requiere_caja`, `ven.precio.sin_precio`, `ven.reembolso.excede_pagado`, `ven.regla.referencia_no_valida`, `ven.regla.vigencia_en_uso`, `ven.saldo_favor.cliente_no_identificado`, `ven.saldo_favor.insuficiente`, `ven.saldo_favor.modulo_no_disponible`, `ven.anticipo.cliente_no_identificado`, `ven.anticipo.origen_distinto`, `ven.anticipo.saldo_insuficiente`, `ven.anticipo.ya_registrado`, `ven.calculo.precio_convenido_no_valido` |
 
