@@ -178,4 +178,17 @@ public sealed class EsquemaDeTallerPruebas(MySqlDesechable mysql) : PruebaDeInte
         await EjecutarAsync(cadena, Cita(Id2, "cumplida", "NULL", Id1));
         Assert.Contains("uq_tal_cita_orden_id", (await RechazoAsync(cadena, Cita(Id3, "cumplida", "NULL", Id1))).Message, StringComparison.Ordinal);
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task IT_528_el_impuesto_copiado_de_una_sustitucion_no_es_negativo()
+    {
+        var cadena = await BaseMigradaAsync();
+        static string Impuesto(string id, string clave, string tasa, string monto) =>
+            "INSERT INTO tal_sustitucion_impuesto (id, empresa_id, sucursal_id, sustitucion_id, clave, nombre, tasa, monto, creado_en) "
+            + $"VALUES ({id}, {Id1}, {Id2}, {Id3}, '{clave}', 'IVA ficticio', {tasa}, {monto}, {Ahora})";
+
+        await EjecutarAsync(cadena, Impuesto(Id1, "002", "0.16", "127.9056"));
+        Assert.Contains("ck_tal_sustitucion_impuesto_monto", (await RechazoAsync(cadena, Impuesto(Id2, "003", "0.16", "-0.0001"))).Message, StringComparison.Ordinal);
+        Assert.Contains("ck_tal_sustitucion_impuesto_tasa", (await RechazoAsync(cadena, Impuesto(Id2, "003", "-0.01", "1"))).Message, StringComparison.Ordinal);
+    }
 }

@@ -311,7 +311,7 @@ public sealed class SustituirLinea(
             sustitucionId, lineaOriginal, lineaNueva, hereda, sNueva?.Reservada ?? 0m, sNueva?.PorSurtir ?? 0m, EstadosDeOrden.ACamelCase(dominio.Estado!), orden.Version + 1));
     }
 
-    /// <summary>El evento lleva la línea completa (con importes; nunca el costo).</summary>
+    /// <summary>El evento lleva la línea sin importes ni costo, como los demás de TAL (IT-523): los importes solo viajan en la respuesta, con <c>tal.importe.consultar</c>.</summary>
     private static object CuerpoDeLinea(FilaLinea l) => new
     {
         id = l.Id,
@@ -328,8 +328,6 @@ public sealed class SustituirLinea(
         autorizada = l.Autorizada,
         consumida = l.Consumida,
         noRequerida = l.NoRequerida,
-        precioAplicado = l.PrecioAplicado,
-        importe = l.Importe,
     };
 
     /// <summary>Crea el complementario en borrador que recibe la sustituta (SPEC-TAL-002 §6.1 punto 4): enciende <c>complementario_pendiente</c> y no cambia el estado de la orden.</summary>

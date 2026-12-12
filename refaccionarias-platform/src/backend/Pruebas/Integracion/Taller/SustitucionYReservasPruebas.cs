@@ -192,6 +192,28 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_003_dos_sustituciones_simultaneas_de_la_misma_linea_solo_una_gana()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var pieza = await e.ProductoAsync(x.T, "TAL-CON-ORI", 812.37m, existencia: 0m, costo: 400m);
+        var eqv1 = await e.ProductoAsync(x.T, "TAL-CON-EQ1", 799.41m, existencia: 5m, costo: 390m);
+        var eqv2 = await e.ProductoAsync(x.T, "TAL-CON-EQ2", 788.19m, existencia: 5m, costo: 380m);
+        await EquivalentesAsync(x, pieza, eqv1);
+        await EquivalentesAsync(x, pieza, eqv2);
+        var original = (await AutorizadaAsync(x, x.Orden, (pieza, 2m)))[0];
+
+        var respuestas = await Task.WhenAll(SustituirAsync(x, original, eqv1, 2m), SustituirAsync(x, original, eqv2, 2m));
+        Assert.Single(respuestas, r => r.Estado == HttpStatusCode.Created);
+        var perdedora = Assert.Single(respuestas, r => r.Estado != HttpStatusCode.Created);
+        Assert.True(perdedora.Estado is HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, perdedora.Texto);
+        Assert.Equal(1, await e.ContarAsync("tal_sustitucion", "1 = 1"));
+        Assert.Equal(2m, await e.ConsultarEscalarAsync<decimal>($"SELECT cantidad_no_requerida FROM tal_orden_linea WHERE id = UUID_TO_BIN('{original}')"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.linea.sustituida'"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.linea.sustituida' AND (JSON_CONTAINS_PATH(cuerpo, 'one', '$.**.precioAplicado') OR JSON_CONTAINS_PATH(cuerpo, 'one', '$.**.importe'))"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_003_caso_8_mas_cara_o_no_equivalente_queda_propuesta_sin_reservar_y_al_autorizarla_la_original_conserva_su_consumo()
     {
         var x = await MarcoAsync();

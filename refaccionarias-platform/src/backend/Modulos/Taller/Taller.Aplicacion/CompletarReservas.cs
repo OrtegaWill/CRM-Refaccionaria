@@ -26,12 +26,16 @@ public sealed class CompletarReservas(
     /// (la vigente de su versión; una sustituta que heredó comparte la versión de su original) y después el identificador.
     /// </summary>
     internal const string Candidatas =
-        "SELECT o.empresa_id, o.sucursal_id, o.id, MIN((SELECT MIN(au.autorizada_en) FROM tal_autorizacion au WHERE au.presupuesto_id = l.presupuesto_id AND au.empresa_id = o.empresa_id "
-        + "AND NOT EXISTS (SELECT 1 FROM tal_autorizacion c WHERE c.corrige_id = au.id))) AS autorizada_en "
+        "SELECT o.empresa_id, o.sucursal_id, o.id, COALESCE(MIN((SELECT MIN(au.autorizada_en) FROM tal_autorizacion au WHERE au.presupuesto_id = l.presupuesto_id AND au.empresa_id = o.empresa_id "
+        + "AND NOT EXISTS (SELECT 1 FROM tal_autorizacion c WHERE c.corrige_id = au.id))), CAST('1000-01-01' AS DATETIME(3))) AS autorizada_en "
         + "FROM tal_orden o JOIN tal_orden_linea l ON l.orden_id = o.id AND l.empresa_id = o.empresa_id AND l.sucursal_id = o.sucursal_id "
         + "WHERE o.estado IN ('autorizada', 'en_proceso', 'en_espera_refaccion') AND l.tipo = 'refaccion' AND l.estado = 'autorizada' AND l.maneja_existencias = 1 AND l.almacen_id IS NOT NULL "
         + "AND l.cantidad_autorizada - l.cantidad_consumida - l.cantidad_no_requerida > 0 "
-        + "GROUP BY o.empresa_id, o.sucursal_id, o.id ORDER BY autorizada_en, o.id";
+        + "GROUP BY o.empresa_id, o.sucursal_id, o.id";
+
+    /// <summary>Un lote de <see cref="Candidatas"/> en el turno de N7, después del cursor (fecha, id): la vuelta recorre lotes hasta agotar, así ninguna orden queda sin atender por el tope.</summary>
+    internal const string LoteDeCandidatas =
+        $"SELECT empresa_id, sucursal_id, id, autorizada_en FROM ({Candidatas}) t WHERE (t.autorizada_en, t.id) > (@f, @i) ORDER BY t.autorizada_en, t.id LIMIT @lote";
 
     // ---------- Ruta ----------
 
@@ -106,19 +110,30 @@ public sealed class CompletarReservas(
             return 0;
         }
 
-        var candidatas = (await operacion.EjecutarAsync(
-            async c => Resultado.Correcto(await sql.ListarAsync($"{Candidatas} LIMIT {Lote}", l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Orden: l.GetGuid(2)), c)), ct)).Valor;
         var cambiadas = 0;
-        foreach (var (empresa, sucursal, ordenId) in candidatas)
+        var (fecha, id) = (new DateTime(1000, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), Guid.Empty);
+        while (true)
         {
-            var r = await operacion.EjecutarAsync(async c => await UnaOrdenAsync(inv, new Actor(empresa, sucursal, Guid.Empty, null), ordenId, c), ct);
-            if (r.EsCorrecto && r.Valor)
+            var (f, i) = (fecha, id);
+            var lote = (await operacion.EjecutarAsync(
+                async c => Resultado.Correcto(await sql.ListarAsync(
+                    LoteDeCandidatas, l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1), Orden: l.GetGuid(2), Fecha: l.GetDateTime(3)), c, ("@f", f), ("@i", i), ("@lote", Lote))), ct)).Valor;
+            foreach (var (empresa, sucursal, ordenId, _) in lote)
             {
-                cambiadas++;
+                var r = await operacion.EjecutarAsync(async c => await UnaOrdenAsync(inv, new Actor(empresa, sucursal, Guid.Empty, null), ordenId, c), ct);
+                if (r.EsCorrecto && r.Valor)
+                {
+                    cambiadas++;
+                }
             }
-        }
 
-        return cambiadas;
+            if (lote.Count < Lote)
+            {
+                return cambiadas;
+            }
+
+            (fecha, id) = (lote[^1].Fecha, lote[^1].Orden);
+        }
     }
 
     private async Task<Resultado<bool>> UnaOrdenAsync(IReservasDesatendidas inv, Actor sistema, Guid ordenId, CancellationToken ct)

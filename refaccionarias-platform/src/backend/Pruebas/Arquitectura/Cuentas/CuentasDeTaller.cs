@@ -12,5 +12,5 @@ public sealed record CuentasDeTaller() : CuentasDelModulo(
     Permisos: 22,
     Migraciones: ["0001_orden_recepcion_y_listas:99210bd5c6ff", "0002_tecnicos_bahias_y_asignaciones:75fcfde7c88c", "0003_hallazgos_lineas_presupuesto_y_autorizacion:f7a6ad36778d",
         "0004_surtido_y_entregas_de_refacciones:22443a810553",
-        "0005_sustitucion_de_lineas:1c64af066e8b"],
+        "0005_sustitucion_de_lineas:d15c9ed1feb7"],
     EscriturasSinIdempotencia: ["POST /api/v1/tal/ordenes/{id:guid}/presupuestos/{version}/calcular"]);

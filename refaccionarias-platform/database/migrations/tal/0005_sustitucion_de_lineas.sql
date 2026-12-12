@@ -52,5 +52,6 @@ CREATE TABLE tal_sustitucion_impuesto (
   CONSTRAINT fk_tal_sustitucion_impuesto_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_tal_sustitucion_impuesto_sustitucion_id FOREIGN KEY (sustitucion_id) REFERENCES tal_sustitucion (id),
   CONSTRAINT ck_tal_sustitucion_impuesto_tasa CHECK (tasa >= 0),
+  CONSTRAINT ck_tal_sustitucion_impuesto_monto CHECK (monto >= 0),
   CONSTRAINT ck_tal_sustitucion_impuesto_version CHECK (version >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
