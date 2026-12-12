@@ -864,6 +864,8 @@ export class VentaMostrador {
       !this.carrito.congelado(),
   );
   private altaAbierta = false;
+  /** El diálogo del alta puede cerrarse porque la pantalla se destruye: lo que sigue ya no le toca a nadie. */
+  private destruida = false;
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeVender() && !this.puedeCotizar(),
   );
@@ -1256,7 +1258,10 @@ export class VentaMostrador {
         ),
       );
     });
-    inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
+    inject(DestroyRef).onDestroy(() => {
+      this.destruida = true;
+      baja.forEach((b) => b());
+    });
 
     // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
     this.volverABusqueda();
@@ -1439,6 +1444,7 @@ export class VentaMostrador {
     });
     const r = await firstValueFrom(ref.cerrado);
     this.altaAbierta = false;
+    if (this.destruida) return;
     if (r?.tipo === 'usar') {
       if (lecturaId !== undefined) this.cola.descartar(lecturaId);
       this.agregar(r.concepto);
@@ -1459,6 +1465,7 @@ export class VentaMostrador {
       this.catalogo.listarClasificacion('unidades', p),
       this.catalogo.listarImpuestos(p),
     ]);
+    if (this.destruida) return;
     const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeConcepto>(
       ConceptoFormulario,
       {
@@ -1474,7 +1481,9 @@ export class VentaMostrador {
         },
       },
     );
-    if ((await firstValueFrom(ref.cerrado)) === true)
+    const creado = await firstValueFrom(ref.cerrado);
+    if (this.destruida) return;
+    if (creado === true)
       this.notificaciones.mostrar('Falta ponerle precio en el catálogo para poder venderlo.');
     this.volverABusqueda();
   }
