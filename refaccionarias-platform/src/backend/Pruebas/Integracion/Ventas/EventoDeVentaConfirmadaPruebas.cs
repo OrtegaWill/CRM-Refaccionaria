@@ -84,7 +84,7 @@ public sealed class EventoDeVentaConfirmadaPruebas(MySqlDesechable mysql) : Prue
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task SYN_002_13_2_BR_VEN_007_el_documento_por_origen_publica_la_fecha_local_y_la_categoria_y_marca_copiadas()
+    public async Task SYN_002_13_2_BR_VEN_007_el_documento_por_origen_publica_la_fecha_local_y_la_copia_guardada_sin_leer_el_catalogo()
     {
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         using var e = m.E;
@@ -108,8 +108,10 @@ public sealed class EventoDeVentaConfirmadaPruebas(MySqlDesechable mysql) : Prue
         var ev = await EventoAsync(e, r.Valor.DocumentoId.ToString());
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{r.Valor.DocumentoId}') AND fecha_local = '2026-11-30'"));
         Assert.Equal("2026-11-30", ev.GetProperty("fechaLocal").GetString());
+        // La copia por origen no consulta el catálogo (SPEC-TAL-002 §6.1 punto 3) y hoy no guarda categoría ni marca: el evento lleva lo guardado, nulos, sin leerlos aparte (pendiente al coordinador).
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", $"id = UUID_TO_BIN('{linea}') AND categoria_nombre IS NULL AND marca_nombre IS NULL AND costo_unitario = 73.17"));
         var l = Linea(ev, linea.ToString());
-        Assert.Equal(("Categoría de origen 529", "Marca de origen 529", 73.17m, true), (
-            l.GetProperty("categoriaNombre").GetString(), l.GetProperty("marcaNombre").GetString(), l.GetProperty("costoUnitario").GetDecimal(), l.GetProperty("surtidaPorOrigen").GetBoolean()));
+        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null, 73.17m, true), (
+            l.GetProperty("categoriaNombre").ValueKind, l.GetProperty("marcaNombre").ValueKind, l.GetProperty("costoUnitario").GetDecimal(), l.GetProperty("surtidaPorOrigen").GetBoolean()));
     }
 }
