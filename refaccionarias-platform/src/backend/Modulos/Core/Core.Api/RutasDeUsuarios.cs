@@ -35,19 +35,19 @@ internal static class RutasDeUsuarios
 
         grupo.MapGet("/usuarios", ListarAsync).ConPermiso(Permiso);
         grupo.MapGet("/usuarios/{id:guid}", ObtenerAsync).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios", CrearAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPut("/usuarios/{id:guid}", EditarAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapPost("/usuarios/{id:guid}/bloquear", (Guid id, HttpContext http, IContextoOperacion c, BloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/desbloquear", (Guid id, HttpContext http, IContextoOperacion c, DesbloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/desactivar", (Guid id, HttpContext http, IContextoOperacion c, DesactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
+        grupo.MapPost("/usuarios", CrearAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPut("/usuarios/{id:guid}", EditarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapPost("/usuarios/{id:guid}/bloquear", (Guid id, HttpContext http, IContextoOperacion c, BloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
+        grupo.MapPost("/usuarios/{id:guid}/desbloquear", DesbloquearAsync).ConPermiso(Permiso);
+        grupo.MapPost("/usuarios/{id:guid}/desactivar", (Guid id, HttpContext http, IContextoOperacion c, DesactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
         grupo.MapPost("/usuarios/{id:guid}/restablecer-contrasena", RestablecerContrasenaAsync).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
+        grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso).EscrituraDelCentral();
 
         grupo.MapGet("/usuarios/{id:guid}/accesos", ListarAccesosAsync).ConPermiso(Permiso);
 
         grupo.MapGet("/usuarios/{id:guid}/asignaciones", ListarAsignacionesAsync).ConPermiso(Permiso);
-        grupo.MapPost("/usuarios/{id:guid}/asignaciones", AsignarAsync).ConPermiso(Permiso).WithMetadata(limite);
-        grupo.MapDelete("/usuarios/{id:guid}/asignaciones/{asignacionId:guid}", QuitarAsync).ConPermiso(Permiso);
+        grupo.MapPost("/usuarios/{id:guid}/asignaciones", AsignarAsync).ConPermiso(Permiso).EscrituraDelCentral().WithMetadata(limite);
+        grupo.MapDelete("/usuarios/{id:guid}/asignaciones/{asignacionId:guid}", QuitarAsync).ConPermiso(Permiso).EscrituraDelCentral();
     }
 
     private static async Task<IResult> ListarAsync(
@@ -131,6 +131,25 @@ internal static class RutasDeUsuarios
     {
         var sesion = contexto.SesionRequerida;
         return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion));
+    }
+
+    /// <summary>
+    /// Con el central activo (SPEC-SYN-002 §5, IT-511) solo se levanta el bloqueo por intentos, que es de la sucursal; el que puso un
+    /// administrador responde 409 <c>syn.dato.lo_administra_el_central</c>.
+    /// </summary>
+    private static async Task<IResult> DesbloquearAsync(
+        Guid id, HttpContext http, IContextoOperacion contexto, DesbloquearUsuario caso, LiberarBloqueoDeUsuario liberar, CancellationToken cancelacion)
+    {
+        if (!await DatosDelCentral.CerradaAsync(http, cancelacion))
+        {
+            return await CambiarEstadoAsync(id, http, contexto, caso, cancelacion);
+        }
+
+        var sesion = contexto.SesionRequerida;
+        var resultado = await liberar.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion);
+        return resultado.Error?.Codigo == ErroresCore.CodigoBloqueoPuestoPorAdministrador
+            ? DatosDelCentral.Respuesta(http)
+            : RutasComunes.Respuesta(http, resultado);
     }
 
     /// <summary>La contraseña temporal sale una sola vez, en esta respuesta; no se guarda en claro y la respuesta no se almacena.</summary>

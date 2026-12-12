@@ -24,19 +24,19 @@ internal static class RutasDeConceptos
 
         grupo.MapGet("/conceptos", ListarAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/conceptos/{id:guid}", (Guid id, HttpContext http, IContextoOperacion contexto, ConsultarConceptos caso, CancellationToken ct) => Obtener(id, http, contexto, caso, ct)).ConPermiso(Consultar).LecturaHistorica();
-        grupo.MapPost("/conceptos", CrearAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
-        grupo.MapPut("/conceptos/{id:guid}", EditarAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
-        grupo.MapPost("/conceptos/{id:guid}/desactivar", DesactivarAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
-        grupo.MapPost("/conceptos/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/conceptos", CrearAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/conceptos/{id:guid}", EditarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/conceptos/{id:guid}/desactivar", DesactivarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        grupo.MapPost("/conceptos/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapGet("/conceptos/{id:guid}/historial", HistorialAsync).ConPermiso(Consultar).LecturaHistorica();
 
         grupo.MapGet("/conceptos/{id:guid}/equivalencias", ListarEquivalenciasAsync).ConPermiso(Consultar).LecturaHistorica();
-        grupo.MapPost("/conceptos/{id:guid}/equivalencias", CrearEquivalenciaAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
-        grupo.MapPut("/conceptos/{id:guid}/equivalencias/{equivalenciaId:guid}", EditarEquivalenciaAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/conceptos/{id:guid}/equivalencias", CrearEquivalenciaAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/conceptos/{id:guid}/equivalencias/{equivalenciaId:guid}", EditarEquivalenciaAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
 
         grupo.MapGet("/margenes-minimos", ListarMargenesAsync).ConPermiso(PermisosDeCatalogo.CostoConsultar);
         // Vale para toda la empresa (DEC-209, H2): además del costo, que comprueba el caso de uso, exige administrar precios con alcance de empresa.
-        grupo.MapPut("/margenes-minimos", FijarMargenAsync).ConPermiso(PermisosDeCatalogo.PrecioAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPut("/margenes-minimos", FijarMargenAsync).ConPermiso(PermisosDeCatalogo.PrecioAdministrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, ConsultarConceptos caso, CancellationToken ct)

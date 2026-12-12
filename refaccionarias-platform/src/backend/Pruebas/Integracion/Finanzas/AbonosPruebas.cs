@@ -24,7 +24,7 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
     {
         var (e, admin, cliente) = await BaseAsync();
         using var escenario = e;
-        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-10));
+        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: e.Reloj.Ahora.AddDays(-10));
         var nuevo = await e.VentaConFolioAsync(admin, cliente, 300m, 2);
 
         var porAntiguedad = await e.AbonarAsync(admin, cliente, 600m);
@@ -39,7 +39,7 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         // Exacto: lo mismo, pero 300.00 y 300.00 deja 200.00 en el más viejo y 0.00 en el más nuevo.
         var (e2, admin2, cliente2) = await BaseAsync();
         using var escenario2 = e2;
-        var a = await e2.VentaConFolioAsync(admin2, cliente2, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-10));
+        var a = await e2.VentaConFolioAsync(admin2, cliente2, 500m, 1, fecha: e2.Reloj.Ahora.AddDays(-10));
         var b = await e2.VentaConFolioAsync(admin2, cliente2, 300m, 2);
         var exacto = await e2.AbonarAsync(admin2, cliente2, 600m, aplicaciones: [new(a.DocumentoPorCobrarId, 300m), new(b.DocumentoPorCobrarId, 300m)]);
         Assert.True(exacto.EsCorrecto, exacto.Error?.Mensaje);
