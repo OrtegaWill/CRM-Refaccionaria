@@ -454,9 +454,11 @@ public sealed class ContratoDelFalsoPruebas
         var primera = await CuerpoAsync(await e.ConsultarAsync("/v1/invoices?serie=PRB&limit=100"));
         var segunda = await CuerpoAsync(await e.ConsultarAsync("/v1/invoices?serie=PRB&limit=100&page=2"));
         Assert.Equal(100, primera["data"]!.AsArray().Count);
-        Assert.True((bool)primera["hasMore"]!);
+        Assert.Equal(["object", "data", "has_more"], primera.AsObject().Select(p => p.Key));
+        Assert.Equal("list", (string?)primera["object"]);
+        Assert.True((bool)primera["has_more"]!);
         Assert.Equal(50, segunda["data"]!.AsArray().Count);
-        Assert.False((bool)segunda["hasMore"]!);
+        Assert.False((bool)segunda["has_more"]!);
         Assert.Equal(100, (await CuerpoAsync(await e.ConsultarAsync("/v1/invoices?limit=500")))["data"]!.AsArray().Count);
         Assert.DoesNotContain(primera["data"]!.AsArray(), d => (string?)d!["folio"] == "1");
         Assert.Contains(segunda["data"]!.AsArray(), d => (string?)d!["folio"] == "1");

@@ -304,6 +304,29 @@ public sealed class AdaptadorDeCfdiExpressPruebas
         Assert.Equal(151, e.Falso.Timbres);
     }
 
+    // Sobre real del sandbox (2026-12-12): {object, data, has_more}. Sin has_more, sigue mientras la página venga llena.
+    [Theory(Timeout = Tope)]
+    [InlineData(0, ",\"has_more\":false", 1)]
+    [InlineData(0, ",\"has_more\":true", 2)]
+    [InlineData(100, ",\"has_more\":false", 1)]
+    [InlineData(100, "", 2)]
+    [InlineData(99, "", 1)]
+    public async Task CP_FIS_123_el_sobre_real_del_listado_manda_con_has_more(int renglones, string hayMas, int paginasPedidas)
+    {
+        using var e = new Escenario();
+        e.Reloj.Avanzar(TimeSpan.FromHours(73));
+        var datos = string.Join(',', Enumerable.Range(1, renglones).Select(i => $$"""{"id":"inv_{{i}}","status":"valid"}"""));
+        var primera = $$"""{"object":"list","data":[{{datos}}]{{hayMas}}}""";
+        var pedidas = 0;
+        e.Espia.Reescribir = _ => ++pedidas == 1 ? primera : """{"object":"list","data":[],"has_more":false}""";
+
+        var r = Assert.IsType<ResultadoDeTimbrado.NoSeSabe>(await e.TimbrarAsync(primerEnvio: Inicio));
+
+        Assert.Equal((true, ConsultaAntesDeReenviar.MotivoClaveVencida), (r.RequiereAtencion, r.Motivo));
+        Assert.Equal(paginasPedidas, e.Espia.Vistas.Count);
+        Assert.Equal(0, e.Posts);
+    }
+
     [Fact(Timeout = Tope)]
     public async Task CP_FIS_124_sin_coincidencia_o_con_dos_pide_atencion_y_cortada_no_se_sabe_sin_atencion()
     {
