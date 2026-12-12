@@ -58,7 +58,7 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 
 ## Consulta de devoluciones (IT-501)
 - `GET /ven/devoluciones?desde&hasta`: una fecha `AAAA-MM-DD` es el día completo en la zona de la sucursal (`IPeriodosDeReporte` de CORE); con hora, el instante, incluido.
-- IT-505: igual en `GET /ven/documentos` y `/ven/cotizaciones` (`DiasCompletos`). `FiltroDePendientes` ofrece `DiaDesde` y `DiaHasta`; los debe llenar la ruta de POS (`GET /pos/pendientes-cobro`), que aún no lo hace.
+- IT-505: igual en `GET /ven/documentos` y `/ven/cotizaciones` (`DiasCompletos`).
 - Las líneas consultadas (`LineaDevueltaConsultada`) agregan `descripcion` de `ven_documento_linea`; el contrato `LineaDevuelta` (respuesta de registrar) no cambió.
 - Pendiente: `GET /ven/documentos` y `/ven/cotizaciones` siguen tratando una fecha sin hora como las 00:00 UTC.
 
