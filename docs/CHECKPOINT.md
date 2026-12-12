@@ -1359,3 +1359,6 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-11 (coordinador)
 - Fusionado: PR 360 (IT-521, arreglo de la lista del preparador). Revisor PASA: IT-518 (PR 362), IT-519 (PR 361, TAL OC-11). En CI: 357, 358, 359, 361, 362. Al terminar, el guion de fusion regenera el instalador 2026.12.11.1.
+
+## 2026-12-11 (coordinador)
+- Fusionados PR 357 (IT-511), 358 (IT-517), 359 (IT-520). Instalador 2026.12.11.1 generado desde main 3bd5cae9 en /root/entrega-instalador (sumas verificadas), sin probar instalado.
