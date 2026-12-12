@@ -1381,3 +1381,9 @@ Reglas y criterios que deben conservarse al retomar:
 ## 2026-12-12 (coordinador, cierre antes del relevo a refac3)
 - Fusionados PR 370 (IT-529, evento de VEN con fechaLocal, categoria y marca) y 371 (IT-530, TAL OC-15: actividades, tramos, incidencias y terminar el trabajo). Sin agentes activos ni PR abiertos; relevo limpio.
 - Menores de IT-530 por anotar en la cola: aclarar SPEC-TAL-003 §6.1 p. 8 (manda la tabla B; con todo cancelado la salida es la fila 19, OC-16); `acciones` de OrdenDetalle sin OC-11 a OC-15; volumen de «mis actividades» sin medir; filas de catalogo-api.md en la ficha IT-530.
+
+## 2026-12-12 13:50 (coordinador `refac3`)
+- Equipo nuevo: Mac M2 16 GB (ya no el servidor Linux). Compila; unitarias 1284 y arquitectura 409 en verde. Tope nuevo en `docs/cola-de-trabajo.md`.
+- Sin `gh` ni sesión de GitHub: commits solo locales. CI `frontend` roja en `main` (formato de `angular.json`; espera permiso de Ortega).
+- Sandbox de CFDI Express desde esta Mac: 401 con la llave guardada; espera que Ortega la vuelva a guardar.
+- Control horario recreado. En curso: IT-531 (TAL OC-16), rama `iter/IT-531-tal-oc16`, worktree `/Users/won/wt/IT-531`.

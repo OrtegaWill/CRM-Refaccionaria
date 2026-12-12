@@ -2,6 +2,17 @@
 
 **ACTIVA (Ortega, 2026-12-11: «lanza las tareas a maxima capacidad»).** En curso: IT-511 (PR 357) e IT-517 (PR 358) en CI; IT-518 (versión de CAT), IT-519 (TAL OC-11), IT-520 (catalogo-api.md). Siguiente: eventos de INV completos (SPEC-SYN-002 §7.3 y §13.3) y alta urgente (N2).
 
+## Tope en la Mac de desarrollo (medido el 2026-12-12; sustituye al del servidor mientras se trabaje aquí)
+Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las aplicaciones de Ortega: carga ~3, swap ~5 GB.
+- Medido: Release completo 46 s; unitarias 53 s; arquitectura 11 s; `PreciosPruebas` 59 s sola y 98 s acompañada.
+- Con 2 integraciones y la batería de pantallas a la vez: carga 38, swap de 5 a 9 GB y el filtro `Ventas` no terminó en 560 s.
+- **Tope:** hasta 3 agentes (1 programador de servidor, 1 ligero y 1 revisor) y **un solo trabajo pesado local a la vez**
+  (compilar, probar o `ng`). Antes de lanzar: carga de 1 min ≤8, `memory_pressure` libre ≥30 % y swap sin crecer más de 1 GB.
+  Las corridas anchas van a la CI. Sin `flock` ni `/opt/dotnet`: se usa `dotnet` del PATH.
+- Sin sesión de GitHub en esta Mac: se trabaja en ramas locales; no se sube ni se fusiona hasta que Ortega la inicie.
+
+En curso: IT-531 (TAL OC-16).
+
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
 | Orden | Ficha | Tipo | Depende de | Estado |
