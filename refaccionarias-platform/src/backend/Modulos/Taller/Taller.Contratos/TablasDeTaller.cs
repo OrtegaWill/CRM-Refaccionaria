@@ -40,5 +40,6 @@ public static class TablasDeTaller
         new("tal_sustitucion_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("tal_actividad", LIA), // IT-530 (OC-15): actividades del trabajo y sus tramos de tiempo
         new("tal_actividad_tramo", LIA),
+        new("tal_consumo_no_cobrado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-531 (OC-16): solo inserción; lo clasificado para cancelar
     ]);
 }

@@ -62,7 +62,7 @@ public sealed record RecepcionDatos(
 public sealed record OrdenDetalle(
     Guid Id, string Folio, string Tipo, string Estado, DateTimeOffset EstadoDesde, ReferenciaDeTercero Cliente, UnidadDeOrden Unidad, Guid? CitaId, string MotivoIngreso, string? Sintomas,
     ReferenciaDeTercero? Asesor, DateTimeOffset? FechaPrometida, bool ComplementarioPendiente, bool SinAceptacion, RecepcionDatos? Recepcion, IReadOnlyList<string> Alertas, IReadOnlyList<string> Acciones,
-    int Version, DateTimeOffset CreadoEn);
+    int Version, DateTimeOffset CreadoEn, CancelacionDeOrden? Cancelacion = null);
 
 public sealed record UnidadDeResumen(string Identificador, string? Descripcion, string? Placa);
 
