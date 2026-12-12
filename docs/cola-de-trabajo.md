@@ -1,6 +1,6 @@
 # Cola de trabajo (flujo continuo, orden de Ortega del 2026-12-10)
 
-**ACTIVA (Ortega, 2026-12-10 ~19:40: «continua con el trabajo»).** En curso: IT-510, IT-511, IT-516. En cola: IT-517; después, los puntos «Por escribir» de abajo.
+**ACTIVA (Ortega, 2026-12-11: «lanza las tareas a maxima capacidad»).** En curso: IT-511 (PR 357) e IT-517 (PR 358) en CI; IT-518 (versión de CAT), IT-519 (TAL OC-11), IT-520 (catalogo-api.md). Siguiente: eventos de INV completos (SPEC-SYN-002 §7.3 y §13.3) y alta urgente (N2).
 
 **Regla:** al terminar un agente, el coordinador lanza de inmediato: (1) su revisor, si la ficha es compleja; (2) la primera ficha de esta cola cuya dependencia esté cumplida y cuya reserva no choque. Tope por medición: carga ≤6 y ≥2 GB disponibles; en la práctica, 2 programadores de servidor compilando más 1 o 2 ligeros (pantallas, guiones, documentos, revisión). Mantener al menos 3 fichas listas: al lanzar una, escribir la siguiente.
 
