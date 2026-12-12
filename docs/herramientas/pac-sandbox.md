@@ -6,8 +6,8 @@ lectura (`GET /v1/invoices?limit=1` → 200, lista vacía). No se ha timbrado na
 
 ## En la Mac de desarrollo (2026-12-12)
 La llave se lee de `~/.secrets/cfdiexpress_sk_test` y la configuración sin secretos está en
-`~/.config/plataforma/cfdiexpress-test.env`. La consulta de solo lectura respondió **401 (llave inválida)**:
-pendiente de que Ortega vuelva a guardar la llave. No se ha verificado ni timbrado nada desde esta PC.
+`~/.config/plataforma/cfdiexpress-test.env`. Verificada el 2026-12-12 con la consulta de solo lectura
+(`GET /v1/invoices?limit=1` → 200, lista vacía). No se ha timbrado nada desde esta PC.
 
 ## Reglas
 - La llave **nunca** va en el repositorio, en un commit, en un log, en un mensaje de error ni en una prueba.

@@ -51,3 +51,5 @@ En curso: IT-531 (TAL OC-16).
 - IT-527 (PR 368): pendientes: (1) decision de negocio por confirmar con Ortega: si el central publica una regla de descuento cuya vigencia deja fuera lo ya vendido, hoy la sucursal la acepta (lo vendido guarda su copia); (2) sin linea base de VEN (§8.6, modo adoptar); (3) no se valida que existan concepto y categoria al activar; (4) catalogo-api.md: 409 syn.dato.lo_administra_el_central en POST y PUT /ven/reglas-descuento.
 
 - IT-529 (PR 370): pendientes: el documento por origen (taller) y la linea con precio convenido sin precio de lista publican categoria y marca nulas (CalcularPrecios.cs; decidir de donde sale el nombre de la categoria); corregir SPEC-VEN-001 «Datos que el modelo no guarda» (DEC-143) y el cuerpo de LineaDeEvento; falta aplicar ven.documento.* en el central (otra ficha).
+
+- PAC (observado el 2026-12-12 en sandbox): el listado responde `{object, data, has_more}`; el adaptador busca `hasMore` (AdaptadorDeCfdiExpress.cs:445) y cae a la regla de página llena. Ficha corta de FIS, con prueba del sobre real.
