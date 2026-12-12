@@ -15,7 +15,7 @@ public sealed record RegistrarAutorizacionPeticion(
 /// <summary>Una línea de la autorización: la decisión por línea completa (E2) y la copia de la versión que se autorizó.</summary>
 public sealed record AutorizacionLineaDto(Guid LineaId, Guid PresupuestoLineaId, string Decision, decimal CantidadAutorizada);
 
-/// <summary>Una autorización del cliente, tal como se guardó (solo inserción). <c>totalAutorizado</c> se omite sin <c>tal.importe.consultar</c> y en un rechazo.</summary>
+/// <summary>Una autorización del cliente, tal como se guardó (solo inserción). <c>totalAutorizado</c> se omite sin <c>tal.importe.consultar</c>; en un rechazo es 0.00.</summary>
 public sealed record AutorizacionClienteDto(
     Guid Id,
     Guid PresupuestoId,

@@ -192,9 +192,11 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         using var e = x.E;
         var refaccion = await e.ProductoAsync(x.T, "TAL-ESP-REF", 432.19m, existencia: 1m);
 
-        // Vencido (el último día vigente ya pasó en la fecha local): 422; se actualiza con otra versión. Se vence en la base para no adelantar el reloj de las sesiones.
+        // La sucursal en UTC+14: el reloj (2026-11-30 12:00 UTC) es 2026-12-01 en la fecha local. Vencido = el último día vigente ya pasó en la fecha local, no en la UTC.
+        await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = 'Pacific/Kiritimati' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        await e.EjecutarAsync($"UPDATE core_sucursal SET zona_horaria = 'Pacific/Kiritimati' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
         var v1 = await EnviarAsync(x, ("refaccion", refaccion, 2m));
-        await e.EjecutarAsync("UPDATE tal_presupuesto SET vigente_hasta = '2026-11-01' WHERE version_numero = 1");
+        await e.EjecutarAsync("UPDATE tal_presupuesto SET vigente_hasta = '2026-11-30' WHERE version_numero = 1"); // hoy en UTC, ayer en la sucursal
         var vencido = await AutorizarAsync(x, v1, "total", v1.Lineas, [], medio: "mensaje", evidencia: await EvidenciaAsync(x));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.presupuesto.vencido"), (vencido.Estado, vencido.Codigo));
 
@@ -205,6 +207,9 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
             HttpMethod.Post, $"{Presupuestos(x.Orden)}/2/enviar", x.Jefe, new { totalEsperado = borrador.Cuerpo.GetProperty("total").GetDecimal(), version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
         Assert.True(enviar.Estado == HttpStatusCode.OK, enviar.Texto);
         var v2 = new Enviado(2, enviar.Propiedad("huella")!, v1.Lineas, 0m);
+        await e.EjecutarAsync("UPDATE tal_presupuesto SET vigente_hasta = '2026-12-01' WHERE version_numero = 2"); // el último día local todavía vale
+        var calculo = await e.PublicarAsync($"{Presupuestos(x.Orden)}/2/calcular", x.Jefe, new { lineas = v2.Lineas });
+        var total = calculo.Cuerpo.GetProperty("total").GetDecimal();
 
         // La versión reemplazada ya no se autoriza.
         var reemplazada = await AutorizarAsync(x, v1, "total", v1.Lineas, [], medio: "mensaje", evidencia: await EvidenciaAsync(x));
@@ -216,9 +221,19 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         var ajena = await AutorizarAsync(x, v2, "total", v2.Lineas, [], medio: "presencial", evidencia: await EvidenciaAsync(x, "tal_orden_ingreso"));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.archivo.no_valido"), (ajena.Estado, ajena.Codigo));
 
-        // Existencia 1 y 2 autorizadas: reserva 1, falta 1 y la orden pasa a espera en la misma transacción (filas 5 y 8).
-        var r = await AutorizarAsync(x, v2, "total", v2.Lineas, [], medio: "presencial", evidencia: await EvidenciaAsync(x));
+        // Existencia 1 y 2 autorizadas: reserva 1, falta 1 y la orden pasa a espera en la misma transacción (filas 5 y 8). Lo registra quien no ve importes: ni el 201 ni el 409
+        // de la misma autorización con otra clave llevan el total (L42).
+        var id = EscenarioTaller.NuevoId();
+        var r = await AutorizarAsync(x, v2, "total", v2.Lineas, [], medio: "presencial", evidencia: await EvidenciaAsync(x), token: x.SinImportes, id: id);
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.False(r.Cuerpo.TryGetProperty("totalAutorizado", out _));
+        Assert.False(r.Cuerpo.GetProperty("autorizacion").TryGetProperty("totalAutorizado", out _));
+        Assert.DoesNotContain(total.ToString(System.Globalization.CultureInfo.InvariantCulture), r.Texto, StringComparison.Ordinal);
+        Assert.Equal(1, await e.ContarAsync("tal_autorizacion", $"total_autorizado = {total.ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+        var repetida = await AutorizarAsync(x, v2, "total", v2.Lineas, [], medio: "presencial", evidencia: await EvidenciaAsync(x), token: x.SinImportes, id: id);
+        Assert.Equal((HttpStatusCode.Conflict, "tal.autorizacion.ya_registrada"), (repetida.Estado, repetida.Codigo));
+        Assert.False(repetida.Cuerpo.GetProperty("autorizacion").TryGetProperty("totalAutorizado", out _));
+        Assert.DoesNotContain(total.ToString(System.Globalization.CultureInfo.InvariantCulture), repetida.Texto, StringComparison.Ordinal);
         Assert.Equal("enEsperaRefaccion", r.Propiedad("ordenEstado"));
         Assert.Equal((1m, 1m), (Linea(r, v2.Lineas[0]).GetProperty("reservada").GetDecimal(), Linea(r, v2.Lineas[0]).GetProperty("porSurtir").GetDecimal()));
         Assert.Equal(1, await e.ContarAsync("inv_reserva", "estado = 'activa' AND cantidad = 1"));
@@ -236,10 +251,11 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
 
         // Apagado (por omisión): rechazada, sin reservas, sin cargo.
         var v1 = await EnviarAsync(x, ("refaccion", refaccion, 1m));
-        var r1 = await AutorizarAsync(x, v1, "rechazo", [], v1.Lineas, medio: "mensaje", evidencia: await EvidenciaAsync(x));
+        var evidencia1 = await EvidenciaAsync(x);
+        var r1 = await AutorizarAsync(x, v1, "rechazo", [], v1.Lineas, medio: "mensaje", evidencia: evidencia1);
         Assert.True(r1.Estado == HttpStatusCode.Created, r1.Texto);
         Assert.Equal("rechazada", r1.Propiedad("ordenEstado"));
-        Assert.False(r1.Cuerpo.TryGetProperty("totalAutorizado", out _));
+        Assert.Equal("0.00", r1.Cuerpo.GetProperty("totalAutorizado").GetRawText());
         Assert.Equal(0, await e.ContarAsync("inv_reserva"));
         Assert.Equal(0, await e.ContarAsync("tal_orden_linea", "tipo = 'concepto'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.rechazada'"));
@@ -249,6 +265,16 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         await e.ParametroAsync(x.T.Admin, "tal.diagnostico_cobrar_al_rechazar", "empresa", true);
         await e.ParametroAsync(x.T.Admin, "tal.concepto_diagnostico", "empresa", diagnostico);
         var v2 = await EnviarAsync(x);
+
+        // La evidencia ya usada por otra autorización y la de otra orden no sirven (SPEC-TAL-002 §6.1 punto 8, prueba 12).
+        var usada = await AutorizarAsync(x, v2, "rechazo", [], v2.Lineas, medio: "mensaje", evidencia: evidencia1);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.archivo.no_valido"), (usada.Estado, usada.Codigo));
+        var (_, otraUnidad) = await x.M.OtraUnidadAsync("ECO-OTRA");
+        var otraOrden = await x.M.AbrirAsync(EscenarioTaller.Apertura(x.M.Cliente, otraUnidad));
+        Assert.True(otraOrden.Estado == HttpStatusCode.Created, otraOrden.Texto);
+        var deOtra = await AutorizarAsync(x, v2, "rechazo", [], v2.Lineas, medio: "mensaje", evidencia: await EvidenciaAsync(x, entidadId: otraOrden.Propiedad("id")));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.archivo.no_valido"), (deOtra.Estado, deOtra.Codigo));
+
         var r2 = await AutorizarAsync(x, v2, "rechazo", [], v2.Lineas, medio: "mensaje", evidencia: await EvidenciaAsync(x));
         Assert.True(r2.Estado == HttpStatusCode.Created, r2.Texto);
         Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "tipo = 'concepto' AND estado = 'autorizada' AND cantidad_autorizada = 1 AND precio_lista = 350.37"));
@@ -260,6 +286,7 @@ public sealed class AutorizacionClientePruebas(MySqlDesechable mysql) : PruebaDe
         await e.ParametroAsync(x.T.Admin, "tal.concepto_diagnostico", "sucursal", EscenarioTaller.NuevoId());
         var v3 = await EnviarAsync(x);
         Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "tipo = 'concepto' AND estado = 'cancelada'"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "accion = 'cancelar_cargo_diagnostico'"));
         var r3 = await AutorizarAsync(x, v3, "rechazo", [], v3.Lineas, medio: "mensaje", evidencia: await EvidenciaAsync(x));
         Assert.True(r3.Estado == HttpStatusCode.Created, r3.Texto);
         Assert.Equal("tal.diagnostico.cargo_no_configurado", r3.Cuerpo.GetProperty("advertencias")[0].GetProperty("codigo").GetString());

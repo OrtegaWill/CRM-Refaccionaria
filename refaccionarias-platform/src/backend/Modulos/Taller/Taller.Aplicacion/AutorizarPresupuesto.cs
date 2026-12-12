@@ -165,7 +165,7 @@ public sealed class AutorizarPresupuesto(
         // 1. Total de lo autorizado: lo calcula VEN con la copia firme (BR-CAT-002), sin consultar el catálogo.
         var autorizadasIds = autorizadasPedidas.ToHashSet();
         var copiasAutorizadas = copias.Where(c => autorizadasIds.Contains(c.OrdenLineaId)).ToList();
-        decimal? totalAutorizado = null;
+        decimal totalAutorizado = 0.00m; // en un rechazo, 0.00: nulo solo significa «sin permiso para ver importes»
         if (copiasAutorizadas.Count > 0)
         {
             var firme = await CalcularFirmeAsync(actor, orden.ClienteId, version, copiasAutorizadas, ct);
