@@ -81,4 +81,18 @@ describe('Rutas de «Taller» y su bandera (IT-389)', () => {
     const con = await abrir(true, permisos('tal.asignacion.administrar'), '/taller/configuracion');
     expect(con.el.querySelector('app-taller-configuracion')).not.toBeNull();
   });
+
+  it('«Surtido» pide tal.refaccion.entregar (IT-552)', async () => {
+    const sin = await abrir(true, permisos('tal.orden.consultar'), '/taller/surtido');
+    expect(sin.el.querySelector('app-taller-surtido')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const con = await abrir(
+      true,
+      permisos('tal.orden.consultar', 'tal.refaccion.entregar'),
+      '/taller/surtido',
+    );
+    expect(con.el.querySelector('app-taller-surtido')).not.toBeNull();
+    expect(con.pedidas.some((u) => u.includes('/tal/surtido-pendiente'))).toBe(true);
+  });
 });
