@@ -198,10 +198,10 @@ public sealed class CancelarVenta(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @m, @a, @i, @rem, @sf, {Utiles.ValoresDeCreacion})",
+                "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, observaciones, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @m, @a, @i, @rem, @sf, @obs, {Utiles.ValoresDeCreacion})",
                 cancelacion,
-                origen.Con(("@id", comando.CancelacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@m", comando.MotivoId), ("@a", autorizada.Valor), ("@i", documento.Total), ("@rem", comando.ImporteReembolsado), ("@sf", saldoFavorGenerado)));
+                origen.Con(("@id", comando.CancelacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@m", comando.MotivoId), ("@a", autorizada.Valor), ("@i", documento.Total), ("@rem", comando.ImporteReembolsado), ("@sf", saldoFavorGenerado), ("@obs", Limpio(comando.Observaciones))));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -241,6 +241,7 @@ public sealed class CancelarVenta(
                 importeReembolsado = comando.ImporteReembolsado,
                 saldoFavorGenerado,
                 autorizacionId = autorizada.Valor,
+                observaciones = Limpio(comando.Observaciones), // IT-551 (SPEC-SYN-002 §13.2; DEC-265): opcional, sin subir la versión.
                 turnoId = comando.TurnoId,
                 importeACredito = documento.ImporteACredito,
                 importePagado = documento.Pagado,

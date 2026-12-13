@@ -201,6 +201,8 @@ public sealed class Anticipos(
                 folioSerie = folio.Valor.Prefijo,
                 folioNumero = folio.Valor.Numero,
                 clienteId = cliente.Id,
+                clienteNombre = cliente.Nombre, // IT-551 (SPEC-SYN-002 §7.3; DEC-265): la copia que se guarda; el central la necesita. Opcional, sin subir la versión.
+                turnoId = comando.TurnoId, // IT-551: el turno que se guarda en ven_anticipo; opcional.
                 origen = comando.Origen is { } og ? new { tipo = og.Tipo, id = og.Id } : null,
                 importe = comando.Importe,
                 saldo = comando.Importe,
@@ -480,9 +482,10 @@ public sealed class Anticipos(
                 ["version"] = version,
             },
             cancelacion, autorizada.Valor);
-        await EventoDeMovimientoAsync(
-            actor, EventosDeVentas.AnticipoDevuelto, anticipo, saldo, version, new MovimientoDeAnticipo(comando.DevolucionId, "devolucion", null, comando.Importe, null, comando.ImporteReembolsado, creadoEn),
-            cancelacion);
+        await EventoDeAnticipo.PublicarAsync(
+            registro, actor, EventosDeVentas.AnticipoDevuelto, anticipo, saldo, version,
+            new MovimientoDeAnticipo(comando.DevolucionId, "devolucion", null, comando.Importe, null, comando.ImporteReembolsado, creadoEn), cancelacion,
+            new EventoDeAnticipo.DatosDeLaDevolucion(saldoFavorId, comando.MotivoId, autorizada.Valor, comando.TurnoId));
         return Resultado.Correcto(
             new AnticipoDevuelto(anticipo.Id, comando.DevolucionId, anticipo.Folio, comando.Importe, comando.ImporteReembolsado, aSaldoFavor ? comando.Importe : 0m, saldo, estado.Estado, version));
     }
@@ -645,8 +648,12 @@ public sealed class Anticipos(
 /// <summary>El cuerpo común de <c>ven.anticipo.aplicado</c>, <c>.regresado</c> y <c>.devuelto</c> (SPEC-VEN-003 §5.1, «Eventos publicados»).</summary>
 internal static class EventoDeAnticipo
 {
+    /// <summary>Lo que la fila de una devolución guarda además del movimiento (IT-551, SPEC-SYN-002 §7.3; DEC-265): viaja dentro de <c>aplicacion</c> de <c>ven.anticipo.devuelto</c>.</summary>
+    public sealed record DatosDeLaDevolucion(Guid? SaldoFavorId, Guid MotivoId, Guid? AutorizacionId, Guid? TurnoId);
+
     public static Task PublicarAsync(
-        RegistroDeVentas registro, Actor actor, string tipo, AnticipoLeido anticipo, decimal saldo, int version, MovimientoDeAnticipo m, CancellationToken cancelacion) =>
+        RegistroDeVentas registro, Actor actor, string tipo, AnticipoLeido anticipo, decimal saldo, int version, MovimientoDeAnticipo m, CancellationToken cancelacion,
+        DatosDeLaDevolucion? devolucion = null) =>
         registro.EventoAsync(
             actor, tipo,
             new
@@ -658,7 +665,22 @@ internal static class EventoDeAnticipo
                 importe = anticipo.Importe,
                 saldo,
                 version,
-                aplicacion = new { aplicacionId = m.AplicacionId, tipo = m.Tipo, documentoId = m.DocumentoId, importe = m.Importe, compensaAId = m.CompensaAId, creadoEn = m.CreadoEn },
+                aplicacion = devolucion is { } d
+                    ? (object)new
+                    {
+                        aplicacionId = m.AplicacionId,
+                        tipo = m.Tipo,
+                        documentoId = m.DocumentoId,
+                        importe = m.Importe,
+                        compensaAId = m.CompensaAId,
+                        creadoEn = m.CreadoEn,
+                        importeReembolsado = m.Reembolsado,
+                        saldoFavorId = d.SaldoFavorId,
+                        motivoId = d.MotivoId,
+                        autorizacionId = d.AutorizacionId,
+                        turnoId = d.TurnoId,
+                    }
+                    : new { aplicacionId = m.AplicacionId, tipo = m.Tipo, documentoId = m.DocumentoId, importe = m.Importe, compensaAId = m.CompensaAId, creadoEn = m.CreadoEn },
             },
             cancelacion);
 }

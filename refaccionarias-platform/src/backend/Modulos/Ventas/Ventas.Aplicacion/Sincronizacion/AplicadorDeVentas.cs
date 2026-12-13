@@ -10,14 +10,18 @@ using Plataforma.Ventas.Contratos;
 namespace Plataforma.Ventas.Aplicacion.Sincronizacion;
 
 /// <summary>
-/// Escribe en el central lo que dicen los eventos <c>ven.documento.*</c> (SPEC-SYN-002 §7.2, §7.3 y §13.2; SPEC-VEN-001 §6.1; IT-541). El central copia, no recalcula: cada importe
-/// sale del cuerpo del evento. Corre en la transacción que abre SYN; no abre otra ni publica eventos.
-/// <para><b>Idempotente.</b> Un documento, un pago anotado o una cancelación que ya están no se repiten, y el documento solo avanza de versión.</para>
-/// <para><b>Lo que no viaja</b> queda nulo: <c>observaciones</c>, <c>autorizacion_credito_id</c> (va en <c>core.autorizacion.resuelta</c>), <c>precio_manual</c> y
-/// <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo sirve para el reintento de la terminal en la sucursal: va en ceros.
-/// <c>excepcion</c> de una autorización es la de su acción (una acción por excepción, DEC-148).</para>
+/// Escribe en el central lo que dicen los eventos <c>ven.documento.*</c> y <c>ven.devolucion.registrada</c> (SPEC-SYN-002 §7.2, §7.3 y §13.2; SPEC-VEN-001 §6.1; SPEC-VEN-003 §5.1; IT-541 e
+/// IT-551). El central copia, no recalcula: cada importe sale del cuerpo del evento. Corre en la transacción que abre SYN; no abre otra ni publica eventos.
+/// <para><b>Idempotente.</b> Un documento, un pago anotado, una cancelación o una devolución que ya están no se repiten, y el documento solo avanza de versión.</para>
+/// <para><b>Campos opcionales</b> (IT-551, DEC-265; sin subir la versión): <c>autorizacionCreditoId</c> en <c>confirmado</c> y <c>pagado</c> y <c>observaciones</c> en <c>cancelado</c> y en la
+/// devolución. Si no vienen, la columna queda nula (o conserva lo que tenía). El desglose de la devolución (<c>aSaldoPendiente</c>, <c>aSaldoFavorAplicado</c>, <c>aAnticipos</c>) sí es
+/// obligatorio: sin él la fila no cuadra y el evento va a revisión.</para>
+/// <para><b>Lo que no viaja</b> queda nulo: <c>observaciones</c> del documento, <c>precio_manual</c> y <c>descuento_regla_id</c> (no son columnas de copia del diccionario §9). <c>huella</c> solo
+/// sirve para el reintento de la terminal en la sucursal: va en ceros. <c>excepcion</c> de una autorización es la de su acción (una acción por excepción, DEC-148).</para>
+/// <para><b>Referencias</b> (§8.3 punto 6): el motivo de la cancelación y de la devolución debe ser de la empresa (<c>IMotivos</c> de CORE); si no, <c>OtraEmpresa core.motivo</c>. Las
+/// autorizaciones no se comprueban: <c>core_autorizacion</c> no llega al central todavía.</para>
 /// </summary>
-public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGeneradorIdentificador identificadores) : IAplicadorDeEvento
+public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IMotivos motivos, IGeneradorIdentificador identificadores) : IAplicadorDeEvento
 {
     private const string Documento = "ven.documento";
 
@@ -26,6 +30,7 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
     public IReadOnlyList<string> Tipos { get; } =
     [
         EventosDeVentas.DocumentoConfirmado, EventosDeVentas.DocumentoSaldoActualizado, EventosDeVentas.DocumentoPagado, EventosDeVentas.DocumentoCancelado,
+        EventosDeVentas.DevolucionRegistrada,
     ];
 
     public IReadOnlyList<int> Versiones { get; } = [RegistroDeVentas.VersionDeEvento];
@@ -59,6 +64,7 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
             {
                 EventosDeVentas.DocumentoConfirmado => await ConfirmadoAsync(sobre, raiz, cancelacion),
                 EventosDeVentas.DocumentoCancelado => await CanceladoAsync(sobre, raiz, cancelacion),
+                EventosDeVentas.DevolucionRegistrada => await DevolucionAsync(sobre, raiz, cancelacion),
                 _ => await SaldoAsync(sobre, raiz, cancelacion),
             };
         }
@@ -84,6 +90,11 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
     private static string Texto(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetString()!;
 
     private static string? TextoONulo(JsonElement e, string propiedad) => e.GetProperty(propiedad).GetString();
+
+    /// <summary>Un campo opcional (IT-551): ausente o <c>null</c> es nulo.</summary>
+    private static Guid? IdOpcional(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetGuid() : null;
+
+    private static string? TextoOpcional(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v.GetString() : null;
 
     private static DateTimeOffset Momento(JsonElement e, string propiedad) => Utiles.Truncar(e.GetProperty(propiedad).GetDateTimeOffset().ToUniversalTime());
 
@@ -133,9 +144,9 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
         var tieneOrigen = origen.ValueKind != JsonValueKind.Null;
         _ = await sql.EjecutarAsync(
             "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
-            + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, importe_pagado, importe_anticipos, importe_saldo_favor, importe_devuelto, saldo_por_pagar, fecha_local, huella, "
-            + "creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @estado, @clase, @otipo, @oid, @vendedor, @turno, @moneda, @con, "
-            + "@sub, @desc, @imp, @total, @acred, @cred, @pagado, @ant, @favor, @dev, @saldo, @local, @huella, @en, @vendedor, @dsp, @version)",
+            + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, importe_pagado, importe_anticipos, importe_saldo_favor, importe_devuelto, saldo_por_pagar, fecha_local, "
+            + "autorizacion_credito_id, huella, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @estado, @clase, @otipo, @oid, @vendedor, "
+            + "@turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, @pagado, @ant, @favor, @dev, @saldo, @local, @autcred, @huella, @en, @vendedor, @dsp, @version)",
             ct,
             ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@serie", Texto(c, "folioSerie")), ("@numero", c.GetProperty("folioNumero").GetInt64()), ("@folio", Texto(c, "folio")),
             ("@cli", Id(c, "clienteId")), ("@nombre", Texto(c, "clienteNombre")), ("@estado", Texto(c, "estado")), ("@clase", Texto(c, "clase")),
@@ -144,7 +155,7 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
             ("@imp", Numero(c, "impuestos")), ("@total", Numero(c, "total")), ("@acred", c.GetProperty("aCredito").GetBoolean()), ("@cred", Numero(c, "importeACredito")),
             ("@pagado", Numero(c, "importePagado")), ("@ant", Numero(c, "importeAnticipos")), ("@favor", Numero(c, "importeSaldoFavor")), ("@dev", Numero(c, "importeDevuelto")),
             ("@saldo", Numero(c, "saldoPorPagar")), ("@local", DateOnly.ParseExact(Texto(c, "fechaLocal"), "yyyy-MM-dd", CultureInfo.InvariantCulture).ToDateTime(TimeOnly.MinValue)),
-            ("@huella", HuellaSinDato), ("@en", creadoEn), ("@dsp", sobre.DispositivoId), ("@version", c.GetProperty("version").GetInt32()));
+            ("@autcred", IdOpcional(c, "autorizacionCreditoId")), ("@huella", HuellaSinDato), ("@en", creadoEn), ("@dsp", sobre.DispositivoId), ("@version", c.GetProperty("version").GetInt32()));
 
         // El número de línea y de impuesto es su posición: el evento las lleva en el orden en que la sucursal las guardó.
         for (var n = 0; n < lineas.Count; n++)
@@ -253,15 +264,22 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
         }
 
         var cancelacionId = Id(c, "cancelacionId");
+        var motivo = Id(c, "motivoId");
+        if (await MotivoAjenoAsync(sobre, motivo, ct) is { } ajeno)
+        {
+            return ajeno;
+        }
+
         var previa = await sql.ListarAsync("SELECT empresa_id, sucursal_id FROM ven_cancelacion WHERE id = @c", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@c", cancelacionId));
         if (previa.Count == 0)
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, creado_en, creado_por, dispositivo_id) "
-                + "VALUES (@c, @e, @s, @d, @m, @a, @i, @rem, @sf, @en, @u, @dsp)",
+                "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, observaciones, creado_en, creado_por, "
+                + "dispositivo_id) VALUES (@c, @e, @s, @d, @m, @a, @i, @rem, @sf, @obs, @en, @u, @dsp)",
                 ct,
-                ("@c", cancelacionId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@d", id), ("@m", Id(c, "motivoId")), ("@a", IdONulo(c, "autorizacionId")), ("@i", Numero(c, "total")),
-                ("@rem", Numero(c, "importeReembolsado")), ("@sf", Numero(c, "saldoFavorGenerado")), ("@en", Momento(c, "creadoEn")), ("@u", sobre.UsuarioId), ("@dsp", sobre.DispositivoId));
+                ("@c", cancelacionId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@d", id), ("@m", motivo), ("@a", IdONulo(c, "autorizacionId")), ("@i", Numero(c, "total")),
+                ("@rem", Numero(c, "importeReembolsado")), ("@sf", Numero(c, "saldoFavorGenerado")), ("@obs", TextoOpcional(c, "observaciones")), ("@en", Momento(c, "creadoEn")), ("@u", sobre.UsuarioId),
+                ("@dsp", sobre.DispositivoId));
         }
         else if (!Propia(previa[0], sobre))
         {
@@ -276,16 +294,134 @@ public sealed class AplicadorDeVentas(ComandosSql sql, IConceptos conceptos, IGe
         return ResultadoDeAplicacion.Aplicado;
     }
 
-    /// <summary>El estado y los saldos tal como vienen. <c>a_credito</c> es, por definición del diccionario §8, que el importe a crédito sea mayor que cero.</summary>
+    /// <summary>
+    /// El estado y los saldos tal como vienen. <c>a_credito</c> es, por definición del diccionario §8, que el importe a crédito sea mayor que cero. <c>autorizacionCreditoId</c> (opcional, solo
+    /// en <c>pagado</c>) reemplaza la guardada si viene; si no, se conserva.
+    /// </summary>
     private async Task ActualizarAsync(SobreDeEvento sobre, JsonElement c, Guid documentoId, CancellationToken ct)
     {
         var credito = Numero(c, "importeACredito");
         _ = await sql.EjecutarAsync(
             "UPDATE ven_documento SET estado = @estado, a_credito = @acred, importe_a_credito = @cred, importe_pagado = @pagado, importe_anticipos = @ant, importe_saldo_favor = @favor, "
-            + "importe_devuelto = @dev, saldo_por_pagar = @saldo, actualizado_en = @en, actualizado_por = @u, version = @version WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            + "importe_devuelto = @dev, saldo_por_pagar = @saldo, autorizacion_credito_id = COALESCE(@autcred, autorizacion_credito_id), actualizado_en = @en, actualizado_por = @u, version = @version "
+            + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             ct,
+            ("@autcred", IdOpcional(c, "autorizacionCreditoId")),
             ("@estado", Texto(c, "estado")), ("@acred", credito > 0), ("@cred", credito), ("@pagado", Numero(c, "importePagado")), ("@ant", Numero(c, "importeAnticipos")),
             ("@favor", Numero(c, "importeSaldoFavor")), ("@dev", Numero(c, "importeDevuelto")), ("@saldo", Numero(c, "saldoPorPagar")), ("@en", Utiles.Truncar(sobre.Ocurrio)), ("@u", sobre.UsuarioId),
             ("@version", c.GetProperty("version").GetInt32()), ("@id", documentoId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+    }
+
+    /// <summary>§8.3 punto 6: el motivo debe ser de la empresa (o de todas). CORE responde nulo si no está o es de otra empresa; en el central los motivos son suyos, así que no se espera.</summary>
+    private async Task<ResultadoDeAplicacion?> MotivoAjenoAsync(SobreDeEvento sobre, Guid motivo, CancellationToken ct) =>
+        await motivos.DescripcionAsync(sobre.EmpresaId, motivo, ct) is null ? Ajena("core.motivo", motivo) : null;
+
+    // ---- devolución ----
+
+    /// <summary>
+    /// <c>ven.devolucion.registrada</c> (SPEC-VEN-003 §5.1; IT-551): la devolución, sus líneas e impuestos, lo devuelto de cada línea vendida y los saldos del documento. La devolución y sus
+    /// líneas solo se insertan si no están; <c>cantidad_devuelta</c> es el acumulado que dice el evento y nunca baja (se toma el mayor), así que llegar tarde o repetir no la cambia; el
+    /// documento solo avanza de versión.
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> DevolucionAsync(SobreDeEvento sobre, JsonElement c, CancellationToken ct)
+    {
+        var id = Id(c, "documentoId");
+        if (await DocumentoAsync(id, bloquear: true, ct) is not { } documento)
+        {
+            return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Documento, id));
+        }
+
+        if (!Propia((documento.Empresa, documento.Sucursal), sobre))
+        {
+            return Ajena(Documento, id);
+        }
+
+        var motivo = Id(c, "motivoId");
+        if (await MotivoAjenoAsync(sobre, motivo, ct) is { } ajeno)
+        {
+            return ajeno;
+        }
+
+        var devolucionId = Id(c, "devolucionId");
+        var previa = await sql.ListarAsync("SELECT empresa_id, sucursal_id FROM ven_devolucion WHERE id = @d", l => (l.GetGuid(0), l.GetGuid(1)), ct, ("@d", devolucionId));
+        if (previa.Count > 0 && !Propia(previa[0], sobre))
+        {
+            return Ajena("ven.devolucion", devolucionId);
+        }
+
+        // Las líneas vendidas: del documento y de esta sucursal. Se leen antes de escribir para no dejar nada a medias.
+        var lineas = c.GetProperty("lineas").EnumerateArray().ToList();
+        var numeros = new Dictionary<Guid, int>();
+        foreach (var l in lineas)
+        {
+            var lineaId = Id(l, "lineaId");
+            var filas = await sql.ListarAsync(
+                "SELECT documento_id, empresa_id, sucursal_id, numero FROM ven_documento_linea WHERE id = @l", r => (r.GetGuid(0), r.GetGuid(1), r.GetGuid(2), r.GetInt32(3)), ct, ("@l", lineaId));
+            if (filas.Count == 0)
+            {
+                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento("ven.documento_linea", lineaId));
+            }
+
+            if (filas[0].Item1 != id || !Propia((filas[0].Item2, filas[0].Item3), sobre))
+            {
+                return Ajena("ven.documento_linea", lineaId);
+            }
+
+            numeros[lineaId] = filas[0].Item4;
+        }
+
+        var creadoEn = Momento(c, "creadoEn");
+        if (previa.Count == 0)
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_saldo_pendiente, importe_credito, importe_caja, "
+                + "importe_saldo_favor_aplicado, importe_anticipos, importe_reembolsado, importe_saldo_favor, saldo_favor_id, autorizacion_id, autorizacion_plazo_id, observaciones, creado_en, creado_por, "
+                + "dispositivo_id) VALUES (@id, @e, @s, @d, @serie, @numero, @folio, @res, @m, @imp, @pend, @cred, @caja, @sfa, @ant, @rem, @sf, @sfid, @a1, @a2, @obs, @en, @u, @dsp)",
+                ct,
+                ("@id", devolucionId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@d", id), ("@serie", Texto(c, "folioSerie")), ("@numero", c.GetProperty("folioNumero").GetInt64()),
+                ("@folio", Texto(c, "folio")), ("@res", Texto(c, "resolucion")), ("@m", motivo), ("@imp", Numero(c, "importeDevolucion")), ("@pend", Numero(c, "aSaldoPendiente")),
+                ("@cred", Numero(c, "aCredito")), ("@caja", Numero(c, "aResolver")), ("@sfa", Numero(c, "aSaldoFavorAplicado")), ("@ant", Numero(c, "aAnticipos")),
+                ("@rem", Numero(c, "importeReembolsado")), ("@sf", Numero(c, "aSaldoFavor")), ("@sfid", IdOpcional(c, "saldoFavorId")), ("@a1", IdONulo(c, "autorizacionId")),
+                ("@a2", IdONulo(c, "autorizacionPlazoId")), ("@obs", TextoOpcional(c, "observaciones")), ("@en", creadoEn), ("@u", sobre.UsuarioId), ("@dsp", sobre.DispositivoId));
+
+            foreach (var l in lineas)
+            {
+                var lineaId = Id(l, "lineaId");
+                var filaId = Id(l, "devolucionLineaId");
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, almacen_id, costo_unitario, "
+                    + "movimiento_id, creado_en) VALUES (@id, @e, @s, @dev, @d, @l, @n, @c, @q, @imp, @base, @dest, @alm, @costo, @mov, @en)",
+                    ct,
+                    ("@id", filaId), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@dev", devolucionId), ("@d", id), ("@l", lineaId), ("@n", numeros[lineaId]), ("@c", Id(l, "conceptoId")),
+                    ("@q", Numero(l, "cantidad")), ("@imp", Numero(l, "importe")), ("@base", Numero(l, "base")), ("@dest", Texto(l, "destino")), ("@alm", IdONulo(l, "almacenId")),
+                    ("@costo", l.GetProperty("costoUnitario") is { ValueKind: not JsonValueKind.Null } costo ? costo.GetDecimal() : null), ("@mov", IdONulo(l, "movimientoId")), ("@en", creadoEn));
+
+                // El número de impuesto es su posición, como en la sucursal.
+                var orden = 0;
+                foreach (var i in l.GetProperty("impuestos").EnumerateArray())
+                {
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO ven_devolucion_linea_impuesto (id, empresa_id, devolucion_linea_id, numero, clave, nombre, tasa, monto) VALUES (@id, @e, @dl, @n, @clave, @nombre, @tasa, @monto)",
+                        ct,
+                        ("@id", identificadores.Nuevo()), ("@e", sobre.EmpresaId), ("@dl", filaId), ("@n", ++orden), ("@clave", Texto(i, "clave")), ("@nombre", Texto(i, "nombre")),
+                        ("@tasa", Numero(i, "tasa")), ("@monto", Numero(i, "monto")));
+                }
+            }
+        }
+
+        foreach (var l in lineas)
+        {
+            _ = await sql.EjecutarAsync(
+                "UPDATE ven_documento_linea SET cantidad_devuelta = GREATEST(cantidad_devuelta, @q) WHERE id = @l AND documento_id = @d AND empresa_id = @e AND sucursal_id = @s",
+                ct, ("@q", Numero(l, "cantidadDevuelta")), ("@l", Id(l, "lineaId")), ("@d", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId));
+        }
+
+        var saldos = c.GetProperty("documento");
+        if (saldos.GetProperty("version").GetInt32() > documento.Version)
+        {
+            await ActualizarAsync(sobre, saldos, id, ct);
+        }
+
+        return ResultadoDeAplicacion.Aplicado;
     }
 }

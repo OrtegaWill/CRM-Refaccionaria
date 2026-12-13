@@ -87,7 +87,7 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 
 ## Cálculo por origen (IT-085, SPEC-TAL-002 §6.1 punto 3)
 - **Contrato** `ICalculoPorOrigen` (`Ventas.Contratos/Calculo.cs`), sin nada de taller; lo implementa `CalcularPrecios` (interfaz explícita) con el mismo `PrepararAsync`. Solo lectura, nunca lanza `RequiereAutorizacionException`; cliente obligatorio.
-- **Tres formas por línea, exactamente una:** de lista (algoritmo de la venta; `DescuentoManual` pide `ven.descuento.manual` y su excepción viaja en `RequiereAutorizacion`); `PrecioConvenido` (sustituye al de lista, sin descuentos, sin `ven.precio.modificar` ni excepciones; solo conceptos con `ManejaExistencias = false`, si no 422 `ven.calculo.precio_convenido_no_valido`; sin precio en la lista usa precio de lista 0, los impuestos de `IConceptos.ImpuestosAsync` y la forma de precios de la empresa); `Firme` (`CopiaFirme` -> `LineaFirme` con `CotizacionLineaId = Guid.Empty`; tipo, código, nombre y unidad del catálogo; no consulta precios; sin excepciones).
+- **Tres formas por línea, exactamente una:** de lista (algoritmo de la venta; `DescuentoManual` pide `ven.descuento.manual` y su excepción viaja en `RequiereAutorizacion`); `PrecioConvenido` (sustituye al de lista, sin descuentos, sin `ven.precio.modificar` ni excepciones; solo conceptos con `ManejaExistencias = false`, si no 422 `ven.calculo.precio_convenido_no_valido`; sin precio en la lista usa precio de lista 0, los impuestos de `IConceptos.ImpuestosAsync` y la forma de precios de la empresa); `Firme` (`CopiaFirme` -> `LineaFirme` con `CotizacionLineaId = Guid.Empty`; tipo, código, nombre, unidad, categoría y marca del catálogo (DEC-267); no consulta precios; sin excepciones).
 - Sin líneas de lista no hace falta lista de precios. Mezclar formas: 422 `core.datos_invalidos` (campo `firme`) o `BR-VEN-004` (convenido con descuento).
 - **Trampa:** `LineaSolicitada.PrecioConvenido`/`FirmeDeOrigen` solo los llena el cálculo por origen; `ICalculoPrecios` y la confirmación nunca los usan.
 
@@ -152,10 +152,17 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 ## Documentos en el central (IT-541, SPEC-SYN-002 §7.2, §8.3 y §13.2)
 - `AplicadorDeVentas` (`Ventas.Aplicacion/Sincronizacion`): `IAplicadorDeEvento` de `ven.documento.confirmado`, `.saldo_actualizado`, `.pagado` y `.cancelado`, v1. Copia sin recalcular en `ven_documento` (con líneas, impuestos y autorizaciones), `ven_documento_pago_aplicado` (causas `pago`, `reembolso`, `saldoFavor`) y `ven_cancelacion`. Usa `IConceptos` de CAT.
 - Idempotente; el documento solo avanza de versión (el pago anotado se agrega aunque el evento llegue atrasado). `Claves` = el documento. Sin documento, `Falta`; de otra empresa o sucursal, `OtraEmpresa`.
-- Quedan nulos (no viajan): `observaciones`, `autorizacion_credito_id`, `precio_manual`, `descuento_regla_id`; `huella` va en ceros. La línea base de VEN, si llega, debe traerlos.
-- Trampas: un campo nuevo en esos eventos se agrega también al aplicador. No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión). Sin aplicar todavía: `ven.devolucion.*` (un documento devuelto queda atrasado en el central).
+- Quedan nulos (no viajan): `observaciones` del documento, `precio_manual`, `descuento_regla_id`; `huella` va en ceros. La línea base los trae.
+- Trampas: un campo nuevo en esos eventos se agrega también al aplicador. No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión).
+
+## Devoluciones y campos opcionales en el central (IT-551, DEC-265)
+- `ven.devolucion.registrada`: cabecera, líneas e impuestos (solo si no están), `cantidad_devuelta` con `GREATEST` del acumulado del evento y el documento solo si `documento.version` avanza. Sin documento, `Falta`; línea de otro documento o empresa, `OtraEmpresa`.
+- El cuerpo agrega `aSaldoPendiente`, `aSaldoFavorAplicado`, `aAnticipos`, `saldoFavorId` y `observaciones`; sin el desglose, la fila no cuadra (`ck_ven_devolucion_desglose`) y va a revisión.
+- Opcionales sin subir la versión: `autorizacionCreditoId` en `confirmado` y `pagado` (ConfirmarVenta, SaldoDeDocumentos; un `pagado` sin él conserva la guardada), `observaciones` en `cancelado` (columna de ven/0014, igual que en `ven_devolucion`).
+- Motivo de cancelación, devolución y anticipo: `IMotivos.DescripcionAsync`; nulo = `OtraEmpresa core.motivo`. Las autorizaciones no se comprueban: `core_autorizacion` no llega al central.
+- Anticipos: `recibido` exige `clienteNombre` (`motivoId`, `turnoId` opcionales); `devuelto`, `aplicacion.importeReembolsado` (y opcionales `saldoFavorId`, `motivoId`, `autorizacionId`, `turnoId` dentro de `aplicacion`). **Pendiente:** `Anticipos.cs` todavía no los publica (fuera de la reserva de IT-551): hasta entonces esos dos tipos van a revisión.
 
 ## Cotizaciones y anticipos en el central (IT-558)
 - `AplicadorDeCotizaciones`: `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`. `actualizada` reemplaza las líneas; lo convertido toma el mayor; estado y versión solo avanzan.
 - `AplicadorDeAnticipos`: `ven.anticipo.aplicado|regresado` (movimiento y versión del anticipo; no toca el documento).
-- Sin aplicar porque al cuerpo le falta un dato: `ven.anticipo.recibido` (`clienteNombre`) y `.devuelto` (`importeReembolsado`). Sin `recibido`, el anticipo no existe en el central y `aplicado`/`regresado` esperan, junto con su operación.
+- `recibido` y `devuelto`: ver IT-551 arriba.
