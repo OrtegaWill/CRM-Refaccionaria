@@ -111,3 +111,11 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - `crm-por-vencer`: tareas abiertas con fecha compromiso de hoy a hoy + N, por responsable; las vencidas no entran.
 - `dias`: obligatorio, de 1 a 3,650, sin valor por omisión (DN-R-06); si no, 422.
 - Con `alcance=empresa`, cada fila es de su sucursal (en `crm-sin-compra`, «sin compra en esa sucursal») y los totales `clientes` y `responsables` se calculan sobre todo el alcance (una persona cuenta una vez).
+
+## Indicadores del taller (IT-581, SPEC-TAL-005 §5.2; US-REP-005, CP-REP-54)
+- `GET /rep/taller?desde&hasta` (`ConsultarTaller`); no pasa por los ejecutores ni está en `GET /rep`; sin exportación (DEC-265 D4). Sin periodo: del día 1 del mes a hoy; con una sola fecha, 422 `rep.periodo.requerido`; máximo `rep.periodo_maximo_dias`.
+- Permiso `rep.taller.consultar` (Administrador, Gerente, Dirección, Jefe de taller y Asesor de servicio, este último por decisión de Ortega, 2026-12-13; Mecánico no); módulo `tal` (dependencia opcional de `rep`). Empresa y sucursal de la sesión; no hay `alcance=empresa`.
+- Usa `IConsultasTaller` (`Taller.Contratos`), que **no comprueba permisos**: los importes solo salen con `tal.importe.consultar`.
+- `pendientes.importe` suma solo la moneda de la empresa (el contrato suma todo: no se usa su total); otras monedas dan el aviso `rep.taller.otras_monedas`. `razon` nula sin denominador, redondeada a 4 decimales.
+- Las fórmulas son PROPUESTAS (`06-modules/taller/README.md` §8): las valida el negocio.
+- `syn/0016` abre `rep` en las PC de tipo taller.

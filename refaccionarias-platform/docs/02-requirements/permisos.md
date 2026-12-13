@@ -200,9 +200,11 @@ Taller (SC-024, planeado): sin `tal.orden.consultar_todas` solo existen las órd
 | `rep.margen.consultar` | S | S | | | | | | | | | | S |
 | `rep.caja.consultar` | S | S | S | | | | | S | | | | S |
 | `rep.caja.consultar_propios` (solo los turnos del usuario; SPEC-REP-001 §6.1) | | | | | S | | | | | | | |
-| `rep.taller.consultar` | S | S | | | | | | | S | S | P | S |
+| `rep.taller.consultar` | S | S | | | | | | | S | S | | S |
 | `rep.consolidado.consultar` | S | | | | | | | | | | | S |
 | `rep.crm.consultar` (indicadores de CRM; SPEC-REP-002 §5.4) | S | S | S | | | | | | | S | | C |
+
+`rep.taller.consultar` no se da al Mecánico (IT-581, menor privilegio): el panel del taller muestra las cifras de toda la sucursal y el permiso «solo lo propio» (su anterior `P`) no existe todavía; puede ampliarse cuando exista. El Asesor de servicio sí lo tiene (decisión de Ortega, 2026-12-13); los importes exigen además `tal.importe.consultar`.
 
 `rep.crm.consultar` (SC-035, DEC-243 punto 3): los mismos roles que `crm.actividad.consultar_todas` (§3.4).
 

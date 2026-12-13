@@ -1,0 +1,16 @@
+.tarjeta .cifra {
+  margin: 0;
+  font: var(--text-heading);
+  font-variant-numeric: tabular-nums;
+}
+
+.tarjeta p,
+.lista {
+  margin: 0;
+  font: var(--text-small);
+}
+
+.lista {
+  padding: 0;
+  list-style: none;
+}

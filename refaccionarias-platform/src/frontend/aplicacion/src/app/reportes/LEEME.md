@@ -47,3 +47,8 @@ Detrás de la bandera `rep`, encendida desde que pasó el recorrido contra el se
 - `traspasos`, `en-transito` y `diferencias-traspaso` salen de `GET /rep` en el grupo «Inventario» (ya existe; no hay grupo nuevo) y los abre `rep.inventario.consultar`, que ya habilitaba la sección.
 - Costo: `costoEnvio`, `valorFaltante` y `valorDanado` se esconden (columna, total y orden) sin `cat.costo.consultar`, por clave en `CLAVES_DE_COSTO` (`nucleo/reportes/costos.ts`).
 - Filtros `sucursalDestinoId` y `conceptoId` (tipo `id`, sin fuente de opciones) no se muestran; `estado` es una lista del servidor. En estos tres, `desde` y `hasta` no pueden ser posteriores al `hoy` de `GET /rep` (`REPORTES_DE_TRASPASOS`).
+
+## Panel del taller (IT-581, SPEC-TAL-005 §5.2)
+
+- `panel-taller.ts`, dentro de `/reportes`; con bandera `taller` y `rep.taller.consultar` (ese permiso también abre la sección). Usa `GET /rep/taller[?desde&hasta]`; la primera petición va sin periodo y `hoy` sale de la respuesta.
+- 403 `core.modulo.deshabilitado` esconde el panel. Sin denominador, «Sin datos» (nunca 0 %). Sin `tal.importe.consultar` el servidor no manda importes y no se muestran.

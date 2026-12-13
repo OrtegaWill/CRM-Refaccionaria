@@ -8,6 +8,7 @@ import type {
   ConsultaDeReporte,
   Exportacion,
   FormatoDeExportacion,
+  IndicadoresDelTaller,
   PaginaDeExportaciones,
   RespuestaDeLista,
   RespuestaDeOpciones,
@@ -100,6 +101,15 @@ export class ReportesServicio {
   /** Los reportes que el usuario puede abrir. */
   listar(): Promise<ResultadoApi<RespuestaDeLista>> {
     return this.llamar(this.http.get<RespuestaDeLista>(this.base));
+  }
+
+  /** Los indicadores del taller. Sin periodo, el servidor usa el mes en curso de la sucursal. */
+  taller(periodo?: { desde: string; hasta: string }): Promise<ResultadoApi<IndicadoresDelTaller>> {
+    return this.llamar(
+      this.http.get<IndicadoresDelTaller>(`${this.base}/taller`, {
+        params: params(periodo ?? {}),
+      }),
+    );
   }
 
   consultar(c: ConsultaDeReporte): Promise<ResultadoApi<RespuestaDeReporte>> {

@@ -26,6 +26,7 @@ public sealed class ReportesModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<EjecucionDeReportes>();
         servicios.AddScoped<ConsultarReportes>();
+        servicios.AddScoped<ConsultarTaller>(); // IT-581: IConsultasTaller es opcional (sin TAL queda nulo).
         servicios.AddScoped<GeneradorDeArchivoDeReporte>();
         servicios.AddScoped<RepositorioDeExportaciones>();
         servicios.AddScoped<RegistroDeExportaciones>();
