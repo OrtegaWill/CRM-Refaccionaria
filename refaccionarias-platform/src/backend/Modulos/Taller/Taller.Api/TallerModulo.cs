@@ -88,6 +88,12 @@ public sealed class TallerModulo : IModulo
 
         // Nuevo cierre, cobro complementario y restricción de cancelar el documento (SPEC-TAL-004 §6.1 punto 6; DEC-266; IT-539, OC-18b).
         servicios.AddScoped<Plataforma.Ventas.Contratos.IRestriccionesDeDocumento, RestriccionDeTaller>();
+
+        // Pasar a crédito, entregar la unidad y garantías (SPEC-TAL-004 §6.1 puntos 7, 8 y 10; IT-553, OC-19a).
+        servicios.AddScoped<EntregaDeUnidad>();
+        servicios.AddScoped<ConsultarGarantias>();
+        servicios.AddScoped<ComprobanteDeEntrega>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeEntrega>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -103,5 +109,6 @@ public sealed class TallerModulo : IModulo
         RutasDeCancelacion.Mapear(grupo);
         RutasDeCalidad.Mapear(grupo);
         RutasDeCierre.Mapear(grupo);
+        RutasDeEntrega.Mapear(grupo);
     }
 }

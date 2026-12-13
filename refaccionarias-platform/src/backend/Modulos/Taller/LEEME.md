@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70 y OC-18b a 71 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71, OC-19a a 74 y OC-19b a 77 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -260,7 +260,7 @@ Sin migración: `tal_cierre` pasa a Leer, Insertar y Actualizar (solo `estado`, 
 Clases: `CierreTecnico` (parcial: `CierreTecnico.cs` y `CobroComplementario.cs`), `RestriccionDeTaller` (`IRestriccionesDeDocumento` de VEN). Acción `cobroComplementario` en `lista_entrega` y `entregada`.
 
 **Nuevo cierre:** con la orden bloqueada se pregunta a VEN (`IConsultaDeDocumentos`) el estado del documento del principal vigente; confirmado, sin documento o entregada → 200 con el vigente (repetición). Cancelado → versión, condiciones (sin volver a exigir calidad), el principal y el complementario con documento cancelado pasan a `reemplazado`, nace el cierre `numero + 1` (clave `tal.orden:{orden}:principal:{numero}`), anticipos otra vez del más antiguo, renglones `cerrar` (lista_entrega → terminada) y `lista_entrega`, `tal.orden.terminada` con `reemplazaA`. Lo no cobrado de cierres anteriores sigue contando y no se vuelve a autorizar (DEC-266 (1)): las condiciones suman todas las filas de `tal_consumo_no_cobrado` de la orden.
-**Complementario:** `lista_entrega` o `entregada`; principal cancelado → 422 `tal.cobro_complementario.principal_cancelado`; complementario vigente sin cancelar → 409 `tal.cobro_complementario.ya_vigente` (con documento cancelado, se reemplaza: DEC-266 (2)); solo refacciones realizadas, por línea ≤ `consumida − cobrada` (sin lo del que se reemplaza; 422 `tal.cobro_complementario.excede`); total de VEN contra `totalEsperado`; 428; documento `complementario` (clave `…:complementario:{numero}`), **sin anticipos** (D5); `cantidad_cobrada` = suma de cierres vigentes; renglón `cobro_complementario`, bitácora, `tal.cobro_complementario.generado`.
+**Complementario:** `lista_entrega` o `entregada`; principal cancelado → 422 `tal.cobro_complementario.principal_cancelado`; complementario vigente sin cancelar → 409 `tal.cobro_complementario.ya_vigente` (con documento cancelado, se reemplaza: DEC-266 (2)); solo refacciones realizadas, por línea ≤ `consumida − cobrada` (sin lo del que se reemplaza; 422 `tal.cobro_complementario.excede`); total de VEN no mayor que 0 → 422 `tal.cobro_complementario.sin_importe`, antes de autorizar y escribir (DEC-265); total de VEN contra `totalEsperado`; 428; documento `complementario` (clave `…:complementario:{numero}`), **sin anticipos** (D5); `cantidad_cobrada` = suma de cierres vigentes; renglón `cobro_complementario`, bitácora, `tal.cobro_complementario.generado`.
 **Restricción:** VEN la llama al cancelar con el documento bloqueado; TAL toma la orden con `FOR SHARE` antes de leer sus cierres (ciclo 1: sin eso, cancelar y cobrar el complementario a la vez dejaban el principal cancelado con el complementario vigente). La entrega (OC-19) debe bloquear o releer el principal con la orden bloqueada. `entregada` → «La unidad ya se entregó; registra una devolución.»; principal con complementario vigente no cancelado → no (DEC-266 (3)).
 
 ## Trampas de OC-18b
@@ -268,3 +268,36 @@ Clases: `CierreTecnico` (parcial: `CierreTecnico.cs` y `CobroComplementario.cs`)
 - La repetición del principal toma lo aplicado de `IAnticipos.ConsultarAsync`: exacto solo porque el complementario no aplica anticipos. **Contrato que falta en VEN:** aplicaciones de anticipos por documento (para aplicar anticipos al complementario).
 - Orden de los `UPDATE`: el reemplazado antes del `INSERT` del vigente (`uq (vigente_clave, clase)`).
 - Pruebas: `CierreTecnicoPruebas.NuevoCierre.cs` (parcial de `CierreTecnicoPruebas`); cancelan en VEN por HTTP con motivo y autorización.
+
+## OC-19a (IT-553): pasar a crédito, entregar y garantías (SPEC-TAL-004 §6.1 puntos 7, 8 y 10)
+Migración `tal/0010`: `tal_entrega` (`uq (orden_id)`; `ck` archivo o motivo, uno; `ck` solo `con_saldo` lleva saldo y autorización), `tal_garantia` (`uq (orden_linea_id)`; `ck` fecha o uso) y los cuatro `tal.garantia_*` de empresa, vacíos. 74 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/entrega` → `{ estado, condicionPago (prevista o documentoCancelado), saldo?, documentos: [{ id, clase, folio, estado, aCredito, total?, saldoPorPagar? }], lecturaIngreso, manoObra: { dias, uso }, refaccion: { dias, uso }, lineasConGarantia, version }` (para la pantalla, IT-568; sin `tal.importe.consultar` no viajan saldo ni importes; ampliación del coordinador) | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/pasar-a-credito` `{ clase?, autorizacionId?, version }` → 200 `{ documentoId, importeACredito?, vence, saldoPorPagar: 0, version }` | `tal.orden.entregar` |
+| `POST /ordenes/{id}/entregar` `{ entregaId, lecturaUsoSalida?, recibioNombre, aceptacionArchivoId? \| sinAceptacionMotivo?, garantias: [{ lineaId, dias?, uso?, condiciones? }], autorizacionId?, version }` → 200 `{ entregaId, estado, condicionPago, saldoAlEntregar?, garantias, version }` | `tal.orden.entregar` (428 `tal.entrega.sin_pago.autorizar` con saldo) |
+Clases: `EntregaDeUnidad`, dominio `Entrega`, entidad de archivo `tal_orden_firma_entrega` (carga `entregar`, lectura `consultar_todas`). Usa `ISaldoDeDocumentos` (VEN), `IUnidades.RegistrarLecturaAsync` (TER), `IAutorizaciones`, `IParametros`, `IArchivosVinculados`, `IZonaDeLaSucursal`. Acciones `pasarACredito` y `entregar` en `lista_entrega`. Eventos `tal.orden.entregada`, uno `tal.garantia.otorgada` por garantía; el crédito publica `tal.orden.actualizada` (VEN, `ven.documento.pagado`).
+
+## Trampas de OC-19a
+- **Orden de bloqueo.** Entregar: orden `FOR UPDATE` y el documento **releído sin bloquear** (`ConsultarVariosAsync`); la restricción de cancelar (documento → orden `FOR SHARE`) ya serializa. Pasar a crédito: VEN bloquea el documento, así que se toma **antes** que la orden (`BloquearAsync`) y, si el cierre vigente cambió, se repite. Nunca bloquear un documento después de la orden.
+- `condicionPago` viaja en camelCase (`sinCobro`, `pagado`, `credito`, `conSaldo`) y se guarda en snake_case. Un complementario cancelado no cuenta ni impide entregar; el principal cancelado, 422 `tal.entrega.documento_cancelado`.
+- Garantía: fecha local + días (el día final cuenta) y lectura + uso. Con los parámetros vacíos, toda garantía capturada pide `tal.garantia.registrar` (403). `pagada_en` solo en `pagado` y `credito`.
+- Segunda entrega (otra clave u otro `entregaId`): 409 `tal.entrega.ya_registrada` con la primera; el `entregaId` de otra orden, 409 sin datos.
+- Pruebas: `CierreTecnicoPruebas.Entrega.cs`; la pausa `FallaDeTaller.PausaAlConsultarSaldosMs` abre la carrera con cancelar y con el crédito. OC-19b los agrega (abajo).
+
+## OC-19b (IT-554): comprobante de entrega, garantías y reingreso de piezas (SPEC-TAL-004 §6.1 puntos 8, 9 y 10)
+Sin migración. 77 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/entrega/pdf` (sin entrega: 409 `tal.orden.estado_no_admitido`) | `tal.orden.consultar` (con alcance) |
+| `GET /garantias?unidadId&clienteId&activas&pagina&tamano` → `{ id, ordenId, folio, unidadId, lineaId, tipo, descripcion, desde, vigenteHastaFecha?, vigenteHastaUso?, activa, motivoInactiva?, condiciones? }` | `tal.orden.consultar_todas` |
+| `POST /ordenes/{id}/reingresos` `{ reingresoId, lineaId, entregaOriginalId, cantidad, condicion, motivo, nota?, almacenDestinoId?, version }` → 201 `{ reingresoId, lineaId, movimientoId, cantidad, consumida, cobrada, devuelta, reingresable, estadoOrden, version }` | `tal.refaccion.devolver` |
+Clases: `SurtirRefacciones.Reingreso.cs` (parcial; comparte inserción y `CompensarAsync` con devolver), `ConsultarGarantias` (`ListarAsync`, `ActivasDeUnidadAsync` para el expediente de OC-20), `ComprobanteDeEntrega` (`DatosAsync` + `GeneradorDePdfDeEntrega`), dominio `Reingresos` y `Garantias`. Usa `IConsultaDeDocumentos.ObtenerAsync` (VEN, sin bloquear) e `IUnidades.ObtenerAsync` (TER, última lectura). Acción `reingresar` en `lista_entrega`, `entregada` y `cancelada`.
+
+## Trampas de OC-19b
+- **Tope dos veces** (dominio y condición del `UPDATE`): `consumida − cobrada + devuelta`, con `devuelta` = suma de `CantidadDevuelta` de las líneas de documento de los cierres vigentes. Una mutación debe quitar las dos. Antes del tope va BR-TAL-009 (lo que queda de la entrega original).
+- **Orden de bloqueo:** orden `FOR UPDATE`, líneas, INV; VEN se lee sin bloquear (una devolución en VEN solo sube el tope). Reingresos simultáneos: uno gana, los demás 409 por versión.
+- Reingreso: `reponer = 0` (lo no requerido sube lo mismo que baja lo consumido), técnico = el de la entrega original (R1), renglón `pieza_reingresada`, evento `tal.refaccion.devuelta` con `reingreso: true`. Lo cobrado no cambia.
+- `activa` con la fecha **local** (`IZonaDeLaSucursal`) y la última lectura de TER: el día final y la lectura igual al límite siguen cubiertos; `motivoInactiva` `fecha` o `uso` (R3). Con `activas`, la fecha filtra en SQL y el uso en memoria: la página se arma después.
+- Comprobante sin precios para nadie; el saldo al entregar solo con `tal.importe.consultar` (R5). Marca «DOCUMENTO DE PRUEBA» (N6); nada de piezas usadas (N7).
+- Pruebas: `CierreTecnicoPruebas.Reingreso.cs` (zona `Etc/GMT-14` con el reloj de la prueba a las 12:00 UTC para que fecha local y UTC difieran); `ReingresosYGarantiasPruebas` (unitarias).

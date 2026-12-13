@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { esMayor } from '@nucleo/comun/decimal';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
@@ -25,7 +26,6 @@ import {
   costoUnitario,
   errorDeCantidad,
   esFecha,
-  hoy,
 } from '../inventarios/comun-inv';
 import { ConceptosDeInv } from '../inventarios/conceptos.servicio';
 import { aEntero } from '../ter-cat/comun';
@@ -286,7 +286,7 @@ export class CotizacionFormulario {
   private readonly lineasDeRequisicion = signal<readonly LineaDeRequisicion[]>([]);
   protected readonly requisicionLineaId = signal<string | null>(null);
   protected readonly referencia = signal('');
-  protected readonly fecha = signal(hoy());
+  protected readonly fecha = signal('');
   protected readonly vigente = signal('');
   protected readonly plazoTexto = signal('');
   protected readonly concepto = signal<string | null>(null);
@@ -326,6 +326,15 @@ export class CotizacionFormulario {
       this.proveedorId.set(null);
       this.envio.descartar();
     });
+    void this.proponerFecha();
+  }
+
+  /** El hoy de la sucursal, no el del aparato: el servidor guarda la fecha tal como llega (IT-565). */
+  private async proponerFecha(): Promise<void> {
+    const c = await this.sesion.contextoDeSesion();
+    const hoy = hoyEnZona(c?.sucursal.zonaHoraria);
+    // Sin zona se deja vacía; lo que la persona ya haya escrito no se pisa.
+    if (hoy !== null && this.fecha() === '') this.fecha.set(hoy);
   }
 
   /** Con requisición, las líneas se toman de ella; se lee completa para ofrecerlas. */

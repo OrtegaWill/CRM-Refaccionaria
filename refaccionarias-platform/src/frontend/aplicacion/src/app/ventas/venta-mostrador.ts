@@ -19,6 +19,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { formatearCantidad, leerDecimal, esMayor, restar, sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
@@ -83,7 +84,7 @@ import {
   DecisionDeConversion,
 } from './aviso-conversion';
 import { CarritoDeVenta, LineaCapturada } from './carrito';
-import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from './cotizacion-flujo';
+import { descargarPdfDeCotizacion, prepararConversion } from './cotizacion-flujo';
 import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro, TEXTOS_DE_RECUPERACION, claseDeEntrada } from './cobro';
 import { CreditoDelCliente } from './credito-venta';
@@ -1789,7 +1790,9 @@ export class VentaMostrador {
   /** Convertir: se avisa ANTES (vencida, precios cambiados, sin existencia) y la persona decide; los precios los calcula el servidor. */
   private async convertirCotizacion(id: string): Promise<void> {
     if (!this.puedeVender()) return;
-    const r = await prepararConversion(this.cotizaciones, this.ventas, id, fechaLocalDeHoy());
+    const contexto = await this.sesion.contextoDeSesion();
+    const hoy = hoyEnZona(contexto?.sucursal.zonaHoraria);
+    const r = await prepararConversion(this.cotizaciones, this.ventas, id, hoy);
     if (r.tipo === 'error') {
       this.errorDeAccion.set(r.error);
       return;

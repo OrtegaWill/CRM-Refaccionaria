@@ -103,3 +103,32 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-571 B PASA; PR detrás de IT-565.
 - IT-572 PASA; PR cuando haya cupo (antes de IT-568 C).
 - IT-568 C PASA (ciclo 2); PR solo después de fusionar IT-572.
+- En curso: IT-569 B (entrega) e IT-571 A.
+- IT-571 A aceptada (DEC-105): lectura PASA, 14/14 según el programador; confirma la CI. PR detrás de IT-568 C.
+- IT-569 B PASA. Orden de subida: 406 (IT-553), IT-572, IT-568 C, IT-571 A, IT-569 B.
+- SPEC-TAL-004 §5.1 corregida: garantías con consultar_todas, como §6.1 (DEC-265).
+- IT-569 C PASA por lectura (CI confirma); menores: rechazo del PDF con mensaje genérico, orden de garantías con más de 100. PR detrás de IT-569 B.
+- PR 404 fusionado; abiertos 408 (IT-572) y 409 (IT-565).
+- IT-567: DEC-265, ruta propia GET /tal/tecnicos/usuarios-asignables (tal.asignacion.administrar, solo id y nombre). En revisión.
+- IT-567 PASA; PR detrás de IT-554.
+- IT-570 en revisión; IT-573 en curso con D1–D4 aprobadas como recomienda la ficha (DEC-265).
+- IT-570 PASA (DEC-265: 403 de VEN al editar línea con descuento sin ven.descuento.manual, aceptado); PR detrás de IT-567. PR 409 fusionado.
+- IT-573 PASA; en curso IT-574 (pantalla) e IT-575 (DEC-265: D1-D4).
+- PR 406 fusionado (IT-553). En CI: 408, 411 (IT-554). Después: IT-567, 570, 573 (apiladas), 548, 551, 563, 549.
+- IT-574 aceptada (DEC-105): revisor sin bloqueantes por lectura; 206/206 y 4 mutaciones según el programador. PR tras IT-573 y PR 412.
+- IT-575 en revisión.
+- En curso: IT-576 (pantalla, sobre IT-574) e IT-577 (sobre IT-575, D1-D3 como recomienda, DEC-265).
+- IT-575 PASA. Menor (a) sin cambio (DEC-265): las recomendaciones abiertas de órdenes canceladas sí salen, como en IT-577 D2. Menor (b): faltan dos pruebas de 404/permiso de sección. PR detrás de IT-573.
+- IT-576 en revisión (filtros de técnico y bahía salen de las tarjetas: aceptado, DEC-265). PR 413 abierto (IT-579).
+- IT-576 PASA. PR tras 573, 575 y 574. Menor: en angosto la columna puede saltar al refrescar.
+- Fichas en reserva: IT-578, IT-580 (OC-31), IT-581 (OC-32), IT-582 (OC-28). Consultar IT-581 (REP y giro) al lanzarla.
+- IT-577 en revisión; IT-578 en curso, encadenada.
+- IT-577 PASA (ciclo 2). Reserva ampliada por el coordinador a la fila Importe de SPEC-TAL-005 §5.1 (P4: última versión que rechazó; DEC-265). PR tras IT-575.
+- IT-580 en curso, encadenada sobre IT-577 (D según recomendación, DEC-265).
+- Reserva de IT-578 acotada: no incluye DocumentosPorSeguirDeTaller.cs (lo tiene IT-580).
+- IT-578 en revisión.
+- IT-580 escrita, falta verificar. Reserva ampliada: frontend/herramientas/recorrido/navegador/crm.mjs. «Conversión de cotizaciones» en indicadores: pendiente para otra ficha.
+- IT-578 PASA. Antes de su PR: caso de otra empresa en los otros tres métodos (ConsultasTaller.cs:52,87,120), después de verificar IT-580. Para OC-32: alcance de solo asesor y suma por moneda (:105).
+- IT-581 en curso, encadenada sobre IT-578.
+- Orden de Ortega (2026-12-13): generar el instalador (flujo `liberacion`, versión por fecha) cuando el taller esté completo en `main`: paquetes A, C y D de docs/estrategia-avance.md y la demo IT-582. OC-21 (citas) no cuenta: espera al cliente.
+- PR 411 fusionado (IT-554). Paquete A (IT-567, 570, 573, 575, 577, 578) en verificación en iter/paquete-tal-servidor.

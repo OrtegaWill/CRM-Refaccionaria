@@ -4,6 +4,7 @@ import {
   asentar,
   boton,
   campoPorEtiqueta,
+  API,
   conSesion,
   configurar,
   escribir,
@@ -12,8 +13,15 @@ import {
 } from '../../pruebas/aplicacion';
 import { INV, responderAlmacenes } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { hoy } from './comun-inv';
 import { Valuacion } from './valuacion';
+
+/** A esta hora es 10 de marzo en UTC y en América, y ya es 11 en Kiritimati (UTC+14). */
+const AHORA = new Date('2026-03-10T10:30:00Z');
+const HOY = '2026-03-11';
+const contexto = (zonaHoraria?: string) => ({
+  empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+  sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria },
+});
 
 const RENGLON = {
   conceptoId: 'c-1',
@@ -26,25 +34,31 @@ const RENGLON = {
 };
 const respuesta = (datos: object[]) => ({
   ...pagina(datos),
-  fecha: hoy(),
+  fecha: HOY,
   moneda: 'MXN',
   valorTotal: 1234.5,
 });
 
-async function montar(p = ['cat.costo.consultar']) {
+async function montar(p = ['cat.costo.consultar'], zona: string | null = 'Pacific/Kiritimati') {
   const ctl = configurar();
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(Valuacion);
   f.detectChanges();
   responderAlmacenes(ctl);
+  ctl.expectOne(`${API}/core/sesiones/contexto`).flush(contexto(zona ?? undefined));
   await asentar(f);
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
 describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () => {
   let restaurar: () => void;
-  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AHORA);
+    restaurar = simularMedidasDeTabla();
+  });
   afterEach(() => {
+    vi.useRealTimers();
     limpiar();
     restaurar();
   });
@@ -58,7 +72,7 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
 
   async function dosFechas() {
     const m = await montar();
-    const vieja = m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${hoy()}`);
+    const vieja = m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${HOY}`);
     escribir(campoPorEtiqueta(m.el, 'Fecha (AAAA-MM-DD)'), '2026-01-15');
     boton(m.el, 'Consultar')?.click();
     await asentar(m.f);
@@ -90,7 +104,7 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
   it('con el permiso consulta a la fecha de hoy, con costo de cuatro decimales y total con dos', async () => {
     const m = await montar();
     m.ctl
-      .expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${hoy()}`)
+      .expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${HOY}`)
       .flush(
         respuesta([
           RENGLON,
@@ -106,7 +120,7 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
 
   it('una fecha futura o inexistente no se envía y se dice por qué', async () => {
     const m = await montar();
-    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${hoy()}`).flush(respuesta([]));
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${HOY}`).flush(respuesta([]));
     await asentar(m.f);
     escribir(campoPorEtiqueta(m.el, 'Fecha'), '2999-01-01');
     boton(m.el, 'Consultar')?.click();
@@ -117,17 +131,47 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
     await asentar(m.f);
     expect(m.el.textContent).toContain('fecha real');
     m.ctl.expectNone((r) => r.url.startsWith(`${INV}/valuacion`));
-    escribir(campoPorEtiqueta(m.el, 'Fecha'), '2026-12-01');
+    escribir(campoPorEtiqueta(m.el, 'Fecha'), '2026-01-31');
     boton(m.el, 'Consultar')?.click();
     await asentar(m.f);
-    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2026-12-01`).flush(respuesta([]));
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2026-01-31`).flush(respuesta([]));
+  });
+
+  it('IT-562: hoy es el de la zona de la sucursal: se consulta y se admite, y el día siguiente no', async () => {
+    const m = await montar();
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2026-03-11`).flush(respuesta([]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(m.el, 'Fecha'), '2026-03-12');
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('no puede ser futura');
+    m.ctl.expectNone((r) => r.url.startsWith(`${INV}/valuacion`));
+  });
+
+  it('IT-562: una zona atrasada respecto de UTC rechaza el día que en UTC ya es hoy', async () => {
+    vi.setSystemTime(new Date('2026-03-10T05:00:00Z'));
+    const m = await montar(['cat.costo.consultar'], 'Pacific/Pago_Pago');
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2026-03-09`).flush(respuesta([]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(m.el, 'Fecha'), '2026-03-10');
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('no puede ser futura');
+  });
+
+  it('IT-562: sin zona no se supone la fecha; se consulta la que se escriba y la valida el servidor', async () => {
+    const m = await montar(['cat.costo.consultar'], null);
+    expect((campoPorEtiqueta(m.el, 'Fecha') as HTMLInputElement).value).toBe('');
+    m.ctl.expectNone((r) => r.url.startsWith(`${INV}/valuacion`));
+    escribir(campoPorEtiqueta(m.el, 'Fecha'), '2999-01-01');
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2999-01-01`).flush(respuesta([]));
   });
 
   it('axe', async () => {
     const m = await montar();
-    m.ctl
-      .expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${hoy()}`)
-      .flush(respuesta([RENGLON]));
+    m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${HOY}`).flush(respuesta([RENGLON]));
     await asentar(m.f);
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
