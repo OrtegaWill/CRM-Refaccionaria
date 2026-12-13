@@ -3,8 +3,8 @@ using System.Globalization;
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
-using Plataforma.Pruebas.Integracion.Crm;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Plataforma.Terceros.Contratos;
 using Xunit;
@@ -278,9 +278,9 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync(
             "jefe",
-            [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "tal.presupuesto.registrar_autorizacion", "tal.importe.consultar", EscenarioCrm.Registrar]);
-        var soloSuyo = await e.UsuarioConLimitesAsync("propio", ["tal.presupuesto.elaborar", "tal.orden.consultar", EscenarioCrm.Registrar]);
-        var sinElaborar = await e.UsuarioConLimitesAsync("sinelaborar", ["tal.orden.consultar", "tal.orden.consultar_todas", EscenarioCrm.Registrar]);
+            [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "tal.presupuesto.registrar_autorizacion", "tal.importe.consultar", "crm.actividad.registrar"]);
+        var soloSuyo = await e.UsuarioConLimitesAsync("propio", ["tal.presupuesto.elaborar", "tal.orden.consultar", "crm.actividad.registrar"]);
+        var sinElaborar = await e.UsuarioConLimitesAsync("sinelaborar", ["tal.orden.consultar", "tal.orden.consultar_todas", "crm.actividad.registrar"]);
         await e.ParametroAsync(t.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
         var frenos = await e.ProductoAsync(t, "TAL-SEG-MO1", 350m, tipo: "servicio");
         var ajuste = await e.ProductoAsync(t, "TAL-SEG-MO2", 200m, tipo: "servicio");

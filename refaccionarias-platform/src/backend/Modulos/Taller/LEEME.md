@@ -322,3 +322,14 @@ Clases: `ConsultarTablero`, `ConsultarExpediente` (también `TotalesAutorizadosA
 - Mutaciones que deben morir: sin `empresa_id` en el expediente (cuenta la orden de otra empresa), sin `sucursal_id` en el tablero, la ruta con `tal.orden.consultar`, `totalAutorizado` sin permiso, detalle de la cancelada y `cantidad_presupuestada` en `refacciones` (`TableroYExpedientePruebas`).
 - La PI de volumen siembra 20,000 entregadas y 100 abiertas por SQL y mide la mejor de tres (≤ 2 s); con 350 abiertas, `truncado`.
 
+
+## OC-29 (IT-577): presupuestos y recomendaciones por seguir (SPEC-TAL-005 §5.1; DEC-265 D1 a D3)
+| Pieza | Dónde |
+|---|---|
+| Dos `Terceros.Contratos.IDocumentosPorSeguir`: `tal.presupuesto` («Presupuestos de taller») y `tal.recomendacion` («Trabajos recomendados»); permisos `tal.presupuesto.elaborar` y `tal.orden.consultar_todas`; sin sesión y solo lectura | `Taller.Aplicacion/DocumentosPorSeguirDeTaller.cs`, `TallerModulo` |
+| Folio `<orden> v<n>` y `<orden> h<n>`. Presupuestos: enviada de `presupuestada` o complementaria (nunca de cancelada); en `rechazada`, la última rechazada (solo en abiertos). Recomendaciones: abiertas, de órdenes en cualquier estado | ídem |
+| Cierres: la autorización vigente, fechada la primera vez; vencida = sin respuesta al día siguiente de su vigencia, en esa fecha | ídem |
+
+## Trampas de OC-29
+- CRM marca «por vencer» en su lista solo si `Estado == "abierta"`; las fuentes de TAL dicen `presupuestada` (pendiente de OC-31).
+- `ObtenerAsync` no recibe `Hoy`: la fecha local sale de `IZonaDeLaSucursal.FechaLocalDeSucursalAsync`. `PeriodoDeCierres` no trae zona: el desfase sale de `Inicio − Desde`.
