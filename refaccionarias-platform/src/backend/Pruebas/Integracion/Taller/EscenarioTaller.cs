@@ -37,6 +37,31 @@ internal sealed class FallaDeTaller
     /// complementario ve el principal confirmado y crea su documento (carrera con cancelar, IT-539 ciclo 1).
     /// </summary>
     public int PausaAlLeerDocumentoMs;
+
+    /// <summary>
+    /// Si es mayor que cero, la siguiente consulta de saldos sin bloqueo (<c>ISaldoDeDocumentos.ConsultarVariosAsync</c>, una sola) espera esos milisegundos después de leer: abre la ventana
+    /// entre que la entrega ve el documento confirmado y registra la entrega (carrera con cancelar y con pasar a crédito, IT-553).
+    /// </summary>
+    public int PausaAlConsultarSaldosMs;
+}
+
+internal sealed class SaldoDeDocumentosConPausa(ISaldoDeDocumentos real, FallaDeTaller falla) : ISaldoDeDocumentos
+{
+    public Task<SaldoDeDocumentoDeVenta?> BloquearAsync(Guid documentoId, CancellationToken cancelacion) => real.BloquearAsync(documentoId, cancelacion);
+
+    public async Task<IReadOnlyList<SaldoDeDocumentoDeVenta>> ConsultarVariosAsync(IReadOnlyList<Guid> documentoIds, CancellationToken cancelacion)
+    {
+        var leidos = await real.ConsultarVariosAsync(documentoIds, cancelacion);
+        if (Interlocked.Exchange(ref falla.PausaAlConsultarSaldosMs, 0) is > 0 and var pausa)
+        {
+            await Task.Delay(pausa, cancelacion);
+        }
+
+        return leidos;
+    }
+
+    public Task<Resultado<SaldoPasadoACredito>> PasarSaldoACreditoAsync(Guid documentoId, Guid? autorizacionCreditoId, CancellationToken cancelacion) =>
+        real.PasarSaldoACreditoAsync(documentoId, autorizacionCreditoId, cancelacion);
 }
 
 internal sealed class ConsultaDeDocumentosConPausa(IConsultaDeDocumentos real, FallaDeTaller falla) : IConsultaDeDocumentos
@@ -145,6 +170,12 @@ internal static class EscenarioTaller
                         p => new ConsultaDeDocumentosConPausa(
                             (IConsultaDeDocumentos)(consulta.ImplementationInstance ?? consulta.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, consulta.ImplementationType!)), falla),
                         consulta.Lifetime));
+                    var saldos = s.Last(d => d.ServiceType == typeof(ISaldoDeDocumentos));
+                    s.Add(ServiceDescriptor.Describe(
+                        typeof(ISaldoDeDocumentos),
+                        p => new SaldoDeDocumentosConPausa(
+                            (ISaldoDeDocumentos)(saldos.ImplementationInstance ?? saldos.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, saldos.ImplementationType!)), falla),
+                        saldos.Lifetime));
                     var original = s.Last(d => d.ServiceType == typeof(IBitacora));
                     s.Add(ServiceDescriptor.Describe(
                         typeof(IBitacora),
