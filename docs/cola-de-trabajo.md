@@ -133,3 +133,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Orden de Ortega (2026-12-13): generar el instalador (flujo `liberacion`, versión por fecha) cuando el taller esté completo en `main`: paquetes A, C y D de docs/estrategia-avance.md y la demo IT-582. OC-21 (citas) no cuenta: espera al cliente.
 - PR 411 fusionado (IT-554). Paquete A (IT-567, 570, 573, 575, 577, 578) en verificación en iter/paquete-tal-servidor.
 - Paquete A verificado y en PR; IT-583 en curso sobre él.
+- IT-580 e IT-581 en revisión. Falta en CI el grupo completo de CRM y Reportes.
