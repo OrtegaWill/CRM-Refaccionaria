@@ -118,3 +118,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-574 aceptada (DEC-105): revisor sin bloqueantes por lectura; 206/206 y 4 mutaciones según el programador. PR tras IT-573 y PR 412.
 - IT-575 en revisión.
 - En curso: IT-576 (pantalla, sobre IT-574) e IT-577 (sobre IT-575, D1-D3 como recomienda, DEC-265).
+- IT-575 PASA. Menor (a) sin cambio (DEC-265): las recomendaciones abiertas de órdenes canceladas sí salen, como en IT-577 D2. Menor (b): faltan dos pruebas de 404/permiso de sección. PR detrás de IT-573.
