@@ -134,3 +134,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - PR 411 fusionado (IT-554). Paquete A (IT-567, 570, 573, 575, 577, 578) en verificación en iter/paquete-tal-servidor.
 - Paquete A verificado y en PR; IT-583 en curso sobre él.
 - IT-580 e IT-581 en revisión. Falta en CI el grupo completo de CRM y Reportes.
+- IT-581: lectura sin bloqueantes; aceptada con las pruebas del programador y la CI del paquete D (DEC-105). Menor de la página vacía en corrección.
