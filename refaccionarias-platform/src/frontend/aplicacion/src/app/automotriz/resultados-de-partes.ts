@@ -139,33 +139,35 @@ export function tamanoDePartes(recargar: () => void) {
       }
     </ng-template>
     <ng-template #celdaAccion let-r>
-      @if (accion(r) === 'vender') {
-        <ui-insignia tono="correcto" texto="Disponible para vender" />
-      } @else {
-        <ui-insignia tono="neutra" texto="Cotizar" />
-      }
-      <button
-        uiBoton
-        type="button"
-        variante="fantasma"
-        [attr.aria-label]="'Ver la ficha de ' + r.nombre"
-        (click)="abrir.emit(r)"
-      >
-        Ficha
-      </button>
-      @if (conPase()) {
+      <span class="acciones-parte">
+        @if (accion(r) === 'vender') {
+          <ui-insignia tono="correcto" texto="Disponible para vender" />
+        } @else {
+          <ui-insignia tono="neutra" texto="Cotizar" />
+        }
         <button
           uiBoton
           type="button"
           variante="fantasma"
-          tamano="compacto"
-          data-agregar-a-cotizacion
-          [attr.aria-label]="'Agregar ' + r.nombre + ' a la cotización'"
-          (click)="agregar.emit(r)"
+          [attr.aria-label]="'Ver la ficha de ' + r.nombre"
+          (click)="abrir.emit(r)"
         >
-          Agregar a la cotización
+          Ficha
         </button>
-      }
+        @if (conPase()) {
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            tamano="compacto"
+            data-agregar-a-cotizacion
+            [attr.aria-label]="'Agregar ' + r.nombre + ' a la cotización'"
+            (click)="agregar.emit(r)"
+          >
+            Agregar a la cotización
+          </button>
+        }
+      </span>
     </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
@@ -187,6 +189,13 @@ export function tamanoDePartes(recargar: () => void) {
       gap: var(--space-1);
       min-width: 0;
       white-space: normal;
+    }
+    /* A 1280 px las tres cosas no caben en un renglón y la celda recortaba «Agregar a la cotización»: bajan al segundo (IT-561). */
+    .acciones-parte {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--space-1);
+      align-items: center;
     }
     .renglon-reemplazo {
       display: flex;

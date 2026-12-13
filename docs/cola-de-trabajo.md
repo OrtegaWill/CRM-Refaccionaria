@@ -13,6 +13,8 @@ Equipo: Apple M2, 8 núcleos, 16 GB (Docker: 8 CPU, 7.6 GB), arm64. Base con las
 
 En curso: IT-536 (TAL OC-17).
 
+**Control de estatus cada hora (Ortega, 2026-12-12):** sin esperar a que se queden sin trabajo.
+
 **Delegación de Ortega hasta el 2026-12-26 (DEC-265):** no esperar respuestas; aplicar la recomendación y registrarla.
 
 **Fichas listas para asignar (2026-12-12):** IT-540 (descuento manual; al fusionar IT-536), IT-538 (OC-18a; al fusionar IT-536,
@@ -69,3 +71,20 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-544: la línea con copia firme por origen (taller) queda sin categoría ni marca, contra DEC-143 (2); con precio convenido sin precio de lista solo falta la categoría. Decidido (DEC-267): se toman del concepto de CAT; ficha de VEN por escribir (tras IT-541).
 
 **Orden (2026-12-12):** servidor, un programador a la vez: IT-541, IT-545, IT-546, IT-548, IT-549, IT-542. Taller en serie: IT-540, IT-538, IT-539, OC-19a, OC-19b, OC-20, OC-29, OC-30 (OC-19 con N3 entregar con saldo autorizado por el gerente y N7 sin registro en E2, por DEC-265; N2, N5 y N6 siguen de Ortega o contador). Pantallas sin dependencia: OC-24 y OC-25 (tras IT-547).
+- IT-541 revisión: PASA. Por escribir IT-551 (VEN central, tras IT-542): aplicar `ven.devolucion.*` (hoy el documento devuelto queda atrasado); comprobar motivo y autorización de la misma empresa (§8.3.6; cliente y almacén quedan como deuda, sin contrato en el central); y, por delegación (DEC-265), añadir `autorizacion_credito_id` y observaciones de cancelación a los eventos y a §13.2.
+- IT-547 (PR 383) PASA. Antes de fusionarlo (tras IT-545): contrastar contrato y corregir (a) Escape/Cancelar descarta sin preguntar si solo hay nombre, código, unidad, impuestos o marca; (b) con el ticket congelado la pieza se crea y no entra, sin avisar; (c) «dar de alta en el catálogo» pierde código de barras, precio, costo y nota; (d) un 422 no marca el campo.
+
+**Fichas escritas (2026-12-12):** OC-19a = IT-553, OC-19b = IT-554, OC-25 = IT-555 (tras IT-552), VEN devoluciones = IT-551 (tras IT-542). N2, N5 y N6 siguen de Ortega, contador o legal y no bloquean.
+
+- IT-552: entregada; huecos: IT-557 (líneas sin importes, DEC-265), aviso «sin conexión» con botones bloqueados y actuar o cancelar en teléfono (con OC-25 o después).
+- IT-552 revisión: NO PASA solo por el hueco del servidor. PR 385 en borrador hasta IT-557 (servidor y luego `refacciones-lectura.ts`, con la columna «devuelta»). Ficha común posterior: aviso «sin conexión» en todo Taller.
+- IT-545 entregada. Para IT-547 (pantalla): añadir `cat.alta_urgente.sin_central` en `codigos-de-error.spec.ts`. Por DEC-265 (IT-545): Dirección (consulta) sin el permiso de alta urgente; `autorizacionId` opcional; el código interno se cruza contra barras.
+- IT-542 entregada: los aplicadores del central para `ven.anticipo.*` y `ven.cotizacion.*` son IT-558 (en curso) (devoluciones ya en IT-551); sin ellos la conciliación marca diferencia. Anotar el exportador en `Modulos/Ventas/LEEME.md` (IT-551).
+- IT-561: recorridos (nunca habían pasado). Revisar también los flujos programados en el control de cada hora.
+- IT-561: en prueba en GitHub. Fallos de producto: IT-562 (fecha del aparato) e IT-563 (parámetro de antigüedad sin definición). El aviso que tapa campos en reportes parece falso positivo: confirmar con la captura de la corrida.
+- IT-562 (ampliada): después, ficha para las demás pantallas que usan la fecha del aparato (cotización de compra, facturar, campo de clave, devoluciones, venta de mostrador, indicadores CRM, kárdex, historial de costos).
+- IT-558 entregada: recibido y devuelto de anticipo sin aplicar (faltan datos en el evento); van en IT-551, que es condición para enlazar una sucursal real.
+- IT-563 (commit local 1428ebfc): el parámetro ya existía (IT-469); solo prueba y comentario. Sube cuando haya lugar en la CI. Pendiente: que recorrido/reportes.mjs lo fije por PUT (texto) en vez del INSERT.
+- IT-540 PASA (commits locales en su rama; PR al haber lugar en la CI, junto o antes de IT-538). Menor para ficha: quien no tiene tal.importe.consultar y edita una línea la guarda sin el descuento manual (ya pasaba antes).
+- IT-555 entregada (sin revisar). Por resolver: el alta de técnico lee /core/usuarios y un jefe de taller sin permiso de CORE recibe 403; recomendación (DEC-265): ruta propia en TAL que liste usuarios asignables, con el permiso de técnicos. Falta ficha.
+- IT-545: mutaciones corridas, 6/6 mueren; una variante sobrevive (filtro de empresa en el cruce con código interno): la prueba va en IT-546.

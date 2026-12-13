@@ -66,6 +66,9 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
         "PUT /api/v1/ven/reglas-descuento/{id:guid}",
     ];
 
+    /// <summary>SPEC-CAT-003 CP-12: escrituras de CAT abiertas a propósito aun con el central (crean, no editan lo del central).</summary>
+    private static readonly string[] Abiertas = ["POST /api/v1/cat/conceptos/alta-urgente"];
+
     private static string[] Permisos =>
     [
         .. EscenarioCatalogo.TodosLosPermisos, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, PermisosDeCore.RolAdministrar,
@@ -95,6 +98,12 @@ public sealed partial class EscrituraCerradaPruebas(MySqlDesechable mysql) : Pru
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(Cerradas.Order(StringComparer.Ordinal), marcadas);
+        // CP-12: las 21 de CAT siguen cerradas y el alta urgente existe, declarada abierta.
+        Assert.Equal(21, Cerradas.Count(r => r.Contains(" /api/v1/cat/", StringComparison.Ordinal)));
+        var todas = e.Servicios.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
+            .SelectMany(r => r.Metadata.GetMetadata<IHttpMethodMetadata>()?.HttpMethods.Select(m => m + " /" + r.RoutePattern.RawText!.TrimStart('/')) ?? []).ToList();
+        Assert.All(Abiertas, a => Assert.Contains(a, todas));
+        Assert.Empty(Abiertas.Intersect(Cerradas));
     }
 
     [Fact(Timeout = 300_000)]

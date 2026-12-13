@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63 y OC-16 a 65 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65 y OC-17 a 67 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -132,6 +132,7 @@ Migración `tal/0004`: `tal_linea_surtido` (id = línea; solo la solicitud) y `t
 |---|---|
 | `POST /ordenes/{id}/solicitudes-surtido` `{ lineas?, nota? }` | `tal.refaccion.solicitar` |
 | `GET /surtido-pendiente?q&ordenId&solicitadas&almacenId&pagina&tamano` | `tal.refaccion.entregar` (con alcance) |
+| `GET /ordenes/{id}/lineas` (IT-557: cantidades y sustituta, **sin importes**; 68 rutas) | `tal.orden.consultar` (con alcance) |
 | `GET /ordenes/{id}/lineas/{lineaId}/entregas` | `tal.orden.consultar` (con alcance) |
 | `POST /ordenes/{id}/lineas/{lineaId}/entregas` `{ entregaId, cantidad, tecnicoId, almacenId?, nota? }` | `tal.refaccion.entregar` |
 | `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` `{ devolucionId, entregaOriginalId, cantidad, motivo, condicion, reponer, tecnicoId, almacenDestinoId?, nota? }` | `tal.refaccion.devolver` |
@@ -216,3 +217,18 @@ Clases: `CancelarOrden` (las dos), dominio `Cancelacion`. Usa además `IAnticipo
 - Orden de bloqueo: orden, actividades `FOR UPDATE`, líneas `FOR UPDATE`, CORE, INV. Quitar el `FOR UPDATE` de la orden deja pasar dos cancelaciones con la misma versión (lo prueba `CancelarOrdenPruebas`).
 - «Iniciada» = `inicio IS NOT NULL` y no cancelada, mismo criterio que corregir una autorización (OC-15).
 - Pendiente de OC-18: `cierre_id`, que el cierre cuente lo ya clasificado y el reingreso de una pieza clasificada.
+
+## OC-17 (IT-536): control de calidad y regreso a trabajo (SPEC-TAL-004 §6.1 punto 4)
+Migración `tal/0008`: `tal_control_calidad` y `tal_control_calidad_prueba` (solo inserción), llave de `tal_actividad.control_calidad_id` y parámetro `tal.calidad_revision_independiente` (lógico, sucursal, encendido). 67 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/calidad` → `{ elementos: [ronda] }` | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/calidad` `{ controlId, resultado, listaId?, respuestas, pruebas, motivo?, observaciones?, retrabajos, version }` → 201 `{ controlId, ronda, resultado, estadoOrden, acciones, version }` | `tal.calidad.liberar` |
+Clases: `ControlDeCalidad`, dominio `Calidad`, entidad de archivos `tal_orden_terminado` (`ArchivosDeTerminado`). `pasa` no cambia el estado; `noPasa` es la fila 13 y crea actividades `retrabajo` pendientes. Eventos `tal.calidad.registrada` (`{ control, orden }`) y `tal.orden.actualizada` si cambia el estado. Acción `registrarCalidad` en el detalle de la orden.
+
+## Trampas de OC-17
+- **Vale la última ronda:** OC-18 (cierre) exige que la de mayor `ronda` sea `pasa`.
+- BR-TAL-018 cuenta tramos de actividades `trabajo` y `retrabajo` de la orden (no los de diagnóstico), aunque ya no esté asignado; `acciones` no la evalúa: la valida el `POST`.
+- Lista vigente: `momento = 'calidad'`, activa, la del tipo de unidad o la general. Con lista, `listaId` obligatorio (422 `BR-TAL-020`); respuestas en `tal_verificacion_respuesta` con la `ronda`.
+- Los retrabajos siguen las reglas de crear actividad: técnico activo y asignado; `lineaId` de una línea `autorizada` o `realizada`. Terminar un retrabajo de una línea ya realizada no pide `lineaRealizada`.
+- Códigos propuestos: `tal.calidad.ya_registrada`, `tal.calidad.ya_aprobada`.

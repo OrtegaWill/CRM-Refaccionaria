@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Catalogo.Aplicacion;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Catalogo.Dominio;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
@@ -25,6 +26,8 @@ internal static class RutasDeConceptos
         grupo.MapGet("/conceptos", ListarAsync).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapGet("/conceptos/{id:guid}", (Guid id, HttpContext http, IContextoOperacion contexto, ConsultarConceptos caso, CancellationToken ct) => Obtener(id, http, contexto, caso, ct)).ConPermiso(Consultar).LecturaHistorica();
         grupo.MapPost("/conceptos", CrearAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
+        // SPEC-CAT-003: a propósito sin EscrituraDelCentral (crea y marca «por revisar»; no edita lo del central).
+        grupo.MapPost("/conceptos/alta-urgente", AltaUrgenteAsync).ConPermiso(PermisosDeCatalogo.ProductoAltaUrgente).Idempotente().WithMetadata(limite);
         grupo.MapPut("/conceptos/{id:guid}", EditarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPost("/conceptos/{id:guid}/desactivar", DesactivarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
         grupo.MapPost("/conceptos/{id:guid}/reactivar", ReactivarAsync).ConPermiso(Administrar).EscrituraDelCentral().Idempotente().WithMetadata(limite);
@@ -47,7 +50,7 @@ internal static class RutasDeConceptos
         }
 
         var filtro = new FiltroDeConceptos(
-            ParametrosDeConsulta.Texto(http, "q"), ParametrosDeConsulta.Texto(http, "tipo"), ParametrosDeConsulta.Texto(http, "estado"), categoria, marca, ParametrosDeConsulta.Texto(http, "codigo"));
+            ParametrosDeConsulta.Texto(http, "q"), ParametrosDeConsulta.Texto(http, "tipo"), ParametrosDeConsulta.Texto(http, "estado"), categoria, marca, ParametrosDeConsulta.Texto(http, "codigo"), ParametrosDeConsulta.Texto(http, "revision"));
         return RespuestasApi.Respuesta(http, await caso.ListarAsync(contexto.SesionRequerida, filtro, pagina, ct));
     }
 
@@ -64,6 +67,27 @@ internal static class RutasDeConceptos
 
         var resultado = await caso.CrearAsync(contexto.SesionRequerida, peticion, ct);
         return resultado.EsCorrecto ? RespuestasApi.Creado($"/api/v1/cat/conceptos/{resultado.Valor.Id}", resultado.Valor) : RespuestasApi.ErrorDeRegla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> AltaUrgenteAsync(HttpContext http, IContextoOperacion contexto, AltaUrgenteDeConceptos caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<PeticionDeAltaUrgente>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.CrearAsync(contexto.SesionRequerida, peticion, ct);
+        if (resultado.EsCorrecto)
+        {
+            return RespuestasApi.Creado($"/api/v1/cat/conceptos/{resultado.Valor.Id}", resultado.Valor);
+        }
+
+        // SPEC-CAT-003 §5: en esta ruta, lo repetido y la falta de enlace son 409.
+        var error = resultado.Error!;
+        return error.Codigo is ErroresCatalogo.CodigoConceptoCodigoRepetido or ErroresCatalogo.CodigoCodigoRepetido or ErroresCatalogo.CodigoAltaUrgenteSinCentral
+            ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error)
+            : RespuestasApi.ErrorDeRegla(http, error);
     }
 
     private static async Task<IResult> EditarAsync(Guid id, HttpContext http, IContextoOperacion contexto, AdministrarConceptos caso, CancellationToken ct)

@@ -1390,3 +1390,33 @@ Reglas y criterios que deben conservarse al retomar:
 
 ## 2026-12-12 15:30 (coordinador `refac3`)
 - Respaldo del VPS completo en `~/respaldo-refaccionaria-vps` (fuera del repo), sumas verificadas. Instalador vigente 2026.12.11.1 (Linux y Windows) copiado a `~/entrega-instalador`; sustituye a `/root/entrega-instalador`.
+
+## 2026-12-12 17:40 · coordinador refac3
+- Fusionados: PR 372 (OC-16), 374 a 377, 379 a 381 (OC-23 pantallas, CFDI `has_more`, documentos). Delegación DEC-265 hasta el 26-dic;
+  DEC-263 a DEC-268; SPEC-CAT-003 aprobada.
+- Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
+  IT-545 en programación (/Users/won/wt/IT-545).
+- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada hora (tarea de sesión).
+
+## 2026-12-12 18:22 · coordinador refac3
+- Fusionados: PR 378 (OC-17) y 384 (IT-556). Abiertos: 382 (IT-541, en CI), 386 (IT-545, borrador, código sin defectos, falta CI),
+  383 (IT-547, correcciones en curso; fusionar tras 386), 385 (IT-552, espera a IT-557).
+- En curso: IT-557 (servidor) y correcciones de IT-547. Sigue: IT-540, IT-538, IT-546.
+
+## 2026-12-12 19:23 · coordinador refac3
+- Fusionado: PR 382 (IT-541). IT-557 en PR 387; IT-552 (PR 385) PASA en ciclo 2, se fusiona tras 387. IT-542 en curso.
+- PR 386: el grupo «inventario y compras» cayó por Docker/testcontainers del servidor de GitHub (no es código); se repite al
+  terminar la corrida 49045032006. PR 383 espera al 386.
+
+## 2026-12-12 20:40 · coordinador refac3
+- Fusionados: PR 387 (IT-557), 388 (IT-559), 389 (IT-560), 390 (IT-564).
+- En CI: 386 (IT-545), 385 (IT-552), 391 (IT-542, borrador). `recorridos` corriendo sobre iter/IT-561-recorridos (corrida 49055277432).
+- Agentes: IT-562, IT-563, IT-540. IT-558 revisada PASA (commit local 9155fa89), sin PR: después de IT-542.
+- Siguiente: fusionar 385 y 386 en verde; 383 detrás de 386; luego IT-546, IT-548, IT-555. Las 6 mutaciones de IT-545 siguen sin correr.
+
+## 2026-12-12 21:20 · coordinador refac3
+- Fusionados además: PR 385 (IT-552, pantallas OC-24) y 393 (fichas IT-565, IT-566).
+- En CI: 386 (IT-545; tras su verde hay que actualizarlo con main), 391 (IT-542), 392 (IT-561, con `recorridos` 49058082197).
+- Listas sin PR, por lugar en la CI: IT-558, IT-562 (PASA), IT-563. IT-540 en revisión.
+- Agentes: revisor de IT-540, IT-538 (encadenada sobre IT-540), IT-555.
+- Siguiente: fusionar 391 y 386; luego 383, IT-558, IT-562, IT-563, IT-540 (tope 2 PR de servidor); después IT-546, IT-548, IT-551.

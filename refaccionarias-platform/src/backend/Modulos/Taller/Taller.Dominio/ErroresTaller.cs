@@ -113,7 +113,7 @@ public static class ErroresTaller
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
             or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
             or SustitucionYaRegistrada or PresupuestoVersionAbierta or ActividadYaRegistrada or ActividadTransicionInvalida or TecnicoConActividadEnCurso
-            or AsignacionActividadAbierta;
+            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -432,4 +432,34 @@ public static class ErroresTaller
         {
             Datos = new Dictionary<string, object?> { ["clasificada"] = clasificada },
         };
+
+    // IT-536 (OC-17; SPEC-TAL-004 §6.1 punto 4). «ya_registrada» y «ya_aprobada» los propone esta iteración: la especificación no da código.
+    public const string CalidadYaRegistrada = "tal.calidad.ya_registrada";
+    public const string CalidadYaAprobada = "tal.calidad.ya_aprobada";
+    public const string CalidadSinContenido = "tal.calidad.sin_contenido";
+    public const string CalidadPruebaIncorrecta = "tal.calidad.prueba_incorrecta";
+    public const string CalidadRetrabajoRequerido = "tal.calidad.retrabajo_requerido";
+    public const string RevisionNoIndependiente = "BR-TAL-018";
+
+    public static ErrorRegla ControlRepetido(object? guardado) =>
+        new(CalidadYaRegistrada, "Ese control de calidad ya estaba registrado.") { Datos = new Dictionary<string, object?> { ["control"] = guardado } };
+
+    public static ErrorRegla CalidadAprobada() => new(CalidadYaAprobada, "La orden ya pasó el control de calidad: otra ronda solo puede regresarla a trabajo.");
+
+    public static ErrorRegla RevisorTrabajoEnLaOrden() =>
+        new(RevisionNoIndependiente, "Quien revisa la calidad no puede tener tramos de trabajo en la orden (BR-TAL-018): la revisa otra persona.");
+
+    public static ErrorRegla FaltanDatosDeCalidad(IReadOnlyList<DetalleError> detalle) =>
+        new(CamposObligatorios, "Faltan la lista de calidad vigente o sus puntos obligatorios (BR-TAL-020).", detalle);
+
+    public static ErrorRegla SinContenidoDeCalidad() => new(CalidadSinContenido, "Sin lista de calidad, el control lleva al menos una prueba o una observación.");
+
+    public static ErrorRegla PruebaIncorrecta() =>
+        new(CalidadPruebaIncorrecta, "No se puede aprobar con una prueba incorrecta.", [new DetalleError("pruebas", "Hay una prueba incorrecta.")]);
+
+    public static ErrorRegla RetrabajoRequerido(IReadOnlyList<DetalleError> detalle) =>
+        new(CalidadRetrabajoRequerido, "Para regresar la orden a trabajo se necesitan el motivo y al menos un retrabajo.", detalle);
+
+    public static ErrorRegla ListaDeCalidadNoVigente() =>
+        new(ListaNoVigente, "La lista de verificación no es la vigente para el tipo de unidad.", [new DetalleError("listaId", "No es la lista de calidad vigente.")]);
 }

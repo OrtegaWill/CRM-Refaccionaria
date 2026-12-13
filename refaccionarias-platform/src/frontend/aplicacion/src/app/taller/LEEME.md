@@ -10,6 +10,7 @@ Detrás de la bandera `taller` (**apagada** en `entorno.ts` y `entorno.desarroll
 | `ordenes`       | `Ordenes`: lista con búsqueda `q`                                                                                            | `tal.orden.consultar` (y «Recibir unidad» con `tal.orden.abrir`) |
 | `ordenes/:id`   | `OrdenFicha`: encabezado con `acciones`, pestañas (Recepción, Diagnóstico, Presupuesto y Bitácora; Trabajo y Entrega vacías) | `tal.orden.consultar`                                            |
 | `recepcion`     | `Recepcion`: asistente de ocho pasos                                                                                         | `tal.orden.abrir`                                                |
+| `surtido`       | `Surtido`: pendientes, entrega y devolución (IT-552)                                                                         | `tal.refaccion.entregar`                                         |
 | `configuracion` | `Configuracion`: listas de verificación y campos obligatorios                                                                | `tal.asignacion.administrar`                                     |
 
 Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendienteDeTaller`) y no sale ninguna petición a `/tal`.
@@ -40,3 +41,10 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
 - Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). El servidor no devuelve `descuentoManual` en `LineaOrdenDto`: al editar solo se puede precargar si el descuento aplicado fue el manual.
 - Pendiente: atender recomendaciones de otra orden (con el expediente, OC-27), búsqueda por vehículo (AUT), técnico y almacén por línea.
+
+## Surtido, devolución, refacciones y cancelar (IT-552, OC-24; SPEC-TAL-003 y 004)
+
+- `surtido` (almacén, sin importes, se relee cada 30 s), pestaña «Trabajo» de la ficha (`refacciones.ts`: solicitar, completar reservas, ajustar, sustituir, devolver) y «Cancelar la orden»/«Clasificar consumo» desde `acciones` (`cancelacion.ts`).
+- Cliente de la API en `surtido.servicio.ts`. `entregaId`, `devolucionId` y `sustitucionId` salen de `IdDeCaptura`: la misma captura los repite (428 `inv.negativo.autorizar` y reintentos).
+- Las líneas salen de `GET /tal/ordenes/{id}/lineas` (IT-557, `tal.orden.consultar`, sin importes); `refacciones-lectura.ts` deja solo las refacciones que no están propuestas ni rechazadas.
+- Pendiente: aviso fijo «sin conexión» con botones bloqueados, y cancelar en teléfono (es de lectura).
