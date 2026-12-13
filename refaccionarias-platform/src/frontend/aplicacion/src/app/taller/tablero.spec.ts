@@ -112,6 +112,29 @@ describe('Tablero del taller (IT-576; SPEC-TAL-001 §6.1, puntos 4 y 8)', () => 
     expect(elegida()).toBe('recibida');
   });
 
+  it('un refresco no cambia la columna que se ve sin haberla elegido; otro filtro, sí', async () => {
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+    visibilidad('visible');
+    const m = await conDatos();
+    const elegida = () => m.el.querySelector('.columna.elegida')!.getAttribute('data-columna');
+    const conRecibida = {
+      ...TABLERO,
+      columnas: [
+        { estado: 'recibida', total: 1, tarjetas: [tarjeta('S-000010')] },
+        TABLERO.columnas[1],
+      ],
+    };
+    vi.advanceTimersByTime(30_000);
+    m.ctl.expectOne(URL).flush(conRecibida);
+    await asentar(m.f);
+    expect(elegida()).toBe('enProceso');
+
+    cambiar(m.el, '[data-filtro-retrasadas]', true);
+    m.ctl.expectOne(`${URL}?soloRetrasadas=true`).flush(conRecibida);
+    await asentar(m.f);
+    expect(elegida()).toBe('recibida');
+  });
+
   it('los filtros mandan técnico, bahía y solo retrasadas, y las opciones no se vacían', async () => {
     const m = await conDatos();
     cambiar(m.el, '[data-filtro-tecnico]', 'tec-1');

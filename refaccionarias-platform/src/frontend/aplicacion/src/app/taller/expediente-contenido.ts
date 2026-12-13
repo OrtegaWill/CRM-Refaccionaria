@@ -59,7 +59,7 @@ import type { Expediente } from './tablero.tipos';
             @for (g of garantias(); track g.id) {
               <li data-garantia>
                 <strong>{{ g.descripcion }}</strong>
-                <ui-insignia tono="neutra" [texto]="g.activa ? 'Activa' : 'No activa'" />
+                <ui-insignia tono="neutra" texto="Activa" />
                 · {{ g.tipo === 'manoObra' ? 'Mano de obra' : 'Refacción' }} · Orden {{ g.folio }}
                 @if (g.vigenteHastaFecha) {
                   · hasta el {{ corta(g.vigenteHastaFecha) }}

@@ -183,10 +183,13 @@ export class Tablero {
   protected readonly tecnicos = signal<readonly Referencia[]>([]);
   protected readonly bahias = signal<readonly BahiaDeTarjeta[]>([]);
   private readonly columna = signal('');
+  /** La que se enseñó sin elegirla a mano: un refresco no la cambia; otros filtros, sí. */
+  private readonly fijada = signal('');
   protected readonly elegida = computed(() => {
     const columnas = this.datos()?.columnas ?? [];
     return (
       columnas.find((c) => c.estado === this.columna())?.estado ??
+      columnas.find((c) => c.estado === this.fijada())?.estado ??
       columnas.find((c) => c.total > 0)?.estado ??
       columnas[0]?.estado ??
       ''
@@ -237,6 +240,7 @@ export class Tablero {
     }
     this.error.set(null);
     this.datos.set(r.valor);
+    if (this.total() > 0) this.fijada.set(this.elegida());
     this.recordar(r.valor);
   }
 
@@ -259,6 +263,7 @@ export class Tablero {
   /** Lo leído con otros filtros no se enseña como si fuera de los nuevos. */
   private filtrar(): void {
     this.datos.set(null);
+    this.fijada.set('');
     this.error.set(null);
     void this.cargar();
   }
