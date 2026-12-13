@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68 y OC-18a a 70 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70 y OC-18b a 71 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -249,6 +249,22 @@ Clases: `CierreTecnico` (`VerificarCondicionesCierreAsync` es la única función
 - El cargo por diagnóstico de una orden rechazada (concepto `autorizada`) no tiene copia en la versión: viaja con precio convenido = su `precio_aplicado` y el cierre lo pasa a `realizada` (D1 de la ficha).
 - `concepto-no-vendible`: el cliente bloqueado lo dice TER (`BloqueadoVentas`); el concepto inactivo o el cliente no válido, el cálculo de VEN.
 - VEN responde `YaExistia` solo si otra petición cerró: se lanza `OperacionGanadaPorOtraException` y la repetición responde el cierre guardado. La llave de `tal_cierre` también.
-- `tal_cierre` es Leer e Insertar hasta IT-539 (nuevo cierre), que le agrega Actualizar del estado.
 - La repetición (mismo `cierreId` u orden ya cerrada) lee los anticipos aplicados y el aviso de `IAnticipos.ConsultarAsync`: VEN no da las aplicaciones por documento. El `cierreId` de otra sucursal u otra orden es 409.
-- Pendiente de IT-539: fila 17 (nuevo cierre), cobro complementario, `IRestriccionesDeDocumento`.
+
+## OC-18b (IT-539): nuevo cierre, cobro complementario y restricción de cancelar (SPEC-TAL-004 §6.1 puntos 2 fila 17 y 6; DEC-266)
+Sin migración: `tal_cierre` pasa a Leer, Insertar y Actualizar (solo `estado`, de `vigente` a `reemplazado`). 71 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/cerrar` también en `lista_entrega` con el documento del principal vigente `cancelado` (fila 17 y 16) | `tal.orden.cerrar` |
+| `POST /ordenes/{id}/cobro-complementario` `{ cierreId, lineas: [{ lineaId, cantidad }], totalEsperado, autorizacionId?, version }` → 200 `{ cierreId, estado, documento, lineas, advertencias, version }` | `tal.orden.cerrar` (siempre 428 `tal.consumo_no_cobrado.autorizar`) |
+Clases: `CierreTecnico` (parcial: `CierreTecnico.cs` y `CobroComplementario.cs`), `RestriccionDeTaller` (`IRestriccionesDeDocumento` de VEN). Acción `cobroComplementario` en `lista_entrega` y `entregada`.
+
+**Nuevo cierre:** con la orden bloqueada se pregunta a VEN (`IConsultaDeDocumentos`) el estado del documento del principal vigente; confirmado, sin documento o entregada → 200 con el vigente (repetición). Cancelado → versión, condiciones (sin volver a exigir calidad), el principal y el complementario con documento cancelado pasan a `reemplazado`, nace el cierre `numero + 1` (clave `tal.orden:{orden}:principal:{numero}`), anticipos otra vez del más antiguo, renglones `cerrar` (lista_entrega → terminada) y `lista_entrega`, `tal.orden.terminada` con `reemplazaA`. Lo no cobrado de cierres anteriores sigue contando y no se vuelve a autorizar (DEC-266 (1)): las condiciones suman todas las filas de `tal_consumo_no_cobrado` de la orden.
+**Complementario:** `lista_entrega` o `entregada`; principal cancelado → 422 `tal.cobro_complementario.principal_cancelado`; complementario vigente sin cancelar → 409 `tal.cobro_complementario.ya_vigente` (con documento cancelado, se reemplaza: DEC-266 (2)); solo refacciones realizadas, por línea ≤ `consumida − cobrada` (sin lo del que se reemplaza; 422 `tal.cobro_complementario.excede`); total de VEN contra `totalEsperado`; 428; documento `complementario` (clave `…:complementario:{numero}`), **sin anticipos** (D5); `cantidad_cobrada` = suma de cierres vigentes; renglón `cobro_complementario`, bitácora, `tal.cobro_complementario.generado`.
+**Restricción:** VEN la llama al cancelar con el documento bloqueado; TAL lee la orden sin bloquear. `entregada` → «La unidad ya se entregó; registra una devolución.»; principal con complementario vigente no cancelado → no (DEC-266 (3)).
+
+## Trampas de OC-18b
+- VEN no avisa de la cancelación: la fila 17 la hace el nuevo cierre. La repetición de un cierre reemplazado responde su documento cancelado y sin anticipos aplicados (D7).
+- La repetición del principal toma lo aplicado de `IAnticipos.ConsultarAsync`: exacto solo porque el complementario no aplica anticipos. **Contrato que falta en VEN:** aplicaciones de anticipos por documento (para aplicar anticipos al complementario).
+- Orden de los `UPDATE`: el reemplazado antes del `INSERT` del vigente (`uq (vigente_clave, clase)`).
+- Pruebas: `CierreTecnicoPruebas.NuevoCierre.cs` (parcial de `CierreTecnicoPruebas`); cancelan en VEN por HTTP con motivo y autorización.
