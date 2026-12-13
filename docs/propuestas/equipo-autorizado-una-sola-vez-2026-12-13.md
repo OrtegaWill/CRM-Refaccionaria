@@ -1,6 +1,7 @@
 # Propuesta: autorizar cada equipo una sola vez
 
-Fecha: 2026-12-13. Estado: propuesta, sin aprobar. Cambia SPEC-SYN-001 y ADR-016 (DEC-032: lo decide Ortega). No se
+Fecha: 2026-12-13. Estado: **guardada para revisar después**. A Ortega le convence la **opción C** (2026-12-13); no
+está aprobada para programar ni hay fichas. Cambia SPEC-SYN-001 y ADR-016 (DEC-032: lo decide Ortega). No se
 programa hasta su aprobación. Antecedentes: `autorizacion-de-dispositivos-como-funciona-hoy-2026-12-08.md`,
 `autorizacion-de-pc-por-certificado-2026-12-07.md` y `autorizacion_dispositivos_v2.md`.
 
@@ -60,3 +61,36 @@ Google o Apple y podría aparecer en otro equipo (hay que rechazar llaves sincro
 en una PC es por cuenta de Windows. Aplicación nativa queda fuera por las reglas del proyecto.
 
 **Recomendación:** C.
+
+## Análisis detallado de A y C (2026-12-13)
+
+**Requisito de Ortega:** en teléfonos y iPad se autoriza una sola vez y después se entra sin problemas.
+
+**A. Certificado en todos los equipos.** Computadora: los pasos de «Cómo funcionaría». Teléfono o tableta: alta, página de
+activación, descarga del certificado; iPhone/iPad instala un perfil, confía en el certificado de la sucursal y entra con
+Safari; Android lo instala en Ajustes (exige bloqueo de pantalla, avisa «red supervisada») y Chrome puede pedir elegirlo.
+El archivo descargado lleva la llave: protegido, de un solo uso y se borra.
+
+**C. Certificado en computadoras; en teléfonos, aplicación en la pantalla de inicio.** Computadora igual que A. Teléfono o
+iPad: alta, «Añadir a la pantalla de inicio», abrir desde el icono y capturar el código **ahí** (en iOS su almacenamiento es
+distinto del de Safari); la aplicación pide almacenamiento persistente; la activación en un navegador de teléfono avisa
+primero que se abra desde el icono. Pide código de nuevo si borran la aplicación o sus datos, restablecen el equipo o
+entran desde un navegador.
+
+| | A | C |
+|---|---|---|
+| Trabajo (estimado) | 5 a 7 días | 4 a 6 días |
+| Ventanas de certificado en teléfono | Posibles en Android | Ninguna |
+| Cambiar de navegador en teléfono | Solo Chrome (Android) o Safari (iOS) | Pide código |
+
+**Comunes:** revocar aplica en la siguiente petición; reinstalar o cambiar de equipo exige código nuevo; se propone
+certificado de 2 años; respaldar la autoridad certificadora con la base. No hace falta licencia de desarrollador de Apple
+ni de Google; un MDM es opcional.
+
+**Hoy falta en el producto:** la aplicación no es instalable (sin manifiesto) ni pide almacenamiento persistente.
+
+**Sin verificar:** prueba de 1 día en Windows (certificado, cuentas, Firefox) y en un iPhone, un iPad y un Android
+(conservar la autorización tras reiniciar y varios días sin usar).
+
+**Fuentes:** <https://support.apple.com/guide/deployment/depb5eff8914>, <https://support.mozilla.org/ca/questions/1445399>,
+<https://jp.cybozu.help/en/settings/browser/certificate/other/an_chrome.html>.

@@ -144,3 +144,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Paquete B verificado y en PR. IT-590 en curso.
 - IT-583 aceptada (ciclo 2). IT-588 en curso sobre 589+583.
 - IT-590 entregada: el sandbox timbra, el adaptador no (hallazgos en la guía). IT-592 lo corrige; IT-591 la espera.
+- Autorización de equipos: Ortega se inclina por la opción C; guardada para revisar (docs/propuestas/equipo-autorizado-una-sola-vez-2026-12-13.md). Sin fichas ni programación.
