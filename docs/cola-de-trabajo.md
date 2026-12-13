@@ -120,3 +120,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - En curso: IT-576 (pantalla, sobre IT-574) e IT-577 (sobre IT-575, D1-D3 como recomienda, DEC-265).
 - IT-575 PASA. Menor (a) sin cambio (DEC-265): las recomendaciones abiertas de órdenes canceladas sí salen, como en IT-577 D2. Menor (b): faltan dos pruebas de 404/permiso de sección. PR detrás de IT-573.
 - IT-576 en revisión (filtros de técnico y bahía salen de las tarjetas: aceptado, DEC-265). PR 413 abierto (IT-579).
+- IT-576 PASA. PR tras 573, 575 y 574. Menor: en angosto la columna puede saltar al refrescar.
