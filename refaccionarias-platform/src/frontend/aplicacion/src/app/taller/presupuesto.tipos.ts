@@ -60,6 +60,8 @@ export interface LineaDeOrden {
     readonly porcentaje: number;
     readonly monto: number;
   };
+  /** El porcentaje capturado a mano, aunque se haya aplicado otro descuento mayor. */
+  readonly descuentoManual?: number;
   readonly importe?: number;
   readonly tecnicoId: string | null;
   readonly tiempoEstimadoMin: number | null;

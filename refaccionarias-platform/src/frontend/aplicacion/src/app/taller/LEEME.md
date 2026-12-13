@@ -38,5 +38,5 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - La pantalla no suma ni calcula importes: totales de VEN y `…/versiones/{n}/calcular` para lo elegido.
 - Toda escritura usa `EnvioDeOrden`: sin respuesta se congela y se repite igual. Las pestañas visitadas no se desmontan para no perderlo; la ruta confirma antes de salir.
 - En teléfono, presupuesto y autorización son de lectura (`.solo-escritorio`); diagnóstico funciona completo.
-- Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). El servidor no devuelve `descuentoManual` en `LineaOrdenDto`: al editar solo se puede precargar si el descuento aplicado fue el manual.
+- Trampas: `PUT` de línea reemplaza la línea entera (se reenvían almacén y técnico). Al editar, el descuento a mano se precarga de `descuentoManual` (IT-540), no del descuento aplicado, que puede ser otro mayor.
 - Pendiente: atender recomendaciones de otra orden (con el expediente, OC-27), búsqueda por vehículo (AUT), técnico y almacén por línea.

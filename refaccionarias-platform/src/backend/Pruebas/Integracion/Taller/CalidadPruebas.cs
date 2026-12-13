@@ -18,15 +18,17 @@ public sealed class CalidadPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     private sealed record Calidad(Actividades.Marco X, string Revisor);
 
     /// <summary>Orden con una línea de mano de obra autorizada, trabajada por «mecanico» y con el trabajo terminado: en control de calidad.</summary>
-    private async Task<(Calidad C, string ManoObra)> EnCalidadAsync(Func<Actividades.Marco, Task>? antes = null)
+    private async Task<(Calidad C, string ManoObra)> EnCalidadAsync(Func<Actividades.Marco, Task>? antes = null, bool mecanicosRevisan = false)
     {
         var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, new FallaDeTaller());
         var t = await e.TiendaAsync();
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync("jefe", Actividades.PermisosDelJefe);
         var revisor = await e.UsuarioConLimitesAsync("revisor", [.. Actividades.PermisosDelJefe, "tal.calidad.liberar"]);
-        var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", [.. Actividades.PermisosDelMecanico, "tal.calidad.liberar"]);
-        var (otro, _) = await e.CrearUsuarioConRolAsync("mecanico2", Actividades.PermisosDelMecanico);
+        var (mecanico, _) = await e.CrearUsuarioConRolAsync(
+            "mecanico", [.. Actividades.PermisosDelMecanico, "tal.calidad.liberar", .. mecanicosRevisan ? ["tal.orden.consultar_todas"] : Array.Empty<string>()]);
+        var (otro, _) = await e.CrearUsuarioConRolAsync(
+            "mecanico2", [.. Actividades.PermisosDelMecanico, .. mecanicosRevisan ? ["tal.calidad.liberar"] : Array.Empty<string>()]);
         var tecnico = await e.PublicarAsync("/api/v1/tal/tecnicos", m.Asesor, new { usuarioId = mecanico.Id, especialidades = "Motor" });
         var tecnico2 = await e.PublicarAsync("/api/v1/tal/tecnicos", m.Asesor, new { usuarioId = otro.Id, especialidades = "Frenos" });
         var bahia = await e.PublicarAsync("/api/v1/tal/bahias", m.Asesor, new { codigo = "B7", nombre = "Bahía B7" });
@@ -153,6 +155,60 @@ public sealed class CalidadPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         await e.EjecutarAsync($"UPDATE tal_orden SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{x.Orden}')");
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync(Ruta(c), c.Revisor)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await RevisarAsync(c, "pasa", version: 1)).Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_TAL_018_cuenta_los_tramos_de_retrabajo_y_los_de_quien_ya_no_esta_asignado()
+    {
+        var (c, manoObra) = await EnCalidadAsync(mecanicosRevisan: true);
+        using var e = c.X.E;
+        var x = c.X;
+        Assert.Equal(HttpStatusCode.Created, (await Actividades.AsignarAsync(x, null, x.OtroTecnicoId, papel: "apoyo")).Estado);
+
+        // El retrabajo lo hace quien nunca hizo un trabajo en la orden: sus tramos son solo de retrabajo y aun así no puede revisar.
+        var actividad = EscenarioTaller.NuevoId();
+        var regresa = await RevisarAsync(c, "noPasa", motivo: "Rechina al frenar", retrabajos: [new { actividadId = actividad, lineaId = manoObra, descripcion = "Reapretar mordaza", tecnicoId = x.OtroTecnicoId }]);
+        Assert.True(regresa.Estado == HttpStatusCode.Created, regresa.Texto);
+        Assert.True((await Actividades.AccionAsync(x, actividad, "iniciar", token: x.OtroMecanico)).Estado == HttpStatusCode.OK);
+        Assert.True((await Actividades.AccionAsync(x, actividad, "terminar", new { observaciones = "Reapretada" }, token: x.OtroMecanico)).Estado == HttpStatusCode.OK);
+        Assert.True((await TerminarTrabajoAsync(x)).Estado == HttpStatusCode.OK);
+        var porRetrabajo = await RevisarAsync(c, "pasa", token: x.OtroMecanico);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-018"), (porRetrabajo.Estado, porRetrabajo.Codigo));
+
+        // Quien hizo el trabajo deja de ser responsable (sigue viendo la orden por su permiso): sus tramos siguen contando.
+        var relevo = await Actividades.AsignarAsync(x, null, x.OtroTecnicoId, motivo: "Cambio de turno");
+        Assert.True(relevo.Estado == HttpStatusCode.Created, relevo.Texto);
+        Assert.Equal(0, await e.ContarAsync("tal_asignacion", $"tecnico_id = UUID_TO_BIN('{x.TecnicoId}') AND hasta IS NULL"));
+        var relevado = await RevisarAsync(c, "pasa", token: x.Mecanico);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-018"), (relevado.Estado, relevado.Codigo));
+        Assert.Equal(1, await e.ContarAsync("tal_control_calidad"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_004_6_1_punto_4_retrabajo_no_admite_tecnico_sin_asignar_o_inactivo_ni_linea_cancelada()
+    {
+        var (c, manoObra) = await EnCalidadAsync();
+        using var e = c.X.E;
+        var x = c.X;
+        object Para(string tecnico) => new { actividadId = EscenarioTaller.NuevoId(), lineaId = manoObra, descripcion = "Reapretar mordaza", tecnicoId = tecnico };
+
+        var sinAsignar = await RevisarAsync(c, "noPasa", motivo: "Rechina", retrabajos: [Para(x.OtroTecnicoId)]);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.tecnico.no_asignado"), (sinAsignar.Estado, sinAsignar.Codigo));
+        var apagado = await e.ReemplazarAsync($"/api/v1/tal/tecnicos/{x.OtroTecnicoId}", x.M.Asesor, new { activo = false, version = 1 });
+        Assert.True(apagado.Estado == HttpStatusCode.OK, apagado.Texto);
+        var inactivo = await RevisarAsync(c, "noPasa", motivo: "Rechina", retrabajos: [Para(x.OtroTecnicoId)]);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "tal.tecnico.inactivo"), (inactivo.Estado, inactivo.Codigo));
+        Assert.Equal(0, await e.ContarAsync("tal_control_calidad"));
+
+        // Una línea cancelada no admite actividades: ni el retrabajo ni una nueva al regresar la orden a trabajo (BR-TAL-003).
+        await e.EjecutarAsync($"UPDATE tal_orden_linea SET estado = 'cancelada', motivo_cancelacion = 'Prueba' WHERE id = UUID_TO_BIN('{manoObra}')");
+        var cancelada = await RevisarAsync(c, "noPasa", motivo: "Rechina", retrabajos: [Retrabajo(c, manoObra)]);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-003"), (cancelada.Estado, cancelada.Codigo));
+        var regresa = await RevisarAsync(c, "noPasa", motivo: "Rechina", retrabajos: [Retrabajo(c, null)]);
+        Assert.True(regresa.Estado == HttpStatusCode.Created, regresa.Texto);
+        var actividad = await Actividades.CrearActividadAsync(x, x.TecnicoId, manoObra);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-003"), (actividad.Estado, actividad.Codigo));
+        Assert.Equal(1, await e.ContarAsync("tal_actividad", $"orden_linea_id = UUID_TO_BIN('{manoObra}')"));
     }
 
     [Fact(Timeout = 300_000)]

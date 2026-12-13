@@ -19,7 +19,7 @@ public sealed class PresupuestoImpresoPruebas
         [
             new LineaOrdenDto(
                 Guid.CreateVersion7(), 1, "manoObra", false, Guid.CreateVersion7(), "MO-FRENOS", "Ajuste de frenos", new UnidadDeLinea("E48", "Servicio"),
-                new CantidadesDeLinea(1.5m, 0m, 0m, 0m, 0m, 0m, 0m), "propuesta", null, null, 1611.75m, null, 1611.75m, new DescuentoDto("ninguno", 0m, 0m), [], 2417.63m, null, null, null, null, []),
+                new CantidadesDeLinea(1.5m, 0m, 0m, 0m, 0m, 0m, 0m), "propuesta", null, null, 1611.75m, null, 1611.75m, new DescuentoDto("ninguno", 0m, 0m), null, [], 2417.63m, null, null, null, null, []),
         ],
         [], estado == "borrador" ? null : new string('a', 64), estado == "borrador" ? null : Momento, null, 5);
 
