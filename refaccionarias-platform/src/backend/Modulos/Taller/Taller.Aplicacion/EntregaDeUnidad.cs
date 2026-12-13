@@ -36,6 +36,48 @@ public sealed class EntregaDeUnidad(
 
     private sealed record EntregaGuardada(Guid Id, Guid OrdenId, Guid SucursalId, string Condicion, decimal Saldo);
 
+    // ---------- GET …/entrega ----------
+
+    /// <summary>
+    /// El estado y el saldo de los documentos vigentes (VEN, sin bloquear), la condición de pago que se registraría ahora, la lectura de ingreso, lo propuesto por <c>tal.garantia_*</c> y las
+    /// líneas que admiten garantía. No guarda nada. Nulo si la orden no existe para la sesión (alcance del mecánico incluido).
+    /// </summary>
+    public async Task<EntregaPreviaRespuesta?> PrevioAsync(Guid ordenId, CancellationToken ct)
+    {
+        var actor = Actor.De(contexto.SesionRequerida);
+        var orden = await consulta.CargarAsync(ordenId, bloquear: false, ct);
+        if (orden is null)
+        {
+            return null;
+        }
+
+        var importes = await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct);
+        var conDocumento = (await VigentesAsync(actor, ordenId, ct)).Where(c => c.DocumentoId is not null).ToList();
+        var leidos = conDocumento.Count == 0 ? [] : await saldos.ConsultarVariosAsync([.. conDocumento.Select(c => c.DocumentoId!.Value)], ct);
+        var clases = conDocumento.ToDictionary(c => c.DocumentoId!.Value, c => c.Clase);
+        var documentos = leidos.Select(s => new DocumentoAlEntregar(s.DocumentoId, clases[s.DocumentoId], s.Estado, s.ACredito, s.SaldoPorPagar)).ToList();
+        var (condicion, saldo) = Entrega.CondicionDePago(documentos);
+        var propuestas = await PropuestasAsync(ct);
+        var lineas = await LineasParaGarantiaAsync(actor, ordenId, ct);
+        return new EntregaPreviaRespuesta(
+            EstadosDeOrden.ACamelCase(orden.Estado),
+            Entrega.PrincipalCancelado(documentos) ? "documentoCancelado" : EstadosDeOrden.ACamelCase(condicion),
+            importes ? saldo : null,
+            [.. leidos.Select(s => new DocumentoParaEntregaDto(s.DocumentoId, clases[s.DocumentoId], s.Folio, s.Estado, s.ACredito, importes ? s.Total : null, importes ? s.SaldoPorPagar : null))],
+            (await consulta.ObtenerRecepcionAsync(orden, ct))?.LecturaUso,
+            new GarantiaPropuestaDto(propuestas[LineasDeOrden.ManoObra].Dias, propuestas[LineasDeOrden.ManoObra].Uso),
+            new GarantiaPropuestaDto(propuestas[LineasDeOrden.Refaccion].Dias, propuestas[LineasDeOrden.Refaccion].Uso),
+            [.. lineas.Where(Entrega.AdmiteGarantia).Select(l => l.Id)],
+            orden.Version);
+    }
+
+    /// <summary>Lo propuesto por los cuatro parámetros <c>tal.garantia_*</c>, por tipo de línea.</summary>
+    private async Task<Dictionary<string, GarantiaPropuesta>> PropuestasAsync(CancellationToken ct) => new()
+    {
+        [LineasDeOrden.ManoObra] = new(Entrega.DiasPropuestos(await TextoAsync(ParametroManoObraDias, ct)), Entrega.UsoPropuesto(await TextoAsync(ParametroManoObraUso, ct))),
+        [LineasDeOrden.Refaccion] = new(Entrega.DiasPropuestos(await TextoAsync(ParametroRefaccionDias, ct)), Entrega.UsoPropuesto(await TextoAsync(ParametroRefaccionUso, ct))),
+    };
+
     // ---------- POST …/pasar-a-credito ----------
 
     public async Task<Resultado<PasarACreditoRespuesta>> PasarACreditoAsync(Guid ordenId, PasarACreditoPeticion p, CancellationToken ct)
@@ -226,11 +268,7 @@ public sealed class EntregaDeUnidad(
 
         if (pedidas.Count > 0)
         {
-            var propuestas = new Dictionary<string, GarantiaPropuesta>
-            {
-                [LineasDeOrden.ManoObra] = new(Entrega.DiasPropuestos(await TextoAsync(ParametroManoObraDias, ct)), Entrega.UsoPropuesto(await TextoAsync(ParametroManoObraUso, ct))),
-                [LineasDeOrden.Refaccion] = new(Entrega.DiasPropuestos(await TextoAsync(ParametroRefaccionDias, ct)), Entrega.UsoPropuesto(await TextoAsync(ParametroRefaccionUso, ct))),
-            };
+            var propuestas = await PropuestasAsync(ct);
             if (pedidas.Any(g => Entrega.DifiereDeLoPropuesto(g.Dias, g.Uso, propuestas[lineas[g.LineaId!.Value].Tipo]))
                 && !await permisos.TieneAsync(PermisosDeTaller.GarantiaRegistrar, ct))
             {

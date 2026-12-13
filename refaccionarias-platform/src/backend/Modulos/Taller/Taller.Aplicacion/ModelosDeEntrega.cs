@@ -35,3 +35,24 @@ public sealed record EntregaRespuesta(
     Guid EntregaId, string Estado, string CondicionPago,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? SaldoAlEntregar,
     IReadOnlyList<GarantiaDto> Garantias, int Version);
+
+// Lo que la pantalla de entrega necesita antes de entregar (SPEC-TAL-004 §6.1 punto 12; ampliación del coordinador, DEC-265).
+
+/// <summary>Un documento vigente de la orden con su estado en VEN. Sin permiso de importes no viajan <see cref="Total"/> ni <see cref="SaldoPorPagar"/>.</summary>
+public sealed record DocumentoParaEntregaDto(
+    Guid Id, string Clase, string Folio, string Estado, bool ACredito,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Total,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? SaldoPorPagar);
+
+/// <summary>Lo propuesto por los parámetros <c>tal.garantia_*</c> para un tipo de línea; nulo lo vacío.</summary>
+public sealed record GarantiaPropuestaDto(int? Dias, decimal? Uso);
+
+/// <summary>
+/// Respuesta de <c>GET …/entrega</c>. <see cref="CondicionPago"/> es la que se registraría ahora (o <c>documentoCancelado</c>); sin permiso de importes no viaja <see cref="Saldo"/>.
+/// <see cref="LineasConGarantia"/> son las que admiten garantía (BR-TAL-015).
+/// </summary>
+public sealed record EntregaPreviaRespuesta(
+    string Estado, string CondicionPago,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Saldo,
+    IReadOnlyList<DocumentoParaEntregaDto> Documentos, decimal? LecturaIngreso, GarantiaPropuestaDto ManoObra, GarantiaPropuestaDto Refaccion,
+    IReadOnlyList<Guid> LineasConGarantia, int Version);

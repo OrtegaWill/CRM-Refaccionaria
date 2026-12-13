@@ -65,6 +65,25 @@ public sealed partial class CierreTecnicoPruebas
         await e.EjecutarAsync($"UPDATE tal_recepcion SET lectura_uso = 1000 WHERE orden_id = UUID_TO_BIN('{x.Orden}')");
         var movimientos = await e.ContarAsync("inv_movimiento");
 
+        // Lo previo para la pantalla: estado y saldo del documento (VEN), condición prevista, lectura de ingreso, garantías propuestas (vacías) y líneas que las admiten.
+        // Sin tal.importe.consultar no viajan el saldo ni los importes del documento.
+        var previo = await e.ObtenerAsync($"{Orden(x)}/entrega", quien.Asesor);
+        Assert.True(previo.Estado == HttpStatusCode.OK, previo.Texto);
+        Assert.Equal(("conSaldo", 750m, 1000m), (previo.Propiedad("condicionPago"), previo.Cuerpo.GetProperty("saldo").GetDecimal(), previo.Cuerpo.GetProperty("lecturaIngreso").GetDecimal()));
+        var doc = previo.Cuerpo.GetProperty("documentos").EnumerateArray().Single();
+        Assert.Equal((documento, "principal", "confirmado", 750m), (doc.GetProperty("id").GetString(), doc.GetProperty("clase").GetString(), doc.GetProperty("estado").GetString(),
+            doc.GetProperty("saldoPorPagar").GetDecimal()));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, previo.Cuerpo.GetProperty("manoObra").GetProperty("dias").ValueKind);
+        Assert.Equal(
+            new[] { c.ManoObra, c.Refaccion }.Order(StringComparer.Ordinal),
+            previo.Cuerpo.GetProperty("lineasConGarantia").EnumerateArray().Select(l => l.GetString()!).Order(StringComparer.Ordinal));
+        var consultor = await e.UsuarioConLimitesAsync("consultor", ["tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var sinImportes = await e.ObtenerAsync($"{Orden(x)}/entrega", consultor);
+        Assert.True(sinImportes.Estado == HttpStatusCode.OK, sinImportes.Texto);
+        Assert.False(sinImportes.Cuerpo.TryGetProperty("saldo", out _));
+        Assert.DoesNotContain("saldoPorPagar", sinImportes.Texto, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/tal/ordenes/{EscenarioTaller.NuevoId()}/entrega", quien.Asesor)).Estado);
+
         // Sin permiso, 403; sin aceptación ni motivo, 422; sin lectura o menor que la de ingreso, 422; versión vieja, 409. Nada cambia.
         Assert.Equal(HttpStatusCode.Forbidden, (await EntregarAsync(c, x.Mecanico, 1500m)).Estado);
         Assert.Equal("tal.entrega.aceptacion_requerida", (await EntregarAsync(c, quien.Asesor, 1500m, motivo: null)).Codigo);
@@ -121,6 +140,8 @@ public sealed partial class CierreTecnicoPruebas
         _ = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 750m);
         _ = await CerradaAsync(c);
         await e.ParametroAsync(x.T.Admin, "tal.garantia_mano_obra_dias", "empresa", "30");
+        var previo = await e.ObtenerAsync($"{Orden(x)}/entrega", quien.Asesor);
+        Assert.Equal(("pagado", 30), (previo.Propiedad("condicionPago"), previo.Cuerpo.GetProperty("manoObra").GetProperty("dias").GetInt32()));
         object Mo(int dias) => new { lineaId = c.ManoObra, dias };
         object Refaccion() => new { lineaId = c.Refaccion, dias = 90, uso = 5000m, condiciones = "No cubre mal uso" };
 

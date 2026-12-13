@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71 y OC-19a a 73 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71 y OC-19a a 74 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -270,9 +270,10 @@ Clases: `CierreTecnico` (parcial: `CierreTecnico.cs` y `CobroComplementario.cs`)
 - Pruebas: `CierreTecnicoPruebas.NuevoCierre.cs` (parcial de `CierreTecnicoPruebas`); cancelan en VEN por HTTP con motivo y autorización.
 
 ## OC-19a (IT-553): pasar a crédito, entregar y garantías (SPEC-TAL-004 §6.1 puntos 7, 8 y 10)
-Migración `tal/0010`: `tal_entrega` (`uq (orden_id)`; `ck` archivo o motivo, uno; `ck` solo `con_saldo` lleva saldo y autorización), `tal_garantia` (`uq (orden_linea_id)`; `ck` fecha o uso) y los cuatro `tal.garantia_*` de empresa, vacíos. 73 rutas.
+Migración `tal/0010`: `tal_entrega` (`uq (orden_id)`; `ck` archivo o motivo, uno; `ck` solo `con_saldo` lleva saldo y autorización), `tal_garantia` (`uq (orden_linea_id)`; `ck` fecha o uso) y los cuatro `tal.garantia_*` de empresa, vacíos. 74 rutas.
 | Ruta | Permiso |
 |---|---|
+| `GET /ordenes/{id}/entrega` → `{ estado, condicionPago (prevista o documentoCancelado), saldo?, documentos: [{ id, clase, folio, estado, aCredito, total?, saldoPorPagar? }], lecturaIngreso, manoObra: { dias, uso }, refaccion: { dias, uso }, lineasConGarantia, version }` (para la pantalla, IT-568; sin `tal.importe.consultar` no viajan saldo ni importes; ampliación del coordinador) | `tal.orden.consultar` (con alcance) |
 | `POST /ordenes/{id}/pasar-a-credito` `{ clase?, autorizacionId?, version }` → 200 `{ documentoId, importeACredito?, vence, saldoPorPagar: 0, version }` | `tal.orden.entregar` |
 | `POST /ordenes/{id}/entregar` `{ entregaId, lecturaUsoSalida?, recibioNombre, aceptacionArchivoId? \| sinAceptacionMotivo?, garantias: [{ lineaId, dias?, uso?, condiciones? }], autorizacionId?, version }` → 200 `{ entregaId, estado, condicionPago, saldoAlEntregar?, garantias, version }` | `tal.orden.entregar` (428 `tal.entrega.sin_pago.autorizar` con saldo) |
 Clases: `EntregaDeUnidad`, dominio `Entrega`, entidad de archivo `tal_orden_firma_entrega` (carga `entregar`, lectura `consultar_todas`). Usa `ISaldoDeDocumentos` (VEN), `IUnidades.RegistrarLecturaAsync` (TER), `IAutorizaciones`, `IParametros`, `IArchivosVinculados`, `IZonaDeLaSucursal`. Acciones `pasarACredito` y `entregar` en `lista_entrega`. Eventos `tal.orden.entregada`, uno `tal.garantia.otorgada` por garantía; el crédito publica `tal.orden.actualizada` (VEN, `ven.documento.pagado`).
