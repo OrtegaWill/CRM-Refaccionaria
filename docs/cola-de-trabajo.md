@@ -131,3 +131,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-578 PASA. Antes de su PR: caso de otra empresa en los otros tres métodos (ConsultasTaller.cs:52,87,120), después de verificar IT-580. Para OC-32: alcance de solo asesor y suma por moneda (:105).
 - IT-581 en curso, encadenada sobre IT-578.
 - Orden de Ortega (2026-12-13): generar el instalador (flujo `liberacion`, versión por fecha) cuando el taller esté completo en `main`: paquetes A, C y D de docs/estrategia-avance.md y la demo IT-582. OC-21 (citas) no cuenta: espera al cliente.
+- PR 411 fusionado (IT-554). Paquete A (IT-567, 570, 573, 575, 577, 578) en verificación en iter/paquete-tal-servidor.
