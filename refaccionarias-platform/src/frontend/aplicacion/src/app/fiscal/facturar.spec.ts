@@ -900,8 +900,7 @@ describe('IT-571: la búsqueda de claves espera la zona de la sucursal', () => {
   const CATALOGO = (r: { url: string }) => r.url === `${F}/catalogos/c_UsoCFDI`;
   const botonConTexto = (nombre: string) =>
     [...capa().querySelectorAll('button')].find((b) => b.textContent?.trim() === nombre) as
-      | HTMLButtonElement
-      | undefined;
+      HTMLButtonElement | undefined;
 
   afterEach(() => {
     vi.useRealTimers();
@@ -935,12 +934,10 @@ describe('IT-571: la búsqueda de claves espera la zona de la sucursal', () => {
     await buscarUsoHabitual(m, 'G');
     await esperar(10);
     m.ctl.expectNone(CATALOGO);
-    m.ctl
-      .expectOne(CONTEXTO)
-      .flush({
-        empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
-        sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria: 'Pacific/Pago_Pago' },
-      });
+    m.ctl.expectOne(CONTEXTO).flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+      sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria: 'Pacific/Pago_Pago' },
+    });
     await m.ver();
     await esperar(10);
     const r = m.ctl.expectOne(CATALOGO);
