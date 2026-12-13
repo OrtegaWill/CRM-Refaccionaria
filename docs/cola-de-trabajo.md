@@ -99,3 +99,5 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-554 NO PASA ciclo 1 (falta prueba 13.11); en corrección.
 - IT-554 aceptada por el coordinador (DEC-105): lectura PASA, prueba 13.11 verde según el programador; la confirma la CI. PR detrás de IT-553.
 - IT-568 B en revisión. DEC-265: cerrar con cobro exige tal.importe.consultar (no se cambia el servidor); sin vista previa del total con «no cobrado», llega en el 422.
+- IT-568 C en revisión: vista previa del complementario con POST totalEsperado 0 (aceptada si no puede escribir). Nuevo cierre con principal cancelado y nada sin cobrar espera IT-569 (entrega, volviendoACerrar).
+- IT-571 B PASA; PR detrás de IT-565.
