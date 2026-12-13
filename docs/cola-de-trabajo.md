@@ -90,3 +90,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-545: mutaciones corridas, 6/6 mueren; una variante sobrevive (filtro de empresa en el cruce con código interno): la prueba va en IT-546.
 - Revisadas y esperando lugar en la CI (tope 2 de servidor): IT-546 (PASA), IT-562 (PASA), IT-563; IT-551 en ciclo 2. Orden: IT-546, IT-562, IT-551, IT-563.
 - IT-565 PASA; PR detrás de IT-562. Menor pendiente: ventas/LEEME-correcciones.md línea 13 y la fecha del aparato en fiscal/campo-de-clave antes de llegar el contexto.
+- IT-539 PASA; PR detrás de IT-538 (#399).
