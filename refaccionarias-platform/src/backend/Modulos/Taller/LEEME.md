@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70 y OC-18b a 71 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71 y OC-19a a 73 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -268,3 +268,18 @@ Clases: `CierreTecnico` (parcial: `CierreTecnico.cs` y `CobroComplementario.cs`)
 - La repetición del principal toma lo aplicado de `IAnticipos.ConsultarAsync`: exacto solo porque el complementario no aplica anticipos. **Contrato que falta en VEN:** aplicaciones de anticipos por documento (para aplicar anticipos al complementario).
 - Orden de los `UPDATE`: el reemplazado antes del `INSERT` del vigente (`uq (vigente_clave, clase)`).
 - Pruebas: `CierreTecnicoPruebas.NuevoCierre.cs` (parcial de `CierreTecnicoPruebas`); cancelan en VEN por HTTP con motivo y autorización.
+
+## OC-19a (IT-553): pasar a crédito, entregar y garantías (SPEC-TAL-004 §6.1 puntos 7, 8 y 10)
+Migración `tal/0010`: `tal_entrega` (`uq (orden_id)`; `ck` archivo o motivo, uno; `ck` solo `con_saldo` lleva saldo y autorización), `tal_garantia` (`uq (orden_linea_id)`; `ck` fecha o uso) y los cuatro `tal.garantia_*` de empresa, vacíos. 73 rutas.
+| Ruta | Permiso |
+|---|---|
+| `POST /ordenes/{id}/pasar-a-credito` `{ clase?, autorizacionId?, version }` → 200 `{ documentoId, importeACredito?, vence, saldoPorPagar: 0, version }` | `tal.orden.entregar` |
+| `POST /ordenes/{id}/entregar` `{ entregaId, lecturaUsoSalida?, recibioNombre, aceptacionArchivoId? \| sinAceptacionMotivo?, garantias: [{ lineaId, dias?, uso?, condiciones? }], autorizacionId?, version }` → 200 `{ entregaId, estado, condicionPago, saldoAlEntregar?, garantias, version }` | `tal.orden.entregar` (428 `tal.entrega.sin_pago.autorizar` con saldo) |
+Clases: `EntregaDeUnidad`, dominio `Entrega`, entidad de archivo `tal_orden_firma_entrega` (carga `entregar`, lectura `consultar_todas`). Usa `ISaldoDeDocumentos` (VEN), `IUnidades.RegistrarLecturaAsync` (TER), `IAutorizaciones`, `IParametros`, `IArchivosVinculados`, `IZonaDeLaSucursal`. Acciones `pasarACredito` y `entregar` en `lista_entrega`. Eventos `tal.orden.entregada`, uno `tal.garantia.otorgada` por garantía; el crédito publica `tal.orden.actualizada` (VEN, `ven.documento.pagado`).
+
+## Trampas de OC-19a
+- **Orden de bloqueo.** Entregar: orden `FOR UPDATE` y el documento **releído sin bloquear** (`ConsultarVariosAsync`); la restricción de cancelar (documento → orden `FOR SHARE`) ya serializa. Pasar a crédito: VEN bloquea el documento, así que se toma **antes** que la orden (`BloquearAsync`) y, si el cierre vigente cambió, se repite. Nunca bloquear un documento después de la orden.
+- `condicionPago` viaja en camelCase (`sinCobro`, `pagado`, `credito`, `conSaldo`) y se guarda en snake_case. Un complementario cancelado no cuenta ni impide entregar; el principal cancelado, 422 `tal.entrega.documento_cancelado`.
+- Garantía: fecha local + días (el día final cuenta) y lectura + uso. Con los parámetros vacíos, toda garantía capturada pide `tal.garantia.registrar` (403). `pagada_en` solo en `pagado` y `credito`.
+- Segunda entrega (otra clave u otro `entregaId`): 409 `tal.entrega.ya_registrada` con la primera; el `entregaId` de otra orden, 409 sin datos.
+- Pruebas: `CierreTecnicoPruebas.Entrega.cs`; la pausa `FallaDeTaller.PausaAlConsultarSaldosMs` abre la carrera con cancelar y con el crédito. Fuera: `GET /garantias`, comprobante PDF y reingresos (OC-19b).
