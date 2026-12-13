@@ -1407,3 +1407,9 @@ Reglas y criterios que deben conservarse al retomar:
 - Fusionado: PR 382 (IT-541). IT-557 en PR 387; IT-552 (PR 385) PASA en ciclo 2, se fusiona tras 387. IT-542 en curso.
 - PR 386: el grupo «inventario y compras» cayó por Docker/testcontainers del servidor de GitHub (no es código); se repite al
   terminar la corrida 49045032006. PR 383 espera al 386.
+
+## 2026-12-12 20:40 · coordinador refac3
+- Fusionados: PR 387 (IT-557), 388 (IT-559), 389 (IT-560), 390 (IT-564).
+- En CI: 386 (IT-545), 385 (IT-552), 391 (IT-542, borrador). `recorridos` corriendo sobre iter/IT-561-recorridos (corrida 49055277432).
+- Agentes: IT-562, IT-563, IT-540. IT-558 revisada PASA (commit local 9155fa89), sin PR: después de IT-542.
+- Siguiente: fusionar 385 y 386 en verde; 383 detrás de 386; luego IT-546, IT-548, IT-555. Las 6 mutaciones de IT-545 siguen sin correr.

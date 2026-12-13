@@ -553,6 +553,30 @@ public sealed class SurtirRefacciones(
             ("@l", lineaId), ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
     }
 
+    /// <summary>
+    /// Las líneas de la orden sin importes, incluidas las ya surtidas completas, por número (§6.1 punto 4; IT-557). Nulo si la orden (empresa, sucursal y alcance del técnico) no existe.
+    /// </summary>
+    public async Task<IReadOnlyList<LineaSinImportesDto>?> ListarLineasAsync(Guid ordenId, CancellationToken ct)
+    {
+        var actor = Actor.De(contexto.SesionRequerida);
+        if (await consulta.CargarAsync(ordenId, bloquear: false, ct) is null)
+        {
+            return null;
+        }
+
+        var lineas = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct);
+        var surtido = await espera.SurtidoAsync(ordenId, lineas, ct);
+        var movido = (await sql.ListarAsync(
+            "SELECT orden_linea_id, sentido, SUM(cantidad) FROM tal_entrega_refaccion WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s GROUP BY orden_linea_id, sentido",
+            l => (Linea: l.GetGuid(0), Sentido: l.GetString(1), Cantidad: l.GetDecimal(2)), ct,
+            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToDictionary(f => (f.Linea, f.Sentido), f => f.Cantidad);
+        var sustitutas = lineas.Where(l => l.SustituyeAId is not null).ToLookup(l => l.SustituyeAId!.Value, l => l.Id);
+        return [.. lineas.Select(l => new LineaSinImportesDto(
+            l.Id, l.Numero, ArmadoDePresupuesto.TipoApi(l.Tipo), l.Codigo, l.Descripcion, l.UnidadNombre, l.AlmacenId, l.Estado, l.Cantidad, l.Autorizada,
+            surtido.GetValueOrDefault(l.Id)?.Reservada ?? 0m, surtido.GetValueOrDefault(l.Id)?.PorSurtir ?? 0m, movido.GetValueOrDefault((l.Id, Refacciones.Entrega)), l.Consumida,
+            movido.GetValueOrDefault((l.Id, Refacciones.Devolucion)), l.NoRequerida, l.Cobrada, l.SustituyeAId, [.. sustitutas[l.Id]]))];
+    }
+
     private sealed record FilaPendiente(
         Guid OrdenId, string Folio, string Estado, string UnidadIdentificador, string UnidadDescripcion, Guid LineaId, Guid ConceptoId, string Codigo, string Descripcion, string UnidadNombre,
         Guid? AlmacenId, bool ManejaExistencias, decimal Autorizada, decimal Consumida, decimal NoRequerida, DateTimeOffset? SolicitadaEn, Guid? SolicitadaPor, string? Nota, Guid? TecnicoId,
