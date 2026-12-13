@@ -48,7 +48,11 @@ const SIN_NADA = {
   cumplimiento: { numerador: 0, denominador: 0, razon: null },
 };
 
-async function montar(concedidos: string[], banderas: Record<string, boolean> = { taller: true }) {
+async function montar(
+  concedidos: string[],
+  banderas: Record<string, boolean> = { taller: true },
+  lista: object = LISTA(DEF_VENTAS),
+) {
   const ctl = configurar(rutasReportes, { banderas: { rep: true, ...banderas } });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
@@ -61,7 +65,7 @@ async function montar(concedidos: string[], banderas: Record<string, boolean> = 
     await new Promise((r) => setTimeout(r));
     const q = ctl.match(REP);
     if (q.length) {
-      q[0].flush(LISTA(DEF_VENTAS));
+      q[0].flush(lista);
       break;
     }
   }
@@ -168,6 +172,19 @@ describe('Panel de indicadores del taller (IT-581, CP-REP-54)', () => {
     );
     await asentar(f);
     expect(el.querySelector('[data-panel-taller]')).toBeNull();
+    expect(el.querySelector('[data-reporte]')).not.toBeNull();
+  });
+
+  it('sin el módulo tal y sin ningún reporte dice «Sin reportes», no deja la página vacía', async () => {
+    const { ctl, el, f } = await montar(['rep.taller.consultar'], { taller: true }, LISTA());
+    peticiones(ctl)[0].flush(
+      { codigo: 'core.modulo.deshabilitado' },
+      { status: 403, statusText: 'x' },
+    );
+    await asentar(f);
+    expect(el.querySelector('[data-panel-taller]')).toBeNull();
+    expect(el.querySelector('[data-sin-reportes]')).not.toBeNull();
+    expect(await violacionesAxe(el)).toEqual([]);
   });
 
   it('sin rep.taller.consultar no hay panel ni petición', async () => {

@@ -36,7 +36,7 @@ export const SIN_REPORTES = 'No tiene reportes asignados. Pídalos a quien admin
         <h2 id="titulo-reportes">Reportes</h2>
       </header>
       @if (conTaller()) {
-        <app-panel-taller />
+        <app-panel-taller (moduloApagado)="tallerApagado.set(true)" />
       }
       @if (cargando()) {
         <ui-esqueleto tipo="lineas" [cantidad]="4" texto="Cargando reportes" />
@@ -90,10 +90,14 @@ export class ListaReportes {
   private readonly router = inject(Router);
   private readonly banderas = inject(ENTORNO).banderas;
 
+  private readonly tallerApagado = signal(false);
+
   /** El panel del taller (IT-581): bandera `taller` y permiso; el servidor decide además si el módulo `tal` está. */
   protected readonly conTaller = computed(
     () =>
-      this.banderas?.taller === true && tienePermiso(this.sesion.permisos(), PERMISOS_REP.taller),
+      !this.tallerApagado() &&
+      this.banderas?.taller === true &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_REP.taller),
   );
 
   protected readonly sinReportes = SIN_REPORTES;
