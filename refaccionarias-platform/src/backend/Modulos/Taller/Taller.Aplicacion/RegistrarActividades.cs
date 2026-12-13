@@ -281,7 +281,7 @@ public sealed class RegistrarActividades(
         if (actividad!.LineaId is { } lineaId)
         {
             linea = (await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: true, ct)).FirstOrDefault(l => l.Id == lineaId);
-            if (linea is { Tipo: LineasDeOrden.ManoObra } && p.LineaRealizada is null)
+            if (linea is { Tipo: LineasDeOrden.ManoObra, Estado: AutorizacionesDelCliente.Autorizada } && p.LineaRealizada is null)
             {
                 return Resultado.Fallo<ActividadRespuesta>(ErroresTaller.DatoInvalido("lineaRealizada", "Es obligatorio: ¿quedó hecho el trabajo de la línea?"));
             }

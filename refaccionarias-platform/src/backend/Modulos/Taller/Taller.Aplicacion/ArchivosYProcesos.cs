@@ -105,3 +105,15 @@ public sealed class ArchivosDeProceso(ComandosSql sql, IContextoOperacion contex
 
     public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
 }
+
+/// <summary>Fotografías del control de calidad (SPEC-TAL-004 §6.1 punto 4; IT-536, OC-17): entidad <c>tal_orden_terminado</c>; carga quien libera calidad, lee quien consulta la orden.</summary>
+public sealed class ArchivosDeTerminado(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_terminado";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.CalidadLiberar;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
+}
