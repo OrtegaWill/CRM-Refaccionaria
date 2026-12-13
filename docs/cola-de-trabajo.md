@@ -109,3 +109,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - SPEC-TAL-004 §5.1 corregida: garantías con consultar_todas, como §6.1 (DEC-265).
 - IT-569 C PASA por lectura (CI confirma); menores: rechazo del PDF con mensaje genérico, orden de garantías con más de 100. PR detrás de IT-569 B.
 - PR 404 fusionado; abiertos 408 (IT-572) y 409 (IT-565).
+- IT-567: DEC-265, ruta propia GET /tal/tecnicos/usuarios-asignables (tal.asignacion.administrar, solo id y nombre). En revisión.
