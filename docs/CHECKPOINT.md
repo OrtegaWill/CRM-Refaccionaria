@@ -1435,3 +1435,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 09:28: activos IT-580 (verificación) e IT-581; no cabe un tercero (carga 12, intercambio 7 de 8 GB). PR 411 y 413 en CI; 413 repite fiscal (162 canceladas) al terminar la corrida.
 - 10:30: PR 414 fusionado; 415 (paquete taller) y 413 en CI. IT-580 e IT-581 sin avanzar ~1 h: se les pidió cerrar. IT-583 en curso. Reserva de fichas por debajo de 3 (solo IT-582): escribir al liberarse un puesto.
 - 11:28: activos IT-588, IT-592 y el arreglo de la prueba del tablero (415). PR 415 y 416 en CI. Fichas en reserva: IT-582, 584, 585, 586, 587, 591.
+- 12:30: activos IT-592 (timbrado), IT-593 (pruebas en paralelo) y revisor de IT-588. PR 415 y 416 en CI tras actualizar la rama. Cuentas de prueba huérfanas borradas (autorizado); bases pl_ de hoy se conservan. SPEC-DEMO-001 alineada con DEC-270.
