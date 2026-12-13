@@ -1,8 +1,12 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
+using Plataforma.Ventas.Contratos;
 using Xunit;
 using Actividades = Plataforma.Pruebas.Integracion.Taller.ActividadesYTerminarTrabajoPruebas;
 
@@ -119,6 +123,17 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.calculo.desactualizado"), (otroTotal.Estado, otroTotal.Codigo));
         Assert.Equal("core.version_obsoleta", (await CerrarAsync(c, total, version: 1)).Codigo);
         Assert.Equal(0, await e.ContarAsync("ven_documento"));
+
+        // Un cierreId que ya existe en otra sucursal: 409 sin decir de quién es (el identificador es único en la base).
+        var ajeno = EscenarioTaller.NuevoId();
+        await e.EjecutarAsync(
+            "INSERT INTO tal_cierre (id, empresa_id, sucursal_id, orden_id, numero, clase, estado, total, cerro_id, momento, creado_en) "
+            + $"SELECT UUID_TO_BIN('{ajeno}'), o.empresa_id, UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}'), o.id, 99, 'principal', 'reemplazado', 0, (SELECT id FROM core_usuario LIMIT 1), "
+            + $"UTC_TIMESTAMP(3), UTC_TIMESTAMP(3) FROM tal_orden o WHERE o.id = UUID_TO_BIN('{x.Orden}')");
+        var deOtraSucursal = await CerrarAsync(c, total, cierreId: ajeno);
+        Assert.Equal((HttpStatusCode.Conflict, "tal.cierre.ya_registrado"), (deOtraSucursal.Estado, deOtraSucursal.Codigo));
+        Assert.False(deOtraSucursal.Texto.Contains(EscenarioDeSesion.OtraSucursalId.ToString(), StringComparison.OrdinalIgnoreCase));
+        await e.EjecutarAsync($"DELETE FROM tal_cierre WHERE id = UUID_TO_BIN('{ajeno}')");
 
         // Cerrar: filas 14 y 16 en una transacción; un documento principal con R surtida por origen al costo de sus entregas netas; ningún movimiento nuevo.
         var movimientos = await e.ContarAsync("inv_movimiento");
@@ -253,18 +268,23 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal("S1V-000001", cerrada.Cuerpo.GetProperty("documento").GetProperty("folio").GetString());
     }
 
-    [Fact(Timeout = 300_000)]
-    public async Task BR_TAL_012_fila_15_cincuenta_cierres_a_la_vez_de_una_orden_rechazada_dejan_un_solo_cierre_sin_documento()
+    /// <summary>Orden rechazada (fila 6) con 1 × servicio; con <paramref name="cargo"/>, el cobro del diagnóstico encendido (concepto de 350.00), que deja su línea autorizada.</summary>
+    private async Task<(EscenarioDeSesion E, Tienda T, Actividades.Marco X, string Jefe)> RechazadaAsync(bool cargo = false)
     {
-        var falla = new FallaDeTaller();
-        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, falla);
-        using var _ = e;
+        var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, new FallaDeTaller());
         var t = await e.TiendaAsync();
         var m = await EscenarioTaller.MundoAsync(e);
         var jefe = await e.UsuarioConLimitesAsync("jefe", [.. Actividades.PermisosDelJefe, "tal.orden.cerrar"]);
         var orden = (await m.AbiertaAsync()).Propiedad("id")!;
         var x = new Actividades.Marco(e, t, m, jefe, orden, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty);
         await e.ParametroAsync(t.Admin, "tal.presupuesto_vigencia_dias", "empresa", "15");
+        if (cargo)
+        {
+            var diagnostico = await e.ProductoAsync(t, "TAL-CIE-DIAG", 350m, tipo: "concepto");
+            await e.ParametroAsync(t.Admin, "tal.diagnostico_cobrar_al_rechazar", "empresa", true);
+            await e.ParametroAsync(t.Admin, "tal.concepto_diagnostico", "empresa", diagnostico);
+        }
+
         await Actividades.AceptarAsync(x, orden);
         var s = await e.ProductoAsync(t, "TAL-CIE-RS", 500m, tipo: "servicio");
         var crear = await e.ConClaveAsync(
@@ -281,6 +301,144 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var rechazo = await Actividades.DecidirAsync(x, null, numero, enviado.Propiedad("huella")!, "rechazo", [], ids);
         Assert.True(rechazo.Estado == HttpStatusCode.Created, rechazo.Texto);
         Assert.Equal("rechazada", await Actividades.EstadoAsync(x));
+        return (e, t, x, jefe);
+    }
+
+    /// <summary>La serie de anticipos y quien los recibe en caja.</summary>
+    private static async Task<string> CajaAsync(EscenarioDeSesion e, Tienda t)
+    {
+        await e.SerieAsync(t.Admin, "ven.anticipo");
+        return await e.UsuarioConLimitesAsync("caja", ["ven.anticipo.recibir"]);
+    }
+
+    /// <summary>Un anticipo del cliente de la orden con origen <c>tal.orden</c> (lo recibe la caja, por el contrato de VEN).</summary>
+    private static async Task<string> AnticipoAsync(EscenarioDeSesion e, string caja, string cliente, string orden, decimal importe)
+    {
+        var r = await e.EnProcesoAsync(
+            caja, s => s.GetRequiredService<IAnticipos>().RecibirAsync(
+                new RecibirAnticipoComando(Guid.CreateVersion7(), Guid.Parse(cliente), new OrigenDeDocumento("tal.orden", Guid.Parse(orden)), null, "Anticipo ficticio", importe, null), CancellationToken.None));
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        return r.Valor.Id.ToString();
+    }
+
+    /// <summary>El saldo de cada anticipo de la orden, por identificador.</summary>
+    private static async Task<Dictionary<string, decimal>> SaldosAsync(EscenarioDeSesion e, string caja, string cliente, string orden)
+    {
+        var r = await e.EnProcesoAsync(
+            caja, async s => Resultado.Correcto(await s.GetRequiredService<IAnticipos>().ConsultarAsync(Guid.Parse(cliente), new OrigenDeDocumento("tal.orden", Guid.Parse(orden)), CancellationToken.None)));
+        return r.Valor.ToDictionary(a => a.Id.ToString(), a => a.Saldo);
+    }
+
+    private static (string Id, decimal Importe)[] Aplicados(RespuestaHttp r) =>
+        [.. r.Cuerpo.GetProperty("anticiposAplicados").EnumerateArray().Select(a => (a.GetProperty("anticipoId").GetString()!, a.GetProperty("importe").GetDecimal()))];
+
+    private static string[] Advertencias(RespuestaHttp r) => [.. r.Cuerpo.GetProperty("advertencias").EnumerateArray().Select(a => a.GetString()!)];
+
+    [Fact(Timeout = 300_000)]
+    public async Task PI_TAL_08_anticipo_menor_que_el_total_se_aplica_y_el_de_otra_orden_del_cliente_no()
+    {
+        var c = await EnCalidadAsync();
+        using var e = c.X.E;
+        var x = c.X;
+        var caja = await CajaAsync(e, x.T);
+        var propio = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 200m);
+        var (_, unidad2) = await x.M.OtraUnidadAsync("ECO-2");
+        var orden2 = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, unidad2))).Propiedad("id")!;
+        var ajeno = await AnticipoAsync(e, caja, x.M.Cliente, orden2, 300m);
+
+        var condiciones = await CondicionesAsync(c);
+        var anticipos = condiciones.Cuerpo.GetProperty("anticipos");
+        Assert.Equal((1, propio, 200m), (anticipos.GetArrayLength(), anticipos[0].GetProperty("anticipoId").GetString(), anticipos[0].GetProperty("aAplicar").GetDecimal()));
+        Assert.Equal(550m, condiciones.Cuerpo.GetProperty("porPagar").GetDecimal());
+
+        var cerrada = await CerrarAsync(c, 750m);
+        Assert.True(cerrada.Estado == HttpStatusCode.OK, cerrada.Texto);
+        Assert.Equal([(propio, 200m)], Aplicados(cerrada));
+        Assert.Empty(Advertencias(cerrada));
+        Assert.Equal(550m, cerrada.Cuerpo.GetProperty("documento").GetProperty("saldoPorPagar").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{propio}')"));
+        Assert.Equal(0, await e.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{ajeno}')"));
+        Assert.Equal(300m, (await SaldosAsync(e, caja, x.M.Cliente, orden2))[ajeno]);
+
+        // La repetición con otro cierreId lee lo aplicado de VEN: lo mismo, sin aplicar otra vez.
+        var repetida = await CerrarAsync(c, 750m, version: 1);
+        Assert.Equal([(propio, 200m)], Aplicados(repetida));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task PI_TAL_08_anticipo_igual_al_total_falla_inyectada_lo_revierte_y_veinte_cierres_a_la_vez_lo_aplican_una_vez()
+    {
+        var c = await EnCalidadAsync();
+        using var e = c.X.E;
+        var x = c.X;
+        var caja = await CajaAsync(e, x.T);
+        var anticipo = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 750m);
+
+        // Falla después de VEN: ni documento ni aplicación sobreviven; el anticipo conserva su saldo.
+        c.Falla.EnBitacoraDeOrden = true;
+        Assert.Equal(HttpStatusCode.InternalServerError, (await CerrarAsync(c, 750m)).Estado);
+        c.Falla.EnBitacoraDeOrden = false;
+        Assert.Equal(0, await e.ContarAsync("ven_anticipo_aplicacion") + await e.ContarAsync("ven_documento") + await e.ContarAsync("tal_cierre"));
+        Assert.Equal(750m, (await SaldosAsync(e, caja, x.M.Cliente, x.Orden))[anticipo]);
+
+        // Veinte cierres a la vez con documento: uno gana, todos responden el mismo documento y el anticipo se aplica una sola vez.
+        var version = await Actividades.VersionAsync(x);
+        var respuestas = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => CerrarAsync(c, 750m, version: version)));
+        Assert.All(respuestas, r => Assert.True(r.Estado == HttpStatusCode.OK, r.Texto));
+        Assert.Single(respuestas.Select(r => r.Cuerpo.GetProperty("documento").GetProperty("id").GetString()).Distinct());
+        Assert.All(respuestas, r => Assert.Equal([(anticipo, 750m)], Aplicados(r)));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", "saldo_por_pagar = 0"));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion"));
+        Assert.Equal(1, await e.ContarAsync("tal_cierre"));
+        Assert.Equal(0m, (await SaldosAsync(e, caja, x.M.Cliente, x.Orden))[anticipo]);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task PI_TAL_08_anticipo_mayor_que_el_total_cubre_el_documento_y_avisa_que_se_devuelve_lo_que_sobra()
+    {
+        var c = await EnCalidadAsync();
+        using var e = c.X.E;
+        var x = c.X;
+        var caja = await CajaAsync(e, x.T);
+        var anticipo = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 1000m);
+
+        var cerrada = await CerrarAsync(c, 750m);
+        Assert.True(cerrada.Estado == HttpStatusCode.OK, cerrada.Texto);
+        Assert.Equal([(anticipo, 750m)], Aplicados(cerrada));
+        Assert.Equal(["tal.cierre.anticipo_por_devolver"], Advertencias(cerrada));
+        Assert.Equal(0m, cerrada.Cuerpo.GetProperty("documento").GetProperty("saldoPorPagar").GetDecimal());
+        Assert.Equal(250m, (await SaldosAsync(e, caja, x.M.Cliente, x.Orden))[anticipo]);
+        Assert.Equal(["tal.cierre.anticipo_por_devolver"], Advertencias(await CerrarAsync(c, 750m, version: 1)));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_004_6_1_punto_5_cargo_por_diagnostico_de_una_orden_rechazada_se_cobra_y_queda_realizado()
+    {
+        var (e, _, x, jefe) = await RechazadaAsync(cargo: true);
+        using var escenario = e;
+        var cargo = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM tal_orden_linea WHERE orden_id = UUID_TO_BIN('{x.Orden}') AND tipo = 'concepto' AND estado = 'autorizada'");
+        var condiciones = await e.ObtenerAsync($"{Orden(x)}/condiciones-cierre", jefe);
+        Assert.True(condiciones.Cuerpo.GetProperty("cumple").GetBoolean(), condiciones.Texto);
+        Assert.Equal(350m, condiciones.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal());
+
+        var cerrada = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Orden(x)}/cerrar", jefe, new { cierreId = EscenarioTaller.NuevoId(), totalEsperado = 350m, version = await Actividades.VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(cerrada.Estado == HttpStatusCode.OK, cerrada.Texto);
+        Assert.Equal(350m, cerrada.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", $"origen_linea_id = UUID_TO_BIN('{cargo}') AND cantidad = 1 AND surtida_por_origen = 0"));
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"id = UUID_TO_BIN('{cargo}') AND estado = 'realizada' AND cantidad_consumida = 1 AND cantidad_cobrada = 1"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'cerrar' AND estado_anterior = 'rechazada' AND estado_nuevo = 'terminada'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_TAL_012_fila_15_cincuenta_cierres_a_la_vez_de_una_orden_rechazada_dejan_un_solo_cierre_sin_documento()
+    {
+        var (e, t, x, jefe) = await RechazadaAsync();
+        using var escenario = e;
+        var caja = await CajaAsync(e, t);
+        _ = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 100m);
 
         var condiciones = await e.ObtenerAsync($"{Orden(x)}/condiciones-cierre", jefe);
         Assert.True(condiciones.Cuerpo.GetProperty("cumple").GetBoolean(), condiciones.Texto);
@@ -292,6 +450,11 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.All(respuestas, r => Assert.True(r.Estado == HttpStatusCode.OK, r.Texto));
         Assert.Single(respuestas.Select(r => r.Propiedad("cierreId")).Distinct());
         Assert.All(respuestas, r => Assert.Equal(System.Text.Json.JsonValueKind.Null, r.Cuerpo.GetProperty("documento").ValueKind));
+
+        // Sin nada que cobrar, el anticipo no se aplica: el cierre procede y avisa que se devuelve por caja (también al repetir).
+        Assert.All(respuestas, r => Assert.Equal(["tal.cierre.anticipo_por_devolver"], Advertencias(r)));
+        Assert.All(respuestas, r => Assert.Empty(Aplicados(r)));
+        Assert.Equal(0, await e.ContarAsync("ven_anticipo_aplicacion"));
         Assert.Equal(1, await e.ContarAsync("tal_cierre", "documento_id IS NULL AND total = 0"));
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'cerrar' AND estado_anterior = 'rechazada' AND estado_nuevo = 'terminada'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.terminada'"));

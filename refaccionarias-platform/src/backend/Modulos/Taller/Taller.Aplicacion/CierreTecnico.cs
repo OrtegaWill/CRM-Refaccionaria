@@ -116,11 +116,13 @@ public sealed class CierreTecnico(
         }
 
         var importes = await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct);
+        // El identificador es único en toda la base: el de otra orden, o de otra sucursal, es 409 sin decir de quién es; solo el de esta orden y esta sucursal se repite.
         var existente = (await sql.ListarAsync(
-            "SELECT orden_id FROM tal_cierre WHERE id = @c AND empresa_id = @e", l => l.GetGuid(0), ct, ("@c", p.CierreId), ("@e", actor.EmpresaId))).Primero();
-        if (existente != Guid.Empty)
+            "SELECT orden_id = @o AND sucursal_id = @s FROM tal_cierre WHERE id = @c AND empresa_id = @e", l => Convert.ToInt64(l.GetValue(0), CultureInfo.InvariantCulture) == 1, ct,
+            ("@c", p.CierreId), ("@o", ordenId), ("@s", actor.SucursalId), ("@e", actor.EmpresaId))).ToList();
+        if (existente.Count > 0)
         {
-            return existente == ordenId
+            return existente[0]
                 ? Resultado.Correcto(await RespuestaGuardadaAsync(actor, orden, p.CierreId!.Value, importes, ct))
                 : Resultado.Fallo<CierreRespuesta>(ErroresTaller.CierreDeOtraOrden(p.CierreId!.Value));
         }
@@ -491,7 +493,11 @@ public sealed class CierreTecnico(
             documento = new DocumentoDeCierreDto(id, c.Folio!, importes ? c.Total : null, saldo);
         }
 
-        return new CierreRespuesta(cierreId, EstadosDeOrden.ACamelCase(orden.Estado), documento, [], [], orden.Version);
+        // Sin contrato de VEN que dé las aplicaciones de un documento: lo aplicado de cada anticipo de la orden (solo se aplican a sus documentos) y el aviso si aún tiene saldo.
+        var deLaOrden = await anticipos.ConsultarAsync(orden.ClienteId, new OrigenDeDocumento(Cierre.OrigenDeDocumento, orden.Id), ct);
+        List<AnticipoAplicadoDto> aplicados = c.Documento is null ? [] : deLaOrden.Where(a => a.Aplicado > 0m).OrderBy(a => a.CreadoEn).ThenBy(a => a.Id).Select(a => new AnticipoAplicadoDto(a.Id, importes ? a.Aplicado : null)).ToList();
+        return new CierreRespuesta(
+            cierreId, EstadosDeOrden.ACamelCase(orden.Estado), documento, aplicados, deLaOrden.Any(a => a.Saldo > 0m) ? [AnticipoPorDevolver] : [], orden.Version);
     }
 
     private static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
