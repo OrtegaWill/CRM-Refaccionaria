@@ -136,3 +136,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-580 e IT-581 en revisión. Falta en CI el grupo completo de CRM y Reportes.
 - IT-581: lectura sin bloqueantes; aceptada con las pruebas del programador y la CI del paquete D (DEC-105). Menor de la página vacía en corrección.
 - IT-580 aceptada (ciclo 2 verificado por el coordinador; lint lo corre la CI). Paquete D (580+581) tras fusionar 415.
+- Fichas en reserva: IT-582, 584 (SYN-06), 585 (licencias L1), 586 (portal P1), 587 (CI). Antes de lanzar 585/586: conciliar en SPEC-SYN-003/004 el encabezado «Aprobada (DEC-140)» con la tabla «Pendiente».
