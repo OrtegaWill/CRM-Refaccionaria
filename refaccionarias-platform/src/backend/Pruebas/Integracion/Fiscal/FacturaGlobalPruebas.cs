@@ -24,6 +24,7 @@ internal sealed class PagosEnEfectivo : IPagosRecibidosDeDocumento
 /// SPEC-FIS-001 §6.1 punto 12 contra la base: CP-FIS-69, CP-FIS-70 y las mutaciones de §18 punto 12 (venta en cola, de otra sucursal, día UTC). Rutas, códigos e importes escritos aquí (L4).
 /// El reloj de la prueba arranca el 2026-11-30 12:00 UTC; las ventas son de 116.00.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class FacturaGlobalPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string Globales = "/api/v1/fis/globales";

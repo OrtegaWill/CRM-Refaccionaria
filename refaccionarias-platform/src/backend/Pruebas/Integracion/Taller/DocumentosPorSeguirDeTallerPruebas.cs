@@ -15,6 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// IT-577 (OC-29; SPEC-TAL-005 §5.1, PA-1, PA-2, PA-3, PA-5 y P5; US-CRM-004, BR-CRM-004): presupuestos y recomendaciones de taller por el puerto <c>IDocumentosPorSeguir</c>, sin sesión.
 /// Literales del contrato escritos aquí (L4); datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly DateOnly Hoy = new(2030, 6, 15);

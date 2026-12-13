@@ -19,6 +19,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// el ajuste con sustituta viva, completar reservas y la tarea con el turno de N7, por HTTP y con reservas comprobadas en INV. Literales del contrato escritos aquí (L4); datos ficticios e
 /// importes con decimales distintivos (L42); el reloj es el del escenario (L25).
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private sealed record Marco(EscenarioDeSesion E, Tienda T, MundoDeTaller M, string Jefe, string SinImportes, string Almacenista, string Orden, string TecnicoId);

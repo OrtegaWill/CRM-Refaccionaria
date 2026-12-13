@@ -15,6 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Automotriz;
 /// la búsqueda por número, la búsqueda por vehículo, las partes por vehículo y la ficha responden en menos de un segundo. Solo corre con <c>PLATAFORMA_VOLUMEN_AUT=1</c>
 /// (la carga tarda minutos y la CI no la necesita). Los datos son ficticios y las tablas auxiliares se borran al terminar.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeBusquedaPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Partes = 50_000;

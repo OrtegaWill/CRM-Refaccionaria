@@ -4,10 +4,10 @@ namespace Plataforma.Pruebas.Integracion.Base;
 
 /// <summary>
 /// Clase base reutilizable por todos los módulos: da un MySQL desechable, bases vacías aisladas y
-/// el anfitrión de sucursal en memoria conectado a ellas.
+/// el anfitrión de sucursal en memoria conectado a ellas. Cada clase es su propia colección y corre en paralelo con las demás (IT-593),
+/// salvo las de <see cref="ColeccionEstadoGlobal"/>; el servidor MySQL es uno solo por proceso.
 /// </summary>
-[Collection(ColeccionMySql.Nombre)]
-public abstract class PruebaDeIntegracion(MySqlDesechable mysql) : IAsyncDisposable
+public abstract class PruebaDeIntegracion(MySqlDesechable mysql) : IAsyncDisposable, IClassFixture<MySqlDesechable>
 {
     private readonly int _marca = mysql.Marca;
 

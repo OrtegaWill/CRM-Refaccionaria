@@ -17,6 +17,7 @@ namespace Plataforma.Pruebas.Integracion.Crm;
 /// SPEC-CRM-002 §6 punto 6 (IT-441, CR4b): los recorridos completos de CRM leen TER por llave, conservan el orden por nombre e id y tienen un tope de tamaño (422 <c>crm.segmento.demasiado_grande</c>).
 /// Rutas, códigos y totales con literales propios (L4). Datos ficticios; hoy de las pruebas: 2026-11-30.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class SegmentosRecorridoPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeCrm(mysql)
 {
     private const string Rutas = "/api/v1/crm/segmentos";

@@ -14,6 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 /// <summary>
 /// IT-047 parte 2, SPEC-VEN-002 §5.1: PDF (DEC-154), sección del historial del cliente, <c>unidadId</c> y volumen. Los nombres del contrato van escritos aquí (L4). Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Ruta = "/api/v1/ven/cotizaciones";

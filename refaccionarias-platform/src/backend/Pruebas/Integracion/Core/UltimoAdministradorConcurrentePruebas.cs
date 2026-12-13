@@ -63,6 +63,7 @@ internal sealed class RepositorioDeEmpresasConPausa(IRepositorioEmpresas interno
 /// ninguno. La prueba es determinista: la primera operación se detiene dentro de su transacción, con el bloqueo tomado; la segunda
 /// arranca y la prueba espera a observar en la base que está bloqueada esperando (no un tiempo fijo); entonces suelta a la primera.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class UltimoAdministradorConcurrentePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly Guid Organizacion = EscenarioDeSesion.OrganizacionId;

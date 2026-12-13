@@ -15,6 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Inventarios;
 /// IT-452, AC-INV-14.12 (SPEC-INV-003 §10, volumen): 200,000 conceptos por 5 sucursales en <c>inv_existencia_red</c>; la consulta por concepto y por código responde por debajo de
 /// 1 segundo en el percentil 95 (NFR-REN-01, el umbral de búsqueda de SPEC-AUT-001 §rendimiento). Se mide una vez en local: solo corre con <c>PLATAFORMA_VOLUMEN_INV=1</c>. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ExistenciaRedVolumenPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Conceptos = 200_000;
