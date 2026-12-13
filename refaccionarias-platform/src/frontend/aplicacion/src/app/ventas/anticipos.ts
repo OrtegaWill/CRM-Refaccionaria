@@ -21,7 +21,7 @@ import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { AnticipoDetalle, DatosDelAnticipo } from './anticipo-detalle';
-import { AnticipoCapturado, AnticipoRecibir } from './anticipo-recibir';
+import { AnticipoCapturado, AnticipoRecibir, DatosDeAnticipoRecibir } from './anticipo-recibir';
 import { ControladorDeCobro } from './cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
@@ -231,9 +231,10 @@ export class Anticipos {
     this.aviso.set(null);
     this.controlador.nuevaVenta();
     const vigencia = this.vigencia;
-    const ref = this.superposicion.abrirDialogo<AnticipoCapturado>(AnticipoRecibir, {
-      titulo: 'Recibir anticipo',
-    });
+    const ref = this.superposicion.abrirDialogo<AnticipoCapturado, DatosDeAnticipoRecibir>(
+      AnticipoRecibir,
+      { titulo: 'Recibir anticipo', datos: { conOrdenDeTaller: true } },
+    );
     ref.cerrado.subscribe((a) => {
       if (a && vigencia === this.vigencia) this.cobrar(a);
     });
@@ -267,6 +268,7 @@ export class Anticipos {
           anticipo: {
             importe: a.importe,
             clienteId: a.cliente.id,
+            ...(a.origenTipo ? { origenTipo: a.origenTipo, origenId: a.origenId } : {}),
             ...(a.observaciones ? { observaciones: a.observaciones } : {}),
           },
         });
