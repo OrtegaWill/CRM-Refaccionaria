@@ -13,6 +13,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// IT-575 (OC-20; SPEC-TAL-001 §6.1 punto 4, pruebas 8, 9 y 10; SPEC-TAL-004 §6.1 punto 10; BR-TER-004, BR-CORE-001 y 002): tablero, expediente de la unidad y sección «Órdenes de servicio» de
 /// la vista única del cliente, por HTTP. Literales del contrato escritos aquí (L4); datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string Tablero = "/api/v1/tal/tablero";

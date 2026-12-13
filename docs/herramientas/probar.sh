@@ -11,7 +11,7 @@ for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/pla
   if [ -n "$e" ] && [ -f "$e" ]; then . "$e"; break; fi
 done
 # En la Mac, si está arriba el MySQL de pruebas en memoria (mysql-pruebas.sh), se usa ese.
-if [ "$(uname)" = Darwin ] && [ -n "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ]; then
+if [ "$(uname)" = Darwin ] && [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] && [ -n "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ]; then
   export PLATAFORMA_MYSQL_PRUEBAS="${PLATAFORMA_MYSQL_PRUEBAS/Port=3306/Port=3307}"
 fi
 cd "$raiz" || exit 2; ini=$(date +%s)
