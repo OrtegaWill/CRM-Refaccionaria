@@ -27,9 +27,9 @@ public sealed class DeclaracionDeTallerPruebas
                 "tal_recepcion_campo", "tal_sustitucion", "tal_sustitucion_impuesto", "tal_tecnico", "tal_verificacion_respuesta",
             ],
             tablas.Keys.Order(StringComparer.Ordinal));
-        // IT-498: la autorización del cliente y las copias del presupuesto enviado también son de solo inserción (SPEC-TAL-002 §9); IT-523, las entregas y devoluciones de refacciones; IT-528, las sustituciones; IT-536, el control de calidad; IT-538, el cierre (hasta IT-539) y sus líneas.
+        // IT-498: la autorización del cliente y las copias del presupuesto enviado también son de solo inserción (SPEC-TAL-002 §9); IT-523, las entregas y devoluciones de refacciones; IT-528, las sustituciones; IT-536, el control de calidad; IT-538, las líneas del cierre (el cierre cambia de estado desde IT-539).
         Assert.Equal(
-            ["tal_autorizacion", "tal_autorizacion_linea", "tal_cierre", "tal_cierre_linea", "tal_consumo_no_cobrado", "tal_control_calidad", "tal_control_calidad_prueba", "tal_entrega_refaccion", "tal_orden_evento", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto",
+            ["tal_autorizacion", "tal_autorizacion_linea", "tal_cierre_linea", "tal_consumo_no_cobrado", "tal_control_calidad", "tal_control_calidad_prueba", "tal_entrega_refaccion", "tal_orden_evento", "tal_presupuesto_linea", "tal_presupuesto_linea_autorizacion", "tal_presupuesto_linea_impuesto",
                 "tal_sustitucion", "tal_sustitucion_impuesto"],
             tablas.Values.Where(t => t.Operaciones == (Plataforma.Compartido.Datos.OperacionesDeTabla.Leer | Plataforma.Compartido.Datos.OperacionesDeTabla.Insertar)).Select(t => t.Nombre).Order(StringComparer.Ordinal));
         Assert.Equal(["tal_recepcion_borrador"], tablas.Values.Where(t => (t.Operaciones & Plataforma.Compartido.Datos.OperacionesDeTabla.Borrar) != 0).Select(t => t.Nombre));
