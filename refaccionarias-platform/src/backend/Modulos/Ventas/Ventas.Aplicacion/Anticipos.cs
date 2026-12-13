@@ -202,6 +202,7 @@ public sealed class Anticipos(
                 folioNumero = folio.Valor.Numero,
                 clienteId = cliente.Id,
                 clienteNombre = cliente.Nombre, // IT-551 (SPEC-SYN-002 §7.3; DEC-265): la copia que se guarda; el central la necesita. Opcional, sin subir la versión.
+                turnoId = comando.TurnoId, // IT-551: el turno que se guarda en ven_anticipo; opcional.
                 origen = comando.Origen is { } og ? new { tipo = og.Tipo, id = og.Id } : null,
                 importe = comando.Importe,
                 saldo = comando.Importe,

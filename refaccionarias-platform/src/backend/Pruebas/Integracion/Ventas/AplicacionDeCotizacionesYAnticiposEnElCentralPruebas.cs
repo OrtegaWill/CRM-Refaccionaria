@@ -246,7 +246,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         var anticipo = Guid.CreateVersion7();
         var recibido = await e.EnProcesoAsync(
             usuario,
-            s => s.GetRequiredService<IAnticipos>().RecibirAsync(new RecibirAnticipoComando(anticipo, Guid.Parse(cliente), null, null, "Prueba", 417.63m, null), CancellationToken.None));
+            s => s.GetRequiredService<IAnticipos>().RecibirAsync(new RecibirAnticipoComando(anticipo, Guid.Parse(cliente), null, null, "Prueba", 417.63m, Guid.CreateVersion7()), CancellationToken.None));
         Assert.True(recibido.EsCorrecto, recibido.Error?.Codigo);
         var documento = await m.VenderAsync([new(producto, 2m)], cliente);
         foreach (var (importe, version) in new[] { (100.25m, 1), (60.07m, 2) })
@@ -456,7 +456,23 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         var devuelta = await DevolverAsync(pedida.Propiedad("solicitudId"));
         Assert.True(devuelta.Estado == HttpStatusCode.OK, devuelta.Texto);
 
-        var devuelto = (await BandejaAsync(e, "ven.anticipo.devuelto")).Single();
+        // Otra parte con dinero de caja, como la pide POS (en su transacción): lo reembolsado tiene que llegar igual al central.
+        version = (await e.ObtenerAsync($"/api/v1/ven/anticipos/{anticipo}", usuario)).Cuerpo.GetProperty("version").GetInt32();
+        var conDinero = Guid.CreateVersion7();
+        var turnoCaja = Guid.CreateVersion7();
+        Task<Resultado<AnticipoDevuelto>> PorCajaAsync(Guid? autorizacion) => e.EnProcesoAsync(usuario, s => s.GetRequiredService<IAnticipos>().DevolverAsync(
+            new DevolverAnticipoComando(anticipo, conDinero, 52.19m, Guid.Parse(propio), "Desiste", autorizacion, version, 52.19m, turnoCaja), CancellationToken.None));
+        var pide = await Assert.ThrowsAsync<RequiereAutorizacionException>(() => PorCajaAsync(null));
+        aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{pide.Solicitud.SolicitudId}/aprobar", autoriza, new { motivo = "Autorizado en la prueba" });
+        Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
+        var reembolsada = await PorCajaAsync(pide.Solicitud.SolicitudId);
+        Assert.True(reembolsada.EsCorrecto, reembolsada.Error?.Codigo);
+
+        var devueltos = await BandejaAsync(e, "ven.anticipo.devuelto");
+        Assert.Equal(2, devueltos.Count);
+        var devuelto = devueltos[0];
+        var conCaja = JsonNode.Parse(devueltos[1].Datos)!["aplicacion"]!;
+        Assert.Equal((52.19m, turnoCaja.ToString()), ((decimal)conCaja["importeReembolsado"]!, (string?)conCaja["turnoId"]));
         var aplicacion = JsonNode.Parse(devuelto.Datos)!["aplicacion"]!;
         Assert.Equal(0m, (decimal)aplicacion["importeReembolsado"]!); // a saldo a favor: sin dinero de caja
         Assert.Equal(propio, (string?)aplicacion["motivoId"]);
@@ -465,10 +481,11 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         Assert.True(aplicacion.AsObject().ContainsKey("turnoId"));
         Assert.False(string.IsNullOrEmpty((string?)JsonNode.Parse(recibido.Datos)!["clienteNombre"]));
 
-        const string Viaja = "SELECT id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, origen_tipo, origen_id, importe, moneda, creado_en, creado_por, dispositivo_id "
-            + "FROM ven_anticipo ORDER BY id";
+        Assert.NotNull((string?)JsonNode.Parse(recibido.Datos)!["turnoId"]);
+        const string Viaja = "SELECT id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, origen_tipo, origen_id, importe, moneda, turno_id, creado_en, creado_por, "
+            + "dispositivo_id FROM ven_anticipo ORDER BY id";
         const string Movimiento = "SELECT id, empresa_id, sucursal_id, anticipo_id, tipo, documento_id, importe, compensa_a_id, importe_reembolsado, saldo_favor_id, motivo_id, autorizacion_id, turno_id, "
-            + "creado_en, creado_por, dispositivo_id FROM ven_anticipo_aplicacion WHERE tipo = 'devolucion'";
+            + "creado_en, creado_por, dispositivo_id FROM ven_anticipo_aplicacion WHERE tipo = 'devolucion' ORDER BY id";
         var esperado = await LeerAsync(e, Viaja);
         var movimiento = await LeerAsync(e, Movimiento);
         var ajeno = Guid.CreateVersion7();
@@ -499,11 +516,15 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         var motivoAjeno = await AplicarAsync(e, Con(devuelto, x => x["aplicacion"]!["motivoId"] = ajeno.ToString()));
         Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("core.motivo", ajeno)), (motivoAjeno.Tipo, motivoAjeno.Referencia!));
         Assert.Equal(0, await e.ContarAsync("ven_anticipo_aplicacion"));
-        await AplicadoAsync(e, devuelto);
-        await AplicadoAsync(e, devuelto);
+        foreach (var sobre in devueltos.Concat(devueltos))
+        {
+            await AplicadoAsync(e, sobre);
+        }
+
         Assert.Equal(movimiento, await LeerAsync(e, Movimiento));
-        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion"));
-        Assert.Equal(1, await e.ContarAsync("ven_anticipo", $"version = {(int)JsonNode.Parse(devuelto.Datos)!["version"]!}"));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion", "importe_reembolsado = 52.19"));
+        Assert.Equal(2, await e.ContarAsync("ven_anticipo_aplicacion"));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo", $"version = {(int)JsonNode.Parse(devueltos[1].Datos)!["version"]!}"));
     }
     [Fact(Timeout = 240_000)]
     public async Task SYN_002_7_2_el_central_registra_un_aplicador_para_cotizaciones_y_para_los_movimientos_de_anticipo_que_viajan_completos()
