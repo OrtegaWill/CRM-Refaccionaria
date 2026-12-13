@@ -15,6 +15,7 @@ import type {
   Concepto,
   ConsultaDeConceptos,
   ConsultaDePrecios,
+  DatosDeAltaUrgente,
   DatosDeClasificacion,
   DatosDeConceptoNuevo,
   DatosDeEquivalencia,
@@ -30,6 +31,7 @@ import type {
   NombreDeClasificacion,
   Precio,
   RenglonDeHistorialDeConcepto,
+  RespuestaDeAltaUrgente,
   RespuestaDeCambioMasivo,
   RespuestaDePrecio,
 } from './catalogo.tipos';
@@ -77,6 +79,17 @@ export class CatalogoServicio {
 
   crearConcepto(d: DatosDeConceptoNuevo, clave: string): Promise<ResultadoApi<Concepto>> {
     return this.llamar(this.http.post<Concepto>(`${this.base}/conceptos`, d, conClave(clave)));
+  }
+
+  /** Con enlace vigente; puede responder 428 (precio bajo el costo), que atiende el interceptor (SPEC-CAT-003 §5). */
+  altaUrgente(d: DatosDeAltaUrgente, clave: string): Promise<ResultadoApi<RespuestaDeAltaUrgente>> {
+    return this.llamar(
+      this.http.post<RespuestaDeAltaUrgente>(
+        `${this.base}/conceptos/alta-urgente`,
+        d,
+        conClave(clave),
+      ),
+    );
   }
 
   editarConcepto(id: string, c: CambioDeConcepto, clave: string): Promise<ResultadoApi<Concepto>> {

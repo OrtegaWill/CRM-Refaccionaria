@@ -97,6 +97,14 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(m.el.querySelector('[data-desactivar]')).toBeNull();
   });
 
+  it('IT-547 (SPEC-CAT-003 §5): el alta urgente lleva «Por revisar» y en la sucursal no se edita', async () => {
+    const m = await montar(TODOS, [{ ...C, revisionEstado: 'por_revisar' }]);
+    expect(m.el.textContent).toContain('Por revisar');
+    expect(boton(m.el, 'Editar P-001')).toBeNull();
+    expect(m.el.querySelector('[data-desactivar]')).toBeNull();
+    expect(boton(m.el, 'Historial de P-001')).not.toBeNull();
+  });
+
   it('alta de un producto: valida y manda el cuerpo del contrato con Idempotency-Key', async () => {
     const m = await montar();
     await abrir(m, 'Nuevo concepto');
