@@ -385,3 +385,21 @@ banderas_demo() {  # carpeta-de-la-instalación tipo-de-la-marca
   if [ "$2" != demo ]; then rm -f "$archivo"; return 0; fi
   printf '%s\n' '{"banderas":{"taller":true,"fis":true}}' > "$archivo" && chmod 644 "$archivo"
 }
+
+# IT-591 (DEC-271): solo la instalación marcada demo configura el adaptador de CFDI Express, y solo en el ambiente «test» del proveedor
+# (sandbox). Va en un complemento de systemd aparte (<unidad>.d/fiscal-demo.conf): la instalación normal no lo tiene. Sin llave: la llave
+# sk_test_ la captura el dueño en Configuración fiscal → Proveedor y el servidor la guarda cifrada en su base.
+FISCAL_DEMO_CONTENIDO='[Service]
+Environment=Plataforma__Fiscal__CfdiExpress__Activo=true
+Environment=Plataforma__Fiscal__CfdiExpress__Ambiente=test
+Environment=Plataforma__Fiscal__CfdiExpress__UrlBase=https://api.cfdi.express
+Environment=Plataforma__Fiscal__CfdiExpress__VigenciaClaveHoras=72'
+fiscal_demo() {  # archivo-del-complemento tipo-de-la-marca. Devuelve 0 si cambió (hay que recargar systemd y reiniciar), 1 si no.
+  local archivo="$1"
+  if [ "$2" != demo ]; then
+    [ -e "$archivo" ] || return 1
+    rm -f "$archivo"; rmdir "$(dirname "$archivo")" 2> /dev/null || true; return 0
+  fi
+  [ -f "$archivo" ] && [ "$(cat "$archivo")" = "$FISCAL_DEMO_CONTENIDO" ] && return 1
+  mkdir -p "$(dirname "$archivo")" && printf '%s\n' "$FISCAL_DEMO_CONTENIDO" > "$archivo" && chmod 644 "$archivo"
+}

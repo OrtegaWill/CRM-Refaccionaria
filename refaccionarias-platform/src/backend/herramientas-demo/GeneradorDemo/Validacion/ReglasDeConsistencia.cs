@@ -45,6 +45,9 @@ public sealed record TextoRevisadoV(string Columna, long ConMarca);
 /// <summary>IT-588 (RC-17, AC-DEMO-03): una tabla de una pantalla de un módulo y sus filas.</summary>
 public sealed record TablaDeModuloV(string Modulo, string Tabla, long Filas);
 
+/// <summary>IT-591 (DEC-271): una condición de la facturación de la demo en el sandbox y si falla (emisor en pruebas, sin llave guardada, sucursal con el CP del emisor).</summary>
+public sealed record FiscalDeLaDemoV(string Clave, bool Falla);
+
 /// <summary>Las filas que el validador revisa, leídas con consultas de solo lectura (o sembradas por las pruebas, CP-DEMO-205).</summary>
 public sealed record DatosDeValidacion(
     IReadOnlyList<DocumentoV> Documentos,
@@ -67,7 +70,8 @@ public sealed record DatosDeValidacion(
     IReadOnlyList<ConsumoDeTallerV>? ConsumosDeTaller = null,
     IReadOnlyList<EntregaDeTallerV>? EntregasDeTaller = null,
     IReadOnlyList<TextoRevisadoV>? Textos = null,
-    IReadOnlyList<TablaDeModuloV>? TablasDeModulos = null);
+    IReadOnlyList<TablaDeModuloV>? TablasDeModulos = null,
+    IReadOnlyList<FiscalDeLaDemoV>? FiscalDeLaDemo = null);
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -136,6 +140,8 @@ public static class ReglasDeConsistencia
                 d.Textos ?? [], x => x.ConMarca > 0, x => x.Columna),
             Regla("RC-17", "Todos los módulos con datos: cada tabla de una lista de pantalla tiene filas (AC-DEMO-03)",
                 d.TablasDeModulos ?? [], x => x.Filas <= 0, x => x.Modulo + "." + x.Tabla),
+            Regla("RC-18", "Facturación de la demo (IT-591, DEC-271): emisor de pruebas del sandbox en ambiente pruebas, ninguna credencial del proveedor en la base y la sucursal con el código postal del emisor",
+                d.FiscalDeLaDemo ?? [], x => x.Falla, x => x.Clave),
         ];
     }
 

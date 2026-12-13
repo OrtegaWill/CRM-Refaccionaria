@@ -1057,6 +1057,11 @@ esac
 
 # IT-589: después de cambiar archivos, la demo recupera sus banderas y ninguna otra instalación las conserva.
 banderas_demo "$CARPETA" "$(marca_leer tipo || true)"
+# IT-591: el adaptador de CFDI Express (sandbox) solo en la demo; si cambió, el servicio se reinicia con él y debe volver sano.
+if fiscal_demo "/etc/systemd/system/$UNIDAD.d/fiscal-demo.conf" "$(marca_leer tipo || true)"; then
+  systemctl daemon-reload && systemctl restart "$UNIDAD" && verificar_instalacion \
+    || die "El servicio no volvió sano tras ajustar la facturación de la demo (IT-591). Vea: journalctl -u $UNIDAD"
+fi
 
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 cargar_catalogos

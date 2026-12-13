@@ -55,7 +55,7 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(17, reglas.Count);
+        Assert.Equal(18, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
     }
 
@@ -321,6 +321,22 @@ public sealed class ReglasDeConsistenciaPruebas
         var r = De(vacia, "RC-17");
         Assert.Equal(1, r.Violaciones);
         Assert.Contains("FIS.fis_emisor", r.Muestras);
+    }
+
+    // IT-591 (DEC-271): RC-18. Mutaciones de la ficha: 2 (una llave guardada en la base y pasa) y 3 (emisor en producción y pasa).
+    [Fact]
+    public void IT_591_RC_18_Llave_en_la_base_emisor_fuera_de_pruebas_o_CP_distinto_es_violacion()
+    {
+        FiscalDeLaDemoV[] bien = [new("emisor de pruebas del sandbox", false), new("emisor en ambiente pruebas", false), new("sin credencial del proveedor en la base", false), new("sucursal con el código postal del emisor", false)];
+        Assert.Equal(0, De(Consistentes() with { FiscalDeLaDemo = bien }, "RC-18").Violaciones);
+        Assert.Equal(4, De(Consistentes() with { FiscalDeLaDemo = bien }, "RC-18").Revisados);
+        foreach (var i in Enumerable.Range(0, bien.Length))
+        {
+            var mal = bien.Select((x, j) => j == i ? x with { Falla = true } : x).ToArray();
+            var r = De(Consistentes() with { FiscalDeLaDemo = mal }, "RC-18");
+            Assert.Equal(1, r.Violaciones);
+            Assert.Contains(bien[i].Clave, r.Muestras);
+        }
     }
 
     [Fact]

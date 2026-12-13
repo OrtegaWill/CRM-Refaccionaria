@@ -567,3 +567,22 @@ function Banderas-Demo([string]$Carpeta, [string]$Tipo) {
     if ($Tipo -cne 'demo') { if (Test-Path -LiteralPath $archivo) { Remove-Item -LiteralPath $archivo -Force }; return }
     [IO.File]::WriteAllText($archivo, '{"banderas":{"taller":true,"fis":true}}' + "`n")
 }
+
+# IT-591 (DEC-271): solo la instalación marcada demo configura el adaptador de CFDI Express, y solo en el ambiente «test» del proveedor (sandbox).
+# Las variables van en el valor Environment de la clave del servicio, junto a las demás; la instalación normal no las tiene. Sin llave: la llave
+# sk_test_ la captura el dueño en Configuración fiscal → Proveedor y el servidor la guarda cifrada en su base.
+$FiscalDemoVariables = [string[]]@(
+    'Plataforma__Fiscal__CfdiExpress__Activo=true',
+    'Plataforma__Fiscal__CfdiExpress__Ambiente=test',
+    'Plataforma__Fiscal__CfdiExpress__UrlBase=https://api.cfdi.express',
+    'Plataforma__Fiscal__CfdiExpress__VigenciaClaveHoras=72')
+function Fiscal-Demo([string]$ClaveServicio, [string]$Tipo) {  # $true si cambió (hay que reiniciar el servicio)
+    $p = Get-ItemProperty -Path $ClaveServicio -Name Environment -ErrorAction SilentlyContinue
+    $actual = [string[]]@(); if ($p) { $actual = [string[]]@($p.Environment) }
+    $sin = [string[]]@($actual | Where-Object { -not $_.StartsWith('Plataforma__Fiscal__CfdiExpress__', [StringComparison]::Ordinal) })
+    $nuevo = $sin; if ($Tipo -ceq 'demo') { $nuevo = [string[]]@($sin + $FiscalDemoVariables) }
+    if (($actual -join "`n") -ceq ($nuevo -join "`n")) { return $false }
+    if (-not $p) { return $false }   # sin servicio configurado no hay nada que ajustar
+    Set-ItemProperty -Path $ClaveServicio -Name Environment -Value $nuevo -Type MultiString
+    return $true
+}

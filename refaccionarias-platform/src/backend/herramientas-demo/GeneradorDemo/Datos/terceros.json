@@ -44,12 +44,12 @@
     "Autobuses Suburbanos Ruta Verde", "Paquetería Terrestre Rápida del Bajío", "Taller de Remolques San Andrés", "Granjas Avícolas Los Encinos"
   ],
   "fiscal": {
-    "emisor": { "rfc": "EKU9003173C9", "nombre": "ESCUELA KEMPER URGATE", "regimen": "601", "codigoPostal": "42501" },
+    "emisor": { "rfc": "CACX7605101P8", "nombre": "XOCHILT CASAS CHAVEZ", "regimen": "612", "codigoPostal": "36257" },
     "receptores": [
       { "rfc": "XIA190128J61", "nombre": "XENON INDUSTRIAL ARTICLES", "regimen": "601", "codigoPostal": "76343", "uso": "G03" },
       { "rfc": "IIA040805DZ4", "nombre": "INDISTRIA ILUMINADORA DE ALMACENES", "regimen": "601", "codigoPostal": "62661", "uso": "G03" },
       { "rfc": "URE180429TM6", "nombre": "UNIVERSIDAD ROBOTICA ESPAÑOLA", "regimen": "601", "codigoPostal": "86991", "uso": "G03" },
-      { "rfc": "CACX7605101P8", "nombre": "XOCHILT CASAS CHAVEZ", "regimen": "612", "codigoPostal": "36257", "uso": "G03" }
+      { "rfc": "EKU9003173C9", "nombre": "ESCUELA KEMPER URGATE", "regimen": "601", "codigoPostal": "42501", "uso": "G03" }
     ]
   }
 }

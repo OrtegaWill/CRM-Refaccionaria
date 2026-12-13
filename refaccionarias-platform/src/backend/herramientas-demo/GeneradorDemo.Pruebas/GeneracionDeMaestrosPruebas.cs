@@ -198,6 +198,9 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.True(rc16.Revisados > 100, "RC-16 debía revisar las columnas de texto");
         Assert.True(rc16.Violaciones == 0, "Con «DEMO»: " + string.Join(", ", rc16.Muestras));
         Assert.True(rc17.Violaciones == 0, "Sin datos: " + string.Join(", ", rc17.Muestras));
+        // IT-591 (DEC-271): emisor de pruebas del sandbox en ambiente pruebas, sin llave en la base y la sucursal con el CP del emisor.
+        var rc18 = reglas.Single(r => r.Codigo == "RC-18");
+        Assert.True(rc18.Revisados == 4 && rc18.Violaciones == 0, "RC-18: " + string.Join(", ", rc18.Muestras));
         Assert.Equal(15, await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM cat_marca"));
         Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_clave_concepto") >= 600, "productos sin clave del SAT");
     }

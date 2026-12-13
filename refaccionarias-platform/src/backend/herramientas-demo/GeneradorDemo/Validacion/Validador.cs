@@ -182,10 +182,23 @@ public static class Validador
             tablasDeModulos.Add(new TablaDeModuloV(modulo, tabla, (await Filas($"SELECT COUNT(*) FROM `{tabla}`", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
         }
 
+        // IT-591 (RC-18): la facturación queda lista para el sandbox sin llave en la base (la captura el dueño en Configuración fiscal → Proveedor).
+        var emisorDeLaDemo = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal").GetProperty("emisor");
+        var emisores = await Filas("SELECT rfc, ambiente FROM fis_emisor", l => (Rfc: l.GetString(0), Ambiente: l.GetString(1)));
+        var codigos = await Filas("SELECT codigo_postal FROM fis_sucursal", l => l.GetString(0));
+        var credenciales = (await Filas("SELECT COUNT(*) FROM fis_credencial", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+        var fiscalDeLaDemo = new List<FiscalDeLaDemoV>
+        {
+            new("emisor de pruebas del sandbox", emisores.Count != 1 || emisores[0].Rfc != emisorDeLaDemo.GetProperty("rfc").GetString()),
+            new("emisor en ambiente pruebas", emisores.Count != 1 || emisores[0].Ambiente != "pruebas"),
+            new("sin credencial del proveedor en la base", credenciales != 0),
+            new("sucursal con el código postal del emisor", codigos.Count == 0 || codigos.Any(c => c != emisorDeLaDemo.GetProperty("codigoPostal").GetString())),
+        };
+
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
         return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
             CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat),
-            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos);
+            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos, FiscalDeLaDemo: fiscalDeLaDemo);
     }
 
     /// <summary>(módulo, tabla) que exige RC-17, de <c>Datos/pantallas.json</c>; los nombres solo admiten minúsculas, dígitos y guion bajo.</summary>
