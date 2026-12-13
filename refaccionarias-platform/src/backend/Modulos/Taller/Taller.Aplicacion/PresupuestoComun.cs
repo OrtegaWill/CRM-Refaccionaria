@@ -75,13 +75,13 @@ internal static class ArmadoDePresupuesto
     public static LineaOrdenDto DeCalculo(FilaLinea l, LineaCalculada? c) => new(
         l.Id, l.Numero, TipoApi(l.Tipo), l.Libre, l.ConceptoId, l.Codigo, l.Descripcion, new UnidadDeLinea(l.UnidadClave, l.UnidadNombre), Cantidades(l, l.Cantidad), l.Estado, l.AlmacenId,
         c?.Existencia is { } x ? new ExistenciaDto(x.Disponible) : null, c?.PrecioLista, l.PrecioConvenido, c?.PrecioAplicado,
-        c is null ? null : new DescuentoDto(c.Descuento.Tipo, c.Descuento.Porcentaje, c.Descuento.Monto), c is null ? null : [.. c.Impuestos.Select(i => new ImpuestoDto(i.Clave, i.Nombre, i.Tasa, i.Monto))],
+        c is null ? null : new DescuentoDto(c.Descuento.Tipo, c.Descuento.Porcentaje, c.Descuento.Monto), l.DescuentoManual, c is null ? null : [.. c.Impuestos.Select(i => new ImpuestoDto(i.Clave, i.Nombre, i.Tasa, i.Monto))],
         c?.Importe, l.TecnicoId, l.Tiempo, l.HallazgoId, l.Compatibilidad, []);
 
     /// <summary>Una línea con lo último que se guardó de VEN, sin desglose de impuestos (un borrador descartado no tiene copia).</summary>
     public static LineaOrdenDto DeGuardada(FilaLinea l) => new(
         l.Id, l.Numero, TipoApi(l.Tipo), l.Libre, l.ConceptoId, l.Codigo, l.Descripcion, new UnidadDeLinea(l.UnidadClave, l.UnidadNombre), Cantidades(l, l.Cantidad), l.Estado, l.AlmacenId, null,
-        l.PrecioLista, l.PrecioConvenido, l.PrecioAplicado, l.DescuentoTipo is { } tipo ? new DescuentoDto(tipo, l.DescuentoPorcentaje ?? 0m, l.DescuentoMonto ?? 0m) : null, [], l.Importe,
+        l.PrecioLista, l.PrecioConvenido, l.PrecioAplicado, l.DescuentoTipo is { } tipo ? new DescuentoDto(tipo, l.DescuentoPorcentaje ?? 0m, l.DescuentoMonto ?? 0m) : null, l.DescuentoManual, [], l.Importe,
         l.TecnicoId, l.Tiempo, l.HallazgoId, l.Compatibilidad, []);
 
     /// <summary>Una línea de una versión enviada: precios, impuestos y autorizaciones de la copia; cantidades vivas y datos de trabajo de la línea de la orden.</summary>
@@ -89,7 +89,7 @@ internal static class ArmadoDePresupuesto
         FilaCopia c, FilaLinea? viva, IReadOnlyList<ImpuestoDto> impuestos, IReadOnlyList<AutorizacionInternaDto> autorizaciones, SurtidoDeLinea? surtido = null) => new(
         c.OrdenLineaId, c.Numero, TipoApi(c.Tipo), c.Libre, c.ConceptoId, c.Codigo, c.Descripcion, new UnidadDeLinea(c.UnidadClave, c.UnidadNombre),
         viva is null ? new CantidadesDeLinea(c.Cantidad, 0m, 0m, 0m, 0m, 0m, 0m) : Cantidades(viva, c.Cantidad, surtido), viva?.Estado ?? LineasDeOrden.Propuesta, c.AlmacenId, null, c.PrecioLista,
-        c.PrecioConvenido, c.PrecioAplicado, new DescuentoDto(c.DescuentoTipo, c.DescuentoPorcentaje, c.DescuentoMonto), impuestos, c.Importe, viva?.TecnicoId, viva?.Tiempo, viva?.HallazgoId,
+        c.PrecioConvenido, c.PrecioAplicado, new DescuentoDto(c.DescuentoTipo, c.DescuentoPorcentaje, c.DescuentoMonto), c.DescuentoManual, impuestos, c.Importe, viva?.TecnicoId, viva?.Tiempo, viva?.HallazgoId,
         viva?.Compatibilidad, [.. autorizaciones]);
 
     public static PresupuestoDetalle Detalle(
@@ -100,7 +100,7 @@ internal static class ArmadoDePresupuesto
     public static TotalesDeCalculo TotalesGuardados(FilaPresupuesto p) => new(p.Subtotal, p.DescuentoTotal, p.Impuestos, p.Total);
 
     /// <summary>
-    /// Sin <c>tal.importe.consultar</c> se omiten todos los importes: de la línea, precio de lista, convenido y aplicado, descuento, impuestos e importe; del presupuesto, subtotal, descuento,
+    /// Sin <c>tal.importe.consultar</c> se omiten todos los importes: de la línea, precio de lista, convenido y aplicado, descuento (el aplicado y el manual), impuestos e importe; del presupuesto, subtotal, descuento,
     /// impuestos y total. Las autorizaciones internas se quedan (no llevan importes).
     /// </summary>
     public static PresupuestoDetalle Visible(PresupuestoDetalle d, bool importes) => importes
@@ -111,7 +111,7 @@ internal static class ArmadoDePresupuesto
             DescuentoTotal = null,
             Impuestos = null,
             Total = null,
-            Lineas = [.. d.Lineas.Select(l => l with { PrecioLista = null, PrecioConvenido = null, PrecioAplicado = null, Descuento = null, Impuestos = null, Importe = null })],
+            Lineas = [.. d.Lineas.Select(l => l with { PrecioLista = null, PrecioConvenido = null, PrecioAplicado = null, Descuento = null, DescuentoManual = null, Impuestos = null, Importe = null })],
         };
 }
 

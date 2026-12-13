@@ -97,6 +97,18 @@ export async function sembrar(c, { contrasenaTemporal }) {
   // (`fin.credito.administrar`), que el rol de origen Supervisor no trae: lleva la copia del administrador. Reportado al coordinador (IT-052).
   const base = { admin, empresaId };
   const cajero = await usuarioConOrigen(c, base, 'Cajero', 'cajero1', 'Cajero de prueba');
+  // El paso F de «venta» registra un retiro: desde DEC-234 pide `pos.movimiento.autorizar_retiro`, que el rol de origen Cajero no trae.
+  const retiros = await c.exigir([201], 'POST', '/core/roles', {
+    token: admin,
+    cuerpo: {
+      nombre: 'Retiros de caja de prueba',
+      permisos: [{ permiso: 'pos.movimiento.autorizar_retiro', limite: null }],
+    },
+  });
+  await c.exigir([201], 'POST', `/core/usuarios/${cajero.id}/asignaciones`, {
+    token: admin,
+    cuerpo: { rolId: retiros.id, tipoAlcance: 'empresa', alcanceId: empresaId },
+  });
   const cajero2 = await usuarioConOrigen(c, base, 'Cajero', 'cajero2', 'Segundo cajero de prueba');
   const supervisor = await usuarioConOrigen(
     c,

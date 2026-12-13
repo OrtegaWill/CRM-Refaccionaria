@@ -157,6 +157,30 @@ describe('Presupuesto (IT-534; SPEC-TAL-002 §6.1 puntos 4 y 7; AC-TAL-15, AC-TA
     expect(m.el.querySelector('[data-formulario-linea]')).toBeNull();
   });
 
+  it('editar: precarga el descuento manual aunque se aplicó otro y lo reenvía (IT-540)', async () => {
+    const linea = {
+      ...LINEA,
+      descuento: { tipo: 'cliente', porcentaje: 5, monto: 7.5 },
+      descuentoManual: 3,
+    };
+    const m = await montar([{ ...BORRADOR, lineas: [linea] }]);
+    await pulsar(m, '[data-editar-linea]');
+    m.ctl.expectOne(`${BASE}/hallazgos`).flush({ elementos: [] });
+    await pulsar(m, '[data-guardar-linea]');
+    const r = m.ctl.expectOne(`${BASE}/lineas/l-1`);
+    expect(r.request.body).toEqual({
+      lineaId: 'l-1',
+      tipo: 'refaccion',
+      conceptoId: 'c-9',
+      cantidad: 0.3,
+      descuentoManual: 3,
+      almacenId: 'a-1',
+      version: 1,
+    });
+    r.flush({ ...BORRADOR, ordenVersion: 2 });
+    await asentar(m.f);
+  });
+
   it('retirar una línea: DELETE con la versión de la orden', async () => {
     const m = await montar();
     await pulsar(m, '[data-retirar-linea]');

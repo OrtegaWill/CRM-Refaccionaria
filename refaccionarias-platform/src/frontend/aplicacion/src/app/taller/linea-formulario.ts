@@ -237,7 +237,7 @@ export class LineaFormulario implements OnInit {
     this.descripcion.set(l.tipo === 'manoObra' ? l.descripcion : '');
     this.cantidad.set(String(l.cantidades.presupuestada));
     this.precio.set(l.precioConvenido == null ? '' : String(l.precioConvenido));
-    this.descuento.set(l.descuento?.tipo === 'manual' ? String(l.descuento.porcentaje) : '');
+    this.descuento.set(l.descuentoManual ? String(l.descuentoManual) : '');
     this.minutos.set(l.tiempoEstimadoMin == null ? '' : String(l.tiempoEstimadoMin));
     this.hallazgoId.set(l.hallazgoId ?? '');
   }

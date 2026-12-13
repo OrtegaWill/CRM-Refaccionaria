@@ -227,6 +227,59 @@ public sealed class PresupuestoEnvioPruebas(MySqlDesechable mysql) : PruebaDeInt
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_002_6_1_IT_540_la_linea_devuelve_el_descuento_manual_aunque_gane_el_del_cliente_en_borrador_copia_y_descartado()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var producto = await e.ProductoAsync(x.T, "TAL-REF-540", 2417.63m, existencia: 3m);
+        var servicio = await e.ProductoAsync(x.T, "TAL-MO-540", 813.29m, tipo: "servicio");
+        var condiciones = await e.ReemplazarAsync($"/api/v1/ter/terceros/{x.M.Cliente}/condiciones", x.T.Admin, new { cliente = new { descuentoPorcentaje = 5m, version = 0 }, motivo = "Acuerdo de prueba" });
+        Assert.True(condiciones.Estado == HttpStatusCode.OK, condiciones.Texto);
+        Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x)).Estado);
+
+        // Borrador: se aplica el 5 % del cliente y el 3 % capturado sigue en la línea; sin descuento a mano, la propiedad no viaja.
+        Assert.Equal(HttpStatusCode.Created, (await LineaAsync(x, "refaccion", producto, 1m, descuento: 3m)).Estado);
+        var agregada = await LineaAsync(x, "manoObra", servicio, 1m);
+        Assert.True(agregada.Estado == HttpStatusCode.Created, agregada.Texto);
+
+        void ConDescuentoManual(RespuestaHttp r, string estado)
+        {
+            Assert.True(r.Estado == HttpStatusCode.OK || r.Estado == HttpStatusCode.Created, r.Texto);
+            Assert.Equal(estado, r.Propiedad("estado"));
+            var lineas = r.Cuerpo.GetProperty("lineas");
+            Assert.Equal(5m, lineas[0].GetProperty("descuento").GetProperty("porcentaje").GetDecimal());
+            Assert.NotEqual("manual", lineas[0].GetProperty("descuento").GetProperty("tipo").GetString());
+            Assert.Equal(3m, lineas[0].GetProperty("descuentoManual").GetDecimal());
+            Assert.False(lineas[1].TryGetProperty("descuentoManual", out _), r.Texto);
+        }
+
+        ConDescuentoManual(agregada, "borrador");
+        ConDescuentoManual(await e.ObtenerAsync($"{Presupuestos(x.Orden)}/1", x.Jefe), "borrador");
+
+        // Sin tal.importe.consultar tampoco viaja el descuento manual.
+        var sinImportes = await e.UsuarioConLimitesAsync("asesor-sin-importes", [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "ven.descuento.manual"]);
+        var oculta = await e.ConClaveAsync(
+            HttpMethod.Post, $"{EscenarioTaller.Ruta}/{x.Orden}/lineas", sinImportes,
+            new { lineaId = EscenarioTaller.NuevoId(), tipo = "refaccion", conceptoId = producto, cantidad = 1m, descuentoManual = 2m, version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(oculta.Estado == HttpStatusCode.Created, oculta.Texto);
+        Assert.Equal(3, oculta.Cuerpo.GetProperty("lineas").GetArrayLength());
+        Assert.DoesNotContain("\"descuentoManual\"", oculta.Texto, StringComparison.Ordinal);
+
+        // Versión enviada: sale de la copia.
+        var enviado = await EnviarAsync(x, 1, await TotalAsync(x, 1));
+        ConDescuentoManual(enviado, "enviado");
+        ConDescuentoManual(await e.ObtenerAsync($"{Presupuestos(x.Orden)}/1", x.Jefe), "enviado");
+
+        // Borrador descartado: no tiene copia y sale de lo guardado en las líneas.
+        var segunda = await CrearAsync(x);
+        ConDescuentoManual(segunda, "borrador");
+        var descartado = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Presupuestos(x.Orden)}/2/descartar", x.Jefe, new { motivo = "Se capturó mal", version = await VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(descartado.Estado == HttpStatusCode.OK, descartado.Texto);
+        ConDescuentoManual(await e.ObtenerAsync($"{Presupuestos(x.Orden)}/2", x.Jefe), "descartado");
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task L42_sin_tal_importe_consultar_no_viaja_ningun_importe_al_enviar_al_descartar_ni_en_el_desactualizado()
     {
         var x = await MarcoAsync();

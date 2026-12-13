@@ -26,7 +26,8 @@ internal enum TipoCat
 }
 
 /// <summary>Una columna: nombre en el JSON, nombre en la tabla y tipo.</summary>
-internal sealed record ColumnaCat(string Json, string Db, TipoCat Tipo)
+/// <remarks><see cref="Opcional"/>: columna agregada a <c>formato: 1</c> (SPEC-CAT-003 T-1): nula no se escribe y ausente se lee nula.</remarks>
+internal sealed record ColumnaCat(string Json, string Db, TipoCat Tipo, bool Opcional = false)
 {
     public bool Nula => Tipo is TipoCat.GuidONulo or TipoCat.TextoONulo or TipoCat.EnteroONulo or TipoCat.Decimal2ONulo or TipoCat.Decimal4ONulo or TipoCat.FechaONula;
 }
@@ -79,6 +80,7 @@ internal static class CapturaDeCatalogo
             C("descripcion", "descripcion", TipoCat.TextoONulo), C("categoriaId", "categoria_id", TipoCat.GuidONulo), C("marcaId", "marca_id", TipoCat.GuidONulo),
             C("unidadMedidaId", "unidad_medida_id", TipoCat.Guid), C("manejaExistencias", "maneja_existencias", TipoCat.Logico),
             C("costoReferencia", "costo_referencia", TipoCat.Decimal4ONulo), C("estado", "estado", TipoCat.Texto), C("sustitutoId", "sustituto_id", TipoCat.GuidONulo),
+            C("revisionEstado", "revision_estado", TipoCat.TextoONulo) with { Opcional = true }, C("altaSucursalId", "alta_sucursal_id", TipoCat.GuidONulo) with { Opcional = true },
         ]),
         new("servicios", "cat_servicio_detalle",
             [Id, Empresa, C("conceptoId", "concepto_id", TipoCat.Guid), C("precioMinimo", "precio_minimo", TipoCat.Decimal2ONulo), C("duracionEstimadaMinutos", "duracion_estimada_minutos", TipoCat.EnteroONulo)]),
@@ -162,6 +164,11 @@ internal static class CapturaDeCatalogo
         for (var i = 0; i < columnas.Length; i++)
         {
             var c = columnas[i];
+            if (c.Opcional && !e.TryGetProperty(c.Json, out _))
+            {
+                continue;
+            }
+
             var v = e.GetProperty(c.Json);
             if (v.ValueKind == JsonValueKind.Null)
             {
@@ -218,6 +225,11 @@ internal static class CapturaDeCatalogo
         for (var i = 0; i < columnas.Length; i++)
         {
             var c = columnas[i];
+            if (c.Opcional && fila[i] is null)
+            {
+                continue;
+            }
+
             switch (fila[i])
             {
                 case null:

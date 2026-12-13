@@ -18,6 +18,8 @@ public sealed class CatalogoModulo : IModulo
     {
         RegistrarParaElCentral(servicios);
         servicios.AddHostedService<ProcesadorDeImportaciones>();
+        // Solo de la sucursal: el central no vende en mostrador (SPEC-CAT-003).
+        servicios.AddScoped<AltaUrgenteDeConceptos>();
     }
 
     /// <summary>

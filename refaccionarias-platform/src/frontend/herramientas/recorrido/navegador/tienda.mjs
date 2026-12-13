@@ -13,6 +13,7 @@ import {
   paso,
   registrar,
   texto,
+  ver50,
 } from './lib.mjs';
 
 const ESPERA = 8000; // ninguna espera pasa de 8 s: si algo no aparece, falla con su captura y su causa
@@ -77,6 +78,7 @@ async function primerAcceso(navegador, nombre, acceso, temporal) {
 /** Crea una copia del rol de origen y un usuario con esa copia, todo desde Administración. Devuelve la contraseña temporal. */
 async function crearPersona(a, { rol, copia, nombre, acceso, alTenerTemporal }) {
   await irA(a, 'Administración', 'Roles');
+  await ver50(a);
   await a.getByRole('button', { name: 'Ver el rol ' + rol, exact: true }).click();
   await llenar(a, 'Nombre de la copia', copia);
   await boton(a, 'Crear copia').click();
@@ -140,8 +142,8 @@ async function elementoDeCatalogo(
 
 async function parametro(a, codigo, nivel, opcion) {
   await irA(a, 'Administración', 'Parámetros');
-  // La lista es larga y de filas virtuales: se acota por módulo, como lo haría la persona.
-  await elegir(a, 'Módulo', /^VEN$/);
+  // La lista viene paginada y el filtro por módulo solo ofrece los de la página a la vista: se busca por código, que lee todas.
+  await a.getByRole('searchbox', { name: 'Buscar por nombre o código' }).fill(codigo);
   await boton(a, 'Editar ' + codigo).click();
   await elegirNativo(a, `#valor-${nivel}`, opcion);
   await boton(a, 'Guardar en ' + nivel).click();
