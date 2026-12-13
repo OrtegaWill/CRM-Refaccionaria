@@ -559,3 +559,11 @@ function Extension-NombresAutoridad([string[]]$Restricciones) {
     $valor = Der-Tlv 0x30 (Der-Tlv 0xA0 $subarboles.ToArray())
     return (New-Object System.Security.Cryptography.X509Certificates.X509Extension -ArgumentList '2.5.29.30', ([byte[]]$valor), $true)
 }
+
+# IT-589 (DEC-269, DEC-270): banderas.json junto a index.html. Solo la instalación marcada demo lo tiene (enciende taller y facturación en pantalla;
+# los permisos los sigue aplicando el servidor). Cualquier otra marca, también vacía o ilegible, lo quita.
+function Banderas-Demo([string]$Carpeta, [string]$Tipo) {
+    $archivo = Join-Path $Carpeta 'wwwroot\banderas.json'
+    if ($Tipo -cne 'demo') { if (Test-Path -LiteralPath $archivo) { Remove-Item -LiteralPath $archivo -Force }; return }
+    [IO.File]::WriteAllText($archivo, '{"banderas":{"taller":true,"fis":true}}' + "`n")
+}

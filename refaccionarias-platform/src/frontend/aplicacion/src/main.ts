@@ -1,5 +1,9 @@
 import { bootstrapApplication } from '@angular/platform-browser';
-import { appConfig } from './app/app.config';
 import { App } from './app/app';
+import { appConfig } from './app/app.config';
+import { configuracionDeArranque } from './app/banderas-instalacion';
+import { entorno } from './app/entorno';
 
-bootstrapApplication(App, appConfig).catch((err) => console.error(err));
+configuracionDeArranque(appConfig, entorno)
+  .then((config) => bootstrapApplication(App, config))
+  .catch((err) => console.error(err));

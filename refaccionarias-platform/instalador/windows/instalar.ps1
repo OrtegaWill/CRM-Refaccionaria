@@ -1109,6 +1109,9 @@ switch ($modo) {
     }
 }
 
+# IT-589: después de cambiar archivos, la demo recupera sus banderas y ninguna otra instalación las conserva.
+Banderas-Demo $Carpeta (Marca-Leer 'tipo')
+
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 Cargar-Catalogos
 

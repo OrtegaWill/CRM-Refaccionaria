@@ -29,6 +29,22 @@ Pasa 'AC-INS-257-08: el modo 3 no admite datos del negocio'
 $r = Correr ($basicos + @('-Modo', '1'))
 if ($r.Codigo -ne 2 -or $r.Salida -notmatch 'Faltan parámetros') { Falla "modo 1 sin datos del negocio debía salir con 2 (salió con $($r.Codigo))" }
 Pasa 'modo 1 o 2 sin datos del negocio sale con 2'
+# IT-589: banderas.json solo en la instalación marcada demo.
+. (Join-Path $Paquete 'lib\comun.ps1')
+$inventada = Join-Path ([IO.Path]::GetTempPath()) ('banderas-' + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory (Join-Path $inventada 'wwwroot') | Out-Null
+$archivo = Join-Path $inventada 'wwwroot\banderas.json'
+try {
+    Banderas-Demo $inventada 'demo'
+    if ([IO.File]::ReadAllText($archivo).Trim() -cne '{"banderas":{"taller":true,"fis":true}}') { Falla 'IT-589: la demo debía escribir taller y fis encendidas' }
+    foreach ($tipo in @('productiva', '', 'DEMO', 'demo2')) {
+        Banderas-Demo $inventada 'demo'; Banderas-Demo $inventada $tipo
+        if (Test-Path -LiteralPath $archivo) { Falla "IT-589: con la marca '$tipo' no debe quedar banderas.json" }
+    }
+    if (@(Select-String -LiteralPath $inst -SimpleMatch 'Banderas-Demo $Carpeta (Marca-Leer ''tipo'')').Count -ne 1) { Falla 'IT-589: instalar.ps1 no ajusta las banderas según la marca' }
+    if (@(Select-String -LiteralPath (Join-Path $Paquete 'restablecer-limpia.ps1') -SimpleMatch 'Banderas-Demo $Carpeta ''productiva''').Count -ne 1) { Falla 'IT-589: restablecer a limpia no quita las banderas' }
+} finally { Remove-Item -Recurse -Force $inventada }
+Pasa 'IT-589: solo la marca exacta demo escribe banderas.json; las demás lo quitan'
 Write-Host 'RESULTADO: todo pasa'
 # Las negativas dejan $LASTEXITCODE distinto de 0 y el paso de la integración continua lo tomaría como fallo.
 exit 0
