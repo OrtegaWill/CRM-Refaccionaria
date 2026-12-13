@@ -108,10 +108,10 @@ public sealed class EventoDeVentaConfirmadaPruebas(MySqlDesechable mysql) : Prue
         var ev = await EventoAsync(e, r.Valor.DocumentoId.ToString());
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{r.Valor.DocumentoId}') AND fecha_local = '2026-11-30'"));
         Assert.Equal("2026-11-30", ev.GetProperty("fechaLocal").GetString());
-        // La copia por origen no consulta el catálogo (SPEC-TAL-002 §6.1 punto 3) y hoy no guarda categoría ni marca: el evento lleva lo guardado, nulos, sin leerlos aparte (pendiente al coordinador).
-        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", $"id = UUID_TO_BIN('{linea}') AND categoria_nombre IS NULL AND marca_nombre IS NULL AND costo_unitario = 73.17"));
+        // DEC-267: la copia por origen toma categoría y marca del concepto al crear el documento, sin consultar precios (SPEC-TAL-002 §6.1 punto 3); el evento lleva lo guardado.
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", $"id = UUID_TO_BIN('{linea}') AND categoria_nombre = 'Categoría de origen 529' AND marca_nombre = 'Marca de origen 529' AND costo_unitario = 73.17"));
         var l = Linea(ev, linea.ToString());
-        Assert.Equal((JsonValueKind.Null, JsonValueKind.Null, 73.17m, true), (
-            l.GetProperty("categoriaNombre").ValueKind, l.GetProperty("marcaNombre").ValueKind, l.GetProperty("costoUnitario").GetDecimal(), l.GetProperty("surtidaPorOrigen").GetBoolean()));
+        Assert.Equal(("Categoría de origen 529", "Marca de origen 529", 73.17m, true), (
+            l.GetProperty("categoriaNombre").GetString(), l.GetProperty("marcaNombre").GetString(), l.GetProperty("costoUnitario").GetDecimal(), l.GetProperty("surtidaPorOrigen").GetBoolean()));
     }
 }
