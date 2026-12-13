@@ -572,9 +572,9 @@ public sealed class SurtirRefacciones(
             ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToDictionary(f => (f.Linea, f.Sentido), f => f.Cantidad);
         var sustitutas = lineas.Where(l => l.SustituyeAId is not null).ToLookup(l => l.SustituyeAId!.Value, l => l.Id);
         return [.. lineas.Select(l => new LineaSinImportesDto(
-            l.Id, l.Numero, ArmadoDePresupuesto.TipoApi(l.Tipo), l.Codigo, l.Descripcion, l.UnidadNombre, l.AlmacenId, l.Estado, l.Autorizada,
+            l.Id, l.Numero, ArmadoDePresupuesto.TipoApi(l.Tipo), l.Codigo, l.Descripcion, l.UnidadNombre, l.AlmacenId, l.Estado, l.Cantidad, l.Autorizada,
             surtido.GetValueOrDefault(l.Id)?.Reservada ?? 0m, surtido.GetValueOrDefault(l.Id)?.PorSurtir ?? 0m, movido.GetValueOrDefault((l.Id, Refacciones.Entrega)), l.Consumida,
-            movido.GetValueOrDefault((l.Id, Refacciones.Devolucion)), l.NoRequerida, l.SustituyeAId, [.. sustitutas[l.Id]]))];
+            movido.GetValueOrDefault((l.Id, Refacciones.Devolucion)), l.NoRequerida, l.Cobrada, l.SustituyeAId, [.. sustitutas[l.Id]]))];
     }
 
     private sealed record FilaPendiente(

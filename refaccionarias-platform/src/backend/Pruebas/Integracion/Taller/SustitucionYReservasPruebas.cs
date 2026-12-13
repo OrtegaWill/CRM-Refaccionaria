@@ -422,6 +422,8 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
         Assert.True(sustitucion.Estado == HttpStatusCode.Created, sustitucion.Texto);
         var nueva = sustitucion.Cuerpo.GetProperty("lineaNueva").GetProperty("id").GetString()!;
 
+        await e.EjecutarAsync($"UPDATE tal_orden_linea SET cantidad_cobrada = 2 WHERE id = UUID_TO_BIN('{lineas[0]}')"); // lo escribe el cierre (SPEC-TAL-004)
+
         // El mecánico asignado, solo con tal.orden.consultar.
         var r = await x.E.ObtenerAsync($"{Ruta(x.Orden)}/lineas", await x.E.TokenDeAsync("mecanico"));
         Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
@@ -431,7 +433,7 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
         // Ningún precio, importe ni costo: solo estas propiedades.
         string[] permitidas =
         [
-            "almacenId", "autorizada", "codigo", "consumida", "descripcion", "devuelta", "entregada", "estado", "lineaId", "noRequerida", "numero", "porSurtir", "reservada", "sustituyeAId",
+            "almacenId", "autorizada", "cobrada", "codigo", "consumida", "descripcion", "devuelta", "entregada", "estado", "lineaId", "noRequerida", "numero", "porSurtir", "presupuestada", "reservada", "sustituyeAId",
             "sustitutas", "tipo", "unidadMedida",
         ];
         Assert.All(elementos, l => Assert.Empty(l.EnumerateObject().Select(p => p.Name).Except(permitidas)));
@@ -443,6 +445,7 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(("autorizada", 3m, 0m, 0m, 3m, 2m, 1m, 1m), Cantidades(elementos[0]));
         Assert.Equal(("cancelada", 2m, 0m, 0m, 0m, 0m, 0m, 2m), Cantidades(elementos[1]));
         Assert.Equal(("autorizada", 2m, 1m, 1m, 0m, 0m, 0m, 0m), Cantidades(elementos[2]));
+        Assert.Equal([(3m, 2m), (2m, 0m), (2m, 0m)], elementos.Select(l => (l.GetProperty("presupuestada").GetDecimal(), l.GetProperty("cobrada").GetDecimal())));
         Assert.Equal([nueva], elementos[1].GetProperty("sustitutas").EnumerateArray().Select(s => s.GetString()));
         Assert.Equal(lineas[1], elementos[2].GetProperty("sustituyeAId").GetString());
         Assert.Empty(elementos[0].GetProperty("sustitutas").EnumerateArray());

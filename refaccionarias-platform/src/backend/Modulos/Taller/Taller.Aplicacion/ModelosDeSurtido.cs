@@ -34,8 +34,8 @@ public sealed record AjusteRequeridoRespuesta(SurtidoLineaDto Linea, string Esta
 /// Sin precios, importes ni costos: no agregar campos de dinero.
 /// </summary>
 public sealed record LineaSinImportesDto(
-    Guid LineaId, int Numero, string Tipo, string Codigo, string Descripcion, string UnidadMedida, Guid? AlmacenId, string Estado, decimal Autorizada, decimal Reservada, decimal PorSurtir,
-    decimal Entregada, decimal Consumida, decimal Devuelta, decimal NoRequerida, Guid? SustituyeAId, IReadOnlyList<Guid> Sustitutas);
+    Guid LineaId, int Numero, string Tipo, string Codigo, string Descripcion, string UnidadMedida, Guid? AlmacenId, string Estado, decimal Presupuestada, decimal Autorizada, decimal Reservada, decimal PorSurtir,
+    decimal Entregada, decimal Consumida, decimal Devuelta, decimal NoRequerida, decimal Cobrada, Guid? SustituyeAId, IReadOnlyList<Guid> Sustitutas);
 
 public sealed record UnidadDeSurtido(string Identificador, string Descripcion);
 
