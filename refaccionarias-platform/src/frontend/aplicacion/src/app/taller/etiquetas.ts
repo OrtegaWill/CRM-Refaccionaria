@@ -111,3 +111,6 @@ export const CLASIFICACIONES: readonly { valor: string; etiqueta: string }[] = [
   { valor: 'cortesia', etiqueta: 'Cortesía' },
   { valor: 'cargoInterno', etiqueta: 'Cargo interno' },
 ];
+
+/** «AAAA-MM-DD» a «DD/MM/AAAA», sin pasar por `Date` para no mover el día por el huso. */
+export const fechaCorta = (f: string): string => f.slice(0, 10).split('-').reverse().join('/');
