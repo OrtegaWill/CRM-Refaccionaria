@@ -42,9 +42,9 @@ export interface Foto {
     <section class="paso" aria-labelledby="titulo-fotos">
       <h3 id="titulo-fotos">{{ titulo() }}</h3>
       <div class="campo-nativo">
-        <label for="fotos-ingreso">Agregar fotografías</label>
+        <label [for]="idDelCampo">Agregar fotografías</label>
         <input
-          id="fotos-ingreso"
+          [id]="idDelCampo"
           type="file"
           accept="image/*"
           capture="environment"
@@ -102,6 +102,8 @@ export class FotosDeIngreso {
   /** Los identificadores de las ya subidas, para quien los manda con su registro. */
   readonly subidas = output<readonly string[]>();
 
+  /** Puede haber dos a la vez en la ficha (hallazgo y calidad): cada una con su identificador. */
+  protected readonly idDelCampo = `fotos-${claveNueva()}`;
   private readonly archivos = inject(ArchivosServicio);
   private readonly codificador = inject(CODIFICADOR_DE_FOTOS);
   protected readonly sinServidor = sinServidor();

@@ -64,6 +64,20 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(pestana(con.el, 'Presupuesto')).toBeDefined();
   });
 
+  it('«registrarCalidad» abre el control de calidad y el botón también sale en teléfono (IT-568)', async () => {
+    const m = await montar({
+      ...ORDEN,
+      estado: 'enControlCalidad',
+      acciones: ['registrarCalidad'],
+    });
+    const b = m.el.querySelector<HTMLButtonElement>('[data-accion="registrarCalidad"]')!;
+    expect(b.disabled).toBe(false);
+    expect(b.classList).toContain('tambien-telefono');
+    b.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-calidad')).not.toBeNull();
+  });
+
   it('trabajo adicional por autorizar: aviso fijo (IT-534)', async () => {
     const m = await montar({ ...ORDEN, complementarioPendiente: true });
     expect(m.el.querySelector('[data-complementario]')!.textContent).toContain(
