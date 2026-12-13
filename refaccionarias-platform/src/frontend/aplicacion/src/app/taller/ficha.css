@@ -10,3 +10,9 @@
   align-items: center;
   min-height: var(--control-touch);
 }
+
+/* Estado del pago en grande (SPEC-TAL-004 §6.1 punto 12). */
+.estado-pago {
+  margin: 0;
+  font: var(--text-display);
+}

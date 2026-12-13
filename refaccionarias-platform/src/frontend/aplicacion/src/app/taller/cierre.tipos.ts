@@ -58,6 +58,28 @@ export interface CerrarOrden {
   readonly version: number;
 }
 
+/** `POST …/cobro-complementario` (SPEC-TAL-004 §6.1 punto 6; DEC-266): cobra después lo consumido que no se cobró. */
+export interface CobroComplementario {
+  readonly cierreId: string;
+  readonly lineas: readonly { readonly lineaId: string; readonly cantidad: number }[];
+  readonly totalEsperado: number;
+  readonly version: number;
+}
+
+export interface ComplementarioGenerado {
+  readonly cierreId: string;
+  readonly estado: string;
+  readonly documento: {
+    readonly id: string;
+    readonly folio: string;
+    readonly total?: number;
+    readonly saldoPorPagar?: number;
+  };
+  readonly lineas: readonly { readonly lineaId: string; readonly cantidad: number }[];
+  readonly advertencias: readonly string[];
+  readonly version: number;
+}
+
 export interface OrdenCerrada {
   readonly cierreId: string;
   readonly estado: string;

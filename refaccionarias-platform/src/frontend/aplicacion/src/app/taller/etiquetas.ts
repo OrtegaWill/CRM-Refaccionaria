@@ -35,6 +35,9 @@ const ACCIONES: Readonly<Record<string, string>> = {
   clasificarConsumo: 'Clasificar consumo',
   registrarCalidad: 'Control de calidad',
   cerrar: 'Cerrar la orden',
+  pasarACredito: 'Pasar a crédito',
+  entregar: 'Entregar la unidad',
+  cobroComplementario: 'Cobro complementario',
   crearPresupuesto: 'Crear presupuesto',
 };
 export const ACTIVIDAD_TEXTO: Readonly<Record<string, string>> = {

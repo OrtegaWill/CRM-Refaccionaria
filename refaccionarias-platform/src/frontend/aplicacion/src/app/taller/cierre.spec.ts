@@ -284,4 +284,16 @@ describe('Cierre técnico (IT-568 B; SPEC-TAL-004 §6.1 puntos 5 y 6; BR-TAL-011
     expect(botonCerrar(m)!.disabled).toBe(true);
     expect(boton(m.el, 'Actualizar')).toBeDefined();
   });
+
+  it('el documento generado se canceló: reabrir quita el resultado y relee las condiciones (IT-569)', async () => {
+    const m = await montar();
+    (await enviar(m)).flush(CERRADA);
+    await asentar(m.f);
+    expect(botonCerrar(m)).toBeNull();
+    (m.f.componentInstance as CierreDeLaOrden).reabrir();
+    await asentar(m.f);
+    await leer(m, CONDICIONES);
+    expect(m.el.querySelector('[data-cerrada]')).toBeNull();
+    expect(botonCerrar(m)).not.toBeNull();
+  });
 });
