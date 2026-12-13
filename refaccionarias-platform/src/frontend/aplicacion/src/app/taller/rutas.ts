@@ -12,6 +12,7 @@ import { PERMISOS_TAL } from './permisos';
 const aSeccion = (router: Router) => router.parseUrl('/taller');
 
 export const SUBSECCIONES_TAL: readonly DatosDeSubseccion[] = [
+  { ruta: 'tablero', titulo: 'Tablero', permiso: PERMISOS_TAL.consultarTodas },
   { ruta: 'ordenes', titulo: 'Órdenes', permiso: PERMISOS_TAL.consultar },
   { ruta: 'mis-trabajos', titulo: 'Mis trabajos', permiso: PERMISOS_TAL.actividad },
   { ruta: 'recepcion', titulo: 'Recibir unidad', permiso: PERMISOS_TAL.abrir },
@@ -47,6 +48,18 @@ export const rutasTaller: Routes = [
     loadComponent: () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones),
     data: { titulo: 'Taller', raiz: '/taller', subsecciones: SUBSECCIONES_TAL },
     children: [
+      {
+        path: 'tablero',
+        title: 'Tablero del taller',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.consultarTodas, 'taller', aSeccion)],
+        loadComponent: () => import('./tablero').then((m) => m.Tablero),
+      },
+      {
+        path: 'unidades/:id',
+        title: 'Expediente de la unidad',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.consultarTodas, 'taller', aSeccion)],
+        loadComponent: () => import('./expediente').then((m) => m.ExpedienteDeUnidad),
+      },
       {
         path: 'ordenes',
         title: 'Órdenes',

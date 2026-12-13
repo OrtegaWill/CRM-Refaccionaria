@@ -25,7 +25,9 @@ async function abrir(taller: boolean, lista: { permiso: string; limite: null }[]
       .match(() => true)
       .forEach((r) => {
         pedidas.push(r.request.url);
-        r.flush({ datos: [], total: 0 });
+        r.flush(
+          r.request.url.includes('/tal/tablero') ? { columnas: [] } : { datos: [], total: 0 },
+        );
       });
   }
   return { h, pedidas, el: h.fixture.nativeElement as HTMLElement };
@@ -111,5 +113,22 @@ describe('Rutas de «Taller» y su bandera (IT-389)', () => {
     TestBed.resetTestingModule();
     const si = await abrir(true, permisos('tal.asignacion.administrar'), '/taller/tecnicos-bahias');
     expect(si.el.querySelector('app-taller-tecnicos-bahias')).not.toBeNull();
+  });
+});
+
+describe('Tablero y expediente (IT-576)', () => {
+  afterEach(() => limpiar());
+
+  it('piden «tal.orden.consultar_todas»: sin él no abren ni se pide nada', async () => {
+    for (const url of ['/taller/tablero', '/taller/unidades/u-1']) {
+      const m = await abrir(true, permisos('tal.orden.consultar'), url);
+      expect(m.el.querySelector('app-taller-tablero, app-taller-expediente')).toBeNull();
+      expect(m.el.textContent).not.toContain('Tablero');
+      expect(m.pedidas.filter((u) => /tablero|expediente/.test(u))).toEqual([]);
+      limpiar();
+      TestBed.resetTestingModule();
+    }
+    const con = await abrir(true, permisos('tal.orden.consultar_todas'), '/taller/tablero');
+    expect(con.el.querySelector('app-taller-tablero')).not.toBeNull();
   });
 });
