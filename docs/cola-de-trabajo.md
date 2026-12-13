@@ -75,3 +75,5 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-547 (PR 383) PASA. Antes de fusionarlo (tras IT-545): contrastar contrato y corregir (a) Escape/Cancelar descarta sin preguntar si solo hay nombre, código, unidad, impuestos o marca; (b) con el ticket congelado la pieza se crea y no entra, sin avisar; (c) «dar de alta en el catálogo» pierde código de barras, precio, costo y nota; (d) un 422 no marca el campo.
 
 **Fichas escritas (2026-12-12):** OC-19a = IT-553, OC-19b = IT-554, OC-25 = IT-555 (tras IT-552), VEN devoluciones = IT-551 (tras IT-542). N2, N5 y N6 siguen de Ortega, contador o legal y no bloquean.
+
+- IT-552: entregada; huecos: IT-557 (líneas sin importes, DEC-265), aviso «sin conexión» con botones bloqueados y actuar o cancelar en teléfono (con OC-25 o después).
