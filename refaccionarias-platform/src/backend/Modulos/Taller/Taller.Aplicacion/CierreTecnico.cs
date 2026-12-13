@@ -331,7 +331,11 @@ public sealed class CierreTecnico(
             "tal_orden", ordenId, "cerrar", new Dictionary<string, object?> { ["estado"] = orden.Estado },
             new Dictionary<string, object?>
             {
-                ["estado"] = EstadosDeOrden.ListaEntrega, ["cierreId"] = cierreId, ["documentoId"] = documento?.DocumentoId, ["folio"] = documento?.Folio, ["autorizacionId"] = autorizacionId,
+                ["estado"] = EstadosDeOrden.ListaEntrega,
+                ["cierreId"] = cierreId,
+                ["documentoId"] = documento?.DocumentoId,
+                ["folio"] = documento?.Folio,
+                ["autorizacionId"] = autorizacionId,
                 ["consumosNoCobrados"] = noCobrados.Select(n => new { n.Id, n.LineaId, n.Cantidad, n.Clasificacion }).ToList(),
             }, ct);
         var lineasDelEvento = filas.Select(l =>
@@ -341,8 +345,13 @@ public sealed class CierreTecnico(
             var consumida = estado == Refacciones.Realizada && l.Tipo != LineasDeOrden.Refaccion ? l.Autorizada : l.Consumida;
             return new
             {
-                lineaId = l.Id, tipo = ArmadoDePresupuesto.TipoApi(l.Tipo), presupuestada = l.Cantidad, autorizada = l.Autorizada, consumida,
-                cobrada = Cierre.EntraAlDocumento(orden.Estado, entra) ? v.ACobrar.GetValueOrDefault(l.Id) : l.Cobrada, estado,
+                lineaId = l.Id,
+                tipo = ArmadoDePresupuesto.TipoApi(l.Tipo),
+                presupuestada = l.Cantidad,
+                autorizada = l.Autorizada,
+                consumida,
+                cobrada = Cierre.EntraAlDocumento(orden.Estado, entra) ? v.ACobrar.GetValueOrDefault(l.Id) : l.Cobrada,
+                estado,
             };
         }).ToList();
         await registro.EventoAsync(

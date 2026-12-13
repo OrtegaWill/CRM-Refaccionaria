@@ -296,6 +296,6 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'cerrar' AND estado_anterior = 'rechazada' AND estado_nuevo = 'terminada'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.terminada'"));
         Assert.Equal(0, await e.ContarAsync("ven_documento"));
-        Assert.Equal("lista_entrega", await Actividades.EstadoAsync(x));
+        Assert.Equal("listaEntrega", await Actividades.EstadoAsync(x));
     }
 }
