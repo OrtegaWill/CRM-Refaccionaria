@@ -268,15 +268,17 @@ public sealed class AplicacionDeCatalogoEnElCentralPruebas(MySqlDesechable mysql
         var unidad = Guid.CreateVersion7();
         _ = await c.EjecutarSqlAsync($"INSERT INTO cat_unidad_medida (id, empresa_id, clave, nombre, activo, creado_en) VALUES (UUID_TO_BIN('{unidad}'), UUID_TO_BIN('{empresa}'), 'PZA', 'Pieza', 1, UTC_TIMESTAMP(3))");
 
-        string Alta(Guid id, Guid sucursal) =>
-            "{\"id\":\"" + id + "\",\"empresaId\":\"" + empresa + "\",\"sucursalId\":\"" + sucursal + "\",\"tipo\":\"producto\",\"codigo\":\"URG-DOS\",\"nombre\":\"Pieza ficticia\","
+        string Alta(Guid id, Guid sucursal, string codigo = "URG-DOS", string codigos = "") =>
+            "{\"id\":\"" + id + "\",\"empresaId\":\"" + empresa + "\",\"sucursalId\":\"" + sucursal + "\",\"tipo\":\"producto\",\"codigo\":\"" + codigo + "\",\"nombre\":\"Pieza ficticia\","
             + "\"unidadMedidaId\":\"" + unidad + "\",\"manejaExistencias\":true,\"estado\":\"activo\",\"revisionEstado\":\"por_revisar\",\"altaSucursalId\":\"" + sucursal + "\","
-            + "\"codigos\":[],\"impuestos\":[],\"version\":1,\"creadoEn\":\"2026-11-30T11:00:00.000+00:00\"}";
+            + "\"codigos\":[" + codigos + "],\"impuestos\":[],\"version\":1,\"creadoEn\":\"2026-11-30T11:00:00.000+00:00\"}";
 
+        var tokens = new Dictionary<Guid, string>();
         foreach (var (sucursal, n) in new[] { (ArnesDeAplicacion.S1, 1), (ArnesDeAplicacion.S2, 2) })
         {
             var (_, token, servidor) = await c.EnlaceConTokenAsync(sucursal);
             using var __ = servidor;
+            tokens[sucursal] = token;
             await ArnesDeAplicacion.EnviarAsync(c, token, sucursal, 1, [new EventoDePrueba(Creado, Alta(ArnesDeAplicacion.G(n, 0x546), sucursal), ArnesDeAplicacion.G(n, 0xa01))]);
             Assert.Equal((1, 0), await c.AplicarAsync(sucursal) is var v ? (v.Aplicadas, v.Detenidas) : default);
         }
@@ -296,5 +298,18 @@ public sealed class AplicacionDeCatalogoEnElCentralPruebas(MySqlDesechable mysql
         // Resuelta (la oficina le da otro código y quita la marca), la versión pasa ese punto: aquí solo le falta la clave de firma.
         _ = await c.EjecutarSqlAsync("UPDATE cat_concepto SET codigo = 'URG-DOS-2', revision_motivo = NULL WHERE revision_motivo = 'codigo_repetido'");
         Assert.Equal("syn.version.sin_clave_de_firma", await PublicarAsync());
+
+        // Solo el código de barras repetido (códigos internos distintos): la versión también espera.
+        foreach (var (sucursal, n) in new[] { (ArnesDeAplicacion.S1, 3), (ArnesDeAplicacion.S2, 4) })
+        {
+            var codigos = "{\"id\":\"" + ArnesDeAplicacion.G(n, 0x547) + "\",\"codigo\":\"7500000005485\",\"tipo\":\"barras\"}";
+            await ArnesDeAplicacion.EnviarAsync(
+                c, tokens[sucursal], sucursal, 2, [new EventoDePrueba(Creado, Alta(ArnesDeAplicacion.G(n, 0x546), sucursal, "URG-BARRAS-" + n, codigos), ArnesDeAplicacion.G(n, 0xa01))]);
+            Assert.Equal(1, (await c.AplicarAsync(sucursal)).Aplicadas);
+        }
+
+        Assert.Equal(0, await ArnesDeAplicacion.NumeroAsync(c, "SELECT COUNT(*) FROM cat_concepto WHERE revision_motivo IS NOT NULL"));
+        Assert.Equal(1, await ArnesDeAplicacion.NumeroAsync(c, "SELECT COUNT(*) FROM cat_codigo WHERE revision_motivo = 'codigo_repetido'"));
+        Assert.Equal("syn.version.no_publicable", await PublicarAsync());
     }
 }
