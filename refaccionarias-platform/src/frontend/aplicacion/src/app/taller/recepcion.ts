@@ -43,6 +43,7 @@ import {
   pasoDeCampo,
   pasosDe,
 } from './recepcion-datos';
+import { sinServidor, SinConexion } from './sin-conexion';
 
 /** El servidor admite hasta 200 caracteres en el título del borrador. */
 const TITULO_DE_BORRADOR_MAX = 200;
@@ -73,12 +74,13 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
  */
 @Component({
   selector: 'app-taller-recepcion',
-  imports: [Aceptacion, Aviso, Boton, Busqueda, Campo, FotosDeIngreso, Selector],
+  imports: [SinConexion, Aceptacion, Aviso, Boton, Busqueda, Campo, FotosDeIngreso, Selector],
   template: `
     <section class="pagina" aria-labelledby="titulo-recepcion">
       <header class="encabezado">
         <h2 id="titulo-recepcion">Recibir unidad</h2>
       </header>
+      <app-taller-sin-conexion />
       @if (sinPermiso()) {
         <ui-aviso tono="peligro" data-sin-permiso
           >No tienes permiso para recibir unidades.</ui-aviso
@@ -88,7 +90,15 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
           <ui-aviso tono="informacion" data-borrador>
             Hay una recepción sin terminar: {{ b.titulo }}.
             <button uiBoton type="button" data-retomar (click)="retomar(b)">Retomar</button>
-            <button uiBoton type="button" data-descartar (click)="descartar(b)">Descartar</button>
+            <button
+              uiBoton
+              type="button"
+              data-descartar
+              [disabled]="sinServidor()"
+              (click)="descartar(b)"
+            >
+              Descartar
+            </button>
           </ui-aviso>
         }
         <ol class="pasos" aria-label="Pasos de la recepción">
@@ -142,7 +152,13 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     Este cliente no tiene unidades registradas. Registre una para continuar.
                   </p>
                 }
-                <button uiBoton type="button" data-nueva-unidad (click)="nuevaUnidad()">
+                <button
+                  uiBoton
+                  type="button"
+                  data-nueva-unidad
+                  [disabled]="sinServidor()"
+                  (click)="nuevaUnidad()"
+                >
                   Registrar unidad nueva
                 </button>
               } @else {
@@ -174,7 +190,13 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     }
                   }
                 </ul>
-                <button uiBoton type="button" data-nuevo-cliente (click)="nuevoCliente()">
+                <button
+                  uiBoton
+                  type="button"
+                  data-nuevo-cliente
+                  [disabled]="sinServidor()"
+                  (click)="nuevoCliente()"
+                >
                   Registrar cliente nuevo
                 </button>
               }
@@ -182,7 +204,13 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 <ui-aviso tono="advertencia" data-propietario>
                   La unidad pertenece a {{ p.nombre }}, no a este cliente. El cambio de propietario
                   se registra en Clientes.
-                  <button uiBoton type="button" data-ir-propietario (click)="irAPropietario()">
+                  <button
+                    uiBoton
+                    type="button"
+                    data-ir-propietario
+                    [disabled]="sinServidor()"
+                    (click)="irAPropietario()"
+                  >
                     Ir a Clientes
                   </button>
                 </ui-aviso>
@@ -457,7 +485,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 variante="primario"
                 class="grande"
                 data-abrir
-                [disabled]="!puedeAbrir() || abriendo()"
+                [disabled]="!puedeAbrir() || abriendo() || sinServidor()"
                 (click)="abrir()"
               >
                 {{
@@ -476,7 +504,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 variante="primario"
                 class="grande"
                 data-siguiente
-                (click)="ir('firma')"
+                (click)="continuarALaFirma()"
               >
                 Continuar a la firma
               </button>
@@ -523,6 +551,7 @@ export class Recepcion {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
 
+  protected readonly sinServidor = sinServidor();
   protected readonly combustibles = COMBUSTIBLE;
   protected readonly combustibleTexto = COMBUSTIBLE_TEXTO;
   protected readonly titulo = (p: Paso) => TITULOS[p];
@@ -642,6 +671,7 @@ export class Recepcion {
   }
 
   protected async descartar(b: BorradorDeRecepcion): Promise<void> {
+    if (this.sinServidor()) return;
     this.borradorOfrecido.set(null);
     await this.api.borrarBorrador(b.id, claveNueva());
   }
@@ -660,7 +690,8 @@ export class Recepcion {
   }
 
   private async guardarBorrador(): Promise<void> {
-    if (this.orden() || this.guardando || !this.haCambiado()) return;
+    // Sin servidor no se intenta: lo capturado queda en pantalla y el siguiente ciclo lo guarda.
+    if (this.sinServidor() || this.orden() || this.guardando || !this.haCambiado()) return;
     this.guardando = true;
     const instantanea = JSON.stringify(this.captura());
     const r = await this.api.guardarBorrador(
@@ -834,6 +865,21 @@ export class Recepcion {
     await this.guardarBorrador();
   }
 
+  /** Las fotografías sin subir se pierden al dejar este paso: se pregunta antes (FR-TAL-048). */
+  protected async continuarALaFirma(): Promise<void> {
+    if (this.fotosSinSubir() > 0) {
+      const seguir = await confirmar(this.superposicion, {
+        titulo: '¿Continuar sin esas fotografías?',
+        mensaje: 'Hay fotografías sin subir y se perderán si continúa.',
+        textoConfirmar: 'Continuar',
+        destructiva: true,
+      });
+      if (!seguir) return;
+      this.fotosSinSubir.set(0);
+    }
+    await this.ir('firma');
+  }
+
   // ---- abrir ----
 
   private lecturaNumerica(): number | null {
@@ -841,7 +887,7 @@ export class Recepcion {
   }
 
   protected async abrir(): Promise<void> {
-    if (this.abriendo() || !this.puedeAbrir()) return;
+    if (this.sinServidor() || this.abriendo() || !this.puedeAbrir()) return;
     const fecha = this.captura().fechaPrometida.trim();
     if (fecha !== '' && fechaPrometidaAIso(fecha) === null) {
       this.erroresCampo.update((e) => ({
@@ -950,7 +996,9 @@ export class Recepcion {
       titulo: 'Salir de la recepción',
       mensaje: this.orden()
         ? 'Hay fotografías sin subir. Si sale, se pierden.'
-        : 'La recepción no se ha abierto. Lo capturado queda como borrador y puede retomarse.',
+        : this.sinServidor()
+          ? 'Sin conexión con el servidor: lo capturado desde el último guardado se pierde si sale.'
+          : 'La recepción no se ha abierto. Lo capturado queda como borrador y puede retomarse.',
       textoConfirmar: 'Salir',
       destructiva: true,
     });

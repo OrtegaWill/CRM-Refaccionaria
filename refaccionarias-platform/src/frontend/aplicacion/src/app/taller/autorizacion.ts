@@ -233,7 +233,13 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
         @if (envio.porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
             {{ mensajePorConfirmar }}
-            <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+            <button
+              uiBoton
+              type="button"
+              data-repetir-envio
+              [disabled]="envio.sinServidor()"
+              (click)="envio.reintentar()"
+            >
               Repetir envío
             </button>
           </ui-aviso>
@@ -245,7 +251,7 @@ export const LARGO_DE_MOTIVO_DE_CORRECCION = 300;
             variante="primario"
             class="grande"
             data-registrar
-            [disabled]="!listo()"
+            [disabled]="!listo() || envio.sinServidor()"
             (click)="registrar()"
           >
             Registrar la decisión del cliente
@@ -434,6 +440,7 @@ export class AutorizacionDelCliente implements OnInit {
   }
 
   protected async registrar(): Promise<void> {
+    if (this.envio.sinServidor()) return;
     this.intentado.set(true);
     const medio = this.medio();
     if (

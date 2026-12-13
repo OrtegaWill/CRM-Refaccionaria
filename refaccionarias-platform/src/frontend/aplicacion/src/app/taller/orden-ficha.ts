@@ -37,6 +37,7 @@ import {
 import { PERMISOS_TAL } from './permisos';
 import { PresupuestoDeOrden } from './presupuesto';
 import { RefaccionesDeOrden } from './refacciones';
+import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_BITACORA = 25;
 /** La pestaña que llenan las siguientes iteraciones (OC-25 a OC-27) sale vacía. */
@@ -65,6 +66,7 @@ const ATENDIDAS = new Set([
 @Component({
   selector: 'app-taller-orden-ficha',
   imports: [
+    SinConexion,
     Aceptacion,
     AsignacionDeLaOrden,
     Aviso,
@@ -98,6 +100,7 @@ const ATENDIDAS = new Set([
             }
           </span>
         </header>
+        <app-taller-sin-conexion />
         <p>
           {{ o.cliente.nombre }} · {{ o.unidad.identificador }}
           @if (o.unidad.descripcion) {
