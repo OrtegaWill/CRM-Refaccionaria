@@ -99,7 +99,7 @@ public sealed class ConsultarSeguimiento(ComandosSql sql, IUsuarios usuarios, IT
         {
             var tieneI = interacciones.TryGetValue(d.Id, out var i);
             var tieneT = tareas.TryGetValue(d.Id, out var t);
-            var porVencer = d.Estado == "abierta" && d.VigenteHasta is { } v && v >= hoy && v <= hoy.AddDays(dias);
+            var porVencer = d.Estado is not ("vencida" or "convertida" or "perdida" or "rechazada") && d.VigenteHasta is { } v && v >= hoy && v <= hoy.AddDays(dias);
             return new FilaDeSeguimientoDto(
                 elegida.Fuente.Tipo, d.Id, d.Folio, new PersonaDto(d.TerceroId, d.TerceroNombre), nombres.UsuarioONulo(d.ResponsableId), d.Importe, d.Moneda, d.VigenteHasta, d.Estado, porVencer,
                 !tieneI ? null : new UltimaInteraccionDto(i.Id, i.Tipo, i.Momento, nombres.Usuario(i.Autor)),

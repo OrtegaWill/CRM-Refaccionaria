@@ -11,6 +11,8 @@ import {
   PendientesCrmServicio,
   type DatosDeTarea,
   type ErrorDeApi,
+  type Persona,
+  type Relacionado,
   type ResultadoApi,
   type Tarea,
 } from '@nucleo/crm';
@@ -19,6 +21,7 @@ import {
   Aviso,
   Boton,
   Campo,
+  DATOS_SUPERPOSICION,
   NotificacionServicio,
   RefSuperposicion,
   SuperposicionServicio,
@@ -66,6 +69,12 @@ export function guardarCierreConEnvio<R>(
   return () => soltado;
 }
 
+/** Si llega, el cliente y el documento ya van puestos (desde «Por seguir»). Sin datos se busca al cliente. */
+export interface DatosDelPanelDeNuevaTarea {
+  readonly tercero?: Persona;
+  readonly relacionado?: Relacionado;
+}
+
 /**
  * Panel «Nueva tarea» (SPEC-CRM-001 §6.1, punto 10; FR-CRM-002): cliente (buscado en el servidor), asunto, fecha de
  * compromiso y responsable (vacío es quien la crea). Mismas reglas que el registro: el texto vive solo aquí y una
@@ -87,14 +96,23 @@ export function guardarCierreConEnvio<R>(
       } @else if (error(); as e) {
         <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
       }
-      <fieldset class="congelable" data-cliente [disabled]="bloqueado()">
-        <app-selector-tercero
-          etiqueta="Cliente"
-          rol="cliente"
-          [(valor)]="terceroId"
-          [error]="errorCliente()"
-        />
-      </fieldset>
+      @if (datos.tercero; as t) {
+        <p class="texto" data-cliente>
+          Cliente: <strong>{{ t.nombre }}</strong>
+          @if (datos.relacionado; as r) {
+            · Documento <strong>{{ r.folio }}</strong>
+          }
+        </p>
+      } @else {
+        <fieldset class="congelable" data-cliente [disabled]="bloqueado()">
+          <app-selector-tercero
+            etiqueta="Cliente"
+            rol="cliente"
+            [(valor)]="terceroId"
+            [error]="errorCliente()"
+          />
+        </fieldset>
+      }
       <ui-campo
         etiqueta="Asunto de la tarea"
         [(valor)]="asunto"
@@ -132,7 +150,9 @@ export class PanelDeNuevaTarea {
   private readonly soltado: () => boolean;
   private readonly envio = new EnvioCongelado<DatosDeTarea, ResultadoApi<Tarea>>();
 
-  protected readonly terceroId = signal<string | null>(null);
+  protected readonly datos = (inject(DATOS_SUPERPOSICION, { optional: true }) ??
+    {}) as DatosDelPanelDeNuevaTarea;
+  protected readonly terceroId = signal<string | null>(this.datos.tercero?.id ?? null);
   protected readonly asunto = signal('');
   protected readonly fecha = signal('');
   protected readonly responsableId = signal<string | null>(null);
@@ -147,7 +167,7 @@ export class PanelDeNuevaTarea {
   constructor() {
     const hay = () =>
       this.asunto().trim() !== '' ||
-      this.terceroId() !== null ||
+      this.terceroId() !== (this.datos.tercero?.id ?? null) ||
       this.porConfirmar() ||
       this.ocupado();
     capturaDeLaSesion(hay, () => this.ref.cerrar());
@@ -170,8 +190,10 @@ export class PanelDeNuevaTarea {
       this.errorFecha.set('Escriba una fecha válida: AAAA-MM-DD.');
     if (!terceroId || this.errorAsunto() || this.errorFecha()) return null;
     const responsable = this.responsableId();
+    const relacionado = this.datos.relacionado;
     return {
       terceroId,
+      ...(relacionado ? { relacionado: { tipo: relacionado.tipo, id: relacionado.id } } : {}),
       asunto: this.asunto().trim(),
       ...(responsable ? { responsableId: responsable } : {}),
       fechaCompromiso: this.fecha().trim(),

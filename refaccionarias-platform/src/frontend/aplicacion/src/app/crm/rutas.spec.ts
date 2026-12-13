@@ -93,7 +93,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     const nombres = Array.from(m.el.querySelectorAll('nav.subsecciones a')).map((a) =>
       a.textContent?.trim(),
     );
-    expect(nombres).toEqual(['Mis tareas', 'Cotizaciones']);
+    expect(nombres).toEqual(['Mis tareas', 'Por seguir']);
   });
 
   it('con consultar_todas aparecen «Equipo» e «Indicadores»; sin ella, su dirección vuelve a /seguimiento', async () => {
@@ -101,7 +101,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     const nombres = Array.from(con.el.querySelectorAll('nav.subsecciones a')).map((a) =>
       a.textContent?.trim(),
     );
-    expect(nombres).toEqual(['Mis tareas', 'Cotizaciones', 'Embudo', 'Equipo', 'Indicadores']);
+    expect(nombres).toEqual(['Mis tareas', 'Por seguir', 'Embudo', 'Equipo', 'Indicadores']);
   });
 
   const subsecciones = (el: HTMLElement) =>
@@ -111,7 +111,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     const o = await abrir(true, permisos(REGISTRAR, 'crm.oportunidad.administrar'), '/seguimiento');
     expect(subsecciones(o.el)).toEqual([
       'Mis tareas',
-      'Cotizaciones',
+      'Por seguir',
       'Prospectos',
       'Oportunidades',
       'Embudo',
@@ -121,7 +121,7 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
 
   it('IT-439: «Etapas» solo con crm.etapa.administrar', async () => {
     const e = await abrir(true, permisos(REGISTRAR, 'crm.etapa.administrar'), '/seguimiento');
-    expect(subsecciones(e.el)).toEqual(['Mis tareas', 'Cotizaciones', 'Etapas']);
+    expect(subsecciones(e.el)).toEqual(['Mis tareas', 'Por seguir', 'Etapas']);
   });
 
   it('IT-439: sin crm.etapa.administrar, la dirección de «Etapas» vuelve a /seguimiento', async () => {
@@ -129,14 +129,14 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
     expect(TestBed.inject(Router).url).toBe('/seguimiento/tareas');
   });
 
-  it('sin fuentes de seguimiento, «Cotizaciones» no aparece', async () => {
+  it('sin fuentes de seguimiento, «Por seguir» no aparece', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'no');
     expect(subsecciones(m.el)).toEqual(['Mis tareas']);
   });
 
   it('si la consulta de fuentes falla no se da por «no hay cotizaciones»', async () => {
     const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'falla');
-    expect(subsecciones(m.el)).toEqual(['Mis tareas', 'Cotizaciones']);
+    expect(subsecciones(m.el)).toEqual(['Mis tareas', 'Por seguir']);
   });
 
   it('con la bandera apagada, quien no puede ver otra sección no es enviado a /seguimiento', () => {
