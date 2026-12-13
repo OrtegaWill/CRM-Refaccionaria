@@ -1,7 +1,7 @@
 // Guion del catálogo automotriz (IT-054). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Un catalogador (copia del rol
 // de administrador), un cajero y una persona de consulta sin permiso de precio. Todo con datos inventados (Marca Ficticia…).
 // Nunca `page.goto`. Lo observado va a `observado.datos`; el orquestador (`../automotriz.mjs`) lo comprueba contra la API y la base.
-import { entrar, foto, irA, limpio, observado, paso, texto } from './lib.mjs';
+import { entrar, foto, irA, limpio, observado, paso, texto, ver50 } from './lib.mjs';
 
 const MARCA = 'Marca Ficticia';
 
@@ -198,6 +198,9 @@ export async function recorrer({ navegador, siembra: s }) {
         };
         if (foto_) await foto(c, foto_);
       };
+      // El interruptor aparece con los primeros resultados.
+      await buscar(c, 'Buscar parte', 'ALT 9981x', 'BAL-001');
+      await ver50(c);
       await hacer('alterno', 'ALT 9981x', 'BAL-001', 'C1-por-alterno');
       await hacer('equivalente', 'BAL200B', 'BAL-EQ1', 'C2-por-equivalente');
       await hacer('sinSeparadores', 'bal100a', 'BAL-001');
@@ -266,6 +269,11 @@ export async function recorrer({ navegador, siembra: s }) {
       R.tiposSinMotor = limpio(await texto(c, 2500));
       await foto(c, 'C9-tipos-sin-motor');
       await c.locator('[data-todas]').click();
+      // Si el aviso no sale, se cuenta 0 y la comprobación falla.
+      await c
+        .locator('[data-aviso-motor]')
+        .waitFor({ timeout: 8000 })
+        .catch(() => {});
       await c.waitForTimeout(1000);
       R.sinMotorTodas = {
         filas: await renglones(c, 'app-resultados-de-partes'),
