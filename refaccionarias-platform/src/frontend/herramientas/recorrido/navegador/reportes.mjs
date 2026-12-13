@@ -557,7 +557,13 @@ export async function recorrer({ navegador, siembra: s }) {
             await consultarYa(a);
           }, `filtro ${f.clave}`);
         } else if (f.tipo === 'lista') {
-          for (const i of (f.opciones ?? []).slice(0, 2).map((_, k) => k + 1)) {
+          // Los selectores ofrecen «Todos» en la posición 0, salvo el tipo de antigüedad, que siempre lleva uno (IT-473): ahí se
+          // elige primero el otro (`cobrar`) y luego el de partida.
+          const posiciones =
+            def.reporte === 'antiguedad' && f.clave === 'tipo'
+              ? [1, 0]
+              : (f.opciones ?? []).slice(0, 2).map((_, k) => k + 1);
+          for (const i of posiciones) {
             await ya(async () => {
               await elegir(a, f.titulo, i);
               await consultarYa(a);

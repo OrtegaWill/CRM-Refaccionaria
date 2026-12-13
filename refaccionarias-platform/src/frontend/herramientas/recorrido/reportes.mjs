@@ -6,7 +6,7 @@ import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { DATOS, usuarioConOrigen, usuarioConRol } from './sembrar.mjs';
-import { comprueba, cts, igual, limpieza, pesos, sql } from './comun.mjs';
+import { comprueba, cts, igual, limpieza, pesos } from './comun.mjs';
 
 // Productos propios: precio de lista con 16 % de IVA incluido y costo con cuatro decimales distintivos.
 const P1 = { codigo: 'RP-001', precio: 116, costo: 41.7321 };
@@ -77,18 +77,11 @@ export async function preparar(c, s) {
     'cat.producto.consultar',
   ]);
 
-  // Rangos inventados para «antigüedad» (DN-R-02: los reales siguen pendientes). El producto aún no declara la definición del
-  // parámetro, así que no se puede fijar por la API: se inserta como en las pruebas de integración de REP.
-  sql(
-    'INSERT IGNORE INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, ' +
-      'niveles_permitidos, valor_por_omision, creado_en) VALUES (UUID_TO_BIN(UUID()), ' +
-      "'rep.antiguedad.rangos', 'rep', 'Rangos de prueba.', 'texto', NULL, NULL, NULL, 'empresa', '', UTC_TIMESTAMP(3))",
-  );
-  sql(
-    'INSERT INTO core_parametro_valor (id, parametro_id, nivel, nivel_id, valor, creado_en) ' +
-      `SELECT UUID_TO_BIN(UUID()), id, 'empresa', UUID_TO_BIN('${s.empresaId}'), '1-30,31-60,61+', UTC_TIMESTAMP(3) ` +
-      "FROM core_parametro_definicion WHERE codigo = 'rep.antiguedad.rangos'",
-  );
+  // Rangos inventados para «antigüedad» (DN-R-02: los reales siguen pendientes). La definición la crea rep/0003.
+  await c.exigir([200], 'PUT', '/core/parametros/rep.antiguedad.rangos', {
+    token: t,
+    cuerpo: { nivel: 'empresa', valor: '1-30,31-60,61+' },
+  });
 
   // Mundo propio: dos productos, dos almacenes, dos cajas y un cliente con crédito.
   const almacenRep = await c.exigir([201], 'POST', '/inv/almacenes', {
