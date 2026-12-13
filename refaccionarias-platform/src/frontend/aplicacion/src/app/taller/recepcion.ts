@@ -30,6 +30,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { aDecimal } from '../ter-cat/comun';
 import { Aceptacion } from './aceptacion';
 import { COMBUSTIBLE, COMBUSTIBLE_TEXTO } from './etiquetas';
+import { ExpedienteContenido } from './expediente-contenido';
 import { FotosDeIngreso } from './fotos';
 import { GarantiasActivas } from './garantias-activas';
 import { PERMISOS_TAL } from './permisos';
@@ -76,6 +77,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
 @Component({
   selector: 'app-taller-recepcion',
   imports: [
+    ExpedienteContenido,
     SinConexion,
     Aceptacion,
     Aviso,
@@ -161,6 +163,31 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                   [error]="errorDe('unidadId')"
                   (valorChange)="elegirUnidad($event)"
                 />
+                @if (captura().unidadId && veExpediente()) {
+                  <!-- Se abre aquí mismo: navegar perdería lo capturado. -->
+                  <div
+                    role="group"
+                    aria-label="Expediente de la unidad"
+                    tabindex="-1"
+                    (keydown.escape)="cerrarExpediente($event)"
+                  >
+                    <button
+                      uiBoton
+                      type="button"
+                      data-ver-expediente
+                      [attr.aria-expanded]="expedienteAbierto()"
+                      (click)="expedienteAbierto.set(!expedienteAbierto())"
+                    >
+                      {{ expedienteAbierto() ? 'Ocultar' : 'Ver' }} el expediente de la unidad
+                    </button>
+                    @if (expedienteAbierto()) {
+                      <app-taller-expediente-contenido
+                        [unidadId]="captura().unidadId!"
+                        [enlaces]="false"
+                      />
+                    }
+                  </div>
+                }
                 @if (unidades().length === 0 && !errorUnidades()) {
                   <p data-sin-unidades>
                     Este cliente no tiene unidades registradas. Registre una para continuar.
@@ -566,6 +593,10 @@ export class Recepcion {
   private readonly superposicion = inject(SuperposicionServicio);
 
   protected readonly sinServidor = sinServidor();
+  protected readonly expedienteAbierto = signal(false);
+  protected readonly veExpediente = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
+  );
   protected readonly combustibles = COMBUSTIBLE;
   protected readonly combustibleTexto = COMBUSTIBLE_TEXTO;
   protected readonly titulo = (p: Paso) => TITULOS[p];
@@ -778,6 +809,12 @@ export class Recepcion {
     this.unidad.set(null);
     this.propietario.set(null);
     await this.cargarUnidades();
+  }
+
+  /** Escape cierra el expediente y devuelve el foco a su botón. */
+  protected cerrarExpediente(e: Event): void {
+    this.expedienteAbierto.set(false);
+    (e.currentTarget as HTMLElement).querySelector('button')?.focus();
   }
 
   protected quitarCliente(): void {
