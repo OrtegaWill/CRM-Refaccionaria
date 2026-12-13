@@ -141,6 +141,12 @@ public sealed partial class CierreTecnico
         }
 
         var total = calculado.Valor.Totales.Total;
+        if (total <= 0m)
+        {
+            // DEC-265: sin importe no se pide ni se consume autorización, ni se emite documento.
+            return Resultado.Fallo<CobroComplementarioRespuesta>(ErroresTaller.ComplementarioSinImporteQueCobrar());
+        }
+
         if (p.TotalEsperado != total)
         {
             return Resultado.Fallo<CobroComplementarioRespuesta>(ErroresTaller.TotalCambio(importes ? calculado.Valor : null));
