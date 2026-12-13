@@ -82,6 +82,9 @@ public sealed class TallerModulo : IModulo
         // Control de calidad y regreso a trabajo (SPEC-TAL-004 §6.1 punto 4; IT-536, OC-17).
         servicios.AddScoped<ControlDeCalidad>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeTerminado>();
+
+        // Condiciones de cierre y cierre técnico principal (SPEC-TAL-004 §6.1 puntos 5 y 6; IT-538, OC-18).
+        servicios.AddScoped<CierreTecnico>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -96,5 +99,6 @@ public sealed class TallerModulo : IModulo
         RutasDeActividades.Mapear(grupo);
         RutasDeCancelacion.Mapear(grupo);
         RutasDeCalidad.Mapear(grupo);
+        RutasDeCierre.Mapear(grupo);
     }
 }
