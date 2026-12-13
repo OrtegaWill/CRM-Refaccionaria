@@ -42,7 +42,13 @@ interface Devolvible {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -188,7 +194,7 @@ interface Devolvible {
               variante="primario"
               class="grande"
               data-confirmar-devolucion
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Devolver
             </button>

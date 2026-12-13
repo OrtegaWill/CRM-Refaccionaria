@@ -58,7 +58,13 @@ type Formulario =
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -82,7 +88,7 @@ type Formulario =
                 uiBoton
                 type="button"
                 data-solicitar-todo
-                [disabled]="envio.ocupado() || !conPendiente().length"
+                [disabled]="envio.bloqueado() || !conPendiente().length"
                 (click)="solicitar(conPendiente())"
               >
                 Solicitar todo lo pendiente
@@ -91,7 +97,7 @@ type Formulario =
                 uiBoton
                 type="button"
                 data-completar
-                [disabled]="envio.ocupado()"
+                [disabled]="envio.bloqueado()"
                 (click)="completarReservas()"
               >
                 Completar reservas
@@ -143,7 +149,7 @@ type Formulario =
                           uiBoton
                           type="button"
                           data-solicitar
-                          [disabled]="envio.ocupado()"
+                          [disabled]="envio.bloqueado()"
                           (click)="solicitar([l])"
                         >
                           Solicitar
@@ -247,7 +253,7 @@ type Formulario =
                 type="submit"
                 variante="primario"
                 data-confirmar-ajuste
-                [disabled]="envio.ocupado()"
+                [disabled]="envio.bloqueado()"
               >
                 Ajustar
               </button>
@@ -319,7 +325,7 @@ type Formulario =
                 type="submit"
                 variante="primario"
                 data-confirmar-sustitucion
-                [disabled]="envio.ocupado()"
+                [disabled]="envio.bloqueado()"
               >
                 Sustituir
               </button>

@@ -71,7 +71,13 @@ const diaLocal = (iso: string | null): string => {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -120,7 +126,7 @@ const diaLocal = (iso: string | null): string => {
                 (input)="motivoRetiro.set($any($event.target).value)"
               />
             </div>
-            <button uiBoton type="submit" data-confirmar-retiro [disabled]="envio.ocupado()">
+            <button uiBoton type="submit" data-confirmar-retiro [disabled]="envio.bloqueado()">
               Retirar apoyo
             </button>
           </form>
@@ -197,7 +203,7 @@ const diaLocal = (iso: string | null): string => {
             variante="primario"
             class="grande"
             data-guardar
-            [disabled]="envio.ocupado()"
+            [disabled]="envio.bloqueado()"
           >
             Guardar asignación
           </button>
@@ -245,7 +251,7 @@ const diaLocal = (iso: string | null): string => {
                   />
                 </div>
               </div>
-              <button uiBoton type="submit" data-crear-actividad [disabled]="envio.ocupado()">
+              <button uiBoton type="submit" data-crear-actividad [disabled]="envio.bloqueado()">
                 Crear actividad
               </button>
             </form>
@@ -288,7 +294,7 @@ const diaLocal = (iso: string | null): string => {
                 </select>
               </div>
             </div>
-            <button uiBoton type="submit" data-crear-libre [disabled]="envio.ocupado()">
+            <button uiBoton type="submit" data-crear-libre [disabled]="envio.bloqueado()">
               Agregar actividad
             </button>
           </form>
