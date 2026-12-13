@@ -1,17 +1,7 @@
 // Guion «sin respuesta» (IT-305; DEC-214: opción B1 y condiciones C1 a C4). Cobro de un abono y reversa de un abono cuya respuesta
 // se pierde: la red se corta en el navegador (`route`), antes o después de que el servidor reciba el envío. Cada comprobación se
 // anota en `datos.casos`; las peticiones SIN cuerpo a `/pos/cobros` o `/pos/reembolsos` son las sondas y se registran todas.
-import {
-  autorizarAqui,
-  base,
-  entrar,
-  foto,
-  irA,
-  limpio,
-  observado,
-  paso,
-  ver50,
-} from './lib.mjs';
+import { autorizarAqui, base, entrar, foto, irA, limpio, observado, paso, ver50 } from './lib.mjs';
 
 const COBROS = '/pos/cobros';
 const REEMBOLSOS = '/pos/reembolsos';
