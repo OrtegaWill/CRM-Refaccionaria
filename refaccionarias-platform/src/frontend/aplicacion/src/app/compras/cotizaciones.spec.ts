@@ -108,11 +108,15 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
     await elegirOpcion(m.esperar, panel(), 'Proveedor', 'Proveedor de prueba');
   }
 
-  async function abrirAlta(m: Awaited<ReturnType<typeof montar>>) {
+  async function abrirAlta(
+    m: Awaited<ReturnType<typeof montar>>,
+    zona: string | null = 'America/Mexico_City',
+  ) {
     boton(m.el, 'Registrar cotización')?.click();
     await m.esperar();
     m.ctl.expectOne(REQUISICIONES).flush(pagina([]));
     await m.esperar();
+    await responderZona(m, zona);
   }
 
   async function agregarLinea(m: Awaited<ReturnType<typeof montar>>, cant: string, costo: string) {
@@ -136,6 +140,36 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
     m.ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
     await m.esperar();
   }
+
+  const responderZona = async (
+    m: Awaited<ReturnType<typeof montar>>,
+    zonaHoraria: string | null,
+  ) => {
+    m.ctl.expectOne(`${API}/core/sesiones/contexto`).flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+      sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', ...(zonaHoraria && { zonaHoraria }) },
+    });
+    await m.esperar();
+  };
+
+  // A las 10:30 UTC del 10 de marzo el aparato está en el 10; Kiritimati ya en el 11 y Pago Pago todavía en el 9.
+  describe('BR-CORE-007: la fecha propuesta es el hoy de la sucursal (IT-565)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-10T10:30:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    it.each([
+      ['Pacific/Kiritimati', '2026-03-11'],
+      ['Pacific/Pago_Pago', '2026-03-09'],
+      [null, ''],
+    ])('zona %s: propone «%s»', async (zona, esperada) => {
+      const m = await montar();
+      await abrirAlta(m, zona);
+      expect(campoPorEtiqueta(panel(), 'Fecha de la cotización')!.value).toBe(esperada);
+    });
+  });
 
   it('lista proveedor, vigencia, plazo y estado; pasa axe', async () => {
     const m = await montar();
@@ -239,6 +273,7 @@ describe('Cotizaciones de proveedor (IT-402; SPEC-COM-002 §5.2, FR-COM-007, US-
     await m.esperar();
     m.ctl.expectOne(REQUISICIONES).flush(pagina([REQ]));
     await m.esperar();
+    await responderZona(m, 'America/Mexico_City');
     await elegirProveedor(m);
     await elegirOpcion(m.esperar, panel(), 'Requisición', 'Q-0001');
     m.ctl.expectOne(`${API}/com/requisiciones/rq-1`).flush(REQ);
