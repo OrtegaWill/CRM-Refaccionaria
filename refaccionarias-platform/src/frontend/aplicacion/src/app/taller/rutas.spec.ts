@@ -95,4 +95,21 @@ describe('Rutas de «Taller» y su bandera (IT-389)', () => {
     expect(con.el.querySelector('app-taller-surtido')).not.toBeNull();
     expect(con.pedidas.some((u) => u.includes('/tal/surtido-pendiente'))).toBe(true);
   });
+
+  it('«Mis trabajos» y «Técnicos y bahías» piden su permiso (IT-555)', async () => {
+    const sin = await abrir(true, permisos('tal.orden.consultar'), '/taller/mis-trabajos');
+    expect(sin.el.querySelector('app-taller-mis-trabajos')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const mec = await abrir(true, permisos('tal.actividad.registrar'), '/taller/mis-trabajos');
+    expect(mec.el.querySelector('app-taller-mis-trabajos')).not.toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const no = await abrir(true, permisos('tal.actividad.registrar'), '/taller/tecnicos-bahias');
+    expect(no.el.querySelector('app-taller-tecnicos-bahias')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const si = await abrir(true, permisos('tal.asignacion.administrar'), '/taller/tecnicos-bahias');
+    expect(si.el.querySelector('app-taller-tecnicos-bahias')).not.toBeNull();
+  });
 });
