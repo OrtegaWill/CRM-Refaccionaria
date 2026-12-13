@@ -43,6 +43,34 @@ internal sealed class FallaDeTaller
     /// entre que la entrega ve el documento confirmado y registra la entrega (carrera con cancelar y con pasar a crédito, IT-553).
     /// </summary>
     public int PausaAlConsultarSaldosMs;
+
+    /// <summary>
+    /// Si es mayor que cero, el siguiente paso a crédito (uno solo) espera esos milisegundos antes de que VEN lo haga, con lo que TAL ya bloqueó. Si en esa espera una cancelación llega a la
+    /// restricción de TAL, es que no la detuvo el bloqueo del documento (<see cref="CancelacionPasoDurantePausa"/>).
+    /// </summary>
+    public int PausaAntesDePasarACreditoMs;
+
+    private int _pasosACredito;
+    private int _restricciones;
+
+    public int PasosACredito => Volatile.Read(ref _pasosACredito);
+
+    public volatile bool CancelacionPasoDurantePausa;
+
+    public void AnotarPasoACredito() => Interlocked.Increment(ref _pasosACredito);
+
+    public void AnotarRestriccion() => Interlocked.Increment(ref _restricciones);
+
+    public int Restricciones => Volatile.Read(ref _restricciones);
+}
+
+internal sealed class RestriccionContada(IRestriccionesDeDocumento real, FallaDeTaller falla) : IRestriccionesDeDocumento
+{
+    public Task<RestriccionDeDocumento> PuedeCancelarAsync(Guid documentoId, CancellationToken cancelacion)
+    {
+        falla.AnotarRestriccion();
+        return real.PuedeCancelarAsync(documentoId, cancelacion);
+    }
 }
 
 internal sealed class SaldoDeDocumentosConPausa(ISaldoDeDocumentos real, FallaDeTaller falla) : ISaldoDeDocumentos
@@ -60,8 +88,18 @@ internal sealed class SaldoDeDocumentosConPausa(ISaldoDeDocumentos real, FallaDe
         return leidos;
     }
 
-    public Task<Resultado<SaldoPasadoACredito>> PasarSaldoACreditoAsync(Guid documentoId, Guid? autorizacionCreditoId, CancellationToken cancelacion) =>
-        real.PasarSaldoACreditoAsync(documentoId, autorizacionCreditoId, cancelacion);
+    public async Task<Resultado<SaldoPasadoACredito>> PasarSaldoACreditoAsync(Guid documentoId, Guid? autorizacionCreditoId, CancellationToken cancelacion)
+    {
+        falla.AnotarPasoACredito();
+        if (Interlocked.Exchange(ref falla.PausaAntesDePasarACreditoMs, 0) is > 0 and var pausa)
+        {
+            var antes = falla.Restricciones;
+            await Task.Delay(pausa, cancelacion);
+            falla.CancelacionPasoDurantePausa = falla.Restricciones != antes;
+        }
+
+        return await real.PasarSaldoACreditoAsync(documentoId, autorizacionCreditoId, cancelacion);
+    }
 }
 
 internal sealed class ConsultaDeDocumentosConPausa(IConsultaDeDocumentos real, FallaDeTaller falla) : IConsultaDeDocumentos
@@ -176,6 +214,11 @@ internal static class EscenarioTaller
                         p => new SaldoDeDocumentosConPausa(
                             (ISaldoDeDocumentos)(saldos.ImplementationInstance ?? saldos.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, saldos.ImplementationType!)), falla),
                         saldos.Lifetime));
+                    var restriccion = s.Single(d => d.ServiceType == typeof(IRestriccionesDeDocumento) && d.ImplementationType?.Name == "RestriccionDeTaller");
+                    s[s.IndexOf(restriccion)] = ServiceDescriptor.Describe(
+                        typeof(IRestriccionesDeDocumento),
+                        p => new RestriccionContada((IRestriccionesDeDocumento)ActivatorUtilities.CreateInstance(p, restriccion.ImplementationType!), falla),
+                        restriccion.Lifetime);
                     var original = s.Last(d => d.ServiceType == typeof(IBitacora));
                     s.Add(ServiceDescriptor.Describe(
                         typeof(IBitacora),
