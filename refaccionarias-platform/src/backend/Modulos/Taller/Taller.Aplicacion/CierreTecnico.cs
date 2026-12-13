@@ -15,9 +15,10 @@ namespace Plataforma.Taller.Aplicacion;
 /// <summary>
 /// Condiciones de cierre y cierre técnico principal (SPEC-TAL-004 §6.1 puntos 1, 2 filas 14 a 16, 3, 5, 6 y 11; SPEC-TAL-001 OC-18; IT-538). El cierre crea el documento comercial y nadie más;
 /// no mueve inventario (BR-TAL-010): cada refacción viaja a VEN surtida por origen (BR-VEN-011). Orden de bloqueo: orden, líneas, autorización (CORE), anticipos y folio (VEN), y al final
-/// renglones, bitácora y evento. Si VEN falla, nada cambia: se devuelve el fallo y la transacción se revierte entera. Nuevo cierre, complementario y restricción de cancelar: IT-539.
+/// renglones, bitácora y evento. Si VEN falla, nada cambia: se devuelve el fallo y la transacción se revierte entera. IT-539 (OC-18b): nuevo cierre con el documento principal cancelado
+/// (fila 17) y cobro complementario (DEC-266).
 /// </summary>
-public sealed class CierreTecnico(
+public sealed partial class CierreTecnico(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, RegistroDeTaller registro, IReloj reloj, IPermisos permisos,
     IAutorizaciones autorizaciones, IAnticipos anticipos, IDocumentosPorOrigen documentos, IConsultaDeDocumentos lecturaDeDocumentos, ICalculoPorOrigen calculo, ITerceros terceros,
     IIntegracionOpcional<IReservas> reservas, IGeneradorIdentificador identificadores)
@@ -25,9 +26,14 @@ public sealed class CierreTecnico(
     public const string MotivoDeAsignacion = "Cierre técnico de la orden";
     public const string AnticipoPorDevolver = "tal.cierre.anticipo_por_devolver";
 
+    private const string DocumentoCancelado = "cancelado";
+
     private static readonly string[] CodigosNoVendibles = ["ven.concepto.inactivo", "ven.cliente.no_valido", "ven.cliente.bloqueado"];
 
     /// <summary>Lo que deciden las condiciones y el documento, calculado una sola vez para el GET y para el cierre.</summary>
+    /// <summary>Un cierre vigente de la orden (principal o complementario) y su documento en VEN.</summary>
+    private sealed record CierreVigente(Guid Id, string Clase, Guid? DocumentoId, string? Folio);
+
     private sealed record Verificacion(
         IReadOnlyList<CondicionDeCierre> Condiciones, IReadOnlyList<LineaParaCierre> Lineas, IReadOnlyDictionary<Guid, decimal> ACobrar, IReadOnlyList<LineaPorCalcularDeOrigen> Cobrar,
         IReadOnlyDictionary<Guid, (CopiaFirme Firme, decimal PrecioAplicado, decimal Descuento)> Firmes, CalculoDePrecios? Calculo);
@@ -45,7 +51,7 @@ public sealed class CierreTecnico(
         }
 
         var filas = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: false, ct);
-        var v = await VerificarCondicionesCierreAsync(actor, orden, filas, [], ct);
+        var v = await VerificarCondicionesCierreAsync(actor, orden, filas, [], Cierre.YaCerrada(orden.Estado), ct);
         if (!v.EsCorrecto)
         {
             return Resultado.Fallo<CondicionesDeCierreRespuesta>(v.Error!);
@@ -118,7 +124,7 @@ public sealed class CierreTecnico(
         var importes = await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct);
         // El identificador es único en toda la base: el de otra orden, o de otra sucursal, es 409 sin decir de quién es; solo el de esta orden y esta sucursal se repite.
         var existente = (await sql.ListarAsync(
-            "SELECT orden_id = @o AND sucursal_id = @s FROM tal_cierre WHERE id = @c AND empresa_id = @e", l => Convert.ToInt64(l.GetValue(0), CultureInfo.InvariantCulture) == 1, ct,
+            "SELECT orden_id = @o AND sucursal_id = @s AND clase = 'principal' FROM tal_cierre WHERE id = @c AND empresa_id = @e", l => Convert.ToInt64(l.GetValue(0), CultureInfo.InvariantCulture) == 1, ct,
             ("@c", p.CierreId), ("@o", ordenId), ("@s", actor.SucursalId), ("@e", actor.EmpresaId))).ToList();
         if (existente.Count > 0)
         {
@@ -127,9 +133,18 @@ public sealed class CierreTecnico(
                 : Resultado.Fallo<CierreRespuesta>(ErroresTaller.CierreDeOtraOrden(p.CierreId!.Value));
         }
 
-        if (Cierre.YaCerrada(orden.Estado) && await VigenteAsync(actor, ordenId, ct) is var vigente && vigente != Guid.Empty)
+        // Con la orden ya cerrada, el principal vigente responde la repetición, salvo antes de la entrega con su documento cancelado en VEN: ahí es un nuevo cierre (fila 17).
+        // VEN no avisa de la cancelación; se le pregunta aquí, con la orden bloqueada (una cancelación sin confirmar no se ve y esto queda como repetición).
+        var vigentes = Cierre.YaCerrada(orden.Estado) ? await VigentesAsync(actor, ordenId, ct) : [];
+        CierreVigente? reemplaza = null;
+        if (vigentes.FirstOrDefault(c => c.Clase == Cierre.Principal) is { } principal)
         {
-            return Resultado.Correcto(await RespuestaGuardadaAsync(actor, orden, vigente, importes, ct));
+            if (!Cierre.AdmiteNuevoCierre(orden.Estado, await CanceladoAsync(principal.DocumentoId, ct)))
+            {
+                return Resultado.Correcto(await RespuestaGuardadaAsync(actor, orden, principal.Id, importes, ct));
+            }
+
+            reemplaza = principal;
         }
 
         if (p.Version != orden.Version)
@@ -137,14 +152,22 @@ public sealed class CierreTecnico(
             return Resultado.Fallo<CierreRespuesta>(ErroresTaller.VersionObsoleta("La orden"));
         }
 
-        if (!Cierre.AdmiteCerrar(orden.Estado))
+        if (!Cierre.AdmiteCerrar(orden.Estado) && reemplaza is null)
         {
             return Resultado.Fallo<CierreRespuesta>(ErroresTaller.EstadoNoAdmitido(orden.Estado));
         }
 
+        // El complementario vigente se reemplaza con el principal solo si su documento también está cancelado (VEN no cancela el principal antes, DEC-266 (3)).
+        var complementario = vigentes.FirstOrDefault(c => c.Clase == Cierre.Complementario);
+        if (reemplaza is not null && complementario is not null && !await CanceladoAsync(complementario.DocumentoId, ct))
+        {
+            return Resultado.Fallo<CierreRespuesta>(ErroresTaller.ComplementarioVigente(complementario.Id, complementario.Folio));
+        }
+
         // 2. Líneas bloqueadas; las condiciones (todas juntas) y que cada no cobrada esté entre cero y lo consumido sin clasificar.
         var filas = await EscrituraDePresupuesto.LineasAsync(sql, actor, ordenId, bloquear: true, ct);
-        var previa = await VerificarCondicionesCierreAsync(actor, orden, filas, [], ct);
+        var nuevoCierre = reemplaza is not null;
+        var previa = await VerificarCondicionesCierreAsync(actor, orden, filas, [], nuevoCierre, ct);
         if (!previa.EsCorrecto)
         {
             return Resultado.Fallo<CierreRespuesta>(previa.Error!);
@@ -170,7 +193,7 @@ public sealed class CierreTecnico(
         var v = previa.Valor;
         if (nuevos.Count > 0)
         {
-            var conNuevos = await VerificarCondicionesCierreAsync(actor, orden, filas, nuevos, ct);
+            var conNuevos = await VerificarCondicionesCierreAsync(actor, orden, filas, nuevos, nuevoCierre, ct);
             if (!conNuevos.EsCorrecto)
             {
                 return Resultado.Fallo<CierreRespuesta>(conNuevos.Error!);
@@ -221,18 +244,7 @@ public sealed class CierreTecnico(
         var reparto = Repartir(conSaldo, total);
         if (v.Cobrar.Count > 0)
         {
-            var costos = await CostosAsync(actor, ordenId, ct);
-            var lineas = v.Cobrar.Select(c =>
-            {
-                var l = porId[c.LineaId];
-                var documentoLinea = identificadores.Nuevo();
-                lineasDeDocumento[l.Id] = documentoLinea;
-                var refaccion = l.Tipo == LineasDeOrden.Refaccion;
-                var (precio, descuento) = v.Firmes.TryGetValue(l.Id, out var f) ? (f.PrecioAplicado, (decimal?)f.Descuento) : (l.PrecioAplicado ?? 0m, null);
-                return new LineaPorOrigen(
-                    documentoLinea, l.ConceptoId, l.Descripcion, c.Cantidad, precio, descuento, SurtidaPorOrigen: refaccion, l.Id, c.Firme,
-                    refaccion ? costos.GetValueOrDefault(l.Id) : null);
-            }).ToList();
+            var lineas = LineasDelDocumento(v.Cobrar, porId, v.Firmes, await CostosAsync(actor, ordenId, ct), lineasDeDocumento);
             var creado = await documentos.CrearAsync(
                 new CrearDocumentoPorOrigenComando(
                     identificadores.Nuevo(), orden.ClienteId, new OrigenDeDocumento(Cierre.OrigenDeDocumento, ordenId), ClaseDeDocumento.Principal, lineas,
@@ -259,6 +271,18 @@ public sealed class CierreTecnico(
 
         // 6. Cierre, sus líneas y lo no cobrado; cantidades cobradas; la orden pasa por terminada a lista_entrega; se sueltan técnico y bahía.
         var ahora = Utiles.Truncar(reloj.Ahora);
+        if (reemplaza is not null)
+        {
+            // Fila 17: el cierre anterior (y su complementario con documento cancelado) pasa a reemplazado antes de que nazca el vigente; la llave (vigente_clave, clase) lo exige.
+            var anteriores = new List<Guid> { reemplaza.Id };
+            if (complementario is not null)
+            {
+                anteriores.Add(complementario.Id);
+            }
+
+            await ReemplazarAsync(actor, anteriores, ahora, ct);
+        }
+
         try
         {
             _ = await sql.EjecutarAsync(
@@ -308,7 +332,8 @@ public sealed class CierreTecnico(
 
         var dominio = await EscrituraDePresupuesto.DominioAsync(sql, orden, ct);
         var contextoDeCambio = new ContextoDeCambio(
-            actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null, JsonSerializer.Serialize(new { cierreId, documentoId = documento?.DocumentoId, folio = documento?.Folio }), autorizacionId);
+            actor.UsuarioId, actor.DispositivoId, ahora.UtcDateTime, null,
+            JsonSerializer.Serialize(new { cierreId, documentoId = documento?.DocumentoId, folio = documento?.Folio, reemplazaA = reemplaza?.Id }), autorizacionId);
         foreach (var (destino, accion) in new[] { (EstadosDeOrden.Terminada, "cerrar"), (EstadosDeOrden.ListaEntrega, "lista_entrega") })
         {
             var cambio = dominio.CambiarEstado(destino, accion, contextoDeCambio);
@@ -335,6 +360,7 @@ public sealed class CierreTecnico(
             {
                 ["estado"] = EstadosDeOrden.ListaEntrega,
                 ["cierreId"] = cierreId,
+                ["reemplazaA"] = reemplaza?.Id,
                 ["documentoId"] = documento?.DocumentoId,
                 ["folio"] = documento?.Folio,
                 ["autorizacionId"] = autorizacionId,
@@ -369,7 +395,7 @@ public sealed class CierreTecnico(
                 lineas = lineasDelEvento,
                 consumosNoCobrados = noCobrados,
                 documento = documento is null ? null : new { id = documento.DocumentoId, folio = documento.Folio, total = documento.Total },
-                reemplazaA = (Guid?)null,
+                reemplazaA = reemplaza?.Id,
                 version,
                 terminadaEn = ahora,
             }, ct);
@@ -386,10 +412,11 @@ public sealed class CierreTecnico(
     /// del cuerpo del cierre (solo cambian lo que se cobra). El total es el de VEN en su forma firme, con las cantidades a cobrar (K8).
     /// </summary>
     private async Task<Resultado<Verificacion>> VerificarCondicionesCierreAsync(
-        Actor actor, FilaDeOrden orden, IReadOnlyList<FilaLinea> filas, IReadOnlyList<ConsumoPorClasificar> nuevos, CancellationToken ct)
+        Actor actor, FilaDeOrden orden, IReadOnlyList<FilaLinea> filas, IReadOnlyList<ConsumoPorClasificar> nuevos, bool nuevoCierre, CancellationToken ct)
     {
+        // Todo lo clasificado de la orden: para cancelar (cierre_id nulo) y lo de cierres anteriores, que un nuevo cierre conserva sin volver a autorizar (DEC-266 (1)).
         var clasificadas = (await sql.ListarAsync(
-            "SELECT orden_linea_id, SUM(cantidad) FROM tal_consumo_no_cobrado WHERE orden_id = @o AND cierre_id IS NULL AND empresa_id = @e AND sucursal_id = @s GROUP BY orden_linea_id",
+            "SELECT orden_linea_id, SUM(cantidad) FROM tal_consumo_no_cobrado WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s GROUP BY orden_linea_id",
             l => (Linea: l.GetGuid(0), Cantidad: l.GetDecimal(1)), ct, ("@o", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToDictionary(x => x.Linea, x => x.Cantidad);
         var lineas = filas.Select(l => new LineaParaCierre(l.Id, l.Tipo, l.Estado, l.Autorizada, l.Consumida, clasificadas.GetValueOrDefault(l.Id))).ToList();
         var pedidas = nuevos.GroupBy(n => n.LineaId!.Value).ToDictionary(g => g.Key, g => g.Sum(n => n.Cantidad!.Value));
@@ -409,13 +436,7 @@ public sealed class CierreTecnico(
         // Lo que VEN rechazaría: el cliente (bloqueado lo dice TER: el cálculo por origen no lo revisa, D3) o una línea al calcular.
         var porId = filas.ToDictionary(l => l.Id);
         var firmes = await CopiasFirmes.DeLaOrdenAsync(sql, actor, orden.Id, filas, ct);
-        var cobrar = aCobrar.Where(a => a.Value > 0m).OrderBy(a => porId[a.Key].Numero).Select(a =>
-        {
-            var l = porId[a.Key];
-            return firmes.TryGetValue(l.Id, out var f)
-                ? new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, a.Value, l.AlmacenId, null, null, f.Firme)
-                : new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, a.Value, null, null, l.PrecioAplicado ?? 0m, null); // D1: el cargo por diagnóstico, con su precio guardado
-        }).ToList();
+        var cobrar = PorCalcular(aCobrar, porId, firmes);
         string? noVendible = null;
         CalculoDePrecios? calculado = null;
         if (cobrar.Count > 0)
@@ -442,7 +463,7 @@ public sealed class CierreTecnico(
         }
 
         var condiciones = Cierre.Verificar(new EntradaDeCondiciones(
-            orden.Estado, lineas, abiertas, conReserva, ronda.Ronda, ronda.Resultado, orden.ComplementarioPendiente, noVendible, []));
+            orden.Estado, lineas, abiertas, conReserva, ronda.Ronda, ronda.Resultado, orden.ComplementarioPendiente, noVendible, [], nuevoCierre));
         return Resultado.Correcto(new Verificacion(condiciones, lineas, aCobrar, cobrar, firmes, calculado));
     }
 
@@ -475,17 +496,58 @@ public sealed class CierreTecnico(
             l => (Linea: l.GetGuid(0), Importe: l.GetDecimal(1), Cantidad: l.GetDecimal(2)), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)))
         .ToDictionary(x => x.Linea, x => x.Cantidad > 0m ? decimal.Round(x.Importe / x.Cantidad, 4, MidpointRounding.AwayFromZero) : (decimal?)null);
 
-    /// <summary>El cierre principal vigente de la orden.</summary>
-    private async Task<Guid> VigenteAsync(Actor actor, Guid ordenId, CancellationToken ct) => (await sql.ListarAsync(
-        "SELECT id FROM tal_cierre WHERE orden_id = @o AND estado = 'vigente' AND clase = 'principal' AND empresa_id = @e AND sucursal_id = @s", l => l.GetGuid(0), ct,
-        ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).Primero();
+    /// <summary>Los cierres vigentes de la orden: el principal y, como máximo, un complementario.</summary>
+    private async Task<IReadOnlyList<CierreVigente>> VigentesAsync(Actor actor, Guid ordenId, CancellationToken ct) => await sql.ListarAsync(
+        "SELECT id, clase, documento_id, documento_folio FROM tal_cierre WHERE orden_id = @o AND estado = 'vigente' AND empresa_id = @e AND sucursal_id = @s ORDER BY numero",
+        l => new CierreVigente(l.GetGuid(0), l.GetString(1), Utiles.GuidONulo(l, 2), Utiles.TextoONulo(l, 3)), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+
+    /// <summary>Si el documento está cancelado en VEN (sin documento, no: no hay qué reemplazar).</summary>
+    private async Task<bool> CanceladoAsync(Guid? documentoId, CancellationToken ct) =>
+        documentoId is { } id && (await lecturaDeDocumentos.ObtenerAsync(id, ct))?.Estado == DocumentoCancelado;
+
+    /// <summary>Los cierres que dejan de ser vigentes (solo cambia el estado: <c>tal_cierre</c> admite Actualizar solo para eso).</summary>
+    private async Task ReemplazarAsync(Actor actor, IReadOnlyList<Guid> cierres, DateTimeOffset ahora, CancellationToken ct)
+    {
+        foreach (var id in cierres)
+        {
+            _ = await sql.EjecutarAsync(
+                $"UPDATE tal_cierre SET estado = 'reemplazado', {Utiles.AsignacionDeCambio} WHERE id = @c AND estado = 'vigente' AND empresa_id = @e AND sucursal_id = @s", ct,
+                Utiles.Origen(actor, ahora).Con(("@c", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        }
+    }
+
+    /// <summary>Lo que VEN calcula, en el orden de las líneas: con la copia firme o, sin ella (el cargo por diagnóstico, D1), con su precio guardado como convenido.</summary>
+    private static List<LineaPorCalcularDeOrigen> PorCalcular(
+        IReadOnlyDictionary<Guid, decimal> cantidades, Dictionary<Guid, FilaLinea> porId, IReadOnlyDictionary<Guid, (CopiaFirme Firme, decimal PrecioAplicado, decimal Descuento)> firmes) =>
+        [.. cantidades.Where(a => a.Value > 0m).OrderBy(a => porId[a.Key].Numero).Select(a =>
+        {
+            var l = porId[a.Key];
+            return firmes.TryGetValue(l.Id, out var f)
+                ? new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, a.Value, l.AlmacenId, null, null, f.Firme)
+                : new LineaPorCalcularDeOrigen(l.Id, l.ConceptoId, a.Value, null, null, l.PrecioAplicado ?? 0m, null);
+        })];
+
+    /// <summary>Las líneas del documento por origen; anota en <paramref name="lineasDeDocumento"/> la línea de VEN de cada línea de la orden. Las refacciones, surtidas por origen y con su costo (T2).</summary>
+    private List<LineaPorOrigen> LineasDelDocumento(
+        IReadOnlyList<LineaPorCalcularDeOrigen> cobrar, Dictionary<Guid, FilaLinea> porId, IReadOnlyDictionary<Guid, (CopiaFirme Firme, decimal PrecioAplicado, decimal Descuento)> firmes,
+        IReadOnlyDictionary<Guid, decimal?> costos, Dictionary<Guid, Guid> lineasDeDocumento) =>
+        [.. cobrar.Select(c =>
+        {
+            var l = porId[c.LineaId];
+            var documentoLinea = identificadores.Nuevo();
+            lineasDeDocumento[l.Id] = documentoLinea;
+            var refaccion = l.Tipo == LineasDeOrden.Refaccion;
+            var (precio, descuento) = firmes.TryGetValue(l.Id, out var f) ? (f.PrecioAplicado, (decimal?)f.Descuento) : (l.PrecioAplicado ?? 0m, null);
+            return new LineaPorOrigen(
+                documentoLinea, l.ConceptoId, l.Descripcion, c.Cantidad, precio, descuento, SurtidaPorOrigen: refaccion, l.Id, c.Firme, refaccion ? costos.GetValueOrDefault(l.Id) : null);
+        })];
 
     /// <summary>La respuesta de un cierre que ya existe (repetición, AC-TAL-12): sale de lo guardado; el saldo, de VEN.</summary>
     private async Task<CierreRespuesta> RespuestaGuardadaAsync(Actor actor, FilaDeOrden orden, Guid cierreId, bool importes, CancellationToken ct)
     {
         var c = (await sql.ListarAsync(
-            "SELECT documento_id, documento_folio, total FROM tal_cierre WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
-            l => (Documento: Utiles.GuidONulo(l, 0), Folio: Utiles.TextoONulo(l, 1), Total: l.GetDecimal(2)), ct, ("@c", cierreId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)))[0];
+            "SELECT documento_id, documento_folio, total, estado FROM tal_cierre WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            l => (Documento: Utiles.GuidONulo(l, 0), Folio: Utiles.TextoONulo(l, 1), Total: l.GetDecimal(2), Vigente: l.GetString(3) == Cierre.Vigente), ct, ("@c", cierreId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)))[0];
         DocumentoDeCierreDto? documento = null;
         if (c.Documento is { } id)
         {
@@ -493,9 +555,11 @@ public sealed class CierreTecnico(
             documento = new DocumentoDeCierreDto(id, c.Folio!, importes ? c.Total : null, saldo);
         }
 
-        // Sin contrato de VEN que dé las aplicaciones de un documento: lo aplicado de cada anticipo de la orden (solo se aplican a sus documentos) y el aviso si aún tiene saldo.
+        // Sin contrato de VEN que dé las aplicaciones de un documento: lo aplicado de cada anticipo de la orden y el aviso si aún tiene saldo. Es exacto porque los anticipos solo se aplican a
+        // documentos de la orden, el complementario no los aplica (D5) y al cancelar un principal regresan a su saldo: lo aplicado vivo es del principal vigente. Un cierre reemplazado ya no
+        // tiene nada aplicado (D7).
         var deLaOrden = await anticipos.ConsultarAsync(orden.ClienteId, new OrigenDeDocumento(Cierre.OrigenDeDocumento, orden.Id), ct);
-        List<AnticipoAplicadoDto> aplicados = c.Documento is null ? [] : deLaOrden.Where(a => a.Aplicado > 0m).OrderBy(a => a.CreadoEn).ThenBy(a => a.Id).Select(a => new AnticipoAplicadoDto(a.Id, importes ? a.Aplicado : null)).ToList();
+        List<AnticipoAplicadoDto> aplicados = c.Documento is null || !c.Vigente ? [] : deLaOrden.Where(a => a.Aplicado > 0m).OrderBy(a => a.CreadoEn).ThenBy(a => a.Id).Select(a => new AnticipoAplicadoDto(a.Id, importes ? a.Aplicado : null)).ToList();
         return new CierreRespuesta(
             cierreId, EstadosDeOrden.ACamelCase(orden.Estado), documento, aplicados, deLaOrden.Any(a => a.Saldo > 0m) ? [AnticipoPorDevolver] : [], orden.Version);
     }

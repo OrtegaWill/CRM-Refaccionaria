@@ -11,7 +11,8 @@ using Plataforma.Taller.Dominio;
 namespace Plataforma.Taller.Api;
 
 /// <summary>
-/// Condiciones de cierre y cierre técnico principal (SPEC-TAL-004 §5.1 y §6.1 puntos 5 y 6; IT-538, OC-18). Leen, llaman al caso de uso y responden; sin reglas. El cierre es idempotente.
+/// Condiciones de cierre, cierre técnico (también el nuevo cierre, fila 17) y cobro complementario (SPEC-TAL-004 §5.1 y §6.1 puntos 5 y 6; IT-538 e IT-539, OC-18). Leen, llaman al caso de uso y
+/// responden; sin reglas. Las escrituras son idempotentes.
 /// </summary>
 internal static class RutasDeCierre
 {
@@ -19,6 +20,7 @@ internal static class RutasDeCierre
     {
         grupo.MapGet("/ordenes/{id:guid}/condiciones-cierre", CondicionesAsync).ConPermiso(PermisosDeTaller.OrdenConsultar);
         grupo.MapPost("/ordenes/{id:guid}/cerrar", CerrarAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).Idempotente();
+        grupo.MapPost("/ordenes/{id:guid}/cobro-complementario", ComplementarioAsync).ConPermiso(PermisosDeTaller.OrdenCerrar).Idempotente(); // IT-539
     }
 
     private static async Task<IResult> CondicionesAsync(Guid id, HttpContext http, CierreTecnico caso, CancellationToken ct)
@@ -41,6 +43,18 @@ internal static class RutasDeCierre
         }
 
         var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.orden.cerrar", c => caso.CerrarAsync(id, peticion, c), ct);
+        return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
+    }
+
+    private static async Task<IResult> ComplementarioAsync(Guid id, HttpContext http, IConexionOperacion operacion, CierreTecnico caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<CobroComplementarioPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await RutasDeOrdenes.EnOperacionAsync(operacion, "tal.orden.cobro_complementario", c => caso.CobroComplementarioAsync(id, peticion, c), ct);
         return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RutasDeOrdenes.Falla(http, r.Error!);
     }
 }

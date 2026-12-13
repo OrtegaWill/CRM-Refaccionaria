@@ -85,6 +85,9 @@ public sealed class TallerModulo : IModulo
 
         // Condiciones de cierre y cierre técnico principal (SPEC-TAL-004 §6.1 puntos 5 y 6; IT-538, OC-18).
         servicios.AddScoped<CierreTecnico>();
+
+        // Nuevo cierre, cobro complementario y restricción de cancelar el documento (SPEC-TAL-004 §6.1 punto 6; DEC-266; IT-539, OC-18b).
+        servicios.AddScoped<Plataforma.Ventas.Contratos.IRestriccionesDeDocumento, RestriccionDeTaller>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

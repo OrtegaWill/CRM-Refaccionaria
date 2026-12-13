@@ -19,7 +19,11 @@ public sealed record EntradaDeCondiciones(
     string? ResultadoUltimaRonda,
     bool ComplementarioPendiente,
     string? CodigoNoVendible,
-    IReadOnlyList<Guid> LineasNoVendibles);
+    IReadOnlyList<Guid> LineasNoVendibles,
+    bool NuevoCierre = false);
+
+/// <summary>Una línea para el cobro complementario: lo que ya cobran los cierres vigentes y lo consumido (que ya descuenta lo reingresado).</summary>
+public sealed record LineaParaComplementario(Guid Id, string Tipo, string Estado, decimal Consumida, decimal Cobrada);
 
 /// <summary>
 /// Condiciones de cierre y cantidad a cobrar (SPEC-TAL-004 §6.1 puntos 3 y 5, BR-TAL-011; SPEC-TAL-001 OC-18; IT-538). Reglas puras: la misma función decide el
@@ -36,13 +40,23 @@ public static class Cierre
     public const string ConceptoNoVendible = "concepto-no-vendible";
 
     public const string Principal = "principal";
+    public const string Complementario = "complementario";
     public const string Vigente = "vigente";
+    public const string Reemplazado = "reemplazado";
 
     /// <summary>El origen con que VEN guarda el documento y los anticipos de la orden (modelo común A).</summary>
     public const string OrigenDeDocumento = "tal.orden";
 
-    /// <summary>Filas 14 y 15 de la tabla B: el cierre principal sale de <c>en_control_calidad</c> o de <c>rechazada</c>. La fila 17 (nuevo cierre) es de IT-539.</summary>
+    /// <summary>Filas 14 y 15 de la tabla B: el cierre principal sale de <c>en_control_calidad</c> o de <c>rechazada</c>. La fila 17 (nuevo cierre) la decide <see cref="AdmiteNuevoCierre"/>.</summary>
     public static bool AdmiteCerrar(string estadoDeOrden) => estadoDeOrden is EstadosDeOrden.EnControlCalidad or EstadosDeOrden.Rechazada;
+
+    /// <summary>
+    /// Fila 17 (IT-539): un nuevo cierre solo antes de la entrega y con el documento del principal vigente cancelado en VEN. Sin documento (nada que cobrar) no hay qué reemplazar.
+    /// </summary>
+    public static bool AdmiteNuevoCierre(string estadoDeOrden, bool documentoPrincipalCancelado) => estadoDeOrden == EstadosDeOrden.ListaEntrega && documentoPrincipalCancelado;
+
+    /// <summary>El cobro complementario se emite antes o después de entregar (SPEC-TAL-004 §6.1 punto 6, «Después del cierre»).</summary>
+    public static bool AdmiteComplementario(string estadoDeOrden) => estadoDeOrden is EstadosDeOrden.ListaEntrega or EstadosDeOrden.Entregada;
 
     /// <summary>Con la orden ya cerrada, repetir el cierre responde el vigente (AC-TAL-12).</summary>
     public static bool YaCerrada(string estadoDeOrden) => estadoDeOrden is EstadosDeOrden.ListaEntrega or EstadosDeOrden.Entregada;
@@ -71,7 +85,8 @@ public static class Cierre
         var sinClasificar = e.Lineas
             .Where(l => !EntraAlDocumento(e.EstadoOrden, l) && l.Estado is not (LineasDeOrden.Propuesta or AutorizacionesDelCliente.Autorizada) && l.Consumida - l.NoCobrada > 0m)
             .Select(l => l.Id).ToList();
-        var calidad = e.EstadoOrden == EstadosDeOrden.Rechazada || e.ResultadoUltimaRonda == Calidad.Pasa;
+        // En un nuevo cierre (fila 17) la calidad ya se cumplió en el primero: en lista_entrega no se trabaja ni se revisa otra vez (y una orden rechazada nunca tuvo ronda).
+        var calidad = e.NuevoCierre || e.EstadoOrden == EstadosDeOrden.Rechazada || e.ResultadoUltimaRonda == Calidad.Pasa;
         return
         [
             new(LineasSinResolver, sinResolver.Count == 0, sinResolver.Count == 0 ? null : sinResolver),
@@ -108,6 +123,42 @@ public static class Cierre
         }
 
         var exceden = Cancelacion.Exceden(lineas.Values.ToDictionary(l => l.Id, l => (l.Consumida, l.NoCobrada)), pedidos.Select(p => (p.LineaId!.Value, p.Cantidad!.Value)));
+        return (ajenas, exceden);
+    }
+
+    /// <summary>
+    /// El cobro complementario (DEC-266 (4)): solo refacciones realizadas de la orden, y por línea no más de <c>consumida − cobrada</c> (lo ya reingresado bajó la consumida y no se cobra).
+    /// Devuelve los campos que fallan (línea ajena o repetida) y las líneas que exceden.
+    /// </summary>
+    public static (List<DetalleError> Ajenas, IReadOnlyList<LineaQueExcede> Exceden) ValidarComplementario(
+        IReadOnlyDictionary<Guid, LineaParaComplementario> lineas, IReadOnlyList<(Guid LineaId, decimal Cantidad)> pedidas)
+    {
+        ArgumentNullException.ThrowIfNull(lineas);
+        ArgumentNullException.ThrowIfNull(pedidas);
+        var ajenas = new List<DetalleError>();
+        var vistas = new HashSet<Guid>();
+        for (var i = 0; i < pedidas.Count; i++)
+        {
+            if (!lineas.TryGetValue(pedidas[i].LineaId, out var l) || l.Tipo != LineasDeOrden.Refaccion || l.Estado != Refacciones.Realizada)
+            {
+                ajenas.Add(new DetalleError($"lineas[{i}].lineaId", "No es una refacción realizada de la orden: el complementario no sirve para trabajo nuevo."));
+            }
+            else if (!vistas.Add(l.Id))
+            {
+                ajenas.Add(new DetalleError($"lineas[{i}].lineaId", "La línea está repetida."));
+            }
+        }
+
+        if (ajenas.Count > 0)
+        {
+            return (ajenas, []);
+        }
+
+        var exceden = pedidas
+            .Select(p => (Linea: lineas[p.LineaId], p.Cantidad))
+            .Where(x => x.Cantidad > x.Linea.Consumida - x.Linea.Cobrada)
+            .Select(x => new LineaQueExcede(x.Linea.Id, x.Linea.Consumida, Math.Max(0m, x.Linea.Consumida - x.Linea.Cobrada), x.Cantidad))
+            .ToList();
         return (ajenas, exceden);
     }
 }

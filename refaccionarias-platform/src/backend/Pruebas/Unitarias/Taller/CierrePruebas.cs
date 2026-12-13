@@ -89,4 +89,47 @@ public sealed class CierrePruebas
         var (_, exceden) = Cierre.ValidarNoCobrados("en_control_calidad", lineas, [new(Ref, 1m, "garantia", "Defecto"), new(Ref, 0.6m, "cortesia", "Atención")]);
         Assert.Equal((Ref, 1.5m, 1.6m), (exceden.Single().LineaId, exceden.Single().Disponible, exceden.Single().Pedida));
     }
+
+    // ---------- IT-539 (OC-18b; DEC-266) ----------
+
+    [Fact]
+    public void Fila_17_el_nuevo_cierre_solo_en_lista_entrega_con_el_documento_cancelado_y_el_complementario_antes_o_despues_de_entregar()
+    {
+        Assert.True(Cierre.AdmiteNuevoCierre("lista_entrega", true));
+        Assert.False(Cierre.AdmiteNuevoCierre("lista_entrega", false));
+        Assert.False(Cierre.AdmiteNuevoCierre("entregada", true));
+        Assert.False(Cierre.AdmiteCerrar("lista_entrega"));
+        Assert.True(Cierre.AdmiteComplementario("lista_entrega"));
+        Assert.True(Cierre.AdmiteComplementario("entregada"));
+        Assert.False(Cierre.AdmiteComplementario("en_control_calidad"));
+    }
+
+    [Fact]
+    public void Fila_17_el_nuevo_cierre_no_vuelve_a_exigir_calidad_pero_si_lo_demas()
+    {
+        var nuevo = Entrada(estado: "lista_entrega", ultima: null) with { NuevoCierre = true };
+        Assert.Empty(Fallan(nuevo));
+        Assert.Equal(["calidad-sin-aprobar"], Fallan(Entrada(estado: "lista_entrega", ultima: null)));
+        Assert.Equal(["concepto-no-vendible"], Fallan(nuevo with { CodigoNoVendible = "ven.cliente.bloqueado" }));
+    }
+
+    [Fact]
+    public void DEC_266_el_complementario_cobra_hasta_consumida_menos_cobrada_solo_en_refacciones_realizadas()
+    {
+        var lineas = new Dictionary<Guid, LineaParaComplementario>
+        {
+            [Mo] = new(Mo, "mano_obra", "realizada", 1m, 1m),
+            [Ref] = new(Ref, "refaccion", "realizada", 3m, 1m),
+        };
+        var (ajenas, exceden) = Cierre.ValidarComplementario(lineas, [(Ref, 2m)]);
+        Assert.Empty(ajenas);
+        Assert.Empty(exceden);
+        var (_, demas) = Cierre.ValidarComplementario(lineas, [(Ref, 2.5m)]);
+        Assert.Equal((Ref, 3m, 2m, 2.5m), (demas.Single().LineaId, demas.Single().Consumida, demas.Single().Disponible, demas.Single().Pedida));
+        Assert.Equal(["lineas[0].lineaId"], Cierre.ValidarComplementario(lineas, [(Mo, 1m)]).Ajenas.Select(d => d.Campo));
+        Assert.Equal(["lineas[0].lineaId"], Cierre.ValidarComplementario(lineas, [(Guid.CreateVersion7(), 1m)]).Ajenas.Select(d => d.Campo));
+        Assert.Equal(["lineas[1].lineaId"], Cierre.ValidarComplementario(lineas, [(Ref, 1m), (Ref, 1m)]).Ajenas.Select(d => d.Campo));
+        var cancelada = new Dictionary<Guid, LineaParaComplementario> { [Ref] = new(Ref, "refaccion", "cancelada", 1m, 0m) };
+        Assert.Single(Cierre.ValidarComplementario(cancelada, [(Ref, 1m)]).Ajenas);
+    }
 }

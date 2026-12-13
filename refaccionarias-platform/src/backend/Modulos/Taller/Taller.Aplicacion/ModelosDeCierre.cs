@@ -53,3 +53,18 @@ public sealed record AnticipoAplicadoDto(Guid AnticipoId, [property: JsonIgnore(
 /// <summary>Respuesta de <c>POST …/cerrar</c> (200). <see cref="Advertencias"/> avisa, por ejemplo, del anticipo con saldo que se devuelve por caja.</summary>
 public sealed record CierreRespuesta(
     Guid CierreId, string Estado, DocumentoDeCierreDto? Documento, IReadOnlyList<AnticipoAplicadoDto> AnticiposAplicados, IReadOnlyList<string> Advertencias, int Version);
+
+// Cobro complementario (SPEC-TAL-004 §6.1 punto 6, «Después del cierre»; DEC-266; IT-539, OC-18b).
+
+/// <summary>Una línea del cobro complementario: cuánto de lo consumido y no cobrado se cobra ahora.</summary>
+public sealed record LineaComplementariaPeticion(Guid? LineaId, decimal? Cantidad);
+
+/// <summary>Cuerpo de <c>POST …/cobro-complementario</c>.</summary>
+public sealed record CobroComplementarioPeticion(Guid? CierreId, IReadOnlyList<LineaComplementariaPeticion>? Lineas, decimal? TotalEsperado, Guid? AutorizacionId, int? Version);
+
+/// <summary>Una línea cobrada por el complementario.</summary>
+public sealed record LineaComplementariaDto(Guid LineaId, decimal Cantidad);
+
+/// <summary>Respuesta de <c>POST …/cobro-complementario</c> (200). El complementario no aplica anticipos (D5): si alguno tiene saldo, se avisa que se devuelve por caja.</summary>
+public sealed record CobroComplementarioRespuesta(
+    Guid CierreId, string Estado, DocumentoDeCierreDto Documento, IReadOnlyList<LineaComplementariaDto> Lineas, IReadOnlyList<string> Advertencias, int Version);
