@@ -53,13 +53,13 @@ public sealed class OrdenDelDia
 
     public ProductoDemo? Complementaria { get; init; }
 
-    public Guid ManoObra { get; set; }
+    public Guid ManoObra { get; init; }
 
-    public Guid LineaRefaccion { get; set; }
+    public Guid LineaRefaccion { get; init; }
 
-    public Guid EntregaRefaccion { get; set; }
+    public Guid EntregaRefaccion { get; init; }
 
-    public Guid Actividad { get; set; }
+    public Guid Actividad { get; init; }
 
     /// <summary>Recorre el ciclo hasta la entrega de la unidad.</summary>
     public bool Entregada => Perfil is PerfilDeOrden.Parcial or PerfilDeOrden.Anticipo or PerfilDeOrden.Complementario or PerfilDeOrden.Garantia or PerfilDeOrden.Completa;
@@ -144,6 +144,10 @@ public static class OperacionesDeTaller
             Rechazada = perfil == PerfilDeOrden.Parcial ? Elegir(3) : null,
             Agotada = perfil == PerfilDeOrden.Espera ? e.Activos.FirstOrDefault(p => e.De(p.Id, e.Piso) <= 0m && e.De(p.Id, e.Bodega) <= 0m) : null,
             Complementaria = perfil is PerfilDeOrden.Complementario or PerfilDeOrden.ComplementarioPendiente ? Elegir(5) : null,
+            ManoObra = j.Id($"his.{d:D3}.tal.linea.mo"),
+            LineaRefaccion = j.Id($"his.{d:D3}.tal.linea.r"),
+            EntregaRefaccion = j.Id($"his.{d:D3}.tal.entrega.r"),
+            Actividad = j.Id($"his.{d:D3}.tal.actividad"),
         };
     }
 
@@ -156,19 +160,25 @@ public static class OperacionesDeTaller
         var e = j.E;
         c.Contar("historial.taller.ordenes");
         c.Contar("historial.taller." + o.Perfil.ToString().ToLowerInvariant());
-        if (!j.Actuar)
+        // Reanudación por fase: la mañana corre entera entre dos ventas; si la orden ya existe, se hizo en la corrida cortada y no se repite
+        // (las versiones que van en los cuerpos se leen con GET: repetir con la misma clave cambiaría el cuerpo). Solo se aplica su plan.
+        var ruta = $"/tal/ordenes/{o.Id}";
+        if (!j.Actuar || await EstadoAsync(j, o) is not null)
         {
-            // Reanudación: solo el plan (lo reservado deja de estar disponible).
             if (o.Autorizada)
             {
                 e.Mover(o.Refaccion.Id, e.Piso, -o.Cantidad);
+            }
+
+            if (j.Actuar && o.Perfil == PerfilDeOrden.Anticipo)
+            {
+                j.Turnos[0].Efectivo += ImporteDeAnticipo;
             }
 
             return;
         }
 
         var p = $"his.{j.Dia:D3}.tal";
-        var ruta = $"/tal/ordenes/{o.Id}";
         var motivo = o.Perfil == PerfilDeOrden.Garantia ? "DEMO Reingreso por garantía de un trabajo anterior" : Motivos[j.Dia % Motivos.Length];
         await PostAsync(j, Asesor, p + ".abrir", "/tal/ordenes", new { ordenId = o.Id, clienteId = o.Cliente, unidadId = o.Unidad, motivoIngreso = motivo, sintomas = "DEMO Síntomas descritos por el chofer" });
         var promesa = j.Fecha.AddDays(1).ToDateTime(new TimeOnly(18, 0));
@@ -188,8 +198,6 @@ public static class OperacionesDeTaller
             return;
         }
 
-        o.ManoObra = j.Id(p + ".linea.mo");
-        o.LineaRefaccion = j.Id(p + ".linea.r");
         var lineas = new List<(Guid Id, string Tipo, Guid Concepto, decimal Cantidad, Guid? Hallazgo)>
         {
             (o.ManoObra, "manoObra", o.Servicio, 1m, hallazgo),
@@ -257,9 +265,7 @@ public static class OperacionesDeTaller
             c.Contar("historial.taller.anticipos");
         }
 
-        o.EntregaRefaccion = j.Id(p + ".entrega.r");
         await PostAsync(j, "demo.almacenista", p + ".entrega.r", $"{ruta}/lineas/{o.LineaRefaccion}/entregas", new { entregaId = o.EntregaRefaccion, cantidad = o.Cantidad, tecnicoId = o.Tecnico });
-        o.Actividad = j.Id(p + ".actividad");
         await PostAsync(j, Jefe, p + ".actividad", ruta + "/actividades", new
         {
             actividadId = o.Actividad,
@@ -292,7 +298,11 @@ public static class OperacionesDeTaller
 
         var c = j.C;
         var e = j.E;
-        if (!j.Actuar)
+        // Reanudación por fase: la tarde ya hecha deja la orden en su estado final (o la mañana la dejó en proceso y la tarde no empezó).
+        var ruta = $"/tal/ordenes/{o.Id}";
+        var estado = j.Actuar ? await EstadoAsync(j, o) : null;
+        var final = o.Perfil switch { PerfilDeOrden.Calidad => "enControlCalidad", PerfilDeOrden.ListaEntrega => "listaEntrega", _ => "entregada" }; // la API lo da en camelCase
+        if (!j.Actuar || estado == final)
         {
             if (o.Complementaria is { } plan && o.Perfil == PerfilDeOrden.Complementario)
             {
@@ -304,11 +314,23 @@ public static class OperacionesDeTaller
                 e.Mover(o.Refaccion.Id, e.Piso, 1m);
             }
 
+            if (j.Actuar && o.Entregada)
+            {
+                // El cobro de la corrida cortada sigue en el turno de la caja 1: total del documento menos el anticipo aplicado.
+                var entrega = await Personal.GetAsync(c, e.Personal[Asesor], $"his.{j.Dia:D3}.tal.releer", ruta + "/entrega");
+                var documentado = Historia.Filas(entrega.Cuerpo, "documentos").Where(x => x.Cadena("clase") == "principal").Sum(x => Historia.Numero(x, "total"));
+                j.Turnos[0].Efectivo += documentado - (o.Perfil == PerfilDeOrden.Anticipo ? ImporteDeAnticipo : 0m);
+            }
+
             return;
         }
 
+        if (estado != "enProceso")
+        {
+            throw new FallaDeRutaException($"his.{j.Dia:D3}.tal", "reanudación del taller", HttpStatusCode.Conflict, "la tarde quedó a medias (" + estado + "): use una base nueva");
+        }
+
         var p = $"his.{j.Dia:D3}.tal";
-        var ruta = $"/tal/ordenes/{o.Id}";
         if (o.Perfil == PerfilDeOrden.Complementario && o.Complementaria is { } complementaria)
         {
             var linea = j.Id(p + ".linea.c");
@@ -433,6 +455,13 @@ public static class OperacionesDeTaller
         await Personal.PostAsync(j.C, j.E.Personal[acceso], paso, ruta, cuerpo);
 
     private static Task<SesionDeApi> SesionAsync(Jornada j, string acceso, string paso) => Personal.SesionAsync(j.C, j.E.Personal[acceso], paso);
+
+    /// <summary>El estado de la orden, o nulo si aún no existe (404). Solo lectura.</summary>
+    private static async Task<string?> EstadoAsync(Jornada j, OrdenDelDia o)
+    {
+        var r = await j.C.Api.EnviarAsync(HttpMethod.Get, $"his.{j.Dia:D3}.tal.estado", $"/tal/ordenes/{o.Id}", null, await SesionAsync(j, Asesor, $"his.{j.Dia:D3}.tal.estado"), exigirExito: false);
+        return r.Estado == HttpStatusCode.NotFound ? null : r.Correcta ? r.TextoDe("estado") : throw new FallaDeRutaException($"his.{j.Dia:D3}.tal.estado", "GET orden", r.Estado, r.CodigoDeError);
+    }
 
     /// <summary>La versión vigente de la orden (la lee el asesor).</summary>
     private static async Task<int> VersionAsync(Jornada j, OrdenDelDia o) =>
