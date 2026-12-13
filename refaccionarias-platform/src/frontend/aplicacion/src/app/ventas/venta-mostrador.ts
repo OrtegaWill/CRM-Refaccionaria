@@ -16,6 +16,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { CatalogoServicio } from '@nucleo/catalogo';
 import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { formatearCantidad, leerDecimal, esMayor, restar, sumar } from '@nucleo/comun/decimal';
@@ -63,6 +64,16 @@ import {
 import { Busqueda } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import {
+  AltaUrgente,
+  PERMISO_ALTA_URGENTE,
+  type DatosDeAltaNormal,
+  type DatosDeAltaUrgenteEnDialogo,
+  type ResultadoDeAltaUrgente,
+} from '../catalogo/alta-urgente';
+import { ConceptoFormulario } from '../catalogo/concepto-formulario';
+import type { DatosDeFormularioDeConcepto } from '../catalogo/concepto-formulario';
+import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { crearBuscador } from './buscadores';
 import { DialogoDePrecio } from './venta-mostrador-precio';
 import type { DatosDeConsultaDePrecio } from './venta-mostrador-precio';
@@ -296,6 +307,17 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                             </button>
                           }
                         }
+                        @if (l.estado === 'sin-resultados' && puedeDarDeAlta()) {
+                          <button
+                            uiBoton
+                            type="button"
+                            data-alta-urgente
+                            [attr.aria-label]="'Dar de alta ' + l.codigo"
+                            (click)="darDeAlta(l.codigo, l.id)"
+                          >
+                            Dar de alta <kbd uiTecla>Alt+A</kbd>
+                          </button>
+                        }
                         @if (l.estado === 'error' || l.estado === 'sin-resultados') {
                           <button
                             uiBoton
@@ -334,6 +356,17 @@ const ACCION_EXCEDENTE_DE_CREDITO = 'fin.credito.autorizar_excedente';
                 <button uiBoton accion type="button" (click)="buscarOtro()">
                   Buscar otra cosa
                 </button>
+                @if (puedeDarDeAlta()) {
+                  <button
+                    uiBoton
+                    accion
+                    type="button"
+                    data-alta-urgente
+                    (click)="darDeAltaLoNoEncontrado()"
+                  >
+                    Dar de alta <kbd uiTecla>Alt+A</kbd>
+                  </button>
+                }
               </ui-estado-vacio>
             }
             @if (resultados().length > 0) {
@@ -796,6 +829,7 @@ export class VentaMostrador {
   protected readonly conexion = inject(ConexionServicio);
   protected readonly avisoSinServidor = AVISO_SIN_SERVIDOR;
   private readonly ventas = inject(VentasServicio);
+  private readonly catalogo = inject(CatalogoServicio);
   private readonly cotizaciones = inject(CotizacionesServicio);
   private readonly entrada = inject(EntradaDeTicket);
   private readonly documento = inject(DOCUMENT);
@@ -822,6 +856,16 @@ export class VentaMostrador {
   protected readonly puedeVender = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
   );
+  /** SPEC-CAT-003: solo con el permiso, y nunca con el ticket congelado. */
+  protected readonly puedeDarDeAlta = computed(
+    () =>
+      this.puedeVender() &&
+      tienePermiso(this.sesion.permisos(), PERMISO_ALTA_URGENTE) &&
+      !this.carrito.congelado(),
+  );
+  private altaAbierta = false;
+  /** El diálogo del alta puede cerrarse porque la pantalla se destruye: lo que sigue ya no le toca a nadie. */
+  private destruida = false;
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeVender() && !this.puedeCotizar(),
   );
@@ -1201,7 +1245,23 @@ export class VentaMostrador {
         ),
       );
     });
-    inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
+    effect((alLimpiar) => {
+      if (!this.puedeDarDeAlta()) return;
+      alLimpiar(
+        untracked(() =>
+          this.atajos.registrar({
+            tecla: 'Alt+A',
+            alcance: 'pantalla',
+            descripcion: 'Dar de alta lo que no se encontró',
+            accion: () => this.darDeAltaLoNoEncontrado(),
+          }),
+        ),
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      this.destruida = true;
+      baja.forEach((b) => b());
+    });
 
     // Al entrar, lo que lea el escáner ya tiene a dónde llegar.
     this.volverABusqueda();
@@ -1345,6 +1405,94 @@ export class VentaMostrador {
     });
     await firstValueFrom(ref.cerrado);
     this.busqueda()?.enfocar();
+  }
+
+  // ---- alta urgente (SPEC-CAT-003) ----
+
+  protected darDeAltaLoNoEncontrado(): void {
+    const sinNada = this.sinResultados();
+    if (sinNada) {
+      void this.darDeAlta(sinNada);
+      return;
+    }
+    const lectura = this.cola.lecturas().find((l) => l.estado === 'sin-resultados');
+    if (lectura) void this.darDeAlta(lectura.codigo, lectura.id);
+  }
+
+  /**
+   * La lista es la de la venta, sin selector (DEC-264): la que el servidor ya usó al calcular el ticket. Con el cálculo en
+   * camino o sin líneas no se sabe aquí, y el diálogo decide qué puede hacer.
+   */
+  private listaDeLaVenta(): DatosDeAltaUrgenteEnDialogo['lista'] {
+    const calculo = this.carrito.calculo();
+    if (!calculo || this.carrito.calculando()) return null;
+    // Una línea de precio convenido no sale de ninguna lista: su identificador viene en ceros.
+    const id = calculo.lineas.find((l) => /[1-9a-z]/i.test(l.listaPrecioId ?? ''))?.listaPrecioId;
+    return id ? { id, conImpuesto: calculo.preciosConImpuesto } : null;
+  }
+
+  protected async darDeAlta(texto: string, lecturaId?: number): Promise<void> {
+    if (!this.puedeDarDeAlta() || this.altaAbierta) return;
+    this.altaAbierta = true;
+    const ref = this.superposicion.abrirDialogo<
+      ResultadoDeAltaUrgente,
+      DatosDeAltaUrgenteEnDialogo
+    >(AltaUrgente, {
+      titulo: 'Dar de alta la pieza',
+      ancho: 'amplio',
+      datos: { texto: texto.trim(), lista: this.listaDeLaVenta() },
+    });
+    const r = await firstValueFrom(ref.cerrado);
+    this.altaAbierta = false;
+    if (this.destruida) return;
+    if (r?.tipo === 'usar') {
+      if (this.carrito.congelado()) {
+        // La lectura se queda a la vista: la pieza no está en el ticket.
+        this.notificaciones.mostrar(
+          `La pieza ${r.concepto.codigo} está en el catálogo, pero no entró al ticket porque quedó congelado: agrégala en el siguiente.`,
+        );
+        return;
+      }
+      if (lecturaId !== undefined) this.cola.descartar(lecturaId);
+      this.agregar(r.concepto);
+    } else if (r?.tipo === 'alta-normal') {
+      await this.altaNormal(r.inicial);
+    } else {
+      this.volverABusqueda();
+    }
+  }
+
+  /** Sin enlace con la central el alta es la del catálogo, con su propio permiso; aquí no se pierde el ticket. */
+  private async altaNormal(inicial: DatosDeAltaNormal): Promise<void> {
+    if (!tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarConceptos)) return;
+    const p = { pagina: 1, tamano: 200 };
+    const [c, m, u, i] = await Promise.all([
+      this.catalogo.listarClasificacion('categorias', p),
+      this.catalogo.listarClasificacion('marcas', p),
+      this.catalogo.listarClasificacion('unidades', p),
+      this.catalogo.listarImpuestos(p),
+    ]);
+    if (this.destruida) return;
+    const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeConcepto>(
+      ConceptoFormulario,
+      {
+        titulo: 'Nuevo concepto',
+        ancho: 'amplio',
+        datos: {
+          concepto: null,
+          inicial,
+          categorias: c.ok ? c.valor.datos : [],
+          marcas: m.ok ? m.valor.datos : [],
+          unidades: u.ok ? u.valor.datos : [],
+          impuestos: i.ok ? i.valor.datos : [],
+        },
+      },
+    );
+    const creado = await firstValueFrom(ref.cerrado);
+    if (this.destruida) return;
+    if (creado === true)
+      this.notificaciones.mostrar('Falta ponerle precio en el catálogo para poder venderlo.');
+    this.volverABusqueda();
   }
 
   // ---- búsqueda ----

@@ -24,6 +24,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { descargarArchivo } from '../reportes/descargar';
 import { Aceptacion } from './aceptacion';
+import { AsignacionDeLaOrden } from './asignacion';
 import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { Diagnostico } from './diagnostico';
 import {
@@ -48,7 +49,13 @@ const PESTANAS: readonly Pestana[] = [
   { clave: 'bitacora', etiqueta: 'Bitácora' },
 ];
 /** Lo que esta pantalla sabe hacer con un código de `acciones`; el resto lo traen las siguientes iteraciones. */
-const ATENDIDAS = new Set(['editarRecepcion', 'aceptar', 'cancelar', 'clasificarConsumo']);
+const ATENDIDAS = new Set([
+  'editarRecepcion',
+  'aceptar',
+  'asignar',
+  'cancelar',
+  'clasificarConsumo',
+]);
 
 /**
  * Ficha de la orden (SPEC-TAL-001 §6.1, punto 8). El encabezado muestra el estado y un botón por cada código de `acciones`:
@@ -59,6 +66,7 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar', 'cancelar', 'clasificar
   selector: 'app-taller-orden-ficha',
   imports: [
     Aceptacion,
+    AsignacionDeLaOrden,
     Aviso,
     Boton,
     CancelacionDeLaOrden,
@@ -114,6 +122,14 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar', 'cancelar', 'clasificar
           <ui-aviso tono="advertencia" data-complementario>
             Trabajo adicional por autorizar. Lo ya autorizado sigue operable.
           </ui-aviso>
+        }
+        @if (asignando()) {
+          <app-taller-asignacion
+            class="solo-escritorio"
+            [orden]="o"
+            (cambiada)="alCambiar($event)"
+            (cerrar)="asignando.set(false)"
+          />
         }
         @if (cancelando(); as modo) {
           <app-taller-cancelacion
@@ -290,7 +306,8 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar', 'cancelar', 'clasificar
 export class OrdenFicha {
   private readonly api = inject(TallerServicio);
   private readonly router = inject(Router);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly ruta = inject(ActivatedRoute).snapshot;
+  private readonly id = this.ruta.paramMap.get('id') ?? '';
 
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
@@ -298,6 +315,7 @@ export class OrdenFicha {
   private readonly presupuesto = viewChild(PresupuestoDeOrden);
   private readonly refacciones = viewChild(RefaccionesDeOrden);
   private readonly cancelacion = viewChild(CancelacionDeLaOrden);
+  private readonly asignacion = viewChild(AsignacionDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -308,6 +326,7 @@ export class OrdenFicha {
   );
   protected readonly vistas = signal({ diagnostico: false, presupuesto: false, trabajo: false });
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
+  protected readonly asignando = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -337,6 +356,8 @@ export class OrdenFicha {
   private consultaBitacora = 0;
 
   constructor() {
+    // «Mis trabajos» entra directo a la pestaña de diagnóstico para reportar trabajo adicional.
+    if (this.ruta.queryParamMap?.get('pestana') === 'diagnostico') this.pestana.set('diagnostico');
     void this.cargar();
     effect(() => {
       const p = this.pestana();
@@ -398,7 +419,8 @@ export class OrdenFicha {
       this.diagnostico()?.envio.porConfirmar() ||
       this.presupuesto()?.porConfirmar() ||
       this.refacciones()?.porConfirmar() ||
-      this.cancelacion()?.envio.porConfirmar();
+      this.cancelacion()?.envio.porConfirmar() ||
+      this.asignacion()?.envio.porConfirmar();
     const fotos = (this.diagnostico()?.fotosSinSubir() ?? 0) > 0;
     if (!pendiente && !fotos) return true;
     return confirmar(this.superposicion, {
@@ -420,7 +442,8 @@ export class OrdenFicha {
     if (a === 'aceptar' || a === 'editarRecepcion') {
       this.pestana.set('recepcion');
       this.aceptando.set(a === 'aceptar');
-    } else if (a === 'cancelar') this.cancelando.set('cancelar');
+    } else if (a === 'asignar') this.asignando.set(true);
+    else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
   }
 

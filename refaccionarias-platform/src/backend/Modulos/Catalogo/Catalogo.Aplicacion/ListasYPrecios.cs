@@ -309,7 +309,14 @@ public sealed class AdministrarPrecios(
 
     // ---------- un precio ----------
 
-    public Task<Resultado<ResultadoDePrecio>> DefinirAsync(SesionActual sesion, PeticionDePrecio datos, CancellationToken cancelacion)
+    public Task<Resultado<ResultadoDePrecio>> DefinirAsync(SesionActual sesion, PeticionDePrecio datos, CancellationToken cancelacion) =>
+        DefinirAsync(sesion, datos, null, cancelacion);
+
+    /// <summary>
+    /// <paramref name="claveDeAutorizacion"/>: a qué se liga la autorización de un precio bajo el costo cuando el concepto nace en la misma operación (alta urgente,
+    /// SPEC-CAT-003): su identificador cambia en cada intento, así que no sirve. Nula: concepto, lista e importe.
+    /// </summary>
+    internal Task<Resultado<ResultadoDePrecio>> DefinirAsync(SesionActual sesion, PeticionDePrecio datos, string? claveDeAutorizacion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
@@ -385,7 +392,7 @@ public sealed class AdministrarPrecios(
                 if (concepto.Value.Costo is { } costo && neto < costo)
                 {
                     // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
-                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
+                    var documento = Documentos.IdentificadorDe(claveDeAutorizacion ?? $"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(
                             PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo,
@@ -447,9 +454,40 @@ public sealed class AdministrarPrecios(
             "cat_concepto", conceptoId, "precio",
             anterior is null ? null : new Dictionary<string, object?> { ["importe"] = anterior },
             new Dictionary<string, object?> { ["importe"] = nuevo, ["listaPrecioId"] = listaId, ["vigenteDesde"] = desde, ["motivo"] = motivo }, ct, autorizacionId);
-        await registro.EventoAsync(
-            sesion, EventosDeCatalogo.PrecioCambiado, new { precioId, conceptoId, listaPrecioId = listaId, importe = nuevo, importeAnterior = anterior, vigenteDesde = desde, cancelado = false }, ct);
+        await registro.EventoAsync(sesion, EventosDeCatalogo.PrecioCambiado, await RegistroCompletoAsync(sesion, precioId, anterior, ct), ct);
     }
+
+    /// <summary>
+    /// El cuerpo de <c>cat.precio.cambiado</c>: la fila entera como quedó, la marca de su concepto y la sucursal de origen (SPEC-SYN-002 §7.3 y §13.3). Sin subir
+    /// la versión del evento.
+    /// </summary>
+    private async Task<object> RegistroCompletoAsync(SesionActual sesion, Guid precioId, decimal? importeAnterior, CancellationToken ct) =>
+        (await sql.ListarAsync(
+            "SELECT p.concepto_id, p.lista_precio_id, p.importe, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.version, p.creado_en, p.cancelado_en, p.cancelado_por, p.motivo_cancelacion, c.revision_estado "
+            + "FROM cat_precio p JOIN cat_concepto c ON c.id = p.concepto_id AND c.empresa_id = p.empresa_id WHERE p.id = @i AND p.empresa_id = @e",
+            object (l) => new
+            {
+                Id = precioId,
+                PrecioId = precioId,
+                sesion.EmpresaId,
+                sesion.SucursalId,
+                ConceptoId = l.GetGuid(0),
+                ListaPrecioId = l.GetGuid(1),
+                Importe = l.GetDecimal(2),
+                ImporteAnterior = importeAnterior,
+                VigenteDesde = ComandosSql.Fecha(l, 3),
+                VigenteHasta = ComandosSql.FechaONula(l, 4),
+                Estado = l.GetString(5),
+                Motivo = Lectura.TextoONulo(l, 6),
+                Version = l.GetInt32(7),
+                CreadoEn = ComandosSql.Fecha(l, 8),
+                Cancelado = l.GetString(5) == "cancelado",
+                CanceladoEn = ComandosSql.FechaONula(l, 9),
+                CanceladoPor = Lectura.GuidONulo(l, 10),
+                MotivoCancelacion = Lectura.TextoONulo(l, 11),
+                RevisionEstado = Lectura.TextoONulo(l, 12),
+            },
+            ct, ("@i", precioId), ("@e", sesion.EmpresaId)))[0];
 
     public Task<Resultado<PrecioDto>> CancelarAsync(SesionActual sesion, Guid id, CancelacionDePrecio datos, CancellationToken cancelacion)
     {
@@ -483,9 +521,7 @@ public sealed class AdministrarPrecios(
                     "cat_concepto", fila.ConceptoId, "precio_cancelado",
                     new Dictionary<string, object?> { ["importe"] = fila.Importe, ["vigenteDesde"] = fila.Desde },
                     new Dictionary<string, object?> { ["estado"] = "cancelado", ["listaPrecioId"] = fila.ListaId, ["motivo"] = motivo }, ct);
-                await registro.EventoAsync(
-                    sesion, EventosDeCatalogo.PrecioCambiado,
-                    new { precioId = id, conceptoId = fila.ConceptoId, listaPrecioId = fila.ListaId, importe = fila.Importe, vigenteDesde = fila.Desde, cancelado = true }, ct);
+                await registro.EventoAsync(sesion, EventosDeCatalogo.PrecioCambiado, await RegistroCompletoAsync(sesion, id, null, ct), ct);
                 var cancelado = await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 return Resultado.Correcto((await ADtoAsync(cancelado, ct))[0]);
             },
