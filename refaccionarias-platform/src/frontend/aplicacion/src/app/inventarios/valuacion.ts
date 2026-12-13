@@ -8,12 +8,13 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { RenglonDeValuacion } from '@nucleo/inventarios';
 import { Boton, Campo, Insignia } from '@ui';
 import { ColumnaTabla } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { cantidad, concepto, costoUnitario, esFecha, hoy, importe } from './comun-inv';
+import { cantidad, concepto, costoUnitario, esFecha, importe } from './comun-inv';
 import { ListaInv } from './lista-inv';
 import { ResumenVigente } from './lista-inv-resumen';
 import { PERMISOS_INV } from './permisos';
@@ -23,7 +24,8 @@ import { SelectorAlmacen } from './selector-almacen';
  * Valuación del inventario a una fecha (IT-030; SPEC-INV-001 §5.1, FR-INV-007). Costos e importes **solo con
  * `cat.costo.consultar`**: sin él no se pide ni se muestra nada. El costo promedio es por producto y sucursal (SC-013) y
  * viaja con cuatro decimales; los importes, con dos. La fecha es obligatoria y no puede ser futura. Una existencia
- * negativa se valúa y se señala.
+ * negativa se valúa y se señala. «Hoy» es el de la zona de la sucursal que da la sesión, no el del aparato (IT-562); si
+ * no llega, la fecha queda vacía y es el servidor quien rechaza una futura.
  */
 @Component({
   selector: 'app-valuacion',
@@ -88,11 +90,12 @@ export class Valuacion {
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
-  protected readonly fecha = signal(hoy());
+  private zona: string | undefined;
+  protected readonly fecha = signal('');
   protected readonly almacen = signal<string | null>('');
   protected readonly errorFecha = signal<string | null>(null);
   /** La fecha ya validada con la que se consulta; `null` mientras no hay una válida. */
-  protected readonly fechaAplicada = signal<string | null>(hoy());
+  protected readonly fechaAplicada = signal<string | null>(null);
   private readonly almacenAplicado = signal('');
   protected readonly revision = computed(() => `${this.fechaAplicada()}|${this.almacenAplicado()}`);
   protected readonly total = new ResumenVigente<{ valor: number; moneda: string }>(() =>
@@ -140,6 +143,17 @@ export class Valuacion {
       (v) => ({ valor: v.valorTotal, moneda: v.moneda }),
     );
 
+  constructor() {
+    void this.sesion.contextoDeSesion().then((c) => {
+      this.zona = c?.sucursal.zonaHoraria;
+      const hoy = hoyEnZona(this.zona);
+      // Lo que la persona ya haya escrito no se pisa.
+      if (hoy === null || this.fecha() !== '') return;
+      this.fecha.set(hoy);
+      this.fechaAplicada.set(hoy);
+    });
+  }
+
   protected consultar(evento: Event): void {
     evento.preventDefault();
     const f = this.fecha().trim();
@@ -148,7 +162,8 @@ export class Valuacion {
       this.fechaAplicada.set(null);
       return;
     }
-    if (f > hoy()) {
+    const hoy = hoyEnZona(this.zona);
+    if (hoy !== null && f > hoy) {
       this.errorFecha.set('La fecha no puede ser futura.');
       this.fechaAplicada.set(null);
       return;

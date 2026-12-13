@@ -49,7 +49,7 @@ public sealed class ContextoDeSesionPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(HttpStatusCode.OK, r.Estado);
         Assert.Equal(["empresa", "sucursal"], r.Cuerpo.EnumerateObject().Select(p => p.Name).Order().ToArray());
         Assert.Equal(["id", "nombre"], r.Cuerpo.GetProperty("empresa").EnumerateObject().Select(p => p.Name).Order().ToArray());
-        Assert.Equal(["codigo", "id", "nombre"], r.Cuerpo.GetProperty("sucursal").EnumerateObject().Select(p => p.Name).Order().ToArray());
+        Assert.Equal(["codigo", "id", "nombre", "zonaHoraria"], r.Cuerpo.GetProperty("sucursal").EnumerateObject().Select(p => p.Name).Order().ToArray());
         Assert.Equal(EscenarioDeSesion.EmpresaId.ToString(), r.Cuerpo.GetProperty("empresa").GetProperty("id").GetString());
         Assert.Equal("Empresa Ficticia Uno", r.Cuerpo.GetProperty("empresa").GetProperty("nombre").GetString());
         Assert.Equal(EscenarioDeSesion.SucursalId.ToString(), r.Cuerpo.GetProperty("sucursal").GetProperty("id").GetString());
@@ -69,6 +69,22 @@ public sealed class ContextoDeSesionPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(("Empresa Ficticia Dos", "Sucursal Tres"), (tres.Empresa, tres.Sucursal));
         Assert.DoesNotContain("Dos", uno.Texto, StringComparison.Ordinal);
         Assert.DoesNotContain("Uno", tres.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT_562_la_zona_es_la_de_la_sucursal_y_si_no_tiene_la_de_su_empresa()
+    {
+        using var e = await EscenarioAsync();
+        var token = await TokenAsync(e, "zonas", EscenarioDeSesion.SucursalId);
+        await e.EjecutarAsync("UPDATE core_empresa SET zona_horaria = 'America/Mexico_City'");
+        await e.EjecutarAsync("UPDATE core_sucursal SET zona_horaria = NULL");
+
+        var heredada = await e.ObtenerAsync(Ruta, token);
+        await e.EjecutarAsync("UPDATE core_sucursal SET zona_horaria = 'America/Tijuana' WHERE codigo = 'S1'");
+        var propia = await e.ObtenerAsync(Ruta, token);
+
+        Assert.Equal("America/Mexico_City", heredada.Cuerpo.GetProperty("sucursal").GetProperty("zonaHoraria").GetString());
+        Assert.Equal("America/Tijuana", propia.Cuerpo.GetProperty("sucursal").GetProperty("zonaHoraria").GetString());
     }
 
     [Fact(Timeout = 180_000)]
