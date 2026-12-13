@@ -139,3 +139,5 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Fichas en reserva: IT-582, 584 (SYN-06), 585 (licencias L1), 586 (portal P1), 587 (CI). Antes de lanzar 585/586: conciliar en SPEC-SYN-003/004 el encabezado «Aprobada (DEC-140)» con la tabla «Pendiente».
 - DEC-270: demo con datos realistas en todos los módulos (IT-588, tras IT-583). El instalador espera también IT-588.
 - IT-583 entregada, en revisión. IT-589 (banderas solo en la demo: taller y fis) en curso sobre IT-583. PR 413 fusionado.
+- IT-589 PASA (las specs y el bloque Windows los confirma la CI del paquete de la demo).
+- DEC-271: sandbox de timbrado. IT-590 (verificar) entra al primer puesto libre; IT-591 (demo lista para timbrar) tras 588-590. El instalador espera también IT-591.
