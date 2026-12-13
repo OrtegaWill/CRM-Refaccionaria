@@ -250,4 +250,5 @@ Clases: `CierreTecnico` (`VerificarCondicionesCierreAsync` es la única función
 - `concepto-no-vendible`: el cliente bloqueado lo dice TER (`BloqueadoVentas`); el concepto inactivo o el cliente no válido, el cálculo de VEN.
 - VEN responde `YaExistia` solo si otra petición cerró: se lanza `OperacionGanadaPorOtraException` y la repetición responde el cierre guardado. La llave de `tal_cierre` también.
 - `tal_cierre` es Leer e Insertar hasta IT-539 (nuevo cierre), que le agrega Actualizar del estado.
+- La repetición (mismo `cierreId` u orden ya cerrada) lee los anticipos aplicados y el aviso de `IAnticipos.ConsultarAsync`: VEN no da las aplicaciones por documento. El `cierreId` de otra sucursal u otra orden es 409.
 - Pendiente de IT-539: fila 17 (nuevo cierre), cobro complementario, `IRestriccionesDeDocumento`.
