@@ -1,6 +1,6 @@
 # herramientas-demo (IT-443 D1, IT-444 D2; SPEC-DEMO-001)
 
-Herramientas de la instalación de demostración. No viajan en el paquete de producción. Todo dato es ficticio y lleva «DEMO».
+Herramientas de la instalación de demostración. No viajan en el paquete de producción. Todo dato es ficticio; desde IT-588 (DEC-270) los nombres son verosímiles y **no** llevan «DEMO»: la base se reconoce por su marca `core_instalacion_marca` `tipo=demo`.
 
 ## Generador (`GeneradorDemo`)
 - `generar --base demo_<n> --semilla <n> --dias 75 --fin AAAA-MM-DD --volumen propuesta|<json> --salida <carpeta> [--solo-maestros] [--migraciones <ruta>]`.
@@ -25,14 +25,29 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - `volcar --base --salida`: valida, `mysqldump` (§6.3, contraseña en archivo de opciones 0600 temporal) a `demo.sql.gz` y `manifiesto-demo.json` (§6.2; `huellaMigraciones` = `huella.sh`).
 - m9: `Plataforma:Fiscal:CfdiExpress:Activo=false` y tareas fiscales apagadas también con `UseSetting` (el servidor lee configuración antes de `Build()`). m10: MySQL local o el declarado en `PLATAFORMA_DEMO_MYSQL_SERVIDOR` (`servidor:puerto`).
 
+## Taller (IT-583; SPEC-DEMO-001 §2 bis, DEC-269)
+- Maestros: `MaestrosDeTaller.cs` (tipo y 12 unidades de clientes con crédito, técnicos = `demo.mecanico1|2`, 4 bahías, 3 servicios con precio, `tal.presupuesto_vigencia_dias` = 15). Usuarios nuevos: `demo.asesor`, `demo.jefetaller`, `demo.mecanico1`, `demo.mecanico2` (roles semilla de core/0016 copiados).
+- Historial: `Historial/OperacionesDeTaller.cs`, una orden por día: `MananaAsync` tras la venta 1, `TardeAsync` tras la venta 8 (`Jornada.Taller`). Perfil por día (`PerfilDe`): las 10 últimas en una etapa del tablero; antes, variantes por `dia % 10` (1 parcial, 3 cancelada, 5 anticipo, 7 complementario, 9 garantía). Cobros y anticipos en la caja 1 (suman a `TurnoDelDia.Efectivo`). El estado de existencias descuenta lo reservado al autorizar y suma lo devuelto.
+- Validación: RC-14 (34 escenarios con filas; con historial corto, los que caben en sus días) y RC-15 (consumo = entregas − devoluciones; cada una con su movimiento de INV). RC-04 admite el documento del taller por cobrar; pagado + anticipos aplicados ≤ total.
+- Reanudación por fase: la mañana y la tarde corren enteras entre dos ventas. Si la orden ya existe, la mañana no se repite; si ya está en su estado final, la tarde tampoco (solo se aplica su plan, y el efectivo cobrado vuelve al turno). Las versiones van leídas con GET: una fase cortada a la mitad (falla, no la interrupción de prueba) exige base nueva.
+- La bandera `taller` de las pantallas es de compilación (`src/frontend/.../entorno.ts`): encenderla solo en la demo exige tocar `src/frontend`/`angular.json` (fuera de la reserva de IT-583).
+
+## Datos realistas (IT-588, DEC-270)
+- Listas editables sin tocar el código en `GeneradorDemo/Datos/` (se copian junto al ejecutable): `catalogo.json` (12 familias de vehículo pesado con plantillas y medidas, 15 marcas inventadas, unidades con clave SAT, alto valor), `terceros.json` (organización, clientes, proveedores, prospectos, contactos, direcciones, emisor y receptores con RFC de prueba del SAT), `textos.json` (personal, PCs, almacenes, CRM, taller, catálogo vehicular, motivos y textos de operación), `pantallas.json` (tablas por módulo que exige RC-17 y lo que queda sin datos con su motivo). Lector: `DatosDeLaDemo.cs`.
+- Códigos: `<prefijo de marca>-<n>`; barras EAN-13 con prefijo GS1 `20` (uso interno). RFC de terceros: el genérico `XAXX010101000`; teléfonos con `00…`; correos `@example.com`; CP `00000`.
+- **Marca:** el generador fija `tipo=demo` con `IMarcaDeInstalacion` (servicio del comando `marca-instalacion`, excepción R1 a) tras cargar los catálogos (`MarcaDeLaDemo.cs`). La reanudación y el preparador miran la marca, no los nombres. PC del generador: `PC GENERADORA[ n]`.
+- **FIS** (`MaestrosDeFiscal.cs`, sin timbrado): emisor y lugar de expedición, unidades (`H87`, `SET`, `LTR`, `KT`, `E48`), IVA (`002`, Tasa 0.16), formas de pago de CORE con clave de `c_FormaPago`, clave de producto del SAT por concepto (las de `catalogo.json`, validadas por el servidor contra el catálogo cargado; servicios `78181500`) y 4 receptores. Para IT-591: verificar RFC, nombre, régimen y CP de prueba contra el sandbox del PAC.
+- **TER:** contacto y dirección de entrega por cliente de crédito, proveedor y cliente con datos fiscales.
+- Validación: RC-16 (ninguna columna de texto con «DEMO» como palabra, salvo catálogos del SAT, XML, idempotencia y bitácoras) y RC-17 (tablas de `pantallas.json` con filas; las de historial solo con historial).
+
 ## Excepciones a R1 (aprobadas por el coordinador)
-- Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`) en proceso.
+- Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`, `marca-instalacion`) en proceso.
 - **Reanudación:** si la base ya estaba configurada, el generador llama en proceso a `RestablecerContrasena` del administrador para recuperar su sesión (sin ruta HTTP; la temporal solo vive en memoria).
 - Lecturas por SQL (solo SELECT): id del administrador, nombres de PCs del generador, conteos.
 
 ## Trampas
 - Una clave de idempotencia repetida con otro cuerpo da 422: usa una base nueva tras una corrida fallida.
-- Cada corrida registra su propia PC del generador (`GENERADOR DEMO`, `GENERADOR DEMO 2`…): el nombre es único y la llave anterior ya no existe.
+- Cada corrida registra su propia PC del generador (`PC GENERADORA`, `PC GENERADORA 2`…): el nombre es único y la llave anterior ya no existe.
 - Contraseñas: 4 a 8 caracteres (DEC-085). Claves de catálogo de CORE: 1 a 20. Clientes: `confirmaDistinto`. Rol Comprador: alcance de empresa.
 - `Entrada.Main` y no instrucciones de nivel superior: chocarían con el `Program` del servidor.
 - Pruebas: `GeneradorDemo.Pruebas`, contra `PLATAFORMA_MYSQL_PRUEBAS`, base `demo_*` propia que se borra.

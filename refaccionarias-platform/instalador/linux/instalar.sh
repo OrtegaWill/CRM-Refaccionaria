@@ -1055,6 +1055,9 @@ case "$MODO" in
     ;;
 esac
 
+# IT-589: después de cambiar archivos, la demo recupera sus banderas y ninguna otra instalación las conserva.
+banderas_demo "$CARPETA" "$(marca_leer tipo || true)"
+
 # ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
 cargar_catalogos
 

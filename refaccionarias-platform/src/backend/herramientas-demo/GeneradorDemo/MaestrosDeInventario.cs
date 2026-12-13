@@ -1,12 +1,12 @@
 namespace Plataforma.Herramientas.GeneradorDemo;
 
-/// <summary>INV: dos almacenes, mínimos y existencia inicial con costos DEMO (SPEC-DEMO-001 §4); el parámetro del almacén de venta (BR-INV-001: la apertura es un movimiento).</summary>
+/// <summary>INV: dos almacenes, mínimos y existencia inicial con costos inventados (SPEC-DEMO-001 §4); el parámetro del almacén de venta (BR-INV-001: la apertura es un movimiento).</summary>
 public static class MaestrosDeInventario
 {
     public static async Task CargarAsync(ContextoDeGeneracion c)
     {
-        var piso = (await c.Api.PostAsync("inv.almacen.piso", "/inv/almacenes", new { clave = "PISO", nombre = "DEMO Piso", tipo = "vendible" }, c.Admin)).Id;
-        var bodega = (await c.Api.PostAsync("inv.almacen.bodega", "/inv/almacenes", new { clave = "BODEGA", nombre = "DEMO Bodega", tipo = "vendible" }, c.Admin)).Id;
+        var piso = (await c.Api.PostAsync("inv.almacen.piso", "/inv/almacenes", new { clave = "PISO", nombre = DatosDeLaDemo.Actual.Texto("almacenes.piso"), tipo = "vendible" }, c.Admin)).Id;
+        var bodega = (await c.Api.PostAsync("inv.almacen.bodega", "/inv/almacenes", new { clave = "BODEGA", nombre = DatosDeLaDemo.Actual.Texto("almacenes.bodega"), tipo = "vendible" }, c.Admin)).Id;
         c.Ids["inv.almacen.piso"] = piso;
         c.Ids["inv.almacen.bodega"] = bodega;
         c.Contar("inv.almacenes", 2);
@@ -41,7 +41,7 @@ public static class MaestrosDeInventario
                 continue;
             }
 
-            await c.Api.PostAsync($"cat.producto.desactivar.{p.Indice + 1:D4}", $"/cat/conceptos/{p.Id}/desactivar", new { motivo = "Producto DEMO inactivo", version = actual.Cuerpo!.Value.Version() }, c.Admin);
+            await c.Api.PostAsync($"cat.producto.desactivar.{p.Indice + 1:D4}", $"/cat/conceptos/{p.Id}/desactivar", new { motivo = DatosDeLaDemo.Actual.Texto("textos.productoInactivo"), version = actual.Cuerpo!.Value.Version() }, c.Admin);
         }
 
         c.Contar("cat.productos_inactivos", c.Productos.Count(p => p.Inactivo));

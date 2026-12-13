@@ -145,4 +145,17 @@ LIB="$INSTALADOR/linux/lib/comun.sh" MARCAR="$MARCAR" bash -c 'set -euo pipefail
 grep -qx "marca-instalacion fijar --tipo demo" "$T/llamadas.txt" || falla "marcar_demo no llamó a «marca-instalacion fijar --tipo demo»"
 [ "$(grep -c -- 'fijar --tipo' "$INST")" -le 2 ] && [ "$(grep -c 'marca_fijar --tipo' "$INST")" -eq 1 ] || falla "el instalador fija el tipo en más de un lugar (solo marcar_demo puede)"
 pasa "el tipo solo se fija con marcar_demo y esta se niega sin que la corrida haya comprobado la base vacía"
+echo "== IT-589: banderas.json solo en la instalación marcada demo"
+mkdir -p "$T/inst/wwwroot"; B="$T/inst/wwwroot/banderas.json"
+banderas_demo "$T/inst" demo
+[ "$(cat "$B")" = '{"banderas":{"taller":true,"fis":true}}' ] || falla "la demo debía escribir taller y fis encendidas"
+for tipo in productiva "" DEMO demo2; do
+  banderas_demo "$T/inst" demo; banderas_demo "$T/inst" "$tipo"
+  [ ! -e "$B" ] || falla "con la marca '$tipo' no debe quedar banderas.json"
+done
+grep -qx 'banderas_demo "$CARPETA" "$(marca_leer tipo || true)"' "$INST" || falla "instalar.sh no ajusta las banderas según la marca"
+[ "$(grep -c 'banderas_demo' "$INST")" -eq 1 ] || falla "instalar.sh escribe las banderas en más de un lugar"
+grep -q '^banderas_demo "$CARPETA" productiva' "$INSTALADOR/linux/restablecer-limpia.sh" || falla "restablecer a limpia no quita las banderas"
+[ -z "$(find "$INSTALADOR/comun" "$INSTALADOR/demo" -name banderas.json)" ] || falla "ningún paquete debe traer banderas.json"
+pasa "IT-589: solo la marca exacta demo escribe banderas.json; las demás lo quitan"
 echo "== Terminó bien"

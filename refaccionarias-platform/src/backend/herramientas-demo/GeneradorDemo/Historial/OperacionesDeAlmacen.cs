@@ -63,7 +63,7 @@ public static class OperacionesDeAlmacen
                     documentoId = j.Id(paso),
                     tipo = "factura",
                     proveedorId = compra.ProveedorId,
-                    folioProveedor = $"DEMO-F{compra.Numero:D4}",
+                    folioProveedor = $"FP-{4100 + compra.Numero:D5}",
                     fechaDocumento = Historia.F(j.Fecha),
                     vence = Historia.F(j.Fecha.AddDays(30)),
                     subtotal,
@@ -92,7 +92,7 @@ public static class OperacionesDeAlmacen
                     formaPagoId = e.MotivoPorTipo["formaPagoProveedor"],
                     importe = deuda,
                     fechaPago = Historia.F(j.Fecha),
-                    referencia = "DEMO-TRANSF",
+                    referencia = "TRANSF-BANCARIA",
                 });
             }
         }
@@ -116,7 +116,7 @@ public static class OperacionesDeAlmacen
             {
                 compraId = compra.Id,
                 proveedorId = proveedor,
-                documentoProveedor = $"DEMO-OC{numero:D4}",
+                documentoProveedor = $"OC-{numero:D5}",
                 fechaDocumento = Historia.F(j.Fecha),
                 almacenId = e.Piso,
                 lineas = lineas.Select(l => new { lineaId = l.Item1, conceptoId = l.Item2, cantidad = l.Item3, costoUnitario = l.Item4 }).ToList(),
@@ -176,12 +176,12 @@ public static class OperacionesDeAlmacen
             clase,
             almacenId = almacen,
             motivoId = e.MotivoPorTipo["inventario"],
-            observaciones = clase == "merma" ? "Merma DEMO por daño" : "Ajuste DEMO por diferencia",
+            observaciones = clase == "merma" ? DatosDeLaDemo.Actual.Texto("textos.merma") : DatosDeLaDemo.Actual.Texto("textos.ajuste"),
             lineas = new[] { new { conceptoId = producto.Id, sentido, cantidad } },
         });
         var version = solicitud.Cuerpo!.Value.Version();
         await Personal.ConAutorizacionAsync(j.C, e.Personal["demo.gerente"], e.Personal[Generador.AdminNombreAcceso], paso + ".autorizar", $"/inv/ajustes/{solicitud.Id}/autorizar",
-            ids => new { version, autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null }, "Ajuste DEMO revisado");
+            ids => new { version, autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null }, DatosDeLaDemo.Actual.Texto("textos.ajusteRevisado"));
     }
 
     /// <summary>Traspaso de bodega a piso: solicitar, autorizar, enviar y recibir completo.</summary>
@@ -213,7 +213,7 @@ public static class OperacionesDeAlmacen
             traspasoId = j.Id(paso),
             almacenOrigenId = e.Bodega,
             almacenDestinoId = e.Piso,
-            motivo = "Resurtido DEMO de piso",
+            motivo = DatosDeLaDemo.Actual.Texto("textos.resurtido"),
             lineas = productos.Select(p => new { conceptoId = p.Id, cantidad = 2m }).ToList(),
         });
         var id = r.Id;
@@ -253,6 +253,6 @@ public static class OperacionesDeAlmacen
         r = await Personal.PostAsync(j.C, almacenista, paso + ".cerrar", $"/inv/conteos/{id}/cerrar", new { version = r.Cuerpo!.Value.Version() });
         var version = r.Cuerpo!.Value.Version();
         await Personal.ConAutorizacionAsync(j.C, e.Personal["demo.gerente"], e.Personal[Generador.AdminNombreAcceso], paso + ".autorizar", $"/inv/conteos/{id}/autorizar",
-            ids => new { version, motivo = "Conteo DEMO revisado", autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null }, "Conteo DEMO revisado");
+            ids => new { version, motivo = DatosDeLaDemo.Actual.Texto("textos.conteo"), autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null }, DatosDeLaDemo.Actual.Texto("textos.conteo"));
     }
 }

@@ -144,6 +144,7 @@ try {
     $sv = Get-Service -Name $servicio -ErrorAction SilentlyContinue
     if ($sv -and $sv.Status -ne 'Stopped') { Recuperable 'No se pudo detener el servicio; no se borró nada.' }
     if (-not (Vaciar-Base $cnf $cliente $base)) { Recuperable "No se pudo recrear la base '$base'." }
+    Banderas-Demo $Carpeta 'productiva'   # IT-589: la instalación deja de ser demo; taller y facturación vuelven a lo compilado
     $r = Invoke-Nativo $comando @('migrar')
     if ($r.Codigo -ne 0) { Write-Host $r.Salida; Recuperable 'Las migraciones fallaron sobre la base recreada.' }
     $satFallo = $false

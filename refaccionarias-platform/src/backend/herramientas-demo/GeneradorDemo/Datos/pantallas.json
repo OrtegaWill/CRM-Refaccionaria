@@ -1,0 +1,25 @@
+{
+  "_nota": "IT-588 (AC-DEMO-03, regla RC-17): por módulo, las tablas de las listas que muestran sus pantallas. «historial»: solo se exige si la base trae historial. «sinDatos»: lo que todavía no se llena, con el motivo.",
+  "exigidas": [
+    { "modulo": "CORE", "tablas": ["core_usuario", "core_rol", "core_motivo", "core_serie_folio"], "historial": ["core_autorizacion"] },
+    { "modulo": "SYN", "tablas": ["syn_dispositivo"] },
+    { "modulo": "TER", "tablas": ["ter_tercero", "ter_clasificacion", "ter_contacto", "ter_direccion", "ter_tipo_unidad", "ter_unidad"] },
+    { "modulo": "CAT", "tablas": ["cat_concepto", "cat_categoria", "cat_marca", "cat_unidad_medida", "cat_impuesto", "cat_lista_precio", "cat_precio"] },
+    { "modulo": "AUT", "tablas": ["aut_version_catalogo", "aut_marca_vehiculo", "aut_modelo_vehiculo", "aut_aplicacion", "aut_vinculo_concepto"] },
+    { "modulo": "INV", "tablas": ["inv_almacen", "inv_saldo", "inv_movimiento"], "historial": ["inv_ajuste", "inv_traspaso", "inv_conteo"] },
+    { "modulo": "COM", "historial": ["com_compra", "com_recepcion", "com_documento_proveedor"] },
+    { "modulo": "VEN", "historial": ["ven_documento", "ven_devolucion", "ven_cancelacion"] },
+    { "modulo": "POS", "tablas": ["pos_caja"], "historial": ["pos_turno", "pos_corte", "pos_pago", "pos_movimiento_caja"] },
+    { "modulo": "FIN", "tablas": ["fin_linea_credito"], "historial": ["fin_abono", "fin_pago_proveedor"] },
+    { "modulo": "CRM", "tablas": ["crm_etapa"], "historial": ["crm_oportunidad", "crm_tarea", "crm_interaccion"] },
+    { "modulo": "TAL", "tablas": ["tal_tecnico", "tal_bahia"], "historial": ["tal_orden"] },
+    { "modulo": "FIS", "tablas": ["fis_catalogo_version", "fis_emisor", "fis_sucursal", "fis_unidad", "fis_impuesto", "fis_forma_pago", "fis_clave_concepto", "fis_receptor"] }
+  ],
+  "sinDatos": [
+    { "modulo": "REP", "tabla": "rep_exportacion", "motivo": "Los reportes se calculan de VEN, INV, POS, COM y FIN (con datos); las exportaciones las pide el usuario desde la pantalla." },
+    { "modulo": "FIS", "tabla": "fis_comprobante", "motivo": "Sin timbrado ni PAC en la demo (R9); el timbrado en sandbox es IT-591 (DEC-271)." },
+    { "modulo": "VEN", "tabla": "ven_cotizacion", "motivo": "El generador aún no recorre cotizaciones de mostrador (pendiente para una ficha siguiente)." },
+    { "modulo": "COM", "tabla": "com_orden", "motivo": "El historial compra directo (com_compra); requisiciones, órdenes y cotizaciones de proveedor quedan para una ficha siguiente." },
+    { "modulo": "SYN", "tabla": "syn_enlace", "motivo": "Una sucursal sola: no hay enlace con servicios centrales ni otra sucursal." }
+  ]
+}

@@ -248,6 +248,25 @@ public sealed class PreparadorPruebas(BaseDemoGenerada g) : IClassFixture<BaseDe
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task IT_588_M3_Una_base_sin_la_marca_tipo_demo_se_niega_sin_cambiar_nada()
+    {
+        var antes = await HuellaAsync();
+        await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_instalacion_marca SET valor = 'productiva' WHERE clave = 'tipo'");
+        try
+        {
+            var corrida = await PrepararAsync(EntornoDelServicio());
+            Assert.Equal(Preparador.Proteccion, corrida.Codigo);
+            Assert.Contains("tipo=demo", corrida.Errores, StringComparison.Ordinal);
+            Assert.Equal(string.Empty, corrida.Salida);
+            Assert.Equal(antes, await HuellaAsync());
+        }
+        finally
+        {
+            await g.MySql.EjecutarAsync($"UPDATE `{g.Base}`.core_instalacion_marca SET valor = 'demo' WHERE clave = 'tipo'");
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task R6_Un_manifiesto_de_otra_organizacion_se_niega_sin_cambiar_nada()
     {
         var antes = await HuellaAsync();

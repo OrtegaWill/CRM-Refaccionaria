@@ -55,8 +55,101 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(13, reglas.Count);
+        Assert.Equal(17, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
+    }
+
+    private static readonly Guid LineaDeTaller = Guid.Parse("0193a000-0000-7000-8000-0000000000a1");
+    private static readonly Guid EntregaDeTaller = Guid.Parse("0193a000-0000-7000-8000-0000000000a2");
+    private static readonly Guid DevolucionDeTaller = Guid.Parse("0193a000-0000-7000-8000-0000000000a3");
+
+    /// <summary>Los escenarios de §2 bis, todos con filas (conteos inventados).</summary>
+    private static List<EscenarioDeTallerV> EscenariosCompletos() => [.. ReglasDeConsistencia.EscenariosDelTaller.Select((x, i) => new EscenarioDeTallerV(x.Escenario, i + 3))];
+
+    /// <summary>Una refacción del taller: 2 entregadas y 1 devuelta, consumo 1, cada una con su movimiento de INV.</summary>
+    private static DatosDeValidacion ConTaller(IReadOnlyList<EscenarioDeTallerV>? escenarios = null, decimal consumida = 1m, decimal? cantidadMovimiento = 2m, int? sentidoDevolucion = 1) =>
+        Consistentes() with
+        {
+            EscenariosDeTaller = escenarios ?? EscenariosCompletos(),
+            ConsumosDeTaller = [new ConsumoDeTallerV(LineaDeTaller, consumida, 2m, 1m)],
+            EntregasDeTaller = [new EntregaDeTallerV(EntregaDeTaller, "entrega", 2m, cantidadMovimiento, -1), new EntregaDeTallerV(DevolucionDeTaller, "devolucion", 1m, 1m, sentidoDevolucion)],
+        };
+
+    [Fact]
+    public void IT_583_RC14_RC15_Taller_completo_y_cuadrado_no_viola()
+    {
+        Assert.Equal(34, ReglasDeConsistencia.EscenariosDelTaller.Length);
+        Assert.All(ReglasDeConsistencia.Evaluar(ConTaller()), r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
+        Assert.Equal(34, De(ConTaller(), "RC-14").Revisados);
+        Assert.Equal(3, De(ConTaller(), "RC-15").Revisados);
+    }
+
+    [Theory]
+    [InlineData("orden en espera de refacción")]
+    [InlineData("orden retrasada (abierta con fecha prometida vencida)")]
+    [InlineData("anticipo aplicado al cierre")]
+    [InlineData("recomendaciones pendientes")]
+    public void IT_583_M1_RC14_Falta_un_escenario_del_taller_y_viola(string escenario)
+    {
+        var sinUno = EscenariosCompletos().Select(x => x.Escenario == escenario ? x with { Filas = 0 } : x).ToList();
+        var r = De(ConTaller(sinUno), "RC-14");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Equal([escenario], r.Muestras);
+    }
+
+    [Fact]
+    public void IT_583_M2_RC15_Consumo_o_movimiento_que_no_cuadra_viola()
+    {
+        Assert.Equal(["línea " + LineaDeTaller], De(ConTaller(consumida: 2m), "RC-15").Muestras);
+        Assert.Equal(["entrega " + EntregaDeTaller], De(ConTaller(cantidadMovimiento: 1m), "RC-15").Muestras);
+        Assert.Equal(["entrega " + EntregaDeTaller], De(ConTaller(cantidadMovimiento: null), "RC-15").Muestras);
+        Assert.Equal(["devolucion " + DevolucionDeTaller], De(ConTaller(sentidoDevolucion: -1), "RC-15").Muestras);
+    }
+
+    [Fact]
+    public void IT_583_RC04_Documento_del_taller_por_cobrar_y_con_anticipo_aplicado_no_viola()
+    {
+        // Cerrado con 500 de anticipo aplicado y aún sin cobro: importe_pagado 0 (VEN no suma el anticipo ahí); la orden sigue en lista para entrega.
+        var id = Guid.NewGuid();
+        var porCobrar = new DocumentoV(id, "V-000900", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 500m, "lista_entrega");
+        DatosDeValidacion Con(DocumentoV x, decimal cobrado = 0m) => Consistentes() with
+        {
+            Documentos = [.. Consistentes().Documentos, x],
+            Pagos = cobrado == 0m ? Consistentes().Pagos : [.. Consistentes().Pagos, new PagoV(Guid.NewGuid(), Turno, cobrado, 0m, "ven.documento", id, null, Cobro, Empresa, Sucursal)],
+        };
+        Assert.Equal(0, De(Con(porCobrar), "RC-04").Violaciones);
+        Assert.Equal(0, De(Con(porCobrar with { ImportePagado = 450m, EstadoDeOrigen = "entregada" }, 450m), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { OrigenTipo = null }), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { ImportePagado = 450m }), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { AnticiposAplicados = 951m }), "RC-04").Violaciones);
+    }
+
+    [Fact]
+    public void IT_583_RC04_Documento_del_taller_entregado_sin_cobrar_o_cobrado_a_medias_viola()
+    {
+        var id = Guid.NewGuid();
+        var entregado = new DocumentoV(id, "V-000901", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 0m, "entregada");
+        DatosDeValidacion Con(DocumentoV x, decimal cobrado = 0m) => Consistentes() with
+        {
+            Documentos = [.. Consistentes().Documentos, x],
+            Pagos = cobrado == 0m ? Consistentes().Pagos : [.. Consistentes().Pagos, new PagoV(Guid.NewGuid(), Turno, cobrado, 0m, "ven.documento", id, null, Cobro, Empresa, Sucursal)],
+        };
+        Assert.Equal(["V-000901"], De(Con(entregado), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m }, 200m), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m, EstadoDeOrigen = "lista_entrega" }, 200m), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m, EstadoDeOrigen = null }, 200m), "RC-04").Muestras);
+        Assert.Equal(0, De(Con(entregado with { ImportePagado = 950m }, 950m), "RC-04").Violaciones);
+    }
+
+    [Fact]
+    public void IT_583_RC14_Con_7_dias_se_exigen_las_etapas_posibles_y_con_20_todas()
+    {
+        string[] siete = [.. ReglasDeConsistencia.EscenariosDelTaller.Where(x => x.DiasMinimos <= 7).Select(x => x.Escenario)];
+        Assert.Contains("orden en control de calidad", siete);
+        Assert.Contains("orden retrasada (abierta con fecha prometida vencida)", siete);
+        Assert.DoesNotContain("orden entregada", siete);
+        Assert.Equal(14, siete.Length);
+        Assert.All(ReglasDeConsistencia.EscenariosDelTaller, x => Assert.InRange(x.DiasMinimos, 1, 20));
     }
 
     [Fact]
@@ -204,5 +297,44 @@ public sealed class ReglasDeConsistenciaPruebas
         Assert.True(conModulo.Aprobado);
         Assert.Null(conModulo.MotivoDeRechazo);
         Assert.False((conModulo with { VeredictoDelServidor = "FALLA" }).Aprobado);
+    }
+
+    // IT-588 (DEC-270): RC-16 y RC-17. Mutaciones de la ficha: 1 (un nombre con «DEMO» y pasa) y 2 (un módulo sin datos y pasa).
+    [Fact]
+    public void IT_588_RC_16_Un_nombre_que_dice_DEMO_es_violacion_y_sin_marca_pasa()
+    {
+        var limpia = Consistentes() with { Textos = [new TextoRevisadoV("cat_concepto.nombre", 0), new TextoRevisadoV("ter_tercero.nombre", 0)] };
+        Assert.Equal(0, De(limpia, "RC-16").Violaciones);
+        Assert.Equal(2, De(limpia, "RC-16").Revisados);
+        var conMarca = limpia with { Textos = [new TextoRevisadoV("cat_concepto.nombre", 0), new TextoRevisadoV("ter_tercero.nombre", 3)] };
+        var r = De(conMarca, "RC-16");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Contains("ter_tercero.nombre", r.Muestras);
+    }
+
+    [Fact]
+    public void IT_588_RC_17_Un_modulo_sin_filas_en_una_tabla_de_pantalla_es_violacion()
+    {
+        var llena = Consistentes() with { TablasDeModulos = [new TablaDeModuloV("FIS", "fis_emisor", 1), new TablaDeModuloV("CRM", "crm_etapa", 6)] };
+        Assert.Equal(0, De(llena, "RC-17").Violaciones);
+        var vacia = llena with { TablasDeModulos = [new TablaDeModuloV("FIS", "fis_emisor", 0), new TablaDeModuloV("CRM", "crm_etapa", 6)] };
+        var r = De(vacia, "RC-17");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Contains("FIS.fis_emisor", r.Muestras);
+    }
+
+    [Fact]
+    public void IT_588_RC_17_La_lista_de_pantallas_cubre_todos_los_modulos_y_el_historial_solo_con_historial()
+    {
+        var conHistorial = Validador.TablasDePantallas(conHistorial: true);
+        var sinHistorial = Validador.TablasDePantallas(conHistorial: false);
+        foreach (var modulo in new[] { "CORE", "SYN", "TER", "CAT", "AUT", "INV", "COM", "VEN", "POS", "FIN", "CRM", "TAL", "FIS" })
+        {
+            Assert.Contains(conHistorial, t => t.Modulo == modulo);
+        }
+
+        Assert.Contains(conHistorial, t => t.Tabla == "ven_documento");
+        Assert.DoesNotContain(sinHistorial, t => t.Tabla == "ven_documento");
+        Assert.Contains(sinHistorial, t => t.Tabla == "fis_clave_concepto");
     }
 }

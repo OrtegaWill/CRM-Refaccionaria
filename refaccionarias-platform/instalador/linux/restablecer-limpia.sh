@@ -147,6 +147,7 @@ info "Deteniendo el servicio $UNIDAD y recreando la base '$BASE'"
 systemctl stop "$UNIDAD" 2> /dev/null || true
 ! systemctl is-active --quiet "$UNIDAD" || recuperable "No se pudo detener el servicio; no se borró nada."
 vaciar_base "$MY_MIG" "$CLIENTE" "$BASE" || recuperable "No se pudo recrear la base '$BASE'."
+banderas_demo "$CARPETA" productiva   # IT-589: la instalación deja de ser demo; taller y facturación vuelven a lo compilado
 "$CARPETA/comando.sh" migrar > "$TMP/migrar.txt" 2>&1 || { tail -15 "$TMP/migrar.txt" >&2; recuperable "Las migraciones fallaron sobre la base recreada."; }
 registrar "migrar: $(tail -1 "$TMP/migrar.txt")"
 

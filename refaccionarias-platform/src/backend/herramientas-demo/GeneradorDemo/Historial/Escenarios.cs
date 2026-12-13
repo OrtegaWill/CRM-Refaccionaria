@@ -50,7 +50,7 @@ public static class Escenarios
             await Personal.PostAsync(c, admin, $"{p}.descuento.regla{n}", "/ven/reglas-descuento", new
             {
                 tipo = "producto",
-                nombre = $"DEMO Promoción {n}",
+                nombre = $"{DatosDeLaDemo.Actual.Texto("textos.promocion")} {n}",
                 porcentaje,
                 vigenteDesde = c.Reloj.Ahora,
                 vigenteHasta = c.Reloj.Ahora.AddHours(2),
@@ -83,7 +83,7 @@ public static class Escenarios
         var lineas = new[] { new { lineaId = j.Id(p + ".duplicado.l0"), conceptoId = vendible.Id, cantidad = 1m } };
         var precio = await c.Api.EnviarAsync(HttpMethod.Post, p + ".duplicado.calcular", "/ven/precios/calcular", new { lineas, incluirExistencia = false }, await Personal.SesionAsync(c, c1.Persona, p));
         var total = Historia.Numero(precio.Cuerpo, "totales", "total");
-        var cuerpo = new { documentoId = documento, lineas, totalEsperado = total, pagos = new[] { new { pagoId = j.Id(p + ".duplicado.p1"), formaPagoId = "tarjeta", importe = total, referencia = "DEMO-DUP" } } };
+        var cuerpo = new { documentoId = documento, lineas, totalEsperado = total, pagos = new[] { new { pagoId = j.Id(p + ".duplicado.p1"), formaPagoId = "tarjeta", importe = total, referencia = "AUT-DUP" } } };
         var primera = await Personal.PostAsync(c, c1.Persona, p + ".duplicado", "/pos/ventas", cuerpo);
         c1.Tarjeta += total;
         var segunda = await Personal.PostAsync(c, c1.Persona, p + ".duplicado", "/pos/ventas", cuerpo);
@@ -118,7 +118,7 @@ public static class Escenarios
 
         // Una PC no puede suspenderse desde su propia sesión: se da de alta y se activa «DEMO PC Suspendida» (llave solo en memoria), el
         // administrador la suspende desde la PC del generador y la PC suspendida intenta abrir sesión.
-        const string nombre = "DEMO PC Suspendida";
+        var nombre = DatosDeLaDemo.Actual.Texto("pcs.suspendida");
         var alta = await c.Api.EnviarAsync(HttpMethod.Post, p + ".pc.alta", "/syn/dispositivos", new { nombre, tipo = "mostrador" }, sesion);
         var codigo = c.Secretos.Agregar((await c.Api.EnviarAsync(HttpMethod.Post, p + ".pc.codigo", $"/syn/dispositivos/{alta.Id}/codigo", new { }, sesion)).TextoDe("codigo")!);
         using var otra = new PcEnMemoria(alta.Id, nombre, PcEnMemoria.NuevaClave());

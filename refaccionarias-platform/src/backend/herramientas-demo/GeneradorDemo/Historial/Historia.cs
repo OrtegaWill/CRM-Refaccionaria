@@ -27,7 +27,7 @@ public static class Historia
     private static readonly TimeOnly Administracion = new(18, 45);
 
     internal static readonly string[] Accesos =
-        ["demo.cajero1", "demo.cajero2", "demo.gerente", "demo.almacenista", "demo.comprador", "demo.vendedor", "demo.administrativo"];
+        ["demo.cajero1", "demo.cajero2", "demo.gerente", "demo.almacenista", "demo.comprador", "demo.vendedor", "demo.administrativo", "demo.asesor", "demo.jefetaller", "demo.mecanico1", "demo.mecanico2"];
 
     /// <summary>Genera el historial; devuelve los escenarios de §5 que se ejercieron (vacío si el último día ya estaba hecho).</summary>
     public static async Task<IReadOnlyList<ResultadoDeEscenario>> GenerarAsync(ContextoDeGeneracion c, CancellationToken cancelacion)
@@ -85,11 +85,17 @@ public static class Historia
 
             switch (n)
             {
+                case 1:
+                    await OperacionesDeTaller.MananaAsync(j);
+                    break;
                 case 3:
                     await OperacionesDeAlmacen.DelDiaAsync(j);
                     break;
                 case 6:
                     await OperacionesDeCaja.CorreccionesYMovimientosAsync(j);
+                    break;
+                case 8:
+                    await OperacionesDeTaller.TardeAsync(j);
                     break;
                 case 9:
                     await OperacionesDeCrm.DelDiaAsync(j);
@@ -226,6 +232,9 @@ public sealed class Jornada(ContextoDeGeneracion c, EstadoDelHistorial e, int di
     public List<TurnoDelDia> Turnos { get; } = [];
 
     public List<VentaDelDia> Ventas { get; } = [];
+
+    /// <summary>La orden de taller del día (§2 bis): la mañana la abre y la tarde la sigue.</summary>
+    public OrdenDelDia? Taller { get; set; }
 
     /// <summary>El reloj a la hora local del día; nunca retrocede (R3). Si ya pasó, se queda donde está.</summary>
     public void IrA(TimeOnly hora)

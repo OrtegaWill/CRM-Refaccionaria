@@ -29,12 +29,12 @@ public sealed class Generador(
     private static readonly JsonSerializerOptions IndentadoWeb = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
     public const string RfcDePrueba = "XAXX010101000";
-    public const string NombreDeLaOrganizacion = "DEMO Organización Ficticia";
-    public const string RazonSocial = "DEMO Refaccionaria Ficticia S.A. de C.V.";
-    public const string NombreDeLaSucursal = "DEMO Matriz";
+    public const string NombreDeLaOrganizacion = "Refacciones Diésel del Altiplano";
+    public const string RazonSocial = "Refacciones y Servicio Diésel del Altiplano S.A. de C.V.";
+    public const string NombreDeLaSucursal = "Matriz Carretera Norte";
     public const string CodigoDeSucursal = "S1";
     public const string AdminNombreAcceso = "demo.admin";
-    public const string NombreDelGenerador = "GENERADOR DEMO";
+    public const string NombreDelGenerador = "PC GENERADORA";
 
     /// <summary>Los secretos de la última corrida, solo para que las pruebas comprueben que no salieron (CP-DEMO-105).</summary>
     public Secretos? SecretosDeLaCorrida { get; private set; }
@@ -106,6 +106,8 @@ public sealed class Generador(
                 ?? throw new CatalogosSatNoCargadosException("No se pudo ubicar el ZIP de catálogos del SAT.");
             var carga = await CatalogosSatDeLaDemo.CargarAsync(anfitrion.Services, zipDeCatalogos, cancelacion);
             registro.Escribir("catalogos-sat", "carga", carga.SinCambios ? "sin-cambios" : "ok", 0, carga.Filas.ToString(CultureInfo.InvariantCulture) + " filas");
+            // IT-588: la marca tipo=demo, con el servicio del comando marca-instalacion (excepción R1 a); es lo que distingue la base, no los nombres.
+            await MarcaDeLaDemo.FijarAsync(anfitrion.Services, cancelacion);
             await PreparacionDeSesion.PrepararAsync(contexto, cancelacion);
             await Maestros.CargarAsync(contexto, cancelacion);
             var rechazos = Path.Combine(opciones.Salida, "rechazos-esperados.json");
@@ -162,7 +164,7 @@ public sealed class Generador(
 
     /// <summary>El nombre exacto de una PC del generador: <c>GENERADOR DEMO</c> o <c>GENERADOR DEMO &lt;n&gt;</c>, no cualquiera que empiece igual.</summary>
     public static bool EsPcDelGenerador(string? nombre) =>
-        nombre is not null && System.Text.RegularExpressions.Regex.IsMatch(nombre, @"^GENERADOR DEMO( [0-9]+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        nombre is not null && System.Text.RegularExpressions.Regex.IsMatch(nombre, "^" + NombreDelGenerador + "( [0-9]+)?$", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
 
     internal static Dictionary<string, string?> EntornoDelProceso() =>
         Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>().ToDictionary(e => (string)e.Key, e => (string?)e.Value, StringComparer.Ordinal);
@@ -200,13 +202,20 @@ public sealed class Generador(
             return EstadoDeBase.Ajena;
         }
 
+        // IT-588 (DEC-270): la base es de la demostración por su marca (core_instalacion_marca tipo=demo, la que el generador fija al empezar), no por
+        // el texto de los nombres.
+        var hayTablaDeMarca = await Escalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'core_instalacion_marca'") == 1;
+        var marcasDeTipo = hayTablaDeMarca ? await Escalar("SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo'") : 0;
+        var esDemo = hayTablaDeMarca && await Escalar("SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'demo'") == 1;
+
         var organizaciones = await Escalar("SELECT COUNT(*) FROM core_organizacion");
         if (organizaciones == 0)
         {
-            return EstadoDeBase.Vacia;
+            // Migrada y sin organizaciones: vacía solo si no trae otra marca; una marca distinta de demo (p. ej. productiva) no se reescribe (R6).
+            return marcasDeTipo == 0 || esDemo ? EstadoDeBase.Vacia : EstadoDeBase.Ajena;
         }
 
-        return await Escalar("SELECT COUNT(*) FROM core_organizacion WHERE nombre NOT LIKE 'DEMO %'") == 0 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
+        return esDemo ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
     }
 
     public static string? BuscarMigraciones()
@@ -248,8 +257,17 @@ public sealed class ContextoDeGeneracion(Opciones opciones, IServiceProvider ser
     /// <summary>Contraseñas temporales de los usuarios creados en esta corrida; solo memoria (D2 abre sesiones con ellas).</summary>
     public Dictionary<string, string> TemporalesDeUsuarios { get; } = new(StringComparer.Ordinal);
 
-    /// <summary>Los productos DEMO creados o encontrados, con lo que INV necesita para sus mínimos y la existencia inicial.</summary>
+    /// <summary>Los productos creados o encontrados, con lo que INV necesita para sus mínimos y la existencia inicial.</summary>
     public List<ProductoDemo> Productos { get; } = [];
+
+    /// <summary>IT-588: la clave de producto del SAT de cada concepto (producto o servicio) y la de su unidad, para dejarlos facturables (FIS).</summary>
+    public Dictionary<Guid, string> ClavesSatDeConceptos { get; } = [];
+
+    /// <summary>IT-588: las unidades de CAT por clave (<c>PZA</c>, <c>JGO</c>…) con su clave de unidad del SAT.</summary>
+    public Dictionary<string, (Guid Id, string ClaveSat)> Unidades { get; } = new(StringComparer.Ordinal);
+
+    /// <summary>IT-588: las descripciones de los productos, para los textos del catálogo vehicular.</summary>
+    public Dictionary<Guid, string> NombresDeProductos { get; } = [];
 
     public Volumen Volumen { get; set; } = Volumen.Propuesta;
 

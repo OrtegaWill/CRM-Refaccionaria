@@ -6,7 +6,7 @@ Corre desde la carpeta demo\ del paquete DEMO, como administrador. Datos de la o
 Códigos de salida: 0 correcto; 3 se niega (no cambió nada); 1 falló un paso después de empezar; 4 instalada con aviso (los catálogos del SAT no se cargaron).
 IT-486: es el MODO 3 del instalador (instalar.ps1 -Modo 3 llama a este guion); marca la base como demo, sin caducidad.
 Uso: .\instalar-demo.ps1 -Direccion localhost [-Puerto 8443] [-Carpeta C:\PlataformaDemo] [-NombreServicio PlataformaDemo] [-BaseDatos demo_plataforma]
-     [-MysqlPuerto 3307] [-PrimeraPcNombre 'DEMO PC Principal'] [-PrimeraPcTipo administracion] [-JuntoAOtraInstalacion]
+     [-MysqlPuerto 3307] [-PrimeraPcNombre 'PC Principal'] [-PrimeraPcTipo administracion] [-JuntoAOtraInstalacion]
 #>
 [CmdletBinding()]
 param(
@@ -16,7 +16,7 @@ param(
     [string]$NombreServicio = 'PlataformaDemo',
     [string]$BaseDatos = 'demo_plataforma',
     [int]$MysqlPuerto = 3307,
-    [string]$PrimeraPcNombre = 'DEMO PC Principal',
+    [string]$PrimeraPcNombre = 'PC Principal',
     [ValidateSet('caja', 'mostrador', 'almacen', 'administracion')][string]$PrimeraPcTipo = 'administracion',
     [switch]$JuntoAOtraInstalacion
 )
@@ -45,7 +45,6 @@ Write-Host ' INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN — no usar en operación'
 Write-Host " Datos ficticios. Base '$BaseDatos', carpeta '$Carpeta', servicio '$NombreServicio', puertos $Puerto (HTTPS) y $MysqlPuerto (MySQL propio)."
 Write-Host " Organización: $($m.organizacion.nombre) · sucursal $($m.sucursal.codigo). Historial del $($m.historial.desde) al $($m.historial.hasta)."
 Write-Host '================================================================'
-if (-not $PrimeraPcNombre.StartsWith('DEMO')) { Write-Warning 'El nombre de la PC no empieza con DEMO (R4).' }
 Demo-Log "inicio: servicio=$NombreServicio base=$BaseDatos carpeta=$Carpeta puerto=$Puerto mysql-puerto=$MysqlPuerto"
 
 # ---------------------------------------------------------------- instalador real, con la base precargada
