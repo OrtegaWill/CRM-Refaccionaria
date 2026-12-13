@@ -132,6 +132,7 @@ Migración `tal/0004`: `tal_linea_surtido` (id = línea; solo la solicitud) y `t
 |---|---|
 | `POST /ordenes/{id}/solicitudes-surtido` `{ lineas?, nota? }` | `tal.refaccion.solicitar` |
 | `GET /surtido-pendiente?q&ordenId&solicitadas&almacenId&pagina&tamano` | `tal.refaccion.entregar` (con alcance) |
+| `GET /ordenes/{id}/lineas` (IT-557: cantidades y sustituta, **sin importes**; 68 rutas) | `tal.orden.consultar` (con alcance) |
 | `GET /ordenes/{id}/lineas/{lineaId}/entregas` | `tal.orden.consultar` (con alcance) |
 | `POST /ordenes/{id}/lineas/{lineaId}/entregas` `{ entregaId, cantidad, tecnicoId, almacenId?, nota? }` | `tal.refaccion.entregar` |
 | `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` `{ devolucionId, entregaOriginalId, cantidad, motivo, condicion, reponer, tecnicoId, almacenDestinoId?, nota? }` | `tal.refaccion.devolver` |

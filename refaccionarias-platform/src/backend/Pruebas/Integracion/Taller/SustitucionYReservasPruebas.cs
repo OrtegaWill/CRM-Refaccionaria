@@ -6,6 +6,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Plataforma.Taller.Aplicacion;
@@ -397,5 +398,80 @@ public sealed class SustitucionYReservasPruebas(MySqlDesechable mysql) : PruebaD
             }, CancellationToken.None);
         Assert.True(bien);
         return cambiadas;
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_003_lineas_sin_importes_trae_las_surtidas_completas_con_devuelta_y_sustituta()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var surtida = await e.ProductoAsync(x.T, "TAL-LIN-SUR", 812.37m, existencia: 5m, costo: 400.19m);
+        var faltante = await e.ProductoAsync(x.T, "TAL-LIN-ORI", 644.53m, existencia: 0m, costo: 311.07m);
+        var equivalente = await e.ProductoAsync(x.T, "TAL-LIN-EQV", 633.29m, existencia: 1m, costo: 305.13m);
+        await EquivalentesAsync(x, faltante, equivalente);
+        var lineas = await AutorizadaAsync(x, x.Orden, (surtida, 3m), (faltante, 2m));
+        await AsignarAsync(x);
+        var entrega = await EntregarAsync(x, lineas[0], 3m);
+        Assert.True(entrega.Estado == HttpStatusCode.Created, entrega.Texto);
+        var devolucion = await x.E.ConClaveAsync(
+            HttpMethod.Post, $"{Ruta(x.Orden)}/lineas/{lineas[0]}/devoluciones", x.Almacenista,
+            new { devolucionId = EscenarioTaller.NuevoId(), entregaOriginalId = entrega.Propiedad("entregaId"), cantidad = 1m, motivo = "sobrante", condicion = "vendible", reponer = false, tecnicoId = x.TecnicoId },
+            EscenarioTaller.NuevoId());
+        Assert.True(devolucion.Estado == HttpStatusCode.Created, devolucion.Texto);
+        var sustitucion = await SustituirAsync(x, lineas[1], equivalente, 2m);
+        Assert.True(sustitucion.Estado == HttpStatusCode.Created, sustitucion.Texto);
+        var nueva = sustitucion.Cuerpo.GetProperty("lineaNueva").GetProperty("id").GetString()!;
+
+        await e.EjecutarAsync($"UPDATE tal_orden_linea SET cantidad_cobrada = 2 WHERE id = UUID_TO_BIN('{lineas[0]}')"); // lo escribe el cierre (SPEC-TAL-004)
+
+        // El mecánico asignado, solo con tal.orden.consultar.
+        var r = await x.E.ObtenerAsync($"{Ruta(x.Orden)}/lineas", await x.E.TokenDeAsync("mecanico"));
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var elementos = r.Cuerpo.GetProperty("elementos").EnumerateArray().ToList();
+        Assert.Equal([lineas[0], lineas[1], nueva], elementos.Select(l => l.GetProperty("lineaId").GetString()));
+
+        // Ningún precio, importe ni costo: solo estas propiedades.
+        string[] permitidas =
+        [
+            "almacenId", "autorizada", "cobrada", "codigo", "consumida", "descripcion", "devuelta", "entregada", "estado", "lineaId", "noRequerida", "numero", "porSurtir", "presupuestada", "reservada", "sustituyeAId",
+            "sustitutas", "tipo", "unidadMedida",
+        ];
+        Assert.All(elementos, l => Assert.Empty(l.EnumerateObject().Select(p => p.Name).Except(permitidas)));
+
+        static (string?, decimal, decimal, decimal, decimal, decimal, decimal, decimal) Cantidades(System.Text.Json.JsonElement l) => (
+            l.GetProperty("estado").GetString(), l.GetProperty("autorizada").GetDecimal(), l.GetProperty("reservada").GetDecimal(), l.GetProperty("porSurtir").GetDecimal(),
+            l.GetProperty("entregada").GetDecimal(), l.GetProperty("consumida").GetDecimal(), l.GetProperty("devuelta").GetDecimal(), l.GetProperty("noRequerida").GetDecimal());
+
+        Assert.Equal(("autorizada", 3m, 0m, 0m, 3m, 2m, 1m, 1m), Cantidades(elementos[0]));
+        Assert.Equal(("cancelada", 2m, 0m, 0m, 0m, 0m, 0m, 2m), Cantidades(elementos[1]));
+        Assert.Equal(("autorizada", 2m, 1m, 1m, 0m, 0m, 0m, 0m), Cantidades(elementos[2]));
+        Assert.Equal([(3m, 2m), (2m, 0m), (2m, 0m)], elementos.Select(l => (l.GetProperty("presupuestada").GetDecimal(), l.GetProperty("cobrada").GetDecimal())));
+        Assert.Equal([nueva], elementos[1].GetProperty("sustitutas").EnumerateArray().Select(s => s.GetString()));
+        Assert.Equal(lineas[1], elementos[2].GetProperty("sustituyeAId").GetString());
+        Assert.Empty(elementos[0].GetProperty("sustitutas").EnumerateArray());
+        Assert.Equal("refaccion", elementos[0].GetProperty("tipo").GetString());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_003_lineas_sin_importes_exige_permiso_alcance_y_sucursal()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var ruta = $"{Ruta(x.Orden)}/lineas";
+        var sinPermiso = await e.UsuarioConLimitesAsync("sin-consulta", ["tal.refaccion.solicitar"]);
+        var negado = await e.ObtenerAsync(ruta, sinPermiso);
+        Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (negado.Estado, negado.Codigo));
+
+        // El mecánico sin asignación en la orden no la ve.
+        var mecanico = await e.TokenDeAsync("mecanico");
+        var ajeno = await e.ObtenerAsync(ruta, mecanico);
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (ajeno.Estado, ajeno.Codigo));
+        await AsignarAsync(x);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync(ruta, mecanico)).Estado);
+
+        // Otra sucursal de la misma empresa: la orden no existe.
+        var norte = await e.UsuarioEnLaSegundaSucursalAsync("almacen-norte", ["tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var otra = await e.DesdeLaSegundaAsync(HttpMethod.Get, ruta, norte);
+        Assert.Equal((HttpStatusCode.NotFound, "core.no_existe"), (otra.Estado, otra.Codigo));
     }
 }
