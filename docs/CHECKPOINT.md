@@ -1441,3 +1441,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 14:40: PR 420 (demostración) en borrador. IT-591 en curso sobre 420 + IT-592. Revisión 2 de IT-588 en curso.
 - 15:10: IT-591 e IT-594 revisadas (PASA) y sumadas al PR 420. CI: 418, 419, 420. Pendiente para el instalador: fusionar los tres, IT-582 y CI completa en main.
 - 15:28: 418 listo para Windows; 419 en Windows; 420 en CI (excepción de secretos aplicada). IT-582 parte A hecha en local; completando PI-TAL-04 y 10.
+- 17:40: 418 repite inventario y compras (tarda ~1 h, no estaba colgada). 420 en Windows. Anotado en IT-587 partir ese grupo.
