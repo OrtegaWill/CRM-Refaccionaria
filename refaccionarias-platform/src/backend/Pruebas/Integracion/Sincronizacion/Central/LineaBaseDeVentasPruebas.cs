@@ -35,6 +35,11 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
     private const string Original = "00000000-0000-7000-8000-000042000a02";
     private const string C = "'2026-03-10 18:00:00.000'";
 
+    /// <summary>Filas de S2 en tablas hijas sin <c>sucursal_id</c> (y sus padres): su sucursal solo se sabe por el padre.</summary>
+    private static readonly string[] HijasDeS2 = [.. new[] { 0xb03, 0xb04, 0xb05, 0xb06, 0xb09 }.Select(Guid42)];
+
+    private static readonly string[] PadresDeS2 = [.. new[] { 0xb01, 0xb02, 0xb07, 0xb08 }.Select(Guid42)];
+
     private static readonly ContextoDeCarga Contexto = new(Guid.Parse(O1), Guid.Parse(E1), Guid.Parse(S1));
 
     private static readonly string[] Tablas =
@@ -46,7 +51,9 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
 
     private static string Id(string guid) => $"UUID_TO_BIN('{guid}')";
 
-    private static string Nuevo(int n) => Id($"00000000-0000-7000-8000-000042{n:x6}");
+    private static string Guid42(int n) => $"00000000-0000-7000-8000-000042{n:x6}";
+
+    private static string Nuevo(int n) => Id(Guid42(n));
 
     private static List<string> Nucleo() =>
     [
@@ -103,6 +110,24 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
         $"INSERT INTO ven_anticipo_aplicacion (id, empresa_id, sucursal_id, anticipo_id, tipo, documento_id, importe, creado_en) VALUES ({Id(Original)}, {Id(E1)}, {Id(S1)}, {Nuevo(0x701)}, 'aplicacion', {Id(D1)}, 30.00, {C})",
         "INSERT INTO ven_anticipo_aplicacion (id, empresa_id, sucursal_id, anticipo_id, tipo, documento_id, importe, compensa_a_id, creado_en) VALUES "
             + $"({Id(Reversa)}, {Id(E1)}, {Id(S1)}, {Nuevo(0x701)}, 'aplicacion', {Id(D1)}, 10.00, {Id(Original)}, {C})",
+    ];
+
+    /// <summary>Lo de S2 que cuelga de una línea: una fila en cada tabla hija sin sucursal, con sus padres.</summary>
+    private static List<string> HijasDeLaOtraSucursal() =>
+    [
+        "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, "
+            + $"creado_en, creado_por) VALUES ({Nuevo(0xb01)}, {Id(E1)}, {Id(S2)}, 'CO', 2, 'CO-2', {Id(X)}, 'Cliente ficticio', '2026-03-25', 'MXN', 1, 50.00, 0, 8.00, 58.00, REPEAT('c', 64), {C}, {Id(U1)})",
+        "INSERT INTO ven_cotizacion_linea (id, empresa_id, sucursal_id, cotizacion_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, lista_precio_id, precio_lista, "
+            + $"precio_aplicado, base, importe) VALUES ({Nuevo(0xb02)}, {Id(E1)}, {Id(S2)}, {Nuevo(0xb01)}, 1, {Id(X)}, 'producto', 'LV-ART', 'Artículo ficticio', 'PZA', 'Pieza', 1, {Id(X)}, 58, 58, 50, 58)",
+        $"INSERT INTO ven_cotizacion_linea_impuesto (id, empresa_id, linea_id, numero, clave, nombre, tasa, monto) VALUES ({Nuevo(0xb03)}, {Id(E1)}, {Nuevo(0xb02)}, 1, 'IVA', 'Impuesto ficticio', 16, 8)",
+        $"INSERT INTO ven_cotizacion_linea_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id) VALUES ({Nuevo(0xb04)}, {Id(E1)}, {Nuevo(0xb02)}, 'ven.precio.autorizar', 'precio', {Id(X)}, {Id(U1)})",
+        $"INSERT INTO ven_documento_linea_impuesto (id, empresa_id, linea_id, numero, clave, nombre, tasa, monto) VALUES ({Nuevo(0xb05)}, {Id(E1)}, {Nuevo(0x409)}, 1, 'IVA', 'Impuesto ficticio', 16, 500)",
+        $"INSERT INTO ven_documento_linea_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id, heredada) VALUES ({Nuevo(0xb06)}, {Id(E1)}, {Nuevo(0x409)}, 'ven.descuento.autorizar', 'descuento', {Id(X)}, {Id(U1)}, 0)",
+        "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, creado_en, creado_por) VALUES "
+            + $"({Nuevo(0xb07)}, {Id(E1)}, {Id(S2)}, {Id(DeS2)}, 'DV', 2, 'DV-2', 'reembolso', {Id(X)}, 29.00, 29.00, '2026-03-11 18:00:00.000', {Id(U1)})",
+        "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, creado_en) VALUES "
+            + $"({Nuevo(0xb08)}, {Id(E1)}, {Id(S2)}, {Nuevo(0xb07)}, {Id(DeS2)}, {Nuevo(0x409)}, 1, {Id(X)}, 1, 29.00, 25.00, 'noReingresa', {C})",
+        $"INSERT INTO ven_devolucion_linea_impuesto (id, empresa_id, devolucion_linea_id, numero, clave, nombre, tasa, monto) VALUES ({Nuevo(0xb09)}, {Id(E1)}, {Nuevo(0xb08)}, 1, 'IVA', 'Impuesto ficticio', 16, 4.00)",
     ];
 
     private static async Task SqlAsync(EscenarioCore e, IEnumerable<string> sentencias)
@@ -173,7 +198,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
             {
                 "ven_documento" => $" WHERE sucursal_id = {Id(S1)}",
                 "ven_documento_linea" => $" WHERE sucursal_id = {Id(S1)}",
-                _ => string.Empty,
+                _ => $" WHERE id NOT IN ({string.Join(", ", HijasDeS2.Concat(PadresDeS2).Select(Id))})",
             };
             await using var lector = await new MySqlCommand($"SELECT * FROM {tabla}{filtro} ORDER BY id", conexion).ExecuteReaderAsync();
             while (await lector.ReadAsync())
@@ -199,7 +224,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
         var reglas = "SET SESSION cte_max_recursion_depth = 5000; INSERT INTO ven_regla_descuento (id, empresa_id, tipo, nombre, concepto_id, porcentaje, vigente_desde, activa, creado_en) "
             + "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 500) "
             + $"SELECT UUID_TO_BIN(CONCAT('00000000-0000-7000-8000-0000429', LPAD(HEX(i), 5, '0'))), {Id(E1)}, 'producto', CONCAT('Regla ', i), {Id(X)}, 1, {C}, 1, {C} FROM n";
-        using var sucursal = await BaseAsync(VentasDeLaSucursal(), [reglas]);
+        using var sucursal = await BaseAsync(VentasDeLaSucursal(), HijasDeLaOtraSucursal(), [reglas]);
         using var central = await BaseAsync();
 
         var bloques = await ExportarAsync(sucursal);
@@ -209,6 +234,7 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(Tablas, bloques.Select(TablaDe).Distinct());
         Assert.Equal([500, 1], bloques.Where(b => TablaDe(b) == "ven_regla_descuento").Select(b => JsonElement.Parse(b.Contenido).GetProperty("filas").GetArrayLength()));
         Assert.All(bloques, b => Assert.DoesNotContain(DeS2, b.Contenido, StringComparison.Ordinal));
+        Assert.All(HijasDeS2.Concat(PadresDeS2), id => Assert.All(bloques, b => Assert.DoesNotContain(id, b.Contenido, StringComparison.Ordinal)));
 
         // Ninguna columna se queda atrás: cada bloque trae exactamente las columnas no calculadas de su tabla.
         foreach (var bloque in bloques)
@@ -227,7 +253,10 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(totales.Totales, (await TotalesAsync(central, DateOnly.MinValue, DateOnly.MaxValue)).Totales);
         Assert.Equal(501m, totales.Totales["filas.ven_regla_descuento"]);
         Assert.Equal(3m, totales.Totales["filas.ven_documento_linea"]);
-        Assert.Equal(1m, totales.Totales["filas.ven_documento_linea_impuesto"]);
+        Assert.All(
+            new[] { "cotizacion_linea_impuesto", "cotizacion_linea_autorizacion", "documento_linea_impuesto", "documento_linea_autorizacion", "devolucion_linea_impuesto" },
+            t => Assert.Equal(1m, totales.Totales["filas.ven_" + t]));
+        Assert.Equal(16.000001m, totales.Totales["importeImpuestosDeLineas"]);
 
         await CargarAsync(central, bloques, Contexto);
         Assert.Equal(foto, await FotoAsync(central));

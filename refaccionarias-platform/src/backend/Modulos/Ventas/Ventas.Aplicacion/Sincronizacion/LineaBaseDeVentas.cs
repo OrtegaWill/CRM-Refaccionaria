@@ -180,14 +180,14 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
         }
 
         (totales["ventas"], totales["importeVentas"]) = await ContarYSumarAsync(
-            "SELECT COUNT(*), COALESCE(SUM(total), 0) FROM ven_documento WHERE sucursal_id = @s AND (@d IS NULL OR fecha_local >= @d) AND (@h IS NULL OR fecha_local <= @h)",
-            cancelacion, ("@s", sucursalId), ("@d", todo ? null : desde.ToDateTime(TimeOnly.MinValue)), ("@h", todo ? null : hasta.ToDateTime(TimeOnly.MinValue)));
+            "SELECT COUNT(*), COALESCE(SUM(total), 0) FROM ven_documento WHERE empresa_id = @e AND sucursal_id = @s AND (@d IS NULL OR fecha_local >= @d) AND (@h IS NULL OR fecha_local <= @h)",
+            cancelacion, ("@e", sucursal.EmpresaId), ("@s", sucursalId), ("@d", todo ? null : desde.ToDateTime(TimeOnly.MinValue)), ("@h", todo ? null : hasta.ToDateTime(TimeOnly.MinValue)));
         (totales["cancelaciones"], totales["importeCancelaciones"]) = await ContarYSumarAsync(
-            "SELECT COUNT(*), COALESCE(SUM(importe), 0) FROM ven_cancelacion WHERE sucursal_id = @s AND (@i IS NULL OR creado_en >= @i) AND (@f IS NULL OR creado_en < @f)",
-            cancelacion, ("@s", sucursalId), ("@i", inicio), ("@f", fin));
+            "SELECT COUNT(*), COALESCE(SUM(importe), 0) FROM ven_cancelacion WHERE empresa_id = @e AND sucursal_id = @s AND (@i IS NULL OR creado_en >= @i) AND (@f IS NULL OR creado_en < @f)",
+            cancelacion, ("@e", sucursal.EmpresaId), ("@s", sucursalId), ("@i", inicio), ("@f", fin));
         (totales["devoluciones"], totales["importeDevoluciones"]) = await ContarYSumarAsync(
-            "SELECT COUNT(*), COALESCE(SUM(importe), 0) FROM ven_devolucion WHERE sucursal_id = @s AND (@i IS NULL OR creado_en >= @i) AND (@f IS NULL OR creado_en < @f)",
-            cancelacion, ("@s", sucursalId), ("@i", inicio), ("@f", fin));
+            "SELECT COUNT(*), COALESCE(SUM(importe), 0) FROM ven_devolucion WHERE empresa_id = @e AND sucursal_id = @s AND (@i IS NULL OR creado_en >= @i) AND (@f IS NULL OR creado_en < @f)",
+            cancelacion, ("@e", sucursal.EmpresaId), ("@s", sucursalId), ("@i", inicio), ("@f", fin));
         totales["importeNeto"] = totales["importeVentas"] - totales["importeCancelaciones"] - totales["importeDevoluciones"];
 
         if (!todo)
