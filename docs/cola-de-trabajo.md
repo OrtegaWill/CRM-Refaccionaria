@@ -97,3 +97,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-553 PASA (ciclo 2); PR detrás de IT-539 (#403). IT-554 en curso.
 - IT-549 PASA; sin PR, por cupo de CI. Menor: se puede unir a un sustituto por_revisar (cadenas A→B).
 - IT-554 NO PASA ciclo 1 (falta prueba 13.11); en corrección.
+- IT-554 aceptada por el coordinador (DEC-105): lectura PASA, prueba 13.11 verde según el programador; la confirma la CI. PR detrás de IT-553.
