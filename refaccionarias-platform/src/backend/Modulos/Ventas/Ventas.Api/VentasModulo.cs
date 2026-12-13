@@ -98,6 +98,8 @@ public sealed class VentasModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeDescuentos>();
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeVentas>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeCotizaciones>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeAnticipos>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
