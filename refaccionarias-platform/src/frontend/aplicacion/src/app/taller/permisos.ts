@@ -2,6 +2,7 @@
 export const PERMISOS_TAL = {
   abrir: 'tal.orden.abrir',
   consultar: 'tal.orden.consultar',
+  consultarTodas: 'tal.orden.consultar_todas',
   configurar: 'tal.asignacion.administrar',
   diagnosticar: 'tal.diagnostico.registrar',
   presupuestar: 'tal.presupuesto.elaborar',

@@ -31,6 +31,7 @@ import { CierreDeLaOrden, type DestinoDeCierre } from './cierre';
 import { ComplementarioDeLaOrden } from './complementario';
 import { Diagnostico } from './diagnostico';
 import { EntregaDeLaOrden } from './entrega';
+import { GarantiasActivas } from './garantias-activas';
 import {
   COMBUSTIBLE_TEXTO,
   accionLegible,
@@ -88,6 +89,7 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
     Diagnostico,
     EntregaDeLaOrden,
     EstadoVacio,
+    GarantiasActivas,
     Insignia,
     PiePaginacion,
     Pestanas,
@@ -121,6 +123,7 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             · {{ o.unidad.descripcion }}
           }
         </p>
+        <app-taller-garantias-activas [unidadId]="o.unidad.id" [recarga]="o.estado" />
         <div class="acciones acciones-ficha" role="group" aria-label="Acciones de la orden">
           @for (a of o.acciones; track a) {
             <button

@@ -170,7 +170,7 @@ crea una base `demo_gen_<fecha>` en un MySQL de trabajo (proyecto de Compose pro
 ## 8. Criterios de aceptación (medibles)
 | Id | Criterio | Comprobación |
 |---|---|---|
-| AC-DEMO-01 | Solo se generan datos de lo implementado | Revisión contra `inventario-funcional.md` §4; cero filas en `fis_comprobante`, `fis_cola` y `tal_orden` |
+| AC-DEMO-01 | Solo se generan datos de lo implementado | Revisión contra `inventario-funcional.md` §4; cero filas en `fis_comprobante`, `fis_cola` y `tal_orden` (DEC-269: `tal_orden` sí lleva filas, según §2 bis) |
 | AC-DEMO-02 | Volúmenes alcanzados | `conteos.json` ≥ §4 (o lo confirmado) |
 | AC-DEMO-03 | Catálogos funcionales poblados y visibles | Por cada pantalla con bandera encendida, una lista no vacía (recorrido de D4) |
 | AC-DEMO-04 | Consistencia | `validar` con 0 violaciones en las reglas del encargo §7 y `verificar-datos` = `PASA` |

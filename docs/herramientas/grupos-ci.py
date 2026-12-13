@@ -15,7 +15,8 @@ Selección por archivos cambiados (pull request):
   - Consumidores (IT-422, P2): además de los dependientes por ProjectReference, un módulo que comparte tabla o contrato
     con otro corre también el grupo del consumidor documentado (CONSUMIDORES_POR_TABLA). Hoy: Sincronizacion (bandeja
     común «syn_bandeja_salida», arquitectura-modular.md §4, fila SYN → Todos; lección del PR 259: la purga de IT-411
-    rompió AC_IT021_3 de Transversales) corre también «transversales». Un consumidor no documentado no se agrega.
+    rompió AC_IT021_3 de Transversales) corre también «transversales». Inventarios, Finanzas y Ventas corren también
+    «verificacion» (IT-579). Un consumidor no documentado no se agrega.
     --sin-consumidores imprime lo que saldría sin esta regla (lo usa antes-de-entregar.sh para separarlos).
   - Pruebas/Unitarias, Pruebas/Arquitectura, *.md, src/frontend y lo que está fuera del servidor no agregan grupos
     (unitarias y Arquitectura corren siempre en «construir-y-probar» y «contadores»).
@@ -46,9 +47,10 @@ NO = "FullyQualifiedName!~Integracion."
 _CORE_DP = "DEFGHIJKLMNOP"
 _CORE_AP = "ABC" + _CORE_DP
 _FUERA_DE_MODULOS = ["Reportes", "Core", "Sincronizacion", "Transversales", "Anfitrion", "Base", "Migraciones", "Datos",
-                     "Ventas", "Caja", "Finanzas", "Inventarios", "Compras", "Fiscal", "Automotriz", "Terceros"]
+                     "Ventas", "Caja", "Finanzas", "Inventarios", "Compras", "Fiscal", "Automotriz", "Terceros", "Taller", "Verificacion"]
 
-# Mismo orden y mismos filtros que la matriz anterior de backend.yml (C8 de IT-413 lo comprueba).
+# Mismo orden y mismos filtros que la matriz anterior de backend.yml, salvo «taller» y «verificacion», sacados de «modulos» (IT-579)
+# (C8 de IT-413 lo comprueba).
 GRUPOS = [
     ("core a-c", "|".join(f"{I}Core.{c}" for c in "ABC")),
     ("core d-p", "|".join(f"{I}Core.{c}" for c in _CORE_DP)),
@@ -63,6 +65,8 @@ GRUPOS = [
     ("reportes", f"{I}Reportes."),
     ("fiscal", f"{I}Fiscal."),
     ("automotriz y terceros", f"{I}Automotriz.|{I}Terceros."),
+    ("taller", f"{I}Taller."),
+    ("verificacion", f"{I}Verificacion."),
     ("modulos", "&".join(f"{NO}{c}." for c in _FUERA_DE_MODULOS)),
 ]
 NOMBRES = [g for g, _ in GRUPOS]
@@ -86,7 +90,7 @@ GRUPO_DE_MODULO = {
     "Core": TODOS, "Sincronizacion": "sincronizacion", "Ventas": "ventas", "Caja": "caja", "Finanzas": "finanzas",
     "Inventarios": "inventario y compras", "Compras": "inventario y compras", "Reportes": "reportes",
     "Fiscal": "fiscal", "Automotriz": "automotriz y terceros", "Terceros": "automotriz y terceros",
-    "Catalogo": "modulos", "Crm": "modulos", "Taller": "modulos",
+    "Catalogo": "modulos", "Crm": "modulos", "Taller": "taller",
 }
 MODULO_DE_MIGRACION = {
     "core": "Core", "syn": "Sincronizacion", "ter": "Terceros", "cat": "Catalogo", "inv": "Inventarios",
@@ -100,12 +104,14 @@ GRUPO_DE_CARPETA_DE_PRUEBAS = {
     "Ventas": ["ventas"], "Caja": ["caja"], "Finanzas": ["finanzas"], "Inventarios": ["inventario y compras"],
     "Compras": ["inventario y compras"], "Reportes": ["reportes"], "Fiscal": ["fiscal"],
     "Automotriz": ["automotriz y terceros"], "Terceros": ["automotriz y terceros"],
-    "Catalogo": ["modulos"], "Crm": ["modulos"], "Taller": ["modulos"], "Rendimiento": ["modulos"],
-    "Verificacion": ["modulos"],
+    "Catalogo": ["modulos"], "Crm": ["modulos"], "Taller": ["taller"], "Rendimiento": ["modulos"],
+    "Verificacion": ["verificacion"],
 }
 # Módulo (o carpeta de pruebas de integración) -> grupos de consumidores que comparten su tabla o su contrato y no se
 # ven en los ProjectReference. Solo lo documentado en docs/ (arquitectura-modular.md §4); no se inventan consumidores.
-CONSUMIDORES_POR_TABLA = {"Sincronizacion": {"transversales"}}
+# IT-579: las pruebas de «verificar-datos» (Verificacion) revisan datos de inventario, finanzas y ventas.
+CONSUMIDORES_POR_TABLA = {"Sincronizacion": {"transversales"}, "Inventarios": {"verificacion"},
+                          "Finanzas": {"verificacion"}, "Ventas": {"verificacion"}}
 USAR_CONSUMIDORES = True
 
 HERRAMIENTAS_DEMO = S + "herramientas-demo/"

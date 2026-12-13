@@ -133,3 +133,9 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Orden de Ortega (2026-12-13): generar el instalador (flujo `liberacion`, versión por fecha) cuando el taller esté completo en `main`: paquetes A, C y D de docs/estrategia-avance.md y la demo IT-582. OC-21 (citas) no cuenta: espera al cliente.
 - PR 411 fusionado (IT-554). Paquete A (IT-567, 570, 573, 575, 577, 578) en verificación en iter/paquete-tal-servidor.
 - Paquete A verificado y en PR; IT-583 en curso sobre él.
+- IT-580 e IT-581 en revisión. Falta en CI el grupo completo de CRM y Reportes.
+- IT-581: lectura sin bloqueantes; aceptada con las pruebas del programador y la CI del paquete D (DEC-105). Menor de la página vacía en corrección.
+- IT-580 aceptada (ciclo 2 verificado por el coordinador; lint lo corre la CI). Paquete D (580+581) tras fusionar 415.
+- Fichas en reserva: IT-582, 584 (SYN-06), 585 (licencias L1), 586 (portal P1), 587 (CI). Antes de lanzar 585/586: conciliar en SPEC-SYN-003/004 el encabezado «Aprobada (DEC-140)» con la tabla «Pendiente».
+- DEC-270: demo con datos realistas en todos los módulos (IT-588, tras IT-583). El instalador espera también IT-588.
+- IT-583 entregada, en revisión. IT-589 (banderas solo en la demo: taller y fis) en curso sobre IT-583. PR 413 fusionado.

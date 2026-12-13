@@ -31,6 +31,7 @@ import { aDecimal } from '../ter-cat/comun';
 import { Aceptacion } from './aceptacion';
 import { COMBUSTIBLE, COMBUSTIBLE_TEXTO } from './etiquetas';
 import { FotosDeIngreso } from './fotos';
+import { GarantiasActivas } from './garantias-activas';
 import { PERMISOS_TAL } from './permisos';
 import {
   Captura,
@@ -74,7 +75,17 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
  */
 @Component({
   selector: 'app-taller-recepcion',
-  imports: [SinConexion, Aceptacion, Aviso, Boton, Busqueda, Campo, FotosDeIngreso, Selector],
+  imports: [
+    SinConexion,
+    Aceptacion,
+    Aviso,
+    Boton,
+    Busqueda,
+    Campo,
+    FotosDeIngreso,
+    GarantiasActivas,
+    Selector,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-recepcion">
       <header class="encabezado">
@@ -138,6 +149,9 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                     {{ m }}
                     <button uiBoton type="button" (click)="cargarUnidades()">Reintentar</button>
                   </ui-aviso>
+                }
+                @if (captura().unidadId; as u) {
+                  <app-taller-garantias-activas [unidadId]="u" />
                 }
                 <ui-selector
                   etiqueta="Unidad"
