@@ -16,6 +16,7 @@ import {
   prepararFoto,
 } from '@nucleo/taller';
 import { Boton } from '@ui';
+import { sinServidor } from './sin-conexion';
 
 export type EstadoDeFoto = 'preparando' | 'pendiente' | 'subiendo' | 'subida' | 'error';
 export interface Foto {
@@ -57,7 +58,13 @@ export interface Foto {
           <li [attr.data-foto]="f.estado">
             {{ f.nombre }} · {{ texto(f) }}
             @if (f.estado === 'error') {
-              <button uiBoton type="button" data-reintentar-foto (click)="subir(f.id)">
+              <button
+                uiBoton
+                type="button"
+                data-reintentar-foto
+                [disabled]="sinServidor()"
+                (click)="subir(f.id)"
+              >
                 Reintentar
               </button>
             }
@@ -69,7 +76,13 @@ export interface Foto {
       @if (pendientes() > 0) {
         <p role="status" data-pendientes>
           {{ pendientes() }} fotografía(s) sin subir.
-          <button uiBoton type="button" data-reintentar-todas (click)="reintentarTodas()">
+          <button
+            uiBoton
+            type="button"
+            data-reintentar-todas
+            [disabled]="sinServidor()"
+            (click)="reintentarTodas()"
+          >
             Subir pendientes
           </button>
         </p>
@@ -91,6 +104,7 @@ export class FotosDeIngreso {
 
   private readonly archivos = inject(ArchivosServicio);
   private readonly codificador = inject(CODIFICADOR_DE_FOTOS);
+  protected readonly sinServidor = sinServidor();
   protected readonly fotos = signal<readonly Foto[]>([]);
   protected readonly pendientes = computed(
     () => this.fotos().filter((f) => f.estado !== 'subida').length,
@@ -102,7 +116,7 @@ export class FotosDeIngreso {
       case 'preparando':
         return 'Preparando';
       case 'pendiente':
-        return 'Pendiente de subir';
+        return f.mensaje ? `Pendiente de subir. ${f.mensaje}` : 'Pendiente de subir';
       case 'subiendo':
         return 'Subiendo';
       case 'subida':
@@ -150,6 +164,8 @@ export class FotosDeIngreso {
   protected async subir(id: number): Promise<void> {
     const f = this.fotos().find((x) => x.id === id);
     if (!f?.archivo || f.estado === 'subiendo' || f.estado === 'subida') return;
+    if (this.sinServidor())
+      return this.poner(id, { estado: 'pendiente', mensaje: AVISO_SIN_CONEXION });
     this.poner(id, { estado: 'subiendo', mensaje: null });
     const r = await this.archivos.subir(f.archivo, this.entidad(), this.ordenId(), f.clave);
     if (r.ok) {

@@ -20,6 +20,7 @@ import { FotosDeIngreso } from './fotos';
 import { PERMISOS_TAL } from './permisos';
 import { SurtidoServicio } from './surtido.servicio';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import { SinConexion } from './sin-conexion';
 
 export const MILISEGUNDOS_ENTRE_LECTURAS_DE_TRABAJOS = 60_000;
 export const ENTIDAD_FOTOS_PROCESO = 'tal_orden_proceso';
@@ -39,13 +40,14 @@ interface Pregunta {
  */
 @Component({
   selector: 'app-taller-mis-trabajos',
-  imports: [Aviso, Boton, EstadoVacio, FotosDeIngreso, Insignia, RouterLink],
+  imports: [SinConexion, Aviso, Boton, EstadoVacio, FotosDeIngreso, Insignia, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-mis-trabajos">
       <header class="encabezado">
         <h2 id="titulo-mis-trabajos">Mis trabajos</h2>
         <button uiBoton type="button" data-releer (click)="cargar()">Actualizar</button>
       </header>
+      <app-taller-sin-conexion />
       @if (hecho(); as h) {
         <ui-aviso tono="correcto" data-hecho>{{ h }}</ui-aviso>
       }
@@ -61,7 +63,13 @@ interface Pregunta {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="repetir()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="repetir()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -133,7 +141,7 @@ interface Pregunta {
                       variante="primario"
                       class="grande"
                       data-comenzar
-                      [disabled]="envio.ocupado()"
+                      [disabled]="envio.bloqueado()"
                       (click)="comenzar(t)"
                     >
                       Comenzar
@@ -146,7 +154,7 @@ interface Pregunta {
                       uiBoton
                       type="button"
                       data-pedir
-                      [disabled]="envio.ocupado()"
+                      [disabled]="envio.bloqueado()"
                       (click)="pedirRefacciones(t)"
                     >
                       Pedir refacciones
@@ -269,7 +277,7 @@ interface Pregunta {
                         type="submit"
                         class="grande"
                         data-guardar
-                        [disabled]="envio.ocupado()"
+                        [disabled]="envio.bloqueado()"
                       >
                         {{ textoDeGuardar() }}
                       </button>
@@ -414,7 +422,7 @@ export class MisTrabajos {
 
   /** Con otra actividad corriendo, se pregunta antes de pausarla (una sola a la vez por mecánico). */
   protected async comenzar(t: MiActividad): Promise<void> {
-    if (this.envio.ocupado()) return;
+    if (this.envio.bloqueado()) return;
     this.cerrar();
     this.limpiarAvisos();
     const otra = (this.trabajos() ?? []).find((x) => x.estado === 'enCurso' && x.id !== t.id);
@@ -427,7 +435,7 @@ export class MisTrabajos {
 
   protected async cambiarDeTrabajo(): Promise<void> {
     const p = this.pregunta();
-    if (!p || this.envio.ocupado()) return;
+    if (!p || this.envio.bloqueado()) return;
     this.pregunta.set(null);
     await this.enviar(
       (clave) =>

@@ -17,6 +17,7 @@ import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { CAMPOS_RECEPCION } from './etiquetas';
 import { puntosActivos } from './recepcion-datos';
 import { PERMISOS_TAL } from './permisos';
+import { sinServidor, SinConexion } from './sin-conexion';
 
 const TIPOS: readonly { valor: TipoRespuesta; etiqueta: string }[] = [
   { valor: 'si_no', etiqueta: 'Sí o no' },
@@ -40,12 +41,13 @@ interface Borrador {
  */
 @Component({
   selector: 'app-taller-configuracion',
-  imports: [Aviso, Boton, Campo, EstadoVacio],
+  imports: [SinConexion, Aviso, Boton, Campo, EstadoVacio],
   template: `
     <section class="pagina" aria-labelledby="titulo-config">
       <header class="encabezado">
         <h2 id="titulo-config">Configuración del taller</h2>
       </header>
+      <app-taller-sin-conexion />
       @if (sinPermiso()) {
         <ui-aviso tono="peligro" data-sin-permiso
           >No tienes permiso para configurar el taller.</ui-aviso
@@ -193,7 +195,7 @@ interface Borrador {
                   type="submit"
                   variante="primario"
                   data-guardar
-                  [disabled]="guardando()"
+                  [disabled]="guardando() || sinServidor()"
                 >
                   Guardar lista
                 </button>
@@ -235,7 +237,7 @@ interface Borrador {
               type="button"
               variante="primario"
               data-guardar-campos
-              [disabled]="guardandoCampos()"
+              [disabled]="guardandoCampos() || sinServidor()"
               (click)="guardarCampos()"
             >
               Guardar campos
@@ -249,6 +251,7 @@ interface Borrador {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Configuracion {
+  protected readonly sinServidor = sinServidor();
   private readonly api = inject(TallerServicio);
   private readonly terceros = inject(TercerosServicio);
   private readonly sesion = inject(SesionServicio);
@@ -354,6 +357,7 @@ export class Configuracion {
     this.intentado.set(true);
     if (
       !b ||
+      this.sinServidor() ||
       this.guardando() ||
       b.nombre.trim() === '' ||
       b.puntos.some((p) => p.texto.trim() === '')
@@ -413,7 +417,7 @@ export class Configuracion {
   }
   protected async guardarCampos(): Promise<void> {
     const id = this.tipoCampos();
-    if (!id || this.guardandoCampos()) return;
+    if (!id || this.sinServidor() || this.guardandoCampos()) return;
     this.guardandoCampos.set(true);
     this.errorCampos.set(null);
     const cuerpo = {
