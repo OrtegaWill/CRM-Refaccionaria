@@ -28,7 +28,9 @@ import { AsignacionDeLaOrden } from './asignacion';
 import { CalidadDeLaOrden } from './calidad';
 import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { CierreDeLaOrden, type DestinoDeCierre } from './cierre';
+import { ComplementarioDeLaOrden } from './complementario';
 import { Diagnostico } from './diagnostico';
+import { EntregaDeLaOrden } from './entrega';
 import {
   COMBUSTIBLE_TEXTO,
   accionLegible,
@@ -42,7 +44,7 @@ import { RefaccionesDeOrden } from './refacciones';
 import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_BITACORA = 25;
-/** «Entrega» aloja el cierre; la entrega y lo demás (IT-569) siguen vacíos. */
+/** «Entrega» aloja el cierre, el cobro complementario, el crédito y la entrega. */
 const PESTANAS: readonly Pestana[] = [
   { clave: 'recepcion', etiqueta: 'Recepción' },
   { clave: 'diagnostico', etiqueta: 'Diagnóstico' },
@@ -60,11 +62,15 @@ const ATENDIDAS = new Set([
   'clasificarConsumo',
   'registrarCalidad',
   'cerrar',
+  'cobroComplementario',
+  'pasarACredito',
+  'entregar',
 ]);
+const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
 
 /**
  * Ficha de la orden (SPEC-TAL-001 §6.1, punto 8). El encabezado muestra el estado y un botón por cada código de `acciones`:
- * la pantalla no repite la máquina de estados. «Trabajo» trae las refacciones de la orden (OC-24); «Entrega», el cierre técnico (IT-568) o un vacío.
+ * la pantalla no repite la máquina de estados. «Trabajo» trae las refacciones de la orden (OC-24); «Entrega», el cierre técnico, el crédito y la entrega, o un vacío.
  * En teléfono es de lectura (excepción de `diseno-interfaz.md` §3.4, DEC-209 D8): los botones se ocultan por CSS.
  */
 @Component({
@@ -78,7 +84,9 @@ const ATENDIDAS = new Set([
     CalidadDeLaOrden,
     CancelacionDeLaOrden,
     CierreDeLaOrden,
+    ComplementarioDeLaOrden,
     Diagnostico,
+    EntregaDeLaOrden,
     EstadoVacio,
     Insignia,
     PiePaginacion,
@@ -119,7 +127,7 @@ const ATENDIDAS = new Set([
               uiBoton
               type="button"
               [attr.data-accion]="a"
-              [class.tambien-telefono]="a === 'registrarCalidad'"
+              [class.tambien-telefono]="enTelefono(a)"
               [disabled]="!atendida(a)"
               [attr.title]="atendida(a) ? null : 'Esta acción llega en una próxima entrega.'"
               (click)="accion(a)"
@@ -180,9 +188,31 @@ const ATENDIDAS = new Set([
               <app-taller-refacciones [orden]="o" (cambiada)="alCambiar($event)" />
             </div>
           }
+          @if (vistas().entrega && muestraEntrega(o)) {
+            <div [hidden]="pestana() !== 'entrega'">
+              <app-taller-entrega
+                [orden]="o"
+                (cambiada)="alCambiar($event)"
+                (volverACerrar)="volverACerrar()"
+                (principalCancelado)="volviendoACerrar.set($event)"
+              />
+            </div>
+          }
           @if (vistas().entrega && muestraCierre(o)) {
             <div [hidden]="pestana() !== 'entrega'">
+              @if (volviendoACerrar()) {
+                <h3 data-volver-a-cerrar-titulo>Nuevo cierre</h3>
+              }
               <app-taller-cierre [orden]="o" (cambiada)="alCambiar($event)" (ir)="irA($event)" />
+            </div>
+          }
+          @if (vistas().entrega && muestraComplementario(o)) {
+            <div [hidden]="pestana() !== 'entrega'">
+              <app-taller-complementario
+                [orden]="o"
+                (cambiada)="alCambiar($event)"
+                (volverACerrar)="volverACerrar()"
+              />
             </div>
           }
           @switch (pestana()) {
@@ -299,7 +329,7 @@ const ATENDIDAS = new Set([
             @case ('presupuesto') {}
             @case ('trabajo') {}
             @default {
-              @if (!muestraCierre(o)) {
+              @if (!muestraCierre(o) && !muestraComplementario(o) && !muestraEntrega(o)) {
                 <ui-estado-vacio
                   variante="sin-datos"
                   titulo="Esta sección llega en una próxima entrega"
@@ -342,6 +372,8 @@ export class OrdenFicha {
   private readonly asignacion = viewChild(AsignacionDeLaOrden);
   private readonly calidad = viewChild(CalidadDeLaOrden);
   private readonly cierre = viewChild(CierreDeLaOrden);
+  private readonly complementario = viewChild(ComplementarioDeLaOrden);
+  private readonly entrega = viewChild(EntregaDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -359,6 +391,8 @@ export class OrdenFicha {
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
   protected readonly asignando = signal(false);
   protected readonly revisando = signal(false);
+  /** El documento principal quedó cancelado: se ofrece el nuevo cierre (fila 17). */
+  protected readonly volviendoACerrar = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -366,6 +400,7 @@ export class OrdenFicha {
   protected readonly legible = estadoLegible;
   protected readonly atendida = (a: string) => ATENDIDAS.has(a);
   protected readonly etiquetaDe = accionLegible;
+  protected readonly enTelefono = (a: string) => EN_TELEFONO.has(a);
   /** `cancelacion` viene en el detalle de una orden cancelada (IT-531); el tipo común aún no lo declara. */
   protected readonly cancelacionDe = (o: OrdenDetalle) =>
     (o as OrdenDetalle & { cancelacion?: { motivo: string; canceladaEn: string } | null })
@@ -452,9 +487,11 @@ export class OrdenFicha {
       this.presupuesto()?.porConfirmar() ||
       this.refacciones()?.porConfirmar() ||
       this.cancelacion()?.envio.porConfirmar() ||
+      this.complementario()?.envio.porConfirmar() ||
       this.asignacion()?.envio.porConfirmar() ||
       this.calidad()?.envio.porConfirmar() ||
-      this.cierre()?.envio.porConfirmar();
+      this.cierre()?.envio.porConfirmar() ||
+      this.entrega()?.envio.porConfirmar();
     const fotos =
       (this.diagnostico()?.fotosSinSubir() ?? 0) + (this.calidad()?.sinSubir() ?? 0) > 0;
     if (!pendiente && !fotos) return true;
@@ -479,14 +516,29 @@ export class OrdenFicha {
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
     else if (a === 'registrarCalidad') this.revisando.set(true);
-    else if (a === 'cerrar') this.pestana.set('entrega');
+    else if (['cerrar', 'cobroComplementario', 'pasarACredito', 'entregar'].includes(a))
+      this.pestana.set('entrega');
     else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
   }
 
   /** El cierre se ve mientras la orden admite cerrar y, después, para enseñar el folio que generó. */
   protected muestraCierre(o: OrdenDetalle): boolean {
-    return o.acciones.includes('cerrar') || !!this.cierre();
+    return o.acciones.includes('cerrar') || this.volviendoACerrar() || !!this.cierre();
+  }
+
+  /** El estado del pago se ve con la unidad lista o entregada; escribir depende de `acciones`. */
+  protected muestraEntrega(o: OrdenDetalle): boolean {
+    return o.estado === 'listaEntrega' || o.estado === 'entregada' || !!this.entrega();
+  }
+
+  protected volverACerrar(): void {
+    this.volviendoACerrar.set(true);
+    this.cierre()?.reabrir();
+  }
+
+  protected muestraComplementario(o: OrdenDetalle): boolean {
+    return o.acciones.includes('cobroComplementario') || !!this.complementario();
   }
 
   protected irA(destino: DestinoDeCierre): void {
