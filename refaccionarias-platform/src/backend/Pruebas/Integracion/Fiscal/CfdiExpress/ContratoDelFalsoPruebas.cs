@@ -77,7 +77,7 @@ public sealed class ContratoDelFalsoPruebas
         Assert.Equal(HttpStatusCode.Unauthorized, (await e.EnviarAsync(HttpMethod.Get, "/v1/invoices?limit=1", llave: "pk_" + Guid.NewGuid().ToString("N"))).StatusCode);
         var ajeno = await e.EnviarAsync(HttpMethod.Get, "/v1/invoices?limit=1", espacio: "espacio-ajeno");
         Assert.Equal(HttpStatusCode.Forbidden, ajeno.StatusCode);
-        Assert.Equal("forbidden", (string?)(await CuerpoAsync(ajeno))["error"]!["code"]);
+        Assert.Equal("forbidden", (string?)(await CuerpoAsync(ajeno))["code"]);
         Assert.Equal(HttpStatusCode.OK, (await e.EnviarAsync(HttpMethod.Get, "/v1/invoices?limit=1", espacio: "espacio-propio")).StatusCode);
         Assert.Equal(0, e.Falso.Timbres);
     }
@@ -89,7 +89,7 @@ public sealed class ContratoDelFalsoPruebas
         e.Falso.QuitarSaldo();
         var r = await e.AltaAsync("clave-sin-saldo");
         Assert.Equal(HttpStatusCode.PaymentRequired, r.StatusCode);
-        Assert.Equal("insufficient_credits", (string?)(await CuerpoAsync(r))["error"]!["code"]);
+        Assert.Equal("insufficient_credits", (string?)(await CuerpoAsync(r))["code"]);
         Assert.Equal(0, e.Falso.Timbres);
     }
 
@@ -119,7 +119,7 @@ public sealed class ContratoDelFalsoPruebas
         using var e = new Escenario();
         var r = await e.EnviarAsync(HttpMethod.Post, "/v1/invoices", Alta(), clave);
         Assert.Equal(esperado, r.StatusCode);
-        if (esperado == HttpStatusCode.BadRequest) { Assert.Equal("validation_error", (string?)(await CuerpoAsync(r))["error"]!["code"]); }
+        if (esperado == HttpStatusCode.BadRequest) { Assert.Equal("validation_error", (string?)(await CuerpoAsync(r))["code"]); }
     }
 
     [Fact(Timeout = Tope)]
@@ -155,7 +155,7 @@ public sealed class ContratoDelFalsoPruebas
         await e.AltaAsync("clave-reusada");
         var r = await e.AltaAsync("clave-reusada", Alta("2"));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Equal("idempotency_key_reuse", (string?)(await CuerpoAsync(r))["error"]!["code"]);
+        Assert.Equal("idempotency_key_reuse", (string?)(await CuerpoAsync(r))["code"]);
         Assert.Equal(1, e.Falso.Timbres);
     }
 
@@ -168,7 +168,7 @@ public sealed class ContratoDelFalsoPruebas
         await compuerta.EntroAsync;
         var choque = await e.AltaAsync("clave-en-vuelo");
         Assert.Equal(HttpStatusCode.Conflict, choque.StatusCode);
-        Assert.Equal("request_in_flight", (string?)(await CuerpoAsync(choque))["error"]!["code"]);
+        Assert.Equal("request_in_flight", (string?)(await CuerpoAsync(choque))["code"]);
         Assert.Equal(0, e.Falso.Timbres);
         compuerta.Liberar();
         Assert.Equal(HttpStatusCode.Created, (await primera).StatusCode);
@@ -260,8 +260,8 @@ public sealed class ContratoDelFalsoPruebas
         var vieja = await e.AltaAsync("clave-fecha-vieja", Alta(fecha: "2026-12-03T10:00:00Z"));
         var cuerpo = await CuerpoAsync(vieja);
         Assert.Equal(HttpStatusCode.BadRequest, vieja.StatusCode);
-        Assert.Equal("validation_error", (string?)cuerpo["error"]!["code"]);
-        Assert.Equal("fecha_out_of_range", (string?)cuerpo["error"]!["subcode"]);
+        Assert.Equal("validation_error", (string?)cuerpo["code"]);
+        Assert.Equal("fecha_out_of_range", (string?)cuerpo["subcode"]);
         Assert.Equal(HttpStatusCode.Created, (await e.AltaAsync("clave-fecha-buena", Alta("2", fecha: "2026-12-03T14:00:00Z"))).StatusCode);
         Assert.Equal(1, e.Falso.Timbres);
     }
@@ -274,8 +274,8 @@ public sealed class ContratoDelFalsoPruebas
         var r = await e.AltaAsync("clave-rechazada");
         var cuerpo = await CuerpoAsync(r);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Equal("sat_rejected", (string?)cuerpo["error"]!["code"]);
-        Assert.Contains("SAT-DE-PRUEBA-1", (string?)cuerpo["error"]!["detail"], StringComparison.Ordinal);
+        Assert.Equal("sat_rejected", (string?)cuerpo["code"]);
+        Assert.Contains("SAT-DE-PRUEBA-1", (string?)cuerpo["detail"], StringComparison.Ordinal);
         var repetida = await e.AltaAsync("clave-rechazada");
         Assert.Equal(HttpStatusCode.UnprocessableEntity, repetida.StatusCode);
         Assert.True(Replayed(repetida));
@@ -290,7 +290,7 @@ public sealed class ContratoDelFalsoPruebas
         var r = await e.AltaAsync("clave-limitada");
         Assert.Equal((HttpStatusCode)429, r.StatusCode);
         Assert.Equal(TimeSpan.FromSeconds(17), r.Headers.RetryAfter!.Delta);
-        Assert.Equal("rate_limited", (string?)(await CuerpoAsync(r))["error"]!["code"]);
+        Assert.Equal("rate_limited", (string?)(await CuerpoAsync(r))["code"]);
         Assert.Equal(0, e.Falso.Timbres);
         Assert.Empty(e.Falso.Facturas);
         var segundo = await e.AltaAsync("clave-limitada");
@@ -306,7 +306,7 @@ public sealed class ContratoDelFalsoPruebas
         e.Falso.Encolar(ComportamientoDelFalso.NoDisponible());
         var r = await e.AltaAsync("clave-503");
         Assert.Equal(HttpStatusCode.ServiceUnavailable, r.StatusCode);
-        Assert.Equal("pac_unavailable", (string?)(await CuerpoAsync(r))["error"]!["code"]);
+        Assert.Equal("pac_unavailable", (string?)(await CuerpoAsync(r))["code"]);
         Assert.Equal(0, e.Falso.Timbres);
         Assert.Equal(HttpStatusCode.Created, (await e.AltaAsync("clave-503")).StatusCode);
         Assert.Equal(1, e.Falso.Timbres);
@@ -319,7 +319,7 @@ public sealed class ContratoDelFalsoPruebas
         e.Falso.Encolar(ComportamientoDelFalso.Interno(conTimbre: true));
         var r = await e.AltaAsync("clave-500");
         Assert.Equal(HttpStatusCode.InternalServerError, r.StatusCode);
-        Assert.Equal("internal_error", (string?)(await CuerpoAsync(r))["error"]!["code"]);
+        Assert.Equal("internal_error", (string?)(await CuerpoAsync(r))["code"]);
         Assert.Equal(1, e.Falso.Timbres);
         var repetida = await e.AltaAsync("clave-500");
         Assert.Equal(HttpStatusCode.Created, repetida.StatusCode);
@@ -534,9 +534,9 @@ public sealed class ContratoDelFalsoPruebas
         var r = await e.CancelarAsync(id, "clave-c-rechazada");
         var c = await CuerpoAsync(r);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.StatusCode);
-        Assert.Equal("sat_rejected", (string?)c["error"]!["code"]);
-        Assert.Equal("ESTADO-DE-PRUEBA", (string?)c["error"]!["satStatus"]);
-        Assert.Equal("mensaje de prueba", (string?)c["error"]!["satMessage"]);
+        Assert.Equal("sat_rejected", (string?)c["code"]);
+        Assert.Equal("ESTADO-DE-PRUEBA", (string?)c["satStatus"]);
+        Assert.Equal("mensaje de prueba", (string?)c["satMessage"]);
         Assert.Equal(0, e.Falso.CancelacionesCobradas);
         Assert.Equal("stamped", e.Falso.Facturas[0].Estado);
     }

@@ -67,7 +67,10 @@ public sealed record RecursoDelProveedor(
             : null;
 }
 
-/// <summary>El error del proveedor (<c>error.code</c>, <c>subcode</c>, <c>detail</c>; R2, R6). La forma del sobre es pendiente de dato: lo que falte queda nulo.</summary>
+/// <summary>
+/// El error del proveedor (R2, R6): <c>application/problem+json</c> en la raíz con <c>code</c>, <c>subcode</c>, <c>detail</c> y, en la validación, <c>errors [{path, message}]</c> (visto en el
+/// sandbox, IT-592). Si <c>detail</c> viene vacío, el detalle son los campos señalados. Lo que falte queda nulo.
+/// </summary>
 public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string? Detalle, string? SatStatus, string? SatMessage)
 {
     public static ErrorDelProveedor Leer(string? cuerpo)
@@ -79,16 +82,33 @@ public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string
 
         try
         {
-            var raiz = JsonElement.Parse(cuerpo);
-            var e = raiz.ValueKind == JsonValueKind.Object && raiz.TryGetProperty("error", out var x) && x.ValueKind == JsonValueKind.Object ? x : default;
+            var e = JsonElement.Parse(cuerpo);
+            var detalle = RecursoDelProveedor.Texto(e, "detail");
+            if (string.IsNullOrWhiteSpace(detalle))
+            {
+                detalle = Campos(e);
+            }
+
             return new(
-                RecursoDelProveedor.Texto(e, "code"), RecursoDelProveedor.Texto(e, "subcode"), RecursoDelProveedor.Texto(e, "detail"),
+                RecursoDelProveedor.Texto(e, "code"), RecursoDelProveedor.Texto(e, "subcode"), detalle,
                 RecursoDelProveedor.Texto(e, "satStatus"), RecursoDelProveedor.Texto(e, "satMessage"));
         }
         catch (JsonException)
         {
             return new(null, null, null, null, null);
         }
+    }
+
+    private static string? Campos(JsonElement e)
+    {
+        if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("errors", out var lista) || lista.ValueKind != JsonValueKind.Array)
+        {
+            return null;
+        }
+
+        var partes = lista.EnumerateArray().Take(8).Select(x => $"{RecursoDelProveedor.Texto(x, "path")}: {RecursoDelProveedor.Texto(x, "message")}").ToList();
+        var texto = string.Join("; ", partes);
+        return partes.Count == 0 ? null : texto.Length > 400 ? texto[..400] : texto;
     }
 }
 

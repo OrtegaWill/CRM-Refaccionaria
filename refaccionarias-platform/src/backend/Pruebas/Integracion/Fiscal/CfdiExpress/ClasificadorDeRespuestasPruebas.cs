@@ -13,7 +13,7 @@ public sealed class ClasificadorDeRespuestasPruebas
         Assert.IsType<Clasificacion.Final>(ClasificadorDeRespuestas.Clasificar(new RespuestaDelProveedor(codigo, cuerpo, plazo), esAlta: true, null)).Resultado;
 
     private static string Error(string codigo, string? subcodigo = null, string? detalle = null) =>
-        "{\"error\":{\"code\":\"" + codigo + "\"" + (subcodigo is null ? string.Empty : ",\"subcode\":\"" + subcodigo + "\"") + (detalle is null ? string.Empty : ",\"detail\":\"" + detalle + "\"") + "}}";
+        "{\"code\":\"" + codigo + "\"" + (subcodigo is null ? string.Empty : ",\"subcode\":\"" + subcodigo + "\"") + (detalle is null ? string.Empty : ",\"detail\":\"" + detalle + "\"") + "}";
 
     [Theory]
     [InlineData(401, "unauthorized")]
@@ -57,6 +57,18 @@ public sealed class ClasificadorDeRespuestasPruebas
         Assert.Equal(("fecha_out_of_range", CategoriaDeRechazo.Fecha), (fecha.Codigo, fecha.Categoria));
         var otra = Assert.IsType<ResultadoDeTimbrado.Rechazado>(Alta(400, Error("validation_error")));
         Assert.Equal(("validation_error", CategoriaDeRechazo.Otra), (otra.Codigo, otra.Categoria));
+    }
+
+    [Fact]
+    public void IT592_el_sobre_real_es_problem_json_en_la_raiz_y_sin_detail_el_detalle_son_los_campos()
+    {
+        const string cuerpo = "{\"type\":\"https://x.invalid/e\",\"title\":\"Validation error\",\"status\":400,\"code\":\"validation_error\",\"detail\":\"\"," +
+            "\"errors\":[{\"path\":\"campo.uno\",\"message\":\"Falta\"},{\"path\":\"campo.dos\",\"message\":\"Inválido\"}]}";
+
+        var r = Assert.IsType<ResultadoDeTimbrado.Rechazado>(Alta(400, cuerpo));
+
+        Assert.Equal("validation_error", r.Codigo);
+        Assert.Equal("campo.uno: Falta; campo.dos: Inválido", r.Mensaje);
     }
 
     [Fact]
@@ -105,13 +117,13 @@ public sealed class ClasificadorDeRespuestasPruebas
     [Theory]
     [InlineData(202, "{\"id\":\"inv_9\",\"status\":\"cancel_pending\",\"livemode\":false}", "EnProceso")]
     [InlineData(202, "{\"id\":\"inv_9\",\"status\":\"cancelled\",\"livemode\":true}", "NoSeSabe")]
-    [InlineData(422, "{\"error\":{\"code\":\"sat_rejected\",\"satStatus\":\"NoCancelable\"}}", "Rechazada")]
-    [InlineData(429, "{\"error\":{\"code\":\"rate_limited\"}}", "NoDisponible")]
-    [InlineData(402, "{\"error\":{\"code\":\"insufficient_credits\"}}", "CuentaDetenida")]
-    [InlineData(500, "{\"error\":{\"code\":\"internal_error\"}}", "NoSeSabe")]
-    [InlineData(503, "{\"error\":{\"code\":\"pac_unavailable\"}}", "NoSeSabe")]
-    [InlineData(409, "{\"error\":{\"code\":\"request_in_flight\"}}", "NoSeSabe")]
-    [InlineData(400, "{\"error\":{\"code\":\"validation_error\"}}", "NoSeSabe")]
+    [InlineData(422, "{\"code\":\"sat_rejected\",\"satStatus\":\"NoCancelable\"}", "Rechazada")]
+    [InlineData(429, "{\"code\":\"rate_limited\"}", "NoDisponible")]
+    [InlineData(402, "{\"code\":\"insufficient_credits\"}", "CuentaDetenida")]
+    [InlineData(500, "{\"code\":\"internal_error\"}", "NoSeSabe")]
+    [InlineData(503, "{\"code\":\"pac_unavailable\"}", "NoSeSabe")]
+    [InlineData(409, "{\"code\":\"request_in_flight\"}", "NoSeSabe")]
+    [InlineData(400, "{\"code\":\"validation_error\"}", "NoSeSabe")]
     public void Cancelacion_se_traduce_por_codigo_y_estado(int codigo, string cuerpo, string esperado)
     {
         Assert.Equal(esperado, ClasificadorDeRespuestas.Cancelacion(new RespuestaDelProveedor(codigo, cuerpo))!.GetType().Name);

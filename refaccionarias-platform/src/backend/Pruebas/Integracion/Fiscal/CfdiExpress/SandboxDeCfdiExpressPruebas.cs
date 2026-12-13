@@ -14,12 +14,13 @@ using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
+using Plataforma.Ventas.Contratos;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal.CfdiExpress;
 
 /// <summary>
-/// IT-592 (SPEC-FIS-002 §10, certificación en el sandbox): factura, sustitución, cancelación y nota de crédito a través del sistema (rutas, cola y adaptador real) contra el sandbox de
+/// IT-592 (SPEC-FIS-002 §10, certificación en el sandbox): factura global, factura, sustitución, cancelación y nota de crédito a través del sistema (rutas, cola y adaptador real) contra el sandbox de
 /// CFDI Express. <b>Solo corre en una PC con la llave</b>: sin <c>PLATAFORMA_SANDBOX_CFDIEXPRESS_LLAVE</c> (ruta del archivo con la llave <c>sk_test_</c>) y
 /// <c>PLATAFORMA_SANDBOX_CFDIEXPRESS_URL</c> no hace nada; la CI no las tiene. La llave se lee del archivo y entra al sistema por <c>PUT /emisor/proveedor</c> (se guarda cifrada); nunca se
 /// imprime. El emisor es el de pruebas ya dado de alta en la cuenta del sandbox (se lee de <c>GET /v1/merchants</c>; no se da de alta nada); el receptor, el de pruebas público del SAT.
@@ -52,7 +53,7 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 600_000)]
-    public async Task IT592_factura_sustitucion_cancelacion_y_nota_de_credito_timbran_en_el_sandbox_a_traves_del_sistema()
+    public async Task IT592_global_factura_sustitucion_cancelacion_y_nota_de_credito_timbran_en_el_sandbox_a_traves_del_sistema()
     {
         if (Environment.GetEnvironmentVariable(VariableDeLlave) is not { Length: > 0 } ruta || !Uri.TryCreate(Environment.GetEnvironmentVariable(VariableDeUrl), UriKind.Absolute, out var url))
         {
@@ -66,6 +67,7 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
         using var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto, s =>
         {
             s.RemoveAll<IProveedorTimbrado>();
+            s.AddSingleton<IPagosRecibidosDeDocumento, PagosEnEfectivo>();
             s.AddSingleton<IComprobanteGuardado, ComprobanteGuardadoEnSql>();
             s.AddSingleton<IFuenteDeLlave, LlaveDeLaCredencial>();
             s.AddSingleton<IProveedorTimbrado>(p => new AdaptadorDeCfdiExpress(
@@ -80,6 +82,8 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
         var empresa = EscenarioDeSesion.EmpresaId;
         await e.EjecutarAsync(
             $"UPDATE fis_emisor SET rfc = '{emisor.Rfc}', nombre = '{emisor.Nombre.Replace("'", "''", StringComparison.Ordinal)}', regimen_fiscal = '{emisor.Regimen}', ambiente = 'pruebas', proveedor = 'cfdiexpress' WHERE empresa_id = UUID_TO_BIN('{empresa}')");
+        // El proveedor pone como lugar de expedición el código postal del emisor dado de alta en él: la sucursal se configura con ese mismo (con RFC genérico, CFDI40149 exige que coincidan).
+        await e.EjecutarAsync($"UPDATE fis_sucursal SET codigo_postal = '{emisor.Cp}' WHERE empresa_id = UUID_TO_BIN('{empresa}')");
         await e.EjecutarAsync($"UPDATE fis_receptor SET rfc = '{ReceptorRfc}', nombre = '{ReceptorNombre}', regimen_fiscal = '601', codigo_postal = '{ReceptorCp}' WHERE empresa_id = UUID_TO_BIN('{empresa}')");
 
         // La llave y el emisor en el proveedor entran por la ruta de la pantalla (se guarda cifrada).
@@ -87,6 +91,27 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
             HttpMethod.Put, "/api/v1/fis/emisor/proveedor", m.F.Admin,
             new { proveedor = "cfdiexpress", ambiente = "pruebas", credencial = new { llaveApi = llave }, emisorEnProveedor = emisor.Id }, EscenarioDeSesion.LaDeDesarrollo, ("Idempotency-Key", Guid.NewGuid().ToString()));
         Assert.True(guardada.Estado == HttpStatusCode.OK, guardada.Texto);
+
+        // ---------- factura global del día anterior (en la zona de la sucursal, Ciudad de México) ----------
+        var ayer = DateOnly.FromDateTime(DateTime.UtcNow.AddHours(-6)).AddDays(-1);
+        var presente = e.Reloj.Ahora;
+        e.Reloj.Ahora = new DateTimeOffset(ayer.ToDateTime(new TimeOnly(18, 0)), TimeSpan.Zero);
+        await m.VentaCobradaAsync();
+        e.Reloj.Ahora = presente;
+        var serieGlobal = await e.PublicarAsync("/api/v1/core/series", m.T.Admin, new { tipoDocumento = "fis.global", prefijo = "S1G-", siguiente = 1, longitud = 6 });
+        Assert.True(serieGlobal.Estado == HttpStatusCode.Created, serieGlobal.Texto);
+        await e.ParametroAsync(m.T.Admin, "fis.global_periodicidad", "empresa", "diaria");
+        var quienGlobal = await EscenarioFiscal.UsuarioAsync(e, "global", "fis.global.emitir", "fis.comprobante.consultar");
+        var dia = ayer.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        var propuesta = await e.ObtenerAsync($"/api/v1/fis/globales/propuesta?desde={dia}&hasta={dia}", quienGlobal);
+        Assert.True(propuesta.Estado == HttpStatusCode.OK && propuesta.Cuerpo.GetProperty("cerrado").GetBoolean(), propuesta.Texto);
+        var global = Guid.CreateVersion7();
+        var g = await e.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/fis/globales", quienGlobal,
+            new { globalId = global, desde = dia, hasta = dia, totalEsperado = propuesta.Cuerpo.GetProperty("total").GetDecimal(), documentosEsperados = propuesta.Cuerpo.GetProperty("documentos").GetInt32() },
+            Guid.NewGuid().ToString());
+        Assert.True(g.Estado is HttpStatusCode.OK or HttpStatusCode.Created, g.Texto);
+        await HastaAsync(m, global, "timbrado");
 
         // ---------- factura de ingreso ----------
         var (documento, factura) = await TimbrarFacturaAsync(m);
@@ -129,7 +154,7 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
         var devuelta = await correcciones.DevolverAutorizadaAsync(vendida, [EscenarioCorrecciones.Linea(linea, 1m)], devolucionId: EscenarioVentas.NuevoId());
         Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
         Assert.Equal(1, (await e.EnOperacionAsync(x => x.GetRequiredService<EmisionDeNotasDeCredito>().EmitirPendientesAsync(false, CancellationToken.None))).Emitidas);
-        var egreso = await e.ConsultarEscalarAsync<Guid>("SELECT BIN_TO_UUID(id) FROM fis_comprobante WHERE tipo = 'egreso'");
+        var egreso = Guid.Parse(await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM fis_comprobante WHERE tipo = 'egreso'"));
         await HastaAsync(m, egreso, "timbrado");
         Assert.Equal("solicitud:1", await e.ConsultarEscalarAsync<string>($"SELECT GROUP_CONCAT(CONCAT(tipo, ':', numero)) FROM fis_comprobante_xml WHERE comprobante_id = UUID_TO_BIN('{egreso}') AND tipo <> 'timbrado'"));
         _ = documento;
@@ -166,6 +191,8 @@ public sealed class SandboxDeCfdiExpressPruebas(MySqlDesechable mysql) : PruebaD
 
         var cola = await m.E.ConsultarEscalarAsync<string>(
             $"SELECT COALESCE(GROUP_CONCAT(CONCAT(operacion, ':', estado, ':', COALESCE(ultima_falla, '')) SEPARATOR ' | '), '') FROM fis_cola WHERE comprobante_id = UUID_TO_BIN('{comprobante}')");
-        Assert.Fail($"El comprobante quedó en {await m.EstadoAsync(comprobante)}, no en {estado}. Cola: {cola}");
+        var bitacora = await m.E.ConsultarEscalarAsync<string>(
+            $"SELECT COALESCE(GROUP_CONCAT(CONCAT(resultado, ':', COALESCE(codigo, ''), ':', LEFT(COALESCE(mensaje, ''), 200)) ORDER BY creado_en DESC SEPARATOR ' | '), '') FROM fis_bitacora WHERE comprobante_id = UUID_TO_BIN('{comprobante}')");
+        Assert.Fail($"El comprobante quedó en {await m.EstadoAsync(comprobante)}, no en {estado}. Cola: {cola}. Bitácora: {bitacora}");
     }
 }

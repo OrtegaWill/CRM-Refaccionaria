@@ -443,8 +443,8 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
                 if (_o.CancelacionRechazadaConsumeTimbre) { CancelacionesCobradas++; }
                 var rechazo = Error(HttpStatusCode.UnprocessableEntity, "sat_rejected");
                 var nodo = JsonNode.Parse(rechazo.Content.ReadAsStringAsync().GetAwaiter().GetResult())!;
-                nodo["error"]!["satStatus"] = c.Codigo;
-                if (c.Detalle is not null) { nodo["error"]!["satMessage"] = c.Detalle; }
+                nodo["satStatus"] = c.Codigo;
+                if (c.Detalle is not null) { nodo["satMessage"] = c.Detalle; }
                 return Registrar(entrada, Json(HttpStatusCode.UnprocessableEntity, nodo));
             case TipoDeComportamiento.Interno500 or TipoDeComportamiento.NoDisponible503 or TipoDeComportamiento.Corte:
                 if (c.ConTimbre)
@@ -558,13 +558,12 @@ public sealed class FalsoDeCfdiExpress(IReloj reloj, OpcionesDelFalso? opciones 
         return r;
     }
 
-    // El sobre del error es pendiente de dato: solo constan los códigos (error.code) y los textos que cita R2.
+    // Sobre real (visto en el sandbox, IT-592): application/problem+json con type, title, status, code, detail (puede venir vacío) y errors [{path, message}] en la validación.
     private static HttpResponseMessage Error(HttpStatusCode estado, string codigo, string? subcodigo = null, string? detalle = null)
     {
-        var e = new JsonObject { ["code"] = codigo };
+        var e = new JsonObject { ["type"] = "https://falso.invalid/errors/" + codigo, ["title"] = codigo, ["status"] = (int)estado, ["code"] = codigo, ["detail"] = detalle ?? string.Empty };
         if (subcodigo is not null) { e["subcode"] = subcodigo; }
-        if (detalle is not null) { e["detail"] = detalle; }
-        return Json(estado, new JsonObject { ["error"] = e });
+        return Texto(estado, e.ToJsonString(), "application/problem+json");
     }
 
     private static HttpResponseMessage Limite429(int segundos)
