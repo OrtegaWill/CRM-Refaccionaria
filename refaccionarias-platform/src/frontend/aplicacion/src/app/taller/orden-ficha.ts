@@ -28,6 +28,7 @@ import { AsignacionDeLaOrden } from './asignacion';
 import { CalidadDeLaOrden } from './calidad';
 import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { CierreDeLaOrden, type DestinoDeCierre } from './cierre';
+import { ComplementarioDeLaOrden } from './complementario';
 import { Diagnostico } from './diagnostico';
 import {
   COMBUSTIBLE_TEXTO,
@@ -60,6 +61,7 @@ const ATENDIDAS = new Set([
   'clasificarConsumo',
   'registrarCalidad',
   'cerrar',
+  'cobroComplementario',
 ]);
 
 /**
@@ -78,6 +80,7 @@ const ATENDIDAS = new Set([
     CalidadDeLaOrden,
     CancelacionDeLaOrden,
     CierreDeLaOrden,
+    ComplementarioDeLaOrden,
     Diagnostico,
     EstadoVacio,
     Insignia,
@@ -182,7 +185,19 @@ const ATENDIDAS = new Set([
           }
           @if (vistas().entrega && muestraCierre(o)) {
             <div [hidden]="pestana() !== 'entrega'">
+              @if (volviendoACerrar()) {
+                <h3 data-volver-a-cerrar-titulo>Nuevo cierre</h3>
+              }
               <app-taller-cierre [orden]="o" (cambiada)="alCambiar($event)" (ir)="irA($event)" />
+            </div>
+          }
+          @if (vistas().entrega && muestraComplementario(o)) {
+            <div [hidden]="pestana() !== 'entrega'">
+              <app-taller-complementario
+                [orden]="o"
+                (cambiada)="alCambiar($event)"
+                (volverACerrar)="volviendoACerrar.set(true)"
+              />
             </div>
           }
           @switch (pestana()) {
@@ -299,7 +314,7 @@ const ATENDIDAS = new Set([
             @case ('presupuesto') {}
             @case ('trabajo') {}
             @default {
-              @if (!muestraCierre(o)) {
+              @if (!muestraCierre(o) && !muestraComplementario(o)) {
                 <ui-estado-vacio
                   variante="sin-datos"
                   titulo="Esta sección llega en una próxima entrega"
@@ -342,6 +357,7 @@ export class OrdenFicha {
   private readonly asignacion = viewChild(AsignacionDeLaOrden);
   private readonly calidad = viewChild(CalidadDeLaOrden);
   private readonly cierre = viewChild(CierreDeLaOrden);
+  private readonly complementario = viewChild(ComplementarioDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -359,6 +375,8 @@ export class OrdenFicha {
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
   protected readonly asignando = signal(false);
   protected readonly revisando = signal(false);
+  /** El documento principal quedó cancelado: se ofrece el nuevo cierre (fila 17). */
+  protected readonly volviendoACerrar = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -452,6 +470,7 @@ export class OrdenFicha {
       this.presupuesto()?.porConfirmar() ||
       this.refacciones()?.porConfirmar() ||
       this.cancelacion()?.envio.porConfirmar() ||
+      this.complementario()?.envio.porConfirmar() ||
       this.asignacion()?.envio.porConfirmar() ||
       this.calidad()?.envio.porConfirmar() ||
       this.cierre()?.envio.porConfirmar();
@@ -479,14 +498,18 @@ export class OrdenFicha {
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
     else if (a === 'registrarCalidad') this.revisando.set(true);
-    else if (a === 'cerrar') this.pestana.set('entrega');
+    else if (a === 'cerrar' || a === 'cobroComplementario') this.pestana.set('entrega');
     else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
   }
 
   /** El cierre se ve mientras la orden admite cerrar y, después, para enseñar el folio que generó. */
   protected muestraCierre(o: OrdenDetalle): boolean {
-    return o.acciones.includes('cerrar') || !!this.cierre();
+    return o.acciones.includes('cerrar') || this.volviendoACerrar() || !!this.cierre();
+  }
+
+  protected muestraComplementario(o: OrdenDetalle): boolean {
+    return o.acciones.includes('cobroComplementario') || !!this.complementario();
   }
 
   protected irA(destino: DestinoDeCierre): void {
