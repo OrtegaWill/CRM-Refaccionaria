@@ -18,6 +18,7 @@ import { tienePermiso } from '@nucleo/sesion/permisos';
 import type { OrdenDetalle } from '@nucleo/taller';
 import { Aviso, Boton } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { descargarArchivo } from '../reportes/descargar';
 import { ENTIDAD_FIRMA_ENTREGA, EntregaServicio } from './entrega.servicio';
 import type {
   DocumentoParaEntrega,
@@ -29,7 +30,9 @@ import type {
   PasarACredito,
 } from './entrega.tipos';
 import { EnvioDeOrden, IdDeCaptura, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
+import { fechaCorta } from './etiquetas';
 import { FirmaEnPantalla } from './firma-pantalla';
+import { GarantiasServicio } from './garantias.servicio';
 import { PERMISOS_TAL } from './permisos';
 import { SurtidoServicio } from './surtido.servicio';
 import type { LineaDeOrden } from './surtido.tipos';
@@ -46,9 +49,6 @@ interface Garantia {
   readonly uso: string;
   readonly condiciones: string;
 }
-
-/** «AAAA-MM-DD» a «DD/MM/AAAA», sin pasar por `Date` para no mover el día por el huso. */
-const fechaCorta = (f: string): string => f.slice(0, 10).split('-').reverse().join('/');
 
 /**
  * Crédito y entrega de la unidad (SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12). El estado del pago y los importes son los del
@@ -345,6 +345,21 @@ const fechaCorta = (f: string): string => f.slice(0, 10).split('-').reverse().jo
       } @else if (releyendo()) {
         <p data-cargando>Cargando la entrega…</p>
       }
+      @if (entregada() || orden().estado === 'entregada') {
+        <button
+          uiBoton
+          type="button"
+          class="grande"
+          data-comprobante-entrega
+          [disabled]="descargando()"
+          (click)="descargarComprobante()"
+        >
+          Descargar comprobante de entrega
+        </button>
+        @if (errorComprobante(); as e) {
+          <ui-aviso tono="peligro" data-error-comprobante-entrega>{{ e }}</ui-aviso>
+        }
+      }
       @if (!entregada()) {
         <button
           uiBoton
@@ -372,6 +387,7 @@ export class EntregaDeLaOrden {
   readonly principalCancelado = output<boolean>();
 
   private readonly api = inject(EntregaServicio);
+  private readonly garantiasApi = inject(GarantiasServicio);
   private readonly surtido = inject(SurtidoServicio);
   private readonly archivos = inject(ArchivosServicio);
   private readonly sesion = inject(SesionServicio);
@@ -382,6 +398,9 @@ export class EntregaDeLaOrden {
   protected readonly modos = MODOS;
   protected readonly numero = formatearCantidad;
   protected readonly fecha = fechaCorta;
+
+  protected readonly descargando = signal(false);
+  protected readonly errorComprobante = signal<string | null>(null);
 
   protected readonly datos = signal<EntregaPrevia | null>(null);
   protected readonly releyendo = signal(false);
@@ -465,6 +484,17 @@ export class EntregaDeLaOrden {
       this.versionLeida = r.valor.version;
       this.cambiada.emit(r.valor.version);
     }
+  }
+
+  protected async descargarComprobante(): Promise<void> {
+    if (this.descargando()) return;
+    const { id, folio } = this.orden();
+    this.descargando.set(true);
+    this.errorComprobante.set(null);
+    const r = await this.garantiasApi.comprobante(id);
+    this.descargando.set(false);
+    if (r.ok) descargarArchivo(r.valor, `entrega-${folio}.pdf`);
+    else this.errorComprobante.set(r.error.mensaje);
   }
 
   protected importe(n: number | undefined): string {

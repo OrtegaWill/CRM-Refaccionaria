@@ -85,4 +85,10 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - `entrega.ts` en «Entrega» (estados `listaEntrega` y `entregada`; acciones `pasarACredito` y `entregar`, también en 390 px). Cliente en `entrega.servicio.ts`: `GET …/entrega`, `POST …/pasar-a-credito`, `POST …/entregar`. Firma o documento: `/core/archivos`, entidad `tal_orden_firma_entrega`.
 - Estado del pago e importes, solo del servidor. `documentoCancelado` (en la lectura o en el 422) pone `volviendoACerrar` y ofrece «Volver a cerrar» (`tal.orden.cerrar`, solo PC); `CierreDeLaOrden.reabrir()` quita el resultado anterior.
 - Sin `tal.garantia.registrar` se envían las garantías propuestas. `entregaId` sale de `IdDeCaptura`; el 428 lo reenvía el interceptor o se repite la misma captura.
-- Pendiente (contrato): fotografías de entrega (no hay entidad), lectura de la entrega ya guardada al reabrir la orden. Comprobante y garantías: parte C.
+- Pendiente (contrato): fotografías de entrega (no hay entidad), lectura de la entrega ya guardada al reabrir la orden. Lectura guardada: sigue faltando.
+
+## Garantías y comprobante (IT-569 C; SPEC-TAL-004 §6.1 puntos 8 y 10; contrato de IT-554)
+
+- `garantias-activas.ts`: en la recepción (paso 1, al elegir unidad) y arriba en la ficha. `GET /tal/garantias?unidadId=&activas=true` pide `tal.orden.consultar_todas` (§5.1 dice `consultar`; manda el servidor): sin él no se pide. Ordena por la fecha que vence antes; las de solo uso, al final.
+- «Descargar comprobante de entrega» en «Entrega» con la unidad entregada: `GET …/entrega/pdf`. Cliente en `garantias.servicio.ts`.
+- Pendiente: expediente (OC-27). El reingreso de piezas no tiene pantalla.

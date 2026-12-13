@@ -32,10 +32,10 @@ estimación. No acepta ni cambia alcance.
 |---|---|---|
 | CORE, TER, INV, COM, FIN, POS | Nada aprobado sin construir (POS: lo que su §14 deja fuera) | Demo de aceptación |
 | TAL | Paquetes A, C y E. OC-21 (citas) espera al cliente | A, C, E |
-| CRM | IT-580; recordatorios repetidos si se purgan avisos | D |
+| CRM | IT-580 (lo de recordatorios repetidos ya está en IT-502) | D |
 | REP | IT-581 | D |
 | VEN | IT-548 e IT-551; VEN-004 es de V2 | B |
-| CAT | IT-548; adoptar o unir un alta urgente desde el central; CAT-002 es de V2 | B y una ficha nueva |
+| CAT | IT-548; adoptar o unir ya está en IT-549 (sus rutas del portal, tras IT-586); CAT-002 es de V2 | B e IT-586 |
 | SYN | IT-551; SYN-06; portal central, licencias y modo emergencia (ADR-015) | Bloque propio, después de E2 |
 | AUT | Unidades pesadas (confirmar antes si su sección está aprobada) | Ficha tras confirmar |
 | FIS | Timbrado real: datos del emisor y cuenta del proveedor | Depende de Ortega |
