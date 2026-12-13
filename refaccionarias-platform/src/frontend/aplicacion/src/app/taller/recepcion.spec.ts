@@ -6,6 +6,7 @@ import {
   asentar,
   boton,
   campoPorEtiqueta,
+  capa,
   conSesion,
   escribir,
   limpiar,
@@ -337,6 +338,30 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     TestBed.resetTestingModule();
     const sin = await montar();
     expect(sin.el.textContent).not.toContain('Lista de verificación');
+  });
+
+  it('FR-TAL-048: «Continuar a la firma» con fotografías sin subir pide confirmación', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as {
+      orden: { set(v: object): void };
+      fotosSinSubir: { set(v: number): void };
+      poner(campo: string, valor: string): void;
+    };
+    c.orden.set({ id: 'o-1', folio: 'S-000001', estado: 'recibida', version: 1 });
+    c.poner('paso', 'fotos');
+    await asentar(m.f);
+    c.fotosSinSubir.set(1);
+    const continuar = async (respuesta: string) => {
+      boton(m.el, 'Continuar a la firma')!.click();
+      await asentar(m.f);
+      expect(capa().textContent).toContain('se perderán');
+      boton(capa(), respuesta)!.click();
+      await asentar(m.f);
+    };
+    await continuar('Cancelar');
+    expect(m.c.captura().paso).toBe('fotos');
+    await continuar('Continuar');
+    expect(m.c.captura().paso).toBe('firma');
   });
 
   it('salir con datos sin abrir cuenta como pendiente; ya abierta y sin fotos pendientes, no', async () => {

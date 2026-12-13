@@ -49,7 +49,7 @@ No incluye: reclamaciones de garantía y órdenes ligadas (V1); comisiones (V1);
 | Consultar condiciones de cierre | `GET /tal/ordenes/{id}/condiciones-cierre` | `tal.orden.consultar` |
 | Cierre técnico | `POST /tal/ordenes/{id}/cerrar` | `tal.orden.cerrar` |
 | Entregar | `POST /tal/ordenes/{id}/entregar` | `tal.orden.entregar` |
-| Garantías | `GET /tal/garantias?unidadId=&activas=` | `tal.orden.consultar` |
+| Garantías | `GET /tal/garantias?unidadId=&activas=` | `tal.orden.consultar_todas` |
 
 Contrato del cierre en `catalogo-api.md` §6. `GET …/condiciones-cierre` se agrega al catálogo con esta especificación: devuelve la misma lista que el error de cierre, para mostrarla antes de intentarlo.
 

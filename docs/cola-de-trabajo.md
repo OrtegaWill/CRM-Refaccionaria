@@ -89,3 +89,21 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-555 entregada (sin revisar). Por resolver: el alta de técnico lee /core/usuarios y un jefe de taller sin permiso de CORE recibe 403; recomendación (DEC-265): ruta propia en TAL que liste usuarios asignables, con el permiso de técnicos. Falta ficha.
 - IT-545: mutaciones corridas, 6/6 mueren; una variante sobrevive (filtro de empresa en el cruce con código interno): la prueba va en IT-546.
 - Revisadas y esperando lugar en la CI (tope 2 de servidor): IT-546 (PASA), IT-562 (PASA), IT-563; IT-551 en ciclo 2. Orden: IT-546, IT-562, IT-551, IT-563.
+- IT-565 PASA; PR detrás de IT-562. Menor pendiente: ventas/LEEME-correcciones.md línea 13 y la fecha del aparato en fiscal/campo-de-clave antes de llegar el contexto.
+- IT-539 PASA; PR detrás de IT-538 (#399).
+- IT-548 PASA; sin PR, por lugar en la CI.
+- IT-568/569 escritas. Contrato de estado de pago y garantías agregado a IT-553. IT-568 (calidad) sale al fusionar PR 398.
+- Menor IT-568: «Cerrar revisión» descarta capturas sin confirmar (calidad.ts:92); el aviso de trabajo propio puede no salir tras reasignar.
+- IT-553 PASA (ciclo 2); PR detrás de IT-539 (#403). IT-554 en curso.
+- IT-549 PASA; sin PR, por cupo de CI. Menor: se puede unir a un sustituto por_revisar (cadenas A→B).
+- IT-554 NO PASA ciclo 1 (falta prueba 13.11); en corrección.
+- IT-554 aceptada por el coordinador (DEC-105): lectura PASA, prueba 13.11 verde según el programador; la confirma la CI. PR detrás de IT-553.
+- IT-568 B en revisión. DEC-265: cerrar con cobro exige tal.importe.consultar (no se cambia el servidor); sin vista previa del total con «no cobrado», llega en el 422.
+- IT-568 C en revisión: vista previa del complementario con POST totalEsperado 0 (aceptada si no puede escribir). Nuevo cierre con principal cancelado y nada sin cobrar espera IT-569 (entrega, volviendoACerrar).
+- IT-571 B PASA; PR detrás de IT-565.
+- IT-572 PASA; PR cuando haya cupo (antes de IT-568 C).
+- IT-568 C PASA (ciclo 2); PR solo después de fusionar IT-572.
+- En curso: IT-569 B (entrega) e IT-571 A.
+- IT-571 A aceptada (DEC-105): lectura PASA, 14/14 según el programador; confirma la CI. PR detrás de IT-568 C.
+- IT-569 B PASA. Orden de subida: 406 (IT-553), IT-572, IT-568 C, IT-571 A, IT-569 B.
+- SPEC-TAL-004 §5.1 corregida: garantías con consultar_todas, como §6.1 (DEC-265).

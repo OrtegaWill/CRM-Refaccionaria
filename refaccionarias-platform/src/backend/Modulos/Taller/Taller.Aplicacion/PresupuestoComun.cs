@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Taller.Dominio;
 using Plataforma.Ventas.Contratos;
@@ -167,5 +168,78 @@ internal static class EscrituraDePresupuesto
             Utiles.Origen(actor, ahora).Con(
                 ("@estado", dominio.Estado), ("@desde", cambia ? Utiles.Truncar(ahora) : Utiles.Truncar(orden.EstadoDesde)), ("@i", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         await registro.RenglonesAsync(actor, orden.Id, dominio, ct);
+    }
+}
+
+/// <summary>
+/// La copia firme de lo autorizado (SPEC-TAL-002 §6.1 punto 3 y T4; SPEC-TAL-004 §6.1 punto 6, paso 5): lista, convenido, descuento e impuestos tal como se guardaron, aunque el catálogo haya
+/// cambiado (BR-CAT-002). Una sola definición para calcular lo autorizado (<c>AutorizarPresupuesto</c>) y para el cierre (<c>CierreTecnico</c>).
+/// </summary>
+internal static class CopiasFirmes
+{
+    /// <summary>La copia firme de una línea copiada en una versión enviada.</summary>
+    public static CopiaFirme De(FilaCopia c, bool conImpuesto, IEnumerable<ImpuestoFirme> impuestos) =>
+        new(c.ListaPrecioId ?? Guid.Empty, c.PrecioLista, c.PrecioConvenido, c.DescuentoTipo, c.DescuentoPorcentaje, conImpuesto, [.. impuestos]);
+
+    /// <summary>La copia firme de una sustituta heredada: nunca estuvo en una versión enviada; sus precios son los de la propia línea y sus impuestos, los de <c>tal_sustitucion_impuesto</c>.</summary>
+    public static CopiaFirme DeSustituta(FilaLinea l, bool conImpuesto, IEnumerable<ImpuestoFirme> impuestos) =>
+        new(l.ListaPrecioId ?? Guid.Empty, l.PrecioLista ?? 0m, l.PrecioConvenido, l.DescuentoTipo ?? "ninguno", l.DescuentoPorcentaje ?? 0m, conImpuesto, [.. impuestos]);
+
+    /// <summary>Los impuestos copiados de las líneas de una versión, por copia.</summary>
+    public static async Task<ILookup<Guid, ImpuestoFirme>> ImpuestosDeVersionAsync(ComandosSql sql, Actor actor, Guid presupuestoId, CancellationToken ct) =>
+        (await sql.ListarAsync(
+            "SELECT i.presupuesto_linea_id, i.clave, i.nombre, i.tasa FROM tal_presupuesto_linea_impuesto i INNER JOIN tal_presupuesto_linea c ON c.id = i.presupuesto_linea_id "
+            + "WHERE c.presupuesto_id = @p AND i.empresa_id = @e AND i.sucursal_id = @s ORDER BY i.clave",
+            l => (Copia: l.GetGuid(0), Impuesto: new ImpuestoFirme(l.GetString(1), l.GetString(2), l.GetDecimal(3))), ct,
+            ("@p", presupuestoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToLookup(x => x.Copia, x => x.Impuesto);
+
+    /// <summary>VEN calcula las copias de una versión en su forma firme, con la cantidad de la versión.</summary>
+    public static async Task<Resultado<CalculoDePrecios>> CalcularVersionAsync(
+        ComandosSql sql, ICalculoPorOrigen calculo, Actor actor, Guid clienteId, FilaPresupuesto version, IReadOnlyList<FilaCopia> copias, CancellationToken ct)
+    {
+        var impuestos = await ImpuestosDeVersionAsync(sql, actor, version.Id, ct);
+        var lineas = copias.Select(c => new LineaPorCalcularDeOrigen(c.OrdenLineaId, c.ConceptoId, c.Cantidad, c.AlmacenId, null, null, De(c, version.ConImpuesto, impuestos[c.Id]))).ToList();
+        return await calculo.CalcularAsync(new CalcularPorOrigenPeticion(clienteId, lineas, false), ct);
+    }
+
+    /// <summary>
+    /// La copia firme vigente de cada línea de la orden, por línea: la de su versión (<c>presupuesto_linea_id</c>) o, en una sustituta heredada, la suya. Una línea sin ninguna de las dos
+    /// (el cargo por diagnóstico) no aparece: quien llama decide cómo viaja.
+    /// </summary>
+    public static async Task<IReadOnlyDictionary<Guid, (CopiaFirme Firme, decimal PrecioAplicado, decimal Descuento)>> DeLaOrdenAsync(
+        ComandosSql sql, Actor actor, Guid ordenId, IReadOnlyList<FilaLinea> lineas, CancellationToken ct)
+    {
+        var columnas = string.Join(", ", PresupuestoSql.ColumnasDeCopia.Split(", ").Select(c => "c." + c));
+        var copias = await sql.ListarAsync(
+            $"SELECT {columnas}, p.precios_con_impuesto FROM tal_orden_linea l INNER JOIN tal_presupuesto_linea c ON c.id = l.presupuesto_linea_id INNER JOIN tal_presupuesto p ON p.id = c.presupuesto_id "
+            + "WHERE l.orden_id = @o AND l.empresa_id = @e AND l.sucursal_id = @s",
+            l => (Copia: PresupuestoSql.LeerCopia(l), ConImpuesto: l.GetBoolean(23)), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        var impuestos = (await sql.ListarAsync(
+            "SELECT i.presupuesto_linea_id, i.clave, i.nombre, i.tasa FROM tal_presupuesto_linea_impuesto i INNER JOIN tal_orden_linea l ON l.presupuesto_linea_id = i.presupuesto_linea_id "
+            + "WHERE l.orden_id = @o AND i.empresa_id = @e AND i.sucursal_id = @s ORDER BY i.clave",
+            l => (Copia: l.GetGuid(0), Impuesto: new ImpuestoFirme(l.GetString(1), l.GetString(2), l.GetDecimal(3))), ct,
+            ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToLookup(x => x.Copia, x => x.Impuesto);
+        var resultado = copias.ToDictionary(
+            x => x.Copia.OrdenLineaId, x => (De(x.Copia, x.ConImpuesto, impuestos[x.Copia.Id]), x.Copia.PrecioAplicado, x.Copia.DescuentoPorcentaje));
+
+        var sustitutas = await sql.ListarAsync(
+            "SELECT id, linea_nueva_id, precios_con_impuesto FROM tal_sustitucion WHERE orden_id = @o AND hereda = 1 AND empresa_id = @e AND sucursal_id = @s",
+            l => (Id: l.GetGuid(0), Linea: l.GetGuid(1), ConImpuesto: l.GetBoolean(2)), ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        if (sustitutas.Count > 0)
+        {
+            var deSustitucion = (await sql.ListarAsync(
+                "SELECT i.sustitucion_id, i.clave, i.nombre, i.tasa FROM tal_sustitucion_impuesto i INNER JOIN tal_sustitucion s ON s.id = i.sustitucion_id "
+                + "WHERE s.orden_id = @o AND i.empresa_id = @e AND i.sucursal_id = @s ORDER BY i.clave",
+                l => (Sustitucion: l.GetGuid(0), Impuesto: new ImpuestoFirme(l.GetString(1), l.GetString(2), l.GetDecimal(3))), ct,
+                ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToLookup(x => x.Sustitucion, x => x.Impuesto);
+            var porId = lineas.ToDictionary(l => l.Id);
+            foreach (var s in sustitutas.Where(s => !resultado.ContainsKey(s.Linea) && porId.ContainsKey(s.Linea)))
+            {
+                var l = porId[s.Linea];
+                resultado[s.Linea] = (DeSustituta(l, s.ConImpuesto, deSustitucion[s.Id]), l.PrecioAplicado ?? 0m, l.DescuentoPorcentaje ?? 0m);
+            }
+        }
+
+        return resultado;
     }
 }
