@@ -113,7 +113,7 @@ public static class ErroresTaller
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
             or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
             or SustitucionYaRegistrada or PresupuestoVersionAbierta or ActividadYaRegistrada or ActividadTransicionInvalida or TecnicoConActividadEnCurso
-            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada or CierreYaRegistrado;
+            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada or CierreYaRegistrado or ComplementarioYaVigente;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -438,6 +438,28 @@ public static class ErroresTaller
     public const string CondicionesDeCierre = "BR-TAL-011";
     public const string CierreYaRegistrado = "tal.cierre.ya_registrado";
     public const string TotalDesactualizado = "ven.calculo.desactualizado";
+
+    // IT-539 (OC-18b; SPEC-TAL-004 §6.1 punto 6, «Después del cierre»; DEC-266). Códigos propuestos (D6 de la ficha): la especificación no los nombra.
+    public const string ComplementarioYaVigente = "tal.cobro_complementario.ya_vigente";
+    public const string ComplementarioPrincipalCancelado = "tal.cobro_complementario.principal_cancelado";
+    public const string ComplementarioExcede = "tal.cobro_complementario.excede";
+
+    /// <summary>Ya hay un complementario vigente con su documento sin cancelar: uno por orden (T3); si está mal, se cancela en VEN y se emite otro (DEC-266 (2)).</summary>
+    public static ErrorRegla ComplementarioVigente(Guid cierreId, string? folio) =>
+        new(ComplementarioYaVigente, "La orden ya tiene un cobro complementario vigente: si está mal, cancélalo en ventas y emite otro.")
+        {
+            Datos = new Dictionary<string, object?> { ["cierreId"] = cierreId, ["folio"] = folio },
+        };
+
+    /// <summary>El documento principal está cancelado: primero se vuelve a cerrar la orden (fila 17).</summary>
+    public static ErrorRegla PrincipalCancelado() => new(ComplementarioPrincipalCancelado, "El documento principal de la orden está cancelado: primero vuelve a cerrar la orden.");
+
+    /// <summary>Lo pedido pasa de lo consumido y no cobrado de la línea (lo reingresado ya no cuenta).</summary>
+    public static ErrorRegla ComplementarioExcedeLoNoCobrado(IReadOnlyList<LineaQueExcede> lineas) =>
+        new(ComplementarioExcede, "El cobro complementario no puede pasar de lo consumido y no cobrado de la línea.", [new DetalleError("lineas", "Excede lo no cobrado.")])
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas.Select(l => new { l.LineaId, l.Consumida, l.Disponible, l.Pedida }).ToList() },
+        };
 
     /// <summary>Cierre con condiciones pendientes (BR-TAL-011; AC-TAL-11): 422 con <c>detalle</c> de todas las que fallan, con la forma de <c>GET …/condiciones-cierre</c>.</summary>
     public static ErrorRegla CierrePendiente(IReadOnlyList<object> fallan) =>

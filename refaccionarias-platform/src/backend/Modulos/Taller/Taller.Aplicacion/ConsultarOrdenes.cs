@@ -149,6 +149,12 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             acciones.Add("cerrar");
         }
 
+        // OC-18b: el cobro complementario de lo no cobrado; el nuevo cierre (fila 17) depende del documento en VEN y lo decide la operación.
+        if (Cierre.AdmiteComplementario(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.OrdenCerrar, cancelacion))
+        {
+            acciones.Add("cobroComplementario");
+        }
+
         return new OrdenDetalle(
             o.Id, o.Folio, o.Tipo, EstadosDeOrden.ACamelCase(o.Estado), o.EstadoDesde, new ReferenciaDeTercero(o.ClienteId, o.ClienteNombre),
             new UnidadDeOrden(o.UnidadId, o.UnidadTipoId, o.UnidadIdentificador, o.UnidadDescripcion, o.UnidadVehiculo, o.UnidadPlaca, o.UnidadNumeroSerie), o.CitaId, o.MotivoIngreso, o.Sintomas,

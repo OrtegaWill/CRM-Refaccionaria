@@ -16,7 +16,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// IT-538 (OC-18; SPEC-TAL-004 §6.1 puntos 2, 3, 5, 6 y 13; AC-TAL-11, AC-TAL-12; BR-TAL-010, BR-TAL-011, BR-TAL-012, BR-TAL-021): condiciones de cierre y cierre técnico principal, por HTTP,
 /// con el documento comprobado en VEN y los movimientos en INV. Literales del contrato escritos aquí (L4); datos ficticios.
 /// </summary>
-public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+public sealed partial class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private sealed record Cierre(Actividades.Marco X, string Revisor, string Gerente, FallaDeTaller Falla, string ManoObra, string Refaccion, string ConceptoR);
 
