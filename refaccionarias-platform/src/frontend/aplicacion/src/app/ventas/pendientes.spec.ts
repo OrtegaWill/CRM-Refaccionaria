@@ -509,8 +509,8 @@ describe('Pendientes: insignia «Taller» (IT-569; SPEC-TAL-004 §6.1, T6)', () 
     localStorage.clear();
   });
 
-  async function montarCon(origenTipo: string) {
-    const ctl = configurarVen();
+  async function montarCon(origenTipo: string, taller = true) {
+    const ctl = configurarVen([], { banderas: { venPos: true, taller } });
     await conSesion(ctl, permisos('pos.cobro.registrar'));
     const f = TestBed.createComponent(Pendientes);
     f.detectChanges();
@@ -525,6 +525,18 @@ describe('Pendientes: insignia «Taller» (IT-569; SPEC-TAL-004 §6.1, T6)', () 
     await abrirCobro(m);
     expect(capa().querySelector('[data-insignia-taller]')?.textContent?.trim()).toBe('Taller');
     expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('con la bandera taller apagada no cambia nada', async () => {
+    const m = await montarCon('tal.orden', false);
+    expect(m.el.textContent).toContain('A-000777');
+    expect(m.el.querySelector('[data-insignia-taller]')).toBeNull();
+    const cols = (
+      m.f.componentInstance as unknown as { columnas(): { clave: string; peso?: number }[] }
+    ).columnas();
+    expect(cols.find((c) => c.clave === 'folio')?.peso).toBeUndefined();
+    await abrirCobro(m);
+    expect(capa().querySelector('[data-insignia-taller]')).toBeNull();
   });
 
   it('el de mostrador no la lleva', async () => {

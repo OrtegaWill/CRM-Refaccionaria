@@ -117,6 +117,16 @@ describe('Recibir anticipo: orden de taller (IT-569; SPEC-TAL-004 §6.1, T6)', (
     expect(m.el.textContent).toContain('Esa orden es de otro cliente.');
   });
 
+  it('no ofrece la orden en lista_entrega: ya está cerrada', async () => {
+    const m = await montar();
+    await capturar(m);
+    await buscar(m);
+    m.ctl.expectOne(URL).flush(pagina([{ ...orden('or-1', 'OS-0001'), estado: 'lista_entrega' }]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-orden]')).toBeNull();
+    expect(m.el.textContent).toContain('No hay una orden abierta con ese folio.');
+  });
+
   it('cambiar de cliente quita la orden elegida', async () => {
     const m = await montar();
     await capturar(m);

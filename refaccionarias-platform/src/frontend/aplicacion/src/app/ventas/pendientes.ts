@@ -137,6 +137,7 @@ export class Pendientes {
   protected readonly sinServidor = AVISO_SIN_SERVIDOR;
   private readonly lista = viewChild(ListaInv);
   protected readonly origenDeTaller = ORIGEN_ORDEN_DE_TALLER;
+  private readonly tallerEncendido = inject(ENTORNO).banderas?.taller === true;
   private readonly celdaFolio =
     viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaFolio');
   private readonly celdaAcciones =
@@ -173,7 +174,9 @@ export class Pendientes {
   );
 
   protected readonly columnas = computed(() => [
-    { clave: 'folio', encabezado: 'Folio', peso: 2, plantilla: this.celdaFolio() },
+    this.tallerEncendido
+      ? { clave: 'folio', encabezado: 'Folio', peso: 2, plantilla: this.celdaFolio() }
+      : { clave: 'folio', encabezado: 'Folio', valor: (d: PendienteDeCobro) => d.folio },
     {
       clave: 'cliente',
       encabezado: 'Cliente',
@@ -320,7 +323,7 @@ export class Pendientes {
       total: d.saldoPorPagar,
       moneda: d.moneda ?? 'MXN',
       etiquetaTotal: `Por cobrar de ${d.folio}`,
-      origenTipo: d.origenTipo,
+      origenTipo: this.tallerEncendido ? d.origenTipo : undefined,
       parcial: true,
       esVenta: true,
       enviar: async (pagos) => {

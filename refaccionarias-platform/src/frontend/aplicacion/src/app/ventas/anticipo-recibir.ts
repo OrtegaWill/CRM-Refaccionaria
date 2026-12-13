@@ -208,7 +208,10 @@ export class AnticipoRecibir {
       return;
     }
     // `q` también busca por cliente y unidad: aquí solo se busca por folio.
-    const porFolio = r.valor.datos.filter((o) => o.folio.toLowerCase().includes(q.toLowerCase()));
+    // En `lista_entrega` la orden ya está cerrada: el anticipo solo se recibe hasta el cierre (SPEC-TAL-004).
+    const porFolio = r.valor.datos.filter(
+      (o) => o.estado !== 'lista_entrega' && o.folio.toLowerCase().includes(q.toLowerCase()),
+    );
     const delCliente = porFolio.filter((o) => o.cliente.id === cliente.id);
     this.encontradas.set(delCliente);
     this.hayMas.set(r.valor.total > r.valor.datos.length);
