@@ -207,4 +207,52 @@ public sealed partial class CierreTecnicoPruebas
         Assert.True((await CancelarDocumentoAsync(e, k, Documento(nuevo))).Estado == HttpStatusCode.OK);
         Assert.Equal("tal.cobro_complementario.principal_cancelado", (await ComplementarioAsync(c, [R(1m)], 250m)).Codigo);
     }
+
+    /// <summary>Pide la cancelación y la autoriza; devuelve el envío final, listo para lanzarlo cuando la prueba quiera.</summary>
+    private static async Task<Func<Task<RespuestaHttp>>> CancelacionAutorizadaAsync(EscenarioDeSesion e, Cancelador k, string documento)
+    {
+        var version = await e.ConsultarEscalarAsync<int>($"SELECT version FROM ven_documento WHERE id = UUID_TO_BIN('{documento}')");
+        var id = EscenarioTaller.NuevoId();
+        object Cuerpo(string? autorizacion) => new { cancelacionId = id, motivoId = k.Motivo, observaciones = "Prueba de taller", autorizacionId = autorizacion, version };
+        var pedida = await e.ConClaveAsync(HttpMethod.Post, $"/api/v1/ven/documentos/{documento}/cancelar", k.Cajero, Cuerpo(null), EscenarioTaller.NuevoId());
+        Assert.True(pedida.Estado == HttpStatusCode.PreconditionRequired, pedida.Texto);
+        var solicitud = pedida.Propiedad("solicitudId")!;
+        Assert.True((await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", k.Gerente, new { motivo = "Documento con error" })).Estado == HttpStatusCode.OK);
+        return () => e.ConClaveAsync(HttpMethod.Post, $"/api/v1/ven/documentos/{documento}/cancelar", k.Cajero, Cuerpo(solicitud), EscenarioTaller.NuevoId());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task DEC_266_3_cancelar_el_principal_y_cobrar_el_complementario_a_la_vez_nunca_deja_el_principal_cancelado_con_un_complementario_vigente()
+    {
+        var c = await EnCalidadAsync(cantidadR: 3m, entregar: 3m, devolver: 0m);
+        using var e = c.X.E;
+        var k = await CanceladorAsync(e);
+        var cortesia = new[] { new { lineaId = c.Refaccion, cantidad = 2m, clasificacion = "cortesia", motivo = "Cliente frecuente" } };
+        var principal = EscenarioTaller.NuevoId();
+        var pide = await CerrarAsync(c, 750m, cortesia, principal);
+        Assert.True((await e.PublicarAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}/aprobar", c.Gerente, new { motivo = "Cortesía" })).Estado == HttpStatusCode.OK);
+        var documento = Documento(await CerrarAsync(c, 750m, cortesia, principal, pide.Propiedad("solicitudId")));
+
+        // Las dos autorizaciones se obtienen antes, para que solo compitan los envíos finales.
+        object[] lineas = [new { lineaId = c.Refaccion, cantidad = 1m }];
+        var comp = EscenarioTaller.NuevoId();
+        var pideComp = await ComplementarioAsync(c, lineas, 250m, comp);
+        Assert.True(pideComp.Estado == HttpStatusCode.PreconditionRequired, pideComp.Texto);
+        var solicitud = pideComp.Propiedad("solicitudId")!;
+        Assert.True((await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", c.Gerente, new { motivo = "Se cobra" })).Estado == HttpStatusCode.OK);
+        var version = await Actividades.VersionAsync(c.X);
+        var cancelar = await CancelacionAutorizadaAsync(e, k, documento);
+
+        // El complementario lee el principal confirmado y se detiene 3 s antes de crear su documento; mientras, VEN cancela el principal. Con la orden compartida en la restricción, la
+        // cancelación espera al complementario, lo ve vigente y se rechaza; sin ella, las dos terminan bien y el principal queda cancelado con el complementario vigente.
+        c.Falla.PausaAlLeerDocumentoMs = 3000;
+        var complementario = ComplementarioAsync(c, lineas, 250m, comp, solicitud, version: version);
+        await Task.Delay(500);
+        var cancelacion = await cancelar();
+        var cobrado = await complementario;
+        Assert.True(cobrado.Estado == HttpStatusCode.OK, cobrado.Texto);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.documento.cancelacion_bloqueada"), (cancelacion.Estado, cancelacion.Codigo));
+        Assert.Equal(0, await e.ContarAsync("ven_documento", "clase = 'principal' AND estado = 'cancelado'"));
+        Assert.Equal(1, await e.ContarAsync("tal_cierre", "clase = 'complementario' AND estado = 'vigente'"));
+    }
 }

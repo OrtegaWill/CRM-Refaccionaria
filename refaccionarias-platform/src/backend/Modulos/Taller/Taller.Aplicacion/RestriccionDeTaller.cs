@@ -6,8 +6,11 @@ using Plataforma.Ventas.Contratos;
 namespace Plataforma.Taller.Aplicacion;
 
 /// <summary>
-/// <see cref="IRestriccionesDeDocumento"/> de TAL (SPEC-TAL-004 §6.1 puntos 6 y 11; DEC-266 (3); IT-539). VEN la llama al cancelar, con su documento ya bloqueado; TAL lee la orden
-/// <b>sin bloquearla</b> (VEN nunca espera a la orden, así que no hay interbloqueo: la entrega toma la orden y después el documento). Un documento que no es de un cierre de taller, permitido.
+/// <see cref="IRestriccionesDeDocumento"/> de TAL (SPEC-TAL-004 §6.1 puntos 6 y 11; DEC-266 (3); IT-539). VEN la llama al cancelar, con su documento ya bloqueado. TAL toma la orden con
+/// <c>FOR SHARE</c> antes de leer sus cierres (revisión ciclo 1, decisión del coordinador; sustituye a «lee sin bloquear»): el cobro complementario y el nuevo cierre bloquean la orden y leen
+/// el documento sin bloquearlo, así que sin esto una cancelación sin confirmar no se ve y queda un principal cancelado con un complementario vigente. Sin interbloqueo: quien tiene la orden
+/// nunca espera a este documento (el complementario crea otro documento; el nuevo cierre solo sigue si el principal ya está cancelado y confirmado). Un documento que no es de un cierre de
+/// taller, permitido.
 /// <list type="bullet">
 /// <item>Orden <c>entregada</c>: no se cancela; corresponde una devolución.</item>
 /// <item>Principal con un complementario vigente cuyo documento no está cancelado: primero se cancela el complementario.</item>
@@ -21,15 +24,18 @@ public sealed class RestriccionDeTaller(IContextoOperacion contexto, ComandosSql
     {
         var sesion = contexto.SesionRequerida;
         var cierre = (await sql.ListarAsync(
-            "SELECT c.clase, c.orden_id, o.estado FROM tal_cierre c INNER JOIN tal_orden o ON o.id = c.orden_id AND o.empresa_id = c.empresa_id AND o.sucursal_id = c.sucursal_id "
-            + "WHERE c.documento_id = @d AND c.empresa_id = @e AND c.sucursal_id = @s",
-            l => (Clase: l.GetString(0), Orden: l.GetGuid(1), Estado: l.GetString(2)), cancelacion, ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).ToList();
+            "SELECT clase, orden_id FROM tal_cierre WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s",
+            l => (Clase: l.GetString(0), Orden: l.GetGuid(1)), cancelacion, ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).ToList();
         if (cierre.Count == 0)
         {
             return new RestriccionDeDocumento(true, null);
         }
 
-        var (clase, orden, estado) = cierre[0];
+        var (clase, orden) = cierre[0];
+        // La orden compartida: espera a quien cierra o cobra el complementario y, al seguir, lee lo que confirmó (READ COMMITTED lee lo último en cada sentencia).
+        var estado = (await sql.ListarAsync(
+            "SELECT estado FROM tal_orden WHERE id = @o AND empresa_id = @e AND sucursal_id = @s FOR SHARE", l => l.GetString(0), cancelacion,
+            ("@o", orden), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))[0];
         if (estado == EstadosDeOrden.Entregada)
         {
             return new RestriccionDeDocumento(false, UnidadEntregada);
