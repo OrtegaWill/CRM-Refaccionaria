@@ -91,9 +91,12 @@ public static class ReglasDeConsistencia
             }, x => x.Folio),
             Regla("RC-04", "Pagos recibidos (importe − cambio) = importe pagado de la venta; de contado, pagado = total", d.Documentos, x =>
             {
-                // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar; lo aplicado de anticipos cuenta como pagado.
-                var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio) + x.AnticiposAplicados;
-                return recibido != x.ImportePagado || (!x.ACredito && x.OrigenTipo is null && x.Estado == "confirmado" && x.ImportePagado != x.Total);
+                // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar. Lo aplicado de anticipos no entra en
+                // importe_pagado (VEN lo resta del saldo): pagado + anticipos no pasa del total.
+                var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio);
+                return recibido != x.ImportePagado
+                    || (!x.ACredito && x.OrigenTipo is null && x.Estado == "confirmado" && x.ImportePagado != x.Total)
+                    || x.ImportePagado + x.AnticiposAplicados > x.Total;
             }, x => x.Folio),
             Regla("RC-05", "Existencia de cada producto y almacén = suma de sus movimientos (BR-INV-002)", d.Saldos, s =>
                 s.Existencia != d.Movimientos.Where(m => m.ConceptoId == s.ConceptoId && m.AlmacenId == s.AlmacenId).Sum(m => m.Sentido * m.Cantidad),

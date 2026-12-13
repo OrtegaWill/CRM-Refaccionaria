@@ -109,11 +109,13 @@ public sealed class ReglasDeConsistenciaPruebas
     [Fact]
     public void IT_583_RC04_Documento_del_taller_por_cobrar_y_con_anticipo_aplicado_no_viola()
     {
-        var porCobrar = new DocumentoV(Guid.NewGuid(), "V-000900", "confirmado", 950m, 131.03m, 500m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 500m);
-        var d = Consistentes() with { Documentos = [.. Consistentes().Documentos, porCobrar] };
-        Assert.Equal(0, De(d, "RC-04").Violaciones);
-        Assert.Equal(1, De(d with { Documentos = [.. Consistentes().Documentos, porCobrar with { OrigenTipo = null }] }, "RC-04").Violaciones);
-        Assert.Equal(1, De(d with { Documentos = [.. Consistentes().Documentos, porCobrar with { AnticiposAplicados = 0m }] }, "RC-04").Violaciones);
+        // Cerrado con 500 de anticipo aplicado y aún sin cobro: importe_pagado 0 (VEN no suma el anticipo ahí).
+        var porCobrar = new DocumentoV(Guid.NewGuid(), "V-000900", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 500m);
+        DatosDeValidacion Con(DocumentoV x) => Consistentes() with { Documentos = [.. Consistentes().Documentos, x] };
+        Assert.Equal(0, De(Con(porCobrar), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { OrigenTipo = null }), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { ImportePagado = 450m }), "RC-04").Violaciones);
+        Assert.Equal(1, De(Con(porCobrar with { AnticiposAplicados = 951m }), "RC-04").Violaciones);
     }
 
     [Fact]

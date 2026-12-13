@@ -41,14 +41,14 @@ Una orden por día. La mañana (tras la segunda venta) la abre, fija la promesa 
 |---|---|---|
 | Etapas del tablero | Las 10 últimas órdenes (día `fin` hacia atrás) | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `en_espera_refaccion` (refacción agotada), `en_proceso` (actividad pausada), `en_control_calidad`, `lista_entrega` (por cobrar), `rechazada` y `en_proceso` con complementario enviado |
 | Retrasadas | Las abiertas con promesa vencida al final | Alerta `retraso` en el tablero |
-| Rechazo y cancelación | Días con terminación 3 | Presupuesto `rechazado`; la orden se cancela con la autorización del gerente |
-| Autorización parcial | Días con terminación 1 | Una refacción rechazada: nace la recomendación pendiente (`tal_hallazgo` recomendación abierta) |
-| Anticipo | Días con terminación 5 | Anticipo de 500 en caja con origen `tal.orden`; se aplica al cierre |
-| Complementario | Días con terminación 7 | Presupuesto complementario autorizado; su refacción se entrega |
-| Reingreso por garantía | Días con terminación 9 | La unidad regresa; la refacción se cambia sin cobrar (`tal_consumo_no_cobrado` garantía, 428 que autoriza el gerente) |
+| Cancelación | Día del historial (índice) terminado en 3 | El cliente se retira con el presupuesto enviado sin contestar: la orden se cancela (autorización del gerente si la pide) y la versión queda descartada; una orden `rechazada` no se cancela (tabla B) |
+| Autorización parcial | Día del historial (índice) terminado en 1 | Una refacción rechazada: nace la recomendación pendiente (`tal_hallazgo` recomendación abierta) |
+| Anticipo | Día del historial (índice) terminado en 5 | Anticipo de 500 en caja con origen `tal.orden`; se aplica al cierre |
+| Complementario | Día del historial (índice) terminado en 7 | Presupuesto complementario autorizado; su refacción se entrega |
+| Reingreso por garantía | Día del historial (índice) terminado en 9 | La unidad regresa; la refacción se cambia sin cobrar (`tal_consumo_no_cobrado` garantía, 428 que autoriza el gerente) |
 | Devolución de sobrante | Órdenes entregadas de días pares (2 piezas) | Una pieza regresa al almacén (compensa la salida) |
 | Historial por unidad | Siempre | Cada unidad recibe varias órdenes en los 75 días (expediente) |
 
-Comprobación (`validar`): **RC-14** exige al menos una fila por escenario (34, lista en `ReglasDeConsistencia.EscenariosDelTaller`; con menos de 20 días de historial no aplica) y **RC-15** que el consumo de cada refacción sea entregas − devoluciones y que cada entrega o devolución tenga su movimiento de INV con la misma cantidad y sentido. RC-05 sigue exigiendo existencia = suma de movimientos. RC-04 admite el documento del taller por cobrar y cuenta lo aplicado de anticipos.
+Comprobación (`validar`): **RC-14** exige al menos una fila por escenario (34, lista en `ReglasDeConsistencia.EscenariosDelTaller`; con menos de 20 días de historial no aplica) y **RC-15** que el consumo de cada refacción sea entregas − devoluciones y que cada entrega o devolución tenga su movimiento de INV con la misma cantidad y sentido. RC-05 sigue exigiendo existencia = suma de movimientos. RC-04 admite el documento del taller por cobrar y exige pagado + anticipos aplicados ≤ total (VEN no suma el anticipo en `importe_pagado`).
 
 Pendiente al unir IT-580 (seguimiento CRM) e IT-581 (indicadores): comprobar que el seguimiento muestra los presupuestos presupuestados y las recomendaciones abiertas, y que los indicadores cuentan las órdenes abiertas, terminadas, pendientes de autorización y el cumplimiento de fechas con estos datos.

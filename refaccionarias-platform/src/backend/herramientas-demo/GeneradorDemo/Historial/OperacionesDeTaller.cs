@@ -212,16 +212,18 @@ public static class OperacionesDeTaller
         }
 
         var todas = lineas.Select(l => l.Id).ToArray();
-        if (o.Perfil is PerfilDeOrden.RechazadaAbierta or PerfilDeOrden.Cancelada)
+        if (o.Perfil == PerfilDeOrden.Cancelada)
+        {
+            // Una orden rechazada no se cancela (tabla B, filas 19 a 21): el cliente se retira con el presupuesto sin contestar.
+            var version = await VersionAsync(j, o);
+            await Personal.ConAutorizacionAsync(c, e.Personal[Jefe], e.Personal["demo.gerente"], p + ".cancelar", ruta + "/cancelar",
+                ids => new { motivo = "DEMO El cliente retiró la unidad sin autorizar", autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null, version }, "Cancelación DEMO revisada");
+            return;
+        }
+
+        if (o.Perfil == PerfilDeOrden.RechazadaAbierta)
         {
             await DecidirAsync(j, o, p + ".rechazo", numero, huella, "rechazo", [], todas);
-            if (o.Perfil == PerfilDeOrden.Cancelada)
-            {
-                var version = await VersionAsync(j, o);
-                await Personal.ConAutorizacionAsync(c, e.Personal[Jefe], e.Personal["demo.gerente"], p + ".cancelar", ruta + "/cancelar",
-                    ids => new { motivo = "DEMO El cliente no autorizó la reparación", autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null, version }, "Cancelación DEMO revisada");
-            }
-
             return;
         }
 
@@ -249,7 +251,7 @@ public static class OperacionesDeTaller
                 documentoTipo = "ven.anticipo",
                 documentoId = j.Id(p + ".anticipo"),
                 pagos = new[] { new { pagoId = j.Id(p + ".anticipo.p1"), formaPagoId = "efectivo", importe = ImporteDeAnticipo } },
-                anticipo = new { clienteId = o.Cliente, origenTipo = "tal.orden", origenId = o.Id, observaciones = "Anticipo DEMO de la orden de servicio" },
+                anticipo = new { clienteId = o.Cliente, origenTipo = "tal.orden", origenId = o.Id, observaciones = "Anticipo DEMO de la orden de servicio", importe = ImporteDeAnticipo },
             });
             turno.Efectivo += ImporteDeAnticipo;
             c.Contar("historial.taller.anticipos");
