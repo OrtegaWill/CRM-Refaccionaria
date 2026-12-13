@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Taller.Contratos;
