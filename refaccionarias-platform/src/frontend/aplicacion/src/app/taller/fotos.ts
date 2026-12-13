@@ -25,6 +25,8 @@ export interface Foto {
   readonly mensaje: string | null;
   readonly archivo: File | null;
   readonly clave: string;
+  /** El identificador que le puso el servidor al subirla. */
+  readonly archivoId?: string;
 }
 
 /**
@@ -84,6 +86,8 @@ export class FotosDeIngreso {
   readonly titulo = input('Fotografías de ingreso');
   /** Cuántas siguen sin subir: quien contiene la pantalla pide confirmar antes de salir. */
   readonly sinSubir = output<number>();
+  /** Los identificadores de las ya subidas, para quien los manda con su registro. */
+  readonly subidas = output<readonly string[]>();
 
   private readonly archivos = inject(ArchivosServicio);
   private readonly codificador = inject(CODIFICADOR_DE_FOTOS);
@@ -148,8 +152,10 @@ export class FotosDeIngreso {
     if (!f?.archivo || f.estado === 'subiendo' || f.estado === 'subida') return;
     this.poner(id, { estado: 'subiendo', mensaje: null });
     const r = await this.archivos.subir(f.archivo, this.entidad(), this.ordenId(), f.clave);
-    if (r.ok) this.poner(id, { estado: 'subida' });
-    else
+    if (r.ok) {
+      this.poner(id, { estado: 'subida', archivoId: r.valor.id });
+      this.subidas.emit(this.fotos().flatMap((x) => (x.archivoId ? [x.archivoId] : [])));
+    } else
       this.poner(id, {
         estado: 'error',
         mensaje: r.error.clase === 'sin-red' ? AVISO_SIN_CONEXION : r.error.mensaje,
