@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las filas de VEN, FIN y POS se volvieron a comprobar contra `43e71d32` (IT-220; ver «Verificación de VEN, FIN y POS, cierre de C1»). Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). El 2026-12-04 (IT-223; SC-025) se aplicó DEC-209 a las filas FR-CORE-017, FR-CRM-003, FR-CRM-006, FR-REP-007, FR-TAL-036 y FR-TAL-050 y a los totales; no se agregó ni se ejecutó ninguna prueba. El 2026-12-04 (IT-274) se puso al día lo que cambia SC-026 (ver «Verificación de SC-026»). El 2026-12-05 (IT-289) se agregó lo integrado de IT-243 a IT-286 (ver «Verificación de IT-243 a IT-286»). El 2026-12-05, por la tarde (DEC-231), se agregó lo integrado de IT-292 a IT-356 y se puso al día la tabla de criterios de E1 (ver «Verificación de IT-292 a IT-356»). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL seguía vacío (se llenó con IT-560, ver la nota bajo su tabla). Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las filas de VEN, FIN y POS se volvieron a comprobar contra `43e71d32` (IT-220; ver «Verificación de VEN, FIN y POS, cierre de C1»). Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). El 2026-12-04 (IT-223; SC-025) se aplicó DEC-209 a las filas FR-CORE-017, FR-CRM-003, FR-CRM-006, FR-REP-007, FR-TAL-036 y FR-TAL-050 y a los totales; no se agregó ni se ejecutó ninguna prueba. El 2026-12-04 (IT-274) se puso al día lo que cambia SC-026 (ver «Verificación de SC-026»). El 2026-12-05 (IT-289) se agregó lo integrado de IT-243 a IT-286 (ver «Verificación de IT-243 a IT-286»). El 2026-12-05, por la tarde (DEC-231), se agregó lo integrado de IT-292 a IT-356 y se puso al día la tabla de criterios de E1 (ver «Verificación de IT-292 a IT-356»). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -279,45 +279,45 @@ IT-323 (2026-12-05): las partes 3 y 4 de IT-056 (márgenes y exportación) está
 | FR-TAL-001 | E2 | — | US-TAL-024 | SPEC-TAL-001 | CP-TAL-52 | | |
 | FR-TAL-002 | V1 | BR-TAL-016 | US-TAL-040 | — | — | | |
 | FR-TAL-003 | E2 | — | US-TAL-024 | SPEC-TAL-001 | CP-TAL-52 | | |
-| FR-TAL-004 | E2 | BR-TAL-001, BR-TAL-020 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
-| FR-TAL-005 | E2 | BR-TAL-020 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
-| FR-TAL-006 | E2 | — | US-TAL-003, US-TAL-027 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51, CP-TAL-53 | | |
-| FR-TAL-007 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
-| FR-TAL-008 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
-| FR-TAL-009 | E2 | BR-TAL-004 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
+| FR-TAL-004 | E2 | BR-TAL-001, BR-TAL-020 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | IT-398 (servidor); IT-389, IT-410 (pantallas) | `Modulos/Taller/`: `Taller.Aplicacion/AbrirOrden.cs`; `aplicacion/src/app/taller/recepcion.ts` |
+| FR-TAL-005 | E2 | BR-TAL-020 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | IT-398 (servidor); IT-389, IT-410 (pantallas) | `Modulos/Taller/`: `Taller.Aplicacion/ReglasDeRecepcion.cs`, `Taller.Aplicacion/EditarOrden.cs`; `aplicacion/src/app/taller/recepcion-datos.ts`, `aplicacion/src/app/taller/configuracion.ts` |
+| FR-TAL-006 | E2 | — | US-TAL-003, US-TAL-027 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51, CP-TAL-53 | IT-398 (servidor); IT-389, IT-410 (pantallas) | `Modulos/Taller/`: `Taller.Aplicacion/AdministrarListas.cs`; `aplicacion/src/app/taller/configuracion.ts`, `aplicacion/src/app/taller/recepcion.ts` |
+| FR-TAL-007 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | IT-398 (servidor); IT-389, IT-410 (pantallas) | `Modulos/Taller/`: `Taller.Aplicacion/AbrirOrden.cs`, `Taller.Aplicacion/EditarOrden.cs`; `aplicacion/src/app/taller/recepcion-datos.ts` |
+| FR-TAL-008 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | IT-087 (CORE), IT-398, IT-530, IT-536 (servidor); IT-410, IT-534 (pantallas de ingreso y hallazgos; faltan las de trabajo y terminado) | `Modulos/Taller/`: `Taller.Aplicacion/ArchivosYProcesos.cs`; `aplicacion/src/app/taller/fotos.ts`, `aplicacion/src/app/taller/diagnostico.ts` |
+| FR-TAL-009 | E2 | BR-TAL-004 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | IT-398 (servidor); IT-389, IT-410 (pantallas) | `Modulos/Taller/`: `Taller.Aplicacion/ComprobanteDeRecepcion.cs`, `Taller.Api/RutasDeOrdenes.cs`; `aplicacion/src/app/taller/aceptacion.ts` |
 | FR-TAL-010 | E2 | BR-TER-004 | US-TAL-002, US-TAL-022 | SPEC-TAL-001 | CP-TER-02, CP-TAL-22, CP-TAL-72 | | |
-| FR-TAL-011 | E2 | BR-TAL-002 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
-| FR-TAL-012 | E2 | BR-CORE-003 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
-| FR-TAL-013 | E2 | BR-TAL-015 | US-TAL-004, US-TAL-042 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
-| FR-TAL-014 | E2 | BR-TAL-017 | US-TAL-026 | SPEC-TAL-001 | CP-TAL-19, CP-TAL-71 | | |
-| FR-TAL-015 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-55 | | |
-| FR-TAL-016 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-22, CP-TAL-55 | | |
+| FR-TAL-011 | E2 | BR-TAL-002 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | IT-388, IT-519, IT-530, IT-531, IT-536 (parcial: «Lista para entrega» y «Entregada» pendientes de OC-18 y OC-19) | `Modulos/Taller/`: `Taller.Dominio/Orden.cs`; `database/migrations/tal/0001` |
+| FR-TAL-012 | E2 | BR-CORE-003 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | IT-398 (servidor); IT-410 (pantalla) | `Modulos/Taller/`: `Taller.Api/RutasDeOrdenes.cs` (`GET /ordenes/{id}/bitacora`); `aplicacion/src/app/taller/orden-ficha.ts` |
+| FR-TAL-013 | E2 | BR-TAL-015 | US-TAL-004, US-TAL-042 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | IT-388 (E2: solo orden de cliente; garantía e interna son V1) | `database/migrations/tal/0001` (`tal_orden.tipo`) |
+| FR-TAL-014 | E2 | BR-TAL-017 | US-TAL-026 | SPEC-TAL-001 | CP-TAL-19, CP-TAL-71 | IT-531 (servidor; pantalla pendiente, OC-24) | `Modulos/Taller/`: `Taller.Aplicacion/CancelarOrden.cs`, `Taller.Dominio/Cancelacion.cs`; `database/migrations/tal/0007` |
+| FR-TAL-015 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-55 | IT-498 (servidor); IT-534 (pantalla) | `Modulos/Taller/`: `Taller.Aplicacion/RegistrarHallazgos.cs`; `aplicacion/src/app/taller/diagnostico.ts` |
+| FR-TAL-016 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-22, CP-TAL-55 | IT-498, IT-519 (parcial: atender desde otra orden y el seguimiento pendientes, OC-27 y OC-29) | `Modulos/Taller/`: `Taller.Aplicacion/RegistrarHallazgos.cs`, `Taller.Aplicacion/AutorizarPresupuesto.cs` |
 | FR-TAL-017 | V2 | — | US-TAL-048 | — | — | | |
-| FR-TAL-018 | E2 | BR-VEN-004, BR-TAL-014 | US-TAL-006, US-TAL-007 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56, CP-TAL-57 | | |
-| FR-TAL-019 | E2 | BR-TAL-004 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | | |
-| FR-TAL-020 | E2 | BR-TAL-003, BR-TAL-004 | US-TAL-007, US-TAL-008, US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-05, CP-TAL-57, CP-TAL-58 | | |
+| FR-TAL-018 | E2 | BR-VEN-004, BR-TAL-014 | US-TAL-006, US-TAL-007 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56, CP-TAL-57 | IT-498, IT-508 (servidor); IT-534 (pantalla) | `Modulos/Taller/`: `Taller.Aplicacion/ElaborarPresupuesto.cs`, `Taller.Aplicacion/EnviarPresupuesto.cs`, `Taller.Aplicacion/ConsultarPresupuestos.cs`; `aplicacion/src/app/taller/presupuesto.ts`, `aplicacion/src/app/taller/linea-formulario.ts` |
+| FR-TAL-019 | E2 | BR-TAL-004 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | IT-508 (servidor); IT-534 (pantalla) | `Modulos/Taller/`: `Taller.Aplicacion/EnviarPresupuesto.cs`, `Taller.Aplicacion/ConsultarPresupuestos.cs`; `aplicacion/src/app/taller/presupuesto.ts` |
+| FR-TAL-020 | E2 | BR-TAL-003, BR-TAL-004 | US-TAL-007, US-TAL-008, US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-05, CP-TAL-57, CP-TAL-58 | IT-519, IT-526 (servidor); IT-534 (pantalla) | `Modulos/Taller/`: `Taller.Aplicacion/AutorizarPresupuesto.cs`; `aplicacion/src/app/taller/autorizacion.ts`, `aplicacion/src/app/taller/firma-pantalla.ts` |
 | FR-TAL-021 | V1 | BR-TAL-004 | US-TAL-041 | — | — | | |
-| FR-TAL-022 | E2 | BR-TAL-005 | US-TAL-017 | SPEC-TAL-002 | CP-TAL-17, CP-TAL-59 | | |
-| FR-TAL-023 | E2 | — | US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-58 | | |
-| FR-TAL-024 | E2 | BR-VEN-012 | US-TAL-030 | SPEC-TAL-004 | CP-TAL-60 | | |
-| FR-TAL-025 | E2 | — | US-TAL-010, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-61 | | |
-| FR-TAL-026 | E2 | — | US-TAL-011, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-62 | | |
-| FR-TAL-027 | E2 | BR-TAL-016 | US-TAL-010, US-TAL-011 | SPEC-TAL-003 | CP-TAL-61, CP-TAL-62 | | |
+| FR-TAL-022 | E2 | BR-TAL-005 | US-TAL-017 | SPEC-TAL-002 | CP-TAL-17, CP-TAL-59 | IT-526 (servidor); IT-534 (pantalla) | `Modulos/Taller/`: `Taller.Aplicacion/ElaborarPresupuesto.cs`, `Taller.Aplicacion/AutorizarPresupuesto.cs`; `aplicacion/src/app/taller/presupuesto.ts` |
+| FR-TAL-023 | E2 | — | US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-58 | IT-519 | `Modulos/Taller/`: `Taller.Aplicacion/AutorizarPresupuesto.cs` (cargo por diagnóstico, con parámetro) |
+| FR-TAL-024 | E2 | BR-VEN-012 | US-TAL-030 | SPEC-TAL-004 | CP-TAL-60 | IT-084 (OC-03, contrato en VEN y cobro en Caja; pantalla del taller pendiente, OC-26) | `Modulos/Ventas/` (`IAnticipos`), `Modulos/Caja/`; `database/migrations/ven/0009` |
+| FR-TAL-025 | E2 | — | US-TAL-010, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-61 | IT-399 (servidor; pantalla pendiente, OC-25) | `Modulos/Taller/`: `Taller.Aplicacion/TecnicosYBahias.cs`; `database/migrations/tal/0002` |
+| FR-TAL-026 | E2 | — | US-TAL-011, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-62 | IT-399 (servidor; pantalla pendiente, OC-25) | `Modulos/Taller/`: `Taller.Aplicacion/TecnicosYBahias.cs`; `database/migrations/tal/0002` |
+| FR-TAL-027 | E2 | BR-TAL-016 | US-TAL-010, US-TAL-011 | SPEC-TAL-003 | CP-TAL-61, CP-TAL-62 | IT-399 (servidor; pantalla pendiente, OC-25) | `Modulos/Taller/`: `Taller.Aplicacion/AsignarOrden.cs`, `Taller.Aplicacion/AlcanceDelTecnico.cs` |
 | FR-TAL-028 | V1 | BR-TAL-016 | US-TAL-040 | — | — | | |
-| FR-TAL-029 | E2 | BR-TAL-014 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | | |
-| FR-TAL-037 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | | |
-| FR-TAL-038 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | | |
-| FR-TAL-030 | E2 | BR-TAL-003 | US-TAL-012 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-63 | | |
-| FR-TAL-031 | E2 | BR-TAL-006 | US-TAL-008 | SPEC-TAL-002, SPEC-TAL-003 | CP-TAL-04, CP-TAL-05 | | |
-| FR-TAL-032 | E2 | BR-TAL-007, BR-TAL-008 | US-TAL-013, US-TAL-014 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-07, CP-TAL-08, CP-TAL-13, CP-TAL-64 | | |
-| FR-TAL-033 | E2 | BR-TAL-009 | US-TAL-015 | SPEC-TAL-003 | CP-TAL-09, CP-TAL-65 | | |
-| FR-TAL-034 | E2 | BR-TAL-005 | US-TAL-028 | SPEC-TAL-003 | CP-TAL-67 | | |
-| FR-TAL-035 | E2 | — | US-TAL-029 | SPEC-TAL-003 | CP-TAL-68 | | |
+| FR-TAL-029 | E2 | BR-TAL-014 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | IT-498, IT-508 (servidor); IT-534 (pantalla, sin técnico por línea) | `Modulos/Taller/`: `Taller.Aplicacion/ElaborarPresupuesto.cs`, `Taller.Aplicacion/EnviarPresupuesto.cs`; `aplicacion/src/app/taller/linea-formulario.ts` |
+| FR-TAL-037 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | IT-530 (servidor; pantalla pendiente, OC-25) | `Modulos/Taller/`: `Taller.Aplicacion/RegistrarActividades.cs`; `database/migrations/tal/0006` |
+| FR-TAL-038 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | IT-530 (servidor; pantalla pendiente, OC-25) | `Modulos/Taller/`: `Taller.Aplicacion/RegistrarActividades.cs` |
+| FR-TAL-030 | E2 | BR-TAL-003 | US-TAL-012 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-63 | IT-523 (servidor; pantalla pendiente, OC-24) | `Modulos/Taller/`: `Taller.Aplicacion/SurtirRefacciones.cs`; `database/migrations/tal/0004` |
+| FR-TAL-031 | E2 | BR-TAL-006 | US-TAL-008 | SPEC-TAL-002, SPEC-TAL-003 | CP-TAL-04, CP-TAL-05 | IT-082 (INV), IT-519, IT-528 | `Modulos/Taller/`: `Taller.Aplicacion/AutorizarPresupuesto.cs`, `Taller.Aplicacion/CompletarReservas.cs` |
+| FR-TAL-032 | E2 | BR-TAL-007, BR-TAL-008 | US-TAL-013, US-TAL-014 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-07, CP-TAL-08, CP-TAL-13, CP-TAL-64 | IT-082 (INV), IT-523 (servidor; pantalla pendiente, OC-24) | `Modulos/Taller/`: `Taller.Aplicacion/SurtirRefacciones.cs` |
+| FR-TAL-033 | E2 | BR-TAL-009 | US-TAL-015 | SPEC-TAL-003 | CP-TAL-09, CP-TAL-65 | IT-082 (INV), IT-523 (servidor; pantalla pendiente, OC-24) | `Modulos/Taller/`: `Taller.Aplicacion/SurtirRefacciones.cs` |
+| FR-TAL-034 | E2 | BR-TAL-005 | US-TAL-028 | SPEC-TAL-003 | CP-TAL-67 | IT-528 (servidor) | `Modulos/Taller/`: `Taller.Aplicacion/SustituirLinea.cs`; `database/migrations/tal/0005` |
+| FR-TAL-035 | E2 | — | US-TAL-029 | SPEC-TAL-003 | CP-TAL-68 | IT-519, IT-528 (E2: espera; compra o traspaso dirigidos son V1) | `Modulos/Taller/`: `Taller.Aplicacion/EsperaDeRefacciones.cs` |
 | FR-TAL-036 | V1 | BR-TAL-021 | — | — | — | | |
-| FR-TAL-039 | E2 | BR-TAL-018 | US-TAL-018, US-TAL-019 | SPEC-TAL-004 | CP-TAL-18, CP-TAL-69, CP-TAL-70 | | |
-| FR-TAL-040 | E2 | BR-TAL-011 | US-TAL-020 | SPEC-TAL-004 | CP-TAL-11, CP-TAL-12, CP-TAL-13 | planeado (E2): sin módulo TAL en `main`; sin prueba (ver «Verificación de SC-026») |  |
-| FR-TAL-041 | E2 | BR-TAL-012, BR-TAL-010, BR-VEN-011 | US-TAL-014, US-TAL-020 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-11, CP-TAL-12, CP-TAL-13 | planeado (E2); solo el lado de VEN está construido (FR-VEN-014 y 015) | sin módulo TAL |
-| FR-TAL-042 | E2 | BR-TAL-013 | US-TAL-021 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-14 | planeado (E2); solo existe el contrato de saldo en VEN (ver «Verificación de SC-026») | sin módulo TAL |
+| FR-TAL-039 | E2 | BR-TAL-018 | US-TAL-018, US-TAL-019 | SPEC-TAL-004 | CP-TAL-18, CP-TAL-69, CP-TAL-70 | IT-536 (servidor; pantalla pendiente, OC-26) | `Modulos/Taller/`: `Taller.Aplicacion/ControlDeCalidad.cs`; `database/migrations/tal/0008` |
+| FR-TAL-040 | E2 | BR-TAL-011 | US-TAL-020 | SPEC-TAL-004 | CP-TAL-11, CP-TAL-12, CP-TAL-13 | planeado (OC-18, IT-538): sin cierre técnico en `main` | |
+| FR-TAL-041 | E2 | BR-TAL-012, BR-TAL-010, BR-VEN-011 | US-TAL-014, US-TAL-020 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-11, CP-TAL-12, CP-TAL-13 | IT-086 (OC-05, contratos en VEN); cierre técnico pendiente (OC-18) | `Modulos/Ventas/` (documentos por origen); sin código en TAL |
+| FR-TAL-042 | E2 | BR-TAL-013 | US-TAL-021 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-14 | IT-086 (OC-05, contrato de saldo en VEN); entrega pendiente (OC-19) | `Modulos/Ventas/` (`ISaldoDeDocumentos`); sin código en TAL |
 | FR-TAL-043 | E2 | BR-TAL-015 | US-TAL-023 | SPEC-TAL-004 | CP-TAL-20 | | |
 | FR-TAL-044 | V1 | BR-TAL-015, BR-TAL-021 | US-TAL-042 | — | — | | |
 | FR-TAL-045 | E2 | BR-REP-001 | US-TAL-025 | SPEC-TAL-001 | CP-TAL-21 | | |
@@ -328,6 +328,8 @@ IT-323 (2026-12-05): las partes 3 y 4 de IT-056 (márgenes y exportación) está
 | FR-TAL-050 | E2 | BR-REP-001 | US-REP-005, US-TAL-047 | SPEC-REP-001, SPEC-TAL-005 | CP-REP-54 | planeado (E2): sin código en `main` | |
 | FR-TAL-051 | E2 | — | US-TAL-027 | SPEC-TAL-001 | CP-TAL-53 | | |
 | FR-TAL-052 | V1 | — | US-TAL-045 | — | — | | |
+
+IT-560 (2026-12-12): Tarea y Código de las filas de TAL se llenaron desde las fichas y la existencia de los archivos en `main` (`d0b4de42`), sin correr pruebas; una fila con nota de «pendiente» está construida solo en parte y una fila vacía no tiene evidencia.
 
 ## Módulos futuros
 

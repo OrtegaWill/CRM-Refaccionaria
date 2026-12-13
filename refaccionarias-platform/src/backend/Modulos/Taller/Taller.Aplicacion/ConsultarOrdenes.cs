@@ -137,6 +137,12 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             }
         }
 
+        // OC-17: el control de calidad; la revisión independiente (BR-TAL-018) la valida la operación.
+        if (Calidad.AdmiteRevisar(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.CalidadLiberar, cancelacion))
+        {
+            acciones.Add("registrarCalidad");
+        }
+
         return new OrdenDetalle(
             o.Id, o.Folio, o.Tipo, EstadosDeOrden.ACamelCase(o.Estado), o.EstadoDesde, new ReferenciaDeTercero(o.ClienteId, o.ClienteNombre),
             new UnidadDeOrden(o.UnidadId, o.UnidadTipoId, o.UnidadIdentificador, o.UnidadDescripcion, o.UnidadVehiculo, o.UnidadPlaca, o.UnidadNumeroSerie), o.CitaId, o.MotivoIngreso, o.Sintomas,

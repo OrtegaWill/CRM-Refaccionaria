@@ -1396,4 +1396,14 @@ Reglas y criterios que deben conservarse al retomar:
   DEC-263 a DEC-268; SPEC-CAT-003 aprobada.
 - Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
   IT-545 en programación (/Users/won/wt/IT-545).
-- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada 20 min (tarea de sesión).
+- Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada hora (tarea de sesión).
+
+## 2026-12-12 18:22 · coordinador refac3
+- Fusionados: PR 378 (OC-17) y 384 (IT-556). Abiertos: 382 (IT-541, en CI), 386 (IT-545, borrador, código sin defectos, falta CI),
+  383 (IT-547, correcciones en curso; fusionar tras 386), 385 (IT-552, espera a IT-557).
+- En curso: IT-557 (servidor) y correcciones de IT-547. Sigue: IT-540, IT-538, IT-546.
+
+## 2026-12-12 19:23 · coordinador refac3
+- Fusionado: PR 382 (IT-541). IT-557 en PR 387; IT-552 (PR 385) PASA en ciclo 2, se fusiona tras 387. IT-542 en curso.
+- PR 386: el grupo «inventario y compras» cayó por Docker/testcontainers del servidor de GitHub (no es código); se repite al
+  terminar la corrida 49045032006. PR 383 espera al 386.

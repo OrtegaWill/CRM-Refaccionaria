@@ -78,6 +78,10 @@ public sealed class TallerModulo : IModulo
 
         // Cancelar la orden y clasificar lo que no regresa (SPEC-TAL-001 §6 «Cancelar»; SPEC-TAL-004 §6.1 punto 9; IT-531, OC-16).
         servicios.AddScoped<CancelarOrden>();
+
+        // Control de calidad y regreso a trabajo (SPEC-TAL-004 §6.1 punto 4; IT-536, OC-17).
+        servicios.AddScoped<ControlDeCalidad>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeTerminado>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -91,5 +95,6 @@ public sealed class TallerModulo : IModulo
         RutasDeSurtido.Mapear(grupo);
         RutasDeActividades.Mapear(grupo);
         RutasDeCancelacion.Mapear(grupo);
+        RutasDeCalidad.Mapear(grupo);
     }
 }
