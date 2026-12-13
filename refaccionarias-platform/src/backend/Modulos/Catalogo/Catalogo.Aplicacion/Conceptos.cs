@@ -40,7 +40,9 @@ public sealed record ConceptoDto(
     IReadOnlyList<Guid> ImpuestoIds,
     int Version,
     DateTimeOffset CreadoEn,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Coincidencia);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Coincidencia,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? RevisionEstado = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PrecioDto? Precio = null);
 
 public sealed record CodigoNuevo(string? Codigo, string? Tipo);
 
@@ -68,7 +70,7 @@ public sealed record PeticionDeConcepto(
 public sealed record CambioDeEstadoDeConcepto(string? Motivo, int? Version);
 
 /// <summary>Filtros de <c>GET /cat/conceptos</c>.</summary>
-public sealed record FiltroDeConceptos(string? Texto, string? Tipo, string? Estado, Guid? CategoriaId, Guid? MarcaId, string? Codigo);
+public sealed record FiltroDeConceptos(string? Texto, string? Tipo, string? Estado, Guid? CategoriaId, Guid? MarcaId, string? Codigo, string? Revision = null);
 
 /// <summary>Un renglón del historial de un concepto (FR-CAT-014).</summary>
 public sealed record RenglonDeHistorial(
@@ -88,16 +90,16 @@ public sealed record PersonaDto(Guid Id, string Nombre);
 internal sealed class LectorDeConceptos(ComandosSql sql)
 {
     private const string Columnas =
-        "c.id, c.tipo, c.codigo, c.nombre, c.descripcion, c.categoria_id, c.marca_id, c.unidad_medida_id, c.maneja_existencias, c.costo_referencia, c.estado, c.sustituto_id, c.version, c.creado_en, s.codigo, s.nombre";
+        "c.id, c.tipo, c.codigo, c.nombre, c.descripcion, c.categoria_id, c.marca_id, c.unidad_medida_id, c.maneja_existencias, c.costo_referencia, c.estado, c.sustituto_id, c.version, c.creado_en, s.codigo, s.nombre, c.revision_estado";
 
     private sealed record Fila(
         Guid Id, string Tipo, string Codigo, string Nombre, string? Descripcion, Guid? CategoriaId, Guid? MarcaId, Guid UnidadMedidaId, bool ManejaExistencias,
-        decimal? Costo, string Estado, Guid? SustitutoId, int Version, DateTimeOffset CreadoEn, string? SustitutoCodigo, string? SustitutoNombre);
+        decimal? Costo, string Estado, Guid? SustitutoId, int Version, DateTimeOffset CreadoEn, string? SustitutoCodigo, string? SustitutoNombre, string? Revision);
 
     private static Fila Mapa(DbDataReader l) => new(
         l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), Lectura.TextoONulo(l, 4), Lectura.GuidONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetGuid(7),
         l.GetBoolean(8), Lectura.DecimalONulo(l, 9), l.GetString(10), Lectura.GuidONulo(l, 11), l.GetInt32(12), ComandosSql.Fecha(l, 13),
-        Lectura.TextoONulo(l, 14), Lectura.TextoONulo(l, 15));
+        Lectura.TextoONulo(l, 14), Lectura.TextoONulo(l, 15), Lectura.TextoONulo(l, 16));
 
     /// <summary>Los conceptos de la empresa con esos identificadores, en ese orden. Los que no existen o son de otra empresa no aparecen.</summary>
     public async Task<IReadOnlyList<ConceptoDto>> CargarAsync(
@@ -139,7 +141,7 @@ internal sealed class LectorDeConceptos(ComandosSql sql)
                 verCosto ? f.Costo : null, f.Estado, f.SustitutoId,
                 f.SustitutoId is { } sid ? new SustitutoDto(sid, f.SustitutoCodigo ?? string.Empty, f.SustitutoNombre ?? string.Empty) : null,
                 [.. codigos[id]], f.Tipo == "servicio" ? servicios.GetValueOrDefault(id) ?? new ServicioDto(null, null) : null, [.. impuestos[id]],
-                f.Version, f.CreadoEn, coincidencias is not null && coincidencias.TryGetValue(id, out var c) ? c : null));
+                f.Version, f.CreadoEn, coincidencias is not null && coincidencias.TryGetValue(id, out var c) ? c : null, f.Revision));
         }
 
         return resultado;
@@ -164,7 +166,11 @@ public sealed class AdministrarConceptos(
     private static readonly string[] Tipos = ["producto", "servicio", "concepto"];
     private static readonly string[] EstadosEditables = ["activo", "descontinuado", "sustituido"];
 
-    public Task<Resultado<ConceptoDto>> CrearAsync(SesionActual sesion, PeticionDeConcepto datos, CancellationToken cancelacion)
+    public Task<Resultado<ConceptoDto>> CrearAsync(SesionActual sesion, PeticionDeConcepto datos, CancellationToken cancelacion) =>
+        CrearAsync(sesion, datos, null, cancelacion);
+
+    /// <summary>El alta, y con <paramref name="nota"/> la urgente de mostrador: el concepto nace «por revisar», con su sucursal de origen (SPEC-CAT-003 §4 y §6).</summary>
+    internal Task<Resultado<ConceptoDto>> CrearAsync(SesionActual sesion, PeticionDeConcepto datos, string? nota, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
@@ -231,12 +237,13 @@ public sealed class AdministrarConceptos(
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, descripcion, categoria_id, marca_id, unidad_medida_id, maneja_existencias, costo_referencia, estado, "
-                        + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @tipo, @cod, @nom, @des, @cat, @mar, @uni, @man, @costo, 'activo', " + Utiles.ValoresDeCreacion + ")",
+                        "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, descripcion, categoria_id, marca_id, unidad_medida_id, maneja_existencias, costo_referencia, estado, revision_estado, alta_sucursal_id, "
+                        + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @tipo, @cod, @nom, @des, @cat, @mar, @uni, @man, @costo, 'activo', @rev, @suc, " + Utiles.ValoresDeCreacion + ")",
                         ct,
                         Utiles.Origen(sesion, reloj.Ahora).Con(
                             ("@id", id), ("@e", sesion.EmpresaId), ("@tipo", tipo), ("@cod", codigo), ("@nom", nombre), ("@des", descripcion), ("@cat", datos.CategoriaId),
-                            ("@mar", datos.MarcaId), ("@uni", datos.UnidadMedidaId), ("@man", manejaExistencias), ("@costo", datos.CostoReferencia)));
+                            ("@mar", datos.MarcaId), ("@uni", datos.UnidadMedidaId), ("@man", manejaExistencias), ("@costo", datos.CostoReferencia),
+                            ("@rev", nota is null ? null : "por_revisar"), ("@suc", nota is null ? null : sesion.SucursalId)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -251,8 +258,15 @@ public sealed class AdministrarConceptos(
                 }
 
                 var creado = (await _lector.UnoAsync(sesion.EmpresaId, id, true, ct))!;
-                await registro.BitacoraAsync("cat_concepto", id, "alta", null, Foto(creado), ct);
-                await registro.EventoAsync(sesion, EventosDeCatalogo.ConceptoCreado, ResumenDeEvento(creado), ct);
+                var foto = Foto(creado);
+                if (nota is not null)
+                {
+                    foto["revisionEstado"] = creado.RevisionEstado;
+                    foto["nota"] = nota;
+                }
+
+                await registro.BitacoraAsync("cat_concepto", id, "alta", null, foto, ct);
+                await registro.EventoAsync(sesion, EventosDeCatalogo.ConceptoCreado, await RegistroCompletoAsync(sesion, creado, nota is null ? null : sesion.SucursalId, ct), ct);
                 return Resultado.Correcto(verCosto ? creado : creado with { CostoReferencia = null });
             },
             cancelacion);
@@ -494,6 +508,41 @@ public sealed class AdministrarConceptos(
 
     private static object ResumenDeEvento(ConceptoDto c) => new { c.Id, c.Tipo, c.Codigo, c.Nombre, c.Estado, c.Version };
 
+    /// <summary>
+    /// El cuerpo de <c>cat.concepto.creado</c>: el registro entero con sus filas, la marca y la sucursal de origen, para que el central lo escriba sin preguntar
+    /// (SPEC-SYN-002 §7.3 y §13.3). Lleva el costo: viaja entre servidores, no a usuarios. Se completa sin subir la versión.
+    /// </summary>
+    private async Task<object> RegistroCompletoAsync(SesionActual sesion, ConceptoDto c, Guid? altaSucursalId, CancellationToken ct)
+    {
+        var impuestos = await sql.ListarAsync(
+            "SELECT id, impuesto_id FROM cat_concepto_impuesto WHERE empresa_id = @e AND concepto_id = @c ORDER BY impuesto_id",
+            l => new { Id = l.GetGuid(0), ImpuestoId = l.GetGuid(1) }, ct, ("@e", sesion.EmpresaId), ("@c", c.Id));
+        return new
+        {
+            c.Id,
+            sesion.EmpresaId,
+            sesion.SucursalId,
+            c.Tipo,
+            c.Codigo,
+            c.Nombre,
+            c.Descripcion,
+            c.CategoriaId,
+            c.MarcaId,
+            c.UnidadMedidaId,
+            c.ManejaExistencias,
+            c.CostoReferencia,
+            c.Estado,
+            c.SustitutoId,
+            c.RevisionEstado,
+            AltaSucursalId = altaSucursalId,
+            c.Codigos,
+            Impuestos = impuestos,
+            c.Servicio,
+            c.Version,
+            c.CreadoEn,
+        };
+    }
+
     private static void ValidarCosto(decimal? costo, List<DetalleError> errores)
     {
         if (costo is { } c && (c < 0m || Math.Round(c, 4) != c || c > 9_999_999_999.9999m))
@@ -715,6 +764,11 @@ public sealed partial class ConsultarConceptos(
             errores.Add(new DetalleError("estado", "No es un estado de concepto."));
         }
 
+        if (filtro.Revision is not null && filtro.Revision is not ("por_revisar" or "adoptado" or "unido"))
+        {
+            errores.Add(new DetalleError("revision", "No es un estado de revisión."));
+        }
+
         if (errores.Count > 0)
         {
             return Resultado.Fallo<PaginaDeDatos<ConceptoDto>>(ErroresCatalogo.DatosInvalidos(errores));
@@ -885,6 +939,12 @@ public sealed partial class ConsultarConceptos(
         if (f.Estado is not null)
         {
             parametros.Add(("@estado", f.Estado));
+        }
+
+        if (f.Revision is not null)
+        {
+            condiciones += " AND c.revision_estado = @rev";
+            parametros.Add(("@rev", f.Revision));
         }
 
         if (f.CategoriaId is { } cat)

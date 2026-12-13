@@ -81,6 +81,7 @@ Importación (SPEC-TER-001 §14.3; código de IT-200): `ter.tercero.importar` ex
 | Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `cat.producto.administrar` | S | | | | | | S | | | | | |
+| `cat.producto.alta_urgente` | S | S | S | S | S | S | S | S | S | S | S | |
 | `cat.precio.administrar` | S | L | | | | | | | | | | |
 | `cat.precio.consultar` | S | S | S | S | S | | | | | | | |
 | `cat.precio_sucursal.administrar` (alcance sucursal; V2) | | S | | | | | | | | | | |
