@@ -1431,3 +1431,4 @@ Reglas y criterios que deben conservarse al retomar:
 - PR 398 fusionado (IT-566). En curso: IT-568 A (calidad), IT-549 (sobre 546), revisión de IT-553. En CI: 399, 400, 402.
 - PR 410 fusionado (IT-571 B). IT-573 en revisión. 2026-12-13: MySQL de pruebas al 97 %; se borran ~690 bases pl_* sobrantes de corridas cortadas (plataforma_dev intacta).
 - PR 408 fusionado (IT-572). Abierto 412 (IT-568 C + 569 B + 571 A, pantallas). 569 C tras 411; 574 tras 573.
+- 08:30: PR 411 listo (Windows corriendo); 413 en CI. Agentes: IT-577 y menores de IT-576.

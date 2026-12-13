@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
+import { asentar, boton, conSesion, limpiar, escribir } from '../../pruebas/aplicacion';
 import { ORDEN, RECEPCION, TAL, configurarTaller, pag, permisosTal } from './ayudas-de-prueba';
 import { OrdenFicha } from './orden-ficha';
 
@@ -63,6 +63,79 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(pestana(m.el, 'Entrega').getAttribute('aria-selected')).toBe('true');
     expect(m.el.querySelector('app-taller-cierre')).not.toBeNull();
     expect(m.el.textContent).not.toContain('llega en una próxima entrega');
+  });
+
+  it('«cobroComplementario» lleva a «Entrega»; principal cancelado ofrece el nuevo cierre (IT-568 C)', async () => {
+    const m = await montar(
+      { ...ORDEN, estado: 'listaEntrega', acciones: ['cobroComplementario'] },
+      ['tal.orden.consultar', 'tal.orden.cerrar', 'tal.importe.consultar'],
+    );
+    (m.el.querySelector('[data-accion="cobroComplementario"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(pestana(m.el, 'Entrega').getAttribute('aria-selected')).toBe('true');
+    expect(m.el.querySelector('app-taller-cierre')).toBeNull();
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`).flush({
+      cumple: true,
+      condiciones: [],
+      lineas: [
+        {
+          lineaId: 'l-1',
+          tipo: 'refaccion',
+          estado: 'realizada',
+          autorizada: 2,
+          consumida: 2,
+          aCobrar: 1,
+          noCobrada: 1,
+        },
+      ],
+      version: ORDEN.version,
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/lineas`).flush({ elementos: [] });
+    await asentar(m.f);
+    escribir(m.el.querySelector('app-taller-complementario [data-cantidad]'), '1');
+    await asentar(m.f);
+    (m.el.querySelector('[data-calcular]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${TAL}/ordenes/o-1/cobro-complementario`)
+      .flush(
+        { codigo: 'tal.cobro_complementario.principal_cancelado' },
+        { status: 422, statusText: 'Regla' },
+      );
+    await asentar(m.f);
+    (m.el.querySelector('[data-volver-a-cerrar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-cierre')).not.toBeNull();
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`);
+  });
+
+  it('«entregar» abre la entrega, también en teléfono; principal cancelado lleva a «Volver a cerrar» (IT-569)', async () => {
+    const m = await montar(
+      { ...ORDEN, estado: 'listaEntrega', acciones: ['pasarACredito', 'entregar'] },
+      ['tal.orden.consultar', 'tal.orden.entregar', 'tal.orden.cerrar'],
+    );
+    for (const a of ['pasarACredito', 'entregar'])
+      expect(m.el.querySelector(`[data-accion="${a}"]`)!.classList).toContain('tambien-telefono');
+    (m.el.querySelector('[data-accion="entregar"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    expect(pestana(m.el, 'Entrega').getAttribute('aria-selected')).toBe('true');
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/entrega`).flush({
+      estado: 'listaEntrega',
+      condicionPago: 'documentoCancelado',
+      documentos: [],
+      lecturaIngreso: null,
+      manoObra: { dias: null, uso: null },
+      refaccion: { dias: null, uso: null },
+      lineasConGarantia: [],
+      version: ORDEN.version,
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/lineas`).flush({ elementos: [] });
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-cierre')).not.toBeNull();
+    expect(m.el.querySelector('[data-volver-a-cerrar-titulo]')).not.toBeNull();
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`);
   });
 
   it('sin permiso de importes no hay pestaña de presupuesto; con él, sí (IT-534)', async () => {

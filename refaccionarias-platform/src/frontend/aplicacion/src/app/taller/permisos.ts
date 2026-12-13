@@ -13,4 +13,5 @@ export const PERMISOS_TAL = {
   cancelar: 'tal.orden.cancelar',
   actividad: 'tal.actividad.registrar',
   cerrar: 'tal.orden.cerrar',
+  garantia: 'tal.garantia.registrar',
 } as const;
