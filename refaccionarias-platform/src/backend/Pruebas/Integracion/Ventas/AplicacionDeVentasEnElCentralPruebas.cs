@@ -15,7 +15,7 @@ using Xunit;
 namespace Plataforma.Pruebas.Integracion.Ventas;
 
 /// <summary>
-/// IT-541 (SPEC-SYN-002 §7.2, §7.3, §8.3 (5 y 6) y §13.2; SPEC-VEN-001 §6.1): el central aplica <c>ven.documento.*</c>. Hace de central la misma base, vaciadas sus tablas de
+/// IT-541 e IT-551 (SPEC-SYN-002 §7.2, §7.3, §8.3 (5 y 6) y §13.2; SPEC-VEN-001 §6.1; SPEC-VEN-003 §5.1): el central aplica <c>ven.documento.*</c> y <c>ven.devolucion.registrada</c>. Hace de central la misma base, vaciadas sus tablas de
 /// documentos: los usuarios, productos y sucursales ya están, como en el central cuando llega una sucursal. Nombres de eventos y campos, literales propios (L4). Datos ficticios.
 /// </summary>
 public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -23,6 +23,7 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
     private static readonly string[] Tablas =
     [
         "ven_documento", "ven_documento_linea", "ven_documento_linea_impuesto", "ven_documento_linea_autorizacion", "ven_documento_pago_aplicado", "ven_cancelacion",
+        "ven_devolucion", "ven_devolucion_linea", "ven_devolucion_linea_impuesto",
     ];
 
     /// <summary>Lo que los eventos deben reconstruir. Sin lo que no viaja (ver el aplicador) ni los identificadores propios de impuestos y autorizaciones.</summary>
@@ -30,15 +31,21 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
     {
         ["documentos"] = "SELECT id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
             + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, importe_pagado, importe_anticipos, importe_saldo_favor, importe_devuelto, saldo_por_pagar, fecha_local, "
-            + "creado_en, creado_por, dispositivo_id, actualizado_en, actualizado_por, version FROM ven_documento ORDER BY id",
+            + "autorizacion_credito_id, creado_en, creado_por, dispositivo_id, actualizado_en, actualizado_por, version FROM ven_documento ORDER BY id",
         ["lineas"] = "SELECT id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, cantidad, lista_precio_id, "
             + "precio_lista, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, base, importe, costo_unitario, surtida_por_origen, almacen_id, cantidad_devuelta, origen_linea_id, creado_en "
             + "FROM ven_documento_linea ORDER BY id",
         ["impuestos"] = "SELECT empresa_id, linea_id, numero, clave, nombre, tasa, monto FROM ven_documento_linea_impuesto ORDER BY linea_id, numero",
         ["autorizaciones"] = "SELECT empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id, heredada FROM ven_documento_linea_autorizacion ORDER BY linea_id, autorizacion_id",
         ["pagos"] = "SELECT id, empresa_id, sucursal_id, documento_id, tipo, importe, saldo_resultante, pagado_resultante, creado_en, creado_por, dispositivo_id FROM ven_documento_pago_aplicado ORDER BY id",
-        ["cancelaciones"] = "SELECT id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, creado_en, creado_por, dispositivo_id "
-            + "FROM ven_cancelacion ORDER BY id",
+        ["cancelaciones"] = "SELECT id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, observaciones, creado_en, creado_por, "
+            + "dispositivo_id FROM ven_cancelacion ORDER BY id",
+        ["devoluciones"] = "SELECT id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_saldo_pendiente, importe_credito, importe_caja, "
+            + "importe_saldo_favor_aplicado, importe_anticipos, importe_reembolsado, importe_saldo_favor, saldo_favor_id, autorizacion_id, autorizacion_plazo_id, observaciones, creado_en, creado_por, "
+            + "dispositivo_id FROM ven_devolucion ORDER BY id",
+        ["devolucionLineas"] = "SELECT id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, almacen_id, costo_unitario, movimiento_id, "
+            + "creado_en FROM ven_devolucion_linea ORDER BY id",
+        ["devolucionImpuestos"] = "SELECT empresa_id, devolucion_linea_id, numero, clave, nombre, tasa, monto FROM ven_devolucion_linea_impuesto ORDER BY devolucion_linea_id, numero",
     };
 
     private static async Task<List<string>> LeerAsync(EscenarioDeSesion e, string consulta)
@@ -90,7 +97,7 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         await using var conexion = new MySqlConnection(e.Cadena + ";GuidFormat=Binary16");
         await conexion.OpenAsync();
         await using var lector = await new MySqlCommand(
-            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, dispositivo_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'ven.documento.%' ORDER BY secuencia",
+            "SELECT id, tipo, version_tipo, empresa_id, sucursal_id, dispositivo_id, creado_por, secuencia, ocurrio_en, CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo LIKE 'ven.documento.%' OR tipo LIKE 'ven.devolucion.%' ORDER BY secuencia",
             conexion).ExecuteReaderAsync();
         while (await lector.ReadAsync())
         {
@@ -136,8 +143,12 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         return sobre with { Datos = cuerpo.ToJsonString() };
     }
 
+    private static async Task<string> LineaAsync(EscenarioDeSesion e, string documento) =>
+        await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM ven_documento_linea WHERE documento_id = UUID_TO_BIN('{documento}')");
+
     /// <summary>
-    /// Una sucursal con: una venta con descuento autorizado y un servicio pagada en dos partes, otra pagada en parte, una a crédito (nace sin saldo) y una cancelada.
+    /// Una sucursal con: una venta con descuento autorizado y un servicio pagada en dos partes, otra pagada en parte, una a crédito (nace sin saldo) y una cancelada. IT-551: la pagada en
+    /// parte y la de crédito tienen cada una una devolución de una pieza (la primera baja lo que se debía; la segunda, el adeudo a crédito), con observaciones.
     /// </summary>
     private async Task<(MundoDeCorrecciones Mundo, string Autorizada, string Parcial, string Credito, string Cancelada)> OperarAsync()
     {
@@ -168,6 +179,12 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         e.Reloj.Ahora = e.Reloj.Ahora.AddMinutes(3);
         var r = await m.CancelarAutorizadaAsync(cancelada);
         Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+
+        e.Reloj.Ahora = e.Reloj.Ahora.AddMinutes(2);
+        var devuelta = await m.DevolverAutorizadaAsync(parcial, [EscenarioCorrecciones.Linea(await LineaAsync(e, parcial), 1m)], "reembolso");
+        Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
+        devuelta = await m.DevolverAutorizadaAsync(credito, [EscenarioCorrecciones.Linea(await LineaAsync(e, credito), 1m)]);
+        Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
         return (m, autorizada, parcial, credito, cancelada);
     }
 
@@ -179,10 +196,12 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         var foto = await FotoAsync(e);
         var sobres = await BandejaAsync(e);
         Assert.Equal(
-            ["ven.documento.cancelado", "ven.documento.confirmado", "ven.documento.pagado", "ven.documento.saldo_actualizado"],
+            ["ven.devolucion.registrada", "ven.documento.cancelado", "ven.documento.confirmado", "ven.documento.pagado", "ven.documento.saldo_actualizado"],
             sobres.Select(s => s.Tipo).Distinct().Order(StringComparer.Ordinal));
-        Assert.Equal((4, 1, 3), (foto["documentos"].Count, foto["cancelaciones"].Count, foto["pagos"].Count));
+        Assert.Equal((4, 1, 3, 2, 2), (foto["documentos"].Count, foto["cancelaciones"].Count, foto["pagos"].Count, foto["devoluciones"].Count, foto["devolucionLineas"].Count));
         Assert.NotEmpty(foto["autorizaciones"]);
+        Assert.NotEmpty(foto["devolucionImpuestos"]);
+        Assert.All(foto["cancelaciones"].Concat(foto["devoluciones"]), f => Assert.Contains("|Prueba|", f, StringComparison.Ordinal));
 
         await VaciarAsync(e);
         foreach (var sobre in sobres)
@@ -315,6 +334,128 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         Assert.Equal(0, await e.ContarAsync("ven_documento") + await e.ContarAsync("ven_documento_linea"));
     }
 
+    [Fact(Timeout = 300_000)]
+    public async Task SYN_002_8_3_la_devolucion_espera_al_documento_se_aplica_una_vez_no_retrocede_y_su_motivo_es_de_la_empresa()
+    {
+        var (m, _, parcial, _, cancelada) = await OperarAsync();
+        using var e = m.E;
+        var sobres = await BandejaAsync(e);
+        var foto = await FotoAsync(e);
+        var de = sobres.Where(s => Documento(s) == Guid.Parse(parcial)).ToList();
+        var devolucion = de.Single(s => s.Tipo == "ven.devolucion.registrada");
+        var vendida = $"documento_id = UUID_TO_BIN('{parcial}') AND cantidad_devuelta = 1";
+        await VaciarAsync(e);
+
+        // Antes que el documento: espera y no escribe nada.
+        var antes = await AplicarAsync(e, devolucion);
+        Assert.Equal((TipoDeAplicacion.Falta, new ReferenciaDeEvento("ven.documento", Guid.Parse(parcial))), (antes.Tipo, antes.Referencia!));
+        Assert.Equal(0, await e.ContarAsync("ven_devolucion") + await e.ContarAsync("ven_devolucion_linea"));
+
+        // Llega todo; dos veces no duplica la devolución ni lo devuelto de la línea.
+        foreach (var sobre in de)
+        {
+            await AplicadoAsync(e, sobre);
+        }
+
+        await AplicadoAsync(e, devolucion);
+        Assert.Equal((1, 1), (await e.ContarAsync("ven_devolucion"), await e.ContarAsync("ven_devolucion_linea")));
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", vendida));
+        foreach (var (nombre, filas) in foto.Where(f => f.Key.StartsWith("devolucion", StringComparison.Ordinal)))
+        {
+            var escritas = await LeerAsync(e, Consultas[nombre]);
+            Assert.NotEmpty(escritas);
+            Assert.All(escritas, f => Assert.Contains(f, filas));
+        }
+
+        // Un cuerpo con una versión menor del documento y un acumulado menor no regresa nada.
+        var documento = await LeerAsync(e, Consultas["documentos"]);
+        await AplicadoAsync(e, Con(devolucion, c =>
+        {
+            c["documento"]!["version"] = 2;
+            c["documento"]!["importeDevuelto"] = 0m;
+            c["documento"]!["saldoPorPagar"] = 1.11m;
+            c["lineas"]![0]!["cantidadDevuelta"] = 0.5m;
+        }));
+        Assert.Equal(documento, await LeerAsync(e, Consultas["documentos"]));
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", vendida));
+
+        // Otra devolución del mismo documento con un motivo de otra empresa, y la cancelación con él: revisión, sin escribir.
+        var ajeno = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'AJENO551', 'Motivo de otra empresa', 'devolucionVenta', 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1;");
+        SobreDeEvento Otra(SobreDeEvento sobre, Action<JsonNode> cambio) => Con(sobre, c =>
+        {
+            c["devolucionId"] = Guid.CreateVersion7().ToString();
+            c["folioNumero"] = 99551;
+            c["folio"] = "DV-99551";
+            c["lineas"]![0]!["devolucionLineaId"] = Guid.CreateVersion7().ToString();
+            cambio(c);
+        });
+        var conAjeno = await AplicarAsync(e, Otra(devolucion, c => c["motivoId"] = ajeno.ToString()));
+        Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("core.motivo", ajeno)), (conAjeno.Tipo, conAjeno.Referencia!));
+        await AplicadoAsync(e, sobres.Single(s => s.Tipo == "ven.documento.confirmado" && Documento(s) == Guid.Parse(cancelada)));
+        var cancelacionAjena = await AplicarAsync(e, Con(sobres.Single(s => s.Tipo == "ven.documento.cancelado"), c => c["motivoId"] = ajeno.ToString()));
+        Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("core.motivo", ajeno)), (cancelacionAjena.Tipo, cancelacionAjena.Referencia!));
+
+        // Un cuerpo viejo, sin el desglose que la fila necesita para cuadrar, va a revisión.
+        foreach (var campo in new[] { "aSaldoPendiente", "aSaldoFavorAplicado", "aAnticipos" })
+        {
+            Assert.Equal(TipoDeAplicacion.Error, (await AplicarAsync(e, Otra(devolucion, c => c.AsObject().Remove(campo)))).Tipo);
+        }
+
+        Assert.Equal((1, 1, 0), (await e.ContarAsync("ven_devolucion"), await e.ContarAsync("ven_devolucion_linea"), await e.ContarAsync("ven_cancelacion")));
+        Assert.Equal(1, await e.ContarAsync("ven_documento_linea", vendida));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SYN_002_13_2_la_autorizacion_de_credito_y_las_observaciones_viajan_y_sin_ellas_quedan_nulas()
+    {
+        var (m, _, _, credito, cancelada) = await OperarAsync();
+        using var e = m.E;
+        var sobres = await BandejaAsync(e);
+        var deCredito = sobres.Where(s => Documento(s) == Guid.Parse(credito)).ToList();
+        var confirmado = deCredito.Single(s => s.Tipo == "ven.documento.confirmado");
+        var pagado = deCredito.Single(s => s.Tipo == "ven.documento.pagado");
+        var cancelado = sobres.Single(s => s.Tipo == "ven.documento.cancelado");
+
+        // La sucursal los publica (nulos cuando no hay).
+        foreach (var sobre in new[] { confirmado, pagado })
+        {
+            Assert.True(JsonNode.Parse(sobre.Datos)!.AsObject().ContainsKey("autorizacionCreditoId"), sobre.Tipo);
+        }
+
+        Assert.Equal("Prueba", (string?)JsonNode.Parse(cancelado.Datos)!["observaciones"]);
+        Assert.All(sobres.Where(s => s.Tipo == "ven.devolucion.registrada"), s => Assert.Equal("Prueba", (string?)JsonNode.Parse(s.Datos)!["observaciones"]));
+        await VaciarAsync(e);
+
+        var primera = Guid.CreateVersion7();
+        var segunda = Guid.CreateVersion7();
+        var conAutorizacion = $"id = UUID_TO_BIN('{credito}') AND autorizacion_credito_id = UUID_TO_BIN('{{0}}')";
+        await AplicadoAsync(e, Con(confirmado, c => c["autorizacionCreditoId"] = primera.ToString()));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", string.Format(CultureInfo.InvariantCulture, conAutorizacion, primera)));
+        await AplicadoAsync(e, Con(pagado, c =>
+        {
+            c["version"] = 2;
+            c["autorizacionCreditoId"] = segunda.ToString();
+        }));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", string.Format(CultureInfo.InvariantCulture, conAutorizacion, segunda)));
+
+        // Un pagado sin el campo conserva la que había.
+        await AplicadoAsync(e, Con(pagado, c =>
+        {
+            c["version"] = 3;
+            c.AsObject().Remove("autorizacionCreditoId");
+        }));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", string.Format(CultureInfo.InvariantCulture, conAutorizacion, segunda) + " AND version = 3"));
+
+        // Eventos de antes de IT-551, sin los campos: se aplican y quedan nulos.
+        await AplicadoAsync(e, Con(sobres.Single(s => s.Tipo == "ven.documento.confirmado" && Documento(s) == Guid.Parse(cancelada)), c => c.AsObject().Remove("autorizacionCreditoId")));
+        await AplicadoAsync(e, Con(cancelado, c => c.AsObject().Remove("observaciones")));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{cancelada}') AND autorizacion_credito_id IS NULL AND estado = 'cancelado'"));
+        Assert.Equal(1, await e.ContarAsync("ven_cancelacion", "observaciones IS NULL"));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task SYN_002_7_2_el_central_registra_un_aplicador_para_cada_evento_de_documento()
     {
@@ -322,7 +463,7 @@ public sealed class AplicacionDeVentasEnElCentralPruebas(MySqlDesechable mysql) 
         await using var alcance = central.Servicios.CreateAsyncScope();
         var aplicadores = alcance.ServiceProvider.GetServices<IAplicadorDeEvento>().ToList();
 
-        foreach (var tipo in new[] { "ven.documento.confirmado", "ven.documento.saldo_actualizado", "ven.documento.pagado", "ven.documento.cancelado" })
+        foreach (var tipo in new[] { "ven.documento.confirmado", "ven.documento.saldo_actualizado", "ven.documento.pagado", "ven.documento.cancelado", "ven.devolucion.registrada" })
         {
             var aplicador = Assert.Single(aplicadores, a => a.Tipos.Contains(tipo));
             Assert.Contains(1, aplicador.Versiones);

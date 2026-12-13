@@ -8,7 +8,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   TallerServicio,
   type EntradaDeBitacora,
@@ -95,12 +95,23 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
     Pestanas,
     PresupuestoDeOrden,
     RefaccionesDeOrden,
+    RouterLink,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-orden">
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error>
-          {{ e.mensaje }}
+          @if (e.clase === 'no-existe') {
+            <span data-no-existe>
+              Esta orden no está en su sucursal o no existe. Las órdenes de otra sucursal solo se
+              ven en el expediente de la unidad.
+            </span>
+            <button uiBoton type="button" data-volver-ordenes (click)="volver()">
+              Volver a las órdenes
+            </button>
+          } @else {
+            {{ e.mensaje }}
+          }
           <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
         </ui-aviso>
       } @else if (orden(); as o) {
@@ -123,6 +134,17 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
             · {{ o.unidad.descripcion }}
           }
         </p>
+        @if (veExpediente()) {
+          <p>
+            <a
+              class="enlace-accion"
+              data-expediente
+              [routerLink]="['/taller/unidades', o.unidad.id]"
+            >
+              Ver el expediente de la unidad
+            </a>
+          </p>
+        }
         <app-taller-garantias-activas [unidadId]="o.unidad.id" [recarga]="o.estado" />
         <div class="acciones acciones-ficha" role="group" aria-label="Acciones de la orden">
           @for (a of o.acciones; track a) {
@@ -378,6 +400,9 @@ export class OrdenFicha {
   private readonly complementario = viewChild(ComplementarioDeLaOrden);
   private readonly entrega = viewChild(EntregaDeLaOrden);
 
+  protected readonly veExpediente = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TAL.consultarTodas),
+  );
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
     PESTANAS.filter(
@@ -496,7 +521,10 @@ export class OrdenFicha {
       this.cierre()?.envio.porConfirmar() ||
       this.entrega()?.envio.porConfirmar();
     const fotos =
-      (this.diagnostico()?.fotosSinSubir() ?? 0) + (this.calidad()?.sinSubir() ?? 0) > 0;
+      (this.diagnostico()?.fotosSinSubir() ?? 0) +
+        (this.calidad()?.sinSubir() ?? 0) +
+        (this.entrega()?.fotosSinSubir() ?? 0) >
+      0;
     if (!pendiente && !fotos) return true;
     return confirmar(this.superposicion, {
       titulo: '¿Salir de la orden?',

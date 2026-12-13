@@ -88,6 +88,25 @@ describe('Recepción de una unidad (IT-389; SPEC-TAL-001 §6.1, puntos 4 y 8)', 
     expect(m.el.querySelector('[data-sin-permiso]')).not.toBeNull();
   });
 
+  it('con «tal.orden.consultar_todas», el expediente se abre sin salir ni perder la captura (IT-576)', async () => {
+    const m = await montar(permisosTal(...PERMISOS_ABRIR, 'tal.orden.consultar_todas'));
+    const p = m.c.elegirCliente(CLIENTE);
+    m.ctl.expectOne((r) => r.url.includes('/ter/unidades')).flush(pag([UNIDAD]));
+    await p;
+    m.c.elegirUnidad(UNIDAD.id);
+    await asentar(m.f);
+    m.el.querySelector<HTMLButtonElement>('[data-ver-expediente]')!.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne((x) => x.url === `${TAL}/unidades/u-1/expediente`);
+    r.flush({ codigo: 'x' }, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-expediente-contenido a')).toBeNull();
+    expect((m.c.captura() as unknown as { unidadId: string }).unidadId).toBe(UNIDAD.id);
+    m.el.querySelector<HTMLButtonElement>('[data-ver-expediente]')!.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-expediente-contenido')).toBeNull();
+  });
+
   it('paso 1: «Siguiente» no se habilita sin cliente y unidad; el folio no existe todavía', async () => {
     const m = await montar();
     expect(boton(m.el, 'Siguiente')!.disabled).toBe(true);

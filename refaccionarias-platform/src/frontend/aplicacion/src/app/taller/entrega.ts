@@ -18,8 +18,9 @@ import { tienePermiso } from '@nucleo/sesion/permisos';
 import type { OrdenDetalle } from '@nucleo/taller';
 import { Aviso, Boton } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
+import { ArchivosDeEntidad } from '../archivos/archivos-de-entidad';
 import { descargarArchivo } from '../reportes/descargar';
-import { ENTIDAD_FIRMA_ENTREGA, EntregaServicio } from './entrega.servicio';
+import { ENTIDAD_FIRMA_ENTREGA, ENTIDAD_FOTOS_ENTREGA, EntregaServicio } from './entrega.servicio';
 import type {
   DocumentoParaEntrega,
   Entregada,
@@ -30,8 +31,9 @@ import type {
   PasarACredito,
 } from './entrega.tipos';
 import { EnvioDeOrden, IdDeCaptura, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
-import { fechaCorta } from './etiquetas';
+import { fechaCorta, fechaHora } from './etiquetas';
 import { FirmaEnPantalla } from './firma-pantalla';
+import { FotosDeIngreso } from './fotos';
 import { GarantiasServicio } from './garantias.servicio';
 import { PERMISOS_TAL } from './permisos';
 import { SurtidoServicio } from './surtido.servicio';
@@ -56,7 +58,7 @@ interface Garantia {
  */
 @Component({
   selector: 'app-taller-entrega',
-  imports: [Aviso, Boton, FirmaEnPantalla, Segmentado],
+  imports: [ArchivosDeEntidad, Aviso, Boton, FirmaEnPantalla, FotosDeIngreso, Segmentado],
   template: `
     <div class="paso" role="group" aria-label="Entrega de la unidad">
       <h3>Entrega</h3>
@@ -89,8 +91,37 @@ interface Garantia {
         </ui-aviso>
       }
 
-      @if (entregada(); as g) {
+      @if (registro(); as g) {
         <ui-aviso tono="correcto" data-entregada>Unidad entregada: {{ pago(g) }}.</ui-aviso>
+        @if (guardada(); as s) {
+          <ul class="lista" data-entrega-guardada>
+            <li data-entrego>Entregó: {{ s.entrego.nombre }}</li>
+            <li data-recibio-guardado>Recibió: {{ s.recibioNombre }}</li>
+            <li data-momento>Fecha: {{ momento(s.momento) }}</li>
+            <li data-lectura-guardada>
+              Lectura de salida:
+              {{ s.lecturaUsoSalida === null ? 'sin lectura' : numero(s.lecturaUsoSalida) }}
+            </li>
+            <li data-aceptacion>
+              @if (s.sinAceptacionMotivo) {
+                No firmó: {{ s.sinAceptacionMotivo }}
+              } @else if (s.aceptacionArchivoId) {
+                <button
+                  uiBoton
+                  type="button"
+                  class="grande"
+                  data-descargar-firma
+                  [disabled]="descargando()"
+                  (click)="descargarFirma(s.aceptacionArchivoId)"
+                >
+                  Descargar firma del cliente
+                </button>
+              } @else {
+                Con firma del cliente; la ve quien consulta todas las órdenes.
+              }
+            </li>
+          </ul>
+        }
         @if (g.garantias.length) {
           <h4>Garantías</h4>
           <ul class="lista" data-garantias-otorgadas>
@@ -323,29 +354,51 @@ interface Garantia {
                 </div>
               }
             }
-
-            @if (errorCaptura(); as e) {
-              <p class="error-campo" role="alert" data-error-captura>{{ e }}</p>
-            }
-            <div class="acciones">
-              <button
-                uiBoton
-                type="button"
-                variante="primario"
-                class="grande"
-                data-entregar
-                [disabled]="envio.bloqueado() || releyendo() || subiendo()"
-                (click)="entregar()"
-              >
-                {{ d.condicionPago === 'conSaldo' ? 'Entregar con saldo' : 'Entregar la unidad' }}
-              </button>
-            </div>
           }
         }
       } @else if (releyendo()) {
         <p data-cargando>Cargando la entrega…</p>
       }
-      @if (entregada() || orden().estado === 'entregada') {
+      @if (muestraCaptura() || fotosSinSubir() > 0) {
+        <app-taller-fotos
+          titulo="Fotografías de entrega"
+          textoVacio="Todavía no hay fotografías. Son opcionales y se toman antes de entregar."
+          [entidad]="entidadDeFotos"
+          [ordenId]="orden().id"
+          [soloPendientes]="!muestraCaptura()"
+          (sinSubir)="fotosSinSubir.set($event)"
+        />
+      }
+      @if (registro() && fotosSinSubir() === 0) {
+        <app-archivos-de-entidad
+          data-fotos-guardadas
+          titulo="Fotografías de entrega"
+          textoVacio="No hay fotografías de entrega."
+          [entidad]="entidadDeFotos"
+          [entidadId]="orden().id"
+        />
+      }
+      @if (muestraCaptura()) {
+        @if (errorCaptura(); as e) {
+          <p class="error-campo" role="alert" data-error-captura>{{ e }}</p>
+        }
+        <div class="acciones">
+          <button
+            uiBoton
+            type="button"
+            variante="primario"
+            class="grande"
+            data-entregar
+            [disabled]="envio.bloqueado() || releyendo() || subiendo()"
+            (click)="entregar()"
+          >
+            {{
+              datos()!.condicionPago === 'conSaldo' ? 'Entregar con saldo' : 'Entregar la unidad'
+            }}
+          </button>
+        </div>
+      }
+      @if (registro() || orden().estado === 'entregada') {
         <button
           uiBoton
           type="button"
@@ -360,7 +413,7 @@ interface Garantia {
           <ui-aviso tono="peligro" data-error-comprobante-entrega>{{ e }}</ui-aviso>
         }
       }
-      @if (!entregada()) {
+      @if (!guardada()) {
         <button
           uiBoton
           type="button"
@@ -398,6 +451,10 @@ export class EntregaDeLaOrden {
   protected readonly modos = MODOS;
   protected readonly numero = formatearCantidad;
   protected readonly fecha = fechaCorta;
+  protected readonly momento = fechaHora;
+  protected readonly entidadDeFotos = ENTIDAD_FOTOS_ENTREGA;
+  /** Fotografías sin subir: la ficha pide confirmar antes de salir. */
+  readonly fotosSinSubir = signal(0);
 
   protected readonly descargando = signal(false);
   protected readonly errorComprobante = signal<string | null>(null);
@@ -426,6 +483,11 @@ export class EntregaDeLaOrden {
   private consulta = 0;
   private versionLeida: number | null = null;
 
+  /** Lo guardado, tal como lo da la lectura. */
+  protected readonly guardada = computed(() => this.datos()?.entrega ?? null);
+  /** La entrega hecha: lo guardado o, mientras no se relee, la respuesta de entregar. */
+  protected readonly registro = computed(() => this.guardada() ?? this.entregada());
+
   private puede(p: string): boolean {
     return tienePermiso(this.sesion.permisos(), p);
   }
@@ -445,6 +507,18 @@ export class EntregaDeLaOrden {
       (x) => x.estado !== 'cancelado' && !x.aCredito && (x.saldoPorPagar ?? 1) > 0,
     ),
   );
+
+  /** Se captura y se entrega solo si no hay entrega, la orden está lista y el servidor lo ofrece. */
+  protected readonly muestraCaptura = computed(() => {
+    const d = this.datos();
+    return (
+      !!d &&
+      !this.registro() &&
+      d.condicionPago !== 'documentoCancelado' &&
+      this.orden().estado === 'listaEntrega' &&
+      this.puedeEntregar()
+    );
+  });
 
   constructor() {
     effect(() => {
@@ -478,7 +552,7 @@ export class EntregaDeLaOrden {
     }
     this.lineasDeOrden.set(nombres.valor.elementos);
     this.datos.set(r.valor);
-    if (this.orden().estado === 'listaEntrega')
+    if (this.orden().estado === 'listaEntrega' && !r.valor.entrega)
       this.principalCancelado.emit(r.valor.condicionPago === 'documentoCancelado');
     if (r.valor.version > this.orden().version && r.valor.version !== this.versionLeida) {
       this.versionLeida = r.valor.version;
@@ -495,6 +569,21 @@ export class EntregaDeLaOrden {
     this.descargando.set(false);
     if (r.ok) descargarArchivo(r.valor, `entrega-${folio}.pdf`);
     else this.errorComprobante.set(r.error.mensaje);
+  }
+
+  protected async descargarFirma(archivoId: string): Promise<void> {
+    if (this.descargando()) return;
+    this.descargando.set(true);
+    this.errorComprobante.set(null);
+    const r = await this.archivos.descargar(archivoId);
+    this.descargando.set(false);
+    if (!r.ok) return this.errorComprobante.set(r.error.mensaje);
+    const extensiones: Readonly<Record<string, string>> = {
+      'application/pdf': 'pdf',
+      'image/png': 'png',
+    };
+    const extension = extensiones[r.valor.type] ?? 'jpg';
+    descargarArchivo(r.valor, `firma-entrega-${this.orden().folio}.${extension}`);
   }
 
   protected importe(n: number | undefined): string {
@@ -518,7 +607,7 @@ export class EntregaDeLaOrden {
     }
   }
 
-  protected pago(g: Entregada): string {
+  protected pago(g: Pick<Entregada, 'condicionPago' | 'saldoAlEntregar'>): string {
     switch (g.condicionPago) {
       case 'pagado':
         return 'pagada';
@@ -673,7 +762,8 @@ export class EntregaDeLaOrden {
   }
 
   protected async entregar(): Promise<void> {
-    if (this.envio.bloqueado() || this.releyendo() || this.subiendo() || !this.datos()) return;
+    if (this.envio.bloqueado() || this.releyendo() || this.subiendo() || !this.muestraCaptura())
+      return;
     const captura = this.captura();
     if ('error' in captura) return this.errorCaptura.set(captura.error);
     const ordenId = this.orden().id;
@@ -700,7 +790,9 @@ export class EntregaDeLaOrden {
         if (r.ok) {
           this.entregaId.olvidar();
           this.entregada.set(r.valor);
+          this.versionLeida = r.valor.version;
           this.cambiada.emit(r.valor.version);
+          await this.cargar();
           return;
         }
         const e = r.error;
@@ -710,6 +802,7 @@ export class EntregaDeLaOrden {
         if (e.codigo === 'tal.entrega.ya_registrada' && primera) {
           this.entregada.set(primera);
           this.cambiada.emit(null);
+          await this.cargar();
           return;
         }
         if (e.codigo === 'tal.entrega.aceptacion_requerida') this.subido = null;

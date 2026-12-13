@@ -273,33 +273,32 @@ public sealed class AplicadorDeCotizaciones(ComandosSql sql, IConceptos concepto
 }
 
 /// <summary>
-/// Escribe en el central <c>ven.anticipo.aplicado</c> y <c>.regresado</c> (SPEC-VEN-003 §5.1, «Eventos publicados»; IT-558): la fila del movimiento y la versión del anticipo. No toca el
-/// documento (sus saldos llegan en <c>ven.documento.*</c>) ni calcula el saldo del anticipo. El <c>origen</c> de una reversa no viaja y queda nulo.
-/// <para><b>Sin aplicar, porque al cuerpo le falta un dato:</b> <c>ven.anticipo.recibido</c> (<c>clienteNombre</c>, obligatorio en <c>ven_anticipo</c>) y <c>.devuelto</c>
-/// (<c>importeReembolsado</c>: sin él, dinero devuelto por caja quedaría en cero). Mientras no llegue el anticipo, estos dos tipos esperan.</para>
+/// Escribe en el central <c>ven.anticipo.recibido</c>, <c>.aplicado</c>, <c>.regresado</c> y <c>.devuelto</c> (SPEC-VEN-003 §5.1, «Eventos publicados»; IT-558 e IT-551): el anticipo, la
+/// fila de cada movimiento y la versión del anticipo. No toca el documento (sus saldos llegan en <c>ven.documento.*</c>) ni calcula el saldo del anticipo. El <c>origen</c> de una reversa no
+/// viaja y queda nulo.
+/// <para><b>Datos que el evento debe traer</b> (IT-551, DEC-265; sin subir la versión): <c>recibido</c>, <c>clienteNombre</c> (obligatorio en <c>ven_anticipo</c>; <c>motivoId</c> y
+/// <c>turnoId</c>, opcionales); <c>devuelto</c>, <c>aplicacion.importeReembolsado</c> (sin él, dinero devuelto por caja quedaría en cero) y, opcionales, <c>aplicacion.saldoFavorId</c>,
+/// <c>.motivoId</c>, <c>.autorizacionId</c> y <c>.turnoId</c>. Un evento sin lo obligatorio va a revisión. El motivo, si viene, debe ser de la empresa (§8.3 punto 6).</para>
 /// </summary>
-public sealed class AplicadorDeAnticipos(ComandosSql sql) : IAplicadorDeEvento
+public sealed class AplicadorDeAnticipos(ComandosSql sql, IMotivos motivos) : IAplicadorDeEvento
 {
     private const string Anticipo = "ven.anticipo";
     private const string Aplicacion = "ven.anticipo_aplicacion";
     private const string Documento = "ven.documento";
 
-    public IReadOnlyList<string> Tipos { get; } = [EventosDeVentas.AnticipoAplicado, EventosDeVentas.AnticipoRegresado];
+    public IReadOnlyList<string> Tipos { get; } = [EventosDeVentas.AnticipoRecibido, EventosDeVentas.AnticipoAplicado, EventosDeVentas.AnticipoRegresado, EventosDeVentas.AnticipoDevuelto];
 
     public IReadOnlyList<int> Versiones { get; } = [RegistroDeVentas.VersionDeEvento];
 
-    /// <summary>El anticipo y el documento: el evento toca a los dos.</summary>
+    /// <summary>El anticipo y, si el movimiento es sobre un documento, también el documento.</summary>
     public IReadOnlyList<ReferenciaDeEvento> Claves(SobreDeEvento sobre)
     {
         ArgumentNullException.ThrowIfNull(sobre);
         try
         {
             var raiz = JsonElement.Parse(sobre.Datos);
-            return
-            [
-                new ReferenciaDeEvento(Anticipo, raiz.GetProperty("anticipoId").GetGuid()),
-                new ReferenciaDeEvento(Documento, raiz.GetProperty("aplicacion").GetProperty("documentoId").GetGuid()),
-            ];
+            var anticipo = new ReferenciaDeEvento(Anticipo, raiz.GetProperty("anticipoId").GetGuid());
+            return Opcional(raiz, "aplicacion") is { } m && IdOpcional(m, "documentoId") is { } documento ? [anticipo, new ReferenciaDeEvento(Documento, documento)] : [anticipo];
         }
         catch (Exception ex) when (ex is JsonException or KeyNotFoundException or InvalidOperationException or FormatException)
         {
@@ -319,10 +318,22 @@ public sealed class AplicadorDeAnticipos(ComandosSql sql) : IAplicadorDeEvento
         {
             var c = JsonElement.Parse(sobre.Datos);
             var id = c.GetProperty("anticipoId").GetGuid();
+            if (sobre.Tipo == EventosDeVentas.AnticipoRecibido)
+            {
+                return await RecibidoAsync(sobre, c, id, cancelacion);
+            }
+
             var m = c.GetProperty("aplicacion");
             var movimiento = m.GetProperty("aplicacionId").GetGuid();
-            var documento = m.GetProperty("documentoId").GetGuid();
+            var devuelto = sobre.Tipo == EventosDeVentas.AnticipoDevuelto;
+            Guid? documento = devuelto ? null : m.GetProperty("documentoId").GetGuid();
             Guid? compensa = m.GetProperty("compensaAId") is { ValueKind: not JsonValueKind.Null } v ? v.GetGuid() : null;
+            var reembolsado = devuelto ? m.GetProperty("importeReembolsado").GetDecimal() : 0m;
+            var motivo = devuelto ? IdOpcional(m, "motivoId") : null;
+            if (motivo is { } mid && await motivos.DescripcionAsync(sobre.EmpresaId, mid, cancelacion) is null)
+            {
+                return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento("core.motivo", mid));
+            }
 
             var anticipo = await DuenoAsync("SELECT empresa_id, sucursal_id FROM ven_anticipo WHERE id = @id FOR UPDATE", id, cancelacion);
             if (anticipo is null)
@@ -335,15 +346,18 @@ public sealed class AplicadorDeAnticipos(ComandosSql sql) : IAplicadorDeEvento
                 return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Anticipo, id));
             }
 
-            var delDocumento = await DuenoAsync("SELECT empresa_id, sucursal_id FROM ven_documento WHERE id = @id", documento, cancelacion);
-            if (delDocumento is null)
+            if (documento is { } doc)
             {
-                return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Documento, documento));
-            }
+                var delDocumento = await DuenoAsync("SELECT empresa_id, sucursal_id FROM ven_documento WHERE id = @id", doc, cancelacion);
+                if (delDocumento is null)
+                {
+                    return ResultadoDeAplicacion.Falta(new ReferenciaDeEvento(Documento, doc));
+                }
 
-            if (!Propia(delDocumento.Value, sobre))
-            {
-                return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Documento, documento));
+                if (!Propia(delDocumento.Value, sobre))
+                {
+                    return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Documento, doc));
+                }
             }
 
             const string PorId = "SELECT empresa_id, sucursal_id FROM ven_anticipo_aplicacion WHERE id = @id";
@@ -356,12 +370,13 @@ public sealed class AplicadorDeAnticipos(ComandosSql sql) : IAplicadorDeEvento
             if (previa is null)
             {
                 _ = await sql.EjecutarAsync(
-                    "INSERT INTO ven_anticipo_aplicacion (id, empresa_id, sucursal_id, anticipo_id, tipo, documento_id, importe, compensa_a_id, creado_en, creado_por, dispositivo_id) "
-                    + "VALUES (@id, @e, @s, @a, @tipo, @d, @imp, @c, @en, @u, @dsp)",
+                    "INSERT INTO ven_anticipo_aplicacion (id, empresa_id, sucursal_id, anticipo_id, tipo, documento_id, importe, compensa_a_id, importe_reembolsado, saldo_favor_id, motivo_id, "
+                    + "autorizacion_id, turno_id, creado_en, creado_por, dispositivo_id) VALUES (@id, @e, @s, @a, @tipo, @d, @imp, @c, @rem, @sf, @m, @aut, @turno, @en, @u, @dsp)",
                     cancelacion,
                     ("@id", movimiento), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@a", id), ("@tipo", m.GetProperty("tipo").GetString()), ("@d", documento),
-                    ("@imp", m.GetProperty("importe").GetDecimal()), ("@c", compensa), ("@en", Utiles.Truncar(m.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime())),
-                    ("@u", sobre.UsuarioId), ("@dsp", sobre.DispositivoId));
+                    ("@imp", m.GetProperty("importe").GetDecimal()), ("@c", compensa), ("@rem", reembolsado), ("@sf", devuelto ? IdOpcional(m, "saldoFavorId") : null), ("@m", motivo),
+                    ("@aut", devuelto ? IdOpcional(m, "autorizacionId") : null), ("@turno", devuelto ? IdOpcional(m, "turnoId") : null),
+                    ("@en", Utiles.Truncar(m.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime())), ("@u", sobre.UsuarioId), ("@dsp", sobre.DispositivoId));
             }
             else if (!Propia(previa.Value, sobre))
             {
@@ -387,6 +402,40 @@ public sealed class AplicadorDeAnticipos(ComandosSql sql) : IAplicadorDeEvento
     }
 
     private static bool Propia((Guid Empresa, Guid Sucursal) dueno, SobreDeEvento sobre) => dueno.Empresa == sobre.EmpresaId && dueno.Sucursal == sobre.SucursalId;
+
+    private static JsonElement? Opcional(JsonElement e, string propiedad) => e.TryGetProperty(propiedad, out var v) && v.ValueKind != JsonValueKind.Null ? v : null;
+
+    private static Guid? IdOpcional(JsonElement e, string propiedad) => Opcional(e, propiedad)?.GetGuid();
+
+    /// <summary>
+    /// <c>recibido</c>: el anticipo, si no está (es la primera versión: lo guardado ya es ese o uno posterior). <c>clienteNombre</c> es obligatorio; sin él, el cuerpo no es válido y va a revisión.
+    /// No se comprueba el cliente: TER no carga en el central.
+    /// </summary>
+    private async Task<ResultadoDeAplicacion> RecibidoAsync(SobreDeEvento sobre, JsonElement c, Guid id, CancellationToken ct)
+    {
+        if (await DuenoAsync("SELECT empresa_id, sucursal_id FROM ven_anticipo WHERE id = @id", id, ct) is { } dueno)
+        {
+            return Propia(dueno, sobre) ? ResultadoDeAplicacion.Aplicado : ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento(Anticipo, id));
+        }
+
+        var motivo = IdOpcional(c, "motivoId");
+        if (motivo is { } mid && await motivos.DescripcionAsync(sobre.EmpresaId, mid, ct) is null)
+        {
+            return ResultadoDeAplicacion.OtraEmpresa(new ReferenciaDeEvento("core.motivo", mid));
+        }
+
+        var origen = Opcional(c, "origen");
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO ven_anticipo (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, origen_tipo, origen_id, importe, moneda, motivo_id, turno_id, "
+            + "creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, @ot, @oi, @imp, @mon, @m, @turno, @en, @u, @dsp, @version)",
+            ct,
+            ("@id", id), ("@e", sobre.EmpresaId), ("@s", sobre.SucursalId), ("@serie", c.GetProperty("folioSerie").GetString()), ("@numero", c.GetProperty("folioNumero").GetInt64()),
+            ("@folio", c.GetProperty("folio").GetString()), ("@cli", c.GetProperty("clienteId").GetGuid()), ("@nombre", c.GetProperty("clienteNombre").GetString() ?? throw new FormatException("clienteNombre")),
+            ("@ot", origen?.GetProperty("tipo").GetString()), ("@oi", origen?.GetProperty("id").GetGuid()), ("@imp", c.GetProperty("importe").GetDecimal()), ("@mon", c.GetProperty("moneda").GetString()),
+            ("@m", motivo), ("@turno", IdOpcional(c, "turnoId")), ("@en", Utiles.Truncar(c.GetProperty("creadoEn").GetDateTimeOffset().ToUniversalTime())), ("@u", sobre.UsuarioId),
+            ("@dsp", sobre.DispositivoId), ("@version", c.GetProperty("version").GetInt32()));
+        return ResultadoDeAplicacion.Aplicado;
+    }
 
     /// <summary>De quién es la fila; nulo si no está. Mira todas las empresas a propósito: un identificador ajeno no se toca.</summary>
     private async Task<(Guid Empresa, Guid Sucursal)?> DuenoAsync(string consulta, Guid id, CancellationToken ct)

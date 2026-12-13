@@ -1436,3 +1436,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 10:30: PR 414 fusionado; 415 (paquete taller) y 413 en CI. IT-580 e IT-581 sin avanzar ~1 h: se les pidió cerrar. IT-583 en curso. Reserva de fichas por debajo de 3 (solo IT-582): escribir al liberarse un puesto.
 - 11:28: activos IT-588, IT-592 y el arreglo de la prueba del tablero (415). PR 415 y 416 en CI. Fichas en reserva: IT-582, 584, 585, 586, 587, 591.
 - 12:30: activos IT-592 (timbrado), IT-593 (pruebas en paralelo) y revisor de IT-588. PR 415 y 416 en CI tras actualizar la rama. Cuentas de prueba huérfanas borradas (autorizado); bases pl_ de hoy se conservan. SPEC-DEMO-001 alineada con DEC-270.
+- 13:28: fusionados 415 (servidor del taller) y 416 (independientes); en CI 417 (pantallas del taller) y 418 (CRM y reportes). IT-593 en rama: con un MySQL de pruebas en memoria (contenedor mysql-pruebas, puerto 3307) Terceros baja a 6 min.

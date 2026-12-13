@@ -18,7 +18,7 @@ import type { GarantiaConsultada, PaginaDeGarantias } from './garantias.tipos';
 import { PERMISOS_TAL } from './permisos';
 
 /** Primero la que vence antes; las que solo vencen por uso, al final. */
-const antes = (a: GarantiaConsultada, b: GarantiaConsultada): number =>
+export const porVencimiento = (a: GarantiaConsultada, b: GarantiaConsultada): number =>
   (a.vigenteHastaFecha ?? '9999').localeCompare(b.vigenteHastaFecha ?? '9999') ||
   (a.vigenteHastaUso ?? Infinity) - (b.vigenteHastaUso ?? Infinity);
 
@@ -87,7 +87,7 @@ export class GarantiasActivas {
   );
   protected readonly datos = signal<PaginaDeGarantias | null>(null);
   protected readonly error = signal<string | null>(null);
-  protected readonly lista = computed(() => [...(this.datos()?.datos ?? [])].sort(antes));
+  protected readonly lista = computed(() => [...(this.datos()?.datos ?? [])].sort(porVencimiento));
   protected readonly fecha = fechaCorta;
   protected readonly numero = formatearCantidad;
   private consulta = 0;

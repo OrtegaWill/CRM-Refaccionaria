@@ -70,6 +70,9 @@ public sealed class CatalogoModulo : IModulo
 
         // Lo que sube de la sucursal en el central: el alta urgente y su precio (SPEC-CAT-003 §6; IT-546).
         servicios.AddScoped<IAplicadorDeEvento, AplicadorDeEventosDeCatalogo>();
+
+        // Adoptar o unir un alta urgente: solo lo usa el portal del central (SPEC-CAT-003 §6 paso 2; IT-549); sin rutas hasta que exista.
+        servicios.AddScoped<RevisarAltasUrgentes>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
