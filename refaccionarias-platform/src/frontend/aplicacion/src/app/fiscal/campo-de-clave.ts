@@ -1,12 +1,19 @@
 import { ChangeDetectionStrategy, Component, inject, input, model, signal } from '@angular/core';
+import { SesionServicio } from '@nucleo';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import type { CatalogoSat, ErrorDeApi, ValorDeCatalogo } from '@nucleo/fiscal';
 import { FiscalServicio } from '@nucleo/fiscal';
 import { Aviso, Boton, Campo } from '@ui';
 
 const TAMANO = 20;
 
-/** El día de hoy en la hora local, como `AAAA-MM-DD`. */
-export function hoy(ahora = new Date()): string {
+/**
+ * El día de hoy de la sucursal, `AAAA-MM-DD` (IT-565). Sin zona se usa el del aparato: aquí solo filtra la búsqueda y el
+ * servidor decide si la clave vale.
+ */
+export function hoy(zona: string | undefined, ahora = new Date()): string {
+  const deLaSucursal = hoyEnZona(zona, ahora);
+  if (deLaSucursal !== null) return deLaSucursal;
   const dos = (n: number) => String(n).padStart(2, '0');
   return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
 }
@@ -89,6 +96,8 @@ export function hoy(ahora = new Date()): string {
 })
 export class CampoDeClave {
   private readonly api = inject(FiscalServicio);
+  private readonly sesion = inject(SesionServicio);
+  private zona: string | undefined;
 
   readonly etiqueta = input.required<string>();
   readonly catalogo = input.required<CatalogoSat>();
@@ -105,6 +114,9 @@ export class CampoDeClave {
 
   protected alternar(): void {
     this.abierto.update((a) => !a);
+    // La zona se pide al abrir y no detiene la búsqueda.
+    if (this.abierto())
+      void this.sesion.contextoDeSesion().then((c) => (this.zona = c?.sucursal.zonaHoraria));
   }
 
   protected buscarConEnter(evento: Event): void {
@@ -118,7 +130,7 @@ export class CampoDeClave {
     this.fallo.set(null);
     const r = await this.api.buscarEnCatalogo(this.catalogo(), {
       q: this.texto().trim(),
-      vigenteEn: hoy(),
+      vigenteEn: hoy(this.zona),
       pagina: 1,
       tamano: TAMANO,
     });

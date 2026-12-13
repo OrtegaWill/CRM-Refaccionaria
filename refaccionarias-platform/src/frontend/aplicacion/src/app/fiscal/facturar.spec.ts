@@ -20,6 +20,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { routes } from '../app.routes';
+import { hoy } from './campo-de-clave';
 import { INTERVALOS_FISCALES, estadoEnLaVenta } from './comprobante-comun';
 import { EstadoFiscal } from './estado-fiscal';
 import { Facturas } from './facturas';
@@ -134,6 +135,17 @@ async function montar(
 }
 
 type Montaje = Awaited<ReturnType<typeof montar>>;
+
+/** El contexto de sesión del que sale el «hoy» con el que se pregunta el catálogo (IT-565). */
+async function responderZona(m: Montaje, zonaHoraria = 'America/Mexico_City') {
+  m.ctl
+    .expectOne((r) => r.url.endsWith('/core/sesiones/contexto'))
+    .flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+      sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria },
+    });
+  await m.ver();
+}
 
 const estado = (m: Montaje, cuerpo: object = { documentoId: 'd-1', amparado: false }) =>
   m.ctl.expectOne(`${F}/documentos/d-1`).flush(cuerpo);
@@ -310,9 +322,13 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
       { status: 422, statusText: 'x' },
     );
     await m.ver();
-    m.ctl
-      .expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`)
-      .flush({ datos: [{ clave: 'P-2', descripcion: 'Forma ficticia dos' }], total: 1 });
+    await responderZona(m, 'Pacific/Kiritimati');
+    const formas = m.ctl.expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`);
+    // Kiritimati es UTC+14 todo el año.
+    expect(formas.request.params.get('vigenteEn')).toBe(
+      new Date(Date.now() + 14 * 3_600_000).toISOString().slice(0, 10),
+    );
+    formas.flush({ datos: [{ clave: 'P-2', descripcion: 'Forma ficticia dos' }], total: 1 });
     await m.ver();
     expect(texto('[data-formas]')).toContain('Forma ficticia dos');
     (capa().querySelector('input[value="P-2"]') as HTMLInputElement).click();
@@ -546,6 +562,7 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
       ],
     });
     await m.ver();
+    await responderZona(m);
     const catalogo = m.ctl.expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`);
     escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), 'U-9');
     await esperar(40);
@@ -857,5 +874,19 @@ describe('Facturar a quien la pide (IT-183; SPEC-FIS-001 F15, D-06)', () => {
     await m.ver();
     expect(capa().querySelector('[data-error-carga]')).not.toBeNull();
     m.ctl.expectNone(`${F}/receptores/t-1`);
+  });
+});
+
+// A las 10:30 UTC del 10 de marzo el aparato está en el 10; Kiritimati ya en el 11 y Pago Pago todavía en el 9.
+describe('BR-CORE-007: el catálogo SAT se consulta con el hoy de la sucursal (IT-565)', () => {
+  const ahora = new Date('2026-03-10T10:30:00Z');
+
+  it('usa el día de la zona de la sucursal, en ambos sentidos', () => {
+    expect(hoy('Pacific/Kiritimati', ahora)).toBe('2026-03-11');
+    expect(hoy('Pacific/Pago_Pago', ahora)).toBe('2026-03-09');
+  });
+
+  it('sin zona conserva el del aparato: solo filtra la búsqueda', () => {
+    expect(hoy(undefined, new Date(2026, 2, 10, 12))).toBe('2026-03-10');
   });
 });

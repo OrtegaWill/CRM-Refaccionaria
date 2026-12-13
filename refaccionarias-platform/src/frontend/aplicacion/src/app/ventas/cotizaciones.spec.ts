@@ -113,8 +113,21 @@ async function montarMostrador(
 }
 type M = Awaited<ReturnType<typeof montarMostrador>>;
 
+const URL_CONTEXTO = '/core/sesiones/contexto';
+/** El contexto de sesión con la zona de la sucursal; sin zona, como un servidor que no la manda. */
+async function responderZona(m: M, zonaHoraria: string | null = 'America/Mexico_City') {
+  m.ctl
+    .expectOne((r) => r.url.endsWith(URL_CONTEXTO))
+    .flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+      sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', ...(zonaHoraria && { zonaHoraria }) },
+    });
+  await asentar(m.f);
+}
+
 /** Responde lo que el mostrador pide al convertir: la cotización, la preparación y los precios de hoy. */
 async function prepararConversionDe(m: M, cot: object, prep: object | null, hoy?: object) {
+  await responderZona(m);
   m.ctl.expectOne(`${COT_URL}/cot-1`).flush(cot);
   await asentar(m.f);
   if (prep === null) return;
@@ -174,8 +187,43 @@ describe('Cotizaciones en el mostrador (IT-042; SPEC-VEN-002 §5.1, criterios 5 
     m.ctl.expectNone(`${COT_URL}/cot-1/convertir`);
   });
 
+  // A las 10:30 UTC del 10 de marzo el aparato está en el 10; Kiritimati ya en el 11 y Pago Pago todavía en el 9.
+  describe('BR-CORE-007: la vigencia se mide con el hoy de la sucursal, no con el del aparato (IT-565)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-10T10:30:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    async function convertir(vigenteHasta: string, zona: string | null) {
+      const m = await montarMostrador({ cotizacion: 'cot-1' });
+      await responderZona(m, zona);
+      m.ctl.expectOne(`${COT_URL}/cot-1`).flush({ ...COT, vigenteHasta });
+      await asentar(m.f);
+      return m;
+    }
+
+    it('con el aparato atrasado, la que la sucursal ya venció se dice vencida', async () => {
+      const m = await convertir('2026-03-10', 'Pacific/Kiritimati');
+      expect(capa().querySelector('[data-vencida]')).not.toBeNull();
+      m.ctl.expectNone(`${COT_URL}/cot-1/convertir`);
+    });
+
+    it('con el aparato adelantado, la vigente en la sucursal se pregunta al servidor', async () => {
+      const m = await convertir('2026-03-09', 'Pacific/Pago_Pago');
+      expect(document.querySelector('[data-vencida]')).toBeNull();
+      m.ctl.expectOne(`${COT_URL}/cot-1/convertir`);
+    });
+
+    it('sin zona, no se da por vencida con la fecha del aparato', async () => {
+      const m = await convertir('2026-03-09', null);
+      m.ctl.expectOne(`${COT_URL}/cot-1/convertir`);
+    });
+  });
+
   it('criterio 5: el servidor dice vencida al convertir y la pantalla ofrece los precios de hoy', async () => {
     const m = await montarMostrador({ cotizacion: 'cot-1' });
+    await responderZona(m);
     m.ctl.expectOne(`${COT_URL}/cot-1`).flush(COT);
     await asentar(m.f);
     flush(m.ctl.expectOne(`${COT_URL}/cot-1/convertir`), 422, { codigo: 'ven.cotizacion.vencida' });
