@@ -86,6 +86,43 @@ public sealed partial class CierreTecnicoPruebas
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task PI_TAL_13_11_BR_INV_001_pieza_clasificada_de_una_orden_cancelada_entra_una_vez_y_la_segunda_se_rechaza()
+    {
+        // §14.3: la pieza entregada ya se abrió (cargo interno, con autorización), nadie comenzó el trabajo y la orden se cancela (paso 10).
+        var c = await EnCalidadAsync(cantidadR: 1m, entregar: 1m, devolver: 0m, trabajar: false);
+        using var e = c.X.E;
+        var x = c.X;
+        var consumos = new[] { new { lineaId = c.Refaccion, cantidad = 1m, clasificacion = "cargoInterno", motivo = "Se abrió y no puede volver" } };
+        var pide = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Orden(x)}/clasificar-consumo", x.Jefe, new { consumos, version = await Actividades.VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(pide.Estado == HttpStatusCode.PreconditionRequired, pide.Texto);
+        var solicitud = pide.Propiedad("solicitudId");
+        Assert.True((await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", c.Gerente, new { motivo = "Revisado" })).Estado == HttpStatusCode.OK);
+        var clasificada = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Orden(x)}/clasificar-consumo", x.Jefe, new { consumos, autorizacionId = solicitud, version = await Actividades.VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(clasificada.Estado == HttpStatusCode.OK, clasificada.Texto);
+        var cancelada = await e.ConClaveAsync(
+            HttpMethod.Post, $"{Orden(x)}/cancelar", x.Jefe, new { motivo = "El cliente desiste", version = await Actividades.VersionAsync(x) }, EscenarioTaller.NuevoId());
+        Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
+        Assert.Equal("cancelada", cancelada.Propiedad("estado"));
+
+        // La pieza aparece: entra una vez, sin documento en VEN.
+        var movimientos = await e.ContarAsync("inv_movimiento");
+        var original = await EntregaOriginalAsync(c);
+        var reingreso = await ReingresarAsync(c, x.Jefe, original: original);
+        Assert.True(reingreso.Estado == HttpStatusCode.Created, reingreso.Texto);
+        Assert.Equal("cancelada", reingreso.Propiedad("estadoOrden"));
+        Assert.Equal(movimientos + 1, await e.ContarAsync("inv_movimiento"));
+
+        // La segunda se rechaza y no mueve nada (BR-TAL-009).
+        var segunda = await ReingresarAsync(c, x.Jefe, original: original);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-TAL-009"), (segunda.Estado, segunda.Codigo));
+        Assert.Equal(movimientos + 1, await e.ContarAsync("inv_movimiento"));
+        Assert.Equal(1, await e.ContarAsync("tal_entrega_refaccion", "sentido = 'devolucion'"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"id = UUID_TO_BIN('{c.Refaccion}') AND cantidad_consumida = 0 AND cantidad_cobrada = 0"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_004_9_reingresos_a_la_vez_un_solo_ganador_y_fuera_de_estado_409()
     {
         var c = await EnCalidadAsync(entregar: 2m, devolver: 0m);

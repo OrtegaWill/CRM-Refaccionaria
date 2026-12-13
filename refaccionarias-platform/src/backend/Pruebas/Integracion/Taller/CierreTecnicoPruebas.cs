@@ -24,9 +24,9 @@ public sealed partial class CierreTecnicoPruebas(MySqlDesechable mysql) : Prueba
 
     /// <summary>
     /// Orden con 1 × servicio (500.00) y <paramref name="cantidadR"/> × refacción R (250.00, existencia 5, costo 100.00): se entregan <paramref name="entregar"/>, se devuelve
-    /// <paramref name="devolver"/> sin reponer, se trabaja la mano de obra y se termina el trabajo; con <paramref name="calidad"/>, otra persona da «pasa».
+    /// <paramref name="devolver"/> sin reponer, se trabaja la mano de obra y se termina el trabajo; con <paramref name="calidad"/>, otra persona da «pasa». Sin <paramref name="trabajar"/> se detiene antes de iniciar el trabajo (para cancelar).
     /// </summary>
-    private async Task<Cierre> EnCalidadAsync(decimal cantidadR = 2m, decimal entregar = 2m, decimal devolver = 1m, bool calidad = true, Func<Cierre, Task>? antesDeTrabajar = null)
+    private async Task<Cierre> EnCalidadAsync(decimal cantidadR = 2m, decimal entregar = 2m, decimal devolver = 1m, bool calidad = true, Func<Cierre, Task>? antesDeTrabajar = null, bool trabajar = true)
     {
         var falla = new FallaDeTaller();
         var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto, falla);
@@ -63,6 +63,11 @@ public sealed partial class CierreTecnicoPruebas(MySqlDesechable mysql) : Prueba
                 new { devolucionId = EscenarioTaller.NuevoId(), entregaOriginalId = entrega.Propiedad("entregaId"), cantidad = devolver, motivo = "sobrante", condicion = "vendible", reponer = false, tecnicoId = x.TecnicoId },
                 EscenarioTaller.NuevoId());
             Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
+        }
+
+        if (!trabajar)
+        {
+            return c;
         }
 
         var actividad = Actividades.Id(await Actividades.CrearActividadAsync(x, x.TecnicoId, c.ManoObra));
