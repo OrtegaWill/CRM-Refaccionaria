@@ -99,3 +99,16 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-554 NO PASA ciclo 1 (falta prueba 13.11); en corrección.
 - IT-554 aceptada por el coordinador (DEC-105): lectura PASA, prueba 13.11 verde según el programador; la confirma la CI. PR detrás de IT-553.
 - IT-568 B en revisión. DEC-265: cerrar con cobro exige tal.importe.consultar (no se cambia el servidor); sin vista previa del total con «no cobrado», llega en el 422.
+- IT-568 C en revisión: vista previa del complementario con POST totalEsperado 0 (aceptada si no puede escribir). Nuevo cierre con principal cancelado y nada sin cobrar espera IT-569 (entrega, volviendoACerrar).
+- IT-571 B PASA; PR detrás de IT-565.
+- IT-572 PASA; PR cuando haya cupo (antes de IT-568 C).
+- IT-568 C PASA (ciclo 2); PR solo después de fusionar IT-572.
+- En curso: IT-569 B (entrega) e IT-571 A.
+- IT-571 A aceptada (DEC-105): lectura PASA, 14/14 según el programador; confirma la CI. PR detrás de IT-568 C.
+- IT-569 B PASA. Orden de subida: 406 (IT-553), IT-572, IT-568 C, IT-571 A, IT-569 B.
+- SPEC-TAL-004 §5.1 corregida: garantías con consultar_todas, como §6.1 (DEC-265).
+- IT-569 C PASA por lectura (CI confirma); menores: rechazo del PDF con mensaje genérico, orden de garantías con más de 100. PR detrás de IT-569 B.
+- PR 404 fusionado; abiertos 408 (IT-572) y 409 (IT-565).
+- IT-567: DEC-265, ruta propia GET /tal/tecnicos/usuarios-asignables (tal.asignacion.administrar, solo id y nombre). En revisión.
+- IT-567 PASA; PR detrás de IT-554.
+- IT-570 en revisión; IT-573 en curso con D1–D4 aprobadas como recomienda la ficha (DEC-265).
