@@ -127,3 +127,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-580 en curso, encadenada sobre IT-577 (D según recomendación, DEC-265).
 - Reserva de IT-578 acotada: no incluye DocumentosPorSeguirDeTaller.cs (lo tiene IT-580).
 - IT-578 en revisión.
+- IT-580 escrita, falta verificar. Reserva ampliada: frontend/herramientas/recorrido/navegador/crm.mjs. «Conversión de cotizaciones» en indicadores: pendiente para otra ficha.
