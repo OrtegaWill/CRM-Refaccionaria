@@ -34,7 +34,7 @@ public sealed class ReportesDePagarPruebas(MySqlDesechable mysql) : PruebaDeInte
 
     private static async Task ParametroAsync(EscenarioDeSesion e, string? valor)
     {
-        await e.EjecutarAsync("INSERT IGNORE INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, niveles_permitidos, valor_por_omision, creado_en) VALUES (UUID_TO_BIN(UUID()), 'rep.antiguedad.rangos', 'rep', 'Rangos de prueba.', 'texto', NULL, NULL, NULL, 'empresa', '', UTC_TIMESTAMP(3))");
+        // La definición no se inserta aquí: la trae el producto (migración rep/0003; IT-563).
         await e.EjecutarAsync("DELETE FROM core_parametro_valor WHERE parametro_id = (SELECT id FROM core_parametro_definicion WHERE codigo = 'rep.antiguedad.rangos')");
         if (valor is not null)
         {
@@ -172,6 +172,27 @@ public sealed class ReportesDePagarPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(1151.15m, D(f, "rango1"));
         Assert.Equal(600.60m, D(f, "rango2"));
         Assert.Equal(0m, D(f, "fueraDeRango"));
+    }
+
+    [Fact(Timeout = 280_000)]
+    public async Task BR_REP_001_el_parametro_de_rangos_viene_definido_sin_valor_y_se_configura_por_la_api()
+    {
+        using var w = await MundoAsync();
+        var admin = await EscenarioCatalogo.UsuarioAsync(w.E, "rep-config", "core.parametro.editar", "rep.pagar.consultar");
+        var lista = await w.E.ObtenerAsync("/api/v1/core/parametros?modulo=rep", admin);
+        Assert.True(lista.Estado == HttpStatusCode.OK, lista.Texto);
+        var p = Assert.Single(lista.Cuerpo.GetProperty("datos").EnumerateArray(), x => x.GetProperty("codigo").GetString() == "rep.antiguedad.rangos");
+        Assert.Equal("texto", p.GetProperty("tipo").GetString());
+        Assert.Equal("", p.GetProperty("valorPorOmision").GetString());
+        var antes = await w.E.ObtenerAsync("/api/v1/rep/antiguedad", admin);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, antes.Estado);
+
+        var put = await w.E.ReemplazarAsync("/api/v1/core/parametros/rep.antiguedad.rangos", admin, new { nivel = "empresa", valor = "1-10,11-30" });
+        Assert.True(put.Estado == HttpStatusCode.OK, put.Texto);
+
+        var r = await w.E.ObtenerAsync("/api/v1/rep/antiguedad", admin);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Equal(650.65m, D(Assert.Single(r.Cuerpo.GetProperty("datos").EnumerateArray()), "rango1"));
     }
 
     [Fact(Timeout = 280_000)]

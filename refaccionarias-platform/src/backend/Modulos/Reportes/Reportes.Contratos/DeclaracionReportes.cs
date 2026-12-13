@@ -29,7 +29,7 @@ public static class ParametrosDeReportes
     public const string FilasMaximasPdf = "rep.filas_maximas_pdf";
     public const string ExportacionHoras = "rep.exportacion_horas";
 
-    /// <summary>Rangos de días de vencido de <c>antiguedad</c> (SPEC-REP-002 DN-R-02, pendiente de dato): texto «1-30,31-60,61+». Sin valor, el reporte responde 422 <c>rep.antiguedad.sin_rangos</c>.</summary>
+    /// <summary>Rangos de días de vencido de <c>antiguedad</c> (SPEC-REP-002 DN-R-02, pendiente de dato): texto «1-30,31-60,61+». Sin valor, el reporte responde 422 <c>rep.antiguedad.sin_rangos</c>. La definición la siembra <c>database/migrations/rep/0003</c>; el valor se fija con <c>PUT /api/v1/core/parametros/{codigo}</c>.</summary>
     public const string RangosDeAntiguedad = "rep.antiguedad.rangos";
 }
 
