@@ -69,7 +69,13 @@ export interface PermisoConcedido {
 /** Contexto de la sesión (`GET /core/sesiones/contexto`, IT-492): solo sesión, sin permiso. */
 export interface ContextoDeSesion {
   readonly empresa: { readonly id: string; readonly nombre: string };
-  readonly sucursal: { readonly id: string; readonly codigo: string; readonly nombre: string };
+  readonly sucursal: {
+    readonly id: string;
+    readonly codigo: string;
+    readonly nombre: string;
+    /** Zona IANA efectiva (IT-562): con ella se sabe qué día es «hoy». Un servidor anterior no la manda. */
+    readonly zonaHoraria?: string;
+  };
 }
 
 export interface RespuestaPermisos {
