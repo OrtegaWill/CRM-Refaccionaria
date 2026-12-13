@@ -46,3 +46,17 @@ con facilidad.
 1. ¿Opción 1 (certificado) u opción 2 (servicio)?
 2. ¿«Una sola vez» por equipo para todas las cuentas de Windows, o por cuenta?
 3. ¿Entra antes del instalador que está en preparación, o en el siguiente? Recomendado: en el siguiente.
+
+## Anexo: opciones para PC y dispositivos móviles (2026-12-13, sin verificar en equipos)
+| Opción | PC | Android / iPhone | Cambia de navegador | Para la persona |
+|---|---|---|---|---|
+| A. Certificado por equipo | Guion una vez | Instalar un perfil o archivo a mano | PC: sí (Firefox con ajuste). Móvil: Chrome o Safari | No pide nada |
+| B. Llave de acceso (passkey) del sistema | Windows Hello | Huella, rostro o PIN | Sí | Gesto en cada inicio de sesión |
+| C. Mixto: certificado en PC; en móvil, aplicación web instalada con almacenamiento persistente | Guion una vez | Igual que hoy | PC: sí. Móvil: no (se usa uno solo) | No pide nada |
+| D. Servicio instalado | Sí | **No aplica** | PC: sí | No pide nada |
+
+Riesgos de B: exige entrar por nombre de servidor, no por IP; en teléfonos la llave suele sincronizarse con la cuenta de
+Google o Apple y podría aparecer en otro equipo (hay que rechazar llaves sincronizables, lo que puede excluir teléfonos);
+en una PC es por cuenta de Windows. Aplicación nativa queda fuera por las reglas del proyecto.
+
+**Recomendación:** C.
