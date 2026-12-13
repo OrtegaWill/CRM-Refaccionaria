@@ -53,12 +53,12 @@ for m in "todos|14" "|14" "Compras|2" "pos|2" "caja|1" "Catalogo|8" "Sincronizac
 done
 python3 "$G" --modulo Inexistente >/dev/null 2>&1 && { echo "FALLA C7-manual desconocido no falla"; fallas=$((fallas+1)); } || echo "pasa  C7-manual desconocido: falla"
 [ "$(python3 "$G" --ninguno 2>/dev/null)" = "[]" ] && echo "pasa  C7-push: ningún grupo" || { echo "FALLA C7-push"; fallas=$((fallas+1)); }
-# C8: los filtros de los 14 grupos son los de backend.yml antes de IT-413 (commit a004d30c).
+# C8: los filtros de los 14 grupos son los de backend.yml antes de IT-413 (commit a004d30c). Sin PyYAML (no viene en la Mac).
 python3 -c '
-import importlib.util, subprocess, sys, yaml
+import importlib.util, re, subprocess, sys
 s = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
-y = yaml.safe_load(subprocess.check_output(["git", "show", "a004d30c:.github/workflows/backend.yml"]))
-antes = [(x["grupo"], x["filtro"]) for x in y["jobs"]["integracion"]["strategy"]["matrix"]["include"]]
+y = subprocess.check_output(["git", "show", "a004d30c:.github/workflows/backend.yml"], text=True)
+antes = re.findall(r"- grupo: (.+)\n +filtro: \"(.*)\"", y)
 sys.exit(0 if antes == g.GRUPOS else 1)' "$G" && echo "pasa  C8: los 14 filtros son idénticos a los de main" || { echo "FALLA C8: los filtros cambiaron"; fallas=$((fallas+1)); }
 # IT-449: la salida «demo» decide el trabajo de las herramientas de demostración.
 demo() {  # demo <id> <esperado true|false> <archivo>...

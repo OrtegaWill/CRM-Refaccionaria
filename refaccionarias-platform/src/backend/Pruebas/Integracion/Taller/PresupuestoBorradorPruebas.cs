@@ -215,6 +215,61 @@ public sealed class PresupuestoBorradorPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_002_editar_sin_ver_importes_conserva_descuento_y_convenido_y_con_permiso_omitir_borra()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var producto = await e.ProductoAsync(x.T, "TAL-CONS-R", 812.37m, existencia: 9m);
+        var servicio = await e.ProductoAsync(x.T, "TAL-CONS-A", 500m, tipo: "servicio");
+        var otroServicio = await e.ProductoAsync(x.T, "TAL-CONS-B", 318.47m, tipo: "servicio");
+        var libreGenerico = await e.PublicarAsync("/api/v1/cat/conceptos", x.T.Admin, new { tipo = "servicio", codigo = "TAL-CONS-L", nombre = "Mano de obra libre ficticia", unidadMedidaId = x.T.Unidad, impuestoIds = new[] { x.T.Iva } });
+        Assert.True(libreGenerico.Estado == HttpStatusCode.Created, libreGenerico.Texto);
+        await e.ParametroAsync(x.T.Admin, "tal.concepto_mano_obra_libre", "empresa", libreGenerico.Propiedad("id")!);
+        var sinImportes = await e.UsuarioConLimitesAsync(
+            "asesor-sin-importes", [.. EscenarioTaller.PermisosDelAsesor, "tal.presupuesto.elaborar", "ven.descuento.manual"], new Dictionary<string, decimal> { ["ven.descuento.manual"] = 0m });
+        Assert.True((await CrearAsync(x)).Estado == HttpStatusCode.Created);
+
+        var refaccion = Linea("refaccion", producto, 1m, descuento: 7.25m);
+        var conConvenido = Linea("manoObra", servicio, 1m, convenido: 2417.63m);
+        var libre = Linea("manoObra", null, 1m, convenido: 357.89m, descripcion: "Soldar soporte");
+        foreach (var l in new[] { refaccion, conConvenido, libre })
+        {
+            var alta = await LineaAsync(x, new Dictionary<string, object?>(l));
+            Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        }
+
+        // Quien no ve importes cambia la cantidad sin reenviarlos: se conservan (literales), también en la mano de obra libre.
+        async Task EditarSinImportesAsync(Dictionary<string, object?> original, string? concepto, string token)
+        {
+            var cuerpo = Linea((string)original["tipo"]!, concepto, 3m, descripcion: (string?)original["descripcion"]);
+            cuerpo.Remove("precioConvenido");
+            cuerpo.Remove("descuentoManual");
+            var r = await LineaAsync(x, cuerpo, token, (string)original["lineaId"]!);
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        }
+
+        await EditarSinImportesAsync(refaccion, producto, sinImportes);
+        await EditarSinImportesAsync(conConvenido, servicio, sinImportes);
+        await EditarSinImportesAsync(libre, null, sinImportes);
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "cantidad_presupuestada = 3 AND descuento_manual = 7.25"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "cantidad_presupuestada = 3 AND precio_convenido = 2417.63 AND precio_aplicado = 2417.63"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", "cantidad_presupuestada = 3 AND precio_convenido = 357.89 AND libre = 1"));
+
+        // Si cambia el concepto, el convenido del anterior no pasa al nuevo.
+        await EditarSinImportesAsync(conConvenido, otroServicio, sinImportes);
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"concepto_id = UUID_TO_BIN('{otroServicio}') AND precio_convenido IS NULL AND precio_aplicado = 318.47"));
+
+        // Con el permiso, omitir borra.
+        await EditarSinImportesAsync(refaccion, producto, x.Jefe);
+        await EditarSinImportesAsync(conConvenido, otroServicio, x.Jefe);
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"concepto_id = UUID_TO_BIN('{producto}') AND descuento_manual IS NULL"));
+        var convenida = Linea("manoObra", servicio, 1m, convenido: 450.75m);
+        Assert.True((await LineaAsync(x, new Dictionary<string, object?>(convenida))).Estado == HttpStatusCode.Created);
+        await EditarSinImportesAsync(convenida, servicio, x.Jefe);
+        Assert.Equal(0, await e.ContarAsync("tal_orden_linea", "precio_convenido = 450.75"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_002_hallazgos_del_mecanico_asignado_sin_importes_descartar_y_atender_desde_otra_orden()
     {
         var x = await MarcoAsync();
