@@ -128,3 +128,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - Reserva de IT-578 acotada: no incluye DocumentosPorSeguirDeTaller.cs (lo tiene IT-580).
 - IT-578 en revisión.
 - IT-580 escrita, falta verificar. Reserva ampliada: frontend/herramientas/recorrido/navegador/crm.mjs. «Conversión de cotizaciones» en indicadores: pendiente para otra ficha.
+- IT-578 PASA. Antes de su PR: caso de otra empresa en los otros tres métodos (ConsultasTaller.cs:52,87,120), después de verificar IT-580. Para OC-32: alcance de solo asesor y suma por moneda (:105).
