@@ -107,7 +107,7 @@ public static class MaestrosDeTaller
                 tipo = "servicio",
                 codigo,
                 nombre,
-                descripcion = nombre + ". Precio inventado de la demostración.",
+                descripcion = nombre + ". Precio ficticio.",
                 unidadMedidaId = c.Ids["cat.unidad.servicio"],
                 impuestoIds = new[] { c.Ids["cat.iva"] },
             }, c.Admin);
