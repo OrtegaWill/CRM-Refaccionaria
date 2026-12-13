@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Plataforma.Fiscal.Aplicacion.Cola;
 
 namespace Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
@@ -71,7 +72,7 @@ public sealed record RecursoDelProveedor(
 /// El error del proveedor (R2, R6): <c>application/problem+json</c> en la raíz con <c>code</c>, <c>subcode</c>, <c>detail</c> y, en la validación, <c>errors [{path, message}]</c> (visto en el
 /// sandbox, IT-592). Si <c>detail</c> viene vacío, el detalle son los campos señalados. Lo que falte queda nulo.
 /// </summary>
-public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string? Detalle, string? SatStatus, string? SatMessage)
+public sealed partial record ErrorDelProveedor(string? Codigo, string? Subcodigo, string? Detalle, string? SatStatus, string? SatMessage)
 {
     public static ErrorDelProveedor Leer(string? cuerpo)
     {
@@ -83,7 +84,7 @@ public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string
         try
         {
             var e = JsonElement.Parse(cuerpo);
-            var detalle = RecursoDelProveedor.Texto(e, "detail");
+            var detalle = SinDatos(RecursoDelProveedor.Texto(e, "detail"));
             if (string.IsNullOrWhiteSpace(detalle))
             {
                 detalle = Campos(e);
@@ -99,6 +100,16 @@ public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string
         }
     }
 
+    /// <summary>
+    /// El detalle va a la bitácora fiscal y a la pantalla (motivo y atención): se quitan los valores que el proveedor pudiera repetir del receptor (revisión fiscal de IT-592). Texto entre
+    /// comillas, RFC, correos y números sueltos de cinco o más cifras (no los códigos como CFDI40147) quedan como <c>…</c>; los nombres de campo y el mensaje se conservan.
+    /// </summary>
+    public static string? SinDatos(string? texto) =>
+        texto is null ? null : Valores().Replace(texto, "…");
+
+    [GeneratedRegex("\"[^\"]*\"|'[^']*'|“[^”]*”|\\b[A-ZÑ&]{3,4}\\d{6}[A-Z0-9]{3}\\b|[^\\s@]+@[^\\s@]+|\\b\\d{5,}\\b", RegexOptions.CultureInvariant)]
+    private static partial Regex Valores();
+
     private static string? Campos(JsonElement e)
     {
         if (e.ValueKind != JsonValueKind.Object || !e.TryGetProperty("errors", out var lista) || lista.ValueKind != JsonValueKind.Array)
@@ -106,7 +117,7 @@ public sealed record ErrorDelProveedor(string? Codigo, string? Subcodigo, string
             return null;
         }
 
-        var partes = lista.EnumerateArray().Take(8).Select(x => $"{RecursoDelProveedor.Texto(x, "path")}: {RecursoDelProveedor.Texto(x, "message")}").ToList();
+        var partes = lista.EnumerateArray().Take(8).Select(x => SinDatos($"{RecursoDelProveedor.Texto(x, "path")}: {RecursoDelProveedor.Texto(x, "message")}")).ToList();
         var texto = string.Join("; ", partes);
         return partes.Count == 0 ? null : texto.Length > 400 ? texto[..400] : texto;
     }

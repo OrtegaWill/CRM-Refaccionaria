@@ -89,6 +89,22 @@ public sealed class ColaFiscalPruebas
         Assert.Contains("timbre", m4, StringComparison.Ordinal);
     }
 
+    // Revisión fiscal de IT-592: cuando sella el proveedor la cola coteja los datos del XML con lo guardado.
+    [Theory]
+    [InlineData("FX", "1001", "XAXX010101000", "2417.63", true)]
+    [InlineData("FY", "1001", "XAXX010101000", "2417.63", false)]
+    [InlineData("FX", "1002", "XAXX010101000", "2417.63", false)]
+    [InlineData("FX", "1001", "XEXX010101000", "2417.63", false)]
+    [InlineData("FX", "1001", "XAXX010101000", "2417.64", false)]
+    public void IT592_sin_sello_nuestro_el_xml_debe_traer_serie_folio_receptor_y_total_del_comprobante(string serie, string folio, string rfc, string total, bool coincide)
+    {
+        var xml = Encoding.UTF8.GetBytes(
+            "<cfdi:Comprobante xmlns:cfdi=\"http://www.sat.gob.mx/cfd/4\" Serie=\"" + serie + "\" Folio=\"" + folio + "\" Total=\"" + total + "\"><cfdi:Receptor Rfc=\"" + rfc + "\"/></cfdi:Comprobante>");
+
+        Assert.Equal(coincide, VerificacionDeTimbrado.Coincide(xml, new ComprobanteBuscado("FX", "1001", "XAXX010101000", 2417.63m), out var motivo));
+        Assert.Equal(coincide ? string.Empty : VerificacionDeTimbrado.MotivoOtroComprobante, motivo);
+    }
+
     private static (byte[] Xml, string Sello) Sellado()
     {
         using var certificado = XmlYSelloPruebas.Certificado();

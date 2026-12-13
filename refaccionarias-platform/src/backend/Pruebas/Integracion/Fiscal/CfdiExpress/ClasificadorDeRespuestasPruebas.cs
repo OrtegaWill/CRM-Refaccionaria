@@ -129,4 +129,19 @@ public sealed class ClasificadorDeRespuestasPruebas
         Assert.Equal(esperado, ClasificadorDeRespuestas.Cancelacion(new RespuestaDelProveedor(codigo, cuerpo))!.GetType().Name);
         Assert.Null(ClasificadorDeRespuestas.Cancelacion(new RespuestaDelProveedor(202, "{\"id\":\"inv_9\",\"status\":\"cancelled\",\"livemode\":false}")));
     }
+    // Revisión fiscal de IT-592: path y message del proveedor van a la bitácora y a la pantalla sin los valores del receptor.
+    [Fact]
+    public void IT592_el_detalle_del_proveedor_no_lleva_rfc_correo_ni_valores_del_receptor()
+    {
+        const string cuerpo = "{\"code\":\"validation_error\",\"detail\":\"\",\"errors\":[" +
+            "{\"path\":\"receiver.rfc\",\"message\":\"El RFC XEXX010101000 no existe\"}," +
+            "{\"path\":\"receiver.name\",\"message\":\"No coincide con 'Ficticio Pruebas SA'\"}," +
+            "{\"path\":\"receiver.email\",\"message\":\"Correo nadie@ejemplo.invalid inválido\"}," +
+            "{\"path\":\"receiver.zip\",\"message\":\"CP 99999 no corresponde\"}]}";
+
+        var detalle = ErrorDelProveedor.Leer(cuerpo).Detalle!;
+
+        Assert.Equal("receiver.rfc: El RFC … no existe; receiver.name: No coincide con …; receiver.email: Correo … inválido; receiver.zip: CP … no corresponde", detalle);
+        Assert.Equal("Falló con …", ErrorDelProveedor.Leer("{\"code\":\"x\",\"detail\":\"Falló con \\\"XAXX010101000\\\"\"}").Detalle);
+    }
 }

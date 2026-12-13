@@ -183,6 +183,30 @@ public sealed class NotaYCredencialDeCfdiExpressPruebas
         Assert.Empty(m.Cable.Vistas);
     }
 
+    // Revisión fiscal de IT-592: con varias empresas, probar y descargar (sin referencia) usan la credencial de la sesión, nunca la de otra.
+    [Fact]
+    public async Task IT592_sin_referencia_la_empresa_es_la_de_la_sesion_y_no_la_unica_ni_la_del_emisor()
+    {
+        var sesion = Guid.Parse("0190aaaa-0000-7000-8000-000000000001");
+        var otra = Guid.Parse("0190bbbb-0000-7000-8000-000000000002");
+        var delComprobante = Guid.Parse("0190cccc-0000-7000-8000-000000000003");
+        Func<Task<Guid?>> unica = () => Task.FromResult<Guid?>(otra);
+        Func<Task<Guid?>> emisor = () => Task.FromResult<Guid?>(otra);
+
+        Assert.Equal(sesion, await LlaveDeLaCredencial.Elegir(null, sesion, emisor, unica));
+        Assert.Equal(delComprobante, await LlaveDeLaCredencial.Elegir(() => Task.FromResult<Guid?>(delComprobante), sesion, emisor, unica));
+        Assert.Equal(otra, await LlaveDeLaCredencial.Elegir(null, null, null, unica));
+
+        Assert.Null(EmpresaDeLaLlamada.Actual);
+        using (EmpresaDeLaLlamada.Fijar(sesion))
+        {
+            await Task.Yield();
+            Assert.Equal(sesion, EmpresaDeLaLlamada.Actual);
+        }
+
+        Assert.Null(EmpresaDeLaLlamada.Actual);
+    }
+
     private sealed class SinLlave : IFuenteDeLlave
     {
         public Task<(string? Llave, string? Problema)> LeerAsync(ReferenciaDeEnvio? referencia, string? emisorRfc, CancellationToken cancelacion) =>

@@ -269,8 +269,14 @@ public sealed partial class ProcesadorDeCola(
     {
         var bytes = recibido.ToArray();
         var sha = SHA256.HashData(bytes);
-        // Si sella el proveedor se envió una solicitud (JSON), no un XML sellado: no hay sello nuestro que comparar y el adaptador ya cotejó el XML con los datos del comprobante.
+        // Si sella el proveedor se envió una solicitud (JSON), no un XML sellado: no hay sello nuestro que comparar y se cotejan los datos del comprobante aquí, en todos los caminos
+        // (también la resolución manual, donde el adaptador solo descarga; revisión fiscal de IT-592).
         var timbre = VerificacionDeTimbrado.Verificar(bytes, envio.EsSolicitud ? null : VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
+        if (timbre is not null && envio.EsSolicitud && await GuardadoAsync(e, ct) is var guardado && !VerificacionDeTimbrado.Coincide(bytes, guardado, out motivo))
+        {
+            timbre = null;
+        }
+
         if (timbre is not null && uuidEsperado is not null && !string.Equals(timbre.Uuid, uuidEsperado, StringComparison.OrdinalIgnoreCase))
         {
             // Resolución manual: el XML descargado es nuestro, pero no trae el folio fiscal capturado.
@@ -449,6 +455,13 @@ public sealed partial class ProcesadorDeCola(
     private static string Recortar(string texto, int maximo) => texto.Length <= maximo ? texto : texto[..maximo];
 
     private sealed record Entrada(Guid Id, Guid EmpresaId, Guid SucursalId, Guid ComprobanteId);
+
+    /// <summary>Serie, folio, RFC del receptor y total guardados del comprobante (tabla propia), para cotejar lo que selló el proveedor.</summary>
+    private async Task<ComprobanteBuscado> GuardadoAsync(Entrada e, CancellationToken ct) =>
+        (await sql.ListarAsync(
+            "SELECT serie, folio, receptor_rfc, total FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            l => new ComprobanteBuscado(l.GetString(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)),
+            ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId))).Single();
 
     private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId, bool EsSolicitud = false);
 

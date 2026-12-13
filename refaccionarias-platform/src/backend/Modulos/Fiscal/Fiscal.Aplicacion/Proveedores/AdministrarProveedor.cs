@@ -99,9 +99,14 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
         }
 
         var guardada = await credenciales.EstadoAsync(sesion.EmpresaId, ClaveCfdiExpress, datos.Ambiente!, cancelacion);
-        var (resultado, mensaje) = guardada is null
-            ? ("noSeSabe", "No hay credencial guardada para ese ambiente: guárdela antes de probar.")
-            : Traducir(await new ProveedorProtegido(adaptador).ProbarAsync(cancelacion));
+        (string resultado, string mensaje) = ("noSeSabe", "No hay credencial guardada para ese ambiente: guárdela antes de probar.");
+        if (guardada is not null)
+        {
+            // Se prueba la credencial de la empresa de la sesión, no la única guardada (IT-592).
+            using var empresa = CfdiExpress.EmpresaDeLaLlamada.Fijar(sesion.EmpresaId);
+            (resultado, mensaje) = Traducir(await new ProveedorProtegido(adaptador).ProbarAsync(cancelacion));
+        }
+
         if (guardada is not null)
         {
             var registrada = await operacion.EjecutarAsync(

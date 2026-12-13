@@ -11,7 +11,7 @@ namespace Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 /// </summary>
 public interface IFuenteDeLlave
 {
-    /// <summary>La empresa sale de la referencia (comprobante) o, sin ella, del RFC del emisor; sin ninguna de las dos, de la única credencial de pruebas guardada.</summary>
+    /// <summary>La empresa sale de la referencia (comprobante); sin ella, de la sesión que llama (<see cref="EmpresaDeLaLlamada"/>); sin sesión, del RFC del emisor o de la única credencial de pruebas.</summary>
     Task<(string? Llave, string? Problema)> LeerAsync(ReferenciaDeEnvio? referencia, string? emisorRfc, CancellationToken cancelacion);
 }
 
@@ -52,29 +52,65 @@ public sealed class LlaveDeLaCredencial(IServiceScopeFactory alcances) : IFuente
     public static (string? Llave, string? Problema) Aceptar(string llave) =>
         AdministrarProveedor.Validar(llave, AmbientesFiscales.Pruebas) is null ? (llave, null) : (null, NoCorresponde);
 
-    private static async Task<Guid?> EmpresaAsync(ComandosSql sql, ReferenciaDeEnvio? referencia, string? emisorRfc, CancellationToken c)
+    private static Task<Guid?> EmpresaAsync(ComandosSql sql, ReferenciaDeEnvio? referencia, string? emisorRfc, CancellationToken c) =>
+        Elegir(
+            referencia is null ? null : () => UnaAsync(sql.ListarAsync("SELECT empresa_id FROM fis_comprobante WHERE id = @id", l => l.GetGuid(0), c, ("@id", Guid.ParseExact(referencia.Valor, "N")))),
+            EmpresaDeLaLlamada.Actual,
+            string.IsNullOrEmpty(emisorRfc) ? null : () => UnaAsync(sql.ListarAsync("SELECT empresa_id FROM fis_emisor WHERE rfc = @r", l => l.GetGuid(0), c, ("@r", emisorRfc))),
+            () => UnaAsync(sql.ListarAsync(
+                "SELECT empresa_id FROM fis_credencial WHERE proveedor = @p AND ambiente = @a", l => l.GetGuid(0), c, ("@p", AdministrarProveedor.ClaveCfdiExpress), ("@a", AmbientesFiscales.Pruebas))));
+
+    /// <summary>
+    /// Orden (revisión fiscal de IT-592): la empresa del comprobante; si no hay referencia, la de la sesión que llama (probar y descargar, <see cref="EmpresaDeLaLlamada"/>), sin caer nunca en la
+    /// credencial de otra empresa; sin sesión (la cola), la del RFC del emisor y, al final, la única credencial de pruebas guardada.
+    /// </summary>
+    public static async Task<Guid?> Elegir(Func<Task<Guid?>>? porReferencia, Guid? deLaSesion, Func<Task<Guid?>>? porEmisor, Func<Task<Guid?>> unica)
     {
-        if (referencia is not null)
+        ArgumentNullException.ThrowIfNull(unica);
+        if (porReferencia is not null && await porReferencia() is { } delComprobante)
         {
-            var porComprobante = await sql.ListarAsync(
-                "SELECT empresa_id FROM fis_comprobante WHERE id = @id", l => l.GetGuid(0), c, ("@id", Guid.ParseExact(referencia.Valor, "N")));
-            if (porComprobante.Count == 1)
-            {
-                return porComprobante[0];
-            }
+            return delComprobante;
         }
 
-        if (!string.IsNullOrEmpty(emisorRfc))
+        if (deLaSesion is not null)
         {
-            var porEmisor = await sql.ListarAsync("SELECT empresa_id FROM fis_emisor WHERE rfc = @r", l => l.GetGuid(0), c, ("@r", emisorRfc));
-            if (porEmisor.Count == 1)
-            {
-                return porEmisor[0];
-            }
+            return deLaSesion;
         }
 
-        var unicas = await sql.ListarAsync(
-            "SELECT empresa_id FROM fis_credencial WHERE proveedor = @p AND ambiente = @a", l => l.GetGuid(0), c, ("@p", AdministrarProveedor.ClaveCfdiExpress), ("@a", AmbientesFiscales.Pruebas));
-        return unicas.Count == 1 ? unicas[0] : null;
+        if (porEmisor is not null && await porEmisor() is { } delEmisor)
+        {
+            return delEmisor;
+        }
+
+        return await unica();
+    }
+
+    private static async Task<Guid?> UnaAsync(Task<IReadOnlyList<Guid>> lista)
+    {
+        var filas = await lista;
+        return filas.Count == 1 ? filas[0] : null;
+    }
+}
+
+/// <summary>
+/// La empresa de la sesión que llama al proveedor sin referencia de comprobante (probar la conexión, descargar en la resolución manual). El puerto no lleva empresa: quien llama la fija
+/// alrededor de la llamada y la fuente de la llave la lee. Fluye con la llamada asíncrona y se restaura al salir.
+/// </summary>
+public static class EmpresaDeLaLlamada
+{
+    private static readonly AsyncLocal<Guid?> Valor = new();
+
+    public static Guid? Actual => Valor.Value;
+
+    public static IDisposable Fijar(Guid empresa)
+    {
+        var anterior = Valor.Value;
+        Valor.Value = empresa;
+        return new Restaurar(anterior);
+    }
+
+    private sealed class Restaurar(Guid? anterior) : IDisposable
+    {
+        public void Dispose() => Valor.Value = anterior;
     }
 }

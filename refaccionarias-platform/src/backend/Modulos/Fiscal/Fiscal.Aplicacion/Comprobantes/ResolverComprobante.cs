@@ -75,7 +75,13 @@ public sealed class ResolverComprobante(
                 return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.ProveedorNoConfigurado());
             }
 
-            var descarga = await new ProveedorProtegido(adaptador, cola.TiempoMaximo).DescargarAsync(uuid!, TipoDeArchivo.Xml, ct);
+            // La descarga no lleva referencia: la llave es la de la empresa de la sesión, nunca la de otra (IT-592).
+            ResultadoDeDescarga descarga;
+            using (Proveedores.CfdiExpress.EmpresaDeLaLlamada.Fijar(sesion.EmpresaId))
+            {
+                descarga = await new ProveedorProtegido(adaptador, cola.TiempoMaximo).DescargarAsync(uuid!, TipoDeArchivo.Xml, ct);
+            }
+
             if (descarga is not ResultadoDeDescarga.Archivo archivo)
             {
                 return Resultado.Fallo<ComprobanteDto>(ErroresFiscales.NoDescargado(descarga switch
