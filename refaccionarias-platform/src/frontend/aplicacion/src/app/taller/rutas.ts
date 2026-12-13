@@ -14,6 +14,7 @@ const aSeccion = (router: Router) => router.parseUrl('/taller');
 export const SUBSECCIONES_TAL: readonly DatosDeSubseccion[] = [
   { ruta: 'ordenes', titulo: 'Órdenes', permiso: PERMISOS_TAL.consultar },
   { ruta: 'recepcion', titulo: 'Recibir unidad', permiso: PERMISOS_TAL.abrir },
+  { ruta: 'surtido', titulo: 'Surtido', permiso: PERMISOS_TAL.entregarRefaccion },
   { ruta: 'configuracion', titulo: 'Configuración', permiso: PERMISOS_TAL.configurar },
 ];
 
@@ -64,6 +65,13 @@ export const rutasTaller: Routes = [
         // Salir con algo pendiente (datos sin abrir o fotografías sin subir) pide confirmación.
         canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
         loadComponent: () => import('./recepcion').then((m) => m.Recepcion),
+      },
+      {
+        path: 'surtido',
+        title: 'Surtido del taller',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.entregarRefaccion, 'taller', aSeccion)],
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
+        loadComponent: () => import('./surtido').then((m) => m.Surtido),
       },
       {
         path: 'configuracion',
