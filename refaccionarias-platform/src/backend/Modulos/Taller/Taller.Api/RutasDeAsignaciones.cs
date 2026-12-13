@@ -19,6 +19,7 @@ internal static class RutasDeAsignaciones
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         grupo.MapGet("/tecnicos", ListarTecnicosAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
+        grupo.MapGet("/tecnicos/usuarios-asignables", ListarUsuariosAsignablesAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
         grupo.MapPost("/tecnicos", CrearTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
         grupo.MapPut("/tecnicos/{id:guid}", EditarTecnicoAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).Idempotente();
         grupo.MapGet("/bahias", ListarBahiasAsync).ConPermiso(PermisosDeTaller.AsignacionAdministrar).LecturaHistorica();
@@ -37,6 +38,16 @@ internal static class RutasDeAsignaciones
         }
 
         return RespuestasApi.Json(await caso.ListarTecnicosAsync(activo, pagina, ct));
+    }
+
+    private static async Task<IResult> ListarUsuariosAsignablesAsync(HttpContext http, TecnicosYBahias caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasApi.Json(await caso.ListarUsuariosAsignablesAsync(ParametrosDeConsulta.Texto(http, "q"), pagina, ct));
     }
 
     private static async Task<IResult> CrearTecnicoAsync(HttpContext http, IConexionOperacion operacion, TecnicosYBahias caso, CancellationToken ct)

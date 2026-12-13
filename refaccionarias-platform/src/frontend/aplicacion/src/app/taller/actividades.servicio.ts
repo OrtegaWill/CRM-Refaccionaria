@@ -14,6 +14,7 @@ import type {
   Bahia,
   CrearActividad,
   MiActividad,
+  Referencia,
   Tecnico,
 } from './actividades.tipos';
 
@@ -102,6 +103,14 @@ export class ActividadesServicio {
     return this.escribir<ActividadRespuesta>(`${this.orden(ordenId)}/incidencias`, d, clave);
   }
 
+  /** Usuarios que pueden darse de alta como técnicos (IT-567); no requiere permisos de CORE. */
+  usuariosAsignables(pagina: number) {
+    return this.llamar(
+      this.http.get<Pagina<Referencia>>(`${this.base}/tecnicos/usuarios-asignables`, {
+        params: parametros({ pagina, tamano: TODOS.tamano }),
+      }),
+    );
+  }
   tecnicos(activo?: boolean) {
     return this.llamar(
       this.http.get<Pagina<Tecnico>>(`${this.base}/tecnicos`, {

@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71, OC-19a a 74 y OC-19b a 77 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71, OC-19a a 74 y OC-19b a 77 (abajo). IT-567 agrega `GET /tecnicos/usuarios-asignables` (78) y OC-20 (IT-575) el tablero y el expediente (80): `tal.asignacion.administrar`, `{ id, nombre }` de los activos con `tal.actividad.registrar` en la sucursal de la sesión, por `IUsuariosConPermiso` (CORE).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -301,3 +301,42 @@ Clases: `SurtirRefacciones.Reingreso.cs` (parcial; comparte inserción y `Compen
 - `activa` con la fecha **local** (`IZonaDeLaSucursal`) y la última lectura de TER: el día final y la lectura igual al límite siguen cubiertos; `motivoInactiva` `fecha` o `uso` (R3). Con `activas`, la fecha filtra en SQL y el uso en memoria: la página se arma después.
 - Comprobante sin precios para nadie; el saldo al entregar solo con `tal.importe.consultar` (R5). Marca «DOCUMENTO DE PRUEBA» (N6); nada de piezas usadas (N7).
 - Pruebas: `CierreTecnicoPruebas.Reingreso.cs` (zona `Etc/GMT-14` con el reloj de la prueba a las 12:00 UTC para que fecha local y UTC difieran); `ReingresosYGarantiasPruebas` (unitarias).
+
+## IT-573: releer la entrega y fotografías (SPEC-TAL-004 §6.1 punto 8; DEC-265)
+Sin rutas ni migración nuevas. `GET /ordenes/{id}/entrega` agrega `entrega: null | { entregaId, momento, entrego: { id, nombre }, recibioNombre, lecturaUsoSalida, condicionPago, saldoAlEntregar?, aceptacionArchivoId?, sinAceptacionMotivo?, garantias[] }`: el saldo con `tal.importe.consultar`, el archivo de la firma con `tal.orden.consultar_todas`, y el nombre por `IUsuarios` (CORE). Entidad de archivos `tal_orden_entrega` (`ArchivosDeEntrega`): carga `tal.orden.entregar`, lectura `tal.orden.consultar`, opcionales.
+Trampa: el cierre pone `hasta` en las asignaciones, así que tras cerrar el mecánico acotado recibe 404.
+
+## OC-20 (IT-575): tablero, expediente y vista única del cliente (SPEC-TAL-001 §6.1 punto 4; DEC-265 D1 a D4)
+Sin migración. 80 rutas. Ambas rutas con `tal.orden.consultar_todas` (D1: rige §6.1; el mecánico recibe 403).
+| Ruta | Respuesta |
+|---|---|
+| `GET /tablero?tecnicoId&bahiaId&soloRetrasadas` | `{ generadoEn, truncado, columnas: [ { estado, total, tarjetas: [ { ordenId, folio, unidad { id, identificador, descripcion, placa }, vehiculo, cliente, tecnico?, bahia? { id, codigo, nombre }, fechaPrometida, diasEnEstado, alertas } ] } ] }` |
+| `GET /unidades/{unidadId}/expediente?pagina&tamano` | `{ unidad, propietarioActual, ordenes: { total, pagina, tamano, datos }, recomendaciones, garantias }` |
+Clases: `ConsultarTablero`, `ConsultarExpediente` (también `TotalesAutorizadosAsync`), `HistorialDeOrdenes` (`ISeccionHistorialTercero`, «Órdenes de servicio», por empresa), dominio `Tablero`. Usa `IUsuarios` (nombres de técnicos), `IReservas` opcional (K2), `IUnidades` y `ITerceros.NombresAsync` (TER), `ConsultarGarantias.ActivasDeUnidadAsync`.
+
+**Tablero:** una consulta con ventanas (`COUNT(*) OVER` y `ROW_NUMBER() ≤ 300` por estado) trae tarjetas, técnico (responsable vigente o, si no, diagnóstico), bahía, total de cada columna y las alertas de TAL por `EXISTS`; la segunda, las refacciones surtibles de las tarjetas elegidas, y una sola llamada a INV decide `refaccionFaltante`. El tope de 300 se aplica en memoria en el orden de las columnas: cada columna conserva su `total`. Alertas, en este orden: `retraso` (fecha prometida pasada), `complementarioPendiente`, `sinAceptacion` (las dos, banderas de la orden), `presupuestoVencido` (`enviado` y `vigente_hasta` < hoy local), `refaccionFaltante`, `incidencia` (actividad `incidencia`, mientras esté abierta) y `tramoAbierto` (tramo sin `fin` de más de 12 h). D3: sin alerta de «llegó la pieza» ni «pagó y no recoge».
+**Expediente:** por **empresa** (otras sucursales y otros propietarios, BR-TER-004); unidad inexistente o de otra empresa, 404. Cancelada: `id, folio, fecha, estado, motivo` y nada más. `refacciones` = líneas con `cantidad_consumida > 0`; `trabajos` = mano de obra y conceptos `autorizada`/`realizada`. `totalAutorizado` (con `tal.importe.consultar`) = suma de `tal_autorizacion.total_autorizado` no corregidas. Recomendaciones = hallazgos `recomendacion` + `abierto` de las órdenes de la unidad.
+
+## Trampas de OC-20
+- Columnas: `rechazada` tras `presupuestada` y `terminada` antes de `listaEntrega`, solo si tienen órdenes (decisión de IT-575; §4 no las ubica).
+- Mutaciones que deben morir: sin `empresa_id` en el expediente (cuenta la orden de otra empresa), sin `sucursal_id` en el tablero, la ruta con `tal.orden.consultar`, `totalAutorizado` sin permiso, detalle de la cancelada y `cantidad_presupuestada` en `refacciones` (`TableroYExpedientePruebas`).
+- La PI de volumen siembra 20,000 entregadas y 100 abiertas por SQL y mide la mejor de tres (≤ 2 s); con 350 abiertas, `truncado`.
+
+
+## OC-29 (IT-577): presupuestos y recomendaciones por seguir (SPEC-TAL-005 §5.1; DEC-265 D1 a D3)
+| Pieza | Dónde |
+|---|---|
+| Dos `Terceros.Contratos.IDocumentosPorSeguir`: `tal.presupuesto` («Presupuestos de taller») y `tal.recomendacion` («Trabajos recomendados»); permisos `tal.presupuesto.elaborar` y `tal.orden.consultar_todas`; sin sesión y solo lectura | `Taller.Aplicacion/DocumentosPorSeguirDeTaller.cs`, `TallerModulo` |
+| Folio `<orden> v<n>` y `<orden> h<n>`. Presupuestos: enviada de `presupuestada` o complementaria (nunca de cancelada); en `rechazada`, la última rechazada (solo en abiertos). Recomendaciones: abiertas, de órdenes en cualquier estado | ídem |
+| Cierres: la autorización vigente, fechada la primera vez; vencida = sin respuesta al día siguiente de su vigencia, en esa fecha | ídem |
+
+## Trampas de OC-29
+- CRM marca «por vencer» en su lista solo si `Estado == "abierta"`; las fuentes de TAL dicen `presupuestada` (pendiente de OC-31).
+- `ObtenerAsync` no recibe `Hoy`: la fecha local sale de `IZonaDeLaSucursal.FechaLocalDeSucursalAsync`. `PeriodoDeCierres` no trae zona: el desfase sale de `Inicio − Desde`.
+
+## OC-30 (IT-578): `IConsultasTaller` (SPEC-TAL-005 §5.2)
+Sin rutas ni migración. `Taller.Contratos/ConsultasTaller.cs` (referencia `Core.Contratos` por `AlcanceDeReporte` y `PeriodoDeReporte`) lo consume REP (OC-32). Sin sesión y sin comprobar permisos: el importe de los pendientes exige `tal.importe.consultar` en quien lo muestre. Métodos: `OrdenesAbiertasAsync`, `OrdenesTerminadasAsync`, `PendientesDeAutorizacionAsync` (un renglón por versión enviada sin respuesta, también vencida), `CumplimientoDeFechasAsync`. Usa además `IPeriodosDeReporte` (zona de cada sucursal). `SoloUsuarioId` = asesor de la orden; lista de sucursales vacía = nada.
+
+## Trampas de OC-30
+- Terminadas y lista para entrega cuentan solo la **primera** llegada (`tal_orden_evento`); la orden que vuelve (fila 17) no cuenta otra vez. No usar `terminada_en` ni `lista_entrega_en`: cada cierre los sobrescribe.
+- La fecha prometida se puede editar hasta la entrega: la vigente al llegar es `fechaPrometidaAnterior` del primer renglón `editar` posterior con `cambiaPromesa`; si se agrega otra vía que cambie la promesa en `lista_entrega`, debe dejar ese detalle.

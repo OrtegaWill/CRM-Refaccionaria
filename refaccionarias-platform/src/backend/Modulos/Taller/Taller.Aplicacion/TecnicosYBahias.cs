@@ -12,7 +12,7 @@ namespace Plataforma.Taller.Aplicacion;
 /// Catálogos de técnicos y bahías (SPEC-TAL-003 §6.1 puntos 3, 4 y 9; US-TAL-027). No se siembra ninguno: los captura el negocio. Un técnico es un usuario activo de la empresa, una sola vez por sucursal;
 /// una bahía tiene código único por sucursal. Ninguno se borra: se desactiva, y no se desactiva lo que tiene una asignación vigente. Cada alta o cambio deja su bitácora y su evento en la misma transacción.
 /// </summary>
-public sealed class TecnicosYBahias(IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, IUsuarios usuarios, RegistroDeTaller registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class TecnicosYBahias(IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, IUsuarios usuarios, RegistroDeTaller registro, IReloj reloj, IGeneradorIdentificador identificadores, IUsuariosConPermiso conPermiso)
 {
     public const int EspecialidadesMaximo = 300;
     public const int CodigoMaximo = 50;
@@ -57,6 +57,14 @@ public sealed class TecnicosYBahias(IContextoOperacion contexto, IConexionOperac
         var filas = await sql.ListarAsync(
             $"SELECT {ColumnasDeTecnico} FROM tal_tecnico {donde} ORDER BY creado_en, id LIMIT @tomar OFFSET @saltar", LeerTecnico, ct, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
         return new PaginaDeDatos<TecnicoDto>(await ATecnicosAsync(filas, ct), pagina.Pagina, pagina.Tamano, total);
+    }
+
+    /// <summary>A quién se le puede dar de alta como técnico: los usuarios activos que pueden registrar su trabajo en la sucursal de la sesión. Solo identificador y nombre (IT-567).</summary>
+    public async Task<PaginaDeDatos<ReferenciaDeTercero>> ListarUsuariosAsignablesAsync(string? q, ParametrosDePagina pagina, CancellationToken ct)
+    {
+        var sesion = contexto.SesionRequerida;
+        var (encontrados, total) = await conPermiso.ListarAsync(sesion.EmpresaId, sesion.SucursalId, PermisosDeTaller.ActividadRegistrar, q, pagina.Saltar, pagina.Tamano, ct);
+        return new PaginaDeDatos<ReferenciaDeTercero>([.. encontrados.Select(u => new ReferenciaDeTercero(u.Id, u.Nombre))], pagina.Pagina, pagina.Tamano, total);
     }
 
     private async Task<TecnicoDto?> ObtenerTecnicoAsync(Guid id, bool bloquear, CancellationToken ct)

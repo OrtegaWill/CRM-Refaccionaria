@@ -252,6 +252,49 @@ public sealed class ComplementarioYCorreccionPruebas(MySqlDesechable mysql) : Pr
         Assert.Equal(2, await e.ContarAsync("tal_orden_evento", "accion = 'autorizacion_corregida'"));
         Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", $"tipo = 'tal.orden.autorizada' AND JSON_UNQUOTE(JSON_EXTRACT(cuerpo, '$.autorizacion.corrigeId')) IN ('{Id(primera)}', '{Id(rechazoP)}')"));
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'salida_consumo_orden' AND origen_tipo <> 'tal.entrega_refaccion'"));
+
+        // Vuelve a rechazarse P: la misma recomendación, sin nacer otra, y su reserva otra vez liberada.
+        var otroRechazo = await DecidirAsync(x, v1, "parcial", [lq, ls], [lp], corrige: Id(otraVez));
+        Assert.True(otroRechazo.Estado == HttpStatusCode.Created, otroRechazo.Texto);
+        Assert.Equal(1, await e.ContarAsync("tal_hallazgo"));
+        Assert.Equal(1, await e.ContarAsync("tal_hallazgo", "clase = 'recomendacion' AND origen = 'rechazo'"));
+        Assert.Equal(0, await e.ContarAsync("inv_reserva", $"origen_linea_id = UUID_TO_BIN('{lp}') AND estado = 'activa'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_002_dos_correcciones_a_la_vez_dejan_una_y_un_identificador_de_otra_orden_es_409()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var s = await e.ProductoAsync(x.T, "TAL-DOS-S", 2417.63m, tipo: "servicio");
+        var m = await e.ProductoAsync(x.T, "TAL-DOS-M", 318.47m, tipo: "servicio");
+        Assert.Equal(HttpStatusCode.Created, (await CrearAsync(x, complementario: false)).Estado);
+        var v1 = await LlenarYEnviarAsync(x, 1, ("manoObra", s, 1m), ("manoObra", m, 1m));
+        var primera = await DecidirAsync(x, v1, "total", v1.Lineas, []);
+        Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
+
+        var version = await VersionAsync(x);
+        var dos = await Task.WhenAll(
+            DecidirAsync(x, v1, "parcial", [v1.Lineas[0]], [v1.Lineas[1]], corrige: Id(primera), ordenVersion: version),
+            DecidirAsync(x, v1, "parcial", [v1.Lineas[1]], [v1.Lineas[0]], corrige: Id(primera), ordenVersion: version));
+        Assert.Single(dos, r => r.Estado == HttpStatusCode.Created);
+        var perdedora = Assert.Single(dos, r => r.Estado == HttpStatusCode.Conflict);
+        Assert.Equal("core.version_obsoleta", perdedora.Codigo);
+        Assert.Equal(2, await e.ContarAsync("tal_autorizacion"));
+        Assert.Equal(1, await e.ContarAsync("tal_hallazgo"));
+
+        // El identificador de una autorización de esta orden, reutilizado en otra: 409 sin datos ajenos y nada guardado.
+        var (_, unidad2) = await x.M.OtraUnidadAsync("ECO-409");
+        var segunda = x with { Orden = (await x.M.AbiertaAsync(EscenarioTaller.Apertura(x.M.Cliente, unidad2))).Propiedad("id")! };
+        var recepcion = await e.PublicarAsync($"{Orden(segunda)}/recepcion/aceptacion", x.M.Asesor, new { sinAceptacionMotivo = "Lo dejó el chofer", version = await VersionAsync(segunda) });
+        Assert.True(recepcion.Estado == HttpStatusCode.OK, recepcion.Texto);
+        Assert.Equal(HttpStatusCode.Created, (await CrearAsync(segunda, complementario: false)).Estado);
+        var v2 = await LlenarYEnviarAsync(segunda, 1, ("manoObra", m, 1m));
+        var repetida = await DecidirAsync(segunda, v2, "total", v2.Lineas, [], id: Id(primera));
+        Assert.Equal((HttpStatusCode.Conflict, "tal.autorizacion.ya_registrada"), (repetida.Estado, repetida.Codigo));
+        Assert.DoesNotContain("2417.63", repetida.Texto, StringComparison.Ordinal);
+        Assert.Equal(2, await e.ContarAsync("tal_autorizacion"));
+        Assert.Equal("presupuestada", (await OrdenAsync(segunda)).Estado);
     }
 
     [Fact(Timeout = 300_000)]

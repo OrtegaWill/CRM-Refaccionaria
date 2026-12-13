@@ -63,12 +63,12 @@ done
 python3 "$G" --modulo Inexistente >/dev/null 2>&1 && { echo "FALLA C7-manual desconocido no falla"; fallas=$((fallas+1)); } || echo "pasa  C7-manual desconocido: falla"
 [ "$(python3 "$G" --ninguno 2>/dev/null)" = "[]" ] && echo "pasa  C7-push: ningún grupo" || { echo "FALLA C7-push"; fallas=$((fallas+1)); }
 # C8: los filtros son los 14 de backend.yml antes de IT-413 (commit a004d30c); el único cambio es IT-579, que saca
-# «taller» y «verificacion» de «modulos».
+# «taller» y «verificacion» de «modulos». Se leen sin PyYAML (no viene en la Mac).
 python3 -c '
-import importlib.util, subprocess, sys, yaml
+import importlib.util, re, subprocess, sys
 s = importlib.util.spec_from_file_location("g", sys.argv[1]); g = importlib.util.module_from_spec(s); s.loader.exec_module(g)
-y = yaml.safe_load(subprocess.check_output(["git", "show", "a004d30c:.github/workflows/backend.yml"]))
-antes = [(x["grupo"], x["filtro"]) for x in y["jobs"]["integracion"]["strategy"]["matrix"]["include"]]
+y = subprocess.check_output(["git", "show", "a004d30c:.github/workflows/backend.yml"], text=True)
+antes = re.findall(r"- grupo: (.+)\n +filtro: \"(.*)\"", y)
 i = [n for n, _ in antes].index("modulos")
 antes[i:i+1] = [("taller", "FullyQualifiedName~Integracion.Taller."), ("verificacion", "FullyQualifiedName~Integracion.Verificacion."),
                ("modulos", antes[i][1] + "&FullyQualifiedName!~Integracion.Taller.&FullyQualifiedName!~Integracion.Verificacion.")]

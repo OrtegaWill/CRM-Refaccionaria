@@ -78,14 +78,26 @@ describe('Técnicos y bahías (IT-555; OC-25, SPEC-TAL-003 §6.1 punto 4)', () =
   it('alta de técnico: elige un usuario libre y manda solo lo escrito', async () => {
     const m = await montar();
     await pulsar(m, '[data-nuevo-tecnico]');
-    m.ctl
-      .expectOne((x) => x.url === `${API}/core/usuarios`)
-      .flush(
-        pag([
-          { id: 'u-9', nombre: 'Técnico Ficticio', nombreAcceso: 'tf' },
-          { id: 'u-10', nombre: 'Otra Persona Ficticia', nombreAcceso: 'op' },
-        ]),
-      );
+    // IT-567: el jefe no tiene permisos de CORE; la lista sale de TAL y se leen todas las páginas.
+    m.ctl.expectNone((x) => x.url === `${API}/core/usuarios`);
+    const primera = m.ctl.expectOne((x) => x.url === `${TAL}/tecnicos/usuarios-asignables`);
+    expect(primera.request.params.get('pagina')).toBe('1');
+    expect(primera.request.params.get('tamano')).toBe('200');
+    primera.flush({
+      datos: [{ id: 'u-9', nombre: 'Técnico Ficticio' }],
+      total: 2,
+      pagina: 1,
+      tamano: 200,
+    });
+    await asentar(m.f);
+    const segunda = m.ctl.expectOne((x) => x.url === `${TAL}/tecnicos/usuarios-asignables`);
+    expect(segunda.request.params.get('pagina')).toBe('2');
+    segunda.flush({
+      datos: [{ id: 'u-10', nombre: 'Otra Persona Ficticia' }],
+      total: 2,
+      pagina: 2,
+      tamano: 200,
+    });
     await asentar(m.f);
     const campo = m.el.querySelector<HTMLSelectElement>('[data-usuario]')!;
     expect([...campo.options].map((o) => o.value)).toEqual(['', 'u-10']);

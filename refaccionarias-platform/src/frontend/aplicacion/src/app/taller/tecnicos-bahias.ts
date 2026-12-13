@@ -1,13 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { AdministracionServicio } from '@nucleo/administracion/administracion.servicio';
-import type { Usuario } from '@nucleo/administracion/administracion.tipos';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { TercerosServicio } from '@nucleo/terceros/terceros.servicio';
 import type { TipoDeUnidad } from '@nucleo/terceros/terceros.tipos';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { ActividadesServicio } from './actividades.servicio';
-import type { Bahia, Tecnico } from './actividades.tipos';
+import type { Bahia, Referencia, Tecnico } from './actividades.tipos';
 import { EnvioDeOrden, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
 import { SinConexion } from './sin-conexion';
 
@@ -80,7 +78,7 @@ type Edicion<T> = T | null | undefined;
                 <option value="">Elija</option>
                 @for (u of usuariosLibres(); track u.id) {
                   <option [value]="u.id" [selected]="usuarioId() === u.id">
-                    {{ u.nombre }} ({{ u.nombreAcceso }})
+                    {{ u.nombre }}
                   </option>
                 }
               </select>
@@ -273,7 +271,6 @@ type Edicion<T> = T | null | undefined;
 })
 export class TecnicosBahias {
   private readonly api = inject(ActividadesServicio);
-  private readonly administracion = inject(AdministracionServicio);
   private readonly terceros = inject(TercerosServicio);
   private readonly superposicion = inject(SuperposicionServicio);
 
@@ -282,7 +279,7 @@ export class TecnicosBahias {
 
   protected readonly tecnicos = signal<readonly Tecnico[] | null>(null);
   protected readonly bahias = signal<readonly Bahia[] | null>(null);
-  private readonly usuarios = signal<readonly Usuario[]>([]);
+  private readonly usuarios = signal<readonly Referencia[]>([]);
   protected readonly tipos = signal<readonly TipoDeUnidad[]>([]);
   protected readonly error = signal<string | null>(null);
   protected readonly errorEnvio = signal<string | null>(null);
@@ -357,13 +354,19 @@ export class TecnicosBahias {
     this.especialidades.set(t?.especialidades ?? '');
     if (t || this.usuarios().length) return;
     this.errorUsuarios.set(null);
-    const r = await this.administracion.listarUsuarios({
-      pagina: 1,
-      tamano: 200,
-      estado: 'activo',
-    });
-    if (r.ok) this.usuarios.set(r.valor.datos);
-    else this.errorUsuarios.set(r.error.mensaje);
+    await this.cargarUsuarios();
+  }
+
+  /** Lee todas las páginas: un técnico que caiga en la segunda también se debe poder elegir. */
+  private async cargarUsuarios(): Promise<void> {
+    const todos: Referencia[] = [];
+    for (let pagina = 1; ; pagina++) {
+      const r = await this.api.usuariosAsignables(pagina);
+      if (!r.ok) return this.errorUsuarios.set(r.error.mensaje);
+      todos.push(...r.valor.datos);
+      if (!r.valor.datos.length || todos.length >= r.valor.total) break;
+    }
+    this.usuarios.set(todos);
   }
 
   protected abrirBahia(b: Bahia | null): void {
