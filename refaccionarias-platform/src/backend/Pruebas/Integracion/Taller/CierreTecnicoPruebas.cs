@@ -413,6 +413,31 @@ public sealed class CierreTecnicoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task PI_TAL_08_varios_anticipos_se_aplican_del_mas_antiguo_al_mas_reciente_hasta_cubrir_el_total()
+    {
+        var c = await EnCalidadAsync();
+        using var e = c.X.E;
+        var x = c.X;
+        var caja = await CajaAsync(e, x.T);
+        var antiguo = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 500m);
+        var reciente = await AnticipoAsync(e, caja, x.M.Cliente, x.Orden, 400m);
+
+        // El más antiguo completo (500), el siguiente solo lo que falta (250); sobran 150 del reciente y se avisa.
+        var condiciones = await CondicionesAsync(c);
+        Assert.Equal(
+            [(antiguo, 500m), (reciente, 250m)],
+            condiciones.Cuerpo.GetProperty("anticipos").EnumerateArray().Select(a => (a.GetProperty("anticipoId").GetString()!, a.GetProperty("aAplicar").GetDecimal())));
+        Assert.Equal(0m, condiciones.Cuerpo.GetProperty("porPagar").GetDecimal());
+        var cerrada = await CerrarAsync(c, 750m);
+        Assert.True(cerrada.Estado == HttpStatusCode.OK, cerrada.Texto);
+        Assert.Equal([(antiguo, 500m), (reciente, 250m)], Aplicados(cerrada));
+        Assert.Equal(["tal.cierre.anticipo_por_devolver"], Advertencias(cerrada));
+        Assert.Equal(0m, cerrada.Cuerpo.GetProperty("documento").GetProperty("saldoPorPagar").GetDecimal());
+        var saldos = await SaldosAsync(e, caja, x.M.Cliente, x.Orden);
+        Assert.Equal((0m, 150m), (saldos[antiguo], saldos[reciente]));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task SPEC_TAL_004_6_1_punto_5_cargo_por_diagnostico_de_una_orden_rechazada_se_cobra_y_queda_realizado()
     {
         var (e, _, x, jefe) = await RechazadaAsync(cargo: true);
