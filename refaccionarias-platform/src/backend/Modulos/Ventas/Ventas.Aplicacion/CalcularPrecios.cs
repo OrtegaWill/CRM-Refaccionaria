@@ -391,14 +391,14 @@ public sealed class CalcularPrecios(
         return Resultado.Correcto(new VentaPreparada(cliente, lista ?? copiaDe[0].Precio.ListaPrecioId, copiaDe[0].Precio.ImpuestoIncluido, moneda, fecha, preparadas, totales, inventario is not null));
     }
 
-    /// <summary>La copia de una línea que viene de una cotización vigente: lo cotizado, con la existencia y la categoría que el catálogo diga hoy (el precio de hoy no se usa).</summary>
+    /// <summary>La copia de una línea que viene de una cotización vigente: lo cotizado, con la existencia, la categoría y la marca que el catálogo diga hoy (el precio de hoy no se usa). Sin precio en la lista, o sin cotización de por medio, las pone el concepto (DEC-267).</summary>
     private static CopiaDeLoVendido CopiaFirme(Guid conceptoId, LineaFirme firme, ConceptoResumen resumen, DateTimeOffset fecha, CopiaDeLoVendido? actual)
     {
         return new CopiaDeLoVendido(
             conceptoId, firme.Tipo, firme.Codigo, firme.Nombre, resumen.UnidadMedidaId, resumen.ManejaExistencias,
             new PrecioVigente(Guid.Empty, conceptoId, firme.ListaPrecioId, firme.PrecioLista, firme.PreciosConImpuesto, Guid.Empty, fecha, null),
             [.. firme.Impuestos.Select(x => new ImpuestoDeConcepto(Guid.Empty, x.Clave, x.Nombre, x.Tasa))], firme.UnidadClave, firme.UnidadNombre,
-            actual?.CategoriaId ?? resumen.CategoriaId, actual?.CategoriaNombre, actual?.MarcaNombre);
+            actual?.CategoriaId ?? resumen.CategoriaId, actual?.CategoriaNombre ?? resumen.CategoriaNombre, actual?.MarcaNombre ?? resumen.MarcaNombre);
     }
 
     /// <summary>
@@ -461,7 +461,7 @@ public sealed class CalcularPrecios(
             var r = resumenes[id];
             resultado[id] = new CopiaDeLoVendido(
                 id, r.Tipo, r.Codigo, r.Nombre, r.UnidadMedidaId, r.ManejaExistencias, new PrecioVigente(Guid.Empty, id, lista ?? Guid.Empty, 0m, conImpuesto, Guid.Empty, fecha, null),
-                impuestos.TryGetValue(id, out var deConcepto) ? deConcepto : [], r.UnidadClave ?? string.Empty, r.UnidadNombre ?? string.Empty, r.CategoriaId, null, r.MarcaNombre);
+                impuestos.TryGetValue(id, out var deConcepto) ? deConcepto : [], r.UnidadClave ?? string.Empty, r.UnidadNombre ?? string.Empty, r.CategoriaId, r.CategoriaNombre, r.MarcaNombre);
         }
 
         return resultado;

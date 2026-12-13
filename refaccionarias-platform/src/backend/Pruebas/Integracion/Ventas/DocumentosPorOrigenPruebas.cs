@@ -100,6 +100,31 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task DEC_267_BR_VEN_007_la_linea_de_taller_y_la_convenida_guardan_la_categoria_y_la_marca_del_concepto()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var t = w.M.T;
+        var categoria = (await w.M.E.PublicarAsync("/api/v1/cat/categorias", t.Admin, new { clave = "C548", nombre = "Categoría ficticia 548" })).Propiedad("id");
+        var marcaDeCat = (await w.M.E.PublicarAsync("/api/v1/cat/marcas", t.Admin, new { clave = "M548", nombre = "Marca ficticia 548" })).Propiedad("id");
+        var refaccion = await w.M.E.ProductoAsync(t, "POR-548R", 116m, existencia: 5m, costo: 47.31m, categoriaId: categoria, marcaId: marcaDeCat);
+        // Sin precio en ninguna lista: la línea convenida no tiene copia de lista y todo sale del concepto.
+        var creado = await w.M.E.PublicarAsync(
+            "/api/v1/cat/conceptos", t.Admin,
+            new { tipo = "servicio", codigo = "POR-548S", nombre = "Servicio ficticio 548", unidadMedidaId = t.Unidad, impuestoIds = new[] { t.Iva }, categoriaId = categoria, marcaId = marcaDeCat });
+        Assert.True(creado.Estado == HttpStatusCode.Created, creado.Texto);
+        var comando = Comando(w, Guid.CreateVersion7(), 616.00m);
+        comando = comando with { Lineas = [comando.Lineas[0] with { ConceptoId = Guid.Parse(refaccion) }, comando.Lineas[1] with { ConceptoId = Guid.Parse(creado.Propiedad("id")!) }] };
+
+        var r = await CrearDocumentoAsync(w, comando);
+
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        const string Copia = "categoria_nombre = 'Categoría ficticia 548' AND marca_nombre = 'Marca ficticia 548'";
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento_linea", $"documento_id = UUID_TO_BIN('{r.Valor.DocumentoId}') AND codigo = 'POR-548R' AND {Copia}"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento_linea", $"documento_id = UUID_TO_BIN('{r.Valor.DocumentoId}') AND codigo = 'POR-548S' AND {Copia} AND precio_lista = 0"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_VEN_012_anticipos_a_aplicar_en_la_creacion_y_solo_del_mismo_origen()
     {
         var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
