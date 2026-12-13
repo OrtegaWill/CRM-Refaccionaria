@@ -1,5 +1,6 @@
 import { computed, signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
+import { uuidV7 } from '@nucleo/comun/identificadores';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 
 export const MENSAJE_POR_CONFIRMAR =
@@ -47,5 +48,28 @@ export class EnvioDeOrden {
     } finally {
       this._enviando.set(false);
     }
+  }
+}
+
+/**
+ * El identificador que la terminal pone a una entrega, devolución o sustitución (SPEC-TAL-003 §6.1 punto 1): la misma
+ * captura conserva el mismo (así una autorización pedida para ella sirve al reenviarla y el servidor la reconoce);
+ * otra captura, otro. Se olvida cuando quedó guardada.
+ */
+export class IdDeCaptura {
+  private firma: string | null = null;
+  private id = '';
+
+  de(captura: unknown): string {
+    const firma = JSON.stringify(captura);
+    if (firma !== this.firma) {
+      this.firma = firma;
+      this.id = uuidV7();
+    }
+    return this.id;
+  }
+
+  olvidar(): void {
+    this.firma = null;
   }
 }
