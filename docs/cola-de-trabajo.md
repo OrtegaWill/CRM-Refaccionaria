@@ -98,3 +98,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-549 PASA; sin PR, por cupo de CI. Menor: se puede unir a un sustituto por_revisar (cadenas A→B).
 - IT-554 NO PASA ciclo 1 (falta prueba 13.11); en corrección.
 - IT-554 aceptada por el coordinador (DEC-105): lectura PASA, prueba 13.11 verde según el programador; la confirma la CI. PR detrás de IT-553.
+- IT-568 B en revisión. DEC-265: cerrar con cobro exige tal.importe.consultar (no se cambia el servidor); sin vista previa del total con «no cobrado», llega en el 422.
