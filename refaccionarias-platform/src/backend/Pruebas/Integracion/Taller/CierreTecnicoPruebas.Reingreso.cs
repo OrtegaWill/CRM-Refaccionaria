@@ -1,9 +1,9 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Pruebas.Integracion.Ventas;
-using Plataforma.Taller.Aplicacion;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
+using Plataforma.Taller.Aplicacion;
 using Xunit;
 using Actividades = Plataforma.Pruebas.Integracion.Taller.ActividadesYTerminarTrabajoPruebas;
 
@@ -124,9 +124,8 @@ public sealed partial class CierreTecnicoPruebas
         var x = c.X;
         var quien = await EntregadoresAsync(e);
 
-        // Zona elegida para que la fecha local y la UTC difieran ahora: atrasada antes del mediodía UTC (local = UTC − 1 día), adelantada después (local = UTC + 1 día).
-        var atrasada = DateTime.UtcNow.Hour < 11;
-        var zonaDePrueba = atrasada ? "Etc/GMT+12" : "Etc/GMT-14";
+        // Zona UTC+14: con el reloj de la prueba (12:00 UTC) la fecha local es la del día siguiente a la UTC.
+        const string zonaDePrueba = "Etc/GMT-14";
         await e.EjecutarAsync($"UPDATE core_sucursal SET zona_horaria = '{zonaDePrueba}'");
         await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = '{zonaDePrueba}'");
         await e.EjecutarAsync($"UPDATE tal_recepcion SET lectura_uso = 1000 WHERE orden_id = UUID_TO_BIN('{x.Orden}')");
@@ -146,7 +145,7 @@ public sealed partial class CierreTecnicoPruebas
 
         Assert.True(entregada.Estado == HttpStatusCode.OK, entregada.Texto);
         var hoyLocal = DateOnly.Parse(entregada.Cuerpo.GetProperty("garantias")[0].GetProperty("desde").GetString()!, System.Globalization.CultureInfo.InvariantCulture);
-        Assert.NotEqual(DateOnly.FromDateTime(DateTime.UtcNow), hoyLocal);
+        Assert.Equal(DateOnly.FromDateTime(e.Reloj.Ahora.UtcDateTime).AddDays(1), hoyLocal);
 
         // Recién entregadas: las dos activas; el mecánico no ve la lista (403); filtros por unidad, cliente y activas.
         var ruta = $"/api/v1/tal/garantias?unidadId={x.M.Unidad}";
@@ -159,20 +158,18 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync(ruta, x.Mecanico)).Estado);
         Assert.Equal(0, (await e.ObtenerAsync($"/api/v1/tal/garantias?clienteId={EscenarioTaller.NuevoId()}", quien.Asesor)).Cuerpo.GetProperty("total").GetInt32());
 
-        // Fecha local: la mano de obra vence el día que la fecha local (no la UTC) lo dice. Atrasada: hasta = hoy local (activa; con UTC ya habría vencido).
-        // Adelantada: hasta = ayer local = hoy UTC (vencida; con UTC seguiría activa).
-        var hasta = atrasada ? hoyLocal : hoyLocal.AddDays(-1);
+        // Fecha local: la mano de obra vence el día que la fecha local (no la UTC) lo dice: hasta = ayer local = hoy UTC, vencida (con la fecha UTC seguiría activa).
+        var hasta = hoyLocal.AddDays(-1);
         await e.EjecutarAsync($"UPDATE tal_garantia SET vigente_hasta_fecha = '{hasta:yyyy-MM-dd}' WHERE orden_linea_id = UUID_TO_BIN('{c.ManoObra}')");
 
         // Uso: la unidad pasa el límite de la refacción (1500 + 5000).
         await e.EjecutarAsync($"UPDATE ter_unidad SET lectura_uso = 6500.5 WHERE id = UUID_TO_BIN('{x.M.Unidad}')");
         var despues = (await e.ObtenerAsync(ruta, quien.Asesor)).Cuerpo.GetProperty("datos").EnumerateArray().ToDictionary(g => g.GetProperty("lineaId").GetString()!);
-        Assert.Equal(atrasada, despues[c.ManoObra].GetProperty("activa").GetBoolean());
-        Assert.Equal(atrasada ? null : "fecha", despues[c.ManoObra].TryGetProperty("motivoInactiva", out var m) ? m.GetString() : null);
+        Assert.Equal((false, "fecha"), (despues[c.ManoObra].GetProperty("activa").GetBoolean(), despues[c.ManoObra].GetProperty("motivoInactiva").GetString()));
         Assert.Equal((false, "uso"), (despues[c.Refaccion].GetProperty("activa").GetBoolean(), despues[c.Refaccion].GetProperty("motivoInactiva").GetString()));
         var activas = await e.ObtenerAsync($"{ruta}&activas=true", quien.Asesor);
-        Assert.Equal(atrasada ? 1 : 0, activas.Cuerpo.GetProperty("total").GetInt32());
-        Assert.Equal(atrasada ? 1 : 2, (await e.ObtenerAsync($"{ruta}&activas=false", quien.Asesor)).Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(0, activas.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(2, (await e.ObtenerAsync($"{ruta}&activas=false", quien.Asesor)).Cuerpo.GetProperty("total").GetInt32());
 
         // Comprobante: PDF para quien consulta la orden, aun sin importes; de una orden inexistente, 404.
         var consultor = await e.UsuarioConLimitesAsync("consultorpdf", ["tal.orden.consultar", "tal.orden.consultar_todas"]);

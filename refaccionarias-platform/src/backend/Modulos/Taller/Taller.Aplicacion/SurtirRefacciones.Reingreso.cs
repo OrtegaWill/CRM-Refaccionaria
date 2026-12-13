@@ -164,7 +164,12 @@ public sealed partial class SurtirRefacciones
             folio = orden.Folio,
             linea = new
             {
-                id = lineaId, autorizada = despues.Autorizada, consumida = despues.Consumida, noRequerida = despues.NoRequerida, cobrada = despues.Cobrada, estado = despues.Estado,
+                id = lineaId,
+                autorizada = despues.Autorizada,
+                consumida = despues.Consumida,
+                noRequerida = despues.NoRequerida,
+                cobrada = despues.Cobrada,
+                estado = despues.Estado,
                 version = await VersionDeLineaAsync(actor, lineaId, ct),
             },
             version = orden.Version + 1,
