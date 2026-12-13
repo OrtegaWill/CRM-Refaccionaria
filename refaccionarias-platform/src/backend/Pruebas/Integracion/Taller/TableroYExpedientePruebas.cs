@@ -54,16 +54,17 @@ public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeI
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var m = await EscenarioTaller.MundoAsync(e);
+        var ahora = $"'{e.Reloj.Ahora.UtcDateTime:yyyy-MM-dd HH:mm:ss.fff}'"; // el reloj de la prueba, no el del servidor de base
         var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", ["tal.orden.consultar"]);
         var tokenMecanico = await e.TokenDeAsync("mecanico");
         Guid tecnico = Guid.NewGuid(), bahia = Guid.NewGuid();
-        await e.EjecutarAsync($"INSERT INTO tal_tecnico (id, empresa_id, sucursal_id, usuario_id, creado_en) VALUES ({B(tecnico)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, {B(mecanico.Id.ToString())}, UTC_TIMESTAMP(3))");
-        await e.EjecutarAsync($"INSERT INTO tal_bahia (id, empresa_id, sucursal_id, codigo, nombre, creado_en) VALUES ({B(bahia)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, 'B-01', 'Bahía ficticia', UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync($"INSERT INTO tal_tecnico (id, empresa_id, sucursal_id, usuario_id, creado_en) VALUES ({B(tecnico)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, {B(mecanico.Id.ToString())}, {ahora})");
+        await e.EjecutarAsync($"INSERT INTO tal_bahia (id, empresa_id, sucursal_id, codigo, nombre, creado_en) VALUES ({B(bahia)}, {B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}, 'B-01', 'Bahía ficticia', {ahora})");
 
         Guid a = Guid.NewGuid(), bb = Guid.NewGuid(), c = Guid.NewGuid(), d = Guid.NewGuid(), en = Guid.NewGuid(), en2 = Guid.NewGuid();
-        await OrdenAsync(e, a, "recibida", 1, fechaPrometida: "UTC_TIMESTAMP(3) - INTERVAL 1 DAY", estadoDesde: "UTC_TIMESTAMP(3) - INTERVAL 73 HOUR", sinAceptacion: true);
+        await OrdenAsync(e, a, "recibida", 1, fechaPrometida: $"{ahora} - INTERVAL 1 DAY", estadoDesde: $"{ahora} - INTERVAL 73 HOUR", sinAceptacion: true);
         await OrdenAsync(e, bb, "recibida", 2);
-        await OrdenAsync(e, c, "recibida", 3, fechaPrometida: "UTC_TIMESTAMP(3) + INTERVAL 2 DAY");
+        await OrdenAsync(e, c, "recibida", 3, fechaPrometida: $"{ahora} + INTERVAL 2 DAY");
         await OrdenAsync(e, d, "presupuestada", 4, complementario: true);
         await OrdenAsync(e, en, "en_proceso", 5);
         await OrdenAsync(e, en2, "en_proceso", 6);
@@ -73,18 +74,18 @@ public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeI
         var es = $"{B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}";
         await e.EjecutarAsync(
             "INSERT INTO tal_presupuesto (id, empresa_id, sucursal_id, orden_id, version_numero, estado, vigente_hasta, moneda, precios_con_impuesto, huella, enviado_en, creado_en) VALUES "
-            + $"({B(Guid.NewGuid())}, {es}, {B(d)}, 1, 'enviado', UTC_DATE() - INTERVAL 2 DAY, 'MXN', 1, REPEAT('a', 64), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
-        await e.EjecutarAsync($"INSERT INTO tal_asignacion (id, empresa_id, sucursal_id, orden_id, papel, tecnico_id, bahia_id, desde, creado_en) VALUES ({B(Guid.NewGuid())}, {es}, {B(en)}, 'responsable', {B(tecnico)}, {B(bahia)}, UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))");
+            + $"({B(Guid.NewGuid())}, {es}, {B(d)}, 1, 'enviado', DATE({ahora}) - INTERVAL 2 DAY, 'MXN', 1, REPEAT('a', 64), {ahora}, {ahora})");
+        await e.EjecutarAsync($"INSERT INTO tal_asignacion (id, empresa_id, sucursal_id, orden_id, papel, tecnico_id, bahia_id, desde, creado_en) VALUES ({B(Guid.NewGuid())}, {es}, {B(en)}, 'responsable', {B(tecnico)}, {B(bahia)}, {ahora}, {ahora})");
         Guid incidencia = Guid.NewGuid(), trabajo = Guid.NewGuid(), trabajo2 = Guid.NewGuid();
         await e.EjecutarAsync(
             "INSERT INTO tal_actividad (id, empresa_id, sucursal_id, orden_id, clase, descripcion, tecnico_id, estado, inicio, creado_en) VALUES "
-            + $"({B(incidencia)}, {es}, {B(en)}, 'incidencia', 'Falta una herramienta', {B(tecnico)}, 'terminada', NULL, UTC_TIMESTAMP(3)), "
-            + $"({B(trabajo)}, {es}, {B(en)}, 'trabajo', 'Cambio de balatas', {B(tecnico)}, 'en_curso', UTC_TIMESTAMP(3) - INTERVAL 13 HOUR, UTC_TIMESTAMP(3)), "
-            + $"({B(trabajo2)}, {es}, {B(en2)}, 'trabajo', 'Afinación', {B(tecnico)}, 'pausada', UTC_TIMESTAMP(3) - INTERVAL 2 HOUR, UTC_TIMESTAMP(3))");
+            + $"({B(incidencia)}, {es}, {B(en)}, 'incidencia', 'Falta una herramienta', {B(tecnico)}, 'terminada', NULL, {ahora}), "
+            + $"({B(trabajo)}, {es}, {B(en)}, 'trabajo', 'Cambio de balatas', {B(tecnico)}, 'en_curso', {ahora} - INTERVAL 13 HOUR, {ahora}), "
+            + $"({B(trabajo2)}, {es}, {B(en2)}, 'trabajo', 'Afinación', {B(tecnico)}, 'pausada', {ahora} - INTERVAL 2 HOUR, {ahora})");
         await e.EjecutarAsync(
             "INSERT INTO tal_actividad_tramo (id, empresa_id, sucursal_id, actividad_id, tecnico_id, inicio, creado_en) VALUES "
-            + $"({B(Guid.NewGuid())}, {es}, {B(trabajo)}, {B(tecnico)}, UTC_TIMESTAMP(3) - INTERVAL 13 HOUR, UTC_TIMESTAMP(3)), "
-            + $"({B(Guid.NewGuid())}, {es}, {B(trabajo2)}, {B(tecnico)}, UTC_TIMESTAMP(3) - INTERVAL 2 HOUR, UTC_TIMESTAMP(3))");
+            + $"({B(Guid.NewGuid())}, {es}, {B(trabajo)}, {B(tecnico)}, {ahora} - INTERVAL 13 HOUR, {ahora}), "
+            + $"({B(Guid.NewGuid())}, {es}, {B(trabajo2)}, {B(tecnico)}, {ahora} - INTERVAL 2 HOUR, {ahora})");
 
         var r = await e.ObtenerAsync(Tablero, m.Lector);
         Ok(r);
