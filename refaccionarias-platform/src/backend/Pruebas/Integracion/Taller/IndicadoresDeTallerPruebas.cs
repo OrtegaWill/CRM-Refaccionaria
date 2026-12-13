@@ -3,6 +3,7 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Taller.Contratos;
 using Xunit;
@@ -16,6 +17,8 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static string B(Guid id) => $"UUID_TO_BIN('{id}')";
+
+    private const string UnUsuario = "(SELECT id FROM core_usuario ORDER BY id LIMIT 1)";
 
     private static readonly Guid Principal = EscenarioDeSesion.SucursalId;
     private static readonly Guid Otra = EscenarioDeSesion.OtraSucursalId;
@@ -38,7 +41,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
             "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
             + "unidad_descripcion, motivo_ingreso, asesor_id, fecha_prometida, entregada_en, cancelada_en, motivo_cancelacion, creado_en) VALUES ("
             + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? Principal)}, 'S', {folio}, 'S{folio}', '{estado}', UTC_TIMESTAMP(3), {B(Guid.NewGuid())}, 'Cliente {folio}', {B(Guid.NewGuid())}, "
-            + $"{B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {B(asesor ?? Guid.NewGuid())}, {(promesa is null ? "NULL" : $"'{promesa}'")}, "
+            + $"{B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {(asesor is { } a ? B(a) : UnUsuario)}, {(promesa is null ? "NULL" : $"'{promesa}'")}, "
             + $"{(estado == "entregada" ? "UTC_TIMESTAMP(3)" : "NULL")}, {(estado == "cancelada" ? "UTC_TIMESTAMP(3)" : "NULL")}, {(estado == "cancelada" ? "'Ficticio'" : "NULL")}, UTC_TIMESTAMP(3))");
         return id;
     }
@@ -57,7 +60,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
             + "enviado_por, creado_en) VALUES ("
             + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? Principal)}, {B(orden)}, {numero}, {(complementario ? 1 : 0)}, '{estado}', {(enviado is null ? "NULL" : "'2030-01-01'")}, 'MXN', 1, "
             + $"{total.ToString(CultureInfo.InvariantCulture)}, {(enviado is null ? "NULL" : "REPEAT('a', 64)")}, {(enviado is null ? "NULL" : $"'{enviado}'")}, "
-            + $"{(enviado is null ? "NULL" : B(Guid.NewGuid()))}, UTC_TIMESTAMP(3))");
+            + $"{(enviado is null ? "NULL" : UnUsuario)}, UTC_TIMESTAMP(3))");
         return id;
     }
 
@@ -68,15 +71,16 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await ZonaAsync(e, "America/Mexico_City");
-        var asesor = Guid.NewGuid();
+        var otro = (await e.CrearUsuarioConRolAsync("otro-s", ["tal.orden.consultar"])).Item1.Id;
+        var asesor = (await e.CrearUsuarioConRolAsync("propio-s", ["tal.orden.consultar"])).Item1.Id;
         var junio = await JunioAsync(e);
 
-        _ = await OrdenAsync(e, 1, "recibida");
+        _ = await OrdenAsync(e, 1, "recibida", asesor: otro);
         _ = await OrdenAsync(e, 2, "en_espera_refaccion", asesor: asesor);
-        _ = await OrdenAsync(e, 3, "en_espera_refaccion");
-        _ = await OrdenAsync(e, 4, "entregada");
-        _ = await OrdenAsync(e, 5, "cancelada");
-        _ = await OrdenAsync(e, 6, "recibida", sucursal: Otra);
+        _ = await OrdenAsync(e, 3, "en_espera_refaccion", asesor: otro);
+        _ = await OrdenAsync(e, 4, "entregada", asesor: otro);
+        _ = await OrdenAsync(e, 5, "cancelada", asesor: otro);
+        _ = await OrdenAsync(e, 6, "recibida", sucursal: Otra, asesor: otro);
 
         Assert.Equal([new("recibida", 1), new("enEsperaRefaccion", 2)], await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(Alcance(), CancellationToken.None)));
         Assert.Equal([new("enEsperaRefaccion", 1)], await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(Alcance(asesor), CancellationToken.None)));
@@ -87,14 +91,14 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         await RenglonAsync(e, vuelve, 1, "terminada", "2030-06-05 18:00:00");
         await RenglonAsync(e, vuelve, 2, "lista_entrega", "2030-06-05 18:00:00");
         await RenglonAsync(e, vuelve, 3, "terminada", "2030-06-06 18:00:00"); // fila 17: no cuenta otra vez
-        var deMayo = await OrdenAsync(e, 11, "entregada");
+        var deMayo = await OrdenAsync(e, 11, "entregada", asesor: otro);
         await RenglonAsync(e, deMayo, 1, "terminada", "2030-06-01 05:59:59"); // 31 de mayo local
         await RenglonAsync(e, deMayo, 2, "terminada", "2030-06-07 18:00:00"); // ya contó en mayo
-        var alBorde = await OrdenAsync(e, 12, "terminada");
+        var alBorde = await OrdenAsync(e, 12, "terminada", asesor: otro);
         await RenglonAsync(e, alBorde, 1, "terminada", "2030-07-01 05:59:59"); // 30 de junio local
-        var deJulio = await OrdenAsync(e, 13, "terminada");
+        var deJulio = await OrdenAsync(e, 13, "terminada", asesor: otro);
         await RenglonAsync(e, deJulio, 1, "terminada", "2030-07-01 06:00:00");
-        var ajena = await OrdenAsync(e, 14, "terminada", sucursal: Otra);
+        var ajena = await OrdenAsync(e, 14, "terminada", sucursal: Otra, asesor: otro);
         await RenglonAsync(e, ajena, 1, "terminada", "2030-06-10 18:00:00", sucursal: Otra);
 
         Assert.Equal(2, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(Alcance(), junio, CancellationToken.None)));
@@ -109,6 +113,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await ZonaAsync(e, "America/Mexico_City");
+        _ = await e.CrearUsuarioConRolAsync("alguien-s", ["tal.orden.consultar"]); // asesor de las órdenes sembradas
         e.Reloj.Ahora = new DateTimeOffset(2030, 6, 15, 3, 0, 0, TimeSpan.Zero); // 14 de junio local
 
         var o1 = await OrdenAsync(e, 1, "presupuestada");
@@ -144,6 +149,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await ZonaAsync(e, "America/Mexico_City");
+        _ = await e.CrearUsuarioConRolAsync("alguien-s", ["tal.orden.consultar"]); // asesor de las órdenes sembradas
         var junio = await JunioAsync(e);
 
         Assert.Equal(new CumplimientoDeFechas(0, 0, null), await CumplimientoAsync(e, junio, Alcance()));
