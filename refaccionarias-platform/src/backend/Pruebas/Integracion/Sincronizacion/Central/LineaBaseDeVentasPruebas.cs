@@ -100,10 +100,10 @@ public sealed class LineaBaseDeVentasPruebas(MySqlDesechable mysql) : PruebaDeIn
             + $"({Nuevo(0x601)}, {Id(E1)}, {Id(S1)}, {Id(D1)}, 'pago', 116.00, 0, 116.00, {C}, {Id(U1)})",
         "INSERT INTO ven_anticipo (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, importe, moneda, creado_en, creado_por) VALUES "
             + $"({Nuevo(0x701)}, {Id(E1)}, {Id(S1)}, 'AN', 1, 'AN-1', {Id(X)}, 'Cliente ficticio', 75.50, 'MXN', {C}, {Id(U1)})",
-        "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, importe, creado_en, creado_por) VALUES "
-            + $"({Nuevo(0x801)}, {Id(E1)}, {Id(S1)}, {Id(D2)}, {Id(X)}, 232.00, '2026-03-11 03:00:00.000', {Id(U1)})",
-        "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, creado_en, creado_por) VALUES "
-            + $"({Nuevo(0x901)}, {Id(E1)}, {Id(S1)}, {Id(D3)}, 'DV', 1, 'DV-1', 'reembolso', {Id(X)}, 29.00, 29.00, '2026-03-11 18:00:00.000', {Id(U1)})",
+        "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, importe, observaciones, creado_en, creado_por) VALUES "
+            + $"({Nuevo(0x801)}, {Id(E1)}, {Id(S1)}, {Id(D2)}, {Id(X)}, 232.00, 'Cancelada a peticion ficticia (IT-551)', '2026-03-11 03:00:00.000', {Id(U1)})",
+        "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, observaciones, creado_en, creado_por) VALUES "
+            + $"({Nuevo(0x901)}, {Id(E1)}, {Id(S1)}, {Id(D3)}, 'DV', 1, 'DV-1', 'reembolso', {Id(X)}, 29.00, 29.00, 'Pieza ficticia devuelta (IT-551)', '2026-03-11 18:00:00.000', {Id(U1)})",
         "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, creado_en) VALUES "
             + $"({Nuevo(0x902)}, {Id(E1)}, {Id(S1)}, {Nuevo(0x901)}, {Id(D3)}, {Nuevo(0x403)}, 1, {Id(X)}, 1, 29.00, 25.00, 'noReingresa', {C})",
         $"INSERT INTO ven_devolucion_linea_impuesto (id, empresa_id, devolucion_linea_id, numero, clave, nombre, tasa, monto) VALUES ({Nuevo(0x903)}, {Id(E1)}, {Nuevo(0x902)}, 1, 'IVA', 'Impuesto ficticio', 16, 4.00)",
