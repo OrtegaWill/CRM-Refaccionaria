@@ -1446,6 +1446,13 @@ export class VentaMostrador {
     this.altaAbierta = false;
     if (this.destruida) return;
     if (r?.tipo === 'usar') {
+      if (this.carrito.congelado()) {
+        // La lectura se queda a la vista: la pieza no está en el ticket.
+        this.notificaciones.mostrar(
+          `La pieza ${r.concepto.codigo} está en el catálogo, pero no entró al ticket porque quedó congelado: agrégala en el siguiente.`,
+        );
+        return;
+      }
       if (lecturaId !== undefined) this.cola.descartar(lecturaId);
       this.agregar(r.concepto);
     } else if (r?.tipo === 'alta-normal') {

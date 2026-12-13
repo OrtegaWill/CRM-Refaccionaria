@@ -42,6 +42,12 @@ export interface DatosDeAltaNormal {
   readonly marcaId: string | null;
   readonly unidadMedidaId: string | null;
   readonly impuestoIds: readonly string[];
+  /** Lo que el alta normal admite además: código de barras y costo (este, solo con permiso). */
+  readonly codigoBarras: string;
+  readonly costo: string;
+  /** El alta normal no los admite: se enseñan para copiarlos. */
+  readonly precio: string;
+  readonly nota: string;
 }
 
 export type ResultadoDeAltaUrgente =
@@ -60,6 +66,32 @@ export type ResultadoDeAltaUrgente =
  * - El costo solo existe para quien tiene `cat.costo.consultar`: sin el permiso ni se ve ni se manda.
  * - Empresa y sucursal salen de la sesión. Bajo el costo, el 428 lo atiende el interceptor de autorización.
  */
+type CampoConError =
+  | 'codigo'
+  | 'codigoBarras'
+  | 'nombre'
+  | 'unidad'
+  | 'categoria'
+  | 'marca'
+  | 'impuestos'
+  | 'precio'
+  | 'costo'
+  | 'nota';
+
+/** Nombres de `detalle[].campo` del servidor que tienen un campo en pantalla (más `codigos[n].…`). */
+const CAMPO_DEL_SERVIDOR: Readonly<Record<string, CampoConError>> = {
+  codigo: 'codigo',
+  codigos: 'codigoBarras',
+  nombre: 'nombre',
+  unidadMedidaId: 'unidad',
+  categoriaId: 'categoria',
+  marcaId: 'marca',
+  impuestoIds: 'impuestos',
+  'precio.importe': 'precio',
+  costoReferencia: 'costo',
+  nota: 'nota',
+};
+
 @Component({
   selector: 'app-alta-urgente',
   imports: [Aviso, Boton, Campo, Selector],
@@ -99,6 +131,7 @@ export type ResultadoDeAltaUrgente =
       <ui-campo
         etiqueta="Código de barras (opcional)"
         [(valor)]="codigoBarras"
+        [error]="errores().codigoBarras ?? null"
         [deshabilitado]="congelado()"
       />
       <ui-campo
@@ -129,6 +162,7 @@ export type ResultadoDeAltaUrgente =
         marcador="Sin marca"
         [opciones]="marcas()"
         [buscable]="true"
+        [error]="errores().marca ?? null"
         [deshabilitado]="congelado()"
         [(valor)]="marcaId"
       />
@@ -238,14 +272,7 @@ export class AltaUrgente {
   protected readonly impuestos = signal<readonly Impuesto[]>([]);
   protected readonly errorDeCarga = signal<string | null>(null);
 
-  protected readonly errores = signal<
-    Partial<
-      Record<
-        'codigo' | 'nombre' | 'unidad' | 'categoria' | 'impuestos' | 'precio' | 'costo' | 'nota',
-        string
-      >
-    >
-  >({});
+  protected readonly errores = signal<Partial<Record<CampoConError, string>>>({});
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly existenteId = signal<string | null>(null);
   protected readonly sinConfirmar = this.envio.porConfirmar;
@@ -289,7 +316,13 @@ export class AltaUrgente {
   }
 
   private hayCaptura(): boolean {
+    // Lo que vino de la búsqueda no lo escribió nadie aquí: no cuenta mientras no cambie.
     return (
+      this.codigo() !== (this.esCodigo ? this.datos.texto : '') ||
+      this.nombre() !== (this.esCodigo ? '' : this.datos.texto) ||
+      this.unidadId() !== null ||
+      this.marcaId() !== null ||
+      this.impuestoIds().length > 0 ||
       this.precio() !== '' ||
       this.nota() !== '' ||
       this.costo() !== '' ||
@@ -378,11 +411,25 @@ export class AltaUrgente {
     }
     if (envio.destino === 'por-confirmar') return;
     this.error.set(r.error);
+    this.marcarCampos(r.error);
     // El servidor manda el que ya existe en `existente`: `id` por código interno, `conceptoId` por código de barras.
     const x = r.error.cuerpo?.['existente'] as { id?: string; conceptoId?: string } | undefined;
     const id = x?.id ?? x?.conceptoId;
     // En ceros: el servidor perdió la carrera sin saber quién la ganó.
     this.existenteId.set(id && /[1-9a-z]/i.test(id) ? id : null);
+  }
+
+  /** Pone en su campo lo que el servidor dice que falló; lo demás queda en el aviso general. */
+  private marcarCampos(error: ErrorDeApi): void {
+    const detalle = error.cuerpo?.['detalle'];
+    if (!Array.isArray(detalle)) return;
+    const errores: Partial<Record<CampoConError, string>> = {};
+    for (const d of detalle as readonly { campo?: unknown; mensaje?: unknown }[]) {
+      if (typeof d?.campo !== 'string' || typeof d.mensaje !== 'string') continue;
+      const campo = CAMPO_DEL_SERVIDOR[d.campo.replace(/^codigos\[.*$/, 'codigos')];
+      if (campo) errores[campo] = d.mensaje;
+    }
+    this.errores.set(errores);
   }
 
   private usar(c: { id: string; codigo: string; nombre: string }): void {
@@ -421,6 +468,10 @@ export class AltaUrgente {
         marcaId: this.marcaId(),
         unidadMedidaId: this.unidadId(),
         impuestoIds: this.impuestoIds(),
+        codigoBarras: this.codigoBarras().trim(),
+        costo: this.puedeVerCosto() ? this.costo().trim() : '',
+        precio: this.precio().trim(),
+        nota: this.nota().trim(),
       },
     });
   }

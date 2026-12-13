@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { AtajosServicio, PRESENTADOR_DE_AUTORIZACION } from '@nucleo';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -56,11 +57,11 @@ async function escanear(m: M, codigo: string): Promise<void> {
 }
 
 /** Responde lo que piden al abrirse el diálogo y el alta normal. */
-async function responderCatalogos(m: M): Promise<void> {
+async function responderCatalogos(m: M, marcas: object[] = []): Promise<void> {
   const uno = (ruta: string, datos: object[]) =>
     m.ctl.expectOne((r) => r.url === `${CAT}/${ruta}`).flush(pagina(datos, 200));
   uno('categorias', [{ id: 'cg-1', clave: 'FRE', nombre: 'Frenos de prueba', activo: true }]);
-  uno('marcas', []);
+  uno('marcas', marcas);
   uno('unidades', [{ id: 'um-1', clave: 'PZA', nombre: 'Pieza', activo: true }]);
   uno('impuestos', [{ id: 'im-1', clave: 'IVA', nombre: 'IVA de prueba', tasa: 16, activo: true }]);
   await asentar(m.f);
@@ -329,6 +330,114 @@ describe('Alta urgente en mostrador (IT-547; SPEC-CAT-003 §5 y §7)', () => {
     expect(segundo.request.headers.get('Idempotency-Key')).toBe(
       primero.request.headers.get('Idempotency-Key'),
     );
+  });
+
+  it.each([
+    ['nombre', () => escribir(campo('Nombre'), 'Balata de prueba')],
+    ['código', () => escribir(campo('Código'), 'OTRO-1')],
+    [
+      'unidad',
+      (m: M) => elegirOpcion(() => asentar(m.f), enDialogo(), 'Unidad de medida', 'Pieza'),
+    ],
+    [
+      'impuestos',
+      () => (enDialogo().querySelector('[data-impuesto="IVA"]') as HTMLInputElement).click(),
+    ],
+  ] as const)('cancelar con solo %s capturado también pregunta', async (_, llenar) => {
+    const m = await montar();
+    await abrirAlta(m);
+    await llenar(m);
+    await asentar(m.f);
+    boton(enDialogo(), 'Cancelar')?.click();
+    await asentar(m.f);
+    expect(capa().textContent).toContain('Se pierde lo que escribiste');
+    expect(dialogo()).not.toBeNull();
+  });
+
+  it('cancelar con solo la marca elegida también pregunta', async () => {
+    const m = await montar();
+    await escanear(m, 'NUEVO-77');
+    (m.el.querySelector('[data-alta-urgente]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    await responderCatalogos(m, [
+      { id: 'mc-1', clave: 'M1', nombre: 'Marca de prueba', activo: true },
+    ]);
+    await elegirOpcion(() => asentar(m.f), enDialogo(), 'Marca', 'Marca de prueba');
+    boton(enDialogo(), 'Cancelar')?.click();
+    await asentar(m.f);
+    expect(capa().textContent).toContain('Se pierde lo que escribiste');
+  });
+
+  it('sin escribir nada, lo que vino de la búsqueda se cierra sin preguntar', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    boton(enDialogo(), 'Cancelar')?.click();
+    await asentar(m.f);
+    expect(dialogo()).toBeNull();
+  });
+
+  it('si el ticket quedó congelado, avisa que la pieza creada no entró y deja la lectura', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await capturar(m);
+    await enviar(m);
+    const carrito = m.f.componentInstance['carrito'];
+    carrito.congelado.set(true);
+    const avisar = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    m.ctl.expectOne(ALTA).flush(CREADO, { status: 201, statusText: 'x' });
+    await asentar(m.f);
+    expect(avisar.mock.calls.map((c) => c[0]).join(' ')).toContain('no entró al ticket');
+    expect(m.el.querySelector('[data-linea]')).toBeNull();
+    expect(m.el.querySelector('[data-lectura]')).not.toBeNull();
+  });
+
+  it('un 422 con campo marca ese campo', async () => {
+    const m = await montar();
+    await abrirAlta(m);
+    await capturar(m);
+    escribir(campo('Código de barras'), '750000000001');
+    await enviar(m);
+    m.ctl.expectOne(ALTA).flush(
+      {
+        codigo: 'core.datos_invalidos',
+        detalle: [
+          { campo: 'nombre', mensaje: 'Nombre de prueba rechazado.' },
+          { campo: 'codigos[0].codigo', mensaje: 'Barras de prueba rechazado.' },
+        ],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    for (const [etiqueta, mensaje] of [
+      ['Nombre', 'Nombre de prueba rechazado.'],
+      ['Código de barras', 'Barras de prueba rechazado.'],
+    ]) {
+      expect(campo(etiqueta).getAttribute('aria-invalid')).toBe('true');
+      expect(campo(etiqueta).closest('ui-campo')?.textContent).toContain(mensaje);
+    }
+    expect(campo('Nota').getAttribute('aria-invalid')).not.toBe('true');
+  });
+
+  it('el alta normal conserva código de barras y costo y enseña precio y nota', async () => {
+    const m = await montar([...CON_ALTA, 'cat.producto.administrar', 'cat.costo.consultar']);
+    await abrirAlta(m);
+    await capturar(m);
+    escribir(campo('Código de barras'), '750000000001');
+    escribir(campo('Costo de referencia'), '90');
+    await enviar(m);
+    m.ctl
+      .expectOne(ALTA)
+      .flush({ codigo: 'cat.alta_urgente.sin_central' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    (enDialogo().querySelector('[data-alta-normal]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    await responderCatalogos(m);
+    const panel = document.querySelector('.ui-panel-lateral') as HTMLElement;
+    expect(campoPorEtiqueta(panel, 'Código 1')?.value).toBe('750000000001');
+    expect(campoPorEtiqueta(panel, 'Costo de referencia')?.value).toBe('90');
+    const copia = panel.querySelector('[data-por-copiar]')?.textContent;
+    expect(copia).toContain('150.5');
+    expect(copia).toContain('Llegó con el proveedor de prueba');
   });
 
   it('cancelar con algo capturado pregunta antes de perderlo', async () => {

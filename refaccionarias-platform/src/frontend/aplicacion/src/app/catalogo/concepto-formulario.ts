@@ -42,6 +42,11 @@ export interface DatosDeFormularioDeConcepto {
     readonly marcaId: string | null;
     readonly unidadMedidaId: string | null;
     readonly impuestoIds: readonly string[];
+    readonly codigoBarras: string;
+    readonly costo: string;
+    /** No son del concepto: solo se enseñan para copiarlos. */
+    readonly precio: string;
+    readonly nota: string;
   };
 }
 
@@ -89,6 +94,19 @@ interface RenglonDeCodigo {
             <span>Cierra y vuelve a abrir el concepto.</span>
           }
         </ui-aviso>
+      }
+      @if (datos.inicial; as i) {
+        @if (i.precio || i.nota) {
+          <ui-aviso tono="advertencia" data-por-copiar>
+            Aquí no se guardan; cópialos antes de cerrar.
+            @if (i.precio) {
+              <span>Precio de venta: {{ i.precio }}.</span>
+            }
+            @if (i.nota) {
+              <span>Nota: {{ i.nota }}</span>
+            }
+          </ui-aviso>
+        }
       }
       <ui-selector
         etiqueta="Tipo"
@@ -287,7 +305,9 @@ export class ConceptoFormulario {
   );
   protected readonly manejaExistencias = signal(this.c?.manejaExistencias ?? true);
   protected readonly costo = signal(
-    this.c?.costoReferencia == null ? '' : String(this.c.costoReferencia),
+    this.c?.costoReferencia == null
+      ? (this.datos.inicial?.costo ?? '')
+      : String(this.c.costoReferencia),
   );
   protected readonly precioMinimo = signal(
     this.c?.servicio?.precioMinimo == null ? '' : String(this.c.servicio.precioMinimo),
@@ -307,7 +327,12 @@ export class ConceptoFormulario {
     this.c?.impuestoIds ?? this.datos.inicial?.impuestoIds ?? [],
   );
   protected readonly codigos = signal<readonly RenglonDeCodigo[]>(
-    (this.c?.codigos ?? []).map((x: CodigoDeConcepto) => ({
+    (
+      this.c?.codigos ??
+      (this.datos.inicial?.codigoBarras
+        ? [{ codigo: this.datos.inicial.codigoBarras, tipo: 'barras' as const }]
+        : [])
+    ).map((x: Pick<CodigoDeConcepto, 'codigo' | 'tipo'>) => ({
       clave: this.siguienteCodigo++,
       codigo: x.codigo,
       tipo: x.tipo,
