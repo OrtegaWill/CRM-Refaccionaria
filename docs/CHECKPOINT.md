@@ -1420,3 +1420,11 @@ Reglas y criterios que deben conservarse al retomar:
 - Listas sin PR, por lugar en la CI: IT-558, IT-562 (PASA), IT-563. IT-540 en revisión.
 - Agentes: revisor de IT-540, IT-538 (encadenada sobre IT-540), IT-555.
 - Siguiente: fusionar 391 y 386; luego 383, IT-558, IT-562, IT-563, IT-540 (tope 2 PR de servidor); después IT-546, IT-548, IT-551.
+
+## 2026-12-13 01:00 · coordinador refac3
+- Fusionados desde las 21:20: PR 383 (IT-547), 386 (IT-545), 391 (IT-542), 392 (IT-561), 394 (IT-555), 396 (IT-540), 397 (IT-558). `recorridos` pasa en `main` (corrida 49071708517), por primera vez.
+- En CI: 398 (IT-566), 399 (IT-538), 400 (IT-546).
+- Revisadas PASA y sin PR, en este orden (tope 2 de servidor): IT-562, IT-551, IT-563, IT-565 (detrás de 562), IT-539 (detrás de 399).
+- Agentes: IT-548, IT-553 (encadenada sobre IT-539).
+- Siguiente: revisar IT-548 e IT-553; luego IT-554, IT-549, IT-567 y las pantallas de cierre y entrega (OC-26).
+- mysql-refac se cayó una vez por memoria (Docker tiene 8 GB): una integración local a la vez.
