@@ -14,6 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Crm;
 /// 500,000 interacciones, 300,000 tareas (2,000 abiertas), 200,000 cotizaciones (3,000 abiertas) y 30 usuarios de reparto. Metas: pendientes 300 ms; listas y sección del historial 500 ms;
 /// indicadores de un mes 2 s; ninguna consulta recorre una tabla completa.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeCrm(mysql)
 {
     private static async Task<List<string>> ExplainAsync(string cadena, string consulta)

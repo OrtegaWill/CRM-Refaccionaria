@@ -18,6 +18,7 @@ namespace Plataforma.Pruebas.Integracion.Rendimiento;
 /// (sin ella sale omitida) y se mide en local. La confirmación se mide sin cobro: el «con pago» de NFR-REN-03 no se mide aquí. El servidor y las terminales comparten máquina y no hay red.
 /// NFR-REN-07 (carga en la terminal con caché) no se mide aquí: exige un navegador. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Productos = 50_000;

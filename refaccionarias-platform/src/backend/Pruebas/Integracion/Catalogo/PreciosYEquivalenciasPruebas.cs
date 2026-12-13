@@ -9,6 +9,7 @@ namespace Plataforma.Pruebas.Integracion.Catalogo;
 /// IT-028 (adiciones del coordinador): cada precio trae <c>concepto: { codigo, nombre }</c> en la misma consulta, sin una consulta por fila; y cada
 /// equivalencia trae <c>inversa</c>, verdadera en las bidireccionales que declaró el otro concepto, que solo se editan desde quien las declaró.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class PreciosYEquivalenciasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly IReadOnlyDictionary<string, string?> Ajustes = new Dictionary<string, string?>

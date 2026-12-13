@@ -10,6 +10,10 @@ dir=$tmp/pruebas-$(basename "$(git rev-parse --show-toplevel)"); mkdir -p "$dir"
 for e in "${PLATAFORMA_MYSQL_ENV:-}" "$tmp/mysql-pruebas.env" "$HOME/.config/plataforma/mysql-pruebas.env"; do
   if [ -n "$e" ] && [ -f "$e" ]; then . "$e"; break; fi
 done
+# En la Mac, si está arriba el MySQL de pruebas en memoria (mysql-pruebas.sh), se usa ese.
+if [ "$(uname)" = Darwin ] && [ -n "${PLATAFORMA_MYSQL_PRUEBAS:-}" ] && [ -n "$(docker ps -q -f name='^mysql-pruebas$' 2>/dev/null)" ]; then
+  export PLATAFORMA_MYSQL_PRUEBAS="${PLATAFORMA_MYSQL_PRUEBAS/Port=3306/Port=3307}"
+fi
 cd "$raiz" || exit 2; ini=$(date +%s)
 # Con varias filas a la vez y las pantallas, el sistema mató la base tres veces en 90 minutos (L46): se exige memoria.
 for _ in $(seq 1 360); do

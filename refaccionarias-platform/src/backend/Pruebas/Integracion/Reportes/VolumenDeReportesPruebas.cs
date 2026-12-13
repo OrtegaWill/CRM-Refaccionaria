@@ -16,6 +16,7 @@ namespace Plataforma.Pruebas.Integracion.Reportes;
 /// de ventas de un mes responde en 10 segundos o menos y una venta de mostrador simultánea no se frena. Solo corre con <c>PLATAFORMA_VOLUMEN_REP=1</c> (fuera de la CI);
 /// <c>PLATAFORMA_VOLUMEN_REP_DOCS</c> cambia el número de documentos. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private static async Task<List<string>> ExplainAsync(string cadena, string consulta)

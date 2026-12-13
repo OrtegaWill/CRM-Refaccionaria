@@ -14,6 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 /// IT-074: el índice de <c>ven/0011</c> para la consulta por fecha local de SPEC-FIS-001 §6.1, C1. La medida con volumen tarda minutos: solo corre con
 /// <c>PLATAFORMA_VOLUMEN_VEN=1</c> (fuera de la CI). Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class IndiceDeDocumentosPorFechaPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Indice = "ix_ven_documento_empresa_id_sucursal_id_fecha_local_id";

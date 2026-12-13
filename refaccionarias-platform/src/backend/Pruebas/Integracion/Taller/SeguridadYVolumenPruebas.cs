@@ -12,6 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Taller;
 /// IT-398 (OC-07), criterios 11, 12, 14 y 15 (SPEC-TAL-001 §6.1; NFR-PRO-04; BR-CORE-001, 002 y 008): aislamiento por sucursal de la orden, su bitácora, su recepción y sus fotografías, permisos,
 /// procesos abiertos y consultas por página con volumen. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class SeguridadYVolumenPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql), IDisposable
 {
     private const string EntidadIngreso = "tal_orden_ingreso";

@@ -18,6 +18,7 @@ namespace Plataforma.Pruebas.Integracion.Terceros;
 /// No afirma tiempos: §14.9 no fija límite. La memoria es la residente del proceso de pruebas, que incluye al servidor en memoria y al cliente; no incluye la base.
 /// Con <c>PLATAFORMA_VOLUMEN_SALIDA</c> cada cifra se anota además en ese archivo al momento. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeImportacionDeTercerosPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Ruta = "/api/v1/ter/importaciones";

@@ -10,6 +10,7 @@ using Xunit;
 namespace Plataforma.Pruebas.Integracion.Inventarios;
 
 /// <summary>El corte de los movimientos de un conteo en la captura de cada línea (enmienda H-46 de SPEC-INV-002, DEC-226; AC-INV-10, CP-INV-69 a 76). Datos ficticios.</summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ConteosCortePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private sealed record Marco(EscenarioDeSesion E, string Admin, string Contador, string Supervisor, string Almacen, string Unidad, string A, string B, string C);

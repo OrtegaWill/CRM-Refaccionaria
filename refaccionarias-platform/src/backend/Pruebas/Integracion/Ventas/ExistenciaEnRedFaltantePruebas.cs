@@ -16,6 +16,7 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 /// IT-460 (V1D-VE1b, FR-VEN-006, BR-VEN-003, SPEC-INV-003 §5.3): el 422 de faltante lleva el bloque <c>enRed</c> solo como información. Un INV de mentira (el real está probado en IT-452 e IT-457) deja
 /// medir el tope de tiempo, las fallas y las llamadas. La existencia en red nunca cambia el código ni las líneas del 422, nunca retrasa más que el tope y no se consulta si la venta procede. Datos ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ExistenciaEnRedFaltantePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly Guid Otra = Guid.Parse("cccccccc-0000-0000-0000-000000000009");

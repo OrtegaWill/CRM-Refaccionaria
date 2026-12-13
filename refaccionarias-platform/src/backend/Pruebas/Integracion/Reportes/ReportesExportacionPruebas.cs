@@ -16,6 +16,7 @@ namespace Plataforma.Pruebas.Integracion.Reportes;
 /// caso de uso que el servicio) y una sola clase lo activa (<see cref="ReportesExportacionConServicioPruebas"/>). El valor se restaura al terminar; las pruebas de integración van una a la vez
 /// (una sola colección), así que nadie más lo lee en medio.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public abstract class PruebaDeExportacion : PruebaDeIntegracion, IDisposable
 {
     private const string Variable = "Reportes__Exportacion__SegundosEntreRevisiones";
