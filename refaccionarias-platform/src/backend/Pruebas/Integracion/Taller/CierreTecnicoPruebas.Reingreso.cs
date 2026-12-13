@@ -76,11 +76,11 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'pieza_reingresada'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.refaccion.devuelta' AND JSON_EXTRACT(cuerpo, '$.reingreso') = true"));
 
-        // La misma clave repite el 201; el mismo reingresoId con otra clave, 409; otro reingreso ya no cabe. Nada se mueve dos veces.
+        // La misma clave repite el 201; el mismo reingresoId con otra clave, 409; otro reingreso de esa entrega ya no cabe (BR-TAL-009). Nada se mueve dos veces.
         Assert.Equal(HttpStatusCode.Created, (await ReingresarAsync(c, x.Jefe, reingresoId: id, version: versionAntes, clave: clave)).Estado);
         var repetido = await ReingresarAsync(c, x.Jefe, reingresoId: id);
         Assert.Equal((HttpStatusCode.Conflict, "tal.entrega_refaccion.ya_registrada"), (repetido.Estado, repetido.Codigo));
-        Assert.Equal("tal.reingreso.sin_devolucion", (await ReingresarAsync(c, x.Jefe)).Codigo);
+        Assert.Equal("BR-TAL-009", (await ReingresarAsync(c, x.Jefe)).Codigo);
         Assert.Equal(movimientos + 1, await e.ContarAsync("inv_movimiento"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.refaccion.devuelta' AND JSON_EXTRACT(cuerpo, '$.reingreso') = true"));
     }
@@ -174,8 +174,9 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal(atrasada ? 1 : 0, activas.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(atrasada ? 1 : 2, (await e.ObtenerAsync($"{ruta}&activas=false", quien.Asesor)).Cuerpo.GetProperty("total").GetInt32());
 
-        // Comprobante: PDF para quien consulta la orden (también el mecánico asignado); de una orden inexistente, 404.
-        var pdf = await e.ObtenerAsync($"{Orden(x)}/entrega/pdf", x.Mecanico);
+        // Comprobante: PDF para quien consulta la orden, aun sin importes; de una orden inexistente, 404.
+        var consultor = await e.UsuarioConLimitesAsync("consultorpdf", ["tal.orden.consultar", "tal.orden.consultar_todas"]);
+        var pdf = await e.ObtenerAsync($"{Orden(x)}/entrega/pdf", consultor);
         Assert.True(pdf.Estado == HttpStatusCode.OK, pdf.Texto);
         Assert.StartsWith("%PDF", pdf.Texto, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/tal/ordenes/{EscenarioTaller.NuevoId()}/entrega/pdf", quien.Asesor)).Estado);
@@ -184,7 +185,7 @@ public sealed partial class CierreTecnicoPruebas
         Task<Plataforma.Compartido.Resultado<DatosDelComprobanteDeEntrega>> DatosAsync(string token) =>
             e.EnProcesoAsync(token, s => s.GetRequiredService<ComprobanteDeEntrega>().DatosAsync(Guid.Parse(x.Orden), CancellationToken.None));
         var conImportes = (await DatosAsync(quien.Asesor)).Valor;
-        var sinImportes = (await DatosAsync(x.Mecanico)).Valor;
+        var sinImportes = (await DatosAsync(consultor)).Valor;
         Assert.Equal(("con_saldo", 750m, (decimal?)null), (conImportes.CondicionPago, conImportes.SaldoAlEntregar, sinImportes.SaldoAlEntregar));
         Assert.Equal((1000m, 1500m, "Persona Ficticia Recibe", 2), (conImportes.LecturaIngreso, conImportes.LecturaSalida, conImportes.RecibioNombre, conImportes.Garantias.Count));
         Assert.Equal(1m, conImportes.Piezas.Single().Cantidad);
