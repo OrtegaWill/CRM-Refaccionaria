@@ -77,3 +77,10 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - `complementario.ts` en «Entrega» (acción `cobroComplementario`): `GET condiciones-cierre` y `lineas`, `POST cobro-complementario`. Máximo por línea: `min(noCobrada, consumida)`.
 - Sin vista previa del total: «Calcular total» envía `totalEsperado` 0 y el 422 `ven.calculo.desactualizado` trae `calculo` sin escribir (falta contrato). Sin `tal.importe.consultar` no se cobra. Si no hay importe, 422 `tal.cobro_complementario.sin_importe` (IT-572) antes de autorizar: no se ofrece cobrar.
 - «Volver a cerrar» (reutiliza `cierre.ts`) solo tras `tal.cobro_complementario.principal_cancelado`. IT-569 debe poner `volviendoACerrar` ante `…documento_cancelado` de la entrega.
+
+## Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8 y 10; contrato de IT-553)
+
+- `entrega.ts` en «Entrega» (estados `listaEntrega` y `entregada`; acciones `pasarACredito` y `entregar`, también en 390 px). Cliente en `entrega.servicio.ts`: `GET …/entrega`, `POST …/pasar-a-credito`, `POST …/entregar`. Firma o documento: `/core/archivos`, entidad `tal_orden_firma_entrega`.
+- Estado del pago e importes, solo del servidor. `documentoCancelado` (en la lectura o en el 422) pone `volviendoACerrar` y ofrece «Volver a cerrar» (`tal.orden.cerrar`, solo PC); `CierreDeLaOrden.reabrir()` quita el resultado anterior.
+- Sin `tal.garantia.registrar` se envían las garantías propuestas. `entregaId` sale de `IdDeCaptura`; el 428 lo reenvía el interceptor o se repite la misma captura.
+- Pendiente (contrato): fotografías de entrega (no hay entidad), lectura de la entrega ya guardada al reabrir la orden. Comprobante y garantías: parte C.

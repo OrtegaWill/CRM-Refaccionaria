@@ -395,6 +395,17 @@ export class CierreDeLaOrden {
     });
   }
 
+  /** El documento que generó el cierre se canceló: se quita el resultado y se leen de nuevo las condiciones. */
+  reabrir(): void {
+    if (!this.cerrada()) return;
+    this.cerrada.set(null);
+    this.capturas.set({});
+    this.descartarCalculo();
+    this.error.set(null);
+    this.versionLeida = this.orden().version;
+    void this.cargar();
+  }
+
   async cargar(): Promise<void> {
     const mia = ++this.consulta;
     const ordenId = this.orden().id;
