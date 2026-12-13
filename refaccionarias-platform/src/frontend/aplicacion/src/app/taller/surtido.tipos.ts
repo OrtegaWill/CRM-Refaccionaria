@@ -21,6 +21,7 @@ export interface LineaDeOrden {
   readonly unidadMedida: string;
   readonly almacenId: string | null;
   readonly estado: string;
+  readonly presupuestada: number;
   readonly autorizada: number;
   readonly reservada: number;
   readonly porSurtir: number;
@@ -28,6 +29,7 @@ export interface LineaDeOrden {
   readonly consumida: number;
   readonly devuelta: number;
   readonly noRequerida: number;
+  readonly cobrada: number;
   readonly sustituyeAId: string | null;
   readonly sustitutas: readonly string[];
 }

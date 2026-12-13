@@ -14,6 +14,7 @@ const LINEA = {
   unidadMedida: 'Pieza',
   almacenId: null,
   estado: 'autorizada',
+  presupuestada: 4,
   autorizada: 4,
   reservada: 2,
   porSurtir: 1,
@@ -21,6 +22,7 @@ const LINEA = {
   consumida: 1,
   devuelta: 0,
   noRequerida: 0,
+  cobrada: 0,
   sustituyeAId: null,
   sustitutas: [],
 };
@@ -76,7 +78,9 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
   it('cantidades por línea, sin un solo importe', async () => {
     const m = await montar();
     const texto = m.el.querySelector('[data-cantidades]')!.textContent!.replace(/\s+/g, ' ');
-    expect(texto).toContain('autorizada 4 · entregada 1 · devuelta 0 · pendiente 3 Pieza');
+    expect(texto).toContain(
+      'Presupuestada 4 · autorizada 4 · entregada 1 · devuelta 0 · pendiente 3 Pieza',
+    );
     expect(texto).toContain('faltan 1 por apartar');
     expect(m.el.textContent).not.toContain('$');
     expect(await violacionesAxe(m.el)).toEqual([]);
@@ -90,6 +94,7 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
       consumida: 2,
       devuelta: 1,
       noRequerida: 1,
+      cobrada: 2,
       reservada: 0,
       porSurtir: 0,
     };
@@ -112,6 +117,7 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
     expect(fila.textContent!.replace(/\s+/g, ' ')).toContain(
       'entregada 3 · devuelta 1 · pendiente 0',
     );
+    expect(fila.textContent).toContain('cobrada 2');
     expect(fila.querySelector('[data-devolver]')).not.toBeNull();
     expect(m.el.querySelector('[data-refaccion="l-9"]')!.textContent).toContain('Sustituta');
     expect(m.el.querySelectorAll('[data-refaccion]')).toHaveLength(2);

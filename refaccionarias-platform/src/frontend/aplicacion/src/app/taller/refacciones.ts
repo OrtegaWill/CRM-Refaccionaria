@@ -34,8 +34,8 @@ type Formulario =
   | { readonly tipo: 'sustituir'; readonly linea: RefaccionDeOrden };
 
 /**
- * Refacciones de la orden (SPEC-TAL-003 §6.1 punto 11; OC-24): por línea, autorizada, entregada, devuelta y
- * pendiente. Solo cantidades; los importes de una sustitución solo con `tal.importe.consultar`. En teléfono
+ * Refacciones de la orden (SPEC-TAL-003 §6.1 punto 11; OC-24): por línea, presupuestada, autorizada, entregada,
+ * devuelta, pendiente y lo cobrado. Solo cantidades; los importes de una sustitución solo con `tal.importe.consultar`. En teléfono
  * es de lectura.
  */
 @Component({
@@ -106,14 +106,18 @@ type Formulario =
                   <ui-insignia tono="neutra" [texto]="estado(l.estado)" />
                 </div>
                 <p data-cantidades>
-                  autorizada {{ numero(l.autorizada) }} · entregada {{ numero(l.entregada) }} ·
-                  devuelta {{ numero(l.devuelta) }} · pendiente {{ numero(pendiente(l)) }}
+                  Presupuestada {{ numero(l.presupuestada) }} · autorizada
+                  {{ numero(l.autorizada) }} · entregada {{ numero(l.entregada) }} · devuelta
+                  {{ numero(l.devuelta) }} · pendiente {{ numero(pendiente(l)) }}
                   {{ l.unidadMedida }}
                   @if (l.noRequerida > 0) {
                     · no requerida {{ numero(l.noRequerida) }}
                   }
                   @if (l.porSurtir > 0) {
                     · faltan {{ numero(l.porSurtir) }} por apartar
+                  }
+                  @if (l.cobrada > 0) {
+                    · cobrada {{ numero(l.cobrada) }}
                   }
                 </p>
                 @if (historial()[l.lineaId]; as h) {
