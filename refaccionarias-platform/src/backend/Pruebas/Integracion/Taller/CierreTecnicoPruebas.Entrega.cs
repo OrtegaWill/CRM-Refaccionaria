@@ -17,8 +17,8 @@ public sealed partial class CierreTecnicoPruebas
     private sealed record Entregadores(string Asesor, string ConGarantia, string Gerente);
 
     private static async Task<Entregadores> EntregadoresAsync(EscenarioDeSesion e) => new(
-        await e.UsuarioConLimitesAsync("entrega", ["tal.orden.consultar", "tal.orden.entregar", "tal.importe.consultar"]),
-        await e.UsuarioConLimitesAsync("entregagar", ["tal.orden.consultar", "tal.orden.entregar", "tal.importe.consultar", "tal.garantia.registrar"]),
+        await e.UsuarioConLimitesAsync("entrega", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.importe.consultar"]),
+        await e.UsuarioConLimitesAsync("entregagar", ["tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.importe.consultar", "tal.garantia.registrar"]),
         await e.UsuarioConLimitesAsync("gerentesaldo", ["tal.entrega.sin_pago.autorizar"]));
 
     private static async Task<RespuestaHttp> EntregarAsync(
@@ -103,7 +103,8 @@ public sealed partial class CierreTecnicoPruebas
         var solicitud = pide.Propiedad("solicitudId")!;
         Assert.True((await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", quien.Gerente, new { motivo = "Cliente de confianza" })).Estado == HttpStatusCode.OK);
         var clave = EscenarioTaller.NuevoId();
-        var entregada = await EntregarAsync(c, quien.Asesor, 1500m, autorizacion: solicitud, entregaId: entregaId, clave: clave);
+        var versionAntes = await Actividades.VersionAsync(x);
+        var entregada = await EntregarAsync(c, quien.Asesor, 1500m, autorizacion: solicitud, entregaId: entregaId, version: versionAntes, clave: clave);
         Assert.True(entregada.Estado == HttpStatusCode.OK, entregada.Texto);
         Assert.Equal((entregaId, "entregada", "conSaldo", 750m), (entregada.Propiedad("entregaId"), entregada.Propiedad("estado"), entregada.Propiedad("condicionPago"),
             entregada.Cuerpo.GetProperty("saldoAlEntregar").GetDecimal()));
@@ -116,7 +117,7 @@ public sealed partial class CierreTecnicoPruebas
         Assert.Equal(movimientos, await e.ContarAsync("inv_movimiento"));
 
         // La misma clave repite el 200; otra entrega es 409 con la primera; ningún evento más.
-        Assert.Equal(entregaId, (await EntregarAsync(c, quien.Asesor, 1500m, autorizacion: solicitud, entregaId: entregaId, clave: clave)).Propiedad("entregaId"));
+        Assert.Equal(entregaId, (await EntregarAsync(c, quien.Asesor, 1500m, autorizacion: solicitud, entregaId: entregaId, version: versionAntes, clave: clave)).Propiedad("entregaId"));
         var segunda = await EntregarAsync(c, quien.Asesor, 1600m);
         Assert.Equal((HttpStatusCode.Conflict, "tal.entrega.ya_registrada"), (segunda.Estado, segunda.Codigo));
         Assert.Equal(entregaId, segunda.Cuerpo.GetProperty("entrega").GetProperty("entregaId").GetString());
@@ -177,7 +178,7 @@ public sealed partial class CierreTecnicoPruebas
         using var e = c.X.E;
         var x = c.X;
         var quien = await EntregadoresAsync(e);
-        _ = await e.LineaOkAsync(x.T.Admin, x.M.Cliente, 5000m, 30);
+        _ = await e.LineaOkAsync(await e.UsuarioConLimitesAsync("adminfin", ["fin.credito.administrar"]), x.M.Cliente, 5000m, 30);
         var documento = await CerradaAsync(c);
 
         Assert.Equal(HttpStatusCode.Forbidden, (await PasarACreditoAsync(c, x.Mecanico)).Estado);
@@ -239,7 +240,7 @@ public sealed partial class CierreTecnicoPruebas
         using var e = c.X.E;
         var x = c.X;
         var quien = await EntregadoresAsync(e);
-        _ = await e.LineaOkAsync(x.T.Admin, x.M.Cliente, 5000m, 30);
+        _ = await e.LineaOkAsync(await e.UsuarioConLimitesAsync("adminfin", ["fin.credito.administrar"]), x.M.Cliente, 5000m, 30);
         var documento = await CerradaAsync(c);
         var entregaId = EscenarioTaller.NuevoId();
         var pide = await EntregarAsync(c, quien.Asesor, entregaId: entregaId);
