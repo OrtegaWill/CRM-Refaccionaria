@@ -103,3 +103,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-571 B PASA; PR detrás de IT-565.
 - IT-572 PASA; PR cuando haya cupo (antes de IT-568 C).
 - IT-568 C PASA (ciclo 2); PR solo después de fusionar IT-572.
+- En curso: IT-569 B (entrega) e IT-571 A.
