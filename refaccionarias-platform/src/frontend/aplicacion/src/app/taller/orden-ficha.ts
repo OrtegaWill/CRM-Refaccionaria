@@ -27,6 +27,7 @@ import { Aceptacion } from './aceptacion';
 import { AsignacionDeLaOrden } from './asignacion';
 import { CalidadDeLaOrden } from './calidad';
 import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
+import { CierreDeLaOrden, type DestinoDeCierre } from './cierre';
 import { Diagnostico } from './diagnostico';
 import {
   COMBUSTIBLE_TEXTO,
@@ -41,7 +42,7 @@ import { RefaccionesDeOrden } from './refacciones';
 import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_BITACORA = 25;
-/** La pestaña que llenan las siguientes iteraciones (OC-25 a OC-27) sale vacía. */
+/** «Entrega» aloja el cierre; la entrega y lo demás (IT-569) siguen vacíos. */
 const PESTANAS: readonly Pestana[] = [
   { clave: 'recepcion', etiqueta: 'Recepción' },
   { clave: 'diagnostico', etiqueta: 'Diagnóstico' },
@@ -58,11 +59,12 @@ const ATENDIDAS = new Set([
   'cancelar',
   'clasificarConsumo',
   'registrarCalidad',
+  'cerrar',
 ]);
 
 /**
  * Ficha de la orden (SPEC-TAL-001 §6.1, punto 8). El encabezado muestra el estado y un botón por cada código de `acciones`:
- * la pantalla no repite la máquina de estados. «Trabajo» trae las refacciones de la orden (OC-24); «Entrega», un vacío.
+ * la pantalla no repite la máquina de estados. «Trabajo» trae las refacciones de la orden (OC-24); «Entrega», el cierre técnico (IT-568) o un vacío.
  * En teléfono es de lectura (excepción de `diseno-interfaz.md` §3.4, DEC-209 D8): los botones se ocultan por CSS.
  */
 @Component({
@@ -75,6 +77,7 @@ const ATENDIDAS = new Set([
     Boton,
     CalidadDeLaOrden,
     CancelacionDeLaOrden,
+    CierreDeLaOrden,
     Diagnostico,
     EstadoVacio,
     Insignia,
@@ -175,6 +178,11 @@ const ATENDIDAS = new Set([
           @if (vistas().trabajo) {
             <div [hidden]="pestana() !== 'trabajo'">
               <app-taller-refacciones [orden]="o" (cambiada)="alCambiar($event)" />
+            </div>
+          }
+          @if (vistas().entrega && muestraCierre(o)) {
+            <div [hidden]="pestana() !== 'entrega'">
+              <app-taller-cierre [orden]="o" (cambiada)="alCambiar($event)" (ir)="irA($event)" />
             </div>
           }
           @switch (pestana()) {
@@ -291,21 +299,23 @@ const ATENDIDAS = new Set([
             @case ('presupuesto') {}
             @case ('trabajo') {}
             @default {
-              <ui-estado-vacio
-                variante="sin-datos"
-                titulo="Esta sección llega en una próxima entrega"
-                descripcion="Aquí aparecerá su contenido cuando esté disponible."
-              >
-                <button
-                  uiBoton
-                  accion
-                  type="button"
-                  data-volver-recepcion
-                  (click)="pestana.set('recepcion')"
+              @if (!muestraCierre(o)) {
+                <ui-estado-vacio
+                  variante="sin-datos"
+                  titulo="Esta sección llega en una próxima entrega"
+                  descripcion="Aquí aparecerá su contenido cuando esté disponible."
                 >
-                  Ver la recepción
-                </button>
-              </ui-estado-vacio>
+                  <button
+                    uiBoton
+                    accion
+                    type="button"
+                    data-volver-recepcion
+                    (click)="pestana.set('recepcion')"
+                  >
+                    Ver la recepción
+                  </button>
+                </ui-estado-vacio>
+              }
             }
           }
         </ui-pestanas>
@@ -331,6 +341,7 @@ export class OrdenFicha {
   private readonly cancelacion = viewChild(CancelacionDeLaOrden);
   private readonly asignacion = viewChild(AsignacionDeLaOrden);
   private readonly calidad = viewChild(CalidadDeLaOrden);
+  private readonly cierre = viewChild(CierreDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -339,7 +350,12 @@ export class OrdenFicha {
         p.clave !== 'presupuesto' || tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes),
     ),
   );
-  protected readonly vistas = signal({ diagnostico: false, presupuesto: false, trabajo: false });
+  protected readonly vistas = signal({
+    diagnostico: false,
+    presupuesto: false,
+    trabajo: false,
+    entrega: false,
+  });
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
   protected readonly asignando = signal(false);
   protected readonly revisando = signal(false);
@@ -379,7 +395,7 @@ export class OrdenFicha {
       const p = this.pestana();
       if (!this.hayOrden()) return;
       untracked(() => {
-        if (p === 'diagnostico' || p === 'presupuesto' || p === 'trabajo')
+        if (p === 'diagnostico' || p === 'presupuesto' || p === 'trabajo' || p === 'entrega')
           this.vistas.update((v) => ({ ...v, [p]: true }));
         if (p === 'recepcion' && !this.recepcion()) void this.cargarRecepcion();
         if (p === 'bitacora') void this.cargarBitacora();
@@ -437,7 +453,8 @@ export class OrdenFicha {
       this.refacciones()?.porConfirmar() ||
       this.cancelacion()?.envio.porConfirmar() ||
       this.asignacion()?.envio.porConfirmar() ||
-      this.calidad()?.envio.porConfirmar();
+      this.calidad()?.envio.porConfirmar() ||
+      this.cierre()?.envio.porConfirmar();
     const fotos =
       (this.diagnostico()?.fotosSinSubir() ?? 0) + (this.calidad()?.sinSubir() ?? 0) > 0;
     if (!pendiente && !fotos) return true;
@@ -462,8 +479,20 @@ export class OrdenFicha {
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
     else if (a === 'registrarCalidad') this.revisando.set(true);
+    else if (a === 'cerrar') this.pestana.set('entrega');
     else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
+  }
+
+  /** El cierre se ve mientras la orden admite cerrar y, después, para enseñar el folio que generó. */
+  protected muestraCierre(o: OrdenDetalle): boolean {
+    return o.acciones.includes('cerrar') || !!this.cierre();
+  }
+
+  protected irA(destino: DestinoDeCierre): void {
+    if (destino === 'asignar') this.asignando.set(true);
+    else if (destino === 'calidad') this.revisando.set(true);
+    else this.pestana.set(destino);
   }
 
   protected alCancelar(o: OrdenDetalle): void {

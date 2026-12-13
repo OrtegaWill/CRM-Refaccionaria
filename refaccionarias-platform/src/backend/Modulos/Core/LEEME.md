@@ -94,7 +94,7 @@ Solo salen las sucursales de la empresa (también las de baja) donde la persona 
 - **Trampas:** el volcado de la demo no trae la marca (la fija el instalador tras restaurar); una base restaurada de un respaldo conserva la suya.
 
 ## Contexto de la sesión (IT-492)
-- **Ruta** `GET /core/sesiones/contexto` (`RutasDeSesion`, solo sesión, sin permiso, permitida con cambio de contraseña pendiente): `{ empresa{id,nombre}, sucursal{id,codigo,nombre} }`. `empresa.nombre` es `core_empresa.razon_social` (D1). Nada fiscal ni de otras empresas; lo que mande el cliente se ignora.
+- **Ruta** `GET /core/sesiones/contexto` (`RutasDeSesion`, solo sesión, sin permiso, permitida con cambio de contraseña pendiente): `{ empresa{id,nombre}, sucursal{id,codigo,nombre,zonaHoraria} }`. `empresa.nombre` es `core_empresa.razon_social` (D1); `sucursal.zonaHoraria` es la IANA efectiva, `COALESCE(sucursal, empresa)` (IT-562). Nada fiscal ni de otras empresas; lo que mande el cliente se ignora.
 - **Código:** `Core.Aplicacion/ContextoDeSesion.cs` (puerto `IConsultaDeContextoDeSesion` y caso `ConsultarContextoDeSesion`) y `Core.Infraestructura/ConsultaDeContextoDeSesion.cs` (join sucursal-empresa filtrado por ambas claves de la sesión). Error 404 `core.sesion.sin_contexto`. Sin escritura, bitácora ni evento.
 
 ## Escritura cerrada con el central (SPEC-SYN-002 §5 y §8.6 paso 2, IT-511)
