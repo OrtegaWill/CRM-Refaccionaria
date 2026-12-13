@@ -92,13 +92,13 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 
 ### Escrituras cerradas en la sucursal enlazada (IT-511, IT-527)
 
-Con un enlace vigente de la empresa de la sesión (`syn_enlace.vigente = 1`), estas 42 escrituras responden 409 `syn.dato.lo_administra_el_central` (`conflicto`) después de la sesión y del permiso, sin ejecutarse y sin guardarse bajo la clave de idempotencia (IT-527). Lo administra el central; las lecturas no cambian.
+Con un enlace vigente de la empresa de la sesión (`syn_enlace.vigente = 1`), estas 43 escrituras responden 409 `syn.dato.lo_administra_el_central` (`conflicto`) después de la sesión y del permiso, sin ejecutarse y sin guardarse bajo la clave de idempotencia (IT-527). Lo administra el central; las lecturas no cambian.
 
-- CORE (19): `/core/catalogos/{nombre}` POST y PUT `/{id}`; `/core/empresas` POST y PUT `/{id}`; `/core/sucursales` POST, PUT `/{id}`, POST `/{id}/suspender`, `/reactivar` y `/baja`; `/core/roles` POST, PUT `/{id}` y POST `/{id}/copiar`; `/core/usuarios` POST, PUT `/{id}`, POST `/{id}/bloquear`, `/desactivar`, `/reactivar` y `/{id}/asignaciones`, DELETE `/{id}/asignaciones/{asignacionId}`.
+- CORE (20): `/core/parametros/{codigo}` PUT, solo con `nivel` `organizacion` o `empresa` (el de sucursal no se cierra); `/core/catalogos/{nombre}` POST y PUT `/{id}`; `/core/empresas` POST y PUT `/{id}`; `/core/sucursales` POST, PUT `/{id}`, POST `/{id}/suspender`, `/reactivar` y `/baja`; `/core/roles` POST, PUT `/{id}` y POST `/{id}/copiar`; `/core/usuarios` POST, PUT `/{id}`, POST `/{id}/bloquear`, `/desactivar`, `/reactivar` y `/{id}/asignaciones`, DELETE `/{id}/asignaciones/{asignacionId}`.
 - CAT (21): `/cat/importaciones` POST; `/cat/categorias`, `/cat/marcas`, `/cat/unidades` y `/cat/impuestos` POST y PUT `/{id}`; `/cat/conceptos` POST, PUT `/{id}`, POST `/{id}/desactivar`, `/reactivar` y `/{id}/equivalencias`, PUT `/{id}/equivalencias/{equivalenciaId}`; PUT `/cat/margenes-minimos`; `/cat/listas-precio` POST y PUT `/{id}`; `/cat/precios` POST, `/cambio-masivo` y `/{id}/cancelar`.
 - VEN (2): `/ven/reglas-descuento` POST y PUT `/{id}`.
 
-Pendientes: `PUT /core/parametros/{codigo}` no está cerrada en el código (IT-511 lo daba por cerrado solo para `organizacion` y `empresa`; no hay filtro ni comprobación). La alta urgente de conceptos (DEC-140) no está construida: hoy `POST /cat/conceptos` queda cerrada. Habilitar o deshabilitar módulos (SPEC-SYN-004) no aparece en §5.
+Pendientes: la alta urgente de conceptos (DEC-140) no está construida: hoy `POST /cat/conceptos` queda cerrada. Habilitar o deshabilitar módulos (SPEC-SYN-004) no aparece en §5.
 
 ## 2. Núcleo y dispositivos
 

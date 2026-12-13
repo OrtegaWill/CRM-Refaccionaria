@@ -4,9 +4,12 @@ import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
 import { ORDEN, RECEPCION, TAL, configurarTaller, pag, permisosTal } from './ayudas-de-prueba';
 import { OrdenFicha } from './orden-ficha';
 
-async function montar(orden: object = ORDEN) {
+async function montar(
+  orden: object = ORDEN,
+  permisos = ['tal.orden.consultar', 'tal.orden.abrir'],
+) {
   const ctl = configurarTaller();
-  await conSesion(ctl, permisosTal('tal.orden.consultar', 'tal.orden.abrir'));
+  await conSesion(ctl, permisosTal(...permisos));
   const f = TestBed.createComponent(OrdenFicha);
   f.detectChanges();
   ctl.expectOne(`${TAL}/ordenes/o-1`).flush(orden);
@@ -15,6 +18,10 @@ async function montar(orden: object = ORDEN) {
   await asentar(f);
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
+const pestana = (el: HTMLElement, texto: string) =>
+  Array.from(el.querySelectorAll<HTMLElement>('[role="tab"]')).find((t) =>
+    t.textContent?.includes(texto),
+  )!;
 const acciones = (el: HTMLElement) =>
   Array.from(el.querySelectorAll('[data-accion]')).map((b) => b.getAttribute('data-accion'));
 
@@ -43,20 +50,44 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
 
   it('las pestañas de otras iteraciones salen vacías, con su texto', async () => {
     const m = await montar();
-    const pestana = Array.from(m.el.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.includes('Diagnóstico'),
-    ) as HTMLElement;
-    pestana.click();
+    pestana(m.el, 'Trabajo').click();
     await asentar(m.f);
     expect(m.el.textContent).toContain('llega en una próxima entrega');
   });
 
+  it('sin permiso de importes no hay pestaña de presupuesto; con él, sí (IT-534)', async () => {
+    const sin = await montar();
+    expect(pestana(sin.el, 'Presupuesto')).toBeUndefined();
+    limpiar();
+    TestBed.resetTestingModule();
+    const con = await montar(ORDEN, ['tal.orden.consultar', 'tal.importe.consultar']);
+    expect(pestana(con.el, 'Presupuesto')).toBeDefined();
+  });
+
+  it('trabajo adicional por autorizar: aviso fijo (IT-534)', async () => {
+    const m = await montar({ ...ORDEN, complementarioPendiente: true });
+    expect(m.el.querySelector('[data-complementario]')!.textContent).toContain(
+      'Trabajo adicional por autorizar',
+    );
+  });
+
+  it('el diagnóstico se conserva al cambiar de pestaña y no pregunta al salir sin pendientes', async () => {
+    const m = await montar();
+    pestana(m.el, 'Diagnóstico').click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/hallazgos`).flush({ elementos: [] });
+    await asentar(m.f);
+    pestana(m.el, 'Recepción').click();
+    await asentar(m.f);
+    pestana(m.el, 'Diagnóstico').click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${TAL}/ordenes/o-1/hallazgos`);
+    expect(await (m.f.componentInstance as OrdenFicha).puedeSalir()).toBe(true);
+  });
+
   it('bitácora paginada en el orden que manda el servidor (ascendente por número)', async () => {
     const m = await montar();
-    const pestana = Array.from(m.el.querySelectorAll('[role="tab"]')).find((t) =>
-      t.textContent?.includes('Bitácora'),
-    ) as HTMLElement;
-    pestana.click();
+    pestana(m.el, 'Bitácora').click();
     await asentar(m.f);
     const r = m.ctl.expectOne(`${TAL}/ordenes/o-1/bitacora?pagina=1&tamano=25`);
     r.flush(
