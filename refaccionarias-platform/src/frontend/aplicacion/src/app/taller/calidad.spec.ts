@@ -291,3 +291,55 @@ describe('Control de calidad (IT-568 A; SPEC-TAL-004 §6.1 punto 4; BR-TAL-018, 
     expect(m.el.querySelector('[data-ronda]')!.textContent).toContain('Revisor Ficticio');
   });
 });
+
+describe('Cerrar revisión sin perder captura (IT-571 A; SPEC-TAL-001 FR-TAL-048)', () => {
+  const dialogo = () => document.querySelector('[role="alertdialog"]') as HTMLElement | null;
+  const salidas = (m: Montada) => {
+    const cerradas: void[] = [];
+    m.f.componentInstance.cerrar.subscribe(() => cerradas.push(undefined));
+    return cerradas;
+  };
+  afterEach(() => limpiar());
+
+  it('FR-TAL-048: sin nada capturado «Cerrar revisión» cierra directo, sin diálogo', async () => {
+    const m = await montar();
+    const cerradas = salidas(m);
+    await pulsar(m, '[data-cerrar-calidad]');
+    expect(dialogo()).toBeNull();
+    expect(cerradas.length).toBe(1);
+  });
+
+  it('FR-TAL-048: con respuestas capturadas pide confirmar; cancelar conserva y no cierra', async () => {
+    const m = await montar();
+    const cerradas = salidas(m);
+    await contestar(m, 'Sí');
+    await pulsar(m, '[data-cerrar-calidad]');
+    expect(dialogo()).not.toBeNull();
+    expect(cerradas.length).toBe(0);
+    boton(dialogo()!, 'Cancelar')!.click();
+    await asentar(m.f);
+    expect(cerradas.length).toBe(0);
+    expect(m.el.querySelector('[data-punto="p-1"]')).not.toBeNull();
+  });
+
+  it('FR-TAL-048: con observaciones capturadas, confirmar cierra y descarta', async () => {
+    const m = await montar();
+    const cerradas = salidas(m);
+    escribir(m.el.querySelector('[data-observaciones]'), 'Ruido en frenos');
+    await pulsar(m, '[data-cerrar-calidad]');
+    expect(dialogo()).not.toBeNull();
+    boton(dialogo()!, 'Cerrar y descartar')!.click();
+    await asentar(m.f);
+    expect(cerradas.length).toBe(1);
+  });
+
+  it('FR-TAL-048: con fotografías sin subir pide confirmar aunque no haya respuestas', async () => {
+    const m = await montar();
+    const cerradas = salidas(m);
+    m.f.componentInstance.sinSubir.set(2);
+    m.f.detectChanges();
+    await pulsar(m, '[data-cerrar-calidad]');
+    expect(dialogo()).not.toBeNull();
+    expect(cerradas.length).toBe(0);
+  });
+});
