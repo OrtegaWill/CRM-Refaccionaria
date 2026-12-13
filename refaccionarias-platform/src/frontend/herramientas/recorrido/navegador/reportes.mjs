@@ -270,23 +270,38 @@ async function conCausa(p, quien, def, nota, que, e, desde) {
 
 /**
  * Una notificación a la vista no puede quedar sobre la paginación ni sobre otro botón del área de trabajo o del pie (IT-057):
- * va completa dentro de la barra superior y no toca ninguno de sus controles. Devuelve `null` si no hay aviso a la vista.
+ * va completa dentro de la barra superior y no tapa ningún control. Devuelve `null` si no hay aviso a la vista.
+ * «Tapa» es que, quitado el aviso, el control se vería en ese punto: con la página desplazada (DEC-255) los campos pasan bajo la
+ * barra superior fija, que ya los oculta, y el aviso no les quita nada.
  */
 async function avisoSinTapar(p) {
   return p.evaluate(() => {
     const nota = document.querySelector('ui-notificaciones .nota');
     if (!nota) return null;
     const n = nota.getBoundingClientRect();
-    const toca = (r) =>
-      r.width > 0 && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top;
+    // Puntos del cruce entre el aviso y el control: bordes (a 1 px) y centro, en las dos direcciones.
+    const cruce = (a, b) => (a + 1 < b - 1 ? [a + 1, (a + b) / 2, b - 1] : [(a + b) / 2]);
+    const toca = (x) => {
+      const r = x.getBoundingClientRect();
+      const [izq, der] = [Math.max(r.left, n.left), Math.min(r.right, n.right)];
+      const [arr, aba] = [Math.max(r.top, n.top), Math.min(r.bottom, n.bottom)];
+      if (izq >= der || arr >= aba) return false;
+      return cruce(izq, der).some((cx) =>
+        cruce(arr, aba).some((cy) => x.contains(document.elementFromPoint(cx, cy))),
+      );
+    };
     const barra = document.querySelector('.barra-superior').getBoundingClientRect();
+    nota.style.visibility = 'hidden'; // para preguntar qué hay debajo
     const tapados = [...document.querySelectorAll('button, a, input, select')]
-      .filter((x) => !nota.contains(x) && toca(x.getBoundingClientRect()))
+      .filter((x) => !nota.contains(x) && toca(x))
       .map((x) => x.textContent.trim() || x.getAttribute('aria-label') || x.tagName);
+    nota.style.visibility = '';
     return {
       dentro: n.bottom <= barra.bottom,
       alto: n.height,
       texto: nota.querySelector('.texto')?.textContent,
+      url: location.pathname + location.search,
+      desplazado: Math.round(window.scrollY),
       tapados,
     };
   });
