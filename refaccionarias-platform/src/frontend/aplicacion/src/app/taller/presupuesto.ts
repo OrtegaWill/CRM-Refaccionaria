@@ -66,7 +66,13 @@ interface Cambio {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -109,7 +115,7 @@ interface Cambio {
             variante="primario"
             class="grande solo-escritorio"
             data-crear
-            [disabled]="envio.ocupado()"
+            [disabled]="envio.bloqueado()"
             (click)="crear()"
           >
             {{ etiquetaDeCrear() }}
@@ -202,7 +208,7 @@ interface Cambio {
                       uiBoton
                       type="button"
                       data-retirar-linea
-                      [disabled]="envio.ocupado()"
+                      [disabled]="envio.bloqueado()"
                       (click)="retirar(l)"
                     >
                       Retirar
@@ -234,7 +240,7 @@ interface Cambio {
                 <app-taller-linea-formulario
                   [linea]="f.linea"
                   [hallazgos]="hallazgos()"
-                  [ocupado]="envio.ocupado()"
+                  [ocupado]="envio.bloqueado()"
                   [errores]="erroresDeLinea()"
                   (guardar)="guardarLinea($event)"
                   (cancelar)="linea.set(null)"
@@ -267,7 +273,7 @@ interface Cambio {
                 variante="primario"
                 class="grande"
                 data-presentar
-                [disabled]="envio.ocupado() || !p.lineas.length || linea() !== null"
+                [disabled]="envio.bloqueado() || !p.lineas.length || linea() !== null"
                 (click)="presentar()"
               >
                 Presentar al cliente por {{ importe(p.total) }}
@@ -342,7 +348,7 @@ interface Cambio {
                   type="submit"
                   variante="destructivo"
                   data-confirmar-descarte
-                  [disabled]="!motivo().trim() || envio.ocupado()"
+                  [disabled]="!motivo().trim() || envio.bloqueado()"
                 >
                   Descartar
                 </button>

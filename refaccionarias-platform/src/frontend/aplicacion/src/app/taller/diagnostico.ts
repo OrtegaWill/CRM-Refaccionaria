@@ -72,7 +72,13 @@ const CLASES: OpcionSegmentada<ClaseDeHallazgo>[] = [
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -123,7 +129,7 @@ const CLASES: OpcionSegmentada<ClaseDeHallazgo>[] = [
               variante="primario"
               class="grande"
               data-guardar-hallazgo
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Guardar hallazgo
             </button>
@@ -202,7 +208,7 @@ const CLASES: OpcionSegmentada<ClaseDeHallazgo>[] = [
                       type="submit"
                       variante="destructivo"
                       data-confirmar-descarte
-                      [disabled]="!motivo().trim() || envio.ocupado()"
+                      [disabled]="!motivo().trim() || envio.bloqueado()"
                     >
                       Descartar hallazgo
                     </button>
