@@ -1,6 +1,9 @@
 namespace Plataforma.Herramientas.GeneradorDemo.Validacion;
 
-public sealed record DocumentoV(Guid Id, string Folio, string Estado, decimal Total, decimal Impuestos, decimal ImportePagado, bool ACredito, DateOnly FechaLocal, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId);
+/// <summary>Un documento de VEN. <paramref name="OrigenTipo"/>: el del documento comercial que nace de otro módulo (taller); <paramref name="AnticiposAplicados"/>: lo aplicado de anticipos.</summary>
+public sealed record DocumentoV(
+    Guid Id, string Folio, string Estado, decimal Total, decimal Impuestos, decimal ImportePagado, bool ACredito, DateOnly FechaLocal, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId,
+    string? OrigenTipo = null, decimal AnticiposAplicados = 0m);
 
 public sealed record LineaV(Guid Id, Guid DocumentoId, decimal Base, decimal Impuestos);
 
@@ -24,6 +27,15 @@ public sealed record SaldoV(Guid ConceptoId, Guid AlmacenId, decimal Existencia)
 /// <summary>Los catálogos del SAT de la versión vigente (IT-471): cuántas versiones vigentes hay, las filas que declara la versión y las filas reales por catálogo.</summary>
 public sealed record CatalogosSatV(int VersionesVigentes, int FilasDeLaVersion, IReadOnlyList<(string Catalogo, int Filas)> PorCatalogo);
 
+/// <summary>Un escenario del taller de §2 bis (DEC-269) y cuántas filas de la base lo muestran.</summary>
+public sealed record EscenarioDeTallerV(string Escenario, long Filas);
+
+/// <summary>Una línea de refacción del taller: lo consumido según TAL y la suma de sus entregas y devoluciones al técnico.</summary>
+public sealed record ConsumoDeTallerV(Guid LineaId, decimal Consumida, decimal Entregado, decimal Devuelto);
+
+/// <summary>Una entrega o devolución de refacción del taller y el movimiento de INV que la respalda (nulo si falta).</summary>
+public sealed record EntregaDeTallerV(Guid Id, string Sentido, decimal Cantidad, decimal? CantidadMovimiento, int? SentidoMovimiento);
+
 /// <summary>Las filas que el validador revisa, leídas con consultas de solo lectura (o sembradas por las pruebas, CP-DEMO-205).</summary>
 public sealed record DatosDeValidacion(
     IReadOnlyList<DocumentoV> Documentos,
@@ -41,7 +53,10 @@ public sealed record DatosDeValidacion(
     IReadOnlyList<CorteFormaV>? FormasDeCorte = null,
     IReadOnlyList<MovimientoDeCajaV>? MovimientosDeCaja = null,
     string ClaveDeEfectivo = "efectivo",
-    CatalogosSatV? CatalogosSat = null);
+    CatalogosSatV? CatalogosSat = null,
+    IReadOnlyList<EscenarioDeTallerV>? EscenariosDeTaller = null,
+    IReadOnlyList<ConsumoDeTallerV>? ConsumosDeTaller = null,
+    IReadOnlyList<EntregaDeTallerV>? EntregasDeTaller = null);
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -76,8 +91,9 @@ public static class ReglasDeConsistencia
             }, x => x.Folio),
             Regla("RC-04", "Pagos recibidos (importe − cambio) = importe pagado de la venta; de contado, pagado = total", d.Documentos, x =>
             {
-                var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio);
-                return recibido != x.ImportePagado || (!x.ACredito && x.Estado == "confirmado" && x.ImportePagado != x.Total);
+                // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar; lo aplicado de anticipos cuenta como pagado.
+                var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio) + x.AnticiposAplicados;
+                return recibido != x.ImportePagado || (!x.ACredito && x.OrigenTipo is null && x.Estado == "confirmado" && x.ImportePagado != x.Total);
             }, x => x.Folio),
             Regla("RC-05", "Existencia de cada producto y almacén = suma de sus movimientos (BR-INV-002)", d.Saldos, s =>
                 s.Existencia != d.Movimientos.Where(m => m.ConceptoId == s.ConceptoId && m.AlmacenId == s.AlmacenId).Sum(m => m.Sentido * m.Cantidad),
@@ -97,8 +113,62 @@ public static class ReglasDeConsistencia
                 || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => d.Desde is null || d.Hasta is null ? "sin historial.json (desde/hasta): " + f.Clave : f.Clave),
             Regla("RC-12", "Cortes = operaciones del turno: esperado por forma = fondo + cobros − cambio ± movimientos; diferencia = declarado − esperado; fuera de tolerancia solo con autorización; todo turno cerrado tiene su corte", Cortes(d), k => k.Roto, k => k.Clave),
             Regla("RC-13", "Los 17 catálogos del SAT están cargados en la versión vigente, cada uno con filas, y suman las filas de la versión (IT-471)", CatalogosSat(d.CatalogosSat), c => c.Falla, c => c.Muestra),
+            Regla("RC-14", "Taller (§2 bis, DEC-269): cada escenario tiene al menos una fila en la base (sin historial de " + MinimoDeDiasDelTaller + " días o más, no aplica)",
+                d.EscenariosDeTaller ?? [], x => x.Filas <= 0, x => x.Escenario),
+            Regla("RC-15", "Taller: consumo de cada refacción = entregas − devoluciones al técnico, y cada entrega o devolución tiene su movimiento de INV con la misma cantidad y sentido (BR-INV-001, BR-TAL-008)",
+                ConsumosDelTaller(d), x => x.Roto, x => x.Clave),
         ];
     }
+
+    /// <summary>Con menos días de historial no caben todas las etapas del taller (las diez últimas órdenes y las variantes de cada diez días): RC-14 no aplica.</summary>
+    public const int MinimoDeDiasDelTaller = 20;
+
+    /// <summary>Los escenarios del taller que exige RC-14, en el orden del reporte: (nombre, consulta de conteo). Solo SELECT.</summary>
+    public static readonly (string Escenario, string Sql)[] EscenariosDelTaller =
+    [
+        ("técnicos", "SELECT COUNT(*) FROM tal_tecnico"),
+        ("bahías", "SELECT COUNT(*) FROM tal_bahia"),
+        ("clientes con unidades en el taller", "SELECT COUNT(DISTINCT cliente_id) FROM tal_orden"),
+        ("historial por unidad (unidad con dos órdenes o más)", "SELECT COUNT(*) FROM (SELECT unidad_id FROM tal_orden GROUP BY unidad_id HAVING COUNT(*) >= 2) u"),
+        ("orden recibida", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'recibida'"),
+        ("orden en diagnóstico", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_diagnostico'"),
+        ("orden presupuestada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'presupuestada'"),
+        ("orden autorizada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'autorizada'"),
+        ("orden en espera de refacción", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_espera_refaccion'"),
+        ("orden en proceso", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_proceso'"),
+        ("orden en control de calidad", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_control_calidad'"),
+        ("orden lista para entrega", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'lista_entrega'"),
+        ("orden entregada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'entregada'"),
+        ("orden rechazada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'rechazada'"),
+        ("orden cancelada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'cancelada'"),
+        ("orden retrasada (abierta con fecha prometida vencida)", "SELECT COUNT(*) FROM tal_orden WHERE estado NOT IN ('entregada', 'cancelada') AND fecha_prometida < (SELECT MAX(momento) FROM tal_orden_evento)"),
+        ("diagnósticos (hallazgos)", "SELECT COUNT(*) FROM tal_hallazgo WHERE origen <> 'rechazo'"),
+        ("presupuesto autorizado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 0"),
+        ("presupuesto rechazado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'rechazado'"),
+        ("presupuesto complementario autorizado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 1"),
+        ("presupuesto complementario pendiente", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'enviado' AND es_complementario = 1"),
+        ("autorización parcial", "SELECT COUNT(*) FROM tal_autorizacion WHERE resultado = 'parcial'"),
+        ("refacciones consumidas", "SELECT COUNT(*) FROM tal_orden_linea WHERE tipo = 'refaccion' AND cantidad_consumida > 0"),
+        ("refacción devuelta al almacén", "SELECT COUNT(*) FROM tal_entrega_refaccion WHERE sentido = 'devolucion'"),
+        ("actividades con tiempo registrado", "SELECT COUNT(*) FROM tal_actividad_tramo WHERE fin IS NOT NULL"),
+        ("control de calidad", "SELECT COUNT(*) FROM tal_control_calidad"),
+        ("cierre técnico con documento", "SELECT COUNT(*) FROM tal_cierre WHERE documento_id IS NOT NULL"),
+        ("cobro del documento del taller", "SELECT COUNT(*) FROM pos_pago p JOIN ven_documento d ON d.id = p.pagado_id WHERE p.pagado_tipo = 'ven.documento' AND d.origen_tipo = 'tal.orden'"),
+        ("entrega de la unidad", "SELECT COUNT(*) FROM tal_entrega"),
+        ("anticipo de una orden", "SELECT COUNT(*) FROM ven_anticipo WHERE origen_tipo = 'tal.orden'"),
+        ("anticipo aplicado al cierre", "SELECT COUNT(*) FROM ven_anticipo_aplicacion a JOIN ven_anticipo v ON v.id = a.anticipo_id WHERE v.origen_tipo = 'tal.orden' AND a.tipo = 'aplicacion'"),
+        ("garantías otorgadas", "SELECT COUNT(*) FROM tal_garantia"),
+        ("reingreso por garantía (consumo no cobrado)", "SELECT COUNT(*) FROM tal_consumo_no_cobrado WHERE clasificacion = 'garantia'"),
+        ("recomendaciones pendientes", "SELECT COUNT(*) FROM tal_hallazgo WHERE clase = 'recomendacion' AND estado = 'abierto'"),
+    ];
+
+    private static List<Tramo> ConsumosDelTaller(DatosDeValidacion d) =>
+    [
+        .. (d.ConsumosDeTaller ?? []).Select(l => new Tramo("línea " + l.LineaId, l.Consumida != l.Entregado - l.Devuelto)),
+        .. (d.EntregasDeTaller ?? []).Select(r => new Tramo(
+            r.Sentido + " " + r.Id,
+            r.CantidadMovimiento != r.Cantidad || r.SentidoMovimiento != (r.Sentido == "entrega" ? -1 : 1))),
+    ];
 
     private sealed record Pertenencia(string Clave, Guid EmpresaId, Guid SucursalId);
 

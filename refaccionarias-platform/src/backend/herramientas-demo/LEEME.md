@@ -25,6 +25,13 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - `volcar --base --salida`: valida, `mysqldump` (§6.3, contraseña en archivo de opciones 0600 temporal) a `demo.sql.gz` y `manifiesto-demo.json` (§6.2; `huellaMigraciones` = `huella.sh`).
 - m9: `Plataforma:Fiscal:CfdiExpress:Activo=false` y tareas fiscales apagadas también con `UseSetting` (el servidor lee configuración antes de `Build()`). m10: MySQL local o el declarado en `PLATAFORMA_DEMO_MYSQL_SERVIDOR` (`servidor:puerto`).
 
+## Taller (IT-583; SPEC-DEMO-001 §2 bis, DEC-269)
+- Maestros: `MaestrosDeTaller.cs` (tipo y 12 unidades de clientes con crédito, técnicos = `demo.mecanico1|2`, 4 bahías, 3 servicios con precio, `tal.presupuesto_vigencia_dias` = 15). Usuarios nuevos: `demo.asesor`, `demo.jefetaller`, `demo.mecanico1`, `demo.mecanico2` (roles semilla de core/0016 copiados).
+- Historial: `Historial/OperacionesDeTaller.cs`, una orden por día: `MananaAsync` tras la venta 1, `TardeAsync` tras la venta 8 (`Jornada.Taller`). Perfil por día (`PerfilDe`): las 10 últimas en una etapa del tablero; antes, variantes por `dia % 10` (1 parcial, 3 cancelada, 5 anticipo, 7 complementario, 9 garantía). Cobros y anticipos en la caja 1 (suman a `TurnoDelDia.Efectivo`). El estado de existencias descuenta lo reservado al autorizar y suma lo devuelto.
+- Validación: RC-14 (34 escenarios con filas; solo con ≥ 20 días) y RC-15 (consumo = entregas − devoluciones; cada una con su movimiento de INV). RC-04 admite el documento del taller por cobrar y suma anticipos aplicados.
+- Trampa: las versiones de la orden se leen con GET antes de cada escritura; reanudar a media jornada de taller exige una base nueva (el cuerpo cambiaría con la misma clave).
+- La bandera `taller` de las pantallas es de compilación (`src/frontend/.../entorno.ts`): encenderla solo en la demo exige tocar `src/frontend`/`angular.json` (fuera de la reserva de IT-583).
+
 ## Excepciones a R1 (aprobadas por el coordinador)
 - Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`) en proceso.
 - **Reanudación:** si la base ya estaba configurada, el generador llama en proceso a `RestablecerContrasena` del administrador para recuperar su sesión (sin ruta HTTP; la temporal solo vive en memoria).

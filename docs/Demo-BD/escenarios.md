@@ -30,3 +30,25 @@ esperados, estado y código obtenidos, `cumple` y nota. La prueba `HistorialRedu
 - CRM: 20 prospectos, 15 oportunidades (ganadas, perdidas y abiertas), una tarea diaria y una interacción cada dos días.
 
 Reanudación a media jornada: el día cortado se repite con las mismas claves; las operaciones que pidieron autorización se reenvían y el servidor las resuelve sin duplicar (CP-DEMO-204 M6).
+
+## Taller (SPEC-DEMO-001 §2 bis, DEC-269; IT-583)
+
+Todo por rutas reales con el reloj de generación (`Historial/OperacionesDeTaller.cs`); datos inventados; sin citas. Maestros (`MaestrosDeTaller.cs`): un tipo de unidad, 12 unidades `DEMO-U01..12` de los clientes con crédito, dos técnicos (`demo.mecanico1`, `demo.mecanico2`), cuatro bahías, tres servicios de mano de obra con precio y vigencia de presupuesto de 15 días. Personal: `demo.asesor` recibe, presupuesta, cierra y entrega; `demo.jefetaller` asigna, crea actividades, termina el trabajo y devuelve sobrantes; el mecánico diagnostica e inicia/termina; `demo.almacenista` entrega refacciones; `demo.gerente` libera calidad y autoriza; `demo.cajero1` cobra anticipos y documentos en la caja 1 (entran al corte).
+
+Una orden por día. La mañana (tras la segunda venta) la abre, fija la promesa al día siguiente 18:00, registra la aceptación, asigna diagnóstico, registra el hallazgo, presupuesta (mano de obra + refacción), envía, registra la decisión del cliente, asigna responsable, entrega la refacción (salida contra la reserva) e inicia el trabajo; la tarde (tras la novena venta) termina, pasa calidad, cierra (documento de VEN surtido por origen, sin mover inventario), cobra y entrega con garantía (30 días mano de obra, 90 la refacción).
+
+| Escenario | Cuándo | Resultado esperado |
+|---|---|---|
+| Etapas del tablero | Las 10 últimas órdenes (día `fin` hacia atrás) | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `en_espera_refaccion` (refacción agotada), `en_proceso` (actividad pausada), `en_control_calidad`, `lista_entrega` (por cobrar), `rechazada` y `en_proceso` con complementario enviado |
+| Retrasadas | Las abiertas con promesa vencida al final | Alerta `retraso` en el tablero |
+| Rechazo y cancelación | Días con terminación 3 | Presupuesto `rechazado`; la orden se cancela con la autorización del gerente |
+| Autorización parcial | Días con terminación 1 | Una refacción rechazada: nace la recomendación pendiente (`tal_hallazgo` recomendación abierta) |
+| Anticipo | Días con terminación 5 | Anticipo de 500 en caja con origen `tal.orden`; se aplica al cierre |
+| Complementario | Días con terminación 7 | Presupuesto complementario autorizado; su refacción se entrega |
+| Reingreso por garantía | Días con terminación 9 | La unidad regresa; la refacción se cambia sin cobrar (`tal_consumo_no_cobrado` garantía, 428 que autoriza el gerente) |
+| Devolución de sobrante | Órdenes entregadas de días pares (2 piezas) | Una pieza regresa al almacén (compensa la salida) |
+| Historial por unidad | Siempre | Cada unidad recibe varias órdenes en los 75 días (expediente) |
+
+Comprobación (`validar`): **RC-14** exige al menos una fila por escenario (34, lista en `ReglasDeConsistencia.EscenariosDelTaller`; con menos de 20 días de historial no aplica) y **RC-15** que el consumo de cada refacción sea entregas − devoluciones y que cada entrega o devolución tenga su movimiento de INV con la misma cantidad y sentido. RC-05 sigue exigiendo existencia = suma de movimientos. RC-04 admite el documento del taller por cobrar y cuenta lo aplicado de anticipos.
+
+Pendiente al unir IT-580 (seguimiento CRM) e IT-581 (indicadores): comprobar que el seguimiento muestra los presupuestos presupuestados y las recomendaciones abiertas, y que los indicadores cuentan las órdenes abiertas, terminadas, pendientes de autorización y el cumplimiento de fechas con estos datos.

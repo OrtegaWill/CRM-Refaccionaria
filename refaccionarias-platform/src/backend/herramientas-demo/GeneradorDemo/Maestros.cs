@@ -11,5 +11,6 @@ public static class Maestros
         await MaestrosDeTerceros.CargarAsync(c);
         await MaestrosDeInventario.CargarAsync(c);
         await MaestrosDeOperacion.CargarAsync(c);
+        await MaestrosDeTaller.CargarAsync(c);
     }
 }

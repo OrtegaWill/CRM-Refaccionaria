@@ -5,7 +5,7 @@ namespace Plataforma.Herramientas.GeneradorDemo;
 /// <summary>Usuarios con roles copiados de las semillas, motivos y series de CORE (SPEC-DEMO-001 §4).</summary>
 public static class MaestrosDeCore
 {
-    /// <summary>Usuario, nombre, rol semilla que se copia y si queda desactivado (§4: 9 usuarios, uno desactivado).</summary>
+    /// <summary>Usuario, nombre, rol semilla que se copia y si queda desactivado (§4: 9 usuarios, uno desactivado; §2 bis: asesor, jefe de taller y dos mecánicos).</summary>
     private static readonly (string Acceso, string Nombre, string Rol, bool Desactivado)[] Usuarios =
     [
         ("demo.gerente", "DEMO Gerente", "Gerente de sucursal", false),
@@ -15,6 +15,10 @@ public static class MaestrosDeCore
         ("demo.almacenista", "DEMO Almacenista", "Almacenista", false),
         ("demo.comprador", "DEMO Comprador", "Comprador", false),
         ("demo.administrativo", "DEMO Administrativo", "Administrativo", false),
+        ("demo.asesor", "DEMO Asesor de servicio", "Asesor de servicio", false),
+        ("demo.jefetaller", "DEMO Jefe de taller", "Jefe de taller", false),
+        ("demo.mecanico1", "DEMO Mecánico 1", "Mecánico", false),
+        ("demo.mecanico2", "DEMO Mecánico 2", "Mecánico", false),
         ("demo.vendedor2", "DEMO Vendedor 2", "Vendedor", true),
     ];
 

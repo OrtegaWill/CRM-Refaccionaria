@@ -111,8 +111,10 @@ public static class Validador
 
         var sucursal = await Filas("SELECT BIN_TO_UUID(empresa_id), BIN_TO_UUID(id) FROM core_sucursal ORDER BY creado_en LIMIT 1", l => (G(l, 0), G(l, 1)));
         var documentos = await Filas(
-            "SELECT BIN_TO_UUID(id), folio, estado, total, impuestos, importe_pagado, a_credito, fecha_local, creado_en, BIN_TO_UUID(empresa_id), BIN_TO_UUID(sucursal_id) FROM ven_documento",
-            l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10)));
+            "SELECT BIN_TO_UUID(d.id), d.folio, d.estado, d.total, d.impuestos, d.importe_pagado, d.a_credito, d.fecha_local, d.creado_en, BIN_TO_UUID(d.empresa_id), BIN_TO_UUID(d.sucursal_id), d.origen_tipo, " +
+            "COALESCE((SELECT SUM(a.importe - a.importe_reembolsado) FROM ven_anticipo_aplicacion a WHERE a.documento_id = d.id AND a.tipo = 'aplicacion'), 0) FROM ven_documento d",
+            l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10),
+                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12)));
         var lineas = await Filas(
             "SELECT BIN_TO_UUID(l.id), BIN_TO_UUID(l.documento_id), l.base, COALESCE(i.monto, 0) FROM ven_documento_linea l " +
             "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
@@ -141,9 +143,28 @@ public static class Validador
         var catalogosSat = await Filas(
             "SELECT v.catalogo, COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente' GROUP BY v.catalogo ORDER BY v.catalogo",
             l => (l.GetString(0), l.GetInt32(1)));
+        // Taller (§2 bis): los escenarios solo con un historial que alcance para todas las etapas; el consumo contra INV, siempre.
+        List<EscenarioDeTallerV>? escenarios = null;
+        if (desde is { } d0 && hasta is { } d1 && d1.DayNumber - d0.DayNumber + 1 >= ReglasDeConsistencia.MinimoDeDiasDelTaller)
+        {
+            escenarios = [];
+            foreach (var (escenario, sql) in ReglasDeConsistencia.EscenariosDelTaller)
+            {
+                escenarios.Add(new EscenarioDeTallerV(escenario, (await Filas(sql, l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
+            }
+        }
+
+        var consumos = await Filas(
+            "SELECT BIN_TO_UUID(l.id), l.cantidad_consumida, COALESCE(SUM(CASE WHEN r.sentido = 'entrega' THEN r.cantidad END), 0), COALESCE(SUM(CASE WHEN r.sentido = 'devolucion' THEN r.cantidad END), 0) " +
+            "FROM tal_orden_linea l LEFT JOIN tal_entrega_refaccion r ON r.orden_linea_id = l.id WHERE l.tipo = 'refaccion' GROUP BY l.id, l.cantidad_consumida",
+            l => new ConsumoDeTallerV(G(l, 0), l.GetDecimal(1), l.GetDecimal(2), l.GetDecimal(3)));
+        var entregas = await Filas(
+            "SELECT BIN_TO_UUID(r.id), r.sentido, r.cantidad, m.cantidad, m.sentido FROM tal_entrega_refaccion r LEFT JOIN inv_movimiento m ON m.id = r.movimiento_id",
+            l => new EntregaDeTallerV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
         return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
-            CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat));
+            CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat),
+            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas);
     }
 }
 
