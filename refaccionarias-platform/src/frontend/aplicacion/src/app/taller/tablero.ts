@@ -242,8 +242,18 @@ export class Tablero {
 
   private recordar(d: DatosDeTablero): void {
     const tarjetas = d.columnas.flatMap((c) => c.tarjetas);
-    this.tecnicos.update((antes) => unir(antes, tarjetas.flatMap((t) => t.tecnico ?? [])));
-    this.bahias.update((antes) => unir(antes, tarjetas.flatMap((t) => t.bahia ?? [])));
+    this.tecnicos.update((antes) =>
+      unir(
+        antes,
+        tarjetas.flatMap((t) => t.tecnico ?? []),
+      ),
+    );
+    this.bahias.update((antes) =>
+      unir(
+        antes,
+        tarjetas.flatMap((t) => t.bahia ?? []),
+      ),
+    );
   }
 
   /** Lo leído con otros filtros no se enseña como si fuera de los nuevos. */

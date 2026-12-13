@@ -173,9 +173,7 @@ describe('Ficha y expediente (IT-576)', () => {
 
   it('una orden de otra sucursal (404) se dice, sin romper la pantalla', async () => {
     const m = await ficha(TODAS);
-    m.ctl
-      .expectOne(`${TAL}/ordenes/o-1`)
-      .flush({ codigo: 'x' }, { status: 404, statusText: 'x' });
+    m.ctl.expectOne(`${TAL}/ordenes/o-1`).flush({ codigo: 'x' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-no-existe]')!.textContent).toContain('no está en su sucursal');
     expect(boton(m.el, 'Volver a las órdenes')).not.toBeNull();

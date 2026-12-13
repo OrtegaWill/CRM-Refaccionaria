@@ -165,9 +165,13 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 />
                 @if (captura().unidadId && veExpediente()) {
                   <!-- Se abre aquí mismo: navegar perdería lo capturado. -->
-                  <div (keydown.escape)="expedienteAbierto.set(false); verExpediente.focus()">
+                  <div
+                    role="group"
+                    aria-label="Expediente de la unidad"
+                    tabindex="-1"
+                    (keydown.escape)="cerrarExpediente($event)"
+                  >
                     <button
-                      #verExpediente
                       uiBoton
                       type="button"
                       data-ver-expediente
@@ -805,6 +809,12 @@ export class Recepcion {
     this.unidad.set(null);
     this.propietario.set(null);
     await this.cargarUnidades();
+  }
+
+  /** Escape cierra el expediente y devuelve el foco a su botón. */
+  protected cerrarExpediente(e: Event): void {
+    this.expedienteAbierto.set(false);
+    (e.currentTarget as HTMLElement).querySelector('button')?.focus();
   }
 
   protected quitarCliente(): void {

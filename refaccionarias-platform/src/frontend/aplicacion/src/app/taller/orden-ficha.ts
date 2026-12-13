@@ -99,17 +99,19 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-orden">
-      @if (error()?.clase === 'no-existe') {
-        <ui-aviso tono="peligro" data-no-existe>
-          Esta orden no está en su sucursal o no existe. Las órdenes de otra sucursal solo se ven en
-          el expediente de la unidad.
-          <button uiBoton type="button" data-volver-ordenes (click)="volver()">
-            Volver a las órdenes
-          </button>
-        </ui-aviso>
-      } @else if (error(); as e) {
+      @if (error(); as e) {
         <ui-aviso tono="peligro" data-error>
-          {{ e.mensaje }}
+          @if (e.clase === 'no-existe') {
+            <span data-no-existe>
+              Esta orden no está en su sucursal o no existe. Las órdenes de otra sucursal solo se
+              ven en el expediente de la unidad.
+            </span>
+            <button uiBoton type="button" data-volver-ordenes (click)="volver()">
+              Volver a las órdenes
+            </button>
+          } @else {
+            {{ e.mensaje }}
+          }
           <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
         </ui-aviso>
       } @else if (orden(); as o) {
@@ -134,7 +136,11 @@ const EN_TELEFONO = new Set(['registrarCalidad', 'pasarACredito', 'entregar']);
         </p>
         @if (veExpediente()) {
           <p>
-            <a class="enlace-accion" data-expediente [routerLink]="['/taller/unidades', o.unidad.id]">
+            <a
+              class="enlace-accion"
+              data-expediente
+              [routerLink]="['/taller/unidades', o.unidad.id]"
+            >
               Ver el expediente de la unidad
             </a>
           </p>
