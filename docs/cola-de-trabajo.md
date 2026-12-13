@@ -106,3 +106,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - En curso: IT-569 B (entrega) e IT-571 A.
 - IT-571 A aceptada (DEC-105): lectura PASA, 14/14 según el programador; confirma la CI. PR detrás de IT-568 C.
 - IT-569 B PASA. Orden de subida: 406 (IT-553), IT-572, IT-568 C, IT-571 A, IT-569 B.
+- SPEC-TAL-004 §5.1 corregida: garantías con consultar_todas, como §6.1 (DEC-265).
