@@ -64,7 +64,7 @@ public sealed class ConsultarExpediente(
             await garantias.ActivasDeUnidadAsync(unidadId, ct));
     }
 
-    private async Task<IReadOnlyList<Linea>> LineasAsync(Actor actor, IReadOnlyList<Guid> ordenes, CancellationToken ct)
+    private async Task<IReadOnlyList<Linea>> LineasAsync(Actor actor, List<Guid> ordenes, CancellationToken ct)
     {
         if (ordenes.Count == 0)
         {

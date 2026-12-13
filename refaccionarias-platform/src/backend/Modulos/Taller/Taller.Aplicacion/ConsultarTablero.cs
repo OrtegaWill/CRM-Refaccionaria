@@ -102,7 +102,7 @@ public sealed class ConsultarTablero(ComandosSql sql, IContextoOperacion context
     }
 
     /// <summary>Las órdenes con alguna refacción por surtir (modelo común B): pendiente mayor que lo reservado en INV. Sin INV, ninguna.</summary>
-    private async Task<HashSet<Guid>> ConFaltanteAsync(Actor actor, IReadOnlyList<Guid> ordenes, CancellationToken ct)
+    private async Task<HashSet<Guid>> ConFaltanteAsync(Actor actor, List<Guid> ordenes, CancellationToken ct)
     {
         var conFaltante = new HashSet<Guid>();
         var inv = ordenes.Count == 0 ? null : await reservas.ObtenerAsync(ct);
