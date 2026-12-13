@@ -1439,3 +1439,4 @@ Reglas y criterios que deben conservarse al retomar:
 - 13:28: fusionados 415 (servidor del taller) y 416 (independientes); en CI 417 (pantallas del taller) y 418 (CRM y reportes). IT-593 en rama: con un MySQL de pruebas en memoria (contenedor mysql-pruebas, puerto 3307) Terceros baja a 6 min.
 - 14:28: IT-592 aceptada en rama (timbra en sandbox; PR cuando haya lugar en CI). Paquete E abriendo PR. 418 y 419 en CI.
 - 14:40: PR 420 (demostración) en borrador. IT-591 en curso sobre 420 + IT-592. Revisión 2 de IT-588 en curso.
+- 15:10: IT-591 e IT-594 revisadas (PASA) y sumadas al PR 420. CI: 418, 419, 420. Pendiente para el instalador: fusionar los tres, IT-582 y CI completa en main.
