@@ -113,7 +113,7 @@ public static class ErroresTaller
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
             or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
             or SustitucionYaRegistrada or PresupuestoVersionAbierta or ActividadYaRegistrada or ActividadTransicionInvalida or TecnicoConActividadEnCurso
-            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada or CierreYaRegistrado or ComplementarioYaVigente;
+            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada or CierreYaRegistrado or ComplementarioYaVigente or EntregaUnidadYaRegistrada;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -502,4 +502,42 @@ public static class ErroresTaller
 
     public static ErrorRegla ListaDeCalidadNoVigente() =>
         new(ListaNoVigente, "La lista de verificación no es la vigente para el tipo de unidad.", [new DetalleError("listaId", "No es la lista de calidad vigente.")]);
+    // IT-553 (OC-19a; SPEC-TAL-004 §6.1 puntos 7, 8 y 10). «tal.credito.sin_documento» lo propone esta iteración (duda E1): la especificación no lo nombra.
+    public const string EntregaUnidadYaRegistrada = "tal.entrega.ya_registrada";
+    public const string EntregaDocumentoCancelado = "tal.entrega.documento_cancelado";
+    public const string EntregaLecturaMenor = "tal.entrega.lectura_menor";
+    public const string EntregaAceptacionRequerida = "tal.entrega.aceptacion_requerida";
+    public const string CreditoSinDocumento = "tal.credito.sin_documento";
+    public const string PermisoDenegado = "core.permiso.denegado";
+
+    /// <summary>La orden ya se entregó (una sola vez): 409 con la primera entrega (sin el saldo si no se ven importes).</summary>
+    public static ErrorRegla EntregaRepetidaDeUnidad(object? primera) =>
+        new(EntregaUnidadYaRegistrada, "La unidad ya se entregó.") { Datos = new Dictionary<string, object?> { ["entrega"] = primera } };
+
+    /// <summary>El <c>entregaId</c> ya es de otra orden (409, sin decir de cuál).</summary>
+    public static ErrorRegla EntregaDeOtraOrden(Guid entregaId) =>
+        new(EntregaUnidadYaRegistrada, "Ese identificador de entrega ya se usó en otra orden.") { Datos = new Dictionary<string, object?> { ["entregaId"] = entregaId } };
+
+    /// <summary>El documento principal está cancelado: primero se vuelve a cerrar la orden (fila 17).</summary>
+    public static ErrorRegla EntregaConDocumentoCancelado() =>
+        new(EntregaDocumentoCancelado, "El documento de la orden está cancelado: primero vuelve a cerrar la orden.");
+
+    /// <summary>La lectura de salida es menor que la de ingreso; <c>lecturaIngreso</c> va al nivel del error.</summary>
+    public static ErrorRegla LecturaDeSalidaMenor(decimal lecturaIngreso) =>
+        new(EntregaLecturaMenor, "La lectura de salida no puede ser menor que la de ingreso.", [new DetalleError("lecturaUsoSalida", "Menor que la de ingreso.")])
+        {
+            Datos = new Dictionary<string, object?> { ["lecturaIngreso"] = lecturaIngreso },
+        };
+
+    /// <summary>Sin archivo de aceptación válido de esta orden ni motivo de su falta.</summary>
+    public static ErrorRegla AceptacionDeEntregaRequerida(string campo, string mensaje) =>
+        new(EntregaAceptacionRequerida, "La entrega lleva la aceptación firmada del cliente o el motivo de su falta.", [new DetalleError(campo, mensaje)]);
+
+    /// <summary>El cierre vigente de esa clase no generó documento: no hay saldo que pasar a crédito.</summary>
+    public static ErrorRegla CreditoSinDocumentoDeVenta() =>
+        new(CreditoSinDocumento, "La orden no tiene documento de esa clase: no hay saldo que pasar a crédito.", [new DetalleError("clase", "Sin documento.")]);
+
+    /// <summary>Cambiar la garantía propuesta exige <c>tal.garantia.registrar</c> (403).</summary>
+    public static ErrorRegla GarantiaSinPermiso() =>
+        new(PermisoDenegado, "Cambiar la garantía propuesta requiere el permiso tal.garantia.registrar.");
 }

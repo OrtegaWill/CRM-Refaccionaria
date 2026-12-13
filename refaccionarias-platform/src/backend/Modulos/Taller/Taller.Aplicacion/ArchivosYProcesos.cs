@@ -117,3 +117,15 @@ public sealed class ArchivosDeTerminado(ComandosSql sql, IContextoOperacion cont
 
     public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
 }
+
+/// <summary>La aceptación firmada de la entrega, en pantalla o en papel digitalizado (SPEC-TAL-004 §6.1 punto 8; IT-553): <c>tal_orden_firma_entrega</c>. Carga quien entrega; se ve solo con <c>tal.orden.consultar_todas</c>.</summary>
+public sealed class ArchivosDeFirmaDeEntrega(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_firma_entrega";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.OrdenEntregar;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultarTodas;
+}
