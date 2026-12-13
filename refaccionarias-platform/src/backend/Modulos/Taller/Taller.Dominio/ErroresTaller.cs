@@ -502,6 +502,16 @@ public static class ErroresTaller
 
     public static ErrorRegla ListaDeCalidadNoVigente() =>
         new(ListaNoVigente, "La lista de verificación no es la vigente para el tipo de unidad.", [new DetalleError("listaId", "No es la lista de calidad vigente.")]);
+    // IT-554 (OC-19b; SPEC-TAL-004 §6.1 punto 9).
+    public const string ReingresoSinDevolucion = "tal.reingreso.sin_devolucion";
+
+    /// <summary>El reingreso pasa de <c>consumida − cobrada + devuelta</c>: lo cobrado vuelve primero por una devolución en VEN. <c>maximo</c> va al nivel del error.</summary>
+    public static ErrorRegla ReingresoMayorQueLoDevuelto(decimal maximo) =>
+        new(ReingresoSinDevolucion, "Primero registra la devolución en ventas.", [new DetalleError("cantidad", "Excede lo que puede reingresar.")])
+        {
+            Datos = new Dictionary<string, object?> { ["maximo"] = maximo },
+        };
+
     // IT-553 (OC-19a; SPEC-TAL-004 §6.1 puntos 7, 8 y 10). «tal.credito.sin_documento» lo propone esta iteración (duda E1): la especificación no lo nombra.
     public const string EntregaUnidadYaRegistrada = "tal.entrega.ya_registrada";
     public const string EntregaDocumentoCancelado = "tal.entrega.documento_cancelado";

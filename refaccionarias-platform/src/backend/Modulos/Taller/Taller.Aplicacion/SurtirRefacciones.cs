@@ -7,6 +7,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Taller.Contratos;
 using Plataforma.Taller.Dominio;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Taller.Aplicacion;
 
@@ -16,10 +17,10 @@ namespace Plataforma.Taller.Aplicacion;
 /// nada. Una transacción por operación, en el orden del modelo común E: la orden (<c>FOR UPDATE</c>), sus líneas por número, INV y al final renglones, bitácora y eventos. Sin INV habilitado
 /// (o con una refacción que no maneja existencias) es la implementación nula: sin reservas ni movimientos (<c>movimiento_id</c> nulo), sin faltante ni espera.
 /// </summary>
-public sealed class SurtirRefacciones(
+public sealed partial class SurtirRefacciones(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, RegistroDeTaller registro, IReloj reloj, EsperaDeRefacciones espera,
     IIntegracionOpcional<IReservas> reservas, IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IAlmacenes> almacenes,
-    IIntegracionOpcional<IExistencias> existencias, IUsuarios usuarios, AlcanceDelTecnico alcance)
+    IIntegracionOpcional<IExistencias> existencias, IUsuarios usuarios, AlcanceDelTecnico alcance, IConsultaDeDocumentos documentos)
 {
     private const string ColumnasDeEntrega =
         "id, orden_id, orden_linea_id, sentido, cantidad, almacen_id, tecnico_id, almacenista_id, movimiento_id, entrega_original_id, motivo, condicion, reponer, nota, creado_en";
@@ -345,44 +346,15 @@ public sealed class SurtirRefacciones(
             return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.DevolucionDeLoClasificado(clasificada));
         }
 
-        // 2. INV: la entrada compensa la salida original, al costo con que salió. Vendible: al almacén del que salió; no vendible: al indicado (no vendible) o al único no vendible.
-        var condicion = Refacciones.Condiciones[p.Condicion!];
-        Guid? movimientoId = null;
-        Guid? almacenFinal = condicion == Refacciones.Vendible ? original.AlmacenId : p.AlmacenDestinoId;
-        if (original.MovimientoId is { } salida && await movimientos.ObtenerAsync(ct) is { } inv)
+        // 2. INV: la entrada compensa la salida original, al costo con que salió.
+        var compensada = await CompensarAsync(ordenId, devolucionId, original, p.Condicion!, p.AlmacenDestinoId, cantidad, ct);
+        if (!compensada.EsCorrecto)
         {
-            Guid? destino = null;
-            if (condicion == Refacciones.NoVendible)
-            {
-                var alm = await almacenes.ObtenerAsync(ct);
-                if (p.AlmacenDestinoId is { } pedido)
-                {
-                    if (alm is null || await alm.ObtenerAsync(pedido, ct) is not { Activo: true, Vendible: false })
-                    {
-                        return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.DestinoNoValido());
-                    }
-
-                    destino = pedido;
-                }
-                else
-                {
-                    destino = alm is null ? null : await alm.UnicoNoVendibleAsync(ct);
-                    if (destino is null)
-                    {
-                        return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(ErroresTaller.SinAlmacenNoVendible());
-                    }
-                }
-            }
-
-            var entrada = await inv.CompensarAsync(salida, new OrigenDocumento(Refacciones.OrigenDeMovimiento, ordenId, devolucionId), Refacciones.TipoEntrada, cantidad, ct, destino);
-            if (!entrada.EsCorrecto)
-            {
-                return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(entrada.Error!);
-            }
-
-            movimientoId = entrada.Valor.MovimientoId;
-            almacenFinal = destino ?? original.AlmacenId;
+            return Resultado.Fallo<MovimientoDeRefaccionRespuesta>(compensada.Error!);
         }
+
+        var condicion = Refacciones.Condiciones[p.Condicion!];
+        var (movimientoId, almacenFinal) = compensada.Valor;
 
         // 3. La devolución y, en un solo UPDATE, lo consumido baja y, sin reposición, lo no requerido sube lo mismo (lo pendiente no cambia).
         var ahora = Utiles.Truncar(reloj.Ahora);
@@ -733,6 +705,47 @@ public sealed class SurtirRefacciones(
         {
             throw new OperacionGanadaPorOtraException("Otra petición registró este movimiento de refacción.", ex);
         }
+    }
+
+    /// <summary>
+    /// La entrada que compensa la salida original (<c>CompensarAsync</c>, al costo con que salió; BR-INV-001). Vendible: al almacén del que salió; no vendible: al indicado (activo y no vendible)
+    /// o al único no vendible. Sin INV o sin movimiento original, nada: el movimiento queda nulo. Común a devolver y reingresar.
+    /// </summary>
+    private async Task<Resultado<(Guid? MovimientoId, Guid? AlmacenId)>> CompensarAsync(
+        Guid ordenId, Guid registroId, EntregaRefaccionDto original, string condicionApi, Guid? almacenDestinoId, decimal cantidad, CancellationToken ct)
+    {
+        var condicion = Refacciones.Condiciones[condicionApi];
+        Guid? almacenFinal = condicion == Refacciones.Vendible ? original.AlmacenId : almacenDestinoId;
+        if (original.MovimientoId is not { } salida || await movimientos.ObtenerAsync(ct) is not { } inv)
+        {
+            return Resultado.Correcto<(Guid?, Guid?)>((null, almacenFinal));
+        }
+
+        Guid? destino = null;
+        if (condicion == Refacciones.NoVendible)
+        {
+            var alm = await almacenes.ObtenerAsync(ct);
+            if (almacenDestinoId is { } pedido)
+            {
+                if (alm is null || await alm.ObtenerAsync(pedido, ct) is not { Activo: true, Vendible: false })
+                {
+                    return Resultado.Fallo<(Guid?, Guid?)>(ErroresTaller.DestinoNoValido());
+                }
+
+                destino = pedido;
+            }
+            else
+            {
+                destino = alm is null ? null : await alm.UnicoNoVendibleAsync(ct);
+                if (destino is null)
+                {
+                    return Resultado.Fallo<(Guid?, Guid?)>(ErroresTaller.SinAlmacenNoVendible());
+                }
+            }
+        }
+
+        var entrada = await inv.CompensarAsync(salida, new OrigenDocumento(Refacciones.OrigenDeMovimiento, ordenId, registroId), Refacciones.TipoEntrada, cantidad, ct, destino);
+        return entrada.EsCorrecto ? Resultado.Correcto<(Guid?, Guid?)>((entrada.Valor.MovimientoId, destino ?? original.AlmacenId)) : Resultado.Fallo<(Guid?, Guid?)>(entrada.Error!);
     }
 
     /// <summary>Reserva otra vez la línea con el objetivo total (lo consumido de su reserva + lo pendiente), admitiendo parcial. Sin INV o si la línea no se surte, nada.</summary>

@@ -162,6 +162,12 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             acciones.Add("entregar");
         }
 
+        // OC-19b: la pieza que vuelve después del cierre; el tope (consumida − cobrada + devuelta en VEN) lo valida la operación.
+        if (Reingresos.AdmiteReingresar(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.RefaccionDevolver, cancelacion))
+        {
+            acciones.Add("reingresar");
+        }
+
         return new OrdenDetalle(
             o.Id, o.Folio, o.Tipo, EstadosDeOrden.ACamelCase(o.Estado), o.EstadoDesde, new ReferenciaDeTercero(o.ClienteId, o.ClienteNombre),
             new UnidadDeOrden(o.UnidadId, o.UnidadTipoId, o.UnidadIdentificador, o.UnidadDescripcion, o.UnidadVehiculo, o.UnidadPlaca, o.UnidadNumeroSerie), o.CitaId, o.MotivoIngreso, o.Sintomas,
