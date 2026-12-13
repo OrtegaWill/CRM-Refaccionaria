@@ -89,7 +89,7 @@ public static class OperacionesDeTaller
     public const decimal ImporteDeAnticipo = 500m;
 
     private static readonly string[] Motivos =
-        ["DEMO Ruido al frenar", "DEMO Pérdida de potencia", "DEMO Vibración en suspensión", "DEMO Servicio preventivo", "DEMO Testigo de motor encendido"];
+        DatosDeLaDemo.Actual.Lista("taller.motivos");
 
     /// <summary>El perfil de la orden del día <paramref name="dia"/> de <paramref name="dias"/>.</summary>
     public static PerfilDeOrden PerfilDe(int dia, int dias) => (dias - 1 - dia) switch
@@ -179,12 +179,12 @@ public static class OperacionesDeTaller
         }
 
         var p = $"his.{j.Dia:D3}.tal";
-        var motivo = o.Perfil == PerfilDeOrden.Garantia ? "DEMO Reingreso por garantía de un trabajo anterior" : Motivos[j.Dia % Motivos.Length];
-        await PostAsync(j, Asesor, p + ".abrir", "/tal/ordenes", new { ordenId = o.Id, clienteId = o.Cliente, unidadId = o.Unidad, motivoIngreso = motivo, sintomas = "DEMO Síntomas descritos por el chofer" });
+        var motivo = o.Perfil == PerfilDeOrden.Garantia ? DatosDeLaDemo.Actual.Texto("taller.garantia") : Motivos[j.Dia % Motivos.Length];
+        await PostAsync(j, Asesor, p + ".abrir", "/tal/ordenes", new { ordenId = o.Id, clienteId = o.Cliente, unidadId = o.Unidad, motivoIngreso = motivo, sintomas = DatosDeLaDemo.Actual.Texto("taller.sintomas") });
         var promesa = j.Fecha.AddDays(1).ToDateTime(new TimeOnly(18, 0));
         var fechaPrometida = new DateTimeOffset(promesa, e.Zona.GetUtcOffset(promesa)).ToString("yyyy-MM-ddTHH:mm:sszzz", CultureInfo.InvariantCulture);
-        await j.C.Api.PutAsync(p + ".promesa", ruta, new { fechaPrometida, sintomas = "DEMO Síntomas descritos por el chofer", version = await VersionAsync(j, o) }, await SesionAsync(j, Asesor, p + ".promesa"));
-        await PostAsync(j, Asesor, p + ".aceptacion", ruta + "/recepcion/aceptacion", new { sinAceptacionMotivo = "DEMO Firma en papel en el mostrador", version = await VersionAsync(j, o) });
+        await j.C.Api.PutAsync(p + ".promesa", ruta, new { fechaPrometida, sintomas = DatosDeLaDemo.Actual.Texto("taller.sintomas"), version = await VersionAsync(j, o) }, await SesionAsync(j, Asesor, p + ".promesa"));
+        await PostAsync(j, Asesor, p + ".aceptacion", ruta + "/recepcion/aceptacion", new { sinAceptacionMotivo = DatosDeLaDemo.Actual.Texto("taller.sinFirma"), version = await VersionAsync(j, o) });
         if (o.Perfil == PerfilDeOrden.Recibida)
         {
             return;
@@ -192,7 +192,7 @@ public static class OperacionesDeTaller
 
         await PostAsync(j, Jefe, p + ".asignar.diagnostico", ruta + "/asignaciones", new { asignacionId = j.Id(p + ".asignar.diagnostico"), papel = "diagnostico", tecnicoId = o.Tecnico, bahiaId = o.Bahia, version = await VersionAsync(j, o) });
         var hallazgo = j.Id(p + ".hallazgo");
-        await PostAsync(j, o.Mecanico, p + ".hallazgo", ruta + "/hallazgos", new { hallazgoId = hallazgo, descripcion = "DEMO Desgaste encontrado en la revisión", gravedad = "media", clase = "necesario" });
+        await PostAsync(j, o.Mecanico, p + ".hallazgo", ruta + "/hallazgos", new { hallazgoId = hallazgo, descripcion = DatosDeLaDemo.Actual.Texto("taller.hallazgo"), gravedad = "media", clase = "necesario" });
         if (o.Perfil == PerfilDeOrden.Diagnostico)
         {
             return;
@@ -225,7 +225,7 @@ public static class OperacionesDeTaller
             // Una orden rechazada no se cancela (tabla B, filas 19 a 21): el cliente se retira con el presupuesto sin contestar.
             var version = await VersionAsync(j, o);
             await Personal.ConAutorizacionAsync(c, e.Personal[Jefe], e.Personal["demo.gerente"], p + ".cancelar", ruta + "/cancelar",
-                ids => new { motivo = "DEMO El cliente retiró la unidad sin autorizar", autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null, version }, "Cancelación DEMO revisada");
+                ids => new { motivo = DatosDeLaDemo.Actual.Texto("taller.cancelacion"), autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null, version }, DatosDeLaDemo.Actual.Texto("textos.cancelacion"));
             return;
         }
 
@@ -259,7 +259,7 @@ public static class OperacionesDeTaller
                 documentoTipo = "ven.anticipo",
                 documentoId = j.Id(p + ".anticipo"),
                 pagos = new[] { new { pagoId = j.Id(p + ".anticipo.p1"), formaPagoId = "efectivo", importe = ImporteDeAnticipo } },
-                anticipo = new { clienteId = o.Cliente, origenTipo = "tal.orden", origenId = o.Id, observaciones = "Anticipo DEMO de la orden de servicio", importe = ImporteDeAnticipo },
+                anticipo = new { clienteId = o.Cliente, origenTipo = "tal.orden", origenId = o.Id, observaciones = DatosDeLaDemo.Actual.Texto("taller.anticipo"), importe = ImporteDeAnticipo },
             });
             turno.Efectivo += ImporteDeAnticipo;
             c.Contar("historial.taller.anticipos");
@@ -271,7 +271,7 @@ public static class OperacionesDeTaller
             actividadId = o.Actividad,
             clase = "trabajo",
             lineaId = o.ManoObra,
-            descripcion = "DEMO Trabajo de mano de obra autorizado",
+            descripcion = DatosDeLaDemo.Actual.Texto("taller.trabajo"),
             tecnicoId = o.Tecnico,
             tiempoEstimadoMin = 240,
         });
@@ -279,7 +279,7 @@ public static class OperacionesDeTaller
         if (o.Perfil is PerfilDeOrden.EnProceso or PerfilDeOrden.ComplementarioPendiente)
         {
             // Pausada: la orden sigue en proceso sin dejar al técnico con una actividad corriendo (un técnico, una actividad, N5).
-            await PostAsync(j, o.Mecanico, p + ".actividad.pausar", $"{ruta}/actividades/{o.Actividad}/pausar", new { motivo = "DEMO Espera de autorización del cliente" });
+            await PostAsync(j, o.Mecanico, p + ".actividad.pausar", $"{ruta}/actividades/{o.Actividad}/pausar", new { motivo = DatosDeLaDemo.Actual.Texto("taller.pausa") });
             if (o.Complementaria is { } complementaria)
             {
                 await PresupuestarAsync(j, o, p + ".complementario", esComplementario: true, [(j.Id(p + ".linea.c"), "refaccion", complementaria.Id, 1m, null)]);
@@ -352,20 +352,20 @@ public static class OperacionesDeTaller
                 condicion = "vendible",
                 reponer = false,
                 tecnicoId = o.Tecnico,
-                nota = "DEMO Sobró una pieza",
+                nota = DatosDeLaDemo.Actual.Texto("taller.sobrante"),
             });
             e.Mover(o.Refaccion.Id, e.Piso, 1m);
             c.Contar("historial.taller.devoluciones");
         }
 
-        await PostAsync(j, o.Mecanico, p + ".actividad.terminar", $"{ruta}/actividades/{o.Actividad}/terminar", new { observaciones = "DEMO Trabajo terminado", lineaRealizada = true });
+        await PostAsync(j, o.Mecanico, p + ".actividad.terminar", $"{ruta}/actividades/{o.Actividad}/terminar", new { observaciones = DatosDeLaDemo.Actual.Texto("taller.terminado"), lineaRealizada = true });
         await PostAsync(j, Jefe, p + ".terminar", ruta + "/terminar-trabajo", new { version = await VersionAsync(j, o) });
         if (o.Perfil == PerfilDeOrden.Calidad)
         {
             return;
         }
 
-        await PostAsync(j, "demo.gerente", p + ".calidad", ruta + "/calidad", new { controlId = j.Id(p + ".calidad"), resultado = "pasa", observaciones = "DEMO Prueba de manejo correcta", version = await VersionAsync(j, o) });
+        await PostAsync(j, "demo.gerente", p + ".calidad", ruta + "/calidad", new { controlId = j.Id(p + ".calidad"), resultado = "pasa", observaciones = DatosDeLaDemo.Actual.Texto("taller.calidad"), version = await VersionAsync(j, o) });
         var condiciones = await Personal.GetAsync(c, e.Personal[Asesor], p + ".condiciones", ruta + "/condiciones-cierre");
         var total = Historia.Numero(condiciones.Cuerpo, "documento", "total");
         object[]? noCobrados = null;
@@ -375,14 +375,14 @@ public static class OperacionesDeTaller
             var consumida = o.Devuelve ? o.Cantidad - 1m : o.Cantidad;
             var importe = Historia.Filas(condiciones.Cuerpo, "lineas").Where(l => l.IdDe("lineaId") == o.LineaRefaccion).Select(l => Historia.Numero(l, "importe")).FirstOrDefault();
             total -= importe;
-            noCobrados = [new { lineaId = o.LineaRefaccion, cantidad = consumida, clasificacion = "garantia", motivo = "DEMO Pieza cambiada por garantía" }];
+            noCobrados = [new { lineaId = o.LineaRefaccion, cantidad = consumida, clasificacion = "garantia", motivo = DatosDeLaDemo.Actual.Texto("taller.garantiaPieza") }];
             c.Contar("historial.taller.no_cobrados");
         }
 
         var version = await VersionAsync(j, o);
         var cierre = await Personal.ConAutorizacionAsync(c, e.Personal[Asesor], e.Personal["demo.gerente"], p + ".cerrar", ruta + "/cerrar",
             ids => new { cierreId = j.Id(p + ".cerrar"), consumosNoCobrados = noCobrados, totalEsperado = total, autorizacionId = ids.Count > 0 ? ids[^1] : (Guid?)null, version },
-            "Consumo DEMO por garantía revisado");
+            "Consumo por garantía revisado por la gerencia");
         if (o.Perfil == PerfilDeOrden.ListaEntrega)
         {
             return;
@@ -404,13 +404,13 @@ public static class OperacionesDeTaller
         }
 
         object[] garantias = o.Perfil == PerfilDeOrden.Garantia
-            ? [new { lineaId = o.ManoObra, dias = 30, condiciones = "DEMO No cubre mal uso" }]
-            : [new { lineaId = o.ManoObra, dias = 30, condiciones = "DEMO No cubre mal uso" }, new { lineaId = o.LineaRefaccion, dias = 90, condiciones = "DEMO Garantía del fabricante ficticio" }];
+            ? [new { lineaId = o.ManoObra, dias = 30, condiciones = DatosDeLaDemo.Actual.Texto("taller.condicionesMo") }]
+            : [new { lineaId = o.ManoObra, dias = 30, condiciones = DatosDeLaDemo.Actual.Texto("taller.condicionesMo") }, new { lineaId = o.LineaRefaccion, dias = 90, condiciones = DatosDeLaDemo.Actual.Texto("taller.condicionesPieza") }];
         await PostAsync(j, Asesor, p + ".entregar", ruta + "/entregar", new
         {
             entregaId = j.Id(p + ".entregar"),
-            recibioNombre = "DEMO Persona que recibe",
-            sinAceptacionMotivo = "DEMO Firma en papel en el mostrador",
+            recibioNombre = DatosDeLaDemo.Actual.Texto("taller.recibe"),
+            sinAceptacionMotivo = DatosDeLaDemo.Actual.Texto("taller.sinFirma"),
             garantias,
             version = await VersionAsync(j, o),
         });
@@ -445,9 +445,9 @@ public static class OperacionesDeTaller
             resultado,
             lineasAutorizadas = autorizadas,
             lineasRechazadas = rechazadas,
-            autorizo = "DEMO Cliente por teléfono",
+            autorizo = DatosDeLaDemo.Actual.Texto("taller.autorizo"),
             medio = "telefono",
-            observaciones = "DEMO Decisión por llamada",
+            observaciones = DatosDeLaDemo.Actual.Texto("taller.decision"),
             version = await VersionAsync(j, o),
         });
 

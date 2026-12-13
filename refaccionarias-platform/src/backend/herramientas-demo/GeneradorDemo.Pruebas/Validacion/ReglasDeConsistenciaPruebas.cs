@@ -298,4 +298,43 @@ public sealed class ReglasDeConsistenciaPruebas
         Assert.Null(conModulo.MotivoDeRechazo);
         Assert.False((conModulo with { VeredictoDelServidor = "FALLA" }).Aprobado);
     }
+
+    // IT-588 (DEC-270): RC-16 y RC-17. Mutaciones de la ficha: 1 (un nombre con «DEMO» y pasa) y 2 (un módulo sin datos y pasa).
+    [Fact]
+    public void IT_588_RC_16_Un_nombre_que_dice_DEMO_es_violacion_y_sin_marca_pasa()
+    {
+        var limpia = Consistentes() with { Textos = [new TextoRevisadoV("cat_concepto.nombre", 0), new TextoRevisadoV("ter_tercero.nombre", 0)] };
+        Assert.Equal(0, De(limpia, "RC-16").Violaciones);
+        Assert.Equal(2, De(limpia, "RC-16").Revisados);
+        var conMarca = limpia with { Textos = [new TextoRevisadoV("cat_concepto.nombre", 0), new TextoRevisadoV("ter_tercero.nombre", 3)] };
+        var r = De(conMarca, "RC-16");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Contains("ter_tercero.nombre", r.Muestras);
+    }
+
+    [Fact]
+    public void IT_588_RC_17_Un_modulo_sin_filas_en_una_tabla_de_pantalla_es_violacion()
+    {
+        var llena = Consistentes() with { TablasDeModulos = [new TablaDeModuloV("FIS", "fis_emisor", 1), new TablaDeModuloV("CRM", "crm_etapa", 6)] };
+        Assert.Equal(0, De(llena, "RC-17").Violaciones);
+        var vacia = llena with { TablasDeModulos = [new TablaDeModuloV("FIS", "fis_emisor", 0), new TablaDeModuloV("CRM", "crm_etapa", 6)] };
+        var r = De(vacia, "RC-17");
+        Assert.Equal(1, r.Violaciones);
+        Assert.Contains("FIS.fis_emisor", r.Muestras);
+    }
+
+    [Fact]
+    public void IT_588_RC_17_La_lista_de_pantallas_cubre_todos_los_modulos_y_el_historial_solo_con_historial()
+    {
+        var conHistorial = Validador.TablasDePantallas(conHistorial: true);
+        var sinHistorial = Validador.TablasDePantallas(conHistorial: false);
+        foreach (var modulo in new[] { "CORE", "SYN", "TER", "CAT", "AUT", "INV", "COM", "VEN", "POS", "FIN", "CRM", "TAL", "FIS" })
+        {
+            Assert.Contains(conHistorial, t => t.Modulo == modulo);
+        }
+
+        Assert.Contains(conHistorial, t => t.Tabla == "ven_documento");
+        Assert.DoesNotContain(sinHistorial, t => t.Tabla == "ven_documento");
+        Assert.Contains(sinHistorial, t => t.Tabla == "fis_clave_concepto");
+    }
 }

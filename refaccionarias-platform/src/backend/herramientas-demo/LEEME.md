@@ -1,6 +1,6 @@
 # herramientas-demo (IT-443 D1, IT-444 D2; SPEC-DEMO-001)
 
-Herramientas de la instalación de demostración. No viajan en el paquete de producción. Todo dato es ficticio y lleva «DEMO».
+Herramientas de la instalación de demostración. No viajan en el paquete de producción. Todo dato es ficticio; desde IT-588 (DEC-270) los nombres son verosímiles y **no** llevan «DEMO»: la base se reconoce por su marca `core_instalacion_marca` `tipo=demo`.
 
 ## Generador (`GeneradorDemo`)
 - `generar --base demo_<n> --semilla <n> --dias 75 --fin AAAA-MM-DD --volumen propuesta|<json> --salida <carpeta> [--solo-maestros] [--migraciones <ruta>]`.
@@ -32,14 +32,22 @@ Herramientas de la instalación de demostración. No viajan en el paquete de pro
 - Reanudación por fase: la mañana y la tarde corren enteras entre dos ventas. Si la orden ya existe, la mañana no se repite; si ya está en su estado final, la tarde tampoco (solo se aplica su plan, y el efectivo cobrado vuelve al turno). Las versiones van leídas con GET: una fase cortada a la mitad (falla, no la interrupción de prueba) exige base nueva.
 - La bandera `taller` de las pantallas es de compilación (`src/frontend/.../entorno.ts`): encenderla solo en la demo exige tocar `src/frontend`/`angular.json` (fuera de la reserva de IT-583).
 
+## Datos realistas (IT-588, DEC-270)
+- Listas editables sin tocar el código en `GeneradorDemo/Datos/` (se copian junto al ejecutable): `catalogo.json` (12 familias de vehículo pesado con plantillas y medidas, 15 marcas inventadas, unidades con clave SAT, alto valor), `terceros.json` (organización, clientes, proveedores, prospectos, contactos, direcciones, emisor y receptores con RFC de prueba del SAT), `textos.json` (personal, PCs, almacenes, CRM, taller, catálogo vehicular, motivos y textos de operación), `pantallas.json` (tablas por módulo que exige RC-17 y lo que queda sin datos con su motivo). Lector: `DatosDeLaDemo.cs`.
+- Códigos: `<prefijo de marca>-<n>`; barras EAN-13 con prefijo GS1 `20` (uso interno). RFC de terceros: el genérico `XAXX010101000`; teléfonos con `00…`; correos `@example.com`; CP `00000`.
+- **Marca:** el generador fija `tipo=demo` con `IMarcaDeInstalacion` (servicio del comando `marca-instalacion`, excepción R1 a) tras cargar los catálogos (`MarcaDeLaDemo.cs`). La reanudación y el preparador miran la marca, no los nombres. PC del generador: `PC GENERADORA[ n]`.
+- **FIS** (`MaestrosDeFiscal.cs`, sin timbrado): emisor y lugar de expedición, unidades (`H87`, `SET`, `LTR`, `KT`, `E48`), IVA (`002`, Tasa 0.16), formas de pago de CORE con clave de `c_FormaPago`, clave de producto del SAT por concepto (las de `catalogo.json`, validadas por el servidor contra el catálogo cargado; servicios `78181500`) y 4 receptores. Para IT-591: verificar RFC, nombre, régimen y CP de prueba contra el sandbox del PAC.
+- **TER:** contacto y dirección de entrega por cliente de crédito, proveedor y cliente con datos fiscales.
+- Validación: RC-16 (ninguna columna de texto con «DEMO» como palabra, salvo catálogos del SAT, XML, idempotencia y bitácoras) y RC-17 (tablas de `pantallas.json` con filas; las de historial solo con historial).
+
 ## Excepciones a R1 (aprobadas por el coordinador)
-- Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`) en proceso.
+- Servicios de aplicación de los comandos (`PrimeraConfiguracion`, `GenerarCodigoDeLaPrimeraPc`, `marca-instalacion`) en proceso.
 - **Reanudación:** si la base ya estaba configurada, el generador llama en proceso a `RestablecerContrasena` del administrador para recuperar su sesión (sin ruta HTTP; la temporal solo vive en memoria).
 - Lecturas por SQL (solo SELECT): id del administrador, nombres de PCs del generador, conteos.
 
 ## Trampas
 - Una clave de idempotencia repetida con otro cuerpo da 422: usa una base nueva tras una corrida fallida.
-- Cada corrida registra su propia PC del generador (`GENERADOR DEMO`, `GENERADOR DEMO 2`…): el nombre es único y la llave anterior ya no existe.
+- Cada corrida registra su propia PC del generador (`PC GENERADORA`, `PC GENERADORA 2`…): el nombre es único y la llave anterior ya no existe.
 - Contraseñas: 4 a 8 caracteres (DEC-085). Claves de catálogo de CORE: 1 a 20. Clientes: `confirmaDistinto`. Rol Comprador: alcance de empresa.
 - `Entrada.Main` y no instrucciones de nivel superior: chocarían con el `Program` del servidor.
 - Pruebas: `GeneradorDemo.Pruebas`, contra `PLATAFORMA_MYSQL_PRUEBAS`, base `demo_*` propia que se borra.

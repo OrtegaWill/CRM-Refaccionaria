@@ -2,25 +2,27 @@ using System.Globalization;
 
 namespace Plataforma.Herramientas.GeneradorDemo;
 
-/// <summary>TER y FIN: clasificaciones, clientes, proveedores, condiciones y líneas de crédito (SPEC-DEMO-001 §4). Nombres genéricos con «DEMO».</summary>
+/// <summary>
+/// TER y FIN: clasificaciones, clientes, proveedores, contactos, direcciones, condiciones y líneas de crédito (SPEC-DEMO-001 §4). Nombres inventados de
+/// <c>Datos/terceros.json</c> (IT-588, DEC-270); RFC genérico del SAT, teléfonos que no existen (empiezan con 00) y correos en <c>example.com</c>.
+/// </summary>
 public static class MaestrosDeTerceros
 {
-    private static readonly (string Clave, string Nombre, string Prefijo)[] Clasificaciones =
-    [
-        ("DEMO-MOSTRADOR", "DEMO Mostrador", "Cliente de mostrador"),
-        ("DEMO-FRECUENTE", "DEMO Frecuente", "Cliente frecuente"),
-        ("DEMO-TALLER", "DEMO Taller", "Taller mecánico"),
-        ("DEMO-EMPRESA", "DEMO Empresa", "Empresa de transporte"),
-    ];
+    public const string RfcGenerico = "XAXX010101000";
 
     private static readonly string[] RolCliente = ["cliente"];
     private static readonly string[] RolProveedor = ["proveedor"];
+
+    private static (string Clave, string Nombre)[] Clasificaciones =>
+        [.. DatosDeLaDemo.Actual.Terceros.GetProperty("clasificaciones").EnumerateArray().Select(x => (x.GetProperty("clave").GetString()!, x.GetProperty("nombre").GetString()!))];
 
     public static async Task CargarAsync(ContextoDeGeneracion c)
     {
         var v = c.Volumen;
         var clasif = new List<Guid>();
-        foreach (var (clave, nombre, _) in Clasificaciones)
+        var datos = DatosDeLaDemo.Actual;
+        var nombres = datos.ListaDeTerceros("clientes");
+        foreach (var (clave, nombre) in Clasificaciones)
         {
             clasif.Add((await c.Api.PostAsync("ter.clasificacion." + clave, "/ter/clasificaciones", new { clave, nombre }, c.Admin)).Id);
         }
@@ -30,15 +32,15 @@ public static class MaestrosDeTerceros
         var clientes = new List<(Guid Id, int Indice)>();
         for (var i = 0; i < v.Clientes; i++)
         {
-            var grupo = i % Clasificaciones.Length;
+            var grupo = i % clasif.Count;
             var respuesta = await c.Api.PostAsync(
                 $"ter.cliente.{i + 1:D3}",
                 "/ter/terceros",
                 new
                 {
                     tipoPersona = grupo >= 2 ? "moral" : "fisica",
-                    nombre = $"DEMO {Clasificaciones[grupo].Prefijo} {i + 1:D2}",
-                    identificadorFiscal = $"DEMO{i + 1:D3}FICT",
+                    nombre = nombres[i % nombres.Length] + (i >= nombres.Length ? " " + (i / nombres.Length + 1).ToString(CultureInfo.InvariantCulture) : string.Empty),
+                    identificadorFiscal = RfcGenerico,
                     clasificacionId = clasif[grupo],
                     roles = RolCliente,
                     telefono = $"0000000{i + 1:D3}",
@@ -48,35 +50,39 @@ public static class MaestrosDeTerceros
             clientes.Add((respuesta.Id, i));
             if (grupo >= 2)
             {
-                await c.Api.PutAsync($"ter.cliente.condiciones.{i + 1:D3}", $"/ter/terceros/{respuesta.Id}/condiciones", new { cliente = new { listaPrecioId = c.Ids["cat.lista.mayoreo"] }, motivo = "Condición DEMO" }, c.Admin);
+                await c.Api.PutAsync($"ter.cliente.condiciones.{i + 1:D3}", $"/ter/terceros/{respuesta.Id}/condiciones", new { cliente = new { listaPrecioId = c.Ids["cat.lista.mayoreo"] }, motivo = datos.Texto("textos.condicionCliente") }, c.Admin);
+                await ContactoYDireccionAsync(c, $"ter.cliente.{i + 1:D3}", respuesta.Id, i);
             }
         }
 
         c.Contar("ter.clientes", clientes.Count);
 
+        var proveedores = datos.Terceros.GetProperty("proveedores").EnumerateArray().ToList();
         for (var i = 0; i < v.Proveedores; i++)
         {
+            var proveedor = proveedores[i % proveedores.Count];
             var respuesta = await c.Api.PostAsync(
                 $"ter.proveedor.{i + 1:D2}",
                 "/ter/terceros",
                 new
                 {
                     tipoPersona = "moral",
-                    nombre = $"DEMO Proveedor Ficticio {i + 1:D2}",
-                    identificadorFiscal = $"DEMOPRV{i + 1:D2}FICT",
+                    nombre = proveedor.GetProperty("nombre").GetString() + (i >= proveedores.Count ? " " + (i / proveedores.Count + 1).ToString(CultureInfo.InvariantCulture) : string.Empty),
+                    identificadorFiscal = RfcGenerico,
                     roles = RolProveedor,
                     telefono = $"0000001{i + 1:D3}",
                     confirmaDistinto = true,
                 },
                 c.Admin);
             c.Ids[$"ter.proveedor.{i + 1:D2}"] = respuesta.Id;
-            await c.Api.PutAsync($"ter.proveedor.condiciones.{i + 1:D2}", $"/ter/terceros/{respuesta.Id}/condiciones", new { proveedor = new { condicionesPago = i % 2 == 0 ? "Crédito 30 días DEMO" : "Contado DEMO", plazoEntregaDias = 2 + (i % 5) }, motivo = "Condición DEMO" }, c.Admin);
+            await c.Api.PutAsync($"ter.proveedor.condiciones.{i + 1:D2}", $"/ter/terceros/{respuesta.Id}/condiciones", new { proveedor = new { condicionesPago = proveedor.GetProperty("condiciones").GetString(), plazoEntregaDias = 2 + (i % 5) }, motivo = "Condiciones pactadas con el proveedor" }, c.Admin);
+            await ContactoYDireccionAsync(c, $"ter.proveedor.{i + 1:D2}", respuesta.Id, 100 + i);
         }
 
         c.Contar("ter.proveedores", v.Proveedores);
 
         // Líneas de crédito a los primeros clientes de empresas y talleres (FIN); los últimos clientes quedan inactivos (TER).
-        var conCredito = clientes.Where(x => x.Indice % Clasificaciones.Length >= 2).Take(v.ClientesConCredito).ToList();
+        var conCredito = clientes.Where(x => x.Indice % clasif.Count >= 2).Take(v.ClientesConCredito).ToList();
         foreach (var (id, indice) in conCredito)
         {
             await c.Api.PutAsync($"fin.credito.{indice + 1:D3}", $"/fin/creditos/{id}", new { limite = 10000 + 5000 * (indice % 4), diasPlazo = 30, estado = "activa" }, c.Admin);
@@ -93,10 +99,64 @@ public static class MaestrosDeTerceros
                 continue;
             }
 
-            await c.Api.PostAsync($"ter.cliente.inactivar.{indice + 1:D3}", $"/ter/terceros/{id}/inactivar", new { motivo = "Cliente DEMO inactivo", version = actual.Cuerpo!.Value.Version() }, c.Admin);
+            await c.Api.PostAsync($"ter.cliente.inactivar.{indice + 1:D3}", $"/ter/terceros/{id}/inactivar", new { motivo = datos.Texto("textos.clienteInactivo"), version = actual.Cuerpo!.Value.Version() }, c.Admin);
         }
 
         c.Contar("ter.clientes_inactivos", v.ClientesInactivos);
-        _ = CultureInfo.InvariantCulture;
+
+        // FIS (IT-588): clientes con datos fiscales de prueba del SAT; MaestrosDeFiscal les guarda el receptor.
+        var receptores = datos.Terceros.GetProperty("fiscal").GetProperty("receptores").EnumerateArray().ToList();
+        for (var n = 0; n < receptores.Count; n++)
+        {
+            var r = receptores[n];
+            var respuesta = await c.Api.PostAsync($"ter.cliente.fiscal.{n + 1}", "/ter/terceros", new
+            {
+                tipoPersona = r.GetProperty("rfc").GetString()!.Length == 12 ? "moral" : "fisica",
+                nombre = r.GetProperty("nombre").GetString(),
+                identificadorFiscal = r.GetProperty("rfc").GetString(),
+                clasificacionId = clasif[^1],
+                roles = RolCliente,
+                telefono = $"0030000{n + 1:D3}",
+                confirmaDistinto = true,
+            }, c.Admin);
+            c.Ids[$"ter.cliente.fiscal.{n + 1}"] = respuesta.Id;
+            await ContactoYDireccionAsync(c, $"ter.cliente.fiscal.{n + 1}", respuesta.Id, 200 + n);
+        }
+
+        c.Contar("ter.clientes_con_datos_fiscales", receptores.Count);
+    }
+
+    /// <summary>Un contacto (correo en example.com) y una dirección de entrega inventados.</summary>
+    private static async Task ContactoYDireccionAsync(ContextoDeGeneracion c, string paso, Guid tercero, int n)
+    {
+        var t = DatosDeLaDemo.Actual;
+        var contactos = t.ListaDeTerceros("contactos");
+        var calles = t.ListaDeTerceros("calles");
+        var colonias = t.ListaDeTerceros("colonias");
+        var nombre = contactos[n % contactos.Length];
+        var correo = new string([.. nombre.ToLowerInvariant().Normalize(System.Text.NormalizationForm.FormD).Where(ch => ch is >= 'a' and <= 'z' or ' ')]).Replace(' ', '.') + "@example.com";
+        await c.Api.PostAsync(paso + ".contacto", $"/ter/terceros/{tercero}/contactos", new
+        {
+            nombre,
+            puesto = n % 2 == 0 ? "Compras" : "Mantenimiento de flotilla",
+            telefono = $"0040000{n:D3}",
+            correo,
+            preferenciaContacto = "telefono",
+            esPrincipal = true,
+            consentimientoComunicaciones = false,
+        }, c.Admin);
+        await c.Api.PostAsync(paso + ".direccion", $"/ter/terceros/{tercero}/direcciones", new
+        {
+            tipo = "entrega",
+            calle = calles[n % calles.Length],
+            numeroExterior = (100 + (n * 37 % 900)).ToString(CultureInfo.InvariantCulture),
+            colonia = colonias[n % colonias.Length],
+            municipio = "Municipio de ejemplo",
+            estado = "Estado de ejemplo",
+            codigoPostal = "00000",
+            pais = "MEX",
+        }, c.Admin);
+        c.Contar("ter.contactos");
+        c.Contar("ter.direcciones");
     }
 }

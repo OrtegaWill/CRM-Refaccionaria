@@ -12,6 +12,10 @@
     <PackageReference Include="MySqlConnector" />
   </ItemGroup>
   <ItemGroup>
+    <!-- IT-588 (DEC-270): listas de la demostración, editables sin tocar el código. -->
+    <None Include="Datos/*.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
   </ItemGroup>
 </Project>

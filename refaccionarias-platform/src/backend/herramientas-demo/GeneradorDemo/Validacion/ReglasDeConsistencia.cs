@@ -39,6 +39,12 @@ public sealed record ConsumoDeTallerV(Guid LineaId, decimal Consumida, decimal E
 /// <summary>Una entrega o devolución de refacción del taller y el movimiento de INV que la respalda (nulo si falta).</summary>
 public sealed record EntregaDeTallerV(Guid Id, string Sentido, decimal Cantidad, decimal? CantidadMovimiento, int? SentidoMovimiento);
 
+/// <summary>IT-588 (RC-16): una columna de texto revisada y cuántas filas dicen «DEMO» como palabra (mayúsculas).</summary>
+public sealed record TextoRevisadoV(string Columna, long ConMarca);
+
+/// <summary>IT-588 (RC-17, AC-DEMO-03): una tabla de una pantalla de un módulo y sus filas.</summary>
+public sealed record TablaDeModuloV(string Modulo, string Tabla, long Filas);
+
 /// <summary>Las filas que el validador revisa, leídas con consultas de solo lectura (o sembradas por las pruebas, CP-DEMO-205).</summary>
 public sealed record DatosDeValidacion(
     IReadOnlyList<DocumentoV> Documentos,
@@ -59,7 +65,9 @@ public sealed record DatosDeValidacion(
     CatalogosSatV? CatalogosSat = null,
     IReadOnlyList<EscenarioDeTallerV>? EscenariosDeTaller = null,
     IReadOnlyList<ConsumoDeTallerV>? ConsumosDeTaller = null,
-    IReadOnlyList<EntregaDeTallerV>? EntregasDeTaller = null);
+    IReadOnlyList<EntregaDeTallerV>? EntregasDeTaller = null,
+    IReadOnlyList<TextoRevisadoV>? Textos = null,
+    IReadOnlyList<TablaDeModuloV>? TablasDeModulos = null);
 
 /// <summary>Una regla del encargo §7 y lo que encontró: cuántas filas revisó y hasta cinco muestras (identificadores o folios, nunca importes de terceros reales: todo es DEMO).</summary>
 public sealed record ResultadoDeRegla(string Codigo, string Descripcion, int Revisados, int Violaciones, IReadOnlyList<string> Muestras);
@@ -124,6 +132,10 @@ public static class ReglasDeConsistencia
                 d.EscenariosDeTaller ?? [], x => x.Filas <= 0, x => x.Escenario),
             Regla("RC-15", "Taller: consumo de cada refacción = entregas − devoluciones al técnico, y cada entrega o devolución tiene su movimiento de INV con la misma cantidad y sentido (BR-INV-001, BR-TAL-008)",
                 ConsumosDelTaller(d), x => x.Roto, x => x.Clave),
+            Regla("RC-16", "Ningún nombre, descripción ni texto de la base dice «DEMO» (DEC-270): la demo se distingue por su marca tipo=demo",
+                d.Textos ?? [], x => x.ConMarca > 0, x => x.Columna),
+            Regla("RC-17", "Todos los módulos con datos: cada tabla de una lista de pantalla tiene filas (AC-DEMO-03)",
+                d.TablasDeModulos ?? [], x => x.Filas <= 0, x => x.Modulo + "." + x.Tabla),
         ];
     }
 

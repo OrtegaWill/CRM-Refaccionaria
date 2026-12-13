@@ -162,10 +162,50 @@ public static class Validador
         var entregas = await Filas(
             "SELECT BIN_TO_UUID(r.id), r.sentido, r.cantidad, m.cantidad, m.sentido FROM tal_entrega_refaccion r LEFT JOIN inv_movimiento m ON m.id = r.movimiento_id",
             l => new EntregaDeTallerV(G(l, 0), l.GetString(1), l.GetDecimal(2), DN(l, 3), l.IsDBNull(4) ? null : l.GetInt32(4)));
+        // IT-588 (RC-16): toda columna de texto, salvo catálogos del SAT, XML timbrado, idempotencia y bitácora (copias de lo que ya se revisa).
+        var columnas = await Filas(
+            "SELECT c.table_name, c.column_name FROM information_schema.columns c JOIN information_schema.tables t ON t.table_schema = c.table_schema AND t.table_name = c.table_name " +
+            "WHERE c.table_schema = DATABASE() AND t.table_type = 'BASE TABLE' AND c.data_type IN ('char', 'varchar', 'tinytext', 'text', 'mediumtext', 'longtext') " +
+            "AND c.table_name NOT IN ('fis_catalogo_valor', 'fis_catalogo_version', 'fis_comprobante_xml', 'core_idempotencia', 'core_bitacora', 'fis_bitacora') ORDER BY c.table_name, c.ordinal_position",
+            l => (Tabla: l.GetString(0), Columna: l.GetString(1)));
+        var textos = new List<TextoRevisadoV>();
+        foreach (var (tabla, columna) in columnas)
+        {
+            var conMarca = (await Filas($"SELECT COUNT(*) FROM `{tabla}` WHERE REGEXP_LIKE(`{columna}`, '\\bDEMO\\b', 'c')", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0];
+            textos.Add(new TextoRevisadoV(tabla + "." + columna, conMarca));
+        }
+
+        // IT-588 (RC-17): las tablas de pantallas de Datos/pantallas.json; las de historial, solo con historial declarado.
+        var tablasDeModulos = new List<TablaDeModuloV>();
+        foreach (var (modulo, tabla) in TablasDePantallas(desde is not null && hasta is not null))
+        {
+            tablasDeModulos.Add(new TablaDeModuloV(modulo, tabla, (await Filas($"SELECT COUNT(*) FROM `{tabla}`", l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
+        }
+
         var (empresa, suc) = sucursal.Count > 0 ? sucursal[0] : (Guid.Empty, Guid.Empty);
         return new DatosDeValidacion(documentos, lineas, pagos, turnos, movimientos, saldos, empresa, suc, desde, hasta, Cortes: cortes, FormasDeCorte: formas, MovimientosDeCaja: caja,
             CatalogosSat: new CatalogosSatV(versionesVigentes[0].Item1, versionesVigentes[0].Item2, catalogosSat),
-            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas);
+            EscenariosDeTaller: escenarios, ConsumosDeTaller: consumos, EntregasDeTaller: entregas, Textos: textos, TablasDeModulos: tablasDeModulos);
+    }
+
+    /// <summary>(módulo, tabla) que exige RC-17, de <c>Datos/pantallas.json</c>; los nombres solo admiten minúsculas, dígitos y guion bajo.</summary>
+    public static IReadOnlyList<(string Modulo, string Tabla)> TablasDePantallas(bool conHistorial)
+    {
+        using var documento = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Datos", "pantallas.json")));
+        var lista = new List<(string, string)>();
+        foreach (var m in documento.RootElement.GetProperty("exigidas").EnumerateArray())
+        {
+            var modulo = m.GetProperty("modulo").GetString()!;
+            foreach (var grupo in conHistorial ? new[] { "tablas", "historial" } : ["tablas"])
+            {
+                if (m.TryGetProperty(grupo, out var tablas))
+                {
+                    lista.AddRange(tablas.EnumerateArray().Select(t => t.GetString()!).Where(t => t.All(ch => ch is (>= 'a' and <= 'z') or (>= '0' and <= '9') or '_')).Select(t => (modulo, t)));
+                }
+            }
+        }
+
+        return lista;
     }
 }
 
