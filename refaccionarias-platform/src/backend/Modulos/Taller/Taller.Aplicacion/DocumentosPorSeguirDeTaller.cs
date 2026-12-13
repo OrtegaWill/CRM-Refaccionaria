@@ -158,13 +158,13 @@ public sealed class PresupuestosPorSeguir(ComandosSql sql, IZonaDeLaSucursal zon
 
         const string PrimeraVez = "(SELECT MIN(f.autorizada_en) FROM tal_autorizacion f WHERE f.presupuesto_id = c.presupuesto_id AND f.empresa_id = @e AND f.sucursal_id = @s "
             + "AND (f.resultado = 'rechazo') = (c.resultado = 'rechazo'))";
-        var respondidas = await sql.PrimeroAsync(
+        var respondidas = (await sql.ListarAsync(
             "SELECT COALESCE(SUM(c.resultado <> 'rechazo'), 0), COALESCE(SUM(c.resultado = 'rechazo'), 0) FROM tal_autorizacion c "
             + "JOIN tal_presupuesto pr ON pr.id = c.presupuesto_id AND pr.empresa_id = @e AND pr.sucursal_id = @s "
             + $"WHERE c.empresa_id = @e AND c.sucursal_id = @s{propio} AND c.autorizada_en >= @ini "
             + "AND NOT EXISTS (SELECT 1 FROM tal_autorizacion sig WHERE sig.corrige_id = c.id AND sig.empresa_id = @e AND sig.sucursal_id = @s) "
             + $"AND {PrimeraVez} >= @ini AND {PrimeraVez} < @fin",
-            l => (Convertidas: (int)l.GetDecimal(0), Perdidas: (int)l.GetDecimal(1)), cancelacion, [.. p]);
+            l => (Convertidas: (int)l.GetDecimal(0), Perdidas: (int)l.GetDecimal(1)), cancelacion, [.. p]))[0];
 
         var vencidas = (int)await sql.ContarAsync(
             "SELECT COUNT(*) FROM tal_presupuesto pr WHERE pr.empresa_id = @e AND pr.sucursal_id = @s AND pr.estado IN ('enviado', 'reemplazado', 'descartado') AND pr.enviado_por IS NOT NULL "
