@@ -12,4 +12,5 @@ export const PERMISOS_TAL = {
   devolverRefaccion: 'tal.refaccion.devolver',
   cancelar: 'tal.orden.cancelar',
   actividad: 'tal.actividad.registrar',
+  cerrar: 'tal.orden.cerrar',
 } as const;

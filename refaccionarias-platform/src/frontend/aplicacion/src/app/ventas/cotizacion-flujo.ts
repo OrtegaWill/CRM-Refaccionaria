@@ -45,12 +45,6 @@ export type PreparacionDeConversion =
   | { readonly tipo: 'vencida'; readonly cotizacion: Cotizacion; readonly aviso: AvisoDeConversion }
   | { readonly tipo: 'error'; readonly error: ErrorDeApi };
 
-/** La fecha local de la computadora, `AAAA-MM-DD`. El servidor sigue decidiendo con la fecha de la empresa. */
-export function fechaLocalDeHoy(ahora = new Date()): string {
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
-}
-
 const error = (codigo: string, clase: ErrorDeApi['clase'] = 'regla'): PreparacionDeConversion => ({
   tipo: 'error',
   error: { clase, codigo, mensaje: MENSAJES_COTIZACION[codigo] ?? codigo, recargar: false },
@@ -62,13 +56,14 @@ const diferente = (a: number, b: number): boolean => esMayor(a, b) || esMayor(b,
  * Prepara convertir una cotización sin cambiar nada: la lee, pregunta al servidor (preparación sin efecto) y compara con
  * los precios de hoy. Una cotización vencida **no se convierte** sin que la persona lo sepa: se devuelve `vencida` y la
  * decisión es suya (cargar el mismo contenido con los precios de hoy). El precio que se usará es el que calcule el servidor
- * al cargar el ticket; aquí solo se muestra la diferencia.
+ * al cargar el ticket; aquí solo se muestra la diferencia. `hoy` es el de la sucursal (IT-565); con `null` (sin zona) la
+ * vigencia no se juzga aquí y la decide el servidor.
  */
 export async function prepararConversion(
   cotizaciones: CotizacionesServicio,
   ventas: VentasServicio,
   id: string,
-  hoy: string,
+  hoy: string | null,
 ): Promise<PreparacionDeConversion> {
   const leida = await cotizaciones.obtener(id);
   if (!leida.ok) return { tipo: 'error', error: leida.error };
@@ -77,7 +72,7 @@ export async function prepararConversion(
   if (cot.estado === 'convertida' || cot.estado === 'perdida')
     return error('ven.cotizacion.transicion_invalida', 'conflicto');
   // `vigenteHasta` es un día sin hora (`DateOnly` en el servidor), inclusive: se compara como texto, sin pasar por zonas.
-  const vencida = cot.estado === 'vencida' || cot.vigenteHasta.slice(0, 10) < hoy;
+  const vencida = cot.estado === 'vencida' || (hoy !== null && cot.vigenteHasta.slice(0, 10) < hoy);
   const sinAviso = { preciosCambiados: [], sinComparar: false, faltantes: [], advertencias: [] };
   if (vencida)
     return { tipo: 'vencida', cotizacion: cot, aviso: { ...base, vencida: true, ...sinAviso } };
