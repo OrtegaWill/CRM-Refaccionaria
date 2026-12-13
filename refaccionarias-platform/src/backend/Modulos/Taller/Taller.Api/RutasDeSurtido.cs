@@ -11,7 +11,7 @@ using Plataforma.Taller.Dominio;
 namespace Plataforma.Taller.Api;
 
 /// <summary>
-/// Refacciones de la orden: solicitar surtido, pendientes de surtir, entregar al técnico, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12); sustituir y completar reservas (IT-528, OC-14). Leen, llaman al caso de uso
+/// Refacciones de la orden: solicitar surtido, pendientes de surtir, entregar al técnico, devolver y ajustar lo requerido (SPEC-TAL-003 §6.1 punto 4; IT-523, OC-12); sustituir y completar reservas (IT-528, OC-14) y las líneas sin importes (IT-557). Leen, llaman al caso de uso
 /// y responden; sin reglas. Toda escritura es idempotente.
 /// </summary>
 internal static class RutasDeSurtido
@@ -19,6 +19,7 @@ internal static class RutasDeSurtido
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         grupo.MapPost("/ordenes/{id:guid}/solicitudes-surtido", SolicitarAsync).ConPermiso(PermisosDeTaller.RefaccionSolicitar).Idempotente();
+        grupo.MapGet("/ordenes/{id:guid}/lineas", LineasAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapGet("/surtido-pendiente", PendientesAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar);
         grupo.MapGet("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", ListarAsync).ConPermiso(PermisosDeTaller.OrdenConsultar).LecturaHistorica();
         grupo.MapPost("/ordenes/{id:guid}/lineas/{lineaId:guid}/entregas", EntregarAsync).ConPermiso(PermisosDeTaller.RefaccionEntregar).Idempotente();
@@ -49,6 +50,12 @@ internal static class RutasDeSurtido
         }
 
         return RespuestasApi.Json(await caso.PendientesAsync(ParametrosDeConsulta.Texto(http, "q"), ordenId, solicitadas, almacenId, pagina, ct));
+    }
+
+    private static async Task<IResult> LineasAsync(Guid id, HttpContext http, SurtirRefacciones caso, CancellationToken ct)
+    {
+        var lineas = await caso.ListarLineasAsync(id, ct);
+        return lineas is null ? RespuestasApi.ErrorDeRegla(http, ErroresTaller.NoExiste("La orden")) : RespuestasApi.Json(new { elementos = lineas });
     }
 
     private static async Task<IResult> ListarAsync(Guid id, Guid lineaId, HttpContext http, SurtirRefacciones caso, CancellationToken ct)
