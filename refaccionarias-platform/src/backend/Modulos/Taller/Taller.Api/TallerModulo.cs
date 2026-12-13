@@ -100,6 +100,10 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<ConsultarTablero>();
         servicios.AddScoped<ConsultarExpediente>();
         servicios.AddScoped<Plataforma.Terceros.Contratos.ISeccionHistorialTercero, HistorialDeOrdenes>();
+
+        // Presupuestos y recomendaciones por seguir para CRM (SPEC-TAL-005 §5.1; IT-577, OC-29). CRM solo los ofrece con «tal» habilitado.
+        servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, PresupuestosPorSeguir>();
+        servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, RecomendacionesPorSeguir>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
