@@ -44,7 +44,7 @@ internal sealed record RespuestaDeContexto(RespuestaDeEmpresaDelContexto Empresa
 
 internal sealed record RespuestaDeEmpresaDelContexto(Guid Id, string Nombre);
 
-internal sealed record RespuestaDeSucursalDelContexto(Guid Id, string Codigo, string Nombre);
+internal sealed record RespuestaDeSucursalDelContexto(Guid Id, string Codigo, string Nombre, string ZonaHoraria);
 
 /// <summary>
 /// Rutas de sesión (catalogo-api: /core/sesiones). Iniciar y renovar van <c>.SinSesion()</c>: verifican ellas mismas la terminal,
@@ -153,7 +153,7 @@ internal static class RutasDeSesion
 
         var c = resultado.Valor;
         return RutasComunes.Json(new RespuestaDeContexto(
-            new RespuestaDeEmpresaDelContexto(c.Empresa.Id, c.Empresa.Nombre), new RespuestaDeSucursalDelContexto(c.Sucursal.Id, c.Sucursal.Codigo, c.Sucursal.Nombre)));
+            new RespuestaDeEmpresaDelContexto(c.Empresa.Id, c.Empresa.Nombre), new RespuestaDeSucursalDelContexto(c.Sucursal.Id, c.Sucursal.Codigo, c.Sucursal.Nombre, c.Sucursal.ZonaHoraria)));
     }
 
     private static async Task<IResult> CambiarContrasenaAsync(

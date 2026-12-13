@@ -11,6 +11,7 @@ const ESTADOS: Readonly<Record<string, string>> = {
   enProceso: 'En proceso',
   rechazada: 'Rechazada',
   terminada: 'Terminada',
+  listaEntrega: 'Lista para entrega',
   cancelada: 'Cancelada',
 };
 
@@ -32,6 +33,8 @@ const ACCIONES: Readonly<Record<string, string>> = {
   asignar: 'Asignar',
   cancelar: 'Cancelar la orden',
   clasificarConsumo: 'Clasificar consumo',
+  registrarCalidad: 'Control de calidad',
+  cerrar: 'Cerrar la orden',
   crearPresupuesto: 'Crear presupuesto',
 };
 export const ACTIVIDAD_TEXTO: Readonly<Record<string, string>> = {

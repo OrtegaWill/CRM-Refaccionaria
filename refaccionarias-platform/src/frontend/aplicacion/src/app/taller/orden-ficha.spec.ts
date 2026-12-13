@@ -55,6 +55,16 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(m.el.textContent).toContain('llega en una próxima entrega');
   });
 
+  it('la acción «cerrar» lleva a la pestaña «Entrega» con las condiciones (IT-568 B)', async () => {
+    const m = await montar({ ...ORDEN, estado: 'enControlCalidad', acciones: ['cerrar'] });
+    (m.el.querySelector('[data-accion="cerrar"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`);
+    expect(pestana(m.el, 'Entrega').getAttribute('aria-selected')).toBe('true');
+    expect(m.el.querySelector('app-taller-cierre')).not.toBeNull();
+    expect(m.el.textContent).not.toContain('llega en una próxima entrega');
+  });
+
   it('sin permiso de importes no hay pestaña de presupuesto; con él, sí (IT-534)', async () => {
     const sin = await montar();
     expect(pestana(sin.el, 'Presupuesto')).toBeUndefined();
@@ -62,6 +72,20 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     TestBed.resetTestingModule();
     const con = await montar(ORDEN, ['tal.orden.consultar', 'tal.importe.consultar']);
     expect(pestana(con.el, 'Presupuesto')).toBeDefined();
+  });
+
+  it('«registrarCalidad» abre el control de calidad y el botón también sale en teléfono (IT-568)', async () => {
+    const m = await montar({
+      ...ORDEN,
+      estado: 'enControlCalidad',
+      acciones: ['registrarCalidad'],
+    });
+    const b = m.el.querySelector<HTMLButtonElement>('[data-accion="registrarCalidad"]')!;
+    expect(b.disabled).toBe(false);
+    expect(b.classList).toContain('tambien-telefono');
+    b.click();
+    await asentar(m.f);
+    expect(m.el.querySelector('app-taller-calidad')).not.toBeNull();
   });
 
   it('trabajo adicional por autorizar: aviso fijo (IT-534)', async () => {

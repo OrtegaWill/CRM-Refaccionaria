@@ -14,6 +14,7 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 
 ## Trampas
 
+- «Hoy» y «no futura»: `hoyEnZona(zona)` (`@nucleo/comun/hoy-en-zona`) con `contextoDeSesion().sucursal.zonaHoraria`, no el reloj del aparato (IT-562, valuación). El kardex aún corta «hasta» con el día del equipo (DEC-218).
 - Cantidades y costos: `comun-inv.ts` y `@nucleo/comun/decimal`; la coma no se acepta.
 - Lo que mueve inventario sin respuesta se congela (`EnvioCongelado`) y se repite con la misma clave.
 - Captura a medias: `captura-sesion.ts`. En la existencia inicial y en el conteo avisa al cerrar sesión, al recargar y al cambiar de pantalla (`canDeactivate` en `rutas.ts`). Al simular, el navegador quita el foco a lo bloqueado: `captura-apertura.ts` lo devuelve.

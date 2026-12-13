@@ -5,13 +5,13 @@ Detrás de la bandera `taller` (**apagada** en `entorno.ts` y `entorno.desarroll
 
 ## Rutas (`/taller`, `SeccionConSubsecciones`)
 
-| Ruta            | Pantalla                                                                                                                     | Permiso                                                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
-| `ordenes`       | `Ordenes`: lista con búsqueda `q`                                                                                            | `tal.orden.consultar` (y «Recibir unidad» con `tal.orden.abrir`) |
-| `ordenes/:id`   | `OrdenFicha`: encabezado con `acciones`, pestañas (Recepción, Diagnóstico, Presupuesto y Bitácora; Trabajo y Entrega vacías) | `tal.orden.consultar`                                            |
-| `recepcion`     | `Recepcion`: asistente de ocho pasos                                                                                         | `tal.orden.abrir`                                                |
-| `surtido`       | `Surtido`: pendientes, entrega y devolución (IT-552)                                                                         | `tal.refaccion.entregar`                                         |
-| `configuracion` | `Configuracion`: listas de verificación y campos obligatorios                                                                | `tal.asignacion.administrar`                                     |
+| Ruta            | Pantalla                                                                                                              | Permiso                                                          |
+| --------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| `ordenes`       | `Ordenes`: lista con búsqueda `q`                                                                                     | `tal.orden.consultar` (y «Recibir unidad» con `tal.orden.abrir`) |
+| `ordenes/:id`   | `OrdenFicha`: encabezado con `acciones`, pestañas (Recepción, Diagnóstico, Presupuesto y Bitácora; Trabajo y Entrega) | `tal.orden.consultar`                                            |
+| `recepcion`     | `Recepcion`: asistente de ocho pasos                                                                                  | `tal.orden.abrir`                                                |
+| `surtido`       | `Surtido`: pendientes, entrega y devolución (IT-552)                                                                  | `tal.refaccion.entregar`                                         |
+| `configuracion` | `Configuracion`: listas de verificación y campos obligatorios                                                         | `tal.asignacion.administrar`                                     |
 
 Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendienteDeTaller`) y no sale ninguna petición a `/tal`.
 
@@ -58,3 +58,17 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
   `sinServidor()` si la escritura no pasa por él, con la misma guarda en el método. Cerrar y cancelar usan `ocupado()`.
 - Solo cuenta `sin-servidor`; «sin internet» no bloquea. Nada se borra ni se guarda en el equipo; un envío congelado
   conserva cuerpo y clave. Fotografías: quedan «Pendiente de subir» y se suben con su misma clave al volver.
+
+## Control de calidad (IT-568 A; SPEC-TAL-004 §6.1 punto 4)
+
+- Sin ruta nueva: `calidad.ts` se abre en la ficha con la acción `registrarCalidad` (también en 390 px: botón `.tambien-telefono`). Cliente en `calidad.servicio.ts`.
+- Lee `calidad`, `listas-verificacion`, `asignaciones` (técnicos del retrabajo) y `lineas`; con `tal.asignacion.administrar`, además `tecnicos` y `actividades` para avisar a quien trabajó en la orden. Quien decide es el 422 `BR-TAL-018`.
+- `controlId` sale de `IdDeCaptura` (misma captura, mismo id); `actividadId` se genera al agregar el renglón. 409 relee y no reenvía.
+- Pendiente (IT-568 C): nuevo cierre y cobro complementario en la pestaña «Entrega».
+
+## Cierre técnico (IT-568 B; SPEC-TAL-004 §6.1 puntos 5 y 6)
+
+- `cierre.ts` en la pestaña «Entrega» (la acción `cerrar` lleva ahí); cliente en `cierre.servicio.ts`: `GET condiciones-cierre`, `POST cerrar`; nombres de `lineas` y `actividades`.
+- La pantalla no calcula importes. Con lo no cobrado no hay vista previa: el total nuevo llega en el 422 `ven.calculo.desactualizado` (`calculo` nulo con permiso de importes = sin cobro) y se confirma otra vez.
+- Sin `tal.importe.consultar` no se conoce el `totalEsperado`: solo se cierra sin cobro (falta contrato).
+- `cierreId` sale de `IdDeCaptura`; sin respuesta se repite igual. En teléfono, solo lectura.
