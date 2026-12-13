@@ -62,19 +62,19 @@ public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         {
             ["Asesor de servicio"] =
             [
-                "cat.producto.consultar", "crm.actividad.registrar", "crm.oportunidad.administrar", "fis.comprobante.consultar", "fis.factura.emitir", "inv.existencia.consultar", "tal.cita.administrar", "tal.garantia.registrar",
+                "cat.producto.alta_urgente", "cat.producto.consultar", "crm.actividad.registrar", "crm.oportunidad.administrar", "fis.comprobante.consultar", "fis.factura.emitir", "inv.existencia.consultar", "tal.cita.administrar", "tal.garantia.registrar",
                 "tal.importe.consultar", "tal.orden.abrir", "tal.orden.cancelar=0", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
                 "tal.presupuesto.registrar_autorizacion", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.tercero.crear", "ter.tercero.editar_contacto", "ter.unidad.administrar",
                 "ven.cotizacion.crear", "ven.descuento.manual=0",
             ],
             ["Jefe de taller"] =
             [
-                "cat.producto.consultar", "crm.actividad.consultar_todas", "crm.actividad.registrar", "inv.existencia.consultar", "rep.crm.consultar", "tal.actividad.registrar", "tal.asignacion.administrar", "tal.calidad.liberar",
+                "cat.producto.alta_urgente", "cat.producto.consultar", "crm.actividad.consultar_todas", "crm.actividad.registrar", "inv.existencia.consultar", "rep.crm.consultar", "tal.actividad.registrar", "tal.asignacion.administrar", "tal.calidad.liberar",
                 "tal.cita.administrar", "tal.diagnostico.registrar", "tal.garantia.registrar", "tal.importe.consultar", "tal.mano_obra.precio_bajo_minimo.autorizar=0", "tal.orden.abrir",
                 "tal.orden.cancelacion.autorizar", "tal.orden.cancelar", "tal.orden.cerrar", "tal.orden.consultar", "tal.orden.consultar_todas", "tal.orden.entregar", "tal.presupuesto.elaborar",
                 "tal.presupuesto.registrar_autorizacion", "tal.refaccion.devolver", "tal.refaccion.solicitar", "ter.tercero.consultar", "ter.unidad.administrar",
             ],
-            ["Mecánico"] = ["cat.producto.consultar", "inv.existencia.consultar", "tal.actividad.registrar", "tal.diagnostico.registrar", "tal.orden.consultar", "tal.refaccion.solicitar"],
+            ["Mecánico"] = ["cat.producto.alta_urgente", "cat.producto.consultar", "inv.existencia.consultar", "tal.actividad.registrar", "tal.diagnostico.registrar", "tal.orden.consultar", "tal.refaccion.solicitar"],
         };
 
         foreach (var (rol, permisos) in esperado)

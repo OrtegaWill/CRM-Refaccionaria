@@ -77,6 +77,12 @@ export async function preparar(c, s) {
     'cat.producto.consultar',
   ]);
 
+  // Rangos inventados para «antigüedad» (DN-R-02: los reales siguen pendientes). La definición la crea rep/0003.
+  await c.exigir([200], 'PUT', '/core/parametros/rep.antiguedad.rangos', {
+    token: t,
+    cuerpo: { nivel: 'empresa', valor: '1-30,31-60,61+' },
+  });
+
   // Mundo propio: dos productos, dos almacenes, dos cajas y un cliente con crédito.
   const almacenRep = await c.exigir([201], 'POST', '/inv/almacenes', {
     token: t,

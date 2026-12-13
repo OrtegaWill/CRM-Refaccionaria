@@ -1,7 +1,8 @@
 # Estado por módulo
 
-Corte: 2026-12-12 13:45, `main` en `53020620`. Lo mantiene el coordinador y se
+Corte: 2026-12-12 20:05, `main` en `8e655200`. Lo mantiene el coordinador y se
 actualiza **al cerrar cada ola** (lo de minuto a minuto va en `docs/CHECKPOINT.md`).
+Desde el corte anterior (13:45, `53020620`) se fusionaron los PR 372 a 382 y 384.
 
 Cómo leerlo:
 - **Integrado** = PR fusionado en `main` (`git log --merges main | grep IT-nnn`). No implica aceptado.
@@ -9,32 +10,49 @@ Cómo leerlo:
   falta la demo de aceptación (G2). El instalador 2026.12.11.1 está sin probar instalado y no incluye las fusiones posteriores.
 - Cifras: rutas y permisos de `refaccionarias-platform/src/backend/Pruebas/Arquitectura/Cuentas/CuentasDe*.cs`;
   migraciones, los `.sql` de `refaccionarias-platform/database/migrations/<prefijo>/`.
-- En este corte se corrieron en la Mac: compilación Release, 1284 pruebas unitarias y 409 de arquitectura, en verde.
-- **Alerta:** la CI `frontend` está en rojo en `main` desde `3327a8c8` (formato de `angular.json`).
+- En este corte **no se compiló ni se probó** (solo documentación, IT-559). Cada PR pasa su CI antes de fusionarse.
+- Resuelta la alerta del corte anterior (CI de pantallas en rojo por el formato de `angular.json`, `e89c182b`).
+- **Alerta:** el flujo programado `recorridos` falla en `main` en las cinco últimas corridas (8 al 12 de diciembre;
+  la última, en el paso «Recorrer»). No está en la cola.
 
 | Módulo | Rutas / permisos / migraciones | Integrado desde el corte del 7-dic | Pendiente (aprobado, sin construir o sin cerrar) |
 |---|---|---|---|
 | CORE | 66 / 8 / 23 | Avisos (IT-418, 428, 436), zona horaria y organización (476, 480, 482), marca de instalación y nombre de empresa (489, 492, 493), idempotencia HMAC (450) | — |
-| SYN | 10 / 5 / 15 | SYN-03 y 04, versiones firmadas (503), escritura cerrada (511), eventos y línea base de CAT, INV y VEN (507, 518, 522, 524, 527, 529) | Aplicar `ven.documento.*` en el central; SYN-06; portal central (SPEC-SYN-003), licencias (004) y modo emergencia (005, ADR-015) |
+| SYN | 10 / 5 / 15 | SYN-03 y 04, versiones firmadas (503), escritura cerrada (511), eventos y línea base de CAT, INV y VEN (507, 518, 522, 524, 527, 529), aplicar `ven.documento.*` en el central (IT-541), rutas de altas urgentes en SPEC-SYN-003 (IT-550), filas de catalogo-api (532, 537) | Aplicar `ven.devolucion.*` (IT-551), `ven.anticipo.*` y `ven.cotizacion.*` (IT-558); línea base de VEN (IT-542); SYN-06; portal central (SPEC-SYN-003), licencias (004) y modo emergencia (005, ADR-015) |
 | TER | 38 / 9 / 3 | Paginación por llave (440) | — |
-| CAT | 40 / 6 / 3 | Sección de versión (518) | CAT-002 (V2); `SeQuita` borra códigos agregados en sucursal; imágenes por resumen |
+| CAT | 40 / 6 / 3 | Sección de versión (518) | CAT-002 (V2); `SeQuita` borra códigos agregados en sucursal; imágenes por resumen; alta urgente en mostrador (SPEC-CAT-003 Aprobada, DEC-264): servidor en PR 386 y pantalla en PR 383 |
 | AUT | 29 / 2 / 3 | Existencia en red en la ficha de parte (458) | Unidades pesadas según SPEC-AUT-001 (E2) |
 | INV | 54 / 12 / 6 | Traspasos y red completos (IN1 a IN5, pantallas; 452 a 465) | — |
 | COM | 43 / 8 / 6 | Pantallas del documento del proveedor (470) | — |
-| VEN | 25 / 15 / 13 | Red en faltantes (457, 460), filtro «Hasta», devoluciones (477, 501, 506), venta y cobro rediseñados (515, DEC-262) | VEN-004 (V2); actualizar SPEC-VEN-001 (DEC-143); categoría y marca nulas en documento por origen |
+| VEN | 25 / 15 / 13 | Red en faltantes (457, 460), filtro «Hasta», devoluciones (477, 501, 506), venta y cobro rediseñados (515, DEC-262), el central aplica `ven.documento.*` (541), SPEC-VEN-001 al día (544), campos opcionales de eventos solo especificados (556) | IT-542 (línea base) e IT-558 en curso; IT-551 (devoluciones en el central y campos de IT-556); categoría y marca en documentos con copia firme (DEC-267, ficha por escribir); VEN-004 (V2) |
 | POS | 24 / 7 / 6 | Filtro «Hasta» en pendientes de cobro (510) | Lo que SPEC-POS-001 §14 deja fuera |
 | FIN | 26 / 9 / 10 | Consultas de por pagar para REP (467), pruebas de reloj (512, 517) | — |
 | CRM | 34 / 4 / 6 | CRM-002 completo (417, 425, 432 a 441, 497) y recordatorios (502) | Recordatorios repetidos si se purgan avisos (migración crm/0006) |
 | REP | 6 / 9 / 3 | Reportes de compras, por pagar, traspasos e indicadores CRM (466 a 483, 509) | — |
-| FIS | 42 / 6 / 8 | Adaptador del PAC contra servidor falso, configuración del proveedor, catálogos SAT precargados (416, 424, 427, 429, 433, 454) | Timbrado real: bloqueado por datos y cuenta sandbox (solo Ortega); bandera `fis` apagada |
-| TAL (E2) | 63 / 22 / 6 | OC-09 a OC-15 (498, 508, 519, 523, 526, 528, 530) | OC-16 a OC-20, OC-23 a OC-32 (incluye pantallas y demo E2); OC-21 espera respuesta del cliente |
+| FIS | 42 / 6 / 8 | Adaptador del PAC contra servidor falso, configuración del proveedor, catálogos SAT precargados (416, 424, 427, 429, 433, 454), el listado de CFDI Express se lee con `has_more` (533) | Timbrado real: bloqueado por datos y cuenta sandbox (solo Ortega); bandera `fis` apagada |
+| TAL (E2) | 67 / 22 / 8 | OC-09 a OC-15 (498, 508, 519, 523, 526, 528, 530), OC-16 (531), OC-23 pantallas (534), OC-17 (536) | Líneas sin importes (IT-557, PR 387) y pantallas OC-24 (IT-552, PR 385, tras 387); OC-18 a OC-20 y OC-25 a OC-32 (incluye demo E2); OC-21 espera respuesta del cliente |
 
-Totales declarados: 500 rutas, 122 permisos, 111 migraciones `.sql` en 14 módulos.
+Totales declarados: 504 rutas, 122 permisos, 113 migraciones `.sql` en 14 módulos (desde el corte anterior: +4 rutas y
++2 migraciones, todo de Taller, `tal/0007` y `0008`; lo de los PR abiertos no se cuenta).
 
 Transversal desde el corte: demo regenerable (442 a 449, 471, 488), instalador con tres modos (486, 487, 496, 516)
-y mejoras de tablas y pantallas (481, 485, 491, 500, 513, 514).
+y mejoras de tablas y pantallas (481, 485, 491, 500, 513, 514). Del día: guiones de reserva y grupos de CI (IT-535) y
+documentación de parámetros (IT-543). Delegación de Ortega hasta el 26-dic (DEC-265; con ella, DEC-266 a 268).
+
+## Abierto al corte
+
+| PR o ficha | Qué es | Estado |
+|---|---|---|
+| PR 387 · IT-557 | TAL, líneas de la orden sin importes | En CI |
+| PR 385 · IT-552 | TAL OC-24, pantallas | Borrador; revisor PASA en ciclo 2; se fusiona tras 387 |
+| PR 386 · IT-545 | CAT, alta urgente (servidor) | Borrador; el grupo «inventario y compras» cayó por Docker en GitHub y se repite |
+| PR 383 · IT-547 | CAT, alta urgente (pantalla) | Borrador; se fusiona tras 386 |
+| IT-542 | VEN, línea base y totales | Sin PR; la cola la da por entregada y el checkpoint de las 19:23 por en curso |
+| IT-558 | VEN, anticipos y cotizaciones en el central | Sin PR; en curso |
 
 Discrepancias abiertas:
 - `EXP/02-requirements/permisos.md` se comparó por última vez el 7-dic (ver `docs/auditoria-memoria-2026-12-07.md`);
   no se ha vuelto a comparar.
-- `catalogo-api.md` no tiene las filas «Para catalogo-api» de IT-511, 519, 523, 526, 527, 528 y 530.
+- `catalogo-api.md`: IT-532 e IT-537 pusieron las filas atrasadas y las de OC-16. No confirmadas las de OC-17 (§11 aún
+  nombra calidad como planeada); faltan `syn.lote.*`, `syn.revision.*` y `syn.aplicacion.operacion_detenida` en la
+  tabla de errores de Sincronización (según IT-532).
