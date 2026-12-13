@@ -92,3 +92,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-565 PASA; PR detrás de IT-562. Menor pendiente: ventas/LEEME-correcciones.md línea 13 y la fecha del aparato en fiscal/campo-de-clave antes de llegar el contexto.
 - IT-539 PASA; PR detrás de IT-538 (#399).
 - IT-548 PASA; sin PR, por lugar en la CI.
+- IT-568/569 escritas. Contrato de estado de pago y garantías agregado a IT-553. IT-568 (calidad) sale al fusionar PR 398.
