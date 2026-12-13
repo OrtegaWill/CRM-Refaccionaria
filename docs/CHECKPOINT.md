@@ -1397,3 +1397,8 @@ Reglas y criterios que deben conservarse al retomar:
 - Abiertos: PR 378 (OC-17, en Windows), 382 (IT-541, PASA, en CI), 383 (IT-547, PASA; fusionar tras IT-545 y sus menores).
   IT-545 en programación (/Users/won/wt/IT-545).
 - Sigue: fusionar 378 → IT-540 → IT-538. Orden y fichas en `docs/cola-de-trabajo.md`. Control cada hora (tarea de sesión).
+
+## 2026-12-12 18:22 · coordinador refac3
+- Fusionados: PR 378 (OC-17) y 384 (IT-556). Abiertos: 382 (IT-541, en CI), 386 (IT-545, borrador, código sin defectos, falta CI),
+  383 (IT-547, correcciones en curso; fusionar tras 386), 385 (IT-552, espera a IT-557).
+- En curso: IT-557 (servidor) y correcciones de IT-547. Sigue: IT-540, IT-538, IT-546.

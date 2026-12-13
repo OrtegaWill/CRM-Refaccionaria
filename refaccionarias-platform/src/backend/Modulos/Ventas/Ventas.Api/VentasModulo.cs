@@ -90,13 +90,14 @@ public sealed class VentasModulo : IModulo
     }
 
     /// <summary>
-    /// Lo que también carga el central (SPEC-SYN-002 §7.2 y §8.5; IT-527): la sección de versión de las reglas de descuento. En la sucursal se activa después
-    /// de CORE y CAT porque <c>VentasModulo</c> se registra después; en el central, <c>AnfitrionCentral</c> la registra después de CAT.
+    /// Lo que también carga el central (SPEC-SYN-002 §7.2 y §8.5; IT-527 e IT-541): la sección de versión de las reglas de descuento y el aplicador de <c>ven.documento.*</c>.
+    /// En la sucursal se activa después de CORE y CAT porque <c>VentasModulo</c> se registra después; en el central, <c>AnfitrionCentral</c> lo registra después de CAT.
     /// </summary>
     public static void RegistrarParaElCentral(IServiceCollection servicios)
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<ISeccionDeVersion, SeccionDeVersionDeDescuentos>();
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeVentas>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
