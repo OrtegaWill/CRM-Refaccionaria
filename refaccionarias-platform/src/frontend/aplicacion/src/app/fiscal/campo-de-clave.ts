@@ -97,7 +97,8 @@ export function hoy(zona: string | undefined, ahora = new Date()): string {
 export class CampoDeClave {
   private readonly api = inject(FiscalServicio);
   private readonly sesion = inject(SesionServicio);
-  private zona: string | undefined;
+  /** Zona de la sucursal, pedida una vez; si el contexto falla se vuelve a pedir en la próxima búsqueda (IT-571). */
+  private zonaPendiente: Promise<string | undefined> | null = null;
 
   readonly etiqueta = input.required<string>();
   readonly catalogo = input.required<CatalogoSat>();
@@ -114,9 +115,18 @@ export class CampoDeClave {
 
   protected alternar(): void {
     this.abierto.update((a) => !a);
-    // La zona se pide al abrir y no detiene la búsqueda.
-    if (this.abierto())
-      void this.sesion.contextoDeSesion().then((c) => (this.zona = c?.sucursal.zonaHoraria));
+    // Se adelanta la zona al abrir; la búsqueda la espera de todos modos.
+    if (this.abierto()) void this.zonaDeLaSucursal();
+  }
+
+  private async zonaDeLaSucursal(): Promise<string | undefined> {
+    this.zonaPendiente ??= this.sesion
+      .contextoDeSesion()
+      .then((c) => c?.sucursal.zonaHoraria)
+      .catch(() => undefined);
+    const zona = await this.zonaPendiente;
+    if (zona === undefined) this.zonaPendiente = null;
+    return zona;
   }
 
   protected buscarConEnter(evento: Event): void {
@@ -128,9 +138,12 @@ export class CampoDeClave {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.fallo.set(null);
+    // La fecha «vigente» es la de la sucursal: no se consulta antes de conocer su zona (IT-571).
+    const zona = await this.zonaDeLaSucursal();
+    if (mia !== this.consulta) return;
     const r = await this.api.buscarEnCatalogo(this.catalogo(), {
       q: this.texto().trim(),
-      vigenteEn: hoy(this.zona),
+      vigenteEn: hoy(zona),
       pagina: 1,
       tamano: TAMANO,
     });
