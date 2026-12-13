@@ -1,9 +1,12 @@
 namespace Plataforma.Herramientas.GeneradorDemo.Validacion;
 
-/// <summary>Un documento de VEN. <paramref name="OrigenTipo"/>: el del documento comercial que nace de otro módulo (taller); <paramref name="AnticiposAplicados"/>: lo aplicado de anticipos.</summary>
+/// <summary>
+/// Un documento de VEN. <paramref name="OrigenTipo"/>: el del documento comercial que nace de otro módulo (taller); <paramref name="AnticiposAplicados"/>: lo aplicado de
+/// anticipos; <paramref name="EstadoDeOrigen"/>: el estado de la orden de taller que lo originó.
+/// </summary>
 public sealed record DocumentoV(
     Guid Id, string Folio, string Estado, decimal Total, decimal Impuestos, decimal ImportePagado, bool ACredito, DateOnly FechaLocal, DateTime CreadoEnUtc, Guid EmpresaId, Guid SucursalId,
-    string? OrigenTipo = null, decimal AnticiposAplicados = 0m);
+    string? OrigenTipo = null, decimal AnticiposAplicados = 0m, string? EstadoDeOrigen = null);
 
 public sealed record LineaV(Guid Id, Guid DocumentoId, decimal Base, decimal Impuestos);
 
@@ -91,11 +94,12 @@ public static class ReglasDeConsistencia
             }, x => x.Folio),
             Regla("RC-04", "Pagos recibidos (importe − cambio) = importe pagado de la venta; de contado, pagado = total", d.Documentos, x =>
             {
-                // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar. Lo aplicado de anticipos no entra en
-                // importe_pagado (VEN lo resta del saldo): pagado + anticipos no pasa del total.
+                // El documento del taller (con origen) se cobra después del cierre: puede quedar por pagar mientras la unidad no se entrega y sin
+                // cobros parciales (la demo no genera entregas con saldo). Lo aplicado de anticipos no entra en importe_pagado (VEN lo resta del saldo).
                 var recibido = d.Pagos.Where(p => p.PagadoTipo == PagoDeVenta && p.PagadoId == x.Id && p.CompensaA is null).Sum(p => p.Importe - p.Cambio);
+                var pendienteAdmitido = x.OrigenTipo is not null && x.EstadoDeOrigen != "entregada" && recibido == 0m;
                 return recibido != x.ImportePagado
-                    || (!x.ACredito && x.OrigenTipo is null && x.Estado == "confirmado" && x.ImportePagado != x.Total)
+                    || (!x.ACredito && !pendienteAdmitido && x.Estado == "confirmado" && x.ImportePagado + x.AnticiposAplicados != x.Total)
                     || x.ImportePagado + x.AnticiposAplicados > x.Total;
             }, x => x.Folio),
             Regla("RC-05", "Existencia de cada producto y almacén = suma de sus movimientos (BR-INV-002)", d.Saldos, s =>
@@ -116,53 +120,54 @@ public static class ReglasDeConsistencia
                 || (d.Hasta is { } hasta && Local(f.CreadoEnUtc) > hasta), f => d.Desde is null || d.Hasta is null ? "sin historial.json (desde/hasta): " + f.Clave : f.Clave),
             Regla("RC-12", "Cortes = operaciones del turno: esperado por forma = fondo + cobros − cambio ± movimientos; diferencia = declarado − esperado; fuera de tolerancia solo con autorización; todo turno cerrado tiene su corte", Cortes(d), k => k.Roto, k => k.Clave),
             Regla("RC-13", "Los 17 catálogos del SAT están cargados en la versión vigente, cada uno con filas, y suman las filas de la versión (IT-471)", CatalogosSat(d.CatalogosSat), c => c.Falla, c => c.Muestra),
-            Regla("RC-14", "Taller (§2 bis, DEC-269): cada escenario tiene al menos una fila en la base (sin historial de " + MinimoDeDiasDelTaller + " días o más, no aplica)",
+            Regla("RC-14", "Taller (§2 bis, DEC-269): cada escenario posible con los días del historial tiene al menos una fila en la base",
                 d.EscenariosDeTaller ?? [], x => x.Filas <= 0, x => x.Escenario),
             Regla("RC-15", "Taller: consumo de cada refacción = entregas − devoluciones al técnico, y cada entrega o devolución tiene su movimiento de INV con la misma cantidad y sentido (BR-INV-001, BR-TAL-008)",
                 ConsumosDelTaller(d), x => x.Roto, x => x.Clave),
         ];
     }
 
-    /// <summary>Con menos días de historial no caben todas las etapas del taller (las diez últimas órdenes y las variantes de cada diez días): RC-14 no aplica.</summary>
-    public const int MinimoDeDiasDelTaller = 20;
-
-    /// <summary>Los escenarios del taller que exige RC-14, en el orden del reporte: (nombre, consulta de conteo). Solo SELECT.</summary>
-    public static readonly (string Escenario, string Sql)[] EscenariosDelTaller =
+    /// <summary>
+    /// Los escenarios del taller que exige RC-14, en el orden del reporte: (nombre, días de historial desde los que el generador lo produce, consulta de conteo).
+    /// Las diez últimas órdenes quedan una por etapa (la del día <c>fin − k</c> necesita k + 1 días); las variantes por <c>dia % 10</c> y el historial por
+    /// unidad, 20. Solo SELECT. Con historial más corto, el validador exige solo los escenarios posibles.
+    /// </summary>
+    public static readonly (string Escenario, int DiasMinimos, string Sql)[] EscenariosDelTaller =
     [
-        ("técnicos", "SELECT COUNT(*) FROM tal_tecnico"),
-        ("bahías", "SELECT COUNT(*) FROM tal_bahia"),
-        ("clientes con unidades en el taller", "SELECT COUNT(DISTINCT cliente_id) FROM tal_orden"),
-        ("historial por unidad (unidad con dos órdenes o más)", "SELECT COUNT(*) FROM (SELECT unidad_id FROM tal_orden GROUP BY unidad_id HAVING COUNT(*) >= 2) u"),
-        ("orden recibida", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'recibida'"),
-        ("orden en diagnóstico", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_diagnostico'"),
-        ("orden presupuestada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'presupuestada'"),
-        ("orden autorizada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'autorizada'"),
-        ("orden en espera de refacción", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_espera_refaccion'"),
-        ("orden en proceso", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_proceso'"),
-        ("orden en control de calidad", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_control_calidad'"),
-        ("orden lista para entrega", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'lista_entrega'"),
-        ("orden entregada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'entregada'"),
-        ("orden rechazada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'rechazada'"),
-        ("orden cancelada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'cancelada'"),
-        ("orden retrasada (abierta con fecha prometida vencida)", "SELECT COUNT(*) FROM tal_orden WHERE estado NOT IN ('entregada', 'cancelada') AND fecha_prometida < (SELECT MAX(momento) FROM tal_orden_evento)"),
-        ("diagnósticos (hallazgos)", "SELECT COUNT(*) FROM tal_hallazgo WHERE origen <> 'rechazo'"),
-        ("presupuesto autorizado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 0"),
-        ("presupuesto rechazado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'rechazado'"),
-        ("presupuesto complementario autorizado", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 1"),
-        ("presupuesto complementario pendiente", "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'enviado' AND es_complementario = 1"),
-        ("autorización parcial", "SELECT COUNT(*) FROM tal_autorizacion WHERE resultado = 'parcial'"),
-        ("refacciones consumidas", "SELECT COUNT(*) FROM tal_orden_linea WHERE tipo = 'refaccion' AND cantidad_consumida > 0"),
-        ("refacción devuelta al almacén", "SELECT COUNT(*) FROM tal_entrega_refaccion WHERE sentido = 'devolucion'"),
-        ("actividades con tiempo registrado", "SELECT COUNT(*) FROM tal_actividad_tramo WHERE fin IS NOT NULL"),
-        ("control de calidad", "SELECT COUNT(*) FROM tal_control_calidad"),
-        ("cierre técnico con documento", "SELECT COUNT(*) FROM tal_cierre WHERE documento_id IS NOT NULL"),
-        ("cobro del documento del taller", "SELECT COUNT(*) FROM pos_pago p JOIN ven_documento d ON d.id = p.pagado_id WHERE p.pagado_tipo = 'ven.documento' AND d.origen_tipo = 'tal.orden'"),
-        ("entrega de la unidad", "SELECT COUNT(*) FROM tal_entrega"),
-        ("anticipo de una orden", "SELECT COUNT(*) FROM ven_anticipo WHERE origen_tipo = 'tal.orden'"),
-        ("anticipo aplicado al cierre", "SELECT COUNT(*) FROM ven_anticipo_aplicacion a JOIN ven_anticipo v ON v.id = a.anticipo_id WHERE v.origen_tipo = 'tal.orden' AND a.tipo = 'aplicacion'"),
-        ("garantías otorgadas", "SELECT COUNT(*) FROM tal_garantia"),
-        ("reingreso por garantía (consumo no cobrado)", "SELECT COUNT(*) FROM tal_consumo_no_cobrado WHERE clasificacion = 'garantia'"),
-        ("recomendaciones pendientes", "SELECT COUNT(*) FROM tal_hallazgo WHERE clase = 'recomendacion' AND estado = 'abierto'"),
+        ("técnicos", 1, "SELECT COUNT(*) FROM tal_tecnico"),
+        ("bahías", 1, "SELECT COUNT(*) FROM tal_bahia"),
+        ("clientes con unidades en el taller", 1, "SELECT COUNT(DISTINCT cliente_id) FROM tal_orden"),
+        ("historial por unidad (unidad con dos órdenes o más)", 20, "SELECT COUNT(*) FROM (SELECT unidad_id FROM tal_orden GROUP BY unidad_id HAVING COUNT(*) >= 2) u"),
+        ("orden recibida", 1, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'recibida'"),
+        ("orden en diagnóstico", 2, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_diagnostico'"),
+        ("orden presupuestada", 3, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'presupuestada'"),
+        ("orden autorizada", 4, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'autorizada'"),
+        ("orden en espera de refacción", 20, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_espera_refaccion'"),
+        ("orden en proceso", 6, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_proceso'"),
+        ("orden en control de calidad", 7, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'en_control_calidad'"),
+        ("orden lista para entrega", 8, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'lista_entrega'"),
+        ("orden entregada", 20, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'entregada'"),
+        ("orden rechazada", 9, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'rechazada'"),
+        ("orden cancelada", 20, "SELECT COUNT(*) FROM tal_orden WHERE estado = 'cancelada'"),
+        ("orden retrasada (abierta con fecha prometida vencida)", 4, "SELECT COUNT(*) FROM tal_orden WHERE estado NOT IN ('entregada', 'cancelada') AND fecha_prometida < (SELECT MAX(momento) FROM tal_orden_evento)"),
+        ("diagnósticos (hallazgos)", 2, "SELECT COUNT(*) FROM tal_hallazgo WHERE origen <> 'rechazo'"),
+        ("presupuesto autorizado", 4, "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 0"),
+        ("presupuesto rechazado", 9, "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'rechazado'"),
+        ("presupuesto complementario autorizado", 20, "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'autorizado' AND es_complementario = 1"),
+        ("presupuesto complementario pendiente", 10, "SELECT COUNT(*) FROM tal_presupuesto WHERE estado = 'enviado' AND es_complementario = 1"),
+        ("autorización parcial", 20, "SELECT COUNT(*) FROM tal_autorizacion WHERE resultado = 'parcial'"),
+        ("refacciones consumidas", 6, "SELECT COUNT(*) FROM tal_orden_linea WHERE tipo = 'refaccion' AND cantidad_consumida > 0"),
+        ("refacción devuelta al almacén", 20, "SELECT COUNT(*) FROM tal_entrega_refaccion WHERE sentido = 'devolucion'"),
+        ("actividades con tiempo registrado", 6, "SELECT COUNT(*) FROM tal_actividad_tramo WHERE fin IS NOT NULL"),
+        ("control de calidad", 8, "SELECT COUNT(*) FROM tal_control_calidad"),
+        ("cierre técnico con documento", 8, "SELECT COUNT(*) FROM tal_cierre WHERE documento_id IS NOT NULL"),
+        ("cobro del documento del taller", 20, "SELECT COUNT(*) FROM pos_pago p JOIN ven_documento d ON d.id = p.pagado_id WHERE p.pagado_tipo = 'ven.documento' AND d.origen_tipo = 'tal.orden'"),
+        ("entrega de la unidad", 20, "SELECT COUNT(*) FROM tal_entrega"),
+        ("anticipo de una orden", 20, "SELECT COUNT(*) FROM ven_anticipo WHERE origen_tipo = 'tal.orden'"),
+        ("anticipo aplicado al cierre", 20, "SELECT COUNT(*) FROM ven_anticipo_aplicacion a JOIN ven_anticipo v ON v.id = a.anticipo_id WHERE v.origen_tipo = 'tal.orden' AND a.tipo = 'aplicacion'"),
+        ("garantías otorgadas", 20, "SELECT COUNT(*) FROM tal_garantia"),
+        ("reingreso por garantía (consumo no cobrado)", 20, "SELECT COUNT(*) FROM tal_consumo_no_cobrado WHERE clasificacion = 'garantia'"),
+        ("recomendaciones pendientes", 20, "SELECT COUNT(*) FROM tal_hallazgo WHERE clase = 'recomendacion' AND estado = 'abierto'"),
     ];
 
     private static List<Tramo> ConsumosDelTaller(DatosDeValidacion d) =>

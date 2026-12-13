@@ -59,7 +59,13 @@ public static class MaestrosDeTaller
 
         // Técnicos: los mecánicos DEMO (usuarios creados por MaestrosDeCore).
         var usuarios = Ayudas.PorPropiedad(await Ayudas.ListarTodoAsync(c, "tal.usuarios", "/core/usuarios"), "nombreAcceso");
-        var tecnicos = (await Ayudas.ListarTodoAsync(c, "tal.tecnicos.listar", "/tal/tecnicos")).ToDictionary(f => f.IdDe("usuarioId"), f => f.IdDe());
+        // TecnicoDto trae el usuario como referencia { id, nombre }.
+        var tecnicos = new Dictionary<Guid, Guid>();
+        foreach (var f in await Ayudas.ListarTodoAsync(c, "tal.tecnicos.listar", "/tal/tecnicos"))
+        {
+            tecnicos[f.TryGetProperty("usuario", out var u) ? u.IdDe() : f.IdDe("usuarioId")] = f.IdDe();
+        }
+
         for (var i = 0; i < Mecanicos.Length; i++)
         {
             var usuario = usuarios[Mecanicos[i]].IdDe();

@@ -109,13 +109,47 @@ public sealed class ReglasDeConsistenciaPruebas
     [Fact]
     public void IT_583_RC04_Documento_del_taller_por_cobrar_y_con_anticipo_aplicado_no_viola()
     {
-        // Cerrado con 500 de anticipo aplicado y aún sin cobro: importe_pagado 0 (VEN no suma el anticipo ahí).
-        var porCobrar = new DocumentoV(Guid.NewGuid(), "V-000900", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 500m);
-        DatosDeValidacion Con(DocumentoV x) => Consistentes() with { Documentos = [.. Consistentes().Documentos, x] };
+        // Cerrado con 500 de anticipo aplicado y aún sin cobro: importe_pagado 0 (VEN no suma el anticipo ahí); la orden sigue en lista para entrega.
+        var id = Guid.NewGuid();
+        var porCobrar = new DocumentoV(id, "V-000900", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 500m, "lista_entrega");
+        DatosDeValidacion Con(DocumentoV x, decimal cobrado = 0m) => Consistentes() with
+        {
+            Documentos = [.. Consistentes().Documentos, x],
+            Pagos = cobrado == 0m ? Consistentes().Pagos : [.. Consistentes().Pagos, new PagoV(Guid.NewGuid(), Turno, cobrado, 0m, "ven.documento", id, null, Cobro, Empresa, Sucursal)],
+        };
         Assert.Equal(0, De(Con(porCobrar), "RC-04").Violaciones);
+        Assert.Equal(0, De(Con(porCobrar with { ImportePagado = 450m, EstadoDeOrigen = "entregada" }, 450m), "RC-04").Violaciones);
         Assert.Equal(1, De(Con(porCobrar with { OrigenTipo = null }), "RC-04").Violaciones);
         Assert.Equal(1, De(Con(porCobrar with { ImportePagado = 450m }), "RC-04").Violaciones);
         Assert.Equal(1, De(Con(porCobrar with { AnticiposAplicados = 951m }), "RC-04").Violaciones);
+    }
+
+    [Fact]
+    public void IT_583_RC04_Documento_del_taller_entregado_sin_cobrar_o_cobrado_a_medias_viola()
+    {
+        var id = Guid.NewGuid();
+        var entregado = new DocumentoV(id, "V-000901", "confirmado", 950m, 131.03m, 0m, false, new DateOnly(2026, 9, 3), Cobro, Empresa, Sucursal, "tal.orden", 0m, "entregada");
+        DatosDeValidacion Con(DocumentoV x, decimal cobrado = 0m) => Consistentes() with
+        {
+            Documentos = [.. Consistentes().Documentos, x],
+            Pagos = cobrado == 0m ? Consistentes().Pagos : [.. Consistentes().Pagos, new PagoV(Guid.NewGuid(), Turno, cobrado, 0m, "ven.documento", id, null, Cobro, Empresa, Sucursal)],
+        };
+        Assert.Equal(["V-000901"], De(Con(entregado), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m }, 200m), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m, EstadoDeOrigen = "lista_entrega" }, 200m), "RC-04").Muestras);
+        Assert.Equal(["V-000901"], De(Con(entregado with { ImportePagado = 200m, EstadoDeOrigen = null }, 200m), "RC-04").Muestras);
+        Assert.Equal(0, De(Con(entregado with { ImportePagado = 950m }, 950m), "RC-04").Violaciones);
+    }
+
+    [Fact]
+    public void IT_583_RC14_Con_7_dias_se_exigen_las_etapas_posibles_y_con_20_todas()
+    {
+        string[] siete = [.. ReglasDeConsistencia.EscenariosDelTaller.Where(x => x.DiasMinimos <= 7).Select(x => x.Escenario)];
+        Assert.Contains("orden en control de calidad", siete);
+        Assert.Contains("orden retrasada (abierta con fecha prometida vencida)", siete);
+        Assert.DoesNotContain("orden entregada", siete);
+        Assert.Equal(14, siete.Length);
+        Assert.All(ReglasDeConsistencia.EscenariosDelTaller, x => Assert.InRange(x.DiasMinimos, 1, 20));
     }
 
     [Fact]

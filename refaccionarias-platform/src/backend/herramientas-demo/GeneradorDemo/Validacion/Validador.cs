@@ -112,9 +112,10 @@ public static class Validador
         var sucursal = await Filas("SELECT BIN_TO_UUID(empresa_id), BIN_TO_UUID(id) FROM core_sucursal ORDER BY creado_en LIMIT 1", l => (G(l, 0), G(l, 1)));
         var documentos = await Filas(
             "SELECT BIN_TO_UUID(d.id), d.folio, d.estado, d.total, d.impuestos, d.importe_pagado, d.a_credito, d.fecha_local, d.creado_en, BIN_TO_UUID(d.empresa_id), BIN_TO_UUID(d.sucursal_id), d.origen_tipo, " +
-            "COALESCE((SELECT SUM(a.importe - a.importe_reembolsado) FROM ven_anticipo_aplicacion a WHERE a.documento_id = d.id AND a.tipo = 'aplicacion'), 0) FROM ven_documento d",
+            "COALESCE((SELECT SUM(a.importe - a.importe_reembolsado) FROM ven_anticipo_aplicacion a WHERE a.documento_id = d.id AND a.tipo = 'aplicacion'), 0), " +
+            "(SELECT o.estado FROM tal_orden o WHERE d.origen_tipo = 'tal.orden' AND o.id = d.origen_id) FROM ven_documento d",
             l => new DocumentoV(G(l, 0), l.GetString(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), l.GetBoolean(6), DateOnly.FromDateTime(l.GetDateTime(7)), l.GetDateTime(8), G(l, 9), G(l, 10),
-                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12)));
+                l.IsDBNull(11) ? null : l.GetString(11), l.GetDecimal(12), l.IsDBNull(13) ? null : l.GetString(13)));
         var lineas = await Filas(
             "SELECT BIN_TO_UUID(l.id), BIN_TO_UUID(l.documento_id), l.base, COALESCE(i.monto, 0) FROM ven_documento_linea l " +
             "LEFT JOIN (SELECT linea_id, SUM(monto) AS monto FROM ven_documento_linea_impuesto GROUP BY linea_id) i ON i.linea_id = l.id",
@@ -143,12 +144,12 @@ public static class Validador
         var catalogosSat = await Filas(
             "SELECT v.catalogo, COUNT(*) FROM fis_catalogo_valor v JOIN fis_catalogo_version r ON r.id = v.version_id WHERE r.estado = 'vigente' GROUP BY v.catalogo ORDER BY v.catalogo",
             l => (l.GetString(0), l.GetInt32(1)));
-        // Taller (§2 bis): los escenarios solo con un historial que alcance para todas las etapas; el consumo contra INV, siempre.
+        // Taller (§2 bis): los escenarios que el historial alcanza a producir con sus días (todos con 20 o más); el consumo contra INV, siempre.
         List<EscenarioDeTallerV>? escenarios = null;
-        if (desde is { } d0 && hasta is { } d1 && d1.DayNumber - d0.DayNumber + 1 >= ReglasDeConsistencia.MinimoDeDiasDelTaller)
+        if (desde is { } d0 && hasta is { } d1)
         {
             escenarios = [];
-            foreach (var (escenario, sql) in ReglasDeConsistencia.EscenariosDelTaller)
+            foreach (var (escenario, _, sql) in ReglasDeConsistencia.EscenariosDelTaller.Where(x => x.DiasMinimos <= d1.DayNumber - d0.DayNumber + 1))
             {
                 escenarios.Add(new EscenarioDeTallerV(escenario, (await Filas(sql, l => Convert.ToInt64(l.GetValue(0), System.Globalization.CultureInfo.InvariantCulture)))[0]));
             }
