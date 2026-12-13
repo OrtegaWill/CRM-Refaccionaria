@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CODIFICADOR_DE_FOTOS } from '@nucleo/taller';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, conSesion, limpiar, escribir } from '../../pruebas/aplicacion';
 import { ORDEN, RECEPCION, TAL, configurarTaller, pag, permisosTal } from './ayudas-de-prueba';
@@ -8,7 +9,11 @@ async function montar(
   orden: object = ORDEN,
   permisos = ['tal.orden.consultar', 'tal.orden.abrir'],
 ) {
-  const ctl = configurarTaller();
+  const codificador = {
+    decodificar: async () => ({ ancho: 10, alto: 10 }),
+    aJpeg: async () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }),
+  };
+  const ctl = configurarTaller('o-1', [{ provide: CODIFICADOR_DE_FOTOS, useValue: codificador }]);
   await conSesion(ctl, permisosTal(...permisos));
   const f = TestBed.createComponent(OrdenFicha);
   f.detectChanges();
@@ -160,11 +165,14 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     m.ctl.expectOne(`${TAL}/ordenes/o-1/lineas`).flush({ elementos: [] });
     await asentar(m.f);
     const campo = m.el.querySelector('app-taller-entrega [data-fotos]') as HTMLInputElement;
-    // Un tipo no admitido queda sin subir sin salir del equipo.
     Object.defineProperty(campo, 'files', {
-      value: [new File(['x'], 'nota.txt', { type: 'text/plain' })],
+      value: [new File([new Uint8Array(5)], 'unidad.png', { type: 'image/png' })],
     });
     campo.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    m.ctl
+      .expectOne({ url: '/api/v1/core/archivos', method: 'POST' })
+      .error(new ProgressEvent('error'), { status: 0 });
     await asentar(m.f);
     const salida = (m.f.componentInstance as OrdenFicha).puedeSalir();
     await asentar(m.f);

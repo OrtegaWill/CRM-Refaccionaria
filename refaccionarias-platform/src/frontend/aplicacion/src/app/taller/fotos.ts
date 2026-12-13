@@ -115,8 +115,11 @@ export class FotosDeIngreso {
   private readonly codificador = inject(CODIFICADOR_DE_FOTOS);
   protected readonly sinServidor = sinServidor();
   protected readonly fotos = signal<readonly Foto[]>([]);
+  /** Lo que todavía puede subirse: un archivo rechazado o que no se pudo preparar no queda pendiente. */
   protected readonly pendientes = computed(
-    () => this.fotos().filter((f) => f.estado !== 'subida').length,
+    () =>
+      this.fotos().filter((f) => f.estado !== 'subida' && !(f.estado === 'error' && !f.archivo))
+        .length,
   );
   private siguiente = 1;
 

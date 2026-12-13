@@ -259,6 +259,24 @@ describe('Entrega guardada y fotografías (IT-574; SPEC-TAL-004 §6.1 punto 12; 
     m.ctl.expectOne(FOTOS).flush([SUBIDA]);
   });
 
+  it('un archivo rechazado no queda pendiente ni oculta las fotografías guardadas', async () => {
+    const m = await montar();
+    const campo = $<HTMLInputElement>(m, '[data-fotos]')!;
+    Object.defineProperty(campo, 'files', {
+      value: [new File(['x'], 'nota.txt', { type: 'text/plain' })],
+    });
+    campo.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect($(m, '[data-foto="error"]')).not.toBeNull();
+    expect($(m, '[data-pendientes]')).toBeNull();
+    expect(m.f.componentInstance.fotosSinSubir()).toBe(0);
+    await llenar(m);
+    (await entregar(m)).flush(ENTREGADA);
+    await asentar(m.f);
+    await releerGuardada(m);
+    expect($(m, '[data-fotos-guardadas]')).not.toBeNull();
+  });
+
   it('sin servidor la fotografía queda pendiente y no sale', async () => {
     const m = await montar();
     const p = TestBed.inject(ConexionServicio).verificar();
