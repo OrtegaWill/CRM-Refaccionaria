@@ -82,3 +82,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-542 entregada: los aplicadores del central para `ven.anticipo.*` y `ven.cotizacion.*` son IT-558 (en curso) (devoluciones ya en IT-551); sin ellos la conciliación marca diferencia. Anotar el exportador en `Modulos/Ventas/LEEME.md` (IT-551).
 - IT-561: recorridos (nunca habían pasado). Revisar también los flujos programados en el control de cada hora.
 - IT-561: en prueba en GitHub. Fallos de producto: IT-562 (fecha del aparato) e IT-563 (parámetro de antigüedad sin definición). El aviso que tapa campos en reportes parece falso positivo: confirmar con la captura de la corrida.
+- IT-562 (ampliada): después, ficha para las demás pantallas que usan la fecha del aparato (cotización de compra, facturar, campo de clave, devoluciones, venta de mostrador, indicadores CRM, kárdex, historial de costos).
