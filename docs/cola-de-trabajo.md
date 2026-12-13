@@ -123,3 +123,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-576 PASA. PR tras 573, 575 y 574. Menor: en angosto la columna puede saltar al refrescar.
 - Fichas en reserva: IT-578, IT-580 (OC-31), IT-581 (OC-32), IT-582 (OC-28). Consultar IT-581 (REP y giro) al lanzarla.
 - IT-577 en revisión; IT-578 en curso, encadenada.
+- IT-577 PASA (ciclo 2). Reserva ampliada por el coordinador a la fila Importe de SPEC-TAL-005 §5.1 (P4: última versión que rechazó; DEC-265). PR tras IT-575.
