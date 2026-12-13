@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal;
@@ -43,13 +44,23 @@ internal sealed class ProveedorQueSellaElProveedor(ProveedorEspia espia) : IProv
 /// <summary>SPEC-FIS-002 §6.1 (IT-424, FX4): la solicitud guardada, la cola que la manda y la que la vuelve a armar. Claves, tipos y campos escritos aquí (L4).</summary>
 public sealed class SolicitudAlProveedorPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private Task<MundoDeTimbrado> MundoSellaElProveedorAsync() =>
-        MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto, s =>
+    private async Task<MundoDeTimbrado> MundoSellaElProveedorAsync()
+    {
+        var m = await MundoDeTimbrado.CrearAsync(MySql, RutaDeMigracionesDelProducto, s =>
         {
             s.RemoveAll<IProveedorTimbrado>();
             s.AddSingleton(p => new ProveedorQueSellaElProveedor(p.GetRequiredService<ProveedorEspia>()));
             s.AddSingleton<IProveedorTimbrado>(p => p.GetRequiredService<ProveedorQueSellaElProveedor>());
         });
+
+        // El emisor en el proveedor (merchantId, IT-592) va junto a la credencial; sin él la solicitud no se arma (fis.solicitud.falta_dato). Contenido cifrado ficticio: aquí no se descifra.
+        await m.E.EjecutarAsync(
+            "INSERT INTO fis_credencial (id, empresa_id, proveedor, ambiente, emisor_en_proveedor, contenido_cifrado, nonce, etiqueta, version_llave, creado_en) "
+            + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'simulado', 'simulado', '{EmisorEnProveedor}', 0x00, REPEAT(0x00, 12), REPEAT(0x00, 16), 1, UTC_TIMESTAMP(3))");
+        return m;
+    }
+
+    private const string EmisorEnProveedor = "mer_inventado_it592";
 
     private static Task<string> TiposAsync(MundoDeTimbrado m, Guid id) =>
         m.E.ConsultarEscalarAsync<string>($"SELECT COALESCE(GROUP_CONCAT(CONCAT(tipo, ':', numero) ORDER BY tipo, numero), '') FROM fis_comprobante_xml WHERE comprobante_id = UUID_TO_BIN('{id}')");
@@ -68,6 +79,8 @@ public sealed class SolicitudAlProveedorPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(6, json["lineDecimals"]!.GetValue<int>());
         Assert.Null(json["cartDiscount"]);
         Assert.Single(json["items"]!.AsArray());
+        Assert.Equal(EmisorEnProveedor, json["merchantId"]!.GetValue<string>());
+        Assert.Equal("01010101", json["items"]![0]!["productCode"]!.GetValue<string>());
         var sha = await m.E.ConsultarEscalarAsync<string>($"SELECT LOWER(HEX(sha256)) FROM fis_comprobante_xml WHERE comprobante_id = UUID_TO_BIN('{id}') AND tipo = 'solicitud'");
         Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(cuerpo)), sha);
         // Venta de una pieza de 116.00 con IVA 16 %: el concepto va a precio neto 100.000000 y la tasa.

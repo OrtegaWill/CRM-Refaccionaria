@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Http.Headers;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -114,8 +112,11 @@ public sealed class NotaYCredencialDeCfdiExpressPruebas
 
         var r = await m.TimbrarAsync(Factura, Referencia, primerEnvio: Inicio);
 
-        Assert.IsType<ResultadoDeTimbrado.YaTimbrado>(r);
+        // Encontrado por la búsqueda y consultado por id: el XML del mismo documento, sin otro POST ni otro timbre.
+        Assert.IsType<ResultadoDeTimbrado.Timbrado>(r);
+        Assert.Equal("inv_000001", r.ProveedorDocumentoId);
         Assert.Equal(1, m.Falso.Timbres);
+        Assert.Single(m.Falso.RutasDeAlta);
         Assert.Equal("1001", RecursoDelProveedor.Leer("""{"id":"inv_9","status":"stamped","livemode":false,"serie":"FX","folio":7,"folioText":"1001"}""")!.Folio);
     }
 

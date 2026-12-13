@@ -460,8 +460,8 @@ public sealed class ContratoDelFalsoPruebas
         Assert.Equal(50, segunda["data"]!.AsArray().Count);
         Assert.False((bool)segunda["has_more"]!);
         Assert.Equal(100, (await CuerpoAsync(await e.ConsultarAsync("/v1/invoices?limit=500")))["data"]!.AsArray().Count);
-        Assert.DoesNotContain(primera["data"]!.AsArray(), d => (string?)d!["folio"] == "1");
-        Assert.Contains(segunda["data"]!.AsArray(), d => (string?)d!["folio"] == "1");
+        Assert.DoesNotContain(primera["data"]!.AsArray(), d => (string?)d!["folioText"] == "1");
+        Assert.Contains(segunda["data"]!.AsArray(), d => (string?)d!["folioText"] == "1");
         Assert.Equal(HttpStatusCode.BadRequest, (await e.ConsultarAsync("/v1/invoices?limit=0")).StatusCode);
         Assert.Equal(150, e.Falso.Timbres);
     }
