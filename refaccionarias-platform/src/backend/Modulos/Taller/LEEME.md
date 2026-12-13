@@ -301,3 +301,8 @@ Clases: `SurtirRefacciones.Reingreso.cs` (parcial; comparte inserción y `Compen
 - `activa` con la fecha **local** (`IZonaDeLaSucursal`) y la última lectura de TER: el día final y la lectura igual al límite siguen cubiertos; `motivoInactiva` `fecha` o `uso` (R3). Con `activas`, la fecha filtra en SQL y el uso en memoria: la página se arma después.
 - Comprobante sin precios para nadie; el saldo al entregar solo con `tal.importe.consultar` (R5). Marca «DOCUMENTO DE PRUEBA» (N6); nada de piezas usadas (N7).
 - Pruebas: `CierreTecnicoPruebas.Reingreso.cs` (zona `Etc/GMT-14` con el reloj de la prueba a las 12:00 UTC para que fecha local y UTC difieran); `ReingresosYGarantiasPruebas` (unitarias).
+
+## IT-573: releer la entrega y fotografías (SPEC-TAL-004 §6.1 punto 8; DEC-265)
+Sin rutas ni migración nuevas. `GET /ordenes/{id}/entrega` agrega `entrega: null | { entregaId, momento, entrego: { id, nombre }, recibioNombre, lecturaUsoSalida, condicionPago, saldoAlEntregar?, aceptacionArchivoId?, sinAceptacionMotivo?, garantias[] }`: el saldo con `tal.importe.consultar`, el archivo de la firma con `tal.orden.consultar_todas`, y el nombre por `IUsuarios` (CORE). Entidad de archivos `tal_orden_entrega` (`ArchivosDeEntrega`): carga `tal.orden.entregar`, lectura `tal.orden.consultar`, opcionales.
+Trampa: el cierre pone `hasta` en las asignaciones, así que tras cerrar el mecánico acotado recibe 404.
+

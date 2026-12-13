@@ -25,7 +25,7 @@ namespace Plataforma.Taller.Aplicacion;
 public sealed class EntregaDeUnidad(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ConsultarOrdenes consulta, RegistroDeTaller registro, IReloj reloj, IPermisos permisos,
     IAutorizaciones autorizaciones, ISaldoDeDocumentos saldos, IUnidades unidades, IParametros parametros, IArchivosVinculados archivos, IZonaDeLaSucursal zona,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores, IUsuarios usuarios)
 {
     public const string ParametroManoObraDias = "tal.garantia_mano_obra_dias";
     public const string ParametroManoObraUso = "tal.garantia_mano_obra_uso";
@@ -40,7 +40,7 @@ public sealed class EntregaDeUnidad(
 
     /// <summary>
     /// El estado y el saldo de los documentos vigentes (VEN, sin bloquear), la condición de pago que se registraría ahora, la lectura de ingreso, lo propuesto por <c>tal.garantia_*</c> y las
-    /// líneas que admiten garantía. No guarda nada. Nulo si la orden no existe para la sesión (alcance del mecánico incluido).
+    /// líneas que admiten garantía; y la <see cref="EntregaGuardadaDto"/> si la orden ya se entregó (IT-573). No guarda nada. Nulo si la orden no existe para la sesión (alcance del mecánico incluido).
     /// </summary>
     public async Task<EntregaPreviaRespuesta?> PrevioAsync(Guid ordenId, CancellationToken ct)
     {
@@ -68,7 +68,32 @@ public sealed class EntregaDeUnidad(
             new GarantiaPropuestaDto(propuestas[LineasDeOrden.ManoObra].Dias, propuestas[LineasDeOrden.ManoObra].Uso),
             new GarantiaPropuestaDto(propuestas[LineasDeOrden.Refaccion].Dias, propuestas[LineasDeOrden.Refaccion].Uso),
             [.. lineas.Where(Entrega.AdmiteGarantia).Select(l => l.Id)],
-            orden.Version);
+            orden.Version,
+            await GuardadaAsync(actor, ordenId, importes, ct));
+    }
+
+    /// <summary>
+    /// La entrega guardada de la orden, o nulo. El saldo solo con <c>tal.importe.consultar</c>; el archivo de la firma, solo con su permiso de lectura, <c>tal.orden.consultar_todas</c>.
+    /// </summary>
+    private async Task<EntregaGuardadaDto?> GuardadaAsync(Actor actor, Guid ordenId, bool importes, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT id, momento, entrego_id, recibio_nombre, lectura_uso_salida, condicion_pago, saldo_al_entregar, aceptacion_archivo_id, sin_aceptacion_motivo "
+            + "FROM tal_entrega WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s",
+            l => (Id: l.GetGuid(0), Momento: ComandosSql.Fecha(l, 1), EntregoId: l.GetGuid(2), Recibio: l.GetString(3), Lectura: l.IsDBNull(4) ? (decimal?)null : l.GetDecimal(4),
+                Condicion: l.GetString(5), Saldo: l.GetDecimal(6), ArchivoId: Utiles.GuidONulo(l, 7), Motivo: Utiles.TextoONulo(l, 8)),
+            ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        if (filas.Count == 0)
+        {
+            return null;
+        }
+
+        var e = filas[0];
+        var nombres = await usuarios.ObtenerAsync([e.EntregoId], ct);
+        var verFirma = await permisos.TieneAsync(PermisosDeTaller.OrdenConsultarTodas, ct);
+        return new EntregaGuardadaDto(
+            e.Id, e.Momento, new QuienEntregoDto(e.EntregoId, nombres.TryGetValue(e.EntregoId, out var u) ? u.Nombre : string.Empty), e.Recibio, e.Lectura,
+            EstadosDeOrden.ACamelCase(e.Condicion), importes ? e.Saldo : null, verFirma ? e.ArchivoId : null, e.Motivo, await GarantiasDeOrdenAsync(actor, ordenId, ct));
     }
 
     /// <summary>Lo propuesto por los cuatro parámetros <c>tal.garantia_*</c>, por tipo de línea.</summary>
@@ -531,15 +556,16 @@ public sealed class EntregaDeUnidad(
         }
 
         var e = filas[0];
-
-        var garantias = await sql.ListarAsync(
-            "SELECT id, orden_linea_id, tipo, desde, vigente_hasta_fecha, vigente_hasta_uso, condiciones FROM tal_garantia WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s ORDER BY desde, id",
-            l => new GarantiaDto(
-                l.GetGuid(0), l.GetGuid(1), ArmadoDePresupuesto.TipoApi(l.GetString(2)), DateOnly.FromDateTime(l.GetDateTime(3)), l.IsDBNull(4) ? null : DateOnly.FromDateTime(l.GetDateTime(4)),
-                l.IsDBNull(5) ? null : l.GetDecimal(5), Utiles.TextoONulo(l, 6)),
-            ct, ("@o", orden.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
+        var garantias = await GarantiasDeOrdenAsync(actor, orden.Id, ct);
         return new EntregaRespuesta(e.Id, EstadosDeOrden.ACamelCase(orden.Estado), EstadosDeOrden.ACamelCase(e.Condicion), importes ? e.Saldo : null, garantias, orden.Version);
     }
+
+    private async Task<IReadOnlyList<GarantiaDto>> GarantiasDeOrdenAsync(Actor actor, Guid ordenId, CancellationToken ct) => await sql.ListarAsync(
+        "SELECT id, orden_linea_id, tipo, desde, vigente_hasta_fecha, vigente_hasta_uso, condiciones FROM tal_garantia WHERE orden_id = @o AND empresa_id = @e AND sucursal_id = @s ORDER BY desde, id",
+        l => new GarantiaDto(
+            l.GetGuid(0), l.GetGuid(1), ArmadoDePresupuesto.TipoApi(l.GetString(2)), DateOnly.FromDateTime(l.GetDateTime(3)), l.IsDBNull(4) ? null : DateOnly.FromDateTime(l.GetDateTime(4)),
+            l.IsDBNull(5) ? null : l.GetDecimal(5), Utiles.TextoONulo(l, 6)),
+        ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
 
     private async Task<string?> TextoAsync(string codigo, CancellationToken ct) =>
         (await parametros.ObtenerAsync(codigo, ct)) is { EsCorrecto: true } r ? r.Valor.Valor : null;

@@ -94,6 +94,7 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<ConsultarGarantias>();
         servicios.AddScoped<ComprobanteDeEntrega>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeEntrega>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeEntrega>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

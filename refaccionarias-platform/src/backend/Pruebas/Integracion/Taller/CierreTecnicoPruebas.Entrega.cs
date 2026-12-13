@@ -197,6 +197,13 @@ public sealed partial class CierreTecnicoPruebas
         Assert.True(entregada.Estado == HttpStatusCode.OK, entregada.Texto);
         Assert.Equal("credito", entregada.Propiedad("condicionPago"));
         Assert.Equal(1, await e.ContarAsync("tal_orden", $"id = UUID_TO_BIN('{x.Orden}') AND estado = 'entregada' AND pagada_en IS NOT NULL"));
+
+        // IT-573: sin firma, la relectura trae el motivo y no el archivo; sin lectura de ingreso, la de salida es nula.
+        var guardada = (await e.ObtenerAsync($"{Orden(x)}/entrega", quien.Asesor)).Cuerpo.GetProperty("entrega");
+        Assert.Equal(("credito", "Firmó en papel; se digitaliza después", 0m), (guardada.GetProperty("condicionPago").GetString(), guardada.GetProperty("sinAceptacionMotivo").GetString(),
+            guardada.GetProperty("saldoAlEntregar").GetDecimal()));
+        Assert.False(guardada.TryGetProperty("aceptacionArchivoId", out _));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, guardada.GetProperty("lecturaUsoSalida").ValueKind);
     }
 
     [Fact(Timeout = 300_000)]

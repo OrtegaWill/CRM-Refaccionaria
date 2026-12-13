@@ -129,3 +129,15 @@ public sealed class ArchivosDeFirmaDeEntrega(ComandosSql sql, IContextoOperacion
 
     public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultarTodas;
 }
+
+/// <summary>Fotografías de la entrega (SPEC-TAL-004 §12; IT-573): entidad <c>tal_orden_entrega</c>; carga quien entrega, lee quien consulta la orden. Opcionales: <c>POST …/entregar</c> no las pide.</summary>
+public sealed class ArchivosDeEntrega(ComandosSql sql, IContextoOperacion contexto, AlcanceDelTecnico alcance) : ArchivosDeOrden(sql, contexto, alcance)
+{
+    public const string NombreDeEntidad = "tal_orden_entrega";
+
+    public override string Entidad => NombreDeEntidad;
+
+    public override string PermisoDeCarga => PermisosDeTaller.OrdenEntregar;
+
+    public override string PermisoDeLectura => PermisosDeTaller.OrdenConsultar;
+}
