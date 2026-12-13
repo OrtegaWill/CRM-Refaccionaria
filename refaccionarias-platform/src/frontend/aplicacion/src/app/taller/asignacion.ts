@@ -48,7 +48,16 @@ const diaLocal = (iso: string | null): string => {
     <section class="tarjeta" aria-labelledby="titulo-asignacion" data-asignacion>
       <header class="encabezado">
         <h3 id="titulo-asignacion">Asignación</h3>
-        <button uiBoton type="button" data-cerrar-asignacion (click)="cerrar.emit()">Cerrar</button>
+        <!-- Con un envío sin respuesta no se cierra: se perderían su clave y su identificador. -->
+        <button
+          uiBoton
+          type="button"
+          data-cerrar-asignacion
+          [disabled]="envio.ocupado()"
+          (click)="cerrar.emit()"
+        >
+          Cerrar
+        </button>
       </header>
       @if (error(); as e) {
         <ui-aviso tono="peligro" data-error>

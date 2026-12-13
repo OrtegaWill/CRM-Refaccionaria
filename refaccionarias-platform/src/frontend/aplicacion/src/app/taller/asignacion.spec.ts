@@ -41,9 +41,10 @@ const pag = (datos: object[]) => ({ datos, total: datos.length, pagina: 1, taman
 async function contestar(
   m: { ctl: ReturnType<typeof configurarTaller>; f: Parameters<typeof asentar>[0] },
   actividades: object[] = [],
+  asignaciones: object[] = [],
 ) {
   const de = (u: string) => m.ctl.expectOne((x) => x.url === u && x.method === 'GET');
-  de(`${BASE}/asignaciones`).flush(pag([]));
+  de(`${BASE}/asignaciones`).flush(pag(asignaciones));
   de(`${TAL}/tecnicos`).flush(pag([TECNICO]));
   de(`${TAL}/bahias`).flush(pag([BAHIA]));
   de(`${BASE}/actividades`).flush({ elementos: actividades });
@@ -51,14 +52,14 @@ async function contestar(
   await asentar(m.f);
 }
 
-async function montar() {
+async function montar(asignaciones: object[] = []) {
   const ctl = configurarTaller();
   await conSesion(ctl, permisosTal('tal.asignacion.administrar', 'tal.actividad.registrar'));
   const f = TestBed.createComponent(AsignacionDeLaOrden);
   f.componentRef.setInput('orden', ORDEN_AUTORIZADA);
   f.detectChanges();
   const m = { f, ctl, el: f.nativeElement as HTMLElement };
-  await contestar(m);
+  await contestar(m, [], asignaciones);
   return m;
 }
 type Montado = Awaited<ReturnType<typeof montar>>;
@@ -132,6 +133,12 @@ describe('Asignación de la orden (IT-555; OC-25, SPEC-TAL-003 §6.1 punto 11)',
     });
     primero.flush(null, { status: 503, statusText: 'x' });
     await asentar(m.f);
+    // Sin respuesta no se cierra: cerrar perdería la clave y el actividadId, y reabrir podría duplicar.
+    let cerrado = 0;
+    m.f.componentInstance.cerrar.subscribe(() => cerrado++);
+    expect(m.el.querySelector<HTMLButtonElement>('[data-cerrar-asignacion]')!.disabled).toBe(true);
+    await pulsar(m, '[data-cerrar-asignacion]');
+    expect(cerrado).toBe(0);
     await pulsar(m, '[data-repetir-envio]');
     const segundo = m.ctl.expectOne(es);
     expect(segundo.request.body).toEqual(cuerpo);
@@ -153,5 +160,32 @@ describe('Asignación de la orden (IT-555; OC-25, SPEC-TAL-003 §6.1 punto 11)',
       },
     ]);
     expect(m.el.querySelector('[data-propuesta]')).toBeNull();
+  });
+
+  it('retirar a un apoyo pide el motivo y manda el cuerpo exacto', async () => {
+    const apoyo = {
+      id: 'as-2',
+      ordenId: 'o-1',
+      papel: 'apoyo',
+      tecnico: TECNICO.usuario,
+      bahiaId: null,
+      desde: '2026-12-06T10:00:00Z',
+      hasta: null,
+    };
+    const m = await montar([apoyo]);
+    await pulsar(m, '[data-retirar]');
+    await pulsar(m, '[data-confirmar-retiro]');
+    expect(m.el.querySelector('[data-error-captura]')!.textContent).toContain('por qué se retira');
+    m.ctl.expectNone((x) => x.method === 'POST');
+    escribir(m.el.querySelector('[data-motivo-retiro]'), 'Terminó su parte');
+    await asentar(m.f);
+    await pulsar(m, '[data-confirmar-retiro]');
+    const r = m.ctl.expectOne(`${BASE}/asignaciones/as-2/retirar`);
+    expect(r.request.body).toEqual({ motivo: 'Terminó su parte' });
+    expect(r.request.headers.get('Idempotency-Key')).toBeTruthy();
+    r.flush(apoyo);
+    await asentar(m.f);
+    await contestar(m);
+    expect(m.el.querySelector('[data-hecho]')!.textContent).toContain('Apoyo retirado');
   });
 });
