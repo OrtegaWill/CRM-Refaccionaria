@@ -34,6 +34,18 @@ const ACCIONES: Readonly<Record<string, string>> = {
   clasificarConsumo: 'Clasificar consumo',
   crearPresupuesto: 'Crear presupuesto',
 };
+export const ACTIVIDAD_TEXTO: Readonly<Record<string, string>> = {
+  pendiente: 'Pendiente',
+  enCurso: 'En curso',
+  pausada: 'En pausa',
+  terminada: 'Terminada',
+  cancelada: 'Cancelada',
+};
+export const PAPEL_TEXTO: Readonly<Record<string, string>> = {
+  diagnostico: 'Diagnóstico',
+  responsable: 'Responsable',
+  apoyo: 'Apoyo',
+};
 export const accionLegible = (a: string): string => ACCIONES[a] ?? legible(a);
 
 export const COMBUSTIBLE = ['vacio', '1/4', '1/2', '3/4', 'lleno'] as const;
