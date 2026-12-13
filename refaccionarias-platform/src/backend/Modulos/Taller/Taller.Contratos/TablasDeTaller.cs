@@ -45,5 +45,7 @@ public static class TablasDeTaller
         new("tal_control_calidad_prueba", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("tal_cierre", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar), // IT-538 (OC-18); Actualizar solo el estado (vigente a reemplazado, IT-539)
         new("tal_cierre_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // solo inserción
+        new("tal_entrega", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-553 (OC-19a): solo inserción; una entrega por orden
+        new("tal_garantia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // solo inserción
     ]);
 }
