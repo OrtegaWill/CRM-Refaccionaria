@@ -227,8 +227,16 @@ public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeI
             HttpMethod.Post, $"{ruta}/autorizaciones", jefe,
             new
             {
-                autorizacionId = EscenarioTaller.NuevoId(), presupuestoVersion = version, presupuestoHuella = enviado.Propiedad("huella"), resultado = "total", lineasAutorizadas = ids,
-                lineasRechazadas = Array.Empty<string>(), autorizo = "Chofer Ficticio", medio = "telefono", observaciones = "Autoriza por llamada", version = await VersionAsync(),
+                autorizacionId = EscenarioTaller.NuevoId(),
+                presupuestoVersion = version,
+                presupuestoHuella = enviado.Propiedad("huella"),
+                resultado = "total",
+                lineasAutorizadas = ids,
+                lineasRechazadas = Array.Empty<string>(),
+                autorizo = "Chofer Ficticio",
+                medio = "telefono",
+                observaciones = "Autoriza por llamada",
+                version = await VersionAsync(),
             }, EscenarioTaller.NuevoId());
         Assert.True(autorizada.Estado == HttpStatusCode.Created, autorizada.Texto);
         var asignada = await e.ConClaveAsync(
@@ -309,11 +317,12 @@ public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeI
         // Cancelada: solo folio, fecha, estado y motivo; ni trabajos ni refacciones.
         await e.EjecutarAsync($"UPDATE tal_orden SET estado = 'cancelada', cancelada_en = UTC_TIMESTAMP(3), motivo_cancelacion = 'Cliente desistió' WHERE id = {B(orden)}");
         var cancelada = (await e.ObtenerAsync(Expediente(m.Unidad), jefe)).Cuerpo.GetProperty("ordenes").GetProperty("datos")[0];
-        Assert.Equal(("cancelada", "Cliente desistió"), (cancelada.GetProperty("estado").GetString(), cancelada.GetProperty("motivo").GetString()));
         foreach (var campo in new[] { "trabajos", "refacciones", "cliente", "totalAutorizado", "motivoIngreso" })
         {
             Assert.False(cancelada.TryGetProperty(campo, out _), campo);
         }
+
+        Assert.Equal(("cancelada", "Cliente desistió"), (cancelada.GetProperty("estado").GetString(), cancelada.GetProperty("motivo").GetString()));
 
         // Unidad inexistente o de otra empresa: 404.
         var noExiste = await e.ObtenerAsync(Expediente(Guid.NewGuid().ToString()), jefe);
