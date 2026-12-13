@@ -307,7 +307,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
     }
 
     /// <summary>
-    /// Parte de §6.4 que cabe sin el convertidor (FX4): XML sin DTD, un solo timbre con folio fiscal válido, y serie, folio, RFC del receptor y total iguales a lo guardado. El certificador no se
+    /// Parte de §6.4 que cabe sin el convertidor (FX4): XML sin DTD, un solo timbre con folio fiscal válido, serie, folio y RFC del receptor iguales a lo guardado y total dentro de la tolerancia (DEC-245). El certificador no se
     /// fija (R3, CP-FIS-125). Sello y <c>NoCertificado</c>: pendiente (verificación completa).
     /// </summary>
     public static string? VerificarXml(ReadOnlySpan<byte> xml, ComprobanteBuscado? esperado)
@@ -337,7 +337,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
             if (raiz.GetAttribute("Serie") != esperado.Serie
                 || raiz.GetAttribute("Folio") != esperado.Folio
                 || receptor.Count != 1 || ((XmlElement)receptor[0]!).GetAttribute("Rfc") != esperado.ReceptorRfc
-                || !decimal.TryParse(raiz.GetAttribute("Total"), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var total) || total != esperado.Total)
+                || !decimal.TryParse(raiz.GetAttribute("Total"), NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out var total) || !esperado.TotalCoincide(total))
             {
                 return null;
             }

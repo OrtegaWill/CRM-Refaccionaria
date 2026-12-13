@@ -5,6 +5,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
+using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Cola;
@@ -456,12 +457,15 @@ public sealed partial class ProcesadorDeCola(
 
     private sealed record Entrada(Guid Id, Guid EmpresaId, Guid SucursalId, Guid ComprobanteId);
 
-    /// <summary>Serie, folio, RFC del receptor y total guardados del comprobante (tabla propia), para cotejar lo que selló el proveedor.</summary>
-    private async Task<ComprobanteBuscado> GuardadoAsync(Entrada e, CancellationToken ct) =>
-        (await sql.ListarAsync(
+    /// <summary>Serie, folio, RFC del receptor y total guardados del comprobante (tabla propia) y la tolerancia del total, para cotejar lo que selló el proveedor.</summary>
+    private async Task<ComprobanteBuscado> GuardadoAsync(Entrada e, CancellationToken ct)
+    {
+        var guardado = (await sql.ListarAsync(
             "SELECT serie, folio, receptor_rfc, total FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
             l => new ComprobanteBuscado(l.GetString(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)),
             ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId))).Single();
+        return guardado with { ToleranciaEnCentavos = await ComprobanteGuardadoEnSql.ToleranciaAsync(parametros, e.SucursalId, ct) };
+    }
 
     private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId, bool EsSolicitud = false);
 

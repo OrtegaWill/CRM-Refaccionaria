@@ -90,7 +90,7 @@ public static class VerificacionDeTimbrado
     }
 
     /// <summary>
-    /// Cuando sella el proveedor (IT-592, revisión fiscal): serie, folio, RFC del receptor y total del XML iguales a lo guardado del comprobante. Sin esto, la resolución manual con el folio
+    /// Cuando sella el proveedor (IT-592, revisión fiscal): serie, folio, RFC del receptor del XML iguales a lo guardado del comprobante, y total dentro de la tolerancia (DEC-245). Sin esto, la resolución manual con el folio
     /// fiscal de otra factura la ligaría a este comprobante.
     /// </summary>
     public static bool Coincide(ReadOnlySpan<byte> recibido, ComprobanteBuscado esperado, out string motivo)
@@ -120,7 +120,7 @@ public static class VerificacionDeTimbrado
             && string.Equals(raiz.GetAttribute("Folio"), esperado.Folio, StringComparison.Ordinal)
             && receptores.Count == 1 && receptores[0] is XmlElement receptor && string.Equals(receptor.GetAttribute("Rfc"), esperado.ReceptorRfc, StringComparison.Ordinal)
             && decimal.TryParse(raiz.GetAttribute("Total"), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var total)
-            && total == esperado.Total;
+            && esperado.TotalCoincide(total);
         if (coincide)
         {
             motivo = string.Empty;

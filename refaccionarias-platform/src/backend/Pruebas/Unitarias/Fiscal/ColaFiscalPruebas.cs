@@ -1,6 +1,7 @@
 using System.Text;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
+using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 using Plataforma.Fiscal.Dominio.Xml;
 using Plataforma.Fiscal.Simulador;
 using Plataforma.Pruebas.Unitarias.Compartido;
@@ -103,6 +104,28 @@ public sealed class ColaFiscalPruebas
 
         Assert.Equal(coincide, VerificacionDeTimbrado.Coincide(xml, new ComprobanteBuscado("FX", "1001", "XAXX010101000", 2417.63m), out var motivo));
         Assert.Equal(coincide ? string.Empty : VerificacionDeTimbrado.MotivoOtroComprobante, motivo);
+    }
+
+    // DEC-245 (B5): con tolerancia de 1 centavo, los tres caminos que cotejan el total aceptan 1 y rechazan 2, hacia arriba y hacia abajo.
+    [Theory]
+    [InlineData("2417.63", true)]
+    [InlineData("2417.64", true)]
+    [InlineData("2417.62", true)]
+    [InlineData("2417.65", false)]
+    [InlineData("2417.61", false)]
+    public void IT592_DEC245_el_total_admite_la_tolerancia_y_no_mas(string total, bool coincide)
+    {
+        var guardado = new ComprobanteBuscado("FX", "1001", "XAXX010101000", 2417.63m, 1);
+        var xml = Encoding.UTF8.GetBytes(
+            "<cfdi:Comprobante xmlns:cfdi=\"http://www.sat.gob.mx/cfd/4\" Serie=\"FX\" Folio=\"1001\" Total=\"" + total + "\"><cfdi:Receptor Rfc=\"XAXX010101000\"/><cfdi:Complemento>"
+            + "<tfd:TimbreFiscalDigital xmlns:tfd=\"http://www.sat.gob.mx/TimbreFiscalDigital\" UUID=\"5A1B2C3D-4E5F-4A6B-8C7D-9E0F1A2B3C4D\"/></cfdi:Complemento></cfdi:Comprobante>");
+        var importe = decimal.Parse(total, System.Globalization.CultureInfo.InvariantCulture);
+
+        Assert.Equal(coincide, VerificacionDeTimbrado.Coincide(xml, guardado, out _));
+        Assert.Equal(coincide, AdaptadorDeCfdiExpress.VerificarXml(xml, guardado) is not null);
+        Assert.Equal(coincide, ClasificadorDeRespuestas.EsNuestro(new RecursoDelProveedor("inv_1", "stamped", false, "FX", "1001", "XAXX010101000", importe, false, null, null, null, null, null, null), guardado));
+        var busqueda = ConsultaAntesDeReenviar.Clasificar([new RenglonDeBusqueda("inv_1", "FX", "1001", "XAXX010101000", importe)], completa: true, guardado);
+        Assert.Equal(coincide, busqueda is DesenlaceDeBusqueda.Una);
     }
 
     private static (byte[] Xml, string Sello) Sellado()

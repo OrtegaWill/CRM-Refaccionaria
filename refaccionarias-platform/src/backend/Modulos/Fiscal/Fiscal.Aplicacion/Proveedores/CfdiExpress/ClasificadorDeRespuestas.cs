@@ -215,7 +215,7 @@ public static class ClasificadorDeRespuestas
             || (string.Equals(recurso.Serie, esperado.Serie, StringComparison.Ordinal)
                 && string.Equals(recurso.Folio, esperado.Folio, StringComparison.Ordinal)
                 && (recurso.ReceptorRfc is null || string.Equals(recurso.ReceptorRfc, esperado.ReceptorRfc, StringComparison.Ordinal))
-                && (recurso.Total is null || recurso.Total == esperado.Total));
+                && (recurso.Total is not { } total || esperado.TotalCoincide(total)));
     }
 
     /// <summary>Respuesta a <c>POST /v1/invoices/{id}/cancel</c> (§6.7). <c>null</c> con recurso <c>cancelled</c>: hay que descargar el acuse.</summary>

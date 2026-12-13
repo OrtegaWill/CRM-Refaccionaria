@@ -5,6 +5,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
+using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
@@ -99,6 +100,7 @@ public sealed class ResolverSellaElProveedorPruebas(MySqlDesechable mysql) : Pru
     [InlineData("folio")]
     [InlineData("rfc")]
     [InlineData("total")]
+    [InlineData("dosCentavos")]
     public async Task IT592_resolver_con_el_folio_fiscal_de_otro_documento_se_rechaza_cuando_sella_el_proveedor(string distinto)
     {
         using var m = await MundoAsync();
@@ -108,7 +110,7 @@ public sealed class ResolverSellaElProveedorPruebas(MySqlDesechable mysql) : Pru
             distinto == "serie" ? g.Serie + "X" : g.Serie,
             distinto == "folio" ? g.Folio + "9" : g.Folio,
             distinto == "rfc" ? "XEXX010101000" : g.Rfc,
-            distinto == "total" ? g.Total + 1m : g.Total);
+            distinto == "total" ? g.Total + 1m : distinto == "dosCentavos" ? g.Total + 0.02m : g.Total);
 
         var r = await ResolverAsync(m, id);
 
@@ -132,5 +134,22 @@ public sealed class ResolverSellaElProveedorPruebas(MySqlDesechable mysql) : Pru
         Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
         Assert.Equal("timbrado", await m.EstadoAsync(id));
         Assert.Equal(Uuid, await m.UuidAsync(id), ignoreCase: true);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT592_DEC245_resolver_con_un_centavo_de_diferencia_timbra_con_la_tolerancia_configurada()
+    {
+        using var m = await MundoAsync();
+        var id = await PorConfirmarAsync(m);
+        var g = await GuardadoAsync(m, id);
+        m.E.Servicios.GetRequiredService<ProveedorQueSellaYSeCorta>().Descarga = Xml(g.Serie, g.Folio, g.Rfc, g.Total + 0.01m);
+        var leido = await new ComprobanteGuardadoEnSql(m.E.Servicios.GetRequiredService<IServiceScopeFactory>())
+            .LeerAsync(new ReferenciaDeEnvio(id.ToString("N")), CancellationToken.None);
+
+        var r = await ResolverAsync(m, id);
+
+        Assert.Equal(1, leido?.ToleranciaEnCentavos);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Equal("timbrado", await m.EstadoAsync(id));
     }
 }
