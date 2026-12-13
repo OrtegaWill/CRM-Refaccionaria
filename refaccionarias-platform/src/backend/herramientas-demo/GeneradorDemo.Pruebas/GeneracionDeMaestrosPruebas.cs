@@ -202,7 +202,6 @@ public sealed class GeneracionDeMaestrosPruebas(GeneracionDeMaestros g) : IClass
         Assert.True(await g.MySql.EscalarAsync(g.Base, "SELECT COUNT(*) FROM fis_clave_concepto") >= 600, "productos sin clave del SAT");
     }
 }
-}
 
 [Collection("GeneradorDemo")]
 public sealed class ProteccionPruebas : IAsyncLifetime

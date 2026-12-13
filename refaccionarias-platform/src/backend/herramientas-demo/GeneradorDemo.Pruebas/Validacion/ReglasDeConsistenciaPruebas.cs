@@ -55,7 +55,7 @@ public sealed class ReglasDeConsistenciaPruebas
     public void CP_DEMO_205_Datos_consistentes_no_tienen_violaciones()
     {
         var reglas = ReglasDeConsistencia.Evaluar(Consistentes());
-        Assert.Equal(15, reglas.Count);
+        Assert.Equal(17, reglas.Count);
         Assert.All(reglas, r => Assert.True(r.Violaciones == 0, $"{r.Codigo}: {string.Join(", ", r.Muestras)}"));
     }
 
