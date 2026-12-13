@@ -111,3 +111,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - PR 404 fusionado; abiertos 408 (IT-572) y 409 (IT-565).
 - IT-567: DEC-265, ruta propia GET /tal/tecnicos/usuarios-asignables (tal.asignacion.administrar, solo id y nombre). En revisión.
 - IT-567 PASA; PR detrás de IT-554.
+- IT-570 en revisión; IT-573 en curso con D1–D4 aprobadas como recomienda la ficha (DEC-265).
