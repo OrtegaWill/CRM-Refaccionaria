@@ -269,7 +269,8 @@ public sealed partial class ProcesadorDeCola(
     {
         var bytes = recibido.ToArray();
         var sha = SHA256.HashData(bytes);
-        var timbre = VerificacionDeTimbrado.Verificar(bytes, VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
+        // Si sella el proveedor se envió una solicitud (JSON), no un XML sellado: no hay sello nuestro que comparar y el adaptador ya cotejó el XML con los datos del comprobante.
+        var timbre = VerificacionDeTimbrado.Verificar(bytes, envio.EsSolicitud ? null : VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
         if (timbre is not null && uuidEsperado is not null && !string.Equals(timbre.Uuid, uuidEsperado, StringComparison.OrdinalIgnoreCase))
         {
             // Resolución manual: el XML descargado es nuestro, pero no trae el folio fiscal capturado.
@@ -449,7 +450,7 @@ public sealed partial class ProcesadorDeCola(
 
     private sealed record Entrada(Guid Id, Guid EmpresaId, Guid SucursalId, Guid ComprobanteId);
 
-    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId);
+    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId, bool EsSolicitud = false);
 
     private sealed record PrimerEnvio(DateTimeOffset? En);
 }

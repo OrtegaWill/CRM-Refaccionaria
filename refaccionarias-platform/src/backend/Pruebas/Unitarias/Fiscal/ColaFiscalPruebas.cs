@@ -50,6 +50,16 @@ public sealed class ColaFiscalPruebas
     }
 
     [Fact]
+    public async Task IT592_si_sella_el_proveedor_se_acepta_el_timbre_sin_sello_nuestro_pero_no_algo_que_no_es_comprobante()
+    {
+        var (xml, _) = Sellado();
+        var timbrado = await TimbrarAsync(xml);
+
+        Assert.NotNull(VerificacionDeTimbrado.Verificar(timbrado, null, out _));
+        Assert.Null(VerificacionDeTimbrado.Verificar("{\"id\":\"x\"}"u8, null, out _));
+    }
+
+    [Fact]
     public async Task Mutacion6_un_xml_timbrado_con_otro_sello_no_se_acepta()
     {
         var (_, nuestro) = Sellado();

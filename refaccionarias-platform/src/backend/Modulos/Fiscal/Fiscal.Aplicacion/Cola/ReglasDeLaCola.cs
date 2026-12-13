@@ -32,14 +32,14 @@ public sealed record TimbreLeido(string Uuid, string? CertificadoSat, DateTime? 
 
 /// <summary>
 /// Verificación de lo recibido antes de guardarlo como timbrado (punto 8; mutación 6): XML sin DTD ni entidades externas, un solo <c>tfd:TimbreFiscalDigital</c> con folio fiscal válido, y su
-/// <c>SelloCFD</c> igual a <b>nuestro</b> sello, que además es el del comprobante recibido. Si sella el proveedor [PAC], la comparación por datos llega con el adaptador real.
+/// <c>SelloCFD</c> igual a <b>nuestro</b> sello, que además es el del comprobante recibido. Si sella el proveedor (sello nulo), solo se revisa la forma: la comparación por datos la hace el adaptador.
 /// </summary>
 public static class VerificacionDeTimbrado
 {
     public const string EspacioTimbre = "http://www.sat.gob.mx/TimbreFiscalDigital";
     public const string EspacioCfdi = "http://www.sat.gob.mx/cfd/4";
 
-    public static TimbreLeido? Verificar(ReadOnlySpan<byte> recibido, string nuestroSello, out string motivo)
+    public static TimbreLeido? Verificar(ReadOnlySpan<byte> recibido, string? nuestroSello, out string motivo)
     {
         motivo = string.Empty;
         XmlDocument documento;
@@ -70,7 +70,7 @@ public static class VerificacionDeTimbrado
             return null;
         }
 
-        if (!string.Equals(raiz.GetAttribute("Sello"), nuestroSello, StringComparison.Ordinal) || !string.Equals(timbre.GetAttribute("SelloCFD"), nuestroSello, StringComparison.Ordinal))
+        if (nuestroSello is not null && (!string.Equals(raiz.GetAttribute("Sello"), nuestroSello, StringComparison.Ordinal) || !string.Equals(timbre.GetAttribute("SelloCFD"), nuestroSello, StringComparison.Ordinal)))
         {
             motivo = "El sello del XML recibido no es el nuestro.";
             return null;
