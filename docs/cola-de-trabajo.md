@@ -77,3 +77,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 **Fichas escritas (2026-12-12):** OC-19a = IT-553, OC-19b = IT-554, OC-25 = IT-555 (tras IT-552), VEN devoluciones = IT-551 (tras IT-542). N2, N5 y N6 siguen de Ortega, contador o legal y no bloquean.
 
 - IT-552: entregada; huecos: IT-557 (líneas sin importes, DEC-265), aviso «sin conexión» con botones bloqueados y actuar o cancelar en teléfono (con OC-25 o después).
+- IT-552 revisión: NO PASA solo por el hueco del servidor. PR 385 en borrador hasta IT-557 (servidor y luego `refacciones-lectura.ts`, con la columna «devuelta»). Ficha común posterior: aviso «sin conexión» en todo Taller.
