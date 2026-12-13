@@ -78,3 +78,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 
 - IT-552: entregada; huecos: IT-557 (líneas sin importes, DEC-265), aviso «sin conexión» con botones bloqueados y actuar o cancelar en teléfono (con OC-25 o después).
 - IT-552 revisión: NO PASA solo por el hueco del servidor. PR 385 en borrador hasta IT-557 (servidor y luego `refacciones-lectura.ts`, con la columna «devuelta»). Ficha común posterior: aviso «sin conexión» en todo Taller.
+- IT-545 entregada. Para IT-547 (pantalla): añadir `cat.alta_urgente.sin_central` en `codigos-de-error.spec.ts`. Por DEC-265 (IT-545): Dirección (consulta) sin el permiso de alta urgente; `autorizacionId` opcional; el código interno se cruza contra barras.
