@@ -30,8 +30,8 @@ public sealed class SeguimientoDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         var folio = Interlocked.Increment(ref _folio);
         await e.EjecutarAsync(
             "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
-            + $"unidad_descripcion, motivo_ingreso, asesor_id, creado_en) VALUES ({B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, 'T', {folio}, 'T{folio}', '{estado}', "
-            + $"UTC_TIMESTAMP(3), {B(Guid.Parse(cliente))}, 'Cliente Ficticio Taller', {B(Guid.NewGuid())}, {B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {B(asesor)}, UTC_TIMESTAMP(3))");
+            + $"unidad_descripcion, motivo_ingreso, asesor_id, entregada_en, creado_en) VALUES ({B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, 'T', {folio}, 'T{folio}', '{estado}', "
+            + $"UTC_TIMESTAMP(3), {B(Guid.Parse(cliente))}, 'Cliente Ficticio Taller', {B(Guid.NewGuid())}, {B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {B(asesor)}, {(estado == "entregada" ? "UTC_TIMESTAMP(3)" : "NULL")}, UTC_TIMESTAMP(3))");
         return id;
     }
 

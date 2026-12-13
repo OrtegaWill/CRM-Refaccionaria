@@ -150,7 +150,7 @@ export async function comprobar({ c, v, extra }) {
   igual(
     'Vendedor: subsecciones',
     D.subVendedor,
-    'Mis tareas,Cotizaciones,Prospectos,Oportunidades,Embudo,Segmentos',
+    'Mis tareas,Por seguir,Prospectos,Oportunidades,Embudo,Segmentos',
   );
   comprueba(
     'Supervisor: el inicio dice cuántas vencidas tiene el equipo',
@@ -160,7 +160,7 @@ export async function comprobar({ c, v, extra }) {
   igual(
     'Supervisor: subsecciones',
     D.subSupervisor,
-    'Mis tareas,Cotizaciones,Prospectos,Oportunidades,Embudo,Segmentos,Equipo,Indicadores',
+    'Mis tareas,Por seguir,Prospectos,Oportunidades,Embudo,Segmentos,Equipo,Indicadores',
   );
   comprueba(
     'Otra sesión corrigió la tarea: 409, se dice qué cambió y lo elegido se conserva',

@@ -38,15 +38,20 @@ import {
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { ETIQUETA_TIPO, SITUACION, fechaCorta } from './etiquetas';
 import { mostrarFecha } from '../ter-cat/comun';
+import { PanelDeNuevaTarea, type DatosDelPanelDeNuevaTarea } from './panel-nueva-tarea';
 import { PanelDeRegistro, type DatosDelPanelDeRegistro } from './panel-registro';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 import { SelectorResponsable } from './selector-responsable';
 
+/** Solo las cotizaciones de Ventas tienen pantalla propia a la que enlazar. */
+const TIPO_COTIZACION = 'ven.cotizacion';
+
 /**
- * Cotizaciones para dar seguimiento (SPEC-CRM-001 §6.1, puntos 5 y 10): abiertas, por vencer y vencidas, con su
- * último seguimiento y la tarea abierta de cualquiera. CRM consulta y enlaza; nunca cambia una cotización
- * (BR-CRM-004): convertir, perder o rehacer se hace en «Abrir cotización». `porVencer` y `estado` los da el servidor.
- * Sin fuentes (`fuentes: []`) no es un error: la lista queda vacía.
+ * Documentos por seguir (SPEC-CRM-001 §6.1, puntos 5 y 10): abiertos, por vencer y vencidos de la fuente elegida
+ * (cotizaciones, presupuestos o recomendaciones; el título lo da el servidor), con su último seguimiento y la tarea
+ * abierta de cualquiera. CRM consulta y enlaza; nunca cambia un documento (BR-CRM-004): una cotización se convierte,
+ * pierde o rehace en «Abrir cotización»; los demás documentos solo admiten seguimiento y tareas. `porVencer` y
+ * `estado` los da el servidor. Sin fuentes (`fuentes: []`) no es un error: la lista queda vacía.
  */
 @Component({
   selector: 'app-crm-cotizaciones',
@@ -66,7 +71,7 @@ import { SelectorResponsable } from './selector-responsable';
   template: `
     <section class="pagina" aria-labelledby="titulo-cotizaciones">
       <header class="encabezado">
-        <h2 id="titulo-cotizaciones">Cotizaciones</h2>
+        <h2 id="titulo-cotizaciones">{{ titulo() }}</h2>
       </header>
 
       @if (sinPermiso()) {
@@ -76,7 +81,7 @@ import { SelectorResponsable } from './selector-responsable';
       } @else {
         <div class="herramientas">
           <ui-segmentado
-            etiqueta="Vista de cotizaciones"
+            etiqueta="Vista de documentos"
             [opciones]="opcionesDeVista"
             [valor]="vista()"
             (valorChange)="cambiarVista($event)"
@@ -91,7 +96,7 @@ import { SelectorResponsable } from './selector-responsable';
           }
           @if (veATodos()) {
             <app-selector-responsable
-              etiqueta="Vendedor"
+              etiqueta="Responsable"
               marcador="Todos"
               [valor]="responsableId()"
               (valorChange)="cambiarResponsable($event)"
@@ -109,14 +114,12 @@ import { SelectorResponsable } from './selector-responsable';
           <div class="contenedor-tabla" uiAjusteFilas [class.ajustada]="filas.ajustar()">
             <ui-tabla
               [ajustar]="filas.ajustar()"
-              etiqueta="Cotizaciones"
+              [etiqueta]="titulo()"
               [columnas]="columnas()"
               [filas]="datos()"
               [claveFila]="claveFila"
               [cargando]="cargando()"
-              [tituloVacio]="
-                hayFiltro() ? 'Nada coincide. Quite filtros.' : 'No hay cotizaciones por vencer.'
-              "
+              [tituloVacio]="tituloVacio()"
               [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
               [accionVacio]="hayFiltro() ? 'Quitar filtros' : ''"
               (accionVacioElegida)="quitarFiltros()"
@@ -128,7 +131,7 @@ import { SelectorResponsable } from './selector-responsable';
             [total]="total()"
             [tamano]="filas.tamano()"
             [cargando]="cargando()"
-            elementos="cotizaciones"
+            [elementos]="titulo().toLowerCase()"
             (ir)="irA($event)"
           />
         }
@@ -139,6 +142,8 @@ import { SelectorResponsable } from './selector-responsable';
           <ui-insignia tono="advertencia" texto="Por vencer" />
         } @else if (f.estado === 'vencida') {
           <ui-insignia tono="peligro" texto="Vencida" />
+        } @else if (f.estado === 'rechazada') {
+          <ui-insignia tono="peligro" texto="Rechazada" />
         }
       </ng-template>
       <ng-template #celdaUltima let-f>
@@ -171,7 +176,19 @@ import { SelectorResponsable } from './selector-responsable';
             Registrar seguimiento
           </button>
         }
-        @if (puedeAbrirCotizacion()) {
+        @if (puedeEscribir() && !esCotizacion(f)) {
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-tarea
+            [attr.aria-label]="'Crear tarea de ' + f.folio"
+            (click)="crearTarea(f)"
+          >
+            Crear tarea
+          </button>
+        }
+        @if (puedeAbrirCotizacion() && esCotizacion(f)) {
           <button
             uiBoton
             type="button"
@@ -220,9 +237,9 @@ export class Cotizaciones {
   );
 
   protected readonly opcionesDeVista = [
-    { valor: 'abiertos' as VistaDeSeguimiento, etiqueta: 'Abiertas' },
+    { valor: 'abiertos' as VistaDeSeguimiento, etiqueta: 'Abiertos' },
     { valor: 'porVencer' as VistaDeSeguimiento, etiqueta: 'Por vencer' },
-    { valor: 'vencidos' as VistaDeSeguimiento, etiqueta: 'Vencidas' },
+    { valor: 'vencidos' as VistaDeSeguimiento, etiqueta: 'Vencidos' },
   ];
   protected readonly vista = signal<VistaDeSeguimiento>('abiertos');
   protected readonly tipo = signal<string | null>(null);
@@ -237,6 +254,16 @@ export class Cotizaciones {
   protected readonly opcionesDeFuente = computed(() =>
     this.fuentes().map((f) => ({ valor: f.tipo, etiqueta: f.titulo })),
   );
+  /** El título de la fuente elegida; sin fuentes, el nombre de la subsección. */
+  protected readonly titulo = computed(
+    () => this.fuentes().find((f) => f.tipo === this.tipo())?.titulo ?? 'Por seguir',
+  );
+  protected readonly tituloVacio = computed(() => {
+    if (this.hayFiltro()) return 'Nada coincide. Quite filtros.';
+    return this.fuentes().length === 0
+      ? 'No hay nada por seguir.'
+      : `No hay nada por seguir en «${this.titulo()}».`;
+  });
   protected readonly hayFiltro = computed(
     () => this.vista() !== 'abiertos' || this.responsableId() !== null,
   );
@@ -249,6 +276,9 @@ export class Cotizaciones {
     viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaTarea');
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaAcciones');
+  private readonly conVigencia = computed(
+    () => this.datos().length === 0 || this.datos().some((f) => f.vigenteHasta !== null),
+  );
   protected readonly columnas = computed<ColumnaTabla<FilaDeSeguimiento>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', peso: 3, plantilla: this.celdaFolio() },
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (f) => f.tercero.nombre },
@@ -258,12 +288,17 @@ export class Cotizaciones {
       tipo: 'cifra',
       valor: (f) => formatearMoneda(f.importe, f.moneda),
     },
-    {
-      clave: 'vigencia',
-      encabezado: 'Vigencia',
-      tipo: 'codigo',
-      valor: (f) => fechaCorta(f.vigenteHasta),
-    },
+    // Lo que no vence (las recomendaciones) no lleva la columna.
+    ...(this.conVigencia()
+      ? [
+          {
+            clave: 'vigencia',
+            encabezado: 'Vigencia',
+            tipo: 'codigo' as const,
+            valor: (f: FilaDeSeguimiento) => fechaCorta(f.vigenteHasta),
+          },
+        ]
+      : []),
     { clave: 'ultima', encabezado: 'Último seguimiento', peso: 2, plantilla: this.celdaUltima() },
     { clave: 'tarea', encabezado: 'Tarea abierta', peso: 2, plantilla: this.celdaTarea() },
     // Las dos acciones caben a 1280×720: una cortada se ve pero no se puede pulsar (IT-078).
@@ -350,6 +385,22 @@ export class Cotizaciones {
       titulo: 'Registrar seguimiento',
       datos: { tercero: f.tercero, relacionado: { tipo: f.tipo, id: f.id, folio: f.folio } },
     });
+    if (await firstValueFrom(ref.cerrado)) void this.cargar();
+  }
+
+  protected esCotizacion(f: FilaDeSeguimiento): boolean {
+    return f.tipo === TIPO_COTIZACION;
+  }
+
+  protected async crearTarea(f: FilaDeSeguimiento): Promise<void> {
+    if (!this.puedeEscribir()) return;
+    const ref = this.superposicion.abrirPanel<unknown, DatosDelPanelDeNuevaTarea>(
+      PanelDeNuevaTarea,
+      {
+        titulo: 'Nueva tarea',
+        datos: { tercero: f.tercero, relacionado: { tipo: f.tipo, id: f.id, folio: f.folio } },
+      },
+    );
     if (await firstValueFrom(ref.cerrado)) void this.cargar();
   }
 
