@@ -267,6 +267,15 @@ export async function irA(p, seccion, subseccion) {
   await enlaces.last().click();
 }
 
+/**
+ * Enciende «Ver 50 filas» (DEC-255). Apagado, la página trae solo las filas que caben en la ventana y lo buscado puede quedar en
+ * otra página. La preferencia es de toda la sesión; `check` no la apaga si ya estaba encendida.
+ */
+export async function ver50(p) {
+  await p.locator('[data-ver-50]').check();
+  await p.waitForLoadState('networkidle').catch(() => {});
+}
+
 /** El autorizador escribe su acceso, su contraseña y el motivo en la terminal de quien pide (diálogo del 428 de CORE). */
 export async function autorizarAqui(p, autorizador, motivo) {
   await p.getByLabel('Acceso del autorizador').waitFor();
