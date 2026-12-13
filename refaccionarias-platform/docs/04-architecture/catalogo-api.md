@@ -361,7 +361,7 @@ Errores: 409 `ven.documento.ya_confirmado` (mismo `documentoId` con otro conteni
 
 ## 6. CRM y taller
 
-CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el módulo `tal` existe desde IT-388 (OC-06, DEC-235) con sus permisos, eventos, tablas y máquina de estados; **las rutas construidas están en §10** (hasta IT-557, con el cierre técnico de IT-538) y el resto de las de abajo son contrato **planeado**, que construyen las siguientes iteraciones de la ola T1.
+CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el módulo `tal` existe desde IT-388 (OC-06, DEC-235) con sus permisos, eventos, tablas y máquina de estados; **las rutas construidas están en §10** (hasta IT-557, con el cierre técnico de IT-538, el cobro complementario de IT-539 y la entrega de IT-553) y el resto de las de abajo son contrato **planeado**, que construyen las siguientes iteraciones de la ola T1.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -374,7 +374,7 @@ CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: el m
 
 ### Taller (módulo registrado, rutas en construcción)
 
-SC-024. Las rutas construidas hasta IT-557 (órdenes, recepción, listas y campos, borradores, técnicos y bahías, asignaciones, hallazgos, líneas, presupuesto, autorización, surtido, entregas, sustitución y actividades, cancelación, clasificación de consumo, control de calidad, líneas de la orden sin importes y cierre técnico) están en §10; las demás de esta sección siguen **planeadas** (IT-388; DEC-182 levantada por DEC-235) y cada una llega con la iteración de la ola T1 que la construye. Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
+SC-024. Las rutas construidas hasta IT-557 (órdenes, recepción, listas y campos, borradores, técnicos y bahías, asignaciones, hallazgos, líneas, presupuesto, autorización, surtido, entregas, sustitución y actividades, cancelación, clasificación de consumo, control de calidad, líneas de la orden sin importes, cierre técnico, cobro complementario, entrega y pasar a crédito) están en §10; las demás de esta sección siguen **planeadas** (IT-388; DEC-182 levantada por DEC-235) y cada una llega con la iteración de la ola T1 que la construye. Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
 
 | Recurso (bajo `/tal`) | Operaciones | Permiso |
 |---|---|---|
@@ -412,9 +412,9 @@ SC-024. Las rutas construidas hasta IT-557 (órdenes, recepción, listas y campo
 | `/ordenes/{id}/calidad` | `GET` → `{ elementos: [ { controlId, ronda, resultado, listaId?, motivo?, observaciones?, reviso, revisionIndependiente, momento, respuestas, pruebas, retrabajos } ] }`; 404 (IT-536, OC-17) | `tal.orden.consultar` |
 | `/ordenes/{id}/calidad` | `POST` `{ controlId, resultado: pasa\|noPasa, listaId?, respuestas, pruebas: [ { descripcion, resultado: correcta\|incorrecta\|noAplica, medicion?, nota? } ], motivo?, observaciones?, retrabajos: [ { actividadId, descripcion, tecnicoId, lineaId? } ], version }` → 201 `{ controlId, ronda, resultado, estadoOrden, acciones, version }`. Errores: 409 `tal.orden.estado_no_admitido`, `core.version_obsoleta`, `tal.calidad.ya_registrada`, `tal.calidad.ya_aprobada`, `tal.actividad.ya_registrada`; 422 `core.datos_invalidos`, `BR-TAL-018` (quien revisa trabajó en la orden), `BR-TAL-020`, `BR-TAL-003`, `tal.calidad.sin_contenido`, `tal.calidad.prueba_incorrecta`, `tal.calidad.retrabajo_requerido`, `tal.lista.no_vigente`, `tal.tecnico.inactivo`, `tal.tecnico.no_asignado`; 404. `noPasa` regresa la orden a `enProceso`. Fotografías: entidad de archivo `tal_orden_terminado` (carga `tal.calidad.liberar`, lee `tal.orden.consultar`) | `tal.calidad.liberar` |
 | `/ordenes/{id}/condiciones-cierre` | `GET` | `tal.orden.consultar` |
-| `/ordenes/{id}/cerrar` (construido, IT-538); `/cobro-complementario` (planeado) | `POST` | `tal.orden.cerrar` |
+| `/ordenes/{id}/cerrar` (IT-538); `/cobro-complementario` (IT-539) | `POST` | `tal.orden.cerrar` |
 | `/ordenes/{id}/clasificar-consumo` | `POST` `{ consumos: [ { lineaId, cantidad` (mayor que cero, 4 decimales como máximo), `clasificacion: garantia\|cortesia\|cargoInterno`, `motivo` (hasta 300) } ], `autorizacionId?`, `version` }` → 200 `{ consumos: [ { id, ordenId, lineaId, cantidad, clasificacion, motivo, autorizacionId, creadoEn } ], estadoOrden, version }` (la especificación no fija la respuesta). Solo en `autorizada`, `en_espera_refaccion` o `en_proceso`. Errores: 422 `core.datos_invalidos` (`consumos[i].lineaId`, `.cantidad`, `.clasificacion`, `.motivo`, `version`; línea que no es refacción autorizada de la orden); 422 `BR-TAL-021` con `lineas` (`lineaId`, `consumida`, `disponible`, `pedida`); 404 `core.no_existe`; 409 `core.version_obsoleta`, `tal.orden.estado_no_admitido` y `tal.orden.transicion_invalida` (actividad de trabajo iniciada); 428 `tal.consumo_no_cobrado.autorizar` (las tres clasificaciones lo piden; valor = Σ precio aplicado × cantidad) | `tal.orden.cancelar` |
-| `/ordenes/{id}/pasar-a-credito`, `/entregar` | `POST` | `tal.orden.entregar` |
+| `/ordenes/{id}/pasar-a-credito`, `/entregar` (IT-553) | `POST` | `tal.orden.entregar` |
 | `/ordenes/{id}/entrega/pdf` | `GET` | `tal.orden.consultar` |
 | `/garantias` | `GET ?unidadId&clienteId&activas` | `tal.orden.consultar_todas` |
 
@@ -1061,7 +1061,7 @@ De `Fiscal.Api/RutasDeFiscal.cs` en `main` (`3108e309`, 2026-12-04); no entran e
 | GET | `/receptores/{terceroId}` | `fis.factura.emitir` | No |
 | PUT | `/receptores/{terceroId}` | `fis.factura.emitir` | Sí |
 
-### TAL — `/api/v1/tal` (70 rutas)
+### TAL — `/api/v1/tal` (74 rutas)
 
 De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no entran en el total de arriba. Contrato: SPEC-TAL-001 a 002 §6.1. Los permisos `tal.*` son los de §6. Sin `tal.importe.consultar` no viaja ningún importe (IT-498).
 
@@ -1137,12 +1137,16 @@ De `Taller.Api/RutasDe*.cs` en `main` (revisado el 2026-12-13, hasta IT-557); no
 | POST | `/ordenes/{id}/calidad` | `tal.calidad.liberar` | Sí |
 | GET | `/ordenes/{id}/condiciones-cierre` | `tal.orden.consultar` | No |
 | POST | `/ordenes/{id}/cerrar` | `tal.orden.cerrar` (IT-538) | Sí |
+| POST | `/ordenes/{id}/cobro-complementario` | `tal.orden.cerrar` (IT-539) | Sí |
+| GET | `/ordenes/{id}/entrega` | `tal.orden.consultar` (IT-553) | No |
+| POST | `/ordenes/{id}/pasar-a-credito` | `tal.orden.entregar` (IT-553) | Sí |
+| POST | `/ordenes/{id}/entregar` | `tal.orden.entregar` (IT-553) | Sí |
 
 Notas de IT-498 e IT-508 (de sus reportes; los códigos, de `ErroresTaller.cs`): cada cambio de línea recalcula el borrador con VEN y guarda copia y totales. Crear versión parte de `recibida` o `en_diagnostico`, y desde `presupuestada` o `rechazada` copia las líneas (IT-508). `POST` de hallazgo y «descartar» comparan `version` solo si viene. Enviar recalcula y exige `totalEsperado`: otro total, 422 `tal.presupuesto.desactualizado` con el cálculo. Estado que no admite la acción: 409 `tal.presupuesto.estado_no_valido`; hallazgo ya presupuestado: 409 `tal.hallazgo.ya_presupuestado`. Descartar: borrador o complementario enviado sin respuesta; el principal enviado, 409.
 
 ### Planeado, sin rutas en el código
 
-Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, tablero, expediente de unidad, cobro complementario, entrega y garantías); de la sincronización (`/syn/*` de SPEC-SYN-002 a 004), lo que no está en la tabla de SYN. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, tablero, expediente de unidad y garantías); de la sincronización (`/syn/*` de SPEC-SYN-002 a 004), lo que no está en la tabla de SYN. Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
 
 ### Reportes construidos (`GET /api/v1/rep/{reporte}`)
 
