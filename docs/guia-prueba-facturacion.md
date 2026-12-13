@@ -153,6 +153,33 @@ En la rama `iter/tanda-e1d-2026-12-04` (sin integrar; incluye `iter/tanda-e1c-20
 | IT-148 (E1D) | La vista previa se recalcula al cambiar «Uso del CFDI» o la forma de pago; botón **Datos fiscales** en la ficha del cliente (**Clientes → Terceros**), con `fis` encendida y `fis.factura.emitir` |
 | IT-149 (E1D) | `verificar-datos` revisa los folios de los comprobantes contra su serie |
 
+## Sandbox de CFDI Express (IT-590, 2026-12-13)
+
+Verificación directa contra el sandbox, sin el servidor de la plataforma (el convertidor aún no arma una solicitud válida; ver abajo). Llave `sk_test_` leída por ruta desde un script local que nunca la imprime ni la pasa como argumento; nada de la respuesta entra al repositorio.
+
+| Paso | Resultado |
+|---|---|
+| Conexión `GET /v1/invoices?limit=1` | 200, sobre `{object, data, has_more}` |
+| Emisor | Ya hay uno dado de alta en el sandbox: el de pruebas público del SAT (persona física), CSD activo y registrado con el PAC; manifiesto de los dos PAC «pending» (no impidió timbrar en sandbox). **No es el emisor real** del negocio: para timbrar con él hace falta su alta y su CSD (D-15, CO-35) |
+| Vista previa con la forma actual de `ConvertidorDeSolicitud` | 400 `validation_error`: faltan `merchantId`, `formaPago`, `usoCfdi`, `receiver` y, por concepto, `productCode`, `unitCode`, `description` (CE-13) |
+| Factura de ingreso (receptor de pruebas del SAT) | 201 `stamped`, `livemode: false`; XML por liga sin Bearer, un timbre, `NoCertificado` del emisor, `Serie` y `Folio` los enviados, `LugarExpedicion` = CP del emisor |
+| Misma `Idempotency-Key` y mismo cuerpo | 201 con `Idempotency-Replayed: true`, mismo folio (R1 confirmado) |
+| Factura global (`XAXX010101000`, «PUBLICO EN GENERAL», régimen 616, `S01`, `informacionGlobal`) | 201 `stamped`; nodo `InformacionGlobal` en el XML |
+| Nota de crédito `POST /v1/credit_notes` con `relatedInvoiceId` | 201 `stamped`, `kind: credit_note`, XML tipo `E` con `CfdiRelacionados` 01 a la factura; receptor tomado de la factura; el recurso trae `cfdiRelacionados: null` aunque el XML sí los lleva |
+| Cancelar motivo 02 | 202 con `status: cancelled` y `cancellation.status: accepted` al instante, con `acuseUrl` (15 min) y `chargedCentavos` |
+| Repetir la cancelación con la misma clave | **400 `validation_error` sin mensaje**, no repetición idempotente (contradice R6 tras cancelar) |
+| Sustituir: nueva con `cfdiRelacionados` 04 y cancelar la original motivo 01 con `folioSustitucion` | 201 y 202 `cancelled`/`accepted` |
+| Listado `?serie&q=` | `q` busca texto: `q=1` devolvió cinco; hay que filtrar exacto. `?uuid=` devuelve uno |
+| Redondeo por vista previa (3 casos, 6 decimales, tasas 0 y 0.16) | Subtotal y total iguales al cálculo por concepto; regla del punto medio aún sin caso decisivo (CP-FIS-126 parcial) |
+
+**Defectos de producto (para ficha propia, no se corrigieron):**
+1. `ConvertidorDeSolicitud` no escribe `merchantId`, `formaPago`, `metodoPago`, `usoCfdi`, `receiver`, `serie`, `folio`, `productCode`, `unitCode`, `description` ni `informacionGlobal`/`cfdiRelacionados`: toda solicitud de la plataforma sale con 400.
+2. El recurso trae `folio` **numérico interno** (secuencia de la cuenta) y el folio enviado en `folioText`; `RecursoDelProveedor` lee `folio`, así que la comparación de serie y folio (§6.2.1, §6.4) no coincidirá.
+3. Nota de crédito: ruta propia `/v1/credit_notes` (hoy sigue `sellado`, FX8).
+4. Clasificar el 400 de una cancelación repetida: hoy sería `Rechazada`; la cola ya consulta antes, pero conviene tratarlo.
+
+**Falta configurar:** `merchantId` del emisor por empresa (no existe en `fis_emisor` ni en la configuración); el emisor real y su CSD en el proveedor; la llave en `fis_credencial` (el adaptador aún la lee del archivo).
+
 ## Al terminar
 
 - Anote por paso «pasa», «falla» o «sin verificar», con el texto exacto de cada mensaje.
