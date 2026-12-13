@@ -159,6 +159,9 @@ function correrNavegador({ carpetaPw, capturas, minutos = 8 }) {
         'host',
         '--ipc',
         'host',
+        // La pantalla toma «hoy» del aparato: en UTC, de noche en México, sería mañana para el servidor (422).
+        '-e',
+        'TZ=America/Mexico_City',
         '-v',
         `${carpetaPw}:/pw`,
         '-v',
