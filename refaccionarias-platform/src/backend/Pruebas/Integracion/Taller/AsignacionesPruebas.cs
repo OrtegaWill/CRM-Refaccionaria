@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
@@ -551,5 +552,45 @@ public sealed class AsignacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(HttpStatusCode.Forbidden, sinPermiso.Estado);
         Assert.Equal(HttpStatusCode.NotFound, ordenInexistente.Estado);
         Assert.Equal(0, await e.ContarAsync("tal_asignacion"));
+    }
+
+    private const string Asignables = "/api/v1/tal/tecnicos/usuarios-asignables";
+
+    private static string[] Nombres(RespuestaHttp r) => [.. r.Cuerpo.GetProperty("datos").EnumerateArray().Select(u => u.GetProperty("nombre").GetString()!)];
+
+    [Fact(Timeout = 180_000)]
+    public async Task IT567_el_jefe_sin_permisos_de_core_ve_solo_los_usuarios_activos_de_la_sucursal_que_registran_actividades()
+    {
+        using var e = await EscenarioAsync();
+        _ = await e.CrearUsuarioConRolAsync("jefe", ["tal.asignacion.administrar"]);
+        var jefe = await e.TokenDeAsync("jefe");
+        var (ana, _) = await e.CrearUsuarioConRolAsync("ana", ["tal.actividad.registrar"]);
+        var (beto, _) = await e.CrearUsuarioConRolAsync("beto", ["tal.actividad.registrar"], TipoDeAlcance.Sucursal);
+        var (mecanico, _) = await e.CrearUsuarioConRolAsync("mecanico", ["tal.actividad.registrar", "tal.orden.consultar"]);
+        _ = await e.CrearUsuarioConRolAsync("sin-permiso", ["tal.orden.consultar"]);
+        _ = await e.CrearUsuarioConRolAsync("del-norte", ["tal.actividad.registrar"], TipoDeAlcance.Sucursal, EscenarioDeSesion.OtraSucursalId);
+        var (baja, _) = await e.CrearUsuarioConRolAsync("baja", ["tal.actividad.registrar"]);
+        await e.EjecutarAsync($"UPDATE core_usuario SET estado = 'desactivado' WHERE id = UUID_TO_BIN('{baja.Id}')");
+
+        var todos = await e.ObtenerAsync(Asignables, jefe);
+        var segunda = await e.ObtenerAsync(Asignables + "?pagina=2&tamano=2", jefe);
+        var buscado = await e.ObtenerAsync(Asignables + "?q=bet", jefe);
+        var mal = await e.ObtenerAsync(Asignables + "?pagina=0", jefe);
+        var delMecanico = await e.ObtenerAsync(Asignables, await e.TokenDeAsync("mecanico"));
+
+        Assert.True(todos.Estado == HttpStatusCode.OK, todos.Texto);
+        Assert.Equal(["Persona ana", "Persona beto", "Persona mecanico"], Nombres(todos));
+        Assert.Equal(3, todos.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(
+            [ana.Id.ToString(), beto.Id.ToString(), mecanico.Id.ToString()],
+            todos.Cuerpo.GetProperty("datos").EnumerateArray().Select(u => u.GetProperty("id").GetString()));
+        Assert.All(todos.Cuerpo.GetProperty("datos").EnumerateArray(), u => Assert.Equal(["id", "nombre"], u.EnumerateObject().Select(p => p.Name).Order()));
+        Assert.Equal(["Persona mecanico"], Nombres(segunda));
+        Assert.Equal(3, segunda.Cuerpo.GetProperty("total").GetInt32());
+        Assert.Equal(2, segunda.Cuerpo.GetProperty("pagina").GetInt32());
+        Assert.Equal(["Persona beto"], Nombres(buscado));
+        Assert.Equal(HttpStatusCode.BadRequest, mal.Estado);
+        Assert.Equal(HttpStatusCode.Forbidden, delMecanico.Estado);
+        Assert.Equal("core.permiso.denegado", delMecanico.Codigo);
     }
 }

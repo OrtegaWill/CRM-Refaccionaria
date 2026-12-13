@@ -65,3 +65,4 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Lee `calidad`, `listas-verificacion`, `asignaciones` (técnicos del retrabajo) y `lineas`; con `tal.asignacion.administrar`, además `tecnicos` y `actividades` para avisar a quien trabajó en la orden. Quien decide es el 422 `BR-TAL-018`.
 - `controlId` sale de `IdDeCaptura` (misma captura, mismo id); `actividadId` se genera al agregar el renglón. 409 relee y no reenvía.
 - Pendiente (IT-568 B y C): cierre, nuevo cierre y cobro complementario en la pestaña «Entrega».
+- Alta de técnico (IT-567): los usuarios salen de `GET /tal/tecnicos/usuarios-asignables` (no de `/core/usuarios`, que pide permisos de CORE); se leen todas las páginas.
