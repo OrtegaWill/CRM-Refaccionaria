@@ -320,7 +320,8 @@ public sealed class ConfirmarVenta(
         }
 
         var saldos = new SaldosDelEvento(importeACredito, 0m, 0m, 0m, 0m, saldo);
-        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, fechaLocal, saldos, costos, autorizadas, resoluciones), cancelacion);
+        var autorizacionDeCreditoGuardada = importeACredito > 0 ? autorizacionDeCredito : null;
+        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionDeCreditoGuardada), cancelacion);
         if (cotizacion is not null)
         {
             // Solo ahora, con la venta guardada y en esta misma transacción, la cotización cambia (convertir fue una preparación sin efecto).
@@ -347,6 +348,7 @@ public sealed class ConfirmarVenta(
                     saldos.ImporteDevuelto,
                     saldos.SaldoPorPagar,
                     version = 1,
+                    autorizacionCreditoId = autorizacionDeCreditoGuardada, // IT-551 (SPEC-SYN-002 §13.2; DEC-265): la que se guarda; opcional, sin subir la versión.
                 },
                 cancelacion);
         }
@@ -697,18 +699,19 @@ public sealed class ConfirmarVenta(
 
     private static object CuerpoDeConfirmado(
         Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
-        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) =>
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId) =>
         CuerpoDeConfirmado(
             actor, comando.DocumentoId, comando.TurnoId, comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : null, "principal",
-            venta, folio, fechaLocal, saldos, costos, autorizadas, resoluciones);
+            venta, folio, fechaLocal, saldos, costos, autorizadas, resoluciones, autorizacionCreditoId);
 
     /// <summary>
     /// Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia. IT-529 (SPEC-SYN-002 §13.2,
     /// DEC-143): <c>fechaLocal</c> es la misma que se guarda en el documento y <c>categoriaNombre</c>/<c>marcaNombre</c> la copia de la línea; campos opcionales, sin subir la versión (§9.2).
+    /// IT-551 (DEC-265): <c>autorizacionCreditoId</c>, la que se guarda en <c>ven_documento</c> (nula sin crédito o sin autorización), también opcional.
     /// </summary>
     internal static object CuerpoDeConfirmado(
         Actor actor, Guid documentoId, Guid? turnoId, object? origen, string clase, VentaPreparada venta, FolioAsignado folio, DateOnly fechaLocal, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos,
-        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) => new
+        IReadOnlyList<ExcepcionAutorizada> autorizadas, IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, Guid? autorizacionCreditoId) => new
         {
             documentoId,
             folio = folio.Texto,
@@ -734,6 +737,7 @@ public sealed class ConfirmarVenta(
             saldos.ImporteSaldoFavor,
             saldos.ImporteDevuelto,
             saldos.SaldoPorPagar,
+            autorizacionCreditoId,
             version = 1,
             creadoEn = venta.Fecha,
             fechaLocal = fechaLocal.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),

@@ -79,12 +79,12 @@ public sealed class ExportadorDeLineaBaseDeVentas(ComandosSql sql, ISucursales s
             ""),
         Nueva(
             "ven_cancelacion",
-            "id:g empresa_id:g sucursal_id:g documento_id:g motivo_id:g autorizacion_id:g importe:d importe_reembolsado:d saldo_favor_generado:d" + Alta,
+            "id:g empresa_id:g sucursal_id:g documento_id:g motivo_id:g autorizacion_id:g importe:d importe_reembolsado:d saldo_favor_generado:d observaciones:t" + Alta,
             "documento_id:ven_documento"),
         Nueva(
             "ven_devolucion",
             "id:g empresa_id:g sucursal_id:g documento_id:g" + Folio + " resolucion:t motivo_id:g importe:d importe_saldo_pendiente:d importe_credito:d importe_caja:d importe_saldo_favor_aplicado:d "
-            + "importe_anticipos:d importe_reembolsado:d importe_saldo_favor:d saldo_favor_id:g autorizacion_id:g autorizacion_plazo_id:g" + Alta,
+            + "importe_anticipos:d importe_reembolsado:d importe_saldo_favor:d saldo_favor_id:g autorizacion_id:g autorizacion_plazo_id:g observaciones:t" + Alta,
             "documento_id:ven_documento"),
         Nueva(
             "ven_devolucion_linea",

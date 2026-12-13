@@ -235,7 +235,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
     }
 
     /// <summary>Un anticipo recibido, aplicado en dos partes a una venta que después se cancela: dos aplicaciones y sus dos reversas.</summary>
-    private async Task<(EscenarioDeSesion E, List<SobreDeEvento> Sobres)> AnticiparAsync()
+    private async Task<(EscenarioDeSesion E, List<SobreDeEvento> Sobres, SobreDeEvento Recibido)> AnticiparAsync()
     {
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var e = m.E;
@@ -263,7 +263,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         var sobres = await BandejaAsync(e, "ven.anticipo.");
         Assert.Equal(
             ["ven.anticipo.recibido", "ven.anticipo.aplicado", "ven.anticipo.aplicado", "ven.anticipo.regresado", "ven.anticipo.regresado"], sobres.Select(s => s.Tipo));
-        return (e, sobres[1..]);
+        return (e, sobres[1..], sobres[0]);
     }
 
     [Fact(Timeout = 300_000)]
@@ -387,7 +387,7 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
     [Fact(Timeout = 300_000)]
     public async Task BR_VEN_012_el_central_copia_aplicaciones_y_reversas_del_anticipo_una_sola_vez_en_orden_y_sin_tocar_el_documento()
     {
-        var (escenario, sobres) = await AnticiparAsync();
+        var (escenario, sobres, _) = await AnticiparAsync();
         using var e = escenario;
         var foto = await FotoAsync(e, DeAnticipos);
         Assert.Equal((1, 4), (foto["anticipos"].Count, foto["movimientos"].Count));
@@ -430,6 +430,77 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         AssertIguales(foto, await FotoAsync(e, DeAnticipos));
     }
 
+    [Fact(Timeout = 300_000)]
+    public async Task SYN_002_13_2_el_central_aplica_recibido_y_devuelto_con_lo_que_ahora_traen_y_sin_ello_van_a_revision()
+    {
+        var (escenario, sobres, recibido) = await AnticiparAsync();
+        using var e = escenario;
+        const string Viaja = "SELECT id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, origen_tipo, origen_id, importe, moneda, creado_en, creado_por, dispositivo_id "
+            + "FROM ven_anticipo ORDER BY id";
+        var anticipo = Campo(recibido, "anticipoId");
+        var esperado = await LeerAsync(e, Viaja);
+        var nombre = await e.ConsultarEscalarAsync<string>($"SELECT cliente_nombre FROM ven_anticipo WHERE id = UUID_TO_BIN('{anticipo}')");
+        var propio = Guid.Parse(await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM core_motivo WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}') LIMIT 1"));
+        var ajeno = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; DELETE FROM ven_anticipo_aplicacion; DELETE FROM ven_anticipo; INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), 'AJENO551A', 'Motivo de otra empresa', 'devolucionAnticipo', 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1;");
+
+        // recibido: sin clienteNombre (el cuerpo de antes) va a revisión; con él, el anticipo queda como en la sucursal, una sola vez.
+        Assert.Equal([new ReferenciaDeEvento("ven.anticipo", anticipo)], await ClavesAsync(e, recibido));
+        Assert.Equal(TipoDeAplicacion.Error, (await AplicarAsync(e, recibido)).Tipo);
+        var completo = Con(recibido, x => x["clienteNombre"] = nombre);
+        await AplicadoAsync(e, completo);
+        await AplicadoAsync(e, completo);
+        Assert.Equal(esperado, await LeerAsync(e, Viaja));
+        var otro = Guid.CreateVersion7();
+        var conAjeno = await AplicarAsync(e, Con(completo, x =>
+        {
+            x["anticipoId"] = otro.ToString();
+            x["motivoId"] = ajeno.ToString();
+        }));
+        Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("core.motivo", ajeno)), (conAjeno.Tipo, conAjeno.Referencia!));
+        var deOtra = await AplicarAsync(e, completo with { EmpresaId = EscenarioDeSesion.OtraEmpresaId });
+        Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("ven.anticipo", anticipo)), (deOtra.Tipo, deOtra.Referencia!));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo"));
+
+        // devuelto: el movimiento sin documento, con lo reembolsado y sus referencias; sin importeReembolsado va a revisión.
+        var (movimiento, saldoFavor, autorizacion, turno) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        SobreDeEvento Devuelto(Action<JsonNode> cambio) => Con(sobres[0] with { Tipo = "ven.anticipo.devuelto" }, x =>
+        {
+            x["version"] = 7;
+            x["aplicacion"] = new JsonObject
+            {
+                ["aplicacionId"] = movimiento.ToString(),
+                ["tipo"] = "devolucion",
+                ["documentoId"] = null,
+                ["importe"] = 47.31m,
+                ["compensaAId"] = null,
+                ["creadoEn"] = "2026-12-12T10:11:12.345Z",
+                ["importeReembolsado"] = 47.31m,
+                ["saldoFavorId"] = saldoFavor.ToString(),
+                ["motivoId"] = propio.ToString(),
+                ["autorizacionId"] = autorizacion.ToString(),
+                ["turnoId"] = turno.ToString(),
+            };
+            cambio(x);
+        });
+        var devuelto = Devuelto(_ => { });
+        Assert.Equal([new ReferenciaDeEvento("ven.anticipo", anticipo)], await ClavesAsync(e, devuelto));
+        Assert.Equal(TipoDeAplicacion.Error, (await AplicarAsync(e, Devuelto(x => x["aplicacion"]!.AsObject().Remove("importeReembolsado")))).Tipo);
+        var motivoAjeno = await AplicarAsync(e, Devuelto(x => x["aplicacion"]!["motivoId"] = ajeno.ToString()));
+        Assert.Equal((TipoDeAplicacion.OtraEmpresa, new ReferenciaDeEvento("core.motivo", ajeno)), (motivoAjeno.Tipo, motivoAjeno.Referencia!));
+        Assert.Equal(0, await e.ContarAsync("ven_anticipo_aplicacion"));
+        await AplicadoAsync(e, devuelto);
+        await AplicadoAsync(e, devuelto);
+        Assert.Equal(1, await e.ContarAsync(
+            "ven_anticipo_aplicacion",
+            $"id = UUID_TO_BIN('{movimiento}') AND tipo = 'devolucion' AND documento_id IS NULL AND importe = 47.31 AND importe_reembolsado = 47.31 AND saldo_favor_id = UUID_TO_BIN('{saldoFavor}') "
+            + $"AND motivo_id = UUID_TO_BIN('{propio}') AND autorizacion_id = UUID_TO_BIN('{autorizacion}') AND turno_id = UUID_TO_BIN('{turno}') AND creado_en = '2026-12-12 10:11:12.345'"));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo_aplicacion"));
+        Assert.Equal(1, await e.ContarAsync("ven_anticipo", "version = 7"));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task SYN_002_7_2_el_central_registra_un_aplicador_para_cotizaciones_y_para_los_movimientos_de_anticipo_que_viajan_completos()
     {
@@ -437,13 +508,14 @@ public sealed class AplicacionDeCotizacionesYAnticiposEnElCentralPruebas(MySqlDe
         await using var alcance = central.Servicios.CreateAsyncScope();
         var aplicadores = alcance.ServiceProvider.GetServices<IAplicadorDeEvento>().ToList();
 
-        foreach (var tipo in new[] { "ven.cotizacion.creada", "ven.cotizacion.actualizada", "ven.cotizacion.convertida", "ven.cotizacion.vencida", "ven.cotizacion.perdida", "ven.anticipo.aplicado", "ven.anticipo.regresado" })
+        foreach (var tipo in new[]
+        {
+            "ven.cotizacion.creada", "ven.cotizacion.actualizada", "ven.cotizacion.convertida", "ven.cotizacion.vencida", "ven.cotizacion.perdida", "ven.anticipo.recibido", "ven.anticipo.aplicado",
+            "ven.anticipo.regresado", "ven.anticipo.devuelto",
+        })
         {
             var aplicador = Assert.Single(aplicadores, a => a.Tipos.Contains(tipo));
             Assert.Contains(1, aplicador.Versiones);
         }
-
-        // Sin aplicar hasta que el cuerpo traiga lo que les falta.
-        Assert.DoesNotContain(aplicadores, a => a.Tipos.Contains("ven.anticipo.recibido") || a.Tipos.Contains("ven.anticipo.devuelto"));
     }
 }
