@@ -143,3 +143,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - DEC-271: sandbox de timbrado. IT-590 (verificar) entra al primer puesto libre; IT-591 (demo lista para timbrar) tras 588-590. El instalador espera también IT-591.
 - Paquete B verificado y en PR. IT-590 en curso.
 - IT-583 aceptada (ciclo 2). IT-588 en curso sobre 589+583.
+- IT-590 entregada: el sandbox timbra, el adaptador no (hallazgos en la guía). IT-592 lo corrige; IT-591 la espera.
