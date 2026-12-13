@@ -10,6 +10,7 @@ using Xunit.Abstractions;
 namespace Plataforma.Pruebas.Integracion.Compras;
 
 /// <summary>Volumen de COM (IT-046 criterio 9; solo corre con <c>PLATAFORMA_VOLUMEN_COM=1</c>): 100,000 compras con sus recepciones; lista y detalle por debajo de 1 segundo y recibir 50 líneas por debajo de 2. Datos ficticios, sembrados directo en la base.</summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Numeros =

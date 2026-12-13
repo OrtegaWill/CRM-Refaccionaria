@@ -15,6 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Verificacion;
 /// Meta: el comando entero en 5 minutos o menos, alrededor del 2 % de las 4 horas de recuperación (NFR-RES-04, provisional), y ninguna consulta cortada por el
 /// límite de la orden (una consulta cortada sale como «no se pudo comprobar»).
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenDeVerificacionPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Productos = 50_000;

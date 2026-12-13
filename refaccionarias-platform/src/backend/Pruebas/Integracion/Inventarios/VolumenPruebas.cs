@@ -12,6 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Inventarios;
 /// Volumen (IT-031 criterio 7, SPEC-INV-001 §11, NFR-REN-04): 50 000 productos y 1 000 000 de movimientos; el kardex y las existencias responden en menos de un segundo.
 /// Se mide una vez en local: solo corre con <c>PLATAFORMA_VOLUMEN_INV=1</c> (la carga tarda minutos y la CI no la necesita). Los datos son ficticios.
 /// </summary>
+[Collection(ColeccionEstadoGlobal.Nombre)]
 public sealed class VolumenPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const int Productos = 50_000;
