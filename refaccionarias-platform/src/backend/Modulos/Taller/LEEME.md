@@ -333,3 +333,10 @@ Clases: `ConsultarTablero`, `ConsultarExpediente` (también `TotalesAutorizadosA
 ## Trampas de OC-29
 - CRM marca «por vencer» en su lista solo si `Estado == "abierta"`; las fuentes de TAL dicen `presupuestada` (pendiente de OC-31).
 - `ObtenerAsync` no recibe `Hoy`: la fecha local sale de `IZonaDeLaSucursal.FechaLocalDeSucursalAsync`. `PeriodoDeCierres` no trae zona: el desfase sale de `Inicio − Desde`.
+
+## OC-30 (IT-578): `IConsultasTaller` (SPEC-TAL-005 §5.2)
+Sin rutas ni migración. `Taller.Contratos/ConsultasTaller.cs` (referencia `Core.Contratos` por `AlcanceDeReporte` y `PeriodoDeReporte`) lo consume REP (OC-32). Sin sesión y sin comprobar permisos: el importe de los pendientes exige `tal.importe.consultar` en quien lo muestre. Métodos: `OrdenesAbiertasAsync`, `OrdenesTerminadasAsync`, `PendientesDeAutorizacionAsync` (un renglón por versión enviada sin respuesta, también vencida), `CumplimientoDeFechasAsync`. Usa además `IPeriodosDeReporte` (zona de cada sucursal). `SoloUsuarioId` = asesor de la orden; lista de sucursales vacía = nada.
+
+## Trampas de OC-30
+- Terminadas y lista para entrega cuentan solo la **primera** llegada (`tal_orden_evento`); la orden que vuelve (fila 17) no cuenta otra vez. No usar `terminada_en` ni `lista_entrega_en`: cada cierre los sobrescribe.
+- La fecha prometida se puede editar hasta la entrega: la vigente al llegar es `fechaPrometidaAnterior` del primer renglón `editar` posterior con `cambiaPromesa`; si se agrega otra vía que cambie la promesa en `lista_entrega`, debe dejar ese detalle.

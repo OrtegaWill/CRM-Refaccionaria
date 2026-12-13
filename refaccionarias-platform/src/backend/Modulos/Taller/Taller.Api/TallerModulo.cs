@@ -99,6 +99,7 @@ public sealed class TallerModulo : IModulo
         // Tablero, expediente de la unidad y vista única del cliente (SPEC-TAL-001 §6.1 punto 4; IT-575, OC-20).
         servicios.AddScoped<ConsultarTablero>();
         servicios.AddScoped<ConsultarExpediente>();
+        servicios.AddScoped<IConsultasTaller, ConsultasTaller>();
         servicios.AddScoped<Plataforma.Terceros.Contratos.ISeccionHistorialTercero, HistorialDeOrdenes>();
 
         // Presupuestos y recomendaciones por seguir para CRM (SPEC-TAL-005 §5.1; IT-577, OC-29). CRM solo los ofrece con «tal» habilitado.
