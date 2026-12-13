@@ -460,6 +460,11 @@ internal sealed class AplicadorDeCatalogo(ComandosSql sql, IReloj reloj, IConfig
 
         if (ReglasDelBloque.AutoReferencias.TryGetValue(t.Lista, out var columna))
         {
+            if (t.Lista == "conceptos")
+            {
+                await LiberarCodigosAsync(t, filas, locales, b.EmpresaId, ct);
+            }
+
             var orden = ReglasDelBloque.Ordenar(t, filas, columna, out var ciclo)
                 ?? throw new InvalidOperationException($"cat.version.ciclo: {t.Lista} {ciclo}");
             foreach (var f in orden)
@@ -504,6 +509,25 @@ internal sealed class AplicadorDeCatalogo(ComandosSql sql, IReloj reloj, IConfig
         foreach (var lote in filas.Where(f => !existentes.ContainsKey((Guid)f[0]!)).Chunk(Lote))
         {
             await InsertarAsync(t, lote, ahora, ct);
+        }
+    }
+
+    /// <summary>
+    /// Antes de escribir los conceptos, los que cambian de código dejan el viejo (uno temporal, su identificador): así otro lo puede tomar en la misma versión, como al
+    /// unir un alta urgente, donde el sustituto se escribe antes que la pieza unida (SPEC-CAT-003 §8, CP-10; IT-549). La actualización que sigue pone el definitivo.
+    /// </summary>
+    private async Task LiberarCodigosAsync(TablaCat t, List<object?[]> filas, IReadOnlyList<object?[]> locales, Guid empresa, CancellationToken ct)
+    {
+        var codigo = t.Indice("codigo");
+        var nuevos = filas.ToDictionary(f => (Guid)f[0]!, f => (string)f[codigo]!);
+        foreach (var local in locales)
+        {
+            var id = (Guid)local[0]!;
+            if (nuevos.TryGetValue(id, out var nuevo) && !string.Equals(nuevo, (string)local[codigo]!, StringComparison.Ordinal))
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE cat_concepto SET codigo = @t WHERE id = @id AND empresa_id = @e", ct, ("@t", id.ToString("N", CultureInfo.InvariantCulture)), ("@id", id), ("@e", empresa));
+            }
         }
     }
 
