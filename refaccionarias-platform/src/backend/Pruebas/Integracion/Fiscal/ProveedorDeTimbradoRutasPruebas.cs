@@ -33,8 +33,8 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
     private static Task<Plataforma.Pruebas.Integracion.Core.RespuestaHttp> PonerAsync(EscenarioFiscal f, object cuerpo, string clave) =>
         f.E.EnviarAsync(HttpMethod.Put, Ruta, f.Admin, cuerpo, EscenarioDeSesion.LaDeDesarrollo, ("Idempotency-Key", clave));
 
-    private static object Cuerpo(string ambiente = "pruebas", string llave = LlavePruebas, string proveedor = "cfdiexpress", int? version = null) =>
-        new { proveedor, ambiente, credencial = new { llaveApi = llave }, version };
+    private static object Cuerpo(string ambiente = "pruebas", string llave = LlavePruebas, string proveedor = "cfdiexpress", int? version = null, string? emisorEnProveedor = null) =>
+        new { proveedor, ambiente, credencial = new { llaveApi = llave }, version, emisorEnProveedor };
 
     [Fact(Timeout = 180_000)]
     public async Task CP_427_1_guardar_responde_solo_estado_y_la_llave_queda_cifrada()
@@ -47,7 +47,8 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
         Assert.True(r.Cuerpo.GetProperty("configurada").GetBoolean());
         Assert.Equal(1, r.Cuerpo.GetProperty("version").GetInt32());
         Assert.True(r.Cuerpo.TryGetProperty("actualizadaEn", out _));
-        Assert.Equal(5, r.Cuerpo.EnumerateObject().Count());
+        Assert.Equal(6, r.Cuerpo.EnumerateObject().Count());
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, r.Cuerpo.GetProperty("emisorEnProveedor").ValueKind);
         var leida = await f.E.EnOperacionAsync(s => s.GetRequiredService<AdministrarCredenciales>().LeerAsync(EscenarioDeSesion.EmpresaId, "cfdiexpress", "pruebas", CancellationToken.None));
         Assert.Equal(LlavePruebas, Encoding.UTF8.GetString(leida!));
 
@@ -55,6 +56,14 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
         Assert.True(otra.Estado == HttpStatusCode.OK, otra.Texto);
         Assert.Equal(2, otra.Cuerpo.GetProperty("version").GetInt32());
         Assert.Equal(1, await f.E.ContarAsync("fis_credencial"));
+
+        // IT-592: el emisor en el proveedor se guarda junto a la credencial y una petición sin él lo conserva.
+        var conEmisor = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(version: 2, emisorEnProveedor: "mer_inventado_592"));
+        Assert.Equal("mer_inventado_592", conEmisor.Cuerpo.GetProperty("emisorEnProveedor").GetString());
+        var sinEmisor = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(version: 3));
+        Assert.Equal("mer_inventado_592", sinEmisor.Cuerpo.GetProperty("emisorEnProveedor").GetString());
+        var malo = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(version: 4, emisorEnProveedor: "mer|x"));
+        Assert.Equal(422, malo.Numero);
     }
 
     [Fact(Timeout = 180_000)]
@@ -236,7 +245,7 @@ public sealed class ProveedorDeTimbradoRutasPruebas(MySqlDesechable mysql) : Pru
         Assert.True(credenciales["pruebas"].GetProperty("configurada").GetBoolean());
         Assert.NotEqual(System.Text.Json.JsonValueKind.Null, credenciales["pruebas"].GetProperty("actualizadaEn").ValueKind);
         Assert.False(credenciales["produccion"].GetProperty("configurada").GetBoolean());
-        Assert.Equal(4, credenciales["pruebas"].EnumerateObject().Count()); // proveedor, ambiente, configurada, actualizadaEn: nada más
+        Assert.Equal(5, credenciales["pruebas"].EnumerateObject().Count()); // proveedor, ambiente, configurada, actualizadaEn y emisorEnProveedor (no secreto): nada más
 
         var vieja = await f.E.ReemplazarAsync(Ruta, f.Admin, Cuerpo(version: 7));
         Assert.Equal((409, "core.version_obsoleta"), (vieja.Numero, vieja.Codigo));
