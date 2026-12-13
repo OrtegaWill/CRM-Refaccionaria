@@ -179,6 +179,9 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
       }
       <ng-template #celdaEstado let-c>
         <ui-insignia [tono]="tonoEstado(c)" [texto]="textoEstado(c)" />
+        @if (porRevisar(c)) {
+          <ui-insignia tono="advertencia" texto="Por revisar" />
+        }
         @if (c.sustituto) {
           <span class="ayuda"> → {{ c.sustituto.codigo }}</span>
         }
@@ -214,7 +217,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
           >
             Equivalencias
           </button>
-          @if (puedeAdministrar()) {
+          @if (puedeAdministrar() && !porRevisar(c)) {
             <button
               uiBoton
               type="button"
@@ -431,8 +434,13 @@ export class Conceptos {
     return this.clasificaciones;
   }
 
+  /** El alta urgente la corrige la oficina al revisarla: en la sucursal no se edita (SPEC-CAT-003 §5, DEC-264). */
+  protected porRevisar(c: Concepto): boolean {
+    return c.revisionEstado === 'por_revisar';
+  }
+
   protected async abrir(concepto: Concepto | null): Promise<void> {
-    if (!this.puedeAdministrar()) return;
+    if (!this.puedeAdministrar() || (concepto && this.porRevisar(concepto))) return;
     const cl = await this.leerClasificaciones();
     const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeConcepto>(
       ConceptoFormulario,
@@ -449,7 +457,7 @@ export class Conceptos {
   protected imagenes(c: Concepto): void {
     this.superposicion.abrirPanel<void, DatosDeImagenesDeConcepto>(ConceptoImagenes, {
       titulo: `Imágenes de ${c.codigo}`,
-      datos: { conceptoId: c.id, puedeSubir: this.puedeAdministrar() },
+      datos: { conceptoId: c.id, puedeSubir: this.puedeAdministrar() && !this.porRevisar(c) },
       ancho: 'amplio',
     });
   }
@@ -457,7 +465,11 @@ export class Conceptos {
   protected equivalencias(c: Concepto): void {
     this.superposicion.abrirPanel<void, DatosDeEquivalenciasDeConcepto>(ConceptoEquivalencias, {
       titulo: `Equivalencias de ${c.codigo}`,
-      datos: { conceptoId: c.id, codigo: c.codigo, puedeEscribir: this.puedeAdministrar() },
+      datos: {
+        conceptoId: c.id,
+        codigo: c.codigo,
+        puedeEscribir: this.puedeAdministrar() && !this.porRevisar(c),
+      },
       ancho: 'amplio',
     });
   }
