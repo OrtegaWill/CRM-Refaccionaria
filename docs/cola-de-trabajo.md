@@ -141,3 +141,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-583 entregada, en revisión. IT-589 (banderas solo en la demo: taller y fis) en curso sobre IT-583. PR 413 fusionado.
 - IT-589 PASA (las specs y el bloque Windows los confirma la CI del paquete de la demo).
 - DEC-271: sandbox de timbrado. IT-590 (verificar) entra al primer puesto libre; IT-591 (demo lista para timbrar) tras 588-590. El instalador espera también IT-591.
+- Paquete B verificado y en PR. IT-590 en curso.
