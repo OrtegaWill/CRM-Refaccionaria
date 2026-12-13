@@ -64,7 +64,6 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Sin ruta nueva: `calidad.ts` se abre en la ficha con la acción `registrarCalidad` (también en 390 px: botón `.tambien-telefono`). Cliente en `calidad.servicio.ts`.
 - Lee `calidad`, `listas-verificacion`, `asignaciones` (técnicos del retrabajo) y `lineas`; con `tal.asignacion.administrar`, además `tecnicos` y `actividades` para avisar a quien trabajó en la orden. Quien decide es el 422 `BR-TAL-018`.
 - `controlId` sale de `IdDeCaptura` (misma captura, mismo id); `actividadId` se genera al agregar el renglón. 409 relee y no reenvía.
-- Pendiente (IT-568 C): nuevo cierre y cobro complementario en la pestaña «Entrega».
 
 ## Cierre técnico (IT-568 B; SPEC-TAL-004 §6.1 puntos 5 y 6)
 
@@ -72,3 +71,16 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - La pantalla no calcula importes. Con lo no cobrado no hay vista previa: el total nuevo llega en el 422 `ven.calculo.desactualizado` (`calculo` nulo con permiso de importes = sin cobro) y se confirma otra vez.
 - Sin `tal.importe.consultar` no se conoce el `totalEsperado`: solo se cierra sin cobro (falta contrato).
 - `cierreId` sale de `IdDeCaptura`; sin respuesta se repite igual. En teléfono, solo lectura.
+
+## Nuevo cierre y cobro complementario (IT-568 C; DEC-266)
+
+- `complementario.ts` en «Entrega» (acción `cobroComplementario`): `GET condiciones-cierre` y `lineas`, `POST cobro-complementario`. Máximo por línea: `min(noCobrada, consumida)`.
+- Sin vista previa del total: «Calcular total» envía `totalEsperado` 0 y el 422 `ven.calculo.desactualizado` trae `calculo` sin escribir (falta contrato). Sin `tal.importe.consultar` no se cobra. Si no hay importe, 422 `tal.cobro_complementario.sin_importe` (IT-572) antes de autorizar: no se ofrece cobrar.
+- «Volver a cerrar» (reutiliza `cierre.ts`) solo tras `tal.cobro_complementario.principal_cancelado`. IT-569 debe poner `volviendoACerrar` ante `…documento_cancelado` de la entrega.
+
+## Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8 y 10; contrato de IT-553)
+
+- `entrega.ts` en «Entrega» (estados `listaEntrega` y `entregada`; acciones `pasarACredito` y `entregar`, también en 390 px). Cliente en `entrega.servicio.ts`: `GET …/entrega`, `POST …/pasar-a-credito`, `POST …/entregar`. Firma o documento: `/core/archivos`, entidad `tal_orden_firma_entrega`.
+- Estado del pago e importes, solo del servidor. `documentoCancelado` (en la lectura o en el 422) pone `volviendoACerrar` y ofrece «Volver a cerrar» (`tal.orden.cerrar`, solo PC); `CierreDeLaOrden.reabrir()` quita el resultado anterior.
+- Sin `tal.garantia.registrar` se envían las garantías propuestas. `entregaId` sale de `IdDeCaptura`; el 428 lo reenvía el interceptor o se repite la misma captura.
+- Pendiente (contrato): fotografías de entrega (no hay entidad), lectura de la entrega ya guardada al reabrir la orden. Comprobante y garantías: parte C.

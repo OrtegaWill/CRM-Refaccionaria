@@ -18,7 +18,8 @@ import {
   type OrdenDetalle,
   type PuntoDeLista,
 } from '@nucleo/taller';
-import { Aviso, Boton, Insignia } from '@ui';
+import { Aviso, Boton, Insignia, SuperposicionServicio } from '@ui';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
 import { ActividadesServicio } from './actividades.servicio';
 import type { Actividad, Referencia } from './actividades.tipos';
@@ -89,7 +90,7 @@ const SIN_CONTESTAR: Contestado = { respuesta: '', nota: '' };
           type="button"
           data-cerrar-calidad
           [disabled]="envio.ocupado()"
-          (click)="cerrar.emit()"
+          (click)="intentarCerrar()"
         >
           Cerrar revisión
         </button>
@@ -436,6 +437,7 @@ export class CalidadDeLaOrden implements OnInit {
   private readonly surtido = inject(SurtidoServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly control = new IdDeCaptura();
+  private readonly superposicion = inject(SuperposicionServicio);
 
   readonly envio = new EnvioDeOrden();
   readonly sinSubir = signal(0);
@@ -539,6 +541,35 @@ export class CalidadDeLaOrden implements OnInit {
           (a.clase === 'trabajo' || a.clase === 'retrabajo') &&
           (a.tramos?.length ?? 0) > 0,
       ),
+    );
+  }
+
+  /** Cerrar descarta lo capturado: con algo capturado o fotos sin subir, pide confirmar antes (FR-TAL-048). */
+  protected async intentarCerrar(): Promise<void> {
+    if (!this.hayCapturaSinSubir()) {
+      this.cerrar.emit();
+      return;
+    }
+    const seguir = await confirmar(this.superposicion, {
+      titulo: 'Cerrar la revisión',
+      mensaje:
+        'Hay respuestas, pruebas, retrabajos, observaciones o fotografías capturados o sin subir. Si cierra, se descartan.',
+      textoConfirmar: 'Cerrar y descartar',
+      destructiva: true,
+    });
+    if (seguir) this.cerrar.emit();
+  }
+
+  private hayCapturaSinSubir(): boolean {
+    return (
+      this.sinSubir() > 0 ||
+      Object.values(this.respuestas()).some(
+        (c) => c.respuesta.trim() !== '' || c.nota.trim() !== '',
+      ) ||
+      this.pruebas().length > 0 ||
+      this.retrabajos().length > 0 ||
+      this.observaciones().trim() !== '' ||
+      this.motivo().trim() !== ''
     );
   }
 

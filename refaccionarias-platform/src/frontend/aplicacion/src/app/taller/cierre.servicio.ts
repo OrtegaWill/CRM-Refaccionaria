@@ -3,9 +3,15 @@ import { Injectable, inject } from '@angular/core';
 import { ResultadoApi, conClave, llamarApi } from '@nucleo/comun/llamar-api';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { MENSAJES_CIERRE } from './cierre.mensajes';
-import type { CerrarOrden, CondicionesDeCierre, OrdenCerrada } from './cierre.tipos';
+import type {
+  CerrarOrden,
+  CobroComplementario,
+  ComplementarioGenerado,
+  CondicionesDeCierre,
+  OrdenCerrada,
+} from './cierre.tipos';
 
-/** Cierre técnico de la orden (SPEC-TAL-004 §6.1 puntos 5 y 6). La escritura lleva `Idempotency-Key`. */
+/** Cierre técnico y cobro complementario (SPEC-TAL-004 §6.1 puntos 5 y 6). Las escrituras llevan `Idempotency-Key`. */
 @Injectable({ providedIn: 'root' })
 export class CierreServicio {
   private readonly http = inject(HttpClient);
@@ -25,6 +31,21 @@ export class CierreServicio {
   cerrar(ordenId: string, cuerpo: CerrarOrden, clave: string): Promise<ResultadoApi<OrdenCerrada>> {
     return llamarApi(
       this.http.post<OrdenCerrada>(`${this.url(ordenId)}/cerrar`, cuerpo, conClave(clave)),
+      MENSAJES_CIERRE,
+    );
+  }
+
+  complementario(
+    ordenId: string,
+    cuerpo: CobroComplementario,
+    clave: string,
+  ): Promise<ResultadoApi<ComplementarioGenerado>> {
+    return llamarApi(
+      this.http.post<ComplementarioGenerado>(
+        `${this.url(ordenId)}/cobro-complementario`,
+        cuerpo,
+        conClave(clave),
+      ),
       MENSAJES_CIERRE,
     );
   }

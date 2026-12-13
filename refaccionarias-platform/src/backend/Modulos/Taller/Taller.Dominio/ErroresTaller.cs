@@ -443,6 +443,7 @@ public static class ErroresTaller
     public const string ComplementarioYaVigente = "tal.cobro_complementario.ya_vigente";
     public const string ComplementarioPrincipalCancelado = "tal.cobro_complementario.principal_cancelado";
     public const string ComplementarioExcede = "tal.cobro_complementario.excede";
+    public const string ComplementarioSinImporte = "tal.cobro_complementario.sin_importe";
 
     /// <summary>Ya hay un complementario vigente con su documento sin cancelar: uno por orden (T3); si está mal, se cancela en VEN y se emite otro (DEC-266 (2)).</summary>
     public static ErrorRegla ComplementarioVigente(Guid cierreId, string? folio) =>
@@ -453,6 +454,9 @@ public static class ErroresTaller
 
     /// <summary>El documento principal está cancelado: primero se vuelve a cerrar la orden (fila 17).</summary>
     public static ErrorRegla PrincipalCancelado() => new(ComplementarioPrincipalCancelado, "El documento principal de la orden está cancelado: primero vuelve a cerrar la orden.");
+
+    /// <summary>El total no es mayor que cero (precio 0 o descuento del 100 %): no hay nada que cobrar ni que autorizar (DEC-265).</summary>
+    public static ErrorRegla ComplementarioSinImporteQueCobrar() => new(ComplementarioSinImporte, "Lo pedido no tiene importe: no hay nada que cobrar.");
 
     /// <summary>Lo pedido pasa de lo consumido y no cobrado de la línea (lo reingresado ya no cuenta).</summary>
     public static ErrorRegla ComplementarioExcedeLoNoCobrado(IReadOnlyList<LineaQueExcede> lineas) =>
