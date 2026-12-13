@@ -19,7 +19,7 @@ import {
 } from '@nucleo/comun/importe';
 import { diarioDisponible } from '@nucleo/pos';
 import type { PagoPeticion } from '@nucleo/pos';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, Insignia, RefSuperposicion } from '@ui';
 import { EstadoFiscal } from '../fiscal/estado-fiscal';
 import type { ControladorDeCobro } from './cobro';
 import { FormasDePago, MENSAJE_SIN_FORMAS_DE_PAGO } from './catalogos-pos';
@@ -29,12 +29,17 @@ import { EnvioSinRespuesta } from './envio-sin-respuesta';
 export const AVISO_SIN_SERVIDOR =
   'Sin servidor de sucursal: no se puede cobrar. Lo capturado se conserva.';
 
+/** Origen opaco con el que TAL se identifica en documentos y anticipos (SPEC-TAL-001 §6.1). */
+export const ORIGEN_ORDEN_DE_TALLER = 'tal.orden';
+
 export interface DatosDelDialogoDeCobro {
   readonly controlador: ControladorDeCobro;
   /** Lo que se cobra: el total que calculó el servidor, o el saldo del documento. Nunca un cálculo de esta pantalla. */
   readonly total: number;
   readonly moneda: string;
   readonly etiquetaTotal: string;
+  /** `origenTipo` de lo que se cobra, si lo trae: de una orden de taller se distingue con su insignia. */
+  readonly origenTipo?: string;
   /** Un cobro menor al saldo es válido y deja el resto pendiente (documentos ya confirmados; SPEC-POS-001, N11). */
   readonly parcial: boolean;
   /** Lo cobrado es una venta (no un abono): al quedar registrado ofrece su estado fiscal y facturar (IT-091). */
@@ -59,10 +64,13 @@ export type ResultadoDeCobro = 'nueva';
  */
 @Component({
   selector: 'app-cobro-dialogo',
-  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, EstadoFiscal],
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, EstadoFiscal, Insignia],
   template: `
     <div class="cobro">
       <p class="solo-lector" aria-live="polite" data-anuncio-cobro>{{ anuncio() }}</p>
+      @if (datos.origenTipo === origenDeTaller) {
+        <p data-insignia-taller><ui-insignia tono="informacion" texto="Taller" /></p>
+      }
       <p class="total-grande" data-total>
         <span>{{ datos.etiquetaTotal }}</span>
         <strong>{{ importe(datos.total) }}</strong>
@@ -247,6 +255,7 @@ export class CobroDialogo {
   private readonly inyector = inject(Injector);
 
   protected readonly controlador = this.datos.controlador;
+  protected readonly origenDeTaller = ORIGEN_ORDEN_DE_TALLER;
   protected readonly fase = this.controlador.fase;
   protected readonly resuelto = this.controlador.resuelto;
   protected readonly sinFormas = MENSAJE_SIN_FORMAS_DE_PAGO;

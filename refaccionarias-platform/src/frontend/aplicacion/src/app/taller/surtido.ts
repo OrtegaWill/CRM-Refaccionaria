@@ -19,6 +19,7 @@ import { fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
 import { SurtidoServicio } from './surtido.servicio';
 import type { AsignacionDeOrden, PendienteDeSurtir } from './surtido.tipos';
+import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_SURTIDO = 25;
 export const MILISEGUNDOS_ENTRE_LECTURAS = 30_000;
@@ -40,12 +41,13 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
  */
 @Component({
   selector: 'app-taller-surtido',
-  imports: [Aviso, Boton, Devolucion, EstadoVacio, Insignia, PiePaginacion],
+  imports: [SinConexion, Aviso, Boton, Devolucion, EstadoVacio, Insignia, PiePaginacion],
   template: `
     <section class="pagina" aria-labelledby="titulo-surtido">
       <header class="encabezado">
         <h2 id="titulo-surtido">Surtido del taller</h2>
       </header>
+      <app-taller-sin-conexion />
       <div class="rejilla">
         <div class="campo-nativo">
           <label for="buscar-surtido">Buscar por folio, código o descripción</label>
@@ -89,7 +91,13 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -145,7 +153,7 @@ export function disponibilidadDe(f: PendienteDeSurtir): {
               variante="primario"
               class="grande"
               data-entregar
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Entregar
             </button>

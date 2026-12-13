@@ -46,7 +46,13 @@ interface Fila {
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -98,7 +104,7 @@ interface Fila {
               variante="destructivo"
               class="grande"
               data-confirmar-cancelacion
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Cancelar la orden
             </button>
@@ -173,7 +179,7 @@ interface Fila {
               variante="primario"
               class="grande"
               data-confirmar-clasificacion
-              [disabled]="envio.ocupado() || !filas()?.length"
+              [disabled]="envio.bloqueado() || !filas()?.length"
             >
               Clasificar
             </button>

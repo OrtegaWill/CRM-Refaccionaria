@@ -26,6 +26,16 @@ public sealed class SeccionDeVersionDeCatalogo(ComandosSql sql, IReloj reloj, IC
             throw new InvalidOperationException("cat.version.empresa_no_existe: la empresa no existe.");
         }
 
+        // SPEC-CAT-003 §8 (T-3; IT-546): con un código repetido sin resolver, la sucursal rechazaría toda la versión; no se publica (422 syn.version.no_publicable).
+        var repetidos = await sql.ContarAsync(
+            "SELECT (SELECT COUNT(*) FROM cat_concepto WHERE empresa_id = @e AND revision_motivo = 'codigo_repetido') "
+            + "+ (SELECT COUNT(*) FROM cat_codigo WHERE empresa_id = @e AND revision_motivo = 'codigo_repetido')",
+            cancelacion, ("@e", empresaId));
+        if (repetidos > 0)
+        {
+            throw new InvalidOperationException($"cat.version.codigos_repetidos: hay {repetidos} códigos repetidos de altas urgentes por resolver.");
+        }
+
         return new BloqueDeVersion(Ambito, await CapturaDeCatalogo.EscribirAsync(sql, empresaId, cancelacion));
     }
 
