@@ -95,3 +95,11 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - `garantias-activas.ts`: en la recepción (paso 1, al elegir unidad) y arriba en la ficha. `GET /tal/garantias?unidadId=&activas=true` pide `tal.orden.consultar_todas` (§5.1 dice `consultar`; manda el servidor): sin él no se pide. Ordena por la fecha que vence antes; las de solo uso, al final.
 - «Descargar comprobante de entrega» en «Entrega» con la unidad entregada: `GET …/entrega/pdf`. Cliente en `garantias.servicio.ts`.
 - Pendiente: expediente (OC-27). El reingreso de piezas no tiene pantalla.
+
+## Tablero y expediente (IT-576, OC-27; SPEC-TAL-001 §6.1 puntos 4 y 8; contrato de IT-575)
+
+- Rutas `tablero` (primera subsección) y `unidades/:id`, ambas con `tal.orden.consultar_todas`. Cliente en `tablero.servicio.ts`: `GET /tal/tablero`, `GET /tal/unidades/{id}/expediente?pagina&tamano=20`.
+- Tablero: orden de columnas y tarjetas del servidor; relee cada 30 s y al volver a verse, nunca oculto ni con una lectura en vuelo. Bajo 1024 px, una columna con selector (`tablero.css`).
+- Las opciones de técnico y bahía salen de las tarjetas vistas: `GET /tecnicos` y `/bahias` piden `tal.asignacion.administrar`.
+- `expediente-contenido.ts` se usa en su ruta, y en la recepción dentro del asistente y sin enlaces (no se pierde lo capturado). La ficha enlaza a él y explica el 404 de una orden de otra sucursal.
+- `totalAutorizado` solo con `tal.importe.consultar`.

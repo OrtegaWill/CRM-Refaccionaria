@@ -114,3 +114,15 @@ export const CLASIFICACIONES: readonly { valor: string; etiqueta: string }[] = [
 
 /** «AAAA-MM-DD» a «DD/MM/AAAA», sin pasar por `Date` para no mover el día por el huso. */
 export const fechaCorta = (f: string): string => f.slice(0, 10).split('-').reverse().join('/');
+
+/** Alertas del tablero (SPEC-TAL-001 §6.1 punto 4): siempre con texto, no solo color. */
+const ALERTAS: Readonly<Record<string, string>> = {
+  retraso: 'Retrasada',
+  complementarioPendiente: 'Trabajo adicional por autorizar',
+  sinAceptacion: 'Sin aceptación',
+  presupuestoVencido: 'Presupuesto vencido',
+  refaccionFaltante: 'Falta refacción',
+  incidencia: 'Incidencia',
+  tramoAbierto: 'Trabajo sin cerrar más de 12 horas',
+};
+export const alertaLegible = (a: string): string => ALERTAS[a] ?? legible(a);
