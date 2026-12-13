@@ -5,8 +5,11 @@ namespace Plataforma.Core.Aplicacion;
 /// <summary>Lo que cualquier usuario con sesión puede saber de su empresa y su sucursal activas (IT-492): nada fiscal ni de otras empresas.</summary>
 public sealed record EmpresaDelContexto(Guid Id, string Nombre);
 
-/// <summary>La sucursal activa de la sesión, con el código y el nombre que se muestran en la cabecera.</summary>
-public sealed record SucursalDelContexto(Guid Id, string Codigo, string Nombre);
+/// <summary>
+/// La sucursal activa de la sesión, con el código y el nombre que se muestran en la cabecera. <c>ZonaHoraria</c> es la zona IANA
+/// efectiva: la propia de la sucursal o, si no tiene, la de su empresa (IT-562).
+/// </summary>
+public sealed record SucursalDelContexto(Guid Id, string Codigo, string Nombre, string ZonaHoraria);
 
 /// <summary>La empresa y la sucursal de la sesión.</summary>
 public sealed record ContextoConsultado(EmpresaDelContexto Empresa, SucursalDelContexto Sucursal);
