@@ -7,4 +7,8 @@ export const PERMISOS_TAL = {
   presupuestar: 'tal.presupuesto.elaborar',
   autorizarCliente: 'tal.presupuesto.registrar_autorizacion',
   importes: 'tal.importe.consultar',
+  solicitarRefaccion: 'tal.refaccion.solicitar',
+  entregarRefaccion: 'tal.refaccion.entregar',
+  devolverRefaccion: 'tal.refaccion.devolver',
+  cancelar: 'tal.orden.cancelar',
 } as const;

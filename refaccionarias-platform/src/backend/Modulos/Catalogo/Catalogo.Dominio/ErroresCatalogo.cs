@@ -53,6 +53,7 @@ public static class ErroresCatalogo
 
     public const string CodigoEquivalenciaRepetida = "cat.equivalencia.repetida";
     public const string CodigoMargenAlcance = "cat.margen.alcance_no_valido";
+    public const string CodigoAltaUrgenteSinCentral = "cat.alta_urgente.sin_central";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-CAT-001 §7).", detalle);
@@ -176,6 +177,9 @@ public static class ErroresCatalogo
 
     public static ErrorRegla MargenAlcance() =>
         new(CodigoMargenAlcance, "El margen mínimo es de un concepto o de una categoría, no de los dos ni de ninguno.", [new DetalleError("alcance", "Indique conceptoId o categoriaId.")]);
+
+    public static ErrorRegla AltaUrgenteSinCentral() =>
+        new(CodigoAltaUrgenteSinCentral, "El alta urgente es para cuando el catálogo lo administra el central; aquí use el alta normal (SPEC-CAT-003 §5).");
 
     public static ErrorRegla PeticionMalFormada() =>
         new(CodigoPeticionMalFormada, "El cuerpo o los parámetros de la petición no tienen la forma esperada.");

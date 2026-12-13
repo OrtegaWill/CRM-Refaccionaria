@@ -44,7 +44,7 @@ export async function preparar(c, s) {
   });
   // Vence mañana: está «por vencer» (crm.recordatorio_dias = 1). Este recorrido va al final y no hace falta reponerlo; si otro
   // ya definió la vigencia de la empresa, se edita sobre su versión.
-  const parametros = await c.exigir([200], 'GET', '/core/parametros', { token: t });
+  const parametros = await c.exigir([200], 'GET', '/core/parametros?modulo=ven', { token: t });
   const vigencia = (parametros.datos ?? parametros)
     .find((x) => x.codigo === 'ven.cotizacion_vigencia_dias')
     ?.valores?.find((x) => x.nivel === 'empresa');
@@ -147,13 +147,21 @@ export async function comprobar({ c, v, extra }) {
     D.cerradas?.includes(T.tareaDeHoy),
     D.cerradas,
   );
-  igual('Vendedor: subsecciones', D.subVendedor, 'Mis tareas,Cotizaciones');
+  igual(
+    'Vendedor: subsecciones',
+    D.subVendedor,
+    'Mis tareas,Cotizaciones,Prospectos,Oportunidades,Embudo,Segmentos',
+  );
   comprueba(
     'Supervisor: el inicio dice cuántas vencidas tiene el equipo',
     /El equipo tiene 1 vencidas/.test(D.inicioSupervisor ?? ''),
     D.inicioSupervisor,
   );
-  igual('Supervisor: subsecciones', D.subSupervisor, 'Mis tareas,Cotizaciones,Equipo,Indicadores');
+  igual(
+    'Supervisor: subsecciones',
+    D.subSupervisor,
+    'Mis tareas,Cotizaciones,Prospectos,Oportunidades,Embudo,Segmentos,Equipo,Indicadores',
+  );
   comprueba(
     'Otra sesión corrigió la tarea: 409, se dice qué cambió y lo elegido se conserva',
     /El asunto ahora es/.test(D.conflicto?.aviso ?? '') &&
@@ -210,7 +218,7 @@ export async function comprobar({ c, v, extra }) {
   igual(
     'Dirección: subsecciones (sin cotizaciones)',
     D.subDireccion,
-    'Mis tareas,Equipo,Indicadores',
+    'Mis tareas,Embudo,Equipo,Indicadores',
   );
   comprueba(
     'Dirección: ve la tarea del equipo y no tiene ninguna acción de escribir',
