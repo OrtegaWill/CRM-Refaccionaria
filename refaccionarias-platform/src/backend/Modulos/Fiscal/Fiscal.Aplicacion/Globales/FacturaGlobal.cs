@@ -210,19 +210,36 @@ public sealed class FacturaGlobal(
             }
 
             var comprobante = armado.Comprobante!;
-            var llave = await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
-            if (!llave.EsCorrecto)
+            // Modo «sella el proveedor» (SPEC-FIS-002 §6.1; IT-592): solicitud JSON con informacionGlobal, sin la llave del certificado.
+            var sellaElProveedor = proveedores.First(x => string.Equals(x.Clave, calculo.Emisor.Proveedor, StringComparison.Ordinal)).Capacidades is { SellaElEmisor: false };
+            byte[] xml;
+            if (sellaElProveedor)
             {
-                return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.CertificadoNoDisponible());
+                var solicitud = ConvertidorDeSolicitud.Convertir(comprobante, await EmisorEnProveedor.LeerAsync(sql, sesion.EmpresaId, calculo.Emisor.Proveedor, calculo.Emisor.Ambiente, ct));
+                if (solicitud.Error is { } errorDeSolicitud)
+                {
+                    return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DeArmado(errorDeSolicitud.Codigo, errorDeSolicitud.Mensaje));
+                }
+
+                xml = solicitud.Bytes!;
+            }
+            else
+            {
+                var llave = await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
+                if (!llave.EsCorrecto)
+                {
+                    return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.CertificadoNoDisponible());
+                }
+
+                var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
+                if (sellado.Sellado is null)
+                {
+                    return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
+                }
+
+                xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
             }
 
-            var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
-            if (sellado.Sellado is null)
-            {
-                return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
-            }
-
-            var xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
             var sha = SHA256.HashData(xml);
             try
             {
@@ -237,8 +254,8 @@ public sealed class FacturaGlobal(
 
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en, creado_por, dispositivo_id) " +
-                "VALUES (@id, @e, @s, @c, 'sellado', 1, @x, @sha, @ahora, @u, @dsp)",
-                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@x", xml), ("@sha", sha)]);
+                "VALUES (@id, @e, @s, @c, @tipoxml, 1, @x, @sha, @ahora, @u, @dsp)",
+                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@tipoxml", sellaElProveedor ? "solicitud" : "sellado"), ("@x", xml), ("@sha", sha)]);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_cola (id, empresa_id, sucursal_id, operacion, comprobante_id, estado, intentos, proximo_en, creado_en, creado_por, dispositivo_id, version) " +
                 "VALUES (@id, @e, @s, 'timbrar', @c, 'pendiente', 0, @ahora, @ahora, @u, @dsp, 1)",

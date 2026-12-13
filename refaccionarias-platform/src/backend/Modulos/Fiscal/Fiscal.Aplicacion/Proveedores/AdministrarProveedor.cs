@@ -17,14 +17,15 @@ public sealed record CredencialDeProveedor(string? LlaveApi)
     public override string ToString() => "CredencialDeProveedor { LlaveApi = [oculta] }";
 }
 
+/// <summary><c>EmisorEnProveedor</c> es el id del emisor en el proveedor (<c>merchantId</c>; IT-592). Nulo: se conserva el guardado.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
-public sealed record PeticionDeProveedor(string? Proveedor, string? Ambiente, CredencialDeProveedor? Credencial, int? Version);
+public sealed record PeticionDeProveedor(string? Proveedor, string? Ambiente, CredencialDeProveedor? Credencial, int? Version, string? EmisorEnProveedor = null);
 
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record PeticionDePrueba(string? Ambiente);
 
 /// <summary>Respuesta de <c>PUT /emisor/proveedor</c>: nunca lleva la llave.</summary>
-public sealed record ProveedorConfiguradoDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset ActualizadaEn, int Version);
+public sealed record ProveedorConfiguradoDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset ActualizadaEn, int Version, string? EmisorEnProveedor);
 
 /// <summary>Respuesta de <c>POST /emisor/proveedor/probar</c>: <c>correcta</c>, <c>cuentaDetenida</c> o <c>noSeSabe</c>, con un texto fijo.</summary>
 public sealed record ResultadoDeLaPruebaDto(string Resultado, string Mensaje);
@@ -63,12 +64,17 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
             return Resultado.Fallo<ProveedorConfiguradoDto>(ErroresFiscales.CredencialIncompleta(problema));
         }
 
+        if (datos.EmisorEnProveedor is not null && Proveedores.EmisorEnProveedor.Validar(datos.EmisorEnProveedor) is { } malo)
+        {
+            return Resultado.Fallo<ProveedorConfiguradoDto>(ErroresFiscales.CredencialIncompleta(malo));
+        }
+
         var bytes = Encoding.UTF8.GetBytes(datos.Credencial!.LlaveApi!);
         try
         {
-            var r = await credenciales.GuardarAsync(sesion, ClaveCfdiExpress, datos.Ambiente!, bytes, cancelacion, datos.Version);
+            var r = await credenciales.GuardarAsync(sesion, ClaveCfdiExpress, datos.Ambiente!, bytes, cancelacion, datos.Version, datos.EmisorEnProveedor);
             return r.EsCorrecto
-                ? Resultado.Correcto(new ProveedorConfiguradoDto(r.Valor.Proveedor, r.Valor.Ambiente, true, r.Valor.ActualizadaEn, r.Valor.Version))
+                ? Resultado.Correcto(new ProveedorConfiguradoDto(r.Valor.Proveedor, r.Valor.Ambiente, true, r.Valor.ActualizadaEn, r.Valor.Version, r.Valor.EmisorEnProveedor))
                 : Resultado.Fallo<ProveedorConfiguradoDto>(r.Error!);
         }
         finally

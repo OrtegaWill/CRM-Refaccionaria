@@ -34,7 +34,7 @@ public sealed record RecursoDelProveedor(
         DateTimeOffset? canceladoEn = Texto(cancelacion, "cancelledAt") is { } fecha
             && DateTimeOffset.TryParse(fecha, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var en) ? en : null;
         return new RecursoDelProveedor(
-            id, estado, livemode, Texto(e, "serie"), Texto(e, "folio"), receptor, total, conciliacion, Texto(e, "uuid"),
+            id, estado, livemode, Texto(e, "serie"), Texto(e, "folioText"), receptor, total, conciliacion, Texto(e, "uuid"),
             Texto(archivos, "xmlUrl"), Texto(cancelacion, "acuseUrl"), Texto(falla, "code"), Texto(falla, "detail"), canceladoEn);
     }
 

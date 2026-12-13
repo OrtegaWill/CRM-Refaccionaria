@@ -18,7 +18,8 @@ namespace Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 /// código, duración y SHA-256 (§6.3).
 /// </summary>
 public sealed partial class AdaptadorDeCfdiExpress(
-    HttpMessageHandler manejador, OpcionesDeCfdiExpress opciones, IReloj reloj, IComprobanteGuardado guardados, ILogger<AdaptadorDeCfdiExpress> registro) : IProveedorTimbrado, IDisposable
+    HttpMessageHandler manejador, OpcionesDeCfdiExpress opciones, IReloj reloj, IComprobanteGuardado guardados, ILogger<AdaptadorDeCfdiExpress> registro, IFuenteDeLlave? fuente = null)
+    : IProveedorTimbrado, IDisposable
 {
     /// <summary>Clave del proveedor en <c>fis_comprobante.proveedor</c>.</summary>
     public const string ClaveDelProveedor = "cfdiexpress";
@@ -49,7 +50,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
     public async Task<ResultadoDeTimbrado> TimbrarAsync(SolicitudDeTimbrado s, CancellationToken c)
     {
         ArgumentNullException.ThrowIfNull(s);
-        var (llave, problema) = Preparar(s.Ambiente);
+        var (llave, problema) = await PrepararAsync(s.Ambiente, s.Referencia, null, c);
         if (llave is null)
         {
             return new ResultadoDeTimbrado.CuentaDetenida(problema!);
@@ -78,7 +79,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
     public async Task<ResultadoDeCancelacion> CancelarAsync(SolicitudDeCancelacion s, CancellationToken c)
     {
         ArgumentNullException.ThrowIfNull(s);
-        var (llave, problema) = Preparar(s.Ambiente);
+        var (llave, problema) = await PrepararAsync(s.Ambiente, s.Referencia, s.EmisorRfc, c);
         if (llave is null)
         {
             return new ResultadoDeCancelacion.CuentaDetenida(problema!);
@@ -110,6 +111,15 @@ public sealed partial class AdaptadorDeCfdiExpress(
                 : new ResultadoDeCancelacion.NoSeSabe("Se cortó la comunicación con el proveedor después de enviar.");
         }
 
+        // Cancelación repetida (IT-590): tras cancelar, la misma clave responde 400 sin mensaje en lugar de repetir la respuesta. Se consulta el estado: si ya consta cancelado, es la misma
+        // cancelación y se baja el acuse; si no, sigue la clasificación normal.
+        if (r.Codigo == 400 && await PorFolioFiscalAsync(llave, s.Uuid, c) is (Lectura.Respuesta, { Estado: "cancelled" } previo, _))
+        {
+            return await DescargarAsync(llave, previo, acuse: true, c) is ResultadoDeDescarga.Archivo acusePrevio
+                ? new ResultadoDeCancelacion.Cancelado(acusePrevio.Bytes)
+                : new ResultadoDeCancelacion.NoSeSabe("El proveedor ya había cancelado pero el acuse no se pudo descargar todavía.");
+        }
+
         if (ClasificadorDeRespuestas.Cancelacion(r) is { } final)
         {
             return final;
@@ -124,7 +134,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
     public async Task<ResultadoDeEstado> ConsultarEstadoAsync(DatosDeConsulta d, CancellationToken c)
     {
         ArgumentNullException.ThrowIfNull(d);
-        var (llave, problema) = Preparar(d.Ambiente);
+        var (llave, problema) = await PrepararAsync(d.Ambiente, null, d.EmisorRfc, c);
         if (llave is null)
         {
             return new ResultadoDeEstado.NoSeSabe(problema!);
@@ -150,7 +160,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
 
     public async Task<ResultadoDeDescarga> DescargarAsync(string uuid, TipoDeArchivo tipo, CancellationToken c)
     {
-        var (llave, problema) = Preparar(AmbientesFiscales.Pruebas);
+        var (llave, problema) = await PrepararAsync(AmbientesFiscales.Pruebas, null, null, c);
         if (llave is null)
         {
             return new ResultadoDeDescarga.NoSeSabe(problema!);
@@ -168,7 +178,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
     /// <summary>Lectura sin efecto (§5.2): autenticación y modo. 401, 402 o 403: cuenta detenida; otra falla: no se sabe.</summary>
     public async Task<ResultadoDePrueba> ProbarAsync(CancellationToken c)
     {
-        var (llave, problema) = Preparar(AmbientesFiscales.Pruebas);
+        var (llave, problema) = await PrepararAsync(AmbientesFiscales.Pruebas, null, null, c);
         if (llave is null)
         {
             return new ResultadoDePrueba.CuentaDetenida(problema!);
@@ -198,7 +208,9 @@ public sealed partial class AdaptadorDeCfdiExpress(
 
     private async Task<ResultadoDeTimbrado> AltaAsync(string llave, SolicitudDeTimbrado s, ComprobanteBuscado? esperado, CancellationToken c)
     {
-        var (transporte, r) = await EnviarAsync(llave, HttpMethod.Post, "v1/invoices", s.Xml.ToArray(), s.ClaveDeIdempotencia, c);
+        // La nota de crédito tiene su ruta (IT-590, FX8); se consulta y cancela como cualquier comprobante por v1/invoices/{id}.
+        var ruta = ConvertidorDeSolicitud.EsNotaDeCredito(s.Xml.Span) ? "v1/credit_notes" : "v1/invoices";
+        var (transporte, r) = await EnviarAsync(llave, HttpMethod.Post, ruta, s.Xml.ToArray(), s.ClaveDeIdempotencia, c);
         if (r is null)
         {
             return transporte == Transporte.NoAbrio
@@ -464,11 +476,28 @@ public sealed partial class AdaptadorDeCfdiExpress(
         Incierto,
     }
 
-    /// <summary>Lee la llave para esta llamada (nunca se guarda en el adaptador) y comprueba el ambiente. El problema no lleva nada del archivo.</summary>
-    private (string? Llave, string? Problema) Preparar(string ambiente) =>
-        string.Equals(ambiente, AmbientesFiscales.Pruebas, StringComparison.Ordinal)
-            ? _llave.Leer()
-            : (null, "El proveedor está configurado solo para el ambiente de pruebas.");
+    /// <summary>
+    /// Lee la llave para esta llamada (nunca se guarda en el adaptador) y comprueba el ambiente: primero la credencial cifrada de la empresa (IT-592) y, si no hay, el archivo configurado.
+    /// El problema no lleva nada de la llave.
+    /// </summary>
+    private async Task<(string? Llave, string? Problema)> PrepararAsync(string ambiente, ReferenciaDeEnvio? referencia, string? emisorRfc, CancellationToken c)
+    {
+        if (!string.Equals(ambiente, AmbientesFiscales.Pruebas, StringComparison.Ordinal))
+        {
+            return (null, "El proveedor está configurado solo para el ambiente de pruebas.");
+        }
+
+        if (fuente is not null)
+        {
+            var (llave, problema) = await fuente.LeerAsync(referencia, emisorRfc, c);
+            if (llave is not null || string.IsNullOrEmpty(opciones.ArchivoDeLlave))
+            {
+                return (llave, problema);
+            }
+        }
+
+        return _llave.Leer();
+    }
 
     private async Task<(Transporte, RespuestaDelProveedor?)> EnviarAsync(string llave, HttpMethod metodo, string ruta, byte[]? cuerpo, string? claveDeIdempotencia, CancellationToken c)
     {

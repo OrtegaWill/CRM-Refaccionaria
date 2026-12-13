@@ -313,7 +313,7 @@ public sealed class AdministrarCertificados(
 }
 
 /// <summary>Lo que se sabe de una credencial guardada: nunca su contenido.</summary>
-public sealed record EstadoDeCredencial(Guid Id, string Proveedor, string Ambiente, DateTimeOffset ActualizadaEn, int Version);
+public sealed record EstadoDeCredencial(Guid Id, string Proveedor, string Ambiente, DateTimeOffset ActualizadaEn, int Version, string? EmisorEnProveedor = null);
 
 /// <summary>
 /// Credenciales del proveedor de timbrado, cifradas igual que la llave (punto 14). Su ruta es <c>PUT /emisor/proveedor</c> (<see cref="Proveedores.AdministrarProveedor"/>, SPEC-FIS-002 §5.2).
@@ -322,7 +322,7 @@ public sealed record EstadoDeCredencial(Guid Id, string Proveedor, string Ambien
 public sealed class AdministrarCredenciales(IConexionOperacion operacion, ComandosSql sql, RegistroFiscal registro, IReloj reloj, IGeneradorIdentificador identificadores, ProtectorDeSecretos protector)
 {
     /// <summary>Guarda la credencial. Con <paramref name="versionEsperada"/>, falla con <c>core.version_obsoleta</c> si la fila ya cambió (o no existe todavía).</summary>
-    public Task<Resultado<EstadoDeCredencial>> GuardarAsync(SesionActual sesion, string proveedor, string ambiente, byte[] contenido, CancellationToken cancelacion, int? versionEsperada = null)
+    public Task<Resultado<EstadoDeCredencial>> GuardarAsync(SesionActual sesion, string proveedor, string ambiente, byte[] contenido, CancellationToken cancelacion, int? versionEsperada = null, string? emisorEnProveedor = null)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(contenido);
@@ -353,15 +353,15 @@ public sealed class AdministrarCredenciales(IConexionOperacion operacion, Comand
                 {
                     id = identificadores.Nuevo();
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO fis_credencial (id, empresa_id, proveedor, ambiente, contenido_cifrado, nonce, etiqueta, version_llave, creado_en, creado_por, dispositivo_id, version) "
-                        + "VALUES (@id, @e, @p, @a, @c, @n, @t, @vl, @ahora, @u, @dsp, 1)",
-                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@p", proveedor), ("@a", ambiente), ("@c", cifrado.Contenido), ("@n", cifrado.Nonce), ("@t", cifrado.Etiqueta), ("@vl", cifrado.VersionLlave)]);
+                        "INSERT INTO fis_credencial (id, empresa_id, proveedor, ambiente, emisor_en_proveedor, contenido_cifrado, nonce, etiqueta, version_llave, creado_en, creado_por, dispositivo_id, version) "
+                        + "VALUES (@id, @e, @p, @a, @mer, @c, @n, @t, @vl, @ahora, @u, @dsp, 1)",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@p", proveedor), ("@a", ambiente), ("@mer", emisorEnProveedor), ("@c", cifrado.Contenido), ("@n", cifrado.Nonce), ("@t", cifrado.Etiqueta), ("@vl", cifrado.VersionLlave)]);
                 }
                 else
                 {
                     _ = await sql.EjecutarAsync(
-                        "UPDATE fis_credencial SET contenido_cifrado = @c, nonce = @n, etiqueta = @t, version_llave = @vl, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
-                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@c", cifrado.Contenido), ("@n", cifrado.Nonce), ("@t", cifrado.Etiqueta), ("@vl", cifrado.VersionLlave)]);
+                        "UPDATE fis_credencial SET emisor_en_proveedor = COALESCE(@mer, emisor_en_proveedor), contenido_cifrado = @c, nonce = @n, etiqueta = @t, version_llave = @vl, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@mer", emisorEnProveedor), ("@c", cifrado.Contenido), ("@n", cifrado.Nonce), ("@t", cifrado.Etiqueta), ("@vl", cifrado.VersionLlave)]);
                 }
 
                 await registro.BitacoraAsync("fis_credencial", id.Value, "guardar", null, new Dictionary<string, object?> { ["proveedor"] = proveedor, ["ambiente"] = ambiente }, ct);
@@ -375,8 +375,8 @@ public sealed class AdministrarCredenciales(IConexionOperacion operacion, Comand
 
     private async Task<EstadoDeCredencial?> LeerEstadoAsync(Guid empresaId, string proveedor, string ambiente, CancellationToken cancelacion) =>
         Utiles.Primero(await sql.ListarAsync(
-            "SELECT id, COALESCE(actualizado_en, creado_en), version FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a",
-            l => new EstadoDeCredencial(l.GetGuid(0), proveedor, ambiente, Utiles.Fecha(l, 1), l.GetInt32(2)), cancelacion, ("@e", empresaId), ("@p", proveedor), ("@a", ambiente)));
+            "SELECT id, COALESCE(actualizado_en, creado_en), version, emisor_en_proveedor FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a",
+            l => new EstadoDeCredencial(l.GetGuid(0), proveedor, ambiente, Utiles.Fecha(l, 1), l.GetInt32(2), l.IsDBNull(3) ? null : l.GetString(3)), cancelacion, ("@e", empresaId), ("@p", proveedor), ("@a", ambiente)));
 
     /// <summary>El contenido en claro de la credencial, o nulo si no existe, no hay llave maestra o no abre para esa empresa. Quien lo recibe lo limpia.</summary>
     public async Task<byte[]?> LeerAsync(Guid empresaId, string proveedor, string ambiente, CancellationToken cancelacion)
