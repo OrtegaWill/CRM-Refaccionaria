@@ -94,6 +94,17 @@ public sealed class TallerModulo : IModulo
         servicios.AddScoped<ConsultarGarantias>();
         servicios.AddScoped<ComprobanteDeEntrega>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeEntrega>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeEntrega>();
+
+        // Tablero, expediente de la unidad y vista única del cliente (SPEC-TAL-001 §6.1 punto 4; IT-575, OC-20).
+        servicios.AddScoped<ConsultarTablero>();
+        servicios.AddScoped<ConsultarExpediente>();
+        servicios.AddScoped<IConsultasTaller, ConsultasTaller>();
+        servicios.AddScoped<Plataforma.Terceros.Contratos.ISeccionHistorialTercero, HistorialDeOrdenes>();
+
+        // Presupuestos y recomendaciones por seguir para CRM (SPEC-TAL-005 §5.1; IT-577, OC-29). CRM solo los ofrece con «tal» habilitado.
+        servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, PresupuestosPorSeguir>();
+        servicios.AddScoped<Plataforma.Terceros.Contratos.IDocumentosPorSeguir, RecomendacionesPorSeguir>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -110,5 +121,6 @@ public sealed class TallerModulo : IModulo
         RutasDeCalidad.Mapear(grupo);
         RutasDeCierre.Mapear(grupo);
         RutasDeEntrega.Mapear(grupo);
+        RutasDeTablero.Mapear(grupo);
     }
 }

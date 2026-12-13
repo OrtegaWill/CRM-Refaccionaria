@@ -49,10 +49,23 @@ public sealed record GarantiaPropuestaDto(int? Dias, decimal? Uso);
 
 /// <summary>
 /// Respuesta de <c>GET …/entrega</c>. <see cref="CondicionPago"/> es la que se registraría ahora (o <c>documentoCancelado</c>); sin permiso de importes no viaja <see cref="Saldo"/>.
-/// <see cref="LineasConGarantia"/> son las que admiten garantía (BR-TAL-015).
+/// <see cref="LineasConGarantia"/> son las que admiten garantía (BR-TAL-015). <see cref="Entrega"/> es nula mientras la orden no se ha entregado.
 /// </summary>
 public sealed record EntregaPreviaRespuesta(
     string Estado, string CondicionPago,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Saldo,
     IReadOnlyList<DocumentoParaEntregaDto> Documentos, decimal? LecturaIngreso, GarantiaPropuestaDto ManoObra, GarantiaPropuestaDto Refaccion,
-    IReadOnlyList<Guid> LineasConGarantia, int Version);
+    IReadOnlyList<Guid> LineasConGarantia, int Version, EntregaGuardadaDto? Entrega);
+
+/// <summary>Quién entregó la unidad.</summary>
+public sealed record QuienEntregoDto(Guid Id, string Nombre);
+
+/// <summary>
+/// La entrega guardada (IT-573). Sin <c>tal.importe.consultar</c> no viaja <see cref="SaldoAlEntregar"/>; sin <c>tal.orden.consultar_todas</c> no viaja <see cref="AceptacionArchivoId"/>.
+/// </summary>
+public sealed record EntregaGuardadaDto(
+    Guid EntregaId, DateTimeOffset Momento, QuienEntregoDto Entrego, string RecibioNombre, decimal? LecturaUsoSalida, string CondicionPago,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? SaldoAlEntregar,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? AceptacionArchivoId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SinAceptacionMotivo,
+    IReadOnlyList<GarantiaDto> Garantias);

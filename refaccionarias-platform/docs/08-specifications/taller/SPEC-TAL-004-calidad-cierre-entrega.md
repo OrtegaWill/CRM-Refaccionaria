@@ -49,6 +49,7 @@ No incluye: reclamaciones de garantía y órdenes ligadas (V1); comisiones (V1);
 | Consultar condiciones de cierre | `GET /tal/ordenes/{id}/condiciones-cierre` | `tal.orden.consultar` |
 | Cierre técnico | `POST /tal/ordenes/{id}/cerrar` | `tal.orden.cerrar` |
 | Entregar | `POST /tal/ordenes/{id}/entregar` | `tal.orden.entregar` |
+| Lo previo a entregar y la entrega guardada | `GET /tal/ordenes/{id}/entrega` | `tal.orden.consultar` |
 | Garantías | `GET /tal/garantias?unidadId=&activas=` | `tal.orden.consultar_todas` |
 
 Contrato del cierre en `catalogo-api.md` §6. `GET …/condiciones-cierre` se agrega al catálogo con esta especificación: devuelve la misma lista que el error de cierre, para mostrarla antes de intentarlo.
@@ -217,6 +218,8 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 - **Aceptación:** archivo de `tal_orden_firma_entrega` de esta orden (carga `tal.orden.entregar`, lectura `tal.orden.consultar_todas`), en pantalla o en papel digitalizado, o el motivo de su falta: 422 `tal.entrega.aceptacion_requerida`. El texto que firma el cliente lo da el negocio (N6).
 - **Responde 200** `{ entregaId, estado: "entregada", condicionPago, saldoAlEntregar, garantias, version }`. Segunda entrega: 409 `tal.entrega.ya_registrada` con la primera. **Comprobante:** `GET /ordenes/{id}/entrega/pdf` (`tal.orden.consultar`): folio, unidad, lecturas, trabajos y piezas sin costo, garantías otorgadas y quién recibió.
 - **Factura:** se emite sobre el documento de venta, antes o después de entregar (FIS). La entrega no la espera (BR-FIS-001; N5).
+- **Releer — `GET /ordenes/{id}/entrega`** (`tal.orden.consultar`, con el alcance del mecánico; IT-573, DEC-265): además de lo previo, `entrega: null | { entregaId, momento, entrego: { id, nombre }, recibioNombre, lecturaUsoSalida, condicionPago, saldoAlEntregar?, aceptacionArchivoId?, sinAceptacionMotivo?, garantias[] }`. `saldoAlEntregar` solo con `tal.importe.consultar`; `aceptacionArchivoId` solo con `tal.orden.consultar_todas`.
+- **Fotografías:** entidad `tal_orden_entrega`, `entidadId` = orden (carga `tal.orden.entregar`, lectura `tal.orden.consultar`; JPEG, PNG o PDF de CORE). Opcionales: `POST …/entregar` no las pide ni las valida.
 
 #### 9. Piezas que se mueven fuera del camino normal
 - **Cancelar una orden con piezas ya entregadas** (MC §B, filas 19 a 21). Antes de iniciar trabajo el almacén pudo haber entregado. Cada pieza tiene una de dos salidas, y mientras falte alguna SPEC-TAL-001 responde 422 `BR-TAL-017`:

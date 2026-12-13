@@ -136,6 +136,7 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 
 **Catálogos** (`tal.asignacion.administrar`)
 - `GET /tecnicos?activo&pagina&tamano` → `{ id, usuario: { id, nombre }, especialidades, activo, version }`; el nombre sale de `IUsuarios.ObtenerAsync`. `POST` `{ usuarioId, especialidades? }` (201); `PUT /{id}` `{ especialidades?, activo?, version }`. Errores: 422 `tal.tecnico.usuario_no_valido` (no existe o está inactivo, `IUsuarios.ExisteActivoEnEmpresaAsync`), 409 `tal.tecnico.ya_registrado`, 422 `tal.tecnico.con_trabajo_abierto` al desactivar con asignación vigente o actividad sin terminar (con la lista de folios).
+- `GET /tecnicos/usuarios-asignables?q&pagina&tamano` (IT-567, DEC-265) → página de `{ id, nombre }`: usuarios activos con `tal.actividad.registrar` en la sucursal de la sesión, por nombre (`IUsuariosConPermiso`). Lectura histórica. El `POST /tecnicos` no cambia.
 - `GET /bahias?activa&pagina&tamano` → `{ id, codigo, nombre, tiposUnidad, activa, ocupadaPor: [{ ordenId, folio }], version }`; `POST`, `PUT /{id}`. Errores: 409 `tal.bahia.codigo_repetido`, 422 `tal.bahia.ocupada` al desactivar.
 
 **Asignar** — `POST /ordenes/{id}/asignaciones`, `GET` la misma ruta (`tal.orden.consultar`)

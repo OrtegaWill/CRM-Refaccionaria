@@ -64,6 +64,8 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - Sin ruta nueva: `calidad.ts` se abre en la ficha con la acción `registrarCalidad` (también en 390 px: botón `.tambien-telefono`). Cliente en `calidad.servicio.ts`.
 - Lee `calidad`, `listas-verificacion`, `asignaciones` (técnicos del retrabajo) y `lineas`; con `tal.asignacion.administrar`, además `tecnicos` y `actividades` para avisar a quien trabajó en la orden. Quien decide es el 422 `BR-TAL-018`.
 - `controlId` sale de `IdDeCaptura` (misma captura, mismo id); `actividadId` se genera al agregar el renglón. 409 relee y no reenvía.
+- Pendiente (IT-568 C): nuevo cierre y cobro complementario en la pestaña «Entrega».
+- Alta de técnico (IT-567): los usuarios salen de `GET /tal/tecnicos/usuarios-asignables` (no de `/core/usuarios`, que pide permisos de CORE); se leen todas las páginas.
 
 ## Cierre técnico (IT-568 B; SPEC-TAL-004 §6.1 puntos 5 y 6)
 

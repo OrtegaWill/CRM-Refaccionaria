@@ -43,9 +43,9 @@ citas fuera (sin construir).
   `Demo`). Nada más se reemplaza: ni verificador de dispositivo, ni repositorios, ni proveedores.
 - **R3 Cronología.** La generación empieza en el día 0 (= `fin − días`) con la primera configuración y avanza sin retroceder; cada
   día cierra todos sus turnos con corte antes de avanzar.
-- **R4 Marca DEMO.** Organización, empresa, sucursal, productos, listas de precios, clientes, proveedores, almacenes, cajas y PCs
-  llevan «DEMO» en el nombre; razón social `DEMO Refaccionaria Ficticia S.A. de C.V.` (propuesta); cada precio, existencia y
-  aplicación es ficticio (DEC-251.1). Nombres de personas: ficticios y genéricos. Ningún dato del cliente real (DEC-128).
+- **R4 Datos ficticios y realistas (DEC-270; sustituye a la marca «DEMO» en nombres).** Ningún nombre ni descripción lleva
+  «DEMO»: son inventados y verosímiles. Cada precio, existencia y aplicación es ficticio (DEC-251.1). Ningún dato del cliente
+  real (DEC-128). La base se reconoce como de demostración por la marca `tipo=demo` o el manifiesto, no por los nombres.
 - **R5 Secretos.** Ninguna contraseña, llave privada, token ni código se escribe en disco, registro, volcado, manifiesto ni repositorio.
   Las llaves privadas de las PCs del generador viven solo en memoria. Las contraseñas definitivas se generan **al instalar** y se
   muestran una vez (DEC-251.2).
@@ -155,8 +155,8 @@ completa (incluida la tabla de migraciones aplicadas); sin `CREATE USER` ni `GRA
 5. Pantalla final: URL, aviso «DEMO, no usar en operación», tabla de usuarios y contraseñas temporales, código de la PC, huella
    de la autoridad local. Registro `registro/instalacion-demo.log` con pasos y resultados, **sin** contraseñas ni código.
 ### 7.2 Protección contra producción
-> **Enmienda DEC-257/258:** además de lo que sigue, el modo 3 se niega si la base tiene datos (no solo organización DEMO) y la herramienta «restablecer a limpia» exige la palabra `RESTABLECER`, respaldo verificado y marca demo (SPEC-INS-001 §4.1).
-Se niega (sin cambiar nada) si: la base no empieza con `demo_`; la base existe con tablas y su organización no empieza con «DEMO»;
+> **Enmienda DEC-257/258:** además de lo que sigue, el modo 3 se niega si la base tiene datos (no solo una base de demostración) y la herramienta «restablecer a limpia» exige la palabra `RESTABLECER`, respaldo verificado y marca demo (SPEC-INS-001 §4.1).
+Se niega (sin cambiar nada) si: la base no empieza con `demo_`; la base existe con tablas y no tiene la marca `tipo=demo` ni el manifiesto de demostración (DEC-270);
 la carpeta tiene `configuracion/parametros-instalacion.env` con una base sin `demo_`; la carpeta o el servicio son los de omisión
 de producción (`/opt/plataforma`, `C:\Plataforma`, `plataforma-sucursal`, `PlataformaSucursal`); existe otra instalación en el
 equipo y no se dio `--junto-a-otra-instalacion` (DEMO-D6); el puerto está ocupado.

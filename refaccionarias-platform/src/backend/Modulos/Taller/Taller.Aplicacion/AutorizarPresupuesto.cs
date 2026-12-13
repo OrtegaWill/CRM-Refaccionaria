@@ -191,7 +191,8 @@ public sealed class AutorizarPresupuesto(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            throw new OperacionGanadaPorOtraException("Otra petición registró esta autorización.", ex);
+            // El mismo identificador ya está en otra orden (o lo ganó otra petición): repetir no lo cambia. Sin datos, que son de otra orden.
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.AutorizacionRepetida(null));
         }
 
         // 2. Líneas de la autorización (solo inserción) y líneas de la orden: autorizada con la cantidad de la versión y su copia, o rechazada. La versión, autorizada o rechazada.
@@ -612,7 +613,8 @@ public sealed class AutorizarPresupuesto(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            throw new OperacionGanadaPorOtraException("Otra petición corrigió esta autorización.", ex);
+            // El mismo identificador ya está en otra orden (o lo ganó otra petición): repetir no lo cambia. Sin datos, que son de otra orden.
+            return Resultado.Fallo<AutorizacionRespuesta>(ErroresTaller.AutorizacionRepetida(null));
         }
 
         foreach (var c in copias)

@@ -129,6 +129,7 @@ public sealed class SaldoDeDocumentos(
                 importeDevuelto = documento.Devuelto,
                 saldoPorPagar = 0m,
                 version,
+                autorizacionCreditoId, // IT-551 (SPEC-SYN-002 §13.2; DEC-265): la que se guarda; opcional, sin subir la versión.
             },
             cancelacion);
         return Resultado.Correcto(new SaldoPasadoACredito(documento.Id, importe, porCobrar.Valor.Vence, 0m, version));

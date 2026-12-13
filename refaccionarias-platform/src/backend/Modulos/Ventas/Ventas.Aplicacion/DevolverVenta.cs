@@ -278,19 +278,20 @@ public sealed class DevolverVenta(
         }
 
         // 6) Registros nuevos; el documento solo suma lo devuelto y baja lo que aún se debía.
+        var observaciones = string.IsNullOrWhiteSpace(comando.Observaciones) ? null : comando.Observaciones.Trim();
         var origen = Utiles.Origen(actor, reloj.Ahora);
         var creadoEn = Utiles.Truncar(reloj.Ahora);
         try
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_saldo_pendiente, importe_credito, importe_caja, "
-                + "importe_saldo_favor_aplicado, importe_anticipos, importe_reembolsado, importe_saldo_favor, saldo_favor_id, autorizacion_id, autorizacion_plazo_id, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @serie, @numero, @folio, @res, @m, @imp, @pend, @cred, @caja, @sfa, @ant, @rem, @sf, @sfid, @a1, @a2, {Utiles.ValoresDeCreacion})",
+                + "importe_saldo_favor_aplicado, importe_anticipos, importe_reembolsado, importe_saldo_favor, saldo_favor_id, autorizacion_id, autorizacion_plazo_id, observaciones, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @serie, @numero, @folio, @res, @m, @imp, @pend, @cred, @caja, @sfa, @ant, @rem, @sf, @sfid, @a1, @a2, @obs, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 origen.Con(
                     ("@id", comando.DevolucionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
                     ("@res", comando.Resolucion == ResolucionDeDevolucion.Reembolso ? "reembolso" : "saldoFavor"), ("@m", comando.MotivoId), ("@imp", p.Importe), ("@pend", reparto.SaldoPendiente),
-                    ("@cred", reparto.Credito), ("@caja", reparto.Caja), ("@sfa", reparto.SaldoFavorAplicado), ("@ant", reparto.Anticipos), ("@rem", comando.ImporteReembolsado), ("@sf", aSaldoFavor), ("@sfid", saldoFavor?.Id), ("@a1", porImporte.Valor), ("@a2", porPlazo)));
+                    ("@cred", reparto.Credito), ("@caja", reparto.Caja), ("@sfa", reparto.SaldoFavorAplicado), ("@ant", reparto.Anticipos), ("@rem", comando.ImporteReembolsado), ("@sf", aSaldoFavor), ("@sfid", saldoFavor?.Id), ("@a1", porImporte.Valor), ("@a2", porPlazo), ("@obs", observaciones)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -355,7 +356,7 @@ public sealed class DevolverVenta(
                 ["documentoId"] = documento.Id,
                 ["resolucion"] = comando.Resolucion.ToString(),
                 ["motivoId"] = comando.MotivoId,
-                ["observaciones"] = string.IsNullOrWhiteSpace(comando.Observaciones) ? null : comando.Observaciones.Trim(),
+                ["observaciones"] = observaciones,
                 ["importe"] = p.Importe,
                 ["aSaldoPendiente"] = reparto.SaldoPendiente,
                 ["aCredito"] = reparto.Credito,
@@ -389,6 +390,12 @@ public sealed class DevolverVenta(
                 importeReembolsado = comando.ImporteReembolsado,
                 aCredito = reparto.Credito,
                 aSaldoFavor,
+                // IT-551 (SPEC-SYN-002 §7.3 y §13.2; DEC-265): lo que la fila guarda y no viajaba, para que el central la escriba sin preguntar. Opcionales, sin subir la versión.
+                aSaldoPendiente = reparto.SaldoPendiente,
+                aSaldoFavorAplicado = reparto.SaldoFavorAplicado,
+                aAnticipos = reparto.Anticipos,
+                saldoFavorId = saldoFavor?.Id,
+                observaciones,
                 autorizacionId = porImporte.Valor,
                 autorizacionPlazoId = porPlazo,
                 turnoId = comando.TurnoId,

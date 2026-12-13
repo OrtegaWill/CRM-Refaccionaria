@@ -220,7 +220,9 @@ public sealed class ElaborarPresupuesto(
         ArgumentNullException.ThrowIfNull(p);
         RequerirTransaccion();
         var actor = Actor.De(contexto.SesionRequerida);
-        if (LineasDeOrden.ValidarForma(p.Tipo, p.ConceptoId, p.Descripcion, p.Cantidad, p.PrecioConvenido, p.DescuentoManual, p.TiempoEstimadoMin) is { } forma)
+        // Sin ver importes, la edición no reenvía el descuento ni el precio convenido: la forma se valida después, ya con los guardados.
+        var sinImportes = existente is not null && !await permisos.TieneAsync(PermisosDeTaller.ImporteConsultar, ct);
+        if (!sinImportes && ValidarForma(p) is { } forma)
         {
             return Resultado.Fallo<PresupuestoDetalle>(forma);
         }
@@ -265,6 +267,15 @@ public sealed class ElaborarPresupuesto(
             if (actual.Estado != LineasDeOrden.Propuesta || actual.PresupuestoId != borrador!.Id)
             {
                 return Resultado.Fallo<PresupuestoDetalle>(ErroresTaller.LineaFueraDelBorrador());
+            }
+        }
+
+        if (sinImportes)
+        {
+            p = ConservarImportes(p, actual!);
+            if (ValidarForma(p) is { } formaFinal)
+            {
+                return Resultado.Fallo<PresupuestoDetalle>(formaFinal);
             }
         }
 
@@ -332,6 +343,18 @@ public sealed class ElaborarPresupuesto(
         };
         return await RecalcularYCerrarAsync(actor, orden!, borrador!, existente is null ? "linea_agregada" : "linea_editada", lineaId, anteriores, nuevos, ahora, ct);
     }
+
+    private static ErrorRegla? ValidarForma(LineaPeticion p) =>
+        LineasDeOrden.ValidarForma(p.Tipo, p.ConceptoId, p.Descripcion, p.Cantidad, p.PrecioConvenido, p.DescuentoManual, p.TiempoEstimadoMin);
+
+    /// <summary>
+    /// Sin <c>tal.importe.consultar</c> un importe omitido conserva el guardado, mientras no cambien el tipo ni el concepto (en la mano de obra libre, omitir el concepto es el mismo).
+    /// Con el permiso, omitir borra.
+    /// </summary>
+    private static LineaPeticion ConservarImportes(LineaPeticion p, FilaLinea actual) =>
+        LineasDeOrden.TipoGuardado(p.Tipo) == actual.Tipo && (p.ConceptoId == actual.ConceptoId || (p.ConceptoId is null && actual.Libre))
+            ? p with { PrecioConvenido = p.PrecioConvenido ?? actual.PrecioConvenido, DescuentoManual = p.DescuentoManual ?? actual.DescuentoManual }
+            : p;
 
     public async Task<Resultado<PresupuestoDetalle>> RetirarLineaAsync(Guid ordenId, Guid lineaId, int? version, CancellationToken ct)
     {
