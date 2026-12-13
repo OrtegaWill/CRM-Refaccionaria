@@ -86,4 +86,11 @@ describe('Fotografías de ingreso en pantalla (IT-389, criterio 5)', () => {
     await asentar(m.f);
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
+
+  it('soloPendientes quita el campo de agregar (IT-574)', async () => {
+    const m = await montar();
+    m.f.componentRef.setInput('soloPendientes', true);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-fotos]')).toBeNull();
+  });
 });

@@ -12,6 +12,8 @@ import type {
 } from './entrega.tipos';
 
 export const ENTIDAD_FIRMA_ENTREGA = 'tal_orden_firma_entrega';
+/** Fotografías de la entrega: opcionales, `POST …/entregar` no las pide (IT-573). */
+export const ENTIDAD_FOTOS_ENTREGA = 'tal_orden_entrega';
 
 /** Pasar a crédito y entregar (SPEC-TAL-004 §5.1 y §6.1 puntos 7 y 8). Las escrituras llevan `Idempotency-Key`. */
 @Injectable({ providedIn: 'root' })

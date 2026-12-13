@@ -39,20 +39,22 @@ export interface Foto {
   selector: 'app-taller-fotos',
   imports: [Boton],
   template: `
-    <section class="paso" aria-labelledby="titulo-fotos">
-      <h3 id="titulo-fotos">{{ titulo() }}</h3>
-      <div class="campo-nativo">
-        <label [for]="idDelCampo">Agregar fotografías</label>
-        <input
-          [id]="idDelCampo"
-          type="file"
-          accept="image/*"
-          capture="environment"
-          multiple
-          data-fotos
-          (change)="agregar($event)"
-        />
-      </div>
+    <section class="paso" [attr.aria-labelledby]="idDelCampo + '-titulo'">
+      <h3 [id]="idDelCampo + '-titulo'">{{ titulo() }}</h3>
+      @if (!soloPendientes()) {
+        <div class="campo-nativo">
+          <label [for]="idDelCampo">Agregar fotografías</label>
+          <input
+            [id]="idDelCampo"
+            type="file"
+            accept="image/*"
+            capture="environment"
+            multiple
+            data-fotos
+            (change)="agregar($event)"
+          />
+        </div>
+      }
       <ul class="fotos" aria-label="Fotografías">
         @for (f of fotos(); track f.id) {
           <li [attr.data-foto]="f.estado">
@@ -70,7 +72,7 @@ export interface Foto {
             }
           </li>
         } @empty {
-          <li>Todavía no hay fotografías. Puede continuar sin ellas y agregarlas después.</li>
+          <li>{{ textoVacio() }}</li>
         }
       </ul>
       @if (pendientes() > 0) {
@@ -97,6 +99,11 @@ export class FotosDeIngreso {
   readonly ordenId = input.required<string>();
   readonly entidad = input<string>(ENTIDAD_FOTOS_INGRESO);
   readonly titulo = input('Fotografías de ingreso');
+  readonly textoVacio = input(
+    'Todavía no hay fotografías. Puede continuar sin ellas y agregarlas después.',
+  );
+  /** Ya no se admiten nuevas: solo se terminan de subir las que quedaron. */
+  readonly soloPendientes = input(false);
   /** Cuántas siguen sin subir: quien contiene la pantalla pide confirmar antes de salir. */
   readonly sinSubir = output<number>();
   /** Los identificadores de las ya subidas, para quien los manda con su registro. */
@@ -108,8 +115,11 @@ export class FotosDeIngreso {
   private readonly codificador = inject(CODIFICADOR_DE_FOTOS);
   protected readonly sinServidor = sinServidor();
   protected readonly fotos = signal<readonly Foto[]>([]);
+  /** Lo que todavía puede subirse: un archivo rechazado o que no se pudo preparar no queda pendiente. */
   protected readonly pendientes = computed(
-    () => this.fotos().filter((f) => f.estado !== 'subida').length,
+    () =>
+      this.fotos().filter((f) => f.estado !== 'subida' && !(f.estado === 'error' && !f.archivo))
+        .length,
   );
   private siguiente = 1;
 

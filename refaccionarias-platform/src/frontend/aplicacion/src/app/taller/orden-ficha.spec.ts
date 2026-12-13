@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CODIFICADOR_DE_FOTOS } from '@nucleo/taller';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, boton, conSesion, limpiar, escribir } from '../../pruebas/aplicacion';
 import { ORDEN, RECEPCION, TAL, configurarTaller, pag, permisosTal } from './ayudas-de-prueba';
@@ -8,7 +9,11 @@ async function montar(
   orden: object = ORDEN,
   permisos = ['tal.orden.consultar', 'tal.orden.abrir'],
 ) {
-  const ctl = configurarTaller();
+  const codificador = {
+    decodificar: async () => ({ ancho: 10, alto: 10 }),
+    aJpeg: async () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }),
+  };
+  const ctl = configurarTaller('o-1', [{ provide: CODIFICADOR_DE_FOTOS, useValue: codificador }]);
   await conSesion(ctl, permisosTal(...permisos));
   const f = TestBed.createComponent(OrdenFicha);
   f.detectChanges();
@@ -136,6 +141,44 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     expect(m.el.querySelector('app-taller-cierre')).not.toBeNull();
     expect(m.el.querySelector('[data-volver-a-cerrar-titulo]')).not.toBeNull();
     m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`);
+  });
+
+  it('salir con una fotografía de entrega sin subir pide confirmación (IT-574)', async () => {
+    const m = await montar({ ...ORDEN, estado: 'listaEntrega', acciones: ['entregar'] }, [
+      'tal.orden.consultar',
+      'tal.orden.entregar',
+    ]);
+    (m.el.querySelector('[data-accion="entregar"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/entrega`).flush({
+      estado: 'listaEntrega',
+      condicionPago: 'pagado',
+      documentos: [],
+      lecturaIngreso: null,
+      manoObra: { dias: null, uso: null },
+      refaccion: { dias: null, uso: null },
+      lineasConGarantia: [],
+      version: ORDEN.version,
+      entrega: null,
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/lineas`).flush({ elementos: [] });
+    await asentar(m.f);
+    const campo = m.el.querySelector('app-taller-entrega [data-fotos]') as HTMLInputElement;
+    Object.defineProperty(campo, 'files', {
+      value: [new File([new Uint8Array(5)], 'unidad.png', { type: 'image/png' })],
+    });
+    campo.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    m.ctl
+      .expectOne({ url: '/api/v1/core/archivos', method: 'POST' })
+      .error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    const salida = (m.f.componentInstance as OrdenFicha).puedeSalir();
+    await asentar(m.f);
+    expect(document.body.textContent).toContain('Hay fotografías sin subir');
+    boton(document.body, 'Salir')!.click();
+    expect(await salida).toBe(true);
   });
 
   it('sin permiso de importes no hay pestaña de presupuesto; con él, sí (IT-534)', async () => {
