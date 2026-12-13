@@ -33,11 +33,24 @@ public sealed class ComprobanteDeEntrega(IContextoOperacion contexto, ComandosSq
 
     public async Task<Resultado<ArchivoPdf>> GenerarAsync(Guid ordenId, CancellationToken ct)
     {
+        var datos = await DatosAsync(ordenId, ct);
+        if (!datos.EsCorrecto)
+        {
+            return Resultado.Fallo<ArchivoPdf>(datos.Error!);
+        }
+
+        var nombre = new string([.. datos.Valor.Folio.Where(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')]);
+        return Resultado.Correcto(new ArchivoPdf($"entrega-{nombre}.pdf", GeneradorDePdfDeEntrega.Generar(datos.Valor)));
+    }
+
+    /// <summary>Lo que lleva el comprobante, con la visibilidad de la sesión (el saldo al entregar solo con <c>tal.importe.consultar</c>).</summary>
+    public async Task<Resultado<DatosDelComprobanteDeEntrega>> DatosAsync(Guid ordenId, CancellationToken ct)
+    {
         var actor = Actor.De(contexto.SesionRequerida);
         var orden = await consulta.CargarAsync(ordenId, bloquear: false, ct);
         if (orden is null)
         {
-            return Resultado.Fallo<ArchivoPdf>(ErroresTaller.NoExiste("La orden"));
+            return Resultado.Fallo<DatosDelComprobanteDeEntrega>(ErroresTaller.NoExiste("La orden"));
         }
 
         var entrega = await sql.PrimeroAsync(
@@ -46,7 +59,7 @@ public sealed class ComprobanteDeEntrega(IContextoOperacion contexto, ComandosSq
             ct, ("@o", ordenId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
         if (entrega is null)
         {
-            return Resultado.Fallo<ArchivoPdf>(ErroresTaller.EstadoNoAdmitido(orden.Estado));
+            return Resultado.Fallo<DatosDelComprobanteDeEntrega>(ErroresTaller.EstadoNoAdmitido(orden.Estado));
         }
 
         var lineas = await sql.ListarAsync(
@@ -68,8 +81,7 @@ public sealed class ComprobanteDeEntrega(IContextoOperacion contexto, ComandosSq
             [.. lineas.Where(l => l.Tipo != LineasDeOrden.Refaccion && l.Estado == Refacciones.Realizada).Select(l => new RenglonDelComprobante(l.Codigo, l.Descripcion, l.Autorizada, l.Unidad))],
             [.. lineas.Where(l => l.Tipo == LineasDeOrden.Refaccion && l.Consumida > 0m).Select(l => new RenglonDelComprobante(l.Codigo, l.Descripcion, l.Consumida, l.Unidad))],
             garantias, lineas.ToDictionary(l => l.Id, l => l.Descripcion), entrega.Recibio, entrega.Motivo, entrega.Condicion, importes ? entrega.Saldo : null);
-        var nombre = new string([.. orden.Folio.Where(ch => char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')]);
-        return Resultado.Correcto(new ArchivoPdf($"entrega-{nombre}.pdf", GeneradorDePdfDeEntrega.Generar(datos)));
+        return Resultado.Correcto(datos);
     }
 }
 
