@@ -190,17 +190,15 @@ describe('Garantías activas y comprobante (IT-569 C; SPEC-TAL-004 §6.1 puntos 
     // Un rechazo de regla enseña el mensaje del servidor (IT-574).
     boton()!.click();
     await asentar(f);
-    ctl
-      .expectOne(pdf)
-      .flush(
-        new Blob([
-          JSON.stringify({
-            codigo: 'tal.orden.estado_no_admitido',
-            mensaje: 'Texto del servidor.',
-          }),
-        ]),
-        { status: 409, statusText: 'Conflicto' },
-      );
+    ctl.expectOne(pdf).flush(
+      new Blob([
+        JSON.stringify({
+          codigo: 'tal.orden.estado_no_admitido',
+          mensaje: 'Texto del servidor.',
+        }),
+      ]),
+      { status: 409, statusText: 'Conflicto' },
+    );
     await vi.waitFor(() => {
       f.detectChanges();
       expect(el.querySelector('[data-error-comprobante-entrega]')!.textContent).toContain(

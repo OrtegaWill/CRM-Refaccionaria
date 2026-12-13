@@ -220,7 +220,8 @@ describe('Entrega guardada y fotografías (IT-574; SPEC-TAL-004 §6.1 punto 12; 
     limpiar();
     TestBed.resetTestingModule();
     const crear = vi.fn(() => 'blob:prueba');
-    Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
+    // `URL` es aquí la ruta de la orden: el constructor del navegador se toma de `globalThis`.
+    Object.assign(globalThis.URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
     const m = await montarEntregada();
     m.ctl.expectOne(FOTOS).flush([]);
     await asentar(m.f);
@@ -452,7 +453,8 @@ describe('Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12;
     expect($(m, '[data-entregada]')).not.toBeNull();
     expect($(m, '[data-entrego]')!.textContent).toContain('Asesor Ficticio');
     expect($(m, '[data-entregar]')).toBeNull();
-    expect(m.versiones).toEqual([null]);
+    // El aviso de relectura y la versión que trae lo guardado.
+    expect(m.versiones).toEqual([null, 21]);
   });
 
   it('422 de documento cancelado: relee y ofrece el nuevo cierre', async () => {
