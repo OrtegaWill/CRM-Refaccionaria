@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71 y OC-19a a 74 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68, OC-18a a 70, OC-18b a 71, OC-19a a 74 y OC-19b a 77 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -283,4 +283,21 @@ Clases: `EntregaDeUnidad`, dominio `Entrega`, entidad de archivo `tal_orden_firm
 - `condicionPago` viaja en camelCase (`sinCobro`, `pagado`, `credito`, `conSaldo`) y se guarda en snake_case. Un complementario cancelado no cuenta ni impide entregar; el principal cancelado, 422 `tal.entrega.documento_cancelado`.
 - Garantía: fecha local + días (el día final cuenta) y lectura + uso. Con los parámetros vacíos, toda garantía capturada pide `tal.garantia.registrar` (403). `pagada_en` solo en `pagado` y `credito`.
 - Segunda entrega (otra clave u otro `entregaId`): 409 `tal.entrega.ya_registrada` con la primera; el `entregaId` de otra orden, 409 sin datos.
-- Pruebas: `CierreTecnicoPruebas.Entrega.cs`; la pausa `FallaDeTaller.PausaAlConsultarSaldosMs` abre la carrera con cancelar y con el crédito. Fuera: `GET /garantias`, comprobante PDF y reingresos (OC-19b).
+- Pruebas: `CierreTecnicoPruebas.Entrega.cs`; la pausa `FallaDeTaller.PausaAlConsultarSaldosMs` abre la carrera con cancelar y con el crédito. OC-19b los agrega (abajo).
+
+## OC-19b (IT-554): comprobante de entrega, garantías y reingreso de piezas (SPEC-TAL-004 §6.1 puntos 8, 9 y 10)
+Sin migración. 77 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/entrega/pdf` (sin entrega: 409 `tal.orden.estado_no_admitido`) | `tal.orden.consultar` (con alcance) |
+| `GET /garantias?unidadId&clienteId&activas&pagina&tamano` → `{ id, ordenId, folio, unidadId, lineaId, tipo, descripcion, desde, vigenteHastaFecha?, vigenteHastaUso?, activa, motivoInactiva?, condiciones? }` | `tal.orden.consultar_todas` |
+| `POST /ordenes/{id}/reingresos` `{ reingresoId, lineaId, entregaOriginalId, cantidad, condicion, motivo, nota?, almacenDestinoId?, version }` → 201 `{ reingresoId, lineaId, movimientoId, cantidad, consumida, cobrada, devuelta, reingresable, estadoOrden, version }` | `tal.refaccion.devolver` |
+Clases: `SurtirRefacciones.Reingreso.cs` (parcial; comparte inserción y `CompensarAsync` con devolver), `ConsultarGarantias` (`ListarAsync`, `ActivasDeUnidadAsync` para el expediente de OC-20), `ComprobanteDeEntrega` (`DatosAsync` + `GeneradorDePdfDeEntrega`), dominio `Reingresos` y `Garantias`. Usa `IConsultaDeDocumentos.ObtenerAsync` (VEN, sin bloquear) e `IUnidades.ObtenerAsync` (TER, última lectura). Acción `reingresar` en `lista_entrega`, `entregada` y `cancelada`.
+
+## Trampas de OC-19b
+- **Tope dos veces** (dominio y condición del `UPDATE`): `consumida − cobrada + devuelta`, con `devuelta` = suma de `CantidadDevuelta` de las líneas de documento de los cierres vigentes. Una mutación debe quitar las dos. Antes del tope va BR-TAL-009 (lo que queda de la entrega original).
+- **Orden de bloqueo:** orden `FOR UPDATE`, líneas, INV; VEN se lee sin bloquear (una devolución en VEN solo sube el tope). Reingresos simultáneos: uno gana, los demás 409 por versión.
+- Reingreso: `reponer = 0` (lo no requerido sube lo mismo que baja lo consumido), técnico = el de la entrega original (R1), renglón `pieza_reingresada`, evento `tal.refaccion.devuelta` con `reingreso: true`. Lo cobrado no cambia.
+- `activa` con la fecha **local** (`IZonaDeLaSucursal`) y la última lectura de TER: el día final y la lectura igual al límite siguen cubiertos; `motivoInactiva` `fecha` o `uso` (R3). Con `activas`, la fecha filtra en SQL y el uso en memoria: la página se arma después.
+- Comprobante sin precios para nadie; el saldo al entregar solo con `tal.importe.consultar` (R5). Marca «DOCUMENTO DE PRUEBA» (N6); nada de piezas usadas (N7).
+- Pruebas: `CierreTecnicoPruebas.Reingreso.cs` (zona `Etc/GMT-14` con el reloj de la prueba a las 12:00 UTC para que fecha local y UTC difieran); `ReingresosYGarantiasPruebas` (unitarias).

@@ -91,6 +91,8 @@ public sealed class TallerModulo : IModulo
 
         // Pasar a crédito, entregar la unidad y garantías (SPEC-TAL-004 §6.1 puntos 7, 8 y 10; IT-553, OC-19a).
         servicios.AddScoped<EntregaDeUnidad>();
+        servicios.AddScoped<ConsultarGarantias>();
+        servicios.AddScoped<ComprobanteDeEntrega>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeFirmaDeEntrega>();
     }
 
