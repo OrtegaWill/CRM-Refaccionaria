@@ -16,10 +16,10 @@ public sealed partial class ProcesadorDeCola
 {
     private async Task<Envio?> EnvioAsync(Entrada e, CancellationToken ct) =>
         Utiles.Primero(await sql.ListarAsync(
-            "SELECT c.proveedor, c.ambiente, x.contenido, x.sha256, c.fecha, c.zona_horaria, c.armado_numero, c.proveedor_documento_id FROM fis_comprobante c " +
+            "SELECT c.proveedor, c.ambiente, x.contenido, x.sha256, c.fecha, c.zona_horaria, c.armado_numero, c.proveedor_documento_id, x.tipo FROM fis_comprobante c " +
             "JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.tipo IN ('sellado', 'solicitud') " +
             "WHERE c.id = @c AND c.empresa_id = @e AND c.sucursal_id = @s ORDER BY x.numero DESC LIMIT 1",
-            l => new Envio(l.GetString(0), l.GetString(1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetDateTime(4), l.GetString(5), l.GetInt32(6), l.IsDBNull(7) ? null : l.GetString(7)),
+            l => new Envio(l.GetString(0), l.GetString(1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetDateTime(4), l.GetString(5), l.GetInt32(6), l.IsDBNull(7) ? null : l.GetString(7), l.GetString(8) == "solicitud"),
             ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)));
 
     private static T? PrimeraFila<T>(IReadOnlyList<T> filas) where T : struct => filas.Count > 0 ? filas[0] : null;

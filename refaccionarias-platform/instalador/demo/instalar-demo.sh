@@ -20,7 +20,7 @@ Uso: sudo ./instalar-demo.sh --direccion D [opciones]
   --nombre-servicio S          servicio de systemd (plataforma-demo)
   --base-datos B               base de datos; debe empezar con demo_ (demo_plataforma)
   --mysql-puerto P             puerto del MySQL propio de la demo (3307)
-  --primera-pc-nombre N        nombre de la PC que recibe el código de activación ("DEMO PC Principal")
+  --primera-pc-nombre N        nombre de la PC que recibe el código de activación ("PC Principal")
   --primera-pc-tipo T          caja|mostrador|almacen|administracion (administracion)
   --junto-a-otra-instalacion   permite instalar en un equipo que ya tiene otra instalación (carpeta, servicio, puertos y MySQL distintos; no se toca la otra)
 Los datos de la organización, la sucursal y los usuarios salen del manifiesto del paquete (demo/manifiesto-demo.json).
@@ -28,7 +28,7 @@ AYUDA
 }
 
 CARPETA=/opt/plataforma-demo; PUERTO=8443; SERVICIO=plataforma-demo; BASE=demo_plataforma; MYSQL_PUERTO=3307
-DIRECCION=""; PC_NOMBRE="DEMO PC Principal"; PC_TIPO=administracion; JUNTO=0
+DIRECCION=""; PC_NOMBRE="PC Principal"; PC_TIPO=administracion; JUNTO=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
@@ -63,7 +63,6 @@ echo " INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN — no usar en operación"
 echo " Datos ficticios. Base '$BASE', carpeta '$CARPETA', servicio '$SERVICIO', puertos $PUERTO (HTTPS) y $MYSQL_PUERTO (MySQL propio)."
 echo " Organización: $M_ORG · sucursal $M_SUC_CODIGO. Historial del $M_DESDE al $M_HASTA."
 echo "================================================================"
-case "$PC_NOMBRE" in DEMO*) ;; *) echo "AVISO: el nombre de la PC no empieza con DEMO (R4)." >&2;; esac
 
 # ---------------------------------------------------------------- instalador real, con la base precargada
 demo_log "inicio: servicio=$SERVICIO base=$BASE carpeta=$CARPETA puerto=$PUERTO mysql-puerto=$MYSQL_PUERTO paquete=$(tr -d '[:space:]' < "$PAQUETE/VERSION")"

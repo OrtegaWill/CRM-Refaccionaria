@@ -134,6 +134,21 @@ El mapeo campo por campo se escribe cuando CE-13 esté contestada, como **tabla 
 
 **Hueco confirmado (CE-13, bloquea).** Confirmado (R5): la solicitud lleva cantidades, precios y tasas; el proveedor **calcula** importes e impuestos y **no hay campo de descuento por concepto** (solo `cartDiscount`, que «se prorratea entre los conceptos»). La primera condición de arriba se sustituye por: **el total que calcula el proveedor debe ser exactamente el de nuestro armado**, comprobado con la vista previa antes del primer envío (§6.1.2) y en la verificación (§6.4). El adaptador manda siempre `pricesIncludeTax`, `lineDecimals` y `fecha` de forma explícita.
 
+**Mapeo campo por campo (enmienda IT-592, 2026-12-13; esquema público `InvoiceCreate` y `CreditNoteCreate` del proveedor, comprobado en el sandbox en IT-590).** Pruebas de contrato: `ConvertidorDeSolicitudPruebas`.
+
+| Dato del armado | Campo | Nota |
+|---|---|---|
+| Emisor | `merchantId` | Id del emisor en el proveedor, por empresa y ambiente (`fis_credencial.emisor_en_proveedor`, `PUT /emisor/proveedor` campo `emisorEnProveedor`). Lugar de expedición: el CP del emisor registrado (no se envía) |
+| Serie, folio, fecha | `serie`, `folio`, `fecha` | El recurso devuelve el folio enviado en `folioText`; `folio` es la secuencia interna del proveedor |
+| Forma, método, uso | `formaPago`, `metodoPago`, `usoCfdi` | La nota de crédito no lleva `metodoPago` |
+| Receptor | `receiver.rfc`, `name`, `zip`, `regimenFiscal` | |
+| Concepto | `productCode`, `unitCode`, `unit`, `description`, `noIdentificacion`, `quantity`, `unitPrice` | `unitPrice` neto a 6 decimales; una tasa por impuesto (`ivaRate`, `ivaExempt`, `iepsRate`) |
+| Sustitución | `cfdiRelacionados {tipoRelacion: "04", uuids}` | |
+| Global | `informacionGlobal {periodicidad, meses, anio}` | `anio` entero |
+| Egreso | `POST /v1/credit_notes` con `relatedUuid` y `tipoRelacion` | Un solo comprobante relacionado; se consulta y cancela por `v1/invoices/{id}` |
+
+Falta cualquier dato: 422 `fis.solicitud.falta_dato`; lo que el proveedor no puede expresar (descuento por concepto, dos tasas del mismo impuesto en un concepto): `fis.solicitud.sin_soporte`. Una cancelación repetida con la misma clave responde 400 en el sandbox (no repite): el adaptador consulta el estado y, si ya consta cancelado, toma el acuse.
+
 #### 6.1.1 Descuento por línea, decimales y centavos
 
 BR-VEN-004 (un descuento por línea, el mayor, nunca se suman) lo resuelve VEN: cada línea guarda ya **un solo** descuento y su base neta a seis decimales (BR-VEN-007). FIS no vuelve a elegir ni a sumar descuentos. Traducción propuesta (opción A del borrador §6.3.3):

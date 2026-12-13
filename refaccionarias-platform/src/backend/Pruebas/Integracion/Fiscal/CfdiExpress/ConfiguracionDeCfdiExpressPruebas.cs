@@ -35,7 +35,6 @@ public sealed class ConfiguracionDeCfdiExpressPruebas
     [Theory]
     [InlineData("UrlBase", "http://cfdi.prueba.invalid/")]
     [InlineData("UrlBase", "")]
-    [InlineData("ArchivoDeLlave", " ")]
     [InlineData("Ambiente", "live")]
     [InlineData("Ambiente", "pruebas")]
     [InlineData("VigenciaClaveHoras", "")]

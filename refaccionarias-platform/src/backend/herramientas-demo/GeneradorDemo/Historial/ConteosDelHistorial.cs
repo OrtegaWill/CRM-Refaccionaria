@@ -35,6 +35,11 @@ public static class ConteosDelHistorial
         ("pos_movimiento_caja", "SELECT COUNT(*) FROM pos_movimiento_caja"),
         ("fis_comprobante", "SELECT COUNT(*) FROM fis_comprobante"),
         ("tal_orden", "SELECT COUNT(*) FROM tal_orden"),
+        ("tal_orden.entregada", "SELECT COUNT(*) FROM tal_orden WHERE estado = 'entregada'"),
+        ("tal_tecnico", "SELECT COUNT(*) FROM tal_tecnico"),
+        ("tal_bahia", "SELECT COUNT(*) FROM tal_bahia"),
+        ("tal_cierre", "SELECT COUNT(*) FROM tal_cierre"),
+        ("tal_garantia", "SELECT COUNT(*) FROM tal_garantia"),
     ];
 
     public static async Task<SortedDictionary<string, long>> LeerTodoAsync(string cadena, CancellationToken cancelacion)

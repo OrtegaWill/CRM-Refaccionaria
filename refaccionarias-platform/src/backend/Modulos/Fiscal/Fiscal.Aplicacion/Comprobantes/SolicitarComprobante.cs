@@ -229,11 +229,12 @@ public sealed partial class SolicitarComprobante(
             "SELECT id, numero, certificado FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo'",
             l => Tuple.Create(l.GetGuid(0), l.GetString(1), Utiles.Bytes(l, 2)), ct, ("@e", sesion.EmpresaId)));
 
-        // Modo «sella el proveedor» (SPEC-FIS-002 §6.1): no se sella, así que basta el certificado público; la llave no se toca. Armado a precio neto si no hay descuento por concepto.
+        // Modo «sella el proveedor» (SPEC-FIS-002 §6.1): no se sella y el CSD vive en el proveedor, así que no se exige certificado local ni se toca la llave (IT-594); si hay
+        // uno activo, se anota. Con sello propio se exigen los dos. Armado a precio neto si no hay descuento por concepto.
         var capacidades = proveedores.First(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal)).Capacidades;
         var sellaElProveedor = !capacidades.SellaElEmisor;
         var llave = sellaElProveedor ? Resultado.Correcto(Array.Empty<byte>()) : await certificados.LlaveActivaAsync(sesion.EmpresaId, ct);
-        if (certificado is null || !llave.EsCorrecto)
+        if ((certificado is null && !sellaElProveedor) || !llave.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.CertificadoNoDisponible());
         }
@@ -275,7 +276,7 @@ public sealed partial class SolicitarComprobante(
         byte[] xml;
         if (sellaElProveedor)
         {
-            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante);
+            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante, await EmisorEnProveedor.LeerAsync(sql, sesion.EmpresaId, emisor.Proveedor, emisor.Ambiente, ct));
             if (solicitud.Error is { } errorDeSolicitud)
             {
                 return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(errorDeSolicitud.Codigo, errorDeSolicitud.Mensaje));
@@ -285,7 +286,7 @@ public sealed partial class SolicitarComprobante(
         }
         else
         {
-            var sellado = Sellar(comprobante, certificado.Item3, llave.Valor);
+            var sellado = Sellar(comprobante, certificado!.Item3, llave.Valor);
             if (sellado.Sellado is null)
             {
                 return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
@@ -312,7 +313,7 @@ public sealed partial class SolicitarComprobante(
                     ("@zona", sucursal.Item2), ("@erfc", emisor.Rfc), ("@enom", comprobante.Encabezado.Emisor.Nombre), ("@ereg", emisor.Regimen), ("@lugar", sucursal.Item1), ("@rter", receptorTerceroId),
                     ("@rrfc", receptor.Rfc), ("@rnom", comprobante.Encabezado.Receptor.Nombre), ("@rreg", receptor.Regimen), ("@rcp", receptor.CodigoPostal), ("@uso", p.UsoCfdi), ("@forma", forma.Valor.Forma),
                     ("@metodo", forma.Valor.Metodo), ("@moneda", FormatoFiscal.Moneda), ("@sub", comprobante.SubTotal), ("@desc", comprobante.Descuento ?? 0m),
-                    ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2),
+                    ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado?.Item1), ("@certnum", certificado?.Item2),
                     ("@cat", version.Id), ("@sust", sustitucion?.OriginalId)]);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, total, activo, creado_en, creado_por, dispositivo_id, version) " +

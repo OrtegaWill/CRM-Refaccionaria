@@ -32,14 +32,15 @@ public sealed record TimbreLeido(string Uuid, string? CertificadoSat, DateTime? 
 
 /// <summary>
 /// Verificación de lo recibido antes de guardarlo como timbrado (punto 8; mutación 6): XML sin DTD ni entidades externas, un solo <c>tfd:TimbreFiscalDigital</c> con folio fiscal válido, y su
-/// <c>SelloCFD</c> igual a <b>nuestro</b> sello, que además es el del comprobante recibido. Si sella el proveedor [PAC], la comparación por datos llega con el adaptador real.
+/// <c>SelloCFD</c> igual a <b>nuestro</b> sello, que además es el del comprobante recibido. Si sella el proveedor (sello nulo) no hay sello nuestro: la cola compara entonces serie, folio, RFC del receptor y total con
+/// <see cref="Coincide"/> (IT-592), también en la resolución manual, donde el adaptador no coteja.
 /// </summary>
 public static class VerificacionDeTimbrado
 {
     public const string EspacioTimbre = "http://www.sat.gob.mx/TimbreFiscalDigital";
     public const string EspacioCfdi = "http://www.sat.gob.mx/cfd/4";
 
-    public static TimbreLeido? Verificar(ReadOnlySpan<byte> recibido, string nuestroSello, out string motivo)
+    public static TimbreLeido? Verificar(ReadOnlySpan<byte> recibido, string? nuestroSello, out string motivo)
     {
         motivo = string.Empty;
         XmlDocument documento;
@@ -70,7 +71,7 @@ public static class VerificacionDeTimbrado
             return null;
         }
 
-        if (!string.Equals(raiz.GetAttribute("Sello"), nuestroSello, StringComparison.Ordinal) || !string.Equals(timbre.GetAttribute("SelloCFD"), nuestroSello, StringComparison.Ordinal))
+        if (nuestroSello is not null && (!string.Equals(raiz.GetAttribute("Sello"), nuestroSello, StringComparison.Ordinal) || !string.Equals(timbre.GetAttribute("SelloCFD"), nuestroSello, StringComparison.Ordinal)))
         {
             motivo = "El sello del XML recibido no es el nuestro.";
             return null;
@@ -87,6 +88,49 @@ public static class VerificacionDeTimbrado
         DateTime? fecha = DateTime.TryParse(timbre.GetAttribute("FechaTimbrado"), System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var f) ? f : null;
         return new TimbreLeido(uuid, certificado.Length == 20 ? certificado : null, fecha);
     }
+
+    /// <summary>
+    /// Cuando sella el proveedor (IT-592, revisión fiscal): serie, folio, RFC del receptor del XML iguales a lo guardado del comprobante, y total dentro de la tolerancia (DEC-245). Sin esto, la resolución manual con el folio
+    /// fiscal de otra factura la ligaría a este comprobante.
+    /// </summary>
+    public static bool Coincide(ReadOnlySpan<byte> recibido, ComprobanteBuscado esperado, out string motivo)
+    {
+        ArgumentNullException.ThrowIfNull(esperado);
+        motivo = MotivoOtroComprobante;
+        var documento = new XmlDocument { XmlResolver = null };
+        try
+        {
+            using var flujo = new MemoryStream(recibido.ToArray());
+            using var lector = XmlReader.Create(flujo, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+            documento.Load(lector);
+        }
+        catch (XmlException)
+        {
+            return false;
+        }
+
+        var raiz = documento.DocumentElement;
+        if (raiz is null)
+        {
+            return false;
+        }
+
+        var receptores = raiz.GetElementsByTagName("Receptor", EspacioCfdi);
+        var coincide = string.Equals(raiz.GetAttribute("Serie"), esperado.Serie, StringComparison.Ordinal)
+            && string.Equals(raiz.GetAttribute("Folio"), esperado.Folio, StringComparison.Ordinal)
+            && receptores.Count == 1 && receptores[0] is XmlElement receptor && string.Equals(receptor.GetAttribute("Rfc"), esperado.ReceptorRfc, StringComparison.Ordinal)
+            && decimal.TryParse(raiz.GetAttribute("Total"), System.Globalization.NumberStyles.AllowDecimalPoint, System.Globalization.CultureInfo.InvariantCulture, out var total)
+            && esperado.TotalCoincide(total);
+        if (coincide)
+        {
+            motivo = string.Empty;
+        }
+
+        return coincide;
+    }
+
+    /// <summary>Motivo cuando el XML timbrado no es de este comprobante (serie, folio, receptor o total distintos).</summary>
+    public const string MotivoOtroComprobante = "La serie, el folio, el RFC del receptor o el total del XML no son los del comprobante.";
 
     /// <summary>El atributo <c>Sello</c> de nuestro XML sellado.</summary>
     public static string SelloDe(ReadOnlySpan<byte> sellado)

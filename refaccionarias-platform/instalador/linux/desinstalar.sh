@@ -25,6 +25,7 @@ for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.serv
   systemctl disable --now "$u" 2> /dev/null || true
   rm -f "/etc/systemd/system/$u"
 done
+rm -rf "/etc/systemd/system/$SERVICIO.service.d"   # IT-591: complemento de la demo (facturación en el sandbox)
 systemctl daemon-reload
 
 # IT-496: cierra solo lo que instalar.sh anotó para este servicio. Se lee antes de borrar la carpeta. Ante cualquier duda no se toca nada.

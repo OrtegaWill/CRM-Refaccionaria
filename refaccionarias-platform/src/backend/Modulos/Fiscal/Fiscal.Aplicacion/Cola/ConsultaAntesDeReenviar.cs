@@ -1,3 +1,5 @@
+using Plataforma.Fiscal.Aplicacion.Proveedores;
+
 namespace Plataforma.Fiscal.Aplicacion.Cola;
 
 /// <summary>Lo que se hace antes de volver a mandar un armado (SPEC-FIS-002 §6.2.1).</summary>
@@ -67,7 +69,11 @@ public abstract record DesenlaceDeBusqueda
 public sealed record RenglonDeBusqueda(string ProveedorDocumentoId, string Serie, string Folio, string ReceptorRfc, decimal Total);
 
 /// <summary>Lo guardado del comprobante con que se compara cada renglón.</summary>
-public sealed record ComprobanteBuscado(string Serie, string Folio, string ReceptorRfc, decimal Total);
+public sealed record ComprobanteBuscado(string Serie, string Folio, string ReceptorRfc, decimal Total, int ToleranciaEnCentavos = 0)
+{
+    /// <summary>DEC-245 (B5): el total recibido es el guardado si la diferencia no pasa de <c>fis.tolerancia_centavos</c>; serie, folio y RFC se comparan exactos.</summary>
+    public bool TotalCoincide(decimal recibido) => ConvertidorDeSolicitud.TotalDentroDeTolerancia(recibido, Total, ToleranciaEnCentavos);
+}
 
 /// <summary>
 /// Consulta antes de reenviar (SPEC-FIS-002 §6.2.1; DEC-244, DF-01). Regla pura: el reloj llega por parámetro y la vigencia y el margen, de la configuración del adaptador
@@ -118,7 +124,7 @@ public static class ConsultaAntesDeReenviar
     };
 
     /// <summary>
-    /// Conserva solo las coincidencias exactas de serie, folio, RFC del receptor y total. <paramref name="completa"/> falso (la paginación se cortó) da <see cref="DesenlaceDeBusqueda.Incompleta"/>
+    /// Conserva las coincidencias exactas de serie, folio y RFC del receptor con el total dentro de la tolerancia. <paramref name="completa"/> falso (la paginación se cortó) da <see cref="DesenlaceDeBusqueda.Incompleta"/>
     /// aunque ya haya coincidencias: otra podría estar en la página que faltó.
     /// </summary>
     public static DesenlaceDeBusqueda Clasificar(IEnumerable<RenglonDeBusqueda> renglones, bool completa, ComprobanteBuscado buscado)
@@ -134,7 +140,7 @@ public static class ConsultaAntesDeReenviar
             .Where(r => string.Equals(r.Serie, buscado.Serie, StringComparison.Ordinal)
                 && string.Equals(r.Folio, buscado.Folio, StringComparison.Ordinal)
                 && string.Equals(r.ReceptorRfc, buscado.ReceptorRfc, StringComparison.Ordinal)
-                && r.Total == buscado.Total)
+                && buscado.TotalCoincide(r.Total))
             .Select(r => r.ProveedorDocumentoId)
             .Distinct(StringComparer.Ordinal)
             .ToList();

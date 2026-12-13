@@ -11,19 +11,22 @@ public sealed record UsuarioPorPreparar(UsuarioDelManifiesto Usuario, Guid Organ
 /// </summary>
 public static class BaseDeLaDemo
 {
-    public const string MarcaDemo = "DEMO";
-
     /// <summary>Los usuarios activos del manifiesto, con sus identificadores; o el motivo por el que el manifiesto no coincide con la base.</summary>
     public static async Task<(IReadOnlyList<UsuarioPorPreparar>? Usuarios, string? Discrepancia)> CotejarAsync(string cadena, ManifiestoDeLaDemo manifiesto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(manifiesto);
-        if (!manifiesto.Organizacion.StartsWith(MarcaDemo, StringComparison.Ordinal))
-        {
-            return (null, "La organización del manifiesto no lleva la marca DEMO.");
-        }
-
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync(cancelacion);
+
+        // IT-588 (DEC-270): la base es de demostración por su marca tipo=demo (DEC-257/258), no por «DEMO» en los nombres.
+        await using (var marca = new MySqlCommand("SELECT valor FROM core_instalacion_marca WHERE clave = 'tipo'", conexion))
+        {
+            if (await marca.ExecuteScalarAsync(cancelacion) as string != "demo")
+            {
+                return (null, "La base no está marcada como demostración (tipo=demo).");
+            }
+        }
+
         Guid organizacionId, empresaId;
         await using (var comando = new MySqlCommand(
             "SELECT BIN_TO_UUID(o.id), BIN_TO_UUID(e.id) FROM core_organizacion o JOIN core_empresa e ON e.organizacion_id = o.id JOIN core_sucursal s ON s.empresa_id = e.id "

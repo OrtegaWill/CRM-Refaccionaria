@@ -43,12 +43,12 @@ $M = (Get-ChildItem (Join-Path $T 'base') -Directory | Select-Object -First 1).F
 
 $ocupante = $null; $sondeo = $null
 try {
-    # ---- Volcado de prueba: instalación real con una organización DEMO, volcado y desinstalación
+    # ---- Volcado de prueba: instalación real con una organización de prueba, volcado y desinstalación
     Write-Host '== Volcado de prueba'
-    $p = @{ SucursalNombre = 'DEMO Matriz'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = ($Puerto + 1); Carpeta = $CarpetaGen; NombreServicio = $ServicioGen
-            BaseDatos = 'demo_gen'; Organizacion = 'DEMO Organizacion de prueba'; RazonSocial = 'DEMO Empresa de prueba SA de CV'; IdentificadorFiscal = 'XAXX010101000'
-            Moneda = 'MXN'; ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; AdminNombreAcceso = 'demo.admin'; AdminNombre = 'DEMO Administrador'
-            PrimeraPcNombre = 'DEMO PC'; PrimeraPcTipo = 'administracion'; Mysql = 'instalar'; MysqlPuerto = ($MysqlPuerto + 1); ModoInstalacion = '1' }
+    $p = @{ SucursalNombre = 'Matriz Centro'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = ($Puerto + 1); Carpeta = $CarpetaGen; NombreServicio = $ServicioGen
+            BaseDatos = 'demo_gen'; Organizacion = 'Refacciones del Bajio'; RazonSocial = 'Refacciones del Bajio SA de CV'; IdentificadorFiscal = 'XAXX010101000'
+            Moneda = 'MXN'; ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; AdminNombreAcceso = 'demo.admin'; AdminNombre = 'Administrador General'
+            PrimeraPcNombre = 'PC Mostrador'; PrimeraPcTipo = 'administracion'; Mysql = 'instalar'; MysqlPuerto = ($MysqlPuerto + 1); ModoInstalacion = '1' }
     & (Join-Path $M 'instalar.ps1') @p *> (Join-Path $T 'gen.txt')
     $cnf = Join-Path $T 'gen.cnf'
     [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$($MysqlPuerto + 1)`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $CarpetaGen 'secretos\mysql-migracion.clave.dpapi'))`n")
@@ -66,10 +66,10 @@ try {
     [IO.File]::WriteAllText($fuente, 'using System; class P { static int Main(string[] a) { if (a.Length < 3 || a[0] != "preparar") return 2; var r = new Random(); var h = new System.Text.StringBuilder(); for (int i = 0; i < 16; i++) h.Append("0123456789abcdef"[r.Next(16)]); Console.WriteLine("usuario | rol | contrasena temporal | vence"); Console.WriteLine("demo.admin | Administrador de empresa | SIM-" + h + " | 2099-01-01"); return 0; } }')
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:"$(Join-Path $d 'preparador\Plataforma.Herramientas.PreparadorDemo.exe')" $fuente | Out-Null
     $huellaMig = Huella-Carpeta (Join-Path $raiz 'migraciones')
-    $manifiesto = @{ formato = 1; huellaMigraciones = $huellaMig; historial = @{ desde = '2026-01-01'; hasta = '2026-03-16'; dias = 75; semilla = 1 }
-        organizacion = @{ nombre = 'DEMO Organizacion de prueba'; razonSocial = 'DEMO Empresa de prueba SA de CV'; identificadorFiscal = 'XAXX010101000'; zonaHoraria = 'America/Mexico_City'; moneda = 'MXN'; preciosConImpuesto = $true }
-        sucursal = @{ codigo = 'S1'; nombre = 'DEMO Matriz' }
-        usuarios = @(@{ nombreAcceso = 'demo.admin'; nombre = 'DEMO Administrador'; rol = 'Administrador de empresa'; activo = $true })
+    $manifiesto = @{ formato = 1; versionGenerador = '0.0.0'; huellaMigraciones = $huellaMig; historial = @{ desde = '2026-01-01'; hasta = '2026-03-16'; dias = 75; semilla = 1 }
+        organizacion = @{ nombre = 'Refacciones del Bajio'; razonSocial = 'Refacciones del Bajio SA de CV'; identificadorFiscal = 'XAXX010101000'; zonaHoraria = 'America/Mexico_City'; moneda = 'MXN'; preciosConImpuesto = $true }
+        sucursal = @{ codigo = 'S1'; nombre = 'Matriz Centro' }
+        usuarios = @(@{ nombreAcceso = 'demo.admin'; nombre = 'Administrador General'; rol = 'Administrador de empresa'; activo = $true })
         sha256Volcado = (Get-FileHash $volcado -Algorithm SHA256).Hash.ToLower() }
     function Escribir-Manifiesto([string]$Carpeta, $Datos) { [IO.File]::WriteAllText((Join-Path $Carpeta 'manifiesto-demo.json'), ($Datos | ConvertTo-Json -Depth 6), (New-Object Text.UTF8Encoding($false))) }
     Escribir-Manifiesto $d $manifiesto

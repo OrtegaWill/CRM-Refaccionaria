@@ -21,7 +21,7 @@ public static class PreparacionDeSesion
         // 1. Primera configuración (idempotente: repetirla no cambia nada).
         var datos = new DatosDePrimeraConfiguracion(
             Generador.NombreDeLaOrganizacion, Generador.RazonSocial, Generador.RfcDePrueba, Generador.CodigoDeSucursal, Generador.NombreDeLaSucursal,
-            "America/Mexico_City", Generador.AdminNombreAcceso, "DEMO Administrador", "MXN", true);
+            "America/Mexico_City", Generador.AdminNombreAcceso, DatosDeLaDemo.Actual.Persona(Generador.AdminNombreAcceso), "MXN", true);
         var configurada = await alcance.ServiceProvider.GetRequiredService<PrimeraConfiguracion>().EjecutarAsync(datos, cancelacion);
         if (!configurada.EsCorrecto)
         {
@@ -91,7 +91,7 @@ public static class PreparacionDeSesion
         {
             c.Ids["pc." + nombreExistente] = idExistente;
         }
-        foreach (var (nombre, tipo) in new[] { ("DEMO Caja 1", "caja"), ("DEMO Caja 2", "caja"), ("DEMO Mostrador", "mostrador") })
+        foreach (var (nombre, tipo) in new[] { (MaestrosDeOperacion.PcCaja1, "caja"), (MaestrosDeOperacion.PcCaja2, "caja"), (DatosDeLaDemo.Actual.Texto("pcs.mostrador"), "mostrador") })
         {
             if (existentes.ContainsKey(nombre))
             {
@@ -146,7 +146,7 @@ public static class PreparacionDeSesion
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync(cancelacion);
         await using var comando = new MySqlCommand("SELECT COUNT(*) FROM syn_dispositivo WHERE nombre REGEXP @n", conexion);
-        comando.Parameters.AddWithValue("@n", "^GENERADOR DEMO( [0-9]+)?$");
+        comando.Parameters.AddWithValue("@n", "^" + Generador.NombreDelGenerador + "( [0-9]+)?$");
         return Convert.ToInt64(await comando.ExecuteScalarAsync(cancelacion), System.Globalization.CultureInfo.InvariantCulture);
     }
 

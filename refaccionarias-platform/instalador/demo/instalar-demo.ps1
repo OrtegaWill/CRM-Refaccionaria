@@ -6,7 +6,7 @@ Corre desde la carpeta demo\ del paquete DEMO, como administrador. Datos de la o
 Códigos de salida: 0 correcto; 3 se niega (no cambió nada); 1 falló un paso después de empezar; 4 instalada con aviso (los catálogos del SAT no se cargaron).
 IT-486: es el MODO 3 del instalador (instalar.ps1 -Modo 3 llama a este guion); marca la base como demo, sin caducidad.
 Uso: .\instalar-demo.ps1 -Direccion localhost [-Puerto 8443] [-Carpeta C:\PlataformaDemo] [-NombreServicio PlataformaDemo] [-BaseDatos demo_plataforma]
-     [-MysqlPuerto 3307] [-PrimeraPcNombre 'DEMO PC Principal'] [-PrimeraPcTipo administracion] [-JuntoAOtraInstalacion]
+     [-MysqlPuerto 3307] [-PrimeraPcNombre 'PC Principal'] [-PrimeraPcTipo administracion] [-JuntoAOtraInstalacion]
 #>
 [CmdletBinding()]
 param(
@@ -16,7 +16,7 @@ param(
     [string]$NombreServicio = 'PlataformaDemo',
     [string]$BaseDatos = 'demo_plataforma',
     [int]$MysqlPuerto = 3307,
-    [string]$PrimeraPcNombre = 'DEMO PC Principal',
+    [string]$PrimeraPcNombre = 'PC Principal',
     [ValidateSet('caja', 'mostrador', 'almacen', 'administracion')][string]$PrimeraPcTipo = 'administracion',
     [switch]$JuntoAOtraInstalacion
 )
@@ -35,7 +35,8 @@ $Carpeta = [IO.Path]::GetFullPath($Carpeta).TrimEnd('\')   # normaliza (.\, \\, 
 # ---------------------------------------------------------------- verificaciones: NINGUNA cambia nada (§7.1 paso 1, §7.2)
 Demo-VerificarRequisitos
 $m = Demo-VerificarPaquete $Paquete $Demo
-if (-not ([string]$m.organizacion.nombre).StartsWith('DEMO')) { Demo-Niega "la organización del manifiesto ('$($m.organizacion.nombre)') no empieza con DEMO: no es un paquete de demostración." }
+# IT-588 (DEC-270): el paquete es de demostración por su manifiesto del generador, no por «DEMO» en los nombres (igual que demo-comun.sh).
+if ([string]::IsNullOrWhiteSpace([string]$m.organizacion.nombre) -or [string]::IsNullOrWhiteSpace([string]$m.versionGenerador)) { Demo-Niega 'el manifiesto no es de un paquete de demostración (sin organización o sin versionGenerador).' }
 $admin = @($m.usuarios | Where-Object { $_.activo -and $_.rol -like '*dministrador*' }) | Select-Object -First 1
 if (-not $admin) { Demo-Niega 'el manifiesto no trae un administrador activo.' }
 Demo-VerificarProteccion
@@ -45,7 +46,6 @@ Write-Host ' INSTALACIÓN DE PRUEBAS / DEMOSTRACIÓN — no usar en operación'
 Write-Host " Datos ficticios. Base '$BaseDatos', carpeta '$Carpeta', servicio '$NombreServicio', puertos $Puerto (HTTPS) y $MysqlPuerto (MySQL propio)."
 Write-Host " Organización: $($m.organizacion.nombre) · sucursal $($m.sucursal.codigo). Historial del $($m.historial.desde) al $($m.historial.hasta)."
 Write-Host '================================================================'
-if (-not $PrimeraPcNombre.StartsWith('DEMO')) { Write-Warning 'El nombre de la PC no empieza con DEMO (R4).' }
 Demo-Log "inicio: servicio=$NombreServicio base=$BaseDatos carpeta=$Carpeta puerto=$Puerto mysql-puerto=$MysqlPuerto"
 
 # ---------------------------------------------------------------- instalador real, con la base precargada

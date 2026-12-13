@@ -5,14 +5,13 @@ using System.Text;
 namespace Plataforma.Herramientas.GeneradorDemo;
 
 /// <summary>
-/// AUT: un paquete ZIP ficticio de la versión del catálogo vehicular (SPEC-DEMO-001 §4): 5 marcas ficticias, 15 modelos, 30 configuraciones,
-/// 60 partes con su vínculo a un producto DEMO y más de 200 aplicaciones. Nada es compatibilidad real (BR-AUT-001; DEC-251.1).
+/// AUT: un paquete ZIP ficticio de la versión del catálogo vehicular (SPEC-DEMO-001 §4): 5 marcas inventadas, 15 modelos, 30 configuraciones,
+/// 60 partes con su vínculo a un producto y más de 200 aplicaciones. Nada es compatibilidad real (BR-AUT-001; DEC-251.1).
 /// </summary>
 public static class MaestrosDeAutomotriz
 {
     private const int Partes = 60;
     private static readonly int[] Anios = [2018, 2022];
-    private const string Fuente = "DEMO ficticia";
 
     public static async Task CargarAsync(ContextoDeGeneracion c)
     {
@@ -23,8 +22,8 @@ public static class MaestrosDeAutomotriz
             return;
         }
 
-        var paquete = Construir(c.Productos);
-        var carga = await c.Api.PostArchivoAsync("aut.version.cargar", "/aut/versiones", c.Admin, "demo-catalogo.zip", paquete, new Dictionary<string, string> { ["numero"] = "1" });
+        var paquete = Construir(c);
+        var carga = await c.Api.PostArchivoAsync("aut.version.cargar", "/aut/versiones", c.Admin, "catalogo-vehicular.zip", paquete, new Dictionary<string, string> { ["numero"] = "1" });
         var id = carga.Id;
         for (var intento = 0; intento < 120; intento++)
         {
@@ -52,29 +51,42 @@ public static class MaestrosDeAutomotriz
         c.Contar("aut.version", 1);
     }
 
-    private static byte[] Construir(List<ProductoDemo> productos)
+    private static byte[] Construir(ContextoDeGeneracion c)
     {
-        var marcas = Enumerable.Range(1, 5).Select(m => ($"VM{m}", $"DEMO Marca Vehículo {m}")).ToList();
-        var modelos = marcas.SelectMany(m => Enumerable.Range(1, 3).Select(n => (Marca: m.Item1, Clave: $"{m.Item1}-MOD{n}", Nombre: $"DEMO Modelo {n}"))).ToList();
-        var configs = modelos.SelectMany(m => Anios.Select(a => (m.Marca, Modelo: m.Clave, Anio: a))).ToList();
+        // IT-588 (DEC-270): marcas, modelos, motores y tipos de parte inventados de Datos/textos.json; las partes describen el producto ligado.
+        var aut = DatosDeLaDemo.Actual.Textos.GetProperty("automotriz");
+        var fuente = aut.GetProperty("fuente").GetString()!;
+        var prefijo = aut.GetProperty("prefijoParte").GetString()!;
+        var motores = aut.GetProperty("motores").EnumerateArray().Select(m => m.GetString()!).ToArray();
+        var tipos = aut.GetProperty("tiposParte").EnumerateArray().Select(t => (Clave: t.GetProperty("clave").GetString()!, Nombre: t.GetProperty("nombre").GetString()!)).ToArray();
+        var marcas = aut.GetProperty("marcas").EnumerateArray().Select(m => (Clave: m.GetProperty("clave").GetString()!, Nombre: m.GetProperty("nombre").GetString()!, Modelos: m.GetProperty("modelos").EnumerateArray().Select(x => x.GetString()!).ToArray())).ToList();
+        var modelos = marcas.SelectMany(m => m.Modelos.Select((nombre, n) => (Marca: m.Clave, Clave: $"{m.Clave}-{n + 1}", Nombre: nombre))).ToList();
+        var configs = modelos.SelectMany((m, i) => Anios.Select(a => (m.Marca, Modelo: m.Clave, Anio: a, Motor: motores[i % motores.Length]))).ToList();
+        var ligados = c.Productos.Where(p => !p.Inactivo).Take(Partes).ToList();
+        string Numero(int n) => $"{prefijo}-{40000 + (n * 37):D5}";
+        static string SinComas(string texto) => texto.Replace(", ", " ", StringComparison.Ordinal).Replace(",", string.Empty, StringComparison.Ordinal);
         var csv = new Dictionary<string, List<string[]>>
         {
-            ["marcas"] = [["clave", "nombre"], .. marcas.Select(m => new[] { m.Item1, m.Item2 })],
+            ["marcas"] = [["clave", "nombre"], .. marcas.Select(m => new[] { m.Clave, m.Nombre })],
             ["modelos"] = [["marca", "clave", "nombre"], .. modelos.Select(m => new[] { m.Marca, m.Clave, m.Nombre })],
-            ["configuraciones"] = [["marca", "modelo", "anio", "motor"], .. configs.Select(k => new[] { k.Marca, k.Modelo, k.Anio.ToString(CultureInfo.InvariantCulture), "DEMO-M1" })],
-            ["tiposParte"] = [["clave", "nombre", "nivel", "dependeDeMotor"], ["DEMO-PARTE", "DEMO Parte ficticia", "tipo", "false"]],
-            ["partes"] = [["numero", "tipoParte", "descripcion"], .. Enumerable.Range(1, Partes).Select(n => new[] { $"DEMOP-{n:D4}", "DEMO-PARTE", $"DEMO parte ficticia {n}" })],
+            ["configuraciones"] = [["marca", "modelo", "anio", "motor"], .. configs.Select(k => new[] { k.Marca, k.Modelo, k.Anio.ToString(CultureInfo.InvariantCulture), k.Motor })],
+            ["tiposParte"] = [["clave", "nombre", "nivel", "dependeDeMotor"], .. tipos.Select(t => new[] { t.Clave, t.Nombre, "tipo", "false" })],
+            ["partes"] = [["numero", "tipoParte", "descripcion"], .. Enumerable.Range(1, Partes).Select(n => new[]
+            {
+                Numero(n), tipos[n % tipos.Length].Clave,
+                SinComas(n <= ligados.Count && c.NombresDeProductos.TryGetValue(ligados[n - 1].Id, out var nombre) ? nombre : tipos[n % tipos.Length].Nombre + " " + Numero(n)),
+            })],
             ["aplicaciones"] =
             [
                 ["numeroParte", "marca", "modelo", "anio", "posicion", "lado", "fuente", "motor"],
                 .. Enumerable.Range(1, Partes).SelectMany(n => Enumerable.Range(0, 4).Select(k =>
                 {
                     var cfg = configs[(n * 3 + k * 7) % configs.Count];
-                    return new[] { $"DEMOP-{n:D4}", cfg.Marca, cfg.Modelo, cfg.Anio.ToString(CultureInfo.InvariantCulture), "delantera", "ambos", Fuente, "DEMO-M1" };
+                    return new[] { Numero(n), cfg.Marca, cfg.Modelo, cfg.Anio.ToString(CultureInfo.InvariantCulture), "delantera", "ambos", fuente, cfg.Motor };
                 })),
             ],
-            ["referenciasCruzadas"] = [["numeroOrigen", "numeroDestino", "tipo", "fuente"], .. Enumerable.Range(1, 10).Select(n => new[] { $"DEMOP-{n:D4}", $"DEMOP-{n + 10:D4}", "equivalente", Fuente })],
-            ["vinculos"] = [["codigoConcepto", "numeroParte", "tipoOpcion"], .. productos.Where(p => !p.Inactivo).Take(Partes).Select((p, n) => new[] { p.Codigo, $"DEMOP-{n + 1:D4}", "original" })],
+            ["referenciasCruzadas"] = [["numeroOrigen", "numeroDestino", "tipo", "fuente"], .. Enumerable.Range(1, 10).Select(n => new[] { Numero(n), Numero(n + 10), "equivalente", fuente })],
+            ["vinculos"] = [["codigoConcepto", "numeroParte", "tipoOpcion"], .. ligados.Select((p, n) => new[] { p.Codigo, Numero(n + 1), "original" })],
         };
         using var memoria = new MemoryStream();
         using (var zip = new ZipArchive(memoria, ZipArchiveMode.Create, leaveOpen: true))

@@ -1,0 +1,133 @@
+{
+  "_nota": "IT-588 (DEC-270). Catálogo inventado de refaccionaria de vehículo pesado. Marcas y números de parte inventados; sin compatibilidades reales. Las claves del SAT (claveSat) son claves existentes del catálogo c_ClaveProdServ / c_ClaveUnidad cargado (instalador/catalogos/catalogos-sat.zip); el generador comprueba que existan antes de usarlas.",
+  "unidades": [
+    { "clave": "PZA", "nombre": "Pieza", "claveSat": "H87" },
+    { "clave": "JGO", "nombre": "Juego", "claveSat": "SET" },
+    { "clave": "LT", "nombre": "Litro", "claveSat": "LTR" },
+    { "clave": "KIT", "nombre": "Kit", "claveSat": "KT" },
+    { "clave": "SERV", "nombre": "Servicio", "claveSat": "E48" }
+  ],
+  "impuesto": { "clave": "IVA16", "nombre": "IVA 16%", "tasa": 16 },
+  "listas": [
+    { "clave": "MOSTRADOR", "nombre": "Precio de mostrador" },
+    { "clave": "MAYOREO", "nombre": "Precio de mayoreo y flotillas" }
+  ],
+  "marcas": [
+    { "prefijo": "RDX", "nombre": "Ruedax" },
+    { "prefijo": "TVN", "nombre": "Torvanta" },
+    { "prefijo": "KLM", "nombre": "Kalmeda" },
+    { "prefijo": "BRN", "nombre": "Brintor" },
+    { "prefijo": "DNR", "nombre": "Duranorte" },
+    { "prefijo": "VCP", "nombre": "Vectrapes" },
+    { "prefijo": "SLK", "nombre": "Solkara" },
+    { "prefijo": "MVT", "nombre": "Marvelt" },
+    { "prefijo": "PSC", "nombre": "Pesacor" },
+    { "prefijo": "ILV", "nombre": "Ilvanto" },
+    { "prefijo": "QRV", "nombre": "Quorvel" },
+    { "prefijo": "NDA", "nombre": "Nordalta" },
+    { "prefijo": "FNV", "nombre": "Fenvik" },
+    { "prefijo": "TRZ", "nombre": "Trazmont" },
+    { "prefijo": "GVR", "nombre": "Galvero" }
+  ],
+  "familias": [
+    { "nombre": "Frenos", "claveSat": "25171700", "plantillas": [
+      { "base": "Balata para freno de tambor", "unidad": "JGO", "costo": [420, 1350], "claveSat": "25171712", "variantes": ["16.5 x 7 in eje delantero", "16.5 x 8 5/8 in eje trasero", "15 x 4 in eje direccional", "16.5 x 6 in remolque", "15 x 5 in torton"] },
+      { "base": "Tambor de freno", "unidad": "PZA", "costo": [1900, 3400], "claveSat": "25171714", "variantes": ["16.5 x 7 in 10 birlos", "16.5 x 8 5/8 in 10 birlos", "15 x 4 in 8 birlos"] },
+      { "base": "Cámara de freno de aire", "unidad": "PZA", "costo": [650, 1800], "claveSat": "25171700", "variantes": ["tipo 30/30 doble", "tipo 24 sencilla", "tipo 30 sencilla", "tipo 24/30 doble"] },
+      { "base": "Matraca de ajuste automático", "unidad": "PZA", "costo": [520, 980], "claveSat": "25171700", "variantes": ["28 estrías 5.5 in", "10 estrías 6 in", "28 estrías 6 in"] },
+      { "base": "Válvula de relevador de freno", "unidad": "PZA", "costo": [780, 1600], "claveSat": "25171700", "variantes": ["4 puertos", "2 puertos con respiradero"] },
+      { "base": "Kit de reparación de zapata", "unidad": "KIT", "costo": [180, 420], "claveSat": "25171718", "variantes": ["resortes y rodillos 16.5 in", "pernos y bujes 15 in"] }
+    ] },
+    { "nombre": "Suspensión", "claveSat": "25172002", "plantillas": [
+      { "base": "Amortiguador de cabina", "unidad": "PZA", "costo": [380, 900], "claveSat": "25172003", "variantes": ["ojo-ojo 280 mm", "ojo-perno 310 mm"] },
+      { "base": "Amortiguador de eje delantero", "unidad": "PZA", "costo": [690, 1450], "claveSat": "25172003", "variantes": ["ojo-ojo 420 mm", "ojo-ojo 460 mm", "ojo-perno 500 mm"] },
+      { "base": "Bolsa de aire de suspensión", "unidad": "PZA", "costo": [1500, 3200], "claveSat": "25172002", "variantes": ["pistón metálico 1 perno", "pistón plástico 2 pernos", "eje de remolque"] },
+      { "base": "Hoja de muelle", "unidad": "PZA", "costo": [850, 2100], "claveSat": "25172002", "variantes": ["maestra delantera 3 in", "auxiliar trasera 3 in", "maestra trasera 4 in"] },
+      { "base": "Buje de barra estabilizadora", "unidad": "PZA", "costo": [60, 190], "claveSat": "25172009", "variantes": ["poliuretano 1 1/4 in", "hule 1 1/2 in"] },
+      { "base": "Abrazadera en U para muelle", "unidad": "PZA", "costo": [95, 260], "claveSat": "25172002", "variantes": ["7/8 in x 12 in", "3/4 in x 10 in"] }
+    ] },
+    { "nombre": "Motor", "claveSat": "26101700", "plantillas": [
+      { "base": "Juego de juntas de cabeza", "unidad": "JGO", "costo": [1800, 4200], "claveSat": "26101700", "variantes": ["motor diésel 11 L", "motor diésel 13 L", "motor diésel 15 L"] },
+      { "base": "Anillos de pistón", "unidad": "JGO", "costo": [950, 2400], "claveSat": "26101727", "variantes": ["estándar 125 mm", "sobremedida 0.50 mm 125 mm", "estándar 130 mm"] },
+      { "base": "Bomba de agua", "unidad": "PZA", "costo": [1400, 3600], "claveSat": "40151510", "variantes": ["motor diésel 11 L con polea", "motor diésel 13 L sin polea"] },
+      { "base": "Termostato", "unidad": "PZA", "costo": [210, 520], "claveSat": "25174000", "variantes": ["82 °C con empaque", "88 °C con empaque"] },
+      { "base": "Soporte de motor", "unidad": "PZA", "costo": [480, 1200], "claveSat": "26101704", "variantes": ["delantero", "trasero lado izquierdo", "trasero lado derecho"] },
+      { "base": "Banda acanalada", "unidad": "PZA", "costo": [190, 640], "claveSat": "26111801", "variantes": ["8 canales 2,045 mm", "10 canales 1,880 mm", "12 canales 2,260 mm"] }
+    ] },
+    { "nombre": "Eléctrico", "claveSat": "25173900", "plantillas": [
+      { "base": "Foco halógeno", "unidad": "PZA", "costo": [35, 160], "claveSat": "39101601", "variantes": ["H4 24 V 75/70 W", "H7 24 V 70 W", "1156 24 V", "1157 24 V doble polo"] },
+      { "base": "Plafón LED de gálibo", "unidad": "PZA", "costo": [70, 220], "claveSat": "25172908", "variantes": ["ámbar 2 in", "rojo 2 in", "ámbar 4 in ovalado"] },
+      { "base": "Relevador", "unidad": "PZA", "costo": [55, 180], "claveSat": "39122300", "variantes": ["24 V 40 A 4 terminales", "24 V 30 A 5 terminales"] },
+      { "base": "Batería de arranque", "unidad": "PZA", "costo": [2400, 4300], "claveSat": "26111701", "variantes": ["grupo 31 950 CCA", "grupo 4D 1,100 CCA"] },
+      { "base": "Cable para batería", "unidad": "PZA", "costo": [140, 420], "claveSat": "25173900", "variantes": ["calibre 2/0 de 1 m", "calibre 4/0 de 1.5 m"] },
+      { "base": "Interruptor de luces de freno", "unidad": "PZA", "costo": [120, 310], "claveSat": "25173900", "variantes": ["neumático 1/4 in NPT", "hidráulico 1/8 in NPT"] }
+    ] },
+    { "nombre": "Filtros", "claveSat": "40161500", "plantillas": [
+      { "base": "Filtro de aceite", "unidad": "PZA", "costo": [160, 520], "claveSat": "40161504", "variantes": ["roscable 1 1/8-16 flujo total", "roscable 1 1/8-16 desvío", "elemento cartucho 11 L"] },
+      { "base": "Filtro de combustible", "unidad": "PZA", "costo": [150, 480], "claveSat": "40161513", "variantes": ["separador de agua 30 micras", "secundario 10 micras", "elemento cartucho 13 L"] },
+      { "base": "Filtro de aire primario", "unidad": "PZA", "costo": [520, 1450], "claveSat": "40161505", "variantes": ["radial 14 x 24 in", "radial 12 x 20 in", "panel 15 x 11 in"] },
+      { "base": "Filtro de aire de seguridad", "unidad": "PZA", "costo": [280, 760], "claveSat": "40161505", "variantes": ["radial 10 x 22 in", "radial 8 x 18 in"] },
+      { "base": "Filtro secador de aire", "unidad": "PZA", "costo": [420, 950], "claveSat": "40161500", "variantes": ["cartucho roscable", "cartucho con desecante"] },
+      { "base": "Filtro hidráulico de dirección", "unidad": "PZA", "costo": [190, 430], "claveSat": "40161515", "variantes": ["en línea 3/8 in", "elemento de depósito"] }
+    ] },
+    { "nombre": "Lubricantes", "claveSat": "15121500", "plantillas": [
+      { "base": "Aceite para motor diésel", "unidad": "LT", "costo": [95, 180], "claveSat": "15121501", "variantes": ["15W40 garrafa 19 L", "15W40 cubeta 4 L", "10W30 garrafa 19 L", "15W40 tambor 208 L"] },
+      { "base": "Aceite para transmisión", "unidad": "LT", "costo": [110, 210], "claveSat": "15121508", "variantes": ["SAE 50 sintético 19 L", "SAE 50 mineral 19 L"] },
+      { "base": "Aceite para diferencial", "unidad": "LT", "costo": [100, 190], "claveSat": "15121503", "variantes": ["85W140 cubeta 19 L", "80W90 cubeta 4 L"] },
+      { "base": "Anticongelante", "unidad": "LT", "costo": [70, 140], "claveSat": "15121807", "variantes": ["listo para usar 50/50 garrafa 3.78 L", "concentrado garrafa 19 L"] },
+      { "base": "Grasa para chasis", "unidad": "PZA", "costo": [130, 560], "claveSat": "15121902", "variantes": ["multiusos cartucho 400 g", "litio cubeta 4 kg"] },
+      { "base": "Líquido para frenos", "unidad": "LT", "costo": [60, 150], "claveSat": "15121509", "variantes": ["DOT 3 botella 350 ml", "DOT 4 botella 1 L"] }
+    ] },
+    { "nombre": "Transmisión", "claveSat": "25173800", "plantillas": [
+      { "base": "Cruceta de cardán", "unidad": "PZA", "costo": [450, 1300], "claveSat": "25173810", "variantes": ["serie 1710", "serie 1760", "serie 1810"] },
+      { "base": "Yugo de cardán", "unidad": "PZA", "costo": [900, 2200], "claveSat": "25173807", "variantes": ["serie 1710 brida", "serie 1810 deslizable"] },
+      { "base": "Collarín de embrague", "unidad": "PZA", "costo": [650, 1500], "claveSat": "25173816", "variantes": ["2 in empujable", "1 3/4 in jalable"] },
+      { "base": "Horquilla de cambios", "unidad": "PZA", "costo": [480, 1150], "claveSat": "25173812", "variantes": ["1ra y reversa", "2da y 3ra", "4ta y 5ta"] },
+      { "base": "Sello de flecha", "unidad": "PZA", "costo": [95, 360], "claveSat": "25173800", "variantes": ["de entrada", "de salida", "de piñón de diferencial"] },
+      { "base": "Soporte de flecha cardán", "unidad": "PZA", "costo": [520, 1250], "claveSat": "25173807", "variantes": ["central con balero", "central sin balero"] }
+    ] },
+    { "nombre": "Enfriamiento", "claveSat": "25174000", "plantillas": [
+      { "base": "Manguera de radiador", "unidad": "PZA", "costo": [210, 780], "claveSat": "25174006", "variantes": ["superior 2 1/2 in", "inferior 3 in", "codo 90° 2 in"] },
+      { "base": "Tapón de radiador", "unidad": "PZA", "costo": [90, 260], "claveSat": "25174003", "variantes": ["presión 7 psi", "presión 15 psi"] },
+      { "base": "Aspa de ventilador", "unidad": "PZA", "costo": [1100, 2600], "claveSat": "25174001", "variantes": ["32 in 9 aspas", "30 in 11 aspas"] },
+      { "base": "Tanque recuperador de anticongelante", "unidad": "PZA", "costo": [650, 1600], "claveSat": "25174000", "variantes": ["con sensor de nivel", "sin sensor"] },
+      { "base": "Abrazadera de manguera", "unidad": "PZA", "costo": [18, 95], "claveSat": "25174000", "variantes": ["sinfín 2 in", "sinfín 3 in", "tipo T 2 1/2 in"] }
+    ] },
+    { "nombre": "Dirección", "claveSat": "25174200", "plantillas": [
+      { "base": "Terminal de dirección", "unidad": "PZA", "costo": [420, 1100], "claveSat": "25174203", "variantes": ["rosca derecha 7/8 in", "rosca izquierda 7/8 in", "rosca derecha 1 1/4 in"] },
+      { "base": "Barra de dirección", "unidad": "PZA", "costo": [1200, 2800], "claveSat": "25174207", "variantes": ["eje delantero 70 in", "eje delantero 74 in"] },
+      { "base": "Juego de perno rey", "unidad": "JGO", "costo": [850, 2200], "claveSat": "25174200", "variantes": ["1.62 in con bujes de bronce", "1.79 in con bujes sin engrase"] },
+      { "base": "Brazo pitman", "unidad": "PZA", "costo": [780, 1700], "claveSat": "25174216", "variantes": ["recto 9 in", "acodado 10 in"] },
+      { "base": "Bomba de dirección hidráulica", "unidad": "PZA", "costo": [2400, 4800], "claveSat": "25174204", "variantes": ["con depósito", "sin depósito"] }
+    ] },
+    { "nombre": "Escape y emisiones", "claveSat": "25173700", "plantillas": [
+      { "base": "Silenciador", "unidad": "PZA", "costo": [1600, 3800], "claveSat": "25173702", "variantes": ["vertical 10 in entrada 5 in", "horizontal 11 in entrada 4 in"] },
+      { "base": "Tubo flexible de escape", "unidad": "PZA", "costo": [380, 950], "claveSat": "25173700", "variantes": ["5 in x 12 in", "4 in x 18 in"] },
+      { "base": "Abrazadera de escape", "unidad": "PZA", "costo": [70, 210], "claveSat": "25173704", "variantes": ["banda 5 in", "banda 4 in"] },
+      { "base": "Codo de escape cromado", "unidad": "PZA", "costo": [520, 1300], "claveSat": "25173700", "variantes": ["5 in 90°", "5 in 45°"] }
+    ] },
+    { "nombre": "Carrocería", "claveSat": "25172600", "plantillas": [
+      { "base": "Espejo retrovisor principal", "unidad": "PZA", "costo": [520, 1500], "claveSat": "25172604", "variantes": ["lado izquierdo con calefacción", "lado derecho con calefacción", "convexo 8 in"] },
+      { "base": "Loderas", "unidad": "JGO", "costo": [260, 780], "claveSat": "25172609", "variantes": ["24 x 30 in lisa", "24 x 36 in con logotipo genérico"] },
+      { "base": "Salpicadera de plástico", "unidad": "PZA", "costo": [650, 1900], "claveSat": "25172602", "variantes": ["eje trasero sencilla", "eje trasero doble"] },
+      { "base": "Pluma limpiaparabrisas", "unidad": "PZA", "costo": [120, 340], "claveSat": "25171505", "variantes": ["24 in", "26 in", "28 in"] },
+      { "base": "Manija de puerta", "unidad": "PZA", "costo": [210, 560], "claveSat": "25172200", "variantes": ["exterior izquierda", "exterior derecha"] }
+    ] },
+    { "nombre": "Accesorios y herrajes", "claveSat": "31161600", "plantillas": [
+      { "base": "Birlo de rueda", "unidad": "PZA", "costo": [28, 95], "claveSat": "31161600", "variantes": ["7/8 in 3 1/2 in derecho", "7/8 in 3 1/2 in izquierdo", "M22 x 1.5 de 95 mm"] },
+      { "base": "Tuerca de birlo", "unidad": "PZA", "costo": [15, 60], "claveSat": "31161600", "variantes": ["7/8 in derecha", "M22 x 1.5 con rondana"] },
+      { "base": "Manita de aire", "unidad": "PZA", "costo": [140, 320], "claveSat": "25172800", "variantes": ["servicio roja", "emergencia azul"] },
+      { "base": "Manguera espiral de aire", "unidad": "PZA", "costo": [380, 860], "claveSat": "25172800", "variantes": ["15 ft con resorte", "12 ft sin resorte"] },
+      { "base": "Rodamiento de rueda", "unidad": "PZA", "costo": [320, 980], "claveSat": "31171504", "variantes": ["cono y taza eje delantero", "cono y taza eje trasero interior"] },
+      { "base": "Sellador de rosca", "unidad": "PZA", "costo": [80, 210], "claveSat": "31201612", "variantes": ["anaeróbico 50 ml", "fijador de alta resistencia 36 ml"] }
+    ] }
+  ],
+  "altoValor": [
+    { "familia": "Motor", "base": "Turbocargador", "unidad": "PZA", "costo": [14000, 28000], "claveSat": "26101720", "variantes": ["motor diésel 13 L geometría fija", "motor diésel 11 L geometría variable"] },
+    { "familia": "Transmisión", "base": "Kit de embrague", "unidad": "KIT", "costo": [9500, 19000], "claveSat": "25173816", "variantes": ["15.5 in 2 discos", "14 in 2 discos"] },
+    { "familia": "Eléctrico", "base": "Motor de arranque", "unidad": "PZA", "costo": [5200, 9800], "claveSat": "25173902", "variantes": ["24 V 12 dientes", "12 V 11 dientes"] },
+    { "familia": "Eléctrico", "base": "Alternador", "unidad": "PZA", "costo": [4800, 9200], "claveSat": "26101302", "variantes": ["24 V 100 A", "12 V 160 A"] },
+    { "familia": "Enfriamiento", "base": "Radiador", "unidad": "PZA", "costo": [9800, 21000], "claveSat": "25174002", "variantes": ["aluminio 2 filas", "cobre-latón 4 filas"] },
+    { "familia": "Frenos", "base": "Compresor de aire", "unidad": "PZA", "costo": [7800, 15500], "claveSat": "25171700", "variantes": ["13.2 pies cúbicos", "18.7 pies cúbicos"] }
+  ]
+}
