@@ -29,6 +29,14 @@ public sealed record EntregaRefaccionDto(
 
 public sealed record AjusteRequeridoRespuesta(SurtidoLineaDto Linea, string EstadoOrden, int Version);
 
+/// <summary>
+/// Una línea de la orden para quien no ve importes (IT-557): solo identificación, cantidades y sustitución. <c>Entregada</c> es la suma de entregas; <c>Devuelta</c>, la de devoluciones.
+/// Sin precios, importes ni costos: no agregar campos de dinero.
+/// </summary>
+public sealed record LineaSinImportesDto(
+    Guid LineaId, int Numero, string Tipo, string Codigo, string Descripcion, string UnidadMedida, Guid? AlmacenId, string Estado, decimal Presupuestada, decimal Autorizada, decimal Reservada, decimal PorSurtir,
+    decimal Entregada, decimal Consumida, decimal Devuelta, decimal NoRequerida, decimal Cobrada, Guid? SustituyeAId, IReadOnlyList<Guid> Sustitutas);
+
 public sealed record UnidadDeSurtido(string Identificador, string Descripcion);
 
 public sealed record TecnicoDeSurtido(Guid Id, string Nombre);
