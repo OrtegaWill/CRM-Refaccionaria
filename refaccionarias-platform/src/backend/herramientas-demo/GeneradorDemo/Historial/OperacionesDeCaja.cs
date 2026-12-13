@@ -17,7 +17,15 @@ public static class OperacionesDeCaja
         var lineas = new List<(Guid LineaId, Guid ConceptoId, decimal Cantidad)>();
         for (var i = 0; i < renglones; i++)
         {
-            var p = e.Activos[j.Azar.Next(e.Activos.Count)];
+            // A crédito se elige entre los de hasta 3,000 con existencia: con precios de vehículo pesado (IT-588) un sorteo
+            // sobre todo el catálogo dejaba días sin venta a crédito.
+            var candidatos = clienteACredito is null ? e.Activos : [.. e.Activos.Where(a => a.PrecioMostrador <= 3000m && e.De(a.Id, e.Piso) >= 1m)];
+            if (candidatos.Count == 0)
+            {
+                continue;
+            }
+
+            var p = candidatos[j.Azar.Next(candidatos.Count)];
             var cantidad = clienteACredito is null ? 1m + j.Azar.Next(2) : 1m;
             if (lineas.Any(l => l.ConceptoId == p.Id) || e.De(p.Id, e.Piso) < cantidad || (clienteACredito is not null && p.PrecioMostrador > 3000m))
             {
