@@ -25,6 +25,15 @@ contraseñas aleatorias al instalar; guion único de regeneración; documentaci�
 (inventario §3.12); taller más allá de lo que tiene rutas (y sus pantallas siguen apagadas); enlace con la central; franja visual
 «DEMO» en la interfaz (requiere cambio de producto, §12 DEMO-D5); el paquete binario dentro del repositorio.
 
+## 2 bis. Taller (DEC-269, Ortega, 2026-12-13)
+
+Sustituye lo que este documento diga sobre taller parcial o apagado. La demo trae, además de los datos anteriores:
+técnicos, bahías y clientes con unidades; órdenes en cada etapa del tablero (incluidas retrasadas, rechazadas y
+canceladas); diagnósticos; presupuestos autorizados, rechazados y complementarios; refacciones consumidas; calidad,
+cierre, cobro y entrega; anticipos; garantías, reingresos e historial por unidad; recomendaciones pendientes, seguimiento
+en CRM e indicadores en reportes. El taller va encendido **solo en la instalación de demostración**. Datos inventados;
+citas fuera (sin construir).
+
 ## 3. Reglas
 - **R1 Flujos reales.** Todo dato de operación entra por rutas HTTP reales con sesión, permiso, `Idempotency-Key` (donde la ruta la
   admite), bitácora y evento. Ningún INSERT, UPDATE ni DELETE por SQL en tablas de operación. Excepciones cerradas: (a) lo que solo
@@ -195,7 +204,7 @@ nuevos, el programador se detiene y avisa (archivo fuera de reserva).
 
 ## 11. Limitaciones conocidas (no son falla)
 Bitácora de CORE/SYN con fecha real (instalacion-reloj-y-activacion.md §3.3); semillas con fecha de migración; historia que termina
-en la fecha de generación; sin CFDI; taller parcial y apagado; sin franja visual DEMO; catálogo vehicular solo ficticio.
+en la fecha de generación; sin CFDI; taller según §2 bis (DEC-269); sin franja visual DEMO; catálogo vehicular solo ficticio.
 
 ## 12. Decisiones que requieren a Ortega (recomendación entre corchetes)
 - **DEMO-D1** Volumen (§4). [La propuesta de §4.]
