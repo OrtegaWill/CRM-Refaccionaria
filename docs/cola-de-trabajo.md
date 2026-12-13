@@ -88,3 +88,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-540 PASA (commits locales en su rama; PR al haber lugar en la CI, junto o antes de IT-538). Menor para ficha: quien no tiene tal.importe.consultar y edita una línea la guarda sin el descuento manual (ya pasaba antes).
 - IT-555 entregada (sin revisar). Por resolver: el alta de técnico lee /core/usuarios y un jefe de taller sin permiso de CORE recibe 403; recomendación (DEC-265): ruta propia en TAL que liste usuarios asignables, con el permiso de técnicos. Falta ficha.
 - IT-545: mutaciones corridas, 6/6 mueren; una variante sobrevive (filtro de empresa en el cruce con código interno): la prueba va en IT-546.
+- Revisadas y esperando lugar en la CI (tope 2 de servidor): IT-546 (PASA), IT-562 (PASA), IT-563; IT-551 en ciclo 2. Orden: IT-546, IT-562, IT-551, IT-563.
