@@ -85,3 +85,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-562 (ampliada): después, ficha para las demás pantallas que usan la fecha del aparato (cotización de compra, facturar, campo de clave, devoluciones, venta de mostrador, indicadores CRM, kárdex, historial de costos).
 - IT-558 entregada: recibido y devuelto de anticipo sin aplicar (faltan datos en el evento); van en IT-551, que es condición para enlazar una sucursal real.
 - IT-563 (commit local 1428ebfc): el parámetro ya existía (IT-469); solo prueba y comentario. Sube cuando haya lugar en la CI. Pendiente: que recorrido/reportes.mjs lo fije por PUT (texto) en vez del INSERT.
+- IT-540 PASA (commits locales en su rama; PR al haber lugar en la CI, junto o antes de IT-538). Menor para ficha: quien no tiene tal.importe.consultar y edita una línea la guarda sin el descuento manual (ya pasaba antes).
