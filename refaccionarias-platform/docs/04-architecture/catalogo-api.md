@@ -960,13 +960,14 @@ Importación (IT-200, agregada en IT-229 contra `742dacf6`; no entra en el total
 | POST | `/saldos-favor-proveedor/aplicar` | `fin.cxp.administrar` | Sí |
 | POST | `/saldos-favor-proveedor/aplicaciones/{id}/revertir` | `fin.cxp.administrar` (la reversa pide autorización `fin.cxp.autorizar_reversa`) | Sí |
 
-### REP — `/api/v1/rep` (6 rutas)
+### REP — `/api/v1/rep` (7 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
 | GET | `(raíz)` | sesión; lista los reportes que el usuario puede ver | No |
 | GET | `/{reporte}` | sesión; cada reporte declara su permiso `rep.*.consultar` | No |
 | GET | `/{reporte}/opciones/{filtro}` | sesión; opciones de un filtro del reporte | No |
+| GET | `/taller` | `rep.taller.consultar`; indicadores del taller (módulo `tal`); importes solo con `tal.importe.consultar` | No |
 | GET | `/exportaciones` | sesión; las del solicitante | No |
 | GET | `/exportaciones/{id}` | sesión; las del solicitante | No |
 | GET | `/exportaciones/{id}/archivo` | sesión; se revisan permiso, alcance y módulo vigentes | No |
@@ -1153,6 +1154,7 @@ Las rutas de `/tal/*` de §6 que no están en la tabla de TAL de arriba (citas, 
 29 reportes (26 más los 3 de CRM de IT-509): 18 de ventas, inventario, caja, cartera, margen y excepciones, 3 de compras, 2 de por pagar y 3 de traspasos. Ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). Además, `margenes` y `ventas-bajo-margen` (`rep.margen.consultar`; sin `cat.costo.consultar` no viajan costo ni margen) y `excepciones` (`core.bitacora.consultar`). Exportación: `?formato=xlsx|pdf` (§8). Indicadores de CRM (IT-509, SPEC-REP-002 §5.4; módulo `crm`, permiso `rep.crm.consultar`, al momento): `crm-oportunidades`, `crm-sin-compra?dias=N` y `crm-por-vencer?dias=N`; `crm-sin-compra` sin el módulo de compras habilitado responde 403 `core.modulo.deshabilitado`. `cartera` trae además `saldoDeSaldosIniciales` (columna y total): la parte de `saldo` que viene de saldos iniciales (SPEC-FIN-001 T-SI-4).
 IT-466 (REP-002 §5.1, parte de compras; 3 reportes, módulo `com`, permiso `rep.compras.consultar`): `compras-proveedor` (periodo), `pendientes-recibir` y `ordenes-abiertas` (al momento; `tipo=requisicion|orden`, otro valor da 422). Los importes llevan `cat.costo.consultar`. IT-469 (REP-002 §5.1, módulo `fin`, permiso `rep.pagar.consultar`, al momento): `GET /rep/por-pagar` (`proveedorId`, `soloVencidos`) devuelve proveedor, documentos, saldo, porVencer, vencido, diasMaximo y saldoAFavor. `GET /rep/antiguedad` (`tipo=pagar|cobrar`, `corte=yyyy-MM-dd` no futuro) devuelve tercero, porVencer, `rango1..N`, fueraDeRango y saldo; `cobrar` exige también `rep.caja.consultar` (403). Sin rangos válidos (contiguos: sin huecos ni traslapes, el último puede ser abierto) en el parámetro `rep.antiguedad.rangos`: 422 `rep.antiguedad.sin_rangos`. `tipo` inválido o `corte` futuro: 422.
 IT-475 (REP-002 §5.2, módulo `inv`, permiso `rep.inventario.consultar`): `GET /rep/traspasos` (periodo por `enviado_en`; filtros `estado`, `sucursalDestinoId`, `conceptoId`), `GET /rep/en-transito` (al momento) y `GET /rep/diferencias-traspaso` (periodo por `cerrado_en`). Las columnas `costoEnvio`, `valorFaltante` y `valorDanado` y sus totales llevan `cat.costo.consultar`. `sucursalDestinoId` inexistente o de otra empresa: 404 `core.no_existe`; `estado` inválido: 422 `rep.datos.invalidos`. «Existencia en red» no es de este bloque (permiso `inv.existencia.consultar`).
+IT-581 (SPEC-TAL-005 §5.2; módulo `tal`, permiso `rep.taller.consultar`): `GET /rep/taller?desde&hasta` (sin periodo, del día 1 del mes a hoy; con uno solo de los dos, 422 `rep.periodo.requerido`). Respuesta: `hoy`, `periodo`, `moneda`, `abiertas[{estado,total}]`, `terminadas`, `pendientes{numero,importe,elementos[{presupuestoId,ordenId,folio,cliente,importe,moneda,enviadoEn,dias}]}`, `cumplimiento{numerador,denominador,razon}` y `avisos`. `abiertas` y `pendientes` son al momento. `razon` es nula sin denominador. Sin `tal.importe.consultar` no viaja ningún `importe` ni `moneda` de línea. `pendientes.importe` suma solo la moneda de la empresa; las demás dan el aviso `rep.taller.otras_monedas`. Sin el módulo `tal`, 403 `core.modulo.deshabilitado`. Sin exportación.
 
 ## 11. Códigos de error construidos, por módulo
 

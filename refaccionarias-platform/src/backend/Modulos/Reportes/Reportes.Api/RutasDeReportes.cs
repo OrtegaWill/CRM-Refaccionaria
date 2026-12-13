@@ -20,11 +20,26 @@ internal static class RutasDeReportes
     {
         grupo.MapGet(string.Empty, async (HttpContext http, IContextoOperacion c, ConsultarReportes caso, CancellationToken ct) =>
             Responder(http, await caso.ListarAsync(c.SesionRequerida, ct))).ConSesion();
+        grupo.MapGet("/taller", TallerAsync).ConSesion();
         grupo.MapGet("/exportaciones", ListarExportacionesAsync).ConSesion();
         grupo.MapGet("/exportaciones/{id:guid}", EstadoDeExportacionAsync).ConSesion();
         grupo.MapGet("/exportaciones/{id:guid}/archivo", DescargarAsync).ConSesion();
         grupo.MapGet("/{reporte}", ConsultarAsync).ConSesion();
         grupo.MapGet("/{reporte}/opciones/{filtro}", OpcionesAsync).ConSesion();
+    }
+
+    private static async Task<IResult> TallerAsync(HttpContext http, IContextoOperacion c, ConsultarTaller caso, CancellationToken ct)
+    {
+        // Solo se leen desde y hasta: empresa y sucursal salen de la sesión (BR-CORE-002).
+        var parametros = http.Request.Query.Where(q => q.Key is "desde" or "hasta").ToDictionary(q => q.Key, q => q.Value.ToString(), StringComparer.Ordinal);
+        try
+        {
+            return Responder(http, await caso.ConsultarAsync(c.SesionRequerida, parametros, ct));
+        }
+        catch (PeticionDeReporteMalFormadaException)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
     }
 
     private static async Task<IResult> ConsultarAsync(string reporte, HttpContext http, IContextoOperacion c, ConsultarReportes caso, ExportarReportes exportar, CancellationToken ct)

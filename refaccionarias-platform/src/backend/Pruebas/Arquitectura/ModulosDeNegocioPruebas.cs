@@ -321,7 +321,9 @@ public sealed class ModulosDeNegocioPruebas
 
         foreach (var nucleo in new[] { "Core", "Sincronizacion", "Terceros", "Catalogo", "Inventarios", "Compras", "Ventas", "Caja", "Finanzas", "Crm", "Reportes" })
         {
-            var referencias = Directory.EnumerateFiles(Path.Combine(modulos, nucleo), "*.csproj", SearchOption.AllDirectories).SelectMany(File.ReadAllLines).Where(l => l.Contains("Taller", StringComparison.Ordinal));
+            // Única excepción (IT-581, DEC-265; SPEC-REP-001 §12): Reportes lee los indicadores por Taller.Contratos, y por ninguna otra cosa de Taller.
+            var referencias = Directory.EnumerateFiles(Path.Combine(modulos, nucleo), "*.csproj", SearchOption.AllDirectories).SelectMany(File.ReadAllLines).Where(l => l.Contains("Taller", StringComparison.Ordinal))
+                .Where(l => !(nucleo == "Reportes" && l.Contains("/Taller/Taller.Contratos/Plataforma.Taller.Contratos.csproj\"", StringComparison.Ordinal)));
             Assert.Empty(referencias);
         }
     }
