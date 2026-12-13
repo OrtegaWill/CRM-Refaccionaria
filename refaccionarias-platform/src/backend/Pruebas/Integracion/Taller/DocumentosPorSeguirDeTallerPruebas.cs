@@ -344,6 +344,7 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
             lineasRechazadas = lineas,
             autorizo = "Chofer Ficticio",
             medio = "telefono",
+            observaciones = "Rechaza por llamada",
             version = await VersionAsync(ruta),
         }));
         var recomendaciones = await ListarAsync(e, "tal.recomendacion", Filtro(VistaDeSeguimiento.Abiertos));
