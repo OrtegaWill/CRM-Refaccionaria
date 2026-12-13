@@ -50,7 +50,7 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
 
   it('las pestañas de otras iteraciones salen vacías, con su texto', async () => {
     const m = await montar();
-    pestana(m.el, 'Trabajo').click();
+    pestana(m.el, 'Entrega').click();
     await asentar(m.f);
     expect(m.el.textContent).toContain('llega en una próxima entrega');
   });

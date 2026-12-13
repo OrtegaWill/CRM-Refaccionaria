@@ -58,6 +58,7 @@ public sealed record LineaOrdenDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? PrecioConvenido,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? PrecioAplicado,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DescuentoDto? Descuento,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? DescuentoManual,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<ImpuestoDto>? Impuestos,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Importe,
     Guid? TecnicoId,

@@ -13,7 +13,10 @@ const aSeccion = (router: Router) => router.parseUrl('/taller');
 
 export const SUBSECCIONES_TAL: readonly DatosDeSubseccion[] = [
   { ruta: 'ordenes', titulo: 'Órdenes', permiso: PERMISOS_TAL.consultar },
+  { ruta: 'mis-trabajos', titulo: 'Mis trabajos', permiso: PERMISOS_TAL.actividad },
   { ruta: 'recepcion', titulo: 'Recibir unidad', permiso: PERMISOS_TAL.abrir },
+  { ruta: 'surtido', titulo: 'Surtido', permiso: PERMISOS_TAL.entregarRefaccion },
+  { ruta: 'tecnicos-bahias', titulo: 'Técnicos y bahías', permiso: PERMISOS_TAL.configurar },
   { ruta: 'configuracion', titulo: 'Configuración', permiso: PERMISOS_TAL.configurar },
 ];
 
@@ -64,6 +67,27 @@ export const rutasTaller: Routes = [
         // Salir con algo pendiente (datos sin abrir o fotografías sin subir) pide confirmación.
         canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
         loadComponent: () => import('./recepcion').then((m) => m.Recepcion),
+      },
+      {
+        path: 'surtido',
+        title: 'Surtido del taller',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.entregarRefaccion, 'taller', aSeccion)],
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
+        loadComponent: () => import('./surtido').then((m) => m.Surtido),
+      },
+      {
+        path: 'mis-trabajos',
+        title: 'Mis trabajos',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.actividad, 'taller', aSeccion)],
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
+        loadComponent: () => import('./mis-trabajos').then((m) => m.MisTrabajos),
+      },
+      {
+        path: 'tecnicos-bahias',
+        title: 'Técnicos y bahías',
+        canActivate: [guardiaDePermiso(PERMISOS_TAL.configurar, 'taller', aSeccion)],
+        canDeactivate: [(c: { puedeSalir?: () => Promise<boolean> }) => c.puedeSalir?.() ?? true],
+        loadComponent: () => import('./tecnicos-bahias').then((m) => m.TecnicosBahias),
       },
       {
         path: 'configuracion',

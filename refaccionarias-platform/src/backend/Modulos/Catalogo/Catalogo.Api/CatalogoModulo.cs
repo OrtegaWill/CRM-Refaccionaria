@@ -18,6 +18,8 @@ public sealed class CatalogoModulo : IModulo
     {
         RegistrarParaElCentral(servicios);
         servicios.AddHostedService<ProcesadorDeImportaciones>();
+        // Solo de la sucursal: el central no vende en mostrador (SPEC-CAT-003).
+        servicios.AddScoped<AltaUrgenteDeConceptos>();
     }
 
     /// <summary>
@@ -65,6 +67,9 @@ public sealed class CatalogoModulo : IModulo
 
         // Línea base «adoptar» (SPEC-SYN-002 §8.6; IT-524). SYN la toma en el orden de registro: después de CORE (empresa y usuarios) y antes de INV (productos).
         servicios.AddScoped<IExportadorDeLineaBase, LineaBaseDeCatalogo>();
+
+        // Lo que sube de la sucursal en el central: el alta urgente y su precio (SPEC-CAT-003 §6; IT-546).
+        servicios.AddScoped<IAplicadorDeEvento, AplicadorDeEventosDeCatalogo>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

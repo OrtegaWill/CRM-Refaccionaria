@@ -24,6 +24,8 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { descargarArchivo } from '../reportes/descargar';
 import { Aceptacion } from './aceptacion';
+import { AsignacionDeLaOrden } from './asignacion';
+import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { Diagnostico } from './diagnostico';
 import {
   COMBUSTIBLE_TEXTO,
@@ -34,9 +36,11 @@ import {
 } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
 import { PresupuestoDeOrden } from './presupuesto';
+import { RefaccionesDeOrden } from './refacciones';
+import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_BITACORA = 25;
-/** Las pestañas que llenan las siguientes iteraciones (OC-24 a OC-27) salen vacías. */
+/** La pestaña que llenan las siguientes iteraciones (OC-25 a OC-27) sale vacía. */
 const PESTANAS: readonly Pestana[] = [
   { clave: 'recepcion', etiqueta: 'Recepción' },
   { clave: 'diagnostico', etiqueta: 'Diagnóstico' },
@@ -46,25 +50,35 @@ const PESTANAS: readonly Pestana[] = [
   { clave: 'bitacora', etiqueta: 'Bitácora' },
 ];
 /** Lo que esta pantalla sabe hacer con un código de `acciones`; el resto lo traen las siguientes iteraciones. */
-const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
+const ATENDIDAS = new Set([
+  'editarRecepcion',
+  'aceptar',
+  'asignar',
+  'cancelar',
+  'clasificarConsumo',
+]);
 
 /**
  * Ficha de la orden (SPEC-TAL-001 §6.1, punto 8). El encabezado muestra el estado y un botón por cada código de `acciones`:
- * la pantalla no repite la máquina de estados. Recepción y Bitácora tienen contenido; las demás pestañas, un vacío.
+ * la pantalla no repite la máquina de estados. «Trabajo» trae las refacciones de la orden (OC-24); «Entrega», un vacío.
  * En teléfono es de lectura (excepción de `diseno-interfaz.md` §3.4, DEC-209 D8): los botones se ocultan por CSS.
  */
 @Component({
   selector: 'app-taller-orden-ficha',
   imports: [
+    SinConexion,
     Aceptacion,
+    AsignacionDeLaOrden,
     Aviso,
     Boton,
+    CancelacionDeLaOrden,
     Diagnostico,
     EstadoVacio,
     Insignia,
     PiePaginacion,
     Pestanas,
     PresupuestoDeOrden,
+    RefaccionesDeOrden,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-orden">
@@ -86,6 +100,7 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
             }
           </span>
         </header>
+        <app-taller-sin-conexion />
         <p>
           {{ o.cliente.nombre }} · {{ o.unidad.identificador }}
           @if (o.unidad.descripcion) {
@@ -111,6 +126,29 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
             Trabajo adicional por autorizar. Lo ya autorizado sigue operable.
           </ui-aviso>
         }
+        @if (asignando()) {
+          <app-taller-asignacion
+            class="solo-escritorio"
+            [orden]="o"
+            (cambiada)="alCambiar($event)"
+            (cerrar)="asignando.set(false)"
+          />
+        }
+        @if (cancelando(); as modo) {
+          <app-taller-cancelacion
+            class="solo-escritorio"
+            [orden]="o"
+            [modo]="modo"
+            (cancelada)="alCancelar($event)"
+            (cambiada)="alCambiar($event)"
+            (cerrar)="cancelando.set(null)"
+          />
+        }
+        @if (cancelacionDe(o); as c) {
+          <ui-aviso tono="peligro" data-cancelacion>
+            Cancelada {{ fecha(c.canceladaEn) }}: {{ c.motivo }}
+          </ui-aviso>
+        }
         <ui-pestanas etiqueta="Secciones de la orden" [pestanas]="pestanas()" [(activa)]="pestana">
           <!-- Se conservan una vez vistas: cambiar de pestaña no pierde un envío por confirmar ni lo capturado. -->
           @if (vistas().diagnostico) {
@@ -121,6 +159,11 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
           @if (vistas().presupuesto) {
             <div [hidden]="pestana() !== 'presupuesto'">
               <app-taller-presupuesto [orden]="o" (cambiada)="alCambiar($event)" />
+            </div>
+          }
+          @if (vistas().trabajo) {
+            <div [hidden]="pestana() !== 'trabajo'">
+              <app-taller-refacciones [orden]="o" (cambiada)="alCambiar($event)" />
             </div>
           }
           @switch (pestana()) {
@@ -235,6 +278,7 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
             }
             @case ('diagnostico') {}
             @case ('presupuesto') {}
+            @case ('trabajo') {}
             @default {
               <ui-estado-vacio
                 variante="sin-datos"
@@ -265,12 +309,16 @@ const ATENDIDAS = new Set(['editarRecepcion', 'aceptar']);
 export class OrdenFicha {
   private readonly api = inject(TallerServicio);
   private readonly router = inject(Router);
-  private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
+  private readonly ruta = inject(ActivatedRoute).snapshot;
+  private readonly id = this.ruta.paramMap.get('id') ?? '';
 
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly diagnostico = viewChild(Diagnostico);
   private readonly presupuesto = viewChild(PresupuestoDeOrden);
+  private readonly refacciones = viewChild(RefaccionesDeOrden);
+  private readonly cancelacion = viewChild(CancelacionDeLaOrden);
+  private readonly asignacion = viewChild(AsignacionDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -279,7 +327,9 @@ export class OrdenFicha {
         p.clave !== 'presupuesto' || tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes),
     ),
   );
-  protected readonly vistas = signal({ diagnostico: false, presupuesto: false });
+  protected readonly vistas = signal({ diagnostico: false, presupuesto: false, trabajo: false });
+  protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
+  protected readonly asignando = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -287,6 +337,10 @@ export class OrdenFicha {
   protected readonly legible = estadoLegible;
   protected readonly atendida = (a: string) => ATENDIDAS.has(a);
   protected readonly etiquetaDe = accionLegible;
+  /** `cancelacion` viene en el detalle de una orden cancelada (IT-531); el tipo común aún no lo declara. */
+  protected readonly cancelacionDe = (o: OrdenDetalle) =>
+    (o as OrdenDetalle & { cancelacion?: { motivo: string; canceladaEn: string } | null })
+      .cancelacion;
   protected readonly combustible = (c: string) => COMBUSTIBLE_TEXTO[c] ?? c;
 
   protected readonly orden = signal<OrdenDetalle | null>(null);
@@ -305,12 +359,14 @@ export class OrdenFicha {
   private consultaBitacora = 0;
 
   constructor() {
+    // «Mis trabajos» entra directo a la pestaña de diagnóstico para reportar trabajo adicional.
+    if (this.ruta.queryParamMap?.get('pestana') === 'diagnostico') this.pestana.set('diagnostico');
     void this.cargar();
     effect(() => {
       const p = this.pestana();
       if (!this.hayOrden()) return;
       untracked(() => {
-        if (p === 'diagnostico' || p === 'presupuesto')
+        if (p === 'diagnostico' || p === 'presupuesto' || p === 'trabajo')
           this.vistas.update((v) => ({ ...v, [p]: true }));
         if (p === 'recepcion' && !this.recepcion()) void this.cargarRecepcion();
         if (p === 'bitacora') void this.cargarBitacora();
@@ -363,7 +419,11 @@ export class OrdenFicha {
   /** Para la guardia de la ruta: salir con un envío por confirmar pierde su clave. */
   async puedeSalir(): Promise<boolean> {
     const pendiente =
-      this.diagnostico()?.envio.porConfirmar() || this.presupuesto()?.porConfirmar();
+      this.diagnostico()?.envio.porConfirmar() ||
+      this.presupuesto()?.porConfirmar() ||
+      this.refacciones()?.porConfirmar() ||
+      this.cancelacion()?.envio.porConfirmar() ||
+      this.asignacion()?.envio.porConfirmar();
     const fotos = (this.diagnostico()?.fotosSinSubir() ?? 0) > 0;
     if (!pendiente && !fotos) return true;
     return confirmar(this.superposicion, {
@@ -385,7 +445,16 @@ export class OrdenFicha {
     if (a === 'aceptar' || a === 'editarRecepcion') {
       this.pestana.set('recepcion');
       this.aceptando.set(a === 'aceptar');
-    }
+    } else if (a === 'asignar') this.asignando.set(true);
+    else if (a === 'cancelar') this.cancelando.set('cancelar');
+    else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
+  }
+
+  protected alCancelar(o: OrdenDetalle): void {
+    this.orden.set(o);
+    this.cancelando.set(null);
+    void this.cargarBitacora();
+    void this.refacciones()?.cargar();
   }
 
   protected alAceptar(o: OrdenDetalle): void {

@@ -261,4 +261,28 @@ public sealed class CancelarOrdenPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'tal.orden.cancelada'"));
         Assert.Equal(0, await e.ContarAsync("inv_reserva", "estado = 'activa'"));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_001_tabla_B_fila_21_en_proceso_tras_completar_la_reserva_y_sin_trabajo_iniciado_se_cancela()
+    {
+        var x = await MarcoAsync();
+        using var e = x.E;
+        var pieza = await e.ProductoAsync(x.T, "TAL-CAN-F21", 250m, existencia: 0m, costo: 120m);
+        var linea = (await AutorizadaAsync(x, ("refaccion", pieza, 1m)))[0];
+        Assert.Equal(1, await e.ContarAsync("tal_orden", "estado = 'en_espera_refaccion'"));
+
+        // Fila 11: llega la pieza y la orden pasa a «en proceso» sin que nadie haya empezado (CP-TAL-68).
+        Assert.True((await e.EntradaAsync(x.T.Admin, pieza, x.T.Almacen, 1m, 120m)).EsCorrecto);
+        var completar = await e.ConClaveAsync(HttpMethod.Post, $"{Orden(x)}/completar-reservas", x.Jefe, new { }, EscenarioTaller.NuevoId());
+        Assert.True(completar.Estado == HttpStatusCode.OK, completar.Texto);
+        Assert.Equal("enProceso", completar.Propiedad("estadoOrden"));
+
+        var cancelada = await CancelarAsync(x, x.Jefe);
+        Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
+        Assert.Equal("cancelada", cancelada.Propiedad("estado"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_evento", "accion = 'cancelar' AND estado_anterior = 'en_proceso' AND estado_nuevo = 'cancelada'"));
+        Assert.Equal(1, await e.ContarAsync("tal_orden_linea", $"id = UUID_TO_BIN('{linea}') AND estado = 'cancelada'"));
+        Assert.Equal(0, await e.ContarAsync("inv_reserva", "estado = 'activa'"));
+        Assert.Equal(1m, await SaldoAsync(x, pieza));
+    }
 }

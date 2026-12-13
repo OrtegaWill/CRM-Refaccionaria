@@ -2,6 +2,8 @@
 export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.concepto.codigo_repetido': 'Ya existe un concepto con ese código.',
   'cat.codigo.repetido': 'Ese código de barras o secundario ya lo usa otro concepto.',
+  'cat.alta_urgente.sin_central':
+    'Esta sucursal no tiene enlace con la oficina central: aquí no aplica el alta urgente. Usa el alta normal del catálogo.',
   'cat.concepto.sin_existencias': 'Solo un producto puede manejar existencias.',
   'cat.concepto.referencia_no_valida':
     'La categoría, la marca, la unidad o el impuesto elegido no existe o está inactivo.',

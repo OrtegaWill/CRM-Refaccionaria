@@ -31,7 +31,20 @@ const ACCIONES: Readonly<Record<string, string>> = {
   aceptar: 'Registrar la aceptación',
   asignar: 'Asignar',
   cancelar: 'Cancelar la orden',
+  clasificarConsumo: 'Clasificar consumo',
   crearPresupuesto: 'Crear presupuesto',
+};
+export const ACTIVIDAD_TEXTO: Readonly<Record<string, string>> = {
+  pendiente: 'Pendiente',
+  enCurso: 'En curso',
+  pausada: 'En pausa',
+  terminada: 'Terminada',
+  cancelada: 'Cancelada',
+};
+export const PAPEL_TEXTO: Readonly<Record<string, string>> = {
+  diagnostico: 'Diagnóstico',
+  responsable: 'Responsable',
+  apoyo: 'Apoyo',
 };
 export const accionLegible = (a: string): string => ACCIONES[a] ?? legible(a);
 
@@ -80,3 +93,15 @@ export const MEDIO_TEXTO: Readonly<Record<string, string>> = {
   telefono: 'Teléfono',
   mensaje: 'Mensaje',
 };
+
+export const MOTIVOS_DE_DEVOLUCION: readonly { valor: string; etiqueta: string }[] = [
+  { valor: 'sobrante', etiqueta: 'Sobró' },
+  { valor: 'equivocada', etiqueta: 'Pieza equivocada' },
+  { valor: 'danada', etiqueta: 'Dañada' },
+  { valor: 'noCorresponde', etiqueta: 'No corresponde' },
+];
+export const CLASIFICACIONES: readonly { valor: string; etiqueta: string }[] = [
+  { valor: 'garantia', etiqueta: 'Garantía' },
+  { valor: 'cortesia', etiqueta: 'Cortesía' },
+  { valor: 'cargoInterno', etiqueta: 'Cargo interno' },
+];

@@ -1,6 +1,6 @@
 # Módulo TAL (taller y servicio): base habilitadora
 
-Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65 y OC-17 a 67 (abajo).
+Contrato: SPEC-TAL-001 (modelo común A a F y §6.1 puntos 1 a 3), SPEC-TAL-002 a 004 donde dan permisos, eventos y tablas. IT-388 (OC-06), DEC-182 levantada por DEC-235. OC-07 (IT-398) agrega 18 rutas: órdenes, recepción, listas, campos y borradores. OC-08 (IT-399) agrega 9 rutas: técnicos, bahías y asignaciones (27 en total); OC-09 a OC-12 llegan a 50, OC-14 a 52, OC-15 a 63, OC-16 a 65, OC-17 a 67, IT-557 a 68 y OC-18a a 70 (abajo).
 
 ## Qué trae
 | Pieza | Dónde |
@@ -83,7 +83,8 @@ Usa: `ICalculoPorOrigen` (VEN, con el cliente de la orden: el propietario, 001 N
 - Almacén solo si el concepto maneja existencias y INV está habilitado: el de la línea, o `tal.almacen_surtido` → `ven.almacen_venta` → único vendible; sin ninguno, 422 `tal.almacen.no_definido`. No reserva (BR-INV-010).
 - «Ya presupuestado» = la línea que cita el hallazgo tiene copia en `tal_presupuesto_linea` (solo existe al enviar, OC-10).
 - Crear versión: el principal vacío en `recibida`/`en_diagnostico`; con líneas desde `presupuestada`/`rechazada` (OC-10, abajo); el complementario, OC-13 (hoy 409 `tal.presupuesto.estado_no_valido`).
-- Sin `tal.importe.consultar` se omiten precios, descuento, impuestos, importes y totales, y el 428 de «enviar» va reservado (sin valor, límite ni detalles). Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
+- `LineaOrdenDto.descuentoManual` es el porcentaje capturado (IT-540), aunque gane otro descuento; `descuento` es el aplicado.
+- Sin `tal.importe.consultar` se omiten precios, descuento (también `descuentoManual`), impuestos, importes y totales, y el 428 de «enviar» va reservado (sin valor, límite ni detalles). Los borradores no publican evento; los hallazgos publican `tal.hallazgo.guardado` con la fila.
 - Códigos propuestos (sin nombre en la especificación): `tal.hallazgo.ya_registrado`, `tal.hallazgo.no_abierto`, `tal.presupuesto.ya_registrado`, `tal.linea.ya_registrada`, `tal.linea.no_editable`.
 
 ## OC-10 (IT-508): enviar, versiones, descartar, consulta e impresión (SPEC-TAL-002 §6.1 punto 4 y §6.3)
@@ -232,3 +233,22 @@ Clases: `ControlDeCalidad`, dominio `Calidad`, entidad de archivos `tal_orden_te
 - Lista vigente: `momento = 'calidad'`, activa, la del tipo de unidad o la general. Con lista, `listaId` obligatorio (422 `BR-TAL-020`); respuestas en `tal_verificacion_respuesta` con la `ronda`.
 - Los retrabajos siguen las reglas de crear actividad: técnico activo y asignado; `lineaId` de una línea `autorizada` o `realizada`. Terminar un retrabajo de una línea ya realizada no pide `lineaRealizada`.
 - Códigos propuestos: `tal.calidad.ya_registrada`, `tal.calidad.ya_aprobada`.
+
+## OC-18a (IT-538): condiciones de cierre y cierre principal (SPEC-TAL-004 §6.1 puntos 1, 2 filas 14 a 16, 3, 5, 6 y 11)
+Migración `tal/0009`: `tal_cierre` (`vigente_clave` generada; `uq (vigente_clave, clase)` es la barrera de TAL contra dos documentos; `uq (orden_id, numero)`, `uq (documento_id)`), `tal_cierre_linea` (solo inserción) y `cierre_id` nulo en `tal_consumo_no_cobrado`. 70 rutas.
+| Ruta | Permiso |
+|---|---|
+| `GET /ordenes/{id}/condiciones-cierre` → `{ cumple, condiciones, lineas, documento?, anticipos?, porPagar?, version }` (sin `tal.importe.consultar` no viajan los importes) | `tal.orden.consultar` (con alcance) |
+| `POST /ordenes/{id}/cerrar` `{ cierreId, consumosNoCobrados?, totalEsperado, autorizacionId?, version }` → 200 `{ cierreId, estado, documento?, anticiposAplicados, advertencias, version }` | `tal.orden.cerrar` |
+Clases: `CierreTecnico` (`VerificarCondicionesCierreAsync` es la única función de las condiciones, para el GET y el cierre), dominio `Cierre`, `CopiasFirmes` en `PresupuestoComun.cs` (también la usa `AutorizarPresupuesto`). Usa `IDocumentosPorOrigen`, `IAnticipos`, `ICalculoPorOrigen`, `IConsultaDeDocumentos` (VEN), `ITerceros`, `IReservas` opcional. Acción `cerrar` en el detalle.
+
+**Cerrar**, una transacción: orden `FOR UPDATE`; `cierreId` existente (o la orden ya en `lista_entrega`/`entregada` con su cierre vigente) → 200 con lo guardado, sin comparar versión ni cuerpo (AC-TAL-12); `cierreId` de otra orden → 409 `tal.cierre.ya_registrado`; versión; estado `en_control_calidad` o `rechazada` (si no, 409 `tal.orden.estado_no_admitido`); líneas `FOR UPDATE`; condiciones (422 `BR-TAL-011` con `detalle` de todas las que fallan); no cobrados solo en refacciones que entran y sin pasar de lo consumido menos lo clasificado (422 `core.datos_invalidos` / `BR-TAL-021`); total de VEN en forma firme contra `totalEsperado` (422 `ven.calculo.desactualizado`, también con total 0); 428 `tal.consumo_no_cobrado.autorizar` solo por lo nuevo; anticipos del más antiguo hasta cubrir; `IDocumentosPorOrigen.CrearAsync` (principal, clave `tal.orden:{orden}:principal:{numero}`, refacciones `SurtidaPorOrigen` con el costo promedio de sus entregas netas); `tal_cierre`, líneas, no cobrados con `cierre_id`; `cantidad_cobrada`; filas 14/15 y 16 (renglones `cerrar` y `lista_entrega`); asignaciones con `hasta`; bitácora `cerrar`; `tal.orden.terminada`.
+
+## Trampas de OC-18a
+- **Cobrar = consumida − no cobrada** en refacciones (nunca lo autorizado); mano de obra y conceptos, lo autorizado. Lo clasificado para cancelar (`cierre_id` nulo) cuenta como no cobrado y no se vuelve a autorizar.
+- El cargo por diagnóstico de una orden rechazada (concepto `autorizada`) no tiene copia en la versión: viaja con precio convenido = su `precio_aplicado` y el cierre lo pasa a `realizada` (D1 de la ficha).
+- `concepto-no-vendible`: el cliente bloqueado lo dice TER (`BloqueadoVentas`); el concepto inactivo o el cliente no válido, el cálculo de VEN.
+- VEN responde `YaExistia` solo si otra petición cerró: se lanza `OperacionGanadaPorOtraException` y la repetición responde el cierre guardado. La llave de `tal_cierre` también.
+- `tal_cierre` es Leer e Insertar hasta IT-539 (nuevo cierre), que le agrega Actualizar del estado.
+- La repetición (mismo `cierreId` u orden ya cerrada) lee los anticipos aplicados y el aviso de `IAnticipos.ConsultarAsync`: VEN no da las aplicaciones por documento. El `cierreId` de otra sucursal u otra orden es 409.
+- Pendiente de IT-539: fila 17 (nuevo cierre), cobro complementario, `IRestriccionesDeDocumento`.
