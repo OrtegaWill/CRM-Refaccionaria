@@ -66,8 +66,8 @@ public sealed class TableroYExpedientePruebas(MySqlDesechable mysql) : PruebaDeI
         await OrdenAsync(e, bb, "recibida", 2);
         await OrdenAsync(e, c, "recibida", 3, fechaPrometida: $"{ahora} + INTERVAL 2 DAY");
         await OrdenAsync(e, d, "presupuestada", 4, complementario: true);
-        await OrdenAsync(e, en, "en_proceso", 5);
-        await OrdenAsync(e, en2, "en_proceso", 6);
+        await OrdenAsync(e, en, "en_proceso", 5, estadoDesde: $"{ahora} - INTERVAL 2 HOUR"); // sin fecha prometida: las separa estadoDesde
+        await OrdenAsync(e, en2, "en_proceso", 6, estadoDesde: $"{ahora} - INTERVAL 1 HOUR");
         await OrdenAsync(e, Guid.NewGuid(), "en_proceso", 7, sucursal: EscenarioDeSesion.OtraSucursalId); // otra sucursal: no aparece
         await OrdenAsync(e, Guid.NewGuid(), "entregada", 8);
         await OrdenAsync(e, Guid.NewGuid(), "cancelada", 9, motivoCancelacion: "Desistió");
