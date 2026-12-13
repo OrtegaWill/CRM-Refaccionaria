@@ -115,3 +115,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-570 PASA (DEC-265: 403 de VEN al editar línea con descuento sin ven.descuento.manual, aceptado); PR detrás de IT-567. PR 409 fusionado.
 - IT-573 PASA; en curso IT-574 (pantalla) e IT-575 (DEC-265: D1-D4).
 - PR 406 fusionado (IT-553). En CI: 408, 411 (IT-554). Después: IT-567, 570, 573 (apiladas), 548, 551, 563, 549.
+- IT-574 aceptada (DEC-105): revisor sin bloqueantes por lectura; 206/206 y 4 mutaciones según el programador. PR tras IT-573 y PR 412.
