@@ -202,20 +202,20 @@ public sealed class Generador(
             return EstadoDeBase.Ajena;
         }
 
+        // IT-588 (DEC-270): la base es de la demostración por su marca (core_instalacion_marca tipo=demo, la que el generador fija al empezar), no por
+        // el texto de los nombres.
+        var hayTablaDeMarca = await Escalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'core_instalacion_marca'") == 1;
+        var marcasDeTipo = hayTablaDeMarca ? await Escalar("SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo'") : 0;
+        var esDemo = hayTablaDeMarca && await Escalar("SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'demo'") == 1;
+
         var organizaciones = await Escalar("SELECT COUNT(*) FROM core_organizacion");
         if (organizaciones == 0)
         {
-            return EstadoDeBase.Vacia;
+            // Migrada y sin organizaciones: vacía solo si no trae otra marca; una marca distinta de demo (p. ej. productiva) no se reescribe (R6).
+            return marcasDeTipo == 0 || esDemo ? EstadoDeBase.Vacia : EstadoDeBase.Ajena;
         }
 
-        // IT-588 (DEC-270): la base es de la demostración por su marca (core_instalacion_marca tipo=demo, la que el generador fija al empezar), no por
-        // el texto de los nombres.
-        if (await Escalar("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'core_instalacion_marca'") == 0)
-        {
-            return EstadoDeBase.Ajena;
-        }
-
-        return await Escalar("SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'demo'") == 1 ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
+        return esDemo ? EstadoDeBase.DemoConDatos : EstadoDeBase.Ajena;
     }
 
     public static string? BuscarMigraciones()

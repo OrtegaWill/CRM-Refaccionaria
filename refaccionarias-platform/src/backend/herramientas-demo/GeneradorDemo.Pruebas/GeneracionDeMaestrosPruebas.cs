@@ -252,6 +252,21 @@ public sealed class ProteccionPruebas : IAsyncLifetime
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task IT_588_Una_base_migrada_sin_organizaciones_con_marca_productiva_se_niega_y_no_cambia_la_marca()
+    {
+        var nombre = await _mysql.CrearBaseAsync("productiva");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_organizacion (id INT PRIMARY KEY, nombre VARCHAR(100))");
+        await _mysql.EjecutarAsync($"CREATE TABLE `{nombre}`.core_instalacion_marca (clave VARCHAR(40) PRIMARY KEY, valor VARCHAR(100))");
+        await _mysql.EjecutarAsync($"INSERT INTO `{nombre}`.core_instalacion_marca VALUES ('tipo', 'productiva')");
+        var salida = Directory.CreateTempSubdirectory("demo-gen-").FullName;
+        var codigo = await new Generador(Con(nombre, salida), _mysql.Cadena, new StringWriter(), new StringWriter()).EjecutarAsync();
+        Assert.Equal(CodigosDeSalida.Proteccion, codigo);
+        Assert.Equal(1, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM core_instalacion_marca WHERE clave = 'tipo' AND valor = 'productiva'"));
+        Assert.Equal(2, await _mysql.EscalarAsync(nombre, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
+        Assert.False(File.Exists(Path.Combine(salida, "generacion.log")));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task CP_DEMO_101_Una_base_sin_prefijo_demo_se_niega_sin_crear_nada()
     {
         var nombre = $"pl_{Guid.NewGuid().ToString("N")[..10]}";
