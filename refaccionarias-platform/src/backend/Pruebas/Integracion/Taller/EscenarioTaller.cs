@@ -6,6 +6,7 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Terceros;
+using Plataforma.Ventas.Contratos;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Taller;
@@ -30,6 +31,32 @@ internal sealed class FallaDeTaller
 
     /// <summary>Verdadero si las dos peticiones llegaron juntas a la barrera: solo pasa si nada serializa la lectura de la orden.</summary>
     public volatile bool LlegaronJuntas;
+
+    /// <summary>
+    /// Si es mayor que cero, la siguiente lectura de un documento por <c>IConsultaDeDocumentos</c> (una sola) espera esos milisegundos después de leer: abre la ventana entre que el cobro
+    /// complementario ve el principal confirmado y crea su documento (carrera con cancelar, IT-539 ciclo 1).
+    /// </summary>
+    public int PausaAlLeerDocumentoMs;
+}
+
+internal sealed class ConsultaDeDocumentosConPausa(IConsultaDeDocumentos real, FallaDeTaller falla) : IConsultaDeDocumentos
+{
+    public async Task<DocumentoVentaDetalle?> ObtenerAsync(Guid documentoId, CancellationToken cancelacion)
+    {
+        var leido = await real.ObtenerAsync(documentoId, cancelacion);
+        if (Interlocked.Exchange(ref falla.PausaAlLeerDocumentoMs, 0) is > 0 and var pausa)
+        {
+            await Task.Delay(pausa, cancelacion);
+        }
+
+        return leido;
+    }
+
+    public Task<PaginaDe<PendienteDeCobro>> PendientesDeCobroAsync(FiltroDePendientes filtros, int pagina, int tamano, CancellationToken cancelacion) =>
+        real.PendientesDeCobroAsync(filtros, pagina, tamano, cancelacion);
+
+    public Task<IReadOnlyDictionary<Guid, int>> ContarPendientesDeCobroAsync(IReadOnlyCollection<Guid> capturadosPor, CancellationToken cancelacion) =>
+        real.ContarPendientesDeCobroAsync(capturadosPor, cancelacion);
 }
 
 internal sealed class PermisosConBarrera(IPermisos real, FallaDeTaller falla) : IPermisos
@@ -112,6 +139,12 @@ internal static class EscenarioTaller
                         p => new PermisosConBarrera(
                             (IPermisos)(permisos.ImplementationInstance ?? permisos.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, permisos.ImplementationType!)), falla),
                         permisos.Lifetime));
+                    var consulta = s.Last(d => d.ServiceType == typeof(IConsultaDeDocumentos));
+                    s.Add(ServiceDescriptor.Describe(
+                        typeof(IConsultaDeDocumentos),
+                        p => new ConsultaDeDocumentosConPausa(
+                            (IConsultaDeDocumentos)(consulta.ImplementationInstance ?? consulta.ImplementationFactory?.Invoke(p) ?? ActivatorUtilities.CreateInstance(p, consulta.ImplementationType!)), falla),
+                        consulta.Lifetime));
                     var original = s.Last(d => d.ServiceType == typeof(IBitacora));
                     s.Add(ServiceDescriptor.Describe(
                         typeof(IBitacora),

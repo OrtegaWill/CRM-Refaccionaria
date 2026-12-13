@@ -153,4 +153,9 @@ Las rutas `GET` de consulta aprobadas llevan `.LecturaHistorica()` y responden a
 - `AplicadorDeVentas` (`Ventas.Aplicacion/Sincronizacion`): `IAplicadorDeEvento` de `ven.documento.confirmado`, `.saldo_actualizado`, `.pagado` y `.cancelado`, v1. Copia sin recalcular en `ven_documento` (con líneas, impuestos y autorizaciones), `ven_documento_pago_aplicado` (causas `pago`, `reembolso`, `saldoFavor`) y `ven_cancelacion`. Usa `IConceptos` de CAT.
 - Idempotente; el documento solo avanza de versión (el pago anotado se agrega aunque el evento llegue atrasado). `Claves` = el documento. Sin documento, `Falta`; de otra empresa o sucursal, `OtraEmpresa`.
 - Quedan nulos (no viajan): `observaciones`, `autorizacion_credito_id`, `precio_manual`, `descuento_regla_id`; `huella` va en ceros. La línea base de VEN, si llega, debe traerlos.
-- Trampas: un campo nuevo en esos eventos se agrega también al aplicador. No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión). Sin aplicar todavía: `ven.devolucion.*` (un documento devuelto queda atrasado en el central), `ven.cotizacion.*` y `ven.anticipo.*`.
+- Trampas: un campo nuevo en esos eventos se agrega también al aplicador. No se comprueba cliente (TER no carga en el central) ni almacén (INV no tiene contrato sin sesión). Sin aplicar todavía: `ven.devolucion.*` (un documento devuelto queda atrasado en el central).
+
+## Cotizaciones y anticipos en el central (IT-558)
+- `AplicadorDeCotizaciones`: `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`. `actualizada` reemplaza las líneas; lo convertido toma el mayor; estado y versión solo avanzan.
+- `AplicadorDeAnticipos`: `ven.anticipo.aplicado|regresado` (movimiento y versión del anticipo; no toca el documento).
+- Sin aplicar porque al cuerpo le falta un dato: `ven.anticipo.recibido` (`clienteNombre`) y `.devuelto` (`importeReembolsado`). Sin `recibido`, el anticipo no existe en el central y `aplicado`/`regresado` esperan, junto con su operación.

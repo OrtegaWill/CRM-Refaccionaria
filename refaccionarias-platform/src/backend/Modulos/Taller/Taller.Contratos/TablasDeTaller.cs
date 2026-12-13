@@ -43,5 +43,7 @@ public static class TablasDeTaller
         new("tal_consumo_no_cobrado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-531 (OC-16): solo inserción; lo clasificado para cancelar
         new("tal_control_calidad", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-536 (OC-17): solo inserción; una ronda no se edita
         new("tal_control_calidad_prueba", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("tal_cierre", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar), // IT-538 (OC-18); Actualizar solo el estado (vigente a reemplazado, IT-539)
+        new("tal_cierre_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // solo inserción
     ]);
 }

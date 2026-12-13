@@ -143,6 +143,18 @@ public sealed class ConsultarOrdenes(ComandosSql sql, IContextoOperacion context
             acciones.Add("registrarCalidad");
         }
 
+        // OC-18: el cierre técnico principal; sus condiciones las dice GET …/condiciones-cierre y las valida la operación.
+        if (Cierre.AdmiteCerrar(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.OrdenCerrar, cancelacion))
+        {
+            acciones.Add("cerrar");
+        }
+
+        // OC-18b: el cobro complementario de lo no cobrado; el nuevo cierre (fila 17) depende del documento en VEN y lo decide la operación.
+        if (Cierre.AdmiteComplementario(o.Estado) && await permisos.TieneAsync(PermisosDeTaller.OrdenCerrar, cancelacion))
+        {
+            acciones.Add("cobroComplementario");
+        }
+
         return new OrdenDetalle(
             o.Id, o.Folio, o.Tipo, EstadosDeOrden.ACamelCase(o.Estado), o.EstadoDesde, new ReferenciaDeTercero(o.ClienteId, o.ClienteNombre),
             new UnidadDeOrden(o.UnidadId, o.UnidadTipoId, o.UnidadIdentificador, o.UnidadDescripcion, o.UnidadVehiculo, o.UnidadPlaca, o.UnidadNumeroSerie), o.CitaId, o.MotivoIngreso, o.Sintomas,

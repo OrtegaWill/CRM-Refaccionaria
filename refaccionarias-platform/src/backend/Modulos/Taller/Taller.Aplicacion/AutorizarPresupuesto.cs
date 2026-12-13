@@ -936,16 +936,6 @@ public sealed class AutorizarPresupuesto(
         ("@p", presupuestoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId));
 
     /// <summary>VEN calcula las copias en su forma firme: lista, convenido, descuento e impuestos de la versión, aunque el catálogo haya cambiado (BR-CAT-002).</summary>
-    private async Task<Resultado<CalculoDePrecios>> CalcularFirmeAsync(Actor actor, Guid clienteId, FilaPresupuesto version, IReadOnlyList<FilaCopia> copias, CancellationToken ct)
-    {
-        var impuestos = (await sql.ListarAsync(
-            "SELECT i.presupuesto_linea_id, i.clave, i.nombre, i.tasa FROM tal_presupuesto_linea_impuesto i INNER JOIN tal_presupuesto_linea c ON c.id = i.presupuesto_linea_id "
-            + "WHERE c.presupuesto_id = @p AND i.empresa_id = @e AND i.sucursal_id = @s ORDER BY i.clave",
-            l => (Copia: l.GetGuid(0), Impuesto: new ImpuestoFirme(l.GetString(1), l.GetString(2), l.GetDecimal(3))), ct,
-            ("@p", version.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId))).ToLookup(x => x.Copia, x => x.Impuesto);
-        var lineas = copias.Select(c => new LineaPorCalcularDeOrigen(
-            c.OrdenLineaId, c.ConceptoId, c.Cantidad, c.AlmacenId, null, null,
-            new CopiaFirme(c.ListaPrecioId ?? Guid.Empty, c.PrecioLista, c.PrecioConvenido, c.DescuentoTipo, c.DescuentoPorcentaje, version.ConImpuesto, [.. impuestos[c.Id]]))).ToList();
-        return await calculo.CalcularAsync(new CalcularPorOrigenPeticion(clienteId, lineas, false), ct);
-    }
+    private Task<Resultado<CalculoDePrecios>> CalcularFirmeAsync(Actor actor, Guid clienteId, FilaPresupuesto version, IReadOnlyList<FilaCopia> copias, CancellationToken ct) =>
+        CopiasFirmes.CalcularVersionAsync(sql, calculo, actor, clienteId, version, copias, ct);
 }
