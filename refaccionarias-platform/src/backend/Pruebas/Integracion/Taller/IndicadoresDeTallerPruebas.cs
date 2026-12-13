@@ -25,6 +25,8 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
 
     private static AlcanceDeReporte Alcance(Guid? solo = null, params Guid[] sucursales) => new(EscenarioDeSesion.EmpresaId, sucursales.Length == 0 ? [Principal] : sucursales, solo, false);
 
+    private static AlcanceDeReporte DeOtraEmpresa() => new(Guid.NewGuid(), [Principal], null, false);
+
     private static Task<T> ConsultarAsync<T>(EscenarioDeSesion e, Func<IConsultasTaller, Task<T>> trabajo) =>
         e.EnOperacionAsync(s => trabajo(s.GetRequiredService<IConsultasTaller>()));
 
@@ -46,10 +48,10 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         return id;
     }
 
-    private static Task RenglonAsync(EscenarioDeSesion e, Guid orden, int numero, string? estado, string momento, Guid? sucursal = null, string accion = "cambio", string? detalle = null) =>
+    private static Task RenglonAsync(EscenarioDeSesion e, Guid orden, int numero, string? estado, string momento, Guid? sucursal = null, string accion = "cambio", string? detalle = null, Guid? empresa = null) =>
         e.EjecutarAsync(
             "INSERT INTO tal_orden_evento (id, empresa_id, sucursal_id, orden_id, numero, accion, estado_nuevo, detalle, momento) VALUES ("
-            + $"{B(Guid.NewGuid())}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? Principal)}, {B(orden)}, {numero}, '{accion}', {(estado is null ? "NULL" : $"'{estado}'")}, "
+            + $"{B(Guid.NewGuid())}, {B(empresa ?? EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? Principal)}, {B(orden)}, {numero}, '{accion}', {(estado is null ? "NULL" : $"'{estado}'")}, "
             + $"{(detalle is null ? "NULL" : $"'{detalle}'")}, '{momento}')");
 
     private static async Task<Guid> VersionAsync(EscenarioDeSesion e, Guid orden, int numero, string estado, string? enviado, decimal total, bool complementario = false, Guid? sucursal = null)
@@ -85,6 +87,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal([new("recibida", 1), new("enEsperaRefaccion", 2)], await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(Alcance(), CancellationToken.None)));
         Assert.Equal([new("enEsperaRefaccion", 1)], await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(Alcance(asesor), CancellationToken.None)));
         Assert.Equal([new("recibida", 2), new("enEsperaRefaccion", 2)], await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(Alcance(null, Principal, Otra), CancellationToken.None)));
+        Assert.Empty(await ConsultarAsync(e, c => c.OrdenesAbiertasAsync(DeOtraEmpresa(), CancellationToken.None)));
 
         // Terminadas (P6). Junio local de México (UTC-6) va del 01 06:00 al 01 de julio 06:00 en UTC.
         var vuelve = await OrdenAsync(e, 10, "lista_entrega", asesor: asesor);
@@ -105,7 +108,7 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(Alcance(asesor), junio, CancellationToken.None)));
         Assert.Equal(3, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(Alcance(null, Principal, Otra), junio, CancellationToken.None)));
         Assert.Equal(0, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(new AlcanceDeReporte(EscenarioDeSesion.EmpresaId, [], null, false), junio, CancellationToken.None)));
-        Assert.Equal(0, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(new AlcanceDeReporte(Guid.NewGuid(), [Principal], null, false), junio, CancellationToken.None)));
+        Assert.Equal(0, await ConsultarAsync(e, c => c.OrdenesTerminadasAsync(DeOtraEmpresa(), junio, CancellationToken.None)));
     }
 
     [Fact(Timeout = 240_000)]
@@ -142,6 +145,8 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal((3, 2100.35m), (ambas.Numero, ambas.Importe));
         var nada = await ConsultarAsync(e, c => c.PendientesDeAutorizacionAsync(Alcance(Guid.NewGuid()), CancellationToken.None));
         Assert.Equal((0, 0m, 0), (nada.Numero, nada.Importe, nada.Elementos.Count));
+        var ajenas = await ConsultarAsync(e, c => c.PendientesDeAutorizacionAsync(DeOtraEmpresa(), CancellationToken.None));
+        Assert.Equal((0, 0m, 0), (ajenas.Numero, ajenas.Importe, ajenas.Elementos.Count));
     }
 
     [Fact(Timeout = 240_000)]
@@ -179,6 +184,16 @@ public sealed class IndicadoresDeTallerPruebas(MySqlDesechable mysql) : PruebaDe
 
         Assert.Equal(new CumplimientoDeFechas(2, 3, 2m / 3), await CumplimientoAsync(e, junio, Alcance()));
         Assert.Equal(new CumplimientoDeFechas(3, 4, 0.75m), await CumplimientoAsync(e, junio, Alcance(null, Principal, Otra)));
+        Assert.Equal(new CumplimientoDeFechas(0, 0, null), await CumplimientoAsync(e, junio, DeOtraEmpresa()));
+
+        // Un cambio de promesa de otra empresa colgado de la orden tardía no le mueve la fecha vigente.
+        var empresaAjena = Guid.NewGuid();
+        await e.EjecutarAsync(
+            "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) "
+            + $"SELECT {B(empresaAjena)}, organizacion_id, 'Empresa Ficticia Ajena', 'EMPAJENA', 'MXN', 'UTC', 1, UTC_TIMESTAMP(3) FROM core_empresa LIMIT 1");
+        await RenglonAsync(e, tarde, 2, null, "2030-06-13 18:00:00", accion: "editar",
+            detalle: "{\"cambiaPromesa\": true, \"fechaPrometidaAnterior\": \"2030-06-30T18:00:00Z\"}", empresa: empresaAjena);
+        Assert.Equal(new CumplimientoDeFechas(2, 3, 2m / 3), await CumplimientoAsync(e, junio, Alcance()));
     }
 
     [Fact(Timeout = 240_000)]
