@@ -33,6 +33,9 @@ describe('Mis pendientes (IT-061; SPEC-CRM-001 §6.1, ruta 11; P20)', () => {
     expect(m.el.querySelector('[data-por-vencer]')?.textContent).toBe('4');
     expect(m.el.textContent).toContain('Llamar para confirmar el pedido');
     expect(m.el.textContent).toContain('Cotizaciones por vencer: 3.');
+    expect(m.el.querySelector('[data-documento] a')?.getAttribute('href')).toBe(
+      '/seguimiento/cotizaciones?tipo=ven.cotizacion',
+    );
     expect(m.el.querySelector('[data-equipo]')).toBeNull();
   });
 

@@ -25,8 +25,8 @@ const respuesta = (datos: object[]) => ({
   total: datos.length,
 });
 
-async function montar(permisos = permisosCrm(REGISTRAR), entorno = {}) {
-  const ctl = configurarCrm({}, entorno);
+async function montar(permisos = permisosCrm(REGISTRAR), entorno = {}, consulta = {}) {
+  const ctl = configurarCrm({}, entorno, consulta);
   await conSesion(ctl, permisos);
   const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
   const f = TestBed.createComponent(Cotizaciones);
@@ -134,12 +134,12 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     });
   });
 
-  it('con consultar_todas aparece el filtro de vendedor; sin ella no, ni se piden responsables', async () => {
+  it('con consultar_todas aparece el filtro de responsable; sin ella no, ni se piden responsables', async () => {
     const solo = await montar();
     solo.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(solo.f);
     solo.ctl.expectNone((r) => r.url === `${CRM}/responsables`);
-    expect(solo.el.textContent).not.toContain('Vendedor');
+    expect(solo.el.textContent).not.toContain('Responsable');
     TestBed.resetTestingModule();
     const todo = await montar(permisosCrm(REGISTRAR, TODAS));
     todo.ctl.expectOne(URL1).flush(respuesta([FILA]));
@@ -147,9 +147,9 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
       .expectOne(`${CRM}/responsables?pagina=1&tamano=20`)
       .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }], 150));
     await asentar(todo.f);
-    expect(todo.el.textContent).toContain('Vendedor');
-    // El vendedor que no está en la primera página se busca en el servidor.
-    const caja = campoPorEtiqueta(todo.el, 'Buscar vendedor') as HTMLInputElement;
+    expect(todo.el.textContent).toContain('Responsable');
+    // El responsable que no está en la primera página se busca en el servidor.
+    const caja = campoPorEtiqueta(todo.el, 'Buscar responsable') as HTMLInputElement;
     escribir(caja, 'Zoe');
     caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
     await new Promise((r) => setTimeout(r, 400));
@@ -158,7 +158,7 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(busquedas.at(-1)?.request.params.get('q')).toBe('Zoe');
   });
 
-  it('solo con consultar_todas (sin registrar) no hay selector de vendedor ni se piden responsables (IT-078; BR-CORE-003)', async () => {
+  it('solo con consultar_todas (sin registrar) no hay selector de responsable ni se piden responsables (IT-078; BR-CORE-003)', async () => {
     const m = await montar(permisosCrm(TODAS));
     m.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(m.f);
@@ -290,6 +290,21 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     vacio.ctl.expectOne(URL1).flush({ ...respuesta([]), ...recomendados });
     await asentar(vacio.f);
     expect(vacio.el.textContent).toContain('No hay nada por seguir en «Trabajos recomendados».');
+  });
+
+  it('IT-580: con `?tipo=` abre esa fuente y no la primera', async () => {
+    const m = await montar(permisosCrm(REGISTRAR), {}, { tipo: 'ven.cotizacion' });
+    m.ctl
+      .expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=abiertos`)
+      .flush({
+        ...respuesta([FILA]),
+        fuentes: [
+          { tipo: 'tal.presupuesto', titulo: 'Presupuestos de taller' },
+          { tipo: 'ven.cotizacion', titulo: 'Cotizaciones' },
+        ],
+      });
+    await asentar(m.f);
+    expect(m.el.querySelector('h2')?.textContent).toContain('Cotizaciones');
   });
 
   it('axe', async () => {

@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   CrmServicio,
@@ -242,7 +242,10 @@ export class Cotizaciones {
     { valor: 'vencidos' as VistaDeSeguimiento, etiqueta: 'Vencidos' },
   ];
   protected readonly vista = signal<VistaDeSeguimiento>('abiertos');
-  protected readonly tipo = signal<string | null>(null);
+  /** `?tipo=` elige la fuente con que se abre; sin él, la primera que dé el servidor. */
+  protected readonly tipo = signal<string | null>(
+    inject(ActivatedRoute).snapshot.queryParamMap.get('tipo'),
+  );
   protected readonly responsableId = signal<string | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
