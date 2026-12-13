@@ -34,6 +34,20 @@ export interface DatosDeFormularioDeConcepto {
   readonly unidades: readonly Clasificacion[];
   /** Los impuestos del catálogo, para asignarlos al concepto (FR-CAT-008). */
   readonly impuestos: readonly Impuesto[];
+  /** Lo ya capturado en otra pantalla, para no escribirlo dos veces (solo en un concepto nuevo). */
+  readonly inicial?: {
+    readonly codigo: string;
+    readonly nombre: string;
+    readonly categoriaId: string | null;
+    readonly marcaId: string | null;
+    readonly unidadMedidaId: string | null;
+    readonly impuestoIds: readonly string[];
+    readonly codigoBarras: string;
+    readonly costo: string;
+    /** No son del concepto: solo se enseñan para copiarlos. */
+    readonly precio: string;
+    readonly nota: string;
+  };
 }
 
 export const TIPOS_DE_CONCEPTO: OpcionSelector<TipoDeConcepto>[] = [
@@ -80,6 +94,19 @@ interface RenglonDeCodigo {
             <span>Cierra y vuelve a abrir el concepto.</span>
           }
         </ui-aviso>
+      }
+      @if (datos.inicial; as i) {
+        @if (i.precio || i.nota) {
+          <ui-aviso tono="advertencia" data-por-copiar>
+            Aquí no se guardan; cópialos antes de cerrar.
+            @if (i.precio) {
+              <span>Precio de venta: {{ i.precio }}.</span>
+            }
+            @if (i.nota) {
+              <span>Nota: {{ i.nota }}</span>
+            }
+          </ui-aviso>
+        }
       }
       <ui-selector
         etiqueta="Tipo"
@@ -264,15 +291,23 @@ export class ConceptoFormulario {
       (this.c !== null && this.c.costoReferencia !== undefined),
   );
   protected readonly tipo = signal<TipoDeConcepto | null>(this.c?.tipo ?? 'producto');
-  protected readonly codigo = signal(this.c?.codigo ?? '');
-  protected readonly nombre = signal(this.c?.nombre ?? '');
+  protected readonly codigo = signal(this.c?.codigo ?? this.datos.inicial?.codigo ?? '');
+  protected readonly nombre = signal(this.c?.nombre ?? this.datos.inicial?.nombre ?? '');
   protected readonly descripcion = signal(this.c?.descripcion ?? '');
-  protected readonly categoriaId = signal<string | null>(this.c?.categoriaId ?? null);
-  protected readonly marcaId = signal<string | null>(this.c?.marcaId ?? null);
-  protected readonly unidadMedidaId = signal<string | null>(this.c?.unidadMedidaId ?? null);
+  protected readonly categoriaId = signal<string | null>(
+    this.c?.categoriaId ?? this.datos.inicial?.categoriaId ?? null,
+  );
+  protected readonly marcaId = signal<string | null>(
+    this.c?.marcaId ?? this.datos.inicial?.marcaId ?? null,
+  );
+  protected readonly unidadMedidaId = signal<string | null>(
+    this.c?.unidadMedidaId ?? this.datos.inicial?.unidadMedidaId ?? null,
+  );
   protected readonly manejaExistencias = signal(this.c?.manejaExistencias ?? true);
   protected readonly costo = signal(
-    this.c?.costoReferencia == null ? '' : String(this.c.costoReferencia),
+    this.c?.costoReferencia == null
+      ? (this.datos.inicial?.costo ?? '')
+      : String(this.c.costoReferencia),
   );
   protected readonly precioMinimo = signal(
     this.c?.servicio?.precioMinimo == null ? '' : String(this.c.servicio.precioMinimo),
@@ -288,9 +323,16 @@ export class ConceptoFormulario {
   protected readonly impuestosOfrecidos = this.datos.impuestos.filter(
     (i) => i.activo || (this.c?.impuestoIds ?? []).includes(i.id),
   );
-  protected readonly impuestoIds = signal<readonly string[]>(this.c?.impuestoIds ?? []);
+  protected readonly impuestoIds = signal<readonly string[]>(
+    this.c?.impuestoIds ?? this.datos.inicial?.impuestoIds ?? [],
+  );
   protected readonly codigos = signal<readonly RenglonDeCodigo[]>(
-    (this.c?.codigos ?? []).map((x: CodigoDeConcepto) => ({
+    (
+      this.c?.codigos ??
+      (this.datos.inicial?.codigoBarras
+        ? [{ codigo: this.datos.inicial.codigoBarras, tipo: 'barras' as const }]
+        : [])
+    ).map((x: Pick<CodigoDeConcepto, 'codigo' | 'tipo'>) => ({
       clave: this.siguienteCodigo++,
       codigo: x.codigo,
       tipo: x.tipo,
