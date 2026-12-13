@@ -57,6 +57,15 @@ async function abrir(concedidos: string[]) {
   return { ctl, f, el: f.nativeElement as HTMLElement };
 }
 
+function responderZona(ctl: Awaited<ReturnType<typeof abrir>>['ctl'], zonaHoraria?: string) {
+  ctl
+    .expectOne((r) => r.url.endsWith('/core/sesiones/contexto'))
+    .flush({
+      empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+      sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria },
+    });
+}
+
 describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, CP-VEN-08)', () => {
   afterEach(limpiar);
 
@@ -80,6 +89,7 @@ describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, C
 
   it('AC-VEN-08: el folio y las fechas viajan como filtros y las fechas mal escritas o futuras no consultan', async () => {
     const { ctl, f, el } = await abrir(['rep.ventas.consultar']);
+    responderZona(ctl, 'America/Mexico_City');
     ctl.expectOne((r) => r.url === URL).flush(pagina([FILA]));
     await vueltas(f);
     escribir(campoPorEtiqueta(el, 'Folio') as HTMLInputElement, 'DV-000017');
@@ -95,6 +105,45 @@ describe('Devoluciones de venta: lista (IT-477; SPEC-VEN-003 §5.1; AC-VEN-08, C
     ctl.expectNone((r) => r.url === URL);
     expect(el.textContent).toContain('sin fechas futuras');
     ctl.match(() => true);
+  });
+
+  // A las 10:30 UTC del 10 de marzo el aparato está en el 10; Kiritimati ya en el 11 y Pago Pago todavía en el 9.
+  describe('BR-CORE-007: «fecha futura» se mide con el hoy de la sucursal (IT-565)', () => {
+    beforeEach(() => {
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(new Date('2026-03-10T10:30:00Z'));
+    });
+    afterEach(() => vi.useRealTimers());
+
+    async function hasta(zona: string | undefined, fecha: string) {
+      const { ctl, f, el } = await abrir(['ven.devolucion.registrar']);
+      responderZona(ctl, zona);
+      ctl.expectOne((r) => r.url === URL).flush(pagina([]));
+      await vueltas(f);
+      escribir(campoPorEtiqueta(el, 'Hasta (AAAA-MM-DD)') as HTMLInputElement, fecha);
+      await vueltas(f);
+      return { ctl, el };
+    }
+
+    it('con el aparato atrasado, el hoy de la sucursal se consulta', async () => {
+      const { ctl } = await hasta('Pacific/Kiritimati', '2026-03-11');
+      const q = ctl.expectOne((r) => r.url === URL);
+      expect(q.request.params.get('hasta')).toBe('2026-03-11');
+      ctl.match(() => true);
+    });
+
+    it('con el aparato adelantado, el mañana de la sucursal no se consulta', async () => {
+      const { ctl, el } = await hasta('Pacific/Pago_Pago', '2026-03-10');
+      ctl.expectNone((r) => r.url === URL);
+      expect(el.textContent).toContain('sin fechas futuras');
+      ctl.match(() => true);
+    });
+
+    it('sin zona no se limita con la fecha del aparato: filtra el servidor', async () => {
+      const { ctl } = await hasta(undefined, '2026-03-11');
+      expect(ctl.expectOne((r) => r.url === URL).request.params.get('hasta')).toBe('2026-03-11');
+      ctl.match(() => true);
+    });
   });
 
   it('sin resultados lo dice', async () => {

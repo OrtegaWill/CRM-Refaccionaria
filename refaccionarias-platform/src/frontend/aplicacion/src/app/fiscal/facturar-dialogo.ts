@@ -767,9 +767,10 @@ export class FacturarDialogo {
 
   /** Solo la descripción de cada clave ofrecida; si el catálogo no responde, quedan las claves. */
   private async describirFormas(): Promise<void> {
+    const contexto = await this.sesion.contextoDeSesion();
     const r = await this.api.buscarEnCatalogo('c_FormaPago', {
       q: '',
-      vigenteEn: hoy(),
+      vigenteEn: hoy(contexto?.sucursal.zonaHoraria),
       pagina: 1,
       tamano: 200,
     });
