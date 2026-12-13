@@ -28,6 +28,25 @@ export interface EntregaPrevia {
   readonly refaccion: GarantiaPropuesta;
   readonly lineasConGarantia: readonly string[];
   readonly version: number;
+  /** Nula mientras la orden no se ha entregado (IT-573). */
+  readonly entrega: EntregaGuardada | null;
+}
+
+/**
+ * La entrega guardada. El saldo solo llega con `tal.importe.consultar` y el archivo de la firma solo con
+ * `tal.orden.consultar_todas`.
+ */
+export interface EntregaGuardada {
+  readonly entregaId: string;
+  readonly momento: string;
+  readonly entrego: { readonly id: string; readonly nombre: string };
+  readonly recibioNombre: string;
+  readonly lecturaUsoSalida: number | null;
+  readonly condicionPago: CondicionDePago;
+  readonly saldoAlEntregar?: number;
+  readonly aceptacionArchivoId?: string;
+  readonly sinAceptacionMotivo?: string;
+  readonly garantias: readonly GarantiaOtorgada[];
 }
 
 export interface PasarACredito {

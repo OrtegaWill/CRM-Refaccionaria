@@ -496,7 +496,10 @@ export class OrdenFicha {
       this.cierre()?.envio.porConfirmar() ||
       this.entrega()?.envio.porConfirmar();
     const fotos =
-      (this.diagnostico()?.fotosSinSubir() ?? 0) + (this.calidad()?.sinSubir() ?? 0) > 0;
+      (this.diagnostico()?.fotosSinSubir() ?? 0) +
+        (this.calidad()?.sinSubir() ?? 0) +
+        (this.entrega()?.fotosSinSubir() ?? 0) >
+      0;
     if (!pendiente && !fotos) return true;
     return confirmar(this.superposicion, {
       titulo: '¿Salir de la orden?',

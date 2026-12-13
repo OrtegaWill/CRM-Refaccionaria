@@ -83,7 +83,12 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 - `entrega.ts` en «Entrega» (estados `listaEntrega` y `entregada`; acciones `pasarACredito` y `entregar`, también en 390 px). Cliente en `entrega.servicio.ts`: `GET …/entrega`, `POST …/pasar-a-credito`, `POST …/entregar`. Firma o documento: `/core/archivos`, entidad `tal_orden_firma_entrega`.
 - Estado del pago e importes, solo del servidor. `documentoCancelado` (en la lectura o en el 422) pone `volviendoACerrar` y ofrece «Volver a cerrar» (`tal.orden.cerrar`, solo PC); `CierreDeLaOrden.reabrir()` quita el resultado anterior.
 - Sin `tal.garantia.registrar` se envían las garantías propuestas. `entregaId` sale de `IdDeCaptura`; el 428 lo reenvía el interceptor o se repite la misma captura.
-- Pendiente (contrato): fotografías de entrega (no hay entidad), lectura de la entrega ya guardada al reabrir la orden. Lectura guardada: sigue faltando.
+
+## Entrega guardada y fotografías (IT-574; contrato de IT-573)
+
+- `GET …/entrega` trae `entrega` (nulo sin entregar): quién entregó y recibió, fecha, lectura, condición, saldo (`tal.importe.consultar`), firma (`aceptacionArchivoId`, solo `tal.orden.consultar_todas`) o motivo, y garantías. Con ella no se ofrece entregar. Se relee tras entregar y tras el 409 `tal.entrega.ya_registrada`.
+- Fotografías: entidad `tal_orden_entrega`, opcionales, antes de entregar (`fotos.ts`); después solo se ven (`app-archivos-de-entidad`). Lo que quedó sin subir al entregar sigue con reintento (`soloPendientes`) y la ficha pregunta al salir.
+- El comprobante enseña el `mensaje` del servidor en un rechazo (el cuerpo llega como `Blob`).
 
 ## Garantías y comprobante (IT-569 C; SPEC-TAL-004 §6.1 puntos 8 y 10; contrato de IT-554)
 

@@ -138,6 +138,41 @@ describe('Ficha de la orden (IT-389; SPEC-TAL-001 §6.1, punto 8)', () => {
     m.ctl.expectOne(`${TAL}/ordenes/o-1/condiciones-cierre`);
   });
 
+  it('salir con una fotografía de entrega sin subir pide confirmación (IT-574)', async () => {
+    const m = await montar({ ...ORDEN, estado: 'listaEntrega', acciones: ['entregar'] }, [
+      'tal.orden.consultar',
+      'tal.orden.entregar',
+    ]);
+    (m.el.querySelector('[data-accion="entregar"]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/entrega`).flush({
+      estado: 'listaEntrega',
+      condicionPago: 'pagado',
+      documentos: [],
+      lecturaIngreso: null,
+      manoObra: { dias: null, uso: null },
+      refaccion: { dias: null, uso: null },
+      lineasConGarantia: [],
+      version: ORDEN.version,
+      entrega: null,
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(`${TAL}/ordenes/o-1/lineas`).flush({ elementos: [] });
+    await asentar(m.f);
+    const campo = m.el.querySelector('app-taller-entrega [data-fotos]') as HTMLInputElement;
+    // Un tipo no admitido queda sin subir sin salir del equipo.
+    Object.defineProperty(campo, 'files', {
+      value: [new File(['x'], 'nota.txt', { type: 'text/plain' })],
+    });
+    campo.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    const salida = (m.f.componentInstance as OrdenFicha).puedeSalir();
+    await asentar(m.f);
+    expect(document.body.textContent).toContain('Hay fotografías sin subir');
+    boton(document.body, 'Salir')!.click();
+    expect(await salida).toBe(true);
+  });
+
   it('sin permiso de importes no hay pestaña de presupuesto; con él, sí (IT-534)', async () => {
     const sin = await montar();
     expect(pestana(sin.el, 'Presupuesto')).toBeUndefined();

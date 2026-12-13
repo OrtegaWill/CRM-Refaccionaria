@@ -1,5 +1,7 @@
 import { TestBed } from '@angular/core/testing';
+import { vi } from 'vitest';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
+import { CODIFICADOR_DE_FOTOS } from '@nucleo/taller';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, boton, conSesion, escribir, limpiar } from '../../pruebas/aplicacion';
 import { ORDEN, TAL, configurarTaller, permisosTal } from './ayudas-de-prueba';
@@ -63,13 +65,33 @@ const ENTREGADA = {
   ],
   version: 21,
 };
+const GUARDADA = {
+  entregaId: 'e-1',
+  momento: '2026-12-13T12:00:00Z',
+  entrego: { id: 'us-1', nombre: 'Asesor Ficticio' },
+  recibioNombre: 'Persona Ficticia',
+  lecturaUsoSalida: 1300,
+  condicionPago: 'conSaldo',
+  saldoAlEntregar: 300,
+  aceptacionArchivoId: 'ar-9',
+  garantias: ENTREGADA.garantias,
+};
+const YA_ENTREGADA = { ...PREVIA, estado: 'entregada', version: 21, entrega: GUARDADA };
+const ORDEN_ENTREGADA = { ...LISTA, estado: 'entregada', acciones: [], version: 21 };
+const FOTOS = `${API}/core/archivos?entidad=tal_orden_entrega&entidadId=o-1`;
 const ERROR = { status: 422, statusText: 'Regla' };
 const CONFLICTO = { status: 409, statusText: 'Conflicto' };
 const AUTORIZAR = { tipo: 'requiere-autorizacion', solicitudId: 's', accion: 'x' };
 const REQUIERE = { status: 428, statusText: 'Autorización' };
 
+const CODIFICADOR = {
+  decodificar: async () => ({ ancho: 4000, alto: 3000 }),
+  aJpeg: async () => new Blob([new Uint8Array([0xff, 0xd8, 0xff, 0xd9])], { type: 'image/jpeg' }),
+};
+const SUBIDA = { id: 'f-1', nombre: 'a.jpg', tipo: 'image/jpeg', tamano: 4, creadoEn: '' };
+
 async function montar(o: { previa?: object; permisos?: string[]; orden?: object } = {}) {
-  const ctl = configurarTaller();
+  const ctl = configurarTaller('o-1', [{ provide: CODIFICADOR_DE_FOTOS, useValue: CODIFICADOR }]);
   await conSesion(ctl, permisosTal(...(o.permisos ?? PERMISOS)));
   const f = TestBed.createComponent(EntregaDeLaOrden);
   f.componentRef.setInput('orden', o.orden ?? LISTA);
@@ -93,6 +115,13 @@ async function montar(o: { previa?: object; permisos?: string[]; orden?: object 
   return m;
 }
 type Montada = Awaited<ReturnType<typeof montar>>;
+
+/** Tras entregar se relee lo guardado y después se piden las fotografías. */
+async function releerGuardada(m: Montada, guardada: object = GUARDADA) {
+  await leer(m, { ...YA_ENTREGADA, entrega: guardada });
+  m.ctl.expectOne(FOTOS).flush([]);
+  await asentar(m.f);
+}
 
 async function leer(m: Pick<Montada, 'f' | 'ctl'>, previa: object) {
   m.ctl.expectOne(`${URL}/entrega`).flush(previa);
@@ -121,6 +150,131 @@ async function entregar(m: Montada) {
   await pulsar(m, '[data-entregar]');
   return m.ctl.expectOne({ url: `${URL}/entregar`, method: 'POST' });
 }
+
+async function fotografiar(m: Montada) {
+  const campo = $<HTMLInputElement>(m, '[data-fotos]')!;
+  Object.defineProperty(campo, 'files', {
+    configurable: true,
+    value: [new File([new Uint8Array(5)], 'unidad.png', { type: 'image/png' })],
+  });
+  campo.dispatchEvent(new Event('change'));
+  await asentar(m.f);
+}
+async function montarEntregada(guardada: object = GUARDADA, permisos = PERMISOS) {
+  const m = await montar({
+    orden: ORDEN_ENTREGADA,
+    permisos,
+    previa: { ...YA_ENTREGADA, entrega: guardada },
+  });
+  return m;
+}
+
+describe('Entrega guardada y fotografías (IT-574; SPEC-TAL-004 §6.1 punto 12; FR-TAL-048)', () => {
+  afterEach(() => limpiar());
+
+  it('entregada: enseña lo guardado, las fotografías y el comprobante, sin volver a entregar; axe', async () => {
+    const m = await montarEntregada();
+    m.ctl.expectOne(FOTOS).flush([SUBIDA]);
+    await asentar(m.f);
+    const texto = $(m, '[data-entrega-guardada]')!.textContent!.replace(/\s+/g, ' ');
+    for (const parte of ['Asesor Ficticio', 'Persona Ficticia', '13/12/', '1,300'])
+      expect(texto).toContain(parte);
+    expect($(m, '[data-entregada]')!.textContent).toContain('con saldo de $300.00');
+    expect($(m, '[data-garantias-otorgadas]')!.textContent).toContain('BAL-1');
+    expect($(m, '[data-fotos-guardadas]')!.textContent).toContain('a.jpg');
+    expect(
+      $(m, '[data-fotos],[data-entregar],[data-lectura],[data-actualizar-entrega]'),
+    ).toBeNull();
+    expect($(m, '[data-comprobante-entrega]')).not.toBeNull();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('con la entrega guardada no se ofrece entregar aunque la orden leída siga «lista»', async () => {
+    const m = await montar({ previa: YA_ENTREGADA });
+    m.ctl.expectOne(FOTOS).flush([]);
+    await asentar(m.f);
+    expect($(m, '[data-entregar],[data-pasar-a-credito],[data-lectura],[data-fotos]')).toBeNull();
+    expect($(m, '[data-entregada]')).not.toBeNull();
+    expect(m.cancelados).toEqual([]);
+    expect(m.versiones).toEqual([21]);
+  });
+
+  it('sin tal.importe.consultar no sale el saldo aunque viniera; sin firma visible lo dice', async () => {
+    const sinArchivo = { ...GUARDADA, aceptacionArchivoId: undefined };
+    const m = await montarEntregada(sinArchivo, ['tal.orden.consultar']);
+    m.ctl.expectOne(FOTOS).flush([]);
+    await asentar(m.f);
+    expect(m.el.textContent).not.toContain('$');
+    expect($(m, '[data-descargar-firma]')).toBeNull();
+    expect($(m, '[data-aceptacion]')!.textContent).toContain('consulta todas las órdenes');
+  });
+
+  it('motivo de no firmar; o la firma se descarga con su archivo', async () => {
+    const sin = await montarEntregada({
+      ...GUARDADA,
+      aceptacionArchivoId: undefined,
+      sinAceptacionMotivo: 'Recoge un tercero',
+    });
+    sin.ctl.expectOne(FOTOS).flush([]);
+    expect($(sin, '[data-aceptacion]')!.textContent).toContain('No firmó: Recoge un tercero');
+    limpiar();
+    TestBed.resetTestingModule();
+    const crear = vi.fn(() => 'blob:prueba');
+    Object.assign(URL, { createObjectURL: crear, revokeObjectURL: vi.fn() });
+    const m = await montarEntregada();
+    m.ctl.expectOne(FOTOS).flush([]);
+    await asentar(m.f);
+    await pulsar(m, '[data-descargar-firma]');
+    m.ctl.expectOne(`${API}/core/archivos/ar-9`).flush(new Blob(['x'], { type: 'image/png' }));
+    await asentar(m.f);
+    expect(crear).toHaveBeenCalledOnce();
+  });
+
+  it('fotografías antes de entregar: entidad tal_orden_entrega; lo no subido sobrevive a la entrega', async () => {
+    const m = await montar();
+    await fotografiar(m);
+    const s = m.ctl.expectOne({ url: `${API}/core/archivos`, method: 'POST' });
+    expect((s.request.body as FormData).get('entidad')).toBe('tal_orden_entrega');
+    expect((s.request.body as FormData).get('entidadId')).toBe('o-1');
+    s.error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
+    expect(m.f.componentInstance.fotosSinSubir()).toBe(1);
+    await llenar(m);
+    (await entregar(m)).flush(ENTREGADA);
+    await asentar(m.f);
+    await leer(m, YA_ENTREGADA);
+    // Sigue el pendiente con su reintento; ya no se agregan nuevas ni se piden las guardadas.
+    expect($(m, '[data-pendientes]')).not.toBeNull();
+    expect($(m, '[data-fotos]')).toBeNull();
+    m.ctl.expectNone(FOTOS);
+    await pulsar(m, '[data-reintentar-foto]');
+    const otra = m.ctl.expectOne({ url: `${API}/core/archivos`, method: 'POST' });
+    expect(otra.request.headers.get('Idempotency-Key')).toBe(
+      s.request.headers.get('Idempotency-Key'),
+    );
+    otra.flush(SUBIDA);
+    await asentar(m.f);
+    expect(m.f.componentInstance.fotosSinSubir()).toBe(0);
+    m.ctl.expectOne(FOTOS).flush([SUBIDA]);
+  });
+
+  it('sin servidor la fotografía queda pendiente y no sale', async () => {
+    const m = await montar();
+    const p = TestBed.inject(ConexionServicio).verificar();
+    m.ctl.expectOne(`${API}/core/salud`).error(new ProgressEvent('error'));
+    await p;
+    await asentar(m.f);
+    await fotografiar(m);
+    m.ctl.expectNone(`${API}/core/archivos`);
+    expect($(m, '[data-reintentar-todas]')!.disabled).toBe(true);
+    expect($(m, '[data-entregar]')!.disabled).toBe(true);
+  });
+
+  it('sin la acción «entregar» no hay captura de fotografías', async () => {
+    const m = await montar({ orden: { ...LISTA, acciones: [] } });
+    expect($(m, '[data-fotos]')).toBeNull();
+  });
+});
 
 describe('Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12; BR-TAL-013, BR-TAL-015)', () => {
   afterEach(() => limpiar());
@@ -203,6 +357,7 @@ describe('Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12;
     expect(otra.request.body).toEqual(p.request.body);
     otra.flush(ENTREGADA);
     await asentar(m.f);
+    await releerGuardada(m);
     expect(m.versiones).toEqual([21]);
     expect($(m, '[data-entregada]')!.textContent).toContain('con saldo de $300.00');
     expect($(m, '[data-garantias-otorgadas]')!.textContent).toContain('hasta el 13/03/2027');
@@ -220,6 +375,8 @@ describe('Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12;
     }
     await llenar(m, '1200');
     (await entregar(m)).flush(ENTREGADA);
+    await asentar(m.f);
+    await releerGuardada(m);
   });
 
   it('sin quién recibe o sin firma no sale; con tal.garantia.registrar se cambian', async () => {
@@ -291,7 +448,9 @@ describe('Crédito y entrega (IT-569 B; SPEC-TAL-004 §6.1 puntos 7, 8, 10 y 12;
       CONFLICTO,
     );
     await asentar(m.f);
+    await releerGuardada(m);
     expect($(m, '[data-entregada]')).not.toBeNull();
+    expect($(m, '[data-entrego]')!.textContent).toContain('Asesor Ficticio');
     expect($(m, '[data-entregar]')).toBeNull();
     expect(m.versiones).toEqual([null]);
   });
