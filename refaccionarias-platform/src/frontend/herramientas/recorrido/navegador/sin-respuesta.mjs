@@ -134,7 +134,7 @@ export async function recorrer({ navegador, siembra: s }) {
       .locator('button, [role=combobox]')
       .first()
       .click();
-    await q.getByRole('option', { name: /Fletes/ }).click();
+    await q.getByRole('option', { name: s.clienteSr.nombre, exact: true }).click();
     await q.waitForTimeout(800);
   }
 
@@ -147,7 +147,7 @@ export async function recorrer({ navegador, siembra: s }) {
     const panel = p.locator('app-abono-formulario app-selector-tercero');
     await buscarCliente(p, panel.getByPlaceholder('Nombre, teléfono o identificador'));
     await panel.locator('ui-selector button, ui-selector [role=combobox]').first().click();
-    await p.getByRole('option', { name: /Fletes/ }).click();
+    await p.getByRole('option', { name: s.clienteSr.nombre, exact: true }).click();
     await p.waitForTimeout(1000);
     await p.getByLabel('Importe del abono (pesos, con punto decimal)').fill(String(importe));
     await p.getByRole('button', { name: 'Cobrar abono' }).click();
