@@ -123,3 +123,10 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-576 PASA. PR tras 573, 575 y 574. Menor: en angosto la columna puede saltar al refrescar.
 - Fichas en reserva: IT-578, IT-580 (OC-31), IT-581 (OC-32), IT-582 (OC-28). Consultar IT-581 (REP y giro) al lanzarla.
 - IT-577 en revisión; IT-578 en curso, encadenada.
+- IT-577 PASA (ciclo 2). Reserva ampliada por el coordinador a la fila Importe de SPEC-TAL-005 §5.1 (P4: última versión que rechazó; DEC-265). PR tras IT-575.
+- IT-580 en curso, encadenada sobre IT-577 (D según recomendación, DEC-265).
+- Reserva de IT-578 acotada: no incluye DocumentosPorSeguirDeTaller.cs (lo tiene IT-580).
+- IT-578 en revisión.
+- IT-580 escrita, falta verificar. Reserva ampliada: frontend/herramientas/recorrido/navegador/crm.mjs. «Conversión de cotizaciones» en indicadores: pendiente para otra ficha.
+- IT-578 PASA. Antes de su PR: caso de otra empresa en los otros tres métodos (ConsultasTaller.cs:52,87,120), después de verificar IT-580. Para OC-32: alcance de solo asesor y suma por moneda (:105).
+- IT-581 en curso, encadenada sobre IT-578.
