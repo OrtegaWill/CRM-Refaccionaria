@@ -9,6 +9,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { ActividadesServicio } from './actividades.servicio';
 import type { Bahia, Tecnico } from './actividades.tipos';
 import { EnvioDeOrden, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
+import { SinConexion } from './sin-conexion';
 
 /** `null` es alta; un registro, su edición; `undefined`, el formulario cerrado. */
 type Edicion<T> = T | null | undefined;
@@ -19,12 +20,13 @@ type Edicion<T> = T | null | undefined;
  */
 @Component({
   selector: 'app-taller-tecnicos-bahias',
-  imports: [Aviso, Boton, EstadoVacio, Insignia],
+  imports: [SinConexion, Aviso, Boton, EstadoVacio, Insignia],
   template: `
     <section class="pagina" aria-labelledby="titulo-tyb">
       <header class="encabezado">
         <h2 id="titulo-tyb">Técnicos y bahías</h2>
       </header>
+      <app-taller-sin-conexion />
       @if (hecho(); as h) {
         <ui-aviso tono="correcto" data-hecho>{{ h }}</ui-aviso>
       }
@@ -45,7 +47,13 @@ type Edicion<T> = T | null | undefined;
       @if (envio.porConfirmar()) {
         <ui-aviso tono="advertencia" data-por-confirmar>
           {{ mensajePorConfirmar }}
-          <button uiBoton type="button" data-repetir-envio (click)="envio.reintentar()">
+          <button
+            uiBoton
+            type="button"
+            data-repetir-envio
+            [disabled]="envio.sinServidor()"
+            (click)="envio.reintentar()"
+          >
             Repetir envío
           </button>
         </ui-aviso>
@@ -100,7 +108,7 @@ type Edicion<T> = T | null | undefined;
               type="submit"
               variante="primario"
               data-guardar
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Guardar
             </button>
@@ -140,7 +148,7 @@ type Edicion<T> = T | null | undefined;
                     uiBoton
                     type="button"
                     data-alternar
-                    [disabled]="envio.ocupado()"
+                    [disabled]="envio.bloqueado()"
                     (click)="alternarTecnico(t)"
                   >
                     {{ t.activo ? 'Desactivar' : 'Activar' }}
@@ -209,7 +217,7 @@ type Edicion<T> = T | null | undefined;
               type="submit"
               variante="primario"
               data-guardar
-              [disabled]="envio.ocupado()"
+              [disabled]="envio.bloqueado()"
             >
               Guardar
             </button>
@@ -247,7 +255,7 @@ type Edicion<T> = T | null | undefined;
                     uiBoton
                     type="button"
                     data-alternar
-                    [disabled]="envio.ocupado()"
+                    [disabled]="envio.bloqueado()"
                     (click)="alternarBahia(b)"
                   >
                     {{ b.activa ? 'Desactivar' : 'Activar' }}

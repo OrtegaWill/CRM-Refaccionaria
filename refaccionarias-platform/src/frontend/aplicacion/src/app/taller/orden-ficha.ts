@@ -25,6 +25,7 @@ import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { descargarArchivo } from '../reportes/descargar';
 import { Aceptacion } from './aceptacion';
 import { AsignacionDeLaOrden } from './asignacion';
+import { CalidadDeLaOrden } from './calidad';
 import { CancelacionDeLaOrden, type ModoDeCancelacion } from './cancelacion';
 import { Diagnostico } from './diagnostico';
 import {
@@ -37,6 +38,7 @@ import {
 import { PERMISOS_TAL } from './permisos';
 import { PresupuestoDeOrden } from './presupuesto';
 import { RefaccionesDeOrden } from './refacciones';
+import { SinConexion } from './sin-conexion';
 
 export const TAMANO_DE_BITACORA = 25;
 /** La pestaña que llenan las siguientes iteraciones (OC-25 a OC-27) sale vacía. */
@@ -55,6 +57,7 @@ const ATENDIDAS = new Set([
   'asignar',
   'cancelar',
   'clasificarConsumo',
+  'registrarCalidad',
 ]);
 
 /**
@@ -65,10 +68,12 @@ const ATENDIDAS = new Set([
 @Component({
   selector: 'app-taller-orden-ficha',
   imports: [
+    SinConexion,
     Aceptacion,
     AsignacionDeLaOrden,
     Aviso,
     Boton,
+    CalidadDeLaOrden,
     CancelacionDeLaOrden,
     Diagnostico,
     EstadoVacio,
@@ -98,6 +103,7 @@ const ATENDIDAS = new Set([
             }
           </span>
         </header>
+        <app-taller-sin-conexion />
         <p>
           {{ o.cliente.nombre }} · {{ o.unidad.identificador }}
           @if (o.unidad.descripcion) {
@@ -110,6 +116,7 @@ const ATENDIDAS = new Set([
               uiBoton
               type="button"
               [attr.data-accion]="a"
+              [class.tambien-telefono]="a === 'registrarCalidad'"
               [disabled]="!atendida(a)"
               [attr.title]="atendida(a) ? null : 'Esta acción llega en una próxima entrega.'"
               (click)="accion(a)"
@@ -129,6 +136,13 @@ const ATENDIDAS = new Set([
             [orden]="o"
             (cambiada)="alCambiar($event)"
             (cerrar)="asignando.set(false)"
+          />
+        }
+        @if (revisando()) {
+          <app-taller-calidad
+            [orden]="o"
+            (cambiada)="alCambiar($event)"
+            (cerrar)="revisando.set(false)"
           />
         }
         @if (cancelando(); as modo) {
@@ -316,6 +330,7 @@ export class OrdenFicha {
   private readonly refacciones = viewChild(RefaccionesDeOrden);
   private readonly cancelacion = viewChild(CancelacionDeLaOrden);
   private readonly asignacion = viewChild(AsignacionDeLaOrden);
+  private readonly calidad = viewChild(CalidadDeLaOrden);
 
   /** El presupuesto son importes: sin permiso para verlos, la pestaña no aparece. */
   protected readonly pestanas = computed(() =>
@@ -327,6 +342,7 @@ export class OrdenFicha {
   protected readonly vistas = signal({ diagnostico: false, presupuesto: false, trabajo: false });
   protected readonly cancelando = signal<ModoDeCancelacion | null>(null);
   protected readonly asignando = signal(false);
+  protected readonly revisando = signal(false);
   protected readonly tamanoBitacora = TAMANO_DE_BITACORA;
   protected readonly estado = estadoLegible;
   protected readonly tono = tonoDeEstado;
@@ -420,8 +436,10 @@ export class OrdenFicha {
       this.presupuesto()?.porConfirmar() ||
       this.refacciones()?.porConfirmar() ||
       this.cancelacion()?.envio.porConfirmar() ||
-      this.asignacion()?.envio.porConfirmar();
-    const fotos = (this.diagnostico()?.fotosSinSubir() ?? 0) > 0;
+      this.asignacion()?.envio.porConfirmar() ||
+      this.calidad()?.envio.porConfirmar();
+    const fotos =
+      (this.diagnostico()?.fotosSinSubir() ?? 0) + (this.calidad()?.sinSubir() ?? 0) > 0;
     if (!pendiente && !fotos) return true;
     return confirmar(this.superposicion, {
       titulo: '¿Salir de la orden?',
@@ -443,6 +461,7 @@ export class OrdenFicha {
       this.pestana.set('recepcion');
       this.aceptando.set(a === 'aceptar');
     } else if (a === 'asignar') this.asignando.set(true);
+    else if (a === 'registrarCalidad') this.revisando.set(true);
     else if (a === 'cancelar') this.cancelando.set('cancelar');
     else if (a === 'clasificarConsumo') this.cancelando.set('clasificar');
   }

@@ -19,6 +19,7 @@ import {
 import { Aviso, Boton, Campo } from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
 import { FirmaEnPantalla } from './firma-pantalla';
+import { sinServidor } from './sin-conexion';
 
 type Modo = 'firma' | 'archivo' | 'motivo';
 const MODOS: OpcionSegmentada<Modo>[] = [
@@ -107,7 +108,7 @@ export const LARGO_MAXIMO_DE_MOTIVO = 300;
           variante="primario"
           class="grande"
           data-aceptar
-          [disabled]="enviando() || !listo()"
+          [disabled]="enviando() || !listo() || sinServidor()"
           (click)="enviar()"
         >
           {{ modo() === 'motivo' ? 'Continuar sin firma' : 'Registrar aceptación' }}
@@ -129,6 +130,7 @@ export class Aceptacion {
   private readonly archivos = inject(ArchivosServicio);
   private readonly intento = new IntentoLogico();
 
+  protected readonly sinServidor = sinServidor();
   protected readonly modos = MODOS;
   protected readonly largoMaximo = LARGO_MAXIMO_DE_MOTIVO;
   protected readonly modo = signal<Modo>('firma');
@@ -198,7 +200,7 @@ export class Aceptacion {
   protected async enviar(): Promise<void> {
     this.intentado.set(true);
     const rec = this.recepcion();
-    if (this.enviando() || !rec || !this.listo()) return;
+    if (this.sinServidor() || this.enviando() || !rec || !this.listo()) return;
     this.enviando.set(true);
     this.error.set(null);
     try {

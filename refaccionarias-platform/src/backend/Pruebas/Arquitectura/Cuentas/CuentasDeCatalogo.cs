@@ -12,4 +12,5 @@ public sealed record CuentasDeCatalogo() : CuentasDelModulo(
         "0002_importacion_en_segundo_plano:11e90daba1ae",
         "0003_indice_de_orden_de_conceptos:150326b9eb0c",
         "0004_concepto_por_revisar:3c41ac3d993c",
+        "0005_codigo_repetido_del_alta_urgente:075a4e807ef8",
     ]);

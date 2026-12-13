@@ -499,3 +499,50 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     }
   }
 });
+
+describe('Pendientes: insignia «Taller» (IT-569; SPEC-TAL-004 §6.1, T6)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  async function montarCon(origenTipo: string, taller = true) {
+    const ctl = configurarVen([], { banderas: { venPos: true, taller } });
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const f = TestBed.createComponent(Pendientes);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([{ ...DOC, origenTipo }]));
+    await asentar(f);
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+
+  it('el documento de una orden de taller lleva la insignia en la lista y en el cobro', async () => {
+    const m = await montarCon('tal.orden');
+    expect(m.el.querySelector('[data-insignia-taller]')?.textContent?.trim()).toBe('Taller');
+    await abrirCobro(m);
+    expect(capa().querySelector('[data-insignia-taller]')?.textContent?.trim()).toBe('Taller');
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+
+  it('con la bandera taller apagada no cambia nada', async () => {
+    const m = await montarCon('tal.orden', false);
+    expect(m.el.textContent).toContain('A-000777');
+    expect(m.el.querySelector('[data-insignia-taller]')).toBeNull();
+    const cols = (
+      m.f.componentInstance as unknown as { columnas(): { clave: string; peso?: number }[] }
+    ).columnas();
+    expect(cols.find((c) => c.clave === 'folio')?.peso).toBeUndefined();
+    await abrirCobro(m);
+    expect(capa().querySelector('[data-insignia-taller]')).toBeNull();
+  });
+
+  it('el de mostrador no la lleva', async () => {
+    const m = await montarCon('ven.documento');
+    expect(m.el.querySelector('[data-insignia-taller]')).toBeNull();
+    await abrirCobro(m);
+    expect(capa().querySelector('[data-insignia-taller]')).toBeNull();
+  });
+});

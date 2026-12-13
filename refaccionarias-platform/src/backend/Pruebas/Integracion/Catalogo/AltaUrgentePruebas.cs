@@ -329,6 +329,13 @@ public sealed class AltaUrgentePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         var conLista = await s.AltaAsync(s.Cuerpo("URG-C", cambios: ("precio", new { listaPrecioId = lista, importe = 10m })));
         Assert.True(conLista.Estado == HttpStatusCode.UnprocessableEntity && conLista.Codigo == "cat.lista.inactiva", conLista.Texto);
 
+        // El código interno de otra empresa como código secundario nuevo: el cruce solo mira la propia (IT-546, mutación que sobrevivió en IT-545).
+        var cruzado = await s.AltaAsync(s.Cuerpo("URG-S", cambios: ("codigos", new[] { new { codigo = "URG-A", tipo = "secundario" } })));
+        Assert.True(cruzado.Estado == HttpStatusCode.Created, cruzado.Texto);
+
+        // Fuera esa pieza, que ahora ocupa «URG-A» como secundario en la empresa propia.
+        await s.E.EjecutarAsync($"DELETE FROM cat_codigo WHERE empresa_id <> UUID_TO_BIN('{otra}') AND valor = 'URG-A'");
+
         foreach (var codigo in new[] { "URG-A", "URG-B" })
         {
             var r = await s.AltaAsync(s.Cuerpo(codigo));
