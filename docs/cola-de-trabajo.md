@@ -80,3 +80,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-552 revisión: NO PASA solo por el hueco del servidor. PR 385 en borrador hasta IT-557 (servidor y luego `refacciones-lectura.ts`, con la columna «devuelta»). Ficha común posterior: aviso «sin conexión» en todo Taller.
 - IT-545 entregada. Para IT-547 (pantalla): añadir `cat.alta_urgente.sin_central` en `codigos-de-error.spec.ts`. Por DEC-265 (IT-545): Dirección (consulta) sin el permiso de alta urgente; `autorizacionId` opcional; el código interno se cruza contra barras.
 - IT-542 entregada: los aplicadores del central para `ven.anticipo.*` y `ven.cotizacion.*` son IT-558 (en curso) (devoluciones ya en IT-551); sin ellos la conciliación marca diferencia. Anotar el exportador en `Modulos/Ventas/LEEME.md` (IT-551).
+- IT-561: recorridos (nunca habían pasado). Revisar también los flujos programados en el control de cada hora.
