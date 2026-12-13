@@ -95,3 +95,4 @@ después de IT-540), IT-542 (línea base de VEN; tras IT-541, en curso), IT-539 
 - IT-568/569 escritas. Contrato de estado de pago y garantías agregado a IT-553. IT-568 (calidad) sale al fusionar PR 398.
 - Menor IT-568: «Cerrar revisión» descarta capturas sin confirmar (calidad.ts:92); el aviso de trabajo propio puede no salir tras reasignar.
 - IT-553 PASA (ciclo 2); PR detrás de IT-539 (#403). IT-554 en curso.
+- IT-549 PASA; sin PR, por cupo de CI. Menor: se puede unir a un sustituto por_revisar (cadenas A→B).
