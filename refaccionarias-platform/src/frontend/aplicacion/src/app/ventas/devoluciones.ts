@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
+import { hoyEnZona } from '@nucleo/comun/hoy-en-zona';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { DevolucionesServicio } from '@nucleo/ventas';
 import type { ElementoDeDevolucion } from '@nucleo/ventas';
@@ -21,13 +22,6 @@ import {
   RESOLUCIONES_DE_DEVOLUCION,
 } from './devolucion-detalle';
 import { PERMISOS_VEN, cualquiera } from './permisos';
-
-/** La fecha de hoy, AAAA-MM-DD, del reloj de la PC: una fecha posterior no se consulta. */
-const hoy = (): string => {
-  const f = new Date();
-  const dos = (n: number) => String(n).padStart(2, '0');
-  return `${f.getFullYear()}-${dos(f.getMonth() + 1)}-${dos(f.getDate())}`;
-};
 
 /**
  * Devoluciones de venta (IT-477; SPEC-VEN-003 §5.1, `GET /ven/devoluciones`): solo consulta, de esta sucursal. Se abre con
@@ -83,14 +77,22 @@ export class Devoluciones {
     cualquiera(PERMISOS_VEN.devolver, PERMISOS_VEN.consultarVentas)(this.sesion.permisos()),
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
-  private static valida(f: string): boolean {
+  private readonly zona = signal<string | undefined>(undefined);
+  /** Posterior al hoy de la sucursal no se consulta; sin zona no se limita y filtra el servidor (IT-565). */
+  private valida(f: string): boolean {
     const t = f.trim();
-    return t === '' || (esFecha(t) && t <= hoy());
+    if (t === '') return true;
+    const hoy = hoyEnZona(this.zona());
+    return esFecha(t) && (hoy === null || t <= hoy);
   }
   protected readonly fechasValidas = computed(
-    () => Devoluciones.valida(this.desde()) && Devoluciones.valida(this.hasta()),
+    () => this.valida(this.desde()) && this.valida(this.hasta()),
   );
   protected readonly revision = computed(() => `${this.folio()}|${this.desde()}|${this.hasta()}`);
+
+  constructor() {
+    void this.sesion.contextoDeSesion().then((c) => this.zona.set(c?.sucursal.zonaHoraria));
+  }
 
   protected readonly columnas = computed(() => [
     { clave: 'folio', encabezado: 'Folio', valor: (d: ElementoDeDevolucion) => d.folio },

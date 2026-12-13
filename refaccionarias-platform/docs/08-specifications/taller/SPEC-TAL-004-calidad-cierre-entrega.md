@@ -49,7 +49,7 @@ No incluye: reclamaciones de garantía y órdenes ligadas (V1); comisiones (V1);
 | Consultar condiciones de cierre | `GET /tal/ordenes/{id}/condiciones-cierre` | `tal.orden.consultar` |
 | Cierre técnico | `POST /tal/ordenes/{id}/cerrar` | `tal.orden.cerrar` |
 | Entregar | `POST /tal/ordenes/{id}/entregar` | `tal.orden.entregar` |
-| Garantías | `GET /tal/garantias?unidadId=&activas=` | `tal.orden.consultar` |
+| Garantías | `GET /tal/garantias?unidadId=&activas=` | `tal.orden.consultar_todas` |
 
 Contrato del cierre en `catalogo-api.md` §6. `GET …/condiciones-cierre` se agrega al catálogo con esta especificación: devuelve la misma lista que el error de cierre, para mostrarla antes de intentarlo.
 
@@ -190,7 +190,7 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 
 | Situación | Operación |
 |---|---|
-| Faltó cobrar algo ya consumido y clasificado como no cobrado | `POST /ordenes/{id}/cobro-complementario` `{ cierreId, lineas: [{ lineaId, cantidad }], totalEsperado, autorizacionId?, version }` (`tal.orden.cerrar`, con 428 `tal.consumo_no_cobrado.autorizar`): documento de clase `complementario`, solo por cantidades no cobradas, antes o después de entregar. **No sirve para trabajo nuevo**, que es otra orden. El tope por línea es el del reingreso (punto 9): lo que ya volvió al almacén no se cobra. Uno por orden (T3) |
+| Faltó cobrar algo ya consumido y clasificado como no cobrado | `POST /ordenes/{id}/cobro-complementario` `{ cierreId, lineas: [{ lineaId, cantidad }], totalEsperado, autorizacionId?, version }` (`tal.orden.cerrar`, con 428 `tal.consumo_no_cobrado.autorizar`): documento de clase `complementario`, solo por cantidades no cobradas, antes o después de entregar. **No sirve para trabajo nuevo**, que es otra orden. El tope por línea es el del reingreso (punto 9): lo que ya volvió al almacén no se cobra. Uno por orden (T3). Si el total no es mayor que 0 (precio 0 o descuento del 100 %) responde 422 `tal.cobro_complementario.sin_importe`, antes de autorizar y de escribir (DEC-265) |
 | Se cobró de más | Devolución en VEN sobre el documento, con destino `noReingresa` (SPEC-VEN-003). TAL no cambia `cantidad_cobrada`: lo devuelto lo dice VEN. Si la pieza vuelve, punto 9 |
 | El documento estaba mal y no se ha entregado | Se cancela en VEN (con su autorización y su plazo) y se vuelve a cerrar: el cierre anterior pasa a `reemplazado` y el nuevo genera otro documento con la clasificación que se indique. Los anticipos regresaron a su saldo al cancelar y se aplican otra vez |
 | Cancelar el documento de una orden `entregada` | VEN lo rechaza con `ven.documento.cancelacion_bloqueada`: TAL implementa `IRestriccionesDeDocumento` y responde «La unidad ya se entregó; registra una devolución». Ahí corresponde una devolución |

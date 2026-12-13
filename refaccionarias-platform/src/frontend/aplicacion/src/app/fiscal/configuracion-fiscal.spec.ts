@@ -201,6 +201,19 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     const tecla = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
     texto.dispatchEvent(tecla);
     expect(tecla.defaultPrevented).toBe(true);
+    // La búsqueda espera la zona de la sucursal (IT-571): se responde el contexto antes del catálogo.
+    m.ctl
+      .expectOne((r) => r.url.endsWith('/core/sesiones/contexto'))
+      .flush({
+        empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+        sucursal: {
+          id: 's-1',
+          codigo: 'CEN',
+          nombre: 'Centro',
+          zonaHoraria: 'America/Mexico_City',
+        },
+      });
+    await asentar(m.f);
     const p = m.ctl.expectOne((r) => r.url === `${F}/catalogos/c_RegimenFiscal`);
     expect(p.request.params.get('q')).toBe('general');
     expect(p.request.params.get('vigenteEn')).toMatch(/^\d{4}-\d{2}-\d{2}$/);

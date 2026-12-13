@@ -1429,3 +1429,4 @@ Reglas y criterios que deben conservarse al retomar:
 - Siguiente: revisar IT-548 e IT-553; luego IT-554, IT-549, IT-567 y las pantallas de cierre y entrega (OC-26).
 - mysql-refac se cayó una vez por memoria (Docker tiene 8 GB): una integración local a la vez.
 - PR 398 fusionado (IT-566). En curso: IT-568 A (calidad), IT-549 (sobre 546), revisión de IT-553. En CI: 399, 400, 402.
+- PR 410 fusionado (IT-571 B). IT-573 en revisión. 2026-12-13: MySQL de pruebas al 97 %; se borran ~690 bases pl_* sobrantes de corridas cortadas (plataforma_dev intacta).
