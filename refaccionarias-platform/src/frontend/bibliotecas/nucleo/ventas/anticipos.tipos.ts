@@ -49,6 +49,9 @@ export interface RecibirAnticipoPeticion {
   readonly anticipo: {
     readonly importe: number;
     readonly clienteId: string;
+    /** Opacos y juntos: hoy solo `tal.orden` (SPEC-TAL-004 §6.1, T6). */
+    readonly origenTipo?: string;
+    readonly origenId?: string;
     readonly observaciones?: string;
   };
 }

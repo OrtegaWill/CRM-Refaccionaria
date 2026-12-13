@@ -19,12 +19,17 @@ import { PosServicio } from '@nucleo/pos';
 import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { ofrecerAnticipos } from './aplicar-anticipo-dialogo';
-import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
+import { Aviso, Boton, Campo, Insignia, SuperposicionServicio } from '@ui';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { ControladorDeCobro } from './cobro';
-import { AVISO_SIN_SERVIDOR, CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import {
+  AVISO_SIN_SERVIDOR,
+  CobroDialogo,
+  DatosDelDialogoDeCobro,
+  ORIGEN_ORDEN_DE_TALLER,
+} from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import { EnvioSinRespuesta } from './envio-sin-respuesta';
 import { PERMISOS_VEN } from './permisos';
@@ -45,7 +50,7 @@ const DESCARTADA = {
  */
 @Component({
   selector: 'app-pendientes',
-  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, ListaInv],
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, Insignia, ListaInv],
   template: `
     <app-lista-inv
       titulo="Pendientes de cobro"
@@ -89,6 +94,12 @@ const DESCARTADA = {
         <ui-aviso tono="peligro" data-error-cobro-documento>{{ e.mensaje }}</ui-aviso>
       }
     </app-lista-inv>
+    <ng-template #celdaFolio let-d>
+      {{ d.folio }}
+      @if (d.origenTipo === origenDeTaller) {
+        <ui-insignia tono="informacion" texto="Taller" data-insignia-taller />
+      }
+    </ng-template>
     <ng-template #celdaAcciones let-d>
       <button
         uiBoton
@@ -125,6 +136,10 @@ export class Pendientes {
   protected readonly conexion = inject(ConexionServicio);
   protected readonly sinServidor = AVISO_SIN_SERVIDOR;
   private readonly lista = viewChild(ListaInv);
+  protected readonly origenDeTaller = ORIGEN_ORDEN_DE_TALLER;
+  private readonly tallerEncendido = inject(ENTORNO).banderas?.taller === true;
+  private readonly celdaFolio =
+    viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaFolio');
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaAcciones');
   protected readonly q = signal('');
@@ -159,7 +174,9 @@ export class Pendientes {
   );
 
   protected readonly columnas = computed(() => [
-    { clave: 'folio', encabezado: 'Folio', valor: (d: PendienteDeCobro) => d.folio },
+    this.tallerEncendido
+      ? { clave: 'folio', encabezado: 'Folio', peso: 2, plantilla: this.celdaFolio() }
+      : { clave: 'folio', encabezado: 'Folio', valor: (d: PendienteDeCobro) => d.folio },
     {
       clave: 'cliente',
       encabezado: 'Cliente',
@@ -306,6 +323,7 @@ export class Pendientes {
       total: d.saldoPorPagar,
       moneda: d.moneda ?? 'MXN',
       etiquetaTotal: `Por cobrar de ${d.folio}`,
+      origenTipo: this.tallerEncendido ? d.origenTipo : undefined,
       parcial: true,
       esVenta: true,
       enviar: async (pagos) => {

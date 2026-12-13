@@ -1428,3 +1428,4 @@ Reglas y criterios que deben conservarse al retomar:
 - Agentes: IT-548, IT-553 (encadenada sobre IT-539).
 - Siguiente: revisar IT-548 e IT-553; luego IT-554, IT-549, IT-567 y las pantallas de cierre y entrega (OC-26).
 - mysql-refac se cayó una vez por memoria (Docker tiene 8 GB): una integración local a la vez.
+- PR 398 fusionado (IT-566). En curso: IT-568 A (calidad), IT-549 (sobre 546), revisión de IT-553. En CI: 399, 400, 402.

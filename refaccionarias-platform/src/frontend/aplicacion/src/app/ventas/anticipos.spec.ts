@@ -637,3 +637,54 @@ describe('Anticipos: un diálogo que sobrevivió a su sesión no sigue (IT-192; 
     m.ctl.match(() => true);
   });
 });
+
+describe('Anticipos: orden de taller (IT-569; SPEC-TAL-004 §6.1, T6)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  const CLIENTE = { id: 'cl-1', nombre: 'Cliente de prueba' };
+
+  async function enviado(origen: { origenTipo?: string; origenId?: string }) {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(Anticipos);
+    f.detectChanges();
+    await asentar(f);
+    const abiertos = vi.spyOn(TestBed.inject(SuperposicionServicio), 'abrirDialogo');
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-recibir]')?.click();
+    await asentar(f);
+    expect(abiertos.mock.calls[0]?.[1].datos).toEqual({ conOrdenDeTaller: true });
+    const recibir = vi
+      .spyOn(
+        (f.componentInstance as unknown as { controlador: ControladorDeCobro }).controlador,
+        'recibirAnticipo',
+      )
+      .mockResolvedValue();
+    (abiertos.mock.results[0]?.value as RefSuperposicion<unknown>).cerrar({
+      cliente: CLIENTE,
+      importe: 500,
+      ...origen,
+    });
+    await asentar(f);
+    const datos = (abiertos.mock.calls[1]?.[1] as { datos: DatosDelDialogoDeCobro }).datos;
+    await datos.enviar([{ pagoId: 'pg-1', formaPagoId: 'f-1', importe: 500 }]);
+    ctl.match(() => true);
+    return recibir.mock.calls[0]?.[0].anticipo;
+  }
+
+  it('el cobro lleva el origen de la orden elegida', async () => {
+    expect(await enviado({ origenTipo: 'tal.orden', origenId: 'or-2' })).toEqual({
+      importe: 500,
+      clienteId: 'cl-1',
+      origenTipo: 'tal.orden',
+      origenId: 'or-2',
+    });
+  });
+
+  it('sin orden no manda origen', async () => {
+    expect(await enviado({})).toEqual({ importe: 500, clienteId: 'cl-1' });
+  });
+});

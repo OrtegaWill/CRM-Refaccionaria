@@ -2,6 +2,7 @@
 
 - Rutas: `/ventas/anticipos` (`ven.anticipo.recibir`, bandera `anticipos`, encendida en producción desde IT-171, DEC-204). Piezas: `anticipos.ts` (lista y recibir), `anticipo-recibir.ts` (datos), `anticipo-detalle.ts` (saldo, movimientos, devolver, reimprimir).
 - Usa: `GET /ven/anticipos[/{id}]`, `POST /ven/anticipos/{id}/devolver`, `POST /pos/cobros` (`documentoTipo: ven.anticipo`), `POST /pos/reembolsos` (`tipo: anticipo`), `GET /pos/reembolsos/pagos-reembolsables`, `GET /pos/pagos/{id}`, `GET /pos/comprobantes/{anticipoId}?copia&formato`.
+- Orden de taller (IT-569): con la bandera `taller` y `tal.orden.consultar`, «Recibir anticipo» busca por folio (`GET /tal/ordenes?q=&abiertas=true`), solo órdenes del cliente elegido, y manda `anticipo.origenTipo: tal.orden` y `origenId`. Un folio escrito sin elegir no deja continuar. `AnticipoRecibir` solo lo ofrece si quien abre pasa `conOrdenDeTaller`.
 - Devolver exige que autorice otra persona con `ven.anticipo.autorizar`: de origen, administrador de empresa, gerente de sucursal y supervisor (DEC-204). Las copias de roles que ya tenga una empresa no lo reciben solas.
 - Recibir y devolver en caja piden además `pos.cobro.registrar`; imprimir y reimprimir también (permiso de la ruta de comprobantes).
 - Corte: un anticipo sin confirmar lo bloquea (`turno-actual.ts`) y el aviso lleva a Anticipos.

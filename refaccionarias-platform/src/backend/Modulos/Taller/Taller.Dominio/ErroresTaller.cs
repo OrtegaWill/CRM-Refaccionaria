@@ -113,7 +113,7 @@ public static class ErroresTaller
             or TecnicoYaRegistrado or AsignacionYaRegistrada or HallazgoYaPresupuestado or HallazgoYaRegistrado or HallazgoNoAbierto or PresupuestoEstadoNoValido or PresupuestoBorradorAbierto
             or PresupuestoSinBorrador or PresupuestoYaRegistrado or LineaYaRegistrada or LineaNoEditable or PresupuestoVersionNoVigente or AutorizacionYaRegistrada or EntregaYaRegistrada
             or SustitucionYaRegistrada or PresupuestoVersionAbierta or ActividadYaRegistrada or ActividadTransicionInvalida or TecnicoConActividadEnCurso
-            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada;
+            or AsignacionActividadAbierta or CalidadYaRegistrada or CalidadYaAprobada or CierreYaRegistrado;
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Revise los datos: alguno no es válido.", detalle);
 
@@ -432,6 +432,24 @@ public static class ErroresTaller
         {
             Datos = new Dictionary<string, object?> { ["clasificada"] = clasificada },
         };
+
+    // IT-538 (OC-18; SPEC-TAL-004 §6.1 puntos 5 y 6). «tal.cierre.ya_registrado» lo propone esta iteración (D4): la especificación no da código. «ven.calculo.desactualizado» es el que
+    // nombra la especificación para el total que cambió; TAL lo responde también cuando no hay nada que cobrar (D2).
+    public const string CondicionesDeCierre = "BR-TAL-011";
+    public const string CierreYaRegistrado = "tal.cierre.ya_registrado";
+    public const string TotalDesactualizado = "ven.calculo.desactualizado";
+
+    /// <summary>Cierre con condiciones pendientes (BR-TAL-011; AC-TAL-11): 422 con <c>detalle</c> de todas las que fallan, con la forma de <c>GET …/condiciones-cierre</c>.</summary>
+    public static ErrorRegla CierrePendiente(IReadOnlyList<object> fallan) =>
+        new(CondicionesDeCierre, "La orden no se puede cerrar todavía: revise las condiciones pendientes (BR-TAL-011).") { Datos = new Dictionary<string, object?> { ["detalle"] = fallan } };
+
+    /// <summary>El <c>cierreId</c> ya es de otra orden (409).</summary>
+    public static ErrorRegla CierreDeOtraOrden(Guid cierreId) =>
+        new(CierreYaRegistrado, "Ese identificador de cierre ya se usó en otra orden.") { Datos = new Dictionary<string, object?> { ["cierreId"] = cierreId } };
+
+    /// <summary>El total cambió desde que se consultaron las condiciones: se vuelve a consultar; nunca se ajusta solo. <paramref name="calculo"/> va solo a quien ve importes.</summary>
+    public static ErrorRegla TotalCambio(object? calculo) =>
+        new(TotalDesactualizado, "El total cambió desde que se consultó: revise el nuevo total y vuelva a cerrar.") { Datos = new Dictionary<string, object?> { ["calculo"] = calculo } };
 
     // IT-536 (OC-17; SPEC-TAL-004 §6.1 punto 4). «ya_registrada» y «ya_aprobada» los propone esta iteración: la especificación no da código.
     public const string CalidadYaRegistrada = "tal.calidad.ya_registrada";
