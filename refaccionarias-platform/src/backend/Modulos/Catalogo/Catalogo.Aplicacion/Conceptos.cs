@@ -519,8 +519,27 @@ public sealed class AdministrarConceptos(
             l => new { Id = l.GetGuid(0), ImpuestoId = l.GetGuid(1) }, ct, ("@e", sesion.EmpresaId), ("@c", c.Id));
         return new
         {
-            c.Id, sesion.EmpresaId, sesion.SucursalId, c.Tipo, c.Codigo, c.Nombre, c.Descripcion, c.CategoriaId, c.MarcaId, c.UnidadMedidaId, c.ManejaExistencias,
-            c.CostoReferencia, c.Estado, c.SustitutoId, c.RevisionEstado, AltaSucursalId = altaSucursalId, c.Codigos, Impuestos = impuestos, c.Servicio, c.Version, c.CreadoEn,
+            c.Id,
+            sesion.EmpresaId,
+            sesion.SucursalId,
+            c.Tipo,
+            c.Codigo,
+            c.Nombre,
+            c.Descripcion,
+            c.CategoriaId,
+            c.MarcaId,
+            c.UnidadMedidaId,
+            c.ManejaExistencias,
+            c.CostoReferencia,
+            c.Estado,
+            c.SustitutoId,
+            c.RevisionEstado,
+            AltaSucursalId = altaSucursalId,
+            c.Codigos,
+            Impuestos = impuestos,
+            c.Servicio,
+            c.Version,
+            c.CreadoEn,
         };
     }
 
