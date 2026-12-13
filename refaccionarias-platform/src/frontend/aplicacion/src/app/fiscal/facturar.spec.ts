@@ -890,3 +890,78 @@ describe('BR-CORE-007: el catálogo SAT se consulta con el hoy de la sucursal (I
     expect(hoy(undefined, new Date(2026, 2, 10, 12))).toBe('2026-03-10');
   });
 });
+
+// IT-571: la búsqueda de claves espera la zona de la sucursal antes de consultar el catálogo.
+describe('IT-571: la búsqueda de claves espera la zona de la sucursal', () => {
+  // 09:00 UTC del 13 de diciembre: en Pago Pago ya es el 12; en el aparato (México o UTC) sigue el 13.
+  const AHORA = new Date('2026-12-13T09:00:00Z');
+  const CONTEXTO = (r: { url: string }) => r.url.endsWith('/core/sesiones/contexto');
+  // Función: la URL sin parámetros (el texto y «vigenteEn» van en la query).
+  const CATALOGO = (r: { url: string }) => r.url === `${F}/catalogos/c_UsoCFDI`;
+  const botonConTexto = (nombre: string) =>
+    [...capa().querySelectorAll('button')].find((b) => b.textContent?.trim() === nombre) as
+      | HTMLButtonElement
+      | undefined;
+
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+  });
+
+  async function buscarUsoHabitual(m: Montaje, termino: string) {
+    await abrir(m);
+    boton(capa(), 'Editar datos fiscales')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    capa()
+      .querySelector<HTMLButtonElement>(
+        'button[aria-label="Buscar en el catálogo: Uso del CFDI habitual (opcional)"]',
+      )!
+      .click();
+    await m.ver();
+    escribir(
+      campoPorEtiqueta(capa(), 'Texto a buscar (Uso del CFDI habitual (opcional))'),
+      termino,
+    );
+    botonConTexto('Consultar')!.click();
+    await m.ver();
+  }
+
+  it('AC-IT-571: no consulta el catálogo antes de conocer la zona; luego usa el día de la sucursal', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AHORA);
+    const m = await montar();
+    await buscarUsoHabitual(m, 'G');
+    await esperar(10);
+    m.ctl.expectNone(CATALOGO);
+    m.ctl
+      .expectOne(CONTEXTO)
+      .flush({
+        empresa: { id: 'e-1', nombre: 'Empresa de ejemplo' },
+        sucursal: { id: 's-1', codigo: 'CEN', nombre: 'Centro', zonaHoraria: 'Pacific/Pago_Pago' },
+      });
+    await m.ver();
+    await esperar(10);
+    const r = m.ctl.expectOne(CATALOGO);
+    // Precondición: el aparato da otro día, así la prueba distingue ambos casos.
+    expect(hoy(undefined, AHORA)).not.toBe('2026-12-12');
+    expect(r.request.params.get('vigenteEn')).toBe('2026-12-12');
+    r.flush({ datos: [], total: 0 });
+    await m.ver();
+  });
+
+  it('AC-IT-571: si el contexto falla se mantiene el día del aparato', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(AHORA);
+    const m = await montar();
+    await buscarUsoHabitual(m, 'G');
+    m.ctl.expectOne(CONTEXTO).flush({}, { status: 500, statusText: 'x' });
+    await m.ver();
+    await esperar(10);
+    const r = m.ctl.expectOne(CATALOGO);
+    expect(r.request.params.get('vigenteEn')).toBe(hoy(undefined, AHORA));
+    r.flush({ datos: [], total: 0 });
+    await m.ver();
+  });
+});
