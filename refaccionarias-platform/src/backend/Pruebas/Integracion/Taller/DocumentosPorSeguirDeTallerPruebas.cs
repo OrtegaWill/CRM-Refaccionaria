@@ -42,28 +42,28 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
     {
         private int _folio = 100;
 
-        public async Task<Guid> OrdenAsync(string estado, Guid? sucursal = null, Guid? cliente = null, Guid? asesor = null)
+        public async Task<Guid> OrdenAsync(string estado, Guid? sucursal = null, Guid? cliente = null, Guid? asesor = null, Guid? empresa = null)
         {
             var id = Guid.NewGuid();
             var folio = ++_folio;
             await E.EjecutarAsync(
                 "INSERT INTO tal_orden (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, estado, estado_desde, cliente_id, cliente_nombre, unidad_id, unidad_tipo_id, unidad_identificador, "
                 + "unidad_descripcion, motivo_ingreso, asesor_id, entregada_en, cancelada_en, motivo_cancelacion, creado_en) VALUES ("
-                + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, 'S', {folio}, 'S{folio}', '{estado}', UTC_TIMESTAMP(3), {B(cliente ?? Guid.NewGuid())}, "
+                + $"{B(id)}, {B(empresa ?? EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, 'S', {folio}, 'S{folio}', '{estado}', UTC_TIMESTAMP(3), {B(cliente ?? Guid.NewGuid())}, "
                 + $"'Cliente {folio}', {B(Guid.NewGuid())}, {B(Guid.NewGuid())}, 'U-{folio}', 'Unidad ficticia', 'Motivo ficticio', {B(asesor ?? Asesor)}, "
                 + $"{(estado == "entregada" ? "UTC_TIMESTAMP(3)" : "NULL")}, {(estado == "cancelada" ? "UTC_TIMESTAMP(3)" : "NULL")}, {(estado == "cancelada" ? "'Ficticio'" : "NULL")}, UTC_TIMESTAMP(3))");
             return id;
         }
 
         public async Task<Guid> VersionAsync(
-            Guid orden, int numero, string estado, string vigente, decimal total = 100m, Guid? enviadoPor = null, bool complementario = false, Guid? sucursal = null, string? actualizado = null)
+            Guid orden, int numero, string estado, string vigente, decimal total = 100m, Guid? enviadoPor = null, bool complementario = false, Guid? sucursal = null, string? actualizado = null, Guid? empresa = null)
         {
             var id = Guid.NewGuid();
             var enviado = estado != "borrador";
             await E.EjecutarAsync(
                 "INSERT INTO tal_presupuesto (id, empresa_id, sucursal_id, orden_id, version_numero, es_complementario, estado, vigente_hasta, moneda, precios_con_impuesto, total, huella, enviado_en, "
                 + "enviado_por, motivo_descarte, actualizado_en, creado_en) VALUES ("
-                + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, {B(orden)}, {numero}, {(complementario ? 1 : 0)}, '{estado}', "
+                + $"{B(id)}, {B(empresa ?? EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, {B(orden)}, {numero}, {(complementario ? 1 : 0)}, '{estado}', "
                 + $"{(enviado ? $"'{vigente}'" : "NULL")}, 'MXN', 1, {total.ToString(CultureInfo.InvariantCulture)}, {(enviado ? "REPEAT('a', 64)" : "NULL")}, {(enviado ? "UTC_TIMESTAMP(3)" : "NULL")}, "
                 + $"{(enviado ? B(enviadoPor ?? Asesor) : "NULL")}, {(estado == "descartado" ? "'Ficticio'" : "NULL")}, {(actualizado is null ? "NULL" : $"'{actualizado}'")}, UTC_TIMESTAMP(3))");
             return id;
@@ -80,15 +80,34 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
             return id;
         }
 
-        public async Task<Guid> HallazgoAsync(Guid orden, int numero, string clase = "recomendacion", string estado = "abierto", Guid? sucursal = null, string creado = "2030-01-01", Guid? destino = null)
+        public async Task<Guid> HallazgoAsync(Guid orden, int numero, string clase = "recomendacion", string estado = "abierto", Guid? sucursal = null, string creado = "2030-01-01", Guid? destino = null, Guid? empresa = null)
         {
             var id = Guid.NewGuid();
             await E.EjecutarAsync(
                 "INSERT INTO tal_hallazgo (id, empresa_id, sucursal_id, orden_id, numero, descripcion, gravedad, clase, origen, estado, motivo_descarte, registro_id, atendido_orden_id, creado_en) VALUES ("
-                + $"{B(id)}, {B(EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, {B(orden)}, {numero}, 'Trabajo ficticio', 'baja', '{clase}', 'diagnostico', '{estado}', "
+                + $"{B(id)}, {B(empresa ?? EscenarioDeSesion.EmpresaId)}, {B(sucursal ?? EscenarioDeSesion.SucursalId)}, {B(orden)}, {numero}, 'Trabajo ficticio', 'baja', '{clase}', 'diagnostico', '{estado}', "
                 + $"{(estado == "descartado" ? "'Ficticio'" : "NULL")}, {B(Asesor)}, {(estado == "atendido" ? B(destino!.Value) : "NULL")}, '{creado}')");
             return id;
         }
+    }
+
+    /// <summary>Una línea de la orden con su copia en la versión y la decisión de la autorización: rechazada o autorizada.</summary>
+    private static async Task LineaDecididaAsync(EscenarioDeSesion e, Guid orden, Guid version, Guid autorizacion, int numero, Guid? hallazgo, decimal importe, bool rechazada = true)
+    {
+        var (linea, copia, concepto) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var es = $"{B(EscenarioDeSesion.EmpresaId)}, {B(EscenarioDeSesion.SucursalId)}";
+        var monto = importe.ToString(CultureInfo.InvariantCulture);
+        await e.EjecutarAsync(
+            "INSERT INTO tal_orden_linea (id, empresa_id, sucursal_id, orden_id, numero, presupuesto_id, tipo, concepto_id, codigo, descripcion, unidad_clave, unidad_nombre, maneja_existencias, "
+            + $"hallazgo_id, cantidad_presupuestada, cantidad_autorizada, estado, creado_en) VALUES ({B(linea)}, {es}, {B(orden)}, {numero}, {B(version)}, 'mano_obra', {B(concepto)}, 'MO', 'Mano de obra', "
+            + $"'H', 'Hora', 0, {(hallazgo is { } h ? B(h) : "NULL")}, 1, {(rechazada ? 0 : 1)}, '{(rechazada ? "rechazada" : "autorizada")}', UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO tal_presupuesto_linea (id, empresa_id, sucursal_id, presupuesto_id, orden_linea_id, numero, cantidad, tipo, concepto_id, libre, codigo, descripcion, unidad_clave, unidad_nombre, "
+            + "maneja_existencias, precio_lista, descuento_tipo, descuento_porcentaje, descuento_monto, precio_aplicado, base, impuestos, importe, creado_en) VALUES ("
+            + $"{B(copia)}, {es}, {B(version)}, {B(linea)}, {numero}, 1, 'mano_obra', {B(concepto)}, 0, 'MO', 'Mano de obra', 'H', 'Hora', 0, {monto}, 'ninguno', 0, 0, {monto}, {monto}, 0, {monto}, UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO tal_autorizacion_linea (id, empresa_id, sucursal_id, autorizacion_id, orden_linea_id, presupuesto_linea_id, decision, cantidad_autorizada, creado_en) VALUES ("
+            + $"{B(Guid.NewGuid())}, {es}, {B(autorizacion)}, {B(linea)}, {B(copia)}, '{(rechazada ? "rechazada" : "autorizada")}', {(rechazada ? 0 : 1)}, UTC_TIMESTAMP(3))");
     }
 
     private static async Task<Siembra> SiembraAsync(EscenarioDeSesion e)
@@ -144,6 +163,8 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
         var deOtro = await s.VersionAsync(o9, 1, "enviado", "2030-06-21", enviadoPor: s.Otro);
         var o10 = await s.OrdenAsync("presupuestada"); // S110: vencida hace años
         var antigua = await s.VersionAsync(o10, 1, "enviado", "2020-01-01");
+        var o11 = await s.OrdenAsync("presupuestada", empresa: EscenarioDeSesion.OtraEmpresaId); // S111: de otra empresa
+        var deOtraEmpresa = await s.VersionAsync(o11, 1, "enviado", "2030-06-16", empresa: EscenarioDeSesion.OtraEmpresaId);
 
         var abiertos = await ListarAsync(e, "tal.presupuesto", Filtro(VistaDeSeguimiento.Abiertos));
         Assert.Equal(["S105 v2", "S102 v1", "S101 v2", "S109 v1", "S104 v2"], Folios(abiertos));
@@ -169,11 +190,12 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
         Assert.Equal((5, 0), (soloTotal.Total, soloTotal.Elementos.Count));
 
         // Los pedidos, en cualquier estado; ni el borrador ni lo de otra sucursal ni, con alcance propio, lo de otro.
-        Guid[] pedidos = [reemplazada, porVencer, ultimaRechazada, borrador, ajena, deOtro, antigua];
+        Guid[] pedidos = [reemplazada, porVencer, ultimaRechazada, borrador, ajena, deOtro, antigua, deOtraEmpresa];
         var todos = await FuenteAsync(e, "tal.presupuesto", f => f.ObtenerAsync(Alcance(), pedidos, CancellationToken.None));
         Assert.Equal(["presupuestada", "presupuestada", "rechazada", "reemplazada", "vencida"], todos.Values.Select(d => d.Estado).Order(StringComparer.Ordinal));
         Assert.False(todos.ContainsKey(borrador));
         Assert.False(todos.ContainsKey(ajena));
+        Assert.False(todos.ContainsKey(deOtraEmpresa));
         var propios = await FuenteAsync(e, "tal.presupuesto", f => f.ObtenerAsync(Alcance(s.Asesor), pedidos, CancellationToken.None));
         Assert.False(propios.ContainsKey(deOtro));
         Assert.Equal(4, propios.Count);
@@ -252,6 +274,8 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
         var descartado = await s.HallazgoAsync(entregada, 3, estado: "descartado");
         var necesario = await s.HallazgoAsync(entregada, 4, clase: "necesario");
         var deOtraSucursal = await s.HallazgoAsync(ajena, 1, sucursal: EscenarioDeSesion.OtraSucursalId);
+        var otraEmpresa = await s.OrdenAsync("entregada", empresa: EscenarioDeSesion.OtraEmpresaId); // S105
+        var deOtraEmpresa = await s.HallazgoAsync(otraEmpresa, 1, empresa: EscenarioDeSesion.OtraEmpresaId);
 
         var todas = await ListarAsync(e, "tal.recomendacion", Filtro(VistaDeSeguimiento.Abiertos));
         Assert.Equal(["S102 h1", "S101 h1"], Folios(todas));
@@ -266,8 +290,37 @@ public sealed class DocumentosPorSeguirDeTallerPruebas(MySqlDesechable mysql) : 
         Assert.Equal(0, (await ListarAsync(e, "tal.recomendacion", Filtro(VistaDeSeguimiento.PorVencer))).Total);
         Assert.Equal(0, (await ListarAsync(e, "tal.recomendacion", Filtro(VistaDeSeguimiento.Vencidos))).Total);
 
-        var pedidas = await FuenteAsync(e, "tal.recomendacion", f => f.ObtenerAsync(Alcance(), [pendiente, atendido, descartado, necesario, deOtraSucursal], CancellationToken.None));
+        var pedidas = await FuenteAsync(e, "tal.recomendacion", f => f.ObtenerAsync(Alcance(), [pendiente, atendido, descartado, necesario, deOtraSucursal, deOtraEmpresa], CancellationToken.None));
         Assert.Equal(["atendida", "descartada", "pendiente"], pedidas.Values.Select(d => d.Estado).Order(StringComparer.Ordinal));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task P4_DEC_265_el_importe_es_el_de_la_ultima_version_que_rechazo_lineas_del_hallazgo()
+    {
+        using var e = await EscenarioTaller.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var s = await SiembraAsync(e);
+        var orden = await s.OrdenAsync("en_proceso");
+        var hallazgo = await s.HallazgoAsync(orden, 1);
+
+        async Task<(Guid Version, Guid Autorizacion)> VersionDecididaAsync(int numero, string resultado)
+        {
+            var version = await s.VersionAsync(orden, numero, resultado == "rechazo" ? "rechazado" : "autorizado", "2030-06-30", complementario: numero > 1);
+            return (version, await s.AutorizacionAsync(orden, version, resultado, $"2030-06-0{numero} 18:00:00"));
+        }
+
+        var (v1, a1) = await VersionDecididaAsync(1, "rechazo");
+        await LineaDecididaAsync(e, orden, v1, a1, 1, hallazgo, 100m);
+        var (v2, a2) = await VersionDecididaAsync(2, "rechazo");
+        await LineaDecididaAsync(e, orden, v2, a2, 2, hallazgo, 250m);
+
+        async Task<decimal> ImporteAsync() => Assert.Single((await ListarAsync(e, "tal.recomendacion", Filtro(VistaDeSeguimiento.Abiertos))).Elementos).Importe;
+        Assert.Equal(250m, await ImporteAsync());
+
+        // Un complementario posterior ajeno (autoriza una línea sin hallazgo y rechaza otra de otro origen) no lo pone en cero.
+        var (v3, a3) = await VersionDecididaAsync(3, "parcial");
+        await LineaDecididaAsync(e, orden, v3, a3, 3, null, 900m, rechazada: false);
+        await LineaDecididaAsync(e, orden, v3, a3, 4, null, 800m);
+        Assert.Equal(250m, await ImporteAsync());
     }
 
     [Fact(Timeout = 300_000)]

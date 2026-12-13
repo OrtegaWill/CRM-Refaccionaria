@@ -47,7 +47,7 @@ El puerto existe (`Terceros/Terceros.Contratos/DocumentosPorSeguir.cs`): sin ses
 | `Folio` | Folio de la orden y número de versión | Folio de la orden y número de hallazgo |
 | `TerceroId` | Cliente de la orden (P1) | Cliente de la orden (P1) |
 | `ResponsableId` | Asesor que envió la versión (P2) | Asesor de la orden (P2) |
-| `Importe` / `Moneda` | Total de la versión, con impuestos, tal como lo calculó VEN (K8) | Suma de las líneas rechazadas de la última versión que citan el hallazgo; 0.00 si ninguna (P4) |
+| `Importe` / `Moneda` | Total de la versión, con impuestos, tal como lo calculó VEN (K8) | Suma de las líneas rechazadas que citan el hallazgo en la última versión que rechazó líneas suyas (una versión posterior sin ellas no lo cambia; DEC-265); 0.00 si ninguna (P4) |
 | `VigenteHasta` | Vigencia de la versión | `null` |
 | `Estado` | `presupuestada`, `vencida`, `rechazada` | `pendiente` |
 | `PermisoRequerido` | `tal.presupuesto.elaborar` | `tal.presupuesto.elaborar` |
