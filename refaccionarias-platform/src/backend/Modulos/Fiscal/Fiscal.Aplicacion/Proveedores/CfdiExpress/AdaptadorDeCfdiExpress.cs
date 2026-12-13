@@ -255,7 +255,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
                 .Where(x => x.Livemode is false && x.Serie is not null && x.Folio is not null && x.ReceptorRfc is not null && x.Total is not null)
                 .Select(x => new RenglonDeBusqueda(x.Id, x.Serie!, x.Folio!, x.ReceptorRfc!, x.Total!.Value)));
 
-            // La forma del sobre (data, hasMore) es pendiente de dato: sin hasMore, sigue mientras la página venga llena.
+            // Sobre observado: {object, data, has_more}. Sin has_more, sigue mientras la página venga llena.
             if (!(listado.HayMas ?? listado.Recursos.Count >= PorPagina))
             {
                 completa = true;
@@ -442,7 +442,7 @@ public sealed partial class AdaptadorDeCfdiExpress(
                 recursos.Add(recurso);
             }
 
-            bool? hayMas = raiz.TryGetProperty("hasMore", out var h) && h.ValueKind is JsonValueKind.True or JsonValueKind.False ? h.GetBoolean() : null;
+            bool? hayMas = raiz.TryGetProperty("has_more", out var h) && h.ValueKind is JsonValueKind.True or JsonValueKind.False ? h.GetBoolean() : null;
             return new ListadoDelProveedor(recursos, hayMas);
         }
         catch (JsonException)

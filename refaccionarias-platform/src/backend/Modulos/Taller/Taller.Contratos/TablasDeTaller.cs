@@ -41,5 +41,7 @@ public static class TablasDeTaller
         new("tal_actividad", LIA), // IT-530 (OC-15): actividades del trabajo y sus tramos de tiempo
         new("tal_actividad_tramo", LIA),
         new("tal_consumo_no_cobrado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-531 (OC-16): solo inserción; lo clasificado para cancelar
+        new("tal_control_calidad", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar), // IT-536 (OC-17): solo inserción; una ronda no se edita
+        new("tal_control_calidad_prueba", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }

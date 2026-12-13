@@ -320,6 +320,7 @@ Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la coti
 | `importe` | Importe | Sí | Total del documento cancelado |
 | `importe_reembolsado` | Importe | Sí | Dinero devuelto por caja |
 | `saldo_favor_generado` | Importe | Sí | Lo abonado a crédito que pasó a saldo a favor |
+| `observaciones` | Texto | No | Columna nula; migración `ven/0014`, por construir en IT-551 (DEC-265) |
 
 **`ven_devolucion`** (sucursal)
 
@@ -340,6 +341,7 @@ Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la coti
 | `folio` | Texto | Sí | `folio_serie` y `folio_numero` unidos (columna agregada por la tabla) |
 | `autorizacion_id` | Identificador | Sí | Acción `ven.devolucion.autorizar` |
 | `autorizacion_plazo_id` | Identificador | No | Acción `ven.devolucion.autorizar_fuera_de_plazo`; solo si estaba fuera de plazo |
+| `observaciones` | Texto | No | Columna nula; migración `ven/0014`, por construir en IT-551 (DEC-265) |
 
 **`ven_devolucion_linea`**: `devolucion_id`; `linea_id` (la del documento); `cantidad` (Cantidad); `importe` y `base` (Importe); `destino` (Clave); `almacen_id` (nulo si `noReingresa`); `costo_unitario` (Costo; el costo original de la salida); `movimiento_id` (Identificador del movimiento de INV; nulo si `noReingresa`). Llave única `devolucion_id, linea_id`. **`ven_devolucion_linea_impuesto`**: `devolucion_linea_id`, `clave`, `nombre`, `tasa`, `monto` (el reparto de lo devuelto; `base + Σ monto = importe`).
 

@@ -89,6 +89,14 @@ public sealed class ConsultaAntesDeReenviarPruebas
     }
 
     [Fact]
+    public void CP_FIS_124_el_mismo_id_repetido_es_una_sola_coincidencia()
+    {
+        var renglon = new RenglonDeBusqueda("inv_a", "F", "1207", "XAXX010101000", 2417.63m);
+
+        Assert.Equal(new DesenlaceDeBusqueda.Una("inv_a"), ConsultaAntesDeReenviar.Clasificar([renglon, renglon], completa: true, Buscado));
+    }
+
+    [Fact]
     public void Mutacion_3_la_clave_de_idempotencia_es_la_referencia_y_el_numero_de_armado()
     {
         var referencia = new ReferenciaDeEnvio("0123456789abcdef0123456789abcdef");
