@@ -35,7 +35,8 @@ $Carpeta = [IO.Path]::GetFullPath($Carpeta).TrimEnd('\')   # normaliza (.\, \\, 
 # ---------------------------------------------------------------- verificaciones: NINGUNA cambia nada (§7.1 paso 1, §7.2)
 Demo-VerificarRequisitos
 $m = Demo-VerificarPaquete $Paquete $Demo
-if (-not ([string]$m.organizacion.nombre).StartsWith('DEMO')) { Demo-Niega "la organización del manifiesto ('$($m.organizacion.nombre)') no empieza con DEMO: no es un paquete de demostración." }
+# IT-588 (DEC-270): el paquete es de demostración por su manifiesto del generador, no por «DEMO» en los nombres (igual que demo-comun.sh).
+if ([string]::IsNullOrWhiteSpace([string]$m.organizacion.nombre) -or [string]::IsNullOrWhiteSpace([string]$m.versionGenerador)) { Demo-Niega 'el manifiesto no es de un paquete de demostración (sin organización o sin versionGenerador).' }
 $admin = @($m.usuarios | Where-Object { $_.activo -and $_.rol -like '*dministrador*' }) | Select-Object -First 1
 if (-not $admin) { Demo-Niega 'el manifiesto no trae un administrador activo.' }
 Demo-VerificarProteccion

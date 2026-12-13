@@ -66,7 +66,7 @@ try {
     [IO.File]::WriteAllText($fuente, 'using System; class P { static int Main(string[] a) { if (a.Length < 3 || a[0] != "preparar") return 2; var r = new Random(); var h = new System.Text.StringBuilder(); for (int i = 0; i < 16; i++) h.Append("0123456789abcdef"[r.Next(16)]); Console.WriteLine("usuario | rol | contrasena temporal | vence"); Console.WriteLine("demo.admin | Administrador de empresa | SIM-" + h + " | 2099-01-01"); return 0; } }')
     & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /out:"$(Join-Path $d 'preparador\Plataforma.Herramientas.PreparadorDemo.exe')" $fuente | Out-Null
     $huellaMig = Huella-Carpeta (Join-Path $raiz 'migraciones')
-    $manifiesto = @{ formato = 1; huellaMigraciones = $huellaMig; historial = @{ desde = '2026-01-01'; hasta = '2026-03-16'; dias = 75; semilla = 1 }
+    $manifiesto = @{ formato = 1; versionGenerador = '0.0.0'; huellaMigraciones = $huellaMig; historial = @{ desde = '2026-01-01'; hasta = '2026-03-16'; dias = 75; semilla = 1 }
         organizacion = @{ nombre = 'Refacciones del Bajio'; razonSocial = 'Refacciones del Bajio SA de CV'; identificadorFiscal = 'XAXX010101000'; zonaHoraria = 'America/Mexico_City'; moneda = 'MXN'; preciosConImpuesto = $true }
         sucursal = @{ codigo = 'S1'; nombre = 'Matriz Centro' }
         usuarios = @(@{ nombreAcceso = 'demo.admin'; nombre = 'Administrador General'; rol = 'Administrador de empresa'; activo = $true })
