@@ -35,7 +35,8 @@ public sealed record ResultadoDeLaPruebaDto(string Resultado, string Mensaje);
 /// respuestas, la bitácora y los mensajes solo dicen proveedor, ambiente, fecha y resultado. Probar llama a <c>ProbarAsync</c> del adaptador: una lectura sin efecto, sin timbrar y
 /// sin guardar, y fuera de toda transacción (punto 3 del §6.1 de SPEC-FIS-001).
 /// </summary>
-public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, IConexionOperacion operacion, RegistroFiscal registro, IEnumerable<IProveedorTimbrado> proveedores)
+public sealed class AdministrarProveedor(
+    AdministrarCredenciales credenciales, IConexionOperacion operacion, ComandosSql sql, RegistroFiscal registro, IReloj reloj, IEnumerable<IProveedorTimbrado> proveedores)
 {
     public const string ClaveCfdiExpress = "cfdiexpress";
     public const string PrefijoDePruebas = "sk_test_";
@@ -72,15 +73,52 @@ public sealed class AdministrarProveedor(AdministrarCredenciales credenciales, I
         var bytes = Encoding.UTF8.GetBytes(datos.Credencial!.LlaveApi!);
         try
         {
-            var r = await credenciales.GuardarAsync(sesion, ClaveCfdiExpress, datos.Ambiente!, bytes, cancelacion, datos.Version, datos.EmisorEnProveedor);
-            return r.EsCorrecto
-                ? Resultado.Correcto(new ProveedorConfiguradoDto(r.Valor.Proveedor, r.Valor.Ambiente, true, r.Valor.ActualizadaEn, r.Valor.Version, r.Valor.EmisorEnProveedor))
-                : Resultado.Fallo<ProveedorConfiguradoDto>(r.Error!);
+            // Una transacción: la credencial y el proveedor del emisor se guardan juntos o ninguno (la de la idempotencia, si ya hay una, la confirma).
+            return await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    var r = await credenciales.GuardarAsync(sesion, ClaveCfdiExpress, datos.Ambiente!, bytes, ct, datos.Version, datos.EmisorEnProveedor);
+                    if (!r.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ProveedorConfiguradoDto>(r.Error!);
+                    }
+
+                    await FijarProveedorDelEmisorAsync(sesion, ct);
+                    return Resultado.Correcto(new ProveedorConfiguradoDto(r.Valor.Proveedor, r.Valor.Ambiente, true, r.Valor.ActualizadaEn, r.Valor.Version, r.Valor.EmisorEnProveedor));
+                },
+                cancelacion);
         }
         finally
         {
             CryptographicOperations.ZeroMemory(bytes);
         }
+    }
+
+    /// <summary>
+    /// IT-594: guardar la credencial de CFDI Express lo deja como proveedor de timbrado del emisor (<c>fis_emisor.proveedor</c>), con su bitácora (anterior y nuevo). Sin emisor
+    /// capturado o sin el adaptador registrado en esta instalación no se fija nada: la preparación sigue pidiendo el proveedor. Si ya era él, no escribe.
+    /// </summary>
+    private async Task FijarProveedorDelEmisorAsync(SesionActual sesion, CancellationToken ct)
+    {
+        if (!proveedores.Any(x => string.Equals(x.Clave, ClaveCfdiExpress, StringComparison.Ordinal)))
+        {
+            return;
+        }
+
+        var filas = await sql.ListarAsync(
+            "SELECT id, proveedor FROM fis_emisor WHERE empresa_id = @e FOR UPDATE", l => (Id: l.GetGuid(0), Proveedor: l.IsDBNull(1) ? null : l.GetString(1)), ct, ("@e", sesion.EmpresaId));
+        if (filas.Count == 0 || string.Equals(filas[0].Proveedor, ClaveCfdiExpress, StringComparison.Ordinal))
+        {
+            return;
+        }
+
+        var emisor = filas[0];
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        _ = await sql.EjecutarAsync(
+            "UPDATE fis_emisor SET proveedor = @p, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
+            ct, [.. Utiles.Origen(sesion, ahora), ("@p", ClaveCfdiExpress), ("@id", emisor.Id), ("@e", sesion.EmpresaId)]);
+        await registro.BitacoraAsync(
+            "fis_emisor", emisor.Id, "proveedor", new Dictionary<string, object?> { ["proveedor"] = emisor.Proveedor }, new Dictionary<string, object?> { ["proveedor"] = ClaveCfdiExpress }, ct);
     }
 
     public async Task<Resultado<ResultadoDeLaPruebaDto>> ProbarAsync(SesionActual sesion, PeticionDePrueba datos, CancellationToken cancelacion)

@@ -1,8 +1,5 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Security.Cryptography;
-using System.Security.Cryptography.X509Certificates;
-using System.Text;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,8 +14,8 @@ namespace Plataforma.Herramientas.GeneradorDemo.Pruebas;
 /// IT-591 (DEC-271): con la base de la demo recién generada, una venta se timbra en el sandbox de CFDI Express, con el servidor configurado como lo deja el instalador de la
 /// demo (adaptador activo, ambiente <c>test</c>, sin llave en la configuración). <b>Solo corre en una PC con la llave</b>: sin <c>PLATAFORMA_SANDBOX_CFDIEXPRESS_LLAVE</c> (ruta del
 /// archivo con la llave <c>sk_test_</c>) y <c>PLATAFORMA_SANDBOX_CFDIEXPRESS_URL</c> no hace nada; la CI no las tiene. La llave entra como la captura el dueño (<c>PUT /fis/emisor/proveedor</c>,
-/// se guarda cifrada en la base desechable) y nunca se imprime. Lo que el dueño hará en pantalla se hace aquí por las mismas rutas; los dos pasos que hoy no tienen ruta ni pantalla
-/// (proveedor del emisor e id del emisor en el proveedor desde la pantalla) se marcan como «sustituto».
+/// se guarda cifrada en la base desechable) y nunca se imprime. Lo que el dueño hará en pantalla se hace aquí por las mismas rutas, sin nada por SQL ni certificado (IT-594): la llave y
+/// el id del emisor en el proveedor van juntos por la ruta de la pantalla Proveedor, que deja a CFDI Express como proveedor del emisor; el CSD vive en el proveedor.
 /// </summary>
 [Collection("GeneradorDemo")]
 public sealed class FacturacionEnElSandboxPruebas
@@ -64,11 +61,9 @@ public sealed class FacturacionEnElSandboxPruebas
             var c = new ContextoDeGeneracion(new Opciones(baseDemo, 591, 1, ayer, "propuesta", salida, true, null), servidor.Services, api, reloj, registro, secretos) { Cadena = cadena };
             await PreparacionDeSesion.PrepararAsync(c, CancellationToken.None);
 
-            // 3. Lo que hace el dueño en Configuración fiscal: certificado (aquí uno generado para el RFC del emisor de pruebas; el dueño sube el CSD de pruebas del SAT) y proveedor.
+            // 3. Lo que hace el dueño en Configuración fiscal → Proveedor: la llave y el id del emisor que muestra el tablero del sandbox (aquí se lee por su API). Sin certificado.
             var emisor = DatosDeLaDemo.Actual.Terceros.GetProperty("fiscal").GetProperty("emisor");
             var rfc = emisor.GetProperty("rfc").GetString()!;
-            var subido = await SubirCertificadoAsync(http, c.Admin, rfc);
-            Assert.True(subido.IsSuccessStatusCode, await subido.Content.ReadAsStringAsync());
             var merchant = await EmisorEnElSandboxAsync(url, llave, rfc, emisor.GetProperty("codigoPostal").GetString()!);
             var proveedor = await api.EnviarAsync(
                 HttpMethod.Put, "fis.proveedor", "/fis/emisor/proveedor",
@@ -76,8 +71,10 @@ public sealed class FacturacionEnElSandboxPruebas
             Assert.True(proveedor.Correcta, proveedor.CodigoDeError);
             var prueba = await api.EnviarAsync(HttpMethod.Post, "fis.proveedor.probar", "/fis/emisor/proveedor/probar", new { ambiente = "pruebas" }, c.Admin, exigirExito: false);
             Assert.True(prueba.TextoDe("resultado") == "correcta", prueba.Texto);
-            // Sustituto: ninguna ruta escribe fis_emisor.proveedor (Modulos/Fiscal/LEEME.md); hasta que exista, se fija aquí.
-            await EjecutarAsync(cadena, "UPDATE fis_emisor SET proveedor = 'cfdiexpress'");
+            var preparacion = await api.EnviarAsync(HttpMethod.Get, "fis.preparacion", "/fis/preparacion", null, c.Admin, exigirExito: false);
+            Assert.True(preparacion.Correcta && preparacion.Cuerpo!.Value.GetProperty("lista").GetBoolean(), preparacion.Texto);
+            Assert.Equal("cfdiexpress", preparacion.TextoDe("proveedor"));
+            Assert.Equal(0, await mysql.EscalarAsync(baseDemo, "SELECT COUNT(*) FROM fis_certificado"));
 
             // 4. Una venta de ayer facturada a cada receptor fiscal de la demo (los datos de Datos/terceros.json): todas deben quedar timbradas.
             var receptores = await ListarAsync(cadena, "SELECT BIN_TO_UUID(tercero_id), rfc FROM fis_receptor ORDER BY rfc", l => (Tercero: Guid.Parse(l.GetString(0)), Rfc: l.GetString(1)));
@@ -181,30 +178,6 @@ public sealed class FacturacionEnElSandboxPruebas
             .Single(x => x.GetProperty("livemode").ValueKind == JsonValueKind.False && x.GetProperty("archivedAt").ValueKind == JsonValueKind.Null && x.GetProperty("rfc").GetString() == rfc);
         Assert.Equal(codigoPostal, m.GetProperty("zip").GetString());
         return m.GetProperty("id").GetString()!;
-    }
-
-    /// <summary>Un certificado de sello generado en memoria para el RFC (como los de las pruebas de FIS): el proveedor sella, así que solo se exige que exista uno activo.</summary>
-    private static async Task<HttpResponseMessage> SubirCertificadoAsync(HttpClient http, SesionDeApi sesion, string rfc)
-    {
-        const string contrasena = "prueba-it591";
-        using var rsa = RSA.Create(2048);
-        var nombre = new X500DistinguishedNameBuilder();
-        nombre.AddOrganizationName("CERTIFICADO DE PRUEBA");
-        nombre.Add("2.5.4.45", rfc + " / XXXX000000XXXXXX00");
-        var titular = nombre.Build();
-        var ahora = DateTimeOffset.UtcNow;
-        using var certificado = new CertificateRequest(titular, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-            .Create(titular, X509SignatureGenerator.CreateForRSA(rsa, RSASignaturePadding.Pkcs1), ahora.AddDays(-1), ahora.AddYears(1), Encoding.ASCII.GetBytes("30001000000500000591"));
-        using var forma = new MultipartFormDataContent();
-        forma.Add(new ByteArrayContent(certificado.RawData), "cer", "prueba.cer");
-        forma.Add(new ByteArrayContent(rsa.ExportEncryptedPkcs8PrivateKey(contrasena, new PbeParameters(PbeEncryptionAlgorithm.Aes256Cbc, HashAlgorithmName.SHA256, 2000))), "key", "prueba.key");
-        forma.Add(new StringContent(contrasena), "contrasena");
-        forma.Add(new StringContent("true"), "esDeSello");
-        using var peticion = new HttpRequestMessage(HttpMethod.Post, ClienteDeApi.Base + "/fis/emisor/certificados") { Content = forma };
-        peticion.Headers.TryAddWithoutValidation("X-Dispositivo", sesion.Pc.Id.ToString());
-        peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + sesion.Acceso);
-        peticion.Headers.TryAddWithoutValidation("Idempotency-Key", Guid.NewGuid().ToString());
-        return await http.SendAsync(peticion);
     }
 
     private static async Task EjecutarAsync(string cadena, string sql)

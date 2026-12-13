@@ -384,7 +384,7 @@ public sealed class EmisionDeNotasDeCredito(
         // Modo «sella el proveedor» (SPEC-FIS-002 §6.1; IT-592): solicitud JSON a la ruta de notas de crédito, sin la llave del certificado.
         var sellaElProveedor = proveedores.First(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal)).Capacidades is { SellaElEmisor: false };
         var llave = sellaElProveedor ? Resultado.Correcto(Array.Empty<byte>()) : await certificados.LlaveActivaAsync(empresaId, ct);
-        if (certificado is null || !llave.EsCorrecto)
+        if ((certificado is null && !sellaElProveedor) || !llave.EsCorrecto)
         {
             return Falta(ErroresFiscales.CertificadoNoDisponible());
         }
@@ -431,7 +431,7 @@ public sealed class EmisionDeNotasDeCredito(
         }
         else
         {
-            var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
+            var sellado = SolicitarComprobante.Sellar(comprobante, certificado!.Item3, llave.Valor);
             if (sellado.Sellado is null)
             {
                 await transaccion.RollbackAsync(PuntoDeGuardado, ct);
@@ -460,7 +460,7 @@ public sealed class EmisionDeNotasDeCredito(
                     ("@rter", factura.ReceptorTerceroId), ("@rrfc", factura.ReceptorRfc), ("@rnom", comprobante.Encabezado.Receptor.Nombre), ("@rreg", factura.ReceptorRegimen),
                     ("@rcp", factura.ReceptorCodigoPostal), ("@uso", uso), ("@forma", factura.FormaPago), ("@metodo", SolicitarComprobante.MetodoContado), ("@moneda", FormatoFiscal.Moneda),
                     ("@sub", comprobante.SubTotal), ("@desc", comprobante.Descuento ?? 0m), ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total),
-                    ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2), ("@cat", version.Id), ("@reintentoDe", reintento?.OrigenId)]);
+                    ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado?.Item1), ("@certnum", certificado?.Item2), ("@cat", version.Id), ("@reintentoDe", reintento?.OrigenId)]);
             _ = await sql.EjecutarAsync(
                 "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, devolucion_id, total, activo, creado_en, creado_por, " +
                 "dispositivo_id, version) VALUES (@id, @e, @s, @c, @d, @dfolio, 'corrige', @dev, @total, 1, @ahora, @u, @dsp, 1)",

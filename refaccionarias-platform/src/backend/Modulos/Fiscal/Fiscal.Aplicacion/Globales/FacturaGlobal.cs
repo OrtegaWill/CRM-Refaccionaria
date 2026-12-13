@@ -169,7 +169,9 @@ public sealed class FacturaGlobal(
         var certificado = Utiles.Primero(await sql.ListarAsync(
             "SELECT id, numero, certificado FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo'",
             l => Tuple.Create(l.GetGuid(0), l.GetString(1), Utiles.Bytes(l, 2)), ct, ("@e", sesion.EmpresaId)));
-        if (certificado is null)
+        // Cuando sella el proveedor, el CSD vive en él: el certificado local es opcional (IT-594). Con sello propio se exige.
+        var sellaElProveedor = proveedores.First(x => string.Equals(x.Clave, calculo.Emisor.Proveedor, StringComparison.Ordinal)).Capacidades is { SellaElEmisor: false };
+        if (certificado is null && !sellaElProveedor)
         {
             return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.CertificadoNoDisponible());
         }
@@ -211,7 +213,6 @@ public sealed class FacturaGlobal(
 
             var comprobante = armado.Comprobante!;
             // Modo «sella el proveedor» (SPEC-FIS-002 §6.1; IT-592): solicitud JSON con informacionGlobal, sin la llave del certificado.
-            var sellaElProveedor = proveedores.First(x => string.Equals(x.Clave, calculo.Emisor.Proveedor, StringComparison.Ordinal)).Capacidades is { SellaElEmisor: false };
             byte[] xml;
             if (sellaElProveedor)
             {
@@ -231,7 +232,7 @@ public sealed class FacturaGlobal(
                     return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.CertificadoNoDisponible());
                 }
 
-                var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
+                var sellado = SolicitarComprobante.Sellar(comprobante, certificado!.Item3, llave.Valor);
                 if (sellado.Sellado is null)
                 {
                     return Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
@@ -243,7 +244,7 @@ public sealed class FacturaGlobal(
             var sha = SHA256.HashData(xml);
             try
             {
-                await InsertarAsync(origen, es, comprobanteId, n + 1, serie, numero, forma.Valor.Forma, calculo, certificado.Item1, certificado.Item2, comprobante, parte, ct);
+                await InsertarAsync(origen, es, comprobanteId, n + 1, serie, numero, forma.Valor.Forma, calculo, certificado?.Item1, certificado?.Item2, comprobante, parte, ct);
             }
             catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
             {
@@ -519,7 +520,7 @@ public sealed class FacturaGlobal(
             l => new ImpuestoCorrespondido(l.GetString(0), l.GetDecimal(1), l.GetString(2), l.GetString(3)), ct, ("@e", empresaId));
 
     private async Task InsertarAsync(
-        (string, object?)[] origen, (string, object?)[] es, Guid id, int parte, string serie, string folio, string forma, Calculo c, Guid certificadoId, string certificadoNumero,
+        (string, object?)[] origen, (string, object?)[] es, Guid id, int parte, string serie, string folio, string forma, Calculo c, Guid? certificadoId, string? certificadoNumero,
         Dominio.Armado.Comprobante comprobante, IReadOnlyList<VentaIncluidaEnGlobal> ventas, CancellationToken ct)
     {
         var receptor = comprobante.Encabezado.Receptor;
