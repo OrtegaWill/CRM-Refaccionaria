@@ -381,7 +381,9 @@ public sealed class EmisionDeNotasDeCredito(
         var certificado = Utiles.Primero(await sql.ListarAsync(
             "SELECT id, numero, certificado FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo'",
             l => Tuple.Create(l.GetGuid(0), l.GetString(1), Utiles.Bytes(l, 2)), ct, ("@e", empresaId)));
-        var llave = await certificados.LlaveActivaAsync(empresaId, ct);
+        // Modo «sella el proveedor» (SPEC-FIS-002 §6.1; IT-592): solicitud JSON a la ruta de notas de crédito, sin la llave del certificado.
+        var sellaElProveedor = proveedores.First(x => string.Equals(x.Clave, emisor.Proveedor, StringComparison.Ordinal)).Capacidades is { SellaElEmisor: false };
+        var llave = sellaElProveedor ? Resultado.Correcto(Array.Empty<byte>()) : await certificados.LlaveActivaAsync(empresaId, ct);
         if (certificado is null || !llave.EsCorrecto)
         {
             return Falta(ErroresFiscales.CertificadoNoDisponible());
@@ -415,14 +417,30 @@ public sealed class EmisionDeNotasDeCredito(
             return Falta(ErroresFiscales.DeArmado(armado.Error!.Codigo, armado.Error.Mensaje));
         }
 
-        var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
-        if (sellado.Sellado is null)
+        byte[] xml;
+        if (sellaElProveedor)
         {
-            await transaccion.RollbackAsync(PuntoDeGuardado, ct);
-            return Falta(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
+            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante, await EmisorEnProveedor.LeerAsync(sql, empresaId, emisor.Proveedor, emisor.Ambiente, ct));
+            if (solicitud.Error is { } errorDeSolicitud)
+            {
+                await transaccion.RollbackAsync(PuntoDeGuardado, ct);
+                return Falta(ErroresFiscales.DeArmado(errorDeSolicitud.Codigo, errorDeSolicitud.Mensaje));
+            }
+
+            xml = solicitud.Bytes!;
+        }
+        else
+        {
+            var sellado = SolicitarComprobante.Sellar(comprobante, certificado.Item3, llave.Valor);
+            if (sellado.Sellado is null)
+            {
+                await transaccion.RollbackAsync(PuntoDeGuardado, ct);
+                return Falta(ErroresFiscales.DeArmado(sellado.Errores[0].Codigo, sellado.Errores[0].Mensaje));
+            }
+
+            xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
         }
 
-        var xml = Encoding.UTF8.GetBytes(sellado.Sellado.Xml);
         var sha = SHA256.HashData(xml);
         var id = reintento?.NuevoId ?? identificadores.Nuevo();
         var origen = reintento is null ? [("@ahora", ahora), ("@u", null), ("@dsp", null)] : Utiles.Origen(reintento.Sesion, ahora);
@@ -477,8 +495,8 @@ public sealed class EmisionDeNotasDeCredito(
         await InsertarConceptosAsync(origen, es, id, devolucion.DocumentoId, lineasDevueltas, comprobante, ct);
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_comprobante_xml (id, empresa_id, sucursal_id, comprobante_id, tipo, numero, contenido, sha256, creado_en, creado_por, dispositivo_id) " +
-            "VALUES (@id, @e, @s, @c, 'sellado', 1, @x, @sha, @ahora, @u, @dsp)",
-            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id), ("@x", xml), ("@sha", sha)]);
+            "VALUES (@id, @e, @s, @c, @tipoxml, 1, @x, @sha, @ahora, @u, @dsp)",
+            ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", id), ("@tipoxml", sellaElProveedor ? "solicitud" : "sellado"), ("@x", xml), ("@sha", sha)]);
         _ = await sql.EjecutarAsync(
             "INSERT INTO fis_cola (id, empresa_id, sucursal_id, operacion, comprobante_id, estado, intentos, proximo_en, creado_en, creado_por, dispositivo_id, version) " +
             "VALUES (@id, @e, @s, 'timbrar', @c, 'pendiente', 0, @ahora, @ahora, @u, @dsp, 1)",

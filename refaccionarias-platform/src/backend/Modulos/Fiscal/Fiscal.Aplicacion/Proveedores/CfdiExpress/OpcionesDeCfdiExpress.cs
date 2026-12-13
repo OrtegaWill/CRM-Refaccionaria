@@ -38,11 +38,8 @@ public sealed record OpcionesDeCfdiExpress(Uri UrlBase, string ArchivoDeLlave, s
             problemas.Add("UrlBase: falta o no es una dirección https (§9).");
         }
 
-        var archivo = s["ArchivoDeLlave"];
-        if (string.IsNullOrWhiteSpace(archivo))
-        {
-            problemas.Add("ArchivoDeLlave: falta la ruta del archivo de la llave.");
-        }
+        // Opcional desde IT-592: la llave sale de la credencial cifrada de la empresa; el archivo queda de respaldo (y para las pruebas del adaptador sin base).
+        var archivo = s["ArchivoDeLlave"] ?? string.Empty;
 
         var ambiente = s["Ambiente"];
         if (!string.Equals(ambiente, AmbienteDePruebas, StringComparison.Ordinal))

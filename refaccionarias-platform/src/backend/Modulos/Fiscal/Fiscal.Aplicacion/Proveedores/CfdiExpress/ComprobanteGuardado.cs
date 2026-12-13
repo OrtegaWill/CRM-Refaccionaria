@@ -1,6 +1,9 @@
+using System.Globalization;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion.Cola;
+using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 
@@ -22,9 +25,22 @@ public sealed class ComprobanteGuardadoEnSql(IServiceScopeFactory alcances) : IC
         await using var alcance = alcances.CreateAsyncScope();
         var sql = alcance.ServiceProvider.GetRequiredService<ComandosSql>();
         var filas = await sql.ListarAsync(
-            "SELECT serie, folio, receptor_rfc, total FROM fis_comprobante WHERE id = @id",
-            l => new ComprobanteBuscado(l.GetString(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)),
+            "SELECT serie, folio, receptor_rfc, total, sucursal_id FROM fis_comprobante WHERE id = @id",
+            l => (Comprobante: new ComprobanteBuscado(l.GetString(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), Sucursal: l.GetGuid(4)),
             cancelacion, ("@id", Guid.ParseExact(referencia.Valor, "N")));
-        return filas.Count == 1 ? filas[0] : null;
+        if (filas.Count != 1)
+        {
+            return null;
+        }
+
+        var parametros = alcance.ServiceProvider.GetRequiredService<IParametros>();
+        return filas[0].Comprobante with { ToleranciaEnCentavos = await ToleranciaAsync(parametros, filas[0].Sucursal, cancelacion) };
     }
+
+    /// <summary><c>fis.tolerancia_centavos</c> de la sucursal; vacío, ilegible o negativo: comparación exacta (0).</summary>
+    internal static async Task<int> ToleranciaAsync(IParametros parametros, Guid sucursalId, CancellationToken cancelacion) =>
+        await parametros.ObtenerAsync(ParametrosDeFiscal.ToleranciaCentavos, sucursalId, cancelacion) is { EsCorrecto: true } p
+        && int.TryParse(p.Valor.Valor, NumberStyles.None, CultureInfo.InvariantCulture, out var centavos)
+            ? centavos
+            : 0;
 }

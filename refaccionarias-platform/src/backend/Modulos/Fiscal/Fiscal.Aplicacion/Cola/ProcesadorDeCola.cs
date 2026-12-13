@@ -5,6 +5,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion.Proveedores;
+using Plataforma.Fiscal.Aplicacion.Proveedores.CfdiExpress;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Cola;
@@ -269,7 +270,14 @@ public sealed partial class ProcesadorDeCola(
     {
         var bytes = recibido.ToArray();
         var sha = SHA256.HashData(bytes);
-        var timbre = VerificacionDeTimbrado.Verificar(bytes, VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
+        // Si sella el proveedor se envió una solicitud (JSON), no un XML sellado: no hay sello nuestro que comparar y se cotejan los datos del comprobante aquí, en todos los caminos
+        // (también la resolución manual, donde el adaptador solo descarga; revisión fiscal de IT-592).
+        var timbre = VerificacionDeTimbrado.Verificar(bytes, envio.EsSolicitud ? null : VerificacionDeTimbrado.SelloDe(envio.Xml), out var motivo);
+        if (timbre is not null && envio.EsSolicitud && await GuardadoAsync(e, ct) is var guardado && !VerificacionDeTimbrado.Coincide(bytes, guardado, out motivo))
+        {
+            timbre = null;
+        }
+
         if (timbre is not null && uuidEsperado is not null && !string.Equals(timbre.Uuid, uuidEsperado, StringComparison.OrdinalIgnoreCase))
         {
             // Resolución manual: el XML descargado es nuestro, pero no trae el folio fiscal capturado.
@@ -449,7 +457,17 @@ public sealed partial class ProcesadorDeCola(
 
     private sealed record Entrada(Guid Id, Guid EmpresaId, Guid SucursalId, Guid ComprobanteId);
 
-    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId);
+    /// <summary>Serie, folio, RFC del receptor y total guardados del comprobante (tabla propia) y la tolerancia del total, para cotejar lo que selló el proveedor.</summary>
+    private async Task<ComprobanteBuscado> GuardadoAsync(Entrada e, CancellationToken ct)
+    {
+        var guardado = (await sql.ListarAsync(
+            "SELECT serie, folio, receptor_rfc, total FROM fis_comprobante WHERE id = @c AND empresa_id = @e AND sucursal_id = @s",
+            l => new ComprobanteBuscado(l.GetString(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)),
+            ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId))).Single();
+        return guardado with { ToleranciaEnCentavos = await ComprobanteGuardadoEnSql.ToleranciaAsync(parametros, e.SucursalId, ct) };
+    }
+
+    private sealed record Envio(string Proveedor, string Ambiente, byte[] Xml, byte[] Sha256, DateTime Fecha, string Zona, int ArmadoNumero, string? ProveedorDocumentoId, bool EsSolicitud = false);
 
     private sealed record PrimerEnvio(DateTimeOffset? En);
 }

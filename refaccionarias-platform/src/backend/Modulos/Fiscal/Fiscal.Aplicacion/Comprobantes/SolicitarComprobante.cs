@@ -275,7 +275,7 @@ public sealed partial class SolicitarComprobante(
         byte[] xml;
         if (sellaElProveedor)
         {
-            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante);
+            var solicitud = ConvertidorDeSolicitud.Convertir(comprobante, await EmisorEnProveedor.LeerAsync(sql, sesion.EmpresaId, emisor.Proveedor, emisor.Ambiente, ct));
             if (solicitud.Error is { } errorDeSolicitud)
             {
                 return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.DeArmado(errorDeSolicitud.Codigo, errorDeSolicitud.Mensaje));

@@ -31,7 +31,7 @@ public sealed record EmisorDto(string Rfc, string Nombre, string RegimenFiscal, 
     public IReadOnlyList<CredencialConfiguradaDto> Credenciales { get; init; } = [];
 }
 
-public sealed record CredencialConfiguradaDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset? ActualizadaEn);
+public sealed record CredencialConfiguradaDto(string Proveedor, string Ambiente, bool Configurada, DateTimeOffset? ActualizadaEn, string? EmisorEnProveedor = null);
 
 public sealed record SucursalFiscalDto(string CodigoPostal, string ZonaHoraria, int Version);
 
@@ -342,16 +342,16 @@ public sealed class AdministrarEmisor(
             return null;
         }
 
-        // Solo la existencia y la fecha de cada credencial: nunca columnas de contenido (SPEC-FIS-002 §5.2).
+        // Solo la existencia, la fecha y el emisor en el proveedor (no secreto) de cada credencial: nunca columnas de contenido (SPEC-FIS-002 §5.2).
         var guardadas = await sql.ListarAsync(
-            "SELECT ambiente, COALESCE(actualizado_en, creado_en) FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p",
-            l => Tuple.Create(l.GetString(0), Utiles.Fecha(l, 1)), cancelacion, ("@e", empresaId), ("@p", Proveedores.AdministrarProveedor.ClaveCfdiExpress));
+            "SELECT ambiente, COALESCE(actualizado_en, creado_en), emisor_en_proveedor FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p",
+            l => Tuple.Create(l.GetString(0), Utiles.Fecha(l, 1), l.IsDBNull(2) ? null : l.GetString(2)), cancelacion, ("@e", empresaId), ("@p", Proveedores.AdministrarProveedor.ClaveCfdiExpress));
         return emisor with
         {
             Credenciales = [.. new[] { Proveedores.AmbientesFiscales.Pruebas, Proveedores.AmbientesFiscales.Produccion }.Select(a =>
             {
                 var fila = guardadas.FirstOrDefault(g => g.Item1 == a);
-                return new CredencialConfiguradaDto(Proveedores.AdministrarProveedor.ClaveCfdiExpress, a, fila is not null, fila?.Item2);
+                return new CredencialConfiguradaDto(Proveedores.AdministrarProveedor.ClaveCfdiExpress, a, fila is not null, fila?.Item2, fila?.Item3);
             })],
         };
     }
