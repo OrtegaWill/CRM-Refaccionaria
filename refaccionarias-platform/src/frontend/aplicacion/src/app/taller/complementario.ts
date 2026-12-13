@@ -147,34 +147,36 @@ const pendiente = (l: LineaDeCierre): number =>
                 Esperando autorización. Cuando esté resuelta, vuelva a cobrar.
               </ui-aviso>
             }
-            <p>Este cobro siempre pide autorización.</p>
-            <div class="acciones">
-              @if (totales(); as t) {
-                <button
-                  uiBoton
-                  type="button"
-                  variante="primario"
-                  class="grande"
-                  data-cobrar
-                  [disabled]="envio.bloqueado() || releyendo()"
-                  (click)="enviar(t.total)"
-                >
-                  Cobrar {{ importe(t.total) }}
-                </button>
-              } @else {
-                <button
-                  uiBoton
-                  type="button"
-                  variante="primario"
-                  class="grande"
-                  data-calcular
-                  [disabled]="envio.bloqueado() || releyendo()"
-                  (click)="enviar(null)"
-                >
-                  Calcular total
-                </button>
-              }
-            </div>
+            @if (!sinImporte()) {
+              <p>Este cobro siempre pide autorización.</p>
+              <div class="acciones">
+                @if (totales(); as t) {
+                  <button
+                    uiBoton
+                    type="button"
+                    variante="primario"
+                    class="grande"
+                    data-cobrar
+                    [disabled]="envio.bloqueado() || releyendo()"
+                    (click)="enviar(t.total)"
+                  >
+                    Cobrar {{ importe(t.total) }}
+                  </button>
+                } @else {
+                  <button
+                    uiBoton
+                    type="button"
+                    variante="primario"
+                    class="grande"
+                    data-calcular
+                    [disabled]="envio.bloqueado() || releyendo()"
+                    (click)="enviar(null)"
+                  >
+                    Calcular total
+                  </button>
+                }
+              </div>
+            }
           </div>
         }
       } @else if (releyendo()) {
@@ -219,6 +221,8 @@ export class ComplementarioDeLaOrden {
   protected readonly principalCancelado = signal(false);
   protected readonly esperandoAutorizacion = signal(false);
   protected readonly nuevoTotal = signal(false);
+  /** Lo capturado no tiene importe: no se ofrece cobrar ni volver a calcular hasta que cambie. */
+  protected readonly sinImporte = signal(false);
   /** El cálculo del servidor para la captura actual; se descarta al cambiarla o al releer. */
   protected readonly totales = signal<TotalesDeCierre | null>(null);
   protected readonly capturas = signal<Readonly<Record<string, string>>>({});
@@ -294,6 +298,10 @@ export class ComplementarioDeLaOrden {
   }
 
   private descartarTotal(): void {
+    if (this.sinImporte()) {
+      this.sinImporte.set(false);
+      this.error.set(null);
+    }
     this.totales.set(null);
     this.nuevoTotal.set(false);
     this.esperandoAutorizacion.set(false);
@@ -353,6 +361,7 @@ export class ComplementarioDeLaOrden {
           return;
         }
         this.totales.set(null);
+        this.sinImporte.set(e.codigo === 'tal.cobro_complementario.sin_importe');
         if (esConflicto(e) || e.codigo === 'tal.cobro_complementario.excede') {
           await this.cargar();
           if (e.clase === 'version') this.cambiada.emit(null);

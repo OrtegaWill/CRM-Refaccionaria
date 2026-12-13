@@ -75,5 +75,5 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 ## Nuevo cierre y cobro complementario (IT-568 C; DEC-266)
 
 - `complementario.ts` en «Entrega» (acción `cobroComplementario`): `GET condiciones-cierre` y `lineas`, `POST cobro-complementario`. Máximo por línea: `min(noCobrada, consumida)`.
-- Sin vista previa del total: «Calcular total» envía `totalEsperado` 0 y el 422 `ven.calculo.desactualizado` trae `calculo` sin escribir (falta contrato). Sin `tal.importe.consultar` no se cobra. Si el total real fuera 0, el primer envío ya pide la autorización.
+- Sin vista previa del total: «Calcular total» envía `totalEsperado` 0 y el 422 `ven.calculo.desactualizado` trae `calculo` sin escribir (falta contrato). Sin `tal.importe.consultar` no se cobra. Si no hay importe, 422 `tal.cobro_complementario.sin_importe` (IT-572) antes de autorizar: no se ofrece cobrar.
 - «Volver a cerrar» (reutiliza `cierre.ts`) solo tras `tal.cobro_complementario.principal_cancelado`. IT-569 debe poner `volviendoACerrar` ante `…documento_cancelado` de la entrega.

@@ -10,6 +10,7 @@ export const MENSAJES_CIERRE: Readonly<Record<string, string>> = {
     'El documento principal está cancelado: primero vuelva a cerrar la orden.',
   'tal.cobro_complementario.excede':
     'Se pide cobrar más de lo consumido y no cobrado. Revise las cantidades.',
+  'tal.cobro_complementario.sin_importe': 'Lo pedido no tiene importe: no hay nada que cobrar.',
   'ven.concepto.inactivo': 'Uno de los productos o conceptos está inactivo y no se puede vender.',
   'ven.cliente.no_valido': 'El cliente no existe, está inactivo o no es cliente.',
   'ven.cliente.bloqueado': 'El cliente está bloqueado para ventas.',

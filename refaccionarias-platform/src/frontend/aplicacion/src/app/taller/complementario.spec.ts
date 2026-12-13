@@ -138,6 +138,24 @@ describe('Cobro complementario (IT-568 C; SPEC-TAL-004 §6.1 punto 6; DEC-266; B
     expect(boton(m, '[data-cobrar]')).toBeNull();
   });
 
+  it('sin importe (DEC-265): lo dice, sin «Cobrar» ni reintento, hasta cambiar la captura', async () => {
+    const m = await montar();
+    await cantidad(m, '2');
+    (await enviar(m, '[data-calcular]')).flush(
+      { codigo: 'tal.cobro_complementario.sin_importe' },
+      ERROR,
+    );
+    await asentar(m.f);
+    m.ctl.expectNone(`${URL}/cobro-complementario`);
+    expect(m.el.querySelector('[data-error-complementario]')!.textContent).toContain(
+      'no hay nada que cobrar',
+    );
+    expect(m.el.querySelector('[data-cobrar],[data-calcular],[data-repetir-envio]')).toBeNull();
+    await cantidad(m, '1');
+    expect(m.el.querySelector('[data-error-complementario]')).toBeNull();
+    expect(boton(m, '[data-calcular]')).not.toBeNull();
+  });
+
   it('total cambiado al cobrar: lo enseña y no reenvía solo; cambiar la captura lo descarta', async () => {
     const m = await montar();
     await conTotal(m);
