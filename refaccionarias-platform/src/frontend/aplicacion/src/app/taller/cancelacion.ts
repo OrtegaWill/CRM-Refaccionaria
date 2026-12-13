@@ -9,14 +9,10 @@ import {
   signal,
 } from '@angular/core';
 import { esMayor, formatearCantidad, leerDecimal } from '@nucleo/comun/decimal';
-import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
-import { tienePermiso } from '@nucleo/sesion/permisos';
 import type { OrdenDetalle } from '@nucleo/taller';
 import { Aviso, Boton } from '@ui';
 import { EnvioDeOrden, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
 import { CLASIFICACIONES } from './etiquetas';
-import { PERMISOS_TAL } from './permisos';
-import { PresupuestoServicio } from './presupuesto.servicio';
 import { leerRefacciones } from './refacciones-lectura';
 import { SurtidoServicio } from './surtido.servicio';
 import type { Clasificacion, LineaSinClasificar } from './surtido.tipos';
@@ -206,8 +202,6 @@ export class CancelacionDeLaOrden {
   readonly cerrar = output<void>();
 
   private readonly api = inject(SurtidoServicio);
-  private readonly presupuestos = inject(PresupuestoServicio);
-  private readonly sesion = inject(SesionServicio);
   readonly envio = new EnvioDeOrden();
 
   protected readonly mensajePorConfirmar = MENSAJE_POR_CONFIRMAR;
@@ -233,13 +227,8 @@ export class CancelacionDeLaOrden {
   }
 
   private async leerConsumidas(): Promise<void> {
-    const r = await leerRefacciones(this.presupuestos, this.api, this.orden().id, {
-      importes: tienePermiso(this.sesion.permisos(), PERMISOS_TAL.importes),
-      entregar: tienePermiso(this.sesion.permisos(), PERMISOS_TAL.entregarRefaccion),
-    });
+    const r = await leerRefacciones(this.api, this.orden().id);
     if (r.tipo === 'error') return this.error.set(r.mensaje);
-    if (r.tipo === 'sin-fuente')
-      return this.error.set('Su usuario no puede ver las refacciones de esta orden.');
     this.filas.set(
       r.lineas
         .filter((l) => l.consumida > 0)

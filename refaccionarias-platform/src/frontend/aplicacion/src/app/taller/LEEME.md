@@ -46,5 +46,5 @@ Con la bandera apagada: sin menú, `/taller/...` sigue pendiente (`rutaPendiente
 
 - `surtido` (almacén, sin importes, se relee cada 30 s), pestaña «Trabajo» de la ficha (`refacciones.ts`: solicitar, completar reservas, ajustar, sustituir, devolver) y «Cancelar la orden»/«Clasificar consumo» desde `acciones` (`cancelacion.ts`).
 - Cliente de la API en `surtido.servicio.ts`. `entregaId`, `devolucionId` y `sustitucionId` salen de `IdDeCaptura`: la misma captura los repite (428 `inv.negativo.autorizar` y reintentos).
-- Falta en el servidor: **no hay lectura de líneas sin importes**. `refacciones-lectura.ts` las arma con las versiones del presupuesto (`tal.importe.consultar`) y con «Pendientes de surtir» (`tal.refaccion.entregar`). Quien no tiene ninguno no las ve; una sustituta que heredó autorización solo aparece mientras esté pendiente y con permiso de entregar; el almacenista no devuelve una línea ya surtida completa. Recomendado: `GET /tal/ordenes/{id}/lineas` sin precios.
+- Las líneas salen de `GET /tal/ordenes/{id}/lineas` (IT-557, `tal.orden.consultar`, sin importes); `refacciones-lectura.ts` deja solo las refacciones que no están propuestas ni rechazadas. Esa lectura no trae presupuestada ni cobrada.
 - Pendiente: aviso fijo «sin conexión» con botones bloqueados, y cancelar en teléfono (es de lectura).

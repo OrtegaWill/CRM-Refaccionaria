@@ -10,7 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { CatalogoServicio, type Concepto } from '@nucleo/catalogo';
-import { esMayor, formatearCantidad, leerDecimal, restar, sumar } from '@nucleo/comun/decimal';
+import { esMayor, formatearCantidad, leerDecimal, restar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
@@ -22,7 +22,6 @@ import { Devolucion } from './devolucion';
 import { EnvioDeOrden, IdDeCaptura, MENSAJE_POR_CONFIRMAR, esConflicto } from './envio-tal';
 import { estadoLegible, fechaHora } from './etiquetas';
 import { PERMISOS_TAL } from './permisos';
-import { PresupuestoServicio } from './presupuesto.servicio';
 import { leerRefacciones, type RefaccionDeOrden } from './refacciones-lectura';
 import { SurtidoServicio } from './surtido.servicio';
 import type { EntregaDeRefaccion } from './surtido.tipos';
@@ -35,8 +34,8 @@ type Formulario =
   | { readonly tipo: 'sustituir'; readonly linea: RefaccionDeOrden };
 
 /**
- * Refacciones de la orden (SPEC-TAL-003 §6.1 punto 11; OC-24): por línea, presupuestada, autorizada, entregada,
- * devuelta y pendiente. Solo cantidades; los importes de una sustitución solo con `tal.importe.consultar`. En teléfono
+ * Refacciones de la orden (SPEC-TAL-003 §6.1 punto 11; OC-24): por línea, autorizada, entregada, devuelta y
+ * pendiente. Solo cantidades; los importes de una sustitución solo con `tal.importe.consultar`. En teléfono
  * es de lectura.
  */
 @Component({
@@ -65,11 +64,7 @@ type Formulario =
         </ui-aviso>
       }
 
-      @if (sinFuente()) {
-        <ui-aviso tono="informacion" data-sin-fuente>
-          Su usuario no puede ver las líneas de esta orden. Pida a quien surte o al asesor.
-        </ui-aviso>
-      } @else if (lineas(); as ls) {
+      @if (lineas(); as ls) {
         @if (!ls.length) {
           <ui-estado-vacio
             variante="sin-datos"
@@ -111,19 +106,14 @@ type Formulario =
                   <ui-insignia tono="neutra" [texto]="estado(l.estado)" />
                 </div>
                 <p data-cantidades>
-                  @if (l.presupuestada !== null) {
-                    Presupuestada {{ numero(l.presupuestada) }} ·
-                  }
-                  autorizada {{ numero(l.autorizada) }} · entregada {{ numero(l.consumida) }} ·
-                  pendiente {{ numero(pendiente(l)) }} {{ l.unidad }}
+                  autorizada {{ numero(l.autorizada) }} · entregada {{ numero(l.entregada) }} ·
+                  devuelta {{ numero(l.devuelta) }} · pendiente {{ numero(pendiente(l)) }}
+                  {{ l.unidadMedida }}
                   @if (l.noRequerida > 0) {
                     · no requerida {{ numero(l.noRequerida) }}
                   }
                   @if (l.porSurtir > 0) {
                     · faltan {{ numero(l.porSurtir) }} por apartar
-                  }
-                  @if (l.cobrada > 0) {
-                    · cobrada {{ numero(l.cobrada) }}
                   }
                 </p>
                 @if (historial()[l.lineaId]; as h) {
@@ -137,7 +127,6 @@ type Formulario =
                       <li>Todavía no se ha entregado nada.</li>
                     }
                   </ul>
-                  <p data-devuelta>Devuelta en total: {{ numero(devuelta(h)) }}</p>
                 }
                 <div class="acciones">
                   <button uiBoton type="button" data-ver-entregas (click)="verEntregas(l)">
@@ -347,7 +336,6 @@ export class RefaccionesDeOrden implements OnInit {
   readonly cambiada = output<number | null>();
 
   private readonly api = inject(SurtidoServicio);
-  private readonly presupuestos = inject(PresupuestoServicio);
   private readonly catalogo = inject(CatalogoServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly devolucion = viewChild(Devolucion);
@@ -361,7 +349,6 @@ export class RefaccionesDeOrden implements OnInit {
   protected readonly fecha = fechaHora;
 
   protected readonly lineas = signal<readonly RefaccionDeOrden[] | null>(null);
-  protected readonly sinFuente = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly errorEnvio = signal<string | null>(null);
   protected readonly errorCaptura = signal<string | null>(null);
@@ -409,13 +396,9 @@ export class RefaccionesDeOrden implements OnInit {
   async cargar(): Promise<void> {
     const mia = ++this.consulta;
     this.error.set(null);
-    const r = await leerRefacciones(this.presupuestos, this.api, this.orden().id, {
-      importes: this.puede(PERMISOS_TAL.importes),
-      entregar: this.puede(PERMISOS_TAL.entregarRefaccion),
-    });
+    const r = await leerRefacciones(this.api, this.orden().id);
     if (mia !== this.consulta) return;
-    if (r.tipo === 'sin-fuente') this.sinFuente.set(true);
-    else if (r.tipo === 'error') this.error.set(r.mensaje);
+    if (r.tipo === 'error') this.error.set(r.mensaje);
     else {
       this.lineas.set(r.lineas);
       this.historial.set({});
@@ -429,10 +412,6 @@ export class RefaccionesDeOrden implements OnInit {
 
   protected maximoNoRequerido(l: RefaccionDeOrden): number {
     return restar(l.autorizada, l.consumida);
-  }
-
-  protected devuelta(h: readonly EntregaDeRefaccion[]): number {
-    return h.filter((e) => e.sentido === 'devolucion').reduce((s, e) => sumar(s, e.cantidad), 0);
   }
 
   protected async verEntregas(l: RefaccionDeOrden): Promise<void> {

@@ -14,6 +14,7 @@ import type {
   Devolver,
   EntregaDeRefaccion,
   Entregar,
+  LineaDeOrden,
   MovimientoDeRefaccion,
   PendienteDeSurtir,
   Reservas,
@@ -56,6 +57,12 @@ export class SurtidoServicio {
     });
     return this.llamar(
       this.http.get<Pagina<PendienteDeSurtir>>(`${this.base}/surtido-pendiente`, { params }),
+    );
+  }
+
+  lineas(ordenId: string): Promise<ResultadoApi<{ readonly elementos: readonly LineaDeOrden[] }>> {
+    return this.llamar(
+      this.http.get<{ elementos: LineaDeOrden[] }>(`${this.orden(ordenId)}/lineas`),
     );
   }
 

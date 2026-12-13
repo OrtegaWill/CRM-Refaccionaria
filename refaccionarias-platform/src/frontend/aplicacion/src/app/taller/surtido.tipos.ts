@@ -11,6 +11,27 @@ export interface SurtidoDeLinea {
   readonly porSurtir: number;
 }
 
+/** `GET /ordenes/{id}/lineas`: todas las líneas de la orden, sin precios, importes ni costos. */
+export interface LineaDeOrden {
+  readonly lineaId: string;
+  readonly numero: number;
+  readonly tipo: 'refaccion' | 'manoObra' | 'concepto';
+  readonly codigo: string;
+  readonly descripcion: string;
+  readonly unidadMedida: string;
+  readonly almacenId: string | null;
+  readonly estado: string;
+  readonly autorizada: number;
+  readonly reservada: number;
+  readonly porSurtir: number;
+  readonly entregada: number;
+  readonly consumida: number;
+  readonly devuelta: number;
+  readonly noRequerida: number;
+  readonly sustituyeAId: string | null;
+  readonly sustitutas: readonly string[];
+}
+
 export interface PendienteDeSurtir {
   readonly ordenId: string;
   readonly folio: string;

@@ -1,4 +1,4 @@
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, conSesion, escribir, limpiar } from '../../pruebas/aplicacion';
 import { ORDEN, TAL, configurarTaller, permisosTal } from './ayudas-de-prueba';
@@ -6,37 +6,23 @@ import { RefaccionesDeOrden } from './refacciones';
 
 const BASE = `${TAL}/ordenes/o-1`;
 const LINEA = {
-  id: 'l-1',
+  lineaId: 'l-1',
   numero: 1,
   tipo: 'refaccion',
   codigo: 'BAL-1',
   descripcion: 'Balata ficticia',
-  unidad: { clave: 'pza', nombre: 'Pieza' },
-  cantidades: {
-    presupuestada: 4,
-    autorizada: 4,
-    consumida: 1,
-    noRequerida: 0,
-    cobrada: 0,
-    reservada: 2,
-    porSurtir: 1,
-  },
-  estado: 'autorizada',
-  precioAplicado: 500,
-  importe: 2000,
-};
-const VERSIONES = { elementos: [{ id: 'p-1', version: 1, estado: 'autorizado' }] };
-const DETALLE = { id: 'p-1', version: 1, lineas: [LINEA] };
-const PENDIENTE = {
-  lineaId: 'l-7',
-  codigo: 'SUS-7',
-  descripcion: 'Sustituta ficticia',
   unidadMedida: 'Pieza',
-  autorizada: 1,
-  consumida: 0,
+  almacenId: null,
+  estado: 'autorizada',
+  autorizada: 4,
+  reservada: 2,
+  porSurtir: 1,
+  entregada: 1,
+  consumida: 1,
+  devuelta: 0,
   noRequerida: 0,
-  reservada: 1,
-  porSurtir: 0,
+  sustituyeAId: null,
+  sustitutas: [],
 };
 const TODOS = [
   'tal.orden.consultar',
@@ -47,7 +33,11 @@ const TODOS = [
 ];
 const ORDEN_AUTORIZADA = { ...ORDEN, estado: 'autorizada', version: 5 };
 
-async function montar(permisos = TODOS, orden: object = ORDEN_AUTORIZADA) {
+async function montar(
+  permisos = TODOS,
+  orden: object = ORDEN_AUTORIZADA,
+  lineas: readonly object[] = [LINEA],
+) {
   const ctl = configurarTaller();
   await conSesion(ctl, permisosTal(...permisos));
   const f = TestBed.createComponent(RefaccionesDeOrden);
@@ -57,16 +47,17 @@ async function montar(permisos = TODOS, orden: object = ORDEN_AUTORIZADA) {
   f.detectChanges();
   await asentar(f);
   const m = { f, ctl, el: f.nativeElement as HTMLElement, avisos };
-  if (permisos.includes('tal.importe.consultar')) await responderLineas(m);
+  await responderLineas(m, lineas);
   return m;
 }
-async function responderLineas(m: {
-  f: Awaited<ReturnType<typeof montar>>['f'];
-  ctl: Awaited<ReturnType<typeof montar>>['ctl'];
-}) {
-  m.ctl.expectOne(`${BASE}/presupuestos`).flush(VERSIONES);
-  await asentar(m.f);
-  m.ctl.expectOne(`${BASE}/presupuestos/1`).flush(DETALLE);
+async function responderLineas(
+  m: {
+    f: ComponentFixture<RefaccionesDeOrden>;
+    ctl: ReturnType<typeof configurarTaller>;
+  },
+  elementos: readonly object[] = [LINEA],
+) {
+  m.ctl.expectOne(`${BASE}/lineas`).flush({ elementos });
   await asentar(m.f);
 }
 type Montado = Awaited<ReturnType<typeof montar>>;
@@ -85,27 +76,45 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
   it('cantidades por línea, sin un solo importe', async () => {
     const m = await montar();
     const texto = m.el.querySelector('[data-cantidades]')!.textContent!.replace(/\s+/g, ' ');
-    expect(texto).toContain('Presupuestada 4 · autorizada 4 · entregada 1 · pendiente 3 Pieza');
+    expect(texto).toContain('autorizada 4 · entregada 1 · devuelta 0 · pendiente 3 Pieza');
     expect(texto).toContain('faltan 1 por apartar');
     expect(m.el.textContent).not.toContain('$');
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 
-  it('sin tal.importe.consultar no pide presupuestos; el almacén ve sus pendientes', async () => {
-    const m = await montar(['tal.orden.consultar', 'tal.refaccion.entregar']);
-    m.ctl.expectNone(`${BASE}/presupuestos`);
-    const r = m.ctl.expectOne((x) => x.url === `${TAL}/surtido-pendiente`);
-    expect(r.request.params.get('ordenId')).toBe('o-1');
-    r.flush({ datos: [PENDIENTE], total: 1 });
-    await asentar(m.f);
-    expect(m.el.textContent).toContain('Sustituta ficticia');
-    expect(m.el.textContent).not.toContain('$');
-  });
-
-  it('sin ninguna consulta disponible lo dice y no pide nada', async () => {
-    const m = await montar(['tal.orden.consultar', 'tal.refaccion.solicitar']);
-    expect(m.el.querySelector('[data-sin-fuente]')).not.toBeNull();
-    m.ctl.expectNone((x) => x.url.startsWith(TAL));
+  it('el almacenista, sin importes, ve y devuelve la línea surtida completa, y ve la sustituta', async () => {
+    const surtida = {
+      ...LINEA,
+      autorizada: 3,
+      entregada: 3,
+      consumida: 2,
+      devuelta: 1,
+      noRequerida: 1,
+      reservada: 0,
+      porSurtir: 0,
+    };
+    const sustituta = {
+      ...LINEA,
+      lineaId: 'l-9',
+      descripcion: 'Sustituta ficticia',
+      entregada: 0,
+      consumida: 0,
+      sustituyeAId: 'l-2',
+    };
+    const m = await montar(['tal.orden.consultar', 'tal.refaccion.devolver'], ORDEN_AUTORIZADA, [
+      surtida,
+      sustituta,
+      { ...LINEA, lineaId: 'l-3', tipo: 'manoObra', descripcion: 'Mano de obra ficticia' },
+      { ...LINEA, lineaId: 'l-4', estado: 'propuesta', descripcion: 'Propuesta ficticia' },
+    ]);
+    m.ctl.expectNone((x) => x.url.includes('presupuestos') || x.url.includes('surtido-pendiente'));
+    const fila = m.el.querySelector('[data-refaccion="l-1"]')!;
+    expect(fila.textContent!.replace(/\s+/g, ' ')).toContain(
+      'entregada 3 · devuelta 1 · pendiente 0',
+    );
+    expect(fila.querySelector('[data-devolver]')).not.toBeNull();
+    expect(m.el.querySelector('[data-refaccion="l-9"]')!.textContent).toContain('Sustituta');
+    expect(m.el.querySelectorAll('[data-refaccion]')).toHaveLength(2);
   });
 
   it('solicitar y completar reservas: cuerpos exactos y la versión nueva sube', async () => {
@@ -148,11 +157,7 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
   });
 
   it('sustituir: cuerpo exacto; sin permiso de importes no se enseña el precio', async () => {
-    const permisos = ['tal.orden.consultar', 'tal.presupuesto.elaborar', 'tal.refaccion.entregar'];
-    const m = await montar(permisos);
-    const pendientes = () => m.ctl.expectOne((x) => x.url === `${TAL}/surtido-pendiente`);
-    pendientes().flush({ datos: [{ ...PENDIENTE, lineaId: 'l-1' }], total: 1 });
-    await asentar(m.f);
+    const m = await montar(['tal.orden.consultar', 'tal.presupuesto.elaborar']);
     await pulsar(m, '[data-sustituir]');
     await poner(m, '[data-buscar-concepto]', 'balata');
     await pulsar(m, '[data-buscar-boton]');
@@ -169,7 +174,7 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
       sustitucionId: cuerpo['sustitucionId'],
       lineaNuevaId: cuerpo['lineaNuevaId'],
       conceptoId: 'c-2',
-      cantidad: 1,
+      cantidad: 3,
       motivo: 'No había',
       version: 5,
     });
@@ -182,8 +187,7 @@ describe('Refacciones de la orden (IT-552; OC-24, SPEC-TAL-003 §6.1 punto 11)',
       { status: 201, statusText: 'Created' },
     );
     await asentar(m.f);
-    pendientes().flush({ datos: [], total: 0 });
-    await asentar(m.f);
+    await responderLineas(m, []);
     expect(m.el.querySelector('[data-hecho]')!.textContent).toContain('propuesta');
     expect(m.el.textContent).not.toContain('999');
     expect(m.el.textContent).not.toContain('$');
