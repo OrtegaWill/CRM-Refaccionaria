@@ -504,8 +504,7 @@ const OPCIONES_RESPUESTA: Readonly<Record<string, readonly { valor: string; etiq
                 variante="primario"
                 class="grande"
                 data-siguiente
-                [disabled]="sinServidor() && fotosSinSubir() > 0"
-                (click)="ir('firma')"
+                (click)="continuarALaFirma()"
               >
                 Continuar a la firma
               </button>
@@ -864,6 +863,21 @@ export class Recepcion {
     this.poner('paso', p);
     this.error.set(null);
     await this.guardarBorrador();
+  }
+
+  /** Las fotografías sin subir se pierden al dejar este paso: se pregunta antes (FR-TAL-048). */
+  protected async continuarALaFirma(): Promise<void> {
+    if (this.fotosSinSubir() > 0) {
+      const seguir = await confirmar(this.superposicion, {
+        titulo: '¿Continuar sin esas fotografías?',
+        mensaje: 'Hay fotografías sin subir y se perderán si continúa.',
+        textoConfirmar: 'Continuar',
+        destructiva: true,
+      });
+      if (!seguir) return;
+      this.fotosSinSubir.set(0);
+    }
+    await this.ir('firma');
   }
 
   // ---- abrir ----

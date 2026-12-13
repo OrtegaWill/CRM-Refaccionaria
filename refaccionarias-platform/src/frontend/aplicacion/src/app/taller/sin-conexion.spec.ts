@@ -5,8 +5,11 @@ import { CODIFICADOR_DE_FOTOS } from '@nucleo/taller';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, conSesion, escribir, limpiar } from '../../pruebas/aplicacion';
 import { Aceptacion } from './aceptacion';
-import { TAL, configurarTaller, pag, permisosTal, RECEPCION } from './ayudas-de-prueba';
+import { TAL, configurarTaller, pag, permisosTal, RECEPCION, ORDEN } from './ayudas-de-prueba';
 import { Configuracion } from './configuracion';
+import { Diagnostico } from './diagnostico';
+import { MisTrabajos } from './mis-trabajos';
+import { PresupuestoDeOrden } from './presupuesto';
 import { FotosDeIngreso } from './fotos';
 import { Recepcion } from './recepcion';
 import { Surtido } from './surtido';
@@ -233,5 +236,118 @@ describe('Sin conexión con el servidor en taller (IT-566; SPEC-TAL-003 §11, FR
     c.tipoCampos.set('t-1');
     await c.guardarCampos();
     ctl.expectNone((r) => r.method !== 'GET');
+  });
+
+  it('presupuesto: presentar, retirar y guardar la línea quedan bloqueados', async () => {
+    const ctl = configurarTaller();
+    await conSesion(
+      ctl,
+      permisosTal('tal.orden.consultar', 'tal.importe.consultar', 'tal.presupuesto.elaborar'),
+    );
+    const f = TestBed.createComponent(PresupuestoDeOrden);
+    f.componentRef.setInput('orden', { ...ORDEN, estado: 'enDiagnostico' });
+    await asentar(f);
+    const version = {
+      id: 'p-1',
+      version: 1,
+      esComplementario: false,
+      estado: 'borrador',
+      vencido: false,
+      moneda: 'MXN',
+      subtotal: 500,
+      descuentoTotal: 0,
+      impuestos: 80,
+      total: 580,
+      advertencias: [],
+      ordenVersion: 1,
+      lineas: [
+        {
+          id: 'l-1',
+          numero: 1,
+          tipo: 'refaccion',
+          libre: false,
+          codigo: 'BAL-1',
+          descripcion: 'Balata ficticia',
+          unidad: { clave: 'pza', nombre: 'Pieza' },
+          cantidades: { presupuestada: 1, autorizada: 0, reservada: 0, porSurtir: 0 },
+          estado: 'propuesta',
+          precioLista: 500,
+          precioAplicado: 500,
+          descuento: { tipo: 'ninguno', porcentaje: 0, monto: 0 },
+          importe: 500,
+        },
+      ],
+    };
+    ctl.expectOne(`${TAL}/ordenes/o-1/presupuestos`).flush({ elementos: [version] });
+    await asentar(f);
+    ctl.expectOne(`${TAL}/ordenes/o-1/presupuestos/1`).flush(version);
+    await asentar(f);
+    await pulsar(f, '[data-editar-linea]');
+    ctl.match((r) => r.method === 'GET').forEach((r) => r.flush({ elementos: [] }));
+    await servidor(ctl, f, false);
+    const el = f.nativeElement as HTMLElement;
+    for (const s of ['[data-presentar]', '[data-retirar-linea]', '[data-guardar-linea]'])
+      expect(boton(el, s).disabled, s).toBe(true);
+  });
+
+  it('diagnóstico: guardar el hallazgo queda bloqueado y lo escrito sigue', async () => {
+    const ctl = configurarTaller();
+    await conSesion(ctl, permisosTal('tal.orden.consultar', 'tal.diagnostico.registrar'));
+    const f = TestBed.createComponent(Diagnostico);
+    f.componentRef.setInput('orden', { ...ORDEN, estado: 'enDiagnostico' });
+    await asentar(f);
+    ctl.expectOne(`${TAL}/ordenes/o-1/hallazgos`).flush({ elementos: [] });
+    await asentar(f);
+    const c = f.componentInstance as unknown as { abrir(h: null): void };
+    c.abrir(null);
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    escribir(el.querySelector('#descripcion-hallazgo'), 'Fuga ficticia');
+    await servidor(ctl, f, false);
+    expect(boton(el, '[data-guardar-hallazgo]').disabled).toBe(true);
+    expect(el.querySelector<HTMLInputElement>('#descripcion-hallazgo')!.value).toBe(
+      'Fuga ficticia',
+    );
+  });
+
+  it('mis trabajos: comenzar, pausar y comenzar, y guardar quedan bloqueados', async () => {
+    const trabajo = {
+      id: 'a-1',
+      ordenId: 'o-1',
+      folio: 'S-000001',
+      unidad: { identificador: 'ECO-1', descripcion: 'Unidad de prueba' },
+      clase: 'trabajo',
+      descripcion: 'Trabajo ficticio',
+      estado: 'pendiente',
+      estadoOrden: 'autorizada',
+      fechaPrometida: null,
+      tiempoEstimadoMin: null,
+      minutosReales: 0,
+      tramoAbiertoDesde: null,
+      refaccionesPendientes: 0,
+      version: 1,
+    };
+    const corriendo = {
+      ...trabajo,
+      id: 'a-2',
+      estado: 'enCurso',
+      tramoAbiertoDesde: '2026-12-06T10:00:00Z',
+    };
+    const ctl = configurarTaller();
+    await conSesion(ctl, permisosTal('tal.orden.consultar', 'tal.actividad.registrar'));
+    const f = TestBed.createComponent(MisTrabajos);
+    await asentar(f);
+    ctl.expectOne((r) => r.url === `${TAL}/mis-actividades`).flush(pag([trabajo, corriendo]));
+    await asentar(f);
+    await pulsar(f, '[data-comenzar]');
+    await pulsar(f, '[data-terminar]');
+    await servidor(ctl, f, false);
+    const el = f.nativeElement as HTMLElement;
+    expect(boton(el, '[data-comenzar]').disabled).toBe(true);
+    expect(boton(el, '[data-guardar]').disabled).toBe(true);
+    await servidor(ctl, f, true);
+    await pulsar(f, '[data-comenzar]');
+    await servidor(ctl, f, false);
+    expect(boton(el, '[data-pausar-y-comenzar]').disabled).toBe(true);
   });
 });

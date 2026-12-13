@@ -190,6 +190,7 @@ interface Pregunta {
                         uiBoton
                         type="button"
                         data-pausar-y-comenzar
+                        [disabled]="envio.bloqueado()"
                         (click)="cambiarDeTrabajo()"
                       >
                         Pausar esa y comenzar esta
